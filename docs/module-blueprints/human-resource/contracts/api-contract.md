@@ -108,14 +108,16 @@ alias yang dilayani **action yang sama**. Bukan hard breaking rename.
 
 | Nama canonical | Alias lama yang tetap hidup | Controller | Status |
 | --- | --- | --- | --- |
-| `master-data/action-types` | `master-data/actiontypes` | `DisciplinaryActionTypeController` | **Rencana (belum tersedia)** |
-| `master-data/case-types` | `master-data/casetypes` | `EmployeeRelationCaseTypeController` | **Rencana (belum tersedia)** |
-| `master-data/sanction-types` | `master-data/sanctiontypes` | `SanctionTypeController` | **Rencana (belum tersedia)** |
-| `master-data/violation-types` | `master-data/violationtypes` | `ViolationTypeController` | **Rencana (belum tersedia)** |
-| `master-data/work-calendars` | `master-data/workcalendars` | `WorkCalendarController` | **Rencana (belum tersedia)** |
-| `master-data/work-schedules` | `master-data/workschedules` | `WorkScheduleController` | **Rencana (belum tersedia)** |
-| `master-data/shift-groups` | `master-data/shiftgroups` | `ShiftGroupController` | **Rencana (belum tersedia)** |
-| `master-data/shift-patterns` | `master-data/shiftpatterns` | `ShiftPatternController` | **Rencana (belum tersedia)** |
+| `master-data/action-types` | `master-data/actiontypes` | `DisciplinaryActionTypeController` | |
+| `master-data/case-types` | `master-data/casetypes` | `EmployeeRelationCaseTypeController` | |
+| `master-data/sanction-types` | `master-data/sanctiontypes` | `SanctionTypeController` | |
+| `master-data/violation-types` | `master-data/violationtypes` | `ViolationTypeController` | |
+| `master-data/work-calendars` | `master-data/workcalendars` | `WorkCalendarController` | |
+| `master-data/work-schedules` | `master-data/workschedules` | `WorkScheduleController` | |
+| `master-data/shift-groups` | `master-data/shiftgroups` | `ShiftGroupController` | |
+| `master-data/shift-patterns` | `master-data/shiftpatterns` | `ShiftPatternController` | |
+
+> Status diperbarui 30 November 2026 (`PLAN-REPAIR-010` M7): kedelapan nama canonical beserta alias lamanya sudah dilayani action yang sama di backend `MHamzah` `fc474a1b`, sehingga kolom Status dikosongkan (= sudah ada).
 
 **Aturan yang mengikat implementasinya: satu action, satu implementasi.** Alias hanya menambah
 route template pada action yang sama. Dilarang menggandakan controller, service, validasi, atau
