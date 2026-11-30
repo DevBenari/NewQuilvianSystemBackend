@@ -55,13 +55,13 @@ BE-PBJ-PS-001 ✅ ─┬─> BE-PBJ-PS-002 ✅
 Blok 2 — persiapan, persetujuan, RFQ, penawaran:
 
 ```text
-BE-PBJ-PS-006 ✅ ─> BE-PBJ-PS-007 ✅ ─> BE-PBJ-PS-008 ✅ ─> BE-PBJ-PS-009 ─> BE-PBJ-PS-010
+BE-PBJ-PS-006 ✅ ─> BE-PBJ-PS-007 ✅ ─> BE-PBJ-PS-008 ✅ ─> BE-PBJ-PS-009 ✅ ─> BE-PBJ-PS-010 ✅
 ```
 
 Blok 3 — evaluasi, negosiasi, penetapan, nomor PO, pecah dan batal:
 
 ```text
-BE-PBJ-PS-010 ─> BE-PBJ-PS-011 ─> BE-PBJ-PS-012 ─> BE-PBJ-PS-013 ─> BE-PBJ-PS-014 ─> BE-PBJ-PS-015
+BE-PBJ-PS-010 ✅ ─> BE-PBJ-PS-011 ✅ ─> BE-PBJ-PS-012 ✅ ─> BE-PBJ-PS-013 ✅ ─> BE-PBJ-PS-014 ─> BE-PBJ-PS-015
 ```
 
 Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sama dengan isi kolom `Dependency`.
@@ -75,11 +75,11 @@ Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sa
 | 5 | `BE-PBJ-PS-005` | `BE-PBJ-PS-006` ✅ — 27 November 2026 |
 | 6 | `BE-PBJ-PS-006` | `BE-PBJ-PS-007` ✅ — 27 November 2026 |
 | 7 | `BE-PBJ-PS-007` | `BE-PBJ-PS-008` ✅ — 27 November 2026 |
-| 8 | `BE-PBJ-PS-008` | `BE-PBJ-PS-009` |
-| 9 | `BE-PBJ-PS-009` | `BE-PBJ-PS-010` |
-| 10 | `BE-PBJ-PS-010` | `BE-PBJ-PS-011` |
-| 11 | `BE-PBJ-PS-011` | `BE-PBJ-PS-012` |
-| 12 | `BE-PBJ-PS-012` | `BE-PBJ-PS-013` |
+| 8 | `BE-PBJ-PS-008` | `BE-PBJ-PS-009` ✅ — 27 November 2026 |
+| 9 | `BE-PBJ-PS-009` | `BE-PBJ-PS-010` ✅ — 27 November 2026 |
+| 10 | `BE-PBJ-PS-010` | `BE-PBJ-PS-011` ✅ — 27 November 2026 |
+| 11 | `BE-PBJ-PS-011` | `BE-PBJ-PS-012` ✅ — 27 November 2026 |
+| 12 | `BE-PBJ-PS-012` | `BE-PBJ-PS-013` ✅ — 30 November 2026 |
 | 13 | `BE-PBJ-PS-013` | `BE-PBJ-PS-014` |
 | 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` |
 
@@ -113,11 +113,11 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | `BE-PBJ-PS-006` | Lampiran paket aman dan lampiran harga tertutup | `PBJ-DEC-074`, `079`, `080`; `PBJ-CAP-004`, `026` | API §Perubahan sub-modul lain (`/attachments`); PERM §4 | `ProcurementAttachmentService`, `IProcurementDocumentAccessProvider` | Saringan `IsPriceSensitive`, `ProcurementSourcingAccessProvider` (`PBJ_PACKAGE`, `PBJ_RFQ`) | `BE-PBJ-PS-005` | Unggah/daftar oleh Tim Pengadaan; tanpa `ReadPrice` tidak melihat lampiran harga; regresi lampiran | API manual | **Menyentuh `Common` milik `perencanaan-permintaan`** | Kriteria + regresi + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-006.md)) |
 | `BE-PBJ-PS-007` | Persiapan paket lengkap | `PBJ-DEC-068`, `073`, `074`, `086`; `PBJ-ASM-007`; FR-PS-012, 013 | API `PUT /{id}`, `method-suggestion`, `criteria`, `evaluators`; VAL-125, 126, 149 | `PrcAttachment` (checklist) | Ubah persiapan, saran dan salinan metode, salinan checklist, kriteria, evaluator | `BE-PBJ-PS-006` | `AT-PS-11`, `12` (validasi), `17` | API manual, DB | — | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-007.md)) |
 | `BE-PBJ-PS-008` | Persiapan disetujui lewat `Wfl` | `PBJ-DEC-007`, `038`, `072`, `073`; FR-PS-014 | API `preparation/*`, `approval`, `workflow/synchronize`; STATE §1; VAL-091, 124, 127, 128 | `ProcurementApprovalGateway`, `ProcurementWorkflowLifecycleHandler`, `NumberSeriesAllocator` | Ajukan/tarik/buka ulang, penerap `PBJ_PACKAGE`, kondisi `PBJ_METHOD_OUT_OF_RANGE`, nomor `PKT` | `BE-PBJ-PS-007` | `AT-PS-10`, `12` (kondisi), `13`, `14`, `15`, `16`, `18` | API, DB; matriks uji `Wfl` | Matriks uji wajib dicabut sesudah uji | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-008.md)) |
-| `BE-PBJ-PS-009` | RFQ ke vendor layak | `PBJ-DEC-045`, `054`, `075`, `081`, `087`; `PBJ-ASM-006`; FR-PS-020, 021, 023 | API §Procurement RFQ; STATE §2; VAL-129..132, 148 | `ProcurementVendorEligibilityService.GetEligibleAsync`, QuestPDF (pola `AssetMovementDocumentService`) | `ProcurementRfqsController`, `ProcurementRfqService`, dokumen RFQ PDF, nomor `RFQ` | `BE-PBJ-PS-008` | `AT-PS-20`, `21`, `22`, `24`, `35` | API, DB | Zona waktu batas waktu (`NFR-005`) | Kriteria + laporan | — |
-| `BE-PBJ-PS-010` | Penawaran tercatat dengan PPN dan waktu terima | `PBJ-DEC-067`, `081`, `084`; FR-PS-022 | API §Procurement Quotation (catat, ubah, void, daftar, detail); VAL-133, 134, 148 | `MstSupplier` (penanda pajak) | `ProcurementQuotationsController` dan `ProcurementQuotationService` bagian catat | `BE-PBJ-PS-009` | `AT-PS-23`, `25`, `26` | API, DB | Harga tidak masuk log (`NFR-006`) | Kriteria + laporan | — |
-| `BE-PBJ-PS-011` | Evaluasi teknis tanpa harga oleh evaluator yang ditunjuk | `PBJ-DEC-074`, `079`, `080`; FR-PS-030..032 | API §Technical Evaluation; VAL-135, 136 | `ProcurementSourcingAccessProvider` (`BE-PBJ-PS-006`) | `TechnicalEvaluationsController`, `ProcurementTechnicalEvaluationService` | `BE-PBJ-PS-010` | `AT-PS-30` (API), `31`, `32`, `33` | API, DB; aktor evaluator tanpa `ProcurementPackage : Read` | Kebocoran harga lewat DTO; uji respons mentah | Kriteria + laporan | — |
-| `BE-PBJ-PS-012` | Negosiasi dan perbandingan harga | `PBJ-DEC-073`, `085`; `PBJ-ASM-005`; FR-PS-040, 041 | API `negotiations`, `comparison`; VAL-137, 138 | — | Negosiasi per putaran, perbandingan dan peringkat | `BE-PBJ-PS-011` | `AT-PS-34`; terendah ditandai; penawaran terlambat/tidak lengkap tidak berperingkat | API, DB | — | Kriteria + laporan | — |
-| `BE-PBJ-PS-013` | Penetapan disetujui menjadi komitmen pagu per unit | `PBJ-DEC-070`, `073`, `076`, `078`, `085`, `092`, `093`, `094`; FR-PS-042..044 | API §Package Award; STATE §3; VAL-139..143, 146, 148; INT §1 | `ProcurementBudgetCommitmentService`, `ProcurementVendorEligibilityService.CheckAsync`, `ProcurementApprovalGateway` | `ProcurementPackageAwardsController`, `ProcurementAwardService`, penerap `PBJ_PACKAGE_AWARD`, kondisi `PBJ_OVER_HPS` | `BE-PBJ-PS-012` | `AT-PS-40`..`46`, `55` | API, DB; matriks uji `Wfl` | Jumlah komitmen = nilai penetapan; pembulatan ke sumber terakhir | Kriteria + laporan | — |
+| `BE-PBJ-PS-009` | RFQ ke vendor layak | `PBJ-DEC-045`, `054`, `075`, `081`, `087`; `PBJ-ASM-006`; FR-PS-020, 021, 023 | API §Procurement RFQ; STATE §2; VAL-129..132, 148 | `ProcurementVendorEligibilityService.GetEligibleAsync`, QuestPDF (pola `AssetMovementDocumentService`) | `ProcurementRfqsController`, `ProcurementRfqService`, dokumen RFQ PDF, nomor `RFQ` | `BE-PBJ-PS-008` | `AT-PS-20`, `21`, `22`, `24`, `35` | API, DB | Zona waktu batas waktu (`NFR-005`) | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-009.md)) |
+| `BE-PBJ-PS-010` | Penawaran tercatat dengan PPN dan waktu terima | `PBJ-DEC-067`, `081`, `084`; FR-PS-022 | API §Procurement Quotation (catat, ubah, void, daftar, detail); VAL-133, 134, 148 | `MstSupplier` (penanda pajak) | `ProcurementQuotationsController` dan `ProcurementQuotationService` bagian catat | `BE-PBJ-PS-009` | `AT-PS-23`, `25`, `26` | API, DB | Harga tidak masuk log (`NFR-006`) | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-010.md)) |
+| `BE-PBJ-PS-011` | Evaluasi teknis tanpa harga oleh evaluator yang ditunjuk | `PBJ-DEC-074`, `079`, `080`; FR-PS-030..032 | API §Technical Evaluation; VAL-135, 136 | `ProcurementSourcingAccessProvider` (`BE-PBJ-PS-006`) | `TechnicalEvaluationsController`, `ProcurementTechnicalEvaluationService` | `BE-PBJ-PS-010` | `AT-PS-30` (API), `31`, `32`, `33` | API, DB; aktor evaluator tanpa `ProcurementPackage : Read` | Kebocoran harga lewat DTO; uji respons mentah | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-011.md)) |
+| `BE-PBJ-PS-012` | Negosiasi dan perbandingan harga | `PBJ-DEC-073`, `085`; `PBJ-ASM-005`; FR-PS-040, 041 | API `negotiations`, `comparison`; VAL-137, 138 | — | Negosiasi per putaran, perbandingan dan peringkat | `BE-PBJ-PS-011` | `AT-PS-34`; terendah ditandai; penawaran terlambat/tidak lengkap tidak berperingkat | API, DB | — | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-012.md)) |
+| `BE-PBJ-PS-013` | Penetapan disetujui menjadi komitmen pagu per unit | `PBJ-DEC-070`, `073`, `076`, `078`, `085`, `092`, `093`, `094`; FR-PS-042..044 | API §Package Award; STATE §3; VAL-139..143, 146, 148; INT §1 | `ProcurementBudgetCommitmentService`, `ProcurementVendorEligibilityService.CheckAsync`, `ProcurementApprovalGateway` | `ProcurementPackageAwardsController`, `ProcurementAwardService`, penerap `PBJ_PACKAGE_AWARD`, kondisi `PBJ_OVER_HPS` | `BE-PBJ-PS-012` | `AT-PS-40`..`46`, `55` | API, DB; matriks uji `Wfl` | Jumlah komitmen = nilai penetapan; pembulatan ke sumber terakhir | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-013.md)) |
 | `BE-PBJ-PS-014` | Nomor PO tercatat; unit peminta melihat paketnya | `PBJ-DEC-011`, `079`, `080`; `PBJ-ASM-009`; FR-PS-050, 051 | API `purchase-order`, `request-summary`; VAL-145, 146 | — | Catat nomor PO (`ORDERED`), ringkasan paket per PR tanpa harga | `BE-PBJ-PS-013` | `AT-PS-50`, `51`; `request-summary` tanpa field harga | API, DB; aktor Unit Peminta | — | Kriteria + laporan | — |
 | `BE-PBJ-PS-015` | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | — |
 
@@ -206,7 +206,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | DoD | Kriteria + laporan |
 | **Status** | ✅ **SELESAI 27 November 2026.** `POST /{id}/preparation/submit`, `/withdraw`, `/reopen`, `GET /{id}/approval`, `POST /{id}/workflow/synchronize` di `ProcurementPackageApprovalService`; penerap `PBJ_PACKAGE` `ProcurementSourcingStatusApplier`; nomor `PKT` saat pertama diajukan; kondisi `PBJ_METHOD_OUT_OF_RANGE`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 6 berkas. Uji runtime 7185/`QuilvianNewDevSukma` 21/21 `PASS` dengan matriks `Wfl` uji `PBJ-PKT-PERSIAPAN` (dipasang sesudah `AT-PS-14`, dicabut sesudah uji): `AT-PS-10`, `12` (dua langkah), `13`, `14`, `15` (setuju, minta revisi, tolak + baris PR dilepas), `16`, `18`. `AT-PS-14` memakai **409** `PBJ-VAL-091` sesuai `PBJ-DEC-097` (kontrak `PBJ-PS-STATE`/`-INT`/`-TEST` 1.1), bukan 422 seperti tertulis di kartu. Bagian "Layar" `AT-PS-15` milik `FE-PBJ-PS-003`. Catatan: nomor `PKT` dialokasikan sebelum `Wfl`, sehingga pengajuan yang ditolak `Wfl` memakan nomor (D-4). Laporan: [laporan](../task/report/backend/BE-PBJ-PS-008.md) |
 
-### `BE-PBJ-PS-009` — RFQ
+### ✅ `BE-PBJ-PS-009` — RFQ
 
 | Aspek | Isi |
 | --- | --- |
@@ -214,18 +214,18 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Acceptance criteria | `AT-PS-20` (409 `PBJ-VAL-129`), `21` (422 `PBJ-VAL-130`), `22` (422 `PBJ-VAL-131`), `24`, `35` (RFQ ulang bernomor baru) |
 | Risiko / pemilik | Batas waktu dibandingkan dalam zona waktu operasional (`AppDateTimeHelper`); PDF memakai QuestPDF yang sudah dipakai `AssetManagement` |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 27 November 2026.** `ProcurementRfqsController` (12 endpoint: metadata, daftar, `eligible-vendors`, buat, detail, riwayat, dokumen PDF, ubah draf, kirim, perpanjang, tutup, gagal), `ProcurementRfqService`, `ProcurementRfqDocumentService` (PDF tanpa HPS), nomor `RFQ` saat dikirim; ringkasan RFQ di detail paket. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 7 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) putaran 2: 25/25 `PASS` — `AT-PS-20`, `21`, `22`, `24`, `35`, plus pembatalan RFQ draf saat buka ulang (sisa `BE-PBJ-PS-008`). Putaran 1 menemukan urutan pemeriksaan kirim yang keliru (kirim ulang RFQ terkirim dijawab `PBJ-VAL-129`), diperbaiki lalu diuji ulang penuh. Isi teks PDF tidak diperiksa mesin (pembaca PDF tidak terpasang); "tanpa HPS" dijamin struktur data dokumen. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-009.md) |
 
-### `BE-PBJ-PS-010` — Pencatatan penawaran
+### ✅ `BE-PBJ-PS-010` — Pencatatan penawaran
 
 | Aspek | Isi |
 | --- | --- |
 | Cakupan | `POST /procurement-quotations` (waktu diterima, `IsLate` terhadap batas waktu, PPN bawaan dari `MstSupplier`, harga akhir termasuk PPN, `IsComplete`), `PUT /{id}` (sebelum evaluasi/negosiasi), `POST /{id}/void`, `GET /` per RFQ atau paket, `GET /{id}`; pencatat tersimpan untuk aturan `PBJ-DEC-074` |
 | Acceptance criteria | `AT-PS-23` (17.10 vs 16.00 → `IsLate`), `25` (`FinalUnitPrice` 2.775.000,00), `26` (422 `PBJ-VAL-133`, 409 `PBJ-VAL-134`) |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 27 November 2026.** `ProcurementQuotationsController` (`GET /` per RFQ atau paket, `GET /{id}`, `POST /`, `PUT /{id}`, `POST /{id}/void`) dan `ProcurementQuotationService`: waktu terima (tanpa zona = WIB), `IsLate` terhadap batas RFQ, PPN bawaan `MstSupplier`, harga akhir termasuk PPN, `IsComplete`, pencatat tersimpan; ubah hanya pencatat dan sebelum evaluasi/negosiasi; harga tertutup tanpa `ReadPrice`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 4 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) 16/16 `PASS`: `AT-PS-23`, `25`, `26`, plus ubah, batalkan, catat ulang, kunci setelah negosiasi (baris negosiasi uji lewat SQL), RFQ gagal, dan jejak tanpa harga. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-010.md) |
 
-### `BE-PBJ-PS-011` — Evaluasi teknis
+### ✅ `BE-PBJ-PS-011` — Evaluasi teknis
 
 | Aspek | Isi |
 | --- | --- |
@@ -233,18 +233,18 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Acceptance criteria | `AT-PS-30` (sisi API), `31` (respons tanpa field harga; lampiran Surat Penawaran Harga tidak terdaftar dan unduhannya 404), `32`, `33` (422 `PBJ-VAL-136`) |
 | Verifikasi | Respons JSON mentah diperiksa untuk nama field harga apa pun |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 27 November 2026.** `TechnicalEvaluationsController` (`GET /`, `GET /{packageId}`, `PUT /{packageId}/quotations/{quotationId}`) dan `ProcurementTechnicalEvaluationService`: cakupan per penugasan evaluator (404 bila tidak ditugaskan), data teknis tanpa satu pun field harga, penilaian `PASS`/`FAIL` per baris × kriteria berversi, pencatat ditolak 403 `PBJ-VAL-135`, `FAIL` tanpa alasan 422 `PBJ-VAL-136`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 5 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) 14/14 `PASS` dengan evaluator tanpa `ProcurementPackage : Read`: `AT-PS-30` (API), `31` (JSON mentah tanpa field harga; Surat Penawaran Harga tidak terdaftar, unduh 404), `32`, `33`. Bagian layar `AT-PS-30` milik `FE-PBJ-PS-005`. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-011.md) |
 
-### `BE-PBJ-PS-012` — Negosiasi dan perbandingan
+### ✅ `BE-PBJ-PS-012` — Negosiasi dan perbandingan
 
 | Aspek | Isi |
 | --- | --- |
 | Cakupan | `POST /procurement-quotations/{id}/negotiations` (putaran, peserta, ringkasan, harga baru per baris; tidak boleh naik; hanya penawaran sah dan Lulus); `GET /comparison?packageId=` (per vendor: total akhir, sah/terlambat/tidak lengkap, hasil evaluasi, kelayakan, peringkat, terendah) |
 | Acceptance criteria | `AT-PS-34` (422 `PBJ-VAL-137`, `PBJ-VAL-138`); perbandingan menandai terendah di antara penawaran sah, Lulus, dan layak (`PBJ-DEC-085`) |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 27 November 2026.** `POST /procurement-quotations/{id}/negotiations` (putaran, peserta, ringkasan, harga baru per baris; tidak naik; hanya sah dan *Lulus*; butuh `ReadPrice`) dan `GET /procurement-quotations/comparison?packageId=` (keabsahan, simpulan per evaluator, kelayakan vendor terkini, total akhir, peringkat padat, terendah, melebihi HPS; harga tertutup tanpa `ReadPrice`). Status *Lulus* = semua evaluator aktif kecuali pencatat menilai semua butir `PASS`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 3 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) 15/15 `PASS` dengan metode wajib evaluasi: `AT-PS-34` (422 `PBJ-VAL-137`, `PBJ-VAL-138`), terendah hanya di antara sah + Lulus + layak, terlambat/tidak lengkap tanpa peringkat. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-012.md) |
 
-### `BE-PBJ-PS-013` — Penetapan dan komitmen pagu
+### ✅ `BE-PBJ-PS-013` — Penetapan dan komitmen pagu
 
 | Aspek | Isi |
 | --- | --- |
@@ -252,7 +252,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Acceptance criteria | `AT-PS-40`..`46`, `55` |
 | Verifikasi | API dan DB (jumlah komitmen = nilai penetapan); matriks `Wfl` uji dipasang lalu dicabut |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 30 November 2026.** `ProcurementPackageAwardsController` (metadata, daftar, detail, riwayat, ajukan, ajukan ulang, tarik, cabut, sinkron ulang) dan `ProcurementAwardService`: aturan `PBJ-VAL-139`..`143`, `131` dengan peringkat yang sama dengan perbandingan, `RankingSnapshotJson`, kondisi `PBJ_OVER_HPS`; penerap `PBJ_PACKAGE_AWARD` `ProcurementAwardStatusApplier`: kelayakan diperiksa ulang (`NOT_APPLIED`), nilai dibagi ke sumber menurut kuantitas (sisa pembulatan ke sumber terakhir) lalu `CommitAsync` per garis pagu, garis pagu tidak ada → galat `APPLY_FAILED` di riwayat dan sinkron ulang. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 8 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) putaran 3: 16/16 `PASS` dengan matriks `Wfl` uji `PBJ-PR`, `PBJ-PKT-PERSIAPAN`, `PBJ-PKT-PENETAPAN`, `PBJ-PAGU`, `PBJ-VND-BLOKIR` (dicabut sesudah uji): `AT-PS-40`..`46`, `55`; komitmen 27.500.000 + 13.750.000 = 41.250.000. Putaran 1–2 berhenti karena kesalahan skrip uji (bukan aplikasi) dan dibersihkan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-013.md) |
 
 ### `BE-PBJ-PS-014` — Nomor PO dan ringkasan untuk PR
 

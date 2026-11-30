@@ -26,6 +26,10 @@ public sealed class ProcurementSourcingBadRequestException(string message) : Exc
 
 /// <summary>
 /// Kewenangan yang melekat pada data menolak (403). Contoh: pengguna tanpa <c>ProcurementPackage : ReadPrice</c> mengubah HPS
-/// yang tidak boleh ia lihat (BE-PBJ-PS-007).
+/// yang tidak boleh ia lihat (BE-PBJ-PS-007). <see cref="Code"/> terisi bila aturannya punya kode, misalnya pencatat yang
+/// mengevaluasi penawarannya sendiri → <c>PBJ-VAL-135</c> (BE-PBJ-PS-011).
 /// </summary>
-public sealed class ProcurementSourcingForbiddenException(string message) : Exception(message);
+public sealed class ProcurementSourcingForbiddenException(string message, string? code = null) : Exception(message)
+{
+    public string? Code { get; } = code;
+}

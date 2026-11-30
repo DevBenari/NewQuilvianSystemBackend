@@ -40,7 +40,7 @@ Blok 1 — menu, Pengaturan, evaluasi teknis:
 ```text
 BE-PBJ-PS-002 ✅ [BE] ─> FE-PBJ-PS-001 ─┬─> FE-PBJ-PS-005
                                         │
-BE-PBJ-PS-011 [BE] ─────────────────────┘
+BE-PBJ-PS-011 ✅ [BE] ──────────────────┘
 ```
 
 Blok 2 — paket, persiapan, RFQ dan penawaran:
@@ -52,17 +52,17 @@ BE-PBJ-PS-005 ✅ [BE] ─┴─> FE-PBJ-PS-002 ─┐
                                           │
 BE-PBJ-PS-008 ✅ [BE] ────────────────────┴─> FE-PBJ-PS-003 ─┐
                                                              │
-BE-PBJ-PS-010 [BE] ──────────────────────────────────────────┴─> FE-PBJ-PS-004
+BE-PBJ-PS-010 ✅ [BE] ───────────────────────────────────────┴─> FE-PBJ-PS-004
 ```
 
 Blok 3 — perbandingan, penetapan, nomor PO:
 
 ```text
-FE-PBJ-PS-004 ──────┐
-                    │
-BE-PBJ-PS-013 [BE] ─┴─> FE-PBJ-PS-006 ─┐
-                                       │
-BE-PBJ-PS-015 [BE] ────────────────────┴─> FE-PBJ-PS-007
+FE-PBJ-PS-004 ─────────┐
+                       │
+BE-PBJ-PS-013 ✅ [BE] ─┴─> FE-PBJ-PS-006 ─┐
+                                          │
+BE-PBJ-PS-015 [BE] ───────────────────────┴─> FE-PBJ-PS-007
 ```
 
 Blok 4 — pemetaan final submenu:
@@ -84,10 +84,10 @@ Jumlah pasangan prasyarat → task: **16** (blok 1: 3, blok 2: 6, blok 3: 4, blo
 | ---: | --- | --- |
 | 1 | `BE-PBJ-PS-002` ✅ | `FE-PBJ-PS-001` |
 | 2 | `FE-PBJ-PS-001`, `BE-PBJ-PS-005` ✅ | `FE-PBJ-PS-002` |
-| 2 | `FE-PBJ-PS-001`, `BE-PBJ-PS-011` | `FE-PBJ-PS-005` — menunggu `BE-PBJ-PS-011` ✅ |
+| 2 | `FE-PBJ-PS-001`, `BE-PBJ-PS-011` ✅ | `FE-PBJ-PS-005` — menunggu `BE-PBJ-PS-011` ✅ |
 | 3 | `FE-PBJ-PS-002`, `BE-PBJ-PS-008` ✅ | `FE-PBJ-PS-003` |
-| 4 | `FE-PBJ-PS-003`, `BE-PBJ-PS-010` | `FE-PBJ-PS-004` |
-| 5 | `FE-PBJ-PS-004`, `BE-PBJ-PS-013` | `FE-PBJ-PS-006` |
+| 4 | `FE-PBJ-PS-003`, `BE-PBJ-PS-010` ✅ | `FE-PBJ-PS-004` |
+| 5 | `FE-PBJ-PS-004`, `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` |
 | 6 | `FE-PBJ-PS-006`, `BE-PBJ-PS-015` | `FE-PBJ-PS-007` |
 | — | ⛔ menunggu keputusan `PBJ-OQ-038` (pengguna sesi), `FE-PBJ-PS-005`, `FE-PBJ-PS-007` | `FE-PBJ-PS-008` |
 

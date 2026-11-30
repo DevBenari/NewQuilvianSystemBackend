@@ -222,6 +222,13 @@ public sealed class ProcurementPackageService
     public async Task<bool> IsInScopeAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken) =>
         await (await ScopedAsync(user, cancellationToken)).AnyAsync(x => x.Id == id, cancellationToken);
 
+    /// <summary>
+    /// Paket dalam cakupan unit pengguna sebagai query yang dapat disusun (BE-PBJ-PS-009). RFQ mengikuti cakupan paket
+    /// induknya, sehingga daftar RFQ tidak memuat RFQ paket unit lain.
+    /// </summary>
+    public Task<IQueryable<PrcPackage>> GetScopedQueryAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        ScopedAsync(user, cancellationToken);
+
     public async Task<List<DocumentHistoryResponse>> GetHistoryAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
     {
         if (!await (await ScopedAsync(user, cancellationToken)).AnyAsync(x => x.Id == id, cancellationToken))
@@ -721,6 +728,38 @@ public sealed class ProcurementPackageService
             })
             .ToListAsync(cancellationToken);
 
+        // Ringkasan RFQ paket (BE-PBJ-PS-009; arsitektur PackageResponse): RFQ lama yang gagal/dibatalkan tetap tampil.
+        response.Rfqs = await _dbContext.PrcRfqs.AsNoTracking()
+            .Where(r => r.PackageId == id && !r.IsDelete)
+            .OrderByDescending(r => r.CreateDateTime)
+            .Select(r => new PackageRfqSummaryResponse
+            {
+                Id = r.Id,
+                RfqNumber = r.RfqNumber,
+                Status = r.Status,
+                Deadline = r.Deadline,
+                SentAt = r.SentAt,
+                ClosedAt = r.ClosedAt,
+                InvitationCount = r.Invitations.Count(i => !i.IsDelete)
+            })
+            .ToListAsync(cancellationToken);
+        foreach (var rfq in response.Rfqs) rfq.StatusLabel = ProcurementRfqService.LabelOf(rfq.Status);
+
+        // Penetapan terakhir (BE-PBJ-PS-013; arsitektur PackageResponse "penetapan aktif").
+        response.Award = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .Where(a => a.PackageId == id && !a.IsDelete)
+            .OrderByDescending(a => a.CreateDateTime)
+            .Select(a => new PackageAwardSummaryResponse
+            {
+                Id = a.Id,
+                Status = a.Status,
+                SupplierId = a.SupplierId,
+                SupplierName = a.Supplier!.SupplierName,
+                AwardTotal = a.AwardTotal
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (response.Award != null) response.Award.StatusLabel = ProcurementAwardService.LabelOf(response.Award.Status);
+
         response.StatusLabel = LabelOf(response.Status);
         response.CanViewPrice = canViewPrice;
         if (!canViewPrice) MaskPrices(response);
@@ -738,6 +777,7 @@ public sealed class ProcurementPackageService
             item.HpsAmount = null;
             foreach (var source in item.Sources) source.EstimatedUnitPrice = null;
         }
+        if (response.Award != null) response.Award.AwardTotal = null;
 
         // Keberadaan lampiran harga tidak dibocorkan lewat status checklist (BE-PBJ-PS-006, 007).
         foreach (var row in response.Checklist.Where(x => x.IsPriceSensitive)) row.IsFulfilled = null;

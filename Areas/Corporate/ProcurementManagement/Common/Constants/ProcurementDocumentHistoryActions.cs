@@ -74,5 +74,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string Negotiate = "NEGOTIATE";
         public const string NotApplied = "NOT_APPLIED";
         public const string Revoke = "REVOKE";
+
+        /// <summary>
+        /// Penetapan disetujui <c>Wfl</c> tetapi belum dapat diterapkan, mis. garis pagu belum ada (BE-PBJ-PS-013; PBJ-DEC-094).
+        /// Alasan riwayat memuat sebabnya; diterapkan ulang lewat sinkron ulang.
+        /// </summary>
+        public const string ApplyFailed = "APPLY_FAILED";
     }
 }

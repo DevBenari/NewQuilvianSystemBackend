@@ -108,6 +108,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             services.AddScoped<ProcurementPackageApprovalService>();
             services.AddScoped<IProcurementWorkflowStatusApplier, ProcurementSourcingStatusApplier>();
 
+            // BE-PBJ-PS-009 — RFQ ke vendor layak semua kategori paket dan dokumen RFQ PDF tanpa harga.
+            services.AddScoped<ProcurementRfqDocumentService>();
+            services.AddScoped<ProcurementRfqService>();
+
+            // BE-PBJ-PS-010 — pencatatan penawaran vendor (catat, ubah, batalkan, daftar, detail); harga tertutup tanpa ReadPrice.
+            services.AddScoped<ProcurementQuotationService>();
+
+            // BE-PBJ-PS-011 — evaluasi teknis tanpa harga oleh evaluator yang ditunjuk per paket.
+            services.AddScoped<ProcurementTechnicalEvaluationService>();
+
+            // BE-PBJ-PS-013 — penetapan penyedia lewat Wfl, komitmen pagu per unit, dan penerap status PBJ_PACKAGE_AWARD.
+            services.AddScoped<ProcurementAwardService>();
+            services.AddScoped<IProcurementWorkflowStatusApplier, ProcurementAwardStatusApplier>();
+
             // BE-PBJ-PS-006 — lampiran paket dan RFQ: penyedia akses dokumen induk, kategori wajib dari jenis dokumen
             // paket, dan lampiran harga tertutup tanpa ProcurementPackage : ReadPrice.
             services.AddScoped<ProcurementSourcingAccessProvider>();

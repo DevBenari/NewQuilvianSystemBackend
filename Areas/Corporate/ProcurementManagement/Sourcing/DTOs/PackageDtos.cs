@@ -229,6 +229,25 @@ public sealed class PackageResponse
 
     /// <summary>Evaluator teknis aktif (PBJ-DEC-074; BE-PBJ-PS-007).</summary>
     public List<PackageEvaluatorResponse> Evaluators { get; set; } = new();
+
+    /// <summary>Semua RFQ paket, terbaru lebih dulu; RFQ gagal/dibatalkan tetap tampil sebagai riwayat (BE-PBJ-PS-009).</summary>
+    public List<PackageRfqSummaryResponse> Rfqs { get; set; } = new();
+
+    /// <summary>Penetapan terakhir paket (BE-PBJ-PS-013); nilainya <c>null</c> tanpa <c>ReadPrice</c>.</summary>
+    public PackageAwardSummaryResponse? Award { get; set; }
+}
+
+/// <summary>Ringkasan satu RFQ pada detail paket. Contoh: RFQ-000007 Gagal, RFQ-000009 Terkirim batas 20-04-2027 16.00.</summary>
+public sealed class PackageRfqSummaryResponse
+{
+    public Guid Id { get; set; }
+    public string? RfqNumber { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string StatusLabel { get; set; } = string.Empty;
+    public DateTimeOffset Deadline { get; set; }
+    public DateTimeOffset? SentAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public int InvitationCount { get; set; }
 }
 
 // =====================================================================================
