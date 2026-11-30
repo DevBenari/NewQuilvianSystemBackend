@@ -387,3 +387,39 @@ public sealed class ReopenPackagePreparationRequest
     [Required] public Guid ExpectedRowVersion { get; set; }
     [MaxLength(500)] public string? Reason { get; set; }
 }
+
+// =====================================================================================
+// BE-PBJ-PS-014 — nomor PO BLM dan ringkasan paket untuk layar PR (PBJ-DEC-011, 079, 080; PBJ-ASM-009).
+// =====================================================================================
+
+/// <summary>
+/// Catat nomor PO BLM (<c>POST /procurement-packages/{id}/purchase-order</c>). Hanya setelah penetapan disetujui; nomor yang
+/// sudah tercatat di paket lain ditolak. Contoh: <c>{ "purchaseOrderNumber": "PO-2026-0412", "expectedRowVersion": "…" }</c>.
+/// </summary>
+public sealed class RecordPurchaseOrderRequest
+{
+    [MaxLength(50)] public string? PurchaseOrderNumber { get; set; }
+    public Guid ExpectedRowVersion { get; set; }
+}
+
+/// <summary>
+/// Ringkasan paket untuk satu baris PR (<c>GET /procurement-packages/request-summary</c>), tanpa harga (PBJ-DEC-079, 080). Contoh
+/// untuk Rina (IGD): baris 1 kursi roda → PKT-000012, Penyedia Ditetapkan, PT Sehat Medika.
+/// </summary>
+public sealed class PackageRequestSummary
+{
+    public Guid PurchaseRequestLineId { get; set; }
+    public int PurchaseRequestLineNo { get; set; }
+    public string ItemName { get; set; } = string.Empty;
+    public Guid PackageId { get; set; }
+    public string? PackageNumber { get; set; }
+    public string PackageTitle { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string StatusLabel { get; set; } = string.Empty;
+
+    /// <summary>Vendor dari penetapan yang disetujui; kosong sebelum penetapan disetujui.</summary>
+    public Guid? AwardedSupplierId { get; set; }
+    public string? AwardedSupplierName { get; set; }
+    public string? PurchaseOrderNumber { get; set; }
+    public DateTimeOffset? PurchaseOrderRecordedAt { get; set; }
+}

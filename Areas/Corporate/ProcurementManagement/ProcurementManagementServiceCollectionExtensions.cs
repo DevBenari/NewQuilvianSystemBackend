@@ -122,6 +122,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             services.AddScoped<ProcurementAwardService>();
             services.AddScoped<IProcurementWorkflowStatusApplier, ProcurementAwardStatusApplier>();
 
+            // BE-PBJ-PS-014 — nomor PO BLM (paket AWARDED → ORDERED) dan ringkasan paket untuk layar PR, tanpa harga.
+            services.AddScoped<ProcurementPackageOrderService>();
+
             // BE-PBJ-PS-006 — lampiran paket dan RFQ: penyedia akses dokumen induk, kategori wajib dari jenis dokumen
             // paket, dan lampiran harga tertutup tanpa ProcurementPackage : ReadPrice.
             services.AddScoped<ProcurementSourcingAccessProvider>();

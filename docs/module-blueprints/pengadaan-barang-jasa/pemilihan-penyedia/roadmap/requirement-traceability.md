@@ -25,6 +25,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 - `BE-PBJ-PS-011` ✅ — evaluasi teknis: daftar paket yang menugaskan evaluator, data teknis tanpa harga, penilaian Lulus/Tidak lulus berversi, pencatat ≠ penilai; uji runtime 14/14 `PASS` (`AT-PS-30` API, `31`, `32`, `33`); laporan [BE-PBJ-PS-011](../task/report/backend/BE-PBJ-PS-011.md).
 - `BE-PBJ-PS-012` ✅ — negosiasi per putaran (harga tidak naik, hanya sah dan Lulus) dan perbandingan dengan peringkat di antara penawaran sah, Lulus, dan layak; uji runtime 15/15 `PASS` (`AT-PS-34`); laporan [BE-PBJ-PS-012](../task/report/backend/BE-PBJ-PS-012.md).
 - `BE-PBJ-PS-013` ✅ — penetapan lewat `Wfl` (ajukan, ajukan ulang, tarik, cabut, sinkron ulang), kelayakan diperiksa saat diajukan dan diterapkan, komitmen pagu per garis pagu, galat pagu tidak ada lalu sinkron ulang; uji runtime 16/16 `PASS` (`AT-PS-40`..`46`, `55`); laporan [BE-PBJ-PS-013](../task/report/backend/BE-PBJ-PS-013.md).
+- `BE-PBJ-PS-014` ✅ — catat nomor PO BLM (paket `AWARDED` → `ORDERED`, nomor unik antar paket) dan ringkasan paket per baris PR tanpa harga untuk Unit Peminta; cabut penetapan sesudah PO ditolak; uji runtime 13/14 + susulan `T-11b` `PASS` (`AT-PS-50`, `51`; butir gagal `T-11` adalah hak akses fixture skrip); laporan [BE-PBJ-PS-014](../task/report/backend/BE-PBJ-PS-014.md).
 - Task lain belum dikerjakan.
 
 ## 1. Functional requirement → task
@@ -53,8 +54,8 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | FR-PS-042 penetapan satu vendor | `PBJ-DEC-070`, `073`, `076`, `085` | API §Package Award; VAL-139..143 | `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` | `AT-PS-40`, `41`, `42`, `45` ✅ backend ([BE-PBJ-PS-013](../task/report/backend/BE-PBJ-PS-013.md) `T-02`..`T-06`); `UAT-PS-10` |
 | FR-PS-043 komitmen per garis pagu | `PBJ-DEC-078`, `084`, `092`, `094` | INT §1; STATE §3 | `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` | `AT-PS-43`, `44`, `46` ✅ backend ([BE-PBJ-PS-013](../task/report/backend/BE-PBJ-PS-013.md) `T-07`, `T-09`, `T-10`); `UAT-PS-09` |
 | FR-PS-044 cabut penetapan sebelum PO | `PBJ-DEC-093` | VAL-146 | `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` | `AT-PS-55` ✅ backend ([BE-PBJ-PS-013](../task/report/backend/BE-PBJ-PS-013.md) `T-12`) |
-| FR-PS-050 nomor PO unik | `PBJ-DEC-011`; `PBJ-ASM-009` | VAL-145, 146 | `BE-PBJ-PS-014` | `FE-PBJ-PS-007` | `AT-PS-50`, `51`; `UAT-PS-11`, `12` |
-| FR-PS-051 unit peminta melihat paketnya | `PBJ-DEC-079`, `080` | API `request-summary` | `BE-PBJ-PS-014` | `FE-PBJ-PS-007` | `UAT-PS-11` |
+| FR-PS-050 nomor PO unik | `PBJ-DEC-011`; `PBJ-ASM-009` | VAL-145, 146 | `BE-PBJ-PS-014` ✅ | `FE-PBJ-PS-007` | `AT-PS-50`, `51` ✅ backend ([BE-PBJ-PS-014](../task/report/backend/BE-PBJ-PS-014.md) `T-08`, `T-02`; cabut sesudah PO `T-07`); `UAT-PS-11`, `12` |
+| FR-PS-051 unit peminta melihat paketnya | `PBJ-DEC-079`, `080` | API `request-summary` | `BE-PBJ-PS-014` ✅ | `FE-PBJ-PS-007` | Ringkasan tanpa harga ✅ backend ([BE-PBJ-PS-014](../task/report/backend/BE-PBJ-PS-014.md) `T-01`, `T-10`, `T-11`, `T-11b`); `UAT-PS-11` |
 | Lampiran harga tertutup | `PBJ-DEC-079`; `PBJ-CAP-004` | API §Perubahan sub-modul lain | `BE-PBJ-PS-006` ✅ | `FE-PBJ-PS-003`, `005` | `AT-PS-31` (bagian lampiran) — saringan ✅ untuk pemegang `Read` tanpa `ReadPrice` ([BE-PBJ-PS-006](../task/report/backend/BE-PBJ-PS-006.md) `T-05`, `T-06`, `T-08`); cabang evaluator ✅ ([BE-PBJ-PS-011](../task/report/backend/BE-PBJ-PS-011.md) `T-04`) |
 | Label "termasuk PPN" di PR dan pagu | `PBJ-DEC-084` | API §Perubahan sub-modul lain | — | `FE-PBJ-PS-007` | Tangkapan layar PR dan pagu |
 | Standar layar daftar | `PBJ-FE-004` | FE §4 | — | `FE-PBJ-PS-002`, `004`, `005`, `006` | `AT-PS-65` |
@@ -79,7 +80,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | `PBJ-DEC-076`, `092` (kelayakan saat diajukan dan diterapkan) | `BE-PBJ-PS-013` ✅ |
 | `PBJ-DEC-077` (batal sebelum PO) | `BE-PBJ-PS-005` ✅ (`ReleaseLinesAsync`), `015`; `FE-PBJ-PS-007` |
 | `PBJ-DEC-078`, `094` (komitmen per baris asal; garis pagu wajib ada) | `BE-PBJ-PS-013` ✅ |
-| `PBJ-DEC-079` (harga terbatas) | `BE-PBJ-PS-005` ✅ (DTO paket), `006` ✅ (lampiran), `011` ✅ (evaluasi tanpa harga), `014`; `FE-PBJ-PS-002`, `005`, `007` |
+| `PBJ-DEC-079` (harga terbatas) | `BE-PBJ-PS-005` ✅ (DTO paket), `006` ✅ (lampiran), `011` ✅ (evaluasi tanpa harga), `014` ✅ (ringkasan PR tanpa harga); `FE-PBJ-PS-002`, `005`, `007` |
 | `PBJ-DEC-081` (batas waktu mengikat) | `BE-PBJ-PS-009` ✅, `010` ✅; `FE-PBJ-PS-004` |
 | `PBJ-DEC-083` (pecah, metode tetap) | `BE-PBJ-PS-015`; `FE-PBJ-PS-007` |
 | `PBJ-DEC-084` (termasuk PPN) | `BE-PBJ-PS-010` ✅, `013` ✅; `FE-PBJ-PS-007` (label) |
@@ -93,7 +94,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | `PBJ-ASM-006` (RFQ ke vendor layak) | `BE-PBJ-PS-009` ✅ |
 | `PBJ-ASM-007` (dokumen wajib persiapan) | `BE-PBJ-PS-001` ✅, `007` ✅, `008` ✅ |
 | `PBJ-ASM-008` (nomor `PKT`/`RFQ`) | `BE-PBJ-PS-001` ✅, `008` ✅ (`PKT`), `009` ✅ (`RFQ`) |
-| `PBJ-ASM-009` (nomor PO BLM) | `BE-PBJ-PS-014` |
+| `PBJ-ASM-009` (nomor PO BLM) | `BE-PBJ-PS-014` ✅ |
 
 ## 3. Matriks uji → task
 
@@ -104,7 +105,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | 3. RFQ dan penawaran | `AT-PS-20`..`26` | `BE-PBJ-PS-009` ✅ (`20`..`22`, `24`), `010` ✅ (`23`, `25`, `26`); `FE-PBJ-PS-004` |
 | 4. Evaluasi dan negosiasi | `AT-PS-30`..`35` | `BE-PBJ-PS-011` ✅ (`30`..`33`), `012` ✅ (`34`), `009` ✅ (`35`); `FE-PBJ-PS-005`, `006` |
 | 5. Penetapan dan komitmen | `AT-PS-40`..`46` | `BE-PBJ-PS-013` ✅; `FE-PBJ-PS-006` (`40`, `41`) |
-| 6. PO, batal, pecah | `AT-PS-50`..`55` | `BE-PBJ-PS-014` (`50`, `51`), `015` (`52`..`54`), `013` ✅ (`55`); `FE-PBJ-PS-006` (`55`), `007` |
+| 6. PO, batal, pecah | `AT-PS-50`..`55` | `BE-PBJ-PS-014` ✅ (`50`, `51`), `015` (`52`..`54`), `013` ✅ (`55`); `FE-PBJ-PS-006` (`55`), `007` |
 | 7. Fondasi dan konformitas | `AT-PS-60`..`65` | `BE-PBJ-PS-001`, `004` (`60`..`62`, `64`); FE (`61`, `63`, `65`) |
 
 Setiap `AT-PS-*` dan `UAT-PS-01`..`14` punya sekurang-kurangnya satu task.
