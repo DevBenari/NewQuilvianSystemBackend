@@ -275,6 +275,7 @@ pengganti) diberikan ke pegawai yang benar, pengajuan akan gagal "alur persetuju
 | G-A4 | Konfigurasi | Akses Role produksi: Keuangan (`Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`, `ApprovalInbox`), pihak terkait (`Read`, `ReadAllUnits`, `ReadAmount`), Pengadaan berizin Edit/Hapus (`Update`) | Tanpa centang, Keuangan tidak melihat rencana unit lain | Admin Akses Role (K-6) |
 | G-A5 | Test/kontrak | Kalimat `AT-PP-73` "langkah 1 → 409" tidak tercapai oleh Keuangan karena rencana belum terlihat (404) | Tidak ada risiko perilaku; teks uji kurang tepat | `design-business-module` (amendment `PBJ-PP-TEST`) |
 | G-A6 (kode `BE-PBJ-015`, uji menunggu build) | Keamanan/privasi | Lampiran rencana yang berisi harga tidak disaring per jenis bagi pembaca tanpa `ReadAmount` | Angka bisa terbaca dari berkas lampiran | `grill-me` (perlu keputusan jenis lampiran harga) (K-7) |
+| G-A8 | Integrasi | Menyunting langkah `PBJ-*` di master Wfl menormalkan kode (`PBJ-RKB-01` → `PBJ_RKB_01`); tanpa toleransi, tahap, visibilitas, dan koreksi Keuangan rusak diam-diam. Ditemukan uji `AT-PP-79` 30 November 2026; diperbaiki `BE-PBJ-015` (pencocokan kebal normalisasi), uji ulang menunggu build | Tinggi bila tidak diperbaiki | `BE-PBJ-015` |
 | ~~G-A7~~ (dibersihkan 30 November 2026: 8 unit, 14 jabatan, 14 pegawai, 14 akun, 118 policy) | Data uji | Fixture `TEST-PBJ RKB <stempel>` (unit, akun, rencana) dan tiga matriks uji nonaktif tersisa di `QuilvianNewDevSukma` | Mengotori data dev pribadi | Pengguna (izin SQL pembersihan) (K-8) |
 
 ### 10.4 Syarat tambahan

@@ -295,7 +295,7 @@ engineering canonical.
 | Verifikasi | ESLint tidak relevan; QBE Strict; build oleh pengguna; uji runtime HTTP |
 | Risiko / pemilik | Unit tanpa baris matriks tidak dapat mengajukan RKB sampai admin menambahkannya — pemilik: admin Wfl |
 | DoD | Kriteria + laporan `task/report/backend/BE-PBJ-015.md` |
-| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; QBE Strict `PASS`; build dan uji `AT-PP-79`/`80` `NOT RUN` (menunggu build pengguna). Laporan: [laporan](../task/report/backend/BE-PBJ-015.md) |
+| **Status** | 🟡 **SEBAGIAN 30 November 2026.** QBE Strict `PASS`; `AT-PP-80` `PASS`; `AT-PP-79` menemukan cacat normalisasi kode langkah Wfl (diperbaiki, uji ulang menunggu build). Laporan: [laporan](../task/report/backend/BE-PBJ-015.md) |
 
 ## Tidak masuk roadmap ini
 

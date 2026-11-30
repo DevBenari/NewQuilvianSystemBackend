@@ -14,7 +14,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `7be8498b` (branch `sukmagp`, perubahan belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — kode selesai, QBE Strict `PASS`; build dan uji runtime `AT-PP-79`/`80` menunggu build pengguna |
+| Status | 🟡 Sebagian — `AT-PP-80` lulus; `AT-PP-79` menemukan cacat normalisasi kode langkah, sudah diperbaiki, uji ulang menunggu build |
 
 **Backend Governance Preflight:** Area `Corporate`; Module `ProcurementManagement / Procurement`; Submodule `Planning` dan
 `Common`; prefix `Prc` `ACTIVE`; `NEW CODE`; tanpa entity dan migration. QBE: `QBE-API-001`, `QBE-PERM-001`,
@@ -43,7 +43,9 @@
 | `Common/Services/IProcurementDocumentAccessProvider.cs` | Anggota bawaan `CanReadAttachmentsAsync` (bawaan `true`; PR, paket, pagu, vendor tidak berubah) |
 | `Common/Services/ProcurementAttachmentService.cs` | Daftar kosong dan unduhan 404 bila penyedia menjawab `false` |
 | `Planning/Services/ProcurementNeedPlanService.cs` | `CanReadValuesAsync`; `NeedPlanAttachmentAccessProvider.CanReadAttachmentsAsync` memakai aturan angka `PBJ-DEC-101` |
-| `Common/Seeders/ProcurementWorkflowDefinitionSeeder.cs` | `PBJ-RKB-01` sumber `ApprovalMatrix` dengan instruksi baris per unit; `02`/`03` sumber `Position` |
+| `Common/Seeders/ProcurementWorkflowDefinitionSeeder.cs` | `PBJ-RKB-01` sumber `ApprovalMatrix` dengan instruksi baris per unit; `02`/`03` sumber `Position`; langkah yang sudah disunting admin (kode ternormalisasi) tidak ditambah ulang |
+| `Common/Constants/ProcurementWorkflowCodes.cs` | Bentuk kode sesudah disunting (`PBJ_RKB_0n`), `NormalizeStepCode`, `IsSameStep` |
+| `Planning/Services/ProcurementNeedPlanService.cs` (lanjutan) | Predikat tahap, `ApplyView`, `ApplyStages`, `CheckFinanceCorrectorAsync` mengenali kedua bentuk kode; `currentStepCode` selalu dalam bentuk kontrak |
 
 | Aspek | Dampak |
 | --- | --- |
@@ -57,14 +59,17 @@
 | --- | --- | --- |
 | `tooling/qbe/Invoke-QbeConformanceCheck.ps1 -Mode Strict` | VIOLATION 0, REVIEW 0 | `PASS` |
 | `dotnet build` | Permintaan build ke scratchpad ditolak pengaman sesi; menunggu build pengguna | `NOT RUN` |
-| `AT-PP-79`, `AT-PP-80` | Skrip siap: `rkb_rt2.py` (scratchpad sesi); menunggu backend hasil build baru | `NOT RUN` |
+| `dotnet build` (pengguna, 15.57) | Berhasil; backend dijalankan `--no-build` di 7184 | `PASS` (dilaporkan pengguna) |
+| `AT-PP-80` (`rkb_rt2.py`, 16.05) | Tugas langkah 01 ke jabatan Kepala Departemen unit A1 dan A2 masing-masing; unit A3 tanpa baris matriks → 409 `PBJ-VAL-091` "Approver untuk step PBJ_RKB_01 tidak dapat ditentukan.", rencana tetap `DRAFT` | `PASS` |
+| `AT-PP-79` (`rkb_rt2.py`, 16.05) | **Gagal** sebelum perbaikan: menyunting langkah 01 lewat API master Wfl mengubah kode menjadi `PBJ_RKB_01` (`WorkflowMasterDataSupport.NormalizeCode`), sehingga tahap "sudah lewat Kepala Departemen" tidak terbaca dan rencana tertutup total di tahap Keuangan (daftar dan persetujuan 404). Setelah final: lampiran 1 dan unduhan 200 | `NEW ERROR` (diperbaiki, uji ulang menunggu build) |
+| QBE Strict sesudah perbaikan | VIOLATION 0 | `PASS` |
 
 ## 5. Acceptance criteria dan Definition of Done
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
 | `AT-PP-79` lampiran tertutup sampai final | Belum terpenuhi (belum diuji) | Kode pada bagian 3 |
-| `AT-PP-80` rute matriks per unit | Belum terpenuhi (belum diuji) | Seeder + konfigurasi admin |
+| `AT-PP-80` rute matriks per unit | Terpenuhi | `rkb2.results.json` |
 | Laporan task | Terpenuhi | Berkas ini |
 
 ## 6. Catatan penutup

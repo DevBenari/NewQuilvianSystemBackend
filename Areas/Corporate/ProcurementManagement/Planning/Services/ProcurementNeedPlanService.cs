@@ -787,7 +787,7 @@ public sealed class ProcurementNeedPlanService
             .FirstOrDefaultAsync(cancellationToken);
         if (workflow == null || step == null ||
             !string.Equals(workflow.WorkflowStatus, WorkflowValueConstants.WorkflowStatus.InProgress, StringComparison.OrdinalIgnoreCase) ||
-            step.StepCodeSnapshot != ProcurementWorkflowCodes.NeedPlanFinanceStep)
+            !ProcurementWorkflowCodes.IsSameStep(step.StepCodeSnapshot, ProcurementWorkflowCodes.NeedPlanFinanceStep))
             return FinanceCorrectorCheck.NotFinanceStage;
         if (workflow.RequestedByUserId == userId) return FinanceCorrectorCheck.IsRequester;
 
@@ -1038,7 +1038,8 @@ public sealed class ProcurementNeedPlanService
             ((x.Status == ProcurementStatuses.Plan.PendingApproval || x.Status == ProcurementStatuses.Plan.Rejected) &&
              _dbContext.TrxWorkflowStepInstances.Any(s =>
                  s.WorkflowInstanceId == x.WorkflowInstanceId && !s.IsDelete &&
-                 s.StepCodeSnapshot == ProcurementWorkflowCodes.NeedPlanHeadStep &&
+                 (s.StepCodeSnapshot == ProcurementWorkflowCodes.NeedPlanHeadStep ||
+                  s.StepCodeSnapshot == ProcurementWorkflowCodes.NeedPlanHeadStepEdited) &&
                  (s.StepStatus == WorkflowValueConstants.StepStatus.Approved ||
                   s.StepStatus == WorkflowValueConstants.StepStatus.Completed))) ||
             (canEdit &&
@@ -1066,7 +1067,9 @@ public sealed class ProcurementNeedPlanService
         if (view == null) return query;
         var own = reader.OwnDepartments.ToList();
         var steps = _dbContext.TrxWorkflowStepInstances;
+        // Kedua bentuk kode langkah 01 (asli dan sesudah disunting admin Wfl, BE-PBJ-015).
         const string headStep = ProcurementWorkflowCodes.NeedPlanHeadStep;
+        const string headStepEdited = ProcurementWorkflowCodes.NeedPlanHeadStepEdited;
         const string stepApproved = WorkflowValueConstants.StepStatus.Approved;
         const string stepCompleted = WorkflowValueConstants.StepStatus.Completed;
 
@@ -1076,7 +1079,8 @@ public sealed class ProcurementNeedPlanService
                 (x.Status == ProcurementStatuses.Plan.Draft ||
                  x.Status == ProcurementStatuses.Plan.Returned ||
                  (x.Status == ProcurementStatuses.Plan.PendingApproval &&
-                  !steps.Any(s => s.WorkflowInstanceId == x.WorkflowInstanceId && !s.IsDelete && s.StepCodeSnapshot == headStep &&
+                  !steps.Any(s => s.WorkflowInstanceId == x.WorkflowInstanceId && !s.IsDelete &&
+                                  (s.StepCodeSnapshot == headStep || s.StepCodeSnapshot == headStepEdited) &&
                                   (s.StepStatus == stepApproved || s.StepStatus == stepCompleted)))));
 
         var canEdit = reader.CanEditOtherUnits;
@@ -1084,7 +1088,8 @@ public sealed class ProcurementNeedPlanService
             x.Status == ProcurementStatuses.Plan.Approved ||
             x.Status == ProcurementStatuses.Plan.Superseded ||
             ((x.Status == ProcurementStatuses.Plan.PendingApproval || x.Status == ProcurementStatuses.Plan.Rejected) &&
-             steps.Any(s => s.WorkflowInstanceId == x.WorkflowInstanceId && !s.IsDelete && s.StepCodeSnapshot == headStep &&
+             steps.Any(s => s.WorkflowInstanceId == x.WorkflowInstanceId && !s.IsDelete &&
+                            (s.StepCodeSnapshot == headStep || s.StepCodeSnapshot == headStepEdited) &&
                             (s.StepStatus == stepApproved || s.StepStatus == stepCompleted))) ||
             (canEdit && (x.Status == ProcurementStatuses.Plan.Draft || x.Status == ProcurementStatuses.Plan.Returned)));
     }
@@ -1136,18 +1141,27 @@ public sealed class ProcurementNeedPlanService
 
     private static void ApplyStages(NeedPlanResponse item, List<WorkflowStepState> states)
     {
-        string Stage(string stepCode) => StageOf(states.FirstOrDefault(x => x.StepCode == stepCode)?.StepStatus);
+        string Stage(string stepCode) => StageOf(states.FirstOrDefault(x => ProcurementWorkflowCodes.IsSameStep(x.StepCode, stepCode))?.StepStatus);
         var isFinal = item.Status is ProcurementStatuses.Plan.Approved or ProcurementStatuses.Plan.Superseded;
 
         item.HeadApprovalStatus = Stage(ProcurementWorkflowCodes.NeedPlanHeadStep);
         item.FinanceReviewStatus = Stage(ProcurementWorkflowCodes.NeedPlanFinanceStep);
         item.FinalApprovalStatus = isFinal ? NeedPlanStageStatuses.Approved : Stage(ProcurementWorkflowCodes.NeedPlanFinalStep);
+        // Kode dikembalikan dalam bentuk kontrak (PBJ-RKB-0n) walau langkah sudah disunting admin (PBJ_RKB_0n).
         item.CurrentStepCode = item.Status == ProcurementStatuses.Plan.PendingApproval
-            ? states.FirstOrDefault(x => x.IsCurrentStep)?.StepCode
+            ? CanonicalStepCode(states.FirstOrDefault(x => x.IsCurrentStep)?.StepCode)
             : null;
         item.IsHeadApproved = isFinal ||
             (item.Status is ProcurementStatuses.Plan.PendingApproval or ProcurementStatuses.Plan.Rejected &&
              item.HeadApprovalStatus == NeedPlanStageStatuses.Approved);
+    }
+
+    private static string? CanonicalStepCode(string? code)
+    {
+        if (code == null) return null;
+        foreach (var known in new[] { ProcurementWorkflowCodes.NeedPlanHeadStep, ProcurementWorkflowCodes.NeedPlanFinanceStep, ProcurementWorkflowCodes.NeedPlanFinalStep })
+            if (ProcurementWorkflowCodes.IsSameStep(code, known)) return known;
+        return code;
     }
 
     /// <summary>Status langkah Wfl → status tahap respons. Contoh: <c>InProgress</c> → <c>IN_PROGRESS</c>.</summary>

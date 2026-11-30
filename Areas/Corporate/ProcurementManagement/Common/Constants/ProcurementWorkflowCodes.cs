@@ -26,6 +26,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string NeedPlanFinanceStep = "PBJ-RKB-02";
         public const string NeedPlanFinalStep = "PBJ-RKB-03";
 
+        /// <summary>
+        /// Bentuk kode langkah sesudah disunting admin di master Wfl: <c>WorkflowMasterDataSupport.NormalizeCode</c> mengganti
+        /// karakter non-alfanumerik dengan <c>_</c> (BE-PBJ-015). Contoh: admin mengganti sumber penyetuju langkah 01 →
+        /// kodenya menjadi <c>PBJ_RKB_01</c>. Kedua bentuk dianggap langkah yang sama.
+        /// </summary>
+        public const string NeedPlanHeadStepEdited = "PBJ_RKB_01";
+        public const string NeedPlanFinanceStepEdited = "PBJ_RKB_02";
+        public const string NeedPlanFinalStepEdited = "PBJ_RKB_03";
+
+        /// <summary>Bentuk baku pembanding kode langkah: huruf besar, non-alfanumerik → <c>_</c>.</summary>
+        public static string NormalizeStepCode(string? code) =>
+            System.Text.RegularExpressions.Regex.Replace((code ?? string.Empty).Trim().ToUpperInvariant(), "[^A-Z0-9]+", "_").Trim('_');
+
+        /// <summary>true bila dua kode menunjuk langkah yang sama, mis. <c>PBJ-RKB-01</c> dan <c>PBJ_RKB_01</c>.</summary>
+        public static bool IsSameStep(string? left, string? right) =>
+            left != null && right != null && NormalizeStepCode(left) == NormalizeStepCode(right);
+
         public const string PackagePlanDefinition = "PBJ-RPK";
         public const string BudgetDefinition = "PBJ-PAGU";
 

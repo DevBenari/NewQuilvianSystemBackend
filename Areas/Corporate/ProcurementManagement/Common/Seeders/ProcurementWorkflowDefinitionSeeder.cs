@@ -181,11 +181,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                     definitionAdded++;
                 }
 
-                var stepCodes = seed.Steps.Select(x => x.Code).ToList();
-                var existingSteps = await dbContext.Set<MstWorkflowStep>()
-                    .Where(x => x.WorkflowDefinitionId == definitionId && stepCodes.Contains(x.StepCode))
-                    .Select(x => x.StepCode)
-                    .ToListAsync(cancellationToken);
+                // Langkah yang sudah disunting admin tersimpan dengan kode ternormalisasi (PBJ-RKB-01 → PBJ_RKB_01,
+                // WorkflowMasterDataSupport.NormalizeCode); kedua bentuk dianggap sudah ada agar tidak tercipta duplikat (BE-PBJ-015).
+                var existingSteps = (await dbContext.Set<MstWorkflowStep>()
+                        .Where(x => x.WorkflowDefinitionId == definitionId)
+                        .Select(x => x.StepCode)
+                        .ToListAsync(cancellationToken))
+                    .Select(ProcurementWorkflowCodes.NormalizeStepCode)
+                    .ToHashSet();
 
                 // Langkah yang ditambahkan ke definisi yang SUDAH ada dibuat tidak aktif: definisi itu mungkin sudah
                 // diaktifkan admin, dan langkah baru tanpa penyetuju akan menggagalkan setiap pengajuan. Contoh:
@@ -193,7 +196,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                 // jabatannya lalu mengaktifkan (PBJ-DEC-098). Langkah pada definisi baru tetap aktif karena
                 // definisinya sendiri belum aktif.
                 var stepActive = found == null;
-                foreach (var step in seed.Steps.Where(x => !existingSteps.Contains(x.Code)))
+                foreach (var step in seed.Steps.Where(x => !existingSteps.Contains(ProcurementWorkflowCodes.NormalizeStepCode(x.Code))))
                 {
                     dbContext.Set<MstWorkflowStep>().Add(new MstWorkflowStep
                     {
