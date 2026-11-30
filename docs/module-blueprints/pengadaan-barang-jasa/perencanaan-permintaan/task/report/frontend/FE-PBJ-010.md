@@ -13,7 +13,7 @@
 | Model | Claude Opus 5.5 |
 | Commit frontend saat dikerjakan | `5845f90b` (branch `sukmagpV2`, belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — kode selesai dan lint bersih; build dan uji layar tidak dijalankan atas larangan task |
+| Status | ✅ Selesai — ESLint bersih; `npm run build` pengguna berhasil sesudah perubahan menu baris; uji layar P1–P3 lulus (bagian 9) |
 
 ## 1. Keadaan yang ditemukan di awal
 
@@ -88,7 +88,7 @@ toast berhasil/gagal, dan klik ganda dicegah `useProcurementAction`.
 | Pemeriksaan | Hasil | Klasifikasi |
 | --- | --- | --- |
 | `npx eslint` 8 berkas daftar/detail/menu/util | 0 error; 2 warning lama `react-hooks/set-state-in-effect` di `planning-revision-view.jsx` | `PASS` / `EXISTING` |
-| `npm run build` | Tidak dijalankan | `NOT RUN` (dilarang task) |
+| `npm run build` | Dijalankan pengguna, berhasil (sesudah perubahan menu baris) | `PASS` (dilaporkan pengguna) |
 | `MANUAL TEST` | `NOT FEASIBLE` — server dev dilarang dijalankan task ini | `NOT RUN` |
 | `AUTOMATED TEST` | `SKIPPED (opsional)` — kebijakan test repository | — |
 
@@ -96,8 +96,8 @@ toast berhasil/gagal, dan klik ganda dicegah `useProcurementAction`.
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| `AT-PP-77` submenu, tab, halaman utama, Edit/Hapus | Belum terpenuhi (belum diuji layar) | Berkas pada 3.2 |
-| Bagian FE `AT-PP-69`/`71` angka tertutup | Belum terpenuhi (belum diuji layar) | `formatPlanValue` |
+| `AT-PP-77` submenu, tab, halaman utama, Edit/Hapus | Terpenuhi (uji layar bagian 9) | Berkas pada 3.2 |
+| Bagian FE `AT-PP-69`/`71` angka tertutup | Terpenuhi (uji layar bagian 9) | `formatPlanValue` |
 | Laporan task | Terpenuhi | Berkas ini |
 
 ## 8. Catatan penutup
@@ -107,3 +107,19 @@ toast berhasil/gagal, dan klik ganda dicegah `useProcurementAction`.
 | Risiko tersisa | — (lanjutan 30 November 2026: ringkasan mengirim `view` sesuai tab; label banding versi `HIDDEN` = "Tertutup") |
 | Perubahan sampingan | `NONE` |
 | Langkah berikutnya | Uji layar dengan aktor penyusun, Kepala Departemen, Keuangan, dan Pengadaan setelah backend dibangun |
+
+## 9. Uji layar Playwright 30 November 2026 (lanjutan)
+
+Dev server `next dev` di `http://localhost:3000` terhadap backend 7184, Chromium headless 1600×1000, geolokasi dalam
+geofence RS, aktor non-SuperAdmin `TEST-PBJ RKB`. Skrip `rkb_pw.cjs`, bukti `rkb.pw.results.json` dan `shots/*.png` di
+scratchpad sesi. `npm run build` dijalankan pengguna dan berhasil **sebelum** perubahan menu baris (lihat di bawah).
+
+| ID | Skenario | Hasil |
+| --- | --- | --- |
+| P1 | Penyusun: butir menu "Pengajuan Rencana Kebutuhan Tahunan"; tab Pengajuan memuat draf 2026 dan tombol "+ Buat Rencana"; tab Riwayat Pengajuan memuat RKB-000009 (empat status Disetujui) dan RKB-000010 Dibatalkan (AT-PP-77) | `PASS` |
+| P2 | `procR`: baris tahap Keuangan bernilai "Tertutup", baris final Rp 28.200.000, menu baris hanya "Buka"; rincian menampilkan peringatan angka belum dibuka dan sel "Tertutup" | `PASS` |
+| P3 | `procE`: menu baris draf memuat Edit dan Hapus; Hapus dengan alasan membatalkan draf (status `CANCELLED`) | `PASS` |
+
+**Perbaikan dari uji layar:** pada lebar 1600 px kolom Aksi (tiga tombol) terdorong ke luar layar karena 10 kolom data.
+Aksi baris diganti `RowActionMenu` (base component, keputusan `REUSE`, dipakai modul Aset) dan lebar kolom tahap
+dikurangi. ESLint 0 error; P2 dan P3 dijalankan sesudah perubahan ini. `npm run build` diulang pengguna sesudahnya dan berhasil (30 November 2026).

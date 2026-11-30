@@ -275,6 +275,19 @@ public sealed class ProcurementNeedPlanService
         return await _historyWriter.ReadAsync(ProcurementDocumentTypes.NeedPlan, id, cancellationToken);
     }
 
+    /// <summary>
+    /// Angka (dan isi lampiran, PBJ-DEC-104) rencana ini terbuka bagi pengguna? Rencana yang tidak terlihat → false.
+    /// Contoh: petugas Pengadaan tanpa <c>ReadAmount</c> pada RKB unit lain di tahap Keuangan → false; setelah APPROVED → true.
+    /// </summary>
+    public async Task<bool> CanReadValuesAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
+    {
+        var reader = await ResolveReaderAsync(user, cancellationToken);
+        var plan = await Visible(reader).Where(x => x.Id == id)
+            .Select(x => new { x.DepartmentId, x.Status, x.CreateBy })
+            .FirstOrDefaultAsync(cancellationToken);
+        return plan != null && reader.CanSeeValues(plan.DepartmentId, plan.Status, plan.CreateBy);
+    }
+
     /// <summary>Hak atas rencana untuk lampiran: tidak terlihat → None; DRAFT/RETURNED → Edit; selain itu → Read.</summary>
     public async Task<ProcurementDocumentAccessLevel> GetAccessLevelAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
     {
@@ -1470,6 +1483,10 @@ public sealed class NeedPlanAttachmentAccessProvider : IProcurementDocumentAcces
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Lampiran mengikuti aturan angka rencana (PBJ-DEC-104, BE-PBJ-015).</summary>
+    public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.CanReadValuesAsync(user, documentId, cancellationToken);
 }
 
 /// <summary>Penerap status Wfl untuk rencana kebutuhan (<c>PBJ_NEED_PLAN</c>, BE-PBJ-009).</summary>

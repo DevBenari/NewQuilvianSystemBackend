@@ -133,6 +133,7 @@ juga sah pada `RETURNED`.
 | `POST` | `/{id}/submit` | Tambahan penolakan bila unit rencana ≠ unit HR utama pemohon | (tetap) | (tetap) | (tetap) | + 422 `PBJ-VAL-045` |
 | `POST` | `/{id}/cancel` | Batal kini sah pada `DRAFT` dan `RETURNED`; instance `Wfl` yang dikembalikan ditutup lebih dulu | (tetap `Update`) | (tetap) | (tetap) | (tetap) |
 | `GET` | `/summary` | Tambahan parameter `view` (nilai sama dengan daftar) agar ringkasan sesuai tab | `ProcurementNeedPlan : Read` | `view` | `NeedPlanSummaryResponse` | 200, 422 `PBJ-VAL-094` |
+| `GET` | `attachments?documentType=PBJ_NEED_PLAN&documentId=…` dan unduhannya | 1.5 (`PBJ-DEC-104`): daftar kosong dan unduhan 404 bagi pembaca yang angkanya tertutup | `ProcurementAttachment : Read` | — | `List<ProcurementAttachmentResponse>` | 200, 404 |
 | `GET` | `/{id}/compare/{otherId}` | `changeType` baru `HIDDEN` bila baris ada di kedua versi tetapi angka salah satu versi tertutup | `ProcurementNeedPlan : Read` | — | `NeedPlanVersionCompareResponse` | 200, 404, 422 |
 
 **`NeedPlanFinanceCorrectionRequest`:** `expectedRowVersion` (Guid, wajib), `lines` (wajib, minimal 1) berisi

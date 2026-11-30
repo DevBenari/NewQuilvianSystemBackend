@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-PERM` · `last_changed_in: 1.4` (`PBJ-DEC-099`..`101`, 2026-11-30) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-PERM` · `last_changed_in: 1.5` (`PBJ-DEC-103`, `104`, 2026-11-30; 1.4 `PBJ-DEC-099`..`101`) · status `approved` (`PBJ-DEC-034`) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `PBJ-DEC-005`, `007`, `017`, `020`, `023`, `026`; `PBJ-PP-API` 1.0 |
 
@@ -53,14 +53,14 @@ konvensi (`GET` tidak dicatat, selain itu dicatat), tanpa pengecualian.
 
 | Peran | Tambahan izin `ProcurementNeedPlan` |
 | --- | --- |
-| Kepala Departemen | `ApprovalInbox` seperti sebelumnya; role Identity penyetuju langkah `PBJ-RKB-01` (`DepartmentHead`) dan penempatan di departemen unitnya |
-| Keuangan / Anggaran | `Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`; `ApprovalInbox : Read, Approve, Reject, Return`; role Identity langkah `PBJ-RKB-02` (`FinanceOfficer`) |
+| Kepala Departemen | `ApprovalInbox` seperti sebelumnya; ditunjuk lewat baris matriks `PBJ-RKB-01` per departemen → jabatan Kepala Departemen unit itu (1.5, `PBJ-DEC-103`), bukan role Identity |
+| Keuangan / Anggaran | `Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`; `ApprovalInbox : Read, Approve, Reject, Return`; ditunjuk lewat jabatan Keuangan pada langkah `PBJ-RKB-02` (1.5, `PBJ-DEC-103`) |
 | Pihak terkait (jabatan langkah `PBJ-RKB-03`) | `Read`, `ReadAllUnits`, `ReadAmount`; `ApprovalInbox : Read, Approve, Reject, Return` |
 | Tim Pengadaan | Tetap `Read`, `Revise`, `ReadAllUnits`; petugas yang diberi hak Edit/Hapus ditambah `Update` (`PBJ-DEC-100`). **Tanpa** `ReadAmount` |
 | Manajer Pengadaan | Tidak lagi penyetuju rencana kebutuhan (`PBJ-DEC-098`) |
 
 **Aturan visibilitas server (`PBJ-DEC-101`)** — berlaku di daftar, ringkasan, detail, versi, banding versi,
-riwayat, persetujuan, koreksi, dan lampiran:
+riwayat, persetujuan, koreksi, dan lampiran (1.5, `PBJ-DEC-104`: daftar lampiran kosong dan unduhan 404 bila angka tertutup; tab Persetujuan tetap terbuka):
 
 | Pembaca | Dokumen terlihat | Angka (kuantitas, harga, nominal, pemakaian) |
 | --- | --- | --- |

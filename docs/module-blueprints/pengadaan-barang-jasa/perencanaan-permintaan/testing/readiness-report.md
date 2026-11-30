@@ -217,3 +217,74 @@ tidak tampil, karena jabatannya belum diberi `ProcurementRequest : Read`. Hanya 
 2. Admin Akses Role: terapkan bundel `PBJ-DEC-039` (K-2).
 3. Product Owner: tunjuk pemilik keamanan (K-3).
 4. UAT bersama pengguna (K-4), lalu `verify-module-readiness` ulang untuk sign-off.
+
+## 10. Audit amendment Rencana Kebutuhan Tahunan — 30 November 2026
+
+| Field | Nilai |
+| --- | --- |
+| Slice | Revisi Rencana Kebutuhan Tahunan: tiga tahap persetujuan, visibilitas bertahap, koreksi Keuangan, Edit/Hapus Pengadaan, submenu Pengajuan dan Riwayat Pengajuan |
+| Keputusan | `PBJ-DEC-098`..`102` (`approved`, 30 November 2026) |
+| Kontrak | `PBJ-PP-API` 1.5, `-STATE` 1.1, `-VAL` 1.3, `-PERM` 1.4, `-TEST` 1.3 |
+| Source | Backend `7be8498b` (`sukmagp`; kode slice di-commit, delapan berkas dokumen belum); frontend `495631b18` (`sukmagpV2`) + 1 berkas belum di-commit (`plan-document-list-view.jsx`, menu baris) |
+| Skill | `verify-module-readiness` (read-only terhadap source) |
+| Verdict slice | **`READY_WITH_CONDITIONS`** |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`** (bagian 6, K-1..K-4); slice ini menambah syarat K-5..K-8 di bawah |
+
+**Ringkasnya:** kode, kontrak, dan uji slice ini terbukti — 17/17 skenario API dan 4/4 skenario layar lulus dengan akun
+non-SuperAdmin. Yang belum siap adalah **konfigurasi produksi**: penyetuju Kepala Departemen dan Keuangan dicari lewat
+role Identity yang belum ada di basis data, sehingga uji memakai konfigurasi penyetuju uji (matriks `SpecificUser`).
+**Contoh:** di produksi, tugas RKB IGD harus jatuh ke Kepala Departemen IGD; sampai role `DepartmentHead` (atau role
+pengganti) diberikan ke pegawai yang benar, pengajuan akan gagal "alur persetujuan belum dikonfigurasi" (409
+`PBJ-VAL-091`), bukan jatuh ke orang yang salah.
+
+### 10.1 Skor per dimensi
+
+| Dimensi | Bobot | Skor | Bukti | Gap/blocker |
+| --- | ---: | ---: | --- | --- |
+| Fondasi/desain | 20 | 18 | 5/5 keputusan `approved`; 5 kontrak naik versi; amendment arsitektur BE/FE; flowchart | Grafik dependency dan tabel gelombang roadmap belum memuat 4 task baru (G-A1) |
+| Backend | 25 | 25 | 2/2 task ✅ dengan laporan; QBE Strict `PASS` 9 berkas; build pengguna `PASS`; `NeedPlansController`, `ProcurementNeedPlanService@7be8498b` | — |
+| Frontend | 20 | 19 | 2/2 task ✅ dengan laporan; ESLint 0 error; `npm run build` pengguna `PASS` | Perubahan menu baris belum di-commit (G-A2) |
+| Integrasi/runtime | 20 | 13 | Alur Wfl tiga langkah, sinkron status, tutup instance `RETURNED` terbukti (R6, R9, R13–R15) | Resolusi penyetuju `DepartmentHead`/`FinanceOfficer` belum teruji; role belum ada (G-A3) |
+| Verifikasi | 15 | 14 | `AT-PP-67`..`78`: 12/12 berbukti (`rkb.results.json`, `rkb.pw.results.json`, tangkapan layar) | `AT-PP-73` cabang "langkah 1 → 409" hanya teruji sebagai 404 bagi Keuangan (tidak terlihat) dan 409 sesudah langkah Keuangan (R13) (G-A5) |
+| **Total** | 100 | **89** | | |
+
+### 10.2 Uji penerimaan slice
+
+| AT | Bukti | Hasil |
+| --- | --- | --- |
+| `AT-PP-67` | R5 | `PASS` |
+| `AT-PP-68` | R6, R9, R13, R14 (penyetuju uji) | `PASS` |
+| `AT-PP-69` | R10, P2 | `PASS` |
+| `AT-PP-70` | R3, R7 | `PASS` |
+| `AT-PP-71` | R14, P2 | `PASS` |
+| `AT-PP-72` | R12, P4 | `PASS` |
+| `AT-PP-73` | R11, R13 | `PASS` (catatan G-A5) |
+| `AT-PP-74` | R11 | `PASS` |
+| `AT-PP-75` | R4, R7, R15, P3 | `PASS` |
+| `AT-PP-76` | R15 | `PASS` |
+| `AT-PP-77` | R2, P1, P3 | `PASS` |
+| `AT-PP-78` | P2, P4 | `PASS` |
+
+### 10.3 Gap, dikelompokkan
+
+| ID | Kelompok | Gap | Dampak | Diarahkan ke |
+| --- | --- | --- | --- | --- |
+| ~~G-A1~~ | Dokumentasi delivery | **Ditutup 30 November 2026** (`plan-module-delivery`): blok grafik dan baris gelombang untuk `BE-PBJ-013/014` dan `FE-PBJ-010/011` ditambahkan; pasangan prasyarat BE 17, FE 24 | — | — |
+| G-A2 | Operasional | `plan-document-list-view.jsx` (menu baris) dan delapan dokumen backend belum di-commit | Commit berikutnya tanpa berkas ini mengembalikan kolom Aksi yang terpotong | Pengguna (commit mandiri) |
+| G-A3 (keputusan `PBJ-DEC-103`; seed `BE-PBJ-015`) | Data/konfigurasi | Role Identity `DepartmentHead` dan `FinanceOfficer` tidak ada; tidak ada endpoint memberi role; definisi `PBJ-RKB` `Draft`/tidak aktif, langkah 01/02 masih sumber lama, langkah 03 tanpa jabatan | `PBJ-RKB` tidak dapat dipakai di produksi sampai dikonfigurasi | Admin Wfl + keputusan pengguna (K-5) |
+| G-A4 | Konfigurasi | Akses Role produksi: Keuangan (`Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`, `ApprovalInbox`), pihak terkait (`Read`, `ReadAllUnits`, `ReadAmount`), Pengadaan berizin Edit/Hapus (`Update`) | Tanpa centang, Keuangan tidak melihat rencana unit lain | Admin Akses Role (K-6) |
+| G-A5 | Test/kontrak | Kalimat `AT-PP-73` "langkah 1 → 409" tidak tercapai oleh Keuangan karena rencana belum terlihat (404) | Tidak ada risiko perilaku; teks uji kurang tepat | `design-business-module` (amendment `PBJ-PP-TEST`) |
+| G-A6 (kode `BE-PBJ-015`, uji menunggu build) | Keamanan/privasi | Lampiran rencana yang berisi harga tidak disaring per jenis bagi pembaca tanpa `ReadAmount` | Angka bisa terbaca dari berkas lampiran | `grill-me` (perlu keputusan jenis lampiran harga) (K-7) |
+| ~~G-A7~~ (dibersihkan 30 November 2026: 8 unit, 14 jabatan, 14 pegawai, 14 akun, 118 policy) | Data uji | Fixture `TEST-PBJ RKB <stempel>` (unit, akun, rencana) dan tiga matriks uji nonaktif tersisa di `QuilvianNewDevSukma` | Mengotori data dev pribadi | Pengguna (izin SQL pembersihan) (K-8) |
+
+### 10.4 Syarat tambahan
+
+| ID | Syarat | Pemilik | Mitigasi sampai terpenuhi |
+| --- | --- | --- | --- |
+| K-5 | **Diputuskan `PBJ-DEC-103`: matriks per unit + jabatan.** Sisa: admin mengisi baris matriks dan jabatan, lalu mengaktifkan. Pilihan lama: buat role `DepartmentHead`/`FinanceOfficer` dan berikan ke pegawai, **atau** isi `ApproverRoleCode` langkah `PBJ-RKB-01`/`02` dengan role yang ada (`UnitHead`/`FinanceManager`); isi jabatan `PBJ-RKB-03`; aktifkan langkah 03 dan definisi | Pengguna (keputusan) + admin Wfl | Definisi tetap tidak aktif → pengajuan ditolak 409 `PBJ-VAL-091`, tidak salah rute |
+| K-6 | Centang izin produksi sesuai G-A4 | Admin Akses Role | Fail-closed: tanpa izin, data unit lain tidak terlihat |
+| K-7 | **Diputuskan `PBJ-DEC-104`** (seluruh lampiran tertutup sampai final); kode `BE-PBJ-015`, uji `AT-PP-79` menunggu build | Pengguna | Hindari mengunggah dokumen harga sebagai lampiran rencana sampai diputuskan |
+| ~~K-8~~ | Selesai 30 November 2026 | Pengguna (izin SQL) | Data uji bernama `TEST-PBJ RKB` dan matriks uji nonaktif |
+
+**Langkah berikutnya:** (1) G-A1 sudah ditutup; (2) pengguna meng-commit G-A2; (3) keputusan K-5 lalu
+konfigurasi admin; (4) uji ulang `AT-PP-68` dengan penyetuju hasil konfigurasi produksi.

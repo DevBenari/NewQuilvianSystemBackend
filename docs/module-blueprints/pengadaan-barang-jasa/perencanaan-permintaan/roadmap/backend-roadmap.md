@@ -35,8 +35,9 @@ QBE preflight/conformance, review diff dan cakupan, `dotnet restore` + `dotnet b
 
 ## Grafik Urutan Dependency
 
-Grafik dipotong menjadi tiga blok karena lebar baris. `BE-PBJ-005` dan `BE-PBJ-006` pada blok 2, serta `BE-PBJ-008`
-dan `BE-PBJ-011` pada blok 3, adalah node yang sama dengan blok sebelumnya (sambungan), bukan task baru.
+Grafik dipotong menjadi empat blok karena lebar baris. `BE-PBJ-005` dan `BE-PBJ-006` pada blok 2, `BE-PBJ-008`
+dan `BE-PBJ-011` pada blok 3, serta `BE-PBJ-009` pada blok 4 (revisi Rencana Kebutuhan Tahunan, `PBJ-DEC-098`..`102`)
+adalah node yang sama dengan blok sebelumnya (sambungan), bukan task baru.
 
 ```text
 {PBJ-OQ-002 ✅} ─> BE-PBJ-002 ✅ ─┬─> BE-PBJ-004 ✅
@@ -63,13 +64,15 @@ BE-PBJ-011 ✅ ─┘
 ```
 
 ```text
-BE-PBJ-009 ✅ ──> BE-PBJ-013 🟡 ──> BE-PBJ-014 🟡
+BE-PBJ-009 ✅ ─> BE-PBJ-013 ✅ ─┬─> BE-PBJ-014 ✅
+                              │
+                              └─> BE-PBJ-015 🟡
 ```
 
 `{PBJ-OQ-002}` = gerbang registry prefix `Prc` dan Area `Corporate / ProcurementManagement`
 (`docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md`), di luar wewenang blueprint.
 
-Jumlah pasangan prasyarat → task: **17**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **18**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -81,6 +84,9 @@ Jumlah pasangan prasyarat → task: **17**, sama dengan isi kolom `Dependency`.
 | 5 | `BE-PBJ-009` (+ `BE-PBJ-006` untuk 007) | `BE-PBJ-007` ✅, `BE-PBJ-011` ✅ — 16 November 2026 |
 | 6 | `BE-PBJ-007`, `BE-PBJ-010` | `BE-PBJ-008` ✅ — 16 November 2026 |
 | 7 | `BE-PBJ-008`, `BE-PBJ-011` | `BE-PBJ-012` ✅ — 17 November 2026 |
+| 5 | `BE-PBJ-009` | `BE-PBJ-013` ✅ — 30 November 2026 |
+| 6 | `BE-PBJ-013` | `BE-PBJ-014` ✅ — 30 November 2026 |
+| 6 | `BE-PBJ-013` | `BE-PBJ-015` 🟡 |
 
 Gerbang `PBJ-OQ-002` ditutup 12 November 2026: registry `Prc` disetujui (`PBJ-DEC-035`), sehingga `BE-PBJ-002` dapat dimulai.
 
@@ -111,8 +117,9 @@ MVP-2" pada PRD tidak terjadi.
 | `BE-PBJ-010` | Pagu berversi, sisa pagu, layanan komitmen | `PBJ-DEC-009`, `030`, `033`; FR-PBJ-060..062 | API §Budget; STATE §4; VAL-060..062; INT §2 | — | 2 tabel, 1 controller | `BE-PBJ-005` | ✅ 16 November 2026 ([laporan](../task/report/backend/BE-PBJ-010.md)) |
 | `BE-PBJ-011` | Konsolidasi dan rencana paket | `PBJ-DEC-028`, `033`; FR-PBJ-070..072 | API §Consolidation, §Package Plan; STATE §3; VAL-050, 051 | — | 2 tabel, 2 controller | `BE-PBJ-009` | ✅ 16 November 2026 ([laporan](../task/report/backend/BE-PBJ-011.md)) |
 | `BE-PBJ-012` | Saringan Tanggal awal/akhir dan Periode pada semua daftar Pengadaan | `PBJ-DEC-055`, `PBJ-FE-004` | API 1.4 konvensi "Saringan tanggal daftar"; VAL-094 | `AppDateTimeHelper.OperationalDate`; pola periode Master Data Supplier | 1 helper `Common`, 7 query DTO, 7 respons metadata, 9 service daftar | `BE-PBJ-008`, `BE-PBJ-011` | ✅ 17 November 2026 ([laporan](../task/report/backend/BE-PBJ-012.md)) |
-| `BE-PBJ-013` | Rencana kebutuhan tiga tahap: langkah `PBJ-RKB` baru, tahap per dokumen, visibilitas bertahap dan angka tertutup, `view` daftar, batal `RETURNED`, penolakan unit berbeda | `PBJ-DEC-098`, `100`, `101`, `102` | API 1.5 §Need Plan; STATE 1.1 §2; VAL-045; PERM 1.4 | `ProcurementDataScopeService`, `Wfl` step instance, pola `ReadPrice` | service + DTO + seeder, tanpa migration | `BE-PBJ-009` | 🟡 30 November 2026 — kode selesai, QBE Strict `PASS`, build/runtime `NOT RUN` ([laporan](../task/report/backend/BE-PBJ-013.md)) |
-| `BE-PBJ-014` | Koreksi Keuangan berjejak audit dan nilai awal per baris | `PBJ-DEC-099`, `101` | API 1.5 §Need Plan (`finance-corrections`); STATE 1.1 §2; VAL-046..049; PERM 1.4 | `PrcDocumentHistory`, `TrxWorkflowApproverAssignment` | service + DTO + controller, tanpa migration | `BE-PBJ-013` | 🟡 30 November 2026 — kode selesai, QBE Strict `PASS`, build/runtime `NOT RUN` ([laporan](../task/report/backend/BE-PBJ-014.md)) |
+| `BE-PBJ-013` | Rencana kebutuhan tiga tahap: langkah `PBJ-RKB` baru, tahap per dokumen, visibilitas bertahap dan angka tertutup, `view` daftar, batal `RETURNED`, penolakan unit berbeda | `PBJ-DEC-098`, `100`, `101`, `102` | API 1.5 §Need Plan; STATE 1.1 §2; VAL-045; PERM 1.4 | `ProcurementDataScopeService`, `Wfl` step instance, pola `ReadPrice` | service + DTO + seeder, tanpa migration | `BE-PBJ-009` | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-013.md)) |
+| `BE-PBJ-014` | Koreksi Keuangan berjejak audit dan nilai awal per baris | `PBJ-DEC-099`, `101` | API 1.5 §Need Plan (`finance-corrections`); STATE 1.1 §2; VAL-046..049; PERM 1.4 | `PrcDocumentHistory`, `TrxWorkflowApproverAssignment` | service + DTO + controller, tanpa migration | `BE-PBJ-013` | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-014.md)) |
+| `BE-PBJ-015` | Lampiran rencana tertutup bagi pembaca yang angkanya tertutup; seed sumber penyetuju `PBJ-RKB` berbasis matriks per unit dan jabatan | `PBJ-DEC-103`, `104` | PERM 1.5; API 1.5 (lampiran); TEST 1.4 (`AT-PP-79`, `80`) | `IProcurementDocumentAccessProvider`, `ProcurementAttachmentService`, `MstApprovalMatrix` | 1 interface (anggota bawaan), 2 service, seeder; tanpa migration | `BE-PBJ-013` | 🟡 30 November 2026 — kode selesai, uji menunggu build ([laporan](../task/report/backend/BE-PBJ-015.md)) |
 
 ## Kartu task
 
@@ -248,7 +255,7 @@ MVP-2" pada PRD tidak terjadi.
 **Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
 engineering canonical.
 
-### 🟡 `BE-PBJ-013` — Tiga tahap persetujuan dan visibilitas bertahap rencana kebutuhan
+### ✅ `BE-PBJ-013` — Tiga tahap persetujuan dan visibilitas bertahap rencana kebutuhan
 
 | Aspek | Isi |
 | --- | --- |
@@ -260,9 +267,9 @@ engineering canonical.
 | Verifikasi | Inspeksi statis dan review source. Build, runtime, dan basis data **tidak dijalankan** atas larangan task 2026-11-30 |
 | Risiko / pemilik | Konfigurasi `PBJ-RKB-01`/`02` di basis data existing tetap sumber lama sampai admin mengubahnya; langkah `PBJ-RKB-03` ditambahkan tidak aktif — pemilik: admin `Wfl` |
 | DoD | Kriteria + laporan `task/report/backend/BE-PBJ-013.md` |
-| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; QBE Strict `PASS` (9 berkas, 0 pelanggaran); build, runtime, dan basis data `NOT RUN` (dilarang task). DoD yang belum: acceptance criteria belum diuji. Laporan: [laporan](../task/report/backend/BE-PBJ-013.md) |
+| **Status** | ✅ **SELESAI 30 November 2026.** Build pengguna berhasil; QBE Strict `PASS` (9 berkas, 0 pelanggaran); uji runtime HTTP R1–R10, R13–R15 `PASS` di `QuilvianNewDevSukma` dengan konfigurasi approval uji (matriks `SpecificUser`, dikembalikan sesudah uji). Laporan: [laporan](../task/report/backend/BE-PBJ-013.md) |
 
-### 🟡 `BE-PBJ-014` — Koreksi Keuangan
+### ✅ `BE-PBJ-014` — Koreksi Keuangan
 
 | Aspek | Isi |
 | --- | --- |
@@ -274,7 +281,21 @@ engineering canonical.
 | Verifikasi | Inspeksi statis dan review source; build/runtime tidak dijalankan |
 | Risiko / pemilik | Persetujuan langkah Keuangan yang terjadi bersamaan dengan koreksi tidak dikunci antar-modul — pemilik: builder backend |
 | DoD | Kriteria + laporan `task/report/backend/BE-PBJ-014.md` |
-| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; QBE Strict `PASS` (9 berkas, 0 pelanggaran); build, runtime, dan basis data `NOT RUN` (dilarang task). DoD yang belum: acceptance criteria belum diuji. Laporan: [laporan](../task/report/backend/BE-PBJ-014.md) |
+| **Status** | ✅ **SELESAI 30 November 2026.** Build pengguna berhasil; QBE Strict `PASS` (9 berkas, 0 pelanggaran); uji runtime HTTP R11–R13 `PASS` di `QuilvianNewDevSukma` dengan konfigurasi approval uji (matriks `SpecificUser`, dikembalikan sesudah uji). Laporan: [laporan](../task/report/backend/BE-PBJ-014.md) |
+
+### 🟡 `BE-PBJ-015` — Lampiran tertutup dan penyetuju berbasis jabatan
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Lampiran RKB unit lain tidak terbaca selama angkanya tertutup; seed `PBJ-RKB` mengarahkan penyetuju lewat matriks per unit (Kepala Departemen) dan jabatan (Keuangan, pihak terkait) |
+| Jejak | `PBJ-DEC-103`, `104`; `PBJ-PP-PERM` 1.5; `PBJ-PP-TEST` 1.4 |
+| Cakupan | Anggota bawaan `CanReadAttachmentsAsync` pada `IProcurementDocumentAccessProvider` (bawaan `true`, PR/paket/pagu tidak berubah); `ProcurementAttachmentService` mengosongkan daftar dan menjawab 404 unduhan bila `false`; `NeedPlanAttachmentAccessProvider` memakai aturan angka `PBJ-DEC-101`; seeder: `PBJ-RKB-01` sumber `ApprovalMatrix`, `02`/`03` sumber `Position`, instruksi admin |
+| Di luar cakupan | Konfigurasi baris matriks dan jabatan produksi (admin Wfl); migration |
+| Acceptance criteria | `AT-PP-79`, `AT-PP-80` |
+| Verifikasi | ESLint tidak relevan; QBE Strict; build oleh pengguna; uji runtime HTTP |
+| Risiko / pemilik | Unit tanpa baris matriks tidak dapat mengajukan RKB sampai admin menambahkannya — pemilik: admin Wfl |
+| DoD | Kriteria + laporan `task/report/backend/BE-PBJ-015.md` |
+| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; QBE Strict `PASS`; build dan uji `AT-PP-79`/`80` `NOT RUN` (menunggu build pengguna). Laporan: [laporan](../task/report/backend/BE-PBJ-015.md) |
 
 ## Tidak masuk roadmap ini
 

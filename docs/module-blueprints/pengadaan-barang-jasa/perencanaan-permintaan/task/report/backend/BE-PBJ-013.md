@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `e6d5676a` (branch `sukmagp`, belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — kode selesai; build, runtime, dan basis data **tidak dijalankan** atas larangan task |
+| Status | ✅ Selesai — build pengguna berhasil; uji runtime HTTP R1–R10, R13–R15 lulus (bagian 9); QBE Strict `PASS` |
 
 **Backend Governance Preflight:** Area `Corporate`; Module `ProcurementManagement / Procurement`; Submodule
 `Planning` dan `Common`; prefix `Prc` `ACTIVE` di registry; keberlakuan `NEW CODE`; tanpa entity baru. QBE yang
@@ -89,7 +89,7 @@ model `TrxWorkflowStepInstance`, `TrxWorkflowApproverAssignment`.
 
 | Skenario atau perintah | Hasil | Klasifikasi | Bukti |
 | --- | --- | --- | --- |
-| `dotnet build` | Tidak dijalankan; permintaan build ke scratchpad ditolak pengaman sesi | `NOT RUN` | Larangan task 2026-11-30 |
+| `dotnet build` | Dijalankan pengguna, berhasil; backend hasil build itu memuat route baru (`finance-corrections` 401, route asing 404) | `PASS` (dilaporkan pengguna) | Bagian 9 |
 | `tooling/qbe/Invoke-QbeConformanceCheck.ps1 -Mode Strict` (WorkingTree) | 9 berkas dievaluasi; VIOLATION 0, REVIEW 0, INFO 0 | `PASS` | Keluaran pemeriksa 30 November 2026 |
 | Review statis diff | Diff sesuai cakupan; tidak ada secret; tipe dan presedensi pola diperiksa manual | `PASS` | `git diff` berkas pada 3.2 |
 | Diagnostik IDE (Problems) | 0 error; hanya peringatan SonarQube. Server bahasa C# tidak melaporkan diagnostik kompiler, jadi ini **bukan** bukti kompilasi | `NOT RUN` (kompilasi) | `getDiagnostics` 30 November 2026 |
@@ -99,10 +99,10 @@ model `TrxWorkflowStepInstance`, `TrxWorkflowApproverAssignment`.
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| `AT-PP-67` penolakan unit berbeda | Belum terpenuhi (belum diuji) | `EnsureRequesterDepartmentAsync` |
-| `AT-PP-68` tiga tahap | Belum terpenuhi (belum diuji) | `ApplyStages`, seeder |
-| `AT-PP-69`..`71` visibilitas dan angka | Belum terpenuhi (belum diuji) | `Visible`, `NeedPlanReader.CanSeeValues`, `MaskValues`, `Sort` |
-| `AT-PP-75`, `76` Edit/Hapus dan batal `RETURNED` | Belum terpenuhi (belum diuji) | `CancelAsync`, `Visible` |
+| `AT-PP-67` penolakan unit berbeda | Terpenuhi (uji runtime bagian 9) | `EnsureRequesterDepartmentAsync` |
+| `AT-PP-68` tiga tahap | Terpenuhi (uji runtime bagian 9) | `ApplyStages`, seeder |
+| `AT-PP-69`..`71` visibilitas dan angka | Terpenuhi (uji runtime bagian 9) | `Visible`, `NeedPlanReader.CanSeeValues`, `MaskValues`, `Sort` |
+| `AT-PP-75`, `76` Edit/Hapus dan batal `RETURNED` | Terpenuhi (uji runtime bagian 9) | `CancelAsync`, `Visible` |
 | Laporan task | Terpenuhi | Berkas ini |
 
 ## 7. Catatan penutup
@@ -116,3 +116,30 @@ model `TrxWorkflowStepInstance`, `TrxWorkflowApproverAssignment`.
 | Interupsi | Batas sesi; dilanjutkan dari working tree terverifikasi tanpa penyuntingan ganda |
 | Status Git | Lihat laporan akhir sesi |
 | Langkah berikutnya | Build dan uji runtime `AT-PP-67`..`71`, `75`, `76`; konfigurasi Wfl dan Akses Role oleh admin |
+
+## 9. Uji runtime 30 November 2026 (lanjutan)
+
+Lingkungan: backend dari hasil build Debug pengguna (`dotnet build` berhasil dijalankan pengguna, 14.50 WIB), dijalankan
+`dotnet run --no-build` di `https://localhost:7184`, basis data `QuilvianNewDevSukma`. Fixture `TEST-PBJ RKB <stempel>`
+dibuat lewat API SuperAdmin: unit A, Keuangan, Pengadaan, Direksi; aktor non-SuperAdmin `reqA`, `headA`, `fin`, `fin2`,
+`dir`, `procE` (Update + ReadAllUnits), `procR` (tanpa Update dan ReadAmount). Konfigurasi approval **uji** (bukan nilai
+SOP) lewat API: satu baris matriks `SpecificUser` per langkah `PBJ-RKB-01/02/03` (Kepala Departemen uji, Keuangan uji,
+Direktur uji), aktivasi langkah 03 dan definisi. Sesudah uji: definisi kembali `Draft`/tidak aktif, langkah 03 tidak
+aktif, matriks uji dinonaktifkan (tidak dapat dihapus karena sudah dipakai transaksi Wfl). SQL hanya `SELECT`.
+Skrip dan bukti: `rkb_rt.py`, `rkb.results.json`, `rkb.fixture.json` di scratchpad sesi.
+
+| ID | Skenario | Hasil |
+| --- | --- | --- |
+| F-00 | `ReadAmount` dan `FinanceCorrect` muncul di registry Akses Role | `PASS` |
+| R1 | Penyusun membuat draf unit sendiri (Rp 35.000.000) | `PASS` |
+| R2, R2b | `view=submission` memuat draf, `view=plan` tidak; `summary?view=` mengikuti; `view=xyz` → 422 `PBJ-VAL-094` | `PASS` |
+| R3 | Draf unit lain: `procE` 200 dengan angka; `procR` dan `fin` 404 | `PASS` |
+| R4 | `procE` mengubah draf unit lain (total Rp 41.000.000) | `PASS` |
+| R5 | `procE` mengajukan rencana unit A → 422 `PBJ-VAL-045` (AT-PP-67) | `PASS` |
+| R6 | Penyusun mengajukan → `PENDING_APPROVAL`, `PBJ-RKB-01`, `RKB-000009` (AT-PP-68) | `PASS` |
+| R7 | Menunggu Kepala Departemen: `procE`/`fin` GET, PUT, cancel, koreksi → 404 (AT-PP-70) | `PASS` |
+| R9 | Kepala Departemen menyetujui → `PBJ-RKB-02`, `headApprovalStatus = APPROVED` | `PASS` |
+| R10 | Tahap Keuangan: `procR` melihat barang, semua angka `null`, urutan nominal 200; `fin` melihat Rp 41.000.000, `canFinanceCorrect` true; `fin2` false (AT-PP-69) | `PASS` |
+| R13 | Keuangan menyetujui → `PBJ-RKB-03` | `PASS` |
+| R14 | Pihak terkait menyetujui → `APPROVED`; `procR` melihat jumlah 8 dan Rp 28.200.000 (AT-PP-71) | `PASS` |
+| R15 | Rencana 2028 dikembalikan → `procE` membatalkan → `CANCELLED`, instance Wfl `Cancelled` (AT-PP-75, 76) | `PASS` |

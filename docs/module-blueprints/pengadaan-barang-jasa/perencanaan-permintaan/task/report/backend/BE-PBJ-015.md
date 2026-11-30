@@ -1,0 +1,76 @@
+# Laporan Perubahan Backend — `BE-PBJ-015`
+
+## Metadata
+
+| Field | Nilai |
+| --- | --- |
+| Task ID | `BE-PBJ-015` |
+| Judul | Lampiran rencana tertutup bagi pembaca yang angkanya tertutup; seed sumber penyetuju `PBJ-RKB` berbasis matriks per unit dan jabatan |
+| Roadmap | `../../../roadmap/backend-roadmap.md` — tabel task dan kartu `BE-PBJ-015` |
+| Trace | `PBJ-DEC-103`, `PBJ-DEC-104`; `PBJ-PP-PERM` 1.5; `PBJ-PP-API` 1.5 (lampiran); `PBJ-PP-TEST` 1.4 (`AT-PP-79`, `80`) |
+| Dependency | `BE-PBJ-013` ✅ |
+| Klasifikasi | `MEDIUM` — privasi lampiran lintas unit, titik perluasan bersama `Common`, seed Wfl |
+| Task mode | `CROSS-REPO` — backend sebagai target tulis |
+| Model | Claude Opus 5.5 |
+| Commit backend saat dikerjakan | `7be8498b` (branch `sukmagp`, perubahan belum di-commit) |
+| Tanggal | 30 November 2026 |
+| Status | 🟡 Sebagian — kode selesai, QBE Strict `PASS`; build dan uji runtime `AT-PP-79`/`80` menunggu build pengguna |
+
+**Backend Governance Preflight:** Area `Corporate`; Module `ProcurementManagement / Procurement`; Submodule `Planning` dan
+`Common`; prefix `Prc` `ACTIVE`; `NEW CODE`; tanpa entity dan migration. QBE: `QBE-API-001`, `QBE-PERM-001`,
+`QBE-SVC-001`, `QBE-DTO-001`, `QBE-AUD-001`.
+
+## 1. Masalah yang diperbaiki
+
+1. Angka rencana unit lain sudah tertutup sampai final, tetapi lampirannya (mis. penawaran harga) masih bisa dibuka
+   pembaca tanpa `ReadAmount` (gap G-A6 audit kesiapan).
+2. Seed `PBJ-RKB` memakai role `DepartmentHead`/`FinanceOfficer` yang tidak ada dan tidak dapat diberikan lewat
+   aplikasi (gap G-A3).
+
+## 2. Proses bisnis
+
+- **Lampiran (`PBJ-DEC-104`):** petugas Pengadaan tanpa `ReadAmount` membuka RKB IGD di tahap Keuangan. Tab Lampiran
+  kosong dan unduhan langsung lewat ID dijawab 404; tab Persetujuan tetap terbuka. Setelah rencana `APPROVED`, lampiran
+  terdaftar dan dapat diunduh. Unit sendiri, pembuat, pemegang `Update` pada draf, dan pemegang `ReadAmount` tidak terdampak.
+- **Penyetuju (`PBJ-DEC-103`):** admin menambah satu baris matriks `PBJ-RKB-01` per departemen pemohon yang menunjuk
+  jabatan Kepala Departemen unit itu; langkah 02 dan 03 menunjuk jabatan Keuangan dan pihak terkait. **Contoh:** baris
+  "IGD → jabatan Kepala Instalasi Gawat Darurat". Unit tanpa baris tidak dapat mengajukan.
+
+## 3. Perubahan yang dikerjakan
+
+| Berkas | Perubahan |
+| --- | --- |
+| `Common/Services/IProcurementDocumentAccessProvider.cs` | Anggota bawaan `CanReadAttachmentsAsync` (bawaan `true`; PR, paket, pagu, vendor tidak berubah) |
+| `Common/Services/ProcurementAttachmentService.cs` | Daftar kosong dan unduhan 404 bila penyedia menjawab `false` |
+| `Planning/Services/ProcurementNeedPlanService.cs` | `CanReadValuesAsync`; `NeedPlanAttachmentAccessProvider.CanReadAttachmentsAsync` memakai aturan angka `PBJ-DEC-101` |
+| `Common/Seeders/ProcurementWorkflowDefinitionSeeder.cs` | `PBJ-RKB-01` sumber `ApprovalMatrix` dengan instruksi baris per unit; `02`/`03` sumber `Position` |
+
+| Aspek | Dampak |
+| --- | --- |
+| Kontrak API | Endpoint lampiran tidak berubah bentuk; isi daftar dan 404 unduhan untuk rencana yang angkanya tertutup |
+| Database | Tidak ada schema/migration. Seeder tidak menimpa langkah yang sudah ada; di basis data existing admin mengubah sumber langkah 01/02 lewat layar Wfl |
+| Keamanan/Auth | Menutup jalur baca harga lewat lampiran; tanpa hardcode role |
+
+## 4. Verifikasi
+
+| Skenario atau perintah | Hasil | Klasifikasi |
+| --- | --- | --- |
+| `tooling/qbe/Invoke-QbeConformanceCheck.ps1 -Mode Strict` | VIOLATION 0, REVIEW 0 | `PASS` |
+| `dotnet build` | Permintaan build ke scratchpad ditolak pengaman sesi; menunggu build pengguna | `NOT RUN` |
+| `AT-PP-79`, `AT-PP-80` | Skrip siap: `rkb_rt2.py` (scratchpad sesi); menunggu backend hasil build baru | `NOT RUN` |
+
+## 5. Acceptance criteria dan Definition of Done
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| `AT-PP-79` lampiran tertutup sampai final | Belum terpenuhi (belum diuji) | Kode pada bagian 3 |
+| `AT-PP-80` rute matriks per unit | Belum terpenuhi (belum diuji) | Seeder + konfigurasi admin |
+| Laporan task | Terpenuhi | Berkas ini |
+
+## 6. Catatan penutup
+
+| Hal | Isi |
+| --- | --- |
+| Risiko tersisa | Unit baru wajib dibuatkan baris matriks `PBJ-RKB-01`; tanpa itu pengajuan unit tersebut ditolak |
+| Perubahan sampingan | `NONE` |
+| Langkah berikutnya | Pengguna menjalankan `dotnet build`; agen menyalakan backend dan menjalankan `rkb_rt2.py`, lalu membersihkan fixture |

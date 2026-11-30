@@ -43,8 +43,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
 
         private const string RequesterManager = WorkflowValueConstants.ApproverSource.RequesterManager;
         private const string Position = WorkflowValueConstants.ApproverSource.Position;
-        private const string DepartmentHead = WorkflowValueConstants.ApproverSource.DepartmentHead;
-        private const string FinanceOfficer = WorkflowValueConstants.ApproverSource.FinanceOfficer;
+        private const string ApprovalMatrix = WorkflowValueConstants.ApproverSource.ApprovalMatrix;
 
         private static readonly DefinitionSeed[] Definitions =
         {
@@ -67,10 +66,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                 ]),
             new(Guid.Parse("7c2e4a10-0003-4b6d-8e21-3f9a0c5d7e03"), ProcurementWorkflowCodes.NeedPlanDefinition,
                 "Persetujuan Rencana Kebutuhan", ProcurementDocumentTypes.NeedPlan,
-                "Rencana kebutuhan tahunan dan revisinya: Kepala Departemen, Review Keuangan, lalu pihak terkait (PBJ-DEC-098)",
+                "Rencana kebutuhan tahunan dan revisinya: Kepala Departemen (matriks per unit), Review Keuangan, lalu pihak terkait (PBJ-DEC-098, PBJ-DEC-103)",
                 [
-                    new(ProcurementWorkflowCodes.NeedPlanHeadStep, "Kepala Departemen", 1, DepartmentHead, null),
-                    new(ProcurementWorkflowCodes.NeedPlanFinanceStep, "Review Keuangan", 2, FinanceOfficer, null),
+                    new(ProcurementWorkflowCodes.NeedPlanHeadStep, "Kepala Departemen", 1, ApprovalMatrix, null),
+                    new(ProcurementWorkflowCodes.NeedPlanFinanceStep, "Review Keuangan", 2, Position, null),
                     new(ProcurementWorkflowCodes.NeedPlanFinalStep, "Persetujuan pihak terkait", 3, Position, null)
                 ]),
             new(Guid.Parse("7c2e4a10-0004-4b6d-8e21-3f9a0c5d7e04"), ProcurementWorkflowCodes.PackagePlanDefinition,
@@ -214,8 +213,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                         Instructions = step.ApproverSource switch
                         {
                             Position => "Isi jabatan penyetuju sesuai SOP pengadaan sebelum definisi diaktifkan.",
-                            DepartmentHead or FinanceOfficer =>
-                                "Pastikan role penyetuju (kode role bawaan sama dengan sumber penyetuju) diberikan kepada pegawai yang ditugaskan sebelum definisi diaktifkan.",
+                            // PBJ-DEC-103: Kepala Departemen dipetakan per unit lewat matriks, bukan role Identity.
+                            ApprovalMatrix =>
+                                "Tambahkan satu baris matriks per departemen pemohon (sumber Position = jabatan Kepala Departemen unit itu) sebelum definisi diaktifkan. Unit tanpa baris tidak dapat mengajukan.",
                             _ => null
                         },
                         IsActive = stepActive,

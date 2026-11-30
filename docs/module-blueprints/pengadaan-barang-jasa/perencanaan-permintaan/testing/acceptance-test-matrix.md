@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-TEST` · `last_changed_in: 1.3` (`PBJ-DEC-098`..`102`, 2026-11-30; `AT-PP-67`..`78`) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-TEST` · `last_changed_in: 1.4` (`PBJ-DEC-103`, `104`, 2026-11-30; `AT-PP-79`, `80`; 1.3 `AT-PP-67`..`78`) · status `approved` (`PBJ-DEC-034`) |
 | Masukan | `PBJ-PP-API`, `-STATE`, `-VAL`, `-PERM` 1.0 |
 | Kebijakan bukti | Sesuai kebijakan verifikasi repository: **tidak membuat proyek test** dan tidak mensyaratkan `dotnet test`. Bukti berupa build, konformitas QBE, skema EF/basis data, uji API manual (Swagger/HTTP), bukti query basis data, dan uji browser untuk FE |
 
@@ -98,4 +98,6 @@ konformitas.
 | `AT-PP-75` | `PBJ-DEC-100` | Petugas Pengadaan (`Update` + `ReadAllUnits`) mengubah dan membatalkan draf unit lain; mencoba hal sama pada `PENDING_APPROVAL` | API | `DRAFT`/`RETURNED`: 200 dan `CANCELLED` dengan riwayat; `PENDING_APPROVAL`: 409 `PBJ-VAL-093` atau 404 |
 | `AT-PP-76` | `PBJ-DEC-100` | Batalkan rencana `RETURNED` | API + DB | Instance `Wfl` lama `Cancelled`, rencana `CANCELLED` |
 | `AT-PP-77` | `PBJ-DEC-102` | Submenu Pengajuan (tab Pengajuan, Riwayat Pengajuan) dan halaman utama | FE | Tab Pengajuan hanya unit sendiri sebelum lewat Kepala Departemen; Riwayat memuat semua versi unit sendiri; halaman utama memuat rencana yang sudah lewat Kepala Departemen; Edit/Hapus hanya untuk pemegang izin pada `DRAFT`/`RETURNED` |
+| `AT-PP-79` | `PBJ-DEC-104` | Lampiran RKB unit lain dibaca pembaca tanpa `ReadAmount` di tahap Keuangan, lalu setelah `APPROVED`; tab Persetujuan dibuka pada tahap Keuangan | API | Tahap Keuangan: daftar lampiran kosong, unduhan 404, persetujuan 200; setelah final: lampiran terdaftar dan dapat diunduh |
+| `AT-PP-80` | `PBJ-DEC-103` | Dua unit dengan baris matriks `PBJ-RKB-01` berbeda (jabatan Kepala Departemen masing-masing); unit tanpa baris matriks | API | Tugas langkah 01 jatuh ke pemegang jabatan unit pemohon; unit tanpa baris ditolak saat diajukan, rencana tetap `DRAFT` |
 | `AT-PP-78` | `PBJ-DEC-099`, `101` | Halaman Review Keuangan dan tampilan angka tertutup | FE | Nilai awal dan hasil koreksi tampil berdampingan; kolom angka tampil "Tertutup" bila `valuesVisible = false` |

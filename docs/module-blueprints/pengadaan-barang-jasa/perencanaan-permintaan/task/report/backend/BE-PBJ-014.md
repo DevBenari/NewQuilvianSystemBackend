@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `e6d5676a` (branch `sukmagp`, belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — kode selesai; build dan runtime tidak dijalankan atas larangan task |
+| Status | ✅ Selesai — build pengguna berhasil; uji runtime HTTP R11–R13 lulus (bagian 9); QBE Strict `PASS` |
 
 **Backend Governance Preflight:** sama dengan `BE-PBJ-013` (Area `Corporate`, `ProcurementManagement / Planning`,
 `Prc` `ACTIVE`, `NEW CODE`, tanpa entity/migration). QBE: `QBE-API-001`, `QBE-PERM-001`, `QBE-VAL-001`, `QBE-TXN-001`,
@@ -79,7 +79,7 @@ unit, tanpa jejak nilai sebelum dan sesudah.
 
 | Skenario atau perintah | Hasil | Klasifikasi | Bukti |
 | --- | --- | --- | --- |
-| `dotnet build` | Tidak dijalankan; permintaan build ke scratchpad ditolak pengaman sesi | `NOT RUN` | Larangan task 2026-11-30 |
+| `dotnet build` | Dijalankan pengguna, berhasil | `PASS` (dilaporkan pengguna) | Bagian 9 |
 | `tooling/qbe/Invoke-QbeConformanceCheck.ps1 -Mode Strict` (WorkingTree) | 9 berkas dievaluasi; VIOLATION 0, REVIEW 0, INFO 0 | `PASS` | Keluaran pemeriksa 30 November 2026 |
 | Review statis diff | Sesuai cakupan; atribut `[AccessAction]`/`[AccessPermission]` selaras `ControllerName` | `PASS` | Diff controller dan service |
 | `AT-PP-72`..`74` | Tidak dijalankan | `NOT RUN` | Butuh runtime dan instance Wfl di tahap Keuangan |
@@ -88,9 +88,9 @@ unit, tanpa jejak nilai sebelum dan sesudah.
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| `AT-PP-72` koreksi berhasil dan berjejak | Belum terpenuhi (belum diuji) | `FinanceCorrectAsync`, `ApplyOriginalValues` |
-| `AT-PP-73` tahap, penugasan, pemohon, data basi | Belum terpenuhi (belum diuji) | `CheckFinanceCorrectorAsync` |
-| `AT-PP-74` validasi isian | Belum terpenuhi (belum diuji) | `ValidateCorrections` |
+| `AT-PP-72` koreksi berhasil dan berjejak | Terpenuhi (uji runtime bagian 9) | `FinanceCorrectAsync`, `ApplyOriginalValues` |
+| `AT-PP-73` tahap, penugasan, pemohon, data basi | Terpenuhi (uji runtime bagian 9) | `CheckFinanceCorrectorAsync` |
+| `AT-PP-74` validasi isian | Terpenuhi (uji runtime bagian 9) | `ValidateCorrections` |
 | Laporan task | Terpenuhi | Berkas ini |
 
 ## 7. Catatan penutup
@@ -104,3 +104,13 @@ unit, tanpa jejak nilai sebelum dan sesudah.
 | Interupsi | `NONE` |
 | Status Git | Lihat laporan akhir sesi |
 | Langkah berikutnya | Build dan uji `AT-PP-72`..`74`; centang `FinanceCorrect`, `ReadAmount`, `ReadAllUnits` untuk role Keuangan di Akses Role |
+
+## 9. Uji runtime 30 November 2026 (lanjutan)
+
+Lingkungan dan fixture sama dengan laporan `BE-PBJ-013` bagian 9.
+
+| ID | Skenario | Hasil |
+| --- | --- | --- |
+| R11 | Ditolak: `fin2` (tidak ditugaskan) 403 `PBJ-VAL-046`; pemohon 403 `PBJ-VAL-049`; data basi 409 `PBJ-VAL-090`; Qty 0 422 `PBJ-VAL-002` (`lineNo` 1); harga negatif 422 `PBJ-VAL-004`; tanpa alasan 422 `PBJ-VAL-047`; tanpa perubahan 422 `PBJ-VAL-048` (AT-PP-73, 74) | `PASS` |
+| R12 | Kursi roda 12 @Rp 3.000.000 → 8 @Rp 2.900.000: baris Rp 23.200.000, `originalTotal` Rp 36.000.000, total rencana Rp 28.200.000; riwayat koreksi 1 entri dengan alasan; bagi `procR` angka riwayat `null`; status-history memuat `FINANCE_CORRECT` (AT-PP-72) | `PASS` |
+| R13 | Setelah langkah Keuangan disetujui, koreksi lagi → 409 `PBJ-VAL-046` | `PASS` |

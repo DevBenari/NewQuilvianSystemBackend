@@ -13,7 +13,7 @@
 | Model | Claude Opus 5.5 |
 | Commit frontend saat dikerjakan | `5845f90b` (branch `sukmagpV2`, belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — kode selesai dan lint bersih; build dan uji layar tidak dijalankan |
+| Status | ✅ Selesai — ESLint bersih; build pengguna berhasil; uji layar P4 lulus (bagian 9) |
 
 ## 1. Keadaan yang ditemukan di awal
 
@@ -73,7 +73,7 @@ galat per baris (`lineNo`), tombol simpan nonaktif tanpa perubahan atau saat men
 | Pemeriksaan | Hasil | Klasifikasi |
 | --- | --- | --- |
 | `npx eslint` 5 berkas | 0 error, 0 warning | `PASS` |
-| `npm run build` | Tidak dijalankan | `NOT RUN` (dilarang task) |
+| `npm run build` | Dijalankan pengguna, berhasil | `PASS` (dilaporkan pengguna) |
 | `MANUAL TEST` | `NOT FEASIBLE` — server dev dilarang dijalankan | `NOT RUN` |
 | `AUTOMATED TEST` | `SKIPPED (opsional)` | — |
 
@@ -81,7 +81,7 @@ galat per baris (`lineNo`), tombol simpan nonaktif tanpa perubahan atau saat men
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| `AT-PP-78` nilai awal vs koreksi, angka tertutup | Belum terpenuhi (belum diuji layar) | `need-plan-finance-review-view.jsx` |
+| `AT-PP-78` nilai awal vs koreksi, angka tertutup | Terpenuhi (uji layar bagian 9) | `need-plan-finance-review-view.jsx` |
 | Laporan task | Terpenuhi | Berkas ini |
 
 ## 8. Catatan penutup
@@ -91,3 +91,11 @@ galat per baris (`lineNo`), tombol simpan nonaktif tanpa perubahan atau saat men
 | Risiko tersisa | Persetujuan tetap lewat Antrean Persetujuan; halaman ini tidak menggabungkan koreksi dan persetujuan |
 | Perubahan sampingan | `NONE` |
 | Langkah berikutnya | Uji layar dengan aktor Keuangan yang ditugaskan dan aktor Keuangan lain |
+
+## 9. Uji layar Playwright 30 November 2026 (lanjutan)
+
+Lingkungan sama dengan `FE-PBJ-010` bagian 9.
+
+| ID | Skenario | Hasil |
+| --- | --- | --- |
+| P4 | Petugas Keuangan membuka rincian rencana 2025 di tahap Keuangan → "Review Keuangan" → jumlah kursi roda 4 → 3 dengan alasan → konfirmasi → toast "Koreksi Keuangan tersimpan"; kolom Nilai Awal "4 × Rp 3.000.000 = Rp 12.000.000"; riwayat koreksi bertambah; API: jumlah 3, nilai Rp 9.000.000, `originalTotal` Rp 12.000.000 (AT-PP-72, 78) | `PASS` |
