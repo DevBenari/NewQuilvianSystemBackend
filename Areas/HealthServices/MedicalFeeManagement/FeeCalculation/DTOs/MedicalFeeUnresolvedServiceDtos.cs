@@ -60,6 +60,56 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid? ResolvedBy { get; set; }
         public DateTime? ResolvedAt { get; set; }
         public string? ResolutionNote { get; set; }
+
+        // ---------------------------------------------------------------------
+        // Identitas pelaksana — diturunkan saat dibaca dari catatan sumber layanan (baca-saja, tanpa kolom baru).
+        // Nilainya BUKAN data tersimpan pada MdfUnresolvedService; bila transaksi sumber berubah sesudah deteksi,
+        // hasilnya ikut berubah dan petugas diminta menghitung ulang periode.
+        // ---------------------------------------------------------------------
+
+        /// <summary>Doctor atau Workforce (MdfPayeeTypes). Null bila pelaksana tidak dapat diidentifikasi.</summary>
+        public string? PayeeType { get; set; }
+
+        /// <summary>MstDoctor.Id atau MstWorkforceProfile.Id menurut PayeeType. Null bila tidak teridentifikasi.</summary>
+        public Guid? PayeeReferenceId { get; set; }
+
+        /// <summary>Nama pelaksana untuk tampilan. Null bila tidak teridentifikasi atau tidak ditemukan pada master.</summary>
+        public string? PayeeName { get; set; }
+
+        /// <summary>Hasil penelusuran pelaksana (MdfUnresolvedPayeeResolutions).</summary>
+        public string? PayeeResolution { get; set; }
+
+        /// <summary>Penjelasan bagi petugas bila pelaksana belum dapat diidentifikasi ("Perlu Identifikasi Pelaksana").</summary>
+        public string? PayeeResolutionNote { get; set; }
+
+        /// <summary>
+        /// Kesepakatan tarif Aktif milik pelaksana yang berlaku pada tanggal layanan (sama dengan yang dipakai mesin kalkulasi).
+        /// Null bila pelaksana belum punya kesepakatan Aktif pada tanggal itu.
+        /// </summary>
+        public Guid? RelevantAgreementId { get; set; }
+
+        public string? RelevantAgreementNumber { get; set; }
+    }
+
+    /// <summary>
+    /// Kode hasil penelusuran identitas pelaksana pada layanan belum terhitung. Tidak disimpan ke database.
+    /// </summary>
+    public static class MdfUnresolvedPayeeResolutions
+    {
+        /// <summary>Pelaksana teridentifikasi dari catatan sumber layanan.</summary>
+        public const string Resolved = "RESOLVED";
+
+        /// <summary>Catatan sumber ada, tetapi pelaksana memang belum diisi pada transaksi sumber.</summary>
+        public const string PerformerMissing = "PERFORMER_MISSING";
+
+        /// <summary>Catatan sumber tidak ditemukan atau sudah berubah sejak deteksi (mis. anggota tim operasi diganti).</summary>
+        public const string SourceNotFound = "SOURCE_NOT_FOUND";
+
+        /// <summary>Domain sumber tidak didukung untuk penelusuran pelaksana.</summary>
+        public const string UnsupportedSource = "UNSUPPORTED_SOURCE";
+
+        /// <summary>Pemanggil dibatasi hanya melihat datanya sendiri, sehingga identitas pelaksana tidak dikembalikan.</summary>
+        public const string NotAuthorized = "NOT_AUTHORIZED";
     }
 
     /// <summary>

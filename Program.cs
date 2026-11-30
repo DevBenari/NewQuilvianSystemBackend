@@ -1821,6 +1821,8 @@ try
 
     builder.Services.AddScoped<BillingInvoiceService>();
 
+    builder.Services.AddScoped<BillingAmbulanceChargeService>();
+
     builder.Services.AddScoped<BillingInsuranceInvoiceDocumentService>();
 
     builder.Services.AddScoped<BillingDiscountService>();
@@ -1891,6 +1893,7 @@ try
     builder.Services.AddScoped<MedicalFeeSharingService>();
     builder.Services.AddScoped<MedicalFeeSharingRuleMatcher>();
     builder.Services.AddScoped<MedicalFeeServiceSourceAdapter>();
+    builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
