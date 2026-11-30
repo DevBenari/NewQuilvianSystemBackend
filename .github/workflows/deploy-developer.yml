@@ -96,6 +96,11 @@ jobs:
     name: Build, Push, and Deploy
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -137,20 +142,59 @@ jobs:
             APP_BRANCH=${{ github.ref_name }}
             APP_BUILD_DATE=${{ steps.version.outputs.build_date }}
 
-      - name: Prepare SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:quilvian-ci-dev
 
-      - name: Deploy to server
+      - name: Prepare SSH credentials
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS_TAILSCALE }}
         run: |
-          ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
-            "IMAGE_NAME='${{ env.IMAGE_NAME }}' \
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          test -s ~/.ssh/id_ed25519
+          ssh-keygen -F 100.65.25.63 -f ~/.ssh/known_hosts > /dev/null
+
+      - name: Deploy to server via Tailscale
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner Tailscale IP: $(tailscale ip -4)"
+
+          ssh -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            -i ~/.ssh/id_ed25519 \
+            deploydev@100.65.25.63 \
+            "set -e; \
+             test \"\$(id -un)\" = deploydev; \
+             set -- \$SSH_CONNECTION; \
+             test \"\$3\" = 100.65.25.63; \
+             test \"\$4\" = 22; \
+             echo \"TAILSCALE DEPLOY SSH: \$SSH_CONNECTION\"; \
+             IMAGE_NAME='${{ env.IMAGE_NAME }}' \
              IMAGE_TAG='${{ env.IMAGE_TAG }}' \
              CONTAINER_NAME='${{ env.CONTAINER_NAME }}' \
              QUEUE_VOICE_PIPER_HOST_PATH='${{ env.QUEUE_VOICE_PIPER_HOST_PATH }}' \
              QUEUE_VOICE_PIPER_VOICES_HOST_PATH='${{ env.QUEUE_VOICE_PIPER_VOICES_HOST_PATH }}' \
              QUEUE_VOICE_CACHE_HOST_PATH='${{ env.QUEUE_VOICE_CACHE_HOST_PATH }}' \
              bash /opt/QuilvianDeveloper/deploy.sh"
+
+      - name: Cleanup deployment SSH credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f ~/.ssh/id_ed25519 ~/.ssh/known_hosts
