@@ -5,8 +5,13 @@ on:
     inputs:
       target_sha:
         description: "Full 40-character commit SHA from QuilvianDevDeploy"
-        required: true
+        required: false
         type: string
+      connectivity_only:
+        description: "Test Tailscale SSH without STAGING deployment"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,8 +27,66 @@ env:
   STAGING_HEALTH_URL: https://api-sta.quilvian-mmchospital.com/health
 
 jobs:
+  # Manual connectivity test only: no artifact promotion or deployment.
+  connectivity-test:
+    name: Test STAGING Tailscale SSH Connectivity
+    if: ${{ inputs.connectivity_only == true && github.ref == 'refs/heads/QuilvianIntegrationBackend' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_STAGING_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_STAGING_AUDIENCE }}
+          tags: tag:quilvian-ci-staging
+
+      - name: Prepare SSH credentials
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS_TAILSCALE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          test -s ~/.ssh/id_ed25519
+          ssh-keygen -F 100.65.25.63 -f ~/.ssh/known_hosts > /dev/null
+
+      - name: Verify private STAGING SSH connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner Tailscale IP: $(tailscale ip -4)"
+
+          ssh -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            -i ~/.ssh/id_ed25519 \
+            deploydev@100.65.25.63 \
+            'set -e; test "$(id -un)" = deploydev; hostname; whoami; echo "$SSH_CONNECTION"; set -- $SSH_CONNECTION; test "$3" = 100.65.25.63; test "$4" = 22; test -r /opt/QuilvianStagingV2/deploy.sh; curl -fsS --max-time 15 http://127.0.0.1:5001/health; echo; echo "STAGING TAILSCALE SSH CONNECTIVITY SUCCESS"'
+
+      - name: Cleanup test SSH credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
   validate:
     name: Validate DEV Artifact
+    if: ${{ inputs.connectivity_only != true }}
     runs-on: ubuntu-latest
 
     outputs:
@@ -38,10 +101,12 @@ jobs:
       - name: Validate target SHA format
         id: target
         shell: bash
+        env:
+          TARGET_SHA_INPUT: ${{ inputs.target_sha }}
         run: |
           set -euo pipefail
 
-          TARGET_SHA="${{ inputs.target_sha }}"
+          TARGET_SHA="$TARGET_SHA_INPUT"
 
           if [[ ! "$TARGET_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
             echo "::error::target_sha must be a full 40-character Git SHA."
