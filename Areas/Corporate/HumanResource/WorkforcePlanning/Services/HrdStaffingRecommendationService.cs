@@ -51,6 +51,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 .GroupBy(w => w.PositionId)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(w => w.PeriodStartDate).First());
 
+            var activeLines = standard.Lines.Where(l => !l.IsDelete).ToList();
+
             var response = new StaffingRecommendationResponse
             {
                 StaffingStandardId = standard.Id,
@@ -59,78 +61,136 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 OrganizationUnitId = standard.OrganizationUnitId,
                 OrganizationUnitName = standard.OrganizationUnit?.UnitName,
                 PeriodStartDate = periodStartDate,
+                HasSavedLines = activeLines.Count > 0,
+                SavedLineCount = activeLines.Count,
+                StatusMessage = activeLines.Count == 0
+                    ? "Belum ada baris standar tersimpan. Tambahkan baris jabatan dan klik Simpan Draf terlebih dahulu."
+                    : "Rekomendasi kebutuhan tenaga kerja berhasil dihitung.",
                 Lines = new List<StaffingLineRecommendationResponse>()
             };
 
-            foreach (var line in standard.Lines.Where(l => !l.IsDelete))
+            foreach (var line in activeLines)
             {
                 var posCode = line.Position?.PositionCode;
                 var posName = line.Position?.PositionName;
+                var workloadUnit = string.IsNullOrWhiteSpace(line.WorkloadUnit) ? null : line.WorkloadUnit.Trim();
 
                 decimal? recommendedQuantity = null;
                 string? breakdown = null;
                 string? missingInput = null;
+                Guid? workloadInputId = null;
+                DateOnly? workloadPeriodStartDate = null;
+                DateOnly? workloadPeriodEndDate = null;
+                decimal? workloadValueUsed = null;
+                bool? isWorkloadUnitVerified = null;
+                string? workloadUnitWarning = null;
 
-                switch (line.CalculationMethod)
+                var hasValidRounding = Enum.IsDefined(typeof(StaffingRoundingMethod), line.RoundingMethod) &&
+                                       line.RoundingMethod != 0;
+
+                if (!hasValidRounding)
                 {
-                    case StaffingCalculationMethod.FixedMinimum:
-                        var fixedMin = line.MinimumHeadcount ?? 0m;
-                        recommendedQuantity = ApplyRounding(fixedMin, line.RoundingMethod);
-                        breakdown = $"Jumlah tetap: {FormatNumber(fixedMin)} → {FormatNumber(recommendedQuantity.Value)}";
-                        break;
+                    missingInput = "cara pembulatan belum dipilih";
+                }
+                else
+                {
+                    switch (line.CalculationMethod)
+                    {
+                        case StaffingCalculationMethod.FixedMinimum:
+                            if (!line.MinimumHeadcount.HasValue || line.MinimumHeadcount.Value <= 0m)
+                            {
+                                missingInput = "angka minimum tenaga belum diisi atau tidak valid";
+                            }
+                            else
+                            {
+                                var fixedMin = line.MinimumHeadcount.Value;
+                                recommendedQuantity = ApplyRounding(fixedMin, line.RoundingMethod);
+                                breakdown = $"Jumlah tetap: {FormatNumber(fixedMin)} → {FormatNumber(recommendedQuantity.Value)}";
+                            }
+                            break;
 
-                    case StaffingCalculationMethod.WorkloadRatio:
-                        if (!workloadMap.TryGetValue(line.PositionId, out var workloadInput))
-                        {
-                            // Kriteria 4: Angka beban belum diisi → rekomendasi null dan missingInput "angka beban belum diisi", BUKAN 0
-                            recommendedQuantity = null;
-                            breakdown = null;
-                            missingInput = "angka beban belum diisi";
-                        }
-                        else
-                        {
-                            var workload = workloadInput.WorkloadValue;
-                            var ratioWorkload = (line.RatioWorkloadQuantity.HasValue && line.RatioWorkloadQuantity.Value > 0)
-                                ? line.RatioWorkloadQuantity.Value
-                                : 1m;
-                            var ratioStaff = (line.RatioStaffQuantity.HasValue && line.RatioStaffQuantity.Value > 0)
-                                ? line.RatioStaffQuantity.Value
-                                : 1m;
-                            var shifts = (line.ShiftsPerDay.HasValue && line.ShiftsPerDay.Value > 0)
-                                ? line.ShiftsPerDay.Value
-                                : 1;
-                            var relief = (line.ReliefFactor.HasValue && line.ReliefFactor.Value >= 1m)
-                                ? line.ReliefFactor.Value
-                                : 1m;
+                        case StaffingCalculationMethod.WorkloadRatio:
+                            var workloadRatioMissing = new List<string>();
+                            if (!line.RatioWorkloadQuantity.HasValue || line.RatioWorkloadQuantity.Value <= 0m)
+                                workloadRatioMissing.Add("angka rasio beban belum diisi atau tidak valid");
+                            if (!line.RatioStaffQuantity.HasValue || line.RatioStaffQuantity.Value <= 0m)
+                                workloadRatioMissing.Add("angka rasio tenaga belum diisi atau tidak valid");
+                            if (string.IsNullOrWhiteSpace(workloadUnit))
+                                workloadRatioMissing.Add("satuan beban belum diisi");
+                            if (!line.ShiftsPerDay.HasValue || line.ShiftsPerDay.Value <= 0)
+                                workloadRatioMissing.Add("jumlah shift per hari belum diisi atau tidak valid");
+                            if (!line.ReliefFactor.HasValue || line.ReliefFactor.Value < 1.00m)
+                                workloadRatioMissing.Add("faktor cadangan belum dipilih atau kurang dari 1,00");
 
-                            var perShift = (workload / ratioWorkload) * ratioStaff;
-                            var subtotal = perShift * shifts;
-                            var beforeRounding = subtotal * relief;
-                            recommendedQuantity = ApplyRounding(beforeRounding, line.RoundingMethod);
+                            if (workloadRatioMissing.Count > 0)
+                            {
+                                missingInput = string.Join("; ", workloadRatioMissing);
+                            }
+                            else if (!workloadMap.TryGetValue(line.PositionId, out var workloadInput))
+                            {
+                                // Kriteria 4: Angka beban belum diisi → rekomendasi null dan missingInput "angka beban belum diisi", BUKAN 0
+                                missingInput = "angka beban belum diisi";
+                            }
+                            else
+                            {
+                                var workload = workloadInput.WorkloadValue;
+                                var ratioWorkload = line.RatioWorkloadQuantity!.Value;
+                                var ratioStaff = line.RatioStaffQuantity!.Value;
+                                var shifts = line.ShiftsPerDay!.Value;
+                                var relief = line.ReliefFactor!.Value;
 
-                            breakdown = $"{FormatNumber(workload)} ÷ {FormatNumber(ratioWorkload)} × {FormatNumber(ratioStaff)} = {FormatNumber(perShift)} per shift; {FormatNumber(perShift)} × {shifts} = {FormatNumber(subtotal)}; {FormatNumber(subtotal)} × {FormatNumber(relief)} = {FormatNumber(beforeRounding)} → {FormatNumber(recommendedQuantity.Value)}";
-                        }
-                        break;
+                                var perShift = (workload / ratioWorkload) * ratioStaff;
+                                var subtotal = perShift * shifts;
+                                var beforeRounding = subtotal * relief;
+                                recommendedQuantity = ApplyRounding(beforeRounding, line.RoundingMethod);
 
-                    case StaffingCalculationMethod.ServiceCoverage:
-                        var coverageShifts = (line.ShiftsPerDay.HasValue && line.ShiftsPerDay.Value > 0)
-                            ? line.ShiftsPerDay.Value
-                            : 1;
-                        var staffPerShift = line.StaffPerShift ?? 1m;
-                        var coverageRelief = (line.ReliefFactor.HasValue && line.ReliefFactor.Value >= 1m)
-                            ? line.ReliefFactor.Value
-                            : 1m;
+                                workloadInputId = workloadInput.Id;
+                                workloadPeriodStartDate = workloadInput.PeriodStartDate;
+                                workloadPeriodEndDate = workloadInput.PeriodEndDate;
+                                workloadValueUsed = workload;
+                                // WFP-008: Tabel HrdStaffingWorkloadInput belum menyimpan kolom WorkloadUnit terverifikasi.
+                                isWorkloadUnitVerified = false;
+                                workloadUnitWarning = $"Satuan angka beban input belum terverifikasi secara terstruktur; pastikan nilai {FormatNumber(workload)} menggunakan satuan '{workloadUnit}'.";
 
-                        var coverageSubtotal = coverageShifts * staffPerShift;
-                        var coverageBeforeRounding = coverageSubtotal * coverageRelief;
-                        recommendedQuantity = ApplyRounding(coverageBeforeRounding, line.RoundingMethod);
+                                breakdown = $"{FormatNumber(workload)} ÷ {FormatNumber(ratioWorkload)} × {FormatNumber(ratioStaff)} = {FormatNumber(perShift)} per shift; {FormatNumber(perShift)} × {shifts} = {FormatNumber(subtotal)}; {FormatNumber(subtotal)} × {FormatNumber(relief)} = {FormatNumber(beforeRounding)} → {FormatNumber(recommendedQuantity.Value)} ({workloadUnit}; satuan input belum terverifikasi)";
+                            }
+                            break;
 
-                        breakdown = $"{coverageShifts} × {FormatNumber(staffPerShift)} = {FormatNumber(coverageSubtotal)}; {FormatNumber(coverageSubtotal)} × {FormatNumber(coverageRelief)} = {FormatNumber(coverageBeforeRounding)} → {FormatNumber(recommendedQuantity.Value)}";
-                        break;
+                        case StaffingCalculationMethod.ServiceCoverage:
+                            var coverageMissing = new List<string>();
+                            if (!line.ShiftsPerDay.HasValue || line.ShiftsPerDay.Value <= 0)
+                                coverageMissing.Add("jumlah shift per hari belum diisi atau tidak valid");
+                            if (!line.StaffPerShift.HasValue || line.StaffPerShift.Value <= 0m)
+                                coverageMissing.Add("jumlah tenaga per shift belum diisi atau tidak valid");
+                            if (!line.ReliefFactor.HasValue || line.ReliefFactor.Value < 1.00m)
+                                coverageMissing.Add("faktor cadangan belum dipilih atau kurang dari 1,00");
 
-                    case StaffingCalculationMethod.WorkloadAnalysis:
-                        missingInput = "Metode Analisis Beban Kerja belum didukung";
-                        break;
+                            if (coverageMissing.Count > 0)
+                            {
+                                missingInput = string.Join("; ", coverageMissing);
+                            }
+                            else
+                            {
+                                var coverageShifts = line.ShiftsPerDay!.Value;
+                                var staffPerShift = line.StaffPerShift!.Value;
+                                var coverageRelief = line.ReliefFactor!.Value;
+
+                                var coverageSubtotal = coverageShifts * staffPerShift;
+                                var coverageBeforeRounding = coverageSubtotal * coverageRelief;
+                                recommendedQuantity = ApplyRounding(coverageBeforeRounding, line.RoundingMethod);
+
+                                breakdown = $"{coverageShifts} × {FormatNumber(staffPerShift)} = {FormatNumber(coverageSubtotal)}; {FormatNumber(coverageSubtotal)} × {FormatNumber(coverageRelief)} = {FormatNumber(coverageBeforeRounding)} → {FormatNumber(recommendedQuantity.Value)}";
+                            }
+                            break;
+
+                        case StaffingCalculationMethod.WorkloadAnalysis:
+                            missingInput = "Metode Analisis Beban Kerja belum didukung";
+                            break;
+
+                        default:
+                            missingInput = "metode perhitungan tidak valid";
+                            break;
+                    }
                 }
 
                 response.Lines.Add(new StaffingLineRecommendationResponse
@@ -141,7 +201,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     CalculationMethod = line.CalculationMethod,
                     RecommendedQuantity = recommendedQuantity,
                     Breakdown = breakdown,
-                    MissingInput = missingInput
+                    MissingInput = missingInput,
+                    WorkloadUnit = workloadUnit,
+                    WorkloadInputId = workloadInputId,
+                    WorkloadPeriodStartDate = workloadPeriodStartDate,
+                    WorkloadPeriodEndDate = workloadPeriodEndDate,
+                    WorkloadValueUsed = workloadValueUsed,
+                    IsWorkloadUnitVerified = isWorkloadUnitVerified,
+                    WorkloadUnitWarning = workloadUnitWarning
                 });
             }
 

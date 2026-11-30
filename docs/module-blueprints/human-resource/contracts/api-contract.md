@@ -3644,3 +3644,30 @@ Perubahan aditif pada kontrak respons existing:
 | `BE-011`, `BE-012` | Master `EvaluationRubricTemplate/Indicator`, `EvaluationSessionScoreDetail`, dan kolom eksplisit `IsSubmitted` | Membutuhkan migration EF Core baru + pengesahan bobot, ambang lulus, skala/rounding dari Owner HRD |
 | `BE-015` (Lanjutan) | Enum `McuClearanceResult.TemporarilyUnfit` / `PermanentlyUnfit`, konfirmasi `FitWithRestrictions`, serta pemetaan data lama `Unfit` | Membutuhkan migration EF Core baru + keputusan workflow konfirmasi restriksi dari Owner K3RS & HRD |
 | `BE-016` (Formula Skor) | Rumus skor gabungan & aturan *tie-break* peringkat Talent Pool | Kebijakan formula peringkat menunggu pengesahan Owner HRD |
+
+---
+
+## 39. Kontrak Tambahan UAT Finishing Perencanaan Strategis SDM (`FIN-WFP-UAT-BE`, `v33` Additive — 30 November 2026)
+
+> **Catatan status kontrak & schema gate:** Perubahan pada bagian 39.1 bersifat aditif murni tanpa migration database (`NO MIGRATION`) di atas Bagian 13 (`S-D1`). Persistensi kolom `WorkloadUnit` pada `HrdStaffingWorkloadInput` (`WFP-008`) dicatat terpisah pada bagian 39.2 sebagai `Rencana (terblokir gate persetujuan migration)`.
+
+### 39.1 Endpoint & Kontrak Aditif Berlaku (`NO MIGRATION`, Kompatibel Backward)
+
+| Tag Swagger / Controller | Method | Path | Kegunaan | Hak Akses | Response / Kode Error |
+| --- | --- | --- | --- | --- | --- |
+| `Corporate / Human Resource / Workforce Planning / Initial Formation Batch` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/initial-formation-batches/template?hospitalSiteId={guid?}` | Template `.xlsx` 4 sheet (`Formasi Awal`, `Referensi Unit`, `Referensi Jabatan`, `Petunjuk`) + Excel `DataValidation.List` dropdown & baris penanda `[CONTOH - JANGAN DIIMPOR]` (`BE-003`) | `WorkforceInitialFormationBatch : Read` | `200 FileContentResult` (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) |
+| `Corporate / Human Resource / Workforce Planning / Initial Formation Batch` | `POST` | `/api/v1/corporate/human-resource/workforce-planning/initial-formation-batches/import-preview` | Menerima `multipart/form-data` (`file` `.xlsx`, opsional `hospitalSiteId` & `batchId`), menolak makro VBA/`externalLinks`/formula sel/duplikat ambigu, serta memvalidasi `VR-WFP-11` & cakupan unit/RS secara read-only (`BE-003`) | `WorkforceInitialFormationBatch : Read` | `200 ApiResponse<InitialFormationBatchImportPreviewResponse>`, `400`, `404` |
+| `Corporate / Human Resource / Workforce Planning / Position Formation` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/position-formations` | Tambah query opsional `sourceDocumentId`, `sourceType`, `includeScheduled`, `scheduledOnly` dengan tetap mempertahankan perilaku default `Effective on Date` (`BE-004`) | `WorkforcePositionFormation : Read` | `200 ApiResponse<PagedResult<PositionFormationResponse>>` |
+| `Corporate / Human Resource / Workforce Planning / Position Formation` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/position-formations/{id:guid}` | Detail satu versi formasi berdasarkan ID, termasuk status `Scheduled` (berlaku di masa depan), tetap mematuhi cakupan unit `VR-WFP-38` (`BE-004`) | `WorkforcePositionFormation : Read` | `200 ApiResponse<PositionFormationResponse>`, `404` |
+| `Corporate / Human Resource / Workforce Planning / Staffing Standard` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/staffing-standards/{id:guid}/recommendation` | Mengembalikan `hasSavedLines`, `savedLineCount`, `statusMessage`, serta detail `workloadUnit`, `workloadInputId`, `workloadPeriodStartDate`, `workloadPeriodEndDate`, `workloadValueUsed`, `isWorkloadUnitVerified`, `workloadUnitWarning`, dan `missingInput` tanpa fallback default `0`/`1` (`BE-001`) | `WorkforceStaffingStandard : Read` | `200 ApiResponse<StaffingRecommendationResponse>`, `404` |
+
+Perubahan aditif tambahan pada DTO respons & validasi existing:
+1. `PositionFormationResponse`: ditambah properti read-only `effectiveStatus` (`"Active"` / `"Scheduled"` / `"Superseded"`) dan `referenceDate`.
+2. `StaffingWorkloadResponse`: ditambah properti jujur non-schema `workloadUnit` (`null`), `isWorkloadUnitVerified` (`false`), dan `workloadUnitStatus` (`"Unverified"`), serta validasi aktif FK Unit/Jabatan di `PUT /staffing-workloads/{id}` (`BE-005`).
+3. `HrdStaffingStandardService` & `HrdStaffingStandardDecisionApplier` (`BE-002`): menggunakan kode definisi `"T9"`, dukungan *resubmit*, guard pengajuan ganda `409`, cek *fail-closed* `hasActiveAssignment`, validasi FK master & anti-duplikat skill mix pada `PUT /staffing-standards/{id}`, serta dukungan `"Completed"`, `"ReturnedForRevision"`, dan `"RevisionRequested"` di applier.
+
+### 39.2 Rancangan Tertahan Gate Schema & Migration (`WFP-008`)
+
+| Area | Usulan Perubahan | Alasan Tertahan |
+| --- | --- | --- |
+| `BE-005` (`WFP-008`) | Tambah kolom nullable `WorkloadUnit` (`character varying(50) NULL`) pada `HrdStaffingWorkloadInput` + `UpsertStaffingWorkloadRequest`, agar angka beban menyimpan satuan terstruktur dan kompatibel dengan baris lama (`workload = 1500` -> `IsWorkloadUnitVerified = false`) | Menunggu persetujuan eksplisit user untuk perubahan skema & eksekusi EF migration (**`BLOCKED`** sesuai §2.6 & §5 instruksi). |

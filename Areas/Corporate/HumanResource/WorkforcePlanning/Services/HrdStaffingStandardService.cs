@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Constants;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Enums;
@@ -71,6 +75,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             var baseQuery = _dbContext.HrdStaffingStandards.AsNoTracking()
+                .AsSplitQuery()
                 .Include(s => s.HospitalSite)
                 .Include(s => s.OrganizationUnit)
                 .Include(s => s.Lines)
@@ -170,6 +175,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             CancellationToken cancellationToken = default)
         {
             var standard = await _dbContext.HrdStaffingStandards.AsNoTracking()
+                .AsSplitQuery()
                 .Include(s => s.HospitalSite)
                 .Include(s => s.OrganizationUnit)
                 .Include(s => s.Lines)
@@ -218,6 +224,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             // Kriteria 6: Versi Draft/Submitted tidak pernah dikembalikan. Hanya versi Active yang berlaku pada tanggal acuan.
             var standard = await _dbContext.HrdStaffingStandards.AsNoTracking()
+                .AsSplitQuery()
                 .Include(s => s.HospitalSite)
                 .Include(s => s.OrganizationUnit)
                 .Include(s => s.Lines)
@@ -433,6 +440,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             var standard = await _dbContext.HrdStaffingStandards
+                .AsSplitQuery()
                 .Include(s => s.Lines)
                 .Include(s => s.SkillMixRules)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
@@ -468,6 +476,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     "Data standar telah diubah oleh pengguna lain. Silakan muat ulang halaman.");
             }
 
+            request.Lines ??= new List<StaffingStandardLineRequest>();
+            request.SkillMixRules ??= new List<StaffingSkillMixRuleRequest>();
+
             // Kriteria 2: Metode Analisis Beban Kerja → 422 VR-WFP-02
             if (request.Lines.Any(l => l.CalculationMethod == StaffingCalculationMethod.WorkloadAnalysis))
             {
@@ -476,12 +487,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     "Metode Analisis Beban Kerja belum tersedia pada rilis ini. Hitung di luar sistem lalu isi hasilnya sebagai jumlah tetap.");
             }
 
-            // Kriteria 2: Faktor cadangan di bawah 1,00 → 400 VR-WFP-05
-            if (request.Lines.Any(l => l.ReliefFactor.HasValue && l.ReliefFactor.Value < 1.00m))
+            var lineInputError = ValidateDraftLines(request.Lines);
+            if (lineInputError != null)
             {
-                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
-                    StatusCodes.Status400BadRequest,
-                    "Faktor cadangan paling kecil 1,00.");
+                return lineInputError;
             }
 
             // Kriteria 2: Jabatan ganda → 409 VR-WFP-07
@@ -498,6 +507,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
                     StatusCodes.Status409Conflict,
                     $"Jabatan {posName} sudah ada pada standar ini.");
+            }
+
+            var skillMixError = ValidateDraftSkillMixRules(request.SkillMixRules);
+            if (skillMixError != null)
+            {
+                return skillMixError;
+            }
+
+            var referenceError = await ValidateDraftMasterReferencesAsync(
+                request.Lines, request.SkillMixRules, cancellationToken);
+            if (referenceError != null)
+            {
+                return referenceError;
             }
 
             standard.EffectiveStartDate = request.EffectiveStartDate;
@@ -568,6 +590,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 standard.Lines.Count,
                 standard.SkillMixRules.Count);
 
+            _dbContext.ChangeTracker.Clear();
             var result = await GetByIdAsync(standard.Id, currentUserId, cancellationToken);
             return WorkforcePlanningResult<StaffingStandardResponse>.Ok(
                 result.Data!, "Standar kebutuhan tenaga berhasil diperbarui.");
@@ -603,7 +626,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 standard, periodStartDate, cancellationToken);
 
             return WorkforcePlanningResult<StaffingRecommendationResponse>.Ok(
-                recommendation, "Rekomendasi kebutuhan tenaga kerja berhasil dihitung.");
+                recommendation,
+                recommendation.StatusMessage ?? "Rekomendasi kebutuhan tenaga kerja berhasil dihitung.");
         }
 
         public async Task<WorkforcePlanningResult<StaffingStandardResponse>> SubmitAsync(
@@ -619,8 +643,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             var standard = await _dbContext.HrdStaffingStandards
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(s => s.HospitalSite)
+                .Include(s => s.OrganizationUnit)
                 .Include(s => s.Lines)
                     .ThenInclude(l => l.Position)
+                .Include(s => s.SkillMixRules)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
             if (standard == null)
@@ -740,45 +769,155 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 }
             }
 
-            // Kriteria 3: Ajukan ke T9; menolak 400 bila penyetuju langkah Direktur tidak ditemukan
-            var workflowResult = await _workflowIntegrationService.StartWorkflowAsync(new StartWorkforcePlanningWorkflowRequest
+            var activeSkillMixRules = standard.SkillMixRules.Where(r => !r.IsDelete).ToList();
+            if (activeSkillMixRules.Any(r => r.CompetencyId == Guid.Empty || r.MinimumQualifiedHeadcount <= 0m))
             {
-                WorkflowDefinitionCode = "HRD_T9_STAFFING_STANDARD",
-                ReferenceType = WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceStaffingStandard,
-                ReferenceId = standard.Id,
-                DocumentNumber = standard.StandardNumber,
-                SubmitComment = request.Notes ?? "Pengajuan Standar Kebutuhan Tenaga",
-                AutoSubmit = true
-            }, cancellationToken);
+                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Aturan skill mix pada standar harus memilih kompetensi yang sah dengan minimum tenaga berkualifikasi > 0.");
+            }
 
-            if (!workflowResult.Success)
+            // Cegah workflow ganda akibat pengajuan berulang
+            var existingActiveWorkflow = await _dbContext.Set<TrxWorkflowInstance>()
+                .AsNoTracking()
+                .Where(w => !w.IsDelete &&
+                            w.ReferenceType == WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceStaffingStandard &&
+                            w.ReferenceId == standard.Id &&
+                            (w.WorkflowStatus == WorkflowValueConstants.WorkflowStatus.Submitted ||
+                             w.WorkflowStatus == WorkflowValueConstants.WorkflowStatus.InProgress))
+                .OrderByDescending(w => w.CreateDateTime)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (existingActiveWorkflow != null)
             {
+                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    $"Sudah terdapat pengajuan workflow aktif ({existingActiveWorkflow.RequestNumber}) untuk standar {standard.StandardNumber}.");
+            }
+
+            var requestContextJson = BuildSubmitRequestContextJson(standard, activeLines.Count, activeSkillMixRules.Count);
+            var submitComment = string.IsNullOrWhiteSpace(request.Notes)
+                ? $"Pengajuan Standar Kebutuhan Tenaga {standard.StandardNumber}"
+                : request.Notes.Trim();
+
+            WorkflowServiceResult<WorkflowManagement.DTOs.WorkflowInstanceDetailResponse> workflowResult;
+
+            var resumableWorkflow = standard.WorkflowInstanceId.HasValue
+                ? await _dbContext.Set<TrxWorkflowInstance>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(w =>
+                        w.Id == standard.WorkflowInstanceId.Value &&
+                        !w.IsDelete &&
+                        w.ReferenceType == WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceStaffingStandard &&
+                        w.ReferenceId == standard.Id &&
+                        (w.WorkflowStatus == WorkflowValueConstants.WorkflowStatus.RevisionRequested ||
+                         w.WorkflowStatus == WorkflowValueConstants.WorkflowStatus.Returned ||
+                         w.WorkflowStatus == WorkflowValueConstants.WorkflowStatus.Draft),
+                        cancellationToken)
+                : null;
+
+            // Kriteria 3: Ajukan ke T9; menolak 400 bila penyetuju langkah Direktur tidak ditemukan (fail closed)
+            if (resumableWorkflow != null)
+            {
+                workflowResult = await _workflowIntegrationService.ResubmitWorkflowAsync(
+                    resumableWorkflow.Id,
+                    submitComment,
+                    cancellationToken);
+            }
+            else
+            {
+                workflowResult = await _workflowIntegrationService.StartWorkflowAsync(new StartWorkforcePlanningWorkflowRequest
+                {
+                    WorkflowDefinitionCode = WorkforcePlanningValueConstants.WorkflowDefinitionCodes.StaffingStandard,
+                    ReferenceType = WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceStaffingStandard,
+                    ReferenceId = standard.Id,
+                    DocumentNumber = standard.StandardNumber,
+                    RequestCorrelationId = standard.Id.ToString("N"),
+                    IdempotencyKey = $"std-submit:{standard.Id:N}:{standard.RowVersion:N}",
+                    RequestContext = requestContextJson,
+                    SubmitComment = submitComment,
+                    AutoSubmit = true
+                }, cancellationToken);
+            }
+
+            if (!workflowResult.Success || workflowResult.Data == null)
+            {
+                _dbContext.ChangeTracker.Clear();
+                var errorMessage = string.IsNullOrWhiteSpace(workflowResult.Message)
+                    ? "Penyetuju langkah Direktur pada workflow T9 tidak ditemukan pada matriks persetujuan (fail closed)."
+                    : workflowResult.Message;
+
                 _logger.LogWarning(
                     "Workflow T9 gagal dimulai untuk standar {StandardNumber}: {Message}",
                     standard.StandardNumber,
-                    workflowResult.Message);
+                    errorMessage);
 
                 return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
-                    StatusCodes.Status400BadRequest,
-                    workflowResult.Message ?? "Penyetuju langkah Direktur tidak ditemukan pada matriks persetujuan (fail closed).");
+                    workflowResult.StatusCode >= 400 ? workflowResult.StatusCode : StatusCodes.Status400BadRequest,
+                    errorMessage);
             }
 
-            standard.StandardStatus = StaffingStandardStatus.Submitted;
-            standard.SubmittedAt = DateTime.UtcNow;
-            standard.SubmittedByUserId = currentUserId;
-            standard.WorkflowInstanceId = workflowResult.Data?.Id;
-            standard.WorkflowDefinitionId = workflowResult.Data?.WorkflowDefinitionId;
-            standard.RowVersion = Guid.NewGuid();
-            standard.UpdateDateTime = DateTime.UtcNow;
-            standard.UpdateBy = currentUserId;
+            var hasActiveAssignment = workflowResult.Data.Steps.Any(s =>
+                s.IsCurrentStep &&
+                s.Assignments.Any(a => a.IsCurrentAssignment ||
+                    string.Equals(a.AssignmentStatus, WorkflowValueConstants.AssignmentStatus.Pending, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(a.AssignmentStatus, WorkflowValueConstants.AssignmentStatus.Available, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(a.AssignmentStatus, WorkflowValueConstants.AssignmentStatus.InProgress, StringComparison.OrdinalIgnoreCase)));
+
+            if (!hasActiveAssignment)
+            {
+                _logger.LogWarning(
+                    "Workflow instance {WorkflowInstanceId} untuk standar {StandardNumber} tidak memiliki penugasan approver tahap aktif. Menarik kembali instans workflow.",
+                    workflowResult.Data.Id,
+                    standard.StandardNumber);
+
+                await _workflowIntegrationService.WithdrawWorkflowAsync(
+                    workflowResult.Data.Id,
+                    currentUserId,
+                    "Penarikan otomatis karena tidak ada penugasan approver tahap aktif pada workflow T9.",
+                    cancellationToken);
+
+                _dbContext.ChangeTracker.Clear();
+                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Tahap aktif workflow T9 belum memiliki penugasan approver yang valid. Periksa konfigurasi approver dan matriks persetujuan T9.");
+            }
+
+            // Reload entity standar setelah transaksi WorkflowService selesai agar tidak terjadi nested transaction / tracking stale.
+            _dbContext.ChangeTracker.Clear();
+            var trackedStandard = await _dbContext.HrdStaffingStandards
+                .FirstOrDefaultAsync(s => s.Id == standard.Id && !s.IsDelete, cancellationToken);
+
+            if (trackedStandard == null)
+            {
+                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                    StatusCodes.Status404NotFound, "Standar kebutuhan tenaga tidak ditemukan setelah pembuatan workflow.");
+            }
+
+            if (trackedStandard.RowVersion != request.RowVersion)
+            {
+                return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Data standar telah diubah oleh pengguna lain selama proses pengajuan.");
+            }
+
+            trackedStandard.StandardStatus = StaffingStandardStatus.Submitted;
+            trackedStandard.SubmittedAt = DateTime.UtcNow;
+            trackedStandard.SubmittedByUserId = currentUserId;
+            trackedStandard.WorkflowInstanceId = workflowResult.Data.Id;
+            trackedStandard.WorkflowDefinitionId = workflowResult.Data.WorkflowDefinitionId;
+            trackedStandard.RowVersion = Guid.NewGuid();
+            trackedStandard.UpdateDateTime = DateTime.UtcNow;
+            trackedStandard.UpdateBy = currentUserId;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+            _dbContext.ChangeTracker.Clear();
 
             _logger.LogInformation(
                 "Standar kebutuhan tenaga {StandardNumber} berhasil diajukan (Submitted) ke workflow T9.",
-                standard.StandardNumber);
+                trackedStandard.StandardNumber);
 
-            var result = await GetByIdAsync(standard.Id, currentUserId, cancellationToken);
+            var result = await GetByIdAsync(trackedStandard.Id, currentUserId, cancellationToken);
             return WorkforcePlanningResult<StaffingStandardResponse>.Ok(
                 result.Data!, "Standar kebutuhan tenaga berhasil diajukan ke workflow persetujuan T9.");
         }
@@ -1049,6 +1188,228 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             return allScopedUnits;
+        }
+
+        private static WorkforcePlanningResult<StaffingStandardResponse>? ValidateDraftLines(
+            IReadOnlyList<StaffingStandardLineRequest> lines)
+        {
+            foreach (var line in lines)
+            {
+                if (line.PositionId == Guid.Empty)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Setiap baris standar wajib memilih jabatan yang valid.");
+                }
+
+                if (line.CalculationMethod == 0 || !Enum.IsDefined(typeof(StaffingCalculationMethod), line.CalculationMethod))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Metode perhitungan pada baris standar tidak valid.");
+                }
+
+                if (line.RoundingMethod == 0 || !Enum.IsDefined(typeof(StaffingRoundingMethod), line.RoundingMethod))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status422UnprocessableEntity,
+                        "Faktor cadangan dan cara pembulatan wajib dipilih. Sistem tidak menetapkan nilai bawaan.");
+                }
+
+                if (line.MinimumHeadcount.HasValue && line.MinimumHeadcount.Value <= 0m)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Jumlah minimum tenaga tetap harus lebih besar dari 0.");
+                }
+
+                if ((line.RatioStaffQuantity.HasValue && line.RatioStaffQuantity.Value <= 0m) ||
+                    (line.RatioWorkloadQuantity.HasValue && line.RatioWorkloadQuantity.Value <= 0m))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Angka rasio tenaga dan beban harus lebih besar dari 0.");
+                }
+
+                if (line.ShiftsPerDay.HasValue && (line.ShiftsPerDay.Value < 1 || line.ShiftsPerDay.Value > 10))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Jumlah shift per hari harus antara 1 dan 10.");
+                }
+
+                if (line.StaffPerShift.HasValue && line.StaffPerShift.Value <= 0m)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Jumlah tenaga per shift harus lebih besar dari 0.");
+                }
+
+                if (line.ServiceHoursPerDay.HasValue && (line.ServiceHoursPerDay.Value <= 0m || line.ServiceHoursPerDay.Value > 24m))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Jam layanan per hari harus lebih besar dari 0 dan maksimal 24 jam.");
+                }
+
+                // Kriteria 2: Faktor cadangan di bawah 1,00 → 400 VR-WFP-05
+                if (line.ReliefFactor.HasValue && line.ReliefFactor.Value < 1.00m)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Faktor cadangan paling kecil 1,00.");
+                }
+            }
+
+            return null;
+        }
+
+        private static WorkforcePlanningResult<StaffingStandardResponse>? ValidateDraftSkillMixRules(
+            IReadOnlyList<StaffingSkillMixRuleRequest> rules)
+        {
+            var seen = new HashSet<(Guid? ShiftId, Guid CompetencyId, Guid? ProfessionId)>();
+            foreach (var rule in rules)
+            {
+                if (rule.CompetencyId == Guid.Empty)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Aturan skill mix wajib memilih kompetensi yang valid.");
+                }
+
+                if (rule.MinimumQualifiedHeadcount <= 0m)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Jumlah minimum tenaga berkualifikasi pada aturan skill mix harus lebih besar dari 0.");
+                }
+
+                if (!seen.Add((rule.ShiftId, rule.CompetencyId, rule.ProfessionId)))
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status409Conflict,
+                        "Terdapat aturan skill mix duplikat untuk kombinasi shift, kompetensi, dan profesi yang sama.");
+                }
+            }
+
+            return null;
+        }
+
+        private async Task<WorkforcePlanningResult<StaffingStandardResponse>?> ValidateDraftMasterReferencesAsync(
+            IReadOnlyList<StaffingStandardLineRequest> lines,
+            IReadOnlyList<StaffingSkillMixRuleRequest> rules,
+            CancellationToken cancellationToken)
+        {
+            var requestedPositionIds = lines.Select(l => l.PositionId).Distinct().ToList();
+            if (requestedPositionIds.Count > 0)
+            {
+                var validPositionIds = await _dbContext.MstPositions.AsNoTracking()
+                    .Where(p => requestedPositionIds.Contains(p.Id) && !p.IsDelete && p.IsActive)
+                    .Select(p => p.Id)
+                    .ToListAsync(cancellationToken);
+
+                if (validPositionIds.Count != requestedPositionIds.Count)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Satu atau lebih jabatan pada baris standar tidak ditemukan atau tidak aktif.");
+                }
+            }
+
+            var requestedProfessionIds = lines
+                .Where(l => l.ProfessionId.HasValue && l.ProfessionId.Value != Guid.Empty)
+                .Select(l => l.ProfessionId!.Value)
+                .Concat(rules.Where(r => r.ProfessionId.HasValue && r.ProfessionId.Value != Guid.Empty).Select(r => r.ProfessionId!.Value))
+                .Distinct()
+                .ToList();
+
+            if (requestedProfessionIds.Count > 0)
+            {
+                var validProfessionIds = await _dbContext.MstProfessions.AsNoTracking()
+                    .Where(p => requestedProfessionIds.Contains(p.Id) && !p.IsDelete && p.IsActive)
+                    .Select(p => p.Id)
+                    .ToListAsync(cancellationToken);
+
+                if (validProfessionIds.Count != requestedProfessionIds.Count)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Satu atau lebih profesi pada standar atau aturan skill mix tidak ditemukan atau tidak aktif.");
+                }
+            }
+
+            var requestedCompetencyIds = rules.Select(r => r.CompetencyId).Distinct().ToList();
+            if (requestedCompetencyIds.Count > 0)
+            {
+                var validCompetencyIds = await _dbContext.MstCompetencies.AsNoTracking()
+                    .Where(c => requestedCompetencyIds.Contains(c.Id) && !c.IsDelete && c.IsActive)
+                    .Select(c => c.Id)
+                    .ToListAsync(cancellationToken);
+
+                if (validCompetencyIds.Count != requestedCompetencyIds.Count)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Satu atau lebih kompetensi pada aturan skill mix tidak ditemukan atau tidak aktif.");
+                }
+            }
+
+            var requestedShiftIds = rules
+                .Where(r => r.ShiftId.HasValue && r.ShiftId.Value != Guid.Empty)
+                .Select(r => r.ShiftId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (requestedShiftIds.Count > 0)
+            {
+                var validShiftIds = await _dbContext.MstShifts.AsNoTracking()
+                    .Where(s => requestedShiftIds.Contains(s.Id) && !s.IsDelete && s.IsActive)
+                    .Select(s => s.Id)
+                    .ToListAsync(cancellationToken);
+
+                if (validShiftIds.Count != requestedShiftIds.Count)
+                {
+                    return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        "Satu atau lebih shift pada aturan skill mix tidak ditemukan atau tidak aktif.");
+                }
+            }
+
+            return null;
+        }
+
+        private static JsonElement BuildSubmitRequestContextJson(
+            HrdStaffingStandard standard,
+            int activeLineCount,
+            int activeSkillMixCount)
+        {
+            return JsonSerializer.SerializeToElement(new
+            {
+                summary = new[]
+                {
+                    new { label = "Nomor Standar", value = standard.StandardNumber },
+                    new { label = "Rumah Sakit", value = standard.HospitalSite?.SiteName ?? "-" },
+                    new { label = "Unit Organisasi", value = standard.OrganizationUnit?.UnitName ?? "-" },
+                    new { label = "Versi", value = $"v{standard.VersionNumber}" },
+                    new { label = "Tanggal Berlaku", value = standard.EffectiveStartDate.ToString("yyyy-MM-dd") },
+                    new { label = "Baris Standar", value = $"{activeLineCount} jabatan · {activeSkillMixCount} skill mix" }
+                },
+                source = new
+                {
+                    staffingStandardId = standard.Id,
+                    standardNumber = standard.StandardNumber
+                },
+                staffingStandardId = standard.Id,
+                standardNumber = standard.StandardNumber,
+                versionNumber = standard.VersionNumber,
+                hospitalSiteId = standard.HospitalSiteId,
+                hospitalSiteName = standard.HospitalSite?.SiteName,
+                organizationUnitId = standard.OrganizationUnitId,
+                organizationUnitName = standard.OrganizationUnit?.UnitName,
+                effectiveStartDate = standard.EffectiveStartDate.ToString("yyyy-MM-dd"),
+                lineCount = activeLineCount,
+                skillMixRuleCount = activeSkillMixCount
+            });
         }
     }
 }
