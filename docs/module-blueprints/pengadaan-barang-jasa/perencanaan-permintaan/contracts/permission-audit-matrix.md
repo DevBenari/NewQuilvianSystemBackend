@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-PERM` · `last_changed_in: 1.3` (`PBJ-DEC-039`, `PBJ-DEC-040`, 2026-11-16) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-PERM` · `last_changed_in: 1.4` (`PBJ-DEC-099`..`101`, 2026-11-30) · status `approved` (`PBJ-DEC-034`) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `PBJ-DEC-005`, `007`, `017`, `020`, `023`, `026`; `PBJ-PP-API` 1.0 |
 
@@ -26,7 +26,7 @@ konvensi (`GET` tidak dicatat, selain itu dicatat), tanpa pengecualian.
 | --- | --- |
 | `ProcurementRequest` | `Read`, `Create`, `Update`, `Submit`, `Cancel`; penanda `ReadAllUnits` |
 | `ProcurementRequestVerification` | `Read`, `Verify`, `CancelApproved` |
-| `ProcurementNeedPlan` | `Read`, `Create`, `Update`, `Submit`, `Revise`; penanda `ReadAllUnits` |
+| `ProcurementNeedPlan` | `Read`, `Create`, `Update`, `Submit`, `Revise`, `FinanceCorrect` (1.4, endpoint koreksi Keuangan); penanda `ReadAllUnits`, `ReadAmount` (1.4, melihat kuantitas, harga, dan nominal rencana unit lain sebelum final) |
 | `ProcurementPackagePlan` | `Read`, `Create`, `Update`, `Submit`, `Cancel`; penanda `ReadAllUnits` |
 | `ProcurementBudget` | `Read`, `Create`, `Update`, `Submit`, `Revise`; penanda `ReadAllUnits` |
 | `ProcurementItem` | `Read`, `Create`, `Update`, `Delete` |
@@ -48,6 +48,34 @@ konvensi (`GET` tidak dicatat, selain itu dicatat), tanpa pengecualian.
 | Keuangan / Anggaran | `ProcurementBudget : Read, Create, Update, Submit, Revise, ReadAllUnits`; `ProcurementItemCategory : Read`; `ProcurementFundSource : Read`; `Organization : Read` (`PBJ-DEC-039`) |
 | Auditor | Semua `Read` di atas + `<resource dokumen> : ReadAllUnits` |
 | Administrator | Konfigurasi definisi dan matriks `Wfl` (izin `Wfl` existing) |
+
+**Delta 1.4 (`PBJ-DEC-098`..`101`) untuk rencana kebutuhan:**
+
+| Peran | Tambahan izin `ProcurementNeedPlan` |
+| --- | --- |
+| Kepala Departemen | `ApprovalInbox` seperti sebelumnya; role Identity penyetuju langkah `PBJ-RKB-01` (`DepartmentHead`) dan penempatan di departemen unitnya |
+| Keuangan / Anggaran | `Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`; `ApprovalInbox : Read, Approve, Reject, Return`; role Identity langkah `PBJ-RKB-02` (`FinanceOfficer`) |
+| Pihak terkait (jabatan langkah `PBJ-RKB-03`) | `Read`, `ReadAllUnits`, `ReadAmount`; `ApprovalInbox : Read, Approve, Reject, Return` |
+| Tim Pengadaan | Tetap `Read`, `Revise`, `ReadAllUnits`; petugas yang diberi hak Edit/Hapus ditambah `Update` (`PBJ-DEC-100`). **Tanpa** `ReadAmount` |
+| Manajer Pengadaan | Tidak lagi penyetuju rencana kebutuhan (`PBJ-DEC-098`) |
+
+**Aturan visibilitas server (`PBJ-DEC-101`)** — berlaku di daftar, ringkasan, detail, versi, banding versi,
+riwayat, persetujuan, koreksi, dan lampiran:
+
+| Pembaca | Dokumen terlihat | Angka (kuantitas, harga, nominal, pemakaian) |
+| --- | --- | --- |
+| Unit penempatan sendiri | Semua status | Selalu |
+| Pembuat dokumen (mis. Tim Pengadaan yang membuat revisi) | Dokumen buatannya, semua status | Selalu (revisi menyalin angka versi final) |
+| Lintas unit dengan `Update` | `DRAFT`, `RETURNED`, `CANCELLED`, serta yang sudah lewat Kepala Departemen | `DRAFT`/`RETURNED`/`CANCELLED` dan `APPROVED`/`SUPERSEDED`; tahap lain hanya bila punya `ReadAmount` |
+| Lintas unit tanpa `Update` | Sudah lewat Kepala Departemen (state matrix bagian 2) | `APPROVED`/`SUPERSEDED`; tahap lain hanya bila punya `ReadAmount` |
+| Tanpa `ReadAllUnits` dan bukan unitnya | Tidak ada (404) | — |
+
+Angka yang tertutup dikirim `null` dan `valuesVisible = false`; urutan `estimatedTotal` diabaikan bagi pembaca
+lintas unit tanpa `ReadAmount`. **Contoh:** petugas Pengadaan tanpa `ReadAmount` membuka RKB IGD di tahap
+Keuangan → daftar barang tampil, jumlah dan nilai `null`.
+
+**Audit koreksi Keuangan:** setiap koreksi menulis `PrcDocumentHistory` aksi `FINANCE_CORRECT` berisi nilai
+sebelum–sesudah per baris, alasan, pelaku, waktu, dan instance `Wfl`; riwayat hanya ditambah.
 
 Tab Persetujuan setiap dokumen memakai izin `Read` dokumen itu (`GET /{id}/approval`, `PBJ-DEC-040`). `WorkflowInstance : Read` **tidak** diberikan kepada peran Pengadaan karena tidak dibatasi per peserta.
 

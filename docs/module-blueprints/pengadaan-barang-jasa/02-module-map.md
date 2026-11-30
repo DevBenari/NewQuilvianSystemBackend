@@ -85,6 +85,7 @@ Pengadaan Barang & Jasa                         /corporate/procurement
 | --- | --- | --- | --- | --- |
 | 1 | 1.1 Ringkasan, 1.3 Pengadaan Berjalan, 1.4 Realisasi Anggaran, 1.5 Pengadaan Tertunda | `perencanaan-permintaan` (`DEFERRED`) | `/corporate/procurement/dashboard/*` | `POST-MVP` |
 | 1 | 1.2 Pengajuan Menunggu Persetujuan | `perencanaan-permintaan` | `/corporate/procurement/dashboard/pending-approvals` | `MVP-1` |
+| 2 | 2.0 Pengajuan Rencana Kebutuhan Tahunan (tab Pengajuan, Riwayat Pengajuan; `PBJ-DEC-102`) | `perencanaan-permintaan` | `/corporate/procurement/planning/need-plan-submissions` | Revisi 2026-11-30 |
 | 2 | 2.1 Rencana Kebutuhan Tahunan | `perencanaan-permintaan` | `/corporate/procurement/planning/need-plans` | `MVP-2` |
 | 2 | 2.2 Konsolidasi Kebutuhan Unit | `perencanaan-permintaan` | `/corporate/procurement/planning/consolidation` | `MVP-4` |
 | 2 | 2.3 Rencana Anggaran | `perencanaan-permintaan` | `/corporate/procurement/planning/budgets` | `MVP-3` |

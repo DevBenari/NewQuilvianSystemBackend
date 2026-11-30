@@ -85,6 +85,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
 
         public const string ReadAllUnitsAction = "ReadAllUnits";
 
+        /// <summary>
+        /// Penanda data rencana kebutuhan (PBJ-DEC-101): melihat kuantitas, harga, dan nominal rencana unit lain sebelum
+        /// final. Contoh: Keuangan memegangnya sehingga angka RKB IGD tampil pada tahap Review Keuangan, sedangkan
+        /// petugas Pengadaan tanpa penanda ini baru melihat angka setelah rencana <c>APPROVED</c>.
+        /// </summary>
+        public const string ReadAmountAction = "ReadAmount";
+
+        /// <summary>Koreksi jumlah/harga satuan rencana kebutuhan oleh penyetuju Keuangan (PBJ-DEC-099).</summary>
+        public const string FinanceCorrectAction = "FinanceCorrect";
+
         public const string PurchaseRequestResource = "ProcurementRequest";
         public const string PurchaseRequestVerificationResource = "ProcurementRequestVerification";
         public const string NeedPlanResource = "ProcurementNeedPlan";

@@ -535,3 +535,28 @@ Konfigurasi lampiran di `appsettings` (pola `HumanResource:WorkflowAttachment:*`
 **Temuan untuk pemilik `Wfl` (di luar scope, tidak dikerjakan di sini):** fallback `FirstOrDefaultAsync()` pada
 `WorkflowInstanceCreationService.CreateInstanceAsync` dan jenjang tertulis di kode pada
 `WorkflowRoutingMatrixService.ResolveApprovalStepsAsync` berstatus `Repair`. Keduanya tidak dipakai Pengadaan.
+
+## Amendment 30 November 2026 — tiga tahap persetujuan, visibilitas bertahap, koreksi Keuangan (`PBJ-DEC-098`..`102`)
+
+**Tabel kepemilikan data:** tidak ada tabel baru. Tahap dibaca dari `TrxWorkflowStepInstance.StepCodeSnapshot`
+(milik `Wfl`, hanya dibaca). Koreksi Keuangan disimpan sebagai `PrcDocumentHistory` aksi `FINANCE_CORRECT`.
+
+| Class | Status | Lokasi file | Peran |
+| --- | --- | --- | --- |
+| `ProcurementNeedPlanService` | Diperbarui | `Areas/Corporate/ProcurementManagement/Planning/Services/` | `NeedPlanReader`, `Visible`, `ApplyView`, `DecorateAsync`, `FinanceCorrectAsync`, `GetFinanceCorrectionsAsync`, `EnsureRequesterDepartmentAsync`; membuka transaksi pada koreksi, ubah, dan hasil approval |
+| `NeedPlansController` | Diperbarui | `.../Planning/Controllers/` | `GET`/`POST /{id}/finance-corrections`; `summary?view=` |
+| `NeedPlanDtos` | Diperbarui | `.../Planning/DTOs/` | Angka nullable, field tahap, DTO koreksi |
+| `ProcurementWorkflowDefinitionSeeder` | Diperbarui | `.../Common/Seeders/` | Langkah `PBJ-RKB-01..03`; langkah baru pada definisi existing tidak aktif |
+
+**Status model dan migration:** tidak ada model yang berubah; tidak ada migration. **Data master awal:** definisi
+`PBJ-RKB` tetap tidak aktif sampai admin mengisi role/jabatan; pada basis data existing, admin mengganti sumber
+`PBJ-RKB-01` ke `DepartmentHead`, `PBJ-RKB-02` ke `FinanceOfficer`, mengisi jabatan `PBJ-RKB-03`, lalu mengaktifkan.
+
+**Yang sengaja tidak dibuat:**
+
+| Yang ditolak | Alasan |
+| --- | --- |
+| Status dokumen baru per tahap (mis. `FINANCE_REVIEW`) | Tahap sudah ada di langkah `Wfl`; status baru menambah transisi dan kontrak tanpa manfaat |
+| Kolom nilai awal pada `PrcNeedPlanLine` | Butuh migration; nilai awal terbaca dari riwayat `FINANCE_CORRECT` |
+| Mengubah `Wfl` agar memakai departemen dokumen untuk `DepartmentHead` | Di luar ownership; diganti penolakan `PBJ-VAL-045` |
+| Physical delete rencana | `PBJ-DEC-100`: Hapus = Batalkan (soft) |

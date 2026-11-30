@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-TEST` · `last_changed_in: 1.2` (`PBJ-DEC-055`, `PBJ-FE-004`, 2026-11-17) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-TEST` · `last_changed_in: 1.3` (`PBJ-DEC-098`..`102`, 2026-11-30; `AT-PP-67`..`78`) · status `approved` (`PBJ-DEC-034`) |
 | Masukan | `PBJ-PP-API`, `-STATE`, `-VAL`, `-PERM` 1.0 |
 | Kebijakan bukti | Sesuai kebijakan verifikasi repository: **tidak membuat proyek test** dan tidak mensyaratkan `dotnet test`. Bukti berupa build, konformitas QBE, skema EF/basis data, uji API manual (Swagger/HTTP), bukti query basis data, dan uji browser untuk FE |
 
@@ -87,3 +87,15 @@ konformitas.
 | `AT-PP-64` | Data master | Seeder idempoten dijalankan dua kali | DB | Jumlah baris master sama |
 | `AT-PP-65` | `PBJ-DEC-055`, `PBJ-VAL-094` | Saringan `startDate`/`endDate`/`customPeriod` pada setiap daftar; rentang terbalik; periode tak dikenal | API | Hanya data yang dibuat dalam rentang; 422 `PBJ-VAL-094` untuk dua kasus salah; `filters/metadata` memuat `customPeriods` |
 | `AT-PP-66` | `PBJ-FE-004`, `PBJ-DEC-056`, `057` | Buka setiap layar daftar Pengadaan | FE | Baris filter satu baris (urutan `PBJ-FE-004`) pada lebar desktop; hero tanpa tombol di luar halaman form/detail; tombol aksi di filter bervarian primary; pengecualian `PBJ-DEC-057` sesuai |
+| `AT-PP-67` | `PBJ-DEC-098`, `PBJ-VAL-045` | Pengusul mengajukan rencana untuk unit yang bukan unit HR utamanya | API | 422 `PBJ-VAL-045`; rencana tetap `DRAFT`, tidak ada instance `Wfl` baru |
+| `AT-PP-68` | `PBJ-DEC-098` | Rencana diajukan lalu diproses tiga langkah `Wfl` | API | `headApprovalStatus`, `financeReviewStatus`, `finalApprovalStatus`, `currentStepCode` mengikuti langkah berjalan; dokumen `APPROVED` hanya setelah langkah 3 |
+| `AT-PP-69` | `PBJ-DEC-101` | Petugas Pengadaan tanpa `ReadAmount` membaca daftar/detail/versi/banding rencana unit lain di tahap Keuangan | API | Dokumen terlihat; seluruh angka `null`, `valuesVisible = false`; `sortBy=estimatedTotal` diabaikan |
+| `AT-PP-70` | `PBJ-DEC-101` | Pembaca lintas unit tanpa `Update` mencari rencana unit lain yang masih `DRAFT` atau menunggu Kepala Departemen | API | Tidak muncul di daftar; detail 404 |
+| `AT-PP-71` | `PBJ-DEC-101` | Rencana yang sama setelah `APPROVED` | API | Angka tampil untuk Pengadaan |
+| `AT-PP-72` | `PBJ-DEC-099` | Keuangan yang ditugaskan mengoreksi 10 @Rp 3.000.000 menjadi 8 @Rp 2.900.000 dengan alasan | API + DB | 200; total baris 23.200.000; riwayat `FINANCE_CORRECT` berisi sebelum–sesudah, alasan, pelaku, waktu; `originalTotal = 30000000` |
+| `AT-PP-73` | `PBJ-VAL-046`, `049`, `090` | Koreksi saat langkah 1 berjalan; oleh petugas Keuangan lain yang tidak ditugaskan; oleh pengusul; dengan `RowVersion` basi | API | 409 `PBJ-VAL-046`; 403 `PBJ-VAL-046`; 403 `PBJ-VAL-049`; 409 `PBJ-VAL-090` |
+| `AT-PP-74` | `PBJ-VAL-002`, `004`, `047`, `048` | Koreksi Qty 0, harga negatif, tanpa alasan, tanpa perubahan | API | 422 dengan kode masing-masing dan `lineNo` |
+| `AT-PP-75` | `PBJ-DEC-100` | Petugas Pengadaan (`Update` + `ReadAllUnits`) mengubah dan membatalkan draf unit lain; mencoba hal sama pada `PENDING_APPROVAL` | API | `DRAFT`/`RETURNED`: 200 dan `CANCELLED` dengan riwayat; `PENDING_APPROVAL`: 409 `PBJ-VAL-093` atau 404 |
+| `AT-PP-76` | `PBJ-DEC-100` | Batalkan rencana `RETURNED` | API + DB | Instance `Wfl` lama `Cancelled`, rencana `CANCELLED` |
+| `AT-PP-77` | `PBJ-DEC-102` | Submenu Pengajuan (tab Pengajuan, Riwayat Pengajuan) dan halaman utama | FE | Tab Pengajuan hanya unit sendiri sebelum lewat Kepala Departemen; Riwayat memuat semua versi unit sendiri; halaman utama memuat rencana yang sudah lewat Kepala Departemen; Edit/Hapus hanya untuk pemegang izin pada `DRAFT`/`RETURNED` |
+| `AT-PP-78` | `PBJ-DEC-099`, `101` | Halaman Review Keuangan dan tampilan angka tertutup | FE | Nilai awal dan hasil koreksi tampil berdampingan; kolom angka tampil "Tertutup" bila `valuesVisible = false` |

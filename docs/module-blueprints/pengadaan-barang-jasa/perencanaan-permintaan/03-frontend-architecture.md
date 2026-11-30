@@ -56,6 +56,7 @@ Peta seluruh modul ada di [`../02-module-map.md`](../02-module-map.md) bagian 3.
 | 1. Dashboard Pengadaan | 1 | Pengadaan | — | — | — |
 | Pengajuan Menunggu Persetujuan | 2 | 1 | `/corporate/procurement/dashboard/pending-approvals` | `FE-PBJ-PP-16` | `ProcurementRequest : Read` |
 | 2. Rencana Pengadaan | 1 | Pengadaan | — | — | — |
+| Pengajuan Rencana Kebutuhan Tahunan (2026-11-30) | 2 | 2 | `/corporate/procurement/planning/need-plan-submissions` | `FE-PBJ-010` | `ProcurementNeedPlan : Read` |
 | Rencana Kebutuhan Tahunan | 2 | 2 | `/corporate/procurement/planning/need-plans` | `FE-PBJ-PP-01` | `ProcurementNeedPlan : Read` |
 | Konsolidasi Kebutuhan Unit | 2 | 2 | `/corporate/procurement/planning/consolidation` | `FE-PBJ-PP-03` | `ProcurementPackagePlan : Read` |
 | Rencana Anggaran | 2 | 2 | `/corporate/procurement/planning/budgets` | `FE-PBJ-PP-04` | `ProcurementBudget : Read` |
@@ -237,3 +238,15 @@ menyembunyikan tombol yang tidak berhak (`PBJ-FE-003`), dan backend tetap menjad
 | `PBJ-FE-002` | Rupa, tata letak, tab/modal/drawer, komponen | `DEV_DISCRETION` |
 | `PBJ-FE-003` | Tombol tersembunyi bila tidak berhak; nominal tidak dihitung frontend sebagai nilai final | Invariant |
 | `PBJ-DEC-032` | Grup "Pengaturan Pengadaan" di luar 11 menu | `approved` |
+
+## Amendment 30 November 2026 — Rencana Kebutuhan Tahunan bertahap (`PBJ-DEC-098`..`102`)
+
+| Layar | Route | Jalan masuk | Isi | Sumber data | Butir hak akses tombol |
+| --- | --- | --- | --- | --- | --- |
+| Pengajuan Rencana Kebutuhan Tahunan | `/corporate/procurement/planning/need-plan-submissions` | Menu 2 | Tab **Pengajuan** (draf, dikembalikan, menunggu Kepala Departemen; tombol "+ Buat Rencana") dan **Riwayat Pengajuan** (nomor, dibuat, pembuat, unit, tahun, revisi, status tiga tahap) | `GET need-plans?view=submission`/`history`, `GET need-plans/summary?view=` | Buat: `Create` |
+| Rencana Kebutuhan Tahunan (halaman utama) | `/corporate/procurement/planning/need-plans` | Menu 2 | Rencana yang sudah lewat Kepala Departemen; kolom Kepala Departemen, Review Keuangan, Persetujuan Akhir, Jumlah Item, Nilai ("Tertutup" bila `null`); Edit/Hapus pada draf/dikembalikan bagi pemegang `Update` | `GET need-plans?view=plan` | Edit/Hapus: `Update` + `canEdit`/`canCancel` |
+| Rincian rencana | `/corporate/procurement/planning/need-plans/{id}` | Daftar | Kartu Tahap Persetujuan; angka tertutup; nilai awal setelah koreksi; tombol Review Keuangan | `GET need-plans/{id}` | Batalkan: `Update`; Review Keuangan: `FinanceCorrect` + `canFinanceCorrect` |
+| Review Keuangan (layar anak rincian) | `/corporate/procurement/planning/need-plans/{id}/finance-review` | Tombol di rincian | Nilai awal, nilai sekarang, isian jumlah/harga/alasan per baris, perkiraan nilai koreksi, riwayat koreksi | `GET need-plans/{id}`, `GET`/`POST need-plans/{id}/finance-corrections` | Simpan: `FinanceCorrect` + `canFinanceCorrect` |
+
+Keadaan kosong: "Belum ada pengajuan rencana kebutuhan pada saringan ini." Keadaan gagal: "Data gagal dimuat." beserta
+"Coba lagi". Angka yang ditutup server tampil "Tertutup", tidak pernah "Rp 0".

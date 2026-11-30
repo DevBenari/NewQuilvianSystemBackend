@@ -69,7 +69,7 @@ BE-PBJ-012 [BE] ✅ ─┴───┴───┴─> FE-PBJ-009 ✅
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. Status backend per 17 November 2026: `BE-PBJ-001`..`012`
 ✅. Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
 
-Jumlah pasangan prasyarat → task: **20**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -99,6 +99,8 @@ Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingg
 | `FE-PBJ-007` | Pagu dan revisinya | `-04`, `-05`, `-08` (bagian pagu) | API §Budget | — | `FE-PBJ-006`, `BE-PBJ-010` | ✅ 16 November 2026 ([laporan](../task/report/frontend/FE-PBJ-007.md)) |
 | `FE-PBJ-008` | Konsolidasi dan rencana paket | `-03`, `-06`, `-07` | API §Consolidation, §Package Plan | — | `FE-PBJ-006`, `BE-PBJ-011` | ✅ 16 November 2026 ([laporan](../task/report/frontend/FE-PBJ-008.md)) |
 | `FE-PBJ-009` | Baris filter standar satu baris dan hero tanpa tombol di semua layar daftar Pengadaan | `-02`, `-03`, `-05`, `-06`, `-09`, `-11`, `-13`..`-19` | API 1.4 "Saringan tanggal daftar"; `PBJ-FE-004`; FE §4.7 | `DataFilter`, `FilterDatePicker`, `FilterSelect`, `BaseButton`; rujukan `administrator/master-data/supplier` | `FE-PBJ-005`, `FE-PBJ-007`, `FE-PBJ-008`, `BE-PBJ-012` | ✅ 17 November 2026 ([laporan](../task/report/frontend/FE-PBJ-009.md)) |
+| `FE-PBJ-010` | Submenu Pengajuan Rencana Kebutuhan Tahunan (tab Pengajuan dan Riwayat Pengajuan), halaman utama bertahap dengan Edit/Hapus Pengadaan, detail dengan tahap dan angka tertutup, perbaikan izin Batal | Pengajuan RKB, Rencana Kebutuhan Tahunan, detail rencana | API 1.5 §Need Plan; `ProcurementNeedPlan : Read/Create/Update` | `PlanDocumentListView`, `NeedPlanDetailView`, pola Riwayat PR | `FE-PBJ-006`, `BE-PBJ-013` | 🟡 30 November 2026 — lint bersih, build/uji layar `NOT RUN` ([laporan](../task/report/frontend/FE-PBJ-010.md)) |
+| `FE-PBJ-011` | Halaman Review Keuangan: nilai awal vs koreksi, isian per baris, riwayat koreksi | Review Keuangan (layar anak detail rencana) | API 1.5 `finance-corrections`; `ProcurementNeedPlan : FinanceCorrect` | `DataTable`, `BaseInputField`, `ConfirmModal`, `ToastStack` | `FE-PBJ-010`, `BE-PBJ-014` | 🟡 30 November 2026 — lint bersih, build/uji layar `NOT RUN` ([laporan](../task/report/frontend/FE-PBJ-011.md)) |
 
 ## Kartu task
 
@@ -195,3 +197,27 @@ Ketentuan bersama untuk semua kartu:
 | Verifikasi | Gerbang keputusan base component, lint, build, uji layar Playwright per layar pada lebar desktop |
 | DoD | Kriteria + laporan `task/report/frontend/FE-PBJ-009.md` |
 | **Status** | ✅ **SELESAI 17 November 2026.** Uji layar 81/81 `PASS` (15 layar × 1440/1920 px: satu baris, hero tanpa tombol, tombol primary; interaksi Periode, Jumlah baris, ↻, `period` `Wfl`). `npm run lint:errors` dan `npm run build` exit 0 (24 rute). Antrean Persetujuan ikut pola penuh (`PBJ-DEC-058`); Konsolidasi tetap pengecualian. Catatan: label terpotong di 1440 px. Laporan: [laporan](../task/report/frontend/FE-PBJ-009.md) |
+
+### 🟡 `FE-PBJ-010` — Pengajuan, Riwayat Pengajuan, dan halaman utama bertahap
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Penyusun unit bekerja di submenu Pengajuan; halaman utama menampilkan rencana yang sudah lewat Kepala Departemen beserta status tiga tahap; Pengadaan berizin mendapat Edit/Hapus pada draf; angka tertutup tampil "Tertutup" |
+| Jejak | `PBJ-DEC-100`..`102`; API 1.5 |
+| Cakupan | Butir menu dan route `planning/need-plan-submissions`; varian daftar `needPlanSubmissions`/`needPlanHistory`; kolom tahap; aksi Edit/Hapus (Batalkan beralasan); detail menampilkan tahap dan angka tertutup; tombol Batalkan memakai izin `Update` |
+| Acceptance criteria | `AT-PP-77`, bagian FE `AT-PP-69`/`71` |
+| Verifikasi | Inspeksi statis; lint/build/uji layar **tidak dijalankan** atas larangan task 2026-11-30 |
+| DoD | Kriteria + laporan `task/report/frontend/FE-PBJ-010.md` |
+| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; ESLint 0 error; build dan uji layar `NOT RUN` (dilarang task). DoD yang belum: acceptance criteria belum diuji layar. Laporan: [laporan](../task/report/frontend/FE-PBJ-010.md) |
+
+### 🟡 `FE-PBJ-011` — Review Keuangan
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Penyetuju Keuangan mengoreksi jumlah/harga per baris dengan alasan dan melihat nilai awal serta riwayat koreksi |
+| Jejak | `PBJ-DEC-099`; API 1.5 |
+| Cakupan | Route `planning/need-plans/[slug]/finance-review`; tabel nilai awal/sekarang/koreksi; kirim koreksi dengan `expectedRowVersion`; riwayat koreksi pada detail |
+| Acceptance criteria | `AT-PP-78` |
+| Verifikasi | Inspeksi statis; lint/build/uji layar tidak dijalankan |
+| DoD | Kriteria + laporan `task/report/frontend/FE-PBJ-011.md` |
+| **Status** | 🟡 **SEBAGIAN 30 November 2026.** Kode selesai; ESLint 0 error, 0 warning; build dan uji layar `NOT RUN` (dilarang task). DoD yang belum: acceptance criteria belum diuji layar. Laporan: [laporan](../task/report/frontend/FE-PBJ-011.md) |

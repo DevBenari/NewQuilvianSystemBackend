@@ -43,6 +43,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
 
         private const string RequesterManager = WorkflowValueConstants.ApproverSource.RequesterManager;
         private const string Position = WorkflowValueConstants.ApproverSource.Position;
+        private const string DepartmentHead = WorkflowValueConstants.ApproverSource.DepartmentHead;
+        private const string FinanceOfficer = WorkflowValueConstants.ApproverSource.FinanceOfficer;
 
         private static readonly DefinitionSeed[] Definitions =
         {
@@ -65,10 +67,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                 ]),
             new(Guid.Parse("7c2e4a10-0003-4b6d-8e21-3f9a0c5d7e03"), ProcurementWorkflowCodes.NeedPlanDefinition,
                 "Persetujuan Rencana Kebutuhan", ProcurementDocumentTypes.NeedPlan,
-                "Rencana kebutuhan tahunan dan revisinya",
+                "Rencana kebutuhan tahunan dan revisinya: Kepala Departemen, Review Keuangan, lalu pihak terkait (PBJ-DEC-098)",
                 [
-                    new("PBJ-RKB-01", "Atasan langsung penyusun", 1, RequesterManager, null),
-                    new("PBJ-RKB-02", "Manajer Pengadaan", 2, Position, null)
+                    new(ProcurementWorkflowCodes.NeedPlanHeadStep, "Kepala Departemen", 1, DepartmentHead, null),
+                    new(ProcurementWorkflowCodes.NeedPlanFinanceStep, "Review Keuangan", 2, FinanceOfficer, null),
+                    new(ProcurementWorkflowCodes.NeedPlanFinalStep, "Persetujuan pihak terkait", 3, Position, null)
                 ]),
             new(Guid.Parse("7c2e4a10-0004-4b6d-8e21-3f9a0c5d7e04"), ProcurementWorkflowCodes.PackagePlanDefinition,
                 "Persetujuan Rencana Paket", ProcurementDocumentTypes.PackagePlan,
@@ -185,6 +188,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                     .Select(x => x.StepCode)
                     .ToListAsync(cancellationToken);
 
+                // Langkah yang ditambahkan ke definisi yang SUDAH ada dibuat tidak aktif: definisi itu mungkin sudah
+                // diaktifkan admin, dan langkah baru tanpa penyetuju akan menggagalkan setiap pengajuan. Contoh:
+                // PBJ-RKB lama (atasan langsung → Manajer Pengadaan) mendapat PBJ-RKB-03 tidak aktif; admin mengisi
+                // jabatannya lalu mengaktifkan (PBJ-DEC-098). Langkah pada definisi baru tetap aktif karena
+                // definisinya sendiri belum aktif.
+                var stepActive = found == null;
                 foreach (var step in seed.Steps.Where(x => !existingSteps.Contains(x.Code)))
                 {
                     dbContext.Set<MstWorkflowStep>().Add(new MstWorkflowStep
@@ -202,10 +211,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                         AllowDelegation = true,
                         AllowSelfApproval = false,
                         ActivationConditionCode = step.Condition,
-                        Instructions = step.ApproverSource == Position
-                            ? "Isi jabatan penyetuju sesuai SOP pengadaan sebelum definisi diaktifkan."
-                            : null,
-                        IsActive = true,
+                        Instructions = step.ApproverSource switch
+                        {
+                            Position => "Isi jabatan penyetuju sesuai SOP pengadaan sebelum definisi diaktifkan.",
+                            DepartmentHead or FinanceOfficer =>
+                                "Pastikan role penyetuju (kode role bawaan sama dengan sumber penyetuju) diberikan kepada pegawai yang ditugaskan sebelum definisi diaktifkan.",
+                            _ => null
+                        },
+                        IsActive = stepActive,
                         CreateDateTime = now
                     });
                     stepAdded++;

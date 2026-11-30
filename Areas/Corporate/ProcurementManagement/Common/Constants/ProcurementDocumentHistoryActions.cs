@@ -80,5 +80,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// Alasan riwayat memuat sebabnya; diterapkan ulang lewat sinkron ulang.
         /// </summary>
         public const string ApplyFailed = "APPLY_FAILED";
+
+        /// <summary>
+        /// Koreksi Keuangan atas jumlah/harga satuan rencana kebutuhan pada tahap Review Keuangan (BE-PBJ-014;
+        /// PBJ-DEC-099). Cuplikan menyimpan nilai sebelum–sesudah dan alasan per baris; riwayat hanya ditambah.
+        /// </summary>
+        public const string FinanceCorrect = "FINANCE_CORRECT";
     }
 }

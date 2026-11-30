@@ -28,6 +28,18 @@ using QuilvianSystemBackend.Constants;
     Description = "Melihat rencana kebutuhan seluruh unit, bukan hanya unit penempatan sendiri",
     SortOrder = 6)]
 
+// Penanda angka rencana kebutuhan (PBJ-DEC-101, BE-PBJ-013). Bukan izin endpoint: ProcurementNeedPlanService
+// mengosongkan kuantitas, harga, dan nominal rencana unit lain yang belum APPROVED bagi pengguna tanpa penanda ini.
+// Contoh: Keuangan dicentang → angka RKB IGD tampil saat Review Keuangan; petugas Pengadaan tanpa centang → kosong.
+[assembly: AccessExplicitPermission(
+    moduleCode: "CORPORATE_PROCUREMENT_MANAGEMENT_PLANNING",
+    resourceName: "ProcurementNeedPlan",
+    actionName: "ReadAmount",
+    displayName: "Read Amount Procurement Need Plan",
+    accessType: AccessTypes.Read,
+    Description = "Melihat kuantitas, harga, dan nominal rencana kebutuhan unit lain sebelum rencana final",
+    SortOrder = 7)]
+
 [assembly: AccessExplicitPermission(
     moduleCode: "CORPORATE_PROCUREMENT_MANAGEMENT_PLANNING",
     resourceName: "ProcurementBudget",

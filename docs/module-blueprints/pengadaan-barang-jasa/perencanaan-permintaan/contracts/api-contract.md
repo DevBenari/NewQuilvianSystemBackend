@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.4` (`PBJ-DEC-055`, 2026-11-17) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.5` (`PBJ-DEC-098`..`102`, 2026-11-30) · status `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0 |
 | Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru) |
@@ -118,6 +118,43 @@ Base URL: `api/v1/corporate/procurement-management/need-plans`
 | `GET` | `/{id}/versions` | Daftar seluruh versi rencana unit-tahun yang sama | `ProcurementNeedPlan : Read` | — | `List<NeedPlanResponse>` |
 | `GET` | `/{id}/compare/{otherId}` | Perbandingan sebelum–sesudah per baris | `ProcurementNeedPlan : Read` | — | `NeedPlanVersionCompareResponse` |
 | `GET` | `/{id}/history` | Riwayat | `ProcurementNeedPlan : Read` | — | `List<DocumentHistoryResponse>` |
+
+#### Amendment 1.5 — alur tiga tahap, koreksi Keuangan, visibilitas bertahap (`PBJ-DEC-098`..`102`, 2026-11-30)
+
+Status: `Rencana (belum tersedia)` sampai `BE-PBJ-013`/`014` selesai. Kompatibilitas: field angka respons menjadi
+**nullable** (bernilai `null` bila tertutup bagi pembaca); field dan parameter baru bersifat tambahan; batal kini
+juga sah pada `RETURNED`.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/` | Tambahan parameter `view`: `submission` (unit penempatan sendiri; `DRAFT`, `RETURNED`, dan menunggu Kepala Departemen), `history` (unit penempatan sendiri, semua status dan versi), `plan` (halaman utama: sudah lewat Kepala Departemen, ditambah `DRAFT`/`RETURNED` bagi pemegang `Update` + `ReadAllUnits`). Kosong = semua yang terlihat. Urutan `estimatedTotal` diabaikan bagi pembaca lintas unit tanpa `ReadAmount` | `ProcurementNeedPlan : Read` | `NeedPlanQuery.View` | `PagedResult<NeedPlanResponse>` | 200, 422 (`view` tak dikenal → `PBJ-VAL-094`) |
+| `POST` | `/{id}/finance-corrections` | Koreksi Keuangan: ubah kuantitas dan/atau harga satuan per baris pada tahap Review Keuangan | `ProcurementNeedPlan : FinanceCorrect` | `NeedPlanFinanceCorrectionRequest` | `NeedPlanResponse` | 200, 403 (`PBJ-VAL-046` bukan penyetuju ditugaskan, `PBJ-VAL-049` pengusul sendiri), 404, 409 (`PBJ-VAL-046` bukan tahap Keuangan, `PBJ-VAL-090`), 422 (`PBJ-VAL-002`, `004`, `042`, `044`, `047`, `048`) |
+| `GET` | `/{id}/finance-corrections` | Riwayat koreksi Keuangan dengan nilai sebelum–sesudah per baris | `ProcurementNeedPlan : Read` | — | `List<NeedPlanFinanceCorrectionResponse>` | 200, 404 |
+| `POST` | `/{id}/submit` | Tambahan penolakan bila unit rencana ≠ unit HR utama pemohon | (tetap) | (tetap) | (tetap) | + 422 `PBJ-VAL-045` |
+| `POST` | `/{id}/cancel` | Batal kini sah pada `DRAFT` dan `RETURNED`; instance `Wfl` yang dikembalikan ditutup lebih dulu | (tetap `Update`) | (tetap) | (tetap) | (tetap) |
+| `GET` | `/summary` | Tambahan parameter `view` (nilai sama dengan daftar) agar ringkasan sesuai tab | `ProcurementNeedPlan : Read` | `view` | `NeedPlanSummaryResponse` | 200, 422 `PBJ-VAL-094` |
+| `GET` | `/{id}/compare/{otherId}` | `changeType` baru `HIDDEN` bila baris ada di kedua versi tetapi angka salah satu versi tertutup | `ProcurementNeedPlan : Read` | — | `NeedPlanVersionCompareResponse` | 200, 404, 422 |
+
+**`NeedPlanFinanceCorrectionRequest`:** `expectedRowVersion` (Guid, wajib), `lines` (wajib, minimal 1) berisi
+`lineKey` (Guid, wajib), `quantity` (> 0), `estimatedUnitPrice` (≥ 0), `reason` (wajib, maks. 1000).
+
+**Tambahan `NeedPlanResponse`:** `valuesVisible` (bool), `headApprovalStatus`, `financeReviewStatus`,
+`finalApprovalStatus` (`NOT_STARTED`, `IN_PROGRESS`, `APPROVED`, `RETURNED`, `REJECTED`, `CANCELLED`, `SKIPPED`),
+`currentStepCode` (`PBJ-RKB-01`/`02`/`03` atau null), `isHeadApproved` (bool), `canFinanceCorrect` (bool).
+`estimatedTotal` menjadi `decimal?`.
+
+**Tambahan `NeedPlanLineResponse`:** `quantity`, `estimatedUnitPrice`, `estimatedTotal`, `usedByPurchaseRequest`,
+`allocatedToPackage`, `remainingForPurchaseRequest` menjadi `decimal?`; baru `isFinanceCorrected` (bool),
+`originalQuantity`, `originalUnitPrice`, `originalTotal` (`decimal?`, nilai sebelum koreksi pertama).
+
+**`NeedPlanFinanceCorrectionResponse`:** `id`, `occurredAt`, `actorUserId`, `actorName`, `beforeTotal?`,
+`afterTotal?`, `lines[]` berisi `lineKey`, `itemCode`, `itemName`, `measurementName`, `beforeQuantity?`,
+`afterQuantity?`, `beforeUnitPrice?`, `afterUnitPrice?`, `beforeTotal?`, `afterTotal?`, `reason`.
+
+**Contoh:** `POST /need-plans/3f…/finance-corrections` dengan `{ "expectedRowVersion": "9a…", "lines": [{ "lineKey":
+"c1…", "quantity": 8, "estimatedUnitPrice": 2900000, "reason": "Harga kontrak 2026" }] }` oleh petugas Keuangan yang
+memegang tugas `PBJ-RKB-02` → 200, baris menjadi 8 × Rp 2.900.000 = Rp 23.200.000, `isFinanceCorrected = true`,
+`originalTotal = 30000000`.
 
 ### Corporate / Procurement Management / Planning / Consolidation
 
