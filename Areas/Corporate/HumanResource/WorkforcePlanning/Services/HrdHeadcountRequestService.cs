@@ -356,7 +356,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 requestNumber = await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
                     SequenceKey: WorkforcePlanningValueConstants.NumberSeriesKeys.HeadcountRequest,
-                    Prefix: "REQ-",
+                    // PLAN-REPAIR-011 M3: NumberSeriesAllocator sudah menyisipkan "-" sesudah awalan; awalan berakhiran "-" menghasilkan "REQ--000001".
+                    Prefix: "REQ",
                     ResetPolicy: NumberSeriesResetPolicies.Never,
                     SequenceDigits: 6,
                     ActorUserId: userId,
@@ -985,7 +986,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 cancellationNumber = await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
                     SequenceKey: WorkforcePlanningValueConstants.NumberSeriesKeys.HeadcountCancellation,
-                    Prefix: "CAN-",
+                    Prefix: "CAN",
                     ResetPolicy: NumberSeriesResetPolicies.Never,
                     SequenceDigits: 6,
                     ActorUserId: userId,

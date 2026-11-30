@@ -7,7 +7,7 @@
 | Ditemukan saat | Audit statis menu SDM atas permintaan pengguna ("Lakukan audit pada modul HRD, pastikan semua menu berjalan lancar") |
 | Planning asal | — (amandemen kecil atas [PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md](../PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md) baris 457, lihat M4) |
 | Repository terdampak | `QuilvianSystemFrontendDev` (kode + unit test), `NewQuilvianSystemBackend` (dokumen kontrak + manifest saja) |
-| Status | Selesai, lulus uji ulang 30 November 2026 (uji browser dengan API tiruan; runtime dengan backend nyata belum dijalankan) |
+| Status | Selesai, lulus uji ulang 30 November 2026 (API tiruan 12/12 dan uji live 205 menu dengan backend nyata, lihat bagian 5) |
 | Alur | Analisis (audit) → Plan & Repair → Implementasi → Testing ulang |
 | Persetujuan | Pengguna, 30 November 2026: "Oke Perbaiki semua ya ikuti rekomendasi kerjakan"; M4 dipilih eksplisit "Hapus 2 alias" |
 
@@ -181,4 +181,42 @@ Dijalankan 30 November 2026, frontend branch `QuilvianDevV2` basis `b71d8f095` +
 | 5 | Unit test penuh dibanding baseline HEAD (`baseline-unit-test.ps1`) | Tidak ada regresi | **PASS** — 5.797 test: 158 gagal sekarang vs 195 di HEAD; 39 lulus kembali. 2 "calon regresi" (`billing-single-payment-action` dan `bpjs-feature-deactivation`) di-skip di HEAD karena salinan HEAD tidak punya folder backend, dan gagal karena isi kode billing/`appsettings` backend — di luar pekerjaan ini. `hr-master-data-sidebar-grouping` 16/16 |
 | 6 | `npm run build` | Berhasil | **PASS** — dua kali (sebelum dan sesudah M8), `✓ Compiled successfully`, exit 0 |
 | 7 | Lebar ponsel 390 px | — | Tidak dijalankan: perubahan tampilan hanya kotak galat di modal yang sudah ada dan tanda `*` pada label |
-| 8 | Runtime dengan backend nyata dan DB dev | — | **Belum dijalankan** — backend tidak menyala; menyalakannya butuh izin pengguna (DB dev bersama) |
+| 8 | Runtime dengan backend nyata dan DB dev | — | **PASS** — lihat bagian 5 (izin pengguna 30 November 2026: "oke nyalakan backend, uji live semua menu") |
+
+---
+
+## 5. Uji live seluruh menu SDM dengan backend nyata (30 November 2026)
+
+- **Lingkungan:** backend `fc474a1b` di-build ke folder sementara dan dijalankan di `https://localhost:7184`
+  (DB dev `QuilvianNewDevHamzah`); frontend build produksi kode ini di `http://localhost:3000`; Chrome headed.
+- **Skrip:** `QuilvianSystemFrontendDev/test-with-agy/scripts/live-1130-01-sweep.mjs` membuka setiap
+  menu (hanya GET). Setiap permintaan non-GET otomatis ke backend diblokir dan dicatat — **0 diblokir**,
+  jadi uji ini tidak menulis DB. Hasil per menu: `test-with-agy/screenshots/live-1130/sweep-*/sweep.jsonl`.
+- **Kriteria:** FAIL bila ada 5xx, galat halaman, teks galat Axios, halaman galat, atau terlempar ke login;
+  PERIKSA bila ada 4xx.
+
+| Akun | Menu | PASS | PERIKSA | FAIL |
+| --- | ---: | ---: | ---: | ---: |
+| `superadmin@admin.com` (semua izin, tanpa data pegawai) | 205 | 200 | 5 | 0 |
+| `hrB_penyetuju` (data pegawai + izin penuh), hanya 5 menu PERIKSA + Dashboard | 5 | 3 | 2 | 0 |
+
+Semua 205 halaman memuat data (minimal 2 panggilan API), tidak ada yang berpindah URL, median waktu muat 2,9 detik.
+
+| Menu | Respons | Pesan server | Penilaian |
+| --- | --- | --- | --- |
+| Pensiun | `409 GET …/retirements/eligible-employees` | "Usia pensiun normal rumah sakit belum ditetapkan pada Pengaturan Siklus Kepegawaian…" | **Data/konfigurasi DB dev**, bukan bug: tab Kasus Pensiun tetap jalan; isi usia pensiun di Pengaturan Lifecycle |
+| Evaluasi Atasan, Sanggah Banding (superadmin) | `403 …/appraisals/my-appraisal` | "Akun Anda belum terhubung dengan data pegawai…" | Sesuai rancangan (superadmin tanpa data pegawai) |
+| Hasil Penilaian, Sidang Kalibrasi (superadmin) | `403 …/appraisals/subordinates` | idem | Sesuai rancangan; dengan `hrB_penyetuju` keduanya **PASS** |
+| Evaluasi Atasan, Sanggah Banding (`hrB_penyetuju`) | `404 …/appraisals/my-appraisal` | "Belum ada siklus penilaian kinerja yang sedang berjalan…" | **Data DB dev**: belum ada siklus kinerja aktif |
+
+Catatan lingkungan (bukan menu SDM):
+
+- Konsol setiap halaman superadmin mencatat 404 foto profil `…/uploads/users/<id>/profile-photo/…` — berkas
+  tidak ada di folder `uploads` backend lokal.
+- Waktu muat pertama tiga layar Penilaian Kinerja 15–35 detik (pemanasan modul saat pertama dipanggil);
+  saat diulang ±3 detik.
+- **Log backend:** 3 job *attendance scheduler* gagal dengan
+  `HumanResource:AttendanceScheduler:SystemActorUserId belum dikonfigurasi`
+  (`AttendanceSchedulerService.cs:629`). Pemrosesan presensi harian otomatis tidak berjalan selama kunci ini
+  kosong di `appsettings`. Di luar lingkup dokumen ini; perlu keputusan akun sistem yang dipakai.
+
