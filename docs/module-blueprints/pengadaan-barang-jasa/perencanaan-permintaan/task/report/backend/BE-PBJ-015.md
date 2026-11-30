@@ -14,7 +14,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `7be8498b` (branch `sukmagp`, perubahan belum di-commit) |
 | Tanggal | 30 November 2026 |
-| Status | 🟡 Sebagian — `AT-PP-80` lulus; `AT-PP-79` menemukan cacat normalisasi kode langkah, sudah diperbaiki, uji ulang menunggu build |
+| Status | ✅ Selesai — build pengguna 16.21 berhasil; `AT-PP-79`, `AT-PP-80` lulus; regresi `BE-PBJ-013/014` 17/17 lulus; QBE Strict `PASS` |
 
 **Backend Governance Preflight:** Area `Corporate`; Module `ProcurementManagement / Procurement`; Submodule `Planning` dan
 `Common`; prefix `Prc` `ACTIVE`; `NEW CODE`; tanpa entity dan migration. QBE: `QBE-API-001`, `QBE-PERM-001`,
@@ -63,12 +63,17 @@
 | `AT-PP-80` (`rkb_rt2.py`, 16.05) | Tugas langkah 01 ke jabatan Kepala Departemen unit A1 dan A2 masing-masing; unit A3 tanpa baris matriks → 409 `PBJ-VAL-091` "Approver untuk step PBJ_RKB_01 tidak dapat ditentukan.", rencana tetap `DRAFT` | `PASS` |
 | `AT-PP-79` (`rkb_rt2.py`, 16.05) | **Gagal** sebelum perbaikan: menyunting langkah 01 lewat API master Wfl mengubah kode menjadi `PBJ_RKB_01` (`WorkflowMasterDataSupport.NormalizeCode`), sehingga tahap "sudah lewat Kepala Departemen" tidak terbaca dan rencana tertutup total di tahap Keuangan (daftar dan persetujuan 404). Setelah final: lampiran 1 dan unduhan 200 | `NEW ERROR` (diperbaiki, uji ulang menunggu build) |
 | QBE Strict sesudah perbaikan | VIOLATION 0 | `PASS` |
+| `dotnet build` (pengguna, 16.21) | Berhasil; startup seeder "0 langkah ditambahkan" walau langkah 01 berkode `PBJ_RKB_01` (tidak ada duplikat) | `PASS` |
+| `AT-PP-80` uji ulang (16.24) | Langkah 01 berkode `PBJ_RKB_01`: tugas ke jabatan Kepala Departemen A1/A2; A3 → 409 `PBJ-VAL-091`, tetap `DRAFT` | `PASS` |
+| `AT-PP-79` uji ulang (16.24) | Tahap Keuangan: Pengadaan tanpa `ReadAmount` → daftar lampiran `[]`, unduhan 404, tab Persetujuan 200, angka tertutup; Keuangan melihat 1 lampiran, `currentStepCode = PBJ-RKB-02`, `canFinanceCorrect = true`. Setelah `APPROVED`: lampiran 1, unduhan 200 | `PASS` |
+| Regresi `rkb_rt.py` R1–R15 di build 16.21 dengan kode langkah ternormalisasi | 17/17 (percobaan pertama 12/17 karena matriks fallback uji sebelumnya masih aktif → tugas jatuh ke akun fixture lain; dinonaktifkan lalu diulang) | `PASS` |
+| Pembersihan | Konfigurasi uji dikembalikan (definisi `Draft`/tidak aktif, langkah 03 tidak aktif, 0 matriks aktif); 4 fixture dibersihkan (20 unit, 30 akun) | — |
 
 ## 5. Acceptance criteria dan Definition of Done
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| `AT-PP-79` lampiran tertutup sampai final | Belum terpenuhi (belum diuji) | Kode pada bagian 3 |
+| `AT-PP-79` lampiran tertutup sampai final | Terpenuhi | `rkb2.results.json` |
 | `AT-PP-80` rute matriks per unit | Terpenuhi | `rkb2.results.json` |
 | Laporan task | Terpenuhi | Berkas ini |
 

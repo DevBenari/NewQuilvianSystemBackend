@@ -274,8 +274,8 @@ pengganti) diberikan ke pegawai yang benar, pengajuan akan gagal "alur persetuju
 | G-A3 (keputusan `PBJ-DEC-103`; seed `BE-PBJ-015`) | Data/konfigurasi | Role Identity `DepartmentHead` dan `FinanceOfficer` tidak ada; tidak ada endpoint memberi role; definisi `PBJ-RKB` `Draft`/tidak aktif, langkah 01/02 masih sumber lama, langkah 03 tanpa jabatan | `PBJ-RKB` tidak dapat dipakai di produksi sampai dikonfigurasi | Admin Wfl + keputusan pengguna (K-5) |
 | G-A4 | Konfigurasi | Akses Role produksi: Keuangan (`Read`, `ReadAllUnits`, `ReadAmount`, `FinanceCorrect`, `ApprovalInbox`), pihak terkait (`Read`, `ReadAllUnits`, `ReadAmount`), Pengadaan berizin Edit/Hapus (`Update`) | Tanpa centang, Keuangan tidak melihat rencana unit lain | Admin Akses Role (K-6) |
 | G-A5 | Test/kontrak | Kalimat `AT-PP-73` "langkah 1 → 409" tidak tercapai oleh Keuangan karena rencana belum terlihat (404) | Tidak ada risiko perilaku; teks uji kurang tepat | `design-business-module` (amendment `PBJ-PP-TEST`) |
-| G-A6 (kode `BE-PBJ-015`, uji menunggu build) | Keamanan/privasi | Lampiran rencana yang berisi harga tidak disaring per jenis bagi pembaca tanpa `ReadAmount` | Angka bisa terbaca dari berkas lampiran | `grill-me` (perlu keputusan jenis lampiran harga) (K-7) |
-| G-A8 | Integrasi | Menyunting langkah `PBJ-*` di master Wfl menormalkan kode (`PBJ-RKB-01` → `PBJ_RKB_01`); tanpa toleransi, tahap, visibilitas, dan koreksi Keuangan rusak diam-diam. Ditemukan uji `AT-PP-79` 30 November 2026; diperbaiki `BE-PBJ-015` (pencocokan kebal normalisasi), uji ulang menunggu build | Tinggi bila tidak diperbaiki | `BE-PBJ-015` |
+| ~~G-A6~~ (ditutup `BE-PBJ-015`, `AT-PP-79` `PASS`) | Keamanan/privasi | Lampiran rencana yang berisi harga tidak disaring per jenis bagi pembaca tanpa `ReadAmount` | Angka bisa terbaca dari berkas lampiran | `grill-me` (perlu keputusan jenis lampiran harga) (K-7) |
+| ~~G-A8~~ (ditutup `BE-PBJ-015`; regresi 17/17) | Integrasi | Menyunting langkah `PBJ-*` di master Wfl menormalkan kode (`PBJ-RKB-01` → `PBJ_RKB_01`); tanpa toleransi, tahap, visibilitas, dan koreksi Keuangan rusak diam-diam. Ditemukan uji `AT-PP-79` 30 November 2026; diperbaiki `BE-PBJ-015` (pencocokan kebal normalisasi), uji ulang menunggu build | Tinggi bila tidak diperbaiki | `BE-PBJ-015` |
 | ~~G-A7~~ (dibersihkan 30 November 2026: 8 unit, 14 jabatan, 14 pegawai, 14 akun, 118 policy) | Data uji | Fixture `TEST-PBJ RKB <stempel>` (unit, akun, rencana) dan tiga matriks uji nonaktif tersisa di `QuilvianNewDevSukma` | Mengotori data dev pribadi | Pengguna (izin SQL pembersihan) (K-8) |
 
 ### 10.4 Syarat tambahan
@@ -284,7 +284,7 @@ pengganti) diberikan ke pegawai yang benar, pengajuan akan gagal "alur persetuju
 | --- | --- | --- | --- |
 | K-5 | **Diputuskan `PBJ-DEC-103`: matriks per unit + jabatan.** Sisa: admin mengisi baris matriks dan jabatan, lalu mengaktifkan. Pilihan lama: buat role `DepartmentHead`/`FinanceOfficer` dan berikan ke pegawai, **atau** isi `ApproverRoleCode` langkah `PBJ-RKB-01`/`02` dengan role yang ada (`UnitHead`/`FinanceManager`); isi jabatan `PBJ-RKB-03`; aktifkan langkah 03 dan definisi | Pengguna (keputusan) + admin Wfl | Definisi tetap tidak aktif → pengajuan ditolak 409 `PBJ-VAL-091`, tidak salah rute |
 | K-6 | Centang izin produksi sesuai G-A4 | Admin Akses Role | Fail-closed: tanpa izin, data unit lain tidak terlihat |
-| K-7 | **Diputuskan `PBJ-DEC-104`** (seluruh lampiran tertutup sampai final); kode `BE-PBJ-015`, uji `AT-PP-79` menunggu build | Pengguna | Hindari mengunggah dokumen harga sebagai lampiran rencana sampai diputuskan |
+| ~~K-7~~ | Selesai: `PBJ-DEC-104`, `BE-PBJ-015`, `AT-PP-79` `PASS` | Pengguna | Hindari mengunggah dokumen harga sebagai lampiran rencana sampai diputuskan |
 | ~~K-8~~ | Selesai 30 November 2026 | Pengguna (izin SQL) | Data uji bernama `TEST-PBJ RKB` dan matriks uji nonaktif |
 
 **Langkah berikutnya:** (1) G-A1 sudah ditutup; (2) pengguna meng-commit G-A2; (3) keputusan K-5 lalu
