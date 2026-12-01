@@ -11,6 +11,11 @@ namespace QuilvianSystemBackend.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // Tabel PhmStockOpname dan PhmStockOpnameLine TIDAK dibuat di migration ini. Keduanya dibuat oleh
+            // 20261201032053_AddAccountingBudget (keputusan pemilik Accounting, 1 Desember 2026; lihat
+            // docs/module-blueprints/logistik/evidence/07-migration-stock-opname-ikut-addaccountingbudget.md).
+            // Membuat keduanya di sini akan membuat AddAccountingBudget gagal 42P07 (relation already exists).
+
             migrationBuilder.CreateTable(
                 name: "MstDirectPaymentThresholdProposal",
                 schema: "public",
@@ -59,57 +64,6 @@ namespace QuilvianSystemBackend.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "PhmStockOpname",
-                schema: "public",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    OpnameNumber = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    StorageLocationId = table.Column<Guid>(type: "uuid", nullable: false),
-                    StorageLocationNameSnapshot = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    StockStatusScope = table.Column<int>(type: "integer", nullable: true),
-                    OpnameDate = table.Column<DateOnly>(type: "date", nullable: false),
-                    Status = table.Column<int>(type: "integer", nullable: false),
-                    PreviousStockOpnameId = table.Column<Guid>(type: "uuid", nullable: true),
-                    Notes = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    SubmittedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
-                    SubmittedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DecidedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
-                    DecidedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DecisionReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    Version = table.Column<int>(type: "integer", nullable: false),
-                    CreateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    CreateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    UpdateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    UpdateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    DeleteDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DeleteBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    CancelDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    CancelBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    IsCancel = table.Column<bool>(type: "boolean", nullable: false),
-                    IsDelete = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PhmStockOpname", x => x.Id);
-                    table.CheckConstraint("CK_PhmStockOpname_RejectedHasReason", "\"Status\" <> 4 OR (\"DecisionReason\" IS NOT NULL AND length(\"DecisionReason\") > 0)");
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpname_MstDrugStorageLocation_StorageLocationId",
-                        column: x => x.StorageLocationId,
-                        principalSchema: "public",
-                        principalTable: "MstDrugStorageLocation",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpname_PhmStockOpname_PreviousStockOpnameId",
-                        column: x => x.PreviousStockOpnameId,
-                        principalSchema: "public",
-                        principalTable: "PhmStockOpname",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "MstDirectPaymentThresholdEvent",
                 schema: "public",
                 columns: table => new
@@ -148,86 +102,6 @@ namespace QuilvianSystemBackend.Migrations
                         column: x => x.ProposalId,
                         principalSchema: "public",
                         principalTable: "MstDirectPaymentThresholdProposal",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "PhmStockOpnameLine",
-                schema: "public",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    StockOpnameId = table.Column<Guid>(type: "uuid", nullable: false),
-                    LineNumber = table.Column<int>(type: "integer", nullable: false),
-                    LineType = table.Column<int>(type: "integer", nullable: false),
-                    DrugStockBalanceId = table.Column<Guid>(type: "uuid", nullable: true),
-                    DrugId = table.Column<Guid>(type: "uuid", nullable: false),
-                    DrugBatchId = table.Column<Guid>(type: "uuid", nullable: true),
-                    StockStatus = table.Column<int>(type: "integer", nullable: false),
-                    DrugCodeSnapshot = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    DrugNameSnapshot = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    BatchNumberSnapshot = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
-                    ExpiryDateSnapshot = table.Column<DateOnly>(type: "date", nullable: true),
-                    StockUnitNameSnapshot = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
-                    SnapshotQuantity = table.Column<decimal>(type: "numeric(18,3)", nullable: false),
-                    SnapshotVersion = table.Column<int>(type: "integer", nullable: true),
-                    SnapshotTakenAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    PhysicalQuantity = table.Column<decimal>(type: "numeric(18,3)", nullable: true),
-                    VarianceQuantity = table.Column<decimal>(type: "numeric(18,3)", nullable: true),
-                    Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    CountedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
-                    CountedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    AdjustmentMutationId = table.Column<Guid>(type: "uuid", nullable: true),
-                    CreateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    CreateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    UpdateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    UpdateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    DeleteDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DeleteBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    CancelDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    CancelBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    IsCancel = table.Column<bool>(type: "boolean", nullable: false),
-                    IsDelete = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PhmStockOpnameLine", x => x.Id);
-                    table.CheckConstraint("CK_PhmStockOpnameLine_PhysicalNotNegative", "\"PhysicalQuantity\" IS NULL OR \"PhysicalQuantity\" >= 0");
-                    table.CheckConstraint("CK_PhmStockOpnameLine_TypeMatchesBalance", "(\"LineType\" = 1 AND \"DrugStockBalanceId\" IS NOT NULL) OR (\"LineType\" = 2 AND \"DrugStockBalanceId\" IS NULL)");
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpnameLine_MstDrug_DrugId",
-                        column: x => x.DrugId,
-                        principalSchema: "public",
-                        principalTable: "MstDrug",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpnameLine_PhmDrugBatch_DrugBatchId",
-                        column: x => x.DrugBatchId,
-                        principalSchema: "public",
-                        principalTable: "PhmDrugBatch",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpnameLine_PhmDrugStockBalance_DrugStockBalanceId",
-                        column: x => x.DrugStockBalanceId,
-                        principalSchema: "public",
-                        principalTable: "PhmDrugStockBalance",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpnameLine_PhmDrugStockMutation_AdjustmentMutationId",
-                        column: x => x.AdjustmentMutationId,
-                        principalSchema: "public",
-                        principalTable: "PhmDrugStockMutation",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_PhmStockOpnameLine_PhmStockOpname_StockOpnameId",
-                        column: x => x.StockOpnameId,
-                        principalSchema: "public",
-                        principalTable: "PhmStockOpname",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -276,101 +150,19 @@ namespace QuilvianSystemBackend.Migrations
                 schema: "public",
                 table: "MstDirectPaymentThresholdProposal",
                 columns: new[] { "ApprovalStatus", "ActivationStatus" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpname_OpnameNumber",
-                schema: "public",
-                table: "PhmStockOpname",
-                column: "OpnameNumber",
-                unique: true,
-                filter: "\"IsDelete\" = false");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpname_PreviousStockOpnameId",
-                schema: "public",
-                table: "PhmStockOpname",
-                column: "PreviousStockOpnameId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpname_Status",
-                schema: "public",
-                table: "PhmStockOpname",
-                column: "Status");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpname_StorageLocationId_OpnameDate",
-                schema: "public",
-                table: "PhmStockOpname",
-                columns: new[] { "StorageLocationId", "OpnameDate" });
-
-            migrationBuilder.CreateIndex(
-                name: "UX_PhmStockOpname_ActiveLocation",
-                schema: "public",
-                table: "PhmStockOpname",
-                column: "StorageLocationId",
-                unique: true,
-                filter: "\"Status\" IN (1, 2) AND \"IsDelete\" = false");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_AdjustmentMutationId",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                column: "AdjustmentMutationId",
-                unique: true,
-                filter: "\"AdjustmentMutationId\" IS NOT NULL");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_DrugBatchId",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                column: "DrugBatchId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_DrugId",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                column: "DrugId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_DrugStockBalanceId",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                column: "DrugStockBalanceId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_StockOpnameId_DrugStockBalanceId",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                columns: new[] { "StockOpnameId", "DrugStockBalanceId" },
-                unique: true,
-                filter: "\"DrugStockBalanceId\" IS NOT NULL AND \"IsDelete\" = false");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PhmStockOpnameLine_StockOpnameId_LineNumber",
-                schema: "public",
-                table: "PhmStockOpnameLine",
-                columns: new[] { "StockOpnameId", "LineNumber" },
-                unique: true,
-                filter: "\"IsDelete\" = false");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // PhmStockOpname dan PhmStockOpnameLine dihapus oleh Down 20261201032053_AddAccountingBudget, bukan di sini.
+
             migrationBuilder.DropTable(
                 name: "MstDirectPaymentThresholdEvent",
                 schema: "public");
 
             migrationBuilder.DropTable(
-                name: "PhmStockOpnameLine",
-                schema: "public");
-
-            migrationBuilder.DropTable(
                 name: "MstDirectPaymentThresholdProposal",
-                schema: "public");
-
-            migrationBuilder.DropTable(
-                name: "PhmStockOpname",
                 schema: "public");
         }
     }
