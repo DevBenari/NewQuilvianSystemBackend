@@ -231,6 +231,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     "Nomor surat perintah tugas, tujuan dinas, dan rincian tugas wajib diisi.");
             }
 
+            // PLAN-REPAIR-012 M9: nomor surat tugas resmi tidak boleh dipakai dua kali.
+            var normalizedOrderNumber = request.AssignmentOrderNumber.Trim();
+            var duplicateNumber = await _context.Set<HrdOfficialDutyRequest>().AsNoTracking()
+                .AnyAsync(d => !d.IsDelete && d.AssignmentOrderNumber == normalizedOrderNumber, cancellationToken);
+            if (duplicateNumber)
+            {
+                return OfficialDutyRequestServiceResult<OfficialDutyResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    $"Nomor surat tugas {normalizedOrderNumber} sudah dipakai. Gunakan nomor dari buku agenda surat yang belum terpakai.");
+            }
+
             var workforce = await _context.Set<MstWorkforceProfile>().AsNoTracking()
                 .FirstOrDefaultAsync(w => w.Id == request.WorkforceProfileId && !w.IsDelete, cancellationToken);
 
