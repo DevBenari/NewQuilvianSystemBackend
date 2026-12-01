@@ -1,13 +1,13 @@
 {
-  "releaseName": "Quilvian 0.34.4 Maintenance Release",
-  "backendVersion": "0.34.4",
+  "backendVersion": "0.34.5",
+  "description": "Release 0.34.5 enhances  capabilities.",
+  "releaseName": "Quilvian 0.34.5 Maintenance Release",
   "releaseMetadata": {
-    "generatedAt": "2026-11-30T07:31:34",
-    "features": [],
     "migrationCount": 0,
     "generatedBy": "Quilvian Release Generator",
     "modules": [],
+    "features": [],
+    "generatedAt": "2026-12-01T01:34:14",
     "migrations": []
-  },
-  "description": "Release 0.34.4 enhances  capabilities."
+  }
 }
