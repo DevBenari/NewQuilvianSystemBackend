@@ -223,6 +223,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                     var tidakDapatDiubah = PeriksaDapatDiubah<BudgetDetailResponse>(anggaran, "diubah");
                     if (tidakDapatDiubah is not null) return tidakDapatDiubah;
 
+                    var bulanTerkunci = await PeriksaBulanTerkunciAsync(
+                        anggaran,
+                        baris.Select(b => new NilaiBaris(b.AccountId, b.CostCenterId, b.Nilai)),
+                        ct);
+                    if (bulanTerkunci is not null) return bulanTerkunci;
+
                     await _db.Set<AccBudgetLine>()
                         .Where(x => x.BudgetId == anggaran.Id)
                         .ExecuteDeleteAsync(ct);

@@ -21,15 +21,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 if (!DapatDiubah(anggaran.BudgetStatus))
                     return Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat diajukan.");
 
-                var adaBaris = await _db.Set<AccBudgetLine>()
-                    .AnyAsync(x => x.BudgetId == anggaran.Id && !x.IsDelete, ct);
+                var barisTersimpan = await _db.Set<AccBudgetLine>()
+                    .AsNoTracking()
+                    .Where(x => x.BudgetId == anggaran.Id && !x.IsDelete)
+                    .ToListAsync(ct);
 
-                if (!adaBaris)
+                if (barisTersimpan.Count == 0)
                 {
                     return AccountingServiceResult<BudgetDetailResponse>.Fail(
                         StatusCodes.Status422UnprocessableEntity,
                         "Anggaran tanpa baris tidak dapat diajukan.");
                 }
+
+                var bulanTerkunci = await PeriksaBulanTerkunciAsync(
+                    anggaran,
+                    barisTersimpan.Select(x => new NilaiBaris(x.AccountId, x.CostCenterId, NilaiBulan(x))),
+                    ct);
+                if (bulanTerkunci is not null) return bulanTerkunci;
 
                 var sekarang = DateTime.UtcNow;
                 anggaran.BudgetStatus = BudgetStatus.Submitted;
@@ -69,28 +77,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             Guid actorUserId,
             BudgetActorPermissions izin,
             CancellationToken ct = default)
-            => JalankanAksiAsync(id, izin, anggaran =>
+            => JalankanAksiAsync(id, izin, async anggaran =>
             {
                 if (anggaran.BudgetStatus == BudgetStatus.Approved)
-                    return Task.FromResult(Bentrok($"Anggaran {anggaran.FiscalYear} baru saja disetujui oleh pengguna lain. Muat ulang."));
+                    return Bentrok($"Anggaran {anggaran.FiscalYear} baru saja disetujui oleh pengguna lain. Muat ulang.");
 
                 if (anggaran.BudgetStatus != BudgetStatus.Submitted)
-                    return Task.FromResult(Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat disetujui."));
+                    return Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat disetujui.");
 
                 if (anggaran.SubmittedBy == actorUserId)
                 {
-                    return Task.FromResult(AccountingServiceResult<BudgetDetailResponse>.Fail(
+                    return AccountingServiceResult<BudgetDetailResponse>.Fail(
                         StatusCodes.Status403Forbidden,
-                        "Anggaran tidak dapat disetujui oleh pengajunya sendiri."));
+                        "Anggaran tidak dapat disetujui oleh pengajunya sendiri.");
                 }
 
                 var sekarang = DateTime.UtcNow;
+
+                var versiLama = await _db.Set<AccBudget>()
+                    .FirstOrDefaultAsync(x => !x.IsDelete
+                                              && x.LegalEntityId == anggaran.LegalEntityId
+                                              && x.FiscalYear == anggaran.FiscalYear
+                                              && x.BudgetStatus == BudgetStatus.Approved
+                                              && x.Id != anggaran.Id, ct);
+
+                if (versiLama is not null)
+                {
+                    versiLama.BudgetStatus = BudgetStatus.Superseded;
+                    versiLama.SupersededAt = sekarang;
+                    versiLama.UpdateBy = actorUserId;
+                    versiLama.UpdateDateTime = sekarang;
+                    await _db.SaveChangesAsync(ct);
+                }
+
                 anggaran.BudgetStatus = BudgetStatus.Approved;
                 anggaran.ApprovedBy = actorUserId;
                 anggaran.ApprovedAt = sekarang;
                 Catat(anggaran, BudgetApprovalAction.Approved, actorUserId, null, sekarang);
 
-                return Task.FromResult(Berhasil(anggaran, "disetujui."));
+                return Berhasil(
+                    anggaran,
+                    versiLama is null ? "disetujui." : $"disetujui; versi {versiLama.VersionNo} digantikan.");
             }, ct);
 
         public Task<AccountingServiceResult<BudgetDetailResponse>> RejectAsync(

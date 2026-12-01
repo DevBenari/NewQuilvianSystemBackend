@@ -59,7 +59,7 @@ flowchart LR
         BEACCFIN01301["✅ BE-ACC-FIN-013-01<br/>Versi anggaran: tabel, buat, rincian, hapus"]:::luar
         BEACCFIN01302["✅ BE-ACC-FIN-013-02<br/>Baris anggaran dan CSV"]:::luar
         BEACCFIN01303["✅ BE-ACC-FIN-013-03<br/>Ajukan, tarik, setujui, tolak"]:::luar
-        BEACCFIN01304["BE-ACC-FIN-013-04<br/>Revisi berversi dan bulan terkunci"]:::luar
+        BEACCFIN01304["✅ BE-ACC-FIN-013-04<br/>Revisi berversi dan bulan terkunci"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai

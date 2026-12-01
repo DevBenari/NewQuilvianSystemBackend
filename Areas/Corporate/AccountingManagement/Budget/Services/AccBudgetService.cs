@@ -423,6 +423,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 t.Difference = t.Revenue - t.Expense;
             }
 
+            var bulanTerkunci = anggaran.SourceBudgetId.HasValue
+                ? await AmbilBulanTerkunciAsync(anggaran.LegalEntityId, anggaran.FiscalYear, ct)
+                : new List<int>();
+
+            var dapatDirevisi = anggaran.BudgetStatus == BudgetStatus.Approved
+                                && izin.CanCreate
+                                && !await AdaVersiDalamProsesAsync(anggaran.LegalEntityId, anggaran.FiscalYear, ct);
+
             var rincian = new BudgetDetailResponse
             {
                 SourceBudgetId = anggaran.SourceBudgetId,
@@ -431,7 +439,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 RejectedAt = anggaran.RejectedAt,
                 RejectionReason = anggaran.RejectionReason,
                 SupersededAt = anggaran.SupersededAt,
-                LockedMonths = new List<int>(),
+                LockedMonths = bulanTerkunci,
                 MonthTotals = totalBulan,
                 Lines = baris,
                 Approvals = riwayat
@@ -443,7 +451,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                         Reason = x.Reason
                     })
                     .ToList(),
-                AvailableActions = TindakanTersedia(anggaran, izin)
+                AvailableActions = TindakanTersedia(anggaran, izin, dapatDirevisi)
             };
 
             IsiKepala(rincian, anggaran, namaAktor);
@@ -471,7 +479,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             tujuan.ApprovedAt = anggaran.ApprovedAt;
         }
 
-        private static List<string> TindakanTersedia(AccBudget anggaran, BudgetActorPermissions izin)
+        private static List<string> TindakanTersedia(AccBudget anggaran, BudgetActorPermissions izin, bool dapatDirevisi)
         {
             var tindakan = new List<string>();
             var dapatDiubah = DapatDiubah(anggaran.BudgetStatus);
@@ -485,6 +493,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             if (diajukan && izin.CanUpdate && pengaju) tindakan.Add("withdraw");
             if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("approve");
             if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("reject");
+            if (dapatDirevisi) tindakan.Add("revise");
             if (dapatDiubah && izin.CanDelete) tindakan.Add("delete");
             tindakan.Add("export");
 

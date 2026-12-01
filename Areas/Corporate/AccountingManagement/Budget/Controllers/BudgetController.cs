@@ -188,6 +188,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
             return ToActionResult(hasil);
         }
 
+        [HttpPost("{id:guid}/revise")]
+        [AccessAction("Create", "Create Budget", Description = "Membuat versi revisi dari anggaran yang disetujui", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("Budget", "Create")]
+        public async Task<IActionResult> Revise(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.ReviseAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Revise", hasil.Success, hasil.StatusCode, hasil.Message, hasil.Data?.Id ?? id);
+
+            return ToActionResult(hasil);
+        }
+
         [HttpDelete("{id:guid}")]
         [AccessAction("Delete", "Delete Budget", Description = "Menghapus anggaran Draft atau Ditolak", AccessType = AccessTypes.Delete, SortOrder = 5)]
         [AccessPermission("Budget", "Delete")]
