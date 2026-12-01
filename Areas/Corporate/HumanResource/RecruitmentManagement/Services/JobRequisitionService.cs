@@ -8,6 +8,8 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Enums;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -16,10 +18,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
     public class JobRequisitionService : IJobRequisitionService
     {
         private readonly ApplicationDbContext _dbContext;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
 
-        public JobRequisitionService(ApplicationDbContext dbContext)
+        public JobRequisitionService(ApplicationDbContext dbContext, NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _dbContext = dbContext;
+            _numberSeriesAllocator = numberSeriesAllocator;
         }
 
         public async Task<RecruitmentResult<PagedResult<JobRequisitionListItemResponse>>> GetPagedAsync(
@@ -122,6 +126,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             return RecruitmentResult<JobRequisitionResponse>.Ok(MapToResponse(r), "Detail job requisition berhasil diambil.");
         }
 
+        private async Task<string> AllocateRequisitionNumberAsync(Guid actorUserId, CancellationToken cancellationToken)
+        {
+            const string prefix = "JRQ";
+            if (_numberSeriesAllocator != null)
+            {
+                return await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
+                    SequenceKey: "HRD_JOB_REQUISITION",
+                    Prefix: prefix,
+                    ResetPolicy: NumberSeriesResetPolicies.Never,
+                    SequenceDigits: 6,
+                    ActorUserId: actorUserId,
+                    Instant: DateTimeOffset.UtcNow), cancellationToken);
+            }
+
+            var existing = await _dbContext.HrdJobRequisitions.IgnoreQueryFilters().AsNoTracking()
+                .Where(r => r.RequisitionNumber.StartsWith(prefix + "-"))
+                .Select(r => r.RequisitionNumber)
+                .ToListAsync(cancellationToken);
+            var max = existing
+                .Select(n => long.TryParse(n[(prefix.Length + 1)..], out var value) ? value : 0L)
+                .DefaultIfEmpty(0L)
+                .Max();
+            return $"{prefix}-{(max + 1):D6}";
+        }
+
         public async Task<RecruitmentResult<JobRequisitionResponse>> CreateAsync(
             CreateJobRequisitionRequest request,
             ClaimsPrincipal user,
@@ -161,7 +190,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             var now = DateTime.UtcNow;
-            var reqNumber = $"REQ-{now:yyyyMM}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            // PLAN-REPAIR-012 M18: nomor berurutan JRQ-000001 (sebelumnya REQ-yyyyMM-<heksadesimal acak>; awalan REQ
+            // sudah dipakai Pengajuan Kebutuhan Tenaga). Deret tidak pernah diulang (DEC-PLT-004).
+            var reqNumber = await AllocateRequisitionNumberAsync(userId, cancellationToken);
 
             var entity = new HrdJobRequisition
             {

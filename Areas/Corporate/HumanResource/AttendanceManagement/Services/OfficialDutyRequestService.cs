@@ -5,6 +5,8 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.C
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
@@ -52,13 +54,49 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<OfficialDutyRequestService> _logger;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
+
+        /// <summary>Deret nomor surat perintah tugas (PLAN-REPAIR-012 M17): SPT-000001, tidak pernah diulang (DEC-PLT-004).</summary>
+        private const string AssignmentOrderSequenceKey = "HRD_OFFICIAL_DUTY_ORDER";
+        private const string AssignmentOrderPrefix = "SPT";
 
         public OfficialDutyRequestService(
             ApplicationDbContext context,
-            ILogger<OfficialDutyRequestService> logger)
+            ILogger<OfficialDutyRequestService> logger,
+            NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _numberSeriesAllocator = numberSeriesAllocator;
+        }
+
+        /// <summary>
+        /// Nomor surat tugas berikutnya dari pengalokasi nomor platform. Cadangan bila pengalokasi tidak
+        /// terdaftar (mis. uji unit): nomor SPT terbesar yang tersimpan + 1.
+        /// </summary>
+        private async Task<string> AllocateAssignmentOrderNumberAsync(Guid actorUserId, CancellationToken cancellationToken)
+        {
+            if (_numberSeriesAllocator != null)
+            {
+                return await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
+                    SequenceKey: AssignmentOrderSequenceKey,
+                    Prefix: AssignmentOrderPrefix,
+                    ResetPolicy: NumberSeriesResetPolicies.Never,
+                    SequenceDigits: 6,
+                    ActorUserId: actorUserId,
+                    Instant: DateTimeOffset.UtcNow), cancellationToken);
+            }
+
+            var prefix = $"{AssignmentOrderPrefix}-";
+            var existing = await _context.Set<HrdOfficialDutyRequest>().AsNoTracking()
+                .Where(d => d.AssignmentOrderNumber.StartsWith(prefix))
+                .Select(d => d.AssignmentOrderNumber)
+                .ToListAsync(cancellationToken);
+            var max = existing
+                .Select(n => long.TryParse(n[prefix.Length..], out var value) ? value : 0L)
+                .DefaultIfEmpty(0L)
+                .Max();
+            return $"{prefix}{(max + 1):D6}";
         }
 
         public async Task<OfficialDutyPagedResponse> GetPagedAsync(
@@ -221,25 +259,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     "Waktu selesai dinas (EndAt) harus lebih besar dari waktu mulai dinas (StartAt).");
             }
 
-            // Validasi VR-ATT-12: Nomor surat tugas, tujuan, dan uraian tugas wajib
-            if (string.IsNullOrWhiteSpace(request.AssignmentOrderNumber) ||
-                string.IsNullOrWhiteSpace(request.Destination) ||
+            // Validasi VR-ATT-12: tujuan dan uraian tugas wajib. Nomor surat dibuat sistem bila kosong (PLAN-REPAIR-012 M17).
+            if (string.IsNullOrWhiteSpace(request.Destination) ||
                 string.IsNullOrWhiteSpace(request.Purpose))
             {
                 return OfficialDutyRequestServiceResult<OfficialDutyResponse>.Fail(
                     StatusCodes.Status400BadRequest,
-                    "Nomor surat perintah tugas, tujuan dinas, dan rincian tugas wajib diisi.");
+                    "Tujuan dinas dan rincian tugas wajib diisi.");
             }
 
-            // PLAN-REPAIR-012 M9: nomor surat tugas resmi tidak boleh dipakai dua kali.
-            var normalizedOrderNumber = request.AssignmentOrderNumber.Trim();
-            var duplicateNumber = await _context.Set<HrdOfficialDutyRequest>().AsNoTracking()
-                .AnyAsync(d => !d.IsDelete && d.AssignmentOrderNumber == normalizedOrderNumber, cancellationToken);
-            if (duplicateNumber)
+            // PLAN-REPAIR-012 M9: nomor surat tugas yang diisi manual (integrasi/API) tidak boleh dipakai dua kali.
+            var normalizedOrderNumber = request.AssignmentOrderNumber?.Trim() ?? string.Empty;
+            if (normalizedOrderNumber.Length > 0)
             {
-                return OfficialDutyRequestServiceResult<OfficialDutyResponse>.Fail(
-                    StatusCodes.Status409Conflict,
-                    $"Nomor surat tugas {normalizedOrderNumber} sudah dipakai. Gunakan nomor dari buku agenda surat yang belum terpakai.");
+                var duplicateNumber = await _context.Set<HrdOfficialDutyRequest>().AsNoTracking()
+                    .AnyAsync(d => !d.IsDelete && d.AssignmentOrderNumber == normalizedOrderNumber, cancellationToken);
+                if (duplicateNumber)
+                {
+                    return OfficialDutyRequestServiceResult<OfficialDutyResponse>.Fail(
+                        StatusCodes.Status409Conflict,
+                        $"Nomor surat tugas {normalizedOrderNumber} sudah dipakai.");
+                }
             }
 
             var workforce = await _context.Set<MstWorkforceProfile>().AsNoTracking()
@@ -267,12 +307,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     $"Rentang tanggal penugasan dinas beririsan dengan periode kehadiran yang telah ditutup (Closed). Pengajuan ditolak.");
             }
 
+            // PLAN-REPAIR-012 M17: nomor dialokasikan sesudah seluruh validasi agar nomor tidak terbuang.
+            var assignmentOrderNumber = normalizedOrderNumber.Length > 0
+                ? normalizedOrderNumber
+                : await AllocateAssignmentOrderNumberAsync(currentUserId, cancellationToken);
+
             var entity = new HrdOfficialDutyRequest
             {
                 Id = Guid.NewGuid(),
                 WorkforceProfileId = request.WorkforceProfileId,
                 DutyCategory = request.DutyCategory.Trim(),
-                AssignmentOrderNumber = request.AssignmentOrderNumber.Trim(),
+                AssignmentOrderNumber = assignmentOrderNumber,
                 StartAt = request.StartAt,
                 EndAt = request.EndAt,
                 Destination = request.Destination.Trim(),
