@@ -12,6 +12,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public int EffectiveTariff { get; set; }
         public int ExpiredTariff { get; set; }
         public int FutureTariff { get; set; }
+
+        /// <summary>Berlaku dan berakhir dalam <see cref="InsuranceTariffVersioning.ExpiringSoonDays"/> hari.</summary>
+        public int ExpiringSoonTariff { get; set; }
     }
 
     public class InsuranceTariffResponse
@@ -49,9 +52,125 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
         public bool IsCurrentlyEffective { get; set; }
+
+        /// <summary>INACTIVE | FUTURE | EXPIRED | EFFECTIVE (urutan prioritas, dihitung backend pada tanggal operasional RS).</summary>
+        public string EffectiveStatus { get; set; } = string.Empty;
+
+        /// <summary>True bila berlaku dan berakhir dalam <see cref="InsuranceTariffVersioning.ExpiringSoonDays"/> hari.</summary>
+        public bool IsExpiringSoon { get; set; }
+        public int? DaysUntilExpiry { get; set; }
+
+        /// <summary>Jumlah transaksi yang merujuk versi kontrak ini (perjalanan ambulans, tindakan, resep). &gt; 0 = material terkunci.</summary>
+        public int UsageCount { get; set; }
+        public bool IsInUse { get; set; }
+
+        /// <summary>Urutan versi dalam garis yang sama (penanggung + tarif + paket + kelas + prioritas), diurut tanggal mulai.</summary>
+        public int VersionNumber { get; set; }
+        public int VersionCount { get; set; }
+        public bool IsLatestVersion { get; set; }
+
         public int SortOrder { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreateDateTime { get; set; }
+    }
+
+    public static class InsuranceTariffVersioning
+    {
+        public const int ExpiringSoonDays = 30;
+
+        public const string StatusInactive = "INACTIVE";
+        public const string StatusFuture = "FUTURE";
+        public const string StatusExpired = "EXPIRED";
+        public const string StatusEffective = "EFFECTIVE";
+        public const string StatusExpiringSoon = "EXPIRING_SOON";
+    }
+
+    public class InsuranceTariffVersionResponse
+    {
+        public Guid Id { get; set; }
+        public string InsuranceTariffCode { get; set; } = string.Empty;
+        public int VersionNumber { get; set; }
+        public decimal ContractPrice { get; set; }
+        public bool IsUsingContractPrice { get; set; }
+        public decimal? DiscountAmount { get; set; }
+        public decimal? DiscountPercent { get; set; }
+        public decimal? HospitalPriceSnapshot { get; set; }
+        public DateTime? EffectiveStartDate { get; set; }
+        public DateTime? EffectiveEndDate { get; set; }
+        public string EffectiveStatus { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+        public bool IsInUse { get; set; }
+        public int UsageCount { get; set; }
+
+        /// <summary>True untuk versi yang dibuka (id pada rute).</summary>
+        public bool IsRequested { get; set; }
+
+        /// <summary>Selisih harga kontrak terhadap versi sebelumnya (null untuk versi pertama).</summary>
+        public decimal? PriceChangeFromPrevious { get; set; }
+        public DateTime CreateDateTime { get; set; }
+        public DateTime? UpdateDateTime { get; set; }
+    }
+
+    public class InsuranceTariffVersionHistoryResponse
+    {
+        public Guid RequestedId { get; set; }
+        public Guid InsuranceProviderId { get; set; }
+        public string InsuranceProviderName { get; set; } = string.Empty;
+        public Guid TariffId { get; set; }
+        public string TariffCode { get; set; } = string.Empty;
+        public string TariffName { get; set; } = string.Empty;
+        public decimal HospitalPrice { get; set; }
+        public string? BenefitPlanCode { get; set; }
+        public string? BenefitPlanName { get; set; }
+        public Guid? PatientClassId { get; set; }
+        public string? PatientClassName { get; set; }
+        public int Priority { get; set; }
+        public List<InsuranceTariffVersionResponse> Versions { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Versi baru dari kontrak yang sudah ada. Penanggung, tarif, paket, kelas, dan prioritas diwarisi dari versi sumber;
+    /// hanya harga/dasar harga, masa berlaku, dan instruksi yang diubah. Versi sumber yang berlaku otomatis ditutup sehari
+    /// sebelum tanggal mulai versi baru.
+    /// </summary>
+    public class CreateInsuranceTariffVersionRequest
+    {
+        [Range(typeof(decimal), "0", "999999999999")]
+        public decimal ContractPrice { get; set; }
+
+        public bool IsUsingContractPrice { get; set; } = true;
+
+        [Range(typeof(decimal), "0", "999999999999")]
+        public decimal? DiscountAmount { get; set; }
+
+        [Range(typeof(decimal), "0", "100")]
+        public decimal? DiscountPercent { get; set; }
+
+        [Required]
+        public DateTime? EffectiveStartDate { get; set; }
+
+        public DateTime? EffectiveEndDate { get; set; }
+
+        /// <summary>Alasan perubahan kebijakan harga. Wajib: masuk audit.</summary>
+        [Required, MaxLength(250)]
+        public string ChangeReason { get; set; } = string.Empty;
+
+        [MaxLength(250)] public string? BillingInstruction { get; set; }
+        [MaxLength(250)] public string? ClaimInstruction { get; set; }
+        [MaxLength(250)] public string? Description { get; set; }
+    }
+
+    public class InsuranceTariffVersionCreateResponse
+    {
+        public Guid Id { get; set; }
+        public string InsuranceTariffCode { get; set; } = string.Empty;
+        public int VersionNumber { get; set; }
+        public Guid? SupersededId { get; set; }
+        public string? SupersededCode { get; set; }
+        public DateTime? SupersededNewEndDate { get; set; }
+        public decimal ContractPrice { get; set; }
+        public DateTime? EffectiveStartDate { get; set; }
+        public DateTime? EffectiveEndDate { get; set; }
     }
 
     public class InsuranceTariffDetailResponse : InsuranceTariffResponse
@@ -102,6 +221,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public List<InsuranceTariffSortOptionResponse> SortOptions { get; set; } = new();
         public List<string> SortDirections { get; set; } = new();
         public List<int> PageSizeOptions { get; set; } = new();
+
+        /// <summary>Paket manfaat yang sudah dipakai pada kontrak (kode + nama), untuk filter Paket Manfaat.</summary>
+        public List<InsuranceTariffCustomPeriodOptionResponse> BenefitPlans { get; set; } = new();
     }
 
 

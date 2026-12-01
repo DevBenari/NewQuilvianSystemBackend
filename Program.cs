@@ -1823,6 +1823,7 @@ try
 
     builder.Services.AddScoped<BillingInvoiceService>();
 
+    builder.Services.AddScoped<BillingAmbulancePriceResolver>();
     builder.Services.AddScoped<BillingAmbulanceChargeService>();
 
     builder.Services.AddScoped<BillingAmbulanceTariffService>();
