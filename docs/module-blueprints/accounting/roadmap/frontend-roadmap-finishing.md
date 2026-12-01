@@ -75,7 +75,7 @@ flowchart LR
     FEACCFIN01301["✅ FE-ACC-FIN-013-01<br/>Menu, daftar, buat, rincian anggaran"]:::selesai
     FEACCFIN01302["✅ FE-ACC-FIN-013-02<br/>Ubah Baris, sebar rata, CSV"]:::selesai
     FEACCFIN01303["✅ FE-ACC-FIN-013-03<br/>Aksi persetujuan di rincian"]:::selesai
-    FEACCFIN01304["FE-ACC-FIN-013-04<br/>Revisi dan bulan terkunci"]:::belum
+    FEACCFIN01304["✅ FE-ACC-FIN-013-04<br/>Revisi dan bulan terkunci"]:::selesai
 
     BEACCFIN00501 --> FEACCFIN00501
     BEACCFIN00801 --> FEACCFIN00801
@@ -171,7 +171,7 @@ tetap ⛔ dan prasyaratnya tidak berubah — layarnya belum dirancang.
 | ✅ `FE-ACC-FIN-013-01` | Butir menu Anggaran sesudah Rasio Keuangan; daftar versi bersaring; Buat Anggaran; rincian (kepala, ringkasan per bulan, baris baca saja, riwayat) dengan Ubah Keterangan dan Hapus | `FR-FIN-067`, `073`, `075`; `ACC-DEC-190`, `193`, `195`, `196` | `ACC-API-0.20` `GET /`, `GET /{id}`, `POST /`, `PUT /{id}`, `DELETE /{id}` | Rute dan view `journals` (daftar → buat → rincian), `DataFilter`/`FilterSelect`, `DataTable`, `StatusBadge`, `ConfirmModal`, `AccessDeniedGate`, `registerPrivateRouteToken`, `use-accounting-legal-entity`, menu Rasio Keuangan | Kartu | `BE-ACC-FIN-013-01`, `FE-ACC-FIN-008-04` | AC-1..AC-9 | Layar `F53`, `F54`, `F67` (Draft), `F68` (Read) | Token rute privat `budget` baru; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-013-02` | Layar Ubah Baris: grid akun × unit × 12 bulan, sebar rata, simpan, unduh templat/baris, unggah CSV dengan daftar galat | `FR-FIN-068`..`070`; `ACC-DEC-188`, `189`, `192`, `194`, `197` butir 8 | `ACC-API-0.20` `PUT /{id}/lines`, `POST /{id}/lines/import`, `GET /{id}/lines/export` | Grid baris `journal-form-view.jsx` + `use-journal-editor.jsx` (pilihan akun `getChartOfAccountOptions`, unit biaya `ResourceFilterSelect`), `base-file-upload.jsx`, `accounting-download-utils` | Kartu | `BE-ACC-FIN-013-02`, `FE-ACC-FIN-013-01` | AC-1..AC-9 | Layar `F55`..`F59` | Grid 14 kolom angka; gerbang komponen bila grid butuh komponen baru; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-013-03` | Rincian menampilkan Ajukan, Tarik, Setujui, Tolak (alasan wajib) menurut status, pelaku, dan hak; alasan tolak dan riwayat terbaca | `FR-FIN-071`, `074`; `ACC-DEC-190`, `193` | `ACC-API-0.20` `submit`, `withdraw`, `approve`, `reject` | `journal-detail-view.jsx` (`AvailableActions`, `ConfirmModal` beralasan, alasan tolak), `InformationAlert` | Kartu | `BE-ACC-FIN-013-03`, `FE-ACC-FIN-013-02` | AC-1..AC-8 | Layar dua akun `F60`..`F63`, `F68` | Data Disetujui permanen (izin dari `BE-013-03`); Rizki | Kartu |
-| `FE-ACC-FIN-013-04` | Tombol Revisi membuka versi baru; Ubah Baris mengunci bulan tertutup dan menjelaskannya; versi Digantikan dan asal revisi terbaca | `FR-FIN-072`; `ACC-DEC-191`, `197` butir 5 | `ACC-API-0.20` `revise`, `LockedMonths`, `SourceVersionNo`, `SupersededAt` | Rincian dan editor dari `013-01`..`03`, `InformationAlert` | Kartu | `BE-ACC-FIN-013-04`, `FE-ACC-FIN-013-03` | AC-1..AC-7 | Layar `F64`..`F66` | Sebar rata pada versi revisi; Rizki | Kartu |
+| ✅ `FE-ACC-FIN-013-04` | Tombol Revisi membuka versi baru; Ubah Baris mengunci bulan tertutup dan menjelaskannya; versi Digantikan dan asal revisi terbaca | `FR-FIN-072`; `ACC-DEC-191`, `197` butir 5 | `ACC-API-0.20` `revise`, `LockedMonths`, `SourceVersionNo`, `SupersededAt` | Rincian dan editor dari `013-01`..`03`, `InformationAlert` | Kartu | `BE-ACC-FIN-013-04`, `FE-ACC-FIN-013-03` | AC-1..AC-7 | Layar `F64`..`F66` | Sebar rata pada versi revisi; Rizki | Kartu |
 | ⛔ `FE-ACC-FIN-008-05` | Layar target pendapatan | ACC-FIN-008 (PRD); `ACC-DEC-159` | Belum dirancang | — | — | `BE-ACC-FIN-008-05`, `FE-ACC-FIN-008-02` | — | — | ACC-FIN-013 | — |
 | ⛔ `FE-ACC-FIN-008-06` | Layar laporan pajak | ACC-FIN-008 (PRD); `ACC-DEC-160` | Belum dirancang | — | — | `BE-ACC-FIN-008-06` | — | — | `OQ-160-1` | — |
 
@@ -889,9 +889,9 @@ tampilan "Alasan: …"); `InformationAlert`.
 
 ---
 
-## `FE-ACC-FIN-013-04` — Revisi dan bulan terkunci
+## ✅ `FE-ACC-FIN-013-04` — Revisi dan bulan terkunci
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-7`. **Prasyarat:** `BE-ACC-FIN-013-04`,
+**Status:** ✅ SELESAI (development), 1 Desember 2026. AC-1..AC-7 terbukti: uji layar Playwright terhadap `next dev` dan backend Rizki 10/10 (putaran ketiga; dua putaran awal gagal karena pemilih baris di skrip), `npm run lint` 0 galat, `UI GATE` REUSE 6 NEW 0. AC-3 dan AC-4 runtime nyata (2019 semua bulan terkunci, 2026 semua Terbuka); AC-6 campuran Jan–Jun lewat simulasi `route.fulfill` (diizinkan DoD kartu). `DEV_DISCRETION` sebar rata: sisa tahunan sesudah bulan terkunci dibagi ke bulan Terbuka. Tanpa data uji tertinggal. `npm run build` `NOT RUN` (milik Rizki). UAT milik tim UAT. Bukti: [laporan FE-ACC-FIN-013-04](../task/report/frontend/FE-ACC-FIN-013-04.md). **Gelombang pengiriman:** `FIN-7`. **Prasyarat:** `BE-ACC-FIN-013-04`,
 `FE-ACC-FIN-013-03` (versi Disetujui dari layar).
 
 | Field | Isi |
