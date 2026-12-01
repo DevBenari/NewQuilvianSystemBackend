@@ -177,11 +177,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs
         public string? Reason { get; set; }
     }
 
+    public class RejectBudgetRequest
+    {
+        [MaxLength(500)]
+        public string? Reason { get; set; }
+    }
+
     public sealed record BudgetActorPermissions(
         bool CanCreate,
         bool CanUpdate,
         bool CanApprove,
-        bool CanDelete)
+        bool CanDelete,
+        Guid ActorUserId = default)
     {
         public static BudgetActorPermissions Kosong { get; } = new(false, false, false, false);
     }

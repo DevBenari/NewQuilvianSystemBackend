@@ -476,8 +476,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             var tindakan = new List<string>();
             var dapatDiubah = DapatDiubah(anggaran.BudgetStatus);
 
+            var diajukan = anggaran.BudgetStatus == BudgetStatus.Submitted;
+            var pengaju = izin.ActorUserId != Guid.Empty && anggaran.SubmittedBy == izin.ActorUserId;
+
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("update");
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("lines");
+            if (dapatDiubah && izin.CanUpdate) tindakan.Add("submit");
+            if (diajukan && izin.CanUpdate && pengaju) tindakan.Add("withdraw");
+            if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("approve");
+            if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("reject");
             if (dapatDiubah && izin.CanDelete) tindakan.Add("delete");
             tindakan.Add("export");
 

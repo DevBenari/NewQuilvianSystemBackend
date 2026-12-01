@@ -128,6 +128,66 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
             return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
         }
 
+        [HttpPost("{id:guid}/submit")]
+        [AccessAction("Update", "Update Budget", Description = "Mengajukan anggaran Draft atau Ditolak untuk disetujui", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> Submit(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.SubmitAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Submit", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/withdraw")]
+        [AccessAction("Update", "Update Budget", Description = "Menarik kembali pengajuan anggaran oleh pengajunya", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> Withdraw(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.WithdrawAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Withdraw", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/approve")]
+        [AccessAction("Approve", "Approve Budget", Description = "Menyetujui anggaran yang diajukan pengguna lain", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("Budget", "Approve")]
+        public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.ApproveAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Approve", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/reject")]
+        [AccessAction("Approve", "Approve Budget", Description = "Menolak anggaran yang diajukan pengguna lain beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("Budget", "Approve")]
+        public async Task<IActionResult> Reject(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.RejectAsync(id, request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Reject", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
         [HttpDelete("{id:guid}")]
         [AccessAction("Delete", "Delete Budget", Description = "Menghapus anggaran Draft atau Ditolak", AccessType = AccessTypes.Delete, SortOrder = 5)]
         [AccessPermission("Budget", "Delete")]
@@ -152,7 +212,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
                 CanCreate: await Boleh("Create"),
                 CanUpdate: await Boleh("Update"),
                 CanApprove: await Boleh("Approve"),
-                CanDelete: await Boleh("Delete"));
+                CanDelete: await Boleh("Delete"),
+                ActorUserId: GetCurrentUserId());
         }
 
         private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
