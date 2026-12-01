@@ -409,7 +409,7 @@ dicatat `WarningAsync`.
 
 ---
 
-## `ACC-PERMISSION-0.11` — anggaran Accounting *(**`draft`**, menunggu gerbang desain Rizki)*
+## `ACC-PERMISSION-0.11` — anggaran Accounting *(**`approved`** Rizki 1 Desember 2026, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-190`, `193`, `196`; kontrak `ACC-API-0.20`. **Satu Resource baru `Budget`** di modul akses baru
 `ACCOUNTING_BUDGET`; muncul di Akses Role dari `[AccessController]`. Belum ada peran yang memegangnya sampai
