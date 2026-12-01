@@ -831,7 +831,7 @@ disimpan.
 
 ---
 
-## 23. Amendment ACC-FIN-013 Anggaran — tiga tabel `Baru` *(26 November 2026, **`draft`**)*
+## 23. Amendment ACC-FIN-013 Anggaran — tiga tabel `Baru` *(26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-185`..`199`; `02-backend-architecture.md` bagian 28. Pemilik: Accounting — `Budget`.
 Migration: `AddAccountingBudget` (dibuat Rizki sendiri; izin terpisah). Kolom warisan `IdentityModel`

@@ -1,0 +1,144 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
+using QuilvianSystemBackend.Attributes;
+using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Services.Logging;
+using QuilvianSystemBackend.Services.Security;
+using System.Security.Claims;
+
+namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Controllers
+{
+    [ApiController]
+    [Authorize]
+    [Route("api/v1/corporate/accounting/budgets")]
+    [AccessController(
+        moduleCode: "ACCOUNTING_BUDGET",
+        moduleName: "Accounting Budget",
+        displayName: "Budget",
+        AreaName = "Corporate",
+        ControllerName = "Budget",
+        Description = "Corporate accounting budget management",
+        SortOrder = 1)]
+    [Tags("Corporate / Accounting / Budget")]
+    public class BudgetController : ControllerBase
+    {
+        private const string LogCategory = "Corporate.Accounting.Budget";
+
+        private readonly AccBudgetService _service;
+        private readonly LoggerService _loggerService;
+        private readonly AccessPermissionService _accessPermissionService;
+
+        public BudgetController(
+            AccBudgetService service,
+            LoggerService loggerService,
+            AccessPermissionService accessPermissionService)
+        {
+            _service = service;
+            _loggerService = loggerService;
+            _accessPermissionService = accessPermissionService;
+        }
+
+        [HttpGet]
+        [AccessAction("Read", "Read Budget", Description = "Melihat daftar versi anggaran", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("Budget", "Read")]
+        public async Task<IActionResult> GetPaged([FromQuery] BudgetPagedQuery query, CancellationToken ct)
+            => ToActionResult(await _service.GetPagedAsync(query, ct));
+
+        [HttpGet("{id:guid}")]
+        [AccessAction("Read", "Read Budget", Description = "Melihat rincian versi anggaran", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("Budget", "Read")]
+        public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetByIdAsync(id, await AmbilIzinAsync(), ct));
+
+        [HttpPost]
+        [AccessAction("Create", "Create Budget", Description = "Membuat anggaran versi 1 untuk satu tahun buku", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("Budget", "Create")]
+        public async Task<IActionResult> Create([FromBody] CreateBudgetRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.CreateAsync(request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Create", hasil.Success, hasil.StatusCode, hasil.Message, hasil.Data?.Id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPut("{id:guid}")]
+        [AccessAction("Update", "Update Budget", Description = "Mengubah keterangan anggaran Draft atau Ditolak", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> UpdateHeader(Guid id, [FromBody] UpdateBudgetHeaderRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.UpdateHeaderAsync(id, request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Update", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpDelete("{id:guid}")]
+        [AccessAction("Delete", "Delete Budget", Description = "Menghapus anggaran Draft atau Ditolak", AccessType = AccessTypes.Delete, SortOrder = 5)]
+        [AccessPermission("Budget", "Delete")]
+        public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.DeleteAsync(id, actor, ct);
+
+            await CatatAsync("Budget.Delete", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        private async Task<BudgetActorPermissions> AmbilIzinAsync()
+        {
+            async Task<bool> Boleh(string aksi)
+                => await _accessPermissionService.HasAccessAsync(User, "Budget", aksi);
+
+            return new BudgetActorPermissions(
+                CanCreate: await Boleh("Create"),
+                CanUpdate: await Boleh("Update"),
+                CanApprove: await Boleh("Approve"),
+                CanDelete: await Boleh("Delete"));
+        }
+
+        private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
+        {
+            return result.Success
+                ? StatusCode(result.StatusCode, ApiResponse<T>.Ok(result.Data, result.Message))
+                : StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message));
+        }
+
+        private IActionResult IdentitasTidakValid()
+            => Unauthorized(ApiResponse<object>.Fail(
+                StatusCodes.Status401Unauthorized, "Identitas user login tidak valid."));
+
+        private Task CatatAsync(string aksi, bool berhasil, int kodeStatus, string pesan, Guid? id)
+        {
+            var muatan = new
+            {
+                EntityId = id,
+                StatusCode = kodeStatus
+            };
+
+            return berhasil
+                ? _loggerService.InfoAsync(LogCategory, aksi, pesan, muatan)
+                : _loggerService.WarningAsync(LogCategory, aksi, pesan, muatan);
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("user_id");
+            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
+        }
+    }
+}

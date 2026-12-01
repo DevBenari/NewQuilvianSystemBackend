@@ -1301,9 +1301,9 @@ Skenario `F42`..`F52` dirinci di `testing/acceptance-test-matrix.md` bagian 6.
 
 ---
 
-## 33. Amendment ACC-FIN-013 — Fondasi anggaran Accounting *(26 November 2026, **`draft`**, menunggu gerbang desain Rizki)*
+## 33. Amendment ACC-FIN-013 — Fondasi anggaran Accounting *(26 November 2026, **`approved`** Rizki 1 Desember 2026, `GATE-DESAIN-1201`)*
 
-Dasar: `ACC-DEC-159`, `185`..`198` (approved), turunan `197`, `199` (`draft`); `02-backend-architecture.md`
+Dasar: `ACC-DEC-159`, `185`..`198` (approved), turunan `197`, `199` (disahkan `GATE-DESAIN-1201`); `02-backend-architecture.md`
 bagian 28; `03-frontend-architecture.md` bagian 18; kontrak `ACC-API-0.20`, `ACC-VALIDATION-0.15`,
 `ACC-PERMISSION-0.11`, `ACC-STATE-0.7`; `erd/data-dictionary.md` bagian 23; `flowcharts/09-anggaran.md`;
 `testing/acceptance-test-matrix.md` bagian 7.
@@ -1395,7 +1395,7 @@ Skenario `F53`..`F68` di `testing/acceptance-test-matrix.md` bagian 7.
 
 | ID | Pertanyaan | Memblokir? | Pemilik |
 |---|---|:---:|---|
-| `ACC-DEC-197`, `199` | Pengesahan turunan desain | Ya — bersama gerbang desain | Rizki |
-| Izin migration `AddAccountingBudget` | Rizki membuat dan menerapkan | Ya untuk `FIN-6` implementasi; ditanyakan saat `plan-module-delivery` | Rizki |
+| `ACC-DEC-197`, `199` | Pengesahan turunan desain | **Tertutup** — disahkan `GATE-DESAIN-1201` | Rizki |
+| Izin migration `AddAccountingBudget` | Rizki membuat dan menerapkan | **Tertutup** — diizinkan Rizki 1 Desember 2026 saat `plan-module-delivery` | Rizki |
 | Data uji persetujuan | Versi Disetujui tidak dapat dihapus | Tidak memblokir desain; ditanyakan saat uji | Rizki |
 | `OQ-159-1`, `OQ-159-2` | Integrasi `PrcBudget`; target per unit | Tidak | Rizki + owner Procurement / pemilik proses akuntansi |

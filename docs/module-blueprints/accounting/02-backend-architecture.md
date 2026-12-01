@@ -2605,10 +2605,10 @@ diizinkan, dari source beserta simulasi respons di layar. Neraca tidak seimbang 
 
 ---
 
-## 28. Amendment 26 November 2026 — fondasi anggaran Accounting (ACC-FIN-013) — **draft**, menunggu gerbang desain Rizki
+## 28. Amendment 26 November 2026 — fondasi anggaran Accounting (ACC-FIN-013) — **approved** Rizki (`GATE-DESAIN-1201`)
 
 Dasar: `ACC-DEC-159` (arah), `185`..`198` (approved Rizki 26 November 2026), turunan `197` dan `199`
-(`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `26229ec7` + pekerjaan 26 November belum
+(disahkan `GATE-DESAIN-1201`, 1 Desember 2026). Source acuan: `rizkiG` `26229ec7` + pekerjaan 26 November belum
 di-commit; `RizkiV2` `64ba2c07e` + pekerjaan 26 November belum di-commit. Arsitektur domain rumah sakit:
 `NOT_RUN` — anggaran finansial adalah data internal Accounting; ia hanya **membaca** bagan akun, periode,
 dan unit biaya (milik HR Master Data), tidak menyentuh billing maupun keselamatan klinis, dan tidak
@@ -2852,7 +2852,7 @@ keunikan itu karena itu juga diperiksa service di dalam transaksi.
 | Tanpa downtime? | **Ya** — hanya tabel baru; aplikasi lama tidak mengenalnya |
 | Pengisian data lama | Tidak ada |
 | Langkah mundur | `Down`; anggaran yang sempat diisi hilang, tidak ada data lain terdampak |
-| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddAccountingBudget` dan menerapkannya sesudah izin terpisah (ditanyakan saat `plan-module-delivery`). Agent berhenti sebelum langkah itu |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddAccountingBudget` dan menerapkannya; izin diberikan 1 Desember 2026 saat `plan-module-delivery` (task `BE-ACC-FIN-013-01`). Agent berhenti sebelum langkah itu |
 | Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 dan 25 November 2026). Migration yang terbentuk harus hanya berisi tiga tabel ini |
 
 ### 28.12 Pencatatan audit
