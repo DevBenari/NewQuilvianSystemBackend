@@ -289,7 +289,7 @@ naik versi pada amendment ini.
 
 ---
 
-## 6. Anggaran (`BudgetStatus`) — baru *(`ACC-STATE-0.7`, Amendment ACC-FIN-013, 26 November 2026, **`draft`**)*
+## 6. Anggaran (`BudgetStatus`) — baru *(`ACC-STATE-0.7`, Amendment ACC-FIN-013, 26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-190`, `191`, `196`, `199`.
 

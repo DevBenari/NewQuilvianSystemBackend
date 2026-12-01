@@ -1676,9 +1676,9 @@ Parameter lain (`CostCenterId`, `IncludeZeroAccounts`) yang terkirim diabaikan.
 
 | Field | Nilai |
 |---|---|
-| Versi | `ACC-API-0.20` — status **`draft`**, menunggu gerbang desain Rizki |
+| Versi | `ACC-API-0.20` — status **`approved`** (`GATE-DESAIN-1201`) |
 | Owner | Rizki |
-| `approved_by` / `approved_at` | — |
+| `approved_by` / `approved_at` | Rizki / 2026-12-01 |
 | `input_revision` | `00-interview-decisions.md@22`, `02-backend-architecture.md` bagian 28 |
 | `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya |
 | Traceability | `ACC-DEC-159`, `185`..`199`; PRD `ACC-FIN-PRD-001` ACC-FIN-013; `04-prd-to-mvp.md` bagian 33 |
