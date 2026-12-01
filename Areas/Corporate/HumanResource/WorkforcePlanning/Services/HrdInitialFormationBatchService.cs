@@ -940,7 +940,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             if (workflow == null)
             {
-                return (true, "Batch berstatus Menunggu Persetujuan (Submitted), tetapi WorkflowInstanceId kosong dan belum terdapat instans workflow T10 di engine persetujuan. Jalankan pemulihan agar batch dapat dikembalikan ke Draft dan diajukan ulang.");
+                // PLAN-REPAIR-011 M6: pesan ini tampil di layar; tanpa nama kolom/kode alur internal.
+                return (true, "Batch sudah berstatus Menunggu Persetujuan, tetapi belum masuk ke antrean penyetuju. Gunakan tombol Pulihkan Batch Terputus agar batch kembali ke Draf dan dapat diajukan ulang.");
             }
 
             if (!batch.WorkflowInstanceId.HasValue || batch.WorkflowInstanceId.Value != workflow.Id)
@@ -1459,7 +1460,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 _dbContext.ChangeTracker.Clear();
                 var errorMessage = string.IsNullOrWhiteSpace(workflowResult.Message)
-                    ? "Workflow persetujuan T10 gagal dibuat atau diajukan. Status batch tetap dipertahankan."
+                    ? "Alur persetujuan gagal dibuat atau diajukan. Status batch tetap dipertahankan."
                     : workflowResult.Message;
 
                 _logger.LogWarning(
@@ -1490,13 +1491,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 await _workflowIntegrationService.WithdrawWorkflowAsync(
                     workflowResult.Data.Id,
                     currentUserId,
-                    "Penarikan otomatis karena tidak ada penugasan approver tahap aktif pada workflow T10.",
+                    "Penarikan otomatis karena tahap persetujuan yang aktif belum memiliki penyetuju.",
                     cancellationToken);
 
                 _dbContext.ChangeTracker.Clear();
                 return WorkforcePlanningResult<InitialFormationBatchResponse>.Fail(
                     StatusCodes.Status400BadRequest,
-                    "Tahap aktif workflow T10 belum memiliki penugasan approver yang valid. Periksa konfigurasi approver dan matrix persetujuan T10.");
+                    "Tahap persetujuan yang aktif belum memiliki penyetuju yang sah. Minta admin SDM memeriksa pengaturan penyetuju Batch Formasi Awal.");
             }
 
             // Reload entity batch setelah transaksi WorkflowService selesai agar tidak terjadi nested transaction / tracking stale.
@@ -1559,7 +1560,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var response = await GetByIdAsync(trackedBatch.Id, cancellationToken);
             return WorkforcePlanningResult<InitialFormationBatchResponse>.Ok(
-                response!, "Batch formasi awal berhasil diajukan ke workflow persetujuan T10.");
+                response!, "Batch formasi awal berhasil diajukan untuk persetujuan.");
         }
 
         public async Task<WorkforcePlanningResult<InitialFormationBatchResponse>> CancelAsync(
@@ -1787,7 +1788,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             batch.UpdateDateTime = now;
             batch.UpdateBy = currentUserId;
 
-            var recoveryNote = $"[{now:yyyy-MM-dd HH:mm:ss} UTC][Pemulihan ke Draft oleh {actorName}]: Status batch dikembalikan dari Submitted ke Draft karena tidak ada workflow T10 yang sah. Alasan: {request.Reason.Trim()}";
+            var recoveryNote = $"[{now:yyyy-MM-dd HH:mm:ss} UTC][Pemulihan ke Draft oleh {actorName}]: Status batch dikembalikan dari Menunggu Persetujuan ke Draf karena alur persetujuan belum terbentuk. Alasan: {request.Reason.Trim()}";
             batch.Notes = string.IsNullOrWhiteSpace(batch.Notes) ? recoveryNote : $"{batch.Notes}\n{recoveryNote}";
 
             await _dbContext.SaveChangesAsync(cancellationToken);

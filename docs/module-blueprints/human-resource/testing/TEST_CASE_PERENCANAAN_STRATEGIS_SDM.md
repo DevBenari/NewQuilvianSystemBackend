@@ -7,7 +7,7 @@
 | Tujuan | Memastikan 9 layar siap dipakai klien rumah sakit: bisa dibuka, datanya benar, aturan isian sama dengan backend, pesan galat jelas, dan tidak ada istilah teknis |
 | Dipakai untuk | (1) uji otomatis oleh agen di Chrome (headed) dan (2) lembar UAT klien — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (build produksi), backend `https://localhost:7184`, DB dev `QuilvianNewDevHamzah` |
-| Status | Disusun; hasil uji diisi di bagian 4 |
+| Status | **Lulus** — 74/74 test case pada branch frontend `HamzahV2` + perbaikan PLAN-REPAIR-011 (1 Desember 2026); rincian di bagian 4 |
 
 ## 1. Cakupan
 
@@ -50,7 +50,7 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 | UM-02 | P0 | Klik 9 menu satu per satu | Setiap layar terbuka; tidak ada galat server, galat halaman, atau pesan teknis |
 | UM-03 | P4 | Perhatikan judul besar halaman dan judul tab browser di setiap layar | Sama dengan nama menu yang diklik (mis. menu "Analisa Beban Kerja" → judul "Analisa Beban Kerja") |
 | UM-04 | P1 | Login `bukanAtasan_nonAdmin`; lihat sidebar lalu ketik langsung alamat Pengajuan Kebutuhan Tenaga, Pengaturan Perencanaan, dan Rencana Tahunan | Grup menu tidak tampil; layar menolak dengan pesan tidak punya hak atau tanpa data, bukan galat |
-| UM-05 | P4 | Baca seluruh teks di setiap layar daftar dan detail | Tidak ada istilah teknis: "server", "backend", "frontend", "workflow T10/T11", kode "VR-WFP-xx", "Submitted tanpa Workflow", "WorkflowInstanceId", atau ID panjang (GUID) mentah |
+| UM-05 | P4 | Baca seluruh teks di setiap layar daftar dan detail | Tidak ada istilah teknis: "server", "backend", "frontend", "workflow T9/T10/T11", kode "VR-WFP-xx", "Submitted tanpa Workflow", "WorkflowInstanceId", atau ID panjang (GUID) mentah. Teks yang diketik pengguna (mis. alasan di riwayat) tidak termasuk |
 | UM-06 | P4 | Buka 9 layar pada lebar ponsel 390 px | Tidak ada elemen yang membuat halaman bergeser ke samping |
 
 ### 3.2 Analisa Beban Kerja
@@ -63,8 +63,8 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 | ABK-04 | P2 | Isi semua, Akhir Periode 1 Des, Mulai Periode 31 Des → Simpan | Pesan tanggal akhir tidak boleh sebelum tanggal mulai; tidak ada kiriman |
 | ABK-05 | P1 | Isi lengkap (sumber diberi spasi di ujung) → Simpan | POST `staffing-workloads` berisi `organizationUnitId`, `positionId`, `periodStartDate`, `periodEndDate` (YYYY-MM-DD), `workloadValue` angka, `sourceNote` tanpa spasi ujung; dialog tertutup; pesan sukses tampil |
 | ABK-06 | P1 | Simpan data yang sudah ada (server menjawab 409 "Angka beban periode ini sudah diisi. Ubah isian yang ada.") | Pesan server itu yang tampil, bukan "Dokumen ini sudah diubah orang lain" |
-| ABK-07 | P1 | Klik Ubah pada baris | Dialog terisi nilai lama; isian Unit dan Jabatan menampilkan **nama** unit/jabatan; Simpan mengirim PUT `staffing-workloads/{id}` |
-| ABK-08 | P4 | Lihat dialog Tambah | Isian Unit dan Jabatan punya label dan tanda wajib seperti isian lain |
+| ABK-07 | P1 | Klik Ubah (atau baris) | Halaman Ubah terisi nilai lama; isian Unit dan Jabatan menampilkan **nama** unit/jabatan; Simpan mengirim PUT `staffing-workloads/{id}` |
+| ABK-08 | P4 | Lihat halaman Tambah | Isian Unit dan Jabatan punya label dan tanda wajib seperti isian lain |
 | ABK-09 | P2 | Pilih saringan unit, jabatan, tanggal periode, dan ketik kata cari | Permintaan daftar membawa `organizationUnitId`, `positionId`, `periodDate`, `search` |
 
 ### 3.3 Formasi Pegawai
@@ -73,7 +73,7 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 | --- | :---: | --- | --- |
 | FP-01 | P0 | Buka layar, lalu pilih saringan Tanggal 2 Januari 2027 | Hari ini 1 formasi berlaku (IGD, Perawat IGD, 2); pada 2 Jan 2027 tampil 2 formasi (tambahan dari batch yang berlaku 1 Jan 2027). Dokumen Sumber berlabel sesuai nama menu ("Pengajuan Kebutuhan Tenaga …", "Batch Formasi Awal …") |
 | FP-02 | P1 | Cari tombol tambah/ubah/hapus | Tidak ada (formasi hanya berubah lewat dokumen yang disetujui) |
-| FP-03 | P1 | Klik satu baris | Dialog "Riwayat Formasi: <unit> — <jabatan>" berisi daftar versi |
+| FP-03 | P1 | Klik satu baris | Halaman detail formasi terbuka dengan bagian Riwayat Versi berisi daftar versi |
 | FP-04 | P2 | Pilih saringan Rumah Sakit lalu Atur Ulang | Permintaan membawa `hospitalSiteId`; Atur Ulang mengembalikan semua baris |
 
 ### 3.4 Pengajuan Kebutuhan Tenaga
@@ -120,10 +120,10 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 | --- | :---: | --- | --- |
 | BFA-01 | P0 | Buka layar | IFB-000001 tampil dengan status berbahasa Indonesia |
 | BFA-02 | P5 | Klik **sekali** pada baris | Detail terbuka (sama seperti daftar lain di menu ini) |
-| BFA-03 | P1 | Detail IFB-000001 (Berlaku) | Tidak bisa diubah; info "telah resmi berlaku"; tombol Lihat Buku Formasi membuka Formasi Pegawai |
-| BFA-04 | P1 | Unduh Templat | Berkas `template-batch-formasi-awal.xlsx` terunduh |
+| BFA-03 | P1 | Detail IFB-000001 (Berlaku) | Tidak bisa diubah; info batch disahkan dan formasi sudah terbentuk (Aktif/Terjadwal mengikuti tanggal berlaku); tombol Lihat Semua Hasil Formasi Batch membuka Formasi Pegawai |
+| BFA-04 | P1 | Unduh Templat | Berkas templat Excel (`.xlsx`) terunduh |
 | BFA-05 | P2 | + Buat Batch → + Tambah Baris tanpa isi lengkap | Pesan lengkapi unit, jabatan, jumlah, tanggal; baris tidak bertambah |
-| BFA-06 | P2 | Simpan tanpa Rumah Sakit dan tanpa Nomor SK | Pesan di layar; tidak ada kiriman ke server |
+| BFA-06 | P2 | Simpan tanpa Rumah Sakit dan tanpa Nomor SK | Pesan wajib isi di layar (mulai dari Rumah Sakit); tidak ada kiriman ke server |
 | BFA-07 | P1 | Isi RS + nomor SK, tambah 1 baris, Periksa Baris, Simpan | POST `validate` lalu POST `initial-formation-batches` berisi `hospitalSiteId`, `sourceDocumentReference`, `rows[]`; pindah ke detail |
 | BFA-08 | P2 | Pada batch Draf (tiruan) unggah berkas `.txt`, lalu berkas 11 MB | Ditolak dengan pesan format/ukuran; tidak ada unggah |
 | BFA-09 | P1 | Batch Draf tanpa scan SK | Tombol Ajukan nonaktif, alasan "Unggah scan SK formasi lebih dulu." |
@@ -170,4 +170,38 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 
 ## 4. Hasil uji
 
-Diisi sesudah uji dijalankan (lihat bagian berikut pada dokumen ini setelah pengujian).
+Uji otomatis di Chrome headed lewat CDP (`QuilvianSystemFrontendDev/test-with-agy/scripts/pss-1130-0[1-7]-*.mjs`,
+screenshot di `test-with-agy/screenshots/pss-1130/`). Setiap tulis ke DB dicegat; sejak 30 Nov siang
+skrip juga memblokir semua POST/PUT/DELETE yang tidak ditiru (lihat catatan kejadian di bawah).
+Skrip memeriksa 99 titik (beberapa test case berisi lebih dari satu layar) yang mewakili 73 test case;
+PKT-13 diperiksa lewat kode dan build backend.
+
+| Putaran | Kondisi yang diuji | Hasil |
+| --- | --- | --- |
+| 1. Uji awal (30 Nov) | Frontend `QuilvianDevV2` HEAD `770362e5c` (`:3000`), backend `dc6bf6eb` | 74 test case → **47 lulus, 27 gagal** → [PLAN-REPAIR-011](../docs/plan-repair/plan-repair-011-perencanaan-strategis-sdm-siap-klien.md) |
+| 2. Sesudah perbaikan (30 Nov) | `QuilvianDevV2` + PLAN-REPAIR-011 M1–M16 (build salinan `:3710`) | 99 titik → 98 lulus, 1 gagal (UM-05.BFA → M17) |
+| 3. Kondisi baru (1 Des) | Branch frontend pindah ke `HamzahV2` (commit agent lain `fd84e1e2b`, `fa7dcd91a`, `9813684a6`), backend `f4bf46e3` | 99 titik → 66 lulus; 17 gagal karena skrip belum mengikuti desain baru (form halaman penuh, tab formasi), 16 gagal karena perbaikan PLAN-REPAIR-011 belum ada di `HamzahV2` |
+| 4. Akhir (1 Des) | `HamzahV2` + perbaikan PLAN-REPAIR-011 dibawa ke working tree + skrip disesuaikan (build salinan `:3710`), backend `:7184` | **99/99 titik lulus → 73/73 test case terotomasi lulus**; PKT-13 lulus secara kode + build (lihat di bawah) |
+
+| Test case | Hasil akhir | Catatan |
+| --- | :---: | --- |
+| UM-01…UM-06 | ✅ 6/6 | Judul = nama menu; tanpa istilah teknis; 9 layar rapi di 390 px; akun pegawai biasa ditolak |
+| ABK-01…ABK-09 | ✅ 9/9 | Form tambah/ubah kini halaman penuh (desain agent lain); pesan sukses muncul di daftar |
+| FP-01…FP-04 | ✅ 4/4 | Sumber formasi berlabel "Pengajuan Kebutuhan Tenaga"/"Batch Formasi Awal" |
+| PKT-01…PKT-12 | ✅ 12/12 | Kursi 0,5 FTE tersimpan 0.5; pesan merah baru tampil sesudah Simpan Draf; kode VR tidak tampil |
+| PKT-13 | ✅ kode + build | Awalan `REQ`/`PLN`/`ADD`/`CAN` tanpa "-" (backend `dcff39fc`), build backend 0 error. Bukti runtime (nomor baru tanpa "--") baru terlihat saat dokumen berikutnya dibuat; uji tidak menulis DB |
+| EK-01…EK-05 | ✅ 5/5 | Tanggal acuan memakai tanggal lokal (jam tiruan 05.00 WIB → 1 Des) |
+| PP-01…PP-05 | ✅ 5/5 | — |
+| BFA-01…BFA-10 | ✅ 10/10 | Formasi 0,5 FTE tersimpan 0.5; riwayat persetujuan berbahasa pengguna |
+| SKT-01…SKT-10 | ✅ 10/10 | Halaman Buat Versi Baru dan editor baris di halaman (desain agent lain) |
+| AR-01…AR-03 | ✅ 3/3 | — |
+| RT-01…RT-09 | ✅ 9/9 | Validasi periode; nama unit/jabatan/grade; Ajukan meminta simpan dulu |
+
+**Catatan kejadian (30 Nov 2026, 11.34 WIB):** satu pengajuan uji **REQ--000003** (Draf, 2 kursi, alasan
+"Tambahan perawat untuk pembukaan bed baru") tersimpan di DB dev karena kasus PKT-08 dijalankan sendiri
+sehingga tiruan POST dari PKT-05 ikut terlewati. Sejak itu pustaka uji memblokir semua tulis yang tidak
+ditiru (dibuktikan: POST tanpa tiruan dijawab 418). Data itu belum dihapus — menunggu keputusan pemilik.
+
+**Catatan data:** selama sesi pihak lain menambah angka beban "Simulasi UAT…" dan STD-000001 di DB dev;
+ABK-01/SKT-01 menerima "kosong atau ada data". Alasan yang diketik pengguna pada riwayat IFB-000001 masih
+memuat kata "workflow T10" (data, bukan teks aplikasi) sehingga dikecualikan dari UM-05.

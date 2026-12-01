@@ -844,7 +844,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 _dbContext.ChangeTracker.Clear();
                 var errorMessage = string.IsNullOrWhiteSpace(workflowResult.Message)
-                    ? "Penyetuju langkah Direktur pada workflow T9 tidak ditemukan pada matriks persetujuan (fail closed)."
+                    // PLAN-REPAIR-011 M6: pesan galat ini tampil di layar; tanpa kode alur internal.
+                    ? "Penyetuju tahap Direktur untuk standar ini belum ditemukan. Minta admin SDM memeriksa pengaturan penyetuju Standar Kebutuhan Tenaga."
                     : workflowResult.Message;
 
                 _logger.LogWarning(
@@ -874,13 +875,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 await _workflowIntegrationService.WithdrawWorkflowAsync(
                     workflowResult.Data.Id,
                     currentUserId,
-                    "Penarikan otomatis karena tidak ada penugasan approver tahap aktif pada workflow T9.",
+                    "Penarikan otomatis karena tahap persetujuan yang aktif belum memiliki penyetuju.",
                     cancellationToken);
 
                 _dbContext.ChangeTracker.Clear();
                 return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
                     StatusCodes.Status400BadRequest,
-                    "Tahap aktif workflow T9 belum memiliki penugasan approver yang valid. Periksa konfigurasi approver dan matriks persetujuan T9.");
+                    "Tahap persetujuan yang aktif belum memiliki penyetuju yang sah. Minta admin SDM memeriksa pengaturan penyetuju Standar Kebutuhan Tenaga.");
             }
 
             // Reload entity standar setelah transaksi WorkflowService selesai agar tidak terjadi nested transaction / tracking stale.
@@ -919,7 +920,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var result = await GetByIdAsync(trackedStandard.Id, currentUserId, cancellationToken);
             return WorkforcePlanningResult<StaffingStandardResponse>.Ok(
-                result.Data!, "Standar kebutuhan tenaga berhasil diajukan ke workflow persetujuan T9.");
+                result.Data!, "Standar kebutuhan tenaga berhasil diajukan untuk persetujuan.");
         }
 
         public async Task<WorkforcePlanningResult<StaffingStandardResponse>> CancelAsync(

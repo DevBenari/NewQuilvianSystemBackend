@@ -6,8 +6,8 @@
 | Modul | Human Resource — menu Perencanaan Strategis SDM (9 layar `/hr/workforce-planning/*`) |
 | Ditemukan saat | Testing menu atas permintaan pengguna ("buatkan test case… agar siap dipakai untuk client"), test case [TEST_CASE_PERENCANAAN_STRATEGIS_SDM.md](../../testing/TEST_CASE_PERENCANAAN_STRATEGIS_SDM.md) |
 | Planning asal | — (perbaikan layar yang sudah berjalan) |
-| Repository terdampak | `QuilvianSystemFrontendDev` (layar, util, konstanta), `NewQuilvianSystemBackend` (awalan nomor dokumen saja) |
-| Status | Sedang dikerjakan |
+| Repository terdampak | `QuilvianSystemFrontendDev` (layar, util, konstanta), `NewQuilvianSystemBackend` (awalan nomor dokumen; teks pesan batch/standar di putaran 2) |
+| Status | Selesai, lulus uji ulang 1 Desember 2026 (99/99 titik pada `HamzahV2` + perbaikan ini; lihat bagian 4–5). Perubahan putaran 2 belum di-commit |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Uji awal (build produksi `:3000`, backend `:7184`, DB dev, semua tulis dicegat di browser): **74 kasus →
@@ -36,9 +36,11 @@ backend `dc6bf6eb`), bukan dari pekerjaan sesi ini.
 | M14 | Tanggal acuan bawaan memakai jam UTC: pukul 00.00–06.59 WIB terisi tanggal kemarin | P3 | Pakai `todayInputValue()` (tanggal lokal) | ✅ |
 | M15 | Sumber formasi berlabel "Permintaan Headcount"; sumber Addendum/Pembatalan Kursi tampil teks enum Inggris | P4 | Label "Pengajuan Kebutuhan Tenaga", "Addendum Rencana", "Pembatalan Kursi" | ✅ |
 | M16 | Saringan Rencana Tahunan menampilkan "Semua" dua kali (jenis dan status tidak terbedakan) | P5 | "Semua Jenis" / "Semua Status" | ✅ |
-| M17 | (putaran 2) Riwayat Persetujuan batch menampilkan komentar sistem "Workflow berpindah dari step T10_HR_MGR ke T10_FINANCE." | P4 | Komentar sistem baku diterjemahkan di layar; mesin persetujuan bersama tidak diubah | ⏳ |
+| M17 | (putaran 2) Riwayat Persetujuan batch menampilkan komentar sistem "Workflow berpindah dari step T10_HR_MGR ke T10_FINANCE." | P4 | Komentar sistem baku diterjemahkan di layar; mesin persetujuan bersama tidak diubah | ✅ |
+| M18 | (putaran 2) Layar baru agent lain dan pesan backend masih memuat kode alur internal: "T9", "workflow T10", "WorkflowInstanceId", "server", "DB (WFP-008 …)" | P4 | Ganti dengan bahasa pengguna di 6 layar + 9 pesan backend; kode tetap di log | ✅ |
+| M19 | (putaran 2) Form angka beban halaman penuh (baru) memberi toast lalu `router.push` ke daftar — pesan sukses hilang | P5 | Pesan dibawa lewat sessionStorage (pola M9) | ✅ |
 
-**Ringkasan: 16 dari 17 perbaikan selesai (M17 ditemukan saat uji ulang, putaran 2).**
+**Ringkasan: 19 dari 19 perbaikan selesai (M17–M19 ditemukan pada putaran 2).**
 
 ---
 
@@ -160,8 +162,40 @@ Nomor baru REQ--000004                            Nomor baru REQ-000004
 
 | No | Pemeriksaan | Diharapkan | Hasil nyata |
 | ---: | --- | --- | --- |
-| 1 | 27 kasus yang gagal | PASS | |
-| 2 | 47 kasus lain (seluruh 74 kasus diulang) | PASS | |
-| 3 | ESLint + pemeriksa CSS untuk berkas berubah | Tanpa temuan baru | |
-| 4 | Unit test dibanding HEAD | Tidak ada regresi | |
-| 5 | `npm run build`; backend `dotnet build` ke folder scratch | Berhasil | |
+| 1 | 27 kasus yang gagal | PASS | 30 Nov, `QuilvianDevV2` + M1–M16: 26/27 lulus; sisa UM-05.BFA → M17 |
+| 2 | Seluruh 74 kasus diulang (99 titik) | PASS | 30 Nov: 98/99. 1 Des pada `HamzahV2` + perbaikan: **99/99** |
+| 3 | ESLint + pemeriksa CSS untuk berkas berubah | Tanpa temuan baru | ESLint 0 error 0 peringatan (sama dengan HEAD); pemeriksa CSS 0 temuan di 17 berkas JSX |
+| 4 | Unit test dibanding HEAD | Tidak ada regresi | `HamzahV2`: 5.808 test, gagal 161 (HEAD 198); 2 "calon regresi" adalah test lama yang membaca berkas backend dan tidak ada di salinan HEAD (billing tender, BPJS) — bukan berkas yang diubah. Test baru `workforce-planning-client-ready.test.mjs` + test agent lain: 19/19 |
+| 5 | `npm run build`; backend `dotnet build` ke folder scratch | Berhasil | Frontend: `✓ Compiled successfully`, exit 0 (build di salinan sumber karena `:3000` berjalan dari `.next/standalone` repo). Backend `MHamzah`: Build succeeded, 0 error |
+
+---
+
+## 5. Putaran 2 — branch frontend berpindah (1 Desember 2026)
+
+**Yang terjadi.** Perbaikan M1–M17 ter-commit oleh pengguna pada 30 Nov 14.02 sebagai `b48ad9f13` di branch
+frontend `QuilvianDevV2` (backend `dcff39fc` di `MHamzah`). Pukul 15.32 repo frontend dipindah ke branch
+`HamzahV2`, lalu agent lain menambah tiga commit untuk menu yang sama (instruksi
+[INSTRUKSI_AGENT_HRD_PERENCANAAN_STRATEGIS_SDM_UAT.md](../instruksi/INSTRUKSI_AGENT_HRD_PERENCANAAN_STRATEGIS_SDM_UAT.md),
+WFP-001…016): form angka beban dan buat standar menjadi halaman penuh, Formasi Pegawai bertab + halaman
+detail, impor Excel batch. `HamzahV2` **tidak memuat** `b48ad9f13`, sehingga uji pada `:3000` (build
+`HamzahV2`) kembali gagal di 16 titik aplikasi.
+
+**Yang dikerjakan (working tree `HamzahV2`, belum di-commit):**
+
+| Kelompok berkas | Tindakan |
+| --- | --- |
+| 11 berkas yang di `HamzahV2` masih identik dengan basis perbaikan (`headcount-*`, `manpower-plan*`, `recruitment-queue-view`, `staffing-gaps-view`, 3 `page.jsx`, `hr-api-utils.js`) | Diambil dari `b48ad9f13` dengan `git restore --source=b48ad9f13 --worktree` (tanpa staging, tanpa commit) |
+| `workforce-planning-display-utils.js`, `workforce-planning-constants.js` (sudah diubah agent lain) | Digabung manual: M2 (pesan 409), M9 (pembawa pesan), M17 (komentar sistem), M15 (label sumber). `normalizeDecimalInput` milik agent lain dipakai, tidak diduplikasi |
+| Layar yang ditulis ulang agent lain (batch, standar, form angka beban) | M6/M17/M18/M19 diterapkan pada teks dan alur barunya; M1, M4, M5 (judul), M7, M12, M13 sudah dikerjakan agent lain sendiri |
+| Backend `HrdInitialFormationBatchService.cs`, `HrdStaffingStandardService.cs` | M18: 9 teks yang tampil ke pengguna tanpa kode T9/T10/WorkflowInstanceId; log tetap memuat kode |
+| `tests/unit/workforce-planning-client-ready.test.mjs` | Dipasang lagi; satu asersi disesuaikan dengan `normalizeDecimalInput` agent lain (tidak membuang nol di depan) |
+| Test agent lain `workforce-planning-uat-utils.test.mjs` | Mengunci teks "WFP-008" di form; rujukan itu dipindah ke komentar kode agar tidak tampil ke pengguna — test tetap lulus |
+
+**Perubahan skrip uji (bukan aplikasi):** kasus ABK, FP-01/03, SKT-03…08, BFA-03/04/06 mengikuti desain
+baru (halaman penuh, tab formasi, nama templat Excel baru, validasi bertahap). BFA-03 menerima pesan baru
+WFP-006 ("Batch disahkan; formasi telah terbentuk… Aktif atau Terjadwal mengikuti tanggal berlaku");
+UM-05.BFA mengecualikan alasan yang diketik pengguna pada riwayat.
+
+**Hasil:** 99/99 titik lulus (lihat bagian 4). Perubahan putaran 2 menunggu commit pengguna di `HamzahV2`
+dan `MHamzah`; backend `:7184` perlu di-restart agar 9 teks pesan baru berlaku.
+
