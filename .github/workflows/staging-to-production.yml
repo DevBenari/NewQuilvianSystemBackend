@@ -294,21 +294,32 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
-      - name: Prepare SSH
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_PRODUCTION_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_PRODUCTION_AUDIENCE }}
+          tags: tag:quilvian-ci-production
+
+      - name: Prepare SSH credentials
         shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS_TAILSCALE }}
         run: |
           set -euo pipefail
-
+          umask 077
           mkdir -p ~/.ssh
-
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" \
-            > ~/.ssh/id_ed25519
-
-          chmod 600 ~/.ssh/id_ed25519
-
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" \
-            > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          test -s ~/.ssh/id_ed25519
+          ssh-keygen -F 100.65.25.63 -f ~/.ssh/known_hosts > /dev/null
 
       - name: Verify current public Production baseline
         shell: bash
@@ -357,43 +368,54 @@ jobs:
           fi
 
           echo "Public Production baseline validation: PASS."
-      - name: Run Blue-Green deployment precheck
+      - name: Run Blue-Green deployment precheck via Tailscale
         shell: bash
+        env:
+          TARGET_SHA: ${{ needs.validate.outputs.target_sha }}
         run: |
           set -euo pipefail
 
-          TARGET_SHA="${{ needs.validate.outputs.target_sha }}"
+          if [[ ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid validated target SHA."
+            exit 1
+          fi
 
-          ssh \
-            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+          echo "Runner Tailscale IP: $(tailscale ip -4)"
+
+          ssh -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            -i ~/.ssh/id_ed25519 \
+            deploydev@100.65.25.63 \
             "TARGET_SHA='${TARGET_SHA}' IMAGE_NAME='${IMAGE_NAME}' PRODUCTION_BLUEGREEN_SCRIPT_SHA256='${PRODUCTION_BLUEGREEN_SCRIPT_SHA256}' bash -s" <<'REMOTE'
           set -euo pipefail
 
+          test "$(id -un)" = deploydev
           echo "Remote SSH user: $(id -un)"
-
-          if [ "$(id -un)" = "deploydev" ]; then
-            RUN_AS=()
-          else
-            RUN_AS=(sudo -n -u deploydev)
-          fi
-
-          # Fail early if SERVER_USER cannot operate as deploydev.
-          "${RUN_AS[@]}" true
+          echo "TAILSCALE PRODUCTION SSH: $SSH_CONNECTION"
+          set -- $SSH_CONNECTION
+          test "$#" -eq 4
+          test "$3" = 100.65.25.63
+          test "$4" = 22
 
           DEPLOY_SCRIPT="/opt/QuilvianProductionV2/deploy-bluegreen.sh"
 
-          if ! "${RUN_AS[@]}" test -r "$DEPLOY_SCRIPT"; then
+          if [ ! -f "$DEPLOY_SCRIPT" ] || [ ! -r "$DEPLOY_SCRIPT" ]; then
             echo "ERROR: Blue-Green deployment script is missing or unreadable by deploydev."
             exit 1
           fi
 
           ACTUAL_SCRIPT_SHA="$(
-            "${RUN_AS[@]}" sha256sum "$DEPLOY_SCRIPT" |
+            sha256sum "$DEPLOY_SCRIPT" |
               awk '{print $1}'
           )"
 
           SCRIPT_METADATA="$(
-            "${RUN_AS[@]}" stat -c '%U:%G:%a' "$DEPLOY_SCRIPT"
+            stat -c '%U:%G:%a' "$DEPLOY_SCRIPT"
           )"
 
           echo "Deployment script SHA : $ACTUAL_SCRIPT_SHA"
@@ -409,7 +431,7 @@ jobs:
             exit 1
           fi
 
-          "${RUN_AS[@]}" env \
+          env \
             IMAGE_NAME="$IMAGE_NAME" \
             IMAGE_TAG="$TARGET_SHA" \
             EXPECTED_COMMIT_SHA="$TARGET_SHA" \
@@ -432,59 +454,81 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
-      - name: Prepare SSH
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_PRODUCTION_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_PRODUCTION_AUDIENCE }}
+          tags: tag:quilvian-ci-production
+
+      - name: Prepare SSH credentials
         shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS_TAILSCALE }}
         run: |
           set -euo pipefail
-
+          umask 077
           mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          test -s ~/.ssh/id_ed25519
+          ssh-keygen -F 100.65.25.63 -f ~/.ssh/known_hosts > /dev/null
 
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" \
-            > ~/.ssh/id_ed25519
-
-          chmod 600 ~/.ssh/id_ed25519
-
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" \
-            > ~/.ssh/known_hosts
-
-      - name: Deploy immutable STAGING artifact with Blue-Green
+      - name: Deploy immutable STAGING artifact with Blue-Green via Tailscale
         shell: bash
+        env:
+          TARGET_SHA: ${{ needs.validate.outputs.target_sha }}
         run: |
           set -euo pipefail
 
-          TARGET_SHA="${{ needs.validate.outputs.target_sha }}"
+          if [[ ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid validated target SHA."
+            exit 1
+          fi
 
-          ssh \
-            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+          echo "Runner Tailscale IP: $(tailscale ip -4)"
+
+          ssh -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            -i ~/.ssh/id_ed25519 \
+            deploydev@100.65.25.63 \
             "TARGET_SHA='${TARGET_SHA}' IMAGE_NAME='${IMAGE_NAME}' PRODUCTION_BLUEGREEN_SCRIPT_SHA256='${PRODUCTION_BLUEGREEN_SCRIPT_SHA256}' bash -s" <<'REMOTE'
           set -euo pipefail
 
+          test "$(id -un)" = deploydev
           echo "Remote SSH user: $(id -un)"
-
-          if [ "$(id -un)" = "deploydev" ]; then
-            RUN_AS=()
-          else
-            RUN_AS=(sudo -n -u deploydev)
-          fi
-
-          # Fail early if SERVER_USER cannot operate as deploydev.
-          "${RUN_AS[@]}" true
+          echo "TAILSCALE PRODUCTION SSH: $SSH_CONNECTION"
+          set -- $SSH_CONNECTION
+          test "$#" -eq 4
+          test "$3" = 100.65.25.63
+          test "$4" = 22
 
           DEPLOY_SCRIPT="/opt/QuilvianProductionV2/deploy-bluegreen.sh"
 
-          if ! "${RUN_AS[@]}" test -r "$DEPLOY_SCRIPT"; then
+          if [ ! -f "$DEPLOY_SCRIPT" ] || [ ! -r "$DEPLOY_SCRIPT" ]; then
             echo "ERROR: Blue-Green deployment script is missing or unreadable by deploydev."
             exit 1
           fi
 
           ACTUAL_SCRIPT_SHA="$(
-            "${RUN_AS[@]}" sha256sum "$DEPLOY_SCRIPT" |
+            sha256sum "$DEPLOY_SCRIPT" |
               awk '{print $1}'
           )"
 
           SCRIPT_METADATA="$(
-            "${RUN_AS[@]}" stat -c '%U:%G:%a' "$DEPLOY_SCRIPT"
+            stat -c '%U:%G:%a' "$DEPLOY_SCRIPT"
           )"
 
           echo "Deployment script SHA : $ACTUAL_SCRIPT_SHA"
@@ -500,7 +544,7 @@ jobs:
             exit 1
           fi
 
-          "${RUN_AS[@]}" env \
+          env \
             IMAGE_NAME="$IMAGE_NAME" \
             IMAGE_TAG="$TARGET_SHA" \
             EXPECTED_COMMIT_SHA="$TARGET_SHA" \
