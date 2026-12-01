@@ -1406,7 +1406,7 @@ Akun dijaga layar tujuan.
 
 ---
 
-## 18. Amendment 26 November 2026 — Anggaran (ACC-FIN-013) — **draft**, menunggu gerbang desain Rizki
+## 18. Amendment 26 November 2026 — Anggaran (ACC-FIN-013) — **approved** Rizki (`GATE-DESAIN-1201`)
 
 Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`; backend `02-backend-architecture.md` bagian 28.
 Source acuan: `RizkiV2` `64ba2c07e` + pekerjaan 26 November belum di-commit. Modul referensi visual:

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.DTOs;
+using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Services;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Services;
 using QuilvianSystemBackend.Attributes;
@@ -113,6 +114,103 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         {
             var options = await _service.GetOptionsAsync(ct);
             return Ok(ApiResponse<List<SharingAgreementOptionResponse>>.Ok(options, "Pilihan kesepakatan tarif berhasil diambil."));
+        }
+
+        // =====================================================================
+        // 4a. GET /payee-options (Pencarian penerima jasa — baca-saja)
+        // =====================================================================
+
+        /// <summary>
+        /// Mencari penerima jasa menurut jenisnya (Doctor = MstDoctor, Workforce = MstWorkforceProfile), terpaginasi di sisi server.
+        /// Id yang dikembalikan sama dengan PayeeReferenceId yang disimpan pada kesepakatan.
+        /// </summary>
+        [HttpGet("payee-options")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<SharingPayeeOptionResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("Read", "Read Medical Fee Sharing Agreement", Description = "Mencari penerima jasa untuk kesepakatan tarif sharing", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeSharingAgreements", "Read")]
+        public async Task<IActionResult> GetPayeeOptions([FromQuery] SharingPayeeOptionQuery query, CancellationToken ct = default)
+        {
+            var payeeType = NormalizePayeeType(query.PayeeType);
+            if (payeeType == null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Jenis penerima wajib diisi dengan 'Doctor' atau 'Workforce'."));
+            }
+
+            var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+            var result = await _service.GetPayeeOptionsAsync(payeeType, query, actorContext, ct);
+            return Ok(ApiResponse<PagedResult<SharingPayeeOptionResponse>>.Ok(result, "Pilihan penerima jasa berhasil diambil."));
+        }
+
+        // =====================================================================
+        // 4b. GET /contract-options (Kontrak HR milik penerima — baca-saja)
+        // =====================================================================
+
+        /// <summary>
+        /// Mengambil riwayat kontrak HR milik penerima terpilih. Kontrak penerima lain tidak pernah ditampilkan.
+        /// Kontrak berstatus akhir tetap muncul dengan IsSelectable = false beserta alasannya.
+        /// </summary>
+        [HttpGet("contract-options")]
+        [ProducesResponseType(typeof(ApiResponse<List<SharingContractOptionResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("Read", "Read Medical Fee Sharing Agreement", Description = "Melihat pilihan kontrak HR milik penerima jasa", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeSharingAgreements", "Read")]
+        public async Task<IActionResult> GetContractOptions(
+            [FromQuery] string? payeeType,
+            [FromQuery] Guid payeeReferenceId,
+            CancellationToken ct = default)
+        {
+            var normalizedType = NormalizePayeeType(payeeType);
+            if (normalizedType == null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Jenis penerima wajib diisi dengan 'Doctor' atau 'Workforce'."));
+            }
+
+            // Penerima belum dipilih: daftar kontrak kosong (bukan galat), karena pilihan kontrak memang bergantung pada penerima.
+            if (payeeReferenceId == Guid.Empty)
+            {
+                return Ok(ApiResponse<List<SharingContractOptionResponse>>.Ok(new List<SharingContractOptionResponse>(), "Pilih penerima jasa terlebih dahulu."));
+            }
+
+            var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+            var result = await _service.GetContractOptionsAsync(normalizedType, payeeReferenceId, actorContext, ct);
+            return Ok(ApiResponse<List<SharingContractOptionResponse>>.Ok(result, "Pilihan kontrak HR berhasil diambil."));
+        }
+
+        // =====================================================================
+        // 4c. GET /preview (Simulasi jasa — BACA-SAJA)
+        // =====================================================================
+
+        /// <summary>
+        /// Pratinjau jasa memakai matcher dan rumus perhitungan yang sama dengan mesin kalkulasi. Hasilnya estimasi: tidak membuat
+        /// hasil jasa, rincian jasa, invoice, handoff Finance, maupun input variabel Payroll.
+        /// </summary>
+        [HttpGet("preview")]
+        [ProducesResponseType(typeof(ApiResponse<SharingRulePreviewResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("Read", "Read Medical Fee Sharing Agreement", Description = "Mensimulasikan jasa menurut kesepakatan dan aturan tarif (baca-saja)", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeSharingAgreements", "Read")]
+        public async Task<IActionResult> PreviewFee([FromQuery] SharingRulePreviewQuery query, CancellationToken ct = default)
+        {
+            var payeeType = NormalizePayeeType(query.PayeeType);
+            if (payeeType == null || query.PayeeReferenceId == Guid.Empty || query.RoleId == Guid.Empty || query.TariffId == Guid.Empty)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Jenis penerima, penerima jasa, peran pelaksana, dan tarif/tindakan wajib diisi."));
+            }
+
+            if (!query.ServiceDate.HasValue)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Tanggal pelayanan wajib diisi."));
+            }
+
+            if (query.BaseAmount < 0m || query.BaseAmount > 999_999_999_999m)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Nilai dasar layanan harus berada di antara 0 dan 999.999.999.999."));
+            }
+
+            var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+            var result = await _service.PreviewAsync(payeeType, query, query.ServiceDate.Value, actorContext, ct);
+            return Ok(ApiResponse<SharingRulePreviewResponse>.Ok(result, "Pratinjau jasa berhasil dihitung (estimasi, bukan hasil jasa final)."));
         }
 
         // =====================================================================
@@ -404,6 +502,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
 
             object? errorDetails = result.ErrorCode != null ? new { errorCode = result.ErrorCode } : null;
             return StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message, errorDetails));
+        }
+
+        private static string? NormalizePayeeType(string? value)
+        {
+            if (string.Equals(value?.Trim(), MdfPayeeTypes.Doctor, StringComparison.OrdinalIgnoreCase)) return MdfPayeeTypes.Doctor;
+            if (string.Equals(value?.Trim(), MdfPayeeTypes.Workforce, StringComparison.OrdinalIgnoreCase)) return MdfPayeeTypes.Workforce;
+            return null;
         }
 
         private Guid GetCurrentUserId()

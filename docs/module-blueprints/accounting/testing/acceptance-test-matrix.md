@@ -455,10 +455,10 @@ karena `GetBalanceSheetAsync` dan `GetIncomeStatementAsync` tidak disentuh.
 
 ---
 
-## 7. Amendment ACC-FIN-013 Anggaran *(26 November 2026, **`draft`**)*
+## 7. Amendment ACC-FIN-013 Anggaran *(26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test
-(`ACC-DEC-081`), sesudah migration `AddAccountingBudget` diterapkan Rizki. Tahun uji: tahun buku yang sudah
+(`ACC-DEC-081`), sesudah migration `AddAccountingBudget` diterapkan Rizki (diizinkan 1 Desember 2026). Tahun uji: tahun buku yang sudah
 punya dua belas periode di DB dev (2026; Januari–Oktober 2026 berstatus sesuai DB dev saat uji). Uji
 persetujuan meninggalkan versi Disetujui/Digantikan yang tidak dapat dihapus — **izin Rizki diminta saat
 uji**. Empat mata memakai akun penyetuju uji yang ada.

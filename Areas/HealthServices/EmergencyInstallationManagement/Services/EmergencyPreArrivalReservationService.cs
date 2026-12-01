@@ -17,16 +17,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
         private readonly ApplicationDbContext _dbContext;
         private readonly EmergencyDocumentNumberService _documentNumberService;
         private readonly EmergencyVisitService _emergencyVisitService;
+        private readonly EmergencyPreArrivalAmbulanceBillingService _ambulanceBilling;
 
         public EmergencyPreArrivalReservationService(
             ApplicationDbContext dbContext,
             EmergencyDocumentNumberService documentNumberService,
-            EmergencyVisitService emergencyVisitService)
+            EmergencyVisitService emergencyVisitService,
+            EmergencyPreArrivalAmbulanceBillingService ambulanceBilling)
         {
             _dbContext = dbContext;
             _documentNumberService = documentNumberService;
             _emergencyVisitService = emergencyVisitService;
+            _ambulanceBilling = ambulanceBilling;
         }
+
+        public Task<EmergencyPreArrivalAmbulanceBillingService.PostOutcome> RetryAmbulanceBillingAsync(
+            Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+            => _ambulanceBilling.PostAsync(id, actorUserId, cancellationToken);
+
+        public Task<EmergencyPreArrivalAmbulanceBillingService.PostOutcome> ReleaseAmbulanceBillingAsync(
+            Guid id, string reason, Guid actorUserId, CancellationToken cancellationToken = default)
+            => _ambulanceBilling.ReleaseAsync(id, reason, actorUserId, cancellationToken);
 
         public sealed record Hasil<T>(T? Data, int StatusCode, string? Penolakan)
         {
@@ -142,6 +153,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                 RowVersion = Guid.NewGuid()
             };
 
+            // Rencana biaya ambulans (opsional): divalidasi dengan aturan Billing yang sama; disimpan bersama reservasi.
+            var planRejection = await _ambulanceBilling.ApplyPlanAsync(
+                entity.Id, request.RequiresAmbulance, request.AmbulancePlan, actorUserId, cancellationToken);
+            if (planRejection != null)
+                return Hasil<EmergencyPreArrivalReservationResponse>.Gagal(StatusCodes.Status400BadRequest, planRejection);
+
             _dbContext.Set<EmgPreArrivalReservation>().Add(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -236,6 +253,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                 })
                 .ToListAsync(cancellationToken);
 
+            await _ambulanceBilling.AttachAsync(items, cancellationToken);
+
             return new PagedResult<EmergencyPreArrivalReservationResponse>
             {
                 Items = items,
@@ -300,6 +319,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                 ? request.EstimatedArrivalDateTime
                 : request.EstimatedArrivalDateTime.ToUniversalTime();
 
+            // Rencana biaya ambulans: diperbarui hanya selama reservasi masih menunggu kedatangan (sudah dijaga di atas);
+            // rencana yang sudah masuk Billing tidak diubah diam-diam (ditolak, koreksi lewat Billing).
+            var planRejection = await _ambulanceBilling.ApplyPlanAsync(
+                entity.Id, request.RequiresAmbulance, request.AmbulancePlan, actorUserId, cancellationToken);
+            if (planRejection != null)
+                return Hasil<EmergencyPreArrivalReservationResponse>.Gagal(StatusCodes.Status400BadRequest, planRejection);
+
             entity.CallerName = request.CallerName.Trim();
             entity.CallerPhoneNumber = request.CallerPhoneNumber.Trim();
             entity.EstimatedArrivalDateTime = etaUtc;
@@ -350,6 +376,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
             entity.UpdateDateTime = now;
             entity.UpdateBy = actorUserId;
             entity.RowVersion = Guid.NewGuid();
+
+            // Reservasi hanya dapat dibatalkan saat masih menunggu kedatangan, jadi rencana biaya ambulans belum pernah
+            // masuk Billing; ikut dibatalkan (status rencana saja, tanpa menyentuh invoice).
+            await _ambulanceBilling.CancelOnReservationCancelAsync(entity.Id, actorUserId, cancellationToken);
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -479,6 +509,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
             entity.UpdateBy = actorUserId;
             entity.RowVersion = Guid.NewGuid();
 
+            // Encounter yang sah baru diketahui di sini: catat pada rencana biaya ambulans (transaksi yang sama dengan
+            // check-in). Pengiriman ke Billing dilakukan sesudah check-in tersimpan.
+            await _ambulanceBilling.LinkEncounterAsync(entity.Id, encounter.Id, actorUserId, cancellationToken);
+
             try
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -491,6 +525,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
             }
 
             await transaction.CommitAsync(cancellationToken);
+
+            // Handoff biaya ambulans ke Billing SESUDAH check-in tersimpan. Kegagalan Billing tidak membatalkan check-in klinis:
+            // hasilnya dicatat pada rencana (Gagal Sinkronisasi) dan dapat dicoba ulang. Check-in tidak pernah dianggap
+            // sebagai bukti charge berhasil; status rencana hanya berubah bila Billing benar-benar membuat charge.
+            try
+            {
+                await _ambulanceBilling.PostAsync(entity.Id, actorUserId, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Rencana tetap Menunggu Registrasi dengan encounter tertaut; petugas dapat memicu Coba Kirim Ulang.
+            }
 
             var response = await ProjectToResponseAsync(entity.Id, cancellationToken);
             return Hasil<EmergencyPreArrivalReservationResponse>.Ok(response!);
@@ -507,7 +553,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
             Guid id,
             CancellationToken cancellationToken)
         {
-            return await _dbContext.Set<EmgPreArrivalReservation>()
+            var response = await _dbContext.Set<EmgPreArrivalReservation>()
                 .AsNoTracking()
                 .Where(x => x.Id == id && !x.IsDelete)
                 .Select(x => new EmergencyPreArrivalReservationResponse
@@ -545,6 +591,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                     RowVersion = x.RowVersion
                 })
                 .FirstOrDefaultAsync(cancellationToken);
+
+            if (response != null)
+                await _ambulanceBilling.AttachAsync(new[] { response }, cancellationToken);
+
+            return response;
         }
     }
 }
