@@ -1,13 +1,27 @@
 {
-  "backendVersion": "0.34.5",
-  "description": "Release 0.34.5 enhances  capabilities.",
-  "releaseName": "Quilvian 0.34.5 Maintenance Release",
+  "description": "Release 0.35.0 enhances Accounting Management, Billing Management, Emergency Management, Finance Management capabilities. Includes improvements across Billing Workflow, Finance Workflow, Pharmacy Workflow. Includes 4 database migration update(s).",
+  "backendVersion": "0.35.0",
+  "releaseName": "Quilvian 0.35.0 - Enterprise Platform Enhancement",
   "releaseMetadata": {
-    "migrationCount": 0,
+    "modules": [
+      "Accounting Management",
+      "Billing Management",
+      "Emergency Management",
+      "Finance Management"
+    ],
+    "generatedAt": "2026-12-01T08:43:57",
+    "migrations": [
+      "20261130062236_AddDirectPaymentThresholdWorkflowAndPharmacyStockOpname.cs",
+      "20261130091504_AddBilAmbulanceTrip.cs",
+      "20261201032053_AddAccountingBudget.cs",
+      "20261201043036_AddEmgPreArrivalAmbulancePlan.cs"
+    ],
     "generatedBy": "Quilvian Release Generator",
-    "modules": [],
-    "features": [],
-    "generatedAt": "2026-12-01T01:34:14",
-    "migrations": []
+    "features": [
+      "Billing Workflow",
+      "Finance Workflow",
+      "Pharmacy Workflow"
+    ],
+    "migrationCount": 4
   }
 }
