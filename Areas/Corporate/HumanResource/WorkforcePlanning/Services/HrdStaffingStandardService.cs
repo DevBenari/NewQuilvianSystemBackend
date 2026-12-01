@@ -522,21 +522,50 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return referenceError;
             }
 
-            standard.EffectiveStartDate = request.EffectiveStartDate;
-            standard.Justification = request.Justification?.Trim();
+            var now = DateTime.UtcNow;
+            var hasExistingChildren = standard.Lines.Count > 0 || standard.SkillMixRules.Count > 0;
+            var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
+            await using var transaction = ownTransaction
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
 
-            // Ganti baris jabatan
-            _dbContext.HrdStaffingStandardLines.RemoveRange(standard.Lines);
-            standard.Lines.Clear();
-
-            foreach (var reqLine in request.Lines)
+            try
             {
-                standard.Lines.Add(new HrdStaffingStandardLine
+                standard.EffectiveStartDate = request.EffectiveStartDate;
+                standard.Justification = request.Justification?.Trim();
+                standard.RowVersion = Guid.NewGuid();
+                standard.UpdateDateTime = now;
+                standard.UpdateBy = currentUserId;
+
+                // Ganti baris jabatan dan aturan skill mix secara atomik.
+                if (standard.Lines.Count > 0)
+                {
+                    _dbContext.HrdStaffingStandardLines.RemoveRange(standard.Lines);
+                    standard.Lines.Clear();
+                }
+
+                if (standard.SkillMixRules.Count > 0)
+                {
+                    _dbContext.HrdStaffingSkillMixRules.RemoveRange(standard.SkillMixRules);
+                    standard.SkillMixRules.Clear();
+                }
+
+                // Hapus baris/aturan lama dan periksa RowVersion terlebih dahulu di dalam transaksi yang sama
+                // agar unique index (StaffingStandardId, PositionId) dan (StaffingStandardId, ShiftId, CompetencyId, ProfessionId)
+                // tidak berbenturan saat jabatan/aturan yang sama disimpan ulang.
+                if (hasExistingChildren)
+                {
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                var newLines = request.Lines.Select(reqLine => new HrdStaffingStandardLine
                 {
                     Id = Guid.NewGuid(),
                     StaffingStandardId = standard.Id,
                     PositionId = reqLine.PositionId,
-                    ProfessionId = reqLine.ProfessionId,
+                    ProfessionId = reqLine.ProfessionId.HasValue && reqLine.ProfessionId.Value != Guid.Empty
+                        ? reqLine.ProfessionId
+                        : null,
                     CalculationMethod = reqLine.CalculationMethod,
                     MinimumHeadcount = reqLine.MinimumHeadcount,
                     RatioStaffQuantity = reqLine.RatioStaffQuantity,
@@ -549,51 +578,79 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     RoundingMethod = reqLine.RoundingMethod,
                     CountsOutsourced = reqLine.CountsOutsourced,
                     Notes = reqLine.Notes?.Trim(),
-                    CreateDateTime = DateTime.UtcNow,
+                    CreateDateTime = now,
                     CreateBy = currentUserId,
                     IsDelete = false
-                });
-            }
+                }).ToList();
 
-            // Ganti aturan skill mix
-            _dbContext.HrdStaffingSkillMixRules.RemoveRange(standard.SkillMixRules);
-            standard.SkillMixRules.Clear();
-
-            foreach (var reqRule in request.SkillMixRules)
-            {
-                standard.SkillMixRules.Add(new HrdStaffingSkillMixRule
+                var newSkillMixRules = request.SkillMixRules.Select(reqRule => new HrdStaffingSkillMixRule
                 {
                     Id = Guid.NewGuid(),
                     StaffingStandardId = standard.Id,
-                    ShiftId = reqRule.ShiftId,
-                    ProfessionId = reqRule.ProfessionId,
+                    ShiftId = reqRule.ShiftId.HasValue && reqRule.ShiftId.Value != Guid.Empty
+                        ? reqRule.ShiftId
+                        : null,
+                    ProfessionId = reqRule.ProfessionId.HasValue && reqRule.ProfessionId.Value != Guid.Empty
+                        ? reqRule.ProfessionId
+                        : null,
                     CompetencyId = reqRule.CompetencyId,
                     MinimumCompetencyLevel = reqRule.MinimumCompetencyLevel?.Trim(),
                     MinimumQualifiedHeadcount = reqRule.MinimumQualifiedHeadcount,
                     IsMandatory = reqRule.IsMandatory,
                     Notes = reqRule.Notes?.Trim(),
-                    CreateDateTime = DateTime.UtcNow,
+                    CreateDateTime = now,
                     CreateBy = currentUserId,
                     IsDelete = false
-                });
+                }).ToList();
+
+                // Daftarkan entity baru secara eksplisit melalui DbSet.AddRange agar berstatus EntityState.Added (SQL INSERT),
+                // bukan EntityState.Modified saat hanya ditambahkan ke navigation collection parent yang sudah tracked.
+                if (newLines.Count > 0)
+                {
+                    _dbContext.HrdStaffingStandardLines.AddRange(newLines);
+                }
+
+                if (newSkillMixRules.Count > 0)
+                {
+                    _dbContext.HrdStaffingSkillMixRules.AddRange(newSkillMixRules);
+                }
+
+                if (!hasExistingChildren || newLines.Count > 0 || newSkillMixRules.Count > 0)
+                {
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+
+                _logger.LogInformation(
+                    "Standar kebutuhan tenaga {StandardNumber} berhasil diperbarui dengan {LineCount} baris dan {RuleCount} skill mix",
+                    standard.StandardNumber,
+                    newLines.Count,
+                    newSkillMixRules.Count);
             }
+            catch
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
 
-            standard.RowVersion = Guid.NewGuid();
-            standard.UpdateDateTime = DateTime.UtcNow;
-            standard.UpdateBy = currentUserId;
-
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
-            _logger.LogInformation(
-                "Standar kebutuhan tenaga {StandardNumber} berhasil diperbarui dengan {LineCount} baris dan {RuleCount} skill mix",
-                standard.StandardNumber,
-                standard.Lines.Count,
-                standard.SkillMixRules.Count);
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
 
             _dbContext.ChangeTracker.Clear();
             var result = await GetByIdAsync(standard.Id, currentUserId, cancellationToken);
+            if (!result.Success || result.Data == null)
+            {
+                return result;
+            }
+
             return WorkforcePlanningResult<StaffingStandardResponse>.Ok(
-                result.Data!, "Standar kebutuhan tenaga berhasil diperbarui.");
+                result.Data, "Standar kebutuhan tenaga berhasil diperbarui.");
         }
 
         public async Task<WorkforcePlanningResult<StaffingRecommendationResponse>> GetRecommendationAsync(
@@ -1285,7 +1342,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                         "Jumlah minimum tenaga berkualifikasi pada aturan skill mix harus lebih besar dari 0.");
                 }
 
-                if (!seen.Add((rule.ShiftId, rule.CompetencyId, rule.ProfessionId)))
+                var normalizedShiftId = rule.ShiftId.HasValue && rule.ShiftId.Value != Guid.Empty ? rule.ShiftId : null;
+                var normalizedProfessionId = rule.ProfessionId.HasValue && rule.ProfessionId.Value != Guid.Empty ? rule.ProfessionId : null;
+
+                if (!seen.Add((normalizedShiftId, rule.CompetencyId, normalizedProfessionId)))
                 {
                     return WorkforcePlanningResult<StaffingStandardResponse>.Fail(
                         StatusCodes.Status409Conflict,
