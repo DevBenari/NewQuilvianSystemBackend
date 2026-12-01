@@ -1097,14 +1097,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             var validRows = validations.Count(v => v.IsValid);
             var invalidRows = validations.Count(v => !v.IsValid);
 
-            // Hapus baris lama
-            _dbContext.HrdInitialFormationBatchRows.RemoveRange(batch.Rows);
-            batch.Rows.Clear();
+            var now = DateTime.UtcNow;
+            var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
+            await using var transaction = ownTransaction
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
 
-            // Tambahkan baris baru
-            foreach (var val in validations)
+            try
             {
-                batch.Rows.Add(new HrdInitialFormationBatchRow
+                batch.SourceDocumentReference = request.SourceDocumentReference.Trim();
+                batch.Notes = request.Notes?.Trim();
+                batch.TotalRows = totalRows;
+                batch.ValidRows = validRows;
+                batch.InvalidRows = invalidRows;
+                batch.RowVersion = Guid.NewGuid();
+                batch.UpdateDateTime = now;
+                batch.UpdateBy = currentUserId;
+
+                // PLAN-REPAIR-015 M3: hapus baris lama dan simpan lebih dulu agar index unik
+                // (BatchId, OrganizationUnitId, PositionId) tidak berbenturan dengan baris baru untuk unit + jabatan yang sama.
+                if (batch.Rows.Count > 0)
+                {
+                    _dbContext.HrdInitialFormationBatchRows.RemoveRange(batch.Rows);
+                    batch.Rows.Clear();
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Baris baru didaftarkan lewat DbSet.AddRange (EntityState.Added -> INSERT). Bila hanya ditambahkan ke
+                // koleksi induk yang dilacak dengan Id terisi, EF menganggapnya baris lama (UPDATE 0 baris -> 409).
+                var newRows = validations.Select(val => new HrdInitialFormationBatchRow
                 {
                     Id = Guid.NewGuid(),
                     BatchId = batch.Id,
@@ -1114,22 +1136,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     EffectiveStartDate = val.EffectiveStartDate,
                     IsValid = val.IsValid,
                     ValidationMessage = val.ValidationMessage,
-                    CreateDateTime = DateTime.UtcNow,
+                    CreateDateTime = now,
                     CreateBy = currentUserId,
                     IsDelete = false
-                });
+                }).ToList();
+
+                if (newRows.Count > 0)
+                {
+                    _dbContext.HrdInitialFormationBatchRows.AddRange(newRows);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
             }
+            catch
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
 
-            batch.SourceDocumentReference = request.SourceDocumentReference.Trim();
-            batch.Notes = request.Notes?.Trim();
-            batch.TotalRows = totalRows;
-            batch.ValidRows = validRows;
-            batch.InvalidRows = invalidRows;
-            batch.RowVersion = Guid.NewGuid();
-            batch.UpdateDateTime = DateTime.UtcNow;
-            batch.UpdateBy = currentUserId;
-
-            await _dbContext.SaveChangesAsync(cancellationToken);
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
 
             _logger.LogInformation("Batch formasi awal {BatchNumber} berhasil diperbarui dengan {TotalRows} baris.", batch.BatchNumber, totalRows);
 

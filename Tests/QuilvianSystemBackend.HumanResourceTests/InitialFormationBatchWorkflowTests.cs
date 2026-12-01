@@ -769,4 +769,59 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Equal(InitialFormationBatchStatus.Submitted, resub.Data.BatchStatus);
         }
     }
+
+    // PLAN-REPAIR-015 M3: baris baru dulu ikut koleksi induk yang dilacak dengan Id terisi -> EF menganggapnya baris lama
+    // (UPDATE 0 baris -> 409 "baru saja diubah oleh pengguna lain").
+    [Fact]
+    public async Task Simpan_draf_batch_berulang_dengan_unit_dan_jabatan_sama_berhasil_tanpa_konflik_palsu()
+    {
+        Guid batchId;
+        Guid rowVersion;
+        await using (var ctx = Konteks())
+        await using (var sp = Layanan(ctx, _actors["PemohonHR"].User))
+        {
+            var created = await sp.GetRequiredService<HrdInitialFormationBatchService>()
+                .CreateDraftAsync(PayloadBatch(), _actors["PemohonHR"].User);
+            Assert.True(created.Success, created.Message);
+            batchId = created.Data!.Id;
+            rowVersion = created.Data.RowVersion;
+        }
+
+        foreach (var jumlah in new[] { 12m, 14m })
+        {
+            await using var ctx = Konteks();
+            await using var sp = Layanan(ctx, _actors["PemohonHR"].User);
+            var updated = await sp.GetRequiredService<HrdInitialFormationBatchService>().UpdateDraftAsync(
+                batchId,
+                new UpdateInitialFormationBatchRequest
+                {
+                    SourceDocumentReference = "UAT/SK-FORMASI/001/2027",
+                    Notes = "Revisi formasi awal UAT",
+                    RowVersion = rowVersion,
+                    Rows =
+                    {
+                        new InitialFormationBatchRowRequest
+                        {
+                            OrganizationUnitId = _unitId,
+                            PositionId = _positionPerawatId,
+                            FormationQuantity = jumlah,
+                            EffectiveStartDate = new DateOnly(2027, 1, 1)
+                        }
+                    }
+                },
+                _actors["PemohonHR"].User);
+
+            Assert.True(updated.Success, updated.Message);
+            Assert.NotEqual(rowVersion, updated.Data!.RowVersion);
+            rowVersion = updated.Data.RowVersion;
+            Assert.Single(updated.Data.Rows);
+        }
+
+        await using var ctxCek = Konteks();
+        var baris = await ctxCek.HrdInitialFormationBatchRows.AsNoTracking()
+            .Where(r => r.BatchId == batchId)
+            .ToListAsync();
+        var satu = Assert.Single(baris);
+        Assert.Equal(14m, satu.FormationQuantity);
+    }
 }

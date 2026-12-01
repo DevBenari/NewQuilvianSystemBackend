@@ -227,6 +227,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// Daftar sanggahan nilai kinerja seluruh pegawai. Filter: search, status, pageNumber, pageSize (MSL-14, DEC-FER-05 opsi A, 18 Nov 2026).
         /// </summary>
+        [HttpGet("disputes/mine")]
+        [AccessAction("SubmitDispute", "Mengajukan Sanggahan Nilai", AccessType = AccessTypes.Create, SortOrder = 5)]
+        [AccessPermission("PerformanceCalibration", "SubmitDispute")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<AppraisalDisputeListItemDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMyDisputes(
+            [FromQuery] PerformanceListQuery query,
+            [FromServices] IPerformanceListQueryService listService,
+            CancellationToken cancellationToken = default)
+        {
+            // PLANNING sisa S3: pegawai memantau sanggahannya sendiri sesudah halaman ditutup.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            var result = await listService.GetDisputesAsync(query, cancellationToken, staffId.Value);
+            return Ok(ApiResponse<PagedResult<AppraisalDisputeListItemDto>>.Ok(result, "Daftar sanggahan Anda berhasil diambil."));
+        }
+
         [HttpGet("disputes")]
         [AccessAction("ManageDispute", "Melihat Daftar Sanggahan Seluruh Pegawai", AccessType = AccessTypes.Read, SortOrder = 20)]
         [AccessPermission("PerformanceCalibration", "ManageDispute")]

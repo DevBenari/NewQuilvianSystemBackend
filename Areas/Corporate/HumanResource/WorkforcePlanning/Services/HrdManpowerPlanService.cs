@@ -366,20 +366,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf atau rencana yang dikembalikan yang dapat diubah.", 400);
             }
 
-            entity.Justification = request.Justification;
-            entity.UpdateDateTime = DateTime.UtcNow;
-            entity.UpdateBy = userId;
-            entity.RowVersion = Guid.NewGuid();
-
-            foreach (var existingLine in entity.Lines)
-            {
-                existingLine.IsDelete = true;
-            }
-
             var now = DateTime.UtcNow;
-            foreach (var lineReq in request.Lines)
+            var requestLines = request.Lines ?? new List<ManpowerPlanLineRequest>();
+            var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
+            await using var transaction = ownTransaction
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            try
             {
-                entity.Lines.Add(new HrdManpowerPlanLine
+                entity.Justification = request.Justification;
+                entity.UpdateDateTime = now;
+                entity.UpdateBy = userId;
+                entity.RowVersion = Guid.NewGuid();
+
+                // PLAN-REPAIR-015 M1: baris draf lama dihapus permanen dan disimpan lebih dulu. Index unik
+                // (PlanId, OrganizationUnitId, PositionId) tidak menyaring IsDelete, jadi baris yang hanya ditandai
+                // hapus akan berbenturan dengan baris baru untuk unit + jabatan yang sama.
+                if (entity.Lines.Count > 0)
+                {
+                    _dbContext.HrdManpowerPlanLines.RemoveRange(entity.Lines);
+                    entity.Lines.Clear();
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Baris baru didaftarkan lewat DbSet.AddRange (EntityState.Added -> INSERT). Bila hanya ditambahkan ke
+                // koleksi induk yang dilacak dengan Id terisi, EF menganggapnya baris lama (UPDATE 0 baris -> 409).
+                var newLines = requestLines.Select(lineReq => new HrdManpowerPlanLine
                 {
                     Id = Guid.NewGuid(),
                     PlanId = entity.Id,
@@ -392,10 +406,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     MonthsInPeriod = 12,
                     CreateDateTime = now,
                     CreateBy = userId
-                });
-            }
+                }).ToList();
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+                if (newLines.Count > 0)
+                {
+                    _dbContext.HrdManpowerPlanLines.AddRange(newLines);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+            }
+            catch
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
+
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
 
             await InternalRecalculateAsync(entity.Id, user, cancellationToken);
 

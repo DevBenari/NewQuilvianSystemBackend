@@ -312,6 +312,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string ProgressStatus { get; set; } = "ON_TRACK"; // ON_TRACK, NEEDS_ATTENTION, OFF_TRACK
     }
 
+    /// <summary>PLANNING sisa S6: satu baris riwayat logbook mingguan PIP.</summary>
+    public class PipWeeklyLogDto
+    {
+        public Guid Id { get; set; }
+        public int WeekNumber { get; set; }
+        public DateTime LogDate { get; set; }
+        public string ActionItemCompleted { get; set; } = string.Empty;
+        public string MentorObservationNotes { get; set; } = string.Empty;
+        public string ProgressStatus { get; set; } = string.Empty;
+        public string? RecordedByName { get; set; }
+    }
+
     public class VerdictPipRequestDto
     {
         public string Verdict { get; set; } = "PASS"; // PASS, EXTEND_30_DAYS, FAIL_ESCALATE_LEGAL

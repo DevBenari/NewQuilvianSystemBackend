@@ -195,11 +195,44 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             try
             {
                 var result = await _goalService.CascadeGoalsAsync(dto, Guid.Empty, cancellationToken);
-                return StatusCode(201, ApiResponse<List<PerformanceGoalDto>>.Ok(result, "Penurunan sasaran mutu individu berhasil ditetapkan dan dikunci 100%."));
+                return StatusCode(201, ApiResponse<List<PerformanceGoalDto>>.Ok(result, "Sasaran kerja pegawai tersimpan. Atasan dapat menyetujui dan menguncinya."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Menyetujui dan mengunci sasaran kerja pegawai pada satu siklus (PRF-B2). PLANNING sisa S5:
+        /// sebelumnya ApproveGoalsAsync tidak punya endpoint sehingga sasaran tidak pernah terkunci.
+        /// </summary>
+        [HttpPost("goals/staff/{staffId:guid}/approve")]
+        [AccessAction("ManageGoal", "Mengotorisasi Sasaran Kerja", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("PerformanceCycleGoal", "ManageGoal")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<PerformanceGoalDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 409)]
+        public async Task<IActionResult> ApproveGoals(
+            [FromRoute] Guid staffId,
+            [FromQuery] Guid cycleId,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var approverId = User.GetWorkforceProfileId() ?? Guid.Empty;
+                await _goalService.ApproveGoalsAsync(cycleId, staffId, approverId, cancellationToken);
+                var result = await _goalService.GetGoalsByStaffAsync(staffId, cycleId, cancellationToken);
+                return Ok(ApiResponse<List<PerformanceGoalDto>>.Ok(result, "Sasaran kerja pegawai disetujui dan dikunci."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(409, ApiResponse<string>.Fail(409, ex.Message));
             }
         }
         #endregion
