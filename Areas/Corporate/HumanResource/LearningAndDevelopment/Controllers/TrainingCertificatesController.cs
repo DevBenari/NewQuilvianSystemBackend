@@ -93,6 +93,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-014 M17: peserta satu sesi beserta status lulus dan sertifikatnya (sumber tombol terbit di layar Asesmen).
+        /// </summary>
+        [HttpGet("sessions/{sessionId:guid}/candidates")]
+        [AccessAction("Read", "Melihat Sertifikat Pelatihan", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("TrainingCertificate", "Read")]
+        public async Task<IActionResult> GetSessionCandidates([FromRoute] Guid sessionId)
+        {
+            var results = await _certificationService.GetSessionCertificateCandidatesAsync(sessionId);
+            return Ok(ApiResponse<List<TrainingCertificateCandidateDto>>.Ok(results, "Daftar peserta dan sertifikat sesi berhasil diambil."));
+        }
+
         [HttpGet("staff/{workforceProfileId:guid}")]
         [AccessAction("Read", "Melihat Sertifikat Pelatihan", AccessType = AccessTypes.Read, SortOrder = 2)]
         [AccessPermission("TrainingCertificate", "Read")]

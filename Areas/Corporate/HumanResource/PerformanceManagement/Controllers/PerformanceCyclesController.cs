@@ -82,6 +82,44 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
             }
         }
+
+        /// <summary>
+        /// Memindahkan tahap siklus: Draf → Penetapan Sasaran → Penilaian Berjalan → Kalibrasi → Ditutup (atau Dibatalkan sebelum penilaian).
+        /// PLAN-REPAIR-014 M1: tanpa aksi ini siklus baru selamanya DRAFT dan penilaian tidak dapat dibuka.
+        /// </summary>
+        [HttpPost("cycles/{id:guid}/transition")]
+        [AccessAction("ManageCycle", "Mengelola Siklus Kinerja", AccessType = AccessTypes.Update, SortOrder = 2)]
+        [AccessPermission("PerformanceCycleGoal", "ManageCycle")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PerformanceCycleDto>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 400)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 409)]
+        public async Task<IActionResult> TransitionCycle(
+            [FromRoute] Guid id,
+            [FromBody] TransitionPerformanceCycleRequestDto dto,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var newStatus = (dto?.NewStatus ?? string.Empty).Trim().ToUpperInvariant();
+                await _cycleService.TransitionCycleStatusAsync(id, newStatus, Guid.Empty, cancellationToken);
+                var result = await _cycleService.GetCycleByIdAsync(id, cancellationToken);
+                return Ok(ApiResponse<PerformanceCycleDto>.Ok(result, "Tahap siklus kinerja berhasil diperbarui."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(409, ApiResponse<string>.Fail(409, ex.Message));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
+            }
+        }
         #endregion
 
         #region KPI CATALOGS

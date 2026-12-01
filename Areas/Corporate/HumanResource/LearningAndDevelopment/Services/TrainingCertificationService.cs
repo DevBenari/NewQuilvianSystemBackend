@@ -40,6 +40,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new InvalidOperationException($"Penerbitan sertifikat ditolak: Peserta {participant.WorkforceProfile?.DisplayName} belum memenuhi syarat kelulusan ujian / OSCE.");
             }
 
+            // PLAN-REPAIR-014 M17: satu peserta satu sertifikat per sesi (sebelumnya terbit ganda bila tombol ditekan lagi).
+            var existingNumber = await _context.TrxTrainingCertificates
+                .Where(c => c.TrainingParticipantId == participant.Id && !c.IsDelete)
+                .Select(c => c.CertificateNumber)
+                .FirstOrDefaultAsync();
+            if (!string.IsNullOrEmpty(existingNumber))
+            {
+                throw new InvalidOperationException($"Sertifikat untuk peserta ini sudah diterbitkan dengan nomor {existingNumber}.");
+            }
+
+            if (request.ValidityYears < 1 || request.ValidityYears > 10)
+            {
+                throw new InvalidOperationException("Masa berlaku sertifikat 1 sampai 10 tahun.");
+            }
+
             var parsedUserGuid = Guid.TryParse(currentUserId, out var uGuid) ? uGuid : Guid.Empty;
             var currentYear = DateTime.UtcNow.Year;
 
@@ -278,6 +293,64 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 IsSyncedToEdossier = c.TrainingRecordId.HasValue,
                 CreatedAt = c.CreateDateTime
             }).ToList();
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M17: peserta satu sesi dengan status lulus (aturan sama dengan IssueCertificateAsync)
+        /// dan sertifikat yang sudah terbit, untuk tombol "Terbitkan Sertifikat" di layar Asesmen.
+        /// </summary>
+        public async Task<List<TrainingCertificateCandidateDto>> GetSessionCertificateCandidatesAsync(Guid sessionId)
+        {
+            var participants = await _context.TrxTrainingParticipants
+                .AsNoTracking()
+                .Where(p => p.TrainingSessionId == sessionId && !p.IsDelete)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.WorkforceProfileId,
+                    StaffName = p.WorkforceProfile != null ? p.WorkforceProfile.DisplayName : string.Empty,
+                    p.ParticipantStatus
+                })
+                .ToListAsync();
+
+            var passedScores = await _context.TrxTrainingAssessments
+                .AsNoTracking()
+                .Where(a => a.TrainingSessionId == sessionId && a.IsPassed && !a.IsDelete)
+                .GroupBy(a => a.WorkforceProfileId)
+                .Select(g => new { WorkforceProfileId = g.Key, BestScore = g.Max(a => a.Score) })
+                .ToDictionaryAsync(x => x.WorkforceProfileId, x => x.BestScore);
+
+            var participantIds = participants.Select(p => p.Id).ToList();
+            var certificates = await _context.TrxTrainingCertificates
+                .AsNoTracking()
+                .Where(c => participantIds.Contains(c.TrainingParticipantId) && !c.IsDelete)
+                .Select(c => new { c.Id, c.TrainingParticipantId, c.CertificateNumber, c.IssuedDate, c.ExpiredDate })
+                .ToListAsync();
+            var certificateByParticipant = certificates
+                .GroupBy(c => c.TrainingParticipantId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.IssuedDate).First());
+
+            return participants
+                .Select(p =>
+                {
+                    var hasScore = passedScores.TryGetValue(p.WorkforceProfileId, out var score);
+                    certificateByParticipant.TryGetValue(p.Id, out var certificate);
+                    return new TrainingCertificateCandidateDto
+                    {
+                        TrainingParticipantId = p.Id,
+                        WorkforceProfileId = p.WorkforceProfileId,
+                        StaffName = string.IsNullOrWhiteSpace(p.StaffName) ? "Pegawai" : p.StaffName,
+                        ParticipantStatus = p.ParticipantStatus,
+                        IsPassed = hasScore || p.ParticipantStatus == "PassedExam" || p.ParticipantStatus == "PassedOsce",
+                        BestScore = hasScore ? score : null,
+                        CertificateId = certificate?.Id,
+                        CertificateNumber = certificate?.CertificateNumber,
+                        IssuedDate = certificate?.IssuedDate,
+                        ExpiredDate = certificate?.ExpiredDate
+                    };
+                })
+                .OrderBy(x => x.StaffName)
+                .ToList();
         }
     }
 }

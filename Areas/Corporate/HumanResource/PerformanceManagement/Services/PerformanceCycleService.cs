@@ -115,6 +115,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return await GetCycleByIdAsync(cycle.Id, cancellationToken);
         }
 
+        private static readonly Dictionary<string, string> CycleStageLabels = new()
+        {
+            { "DRAFT", "Draf" },
+            { "GOAL_SETTING", "Penetapan Sasaran" },
+            { "ACTIVE_ASSESSMENT", "Penilaian Berjalan" },
+            { "CALIBRATION", "Kalibrasi" },
+            { "CLOSED", "Ditutup" },
+            { "CANCELLED", "Dibatalkan" }
+        };
+
+        private static string StageLabel(string? status) =>
+            status != null && CycleStageLabels.TryGetValue(status, out var label) ? label : (status ?? "-");
+
         public async Task<bool> TransitionCycleStatusAsync(Guid cycleId, string newStatus, Guid updatedBy, CancellationToken cancellationToken = default)
         {
             var cycle = await _uow.PerformanceCycles.FirstOrDefaultAsync(x => x.Id == cycleId, cancellationToken);
@@ -131,15 +144,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 { "CLOSED", new() }
             };
 
+            // PLAN-REPAIR-014 M1: status tujuan wajib dikenal; pesan memakai nama tahap yang dibaca pengguna.
+            if (!CycleStageLabels.ContainsKey(newStatus ?? string.Empty))
+            {
+                throw new ArgumentException("Tahap tujuan siklus tidak dikenal.");
+            }
+
             if (validTransitions.ContainsKey(cycle.Status) && !validTransitions[cycle.Status].Contains(newStatus))
             {
-                throw new InvalidOperationException($"Transisi siklus dari status '{cycle.Status}' ke '{newStatus}' tidak diizinkan oleh regulasi alur kerja (VR-PRF-02).");
+                throw new InvalidOperationException($"Siklus berstatus {StageLabel(cycle.Status)} tidak dapat dipindah ke tahap {StageLabel(newStatus)}.");
             }
 
             cycle.Status = newStatus;
             cycle.UpdateBy = updatedBy;
             cycle.UpdateDateTime = DateTime.UtcNow;
-            if (newStatus == "CLOSED")
+            if (newStatus == "CLOSED" || newStatus == "CANCELLED")
             {
                 cycle.IsActive = false;
             }

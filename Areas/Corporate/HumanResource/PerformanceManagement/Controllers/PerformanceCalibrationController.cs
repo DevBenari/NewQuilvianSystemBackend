@@ -115,7 +115,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [AccessAction("ManageCalibration", "Mengelola Sidang Kalibrasi", AccessType = AccessTypes.Update, SortOrder = 2)]
         [AccessPermission("PerformanceCalibration", "ManageCalibration")]
         [Authorize]
-        [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<int>), 200)]
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> FinalizeSession(
             [FromRoute] Guid id,
@@ -124,13 +124,48 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _calibrationService.FinalizeSessionAsync(id, dto, Guid.Empty, cancellationToken);
-                return Ok(ApiResponse<bool>.Ok(result, "Sidang pleno kalibrasi disahkan; nilai resmi dirilis serentak ke portal ESS."));
+                var released = await _calibrationService.FinalizeSessionAsync(id, dto, Guid.Empty, cancellationToken);
+                var message = dto.ReleaseImmediatelyToEss
+                    ? $"Sesi kalibrasi disahkan; {released} hasil penilaian dirilis ke pegawai."
+                    : "Sesi kalibrasi disahkan; hasil penilaian belum dirilis ke pegawai.";
+                return Ok(ApiResponse<int>.Ok(released, message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
             }
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M2: daftar sesi kalibrasi per siklus agar sesi dapat difinalisasi kapan saja.
+        /// </summary>
+        [HttpGet("calibration/sessions")]
+        [AccessAction("ViewCalibration", "Melihat Kurva Kalibrasi", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("PerformanceCalibration", "ViewCalibration")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<CalibrationSessionDto>>), 200)]
+        public async Task<IActionResult> GetCalibrationSessions(
+            [FromQuery] Guid? cycleId = null,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _calibrationService.GetSessionsAsync(cycleId, cancellationToken);
+            return Ok(ApiResponse<List<CalibrationSessionDto>>.Ok(result, "Daftar sesi kalibrasi berhasil diambil."));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M4: seluruh lembar penilaian pada satu siklus untuk komite kalibrasi.
+        /// </summary>
+        [HttpGet("calibration/appraisals")]
+        [AccessAction("ViewCalibration", "Melihat Kurva Kalibrasi", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("PerformanceCalibration", "ViewCalibration")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<PerformanceAppraisalDto>>), 200)]
+        public async Task<IActionResult> GetCycleAppraisals(
+            [FromQuery] Guid cycleId,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _calibrationService.GetCycleAppraisalsAsync(cycleId, cancellationToken);
+            return Ok(ApiResponse<List<PerformanceAppraisalDto>>.Ok(result, "Daftar lembar penilaian siklus berhasil diambil."));
         }
         #endregion
 

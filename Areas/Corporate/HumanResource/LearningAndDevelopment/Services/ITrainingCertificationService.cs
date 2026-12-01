@@ -8,5 +8,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         Task<TrainingCertificateDto?> GetCertificateByNumberAsync(string certificateNumber);
         Task<List<TrainingCertificateDto>> GetCertificatesByParticipantAsync(Guid participantId);
         Task<List<TrainingCertificateDto>> GetCertificatesByStaffAsync(Guid workforceProfileId);
+        Task<List<TrainingCertificateCandidateDto>> GetSessionCertificateCandidatesAsync(Guid sessionId);
     }
 }

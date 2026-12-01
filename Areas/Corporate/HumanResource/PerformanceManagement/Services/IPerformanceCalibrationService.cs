@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
@@ -13,6 +14,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         Task<CalibrationDistributionMatrixDto> GetDistributionMatrixAsync(Guid cycleId, CancellationToken cancellationToken = default);
         Task<CalibrationSessionDto> CreateSessionAsync(CreateCalibrationSessionRequestDto dto, Guid createdBy, CancellationToken cancellationToken = default);
         Task<bool> OverrideScoreAsync(OverrideCalibrationScoreRequestDto dto, Guid committeeMemberId, CancellationToken cancellationToken = default);
-        Task<bool> FinalizeSessionAsync(Guid sessionId, FinalizeCalibrationSessionRequestDto dto, Guid finalizedBy, CancellationToken cancellationToken = default);
+        Task<int> FinalizeSessionAsync(Guid sessionId, FinalizeCalibrationSessionRequestDto dto, Guid finalizedBy, CancellationToken cancellationToken = default);
+        Task<List<CalibrationSessionDto>> GetSessionsAsync(Guid? cycleId, CancellationToken cancellationToken = default);
+        Task<List<PerformanceAppraisalDto>> GetCycleAppraisalsAsync(Guid cycleId, CancellationToken cancellationToken = default);
     }
 }
