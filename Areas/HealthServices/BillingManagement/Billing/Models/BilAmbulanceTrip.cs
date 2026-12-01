@@ -100,6 +100,21 @@ public static class BillingAmbulanceCatalog
             [DistanceOutsideJabodetabek] = "Luar Jabodetabek"
         };
 
+    /// <summary>
+    /// Nama tarif bawaan per kode (dipakai saat slot dibuat dari halaman Tarif Ambulans) dan urutan tampilnya.
+    /// Kode tarif dibuat otomatis oleh layar Master Tarif umum (prefix TF-RSMMC-), sehingga kode AMB-* hanya dapat
+    /// dibuat lewat slot ambulans ini.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Code, string Name, int SortOrder)> TariffSlots =
+    [
+        ("AMB-ANT-01", "Ambulans Antar - Dekat (0-20 km)", 1),
+        ("AMB-JMP-01", "Ambulans Jemput - Dekat (0-20 km)", 2),
+        ("AMB-ANT-02", "Ambulans Antar - Jauh (>20-30 km)", 3),
+        ("AMB-JMP-02", "Ambulans Jemput - Jauh (>20-30 km)", 4),
+        ("AMB-ANT-03", "Ambulans Antar - Luar Jabodetabek", 5),
+        ("AMB-JMP-03", "Ambulans Jemput - Luar Jabodetabek", 6)
+    ];
+
     /// <summary>Kode tarif usulan → (jenis layanan, kategori jarak). Satu-satunya pemetaan klasifikasi; harga tidak ikut.</summary>
     public static readonly IReadOnlyDictionary<string, (string ServiceDirection, string DistanceCategory)> TariffClassification =
         new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)

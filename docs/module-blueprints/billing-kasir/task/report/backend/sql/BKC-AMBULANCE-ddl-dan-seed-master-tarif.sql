@@ -68,8 +68,10 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- BAGIAN 2 - SEED MASTER TARIF (kategori AMBULANCE + 6 kode tarif). OPSIONAL: jalur UI setara = Master Data Tarif
--- (buat kategori tarif kode AMBULANCE lalu 6 tarif dengan kode di bawah).
+-- BAGIAN 2 - SEED MASTER TARIF (kategori AMBULANCE + 6 kode tarif). OPSIONAL: jalur UI setara = halaman
+-- Master Data > Tarif, Alat & Satuan > "Tarif Ambulans" (/health-services/master-data/ambulance-tariff): tombol "Buat Tarif"
+-- pada tiap baris membuat kategori AMBULANCE (bila belum ada) dan tarif dengan kode AMB-* yang tepat. Layar Master Tarif
+-- umum TIDAK dapat dipakai untuk ini karena kode tarifnya dibuat otomatis (TF-RSMMC-*), bukan AMB-*.
 --
 -- Sengaja AMAN: keenam tarif dibuat NONAKTIF dengan harga 0. Nominal belum diputuskan pemilik proses; petugas Master Tarif
 -- mengisi NormalPrice lalu mengaktifkannya lewat layar Master Tarif. Tarif nonaktif/harga 0 tidak muncul di layar kasir dan

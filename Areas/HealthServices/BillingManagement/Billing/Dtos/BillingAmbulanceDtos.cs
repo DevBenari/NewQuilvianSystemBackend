@@ -110,6 +110,28 @@ public sealed class AmbulanceTripResponse
     public string? VoidReason { get; set; }
     public DateTime CreatedAt { get; set; }
     public Guid CreatedByUserId { get; set; }
+
+    /// <summary>Terisi bila perjalanan ini berasal dari rencana biaya Reservasi Pra-Kedatangan IGD (tautan terverifikasi lewat rencana yang menunjuk perjalanan ini).</summary>
+    public Guid? PreArrivalReservationId { get; set; }
+    public string? PreArrivalReservationNumber { get; set; }
+}
+
+/// <summary>Hasil validasi rencana perjalanan (tanpa encounter): nilai yang sudah dinormalisasi dan tarif resmi dari Master Tarif.</summary>
+public sealed class AmbulancePlanValidationResult
+{
+    public Guid TariffId { get; set; }
+    public string TariffCode { get; set; } = string.Empty;
+    public string TariffName { get; set; } = string.Empty;
+
+    /// <summary>MstTariff.NormalPrice saat validasi; informasi saja, harga final ditetapkan saat charge dibuat.</summary>
+    public decimal UnitPrice { get; set; }
+
+    public string ServiceDirection { get; set; } = string.Empty;
+    public string DistanceCategory { get; set; } = string.Empty;
+    public string OriginLocation { get; set; } = string.Empty;
+    public string DestinationLocation { get; set; } = string.Empty;
+    public decimal DistanceKm { get; set; }
+    public string? Notes { get; set; }
 }
 
 public sealed class AddAmbulanceChargeResponse

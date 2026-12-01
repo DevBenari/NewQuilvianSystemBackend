@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos;
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Models;
+using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Services.Logging;
@@ -147,7 +148,30 @@ public sealed class BillingAmbulanceChargeService
                 select new { trip, ItemStatus = item.Status, item.VoidReason })
             .ToListAsync(cancellationToken);
 
-        return rows.Select(x => MapTrip(x.trip, x.ItemStatus, x.VoidReason)).ToList();
+        var result = rows.Select(x => MapTrip(x.trip, x.ItemStatus, x.VoidReason)).ToList();
+
+        // Tautan ke Reservasi Pra-Kedatangan IGD: hanya dari rencana yang menunjuk perjalanan ini (identifier terverifikasi).
+        var tripIds = result.Select(x => x.Id).ToList();
+        if (tripIds.Count > 0)
+        {
+            var links = await (
+                    from plan in _dbContext.Set<EmgPreArrivalAmbulancePlan>().AsNoTracking()
+                    join reservation in _dbContext.Set<EmgPreArrivalReservation>().AsNoTracking()
+                        on plan.ReservationId equals reservation.Id
+                    where plan.AmbulanceTripId != null && tripIds.Contains(plan.AmbulanceTripId.Value) && !plan.IsDelete
+                    select new { TripId = plan.AmbulanceTripId.Value, ReservationId = reservation.Id, reservation.ReservationNumber })
+                .ToListAsync(cancellationToken);
+
+            foreach (var link in links)
+            {
+                var trip = result.FirstOrDefault(x => x.Id == link.TripId);
+                if (trip is null) continue;
+                trip.PreArrivalReservationId = link.ReservationId;
+                trip.PreArrivalReservationNumber = link.ReservationNumber;
+            }
+        }
+
+        return result;
     }
 
     public async Task<AddAmbulanceChargeResponse> AddAsync(
@@ -308,25 +332,51 @@ public sealed class BillingAmbulanceChargeService
         if (request.CorrelationId == Guid.Empty || request.CausationId == Guid.Empty)
             throw new BillingInvoiceValidationException("CorrelationId dan CausationId wajib diisi.");
 
-        var direction = (request.ServiceDirection ?? string.Empty).Trim().ToUpperInvariant();
+        return ValidateTrip(
+            request.EncounterId,
+            request.TariffId,
+            request.ServiceDirection,
+            request.DistanceCategory,
+            request.OriginLocation,
+            request.DestinationLocation,
+            request.DistanceKm,
+            request.Notes);
+    }
+
+    /// <summary>
+    /// Aturan perjalanan saja (jenis layanan, kategori, lokasi, jarak, keterangan), tanpa syarat encounter/kunci
+    /// idempotensi. Dipakai bersama oleh penambahan charge dan oleh rencana biaya ambulans Pra-Kedatangan IGD supaya
+    /// aturannya satu sumber.
+    /// </summary>
+    private static AmbulanceTripInput ValidateTrip(
+        Guid encounterId,
+        Guid tariffId,
+        string? serviceDirection,
+        string? distanceCategory,
+        string? originLocation,
+        string? destinationLocation,
+        decimal distanceKm,
+        string? tripNotes)
+    {
+        var direction = (serviceDirection ?? string.Empty).Trim().ToUpperInvariant();
         if (!BillingAmbulanceCatalog.ServiceDirectionLabels.ContainsKey(direction))
             throw new BillingInvoiceValidationException("Jenis layanan ambulans harus Antar atau Jemput.");
 
-        var category = (request.DistanceCategory ?? string.Empty).Trim().ToUpperInvariant();
+        var category = (distanceCategory ?? string.Empty).Trim().ToUpperInvariant();
         if (!BillingAmbulanceCatalog.DistanceCategoryLabels.ContainsKey(category))
             throw new BillingInvoiceValidationException("Kategori jarak/wilayah ambulans tidak dikenal.");
 
-        var origin = NormalizeText(request.OriginLocation);
-        var destination = NormalizeText(request.DestinationLocation);
+        var origin = NormalizeText(originLocation);
+        var destination = NormalizeText(destinationLocation);
         if (origin.Length == 0) throw new BillingInvoiceValidationException("Lokasi asal wajib diisi.");
         if (destination.Length == 0) throw new BillingInvoiceValidationException("Lokasi tujuan wajib diisi.");
         if (origin.Length > 250) throw new BillingInvoiceValidationException("Lokasi asal maksimal 250 karakter.");
         if (destination.Length > 250) throw new BillingInvoiceValidationException("Lokasi tujuan maksimal 250 karakter.");
 
-        var notes = NormalizeText(request.Notes);
+        var notes = NormalizeText(tripNotes);
         if (notes.Length > 500) throw new BillingInvoiceValidationException("Keterangan tambahan maksimal 500 karakter.");
 
-        var km = request.DistanceKm;
+        var km = distanceKm;
         if (km <= 0m || km > BillingAmbulanceCatalog.MaxDistanceKm)
             throw new BillingInvoiceValidationException("Jarak perjalanan harus lebih dari 0 km.");
         if (decimal.Round(km, 2) != km)
@@ -335,14 +385,51 @@ public sealed class BillingAmbulanceChargeService
         ValidateDistancePolicy(category, km);
 
         return new AmbulanceTripInput(
-            request.EncounterId,
-            request.TariffId,
+            encounterId,
+            tariffId,
             direction,
             category,
             origin,
             destination,
             km,
             notes.Length == 0 ? null : notes);
+    }
+
+    /// <summary>
+    /// Memvalidasi rencana perjalanan ambulans SEBELUM encounter ada (Reservasi Pra-Kedatangan IGD): aturan perjalanan
+    /// yang sama dengan penambahan charge, plus tarif dari Master Tarif (aktif, berlaku, berharga, kategori AMBULANCE,
+    /// sesuai jenis layanan dan kategori jarak). Tidak membuat charge, invoice, maupun baris apa pun.
+    /// </summary>
+    public async Task<AmbulancePlanValidationResult> ValidatePlanAsync(
+        Guid tariffId,
+        string? serviceDirection,
+        string? distanceCategory,
+        string? originLocation,
+        string? destinationLocation,
+        decimal distanceKm,
+        string? notes,
+        CancellationToken cancellationToken)
+    {
+        if (tariffId == Guid.Empty)
+            throw new BillingInvoiceValidationException("Tarif ambulans wajib dipilih.");
+
+        var input = ValidateTrip(
+            Guid.Empty, tariffId, serviceDirection, distanceCategory, originLocation, destinationLocation, distanceKm, notes);
+        var tariff = await ResolveTariffAsync(input, cancellationToken);
+
+        return new AmbulancePlanValidationResult
+        {
+            TariffId = tariff.Id,
+            TariffCode = tariff.TariffCode,
+            TariffName = tariff.TariffName,
+            UnitPrice = tariff.NormalPrice,
+            ServiceDirection = input.ServiceDirection,
+            DistanceCategory = input.DistanceCategory,
+            OriginLocation = input.OriginLocation,
+            DestinationLocation = input.DestinationLocation,
+            DistanceKm = input.DistanceKm,
+            Notes = input.Notes
+        };
     }
 
     private static void ValidateDistancePolicy(string category, decimal km)

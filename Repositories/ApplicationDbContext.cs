@@ -1350,6 +1350,7 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<EmgAdmissionRequest> EmgAdmissionRequests { get; set; }
         public DbSet<EmgAdmissionRequestEvent> EmgAdmissionRequestEvents { get; set; }
         public DbSet<EmgPreArrivalReservation> EmgPreArrivalReservations { get; set; }
+        public DbSet<EmgPreArrivalAmbulancePlan> EmgPreArrivalAmbulancePlans { get; set; }
         #endregion
 
         #endregion
