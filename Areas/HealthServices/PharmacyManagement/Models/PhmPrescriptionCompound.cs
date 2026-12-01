@@ -117,5 +117,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models
 
         public ICollection<PhmPrescriptionCompoundItem> Items { get; set; }
             = new List<PhmPrescriptionCompoundItem>();
+
+        /// <summary>
+        /// Instruksi peracikan terstruktur (keputusan 06). Tidak di-Include oleh query existing;
+        /// dibaca terpisah lewat PrescriptionCompoundInstructionService.
+        /// </summary>
+        public ICollection<PhmPrescriptionCompoundInstruction> Instructions { get; set; }
+            = new List<PhmPrescriptionCompoundInstruction>();
     }
 }

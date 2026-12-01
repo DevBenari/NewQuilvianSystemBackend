@@ -147,7 +147,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
         {
             var entity = await BuildDetailQuery().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
             if (entity == null) return NotFound(ApiResponse<object>.Fail(404, "Template resep tidak ditemukan."));
-            return Ok(ApiResponse<PrescriptionTemplateDetailResponse>.Ok(ToDetailResponse(entity), "Detail template resep berhasil diambil."));
+            return Ok(ApiResponse<PrescriptionTemplateDetailResponse>.Ok(await ToDetailResponseAsync(entity), "Detail template resep berhasil diambil."));
         }
 
         [HttpPost]
@@ -190,7 +190,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
             try
             {
                 await _templateService.UpdateAsync(id, request, User, GetCurrentUserId());
-                var response = ToDetailResponse(await BuildDetailQuery().AsNoTracking().FirstAsync(x => x.Id == id));
+                var response = await ToDetailResponseAsync(await BuildDetailQuery().AsNoTracking().FirstAsync(x => x.Id == id));
                 await _loggerService.InfoAsync(LogCategory, "PrescriptionTemplate.Update", "Mengubah template resep.", response);
                 return Ok(ApiResponse<PrescriptionTemplateDetailResponse>.Ok(response, "Template resep berhasil diubah."));
             }
@@ -263,6 +263,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
             IsActive = x.IsActive,
             CreateDateTime = x.CreateDateTime
         };
+
+        /// <summary>
+        /// FIN-22: detail template + instruksi terstruktur (nilai master terkini). Kolom teks dikembalikan
+        /// sebagai catatan manual saja (FIN-24). Tabel belum dimigrasi → daftar kosong, tidak gagal.
+        /// </summary>
+        private async Task<PrescriptionTemplateDetailResponse> ToDetailResponseAsync(MstPrescriptionTemplate x)
+        {
+            var response = ToDetailResponse(x);
+            var (available, byCompound) = await new PrescriptionCompoundInstructionService(_dbContext)
+                .LoadTemplateAsync(response.Compounds.Select(c => c.Id).ToList(), guarded: true);
+            foreach (var compound in response.Compounds)
+            {
+                compound.IsStructuredInstructionAvailable = available;
+                compound.CompoundingInstructions = byCompound.GetValueOrDefault(compound.Id) ?? new();
+                compound.CompoundingInstruction = PrescriptionCompoundInstructionService.ExtractManualNote(
+                    compound.CompoundingInstruction, compound.CompoundingInstructions);
+            }
+            return response;
+        }
 
         private static PrescriptionTemplateDetailResponse ToDetailResponse(MstPrescriptionTemplate x)
         {

@@ -1020,6 +1020,13 @@ try
     // luar rawatan pengguna selalu ditolak — service ini yang memberi unit rekam medis cara
     // mengisinya tanpa meminta perubahan kode.
     builder.Services.AddScoped<MedicalRecordAccessPurposeService>();
+    // Master Data Farmasi & Lokasi Persediaan (requirement analis 2026-12-01).
+    builder.Services.AddScoped<InventoryLocationService>();
+    builder.Services.AddScoped<GenericService>();
+    builder.Services.AddScoped<ManufacturerService>();
+    builder.Services.AddScoped<DosageFormService>();
+    builder.Services.AddScoped<CompoundingInstructionService>();
+    builder.Services.AddScoped<MedicationRouteService>();
 
     // BE-37 / RM-DEC-045. Master profil dokumen wajib kelengkapan berkas rekam medis.
     builder.Services.AddScoped<MedicalRecordCompletenessProfileService>();
