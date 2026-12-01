@@ -35,6 +35,49 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs
         public string? Description { get; set; }
     }
 
+    public class ReplaceBudgetLinesRequest
+    {
+        [Required]
+        [MaxLength(10000)]
+        public List<BudgetLineRequest> Lines { get; set; } = new();
+    }
+
+    public class BudgetLineRequest
+    {
+        [Required]
+        public Guid AccountId { get; set; }
+
+        public Guid? CostCenterId { get; set; }
+
+        [Required]
+        public List<decimal> Amounts { get; set; } = new();
+    }
+
+    public class BudgetImportResultResponse
+    {
+        public int LineCount { get; set; }
+
+        public BudgetDetailResponse? Detail { get; set; }
+    }
+
+    public class BudgetImportErrorResponse
+    {
+        public int RowNumber { get; set; }
+
+        public string Column { get; set; } = string.Empty;
+
+        public string Message { get; set; } = string.Empty;
+    }
+
+    public sealed class BudgetCsvFile
+    {
+        public byte[] Content { get; init; } = Array.Empty<byte>();
+
+        public string FileName { get; init; } = string.Empty;
+
+        public int RowCount { get; init; }
+    }
+
     public class BudgetListResponse
     {
         public Guid Id { get; set; }

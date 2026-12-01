@@ -12,7 +12,7 @@ using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services
 {
-    public class AccBudgetService
+    public partial class AccBudgetService
     {
         private readonly ApplicationDbContext _db;
 
@@ -477,7 +477,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             var dapatDiubah = DapatDiubah(anggaran.BudgetStatus);
 
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("update");
+            if (dapatDiubah && izin.CanUpdate) tindakan.Add("lines");
             if (dapatDiubah && izin.CanDelete) tindakan.Add("delete");
+            tindakan.Add("export");
 
             return tindakan;
         }
