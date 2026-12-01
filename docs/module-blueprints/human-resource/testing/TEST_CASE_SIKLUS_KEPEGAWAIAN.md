@@ -3,12 +3,12 @@
 | Field | Nilai |
 | --- | --- |
 | Tanggal disusun | Selasa, 1 Desember 2026 |
-| Menu | Sumber Daya Manusia › **Siklus Kepegawaian** (6 grup, 40 layar) |
+| Menu | Sumber Daya Manusia › **Siklus Kepegawaian** (6 grup, 40 layar; 39 sejak putaran 2 — menu ganda "Batch Data Awal" dihapus) |
 | Tujuan | Memastikan 40 layar siap dipakai bagian SDM rumah sakit: bisa dibuka, data tampil benar, form menolak isian kosong, izin per peran benar, pesan jelas, dan tidak ada istilah teknis |
 | Dipakai untuk | (1) uji otomatis oleh agen di Chrome (headed) dan (2) lembar UAT — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (build produksi, branch `HamzahV2`), backend `https://localhost:7184` (build scratch, branch `MHamzah`), DB dev `QuilvianNewDevHamzah` |
-| Perbaikan terkait | [PLAN-REPAIR-012](../docs/plan-repair/plan-repair-012-siklus-kepegawaian-siap-digunakan.md) (14 masalah) |
-| Status | **Lulus** — sesudah PLAN-REPAIR-012 (1 Desember 2026): 0 FAIL pada 170 titik uji otomatis + 6 layar ponsel; rincian bagian 4 |
+| Perbaikan terkait | [PLAN-REPAIR-012](../docs/plan-repair/plan-repair-012-siklus-kepegawaian-siap-digunakan.md) (putaran 1: M1–M14; putaran 2: M15–M21) |
+| Status | **Lulus** — putaran 1 (M1–M14) dan putaran 2 (keputusan pengguna M15–M21) per 1 Desember 2026, 0 FAIL; rincian bagian 4 |
 
 ## 1. Cakupan
 
@@ -84,6 +84,13 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 | UL-16 | P4 | Dokumen Administrasi | Baca tabel | Tidak ada "SK Mutation", "Cancelled", "Rejected", "DRAF-SK-…" |
 | UL-17 | P2 | MCU Pra-Kerja (form) | Buka kalender Rencana Tanggal Pemeriksaan | Tanggal sebelum hari ini tidak bisa dipilih |
 | UL-18 | P4 | Clearance, Pelamar, Atasan Langsung | Baca judul/tombol | "Exit Clearance Pegawai"; tombol "Rincian"/"Lanjutkan Pendaftaran"; tanpa kode keputusan |
+| UL-19 | P1 | Akhir Kontrak | Lihat tombol tiap baris | Keputusan Kontrak hanya pada PKWT berstatus Ditandatangani/Aktif; Rincian di semua baris |
+| UL-20 | P1 | Sidebar | Buka `/hr/workforce-core/initial-batches` | Dialihkan ke Penempatan Awal; menu "Batch Data Awal" tidak ada lagi |
+| UL-21 | P1 | Atasan Langsung | Klik **Ajukan Perubahan Atasan**, kirim kosong, lalu isi pegawai + atasan baru + alasan | Form SK kategori Perubahan Atasan; hanya isian Atasan Langsung Baru (wajib); kiriman `actionCategory: ManagerChange`, unit/departemen/jabatan `null` |
+| UL-22 | P1 | Surat Tugas | Buka form pengajuan, isi, kirim | Kotak nomor nonaktif "Dibuat otomatis saat diajukan"; kiriman `assignmentOrderNumber` kosong (nomor SPT-000001 dibuat backend) |
+| UL-23 | P4 | Rincian pelamar | Buka rincian lamaran yang tertahan MCU | Tidak ada kode "VR-…"/"HRD-DEC-…" di layar |
+| UL-24 | P1 | Pengaturan Lifecycle, Pensiun, Template Onboarding | Lihat data contoh | Usia pensiun 56; tab Calon Pensiun tanpa peringatan; template umum 8 butir, klinis 6 butir |
+| API-07 | P1 | Backend Surat Tugas | Kirim nomor kosong dengan pegawai fiktif | Nomor kosong lolos validasi (dibuat sistem) → 404 pegawai, tidak tersimpan |
 | API-01 | P2 | Backend MCU | Kirim rujukan dengan rencana tanggal kemarin | 422 "Rencana tanggal pemeriksaan tidak boleh sebelum hari ini." |
 | API-02 | P2 | Backend MCU (kontrol) | Kirim rujukan tanggal besok untuk penawaran yang sudah dirujuk | 409 "sudah pernah diterbitkan" (tidak tersimpan) |
 | API-03 | P1 | Backend Surat Tugas | Kirim nomor surat yang sudah dipakai | 409 "Nomor surat tugas … sudah dipakai" |
@@ -128,3 +135,23 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 2. Lengkapi **butir checklist** pada Template Onboarding (2 template aktif saat ini 0 butir).
 3. Putuskan: menu ganda Penempatan Awal / Batch Data Awal (L1), label menu vs judul (L2), kategori SK untuk ganti atasan (L3), format nomor requisition/lowongan (L4), dan penomoran Surat Tugas otomatis atau manual (M9).
 4. Bersihkan data uji lama di DB dev bila akan dipakai demo (L7).
+
+
+### 4.4 Putaran 2 — sesudah keputusan pengguna (FE `b3d40c8f0`, BE `b427460c`)
+
+| Kelompok | Titik | Hasil |
+| --- | ---: | --- |
+| UM-01–05 sapuan 39 layar + tab + rincian + form | 79 | **79 PASS, 0 PERIKSA, 0 FAIL** (Pensiun kini normal karena usia pensiun 56 terisi) |
+| UM-06 sidebar `yudha` | 1 | 39/39 menu |
+| UM-07 `bukanAtasan_nonAdmin` (sidebar + 39 alamat) | 40 | **40 PASS** |
+| FK-01–12 / MF-01–08 | 20 | **12/12** dan **8/8** (MF-08: form batch terisi bawaan → tombol membuka modal Konfirmasi, tanpa kiriman) |
+| UL-01–UL-24 | 24 | **24 PASS** (UL-04 kini memakai 409 tiruan karena DB dev sudah 56; UL-14 mengikuti nomor otomatis) |
+| API-01–07 | 7 | **7 PASS**; DB dicek: tidak ada surat tugas/rujukan/deret nomor baru dari uji |
+| Data contoh (disetujui) | 5 tulis | Usia Pensiun Normal 56 × 3 RS; `TPL-ONB-GEN` 8 butir, `TPL-ONB-CLN` 6 butir — penyimpanan butir sekaligus membuktikan perbaikan M21 |
+| UM-08 teks tampil | 61 halaman | Kode "VR-…/HRD-DEC-…" tidak tampil lagi; sisa: nama layar "Workspace Pelamar" dan serapan "offboarding/resign/handoff" (diterima) |
+| UM-09 ponsel 390 px | 4 layar baru | 4 LULUS |
+| Unit test frontend | 5814 | 158 gagal = sama dengan HEAD awal (0 regresi; 6 test baru lulus) |
+
+Bagian 4.3 butir 1–3 sudah dikerjakan (usia pensiun dan checklist terisi sebagai **data contoh** yang harus
+dikonfirmasi RS; keputusan L1/L3/L4/L5 diterapkan). Yang tersisa untuk RS: mengganti data contoh dengan
+kebijakan resmi sebelum go-live, dan L2 (label menu vs judul) bila ingin diseragamkan.

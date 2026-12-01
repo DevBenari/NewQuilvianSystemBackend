@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji live atas permintaan pengguna ("lakukan testing pada menu Siklus Kepegawaian agar bisa siap digunakan"); test case dan hasil di [TEST_CASE_SIKLUS_KEPEGAWAIAN.md](../../testing/TEST_CASE_SIKLUS_KEPEGAWAIAN.md) |
 | Planning asal | — (perbaikan layar yang sudah berjalan) |
 | Repository terdampak | `QuilvianSystemFrontendDev` (branch `HamzahV2`, HEAD `9e1788336`), `NewQuilvianSystemBackend` (branch `MHamzah`, HEAD `bd913b8a`) |
-| Status | **Selesai, lulus uji ulang 1 Desember 2026** (bagian 4). Belum di-commit |
+| Status | **Selesai.** Putaran 1 lulus uji ulang dan di-commit pengguna (FE `21edf25d7`, BE `7ee0c97f`); putaran 2 (bagian 5, keputusan L1/L3/L4/L5 + data L7) di-commit pengguna (FE `b3d40c8f0`, BE `b427460c`) dan lulus uji ulang 1 Desember 2026 |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Uji awal (build produksi `:3000`, backend scratch `:7184`, DB dev `QuilvianNewDevHamzah`, semua tulis dicegat
@@ -161,7 +161,7 @@ ada baris uji tersimpan (Surat Tugas 1, MCU 1, keputusan kontrak 4 — sama deng
 
 Tidak dijalankan: proyek uji backend HR (di HEAD tidak terkompilasi — lihat catatan proyek), QBE conformance.
 
-### Masalah lama / keputusan yang tidak diubah
+### Masalah lama / keputusan yang tidak diubah (keadaan sesudah putaran 1 — L1, L3, L4, L5, L7 ditangani di bagian 5)
 
 | No | Temuan | Alasan tidak diubah |
 | --- | --- | --- |
@@ -172,3 +172,43 @@ Tidak dijalankan: proyek uji backend HR (di HEAD tidak terkompilasi — lihat ca
 | L5 | Pesan galat backend HR masih memuat kode aturan ("VR-ONB-35: …", "(VR-REC-20)") | Lintas modul; usul Plan & Repair terpisah |
 | L6 | Validasi Pengunduran Diri/Pemberhentian/Pensiun lewat toast satu per satu (bukan di bawah isian) | Berfungsi; perbaikan UX terpisah |
 | L7 | Data dev: 2 template onboarding aktif dengan 0 butir checklist; usia pensiun RS belum diisi; nomor lama `REQ--000002`; kontrak seed Galih `-R1` ber-`RenewalSequence` 0; pegawai seed tanpa penempatan utama tampil "- · -" | Data, bukan kode — diisi/dibersihkan pemilik data |
+
+
+---
+
+## 5. Putaran 2 — keputusan pengguna (1 Desember 2026)
+
+Pengguna meminta daftar "perlu keputusan" dikerjakan sesuai rekomendasi. Data contoh di DB dev disetujui
+lewat dialog ("Isi data contoh", ditulis lewat API aplikasi, bukan SQL). L2 (label menu ≠ judul) dan L6
+(validasi lewat toast) tidak termasuk daftar itu dan tetap seperti semula.
+
+| No | Masalah / keputusan | Perbaikan | Berkas | Status |
+| --- | --- | --- | --- | :---: |
+| M15 | (L1) Menu "Batch Data Awal" (Administrasi Kepegawaian) membuka layar yang sama dengan "Penempatan Awal" | Butir ganda dihapus; `/hr/workforce-core/initial-batches` menjadi pengalih ke `/initial-placements`; test manifest menu diperbarui (206 leaf, 204 pathname unik, Siklus 39, manifest 141) | `menu-items.jsx`, `app/hr/workforce-core/initial-batches/page.jsx`, `tests/unit/hr-master-data-sidebar-grouping.test.mjs` | ✅ |
+| M16 | (L3) "Ajukan Perubahan Atasan" membuka SK Rotasi | Backend sudah punya kategori `ManagerChange` (`HrdPersonnelActionOrderService.ManagerChangeCategory`, `ValidateManagerChangeShape`) tetapi layar belum. Tambah kategori **Perubahan Atasan** di form SK: hanya isian "Atasan Langsung Baru" (wajib), unit/departemen/jabatan disembunyikan dan dikirim `null`; tombol di Atasan Langsung → `?category=ManagerChange`. Isian tersembunyi dikeluarkan dari daftar field karena form bersama merender field tanpa kelompok di kelompok cadangan "Informasi Tambahan" | `personnel-action-order-create-view.jsx`, `workforce-core-display-utils.js`, `employee-managers-view.jsx` | ✅ |
+| M17 | (keputusan M9) Nomor Surat Tugas manual atau otomatis | Otomatis berurutan **SPT-000001** dari `NumberSeriesAllocator` (deret `HRD_OFFICIAL_DUTY_ORDER`, `Never`, 6 digit — aturan DEC-PLT-004), dialokasikan sesudah semua validasi; nomor isian manual (API/ESS) tetap dicek ganda. Kolom di form jadi nonaktif "Dibuat otomatis saat diajukan"; `[Required]` dilepas dari `CreateOfficialDutyRequest.AssignmentOrderNumber` | `OfficialDutyRequestService.cs`, `OfficialDutyRequestDtos.cs`, `official-duties-view.jsx` | ✅ |
+| M18 | (L4) Nomor requisition/lowongan berakhiran heksadesimal; awalan REQ bentrok dengan Pengajuan Kebutuhan Tenaga | Berurutan **JRQ-000001** (Permintaan Rekrutmen, deret `HRD_JOB_REQUISITION`) dan **VAC-000001** (Lowongan, `HRD_JOB_VACANCY`); nomor lama tidak diubah | `JobRequisitionService.cs`, `JobVacancyService.cs` | ✅ |
+| M19 | (L5) Pesan/teks backend SDM memuat kode "(VR-REC-20)", "VR-ONB-35: …" | Penyaring terpusat di klien API untuk alamat SDM saja (`/v1/corporate/human-resource/`, `/v1/corporate/hrd/`, `/v1/hrd/`): kode dalam kurung, awalan kode, dan kode di ujung kurung dibuang dari seluruh string respons JSON (termasuk data riwayat lamaran). Kode tetap ada di API & log untuk pengembang. 6 unit test baru | `utils/hr/internal-rule-code-utils.js`, `lib/axiosInstance/InstanceAxios.jsx`, `tests/unit/hr-internal-rule-code-utils.test.mjs` | ✅ |
+| M20 | (L7) Data dev: usia pensiun kosong, template onboarding 0 butir | Data contoh lewat API (`skp-1201-08-data.mjs`): Usia Pensiun Normal **56** untuk 3 rumah sakit; **8 butir** orientasi umum (`TPL-ONB-GEN`, GEN-01–08) dan **6 butir** klinis (`TPL-ONB-CLN`, CLN-01–06), deskripsi template ditandai "Contoh data demo — sesuaikan dengan kebijakan RS sebelum go-live" | DB dev `QuilvianNewDevHamzah` | ✅ |
+| M21 | (ditemukan saat M20) **Menambah butir di Template Onboarding selalu gagal** — 409 "Data ini baru saja diubah oleh pengguna lain", lalu 409 "tidak memenuhi aturan penyimpanan" | (a) Butir baru hanya ditambah ke koleksi template yang dilacak; Id sudah terisi sehingga EF menjalankan UPDATE 0 baris (`DbUpdateConcurrencyException`) → didaftarkan eksplisit `Set<MstOnboardingTemplateTask>().Add`. (b) `IsRequired` dikonfigurasi `HasDefaultValue(true)` padahal kolom DB tanpa DEFAULT (lihat catatan migration `20261113050000_AddMissingHrdColumnDefaults`); EF tidak mengirim kolom → 23502 NULL → `HasDefaultValue` dihapus, nilai selalu dikirim | `HrdOnboardingTemplateService.cs`, `MstOnboardingTemplateTaskConfiguration.cs` | ✅ |
+
+Catatan teknis M21: log `quilvian-backend-20261201.json` memperlihatkan INSERT tanpa kolom `IsRequired`
+(`RETURNING "IsActive", "IsCancel", "IsDelete", "IsRequired"`). Perubahan konfigurasi tidak butuh migration
+(kolom DB sudah NOT NULL tanpa DEFAULT); `PendingModelChangesWarning` memang diabaikan di `Program.cs`.
+Dua template yang ada dibuat tanpa butir — konsisten dengan galat ini sejak awal.
+
+### 5.1 Uji ulang putaran 2
+
+| No | Pemeriksaan | Hasil nyata |
+| ---: | --- | --- |
+| 1 | UL-20 menu ganda + pengalih; UL-21 SK Perubahan Atasan (kiriman `ManagerChange`, target unit/departemen/jabatan `null`); UL-22 Surat Tugas nomor otomatis; UL-23 rincian pelamar tanpa kode; UL-24 data contoh (usia 56, template 8/6 butir) | PASS (UL-21 sempat gagal karena skrip memilih opsi pengganti kosong dan karena isian tersembunyi muncul di kelompok cadangan — yang kedua masalah aplikasi, diperbaiki di M16) |
+| 2 | UL-04 & UL-14 disesuaikan dengan keputusan baru (409 tiruan karena DB dev kini sudah 56; nomor Surat Tugas otomatis) | PASS |
+| 3 | API `skp-1201-07-api.mjs` (API-01–07; API-06 kini 200, API-07 nomor kosong diterima → 404 pegawai fiktif) | 7/7 PASS; DB dicek: surat tugas 1, rujukan MCU 1, deret nomor baru 0 (uji tidak menulis) |
+| 4 | Penyimpanan nyata template (data contoh yang disetujui) | 200, `TPL-ONB-GEN` 8 butir wajib, `TPL-ONB-CLN` 6 butir wajib |
+| 5 | Unit test frontend vs baseline awal | 5814 test (6 baru), 158 gagal = himpunan sama dengan HEAD awal, 0 regresi |
+| 6 | ESLint berkas berubah vs HEAD | 0 error; jumlah peringatan sama dengan HEAD |
+| 7 | Build backend (scratch) & `npm run build` | Berhasil, 0 error |
+| 8 | Regresi browser penuh (39 layar, izin, form, teks) | Lihat [TEST_CASE_SIKLUS_KEPEGAWAIAN.md](../../testing/TEST_CASE_SIKLUS_KEPEGAWAIAN.md) bagian 4.4 |
+
+Belum diuji tulis nyata: pembuatan Permintaan Rekrutmen/Lowongan/Surat Tugas dengan nomor berurutan
+(butuh menulis DB di luar data yang disetujui) — diverifikasi lewat build dan jalur validasi API.
