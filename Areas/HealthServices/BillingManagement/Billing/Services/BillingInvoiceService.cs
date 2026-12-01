@@ -1562,10 +1562,19 @@ public sealed class BillingInvoiceService
             .Include(x => x.Items)
             .FirstOrDefaultAsync(x => x.EncounterId == request.EncounterId && !x.IsDelete, cancellationToken);
 
+        // Layanan ambulans: setiap perjalanan harus tetap satu item sendiri (lokasi asal/tujuan, jarak, dan identitas
+        // transaksinya tidak boleh hilang karena digabung menjadi quantity). Item berkategori AMBULANCE karena itu
+        // tidak pernah menjadi target penggabungan di sini; perjalanan dicatat lewat BillingAmbulanceChargeService.
+        var ambulanceCategoryId = await _dbContext.MstTariffCategories.AsNoTracking()
+            .Where(x => x.TariffCategoryCode == BillingAmbulanceCatalog.TariffCategoryCode && !x.IsDelete)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
         var tariffName = tariff.TariffName.Trim();
         var existingItem = existingInvoice?.Items.FirstOrDefault(x =>
             !x.IsDelete
             && x.Status == BillingInvoiceItemStatuses.Active
+            && (ambulanceCategoryId == null || x.CategoryId != ambulanceCategoryId)
             && (string.Equals(x.DescriptionSnapshot.Trim(), tariffName, StringComparison.OrdinalIgnoreCase)
                 || (x.TariffId.HasValue && x.TariffId == tariff.Id)));
 

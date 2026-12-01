@@ -888,6 +888,7 @@ try
     builder.Services.AddScoped<EmergencyUnitAuthorityService>();
     builder.Services.AddScoped<EmergencyDoctorAssignmentService>();
     builder.Services.AddScoped<EmergencySettingService>();
+    builder.Services.AddScoped<EmergencyPreArrivalAmbulanceBillingService>();
     builder.Services.AddScoped<EmergencyPreArrivalReservationService>();
 
     // Rawat Inap. Tanpa pendaftaran ini seluruh controller Rawat Inap gagal dibuat oleh
@@ -1822,6 +1823,10 @@ try
 
     builder.Services.AddScoped<BillingInvoiceService>();
 
+    builder.Services.AddScoped<BillingAmbulanceChargeService>();
+
+    builder.Services.AddScoped<BillingAmbulanceTariffService>();
+
     builder.Services.AddScoped<BillingInsuranceInvoiceDocumentService>();
 
     builder.Services.AddScoped<BillingDiscountService>();
@@ -1892,6 +1897,7 @@ try
     builder.Services.AddScoped<MedicalFeeSharingService>();
     builder.Services.AddScoped<MedicalFeeSharingRuleMatcher>();
     builder.Services.AddScoped<MedicalFeeServiceSourceAdapter>();
+    builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
@@ -2786,6 +2792,70 @@ try
         }
     }
 
+    // BE-IGD-003: pemanggil seeder master IGD dipulihkan. Kunci `Seeders:RunEmergencyMasterDataSeed` ada di
+    // appsettings dan `using` seeder-nya masih ada di berkas ini, tetapi fungsi pemanggil dan pemanggilnya hilang
+    // sehingga kunci itu tidak dibaca siapa pun: master Jenis Tindak Lanjut (dan master IGD lain) tidak pernah terisi
+    // dan dropdown "Jenis Tindak Lanjut" pada layar dokter IGD kosong. Seeder hanya MENAMBAH kode yang belum ada,
+    // tidak pernah menimpa, dan menolak mengisi master yang sudah berisi kode dari sumber lain.
+    static async Task SeedEmergencyMasterDataAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var logger = scope.ServiceProvider
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("EmergencyMasterDataSeeder");
+
+        var systemUserId = await dbContext.Users
+            .AsNoTracking()
+            .Where(x =>
+                x.NormalizedUserName == "SUPERADMIN" ||
+                x.NormalizedEmail == "SUPERADMIN@ADMIN.COM")
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (systemUserId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "Seeder master data IGD membutuhkan akun SuperAdmin.");
+        }
+
+        var seedResult = await EmergencyMasterDataSeeder.SeedAsync(
+            dbContext,
+            systemUserId,
+            cancellationToken);
+
+        logger.LogInformation(
+            "Seeder master data IGD selesai. Baris baru: level triase {TriageLevel}, indikator {Indicator}, " +
+            "cara kedatangan {ArrivalMode}, jenis kasus {CaseType}, jenis tindak lanjut {DispositionType}, " +
+            "pengaturan {Setting}.",
+            seedResult.TriageLevelInserted,
+            seedResult.TriageIndicatorInserted,
+            seedResult.ArrivalModeInserted,
+            seedResult.CaseTypeInserted,
+            seedResult.DispositionTypeInserted,
+            seedResult.SettingInserted);
+
+        var skipped = new[]
+        {
+            seedResult.TriageLevelSkippedReason,
+            seedResult.TriageIndicatorSkippedReason,
+            seedResult.ArrivalModeSkippedReason,
+            seedResult.CaseTypeSkippedReason,
+            seedResult.DispositionTypeSkippedReason,
+            seedResult.SettingSkippedReason
+        };
+
+        foreach (var reason in skipped.Where(x => !string.IsNullOrWhiteSpace(x)))
+        {
+            logger.LogWarning("Bagian seeder master data IGD dilewati: {Reason}", reason);
+        }
+    }
+
     // Seeder yang gagal ketika `Seeders:ContinueOnFailure` menyala. Dilaporkan sekali lagi
     // sebagai ringkasan sesudah seluruh seeder selesai, karena satu baris log di tengah ratusan
     // baris startup terlalu mudah terlewat.
@@ -3251,6 +3321,16 @@ try
             await RunStartupSeederAsync(
                 "InpatientMasterDataSeeder",
                 () => SeedInpatientMasterDataAsync(app.Services, app.Environment.EnvironmentName));
+        }
+
+        // BE-IGD-003: master IGD (level triase, indikator, cara kedatangan, jenis kasus, jenis tindak lanjut,
+        // pengaturan). Bawaannya mati supaya menjalankan aplikasi tidak otomatis menulis ke basis data bersama;
+        // seeder hanya menambah kode yang belum ada dan tidak pernah menimpa.
+        if (builder.Configuration.GetValue<bool>("Seeders:RunEmergencyMasterDataSeed"))
+        {
+            await RunStartupSeederAsync(
+                "EmergencyMasterDataSeeder",
+                () => SeedEmergencyMasterDataAsync(app.Services));
         }
 
         var runOperatingRoomDemoSeed =

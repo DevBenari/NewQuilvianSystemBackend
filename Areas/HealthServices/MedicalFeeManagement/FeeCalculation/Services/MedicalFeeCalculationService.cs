@@ -21,17 +21,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private readonly ApplicationDbContext _dbContext;
         private readonly MedicalFeeServiceSourceAdapter _sourceAdapter;
         private readonly MedicalFeeSharingRuleMatcher _ruleMatcher;
+        private readonly MedicalFeeUnresolvedPayeeResolver _payeeResolver;
         private readonly ILogger<MedicalFeeCalculationService> _logger;
 
         public MedicalFeeCalculationService(
             ApplicationDbContext dbContext,
             MedicalFeeServiceSourceAdapter sourceAdapter,
             MedicalFeeSharingRuleMatcher ruleMatcher,
+            MedicalFeeUnresolvedPayeeResolver payeeResolver,
             ILogger<MedicalFeeCalculationService> logger)
         {
             _dbContext = dbContext;
             _sourceAdapter = sourceAdapter;
             _ruleMatcher = ruleMatcher;
+            _payeeResolver = payeeResolver;
             _logger = logger;
         }
 
@@ -541,9 +544,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
         /// <summary>
         /// Mengambil daftar layanan belum terhitung secara terpaginasi dengan filter dan pencarian.
+        /// <paramref name="includePayeeIdentity"/> = false bila pemanggil dibatasi hanya melihat datanya sendiri:
+        /// identitas pelaksana (dan kesepakatan terkait) tidak ditelusuri dan tidak dikembalikan.
         /// </summary>
         public async Task<PagedResult<UnresolvedServiceItemResponse>> GetUnresolvedPagedAsync(
             UnresolvedServicePagedQuery query,
+            bool includePayeeIdentity,
             CancellationToken ct = default)
         {
             var baseQuery = _dbContext.MdfUnresolvedServices
@@ -633,6 +639,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 })
                 .ToListAsync(ct);
 
+            await AttachPayeeIdentityAsync(items, includePayeeIdentity, ct);
+
             return new PagedResult<UnresolvedServiceItemResponse>
             {
                 PageNumber = pageNumber,
@@ -644,9 +652,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         }
 
         /// <summary>
+        /// Melengkapi item dengan identitas pelaksana turunan (baca-saja) atau menandainya tidak berwenang.
+        /// </summary>
+        private async Task AttachPayeeIdentityAsync(
+            List<UnresolvedServiceItemResponse> items,
+            bool includePayeeIdentity,
+            CancellationToken ct)
+        {
+            if (includePayeeIdentity)
+            {
+                await _payeeResolver.EnrichAsync(items, ct);
+            }
+            else
+            {
+                MedicalFeeUnresolvedPayeeResolver.MarkNotAuthorized(items);
+            }
+        }
+
+        /// <summary>
         /// Mengambil detail satu layanan belum terhitung beserta penjelasannya.
         /// </summary>
-        public async Task<UnresolvedServiceItemResponse> GetUnresolvedByIdAsync(Guid id, CancellationToken ct = default)
+        public async Task<UnresolvedServiceItemResponse> GetUnresolvedByIdAsync(Guid id, bool includePayeeIdentity, CancellationToken ct = default)
         {
             var u = await _dbContext.MdfUnresolvedServices
                 .AsNoTracking()
@@ -659,7 +685,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 throw new KeyNotFoundException($"Layanan belum terhitung dengan ID '{id}' tidak ditemukan.");
             }
 
-            return new UnresolvedServiceItemResponse
+            var response = new UnresolvedServiceItemResponse
             {
                 Id = u.Id,
                 PeriodId = u.PeriodId,
@@ -679,6 +705,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 ResolvedAt = u.ResolvedAt,
                 ResolutionNote = u.ResolutionNote
             };
+
+            await AttachPayeeIdentityAsync(new List<UnresolvedServiceItemResponse> { response }, includePayeeIdentity, ct);
+
+            return response;
         }
 
         /// <summary>
