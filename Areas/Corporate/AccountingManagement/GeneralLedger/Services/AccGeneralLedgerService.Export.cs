@@ -321,6 +321,98 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             return sel;
         }
 
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildRevenueTargetCsvAsync(
+            RevenueTargetQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetRevenueTargetAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+            var namaBadanHukum = await NamaBadanHukumAsync(query.LegalEntityId, ct);
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Target Pendapatan"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", namaBadanHukum),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Kumulatif",
+                    $"{AccLedgerCsv.Tanggal(data.YearToDateStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala(
+                    "Target",
+                    data.TargetAvailable
+                        ? $"Anggaran {data.FiscalYear} versi {data.TargetVersionNo}"
+                        : data.TargetUnavailableReason),
+                AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh())
+            };
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Kode Akun"),
+                AccLedgerCsv.Teks("Nama Akun"),
+                AccLedgerCsv.Teks("Target Bulan"),
+                AccLedgerCsv.Teks("Realisasi Bulan"),
+                AccLedgerCsv.Teks("Selisih Bulan"),
+                AccLedgerCsv.Teks("Capaian Bulan (%)"),
+                AccLedgerCsv.Teks("Target Kumulatif"),
+                AccLedgerCsv.Teks("Realisasi Kumulatif"),
+                AccLedgerCsv.Teks("Selisih Kumulatif"),
+                AccLedgerCsv.Teks("Capaian Kumulatif (%)"),
+                AccLedgerCsv.Teks("Target Setahun"),
+                AccLedgerCsv.Teks("Sisa Target")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var b in data.Rows)
+            {
+                isi.Add(BarisTargetPendapatan(
+                    b.AccountCode,
+                    new string(' ', b.Depth * 2) + b.AccountName,
+                    b.Amounts));
+            }
+
+            isi.Add(BarisTargetPendapatan(string.Empty, "Total Pendapatan", data.Total));
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = $"target-pendapatan_{SegmenNamaBerkas(data.PeriodCode)}.csv",
+                RowCount = data.Rows.Count
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Target pendapatan {data.PeriodName} badan hukum {namaBadanHukum} diunduh: {data.Rows.Count} baris; {KeteranganTarget(data)}.");
+        }
+
+        private static IReadOnlyList<string> BarisTargetPendapatan(
+            string kode,
+            string nama,
+            RevenueTargetAmountsResponse nilai)
+        {
+            static string Sel(decimal? angka) => angka.HasValue ? AccLedgerCsv.Angka(angka.Value) : string.Empty;
+
+            return new List<string>
+            {
+                string.IsNullOrEmpty(kode) ? string.Empty : AccLedgerCsv.Teks(kode),
+                AccLedgerCsv.Teks(nama),
+                Sel(nilai.MonthTarget),
+                Sel(nilai.MonthActual),
+                Sel(nilai.MonthVariance),
+                Sel(nilai.MonthAchievement),
+                Sel(nilai.YearToDateTarget),
+                Sel(nilai.YearToDateActual),
+                Sel(nilai.YearToDateVariance),
+                Sel(nilai.YearToDateAchievement),
+                Sel(nilai.AnnualTarget),
+                Sel(nilai.RemainingTarget)
+            };
+        }
+
         public async Task<AccountingServiceResult<LedgerExportFile>> BuildBalanceSheetCsvAsync(
             BalanceSheetQuery query,
             CancellationToken ct = default)

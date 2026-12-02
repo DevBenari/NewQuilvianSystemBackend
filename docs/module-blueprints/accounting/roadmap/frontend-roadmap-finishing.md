@@ -54,7 +54,7 @@ flowchart LR
         BEACCFIN00102["✅ BE-ACC-FIN-001-02<br/>Kolom klasifikasi dan pewarisannya"]:::luar
         BEACCFIN00103["✅ BE-ACC-FIN-001-03<br/>Peringatan klasifikasi di neraca"]:::luar
         BEACCFIN00804["✅ BE-ACC-FIN-008-04<br/>Rasio keuangan"]:::luar
-        BEACCFIN00805["BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::luar
+        BEACCFIN00805["✅ BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::luar
         BEACCFIN00806["⛔ BE-ACC-FIN-008-06<br/>Laporan pajak"]:::luar
         BEACCFIN01301["✅ BE-ACC-FIN-013-01<br/>Versi anggaran: tabel, buat, rincian, hapus"]:::luar
         BEACCFIN01302["✅ BE-ACC-FIN-013-02<br/>Baris anggaran dan CSV"]:::luar

@@ -226,4 +226,86 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
 
         public decimal? VarianceYearToDate { get; set; }
     }
+
+    public class RevenueTargetQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+    }
+
+    public class RevenueTargetResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public int FiscalYear { get; set; }
+
+        public int PeriodMonth { get; set; }
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public DateTime YearToDateStartDate { get; set; }
+
+        public bool TargetAvailable { get; set; }
+
+        public Guid? TargetBudgetId { get; set; }
+
+        public int? TargetVersionNo { get; set; }
+
+        public DateTime? TargetApprovedAt { get; set; }
+
+        public string? TargetUnavailableReason { get; set; }
+
+        public List<RevenueTargetRowResponse> Rows { get; set; } = new();
+
+        public RevenueTargetAmountsResponse Total { get; set; } = new();
+    }
+
+    public class RevenueTargetRowResponse
+    {
+        public FinancialStatementRowKind RowKind { get; set; }
+
+        public Guid? AccountId { get; set; }
+
+        public Guid? ParentAccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public int Depth { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public RevenueTargetAmountsResponse Amounts { get; set; } = new();
+    }
+
+    public class RevenueTargetAmountsResponse
+    {
+        public decimal? MonthTarget { get; set; }
+
+        public decimal MonthActual { get; set; }
+
+        public decimal? MonthVariance { get; set; }
+
+        public decimal? MonthAchievement { get; set; }
+
+        public decimal? YearToDateTarget { get; set; }
+
+        public decimal YearToDateActual { get; set; }
+
+        public decimal? YearToDateVariance { get; set; }
+
+        public decimal? YearToDateAchievement { get; set; }
+
+        public decimal? AnnualTarget { get; set; }
+
+        public decimal? RemainingTarget { get; set; }
+    }
 }

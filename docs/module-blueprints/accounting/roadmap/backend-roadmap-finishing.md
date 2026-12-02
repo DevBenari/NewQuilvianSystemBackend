@@ -60,7 +60,7 @@ flowchart LR
     BEACCFIN01302["✅ BE-ACC-FIN-013-02<br/>Baris anggaran dan CSV"]:::selesai
     BEACCFIN01303["✅ BE-ACC-FIN-013-03<br/>Ajukan, tarik, setujui, tolak"]:::selesai
     BEACCFIN01304["✅ BE-ACC-FIN-013-04<br/>Revisi berversi dan bulan terkunci"]:::selesai
-    BEACCFIN00805["BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::belum
+    BEACCFIN00805["✅ BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::selesai
     BEACCFIN00806["⛔ BE-ACC-FIN-008-06<br/>Laporan pajak"]:::terblokir
     OQ1601{{"⛔ OQ-160-1<br/>Akun pajak dan kontrak sumber"}}:::terblokir
 
@@ -201,7 +201,7 @@ revisi 5, realisasi lawan target direncanakan sebagai `BE-ACC-FIN-008-05`, yang 
 | ✅ `BE-ACC-FIN-013-02` | Baris akun × unit biaya × 12 bulan tersimpan sah, total per bulan per jenis terhitung, templat/baris dapat diunduh dan diunggah CSV gagal utuh | `FR-FIN-068`, `070`; `ACC-DEC-187`, `188`, `192`, `194`, `197` butir 1–2, `199` butir 2, 3, 7, 8 | `ACC-API-0.20` (`PUT /{id}/lines`, `POST /{id}/lines/import`, `GET /{id}/lines/export`); `VAL-BGT-05`..`09`, `16` | `AccLedgerCsv` (BOM, `;`, koma desimal), pola ganti baris jurnal Draft, `AccChartOfAccount.IsPostable`/`NormalBalance`, `MstCostCenter.CostCenterCode` | Lihat kartu | `BE-ACC-FIN-013-01` | AC-1..AC-9 | Skrip API `F55`, `F56`, `F58`, `F59`; berkas CSV | Pengurai CSV impor (format angka Indonesia); Rizki | Kartu |
 | ✅ `BE-ACC-FIN-013-03` | Versi dapat diajukan, ditarik pengaju, disetujui atau ditolak beralasan oleh pengguna lain; riwayat tercatat | `FR-FIN-071`, `073`, `074`; `ACC-DEC-190`, `193`, `197` butir 3, 7, `199` butir 5 | `ACC-API-0.20` (`submit`, `withdraw`, `approve`, `reject`); `VAL-BGT-09`, `11`..`15`, `17`; `ACC-STATE-0.7` bagian 6 | `AccJournalService` submit/approve/reject + `AccJournalApproval`, `[AccessAction("Approve", ...)]` `JournalController` | Lihat kartu | `BE-ACC-FIN-013-02` | AC-1..AC-10 | Skrip API dua akun `F60`..`F63`, `F67` (Disetujui), `F68` (Approve); skrip serentak `VAL-BGT-17` | Data Disetujui tidak dapat dihapus (izin uji); dua akun berhak; Rizki | Kartu |
 | ✅ `BE-ACC-FIN-013-04` | Revisi membuat versi N+1 salinan baris; bulan berperiode bukan Terbuka terkunci saat simpan, impor, dan ajukan; persetujuan menggantikan versi lama | `FR-FIN-072`; `ACC-DEC-191`, `197` butir 5, `199` butir 4, 6 | `ACC-API-0.20` (`POST /{id}/revise`, `LockedMonths`; `approve` + Digantikan); `VAL-BGT-04`, `10`, `17` | `AccAccountingPeriod` + `AccountingPeriodStatus`, kunci dan transaksi dari `013-03` | Lihat kartu | `BE-ACC-FIN-013-03` | AC-1..AC-8 | Skrip API `F64`..`F66` | Butuh periode 2026 bukan Terbuka di DB dev; Rizki | Kartu |
-| `BE-ACC-FIN-008-05` | Target, realisasi (sama dengan Laba Rugi), selisih, capaian per akun Pendapatan untuk bulan, kumulatif, dan setahun dari versi anggaran berlaku; tanpa versi Disetujui tetap terbaca; CSV; log; hak ganda | `FR-FIN-076`..`083`; `ACC-DEC-159`, `199` butir 9, `200`..`210` | `ACC-API-0.21` (`GET /revenue-targets`, `/revenue-targets/export`); `VAL-TGT-01`..`09`; `ACC-PERMISSION-0.12` | Pembantu jalur Laba Rugi di `AccGeneralLedgerService`, `AccBudgetService.NilaiBertanda`, `AccessPermissionService`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-008-02`, `BE-ACC-FIN-013-04` | AC-1..AC-9 | Skrip API `F69`..`F76`, `F78`, `F79`; pembanding JSON Laba Rugi | Akun uji `F75` lapis 2 (izin); `F71` bergantung data; Rizki | Kartu |
+| ✅ `BE-ACC-FIN-008-05` | Target, realisasi (sama dengan Laba Rugi), selisih, capaian per akun Pendapatan untuk bulan, kumulatif, dan setahun dari versi anggaran berlaku; tanpa versi Disetujui tetap terbaca; CSV; log; hak ganda | `FR-FIN-076`..`083`; `ACC-DEC-159`, `199` butir 9, `200`..`210` | `ACC-API-0.21` (`GET /revenue-targets`, `/revenue-targets/export`); `VAL-TGT-01`..`09`; `ACC-PERMISSION-0.12` | Pembantu jalur Laba Rugi di `AccGeneralLedgerService`, `AccBudgetService.NilaiBertanda`, `AccessPermissionService`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-008-02`, `BE-ACC-FIN-013-04` | AC-1..AC-9 | Skrip API `F69`..`F76`, `F78`, `F79`; pembanding JSON Laba Rugi | Akun uji `F75` lapis 2 (izin); `F71` bergantung data; Rizki | Kartu |
 | ⛔ `BE-ACC-FIN-008-06` | Laporan pajak | ACC-FIN-008 (PRD); `ACC-DEC-160` | Belum dirancang | — | Belum dirancang | `OQ-160-1` | — | — | Rizki + PIC Pajak + owner modul sumber | — |
 
 ---
@@ -1297,9 +1297,9 @@ traceability diperbarui. QBE preflight dan kesesuaian engineering diselesaikan s
 
 ---
 
-## `BE-ACC-FIN-008-05` — Target lawan realisasi pendapatan
+## ✅ `BE-ACC-FIN-008-05` — Target lawan realisasi pendapatan
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-8`. **Pasangan frontend:** `FE-ACC-FIN-008-05`.
+**Status:** ✅ SELESAI (development), 2 Desember 2026. Uji API T1–T10 9/9 + lapis 2 T8b 1/1 (putaran pertama; hak Staff Logistik diubah sementara atas izin Rizki lalu dipulihkan persis); build Rizki `PASS` (DLL 09:26:13 WIB); QBE Strict `PASS` 4/4. AC-1..AC-4, AC-6..AC-9 `RUNTIME VERIFIED`; AC-5 `SOURCE VERIFIED` (DB dev tanpa akun Pendapatan bermutasi yang tidak dianggarkan) — dikecualikan sesuai DoD kartu. Realisasi sama persis dengan Laba Rugi 2026-11. UAT milik tim UAT. Bukti: [laporan](../task/report/backend/BE-ACC-FIN-008-05.md). **Gelombang pengiriman:** `FIN-8`. **Pasangan frontend:** `FE-ACC-FIN-008-05`.
 **Prasyarat:** `BE-ACC-FIN-008-02` (jalur realisasi Laba Rugi) dan `BE-ACC-FIN-013-04` (versi Disetujui yang
 berlaku dan status Digantikan).
 
