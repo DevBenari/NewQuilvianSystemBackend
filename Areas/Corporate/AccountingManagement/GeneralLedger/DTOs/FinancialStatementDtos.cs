@@ -308,4 +308,67 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
 
         public decimal? RemainingTarget { get; set; }
     }
+
+    public class TaxAccountSummaryQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+    }
+
+    public class TaxAccountSummaryResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public int TaggedAccountCount { get; set; }
+
+        public List<TaxAccountSummaryGroupResponse> Groups { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryGroupResponse
+    {
+        public AccountTaxType TaxType { get; set; }
+
+        public string TaxTypeName { get; set; } = string.Empty;
+
+        public AccountType AccountType { get; set; }
+
+        public string AccountTypeName { get; set; } = string.Empty;
+
+        public List<TaxAccountSummaryRowResponse> Rows { get; set; } = new();
+
+        public TaxAccountSummaryAmountsResponse Subtotal { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryRowResponse
+    {
+        public Guid AccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; }
+
+        public TaxAccountSummaryAmountsResponse Amounts { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryAmountsResponse
+    {
+        public decimal OpeningBalance { get; set; }
+
+        public decimal Debit { get; set; }
+
+        public decimal Credit { get; set; }
+
+        public decimal ClosingBalance { get; set; }
+    }
 }

@@ -69,6 +69,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
         public CurrentAssetCategory? EffectiveCurrentAssetCategory { get; set; }
 
         public ClassificationGapKind? ClassificationGap { get; set; }
+
+        public AccountTaxType? TaxType { get; set; }
     }
 
     public class ChartOfAccountDetailResponse : ChartOfAccountListResponse
@@ -135,6 +137,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
         public CurrentAssetCategory? EffectiveCurrentAssetCategory { get; set; }
 
         public ClassificationGapKind? ClassificationGap { get; set; }
+
+        public AccountTaxType? TaxType { get; set; }
 
         public List<ChartOfAccountTreeResponse> Children { get; set; } = new();
     }
@@ -204,6 +208,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
         public DateTime? EffectiveStartDate { get; set; }
 
         public ChartOfAccountClassificationRequest? Classification { get; set; }
+
+        public ChartOfAccountTaxRequest? Tax { get; set; }
     }
 
     /// <summary>
@@ -253,6 +259,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
         public DateTime? EffectiveStartDate { get; set; }
 
         public ChartOfAccountClassificationRequest? Classification { get; set; }
+
+        public ChartOfAccountTaxRequest? Tax { get; set; }
     }
 
     public class ChartOfAccountClassificationRequest
@@ -260,6 +268,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
         public AccountReportClassification? ReportClassification { get; set; }
 
         public CurrentAssetCategory? CurrentAssetCategory { get; set; }
+    }
+
+    public class ChartOfAccountTaxRequest
+    {
+        public AccountTaxType? TaxType { get; set; }
     }
 
     public class DeactivateChartOfAccountRequest

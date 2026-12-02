@@ -425,6 +425,63 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
                 ApiResponse<object>.Fail(StatusCodes.Status403Forbidden, PesanTanpaHak));
         }
 
+        [HttpGet("tax-account-summary")]
+        [AccessAction("Read", "Read General Ledger", Description = "Melihat rekap akun pajak", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("GeneralLedger", "Read")]
+        public async Task<IActionResult> GetTaxAccountSummary([FromQuery] TaxAccountSummaryQuery query, CancellationToken ct)
+        {
+            var hasil = await _service.GetTaxAccountSummaryAsync(query, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RekapAkunPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                hasil.StatusCode,
+                JumlahKelompok = hasil.Data?.Groups.Count
+            };
+
+            if (hasil.Success)
+            {
+                await _loggerService.InfoAsync(
+                    LogCategory, "FinancialStatement.TaxAccountSummary", hasil.Message, muatan);
+            }
+            else
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory, "FinancialStatement.TaxAccountSummary", hasil.Message, muatan);
+            }
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("tax-account-summary/export")]
+        [AccessAction("Read", "Read General Ledger", Description = "Mengunduh rekap akun pajak sebagai CSV", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("GeneralLedger", "Read")]
+        public async Task<IActionResult> ExportTaxAccountSummary([FromQuery] TaxAccountSummaryQuery query, CancellationToken ct)
+        {
+            var hasil = await _service.BuildTaxAccountSummaryCsvAsync(query, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RekapAkunPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.RowCount
+            };
+
+            if (!hasil.Success)
+            {
+                await _loggerService.WarningAsync(LogCategory, "GeneralLedger.Export", hasil.Message, muatan);
+                return ToActionResult(hasil);
+            }
+
+            await _loggerService.InfoAsync(LogCategory, "GeneralLedger.Export", hasil.Message, muatan);
+
+            return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
+        }
+
         [HttpGet("account-balance/{accountId:guid}")]
         [AccessAction("Read", "Read General Ledger", Description = "Melihat saldo satu akun", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("GeneralLedger", "Read")]
