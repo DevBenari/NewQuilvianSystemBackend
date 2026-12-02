@@ -128,4 +128,31 @@ tiruan + POST dicegat untuk setiap item; sapuan ulang 16 layar + layar pegawai b
 
 ## 10. Hasil implementasi
 
-_Diisi sesudah testing._
+### 10.1 Penyimpangan dari rencana
+
+| Hal | Rencana | Yang dikerjakan | Alasan |
+| --- | --- | --- | --- |
+| Ubah aturan wajib (S7) | Backend menyimpan Kategori, Sasaran Peserta, Nilai Lulus OSCE | Ketiganya **tidak** punya kolom di `MstMandatoryTrainingRule` (Kategori diturunkan dari katalog, Sasaran dari cakupan aturan, OSCE = nilai lulus). Tanpa migration: Kategori dikunci saat Ubah, isian Sasaran Peserta & Nilai Lulus OSCE dihapus dari form (selama ini diabaikan diam-diam), nilai lulus diberi keterangan "untuk teori dan OSCE"; hanya `IsActive` yang ditambahkan ke backend | Migration di luar wewenang; form tidak boleh menampilkan isian yang tidak tersimpan |
+| Batas form aturan wajib | — | Masa tenggang 0–60 hari dan nilai lulus 50–100 (sebelumnya form 0–365 dan 0–100) | Disalin dari `[Range]` DTO backend |
+| PIP (S6) | Riwayat logbook | + pilihan kemajuan jadi 2 (backend menyimpan ya/tidak), + opsi "Perpanjang 30 Hari" disembunyikan bila sudah pernah diperpanjang (VR-PRF-10), + modal logbook lebar | Ditemukan saat analisis |
+| Pesan simpan sasaran | — | "…ditetapkan dan dikunci 100%" diganti "Sasaran kerja pegawai tersimpan. Atasan dapat menyetujui dan menguncinya." | Pesan lama menyesatkan (sasaran belum terkunci) |
+| Konfigurasi verifikasi (S2) | Kunci konfigurasi | `HumanResource:Learning:CertificateVerificationBaseUrl` dibaca backend; `appsettings` tidak diubah (kosong = alamat tidak dicetak) | Alamat publik RS belum diketahui |
+| Judul layar (S4) | Judul = label menu | View dipakai juga oleh rute `/hr/...` dan `/portal/...` (Ruang Kerja Saya), jadi view diberi prop `title` dan hanya 16 rute admin yang mengirim label menu; layar pegawai tetap ("Penilaian Kinerja Berjenjang") | Pegawai tidak melihat judul "Evaluasi Atasan" |
+| Commit di tengah sesi | — | Commit pengguna `bbe157da` (22:14) sudah memuat backend S3, S5, S6, S7 dan dokumen ini; backend S1, S2 dan seluruh frontend putaran ini belum di-commit | — |
+
+### 10.2 Hasil pengujian (1 Desember 2026)
+
+Lingkungan: backend build scratch `%TEMP%\qbe-pk-1201b` di `:7184`, frontend build produksi standalone di `:3000`, Chrome headed CDP 9344, akun `hrB_penyetuju`. Semua POST browser dicegat; uji API memakai ID acak sehingga ditolak sebelum simpan.
+
+| Pemeriksaan | Skrip | Hasil |
+| --- | --- | --- |
+| Browser S1–S7 (R01–R09) | `pk-1201-07-sisa.mjs` | **9/9 PASS** — R03/R04 memakai respons izin asli tanpa izin kelola (`unrestrictedAccess=false`) |
+| API S1–S7 tanpa tulis DB | `pk-1201-08-api2.mjs` | **14/14 PASS** (mine/team/my-applications/disputes-mine 200 untuk pegawai, 403 untuk akun tanpa data pegawai; minggu ke-13 ditolak 400; PDF acak 404) |
+| PDF e-sertifikat | program konsol memanggil `TrainingCertificateDocument.BuildPdf` | PDF 36,8 KB valid; dilihat di Chrome: kop "Metropolitan Medical Centre Hospital", nama, NIP, pelatihan, tanggal WIB, berlaku sampai, SKP, penerbit, kode keaslian (`test-with-agy/screenshots/pk-1201/sisa-pdf/`) |
+| Regresi putaran 1 | `pk-1201-03-kinerja.mjs`, `pk-1201-04-diklat.mjs` | 24/24 dan 12/12 PASS (K03 sekali gagal karena waktu tunggu kalender, lulus saat diulang) |
+| Sapuan 16 layar | `pk-1201-01-sweep.mjs hrB_penyetuju` | 26 PASS, 2 PERIKSA (belum ada siklus di DB dev), 0 FAIL |
+| Lebar 390 px | `pk-1201-05-mobile.mjs` | 16/16 + layar Daftar Pelatihan 1/1 |
+| DB dev | `pk-1201-db.py pk-1201-db-counts.sql` | 18 tabel, jumlah baris sama sebelum & sesudah |
+| ESLint / pemeriksa CSS | berkas berubah | 0 masalah / 0 temuan (37 berkas JSX) |
+| Unit test | dibanding HEAD `441edabb4` | 158 gagal sekarang vs 195 di HEAD; 0 regresi (2 test billing/BPJS hanya SKIP di salinan HEAD); test `self-service-side-menu` disesuaikan 29 → 30 butir |
+| Build | `npm run build`, `dotnet build` scratch | Berhasil (rute baru `/portal/learning/enrollments`), backend 0 error |

@@ -143,17 +143,22 @@ Prioritas: **P0** layar terbuka / data tersimpan benar / alur tidak buntu · **P
 | 2 | **Katalog KPI** (12 indikator contoh saat ini) ditinjau dan dilengkapi per profesi | Sasaran pegawai hanya bisa memilih indikator aktif dari katalog; minimal 3 indikator per pegawai | Bagian SDM + Komite Mutu |
 | 3 | **Aturan pelatihan wajib** (5 contoh saat ini) disesuaikan kebijakan Diklat RS (BHD, PPI, APAR, dst.) | Dipakai radar kedaluwarsa dan syarat kredensial | Diklat |
 | 4 | **Hak akses per jabatan** (Departemen × Jabatan) untuk 4 kelompok izin Penilaian Kerja dan 10 kelompok izin Diklat | Akun pegawai biasa saat uji tidak punya izin satu pun; pegawai perlu `PerformanceAppraisal: ViewOwn/SelfAssess/Acknowledge` dan `PerformanceCalibration: SubmitDispute`, atasan perlu `ViewSubordinates/ManagerAssess/SecondLineReview`, komite perlu `PerformanceCalibration: ViewCalibration/ManageCalibration` | Admin sistem |
-| 5 | **Alamat verifikasi & penerbit sertifikat** di backend masih `https://hospital.quilvian.id/verify-cert` dan "RS Quilvian Learning & Development Center" (`TrainingCertificationService.cs:85,131,162`) | Alamat itu tercetak di data sertifikat; harus diganti alamat RS sebelum sertifikat pertama diterbitkan. Layar sudah mengirim penerbit "Bagian Pendidikan dan Pelatihan" (bisa diubah per penerbitan) | Tim TI + Diklat |
+| 5 | **Alamat verifikasi sertifikat** diatur di konfigurasi backend `HumanResource:Learning:CertificateVerificationBaseUrl` (kosong = tidak dicetak); penerbit bawaan kini "Bagian Pendidikan dan Pelatihan {nama situs utama RS}" | Isi alamat halaman verifikasi RS bila ingin tercetak di PDF; pastikan nama situs utama di master Struktur Organisasi benar karena dipakai sebagai kop sertifikat | Tim TI + Diklat |
 | 6 | Siklus pertama dibuat lewat **Sasaran Kinerja → + Buat Siklus**, lalu **Buka Penetapan Sasaran** dan **Buka Penilaian** | Pegawai baru bisa mengisi penilaian diri pada tahap Penetapan Sasaran/Penilaian Berjalan | Bagian SDM |
 
-### 4.4 Sisa pekerjaan yang tidak menghalangi go-live (butuh keputusan)
+### 4.4 Sisa pekerjaan — dikerjakan 1 Desember 2026 (pengguna: "ikuti rekomendasi Anda")
 
-| No | Hal | Rekomendasi |
+Rincian, penyimpangan, dan angka uji ada di [PLANNING_PENGEMBANGAN_KINERJA_SISA_GO_LIVE.md](../docs/PLANNING_PENGEMBANGAN_KINERJA_SISA_GO_LIVE.md) bagian 10.
+
+| No | Hal | Hasil |
 | ---: | --- | --- |
-| S1 | Pendaftaran peserta pelatihan (`learning/enrollments` ess-submit & persetujuan) belum punya layar; peserta saat ini tercatat otomatis saat presensi atau saat nilai post-test/OSCE diinput | Cukup untuk go-live (walk-in); pendaftaran mandiri lewat Ruang Kerja Saya dibuat sesudahnya |
-| S2 | e-Sertifikat baru berupa catatan data: belum ada berkas PDF untuk dicetak/diunduh | Tambahkan pembuatan PDF + tombol unduh di Registri sebelum sertifikat dibagikan ke pegawai |
-| S3 | Pegawai tanpa izin kelola hanya melihat pengajuan jenjang klinis dan sanggahan yang dikirim "pada sesi ini" (keputusan DEC-FER-05 opsi A, 18 Nov) | Endpoint "pengajuan saya" agar perawat bisa memantau status setelah halaman ditutup |
-| S4 | Label menu berbeda dengan judul layar di 16 layar (contoh: menu "Registri Portofolio e-Sertifikat" → judul "Radar Sertifikat"; "Master Aturan Wajib STARKES" → "Aturan Pelatihan Wajib") | Samakan dengan nama yang sederhana; perlu keputusan karena label menu dikunci test sidebar |
-| S5 | Persetujuan/penguncian sasaran oleh atasan belum punya endpoint, kolom "Terkunci" selalu "Belum" | Tambah aksi "Setujui Sasaran" bila RS mewajibkan persetujuan atasan |
-| S6 | PIP: terbit manual hanya dari daftar bawahan langsung; riwayat logbook mingguan tidak bisa dilihat | PIP otomatis (skor < 65 saat rilis) sudah berjalan; riwayat logbook ditambah sesudahnya |
-| S7 | Status sesi pelatihan di backend tanpa penjaga urutan (layar sudah menjaga); aturan wajib tidak bisa dinonaktifkan | Perbaikan kecil backend di putaran berikutnya |
+| S1 | Pendaftaran peserta pelatihan belum punya layar | ✅ Layar pegawai **Daftar Pelatihan** (Ruang Kerja Saya › Kinerja & Diklat): kelas dibuka, pendaftaran saya, persetujuan tim (hanya atasan langsung aktif); Sesi Pelatihan › **Pendaftar** untuk validasi Diklat; `ess-submit` kini memakai profil akun login (dulu dari body) |
+| S2 | e-Sertifikat tanpa berkas | ✅ PDF dibuat saat diunduh (`GET certificates/{id}/pdf`), tombol **Unduh PDF** di Registri dan tab Sertifikat Asesmen; kop & penerbit dari situs utama RS |
+| S3 | Pegawai hanya melihat kiriman "pada sesi ini" | ✅ `GET clinical-ladder/my-applications` dan `GET disputes/mine` |
+| S4 | Label menu ≠ judul layar | ✅ Label menu tetap (keputusan klien/BA); judul layar & tab browser 16 layar admin = label menu |
+| S5 | Sasaran tidak pernah terkunci; panel sasaran pegawai selalu kosong (cycleId tidak dikirim) | ✅ `POST goals/staff/{id}/approve` + tombol **Setujui & Kunci Sasaran**; panel memakai pemilih siklus |
+| S6 | Riwayat logbook PIP tidak terlihat | ✅ `GET pip/{id}/weekly-logs`, riwayat di modal Logbook, minggu berikutnya terisi; validasi minggu 1–12 & pengamatan ≥ 20 karakter |
+| S7 | Status sesi tanpa penjaga; aturan wajib tidak bisa dinonaktifkan | ✅ Urutan Draf → Dibuka → Ditutup → Selesai dijaga backend (409); sakelar **Aturan aktif**; batas form 0–60 hari & 50–100 |
+
+Masih di luar cakupan (perlu keputusan): halaman verifikasi publik sertifikat (endpoint anonim), Dasbor Pelatihan & Sertifikat di
+Ruang Kerja Saya masih memakai layar admin (radar seluruh pegawai), routing persetujuan pendaftaran ke kotak masuk Persetujuan.

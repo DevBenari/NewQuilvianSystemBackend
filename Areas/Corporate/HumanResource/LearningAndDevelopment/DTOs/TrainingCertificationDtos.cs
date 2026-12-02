@@ -11,8 +11,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         public int ValidityYears { get; set; } = 3;
 
+        /// <summary>Kosong = "Bagian Pendidikan dan Pelatihan {nama situs utama RS}".</summary>
         [MaxLength(250)]
-        public string? IssuerName { get; set; } = "RS Quilvian Learning & Development Center";
+        public string? IssuerName { get; set; }
 
         [MaxLength(1000)]
         public string? CertificateFilePath { get; set; }

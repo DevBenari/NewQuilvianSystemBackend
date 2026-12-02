@@ -10,10 +10,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
     public class TrainingCertificationService : ITrainingCertificationService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IConfiguration _configuration;
 
-        public TrainingCertificationService(ApplicationDbContext context)
+        public TrainingCertificationService(ApplicationDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
+        }
+
+        /// <summary>Nama rumah sakit dari situs utama master organisasi (kop sertifikat & penerbit bawaan).</summary>
+        private async Task<string> ResolveHospitalNameAsync()
+        {
+            var name = await _context.MstHospitalSites
+                .AsNoTracking()
+                .Where(s => !s.IsDelete && s.IsActive)
+                .OrderByDescending(s => s.IsMainSite)
+                .Select(s => s.SiteName)
+                .FirstOrDefaultAsync();
+            return string.IsNullOrWhiteSpace(name) ? "Rumah Sakit" : name;
         }
 
         public async Task<TrainingCertificateDto> IssueCertificateAsync(IssueCertificateRequestDto request, string currentUserId)
@@ -82,7 +96,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 ? request.CertificateFilePath
                 : $"/storage/certificates/{currentYear}/{certNumber}.pdf";
 
-            var verificationUrl = $"https://hospital.quilvian.id/verify-cert?no={certNumber}&hash={checksumHex.Substring(0, 8)}";
+            // PLANNING sisa S2: alamat verifikasi dari konfigurasi (HumanResource:Learning:CertificateVerificationBaseUrl);
+            // kosong = tidak dicetak. Sebelumnya tertulis tetap "hospital.quilvian.id".
+            var verificationBaseUrl = _configuration["HumanResource:Learning:CertificateVerificationBaseUrl"]?.Trim();
+            string? verificationUrl = string.IsNullOrWhiteSpace(verificationBaseUrl)
+                ? null
+                : $"{verificationBaseUrl.TrimEnd('?', '&')}{(verificationBaseUrl.Contains('?') ? "&" : "?")}no={Uri.EscapeDataString(certNumber)}&hash={checksumHex.Substring(0, 8)}";
+            var issuerName = string.IsNullOrWhiteSpace(request.IssuerName)
+                ? $"Bagian Pendidikan dan Pelatihan {await ResolveHospitalNameAsync()}"
+                : request.IssuerName.Trim();
 
             // 1. Buat atau update TrxTrainingResult
             var trainingResult = await _context.TrxTrainingResults
@@ -128,7 +150,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 TrainingParticipantId = participant.Id,
                 TrainingType = "InternalHospital",
                 TrainingName = participant.TrainingSession?.SessionName ?? "Pelatihan Kompetensi Rumah Sakit",
-                Organizer = request.IssuerName ?? "RS Quilvian Learning & Development Center",
+                Organizer = issuerName,
                 Location = participant.TrainingSession?.Venue ?? "RS Quilvian",
                 StartDate = participant.TrainingSession?.StartDateTime ?? DateTime.UtcNow,
                 EndDate = participant.TrainingSession?.EndDateTime ?? DateTime.UtcNow,
@@ -159,7 +181,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 CertificateNumber = certNumber,
                 IssuedDate = DateTime.UtcNow,
                 ExpiredDate = DateTime.UtcNow.AddYears(request.ValidityYears > 0 ? request.ValidityYears : 3),
-                IssuerName = request.IssuerName ?? "RS Quilvian Learning & Development Center",
+                IssuerName = issuerName,
                 CertificateFilePath = filePath,
                 FileContentType = "application/pdf",
                 FileChecksum = checksumHex,
@@ -293,6 +315,45 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 IsSyncedToEdossier = c.TrainingRecordId.HasValue,
                 CreatedAt = c.CreateDateTime
             }).ToList();
+        }
+
+        /// <summary>
+        /// PLANNING sisa S2: PDF e-sertifikat dibuat dari data sertifikat yang sudah terbit. Null bila tidak ditemukan.
+        /// </summary>
+        public async Task<(string FileName, byte[] Content)?> GetCertificatePdfAsync(Guid certificateId)
+        {
+            var certificate = await _context.TrxTrainingCertificates
+                .AsNoTracking()
+                .Include(c => c.WorkforceProfile)
+                .Include(c => c.TrainingResult)
+                .Include(c => c.TrainingParticipant)
+                    .ThenInclude(p => p!.TrainingSession)
+                        .ThenInclude(s => s!.TrainingPlan)
+                .FirstOrDefaultAsync(c => c.Id == certificateId && !c.IsDelete);
+            if (certificate == null) return null;
+
+            var session = certificate.TrainingParticipant?.TrainingSession;
+            var trainingName = !string.IsNullOrWhiteSpace(session?.TrainingPlan?.TrainingPlanName)
+                ? session!.TrainingPlan!.TrainingPlanName
+                : session?.SessionName ?? "Pelatihan";
+            var hospitalName = await ResolveHospitalNameAsync();
+            var model = new TrainingCertificatePdfModel(
+                hospitalName,
+                certificate.CertificateNumber,
+                certificate.WorkforceProfile?.DisplayName ?? "Pegawai",
+                certificate.WorkforceProfile?.ProfileCode,
+                trainingName,
+                session?.SessionCode,
+                session?.StartDateTime,
+                session?.EndDateTime,
+                certificate.IssuedDate,
+                certificate.ExpiredDate,
+                certificate.TrainingResult?.CreditPointEarned,
+                certificate.TrainingResult?.FinalScore,
+                string.IsNullOrWhiteSpace(certificate.IssuerName) ? $"Bagian Pendidikan dan Pelatihan {hospitalName}" : certificate.IssuerName!,
+                certificate.FileChecksum,
+                certificate.VerificationUrl);
+            return ($"{certificate.CertificateNumber}.pdf", TrainingCertificateDocument.BuildPdf(model));
         }
 
         /// <summary>
