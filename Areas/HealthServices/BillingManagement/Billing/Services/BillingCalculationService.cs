@@ -357,6 +357,18 @@ public class BillingCalculationService : IBillingCalculationService
             administrationFee.ReferredOutpatientAdminCreditedAmount = appliedReferredAdminCredit;
             administrationFee.ReferredOutpatientAdminUnappliedCreditAmount = unappliedReferredAdminCredit;
 
+            // Pembulatan (keputusan pemilik Billing, 2 Desember 2026): dilakukan SESUDAH tagihan ditambah pajak (dan sesudah
+            // promo serta kredit administrasi), sehingga yang dibulatkan KE ATAS ke rupiah penuh adalah total yang harus dibayar
+            // pasien. Selisihnya menjadi RoundingAmount (bagian dari Total Tagihan) dan masuk PatientAmount, bukan lagi
+            // penyesuaian terpisah saat pembayaran. Porsi penjamin tidak dibulatkan. Pembulatan saat pembayaran
+            // (BillingPaymentRounding di Settlement/Invoice) tetap sebagai jaring pengaman untuk versi kalkulasi lama; untuk versi
+            // baru nilainya sudah bulat sehingga selisihnya nol.
+            if (coverageResult.PatientAmount > 0m)
+            {
+                roundingAmount = Money(BillingPaymentRounding.RoundUp(coverageResult.PatientAmount) - coverageResult.PatientAmount);
+                coverageResult.PatientAmount = Money(coverageResult.PatientAmount + roundingAmount);
+            }
+
             var totalDiscount = itemDiscount + patientPromos.TotalAmount;
             var appliedDiscounts = itemResult.Discounts.Concat(patientPromos.Discounts).ToList();
             if (persist)

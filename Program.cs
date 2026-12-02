@@ -1008,6 +1008,7 @@ try
     // validasi dan persistence tetap di luar controller serta memakai NumberSeriesAllocator
     // untuk kode DRG-RSMMC yang atomik dan durabel.
     builder.Services.AddScoped<DrugRegistrationService>();
+    builder.Services.AddScoped<InsuranceTariffCodeService>();
 
     // Kode display antrian QDD-RSMMC dialokasikan service ini lewat NumberSeriesAllocator,
     // bukan oleh QueueDisplayDeviceController (QBE-CODE-002/006).

@@ -5,7 +5,9 @@ using QuilvianSystemBackend.Areas.Administrator.MasterData.Models;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.Services;
 using QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
@@ -36,18 +38,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
     public class InsuranceTariffController : ControllerBase
     {
         private const string LogCategory = "HealthServices.MasterData";
-        private const string InsuranceTariffCodePrefix = "ITR-RSMMC-";
-        private const int InsuranceTariffCodeDigitLength = 5;
+        private const string CodeAllocationFailedMessage =
+            "Kode insurance tariff gagal diterbitkan. Hubungi administrator sistem.";
 
         private readonly ApplicationDbContext _dbContext;
         private readonly LoggerService _loggerService;
+        private readonly InsuranceTariffCodeService _insuranceTariffCodeService;
 
         public InsuranceTariffController(
             ApplicationDbContext dbContext,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            InsuranceTariffCodeService insuranceTariffCodeService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
+            _insuranceTariffCodeService = insuranceTariffCodeService;
         }
 
         [HttpGet("filters/metadata")]
@@ -581,7 +586,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
-            var generatedCode = await GenerateInsuranceTariffCodeAsync();
+
+            string insuranceTariffCode;
+            try
+            {
+                insuranceTariffCode = await _insuranceTariffCodeService
+                    .AllocateInsuranceTariffCodeAsync(actorUserId, HttpContext.RequestAborted);
+            }
+            catch (NumberSeriesAllocationException)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    CodeAllocationFailedMessage));
+            }
 
             var entity = new MstInsuranceTariff
             {
@@ -589,7 +606,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 InsuranceProviderId = request.InsuranceProviderId,
                 TariffId = request.TariffId,
                 PatientClassId = NormalizeNullableGuid(request.PatientClassId),
-                InsuranceTariffCode = generatedCode,
+                InsuranceTariffCode = insuranceTariffCode,
                 InsuranceTariffName = request.InsuranceTariffName.Trim(),
                 ExternalServiceCode = NormalizeNullableString(request.ExternalServiceCode),
                 ExternalClassCode = NormalizeNullableString(request.ExternalClassCode),
@@ -916,17 +933,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     "Insurance tariff tidak ditemukan."));
             }
 
-            var lineage = (await BuildBaseQuery()
-                    .Where(x =>
-                        x.InsuranceProviderId == source.InsuranceProviderId &&
-                        x.TariffId == source.TariffId &&
-                        x.PatientClassId == source.PatientClassId &&
-                        x.BenefitPlanCode == source.BenefitPlanCode &&
-                        x.Priority == source.Priority)
-                    .ToListAsync(cancellationToken))
-                .OrderBy(x => x.EffectiveStartDate ?? DateTime.MinValue)
-                .ThenBy(x => x.CreateDateTime)
-                .ToList();
+            var lineage = await LoadVersionLineageAsync(source, cancellationToken);
 
             var today = AppDateTimeHelper.OperationalDate().Date;
             var usage = await GetUsageCountsAsync(lineage.Select(x => x.Id).ToList(), cancellationToken);
@@ -1097,6 +1104,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 var actorUserId = GetCurrentUserId();
                 var now = DateTime.UtcNow;
 
+                // Kode diterbitkan setelah seluruh validasi lolos, lewat service yang sama dengan pembuatan kontrak baru.
+                var insuranceTariffCode = await _insuranceTariffCodeService
+                    .AllocateInsuranceTariffCodeAsync(actorUserId, cancellationToken);
+
                 DateTime? supersededNewEnd = null;
                 if (superseded != null)
                 {
@@ -1112,7 +1123,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     InsuranceProviderId = source.InsuranceProviderId,
                     TariffId = source.TariffId,
                     PatientClassId = source.PatientClassId,
-                    InsuranceTariffCode = await GenerateInsuranceTariffCodeAsync(),
+                    InsuranceTariffCode = insuranceTariffCode,
                     InsuranceTariffName = source.InsuranceTariffName,
                     ExternalServiceCode = source.ExternalServiceCode,
                     ExternalClassCode = source.ExternalClassCode,
@@ -1143,7 +1154,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
-                var versionNumber = lineage.Count(x => (x.EffectiveStartDate ?? DateTime.MinValue) <= startDate.Value) + 1;
+                // Nomor versi = posisi versi baru pada riwayat yang sama dengan GET /{id}/versions, bukan hitungan baru.
+                // Riwayat itu juga memuat versi tidak aktif, sedangkan `lineage` di atas hanya yang aktif; menghitungnya
+                // sendiri bisa menghasilkan nomor yang berbeda dari yang kemudian tampil di daftar versi.
+                var history = await LoadVersionLineageAsync(entity, cancellationToken);
+                var position = history.FindIndex(x => x.Id == entity.Id);
+                var versionNumber = position < 0 ? history.Count : position + 1;
 
                 await _loggerService.AuditAsync(
                     LogCategory,
@@ -1181,6 +1197,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     },
                     "Versi baru insurance tariff berhasil dibuat."));
             }
+            catch (NumberSeriesAllocationException)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    CodeAllocationFailedMessage));
+            }
             catch (DbUpdateException)
             {
                 await transaction.RollbackAsync(CancellationToken.None);
@@ -1188,6 +1211,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     StatusCodes.Status409Conflict,
                     "Versi baru tidak dapat disimpan karena kontrak ini sedang diubah oleh proses lain. Muat ulang dan coba lagi."));
             }
+        }
+
+        /// <summary>
+        /// Riwayat versi satu garis kontrak (penanggung + tarif + paket + kelas + prioritas), dari yang tertua.
+        /// Satu-satunya sumber urutan dan nomor versi: daftar versi dan respons pembuatan versi memakainya bersama,
+        /// sehingga nomor yang dikembalikan saat versi dibuat selalu sama dengan yang tampil di daftar.
+        /// </summary>
+        private async Task<List<MstInsuranceTariff>> LoadVersionLineageAsync(
+            MstInsuranceTariff source,
+            CancellationToken cancellationToken)
+        {
+            return (await BuildBaseQuery()
+                    .Where(x =>
+                        x.InsuranceProviderId == source.InsuranceProviderId &&
+                        x.TariffId == source.TariffId &&
+                        x.PatientClassId == source.PatientClassId &&
+                        x.BenefitPlanCode == source.BenefitPlanCode &&
+                        x.Priority == source.Priority)
+                    .ToListAsync(cancellationToken))
+                .OrderBy(x => x.EffectiveStartDate ?? DateTime.MinValue)
+                .ThenBy(x => x.CreateDateTime)
+                .ToList();
         }
 
         private static string ResolveEffectiveStatus(bool isActive, DateTime? start, DateTime? end, DateTime today)
@@ -1420,43 +1465,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             }
 
             return (true, null);
-        }
-
-        private async Task<string> GenerateInsuranceTariffCodeAsync()
-        {
-            var existingCodes = await _dbContext.Set<MstInsuranceTariff>()
-                .AsNoTracking()
-                .Where(x => !x.IsDelete && x.InsuranceTariffCode.StartsWith(InsuranceTariffCodePrefix))
-                .Select(x => x.InsuranceTariffCode)
-                .ToListAsync();
-
-            var usedNumbers = existingCodes
-                .Select(TryExtractInsuranceTariffSequenceNumber)
-                .Where(x => x.HasValue)
-                .Select(x => x!.Value)
-                .ToHashSet();
-
-            var nextNumber = 1;
-
-            while (usedNumbers.Contains(nextNumber))
-                nextNumber++;
-
-            return $"{InsuranceTariffCodePrefix}{nextNumber.ToString().PadLeft(InsuranceTariffCodeDigitLength, '0')}";
-        }
-
-        private static int? TryExtractInsuranceTariffSequenceNumber(string insuranceTariffCode)
-        {
-            if (string.IsNullOrWhiteSpace(insuranceTariffCode))
-                return null;
-
-            if (!insuranceTariffCode.StartsWith(InsuranceTariffCodePrefix, StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            var numberText = insuranceTariffCode[InsuranceTariffCodePrefix.Length..];
-
-            return int.TryParse(numberText, out var number)
-                ? number
-                : null;
         }
 
         private static IQueryable<MstInsuranceTariff> ApplyDateFilter(
