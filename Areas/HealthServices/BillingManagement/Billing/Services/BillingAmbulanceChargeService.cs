@@ -34,17 +34,20 @@ public sealed class BillingAmbulanceChargeService
     private readonly ApplicationDbContext _dbContext;
     private readonly BillingInvoiceService _invoiceService;
     private readonly BillingAmbulancePriceResolver _priceResolver;
+    private readonly BillingAmbulanceCoverageHintService _coverageHintService;
     private readonly LoggerService _loggerService;
 
     public BillingAmbulanceChargeService(
         ApplicationDbContext dbContext,
         BillingInvoiceService invoiceService,
         BillingAmbulancePriceResolver priceResolver,
+        BillingAmbulanceCoverageHintService coverageHintService,
         LoggerService loggerService)
     {
         _dbContext = dbContext;
         _invoiceService = invoiceService;
         _priceResolver = priceResolver;
+        _coverageHintService = coverageHintService;
         _loggerService = loggerService;
     }
 
@@ -122,6 +125,12 @@ public sealed class BillingAmbulanceChargeService
             .ToList();
         var pricing = await _priceResolver.ResolveManyAsync(encounterId, classified, null, cancellationToken);
 
+        // Petunjuk tanggungan untuk penanggung Asuransi kunjungan (informasi; baca-saja). Tanpa kunjungan atau untuk
+        // Tunai/Penjamin Perusahaan: kosong, karena penjelasan harganya sudah ada pada keputusan harga di atas.
+        var coverageHints = encounterId.HasValue && encounterId.Value != Guid.Empty
+            ? await _coverageHintService.GetForEncounterAsync(encounterId.Value, classified, null, cancellationToken)
+            : new Dictionary<Guid, AmbulanceCoverageHintResponse>();
+
         var options = new List<AmbulanceTariffOptionResponse>();
         foreach (var tariff in classified)
         {
@@ -135,7 +144,8 @@ public sealed class BillingAmbulanceChargeService
                 ServiceDirection = classification.ServiceDirection,
                 DistanceCategory = classification.DistanceCategory,
                 UnitPrice = tariff.NormalPrice,
-                Pricing = pricing.GetValueOrDefault(tariff.Id)
+                Pricing = pricing.GetValueOrDefault(tariff.Id),
+                CoverageHint = coverageHints.GetValueOrDefault(tariff.Id)
             });
         }
 

@@ -1849,9 +1849,11 @@ try
     builder.Services.AddScoped<BillingInvoiceService>();
 
     builder.Services.AddScoped<BillingAmbulancePriceResolver>();
+    builder.Services.AddScoped<BillingAmbulanceCoverageHintService>();
     builder.Services.AddScoped<BillingAmbulanceChargeService>();
 
     builder.Services.AddScoped<BillingAmbulanceTariffService>();
+    builder.Services.AddScoped<BillingAmbulanceCoverageSettingService>();
 
     builder.Services.AddScoped<BillingInsuranceInvoiceDocumentService>();
 
