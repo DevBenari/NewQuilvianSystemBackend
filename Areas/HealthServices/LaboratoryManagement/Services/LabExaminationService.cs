@@ -1533,6 +1533,116 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             return LabReferenceFlag.Normal;
         }
 
+        /// <summary>
+        /// BE-LAB-105 — rujukan yang berlaku <b>saat hasil disimpan</b> bagi lembar hasil pasien
+        /// (<c>LabPatientResultContentReader</c>).
+        ///
+        /// <b>Satu aturan dengan halaman hasil.</b> Rentang dibaca lewat
+        /// <see cref="LoadNormalRangesAtResultAsync"/> dan penanda lewat
+        /// <see cref="ResolveReferenceFlag"/> — rentang yang tercetak adalah rentang yang
+        /// menghasilkan penandanya. Mencetak rentang hari ini di samping penanda lama dapat
+        /// menghasilkan <c>H 16,3</c> di sebelah rujukan <c>13,0 - 17,0</c>.
+        ///
+        /// Jumlah kueri tetap (paling banyak empat), berapa pun barisnya.
+        /// </summary>
+        internal async Task<Dictionary<Guid, LabResultReferenceAtResult>> ReadReferenceAtResultAsync(
+            IReadOnlyCollection<Guid> examinationIds,
+            CancellationToken cancellationToken = default)
+        {
+            var hasil = new Dictionary<Guid, LabResultReferenceAtResult>();
+
+            if (examinationIds.Count == 0)
+            {
+                return hasil;
+            }
+
+            var rows = await ProjectResultFormRows(
+                    _dbContext.LabExaminations.Where(x => examinationIds.Contains(x.Id) && !x.IsDelete))
+                .ToListAsync(cancellationToken);
+
+            var terisi = rows
+                .Where(x => x.ResultEnteredAt.HasValue && x.ResultValueBoundId.HasValue)
+                .ToList();
+
+            if (terisi.Count == 0)
+            {
+                return hasil;
+            }
+
+            var ranges = await LoadNormalRangesAtResultAsync(
+                terisi.Where(x => !x.ResultOptionId.HasValue && x.ResultNumeric.HasValue).ToList(),
+                cancellationToken);
+
+            // Pilihan: yang dipakai hasil (penanda) dan pilihan normal batasnya (teks rujukan).
+            // Pilihan yang dipakai hasil tidak dapat dihapus (Restrict), sehingga dibaca tanpa
+            // menyaring IsDelete; daftar pilihan normal mengikuti pilihan yang masih ada.
+            var optionIds = terisi
+                .Where(x => x.ResultOptionId.HasValue)
+                .Select(x => x.ResultOptionId!.Value)
+                .Distinct()
+                .ToList();
+
+            var choiceBoundIds = terisi
+                .Where(x => x.ResultOptionId.HasValue)
+                .Select(x => x.ResultValueBoundId!.Value)
+                .Distinct()
+                .ToList();
+
+            var options = optionIds.Count == 0
+                ? new List<OptionAtResult>()
+                : await _dbContext.Set<LabValueOption>()
+                    .AsNoTracking()
+                    .Where(x => optionIds.Contains(x.Id) ||
+                                (choiceBoundIds.Contains(x.ValueBoundId) && !x.IsDelete && !x.IsOutOfReference))
+                    .OrderBy(x => x.SortOrder)
+                    .Select(x => new OptionAtResult(x.Id, x.ValueBoundId, x.OptionName, x.IsOutOfReference, x.IsDelete))
+                    .ToListAsync(cancellationToken);
+
+            var optionById = options.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var row in terisi)
+            {
+                if (row.ResultOptionId is Guid optionId)
+                {
+                    if (!optionById.TryGetValue(optionId, out var dipakai))
+                    {
+                        continue;
+                    }
+
+                    var normal = options
+                        .Where(x => x.ValueBoundId == row.ResultValueBoundId && !x.IsOutOfReference && !x.IsDelete)
+                        .Select(x => x.OptionName)
+                        .Distinct()
+                        .ToList();
+
+                    hasil[row.Id] = new LabResultReferenceAtResult(
+                        ResolveReferenceFlag(null, null, null, dipakai.IsOutOfReference),
+                        null,
+                        null,
+                        dipakai.OptionName,
+                        normal.Count == 0 ? null : string.Join(" / ", normal));
+                }
+                else if (ranges.TryGetValue(row.Id, out var range))
+                {
+                    hasil[row.Id] = new LabResultReferenceAtResult(
+                        ResolveReferenceFlag(range.Low, range.High, row.ResultNumeric, null),
+                        range.Low,
+                        range.High,
+                        null,
+                        null);
+                }
+            }
+
+            return hasil;
+        }
+
+        private sealed record OptionAtResult(
+            Guid Id,
+            Guid ValueBoundId,
+            string OptionName,
+            bool IsOutOfReference,
+            bool IsDelete);
+
 
         // =================================================================
         // Kelengkapan dan konsultasi hasil Patologi Klinik dan Mikrobiologi
@@ -2015,4 +2125,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
     /// <summary>Bentrokan dengan keadaan yang sudah berjalan. Dipetakan menjadi <c>409</c>.</summary>
     public sealed class LabExaminationConflictException(string message) : Exception(message);
+
+    /// <summary>
+    /// BE-LAB-105 — rujukan satu hasil pada saat disimpan. Rentang bagi hasil angka; nama pilihan
+    /// dan pilihan normalnya bagi hasil pilihan. Bukan kontrak API.
+    /// </summary>
+    internal sealed record LabResultReferenceAtResult(
+        LabReferenceFlag? Flag,
+        decimal? NormalLow,
+        decimal? NormalHigh,
+        string? OptionName,
+        string? NormalOptionsText);
 }

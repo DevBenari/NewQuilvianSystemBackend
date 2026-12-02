@@ -530,6 +530,12 @@ try
     builder.Services.AddScoped<LabReportNumberService>();
     builder.Services.AddScoped<LabDisciplineSettingService>();
     builder.Services.AddScoped<LabPatientDeliverySettingService>();
+    // BE-LAB-105 — isi dokumen hasil pasien, templat PDF, Preview (02-backend-architecture.md 34.4).
+    builder.Services.AddScoped<LabPatientResultContentReader>();
+    builder.Services.AddSingleton<LabPatientResultPdfRenderer>();
+    // BE-LAB-106 — arsip privat versi dokumen hasil pasien (34.10 no. 6).
+    builder.Services.AddScoped<LabPatientResultFileStore>();
+    builder.Services.AddScoped<LabPatientResultDocumentService>();
     builder.Services.AddScoped<LabConfirmingDoctorResolver>();
     builder.Services.AddScoped<LabClinicalPrivilegeResolver>();
     builder.Services.AddScoped<LabResultValidationService>();

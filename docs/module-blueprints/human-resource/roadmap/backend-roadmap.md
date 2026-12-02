@@ -9085,3 +9085,83 @@ BE-HRD-470 ✅
 | `BE-HRD-FIN-REC-018` | Penguatan Handoff & daftar `handoffs/eligible-offers` + recovery onboarding tanpa duplikasi | Pelengkap `BE-HRD-061`, `FIN-HRD-REC-JRN-03` | Langsung (Non-Schema) | ✅ **IMPLEMENTED** (`handoffs/eligible-offers` live `200 OK` & recovery onboarding xUnit lulus) |
 | `BE-HRD-FIN-REC-019` | Audit keamanan IDOR, privasi NIK/medis, otorisasi per action, aktor server, audit log | Lintas `BE-HRD-052..061` | Langsung (Non-Schema) | ✅ **IMPLEMENTED** (`QBE Strict 0 VIOLATION`, masking NIK & medis live + negative RBAC `401`/`403`) |
 | `BE-HRD-FIN-REC-020` | Verifikasi `dotnet build`, `Invoke-QbeConformanceCheck.ps1 -Mode Strict`, uji integrasi SQLite & API lokal, laporan | Gerbang Verifikasi BE | Langsung | ✅ **IMPLEMENTED** (`dotnet build 0 Error(s)`, `QBE Strict 0 VIOLATION` / 16 berkas, xUnit SQLite `8/8 PASS` via `RecruitmentRunner.csproj`, live `7196` lulus; proyek `HumanResourceTests.csproj` utuh terganjal berkas payroll pre-existing) — [Laporan BE](../task/report/backend/FIN-HRD-REC-FIN-BE-01-20.md) |
+
+---
+
+## 38. Tindak Lanjut Temuan `FE-HRD-417` — Batas Tanggal Daftar Dinas Luar (`BE-HRD-471`, 2 Desember 2026)
+
+> **Asal**: temuan T1 laporan [`FE-HRD-417`](../task/report/frontend/FE-HRD-417.md) bagian 3. Pembuatan task diputuskan pengguna 2 Desember 2026 ("lanjutkan sampai selesai" atas usulan pass blueprint T1/T2). Perbaikan cacat terhadap kontrak `v31` yang sudah disetujui: tanpa endpoint baru, tanpa perubahan bentuk request/response, tanpa migration. Pasangan frontend: `FE-HRD-423` (roadmap frontend bagian 38).
+
+| Field | Nilai |
+| --- | --- |
+| `blueprint_id` / revision | `HRD-BP-001` / manifest revision `72` |
+| Kontrak | `v31` approved — API 37.5 (`GET …/self-services/…/official-duties`), daftar HR dinas luar; Acceptance 40 (`AT-HRD-PK-55`) |
+| Source acuan | Backend `5eb38bcb` (branch `yoga`); `OfficialDutyRequestService.cs` tidak berubah sejak `4d2c0162` |
+| Rentang task | `BE-HRD-471` (1 task) |
+
+### Fakta source
+
+| Fakta | Bukti |
+| --- | --- |
+| `GetPagedAsync` membentuk batas dengan `StartDate.ToDateTime(TimeOnly.MinValue)` dan `EndDate.ToDateTime(TimeOnly.MaxValue)` (`DateTimeKind.Unspecified`) lalu membandingkannya dengan kolom `timestamp with time zone` | `OfficialDutyRequestService.cs` baris 94–104; `HrdOfficialDutyRequestConfiguration.cs` baris 25–26 |
+| Npgsql menolak `DateTime` `Unspecified` untuk `timestamptz` → `500` pada daftar ESS (selalu mengirim rentang bulan) dan daftar HR bila tanggal diisi | Log `GLOBAL_UNHANDLEDEXCEPTION` di `FE-HRD-417`; `GET …/official-duties?startDate=2026-12-01&endDate=2026-12-31` `500` |
+| Pola layanan kehadiran lain: tanggal kalender WIB → tengah malam WIB dalam UTC (`WibMidnightUtc`) | `AttendanceDeviceIncidentService.cs` baris 196; `AttendancePeriodService.cs` baris 789–790 |
+
+### Grafik B104
+
+```text
+{Kontrak v31 ✅} ─> BE-HRD-471 ✅ (batas tanggal WIB→UTC) ─> ulang AT-HRD-PK-55 (FE-HRD-423 / FE-HRD-417)
+```
+
+#### ✅ `BE-HRD-471` — Daftar dinas luar dengan batas tanggal tidak lagi `500`
+* **Slice / MVP**: `A52-B` / `MVP-77` · `EPIC HRD-133` (perbaikan temuan verifikasi)
+* **Status**: ✅ Selesai (2026-12-02). 3/3 acceptance criteria terpenuhi: `OfficialDutyDateRangeTests` 4/4 + `OfficialDutySelfServiceTests` 7/7 (kontrol negatif batas tengah malam UTC → 2/4 gagal), regresi HR 525/528 (3 gagal uji workflow yang juga gagal pada `HEAD` tanpa perubahan ini), QBE Strict bersih dengan probe kontrol. API backend lokal ke devYoga: daftar HR dengan `startDate`/`endDate` `200` (sebelumnya `500`); layar ESS Dinas Luar gilang: lihat, unduh, batal berhasil. Temuan F1: pemeriksaan periode tertutup saat membuat surat tugas memakai tanggal UTC (untuk pass blueprint). Laporan: [BE-HRD-471](../task/report/backend/BE-HRD-471.md)
+* **Outcome**: `OfficialDutyRequestService.GetPagedAsync` menerjemahkan `StartDate`/`EndDate` (tanggal kalender WIB) menjadi batas UTC `DateTimeKind.Utc`: awal = tengah malam WIB `StartDate`, akhir eksklusif = tengah malam WIB `EndDate + 1`. Surat tugas tampil bila rentangnya beririsan dengan rentang tanggal. Berlaku untuk daftar HR dan ESS (ESS memanggil `GetPagedAsync`).
+* **Requirement / keputusan**: `FR-PK-036`; `HRD-DEC-252`
+* **Kontrak**: `v31` — API 37.5 (tanpa perubahan bentuk); Acceptance `AT-HRD-PK-50`, `AT-HRD-PK-55`
+* **Reuse**: pola `WibMidnightUtc` layanan kehadiran
+* **Cakupan**: `Areas/Corporate/HumanResource/AttendanceManagement/Services/OfficialDutyRequestService.cs`; uji harness HR
+* **Dependencies**: Kontrak `v31` ✅
+* **Acceptance Criteria**:
+  1. `GET` daftar HR dan daftar ESS dengan `startDate`/`endDate` → `200` pada PostgreSQL (backend lokal devYoga), bukan `500`.
+  2. Batas mengikuti tanggal WIB: surat tugas 1 Jan 2027 05.00 WIB (31 Des 22.00 UTC) **tidak** masuk filter `endDate=2026-12-31`; surat tugas yang berakhir 1 Des 2026 06.00 WIB (30 Nov 23.00 UTC) masuk filter `startDate=2026-12-01`.
+  3. Parameter yang dikirim ke penyedia data ber-`DateTimeKind.Utc`; tanpa tanggal perilaku tidak berubah.
+* **Verifikasi**: uji harness dengan kontrol negatif (mutasi kembali ke batas tengah malam UTC → AC2 gagal); regresi uji dinas luar; build; QBE Strict; API backend lokal ke devYoga (bukti Npgsql nyata).
+* **Risiko / pemilik**: `CreateAsync` menurunkan tanggal periode dari `StartAt`/`EndAt` UTC (`DateOnly.FromDateTime`) — di luar cakupan, dicatat sebagai temuan bila terbukti; Technical Owner HR.
+* **DoD**: AC terbukti, laporan `task/report/backend/BE-HRD-471.md`.
+
+#### ✅ `BE-HRD-472` — Catatan panggilan siaga membawa batas jawab
+* **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-115` (celah kontrak yang ditemukan saat memulai `FE-HRD-317`)
+* **Status**: ✅ Selesai (2026-12-02). 3/3 acceptance criteria terpenuhi: `OnCallCallTests` 10/10 (2/2 mutasi tertangkap), regresi HR 526/529 (3 gagal uji Workflow yang juga gagal pada `HEAD`), QBE Strict bersih; API devYoga: `answerTimeoutMinutes` 10 dan `answerDeadlineAt` = jam panggil + 10 menit pada empat catatan uji `UJI-A52-317`; dipakai layar `FE-HRD-317`. Kontrak `v26` perlu disegarkan di pass blueprint (dua ruas additive). Laporan: [BE-HRD-472](../task/report/backend/BE-HRD-472.md)
+* **Asal**: AC `FE-HRD-317` ("tombol kedaluwarsa nonaktif sebelum batas jawab", desain `03` 31.2) tidak dapat dipenuhi karena `MstOnCallType.AnswerTimeoutMinutes` tidak ada di respons API mana pun (`OnCallAssignmentResponse`, `OnCallCallResponse`, `OnCallTypeResponse`). Pengguna memilih menambah ruas di backend (2 Desember 2026).
+* **Outcome**: `OnCallCallResponse` mendapat `AnswerTimeoutMinutes` (int?, dari jenis siaga penugasan; `null` bila belum ditetapkan) dan `AnswerDeadlineAt` (DateTime?, UTC = `CalledAt` + batas jawab). Berlaku pada `GET {id}/calls` dan semua respons pencatatan panggilan. Aturan `VR-PK-10` di server tidak berubah.
+* **Requirement / keputusan**: `FR-PK-020`; `HRD-DEC-198`, `HRD-DEC-205`; `VR-PK-10`
+* **Kontrak**: `v26` On-Call `calls` — perubahan **additive** (dua ruas respons). Tabel kontrak terkunci hash tidak disunting saat delivery; penyegaran dicatat untuk pass blueprint
+* **Reuse**: `OnCallCallService.MapAsync`, `TrxOnCallAssignment.OnCallType`
+* **Cakupan**: `SchedulingManagement/DTOs/OnCallCallDtos.cs`, `SchedulingManagement/Services/OnCallCallService.cs`; uji harness
+* **Dependencies**: `BE-HRD-352` ✅
+* **Acceptance Criteria**:
+  1. Daftar dan respons pencatatan memuat `answerTimeoutMinutes` sesuai jenis siaga dan `answerDeadlineAt` = jam panggil + batas jawab.
+  2. Jenis siaga tanpa batas jawab (≤ 0) → kedua ruas `null`; tidak ada galat.
+  3. Uji siaga yang ada (`OnCallCallTests`) tetap lulus; ruas lain tidak berubah.
+* **Verifikasi**: harness dengan kontrol negatif; build; QBE; API backend lokal ke devYoga.
+* **Risiko / pemilik**: rendah, additive; Technical Owner HR.
+* **DoD**: AC terbukti, laporan `task/report/backend/BE-HRD-472.md`.
+
+#### ✅ `BE-HRD-473` — Metadata layanan mandiri dispensasi (batas hari mundur untuk pegawai)
+* **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-116` (celah kontrak yang ditemukan saat memulai `FE-HRD-318`)
+* **Status**: ✅ Selesai (2026-12-02). 3/3 acceptance criteria terpenuhi: uji dispensasi + registri hak akses 123/123 (2/2 mutasi tertangkap), regresi HR 528/531 (3 gagal uji Workflow yang juga gagal pada `HEAD`), QBE Strict bersih; API devYoga akun gilang: `403` sebelum diberi hak, `200` dengan `maxBackdatedDays` 3 sesudahnya; dipakai formulir ESS `FE-HRD-318`. Kontrak `v26` perlu disegarkan di pass blueprint (endpoint additive). Laporan: [BE-HRD-473](../task/report/backend/BE-HRD-473.md)
+* **Asal**: AC `FE-HRD-318` ("batas 3 hari ditampilkan sebelum kirim", desain `03` 31.2) tidak dapat dipenuhi di layanan mandiri: `MaxBackdatedDays` hanya dikirim `GET attendance/dispensations/filters/metadata` (`AttendanceDispensation : Read`, hak HR). Pengguna memilih menambah endpoint ESS (2 Desember 2026).
+* **Outcome**: `GET api/v1/self-services/human-resource/attendance-dispensations/filters/metadata` (`MyAttendanceDispensation : Read`) mengembalikan `DispensationFilterMetadataResponse` yang sama (status, jenis, ukuran halaman, `MaxBackdatedDays` dari setelan kehadiran). Tanpa data pegawai lain.
+* **Requirement / keputusan**: `FR-PK-023`; `HRD-DEC-200`, `HRD-ASM-76`; `VR-PK-14`
+* **Kontrak**: `v26` Self Services Attendance Dispensation — endpoint **additive**; tabel kontrak terkunci hash tidak disunting, penyegaran dicatat untuk pass blueprint
+* **Reuse**: `AttendanceDispensationService.GetMetadataAsync`
+* **Cakupan**: `SelfServices/HumanResource/Controllers/AttendanceDispensationSelfServiceController.cs`; uji harness
+* **Dependencies**: `BE-HRD-353` ✅
+* **Acceptance Criteria**:
+  1. Pegawai dengan `MyAttendanceDispensation : Read` mendapat `maxBackdatedDays` sesuai setelan (bawaan 3) beserta pilihan jenis dan status.
+  2. Tanpa hak → `403`; endpoint terdaftar di registri hak akses tanpa aksi baru.
+  3. Endpoint ESS lain tidak berubah.
+* **Verifikasi**: harness dengan kontrol negatif; build; QBE; API backend lokal ke devYoga.
+* **Risiko / pemilik**: rendah, additive; Technical Owner HR.
+* **DoD**: AC terbukti, laporan `task/report/backend/BE-HRD-473.md`.
