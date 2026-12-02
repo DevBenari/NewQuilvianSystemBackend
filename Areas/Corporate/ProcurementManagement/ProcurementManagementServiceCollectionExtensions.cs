@@ -101,6 +101,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             // (PBJ-PP-INT 1.2 §2).
             services.AddScoped<ProcurementPackageService>();
 
+            // BE-PBJ-PS-015 — pecah paket (PBJ-DEC-083); batal paket ada di ProcurementPackageService (PBJ-DEC-077).
+            services.AddScoped<ProcurementPackageSplitService>();
+
             // BE-PBJ-PS-007 — persiapan paket: ubah persiapan, saran metode, kriteria teknis, evaluator.
             services.AddScoped<ProcurementPackagePreparationService>();
 

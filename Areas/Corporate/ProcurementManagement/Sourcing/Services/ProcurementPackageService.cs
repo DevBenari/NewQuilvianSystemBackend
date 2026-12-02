@@ -4,6 +4,7 @@ using Npgsql;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Constants;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Services;
+using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Planning.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Request.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Request.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Sourcing.DTOs;
@@ -62,7 +63,19 @@ public sealed class ProcurementPackageService
     private readonly AccessPermissionService _accessPermissionService;
     private readonly ProcurementDocumentHistoryWriter _historyWriter;
     private readonly ProcurementPurchaseRequestService _purchaseRequestService;
+    private readonly ProcurementBudgetCommitmentService _commitmentService;
     private readonly LoggerService _loggerService;
+
+    /// <summary>Status yang boleh dibatalkan (PBJ-PS-STATE 1.0 bagian 1): bukan persetujuan berjalan dan belum dipesan.</summary>
+    private static readonly IReadOnlySet<string> CancellableStatuses = new HashSet<string>(StringComparer.Ordinal)
+    {
+        ProcurementStatuses.Package.Draft,
+        ProcurementStatuses.Package.PreparationReturned,
+        ProcurementStatuses.Package.ReadyForRfq,
+        ProcurementStatuses.Package.RfqOpen,
+        ProcurementStatuses.Package.Evaluation,
+        ProcurementStatuses.Package.Awarded
+    };
 
     public ProcurementPackageService(
         ApplicationDbContext dbContext,
@@ -70,6 +83,7 @@ public sealed class ProcurementPackageService
         AccessPermissionService accessPermissionService,
         ProcurementDocumentHistoryWriter historyWriter,
         ProcurementPurchaseRequestService purchaseRequestService,
+        ProcurementBudgetCommitmentService commitmentService,
         LoggerService loggerService)
     {
         _dbContext = dbContext;
@@ -77,6 +91,7 @@ public sealed class ProcurementPackageService
         _accessPermissionService = accessPermissionService;
         _historyWriter = historyWriter;
         _purchaseRequestService = purchaseRequestService;
+        _commitmentService = commitmentService;
         _loggerService = loggerService;
     }
 
@@ -394,6 +409,92 @@ public sealed class ProcurementPackageService
         await transaction.CommitAsync(cancellationToken);
 
         await AuditAsync("ProcurementPackage.LineRemove", package, actorUserId, 1);
+        return await BuildResponseAsync(package.Id, await CanViewPriceAsync(user), cancellationToken);
+    }
+
+    /// <summary>
+    /// Batalkan paket (BE-PBJ-PS-015; PBJ-DEC-077; PBJ-PS-STATE 1.0 bagian 1). Boleh dari <c>DRAFT</c> sampai <c>AWARDED</c> selama
+    /// tidak ada persetujuan berjalan; paket <c>ORDERED</c> → 409 <c>PBJ-VAL-147</c>; alasan wajib (422 <c>PBJ-VAL-148</c>).
+    /// Dalam satu transaksi: komitmen pagu penetapan yang disetujui dilepas, semua baris PR dilepas sehingga PR
+    /// <c>CONVERTED_TO_PACKAGE</c> kembali <c>APPROVED</c>, RFQ <c>DRAFT</c>/<c>SENT</c> menjadi <c>CANCELLED</c>; RFQ dan penawaran
+    /// tetap tersimpan sebagai riwayat.
+    /// </summary>
+    /// <remarks>
+    /// Contoh: penetapan PKT-000012 ke PT Sehat Medika Rp 41.250.000 sudah disetujui, vendor mundur sebelum PO. Andi
+    /// membatalkan dengan alasan "vendor mengundurkan diri" → komitmen Rp 41.250.000 dilepas, 15 kursi roda dari tiga PR siap
+    /// dipaketkan ulang.
+    /// </remarks>
+    public async Task<PackageResponse> CancelAsync(
+        ClaimsPrincipal user, Guid id, CancelPackageRequest request, CancellationToken cancellationToken)
+    {
+        var actorUserId = ProcurementDataScopeService.GetUserId(user);
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+            throw new ProcurementSourcingValidationException("PBJ-VAL-148", "Tuliskan alasannya.");
+        if (!await (await ScopedAsync(user, cancellationToken)).AnyAsync(x => x.Id == id, cancellationToken))
+            throw new KeyNotFoundException(NotFoundMessage);
+
+        var package = await _dbContext.PrcPackages.FirstAsync(x => x.Id == id, cancellationToken);
+        if (package.Status == ProcurementStatuses.Package.Ordered)
+            throw new ProcurementSourcingConflictException("PBJ-VAL-147", "Paket yang sudah dipesan tidak dapat dibatalkan di Pengadaan.");
+        if (!CancellableStatuses.Contains(package.Status))
+            throw new ProcurementSourcingConflictException("PBJ-VAL-128",
+                $"Tindakan ini tidak dapat dilakukan pada status {LabelOf(package.Status)}.");
+        if (package.RowVersion != request.ExpectedRowVersion)
+            throw new ProcurementSourcingConflictException("PBJ-VAL-090", StaleMessage);
+
+        var now = DateTimeOffset.UtcNow;
+        var sources = await _dbContext.PrcPackageItemSources
+            .Where(s => s.PackageItem!.PackageId == id && !s.IsDelete && !s.IsReleased)
+            .ToListAsync(cancellationToken);
+        foreach (var source in sources)
+        {
+            // Sumber dilepas agar index unik sumber aktif tidak menahan baris PR saat dipaketkan ulang.
+            source.IsReleased = true;
+            source.ReleasedAt = now;
+            source.UpdateBy = actorUserId;
+            source.UpdateDateTime = now.UtcDateTime;
+        }
+        var lineIds = sources.Select(s => s.PurchaseRequestLineId).Distinct().ToList();
+
+        var openRfqs = await _dbContext.PrcRfqs
+            .Where(x => x.PackageId == id && !x.IsDelete &&
+                        (x.Status == ProcurementStatuses.Rfq.Draft || x.Status == ProcurementStatuses.Rfq.Sent))
+            .ToListAsync(cancellationToken);
+        foreach (var rfq in openRfqs)
+        {
+            rfq.Status = ProcurementStatuses.Rfq.Cancelled;
+            rfq.RowVersion = Guid.NewGuid();
+            rfq.UpdateBy = actorUserId;
+            rfq.UpdateDateTime = now.UtcDateTime;
+        }
+
+        var approvedAwards = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .Where(x => x.PackageId == id && !x.IsDelete && x.Status == ProcurementStatuses.Award.Approved)
+            .Select(x => x.Id)
+            .ToListAsync(cancellationToken);
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var releasedCommitments = 0;
+        foreach (var awardId in approvedAwards)
+            releasedCommitments += await _commitmentService.ReleaseAsync(ProcurementDocumentTypes.PackageAward, awardId, actorUserId, cancellationToken);
+        await _purchaseRequestService.ReleaseLinesAsync(lineIds, package.Id, actorUserId, now, reason, cancellationToken);
+
+        var fromStatus = package.Status;
+        package.Status = ProcurementStatuses.Package.Cancelled;
+        package.CancelReason = reason;
+        package.RowVersion = Guid.NewGuid();
+        package.UpdateBy = actorUserId;
+        package.UpdateDateTime = now.UtcDateTime;
+        _historyWriter.Record(
+            ProcurementDocumentTypes.Package, package.Id, package.PackageNumber, ProcurementDocumentHistoryActions.Cancel,
+            fromStatus, package.Status, reason,
+            new { PurchaseRequestLineIds = lineIds, ReleasedCommitments = releasedCommitments, CancelledRfqIds = openRfqs.Select(x => x.Id).ToList() },
+            actorUserId, now);
+        await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await AuditAsync("ProcurementPackage.Cancel", package, actorUserId, lineIds.Count);
         return await BuildResponseAsync(package.Id, await CanViewPriceAsync(user), cancellationToken);
     }
 

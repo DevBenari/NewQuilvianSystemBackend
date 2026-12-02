@@ -102,6 +102,83 @@ public sealed class ProcurementPackagePreparationService
         };
     }
 
+    /// <summary>
+    /// Calon evaluator teknis paket (amandemen BE-PBJ-PS-007, keputusan pemilik 2 Desember 2026; delta F-1 FE-PBJ-PS-003): akun
+    /// aktif yang penempatannya (unit × jabatan, aktif, tidak batal, dan masih berlaku) diberi izin
+    /// <c>ProcurementTechnicalEvaluation : Evaluate</c> di Akses Role. Penyaringnya sama dengan
+    /// <see cref="AccessPermissionService.HasAccessAsync"/>, tanpa daftar peran, unit, atau jabatan di kode. Evaluator aktif paket
+    /// selalu ikut (ditandai <c>IsAssigned</c>) walau izinnya sudah dicabut. Maksimal 100 baris, urut nama; <paramref name="search"/>
+    /// mencari di nama. Contoh: Dedi (IPSRS, jabatan berizin Evaluate) tampil; Andi (Pengadaan, tanpa izin) tidak.
+    /// </summary>
+    public async Task<List<PackageEvaluatorOptionResponse>> GetEvaluatorOptionsAsync(
+        ClaimsPrincipal user, Guid id, string? search, CancellationToken cancellationToken)
+    {
+        if (!await _packageService.IsInScopeAsync(user, id, cancellationToken))
+            throw new KeyNotFoundException(NotFoundMessage);
+
+        var action = await _dbContext.SysActionAccesses.AsNoTracking()
+            .Where(x => x.ActionName == ProcurementPermissions.EvaluateAction && x.IsActive && !x.IsDelete && !x.IsSystemOnly
+                && x.ControllerAccess != null && x.ControllerAccess.ControllerName == ProcurementPermissions.TechnicalEvaluationResource
+                && x.ControllerAccess.IsActive && !x.ControllerAccess.IsDelete && !x.ControllerAccess.IsSystemOnly)
+            .Select(x => new { x.Id, x.ControllerAccessId })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var now = DateTime.UtcNow;
+        var holderIds = new List<Guid>();
+        if (action != null)
+        {
+            holderIds = await (
+                from organization in _dbContext.ApplicationUserOrganizations.AsNoTracking()
+                join policy in _dbContext.SysAccessPolicies.AsNoTracking()
+                    on new { organization.DepartmentId, organization.PositionId } equals new { policy.DepartmentId, policy.PositionId }
+                where organization.IsActive && !organization.IsDelete && !organization.IsCancel
+                      && (!organization.EffectiveStartDate.HasValue || organization.EffectiveStartDate.Value <= now)
+                      && (!organization.EffectiveEndDate.HasValue || organization.EffectiveEndDate.Value >= now)
+                      && policy.ControllerAccessId == action.ControllerAccessId
+                      && policy.ActionAccessId == action.Id
+                      && policy.IsAllowed && policy.IsActive && !policy.IsDelete
+                select organization.UserId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        }
+
+        var assignedIds = await _dbContext.PrcPackageEvaluators.AsNoTracking()
+            .Where(x => x.PackageId == id && x.IsActive && !x.IsDelete)
+            .Select(x => x.EvaluatorUserId)
+            .ToListAsync(cancellationToken);
+
+        var candidateIds = holderIds.Union(assignedIds).ToList();
+        var term = search?.Trim().ToUpper();
+        var users = await _dbContext.Users.AsNoTracking()
+            .Where(u => candidateIds.Contains(u.Id) && u.IsActive && (string.IsNullOrEmpty(term) || u.DisplayName.ToUpper().Contains(term)))
+            .OrderBy(u => u.DisplayName)
+            .Take(100)
+            .Select(u => new { u.Id, u.DisplayName })
+            .ToListAsync(cancellationToken);
+
+        var userIds = users.Select(u => u.Id).ToList();
+        var placements = await _dbContext.ApplicationUserOrganizations.AsNoTracking()
+            .Where(o => userIds.Contains(o.UserId) && o.IsActive && !o.IsDelete && !o.IsCancel)
+            .OrderByDescending(o => o.IsPrimary)
+            .Select(o => new { o.UserId, DepartmentName = o.Department!.DepartmentName, PositionName = o.Position!.PositionName })
+            .ToListAsync(cancellationToken);
+        var placementOf = placements.GroupBy(p => p.UserId).ToDictionary(g => g.Key, g => g.First());
+
+        return users.Select(u =>
+        {
+            placementOf.TryGetValue(u.Id, out var placement);
+            return new PackageEvaluatorOptionResponse
+            {
+                UserId = u.Id,
+                DisplayName = u.DisplayName,
+                DepartmentName = placement?.DepartmentName,
+                PositionName = placement?.PositionName,
+                IsAssigned = assignedIds.Contains(u.Id),
+                HasEvaluatePermission = holderIds.Contains(u.Id)
+            };
+        }).ToList();
+    }
+
     // ------------------------------------------------------------------ tulis
 
     /// <summary>Ubah judul, spesifikasi dan HPS satuan barang, metode, dan alasan di luar rentang.</summary>

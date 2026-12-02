@@ -127,6 +127,32 @@ public sealed class RemovePackageSourceQuery
     [Required] public Guid ExpectedRowVersion { get; set; }
 }
 
+/// <summary>
+/// Pecah paket (BE-PBJ-PS-015; PBJ-DEC-083): barang terpilih pindah ke paket baru beserta sumber, kriteria, penawaran, dan
+/// hasil evaluasinya. Contoh: PKT-000012 berisi kursi roda dan tongkat → tongkat dipindah ke paket "Tongkat 2027".
+/// </summary>
+public sealed class SplitPackageRequest
+{
+    [Required] public Guid ExpectedRowVersion { get; set; }
+    public List<Guid> PackageItemIds { get; set; } = new();
+    [MaxLength(200)] public string? NewTitle { get; set; }
+    [MaxLength(500)] public string? Reason { get; set; }
+}
+
+/// <summary>Paket sumber sesudah dipecah dan paket baru hasil pecah.</summary>
+public sealed class SplitPackageResponse
+{
+    public PackageResponse SourcePackage { get; set; } = new();
+    public PackageResponse NewPackage { get; set; } = new();
+}
+
+/// <summary>Batalkan paket (BE-PBJ-PS-015; PBJ-DEC-077). Alasan wajib.</summary>
+public sealed class CancelPackageRequest
+{
+    [Required] public Guid ExpectedRowVersion { get; set; }
+    [MaxLength(500)] public string? Reason { get; set; }
+}
+
 /// <summary>Satu baris PR asal barang paket, lengkap dengan unit dan sumber dananya (garis pagu, PBJ-DEC-078).</summary>
 public sealed class PackageItemSourceResponse
 {
@@ -359,6 +385,31 @@ public sealed class UpdateEvaluatorsRequest
 {
     [Required] public Guid ExpectedRowVersion { get; set; }
     [MaxLength(20)] public List<Guid> EvaluatorUserIds { get; set; } = new();
+}
+
+/// <summary>
+/// Calon evaluator teknis paket (<c>GET /{id}/evaluator-options</c>; amandemen BE-PBJ-PS-007, 2 Desember 2026). Contoh:
+/// <c>{ userId, displayName: "Dedi Kurniawan", departmentName: "IPSRS", positionName: "Teknisi Elektromedis", isAssigned: false,
+/// hasEvaluatePermission: true }</c>.
+/// </summary>
+public sealed class PackageEvaluatorOptionResponse
+{
+    public Guid UserId { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Unit penempatan utama (atau penempatan aktif pertama bila tidak ada yang utama).</summary>
+    public string? DepartmentName { get; set; }
+
+    public string? PositionName { get; set; }
+
+    /// <summary><c>true</c> = sudah menjadi evaluator aktif paket ini.</summary>
+    public bool IsAssigned { get; set; }
+
+    /// <summary>
+    /// <c>false</c> = evaluator aktif paket yang izin <c>ProcurementTechnicalEvaluation : Evaluate</c>-nya sudah dicabut; tetap
+    /// tampil supaya pilihan tersimpan terbaca dan dapat dilepas.
+    /// </summary>
+    public bool HasEvaluatePermission { get; set; }
 }
 
 // =====================================================================================

@@ -61,7 +61,7 @@ BE-PBJ-PS-006 ✅ ─> BE-PBJ-PS-007 ✅ ─> BE-PBJ-PS-008 ✅ ─> BE-PBJ-PS-0
 Blok 3 — evaluasi, negosiasi, penetapan, nomor PO, pecah dan batal:
 
 ```text
-BE-PBJ-PS-010 ✅ ─> BE-PBJ-PS-011 ✅ ─> BE-PBJ-PS-012 ✅ ─> BE-PBJ-PS-013 ✅ ─> BE-PBJ-PS-014 ✅ ─> BE-PBJ-PS-015
+BE-PBJ-PS-010 ✅ ─> BE-PBJ-PS-011 ✅ ─> BE-PBJ-PS-012 ✅ ─> BE-PBJ-PS-013 ✅ ─> BE-PBJ-PS-014 ✅ ─> BE-PBJ-PS-015 ✅
 ```
 
 Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sama dengan isi kolom `Dependency`.
@@ -81,7 +81,7 @@ Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sa
 | 11 | `BE-PBJ-PS-011` | `BE-PBJ-PS-012` ✅ — 27 November 2026 |
 | 12 | `BE-PBJ-PS-012` | `BE-PBJ-PS-013` ✅ — 30 November 2026 |
 | 13 | `BE-PBJ-PS-013` | `BE-PBJ-PS-014` ✅ — 30 November 2026 |
-| 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` |
+| 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` ✅ |
 
 Rantainya sengaja lurus. Setiap tahap membutuhkan data tahap sebelumnya agar kriterianya dapat diuji lewat API: penawaran
 butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Frontend berjalan sejajar sejak master siap
@@ -119,7 +119,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | `BE-PBJ-PS-012` | Negosiasi dan perbandingan harga | `PBJ-DEC-073`, `085`; `PBJ-ASM-005`; FR-PS-040, 041 | API `negotiations`, `comparison`; VAL-137, 138 | — | Negosiasi per putaran, perbandingan dan peringkat | `BE-PBJ-PS-011` | `AT-PS-34`; terendah ditandai; penawaran terlambat/tidak lengkap tidak berperingkat | API, DB | — | Kriteria + laporan | ✅ 27 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-012.md)) |
 | `BE-PBJ-PS-013` | Penetapan disetujui menjadi komitmen pagu per unit | `PBJ-DEC-070`, `073`, `076`, `078`, `085`, `092`, `093`, `094`; FR-PS-042..044 | API §Package Award; STATE §3; VAL-139..143, 146, 148; INT §1 | `ProcurementBudgetCommitmentService`, `ProcurementVendorEligibilityService.CheckAsync`, `ProcurementApprovalGateway` | `ProcurementPackageAwardsController`, `ProcurementAwardService`, penerap `PBJ_PACKAGE_AWARD`, kondisi `PBJ_OVER_HPS` | `BE-PBJ-PS-012` | `AT-PS-40`..`46`, `55` | API, DB; matriks uji `Wfl` | Jumlah komitmen = nilai penetapan; pembulatan ke sumber terakhir | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-013.md)) |
 | `BE-PBJ-PS-014` | Nomor PO tercatat; unit peminta melihat paketnya | `PBJ-DEC-011`, `079`, `080`; `PBJ-ASM-009`; FR-PS-050, 051 | API `purchase-order`, `request-summary`; VAL-145, 146 | — | Catat nomor PO (`ORDERED`), ringkasan paket per PR tanpa harga | `BE-PBJ-PS-013` | `AT-PS-50`, `51`; `request-summary` tanpa field harga | API, DB; aktor Unit Peminta | — | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-014.md)) |
-| `BE-PBJ-PS-015` | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | — |
+| `BE-PBJ-PS-015` ✅ | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | ✅ ([laporan](../task/report/backend/BE-PBJ-PS-015.md)) |
 
 ## Kartu task
 
@@ -194,7 +194,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Cakupan | `PUT /{id}` (judul, spesifikasi, HPS satuan, metode, alasan di luar rentang); `GET /{id}/method-suggestion`; salinan metode dan aturannya saat dipilih; salinan checklist dari dokumen wajib metode dan jenis; status checklist dari lampiran `PBJ_PACKAGE` berkategori kode jenis; `PUT /{id}/items/{itemId}/criteria`; `PUT /{id}/evaluators`; HPS terkunci setelah disetujui (409 `PBJ-VAL-149`) |
 | Acceptance criteria | `AT-PS-11` (HPS Rp 42.750.000 → saran Penunjukan Langsung contoh), `AT-PS-12` (422 `PBJ-VAL-126` tanpa alasan), `AT-PS-17` (ubah master tidak mengubah salinan di paket); hapus metode yang dipakai paket → 400 `PBJ-VAL-071` (`UAT-PS-02`) |
 | DoD | Kriteria + laporan |
-| **Status** | ✅ **SELESAI 27 November 2026.** `PUT /{id}`, `GET /{id}/method-suggestion`, `PUT /{id}/items/{itemId}/criteria`, `PUT /{id}/evaluators` di service baru `ProcurementPackagePreparationService` (D-1); salinan metode dan checklist saat dipilih; status checklist dari lampiran; HPS terkunci 409 `PBJ-VAL-149`; hapus metode yang dipakai paket 400 `PBJ-VAL-071`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 7 berkas. Uji runtime 7185/`QuilvianNewDevSukma` 20/20 `PASS`: `AT-PS-11`, `AT-PS-12` (bagian persiapan), `AT-PS-17`, `UAT-PS-02`, kriteria, evaluator, kunci status (diset lewat SQL uji), ditambah cabang evaluator lampiran `BE-PBJ-PS-006`. Bagian `AT-PS-12` "kondisi `PBJ_METHOD_OUT_OF_RANGE` di `Wfl`" milik `BE-PBJ-PS-008`. Fixture dibersihkan; master metode contoh dikembalikan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-007.md) |
+| **Status** | ✅ **SELESAI 27 November 2026.** Amandemen ✅ 2 Desember 2026: `GET /{id}/evaluator-options` (calon evaluator, keputusan pemilik atas delta F-1 `FE-PBJ-PS-003`) — QBE Strict `PASS` 3 berkas, build pengguna berhasil, uji runtime 4/4 `PASS` (`E1`..`E4`). Belum: amandemen `api-contract.md`; `PUT /{id}/evaluators` belum membatasi ke calon ([laporan bagian 8](../task/report/backend/BE-PBJ-PS-007.md)). Semula: `PUT /{id}`, `GET /{id}/method-suggestion`, `PUT /{id}/items/{itemId}/criteria`, `PUT /{id}/evaluators` di service baru `ProcurementPackagePreparationService` (D-1); salinan metode dan checklist saat dipilih; status checklist dari lampiran; HPS terkunci 409 `PBJ-VAL-149`; hapus metode yang dipakai paket 400 `PBJ-VAL-071`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 7 berkas. Uji runtime 7185/`QuilvianNewDevSukma` 20/20 `PASS`: `AT-PS-11`, `AT-PS-12` (bagian persiapan), `AT-PS-17`, `UAT-PS-02`, kriteria, evaluator, kunci status (diset lewat SQL uji), ditambah cabang evaluator lampiran `BE-PBJ-PS-006`. Bagian `AT-PS-12` "kondisi `PBJ_METHOD_OUT_OF_RANGE` di `Wfl`" milik `BE-PBJ-PS-008`. Fixture dibersihkan; master metode contoh dikembalikan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-007.md) |
 
 ### ✅ `BE-PBJ-PS-008` — Persetujuan persiapan
 
@@ -263,14 +263,14 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | DoD | Kriteria + laporan |
 | **Status** | ✅ **SELESAI 30 November 2026.** `POST /procurement-packages/{id}/purchase-order` (`ProcurementPackage : RecordOrder`; hanya paket `AWARDED`, nomor dibuang spasinya dan unik antar paket tanpa peka huruf besar/kecil, paket `ORDERED`, riwayat `RECORD_ORDER`) dan `GET /procurement-packages/request-summary?purchaseRequestId=` (`ProcurementPackage : ReadSummary`; per baris PR berpaket: nomor, judul, status, vendor penetapan disetujui, nomor PO; tanpa harga; cakupan unit PR, pembuat PR, atau `ReadAllUnits`) di `ProcurementPackageOrderService`. Tanpa migration. Build Release 0 error (0 warning dari berkas yang diubah), QBE Strict `PASS` 4 berkas. Uji runtime 7185/`QuilvianNewDevSukma` (host `100.90.85.125`) putaran 2: 13/14 `PASS` + susulan `T-11b` `PASS` (`T-11` gagal satu butir karena fixture skrip tidak memberi Tim Pengadaan `ReadSummary`; 403 perilaku benar, jalur `ReadAllUnits` dibuktikan `T-11b`): `AT-PS-50` (409 `PBJ-VAL-145` menyebut paket pemakainya), `AT-PS-51` (409 `PBJ-VAL-146`), ringkasan Unit Peminta tanpa field harga, cabut penetapan sesudah PO 409 `PBJ-VAL-146` (sisa `BE-PBJ-PS-013`). Matriks `Wfl` uji dicabut sesudah uji; putaran 1 berhenti karena kesalahan encoding skrip dan dibersihkan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-014.md) |
 
-### `BE-PBJ-PS-015` — Pecah dan batal paket
+### ✅ `BE-PBJ-PS-015` — Pecah dan batal paket
 
 | Aspek | Isi |
 | --- | --- |
 | Cakupan | `POST /{id}/split` sampai sebelum penetapan diajukan (paket baru membawa item, sumber, kriteria, evaluator, RFQ warisan, penawaran, hasil evaluasi, metode asal; nomor baru bila sumber sudah bernomor; baris PR pindah `PackageId`); `POST /{id}/cancel` untuk `DRAFT`..`AWARDED` tanpa persetujuan berjalan (lepas komitmen bila ada, `ReleaseLinesAsync`, PR kembali `APPROVED`); `ORDERED` ditolak |
 | Acceptance criteria | `AT-PS-52` (409 `PBJ-VAL-147` untuk `ORDERED`), `53`, `54` (409 `PBJ-VAL-144`) |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 2 Desember 2026.** Kode 30 November 2026 (`ProcurementPackageSplitService`, `ProcurementPackageService.CancelAsync`, `POST /{id}/split`, `POST /{id}/cancel` dengan aksi baru `ProcurementPackage : Cancel`); build pengguna `PASS` 2 Desember 2026; QBE Strict `PASS` 5 berkas 0 temuan; uji runtime 6/6 `PASS` (`F-00`, `F-01`, `AT-PS-52`, `53`, `54a`, `54b`); fixture dan konfigurasi `Wfl` uji dibersihkan. Bukti: [BE-PBJ-PS-015](../task/report/backend/BE-PBJ-PS-015.md) |
 
 ## Tidak masuk roadmap ini
 
