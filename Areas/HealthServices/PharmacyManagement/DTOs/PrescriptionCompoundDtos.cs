@@ -50,6 +50,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
     public class PrescriptionCompoundDetailResponse : PrescriptionCompoundResponse
     {
         public List<PrescriptionCompoundItemResponse> Items { get; set; } = new();
+
+        /// <summary>Instruksi terstruktur dari snapshot, urut Sequence (keputusan 06).</summary>
+        public List<PrescriptionCompoundInstructionResponse> CompoundingInstructions { get; set; } = new();
+
+        /// <summary>False bila tabel instruksi terstruktur belum dimigrasi (BLOCKED_SCHEMA).</summary>
+        public bool IsStructuredInstructionAvailable { get; set; } = true;
     }
 
     public class PrescriptionCompoundFilterMetadataResponse
@@ -149,6 +155,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
         public string? DoctorNote { get; set; }
 
         public int SortOrder { get; set; }
+
+        /// <summary>
+        /// Instruksi peracikan terstruktur (keputusan 06). <c>null</c>/tidak dikirim = tidak diubah;
+        /// <c>[]</c> = lepaskan semua instruksi terstruktur; berisi = susunan lengkap beserta urutannya.
+        /// </summary>
+        public List<PrescriptionCompoundInstructionRequest>? CompoundingInstructions { get; set; }
     }
 
     public class CreatePrescriptionCompoundRequest : PrescriptionCompoundMutationRequestBase

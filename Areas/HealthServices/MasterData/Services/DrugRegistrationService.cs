@@ -68,6 +68,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 return Failed(validation.ErrorMessage ?? "Data drug tidak valid.");
             }
 
+            // Referensi master farmasi (keputusan pemilik 04). Jalur non-formularium tidak mengirimnya,
+            // sehingga daftar Generik/Rute bernilai null dan tidak dibuat.
+            var pharmacyReferences = new DrugPharmacyReferenceService(_dbContext);
+            var referenceError = await pharmacyReferences.ValidateAsync(null, request, cancellationToken);
+            if (referenceError != null)
+            {
+                return Failed(referenceError);
+            }
+
             string drugCode;
 
             try
@@ -157,6 +166,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
 
             _dbContext.Set<MstDrug>().Add(entity);
+            await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: true, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 

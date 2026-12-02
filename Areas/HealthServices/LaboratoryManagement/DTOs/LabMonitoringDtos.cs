@@ -296,6 +296,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public string? RescheduleBlockReason { get; set; }
 
         /// <summary>
+        /// Angka <i>Terkirim ke Pasien</i>: jumlah catatan <i>Terkirim</i> seluruh versi (<c>r51</c> 46.4,
+        /// <c>INV-76</c>); 0 bila belum ada dokumen. Tidak pernah berkurang.
+        /// </summary>
+        public int PatientResultSentCount { get; set; }
+
+        /// <summary><i>Perlu kirim ulang</i>: pernah terkirim atas versi yang sudah digantikan, versi berlaku belum.</summary>
+        public bool PatientResultNeedsResend { get; set; }
+
+        /// <summary>
+        /// Gerbang penyerahan terbuka (34.4 syarat 1–5) — <b>tanpa</b> penjaga nomor/tanggal lahir dan
+        /// bukan izin. Daftar tidak menerbitkan versi: order <i>Selesai</i> tanpa versi = <c>DocumentNotReady</c>.
+        /// </summary>
+        public bool PatientDeliveryAvailable { get; set; }
+
+        /// <summary>Kode gerbang 34.4; kosong bila terbuka.</summary>
+        public string? PatientDeliveryBlockReasonCode { get; set; }
+
+        /// <summary>Pesan gerbang — sama persis dengan ringkasan dan pesan <c>409</c>.</summary>
+        public string? PatientDeliveryBlockReason { get; set; }
+
+        /// <summary>
         /// Seluruh pemeriksaan yang <b>diminta</b> pada pesanan ini (kolom Nama Pemeriksaan v1), urut
         /// waktu pemesanan. Dibaca dari permintaan, bukan baris pemeriksaan, sehingga pesanan yang
         /// belum punya wadah tetap menampilkan daftarnya.

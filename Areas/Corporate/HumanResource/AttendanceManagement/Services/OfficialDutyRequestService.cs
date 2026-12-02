@@ -53,6 +53,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         private readonly ApplicationDbContext _context;
         private readonly ILogger<OfficialDutyRequestService> _logger;
 
+        private static readonly TimeSpan WibOffset = TimeSpan.FromHours(7);
+
+        private static DateTime WibMidnightUtc(DateOnly date) =>
+            DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc) - WibOffset;
+
         public OfficialDutyRequestService(
             ApplicationDbContext context,
             ILogger<OfficialDutyRequestService> logger)
@@ -91,16 +96,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 dbQuery = dbQuery.Where(d => d.Status == status);
             }
 
+            // StartDate/EndDate adalah tanggal kalender WIB; kolom StartAt/EndAt bertipe timestamptz (UTC).
+            // Batas wajib ber-Kind Utc: Npgsql menolak DateTime Unspecified untuk timestamptz (BE-HRD-471).
             if (query.StartDate.HasValue)
             {
-                var startDt = query.StartDate.Value.ToDateTime(TimeOnly.MinValue);
-                dbQuery = dbQuery.Where(d => d.EndAt >= startDt);
+                var startUtc = WibMidnightUtc(query.StartDate.Value);
+                dbQuery = dbQuery.Where(d => d.EndAt >= startUtc);
             }
 
             if (query.EndDate.HasValue)
             {
-                var endDt = query.EndDate.Value.ToDateTime(TimeOnly.MaxValue);
-                dbQuery = dbQuery.Where(d => d.StartAt <= endDt);
+                var endUtcExclusive = WibMidnightUtc(query.EndDate.Value.AddDays(1));
+                dbQuery = dbQuery.Where(d => d.StartAt < endUtcExclusive);
             }
 
             if (!string.IsNullOrWhiteSpace(query.SearchTerm))

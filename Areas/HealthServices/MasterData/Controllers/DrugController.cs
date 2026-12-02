@@ -464,6 +464,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             });
 
             var data = MapDetailResponse(entity, actorNames);
+            await new DrugPharmacyReferenceService(_dbContext).FillDetailAsync(data);
 
             return Ok(ApiResponse<DrugDetailResponse>.Ok(
                 data,
@@ -601,6 +602,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ));
             }
 
+            // Referensi master farmasi (keputusan pemilik 04): divalidasi sebelum apa pun diubah.
+            var pharmacyReferences = new DrugPharmacyReferenceService(_dbContext);
+            var referenceError = await pharmacyReferences.ValidateAsync(id, request);
+            if (referenceError != null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, referenceError));
+            }
+
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
 
@@ -657,6 +666,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.IsActive = request.IsActive;
             entity.UpdateDateTime = now;
             entity.UpdateBy = actorUserId;
+
+            // Produsen, bentuk sediaan, generik, dan rute ikut tersimpan pada SaveChanges yang sama.
+            await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: false);
 
             await _dbContext.SaveChangesAsync();
 

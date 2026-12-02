@@ -97,8 +97,35 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public string? CreateByName { get; set; }
     }
 
+    /// <summary>Referensi master farmasi pada detail Master Persediaan.</summary>
+    public class DrugPharmacyReferenceResponse
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Hanya untuk bentuk sediaan: LatinCode dari MstDosageForm (tidak diketik ulang di form barang).</summary>
+        public string? LatinCode { get; set; }
+
+        /// <summary>False bila master yang dirujuk sudah dinonaktifkan; referensi lama tetap terbaca.</summary>
+        public bool IsActive { get; set; }
+    }
+
     public class DrugDetailResponse : DrugResponse
     {
+        public Guid? ManufacturerId { get; set; }
+        public DrugPharmacyReferenceResponse? Manufacturer { get; set; }
+        public Guid? DosageFormId { get; set; }
+        public DrugPharmacyReferenceResponse? DosageFormReference { get; set; }
+        public List<DrugPharmacyReferenceResponse> Generics { get; set; } = [];
+        public List<DrugPharmacyReferenceResponse> MedicationRoutes { get; set; } = [];
+
+        /// <summary>
+        /// False sampai kolom/tabel master farmasi dimigrasi; selama itu referensi di atas kosong dan
+        /// detail tetap memakai kolom teks lama.
+        /// </summary>
+        public bool IsPharmacyReferenceAvailable { get; set; }
+
         public string? Indication { get; set; }
         public string? Contraindication { get; set; }
         public string? SideEffect { get; set; }
@@ -277,6 +304,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     {
         [Required]
         public Guid DrugCategoryId { get; set; }
+
+        // ----- Referensi master farmasi (keputusan pemilik 04, 2026-12-01). Semuanya opsional:
+        // barang umum tidak wajib mengisinya. Kolom teks lama (GenericName, ManufacturerName,
+        // DrugForm, Route) tetap diterima selama masa transisi.
+
+        /// <summary>Produsen (MstManufacturer). Null = tanpa produsen.</summary>
+        public Guid? ManufacturerId { get; set; }
+
+        /// <summary>Bentuk sediaan (MstDosageForm). Null = tanpa bentuk sediaan.</summary>
+        public Guid? DosageFormId { get; set; }
+
+        /// <summary>
+        /// Zat aktif (MstGeneric), boleh lebih dari satu. <c>null</c> = tidak diubah (dipakai jalur lain
+        /// seperti pendaftaran non-formularium); daftar kosong = lepaskan semua.
+        /// </summary>
+        public List<Guid>? GenericIds { get; set; }
+
+        /// <summary>Rute pemberian (MstMedicationRoute), boleh lebih dari satu. Aturan null sama dengan GenericIds.</summary>
+        public List<Guid>? MedicationRouteIds { get; set; }
 
         [Required]
         [MaxLength(200)]
