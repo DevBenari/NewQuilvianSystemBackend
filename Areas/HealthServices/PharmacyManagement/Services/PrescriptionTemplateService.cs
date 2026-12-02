@@ -125,7 +125,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                 CreateBy = actorUserId
             };
 
-            ApplyGraph(entity, request.Items, request.Compounds, actorUserId, now);
+            var instructionMasters = await ResolveTemplateInstructionMastersAsync(request.Compounds, cancellationToken);
+            ApplyGraph(entity, request.Items, request.Compounds, instructionMasters, actorUserId, now);
             RebuildCounts(entity);
             _dbContext.Set<MstPrescriptionTemplate>().Add(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -175,7 +176,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                 SoftDelete(compound, actorUserId, now);
             }
 
-            ApplyGraph(entity, request.Items, request.Compounds, actorUserId, now);
+            var instructionMasters = await ResolveTemplateInstructionMastersAsync(request.Compounds, cancellationToken);
+            ApplyGraph(entity, request.Items, request.Compounds, instructionMasters, actorUserId, now);
             RebuildCounts(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return entity;
@@ -227,6 +229,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                 .FirstOrDefaultAsync(x => x.Id == request.PrescriptionId && !x.IsDelete, cancellationToken)
                 ?? throw new InvalidOperationException("Resep tidak ditemukan.");
 
+            // Keputusan 06: template belum memiliki relasi instruksi terstruktur, sehingga instruksi
+            // dari snapshot resep dibawa sebagai teks kompatibilitas (urut Sequence) + catatan bebas.
+            // Snapshot resep sumber tidak diubah.
+            var (_, instructionsByCompound) = await new PrescriptionCompoundInstructionService(_dbContext)
+                .LoadAsync(prescription.Compounds.Select(c => c.Id).ToList(), cancellationToken);
+            var noInstructions = new List<PrescriptionCompoundInstructionResponse>();
+
             // FR-DOK-088. Pemilik tidak lagi diambil dari dokter penulis resep, melainkan dari akun
             // login — CreateAsync yang menentukannya. Resep rawat inap menghasilkan template pribadi.
             var dto = new CreatePrescriptionTemplateRequest
@@ -273,7 +282,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                     IsAsNeeded = x.IsAsNeeded,
                     AdministrationTime = x.AdministrationTime,
                     Signa = x.Signa,
-                    CompoundingInstruction = x.CompoundingInstruction,
+                    // FIN-22: instruksi terstruktur dibawa sebagai referensi master (hanya yang masih aktif);
+                    // kolom teks hanya catatan manual. Snapshot resep sumber tidak diubah.
+                    // Teks yang tidak lagi cocok dengan susunan (diubah aplikasi lama) dibawa utuh tanpa
+                    // instruksi terstruktur agar tidak tergandakan.
+                    CompoundingInstruction = PrescriptionCompoundInstructionService.TryExtractManualNote(
+                        x.CompoundingInstruction,
+                        instructionsByCompound.GetValueOrDefault(x.Id) ?? noInstructions,
+                        out var templateNote) ? templateNote : x.CompoundingInstruction,
+                    CompoundingInstructions = (PrescriptionCompoundInstructionService.TryExtractManualNote(
+                            x.CompoundingInstruction, instructionsByCompound.GetValueOrDefault(x.Id) ?? noInstructions, out _)
+                            ? instructionsByCompound.GetValueOrDefault(x.Id) ?? noInstructions
+                            : noInstructions)
+                        .Where(i => i.IsMasterActive)
+                        .Select((i, index) => new PrescriptionCompoundInstructionRequest
+                        {
+                            CompoundingInstructionId = i.CompoundingInstructionId,
+                            Sequence = index + 1
+                        })
+                        .ToList(),
                     AdministrationInstruction = x.AdministrationInstruction,
                     DoctorNote = x.DoctorNote,
                     SortOrder = x.SortOrder,
@@ -334,6 +361,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             var addedRegular = 0;
             var addedCompound = 0;
             var addedIngredient = 0;
+
+            // FIN-22: instruksi template dibaca sebelum transaksi; hanya master aktif yang dipasang.
+            var instructionService = new PrescriptionCompoundInstructionService(_dbContext);
+            var (_, templateInstructions) = await instructionService.LoadTemplateAsync(
+                template.Compounds.Select(c => c.Id).ToList(), guarded: false, cancellationToken);
+            var skippedInstructions = new List<string>();
 
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
 
@@ -450,6 +483,30 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                 _dbContext.Set<PhmPrescriptionCompound>().Add(compound);
                 addedCompound++;
 
+                if (templateInstructions.TryGetValue(source.Id, out var sourceInstructions) && sourceInstructions.Count > 0)
+                {
+                    foreach (var skipped in sourceInstructions.Where(i => !i.IsMasterActive))
+                        skippedInstructions.Add($"{source.CompoundName}: {PrescriptionCompoundInstructionService.FormatInstruction(skipped.LatinCodeSnapshot, skipped.InstructionNameSnapshot)}");
+
+                    var active = sourceInstructions.Where(i => i.IsMasterActive)
+                        .Select((i, index) => new PrescriptionCompoundInstructionRequest
+                        {
+                            CompoundingInstructionId = i.CompoundingInstructionId,
+                            Sequence = index + 1
+                        })
+                        .ToList();
+                    var matched = PrescriptionCompoundInstructionService.TryExtractManualNote(
+                        source.CompoundingInstruction, sourceInstructions, out var manualNote);
+                    var snapshots = await instructionService.ApplyAsync(
+                        compound.Id, true, active, actorUserId, now, cancellationToken);
+                    var legacyText = PrescriptionCompoundInstructionService.ComposeLegacyText(snapshots!, manualNote);
+                    // Teks template dipertahankan apa adanya bila tidak lagi cocok dengan susunan instruksi
+                    // (mencegah teks instruksi tergandakan) atau bila gabungan baru melebihi batas kolom.
+                    compound.CompoundingInstruction = !matched || PrescriptionCompoundInstructionService.IsLegacyTextTooLong(legacyText)
+                        ? source.CompoundingInstruction
+                        : legacyText;
+                }
+
                 foreach (var bahan in bahanTersedia)
                 {
                     var item = new PhmPrescriptionCompoundItem { Id = Guid.NewGuid(), PrescriptionCompoundId = compound.Id, DrugId = bahan.Drug.Id, CreateDateTime = now, CreateBy = actorUserId, IsActive = true };
@@ -491,6 +548,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                 IsNeedApproval = aggregate.IsNeedApproval,
                 IsApproved = aggregate.IsApproved,
                 HasFlaggedItems = hasilButir.Any(x => x.Flags.Count > 0),
+                SkippedInstructions = skippedInstructions,
                 Items = hasilButir
             };
         }
@@ -531,9 +589,68 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             var validCount = await _dbContext.Set<MstDrug>().CountAsync(x => drugIds.Contains(x.Id) && x.IsActive && x.IsPrescribable && !x.IsDelete, ct);
             if (validCount != drugIds.Count) throw new InvalidOperationException("Terdapat obat template yang tidak ditemukan, tidak aktif, atau tidak dapat diresepkan.");
             if (compounds.Any(c => c.Items.Count == 0)) throw new InvalidOperationException("Setiap racikan template wajib memiliki minimal satu bahan.");
+
+            // FIN-22: instruksi peracikan template — Id master valid & aktif, tanpa kembar, urutan sah.
+            var instructionService = new PrescriptionCompoundInstructionService(_dbContext);
+            foreach (var compound in compounds)
+            {
+                var error = await instructionService.ValidateAsync(null, compound.CompoundingInstructions, ct);
+                if (error != null) throw new InvalidOperationException($"Racikan {compound.CompoundName}: {error}");
+            }
         }
 
-        private void ApplyGraph(MstPrescriptionTemplate template, List<PrescriptionTemplateItemRequest> items, List<PrescriptionTemplateCompoundRequest> compounds, Guid actor, DateTime now)
+        private async Task<Dictionary<Guid, (string? LatinCode, string Name, string? Description)>> ResolveTemplateInstructionMastersAsync(
+            List<PrescriptionTemplateCompoundRequest> compounds, CancellationToken ct)
+        {
+            var ids = compounds.SelectMany(c => c.CompoundingInstructions ?? new())
+                .Select(x => x.CompoundingInstructionId).Distinct().ToList();
+            return await new PrescriptionCompoundInstructionService(_dbContext).ResolveMastersAsync(ids, ct);
+        }
+
+        /// <summary>
+        /// FIN-22/24: pasang instruksi terstruktur pada racikan template (urut 1..n) dan isi kolom teks dengan
+        /// teks gabungan (instruksi + catatan manual) agar pembaca lama tetap mendapat seluruh informasi.
+        /// </summary>
+        private static void AddTemplateInstructions(
+            MstPrescriptionTemplateCompound target,
+            PrescriptionTemplateCompoundRequest source,
+            Dictionary<Guid, (string? LatinCode, string Name, string? Description)> masters,
+            Guid actor,
+            DateTime now)
+        {
+            if (source.CompoundingInstructions == null || source.CompoundingInstructions.Count == 0) return;
+
+            var ordered = source.CompoundingInstructions.OrderBy(x => x.Sequence).ToList();
+            var display = new List<PrescriptionCompoundInstructionResponse>();
+            for (var index = 0; index < ordered.Count; index++)
+            {
+                var id = ordered[index].CompoundingInstructionId;
+                target.Instructions.Add(new PhmPrescriptionTemplateCompoundInstruction
+                {
+                    Id = Guid.NewGuid(),
+                    PrescriptionTemplateCompoundId = target.Id,
+                    CompoundingInstructionId = id,
+                    Sequence = index + 1,
+                    CreateDateTime = now,
+                    CreateBy = actor
+                });
+                var master = masters[id];
+                display.Add(new PrescriptionCompoundInstructionResponse
+                {
+                    CompoundingInstructionId = id,
+                    LatinCodeSnapshot = master.LatinCode,
+                    InstructionNameSnapshot = master.Name,
+                    Sequence = index + 1
+                });
+            }
+
+            var legacyText = PrescriptionCompoundInstructionService.ComposeLegacyText(display, Normalize(source.CompoundingInstruction));
+            if (PrescriptionCompoundInstructionService.IsLegacyTextTooLong(legacyText))
+                throw new InvalidOperationException($"Racikan {source.CompoundName}: {PrescriptionCompoundInstructionService.LegacyTextTooLongMessage}");
+            target.CompoundingInstruction = legacyText;
+        }
+
+        private void ApplyGraph(MstPrescriptionTemplate template, List<PrescriptionTemplateItemRequest> items, List<PrescriptionTemplateCompoundRequest> compounds, Dictionary<Guid, (string? LatinCode, string Name, string? Description)> instructionMasters, Guid actor, DateTime now)
         {
             foreach (var x in items) template.Items.Add(new MstPrescriptionTemplateItem
             {
@@ -587,6 +704,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
                     CreateDateTime = now,
                     CreateBy = actor
                 };
+                AddTemplateInstructions(c, x, instructionMasters, actor, now);
                 foreach (var i in x.Items) c.Items.Add(new MstPrescriptionTemplateCompoundItem
                 {
                     Id = Guid.NewGuid(),

@@ -153,7 +153,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
 
         public bool IsActive { get; set; } = true;
 
+        /// <summary>
+        /// Produsen (Many-to-One, keputusan pemilik 04). Berbeda dengan supplier. Kolom teks lama
+        /// <see cref="ManufacturerName"/> tetap ada selama masa transisi pemetaan.
+        /// </summary>
+        public Guid? ManufacturerId { get; set; }
+
+        /// <summary>
+        /// Bentuk sediaan (Many-to-One, keputusan pemilik 04). Bukan satuan. Kolom teks lama
+        /// <see cref="DrugForm"/> tetap ada selama masa transisi pemetaan.
+        /// </summary>
+        public Guid? DosageFormId { get; set; }
+
         public MstDrugCategory? DrugCategory { get; set; }
+        public MstManufacturer? Manufacturer { get; set; }
+        public MstDosageForm? DosageForm { get; set; }
+
+        /// <summary>Zat aktif (Many-to-Many lewat MstDrugGeneric). Kolom lama GenericName tetap selama transisi.</summary>
+        public ICollection<MstDrugGeneric> DrugGenerics { get; set; } = new List<MstDrugGeneric>();
+
+        /// <summary>Rute pemberian yang diizinkan (Many-to-Many lewat MstDrugMedicationRoute). Kolom lama Route tetap.</summary>
+        public ICollection<MstDrugMedicationRoute> DrugMedicationRoutes { get; set; } = new List<MstDrugMedicationRoute>();
 
         public MstMeasurement? StrengthMeasurement { get; set; }
 

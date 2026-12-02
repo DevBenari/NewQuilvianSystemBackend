@@ -1047,6 +1047,16 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstMeasurementConversion> MstMeasurementConversions { get; set; }
         public DbSet<MstDrugUnitConversion> MstDrugUnitConversions { get; set; }
         public DbSet<MstDrugStorageLocation> MstDrugStorageLocations { get; set; }
+
+        // Master Data Farmasi & Lokasi Persediaan (requirement analis ClickUp, 2026-12-01). Tabelnya menunggu
+        // migrasi oleh pihak berwenang (rencana: docs/module-blueprints/logistik/master-inventory-finishing).
+        public DbSet<MstGeneric> MstGenerics { get; set; }
+        public DbSet<MstManufacturer> MstManufacturers { get; set; }
+        public DbSet<MstDosageForm> MstDosageForms { get; set; }
+        public DbSet<MstCompoundingInstruction> MstCompoundingInstructions { get; set; }
+        public DbSet<MstMedicationRoute> MstMedicationRoutes { get; set; }
+        public DbSet<MstDrugGeneric> MstDrugGenerics { get; set; }
+        public DbSet<MstDrugMedicationRoute> MstDrugMedicationRoutes { get; set; }
         public DbSet<MstDrugStockPolicy> MstDrugStockPolicies { get; set; }
         public DbSet<MstDrugCategory> MstDrugCategories { get; set; }
         public DbSet<MstDrug> MstDrugs { get; set; }
@@ -1199,6 +1209,8 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<PhmSlidingScaleExecution> PhmSlidingScaleExecutions { get; set; }
         public DbSet<PhmPrescriptionCompound> PhmPrescriptionCompounds { get; set; }
         public DbSet<PhmPrescriptionCompoundItem> PhmPrescriptionCompoundItems { get; set; }
+        public DbSet<PhmPrescriptionCompoundInstruction> PhmPrescriptionCompoundInstructions { get; set; }
+        public DbSet<PhmPrescriptionTemplateCompoundInstruction> PhmPrescriptionTemplateCompoundInstructions { get; set; }
         public DbSet<MstPrescriptionTemplate> MstPrescriptionTemplates { get; set; }
         public DbSet<MstPrescriptionTemplateItem> MstPrescriptionTemplateItems { get; set; }
         public DbSet<MstPrescriptionTemplateCompound> MstPrescriptionTemplateCompounds { get; set; }

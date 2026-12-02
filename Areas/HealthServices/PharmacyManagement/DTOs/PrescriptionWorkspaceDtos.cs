@@ -165,6 +165,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
         public bool IsNeedGuaranteeLetter { get; set; }
         public int SortOrder { get; set; }
         public List<PrescriptionWorkspaceCompoundItemResponse> Items { get; set; } = new();
+
+        /// <summary>Instruksi terstruktur dari snapshot, urut Sequence (keputusan 06).</summary>
+        public List<PrescriptionCompoundInstructionResponse> CompoundingInstructions { get; set; } = new();
+
+        /// <summary>False bila tabel instruksi terstruktur belum dimigrasi (BLOCKED_SCHEMA).</summary>
+        public bool IsStructuredInstructionAvailable { get; set; } = true;
     }
 
     public class PrescriptionWorkspaceCompoundItemResponse
@@ -292,6 +298,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
         [MaxLength(500)] public string? AdministrationInstruction { get; set; }
         [MaxLength(500)] public string? DoctorNote { get; set; }
         public int SortOrder { get; set; }
+
+        /// <summary>
+        /// Instruksi peracikan terstruktur (keputusan 06). <c>null</c>/tidak dikirim = tidak diubah;
+        /// <c>[]</c> = lepaskan semua instruksi terstruktur; berisi = susunan lengkap beserta urutannya.
+        /// </summary>
+        public List<PrescriptionCompoundInstructionRequest>? CompoundingInstructions { get; set; }
         public List<AutosavePrescriptionCompoundItemRequest> Items { get; set; } = new();
     }
 
