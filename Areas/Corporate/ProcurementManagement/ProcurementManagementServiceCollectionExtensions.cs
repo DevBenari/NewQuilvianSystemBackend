@@ -133,6 +133,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             services.AddScoped<ProcurementSourcingAccessProvider>();
             services.AddScoped<IProcurementDocumentAccessProvider, PackageAttachmentAccessProvider>();
             services.AddScoped<IProcurementDocumentAccessProvider, RfqAttachmentAccessProvider>();
+            // Amandemen BE-PBJ-PS-013 — baca linimasa persetujuan penetapan; lampiran penetapan tetap tertutup.
+            services.AddScoped<IProcurementDocumentAccessProvider, AwardApprovalAccessProvider>();
             services.AddScoped<IProcurementAttachmentCategoryPolicy, ProcurementSourcingAttachmentCategoryPolicy>();
 
             return services;

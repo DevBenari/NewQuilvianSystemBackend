@@ -109,6 +109,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
                 // BE-PBJ-PS-008: persiapan paket (persetujuan penetapan memakai PBJ_PACKAGE_AWARD, BE-PBJ-PS-013).
                 ProcurementDocumentTypes.Package => _dbContext.PrcPackages.AsNoTracking()
                     .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.PreparationWorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // Amandemen BE-PBJ-PS-013 (2 Desember 2026): penetapan penyedia; setiap pengajuan ulang memakai instance terakhir.
+                ProcurementDocumentTypes.PackageAward => _dbContext.PrcPackageAwards.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
                 _ => Task.FromResult<Guid?>(null)
             };
     }

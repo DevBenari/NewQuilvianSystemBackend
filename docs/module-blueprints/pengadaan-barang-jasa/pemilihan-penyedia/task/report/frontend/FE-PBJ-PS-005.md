@@ -18,7 +18,7 @@
 | Commit frontend saat dikerjakan | `d8e6d370e` (branch `sukmagpV2`; perubahan `FE-PBJ-PS-001`..`005` belum di-commit) |
 | Commit backend yang dijadikan rujukan | `66be13b6` (branch `sukmagp`; build pengguna 2 Desember 2026 14.18) |
 | Tanggal | 2 Desember 2026 |
-| Status | 🟡 Sebagian — acceptance criteria (1)–(4) terbukti di layar; `npm run build` belum dijalankan untuk kode task ini (dijalankan pengguna) |
+| Status | ✅ Selesai, 2 Desember 2026 — acceptance criteria (1)–(4) terbukti di layar; `npm run build` pengguna berhasil 2 Desember 2026 14.47 |
 
 ---
 
@@ -192,7 +192,7 @@ Tangkapan layar disimpan di `shots/PS005-*.png`.
 | --- | --- | --- | --- |
 | `npx eslint` 10 berkas | exit 0, 0 error, 0 warning | `PASS` | keluaran perintah |
 | Grep anti-regresi (hex/`rgb(`, `style={{`, `button`/`select`/`input` mentah, `axios` langsung, kata `price`/`hps`/`tax`/`totalAmount`) pada berkas baru | 0 temuan | `PASS` | keluaran perintah |
-| `npm run build` | Tidak dijalankan agen (dijalankan pengguna) | `NOT RUN` | — |
+| `npm run build` | Dijalankan pengguna, dilaporkan berhasil 2 Desember 2026 (`.next/BUILD_ID` 14.47, sesudah berkas task 14.32); tidak dijalankan agen | `PASS` (pengguna) | pesan pengguna |
 | `AUTOMATED TEST` | `SKIPPED (opsional) — test-policy` | `NOT RUN` | — |
 | `T1` `-06` (`ev2`): butir menu tampil; P1 "Evaluasi · 0 dari 9 butir · Belum selesai · Nilai"; P2 "Siap RFQ · Belum ada butir untuk dinilai · Buka"; `AT-PS-65`: 3 kontrol filter satu baris (selisih 1 px) | Sesuai | `PASS` | `PS005-T1-antrean.png` |
 | `T2` `-07` P1: 3 penawaran "Belum lengkap", 9 isian hasil, kriteria dan spesifikasi tampil, tidak ada "Rp" | Sesuai | `PASS` | `PS005-T2-form.png` |
@@ -224,7 +224,6 @@ Uji manual: `PASS`.
 
 **Tidak dijalankan:**
 
-- `npm run build`.
 - Tes unit.
 - Lebar layar selain 1600 px.
 - 409 `PBJ-VAL-090` (data basi) dan 409 `PBJ-VAL-128` dari layar: jalurnya sama dengan galat simpan lain yang teruji di `T11`.
@@ -239,7 +238,7 @@ Uji manual: `PASS`.
 | (2) Pencatat tidak melihat tombol menilai penawarannya; dipaksa lewat API → 403 `PBJ-VAL-135` tampil sebagai pesan (`AT-PS-30`, `UAT-PS-08`) | Terpenuhi | `T10`, `T11` |
 | (3) Tidak lulus tanpa alasan → galat (`AT-PS-33`) | Terpenuhi | `T3` |
 | (4) `AT-PS-65` untuk `-06` | Terpenuhi | `T1` |
-| `npm run build` | **Belum** | Dijalankan pengguna |
+| `npm run build` | Terpenuhi | Build pengguna 2 Desember 2026 14.47 |
 | DoD: laporan ini | Terpenuhi | Berkas ini |
 
 ---
@@ -253,5 +252,5 @@ Uji manual: `PASS`.
 | Dependency backend | Tidak ada yang tertunda |
 | Perubahan sampingan | `NONE` — `git status --short` frontend memuat entri `FE-PBJ-PS-001`..`005` (belum di-commit) |
 | Data uji | `ps005_cleanup.py apply`, atas izin pembersihan data uji 30 November 2026, hapus lunak satu transaksi: 2 paket, 3 barang dan 3 sumber paket, 4 kriteria, 2 checklist, 3 evaluator, 4 lampiran, 1 RFQ dan 3 undangan, 3 penawaran dan 6 barisnya, 9 hasil evaluasi teknis, 1 PR dan 3 barisnya, 3 barang katalog, 3 profil/kategori vendor, 3 supplier, 46 policy, 6 pegawai, 6 jabatan, 3 unit (kode `-DEL-<run>`), 6 akun dinonaktifkan dan dikunci. SELECT sesudahnya: 0 paket, RFQ, penawaran, supplier, unit, dan matriks uji aktif; `PBJ-PR` dan `PBJ-PKT-PERSIAPAN` `Draft`/tidak aktif. Riwayat, instance `Wfl`, dan nomor `PKT-000025`/`026`, `RFQ-000020` dibiarkan sebagai jejak audit |
-| Langkah berikutnya | Pengguna menjalankan `npm run build`; bila berhasil, `FE-PBJ-PS-005` menjadi ✅. Berikutnya `FE-PBJ-PS-006` (perbandingan, negosiasi, penetapan) |
+| Langkah berikutnya | `FE-PBJ-PS-006` (perbandingan, negosiasi, penetapan) |
 | Status Git | Tidak ada stage/commit/push |

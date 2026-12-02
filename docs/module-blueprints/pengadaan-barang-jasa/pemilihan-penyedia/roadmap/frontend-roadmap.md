@@ -38,7 +38,7 @@ Empat blok. Node yang muncul lagi di blok berikutnya (`FE-PBJ-PS-001`, `004`, `0
 Blok 1 — menu, Pengaturan, evaluasi teknis:
 
 ```text
-BE-PBJ-PS-002 ✅ [BE] ─> FE-PBJ-PS-001 ✅ ─┬─> FE-PBJ-PS-005 🟡
+BE-PBJ-PS-002 ✅ [BE] ─> FE-PBJ-PS-001 ✅ ─┬─> FE-PBJ-PS-005 ✅
                                            │
 BE-PBJ-PS-011 ✅ [BE] ─────────────────────┘
 ```
@@ -60,15 +60,15 @@ Blok 3 — perbandingan, penetapan, nomor PO:
 ```text
 FE-PBJ-PS-004 ✅ ──────┐
                        │
-BE-PBJ-PS-013 ✅ [BE] ─┴─> FE-PBJ-PS-006 ─┐
-                                          │
-BE-PBJ-PS-015 ✅ [BE] ────────────────────┴─> FE-PBJ-PS-007
+BE-PBJ-PS-013 ✅ [BE] ─┴─> FE-PBJ-PS-006 🟡 ─┐
+                                             │
+BE-PBJ-PS-015 ✅ [BE] ───────────────────────┴─> FE-PBJ-PS-007
 ```
 
 Blok 4 — pemetaan final submenu:
 
 ```text
-FE-PBJ-PS-005 🟡 ─┐
+FE-PBJ-PS-005 ✅ ─┐
                   │
 FE-PBJ-PS-007 ────┴─┐
                     │
@@ -84,12 +84,12 @@ Jumlah pasangan prasyarat → task: **16** (blok 1: 3, blok 2: 6, blok 3: 4, blo
 | ---: | --- | --- |
 | 1 | `BE-PBJ-PS-002` ✅ | `FE-PBJ-PS-001` ✅ |
 | 2 | `FE-PBJ-PS-001` ✅, `BE-PBJ-PS-005` ✅ | `FE-PBJ-PS-002` ✅ |
-| 2 | `FE-PBJ-PS-001` ✅, `BE-PBJ-PS-011` ✅ | `FE-PBJ-PS-005` 🟡 — menunggu `BE-PBJ-PS-011` ✅ |
+| 2 | `FE-PBJ-PS-001` ✅, `BE-PBJ-PS-011` ✅ | `FE-PBJ-PS-005` ✅ — menunggu `BE-PBJ-PS-011` ✅ |
 | 3 | `FE-PBJ-PS-002` ✅, `BE-PBJ-PS-008` ✅ | `FE-PBJ-PS-003` ✅ |
 | 4 | `FE-PBJ-PS-003` ✅, `BE-PBJ-PS-010` ✅ | `FE-PBJ-PS-004` ✅ |
-| 5 | `FE-PBJ-PS-004` ✅, `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` |
-| 6 | `FE-PBJ-PS-006`, `BE-PBJ-PS-015` ✅ | `FE-PBJ-PS-007` |
-| — | ⛔ menunggu keputusan `PBJ-OQ-038` (pengguna sesi), `FE-PBJ-PS-005` 🟡, `FE-PBJ-PS-007` | `FE-PBJ-PS-008` |
+| 5 | `FE-PBJ-PS-004` ✅, `BE-PBJ-PS-013` ✅ | `FE-PBJ-PS-006` 🟡 |
+| 6 | `FE-PBJ-PS-006` 🟡, `BE-PBJ-PS-015` ✅ | `FE-PBJ-PS-007` |
+| — | ⛔ menunggu keputusan `PBJ-OQ-038` (pengguna sesi), `FE-PBJ-PS-005` ✅, `FE-PBJ-PS-007` | `FE-PBJ-PS-008` |
 
 Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampai task backend-nya ✅.
 
@@ -101,8 +101,8 @@ Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampa
 | `FE-PBJ-PS-002` ✅ | Daftar, pembuatan, dan kerangka detail paket | `-01`, `-02`, `-03` (kepala, tab Persiapan baca, Riwayat) | API §Procurement Package (daftar, buat, baris, detail, riwayat); `ProcurementPackage : Read, Create, Update` | `DataTable`, `procurement-list-filter`, `procurement-document-tabs`, `procurement-history-panel` | `FE-PBJ-PS-001`, `BE-PBJ-PS-005` | `AT-PS-01`, `02` (layar), `65` untuk `-01`; HPS "—" tanpa `ReadPrice` | Playwright Tim Pengadaan, Keuangan | ✅ ([laporan](../task/report/frontend/FE-PBJ-PS-002.md)) |
 | `FE-PBJ-PS-003` ✅ | Persiapan dapat disusun, diajukan, dan diputus | Tab Persiapan, Lampiran, Persetujuan `-03`; `-11` | API `PUT /{id}`, `method-suggestion`, `criteria`, `evaluators`, `preparation/*`, `approval`; izin `Submit`, `Revise`; `ApprovalInbox : *` | `procurement-attachment-panel`, `procurement-approval-panel`, Antrean Persetujuan (`PBJ-DEC-058`) | `FE-PBJ-PS-002`, `BE-PBJ-PS-008` | `AT-PS-11`, `12`, `13`, `15`, `16` (layar); lampiran harga tidak tampil tanpa `ReadPrice` | Playwright pengaju dan penyetuju | ✅ ([laporan](../task/report/frontend/FE-PBJ-PS-003.md)) |
 | `FE-PBJ-PS-004` ✅ | RFQ dikirim dan penawaran dicatat | `-04`, `-05`; tab RFQ dan Penawaran `-03` | API §Procurement RFQ, §Procurement Quotation (catat); `ProcurementRfq : *`, `ProcurementQuotation : Create, Update, Cancel` | Pola detail + form baris | `FE-PBJ-PS-003`, `BE-PBJ-PS-010` | `AT-PS-21`, `22`, `23`, `24`, `25` (layar), `65` untuk `-04` | Playwright Tim Pengadaan | ✅ ([laporan](../task/report/frontend/FE-PBJ-PS-004.md)) |
-| `FE-PBJ-PS-005` 🟡 | Evaluator menilai tanpa melihat harga | `-06`, `-07` | API §Technical Evaluation; `ProcurementTechnicalEvaluation : Read, Evaluate` | `procurement-attachment-panel` (baca) | `FE-PBJ-PS-001`, `BE-PBJ-PS-011` | `AT-PS-30` (layar), `31`, `33`; `65` untuk `-06`; `UAT-PS-07`, `08` | Playwright evaluator dan pencatat; respons jaringan diperiksa | 🟡 kriteria (1)–(4) terbukti; `npm run build` belum ([laporan](../task/report/frontend/FE-PBJ-PS-005.md)) |
-| `FE-PBJ-PS-006` | Perbandingan, negosiasi, dan penetapan | `-08`, `-09`, `-10`; tab Penetapan `-03`; jenis penetapan di `-11` | API `comparison`, `negotiations`, §Package Award; `ProcurementQuotation : Negotiate`; `ProcurementPackageAward : *` | `procurement-approval-panel` | `FE-PBJ-PS-004`, `BE-PBJ-PS-013` | `AT-PS-34`, `40`, `41`, `55` (layar), `65` untuk `-09`; `UAT-PS-09`, `10` | Playwright Tim Pengadaan, Manajer, penyetuju, Keuangan | — |
+| `FE-PBJ-PS-005` ✅ | Evaluator menilai tanpa melihat harga | `-06`, `-07` | API §Technical Evaluation; `ProcurementTechnicalEvaluation : Read, Evaluate` | `procurement-attachment-panel` (baca) | `FE-PBJ-PS-001`, `BE-PBJ-PS-011` | `AT-PS-30` (layar), `31`, `33`; `65` untuk `-06`; `UAT-PS-07`, `08` | Playwright evaluator dan pencatat; respons jaringan diperiksa | ✅ ([laporan](../task/report/frontend/FE-PBJ-PS-005.md)) |
+| `FE-PBJ-PS-006` 🟡 | Perbandingan, negosiasi, dan penetapan | `-08`, `-09`, `-10`; tab Penetapan `-03`; jenis penetapan di `-11` | API `comparison`, `negotiations`, §Package Award; `ProcurementQuotation : Negotiate`; `ProcurementPackageAward : *` | `procurement-approval-panel` | `FE-PBJ-PS-004`, `BE-PBJ-PS-013` | `AT-PS-34`, `40`, `41`, `55` (layar), `65` untuk `-09`; `UAT-PS-09`, `10` | Playwright Tim Pengadaan, Manajer, penyetuju, Keuangan | 🟡 kriteria (1), (3)–(7) terbukti; linimasa (2) dan build belum ([laporan](../task/report/frontend/FE-PBJ-PS-006.md)) |
 | `FE-PBJ-PS-007` | Nomor PO, pecah, batal; unit peminta melihat paketnya | Aksi `-03`; panel `-15` di Detail PR; label "termasuk PPN" di layar PR dan pagu | API `purchase-order`, `split`, `cancel`, `request-summary`; `ProcurementPackage : RecordOrder, Cancel, ReadSummary` | Layar PR dan pagu `perencanaan-permintaan` | `FE-PBJ-PS-006`, `BE-PBJ-PS-015` | `AT-PS-50`, `52`, `53`, `54` (layar); `UAT-PS-11`..`14`; regresi layar PR | Playwright Tim Pengadaan, Unit Peminta | — |
 | `FE-PBJ-PS-008` ⛔ | Pemetaan final 11 submenu SOURCE menu 4 dan 6 | Menu | `PBJ-FE-001` | `menu-items.jsx` | `{PBJ-OQ-038}`, `FE-PBJ-PS-005`, `FE-PBJ-PS-007` | `AT-PS-63` (setiap layar terjangkau dari menu atau layar induk dengan label final) | Playwright per butir menu | ⛔ menunggu keputusan `PBJ-OQ-038` |
 
@@ -145,23 +145,23 @@ Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampa
 | DoD | Kriteria + laporan |
 | **Status** | ✅ Selesai, 2 Desember 2026. Kriteria (1)–(7) terbukti: ESLint exit 0 (0 error, 0 warning), grep anti-regresi 0 temuan, Playwright 16/16 `PASS` (`T1`..`T10`, `T11b`, `T12`..`T14`, `PE`; aktor Tim Pengadaan non-SuperAdmin, 5 vendor uji termasuk satu Dibatasi dan satu tidak layak). `T11` sempat `FAIL` karena isian waktu diterima berpresisi menit, lalu diulang sebagai `T11b` dan `PASS`; dicatat sebagai risiko F-3. Build: `npm run build` pengguna berhasil 2 Desember 2026. Bukti: [FE-PBJ-PS-004](../task/report/frontend/FE-PBJ-PS-004.md) |
 
-### `FE-PBJ-PS-005` 🟡 — Evaluasi teknis
+### `FE-PBJ-PS-005` ✅ — Evaluasi teknis
 
 | Aspek | Isi |
 | --- | --- |
 | Cakupan | `-06` antrean paket yang ditugaskan (tanda "ditugaskan sebagai evaluator", `PBJ-DEC-088`); `-07` per barang: spesifikasi, kriteria, per vendor lampiran teknis, Lulus/Tidak lulus + alasan; **tanpa kolom harga sama sekali** |
 | Acceptance criteria | (1) Tidak ada angka harga di layar maupun di respons jaringan (`AT-PS-31`, `UAT-PS-07`). (2) Pencatat tidak melihat tombol menilai penawarannya; dipaksa lewat API → 403 `PBJ-VAL-135` tampil sebagai pesan (`AT-PS-30`, `UAT-PS-08`). (3) Tidak lulus tanpa alasan → galat (`AT-PS-33`). (4) `AT-PS-65` untuk `-06` |
 | DoD | Kriteria + laporan |
-| **Status** | 🟡 Sebagian, 2 Desember 2026. Kriteria (1)–(4) terbukti: ESLint 10 berkas exit 0 (0 error, 0 warning), grep anti-regresi 0 temuan, Playwright 13/13 `PASS` (`T1`..`T12`, `PE`; evaluator murni tanpa izin paket, evaluator yang juga pencatat, Tim Pengadaan tanpa izin evaluasi; 14 respons jaringan evaluator tanpa field harga). Delta: kolom "Batas evaluasi" tidak ada di kontrak, diganti "Ditugaskan" (F-1). Belum: `npm run build` (dijalankan pengguna). Bukti: [FE-PBJ-PS-005](../task/report/frontend/FE-PBJ-PS-005.md) |
+| **Status** | ✅ Selesai, 2 Desember 2026. Kriteria (1)–(4) terbukti: ESLint 10 berkas exit 0 (0 error, 0 warning), grep anti-regresi 0 temuan, Playwright 13/13 `PASS` (`T1`..`T12`, `PE`; evaluator murni tanpa izin paket, evaluator yang juga pencatat, Tim Pengadaan tanpa izin evaluasi; 14 respons jaringan evaluator tanpa field harga). Delta: kolom "Batas evaluasi" tidak ada di kontrak, diganti "Ditugaskan" (F-1). Build: `npm run build` pengguna berhasil 2 Desember 2026. Bukti: [FE-PBJ-PS-005](../task/report/frontend/FE-PBJ-PS-005.md) |
 
-### `FE-PBJ-PS-006` — Perbandingan, negosiasi, penetapan
+### `FE-PBJ-PS-006` 🟡 — Perbandingan, negosiasi, penetapan
 
 | Aspek | Isi |
 | --- | --- |
 | Cakupan | `-08` perbandingan (peringkat, sah, lulus, layak, total akhir, selisih terhadap HPS, ★ terendah), negosiasi per putaran dengan berita acara; `-10` ajukan penetapan (alasan bukan terendah, di atas HPS, vendor Dibatasi), detail penetapan (status, peringkat tersimpan, linimasa, Tarik, Cabut bagi Manajer); `-09` daftar penetapan (saringan status, tahun); tab Penetapan `-03`; jenis penetapan di `-11` |
 | Acceptance criteria | (1) Harga negosiasi naik → galat (`AT-PS-34`). (2) Di atas HPS tanpa alasan → galat; dengan alasan → langkah tambahan tampil di linimasa (`AT-PS-40`). (3) Bukan terendah tanpa alasan → galat (`AT-PS-41`, `UAT-PS-10`). (4) Disetujui → paket "Ditetapkan" (`UAT-PS-09`). (5) Cabut hanya tampil bagi pemegang `Revoke` (`AT-PS-55`). (6) Keuangan melihat nilai penetapan di `-09` tanpa rincian penawaran. (7) `AT-PS-65` untuk `-09` |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | 🟡 Sebagian, 2 Desember 2026. Kriteria (1), (3)–(7) terbukti: ESLint 19 berkas exit 0 (0 error, 0 warning), grep anti-regresi 0 temuan, Playwright `T1`..`T4`, `T6`..`T12`, `L1`, `PE` `PASS` (Tim Pengadaan, penyetuju, Manajer `Revoke`, Keuangan tanpa `ReadPrice`; pagu uji disetujui; negosiasi, tarik, minta revisi, ajukan ulang, setujui → komitmen pagu, cabut → komitmen dilepas). Kriteria (2): galat dan pengajuan di atas HPS terbukti (`T5`); linimasa langkah tambahan menunggu `dotnet build` amandemen `BE-PBJ-PS-013` (keputusan pemilik 2 Desember 2026, `GET /procurement-package-awards/{id}/approval`). Cacat tata letak (tabel bergulir menyamping) ditemukan dan diperbaiki (`L1`). Belum: `npm run build` (dijalankan pengguna). Bukti: [FE-PBJ-PS-006](../task/report/frontend/FE-PBJ-PS-006.md) |
 
 ### `FE-PBJ-PS-007` — Nomor PO, pecah, batal, dan panel di Detail PR
 
@@ -180,7 +180,7 @@ Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampa
 | Cakupan | Mengganti label usulan dengan nama 11 submenu SOURCE menu 4 dan 6, dan memetakan tiap butir ke layar `-01`, `-03`, `-04`, `-06`, `-08`, atau `-09` dengan saringan atau tab awal yang sesuai |
 | Acceptance criteria | `AT-PS-63`: setiap layar `-01`..`-15` terjangkau dari butir menu berlabel final atau dari layar induknya; tangkapan layar per butir |
 | DoD | Kriteria + laporan |
-| **Status** | ⛔ **TERBLOKIR.** Menunggu keputusan `PBJ-OQ-038` dari pengguna sesi (nama 11 submenu, BRD B10), serta `FE-PBJ-PS-005` 🟡 dan `FE-PBJ-PS-007` |
+| **Status** | ⛔ **TERBLOKIR.** Menunggu keputusan `PBJ-OQ-038` dari pengguna sesi (nama 11 submenu, BRD B10), serta `FE-PBJ-PS-005` ✅ dan `FE-PBJ-PS-007` |
 
 ## Tidak masuk roadmap ini
 

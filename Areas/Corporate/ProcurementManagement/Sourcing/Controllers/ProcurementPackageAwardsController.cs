@@ -32,8 +32,13 @@ public sealed class ProcurementPackageAwardsController : ControllerBase
     private const string Resource = ProcurementPermissions.PackageAwardResource;
     private const string SubmitDescription = "Mengajukan, mengajukan ulang, menarik, dan menyinkronkan penetapan penyedia";
     private readonly ProcurementAwardService _service;
+    private readonly ProcurementApprovalTimelineService _approvalTimeline;
 
-    public ProcurementPackageAwardsController(ProcurementAwardService service) => _service = service;
+    public ProcurementPackageAwardsController(ProcurementAwardService service, ProcurementApprovalTimelineService approvalTimeline)
+    {
+        _service = service;
+        _approvalTimeline = approvalTimeline;
+    }
 
     [HttpGet("filters/metadata")]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Package Award", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -65,6 +70,19 @@ public sealed class ProcurementPackageAwardsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     public Task<IActionResult> GetHistory(Guid id, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.GetHistoryAsync(User, id, cancellationToken), "Riwayat penetapan berhasil diambil.");
+
+    /// <summary>
+    /// Langkah dan keputusan persetujuan <c>Wfl</c> penetapan (amandemen BE-PBJ-PS-013, 2 Desember 2026); <c>data</c> kosong bila
+    /// belum diajukan. Langkah tambahan karena harga di atas HPS tampil di sini (<c>AT-PS-40</c>).
+    /// </summary>
+    [HttpGet("{id:guid}/approval")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Package Award", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<ProcurementApprovalTimelineResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetApproval(Guid id, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _approvalTimeline.GetAsync(User, ProcurementDocumentTypes.PackageAward, id, cancellationToken),
+            "Persetujuan penetapan berhasil diambil.");
 
     /// <summary>Ajukan penetapan ke <c>Wfl</c> <c>PBJ-PKT-PENETAPAN</c>.</summary>
     [HttpPost]

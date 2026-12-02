@@ -213,3 +213,46 @@ instance `Wfl` uji (termasuk satu instance penetapan putaran 2 yang masih menung
 | Perubahan sampingan | `ProcurementQuotationService` dipecah (`BuildComparisonAsync`) tanpa mengubah perilaku perbandingan. Di basis data uji: fixture tiga putaran dihapus lunak; lima definisi `Wfl` dikembalikan |
 | Status Git | Belum di-commit. Baru: `ProcurementPackageAwardsController.cs`, `ProcurementAwardService.cs`, `AwardDtos.cs`, laporan ini. Diubah: `ProcurementQuotationService.cs`, `ProcurementPackageService.cs`, `PackageDtos.cs`, `ProcurementDocumentHistoryActions.cs`, DI, roadmap backend dan frontend (tanda status, grafik FE blok 3 diratakan ulang), traceability, `MODULE-STATUS.md`. Ditambah perubahan `BE-PBJ-PS-009`..`012` yang juga belum di-commit |
 | Langkah berikutnya | `BE-PBJ-PS-014` (catat nomor PO BLM, ringkasan paket untuk layar PR) — gelombang 13; membuktikan juga 409 `PBJ-VAL-146` pada cabut |
+
+---
+
+## 8. Amandemen 2 Desember 2026 — linimasa persetujuan penetapan
+
+| Field | Nilai |
+| --- | --- |
+| Dasar | Keputusan pemilik 2 Desember 2026 atas delta `FE-PBJ-PS-006`: pilihan "Amandemen BE-PBJ-PS-013 (Recommended)". Kartu `FE-PBJ-PS-006` meminta linimasa persetujuan di Detail Penetapan (langkah tambahan bila di atas HPS, `AT-PS-40`), dan `03-frontend-architecture.md` bagian 4.3 menyebut linimasa penetapan; kontrak `PBJ-PS-API` 1.0 tidak memuat endpoint linimasa penetapan |
+| Status amandemen | 🟡 Kode selesai dan QBE Strict `PASS` (4 berkas, 0 temuan). **Belum:** `dotnet build` (dijalankan pengguna) dan uji runtime linimasa |
+| Wewenang | Menambah permukaan teknis baca (sub-resource `GET /{id}/approval`) untuk kemampuan yang sudah disetujui; memakai `ProcurementApprovalTimelineService` yang sama dengan PR, rencana, pagu, dan persiapan paket. Tanpa migration, tanpa aturan bisnis baru |
+| Preflight | `Corporate` / `ProcurementManagement` / `Sourcing` (+ `Common` untuk service linimasa); registry `Sourcing · Prc · ACTIVE`; `TOUCHED LEGACY` (empat berkas yang sudah ada); QBE `QBE-NAM-001`, `QBE-NAM-002`, `QBE-SVC-001`, `QBE-CODE-004` |
+
+### 8.1 Perubahan
+
+| Berkas | Isi |
+| --- | --- |
+| `Sourcing/Controllers/ProcurementPackageAwardsController.cs` | `GET /{id}/approval` — `[AccessAction(Read)]` + `[AccessPermission("ProcurementPackageAward", "Read")]`, sama dengan detail penetapan; meneruskan ke `ProcurementApprovalTimelineService` |
+| `Common/Services/ProcurementApprovalTimelineService.cs` | Pemetaan instance `Wfl` untuk `PBJ_PACKAGE_AWARD` = `PrcPackageAward.WorkflowInstanceId` (pengajuan ulang memakai instance terakhir) |
+| `Sourcing/Services/ProcurementSourcingAccessProvider.cs` | `GetAwardAccessAsync`: `Read` bila pengguna memegang `ProcurementPackageAward : Read` dan paket penetapan dalam cakupan unitnya (cakupan yang sama dengan `GET /{id}`); tidak pernah `Edit`. Kelas baru `AwardApprovalAccessProvider` (`IProcurementDocumentAccessProvider`, `PBJ_PACKAGE_AWARD`); `CanReadAttachmentsAsync` = `false`, sehingga lampiran penetapan tetap tertutup (daftar kosong, unduhan 404, unggah ditolak) |
+| `ProcurementManagementServiceCollectionExtensions.cs` | Registrasi `AwardApprovalAccessProvider` |
+
+### 8.2 Endpoint
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/api/v1/corporate/procurement-management/procurement-package-awards/{id}/approval` | Langkah, penyetuju, dan keputusan `Wfl` penetapan; `data` kosong bila belum diajukan | `ProcurementPackageAward : Read` | — | `ApiResponse<ProcurementApprovalTimelineResponse>` | 200, 403, 404 |
+
+Contoh: penetapan Vendor C di atas HPS → dua langkah, "Penyetuju penetapan penyedia" dan "Persetujuan nilai melebihi HPS".
+
+### 8.3 Verifikasi
+
+| Perintah atau skenario | Hasil | Klasifikasi |
+| --- | --- | --- |
+| QBE Strict, 4 berkas | 0 `VIOLATION`, 0 `REVIEW`, 0 `INFO` | `PASS` |
+| `dotnet build` | Menunggu pengguna | `NOT RUN` |
+| Uji runtime linimasa (`FE-PBJ-PS-006` `T5`: penetapan di atas HPS → dua langkah di tab Persetujuan) | Jalan pertama memakai build lama (2 Desember 2026 14.18) → 404, sesuai dugaan; diulang sesudah build | `NOT RUN` (menunggu build) |
+
+### 8.4 Risiko dan catatan
+
+| Hal | Isi |
+| --- | --- |
+| Kontrak | `contracts/api-contract.md` §Package Award belum memuat `GET /{id}/approval`; perlu amandemen kontrak oleh pemilik desain. Delta dicatat di sini dan di laporan `FE-PBJ-PS-006` |
+| Saringan paket | `GET /procurement-package-awards` tetap tanpa saringan `packageId` (kontrak 1.0: status, tahun). Tab Penetapan Detail Paket mencari dengan nomor paket lalu menyaring di layar (delta `FE-PBJ-PS-006` F-2); tidak diubah di amandemen ini |
