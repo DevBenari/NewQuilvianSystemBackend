@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos;
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Models;
 using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Services.Logging;
 using System.Data;
@@ -32,20 +33,28 @@ public sealed class BillingAmbulanceChargeService
 
     private readonly ApplicationDbContext _dbContext;
     private readonly BillingInvoiceService _invoiceService;
+    private readonly BillingAmbulancePriceResolver _priceResolver;
     private readonly LoggerService _loggerService;
 
     public BillingAmbulanceChargeService(
         ApplicationDbContext dbContext,
         BillingInvoiceService invoiceService,
+        BillingAmbulancePriceResolver priceResolver,
         LoggerService loggerService)
     {
         _dbContext = dbContext;
         _invoiceService = invoiceService;
+        _priceResolver = priceResolver;
         _loggerService = loggerService;
     }
 
-    // Pilihan layar: jenis layanan, kategori jarak, dan tarif aktif dari Master Tarif. Baca-saja.
-    public async Task<AmbulanceChargeOptionsResponse> GetOptionsAsync(CancellationToken cancellationToken)
+    // Pilihan layar tanpa konteks kunjungan (mis. Reservasi Pra-Kedatangan): harga berstatus ESTIMATE.
+    public Task<AmbulanceChargeOptionsResponse> GetOptionsAsync(CancellationToken cancellationToken) =>
+        GetOptionsAsync(null, cancellationToken);
+
+    // Pilihan layar: jenis layanan, kategori jarak, dan tarif aktif dari Master Tarif. Baca-saja. Dengan encounterId,
+    // tiap tarif membawa keputusan harga backend (tarif RS vs harga kontrak penanggung kunjungan).
+    public async Task<AmbulanceChargeOptionsResponse> GetOptionsAsync(Guid? encounterId, CancellationToken cancellationToken)
     {
         var allCodes = BillingAmbulanceCatalog.TariffClassification.Keys
             .Select(x => x.ToUpperInvariant())
@@ -108,11 +117,15 @@ public sealed class BillingAmbulanceChargeService
             .OrderBy(x => x.SortOrder).ThenBy(x => x.TariffCode)
             .ToListAsync(cancellationToken);
 
+        var classified = tariffs
+            .Where(x => BillingAmbulanceCatalog.TariffClassification.ContainsKey(x.TariffCode))
+            .ToList();
+        var pricing = await _priceResolver.ResolveManyAsync(encounterId, classified, null, cancellationToken);
+
         var options = new List<AmbulanceTariffOptionResponse>();
-        foreach (var tariff in tariffs)
+        foreach (var tariff in classified)
         {
-            if (!BillingAmbulanceCatalog.TariffClassification.TryGetValue(tariff.TariffCode, out var classification))
-                continue;
+            var classification = BillingAmbulanceCatalog.TariffClassification[tariff.TariffCode];
 
             options.Add(new AmbulanceTariffOptionResponse
             {
@@ -121,7 +134,8 @@ public sealed class BillingAmbulanceChargeService
                 TariffName = tariff.TariffName,
                 ServiceDirection = classification.ServiceDirection,
                 DistanceCategory = classification.DistanceCategory,
-                UnitPrice = tariff.NormalPrice
+                UnitPrice = tariff.NormalPrice,
+                Pricing = pricing.GetValueOrDefault(tariff.Id)
             });
         }
 
@@ -216,6 +230,17 @@ public sealed class BillingAmbulanceChargeService
 
             var tariff = await ResolveTariffAsync(input, cancellationToken);
 
+            // Keputusan harga (tarif RS vs harga kontrak penanggung kunjungan) selalu dari backend pada TANGGAL PELAYANAN
+            // OPERASIONAL. Replay Idempotency-Key ditangani di atas SEBELUM resolver, jadi perubahan master kontrak tidak
+            // pernah mengubah charge yang sudah tercatat. Kontrak tidak ada/ambigu/penanggung tak terverifikasi = TAHAN
+            // (409), bukan dialihkan diam-diam ke tarif RS atau tunai.
+            var serviceDate = AppDateTimeHelper.OperationalDate().Date;
+            var pricing = await _priceResolver.ResolveAsync(input.EncounterId, tariff, serviceDate, cancellationToken);
+            if (pricing.RequiresVerification || pricing.UnitPrice is not > 0m)
+                throw new BillingInvoiceConflictException(
+                    string.IsNullOrWhiteSpace(pricing.Message) ? BillingAmbulancePricingCodes.ContractMissingMessage : pricing.Message);
+            var unitPrice = pricing.UnitPrice.Value;
+
             // Harga, nama, kategori, dan kuantitas (1 per perjalanan) selalu dari server. SourceDetailId diturunkan dari
             // Idempotency-Key supaya replay tercocokkan lewat BilChargeReceipt dan tidak pernah digabung dengan item lain.
             var sourceDetailId = idempotencyKey.ToString("N");
@@ -232,7 +257,7 @@ public sealed class BillingAmbulanceChargeService
                     TariffId = tariff.Id,
                     DescriptionSnapshot = tariff.TariffName,
                     Quantity = 1m,
-                    UnitPrice = tariff.NormalPrice,
+                    UnitPrice = unitPrice,
                     DoctorShare = 0m,
                     ContractVersion = ContractBillingChargeSourceAdapter.ContractVersion,
                     CorrelationId = request.CorrelationId,
@@ -262,7 +287,17 @@ public sealed class BillingAmbulanceChargeService
                 TariffId = tariff.Id,
                 TariffCodeSnapshot = tariff.TariffCode,
                 TariffNameSnapshot = tariff.TariffName,
-                UnitPriceSnapshot = tariff.NormalPrice,
+                UnitPriceSnapshot = unitPrice,
+                RegularUnitPriceSnapshot = pricing.RegularUnitPrice,
+                PricingSource = pricing.PricingSource,
+                PriceBasis = pricing.PriceBasis,
+                InsuranceTariffId = pricing.InsuranceTariffId,
+                InsuranceTariffCodeSnapshot = pricing.InsuranceTariffCode,
+                PayerKind = pricing.PayerKind,
+                InsuranceProviderId = pricing.InsuranceProviderId,
+                InsuranceProviderNameSnapshot = pricing.PayerName,
+                BenefitPlanCodeSnapshot = pricing.BenefitPlanCode,
+                ServiceDate = serviceDate,
                 ServiceDirection = input.ServiceDirection,
                 DistanceCategory = input.DistanceCategory,
                 OriginLocation = input.OriginLocation,
@@ -289,6 +324,13 @@ public sealed class BillingAmbulanceChargeService
                     trip.InvoiceId,
                     trip.InvoiceItemId,
                     trip.TariffCodeSnapshot,
+                    trip.PricingSource,
+                    trip.PriceBasis,
+                    trip.PayerKind,
+                    trip.InsuranceTariffId,
+                    trip.InsuranceTariffCodeSnapshot,
+                    trip.RegularUnitPriceSnapshot,
+                    trip.UnitPriceSnapshot,
                     trip.ServiceDirection,
                     trip.DistanceCategory,
                     trip.DistanceKm,
@@ -498,6 +540,16 @@ public sealed class BillingAmbulanceChargeService
         TariffCode = trip.TariffCodeSnapshot,
         TariffName = trip.TariffNameSnapshot,
         UnitPrice = trip.UnitPriceSnapshot,
+        // Perjalanan lama (sebelum snapshot ada) = harga reguler tanpa kontrak.
+        PricingSource = trip.PricingSource ?? BillingAmbulancePricingCodes.SourceHospitalTariff,
+        PriceBasis = trip.PriceBasis ?? BillingAmbulancePricingCodes.BasisHospitalPrice,
+        RegularUnitPrice = trip.RegularUnitPriceSnapshot ?? trip.UnitPriceSnapshot,
+        PayerKind = trip.PayerKind ?? BillingAmbulancePricingCodes.PayerCash,
+        InsuranceProviderName = trip.InsuranceProviderNameSnapshot,
+        BenefitPlanCode = trip.BenefitPlanCodeSnapshot,
+        InsuranceTariffId = trip.InsuranceTariffId,
+        InsuranceTariffCode = trip.InsuranceTariffCodeSnapshot,
+        ServiceDate = trip.ServiceDate,
         ServiceDirection = trip.ServiceDirection,
         ServiceDirectionLabel = BillingAmbulanceCatalog.ServiceDirectionLabels.GetValueOrDefault(trip.ServiceDirection, trip.ServiceDirection),
         DistanceCategory = trip.DistanceCategory,

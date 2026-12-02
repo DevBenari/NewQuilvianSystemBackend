@@ -210,6 +210,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
         /// <summary>Harga yang benar-benar ditagihkan (dari perjalanan Billing); terisi setelah Sudah Masuk Billing.</summary>
         public decimal? PostedUnitPrice { get; set; }
 
+        // Sumber harga final (snapshot perjalanan Billing); terisi setelah Sudah Masuk Billing. Sebelum itu penanggung
+        // belum terverifikasi (belum ada kunjungan), sehingga CurrentUnitPrice hanya estimasi tarif RS.
+        /// <summary>HOSPITAL_TARIFF | INSURANCE_CONTRACT.</summary>
+        public string? PostedPricingSource { get; set; }
+        public string? PostedPriceBasis { get; set; }
+        public decimal? PostedRegularUnitPrice { get; set; }
+        public string? PostedPayerKind { get; set; }
+        public string? PostedInsuranceProviderName { get; set; }
+        public string? PostedBenefitPlanCode { get; set; }
+        public string? PostedInsuranceTariffCode { get; set; }
+
         public string ServiceDirection { get; set; } = string.Empty;
         public string DistanceCategory { get; set; } = string.Empty;
         public string OriginLocation { get; set; } = string.Empty;

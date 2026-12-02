@@ -10,9 +10,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.M
 ///
 /// Perjalanan TIDAK digabung menjadi quantity seperti item katalog umum: setiap perjalanan punya item
 /// invoice sendiri, sehingga lokasi asal, lokasi tujuan, jarak, dan identitas transaksinya tetap terpisah
-/// walau tarif yang sama dipakai berulang. Harga resmi tetap dari <c>MstTariff.NormalPrice</c> dan
-/// disalin ke <see cref="UnitPriceSnapshot"/> sebagai bukti harga saat perjalanan dicatat (item invoice
-/// juga menyimpan harga satuannya sendiri). Status aktif/dibatalkan TIDAK diduplikasi di sini: dibaca
+/// walau tarif yang sama dipakai berulang. Harga satuan ditetapkan backend oleh BillingAmbulancePriceResolver
+/// (tarif RS <c>MstTariff.NormalPrice</c> atau harga kontrak asuransi <c>MstInsuranceTariff</c> bagi
+/// penanggung kunjungan) dan disalin ke <see cref="UnitPriceSnapshot"/> sebagai bukti harga saat perjalanan
+/// dicatat (item invoice juga menyimpan harga satuannya sendiri). Sumber dan versi kontrak ada di kolom snapshot. Status aktif/dibatalkan TIDAK diduplikasi di sini: dibaca
 /// dari <see cref="BilInvoiceItem.Status"/>, sehingga pembatalan mengikuti jalur void invoice yang ada
 /// (tanpa menghapus histori).
 /// </summary>
@@ -48,6 +49,33 @@ public sealed class BilAmbulanceTrip : IdentityModel
     /// wilayah/jarak resmi: kategori dan jarak adalah pernyataan petugas, bukan hasil verifikasi sistem.
     /// </summary>
     [Required, MaxLength(30)] public string RegionVerificationStatus { get; set; } = BillingAmbulanceCatalog.RegionDeclaredNotVerified;
+
+    // Snapshot keputusan harga (BillingAmbulancePriceResolver) saat perjalanan dicatat. SEMUA nullable: perjalanan lama
+    // tidak punya snapshot ini dan dibaca sebagai HOSPITAL_TARIFF dengan harga reguler = UnitPriceSnapshot.
+    // Harga akhir yang ditagihkan tetap UnitPriceSnapshot (dan BilInvoiceItem.UnitPrice); kolom di bawah hanya
+    // menjelaskan DARI MANA harga itu berasal, sehingga perubahan master kontrak tidak mengubah transaksi historis.
+
+    /// <summary>Tarif RS reguler (MstTariff.NormalPrice) saat perjalanan dicatat.</summary>
+    public decimal? RegularUnitPriceSnapshot { get; set; }
+
+    /// <summary>HOSPITAL_TARIFF | INSURANCE_CONTRACT (<see cref="Dtos.BillingAmbulancePricingCodes"/>).</summary>
+    [MaxLength(30)] public string? PricingSource { get; set; }
+
+    /// <summary>HOSPITAL_PRICE | CONTRACT_PRICE | HOSPITAL_DISCOUNT_PERCENT | HOSPITAL_DISCOUNT_AMOUNT.</summary>
+    [MaxLength(40)] public string? PriceBasis { get; set; }
+
+    /// <summary>Versi kontrak (baris MstInsuranceTariff) yang dipakai. Baris yang sudah dirujuk tidak boleh diubah materialnya.</summary>
+    public Guid? InsuranceTariffId { get; set; }
+    [MaxLength(50)] public string? InsuranceTariffCodeSnapshot { get; set; }
+
+    /// <summary>Penanggung item hasil verifikasi dari kunjungan: CASH | INSURANCE | COMPANY_GUARANTOR (bukan dari payload klien).</summary>
+    [MaxLength(30)] public string? PayerKind { get; set; }
+    public Guid? InsuranceProviderId { get; set; }
+    [MaxLength(250)] public string? InsuranceProviderNameSnapshot { get; set; }
+    [MaxLength(100)] public string? BenefitPlanCodeSnapshot { get; set; }
+
+    /// <summary>Tanggal pelayanan operasional (zona waktu RS) yang dipakai memilih versi kontrak.</summary>
+    public DateTime? ServiceDate { get; set; }
 
     public Guid IdempotencyKey { get; set; }
     [Required, MaxLength(64)] public string PayloadHash { get; set; } = string.Empty;
