@@ -218,7 +218,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
 
             try
             {
-                var rows = await _dbContext.MstPrescriptionTemplateCompoundInstructions.AsNoTracking()
+                var rows = await _dbContext.PhmPrescriptionTemplateCompoundInstructions.AsNoTracking()
                     .Where(x => templateCompoundIds.Contains(x.PrescriptionTemplateCompoundId) && !x.IsDelete)
                     .OrderBy(x => x.Sequence)
                     .Select(x => new

@@ -625,7 +625,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             for (var index = 0; index < ordered.Count; index++)
             {
                 var id = ordered[index].CompoundingInstructionId;
-                target.Instructions.Add(new MstPrescriptionTemplateCompoundInstruction
+                target.Instructions.Add(new PhmPrescriptionTemplateCompoundInstruction
                 {
                     Id = Guid.NewGuid(),
                     PrescriptionTemplateCompoundId = target.Id,

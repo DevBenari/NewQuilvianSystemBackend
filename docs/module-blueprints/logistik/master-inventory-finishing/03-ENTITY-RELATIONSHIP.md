@@ -152,7 +152,7 @@ Untuk kebutuhan standar, instruksi identik dalam satu racikan ditolak (mencegah 
 ## 4. Template racikan (FIN-22)
 
 ```
-MstPrescriptionTemplateCompound (1) ── (N) MstPrescriptionTemplateCompoundInstruction ── (N..1) MstCompoundingInstruction
+MstPrescriptionTemplateCompound (1) ── (N) PhmPrescriptionTemplateCompoundInstruction ── (N..1) MstCompoundingInstruction
                                           [Id PK, PrescriptionTemplateCompoundId FK, CompoundingInstructionId FK, Sequence (check >= 1), audit]
 ```
 

@@ -4,14 +4,14 @@ using QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models;
 
 namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
 {
-    public class MstPrescriptionTemplateCompoundInstructionConfiguration
-        : IEntityTypeConfiguration<MstPrescriptionTemplateCompoundInstruction>
+    public class PhmPrescriptionTemplateCompoundInstructionConfiguration
+        : IEntityTypeConfiguration<PhmPrescriptionTemplateCompoundInstruction>
     {
-        public void Configure(EntityTypeBuilder<MstPrescriptionTemplateCompoundInstruction> builder)
+        public void Configure(EntityTypeBuilder<PhmPrescriptionTemplateCompoundInstruction> builder)
         {
-            builder.ToTable("MstPrescriptionTemplateCompoundInstruction", "public", table =>
+            builder.ToTable("PhmPrescriptionTemplateCompoundInstruction", "public", table =>
                 table.HasCheckConstraint(
-                    "CK_MstPrescriptionTemplateCompoundInstruction_Sequence",
+                    "CK_PhmPrescriptionTemplateCompoundInstruction_Sequence",
                     "\"Sequence\" >= 1"));
 
             builder.HasKey(x => x.Id);

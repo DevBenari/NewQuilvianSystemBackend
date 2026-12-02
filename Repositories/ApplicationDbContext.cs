@@ -1210,7 +1210,7 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<PhmPrescriptionCompound> PhmPrescriptionCompounds { get; set; }
         public DbSet<PhmPrescriptionCompoundItem> PhmPrescriptionCompoundItems { get; set; }
         public DbSet<PhmPrescriptionCompoundInstruction> PhmPrescriptionCompoundInstructions { get; set; }
-        public DbSet<MstPrescriptionTemplateCompoundInstruction> MstPrescriptionTemplateCompoundInstructions { get; set; }
+        public DbSet<PhmPrescriptionTemplateCompoundInstruction> PhmPrescriptionTemplateCompoundInstructions { get; set; }
         public DbSet<MstPrescriptionTemplate> MstPrescriptionTemplates { get; set; }
         public DbSet<MstPrescriptionTemplateItem> MstPrescriptionTemplateItems { get; set; }
         public DbSet<MstPrescriptionTemplateCompound> MstPrescriptionTemplateCompounds { get; set; }

@@ -21,14 +21,14 @@ Tabel penghubung resep (`PhmPrescriptionCompoundInstruction`) **tidak** menambah
 
 | Jenis | Objek | Jumlah |
 | --- | --- | --- |
-| Tabel baru | `MstGeneric`, `MstManufacturer`, `MstDosageForm`, `MstCompoundingInstruction`, `MstMedicationRoute`, `MstDrugGeneric`, `MstDrugMedicationRoute`, `PhmPrescriptionCompoundInstruction` (termasuk `DescriptionSnapshot`), `MstPrescriptionTemplateCompoundInstruction` | **9** |
+| Tabel baru | `MstGeneric`, `MstManufacturer`, `MstDosageForm`, `MstCompoundingInstruction`, `MstMedicationRoute`, `MstDrugGeneric`, `MstDrugMedicationRoute`, `PhmPrescriptionCompoundInstruction` (termasuk `DescriptionSnapshot`), `PhmPrescriptionTemplateCompoundInstruction` | **9** |
 | Kolom baru di tabel existing | `MstDrugStorageLocation.InventoryLocationType`; `MstDrug.ManufacturerId`; `MstDrug.DosageFormId` (semua nullable, tanpa default) | **3** |
-| Foreign key baru | `MstDrug`→`MstManufacturer`; `MstDrug`→`MstDosageForm`; `MstDrugGeneric`→`MstDrug`, →`MstGeneric`; `MstDrugMedicationRoute`→`MstDrug`, →`MstMedicationRoute`; `PhmPrescriptionCompoundInstruction`→`PhmPrescriptionCompound`, →`MstCompoundingInstruction`; `MstPrescriptionTemplateCompoundInstruction`→`MstPrescriptionTemplateCompound`, →`MstCompoundingInstruction` (semua Restrict) | **10** |
+| Foreign key baru | `MstDrug`→`MstManufacturer`; `MstDrug`→`MstDosageForm`; `MstDrugGeneric`→`MstDrug`, →`MstGeneric`; `MstDrugMedicationRoute`→`MstDrug`, →`MstMedicationRoute`; `PhmPrescriptionCompoundInstruction`→`PhmPrescriptionCompound`, →`MstCompoundingInstruction`; `PhmPrescriptionTemplateCompoundInstruction`→`MstPrescriptionTemplateCompound`, →`MstCompoundingInstruction` (semua Restrict) | **10** |
 | Unique constraint (index unik bersaring `IsDelete = false`) | Kode di 5 master; pasangan di 4 penghubung | **9** |
-| Index biasa (non-unik, di luar primary key) | (`IsActive`, nama) × 5 master; `MstDrugGeneric.GenericId`; `MstDrugMedicationRoute.MedicationRouteId`; `PhmPrescriptionCompoundInstruction` (`PrescriptionCompoundId`, `Sequence`) dan `CompoundingInstructionId`; `MstDrugStorageLocation.InventoryLocationType`; `MstDrug.ManufacturerId`; `MstDrug.DosageFormId`; `MstPrescriptionTemplateCompoundInstruction.CompoundingInstructionId` | **13** |
+| Index biasa (non-unik, di luar primary key) | (`IsActive`, nama) × 5 master; `MstDrugGeneric.GenericId`; `MstDrugMedicationRoute.MedicationRouteId`; `PhmPrescriptionCompoundInstruction` (`PrescriptionCompoundId`, `Sequence`) dan `CompoundingInstructionId`; `MstDrugStorageLocation.InventoryLocationType`; `MstDrug.ManufacturerId`; `MstDrug.DosageFormId`; `PhmPrescriptionTemplateCompoundInstruction.CompoundingInstructionId` | **13** |
 | Total index (unik + biasa, tanpa PK) | | **22** |
 | Primary key | satu per tabel baru | 9 |
-| Check constraint | `CK_MstDrugStorageLocation_InventoryLocationType`; `CK_PhmPrescriptionCompoundInstruction_Sequence`; `CK_MstPrescriptionTemplateCompoundInstruction_Sequence` | **3** |
+| Check constraint | `CK_MstDrugStorageLocation_InventoryLocationType`; `CK_PhmPrescriptionCompoundInstruction_Sequence`; `CK_PhmPrescriptionTemplateCompoundInstruction_Sequence` | **3** |
 | Dihapus dari rancangan | `MstInventoryLocationProfile` | tidak pernah ada di database; tidak perlu `DROP` |
 
 Kolom FK pertama pada index unik komposit (`DrugId`, `PrescriptionCompoundId`) tidak membutuhkan index terpisah; EF tidak membuatnya. Angka akhir tetap harus dicocokkan dengan SQL hasil `migrations add` oleh pihak berwenang.

@@ -10,8 +10,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models
     /// diterapkan ke resep hanya master AKTIF yang dipasang (snapshot dibuat pada racikan resep).
     /// Template diperbarui dengan pola soft delete + buat ulang racikan, jadi baris ini ikut dibuat ulang.
     /// </summary>
-    [Table("MstPrescriptionTemplateCompoundInstruction", Schema = "public")]
-    public class MstPrescriptionTemplateCompoundInstruction : IdentityModel
+    [Table("PhmPrescriptionTemplateCompoundInstruction", Schema = "public")]
+    public class PhmPrescriptionTemplateCompoundInstruction : IdentityModel
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
