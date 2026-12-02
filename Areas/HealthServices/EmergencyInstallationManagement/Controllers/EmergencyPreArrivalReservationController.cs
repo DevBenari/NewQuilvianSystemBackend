@@ -3,6 +3,8 @@ using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos;
+using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Services;
 using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Services;
@@ -35,15 +37,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
         private readonly ApplicationDbContext _dbContext;
         private readonly EmergencyPreArrivalReservationService _service;
         private readonly LoggerService _loggerService;
+        private readonly BillingAmbulanceChargeService _ambulanceChargeService;
 
         public EmergencyPreArrivalReservationController(
             ApplicationDbContext dbContext,
             EmergencyPreArrivalReservationService service,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            BillingAmbulanceChargeService ambulanceChargeService)
         {
             _dbContext = dbContext;
             _service = service;
             _loggerService = loggerService;
+            _ambulanceChargeService = ambulanceChargeService;
+        }
+
+        // Pilihan form ambulans (jenis layanan, kategori jarak, tarif aktif dari Master Tarif). Memakai service Billing yang sama
+        // dengan Menu Pembayaran, tetapi dibuka lewat izin Pre-Arrival agar petugas IGD tidak butuh izin Billing hanya untuk melihat tarif.
+        [HttpGet("ambulance-options")]
+        [ProducesResponseType(typeof(ApiResponse<AmbulanceChargeOptionsResponse>), StatusCodes.Status200OK)]
+        [AccessAction("Read", "Read Emergency Pre-Arrival Reservation", Description = "Melihat data reservasi pra-kedatangan IGD", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("EmergencyPreArrivalReservation", "Read")]
+        public async Task<IActionResult> GetAmbulanceOptions(CancellationToken cancellationToken = default)
+        {
+            var result = await _ambulanceChargeService.GetOptionsAsync(cancellationToken);
+            return Ok(ApiResponse<AmbulanceChargeOptionsResponse>.Ok(
+                result, "Pilihan biaya ambulans berhasil diambil."));
         }
 
         [HttpGet("filters/metadata")]
@@ -263,6 +281,87 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
 
             return Ok(ApiResponse<EmergencyPreArrivalReservationResponse>.Ok(
                 hasil.Data, "Check-in reservasi berhasil. Kunjungan IGD aktif telah dibuat."));
+        }
+
+        // Ulangi pengiriman biaya ambulans ke Billing untuk reservasi yang sudah check-in tetapi handoff-nya gagal / belum terkirim.
+        // Idempoten: kunci idempotensi tersimpan di rencana, jadi pengulangan tidak membuat charge ganda.
+        [HttpPost("{id:guid}/ambulance-billing/retry")]
+        [ProducesResponseType(typeof(ApiResponse<RetryAmbulanceBillingResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("Update", "Update Emergency Pre-Arrival Reservation", Description = "Mengubah data reservasi pra-kedatangan IGD", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("EmergencyPreArrivalReservation", "Update")]
+        public async Task<IActionResult> RetryAmbulanceBilling(
+            [FromRoute] Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            var actorUserId = GetCurrentUserId();
+            var outcome = await _service.RetryAmbulanceBillingAsync(id, actorUserId, cancellationToken);
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "EmergencyPreArrivalReservation.RetryAmbulanceBilling",
+                "Mengulang pengiriman biaya ambulans reservasi pra-kedatangan ke Billing.",
+                new { EntityId = id, Controller = NamaController, Action = "RetryAmbulanceBilling", outcome.Succeeded, outcome.StatusCode }
+            );
+
+            // 404/409 berarti permintaan tidak bisa diproses sama sekali (tidak ada reservasi/rencana atau status tidak mengizinkan).
+            if (!outcome.Succeeded
+                && (outcome.StatusCode == StatusCodes.Status404NotFound || outcome.StatusCode == StatusCodes.Status409Conflict))
+            {
+                return StatusCode(outcome.StatusCode, ApiResponse<object>.Fail(outcome.StatusCode, outcome.Message ?? "Permintaan tidak dapat diproses."));
+            }
+
+            var detail = await _service.GetDetailAsync(id, cancellationToken);
+            if (detail == null)
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Reservasi pra-kedatangan tidak ditemukan."));
+
+            // Kegagalan Billing (mis. tarif nonaktif, encounter tidak valid) dikembalikan sebagai 200 + Succeeded=false supaya layar
+            // bisa menampilkan status "Gagal Sinkronisasi" terbaru beserta alasannya tanpa memperlakukannya sebagai error jaringan.
+            return Ok(ApiResponse<RetryAmbulanceBillingResponse>.Ok(
+                new RetryAmbulanceBillingResponse
+                {
+                    Reservation = detail,
+                    Succeeded = outcome.Succeeded,
+                    Message = outcome.Message
+                },
+                outcome.Succeeded ? "Biaya ambulans berhasil dikirim ke Billing." : "Biaya ambulans belum berhasil dikirim ke Billing."));
+        }
+
+        // Melepas rencana biaya ambulans yang belum masuk Billing (mis. gagal sinkronisasi atau perlu penagihan manual).
+        // Tidak menyentuh item invoice yang sudah posted: koreksi biaya posted hanya lewat jalur resmi di Billing.
+        [HttpPost("{id:guid}/ambulance-billing/release")]
+        [ProducesResponseType(typeof(ApiResponse<EmergencyPreArrivalReservationResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [AccessAction("Update", "Update Emergency Pre-Arrival Reservation", Description = "Mengubah data reservasi pra-kedatangan IGD", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("EmergencyPreArrivalReservation", "Update")]
+        public async Task<IActionResult> ReleaseAmbulanceBilling(
+            [FromRoute] Guid id,
+            [FromBody] ReleaseAmbulanceBillingRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var actorUserId = GetCurrentUserId();
+            var outcome = await _service.ReleaseAmbulanceBillingAsync(id, request.Reason, actorUserId, cancellationToken);
+
+            if (!outcome.Succeeded)
+                return StatusCode(outcome.StatusCode, ApiResponse<object>.Fail(outcome.StatusCode, outcome.Message ?? "Permintaan tidak dapat diproses."));
+
+            // Alasan tidak dicatat di log umum; alasan tersimpan pada rencana dan audit service. Alamat pasien tidak pernah dicatat.
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "EmergencyPreArrivalReservation.ReleaseAmbulanceBilling",
+                "Melepas rencana biaya ambulans reservasi pra-kedatangan.",
+                new { EntityId = id, Controller = NamaController, Action = "ReleaseAmbulanceBilling" }
+            );
+
+            var detail = await _service.GetDetailAsync(id, cancellationToken);
+            if (detail == null)
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Reservasi pra-kedatangan tidak ditemukan."));
+
+            return Ok(ApiResponse<EmergencyPreArrivalReservationResponse>.Ok(
+                detail, outcome.Message ?? "Rencana biaya ambulans dilepas."));
         }
 
         private Guid GetCurrentUserId()

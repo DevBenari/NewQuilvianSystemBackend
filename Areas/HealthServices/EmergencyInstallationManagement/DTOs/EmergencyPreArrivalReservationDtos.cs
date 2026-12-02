@@ -37,6 +37,39 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
 
         [MaxLength(1000)]
         public string? Notes { get; set; }
+
+        /// <summary>Rencana biaya ambulans terstruktur (opsional; klien lama tanpa field ini tetap sah).</summary>
+        public EmergencyPreArrivalAmbulancePlanRequest? AmbulancePlan { get; set; }
+    }
+
+    /// <summary>
+    /// Rencana biaya ambulans. Harga, nama tarif, dan kuantitas TIDAK dikirim klien: backend mengambilnya dari Master Tarif
+    /// saat charge Billing dibuat. Klien hanya memilih tarif dan mengisi data perjalanan.
+    /// </summary>
+    public sealed class EmergencyPreArrivalAmbulancePlanRequest
+    {
+        public Guid TariffId { get; set; }
+
+        [MaxLength(10)]
+        public string? ServiceDirection { get; set; }
+
+        [MaxLength(30)]
+        public string? DistanceCategory { get; set; }
+
+        [MaxLength(250)]
+        public string? OriginLocation { get; set; }
+
+        [MaxLength(250)]
+        public string? DestinationLocation { get; set; }
+
+        public decimal DistanceKm { get; set; }
+
+        [MaxLength(500)]
+        public string? Notes { get; set; }
+
+        /// <summary>MERGED_WITH_IGD (bawaan) | SEPARATE_BILLING.</summary>
+        [MaxLength(30)]
+        public string? BillingMethod { get; set; }
     }
 
     public sealed class UpdateEmergencyPreArrivalReservationRequest
@@ -67,6 +100,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
 
         [MaxLength(1000)]
         public string? Notes { get; set; }
+
+        /// <summary>Null = rencana biaya ambulans yang sudah tersimpan tidak diubah; RequiresAmbulance=false membatalkannya.</summary>
+        public EmergencyPreArrivalAmbulancePlanRequest? AmbulancePlan { get; set; }
     }
 
     public sealed class CancelEmergencyPreArrivalReservationRequest
@@ -157,6 +193,64 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
         public DateTime CreateDateTime { get; set; }
 
         public Guid RowVersion { get; set; }
+
+        /// <summary>Rencana biaya ambulans beserta status integrasi Billing; null bila belum ada rencana (reservasi lama / tanpa ambulans).</summary>
+        public EmergencyPreArrivalAmbulancePlanResponse? AmbulancePlan { get; set; }
+    }
+
+    public sealed class EmergencyPreArrivalAmbulancePlanResponse
+    {
+        public Guid Id { get; set; }
+        public Guid TariffId { get; set; }
+        public string? TariffName { get; set; }
+
+        /// <summary>Harga tarif saat ini di Master Tarif (informasi; belum menjadi tagihan sampai Sudah Masuk Billing).</summary>
+        public decimal? CurrentUnitPrice { get; set; }
+
+        /// <summary>Harga yang benar-benar ditagihkan (dari perjalanan Billing); terisi setelah Sudah Masuk Billing.</summary>
+        public decimal? PostedUnitPrice { get; set; }
+
+        public string ServiceDirection { get; set; } = string.Empty;
+        public string DistanceCategory { get; set; } = string.Empty;
+        public string OriginLocation { get; set; } = string.Empty;
+        public string DestinationLocation { get; set; } = string.Empty;
+        public decimal DistanceKm { get; set; }
+        public string? Notes { get; set; }
+        public string BillingMethod { get; set; } = string.Empty;
+
+        public string IntegrationStatus { get; set; } = string.Empty;
+        public string IntegrationStatusName { get; set; } = string.Empty;
+        public string? IntegrationMessage { get; set; }
+
+        public Guid? EncounterId { get; set; }
+        public Guid? BillingInvoiceId { get; set; }
+        public string? InvoiceNumber { get; set; }
+        public Guid? BillingInvoiceItemId { get; set; }
+        public Guid? AmbulanceTripId { get; set; }
+
+        /// <summary>ACTIVE | VOIDED (status item invoice); VOIDED berarti biaya dibatalkan lewat koreksi resmi di Billing.</summary>
+        public string? BillingItemStatus { get; set; }
+
+        public DateTime? LastAttemptAt { get; set; }
+        public DateTime? PostedAt { get; set; }
+
+        /// <summary>Selalu menyatakan bahwa wilayah dan jarak adalah isian petugas yang belum diverifikasi sistem.</summary>
+        public string RegionVerificationNote { get; set; } =
+            "Wilayah dan jarak perjalanan adalah isian petugas dan belum diverifikasi sistem.";
+    }
+
+    public sealed class RetryAmbulanceBillingResponse
+    {
+        public EmergencyPreArrivalReservationResponse Reservation { get; set; } = null!;
+        public bool Succeeded { get; set; }
+        public string? Message { get; set; }
+    }
+
+    public sealed class ReleaseAmbulanceBillingRequest
+    {
+        [Required(ErrorMessage = "Alasan wajib diisi.")]
+        [MaxLength(300)]
+        public string Reason { get; set; } = string.Empty;
     }
 
     public class EmergencyPreArrivalReservationOptionResponse
