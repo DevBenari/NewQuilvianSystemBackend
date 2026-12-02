@@ -1542,7 +1542,7 @@ Task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Ia **belum punya 
 
 | Task | Isi | Arah yang sudah diputuskan | Blocker tersisa | Pekerjaan yang tetap berjalan |
 |---|---|---|---|---|
-| ⛔ `BE-ACC-FIN-008-07` Transaksi dan rekonsiliasi pajak | Cakupan B: detail transaksi dari Finance, Payroll, Billing, pemilik jasa dokter lewat antarmuka baca milik modul sumber; rekonsiliasi per Jenis Pajak × masa dengan buku besar | `ACC-DEC-160`, `218`..`223` | `OQ-218-1` — ratifikasi kontrak (`evidence/20`, belum ditulis; dikirim Rizki); `C-01` untuk PPh 21 jasa dokter; lalu desain sendiri | Seluruh `FIN-0`..`FIN-9`, termasuk `008-06` |
+| ⛔ `BE-ACC-FIN-008-07` Transaksi dan rekonsiliasi pajak | Cakupan B: detail transaksi dari Finance, Payroll, Billing, pemilik jasa dokter lewat antarmuka baca milik modul sumber; rekonsiliasi per Jenis Pajak × masa dengan buku besar | `ACC-DEC-160`, `218`..`223` | `OQ-218-1` — ratifikasi kontrak (`evidence/20`, ditulis 2 Desember 2026, belum dikirim; dikirim Rizki); `C-01` untuk PPh 21 jasa dokter; lalu desain sendiri | Seluruh `FIN-0`..`FIN-9`, termasuk `008-06` |
 
 ## Keputusan terbuka yang tidak memblokir
 

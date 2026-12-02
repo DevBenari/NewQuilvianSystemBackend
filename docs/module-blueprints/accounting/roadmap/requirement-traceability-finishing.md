@@ -139,7 +139,7 @@ nihil.
 | Excel komputer rumah sakit | Tim UAT | Bukti bentuk CSV (`F20`) | Lingkungan | Belum diuji |
 | Anggaran Accounting lawan `PrcBudget` (`OQ-159-1`) | Rizki + owner Procurement | Integrasi anggaran (sesudah `008-05`) | Ratifikasi | Terbuka; arah `ACC-DEC-159` |
 | Penandaan akun pajak sesudah rilis | PIC Pajak RS | Rekap bermakna (`008-06`) | Operasional, lewat form Perbarui Akun | Belum — DB dev tanpa akun pajak (BE §30.14) |
-| Kontrak sumber Cakupan B (`OQ-218-1`) | Yasmin (Finance), owner Payroll, owner Billing, pemilik jasa dokter (`C-01`); tembusan PIC Pajak | `008-07` | Ratifikasi lewat `evidence/20` (dikirim Rizki) | Terbuka; sisi Accounting `ACC-DEC-218`..`221`; surat belum ditulis |
+| Kontrak sumber Cakupan B (`OQ-218-1`) | Yasmin (Finance), owner Payroll, owner Billing, pemilik jasa dokter (`C-01`); tembusan PIC Pajak | `008-07` | Ratifikasi lewat `evidence/20` (dikirim Rizki) | Terbuka; sisi Accounting `ACC-DEC-218`..`221`; surat ditulis 2 Desember 2026 (`evidence/20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md`), belum dikirim |
 | Migration `AddChartOfAccountTaxType` | Rizki | `BE-ACC-FIN-008-06` | Dikerjakan Rizki sendiri | Diizinkan 2 Desember 2026 |
 | Migration `AddChartOfAccountReportClassification` | Rizki | `BE-ACC-FIN-001-02` | Dikerjakan Rizki sendiri | Diizinkan 25 November 2026 (`OQ-167-1`) |
 | Klasifikasi akun sesudah rilis | Pemilik proses akuntansi | Rasio, peringatan neraca bermakna | Operasional | Belum — usulan di BE §26.13 |

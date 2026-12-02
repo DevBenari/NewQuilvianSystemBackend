@@ -1849,7 +1849,7 @@ Tidak ada butir terbuka yang memblokir desain Cakupan A (008-06).
 ### Langkah berikutnya
 
 1. ~~`design-business-module` (Amendment 008-06 Cakupan A)~~ — ditulis 2 Desember 2026 sebagai **`draft`** (manifest revisi 23; backend bagian 30, frontend bagian 20, PRD bagian 35, `ACC-API-0.22`, `ACC-VALIDATION-0.17`, `ACC-PERMISSION-0.13`, kamus data bagian 25, `flowcharts/11-rekap-akun-pajak.md`, uji `F80`..`F93`), menambah turunan `ACC-DEC-224`. **Approved** Rizki 2 Desember 2026 ("saya setujui desain 008-06") sebagai `GATE-DESAIN-1202B`, termasuk `ACC-DEC-224`.
-2. Tulis `evidence/20` (`ACC-DEC-222`); Rizki yang mengirim.
+2. ~~Tulis `evidence/20` (`ACC-DEC-222`)~~ — ditulis 2 Desember 2026: `evidence/20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md` (pertanyaan 20.1..20.15). Rizki yang mengirim; belum dikirim.
 3. ~~`plan-module-delivery`~~ — selesai 2 Desember 2026: roadmap finishing revisi 6, kartu `BE-ACC-FIN-008-06` dan `FE-ACC-FIN-008-06` siap dikerjakan (`FIN-9`), `BE`/`FE-ACC-FIN-008-07` ⛔ (`OQ-218-1`). Izin migration `AddChartOfAccountTaxType` **diberikan** Rizki 2 Desember 2026 lewat pertanyaan pilihan; Rizki membuat dan menerapkannya sendiri.
 
 ## Acceptance Criteria yang sudah dapat diuji

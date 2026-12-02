@@ -1397,7 +1397,7 @@ Urutan pengerjaan: `BE-ACC-FIN-008-05` → `FE-ACC-FIN-008-05`. Sesudahnya yang 
 | `erd/data-dictionary.md` | bagian 25 | `AccChartOfAccount` `Diperbarui`: kolom `TaxType`, aturan kolom lama yang berubah, kolom yang dibaca, nilai yang dihitung |
 | `flowcharts/11-rekap-akun-pajak.md` | baru (`draft`) | Menandai akun pajak dan membaca rekap, termasuk jalur gagal dan tanpa akun bertanda; diindeks di `00-alur-utama.md` |
 | `testing/acceptance-test-matrix.md` | bagian 9 | `F80`..`F93` + regresi |
-| `contracts/integration-contract.md`, `cross-module-contract.md` | — | **Tidak disunting** — Cakupan A tidak menyentuh modul lain; kontrak Cakupan B dicatat di decision log dan disampaikan lewat `evidence/20` (belum ditulis) |
+| `contracts/integration-contract.md`, `cross-module-contract.md` | — | **Tidak disunting** — Cakupan A tidak menyentuh modul lain; kontrak Cakupan B dicatat di decision log dan disampaikan lewat `evidence/20` (ditulis 2 Desember 2026: `20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md`; belum dikirim) |
 
 ### Yang masih `OPEN`
 
@@ -1406,7 +1406,7 @@ Urutan pengerjaan: `BE-ACC-FIN-008-05` → `FE-ACC-FIN-008-05`. Sesudahnya yang 
 | Gerbang desain amendment ini, termasuk pengesahan `ACC-DEC-224` | Rizki | **Tertutup** — `GATE-DESAIN-1202B` |
 | Izin migration `AddChartOfAccountTaxType` | Rizki | **Tertutup** — diizinkan 2 Desember 2026 |
 | Izin data uji (akun uji bertanda, satu jurnal `Posted`) | Rizki | Tidak memblokir desain; ditanyakan saat uji |
-| `OQ-218-1` ratifikasi kontrak Cakupan B; `evidence/20` belum ditulis | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter; surat dikirim Rizki | Tidak untuk amendment ini; memblokir `008-07` |
+| `OQ-218-1` ratifikasi kontrak Cakupan B; `evidence/20` ditulis 2 Desember 2026, belum dikirim | Yasmin (owner Finance, Payroll, dan Medical Fee sekaligus), owner Billing; surat dikirim Rizki | Tidak untuk amendment ini; memblokir `008-07` |
 
 ### Gerbang desain — `GATE-DESAIN-1202B`, 2 Desember 2026
 
