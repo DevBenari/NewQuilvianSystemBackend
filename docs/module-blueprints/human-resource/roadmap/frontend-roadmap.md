@@ -753,7 +753,7 @@ selesai; layar cukup menampilkan pesan apa pun yang dikirim backend.
 | `FE-HRD-097` | `S-B1` · `MVP-22` | Layar `FE-HRD-146` — Permohonan & Persetujuan Izin Pulang Cepat Non-Deductible | 🟡 | `FE-HRD-089`, `BE-HRD-108` [BE] | [FE-HRD-R28.md](../task/report/frontend/FE-HRD-R28.md) |
 | `FE-HRD-098` | `S-B1` · `MVP-22` | Layar `FE-HRD-147` — Surat Tugas Dinas Luar & Home Care (GPS & Foto Kunjungan) | 🟡 | `FE-HRD-089`, `BE-HRD-109` [BE] | [FE-HRD-R28.md](../task/report/frontend/FE-HRD-R28.md) |
 | `FE-HRD-099` | `S-B1` · `MVP-21` | Layar `FE-HRD-149` — Pengaturan Kebijakan Presensi HR (Toleransi & Batas Hari) | ✅ | `FE-HRD-088`, `BE-HRD-105` [BE] | [FE-HRD-099.md](../task/report/frontend/FE-HRD-099.md) |
-| `FE-HRD-100` | `A52-B` · `MVP-78` (asal `S-B1` · `MVP-22`) | Penyelarasan Portal ESS untuk Absensi & Perizinan Presensi — dibuka kembali 24 November 2026, rincian `frontend-roadmap.md` bagian 32 | ⬜ | `FE-HRD-410`, `BE-HRD-466`, `BE-HRD-467` [BE] | Kontrak self-service kini ada (`v31` API 37.4–37.5); catatan lama: [R28](../task/report/frontend/FE-HRD-R28.md) |
+| `FE-HRD-100` | `A52-B` · `MVP-78` (asal `S-B1` · `MVP-22`) | Penyelarasan Portal ESS untuk Absensi & Perizinan Presensi — dibuka kembali 24 November 2026, rincian `frontend-roadmap.md` bagian 32 | ✅ | `FE-HRD-410`, `BE-HRD-466`, `BE-HRD-467` [BE] | [FE-HRD-100](../task/report/frontend/FE-HRD-100.md); catatan lama: [R28](../task/report/frontend/FE-HRD-R28.md) |
 | `FE-HRD-101` | `S-B1` · Verifikasi | Verifikasi menu, hak akses peran, dan keterjangkauan seluruh layar S-B1 |  | `FE-HRD-091`, `FE-HRD-093`, `FE-HRD-094`, `FE-HRD-096`, `FE-HRD-097`, `FE-HRD-098`, `FE-HRD-099`, `FE-HRD-100` | — |
 | `FE-HRD-102` | `S-B2` · `MVP-24` | API service client, tipe TypeScript & Redux slice cuti | ✅ | `FE-HRD-007` ✅, `BE-HRD-120` [BE] | [FE-HRD-102.md](../task/report/frontend/FE-HRD-102.md) |
 | `FE-HRD-103` | `S-B2` · `MVP-24` | Komponen metrik kartu saldo & progress bar pemakaian cuti tahunan | ✅ | `FE-HRD-102` ✅ | [FE-HRD-103.md](../task/report/frontend/FE-HRD-103.md) |
@@ -3036,7 +3036,7 @@ Ditambahkan pada revision 7, 4 November 2026, sesudah desain `S-C4-ONB` disetuju
 ### `FE-HRD-100` — Penyelarasan Portal Layanan Mandiri Karyawan ESS untuk Absensi & Perizinan Presensi
 * **Pemutakhiran 24 November 2026**: dibuka kembali dan dipindah ke amandemen `A52-B` (`MVP-78`, `EPIC HRD-133`); kartu aktif ada di bagian 32. Endpoint ESS izin pulang cepat dan dinas luar direncanakan di `BE-HRD-466`/`BE-HRD-467` (kontrak `v31`).
 * **Slice / MVP**: `S-B1` / `MVP-22`
-* **Status**: Belum dikerjakan. Prasyarat backend sudah ✅ menurut audit 11 November 2026; dijadwalkan lewat `FE-HRD-R28` pada [frontend-unfinished-work.md](frontend-unfinished-work.md).
+* **Status**: ✅ Selesai 30 November 2026 lewat kartu aktif bagian 32 (laporan [FE-HRD-100](../task/report/frontend/FE-HRD-100.md)). Catatan lama: dijadwalkan lewat `FE-HRD-R28`.
 * **Outcome**: Pembaruan layar ESS presensi pegawai (`/self-services/human-resource/attendance`): notifikasi pengingat bila terjadi `IncompletePunch`, form permohonan izin pulang cepat mandiri, dan form klaim surat dinas luar.
 * **Requirement/decision**: `HRD-DEC-106`, `HRD-DEC-107`, `HRD-DEC-109`, `03-frontend-architecture.md` 16.4.
 * **Kontrak**: API Contract `v11` `/self-services/attendance/**`.
@@ -6149,7 +6149,7 @@ FE-HRD-317 ⬜ s.d. FE-HRD-322 ⬜ ─> FE-HRD-323 ⬜
 | **MVP-68** | Jadwal Saya; laporan dan ekspor | `FE-HRD-314`, `FE-HRD-315` | Task backend `MVP-68` |
 | **Verifikasi** | Uji browser MVP | `FE-HRD-316` | `FE-HRD-306` s.d. `FE-HRD-315` |
 | **POST-MVP** | Siaga, dispensasi, tugas belajar, gangguan mesin, dashboard, realisasi jadwal | `FE-HRD-317` s.d. `FE-HRD-323` | Task backend `POST-MVP` |
-| `MVP-79` (`A52-B`) | Grup menu 12 menu | `FE-HRD-324` ⬜ | `FE-HRD-416` (`DSG-Q-01`/`02` dijawab `HRD-DEC-250`/`251`) |
+| `MVP-79` (`A52-B`) | Grup menu 12 menu | `FE-HRD-324` ✅ | `FE-HRD-416` ✅ (`DSG-Q-01`/`02` dijawab `HRD-DEC-250`/`251`) |
 
 ### Rincian task frontend `A52`
 
@@ -6288,9 +6288,9 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: `UAT-PK-14`, `UAT-PK-15`.
 * **Risiko**: Berkas besar — tampilkan status mengunduh.
 
-#### 🟡 `FE-HRD-316` — Verifikasi browser MVP `A52`
+#### ✅ `FE-HRD-316` — Verifikasi browser MVP `A52`
 * **Slice / MVP**: `A52` / `Verifikasi`
-* **Status**: 🟡 Verifikasi selesai dengan temuan (2026-11-24). Data asli devYoga lewat backend lokal + dev 3000, login sungguhan; akun non-superadmin gilang untuk kasus 403 (izin dan penempatan sementara, dipulihkan identik). 13 dari 15 UAT lulus (`UAT-PK-04` lewat harness BE `ReplacementTests`). **Gagal karena cacat backend**: `UAT-PK-03` — kisi roster menampilkan shift hasil Ganti Petugas di baris petugas lama (butir shift detail roster tanpa petugas saat ini); `UAT-PK-09` — tutup periode terblokir pengecualian `MissingCheckOut` milik hari "Belum Lengkap" yang justru harus dikonversi (`HRD-DEC-216`). Dua perbaikan frontend kecil dari temuan: petunjuk baca-saja di kisi roster terbit; label sel Roster Unit Jadwal Saya. Butir DoD hak akses 40.14 tetap terbuka (izin hanya sementara). Laporan: [FE-HRD-316](../task/report/frontend/FE-HRD-316.md)
+* **Status**: ✅ Selesai (2026-12-01, lewat `FE-HRD-417`): `UAT-PK-03` dan `UAT-PK-09` lulus ulang dengan data asli devYoga sesudah `BE-HRD-463`/`464` dan `FE-HRD-411`/`412` (sel pengganti di baris petugas sekarang; tutup periode menyelesaikan pengecualian konversi). Laporan: [FE-HRD-417](../task/report/frontend/FE-HRD-417.md). Riwayat: 🟡 Verifikasi selesai dengan temuan (2026-11-24). Data asli devYoga lewat backend lokal + dev 3000, login sungguhan; akun non-superadmin gilang untuk kasus 403 (izin dan penempatan sementara, dipulihkan identik). 13 dari 15 UAT lulus (`UAT-PK-04` lewat harness BE `ReplacementTests`). **Gagal karena cacat backend**: `UAT-PK-03` — kisi roster menampilkan shift hasil Ganti Petugas di baris petugas lama (butir shift detail roster tanpa petugas saat ini); `UAT-PK-09` — tutup periode terblokir pengecualian `MissingCheckOut` milik hari "Belum Lengkap" yang justru harus dikonversi (`HRD-DEC-216`). Dua perbaikan frontend kecil dari temuan: petunjuk baca-saja di kisi roster terbit; label sel Roster Unit Jadwal Saya. Butir DoD hak akses 40.14 tetap terbuka (izin hanya sementara). Laporan: [FE-HRD-316](../task/report/frontend/FE-HRD-316.md)
 * **Outcome**: Bukti `UAT-PK-01` s.d. `UAT-PK-15` di browser dengan data asli devYoga.
 * **Requirement/decision**: `04-prd-to-mvp.md` 40.19
 * **Kontrak**: `v26`
@@ -6301,32 +6301,35 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: Laporan task berisi hasil uji.
 * **Risiko**: Data uji devYoga perlu disiapkan (penempatan berjabatan, mesin, hari libur).
 
-#### ⬜ `FE-HRD-317` — Siaga: cadangan dan catatan panggilan (`POST-MVP`)
+#### ✅ `FE-HRD-317` — Siaga: cadangan dan catatan panggilan (`POST-MVP`)
 * **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-115`
+* **Status**: ✅ Selesai (2026-12-02). Layar baru `/hr/scheduling/on-call/calls` (Pemanggilan On Call), modal Cadangan dan tautan Log Panggilan di layar siaga, entri menu M05 "Petugas Siaga" dan "Pemanggilan On Call" kini tampil (53 dari 58). Tombol Kedaluwarsa nonaktif sampai batas jawab lewat memakai `answerDeadlineAt` dari `BE-HRD-472` (ditambahkan atas keputusan pengguna 2 Desember 2026). Data asli devYoga (penugasan uji `UJI-A52-317`, diselesaikan sesudah uji): `AT-HRD-PK-15`, `-16`, `-17` lulus di browser, desktop dan ponsel. Uji unit 13/13, suite unit = baseline 158/5.883, ESLint bersih, build lulus, E2E menu 4/4. Kandidat cadangan = petugas periode roster (sumber `position-assignments` kosong di devYoga, temuan F1). Laporan: [FE-HRD-317](../task/report/frontend/FE-HRD-317.md)
 * **Outcome**: Atur cadangan; catat panggilan, jawaban, kedaluwarsa, tiba; tampilkan cadangan berikutnya.
 * **Requirement/decision**: `FR-PK-019` s.d. `FR-PK-022`
 * **Kontrak**: `v26` — `on-call-assignments/{id}/backups`, `/calls`
 * **Reuse**: `src/app/hr/scheduling/on-call/page.jsx`, `on-call-service.js`
 * **Cakupan**: View siaga; usulan rute `/hr/scheduling/on-call/calls`
-* **Dependencies**: `FE-HRD-306`, `BE-HRD-352`
+* **Dependencies**: `FE-HRD-306`, `BE-HRD-352`, `BE-HRD-472` (batas jawab di respons panggilan; ditambahkan 2 Desember 2026)
 * **Acceptance Criteria**: Peringatan "jangan tulis nama/No. RM pasien"; tombol kedaluwarsa nonaktif sebelum batas jawab.
 * **Verifikasi**: `AT-HRD-PK-15` s.d. `-17` di browser.
 * **Risiko**: Rendah.
 
-#### ⬜ `FE-HRD-318` — Dispensasi HR dan layanan mandiri (`POST-MVP`)
+#### ✅ `FE-HRD-318` — Dispensasi HR dan layanan mandiri (`POST-MVP`)
 * **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-116`
+* **Status**: ✅ Selesai (2026-12-02). Layar baru `/hr/attendance/dispensations` (daftar cakupan / menunggu keputusan saya, Setujui/Tolak dengan `rowVersion`, Catat Atas Nama dengan pilihan pegawai dari rekap presensi tanggal itu); layar ESS yang sudah ada dilengkapi batas hari mundur dari `BE-HRD-473` (ditambahkan atas keputusan pengguna 2 Desember 2026). Entri menu M08 "Dispensasi" tampil (54 dari 58). Data asli devYoga: gilang mengajukan (batas "3 hari ke belakang (paling awal 29 November 2026)" tampil, 28 Nov tak dapat dipilih, tanpa pilihan penyetuju), superadmin mencatat atas nama, dr. Bima menyetujui dua dan menolak satu (alasan wajib); desktop dan ponsel. Uji unit 8/8 (3/3 mutasi), suite unit = baseline 158/5.891, ESLint bersih, build lulus, E2E menu 4/4 + 2/2. Hak sementara dipulihkan identik; atasan uji dihapus-lunak via DB atas izin pengguna. Laporan: [FE-HRD-318](../task/report/frontend/FE-HRD-318.md)
 * **Outcome**: Pengajuan, catat atas nama, keputusan, pembatalan.
 * **Requirement/decision**: `FR-PK-023` s.d. `FR-PK-025`
 * **Kontrak**: `v26` — `attendance/dispensations`, `self-services/.../attendance-dispensations`
 * **Reuse**: Pola layanan mandiri
 * **Cakupan**: Usulan rute `/hr/attendance/dispensations` dan layar ESS
-* **Dependencies**: `FE-HRD-306`, `BE-HRD-353`, `BE-HRD-354`
+* **Dependencies**: `FE-HRD-306`, `BE-HRD-353`, `BE-HRD-354`, `BE-HRD-473` (metadata ESS berisi batas hari mundur; ditambahkan 2 Desember 2026)
 * **Acceptance Criteria**: Batas 3 hari ditampilkan sebelum kirim; tidak ada pilihan penyetuju di formulir.
 * **Verifikasi**: `AT-HRD-PK-32` s.d. `-34`.
 * **Risiko**: Rendah.
 
-#### ⬜ `FE-HRD-319` — Tugas belajar (`POST-MVP`)
+#### ✅ `FE-HRD-319` — Tugas belajar (`POST-MVP`)
 * **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-117`
+* **Status**: ✅ Selesai (2026-12-02). Layar baru `/hr/attendance/study-assignments`: daftar (bawaan Aktif, penyaring pegawai/status), Catat dari SK, Ubah (pegawai tetap; alasan wajib), Batalkan (alasan wajib); entri menu M08 "Tugas Belajar" tampil (55 dari 58). Data asli devYoga (superadmin sebagai Admin HRD): catat Gilang 1–10 Mar 2027, tumpang tindih 5–15 Mar ditolak `422` dengan pesan server di dialog, ubah tanpa alasan tertahan di layar lalu dengan alasan berhasil, batal dengan alasan → Dibatalkan; desktop dan ponsel. Uji unit 7/7 (4/4 mutasi), suite unit = baseline 158/5.898, ESLint bersih, build lulus, E2E menu 4/4 + 2/2. Tanpa celah kontrak. Laporan: [FE-HRD-319](../task/report/frontend/FE-HRD-319.md)
 * **Outcome**: Admin HRD mencatat, mengubah tanggal (alasan), membatalkan.
 * **Requirement/decision**: `FR-PK-026`, `FR-PK-027`
 * **Kontrak**: `v26` — `attendance/study-assignments`
@@ -6386,7 +6389,8 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: Laporan task.
 * **Risiko**: —
 
-#### ⬜ `FE-HRD-324` — Grup menu "Penjadwalan & Kehadiran" (dibuka kembali; rincian terkini di bagian 32)
+#### ✅ `FE-HRD-324` — Grup menu "Penjadwalan & Kehadiran" (dibuka kembali; rincian terkini di bagian 32)
+* **Status**: ✅ Selesai 1 Desember 2026 lewat kartu aktif bagian 32 (laporan [FE-HRD-324](../task/report/frontend/FE-HRD-324.md)).
 * **Pemutakhiran 24 November 2026**: `DSG-Q-01` dan `DSG-Q-02` dijawab (`HRD-DEC-250`, `HRD-DEC-251`). Kartu aktif ada di bagian 32 (`A52-B`, `MVP-79`); isi di bawah adalah catatan saat terblokir.
 * **Slice / MVP**: `A52` / tidak dijadwalkan / `EPIC HRD-120`
 * **Outcome**: Sidebar SDM memuat 12 menu dan 58 submenu sesuai `HRD-DEC-214`.
@@ -7976,9 +7980,9 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: nilai status dari metadata server — tidak di-hardcode; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-413.md`.
 
-#### ⬜ `FE-HRD-414` — Layar HR Tukar Dinas
+#### ✅ `FE-HRD-414` — Layar HR Tukar Dinas
 * **Slice / MVP**: `A52-B` / `MVP-78` · `EPIC HRD-135`
-* **Status**: ⬜ Belum dikerjakan
+* **Status**: ✅ Selesai (2026-11-27). AC 1–4 `FE-HRD-413` untuk tukar dinas dan kriteria kedua pegawai/shift terpenuhi. Rute baru `/hr/scheduling/shift-swaps` dengan pola `FE-HRD-413`. Tabel menampilkan Pemohon · Shift, Rekan Tujuan · Shift, dan Tanggapan Rekan; detail memuat kedua pihak, tanggapan/catatan rekan, dan riwayat workflow. Terapkan hanya untuk `Approved` yang sudah diterima rekan (`isAcceptedByTarget = true`, sesuai `ShiftSwapService.ApplyAsync`). Panel riwayat workflow diekstrak menjadi komponen bersama; kartu ringkasan dan pemilah galat `FE-HRD-413` diperumum tanpa mengubah perilaku. Bukti: uji unit 13/13 (6 baru), 15/15 mutasi tertangkap; E2E API tiruan 6/6, 11/11 mutasi tertangkap, regresi penjadwalan 35/35; data asli devYoga: metadata, label, filter, dan keadaan kosong (belum ada pengajuan); `lint:errors` dan `npm run build` lulus. Suite unit penuh 161 gagal: 14 kegagalan baru semuanya uji Payroll dari sesi lain. Laporan: [FE-HRD-414](../task/report/frontend/FE-HRD-414.md)
 * **Outcome**: `/hr/scheduling/shift-swaps` dengan pola `FE-HRD-413`; menampilkan kedua pegawai dan kedua shift.
 * **Requirement / keputusan**: `FR-PK-038`; `HRD-DEC-253`
 * **Kontrak**: `v31` — API 37.7; Validation `VR-PK-35`
@@ -7990,9 +7994,9 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: rendah; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-414.md`.
 
-#### ⬜ `FE-HRD-415` — Layar Penugasan Tambahan (penempatan sementara)
+#### ✅ `FE-HRD-415` — Layar Penugasan Tambahan (penempatan sementara)
 * **Slice / MVP**: `A52-B` / `MVP-78` · `EPIC HRD-134`
-* **Status**: ⬜ Belum dikerjakan
+* **Status**: ✅ Selesai (2026-11-27). 3/3 acceptance criteria terpenuhi. Rute baru `/hr/workforce-core/temporary-assignments` (baca-saja). Kolom: pegawai (tautan Profil Pegawai 360), unit asal, unit tujuan, tanggal, status waktu (label server), dan no. surat. Filter: cari, rentang tanggal, status waktu dari metadata. `403` → pesan server "Anda tidak berwenang melihat data unit ini"; kosong → "Belum ada penempatan sementara". Delta: pemilih unit hanya untuk pemegang cakupan baca semua unit (`AttendanceReport : ReadAllUnits` / `RosterPeriod : ManageAllUnits`), mengikuti keputusan pengguna 24 November 2026 di `FE-HRD-315`, karena belum ada opsi unit per cakupan. Bukti: uji unit 4/4, 12/12 mutasi tertangkap; E2E API tiruan 5/5, 9/9 mutasi tertangkap, regresi 12/12; data asli devYoga (2 penempatan Raka → IGD; tampilan Kepala Unit dan Admin HRD); `lint:errors` dan `npm run build` lulus. Catatan: backend lokal ke devYoga butuh `Seeders__ContinueOnFailure=true` (migration Pengadaan belum diterapkan). Laporan: [FE-HRD-415](../task/report/frontend/FE-HRD-415.md)
 * **Outcome**: `/hr/workforce-core/temporary-assignments`: filter unit (hanya dalam cakupan; pilihan dari opsi unit berizin), rentang tanggal, status waktu, cari; tabel pegawai, unit asal, unit tujuan, tanggal, status waktu; tautan ke Profil Pegawai 360. Tanpa tombol tambah/ubah.
 * **Requirement / keputusan**: `FR-PK-037`; `HRD-DEC-251`
 * **Kontrak**: `v31` — API 37.6; Validation `VR-PK-27`; desain 36.3
@@ -8007,9 +8011,9 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: rendah; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-415.md`.
 
-#### ⬜ `FE-HRD-100` — Portal ESS izin pulang cepat dan dinas luar (dibuka kembali)
+#### ✅ `FE-HRD-100` — Portal ESS izin pulang cepat dan dinas luar (dibuka kembali)
 * **Slice / MVP**: `A52-B` / `MVP-78` · `EPIC HRD-133` (sebelumnya `S-B1` / `MVP-22`)
-* **Status**: ⬜ Belum dikerjakan — penghalang "kontrak self-service belum tersedia" tertutup oleh kontrak `v31` API 37.4–37.5 (`HRD-DEC-252`, `HRD-DEC-256`). Banner `IncompletePunch` (AC1 kartu lama) tetap bagian task ini.
+* **Status**: ✅ Selesai (2026-11-30). 5/5 acceptance criteria terpenuhi, ditambah banner `IncompletePunch` (AC1 kartu lama). Dua halaman ESS baru `/self-services/human-resource/early-leave` dan `/self-services/human-resource/official-duty` (`DEV_DISCRETION`: halaman sendiri) dengan butir Side Profil "Izin Pulang Cepat" dan "Dinas Luar" (grup Kehadiran & Jadwal); banner "Rekap presensi belum lengkap" + **Ajukan Koreksi Sekarang** di Presensi Saya. Jam WIB dikirim sebagai ISO UTC; payload tanpa ruas pegawai; batal hanya "Diajukan" dengan alasan wajib; Kirim dinas luar nonaktif selama unggah; `404` → "Akun ini belum terhubung ke profil pegawai." (tanpa tombol ajukan dan tabel). Bukti: uji unit 10 baru (27/27 bersama uji menu dan klien API), 14/14 mutasi tertangkap; E2E API tiruan 8/8, 7/7 mutasi tertangkap, regresi 13/13; data asli devYoga baca-saja (metadata, 5 kategori, `404` akun tanpa profil di layar); `lint:errors` dan `npm run build` lulus; suite unit penuh 158 gagal dari 5.817 (modul lain). Belum dijalankan: ajukan/batal dengan akun pegawai asli (hak ESS belum diberikan ke jabatan mana pun) — untuk `FE-HRD-417`. Laporan: [FE-HRD-100](../task/report/frontend/FE-HRD-100.md)
 * **Outcome**: Pegawai mengajukan, melihat, dan membatalkan izin pulang cepat dan surat tugas dinas luar miliknya dari Layanan Mandiri; unggah dan unduh lampiran surat tugas; banner rekap belum lengkap dengan tombol ke koreksi presensi.
 * **Requirement / keputusan**: `FR-PK-035`, `FR-PK-036`; `HRD-DEC-106`, `HRD-DEC-252`, `HRD-DEC-256`
 * **Kontrak**: `v31` — API 37.4–37.5; Validation `VR-PK-32` s.d. `VR-PK-34`; desain 36.3, 36.5
@@ -8027,9 +8031,9 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: halaman presensi ESS makin padat — boleh dipisah halaman; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-100.md`.
 
-#### ⬜ `FE-HRD-416` — Layar tujuan membaca parameter alamat menu
+#### ✅ `FE-HRD-416` — Layar tujuan membaca parameter alamat menu
 * **Slice / MVP**: `A52-B` / `MVP-79` · `EPIC HRD-120`
-* **Status**: ⬜ Belum dikerjakan
+* **Status**: ✅ Selesai (2026-12-01). 3/3 acceptance criteria terpenuhi. Sembilan layar tujuan membaca parameter alamat 36.2 lewat satu utilitas `src/utils/hr/shared/hr-menu-route-params.js` dan hook `useHrMenuParamChange` (keadaan ikut alamat saat pindah submenu dan tombol kembali peramban): setelan `section` (sorot + fokus), roster `view=unit` (unit wajib) / `status` / `focus=validation` + petunjuk, Riwayat Revisi `type=Replace` (dipertahankan saat pilih periode), siaga `filter=on-call-type` (petunjuk), presensi ESS `action` (fokus tombol bila aksi itu tersedia dan aktif), koreksi ESS `type` (formulir terbuka dengan jenis terpilih; pilihan Jenis Koreksi baru) / `section=evidence` (kolom Bukti), cuti `type=annual|sick` (kategori server), monitoring `exception=open` (`hasOpenException`), periode `status`. Nilai tak dikenal → bawaan; filter tetap dapat diubah dan direset. Di luar cakupan: `tab=backups` (`FE-HRD-317`) dan `changed=true` (`FE-HRD-322`). Delta: siaga hanya petunjuk (server belum menyaring jenis siaga), "Siap terbit" = filter `Draft`, Bukti Pendukung tanpa unggah, Check-Out difokuskan hanya bila tersedia. Bukti: uji unit 10/10, 16/16 mutasi tertangkap; E2E API tiruan 9/9 + regresi `FE-HRD-100` 8/8, 12/13 mutasi tertangkap (sisa = mutan ekuivalen, tombol nonaktif tak dapat difokuskan); `lint:errors` dan `npm run build` lulus; suite unit penuh 158 gagal dari 5.827 (modul lain, tanpa kegagalan baru). Laporan: [FE-HRD-416](../task/report/frontend/FE-HRD-416.md)
 * **Outcome**: Layar berstatus `Param` pada desain 36.2 membuka keadaan dari parameter alamat: setelan kehadiran (`section`), daftar roster (`view`, `status`, `focus`), Riwayat Revisi (`type`), siaga (`filter`, `tab`), presensi ESS (`action`), koreksi ESS (`type`, `section`), pengajuan cuti (`type`), monitoring harian (`exception`), periode (`status`), realisasi (`changed`, bila `FE-HRD-322` sudah ada). Parameter tak dikenal diabaikan; keadaan tetap dapat diubah pengguna; tombol kembali peramban bekerja.
 * **Requirement / keputusan**: `FR-PK-032`; `HRD-DEC-250`
 * **Kontrak**: desain 36.2 (tanpa endpoint baru)
@@ -8045,9 +8049,9 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: menyentuh banyak layar — diuji per layar; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-416.md`.
 
-#### ⬜ `FE-HRD-324` — Grup menu "Penjadwalan & Kehadiran" (dibuka kembali)
+#### ✅ `FE-HRD-324` — Grup menu "Penjadwalan & Kehadiran" (dibuka kembali)
 * **Slice / MVP**: `A52-B` / `MVP-79` · `EPIC HRD-120` (sebelumnya `A52` tidak dijadwalkan)
-* **Status**: ⬜ Belum dikerjakan — penghalang `DSG-Q-01` dan `DSG-Q-02` tertutup oleh `HRD-DEC-250` dan `HRD-DEC-251` (24 November 2026)
+* **Status**: ✅ Selesai (2026-12-01). 4/4 acceptance criteria terpenuhi. Grup "Penjadwalan & Kehadiran" (12 menu M01–M12) di sidebar SDM antara Siklus Kepegawaian dan Pengelolaan Tenaga Kerja: 51 dari 58 entri 36.2 tampil; 7 entri ke layar yang belum ada tidak ditampilkan dan dicatat (Realisasi Jadwal dan Verifikasi Jadwal Aktual `FE-HRD-322`, Petugas Siaga dan Pemanggilan On Call `FE-HRD-317`, Kegagalan Perangkat `FE-HRD-320`, Dispensasi `FE-HRD-318`, Tugas Belajar `FE-HRD-319`). 25 entri lama beralamat sama dipindah dengan key lamanya; "Dashboard Kehadiran" dan "Pengaturan Presensi" lama dihapus (layar sama). Tautan sidebar mempertahankan parameter; penanda aktif membandingkan path dan parameter (`menu-route-match.js`), satu entri aktif. Izin per entri dari endpoint utama; Check-In/Check-Out `MySchedule : Read` (keputusan pengguna 1 Desember 2026, endpoint presensi mandiri tanpa izin). Delta: entri tanpa layar disembunyikan (bukan "Segera hadir" `HRD-DEC-214` butir 5); Perintah Lembur ke rute utama `/hr/self-service/overtime`. Bukti: uji unit 9 baru (43/43 bersama uji sidebar SDM dan Payroll yang angkanya diperbarui), 16/16 mutasi tertangkap; E2E API tiruan 4/4 + regresi 22/22, 3/3 mutasi sidebar tertangkap; 7 kegagalan E2E Paket B/Organisasi sama persis dengan run versi HEAD; `lint:errors` dan `npm run build` lulus (rute statis/dinamis tidak berubah); suite unit penuh 158 gagal dari 5.836 (modul lain, tanpa kegagalan baru). Laporan: [FE-HRD-324](../task/report/frontend/FE-HRD-324.md)
 * **Outcome**: Grup "Penjadwalan & Kehadiran" di `menu-items.jsx` berisi 12 menu (M01–M12) dan entri sesuai 36.2, masing-masing dengan `requiredPermission` endpoint utamanya; entri lama beralamat identik dipindahkan; penanda menu aktif membandingkan path dan parameter.
 * **Requirement / keputusan**: `FR-PK-032`; `HRD-DEC-214`, `HRD-DEC-250`
 * **Kontrak**: desain 36.2 aturan menu 1–4
@@ -8063,15 +8067,15 @@ Entri sidebar yang menuju layar `FE-HRD-317` s.d. `FE-HRD-320` dan `FE-HRD-322` 
 * **Risiko / pemilik**: pengguna terbiasa dengan letak menu lama — perubahan disetujui `HRD-DEC-250`; UI Lead HR.
 * **DoD**: AC terbukti, laporan `FE-HRD-324.md`.
 
-#### ⬜ `FE-HRD-417` — Verifikasi browser `A52-B`
+#### ✅ `FE-HRD-417` — Verifikasi browser `A52-B`
 * **Slice / MVP**: `A52-B` / Verifikasi
-* **Status**: ⬜ Belum dikerjakan
+* **Status**: ✅ Selesai (2026-12-02, sesudah `BE-HRD-471` dan `FE-HRD-423`): ulang `UAT-PK-19` (dr. Bima menyetujui izin Gilang dari layar HR Izin) dan `AT-HRD-PK-55` (ESS dinas luar: lihat, unduh, batal; HR memutuskan izin di layar) `PASS` dengan data asli devYoga — kini 10/10 UAT dan 4/4 uji penerimaan lulus. Sisa yang dicatat (bukan cacat): 7 entri menu menunggu layar `FE-HRD-317`–`320`, `322`; butir DoD hak akses (G3, Admin Sistem). Riwayat: 🟡 Verifikasi selesai dengan temuan (2026-12-01). Data asli devYoga lewat backend lokal + dev 3710, login sungguhan; superadmin untuk kisi/tutup periode/menu, gilang (pegawai, lalu Kepala Unit ICU) dan dr. Bima (penyetuju) dengan izin dan penempatan sementara yang dipulihkan identik. Lulus: ulang `UAT-PK-03` dan `UAT-PK-09`, `UAT-PK-16`, `-17`, `-18`, `-20`, `-21`, `-22`, `-23` (51 dari 58 entri; 7 menunggu layar `FE-HRD-317`–`320`, `322`), `AT-HRD-PK-53`, `-54`, `-56`, desktop dan ponsel. **Gagal**: `UAT-PK-19` dan sebagian `AT-HRD-PK-55` — T1 (backend) daftar dinas luar `500` bila ada batas tanggal (`OfficialDutyRequestService.GetPagedAsync`, `DateTimeKind.Unspecified` ke `timestamptz`; ESS selalu mengirim rentang sehingga lihat/unduh/batal surat tugas ESS tidak dapat dijalankan); T2 (frontend) layar HR Izin belum punya aksi Setujui/Tolak (persetujuan izin hanya lewat API). Spec E2E baru `hr-scheduling-attendance-menu-reach.spec.mjs` (`AT-HRD-PK-56`). Daftar periksa hak akses 35.3 dilampirkan; butir DoD pemberian hak akses tetap terbuka (`HRD-DEC-254`). Laporan: [FE-HRD-417](../task/report/frontend/FE-HRD-417.md)
 * **Outcome**: Bukti `AT-HRD-PK-53` s.d. `56` dan `UAT-PK-16` s.d. `23` (plus ulang `UAT-PK-03`, `UAT-PK-09`) di browser, desktop dan ponsel, dengan data asli devYoga di backend lokal.
 * **Requirement / keputusan**: `FR-PK-032` s.d. `FR-PK-038`; PRD 44.11
 * **Kontrak**: `v31` — Acceptance 40
 * **Reuse**: spec dan skrip UAT `FE-HRD-316`
 * **Cakupan**: spec E2E tambahan; laporan verifikasi; daftar periksa hak akses 35.3 dilampirkan untuk Admin Sistem
-* **Dependencies**: `FE-HRD-100`, `FE-HRD-324`, `FE-HRD-411` s.d. `FE-HRD-416`, `BE-HRD-468`
+* **Dependencies**: `FE-HRD-100`, `FE-HRD-324`, `FE-HRD-411` s.d. `FE-HRD-416`, `BE-HRD-468`; ulang temuan: `BE-HRD-471`, `FE-HRD-423` (bagian 38)
 * **Acceptance Criteria**: semua uji lulus; entri menu yang belum punya layar dan butir DoD hak akses (G3) dicatat sebagai sisa, bukan disembunyikan.
 * **Verifikasi**: laporan task.
 * **Risiko / pemilik**: izin sementara untuk akun uji harus dipulihkan sesudah uji; UI Lead HR.
@@ -8289,3 +8293,51 @@ BE-HRD-469 ✅ [BE] ───────────────┴─> FE-HRD-
 | `FE-HRD-FIN-REC-025` | Pembaruan `RECRUITMENT_ROUTES`, deep link `?applicationId=&stage=&tab=`, proteksi stale response & RBAC | Lintas Menu 03 (`FE-001..024`) | ✅ **IMPLEMENTED** (`recruitment-constants.js`, `use-hr-remote-data.js`, `UAT-REC-02/10/12 PASS`) |
 | `FE-HRD-FIN-REC-026` | Base Component Decision Gate, CSS Modules & token murni (`0` Tailwind), responsif desktop/390px, a11y, regresi komponen global | Gerbang Kualitas UI | ✅ **IMPLEMENTED** (`0` komponen global baru, `check-css-usage.mjs` `0` temuan / 70 berkas `.jsx`, mobile `375 <= 390` `UAT-REC-11 PASS`) |
 | `FE-HRD-FIN-REC-027` | `lint:errors`, `test:unit`, `npm run build`, uji Chrome headed CDP (`UAT-01..32`, `AC-01..12`), laporan Menu 03 | Gerbang QA UAT | ✅ **IMPLEMENTED** (`eslint --quiet` 0 error, `17/17` unit test rekrutmen, `npm run build` 942/942 halaman & standalone siap, Chrome CDP `12/12 PASS`) — [Laporan FE](../task/report/frontend/FIN-HRD-REC-FIN-FE-01-27.md), [Laporan UAT](../testing/test-by-agy/laporan-live-testing-rekrutmen-dan-seleksi-finishing.md) |
+
+---
+
+## 38. Tindak Lanjut Temuan `FE-HRD-417` — Keputusan Izin di Layar HR Izin (`FE-HRD-423`, 2 Desember 2026)
+
+> **Asal**: temuan T2 dan T3 laporan [`FE-HRD-417`](../task/report/frontend/FE-HRD-417.md) bagian 3. Pembuatan task diputuskan pengguna 2 Desember 2026 ("lanjutkan sampai selesai" atas usulan pass blueprint T1/T2). Memakai endpoint yang sudah ada di kontrak `v31` (`POST …/early-leave-permissions/{id}/approve|reject`); tanpa perubahan kontrak. Pasangan backend: `BE-HRD-471` (roadmap backend bagian 38). Begitu keduanya ✅, `UAT-PK-19` dan `AT-HRD-PK-55` diulang di bawah `FE-HRD-417`.
+
+| Field | Nilai |
+| --- | --- |
+| `blueprint_id` / revision | `HRD-BP-001` / manifest revision `72` |
+| Kontrak | `v31` approved — API Izin Pulang Cepat (approve/reject), Validation `VR-PK-36`, State 35.1 (`Submitted` → `Approved`/`Rejected`), Permission `EarlyLeavePermission : Approve` / `Reject`; Acceptance 40 (`AT-HRD-PK-55`), PRD 44.10 (`UAT-PK-19`) |
+| Source acuan | Frontend `d4c865ed4` (branch `YogaV2`) |
+| Rentang task | `FE-HRD-423` (1 task) |
+
+### Fakta source
+
+| Fakta | Bukti |
+| --- | --- |
+| `/hr/attendance/early-leave` hanya daftar + modal detail; `approveEarlyLeavePermission`/`rejectEarlyLeavePermission` tidak dipakai layar mana pun | `early-leave-permissions-view.jsx`; `attendance-management-service.js` baris 178–179 |
+| Status tampil mentah (`Submitted`, `Approved`, `Cancelled`); filter "Menunggu" mengirim `Pending`, padahal status server `Submitted` | `early-leave-permissions-view.jsx` baris 22–28 dan kolom status |
+| Body approve/reject butuh `approverWorkforceProfileId`; layar Surat Tugas mengisinya dari profil sesi (`selectUserInfo().workforceProfileId`) | `EarlyLeavePermissionDtos.cs` baris 32–48; `official-duties-view.jsx` baris 269 |
+| Gerbang aksi per izin: `usePermission(resource, action)` | `attendance-periods-view.jsx` baris 46–47 |
+
+### Grafik F101
+
+```text
+BE-HRD-471 ✅ [BE] ────────────────────────┐
+FE-HRD-423 ✅ (Setujui/Tolak di HR Izin) ─┴─> ulang UAT-PK-19 ✅, AT-HRD-PK-55 ✅ ─> FE-HRD-417 ✅
+```
+
+#### ✅ `FE-HRD-423` — Setujui dan Tolak izin pulang cepat di layar HR Izin
+* **Slice / MVP**: `A52-B` / `MVP-77` · `EPIC HRD-133` (perbaikan temuan verifikasi)
+* **Status**: ✅ Selesai (2026-12-02). 5/5 acceptance criteria terpenuhi dengan data asli devYoga (backend lokal build `BE-HRD-471` + dev 3710, login sungguhan): dr. Bima menolak izin Gilang (tanpa alasan → pesan, 0 permintaan; dengan alasan → Ditolak), menyetujui izin Gilang 26 Nov (body `approverWorkforceProfileId` = profil sesi, rekap tertaut), menyetujui izinnya sendiri → pesan `403` di dialog tanpa perubahan; filter "Diajukan" mengirim `Submitted`; ponsel 375 px. Uji unit 5/5 (4/4 mutasi tertangkap), ESLint bersih, `npm run build` lulus. Izin sementara akun uji dipulihkan identik. Laporan: [FE-HRD-423](../task/report/frontend/FE-HRD-423.md)
+* **Outcome**: Baris berstatus `Submitted` pada `/hr/attendance/early-leave` punya aksi **Setujui** (gerbang `EarlyLeavePermission : Approve`) dan **Tolak** (gerbang `EarlyLeavePermission : Reject`) dengan dialog konfirmasi; Tolak mewajibkan alasan. Penyetuju = profil pegawai sesi. Penolakan server (`403` pengajuan sendiri, `409` periode tertutup, `400` status berubah) tampil sebagai pesan di dialog. Sesudah berhasil: pesan sukses dan daftar dimuat ulang. Status tampil berlabel Indonesia sama dengan ESS (Diajukan, Disetujui, Ditolak, Dibatalkan); filter status memakai nilai server.
+* **Requirement / keputusan**: `FR-PK-035`; `HRD-DEC-252`, `HRD-DEC-256`
+* **Kontrak**: `v31` — API approve/reject Izin Pulang Cepat; `VR-PK-36`; Permission `EarlyLeavePermission : Approve` / `Reject`
+* **Reuse**: pola aksi `official-duties-view.jsx`; `ConfirmModal`, `usePermission`, label status `attendance-permission-self-service-utils.js`
+* **Cakupan**: `src/components/view/hr/attendance/early-leave-permissions-view.jsx`; utilitas murni baru untuk payload/validasi/label + uji unit
+* **Dependencies**: `BE-HRD-466` ✅ (larangan memutuskan pengajuan sendiri)
+* **Acceptance Criteria**:
+  1. Baris `Submitted` menampilkan Setujui dan Tolak sesuai izin sesi; baris berstatus lain tanpa aksi.
+  2. Setujui mengirim `approverWorkforceProfileId` profil sesi; sesudah `200` status baris "Disetujui".
+  3. Tolak tanpa alasan tidak terkirim (pesan "Alasan penolakan wajib diisi."); dengan alasan → "Ditolak" dan alasan tampil di detail.
+  4. Pesan galat server tampil di dialog dan status baris tidak berubah (`403` pengajuan sendiri).
+  5. Status dan filter berlabel Indonesia; filter "Diajukan" mengirim `Submitted`.
+* **Verifikasi**: uji unit utilitas; ESLint; build; uji browser data asli devYoga (dr. Bima memutuskan izin gilang; dr. Bima mencoba izinnya sendiri → `403`), desktop dan ponsel.
+* **Risiko / pemilik**: akun superadmin tanpa profil pegawai → `approverWorkforceProfileId` kosong; tombol tetap tampil dan server menjawab — dicatat bila terjadi; UI Lead HR.
+* **DoD**: AC terbukti, laporan `task/report/frontend/FE-HRD-423.md`.
