@@ -3177,3 +3177,394 @@ tanpa SQL tulis. DB dev 2 Desember 2026: 2026 v2 Disetujui (v1 Digantikan), 2019
 2020 tanpa anggaran — sehingga jalur target ada, versi Digantikan, dan tanpa target dapat dibuktikan tanpa
 membuat data baru. Akun yang punya `GeneralLedger : Read` tetapi tidak `Budget : Read` belum ada; jalur
 `403` lapis kedua membutuhkan izin Rizki mengatur hak sementara, atau dibuktikan dari source.
+
+---
+
+## 30. Amendment 2 Desember 2026 — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A) — **approved** Rizki (`GATE-DESAIN-1202B`)
+
+Dasar: `ACC-DEC-160` (arah: Accounting pusat konsolidasi, bukan mesin pajak kedua), `211`..`217` dan `223`
+(approved Rizki 2 Desember 2026), turunan desain `ACC-DEC-224` (disahkan `GATE-DESAIN-1202B`).
+Cakupan B (transaksi dan rekonsiliasi, `ACC-DEC-218`..`221`) **di luar bagian ini** — menunggu ratifikasi
+`evidence/20` dan menjadi kartu `008-07` ⛔. Source acuan: `rizkiG` `1d99e57e`, `RizkiV2` `f9d02ae54`.
+Arsitektur domain rumah sakit: `NOT_RUN` — penanda pada master Accounting sendiri dan laporan yang hanya
+membaca jurnal Accounting; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis.
+
+**Ringkasnya:** satu kolom nullable `TaxType` di `AccChartOfAccount` (satu migration, dibuat Rizki sendiri),
+satu enum baru `AccountTaxType` (sembilan nilai), satu kelompok isian opsional `Tax` di Tambah/Ubah Akun,
+satu log baru `ChartOfAccount.TaxType`; dua endpoint baru di `GeneralLedgerController` yang ada (rekap dan
+CSV), satu berkas `partial` baru di masing-masing service. **Nol tabel baru, nol Resource/Action hak baru,
+nol controller baru, nol baris `Program.cs`.** Rekap **tidak disimpan**; dihitung setiap kali diminta.
+
+**Contoh ujung ke ujung.** PIC Pajak RS membuka Bagan Akun, memperbarui 2-2001 Utang PPh 21 (Liabilitas,
+menerima transaksi) dan mengisi Jenis Pajak = PPh 21; log mencatat "Akun 2-2001: jenis pajak kosong -> PPh 21."
+Pada Agustus 2027 staf akuntansi membuka menu Rekap Akun Pajak dan memilih Juli 2027. Kelompok
+"PPh 21 — Liabilitas" memuat 2-2001: Saldo Awal Rp 12.000.000, Debit Rp 12.000.000 (setoran Juni), Kredit
+Rp 13.000.000 (potongan gaji Juli), Saldo Akhir Rp 13.000.000. Debit dan Kredit sama persis dengan Buku Besar
+2-2001 rentang 1–31 Juli 2027; Buku Besar menulis saldo akhirnya −Rp 13.000.000 (debit − kredit), rekap
+menulis Rp 13.000.000 seperti Neraca. Kode 2-2001 menaut ke Buku Besar itu.
+
+### 30.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | **Diperbarui**: + kolom `TaxType`; dibaca: jenis akun, kode, nama, status aktif, menerima transaksi | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: saldo sebelum bulan terpilih dan mutasi debit/kredit di dalamnya, jalur `BarisDisahkan` yang sama dengan Neraca Saldo dan Buku Besar | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca: rentang bulan terpilih | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum dan nama untuk teks log | Tidak |
+| Data pajak transaksi (potongan, pungutan, setoran, bukti potong) | Finance, Payroll, Billing, pemilik jasa dokter | **Tidak dipakai** di Cakupan A (`ACC-DEC-218`; kartu `008-07`) | — |
+| Tarif pajak | Payroll (`PrlTaxPolicy`), Billing (`MstTaxRule`) | **Tidak dipakai**; Accounting tidak menghitung pajak (`ACC-DEC-160` butir 4) | — |
+| Hasil rekap | — | **Tidak disimpan** | — |
+
+**Mengapa penanda di `AccChartOfAccount`, bukan tabel pemetaan.** Keputusan `ACC-DEC-212`: satu sumber
+kebenaran, akun pajak baru langsung masuk rekap tanpa langkah pemetaan kedua, pola yang sama dengan
+klasifikasi laporan (bagian 26.8). Tidak ada pewarisan (`ACC-DEC-214`), sehingga nilai yang disimpan adalah
+nilai yang berlaku — tidak ada "nilai efektif" yang dihitung.
+
+### 30.2 Class diagram — Bagan Akun
+
+```mermaid
+classDiagram
+    class ChartOfAccountController {
+        <<Diperbarui>>
+        +Create(request)
+        +Update(id, request)
+        -CatatJenisPajakAsync(hasil)
+    }
+    class AccChartOfAccountService {
+        <<Diperbarui, partial>>
+        +CreateAsync(request, actor)
+        +UpdateAsync(id, request, actor)
+        +PerubahanJenisPajakTerakhir PerubahanJenisPajak
+        -PeriksaIsianJenisPajak(jenis, menerimaTransaksi, jenisPajak)$
+        -PeriksaIndukBertandaPajak(induk)$
+    }
+    class AccChartOfAccount {
+        <<Diperbarui>>
+        +AccountType AccountType
+        +IsPostable bool
+        +TaxType AccountTaxType?
+    }
+    class AccountTaxType {
+        <<Baru, enum>>
+        Pph21 = 1
+        Pph22 = 2
+        Pph23 = 3
+        Pph4Ayat2 = 4
+        Pph26 = 5
+        Pph25Dan29 = 6
+        PpnMasukan = 7
+        PpnKeluaran = 8
+        Lainnya = 9
+    }
+    class ChartOfAccountTaxRequest {
+        <<Baru>>
+        +TaxType AccountTaxType?
+    }
+    ChartOfAccountController --> AccChartOfAccountService
+    AccChartOfAccountService --> AccChartOfAccount
+    AccChartOfAccount --> AccountTaxType
+    ChartOfAccountController ..> ChartOfAccountTaxRequest
+```
+
+### 30.3 Class diagram — Rekap Akun Pajak
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetTaxAccountSummary(query)
+        +ExportTaxAccountSummary(query)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        +GetTaxAccountSummaryAsync(query)
+        +BuildTaxAccountSummaryCsvAsync(query)
+        -SiapkanPeriodeLaporanAsync(badanHukum, periode)
+        -BarisDisahkan(badanHukum)
+    }
+    class TaxAccountSummaryResponse {
+        <<Baru>>
+        +PeriodCode string
+        +TaggedAccountCount int
+        +Groups List
+    }
+    class TaxAccountSummaryGroupResponse {
+        <<Baru>>
+        +TaxType AccountTaxType
+        +AccountType AccountType
+        +Rows List
+        +Subtotal TaxAccountSummaryAmountsResponse
+    }
+    class TaxAccountSummaryRowResponse {
+        <<Baru>>
+        +AccountId Guid
+        +AccountCode string
+        +IsActive bool
+        +Amounts TaxAccountSummaryAmountsResponse
+    }
+    class TaxAccountSummaryAmountsResponse {
+        <<Baru>>
+        +OpeningBalance decimal
+        +Debit decimal
+        +Credit decimal
+        +ClosingBalance decimal
+    }
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService ..> TaxAccountSummaryResponse
+    TaxAccountSummaryResponse --> TaxAccountSummaryGroupResponse
+    TaxAccountSummaryGroupResponse --> TaxAccountSummaryRowResponse
+    TaxAccountSummaryRowResponse --> TaxAccountSummaryAmountsResponse
+```
+
+### 30.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccountTaxType` | Baru, enum | `MasterData/ChartOfAccount/Enums/AccountTaxType.cs` | Sembilan nilai bagian 30.6, `[Display(Name = ...)]` berbahasa Indonesia seperti enum klasifikasi | — | — |
+| `AccChartOfAccount` | Diperbarui | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` | + `TaxType` (`AccountTaxType?`) | — | — |
+| `AccChartOfAccountConfiguration` | Diperbarui | `Repositories/Configurations/Corporate/AccountingManagement/MasterData/AccChartOfAccountConfiguration.cs` | + `entity.Property(x => x.TaxType).HasConversion<int>().IsRequired(false)`, persis pola `ReportClassification`; tanpa `HasDefaultValue`, tanpa index | — | — |
+| `AccChartOfAccountService` | Diperbarui — berkas `partial` baru | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.TaxType.cs` | Kelas `PerubahanJenisPajak` (`AccountId`, `AccountCode`, `TaxTypeBefore`, `TaxTypeAfter`, `Changed`); properti `PerubahanJenisPajakTerakhir`; `PeriksaIsianJenisPajak` (aturan `VAL-TAX-01`..`03` atas keadaan **akhir** akun); `PeriksaIndukBertandaPajak` (`VAL-TAX-04`) | `CreateAsync`, `UpdateAsync` | — |
+| `AccChartOfAccountService` | Diperbarui | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.cs` | `CreateAsync`: sesudah jenis ditentukan → `PeriksaIndukBertandaPajak(induk)` → `PeriksaIsianJenisPajak(jenis, request.IsPostable, request.Tax?.TaxType)`; isi `TaxType` dan `PerubahanJenisPajakTerakhir` bila `Tax` dikirim. `UpdateAsync`: bila induk berganti → `PeriksaIndukBertandaPajak(indukBaru)`; jenis pajak akhir = `request.Tax` dikirim ? nilainya : nilai tersimpan → `PeriksaIsianJenisPajak(akun.AccountType, request.IsPostable, akhir)`; isi `PerubahanJenisPajakTerakhir` bila `Tax` dikirim; simpan dalam `SaveChanges` yang sama. Proyeksi daftar, rincian, pohon + `TaxType` | `ChartOfAccountController` | Ikut transaksi yang sudah ada; tidak membuka transaksi baru |
+| `ChartOfAccountController` | Diperbarui | `MasterData/ChartOfAccount/Controllers/ChartOfAccountController.cs` | + `CatatJenisPajakAsync` (pola `CatatKlasifikasiAsync`) dipanggil di `Create` dan `Update` sesudah log lama; hak tidak berubah (`ChartOfAccount : Create` / `Update`) | — | — |
+| `ChartOfAccountTaxRequest` | Baru | `MasterData/ChartOfAccount/DTOs/ChartOfAccountDtos.cs` | `TaxType` (`AccountTaxType?`) | — | — |
+| `CreateChartOfAccountRequest`, `UpdateChartOfAccountRequest` | Diperbarui | sama | + `Tax` (`ChartOfAccountTaxRequest?`) | — | — |
+| `ChartOfAccountListResponse`, `ChartOfAccountDetailResponse`, `ChartOfAccountTreeResponse` | Diperbarui | sama | + `TaxType` (`AccountTaxType?`); detail mewarisi dari list | — | — |
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + `GetTaxAccountSummary` (`GET tax-account-summary`) dan `ExportTaxAccountSummary` (`GET tax-account-summary/export`), keduanya `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`. Log `FinancialStatement.TaxAccountSummary` dan `GeneralLedger.Export` | — | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.TaxAccountSummary.cs` | `GetTaxAccountSummaryAsync`: penjaga badan hukum → `SiapkanPeriodeLaporanAsync` (yang ada) → akun bertanda badan hukum itu → saldo sebelum `StartDate` dan mutasi `StartDate`..`EndDate` per akun dari `BarisDisahkan` (bentuk query sama dengan `GetTrialBalanceAsync`, dibatasi akun bertanda) → nilai bertanda jenis akun → kelompok dan subtotal (bagian 30.7) | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking` |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildTaxAccountSummaryCsvAsync`: memanggil `GetTaxAccountSummaryAsync`, menulis lewat `AccLedgerCsv` yang ada | `GeneralLedgerController` | Tidak |
+| `TaxAccountSummaryQuery`, `TaxAccountSummaryResponse`, `TaxAccountSummaryGroupResponse`, `TaxAccountSummaryRowResponse`, `TaxAccountSummaryAmountsResponse` | Baru | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | Bentuk di `ACC-API-0.22` | — | — |
+
+**Mengapa rekap di `AccGeneralLedgerService`, bukan di layanan Bagan Akun.** Saldo dan mutasi wajib sama dengan
+Buku Besar dan Neraca (`ACC-DEC-215` butir 3); pembantunya (`BarisDisahkan`, `SiapkanPeriodeLaporanAsync`,
+`NamaPeriode`) adalah `private` di kelas `partial` ini. Hak `GeneralLedger : Read` juga keputusan `ACC-DEC-216`.
+
+**Mengapa tidak memanggil `GetTrialBalanceAsync` lalu menyaring.** Neraca Saldo menerima kode periode tanpa
+pemeriksaan bentuk (hanya `404`), menghitung seluruh akun badan hukum, dan tidak membawa jenis akun maupun
+status aktif. Rekap memakai **bentuk query yang sama** atas akun bertanda saja, dengan penolakan periode
+pola Laba Rugi (`ACC-DEC-224` butir 6). Neraca Saldo tidak diubah.
+
+### 30.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/
+├── Controllers/
+│   └── ChartOfAccountController.cs                      Diperbarui (+CatatJenisPajakAsync)
+├── DTOs/
+│   └── ChartOfAccountDtos.cs                            Diperbarui (+ChartOfAccountTaxRequest, +Tax, +TaxType)
+├── Enums/
+│   └── AccountTaxType.cs                                Baru
+├── Models/
+│   └── AccChartOfAccount.cs                             Diperbarui (+TaxType)
+└── Services/
+    ├── AccChartOfAccountService.cs                      Diperbarui (Create/Update, proyeksi)
+    └── AccChartOfAccountService.TaxType.cs              Baru
+
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                       Diperbarui (+2 action)
+├── DTOs/
+│   └── FinancialStatementDtos.cs                        Diperbarui (+5 class)
+└── Services/
+    ├── AccGeneralLedgerService.Export.cs                Diperbarui (+BuildTaxAccountSummaryCsvAsync)
+    └── AccGeneralLedgerService.TaxAccountSummary.cs     Baru
+
+Repositories/Configurations/Corporate/AccountingManagement/MasterData/
+└── AccChartOfAccountConfiguration.cs                    Diperbarui (+1 properti)
+
+Migrations/
+└── {timestamp}_AddChartOfAccountTaxType.cs              Baru — dibuat Rizki sendiri
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 30.6 Jenis Pajak di Bagan Akun (`ACC-DEC-212`..`214`, `224` butir 4–5)
+
+**Daftar nilai** (`ACC-DEC-213`), dikirim sebagai angka seperti `AccountType`:
+
+| Nilai | Nama enum | Tampil |
+|---:|---|---|
+| 1 | `Pph21` | PPh 21 |
+| 2 | `Pph22` | PPh 22 |
+| 3 | `Pph23` | PPh 23 |
+| 4 | `Pph4Ayat2` | PPh 4(2) |
+| 5 | `Pph26` | PPh 26 |
+| 6 | `Pph25Dan29` | PPh 25/29 (Badan) |
+| 7 | `PpnMasukan` | PPN Masukan |
+| 8 | `PpnKeluaran` | PPN Keluaran |
+| 9 | `Lainnya` | Pajak Lainnya |
+
+Kode yang sama dipakai kontrak Cakupan B (`ACC-DEC-219` butir 3), sehingga modul sumber kelak mengirim angka
+yang sama.
+
+**Validasi isian** — dinilai atas keadaan **akhir** akun sesudah permintaan diterapkan:
+
+| # | Aturan | Kode | Titik |
+|---:|---|---|---|
+| 1 | Nilai di luar 1–9 | `400` | `POST`, `PUT` yang membawa `Tax` |
+| 2 | Jenis Pajak terisi pada akun selain Aset dan Liabilitas | `400` | `POST`, `PUT` |
+| 3 | Jenis Pajak terisi pada akun yang tidak menerima transaksi — termasuk `PUT` yang mematikan "menerima transaksi" tanpa mengosongkan Jenis Pajak | `400` | `POST`, `PUT` |
+| 4 | Induk yang dipilih (tambah akun, atau pindah induk saat Ubah Akun) bertanda Jenis Pajak | `409` | `POST`, `PUT` |
+
+Urutan di `CreateAsync`: aturan lama (dasar, badan hukum, kode, induk, induk bertransaksi, jenis, tingkat)
+→ aturan 4 → aturan 1–3 → klasifikasi (lama). Di `UpdateAsync`: aturan lama sampai pemeriksaan "akun induk
+tidak menerima transaksi" → aturan 4 bila induk berganti → aturan 1–3 → klasifikasi (lama).
+
+**Mengapa aturan 4 menolak, bukan mengosongkan diam-diam.** Saat akun diberi anak, `JadikanIndukTanpaTransaksi`
+otomatis mematikan "menerima transaksi" pada induk. Bila induk itu bertanda, tandanya menjadi melanggar aturan 3
+tanpa ada yang memutuskan. Menolak memaksa PIC memindahkan tanda ke akun turunan secara sadar. Akun bertanda
+yang sudah bertransaksi memang sudah tidak dapat diberi anak (aturan lama), sehingga aturan 4 hanya menggigit
+akun bertanda yang belum bertransaksi.
+
+**Mengubah lewat `PUT`.** Kelompok `Tax` yang dikirim mengganti Jenis Pajak; `taxType: null` di dalamnya berarti
+kosongkan. Kelompok yang tidak dikirim membiarkan Jenis Pajak apa adanya — permintaan lama tetap aman (pola
+`Classification`, bagian 26.8). Akun nonaktif dan akun yang sudah dipakai jurnal `Posted` boleh ditandai dan
+diubah tandanya; tanda berlaku untuk semua periode, sama dengan klasifikasi (`ACC-DEC-169`).
+
+**Balapan.** Penandaan induk dan penambahan anak yang terjadi bersamaan dapat sama-sama lolos. Risiko ini sama
+dengan aturan lama "akun induk tidak menerima transaksi" yang juga dibaca dari keadaan tersimpan; tidak ditambah
+kunci baru. Akibatnya terbatas: akun grup bertanda tidak punya baris jurnal sendiri, sehingga di rekap ia tampil
+bernilai nol dan dapat dikosongkan tandanya.
+
+### 30.7 Rekap Akun Pajak — cara menghitung (`ACC-DEC-215`, `224` butir 1–3, 7–8)
+
+`s` = `StartDate`, `e` = `EndDate` periode terpilih; baris = baris jurnal `Posted` badan hukum itu
+(`BarisDisahkan`), sama dengan Neraca Saldo dan Buku Besar.
+
+| Nilai | Field | Aset | Liabilitas |
+|---|---|---|---|
+| Saldo Awal | `OpeningBalance` | Σ(debit − kredit) baris bertanggal sebelum `s` | Σ(kredit − debit) baris bertanggal sebelum `s` |
+| Debit | `Debit` | Σ debit baris bertanggal `s`..`e` | sama |
+| Kredit | `Credit` | Σ kredit baris bertanggal `s`..`e` | sama |
+| Saldo Akhir | `ClosingBalance` | Saldo Awal + Debit − Kredit | Saldo Awal + Kredit − Debit |
+
+Jenis jurnal `JT` tidak dikecualikan, sama dengan Neraca Saldo dan Buku Besar; jurnal penutup tidak pernah
+menyentuh akun Aset atau Liabilitas pajak, sehingga hasilnya sama dengan Neraca.
+
+**Kecocokan dengan Buku Besar** (`GET /general-ledger/movements/summary`, akun itu, `dateFrom = s`, `dateTo = e`):
+`Debit` = `TotalDebit`, `Credit` = `TotalCredit` persis; untuk akun Aset `OpeningBalance`/`ClosingBalance` sama
+persis; untuk akun Liabilitas sama dengan tanda terbalik, karena Buku Besar menulis saldo sebagai debit − kredit.
+
+**Kelompok** (`ACC-DEC-224` butir 2):
+
+1. Anggota: akun badan hukum itu yang `TaxType` terisi dan tidak dihapus.
+2. Kunci kelompok = (`TaxType`, `AccountType`); urutan = nilai `TaxType` 1..9, lalu Aset sebelum Liabilitas.
+3. Baris dalam kelompok urut kode akun ordinal; tidak ada hierarki induk.
+4. `Subtotal` = jumlah keempat nilai baris dalam kelompok. Tidak ada total keseluruhan.
+5. Akun tampil walau keempat nilainya nol (`224` butir 3), **kecuali** akun nonaktif yang keempat nilainya nol.
+6. Kelompok tanpa baris tidak dikirim. `TaggedAccountCount` = jumlah akun bertanda (termasuk yang disembunyikan
+   butir 5), supaya layar dapat membedakan "belum ada akun ditandai" (`0`) dari "semua akun bertanda nonaktif dan nol".
+
+**Contoh.** Badan hukum dengan 1-1201 PPh 23 Dibayar Dimuka (Aset, PPh 23), 2-2001 Utang PPh 21 (Liabilitas,
+PPh 21), 2-2003 Utang PPh 23 (Liabilitas, PPh 23) → tiga kelompok berurutan: "PPh 21 — Liabilitas" (2-2001),
+"PPh 23 — Aset" (1-1201), "PPh 23 — Liabilitas" (2-2003).
+
+Nilai rupiah dikirim tanpa pembulatan.
+
+### 30.8 Hak akses (`ACC-DEC-216`)
+
+| Tindakan | Hak | Tempat | Hasil bila tidak punya |
+|---|---|---|---|
+| Membuka rekap dan CSV | `GeneralLedger : Read` | `[AccessPermission("GeneralLedger", "Read")]` | `403` dari filter platform |
+| Mengisi Jenis Pajak saat tambah akun | `ChartOfAccount : Create` | Atribut lama di `Create` | `403` |
+| Mengubah atau mengosongkan Jenis Pajak | `ChartOfAccount : Update` | Atribut lama di `Update` | `403` |
+
+Akses Role tidak berubah.
+
+### 30.9 Pencatatan audit (`ACC-DEC-216` butir 3, `217`)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `ChartOfAccount.TaxType` (**baru**) | `POST` yang membawa `Tax` terisi; `PUT` yang membawa `Tax` dan nilainya berubah; juga penolakannya | Berhasil: "Jenis pajak akun diubah. Akun {kode}: jenis pajak {lama atau kosong} -> {baru atau kosong}." Ditolak (`WarningAsync`): "{pesan galat} Ditolak: Akun {kode}: jenis pajak {lama} -> {baru}." | Saldo (pesan lewat `TanpaNominal`) |
+| `ChartOfAccount.Create`, `ChartOfAccount.Update` (lama) | Tidak berubah | — | — |
+| `FinancialStatement.TaxAccountSummary` (**baru**) | `GET tax-account-summary` berhasil atau gagal validasi | "Rekap akun pajak {periode} badan hukum {nama} berhasil diambil: {n} akun dalam {k} kelompok." Gagal: `WarningAsync` dengan pesan galatnya | Seluruh nominal, nama akun |
+| `GeneralLedger.Export` (lama) | `GET tax-account-summary/export` | "Rekap akun pajak {periode} badan hukum {nama} diunduh: {n} baris." | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 30.10 CSV (`ACC-DEC-217`)
+
+Format sama dengan CSV laporan lain lewat `AccLedgerCsv`: BOM UTF-8, pemisah `;`, koma desimal, sel berawalan
+`=`, `+`, `-`, `@` dinetralkan. Nama berkas `rekap-akun-pajak_{periode}.csv`.
+
+| Bagian | Isi |
+|---|---|
+| Kepala | Laporan "Rekap Akun Pajak"; Badan Hukum; Periode (nama dan rentang tanggal); Keterangan "Saldo menurut buku besar. Bukan SPT."; Diunduh |
+| Kolom | Jenis Pajak; Jenis Akun; Kode Akun; Nama Akun; Status; Saldo Awal; Debit; Kredit; Saldo Akhir |
+| Baris | Per akun, berurutan seperti layar; sesudah baris akun terakhir tiap kelompok, baris "Subtotal {Jenis Pajak} — {Jenis Akun}" |
+| Tanpa akun bertanda | Kepala saja ditambah baris "Belum ada akun bertanda jenis pajak." |
+
+### 30.11 Kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| `GET tax-account-summary`, `/export` | `200` | Berhasil, termasuk tanpa akun bertanda | "Rekap akun pajak Juli 2027 berhasil diambil." |
+| sama | `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| sama | `403` | Tanpa `GeneralLedger : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+| `POST`/`PUT` Bagan Akun | `400` | `VAL-TAX-01`..`03` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." |
+| sama | `409` | `VAL-TAX-04` | "Akun 2-2001 bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 11.
+
+### 30.12 Status model dan migration
+
+| Tabel | Status | Kolom berubah | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccChartOfAccount` | **Diperbarui** | + `TaxType` `integer NULL`. Kolom lama tidak berubah | Tidak ada index baru; unique `(LegalEntityId, AccountCode)` tetap | Tidak berubah (`Restrict`) | `AddChartOfAccountTaxType` |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 25.
+
+### 30.13 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddChartOfAccountTaxType` |
+| Isi `Up` | Satu `AddColumn<int>` nullable `TaxType` pada `public."AccChartOfAccount"`; tanpa `defaultValue`, tanpa index |
+| Isi `Down` | Satu `DropColumn` |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan; tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Kolom nullable tanpa default di PostgreSQL hanya mengubah katalog; aplikasi lama yang tidak mengenal kolom tetap berjalan |
+| Pengisian data lama | **Tidak ada** — sengaja (`ACC-DEC-212` butir 2). Seluruh akun mulai tanpa Jenis Pajak |
+| Langkah mundur | `Down` membuang kolom; tanda yang sempat diisi hilang, angka laporan lain tidak terpengaruh. Kode aplikasi dikembalikan bersama |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin **diberikan** Rizki 2 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery` (`ACC-DEC-212` butir 4). Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi satu kolom ini |
+| Urutan nyala | DLL baru tanpa kolom di database → `42703` di semua query Bagan Akun (pelajaran `BE-ACC-FIN-001-02`); migration diterapkan dulu, baru backend baru dinyalakan |
+
+### 30.14 Data master awal
+
+Tidak ada seed, dan Jenis Pajak **tidak** diisi otomatis (`ACC-DEC-212` butir 2). DB dev 2 Desember 2026 tidak
+punya satu pun akun pajak, sehingga tidak ada usulan pengisian. Langkah operasional sesudah rilis, dikerjakan
+PIC Pajak RS lewat form Perbarui Akun pada bagan akun resmi (impor `gl_coa`): menandai setiap akun utang pajak,
+pajak dibayar dimuka, dan PPN. Sebelum itu, rekap terbuka dengan catatan "belum ada akun bertanda".
+
+### 30.15 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel pemetaan jenis pajak → akun, atau layar Pengaturan Pajak | `ACC-DEC-212` (opsi pemetaan ditolak) |
+| Master data jenis pajak | `ACC-DEC-213` butir 3 (daftar tetap) |
+| Pewarisan Jenis Pajak dari induk; "nilai efektif" | `ACC-DEC-214` butir 2 |
+| Jenis Pajak pada akun Beban (Beban PPh Badan, PPN tak dapat dikreditkan) | `ACC-DEC-214` butir 3 |
+| Menebak Jenis Pajak dari nama atau kode akun; mengisi otomatis saat migration | `ACC-DEC-212` butir 2, `ACC-DEC-168` |
+| Menolak jurnal ke akun pajak, atau ke akun pajak tanpa tanda | Penanda hanya untuk laporan |
+| Total keseluruhan rekap | `ACC-DEC-224` butir 2 |
+| Hierarki induk di rekap | Kelompok sudah per jenis; akun bertanda selalu menerima transaksi (daun) |
+| Kolom kumulatif tahun berjalan, pembanding | `ACC-DEC-215` (opsi kumulatif ditolak) |
+| Saringan Jenis Pajak di daftar Bagan Akun, kolom daftar baru | Tidak diputuskan; rincian akun dan rekap sudah menunjukkan tanda |
+| Data transaksi pajak, DPP, tarif, setoran, NTPN, bukti potong, rekonsiliasi | Cakupan B, kartu `008-07` ⛔ (`ACC-DEC-218`..`223`) |
+| Menyebut rekap sebagai SPT atau laporan pajak resmi; integrasi Coretax | `ACC-DEC-160` butir 1, 5; `217` |
+| Mengubah `GetTrialBalanceAsync`, `GetMovementSummaryAsync`, atau laporan lain | Bagian 30.4 |
+| Resource, Action, atau controller baru | `ACC-DEC-216` |
+| Endpoint `PATCH {id}/tax-type` atau tombol di Rincian Akun | Aksi rincian master data hanya Kembali, Perbarui, Hapus (`AGENTS.md` frontend; alasan sama dengan bagian 26.14) |
+
+### 30.16 Pengujian developer
+
+Skenario `F80`..`F93` di `testing/acceptance-test-matrix.md` bagian 9, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis dan tanpa automated test (`ACC-DEC-081`). DB dev tidak punya akun pajak, sehingga skenario yang
+menulis membutuhkan **izin Rizki** saat uji untuk membuat akun uji bertanda (contoh: grup Liabilitas baru
+`2-2000 UJI Utang Pajak` dengan `2-2001 UJI Utang PPh 21`, dan satu akun Aset uji) serta satu jurnal `Posted`
+yang menyentuhnya (pengaju dan penyetuju berbeda). Kode akun uji terpakai permanen; sesudah uji, akun uji
+dinonaktifkan atau dikosongkan tandanya sesuai izin.
+
+| Tanpa izin data uji | Dengan izin |
+|---|---|
+| `F89` (tanpa akun bertanda — keadaan DB dev sekarang, diuji **sebelum** akun uji ditandai), `F90` (periode), `F91` (hak), penolakan `F82`/`F83`/`F84` atas akun yang ada (permintaan ditolak, tidak menulis) | `F80`, `F81`, `F85`, `F86`, `F87`, `F88`; tanpa izin, `F87`/`F88` berstatus `SOURCE VERIFIED` |

@@ -1679,3 +1679,167 @@ menampilkan akses ditolak. Tidak ada aksi tulis.
 | Kartu di Beranda Akuntansi | `ACC-DEC-209` |
 | Mengubah layar Laba Rugi atau Anggaran | Tidak dibutuhkan |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 20. Amendment 2 Desember 2026 — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A) — **approved** Rizki (`GATE-DESAIN-1202B`)
+
+Dasar: `ACC-DEC-211`..`217`, `223` (approved Rizki 2 Desember 2026), turunan `224` (disahkan `GATE-DESAIN-1202B`); kontrak `ACC-API-0.22`;
+backend `02-backend-architecture.md` bagian 30. Source acuan: `RizkiV2` `f9d02ae54`.
+
+### 20.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Saldo, mutasi, kelompok, dan subtotal dihitung backend; layar tidak menghitung ulang. Jenis Pajak tidak ditebak dari nama atau kode akun (`ACC-DEC-212`); aturan isian (Aset/Liabilitas, menerima transaksi, induk bertanda) ditegakkan backend, layar hanya mencegah isian yang pasti ditolak. Rekap tidak pernah disebut SPT atau laporan pajak resmi (`ACC-DEC-160` butir 1). Rekap dijaga `GeneralLedger : Read`; penolakan sesungguhnya di backend |
+| Brief produk yang disetujui | `ACC-DEC-212` (isian Jenis Pajak di form Tambah/Perbarui Akun), `213` (sembilan pilihan), `214` (hanya Aset/Liabilitas penerima transaksi), `215` (per masa, kelompok jenis, empat kolom, tautan Buku Besar), `217` (menu "Rekap Akun Pajak" sesudah Target Pendapatan, rute `/corporate/accounting/tax-account-summary`, CSV, cetak) |
+| Konvensi proyek | Form master data lewat `chart-of-account-form-view.jsx` (`BaseEditorView`, `BaseSelectField`, pola isian klasifikasi hidden/disabled); rincian lewat `BaseDetailView`; aksi rincian master data hanya Kembali, Perbarui, Hapus (`AGENTS.md`). Layar laporan pola `income-statement-view.jsx`/`revenue-target-view.jsx`: `Hero` + `AccountingHeroLegalEntity`, `FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `buildGeneralLedgerHref` untuk penelusuran, cetak lewat `printRoot`. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Letak isian Jenis Pajak di dalam form, bunyi keterangan isian, bentuk baris judul kelompok dan subtotal, ikon menu dari pustaka ikon yang sudah dipakai menu Akuntansi, bunyi keadaan kosong |
+
+### 20.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Target Pendapatan | 1 | Accounting | `/corporate/accounting/revenue-targets` | `FE-T1` | `GeneralLedger : Read` + `Budget : Read` | Sudah ada |
+| **Rekap Akun Pajak** | 1 | Accounting | `/corporate/accounting/tax-account-summary` | `FE-P1` | `GeneralLedger : Read` | **Baru**, tepat sesudah Target Pendapatan, sebelum Rekonsiliasi Control Account (`ACC-DEC-217`) |
+| COA | 2 | Accounting → Master Data | `/corporate/accounting/chart-of-accounts` | `FE-C1` | `ChartOfAccount : Read` | Sudah ada; layar anaknya diperbarui |
+
+Layar anak yang diperbarui beserta jalan masuknya (tidak berubah): `FE-C2` Tambah Akun (tombol Tambah di
+`FE-C1`), `FE-C3` Perbarui Akun (tombol Perbarui di `FE-C4`), `FE-C4` Rincian Akun (klik dua kali baris `FE-C1`).
+Tautan keluar `FE-P1`: kode akun ke `FE-L1` Buku Besar tersaring akun dan rentang bulan; tombol **Buka Bagan
+Akun** pada catatan tanpa akun bertanda ke `FE-C1`.
+
+### 20.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| `FE-C2` | Tambah Akun | `/corporate/accounting/chart-of-accounts/create` | Diperbarui | + isian Jenis Pajak |
+| `FE-C3` | Perbarui Akun | `/corporate/accounting/chart-of-accounts/[slug]/update` | Diperbarui | + isian Jenis Pajak, terisi nilai tersimpan |
+| `FE-C4` | Rincian Akun | `/corporate/accounting/chart-of-accounts/[slug]` | Diperbarui | + baris Jenis Pajak. Aksi tetap |
+| `FE-P1` | Rekap Akun Pajak | `/corporate/accounting/tax-account-summary` | **Baru** | — |
+
+Daftar `FE-C1` **tidak** berubah (tanpa kolom dan saringan baru; bagian 30.15 backend).
+
+### 20.4 Isian Jenis Pajak di `FE-C2`/`FE-C3`
+
+```text
++- Tambah Akun / Perbarui Akun ----------------------------------- FE-C2/C3 -+
+| ... isian lama (induk, kode pratinjau, nama, jenis, saldo normal, ...)      |
+| [x] Akun menerima transaksi                                                 |
+| Klasifikasi laporan [v]   Sub-klasifikasi [v]        (lama, bagian 16)      |
+| Jenis Pajak [ Bukan akun pajak               v ]                            |
+|   PPh 21 · PPh 22 · PPh 23 · PPh 4(2) · PPh 26 · PPh 25/29 (Badan) ·        |
+|   PPN Masukan · PPN Keluaran · Pajak Lainnya                                |
+|   i Tandai akun utang pajak, pajak dibayar dimuka, atau PPN. Akun yang      |
+|     ditandai masuk Rekap Akun Pajak.                                        |
++-----------------------------------------------------------------------------+
+```
+
+| Keadaan form | Isian Jenis Pajak | Dasar |
+|---|---|---|
+| Jenis akun Ekuitas, Pendapatan, atau Beban (dipilih atau diwarisi induk) | Disembunyikan; nilai dikosongkan | `ACC-DEC-214` butir 1, `VAL-TAX-02` |
+| Aset/Liabilitas, "menerima transaksi" dimatikan | Nonaktif, nilai dikosongkan, keterangan "Jenis pajak hanya untuk akun yang menerima transaksi." | `VAL-TAX-03` |
+| Aset/Liabilitas, menerima transaksi | Aktif; pilihan kosong = "Bukan akun pajak" | `ACC-DEC-213` |
+
+Pengosongan otomatis di atas terlihat oleh pengguna sebelum menyimpan, sehingga bukan perubahan diam-diam.
+Penyimpanan selalu mengirim kelompok `tax` berisi nilai isian (kosong = `null`); backend hanya mencatat log bila
+nilainya berubah. Penolakan backend (`400`/`409`, termasuk `VAL-TAX-04` induk bertanda) ditampilkan di
+`fieldErrors.taxType` bila pesannya tentang jenis pajak, selain itu sebagai galat form seperti sekarang.
+
+**`FE-C4` Rincian Akun:** baris "Jenis Pajak" berisi nama jenis, atau "Bukan akun pajak". Untuk akun Ekuitas,
+Pendapatan, Beban: "Tidak berlaku".
+
+### 20.5 Skema `FE-P1` Rekap Akun Pajak
+
+```text
++- Rekap Akun Pajak ---------------------------------------------- FE-P1 -+
+| [Hero: judul, deskripsi, badan hukum]                                   |
++-------------------------------------------------------------------------+
+| Rekap Akun Pajak                         [Unduh CSV] [Cetak] [Muat Ulang]|
+| [Periode v]                                                             |
+| Juli 2027 · 1–31 Juli 2027                                              |
++-------------------------------------------------------------------------+
+| i Belum ada akun yang ditandai jenis pajak. ...      [Buka Bagan Akun]  |
+|   (hanya bila TaggedAccountCount = 0)                                   |
++-------------------------------------------------------------------------+
+| Akun                        | Saldo Awal |   Debit   |  Kredit   | Saldo Akhir |
+|-----------------------------+------------+-----------+-----------+-------------|
+| PPh 21 — Liabilitas                                                     |
+|   2-2001 Utang PPh 21       | 12.000.000 | 12.000.000| 13.000.000| 13.000.000  |
+|   Subtotal PPh 21 — Liab.   | 12.000.000 | 12.000.000| 13.000.000| 13.000.000  |
+| PPh 23 — Aset                                                           |
+|   1-1201 PPh 23 Dibayar Dimuka |  2.000.000 | 1.000.000 |         0 |  3.000.000 |
+|   Subtotal PPh 23 — Aset    |  ...                                      |
+| PPh 23 — Liabilitas  ...                                                |
++-------------------------------------------------------------------------+
+| Saldo menurut buku besar (jurnal disahkan). Bukan SPT dan bukan bukti   |
+| setor. Saldo Aset = debit − kredit; Liabilitas = kredit − debit.        |
++-------------------------------------------------------------------------+
+| belum pilih periode / gagal: pola sama dengan FE-L3 Laba Rugi           |
++-------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Daftar periode badan hukum, terbaru di atas | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Baris periode | Nama periode dan rentang tanggal | `PeriodName`, `PeriodStartDate`, `PeriodEndDate` di `GET /general-ledger/tax-account-summary` | `GeneralLedger : Read` | — |
+| Catatan tanpa akun bertanda | "Belum ada akun yang ditandai jenis pajak. Tandai akun utang pajak, pajak dibayar dimuka, dan PPN di Bagan Akun." + tombol **Buka Bagan Akun** | `TaggedAccountCount = 0` | `ChartOfAccount : Read` dijaga layar tujuan | Tidak tampil bila ada akun bertanda |
+| Tabel | Per kelompok: baris judul "{Jenis Pajak} — {Aset \| Liabilitas}", baris akun (kode, nama, penanda nonaktif), baris subtotal; empat kolom rupiah | `Groups[]` | — | Belum pilih periode: "Pilih periode untuk menampilkan rekap akun pajak."; ada akun bertanda tetapi `Groups` kosong: "Seluruh akun bertanda nonaktif dan tidak bersaldo pada periode ini." |
+| Tautan akun | Klik kode akun → Buku Besar akun itu, rentang tanggal periode | `AccountId` + `PeriodStartDate`/`PeriodEndDate`, lewat `buildGeneralLedgerHref` | `GeneralLedger : Read` | — |
+| Keterangan kaki | Sumber angka, bukan SPT, arti tanda saldo | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET /general-ledger/tax-account-summary/export` | `GeneralLedger : Read` | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan tidak tercetak; baris periode, tabel, dan keterangan kaki tercetak | — | — | — |
+
+Tidak ada kartu ringkasan: tidak ada total keseluruhan yang bermakna (`ACC-DEC-224` butir 2).
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada (negatif dibaca "minus" — saldo
+berlawanan normal, mis. utang pajak yang terlanjur lebih bayar, tampil negatif apa adanya).
+
+### 20.6 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| PIC Pajak / staf akuntansi pengelola bagan akun | `ChartOfAccount : Create`/`Update` | Mengisi, mengubah, mengosongkan Jenis Pajak |
+| Staf akuntansi, manajer keuangan | `GeneralLedger : Read` | Membuka rekap, unduh CSV, cetak, menelusuri ke Buku Besar |
+| Tanpa `GeneralLedger : Read` | — | `AccessDeniedGate` menampilkan akses ditolak |
+
+### 20.7 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getTaxAccountSummary` dan potongan state `taxAccountSummary` dengan pola `requestId` (seperti `getRevenueTargets`) |
+| Hook rekap | `use-tax-account-summary.jsx` baru di `lib/hooks/corporate/accounting/general-ledger/`, meniru `use-revenue-target.jsx` (periode, muat ulang, unduhan blob lewat `InstanceAxios`, cetak, buka Buku Besar) |
+| Tabel rekap | Calon pakai ulang `FinancialStatementTable` (baris datar section/line/total) dengan baris judul kelompok, akun, subtotal; keputusan `REUSE`/`EXTEND`/kolom sendiri diambil di gerbang komponen task FE beserta opsinya |
+| Konstanta rekap | `tax-account-summary-constants.jsx` baru: config layar, label kolom, bunyi keadaan kosong, keterangan kaki |
+| Konstanta Jenis Pajak | Pilihan sembilan jenis + label "Bukan akun pajak" di `chart-of-account-constants.jsx` (dipakai form, rincian, dan rekap) |
+| Form Bagan Akun | `use-chart-of-account-editor.jsx`: nilai awal dari `taxType`, aturan tampil/nonaktif bagian 20.4 diturunkan saat render; `chart-of-account-utils.jsx`: `buildPayload` + kelompok `tax` |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`) |
+| Aksesibilitas | Baris judul kelompok dan subtotal diberi label baca; penanda nonaktif berupa teks, bukan warna saja |
+
+### 20.8 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/tax-account-summary/page.jsx` + `tax-account-summary-client.jsx` | Baru (pola `revenue-targets`) |
+| `src/components/view/corporate/accounting/general-ledger/tax-account-summary-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-tax-account-summary.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/tax-account-summary-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+1 thunk, +1 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui hanya bila gerbang komponen memilih `EXTEND` (aditif) |
+| `src/lib/constants/corporate/accounting/chart-of-account/chart-of-account-constants.jsx` | Diperbarui (+pilihan Jenis Pajak, +isian form, +baris rincian) |
+| `src/lib/hooks/corporate/accounting/chart-of-account/use-chart-of-account-editor.jsx` | Diperbarui |
+| `src/lib/hooks/corporate/accounting/chart-of-account/use-chart-of-account-detail.jsx` | Diperbarui (+baris Jenis Pajak) |
+| `src/utils/corporate/accounting/chart-of-account/chart-of-account-utils.jsx` | Diperbarui (`buildPayload`, pembaca nilai) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Target Pendapatan; berkas ber-CRLF — pertahankan) |
+| `src/style/corporate/accounting/tax-account-summary-view.module.css` | Baru bila aturan cetak membutuhkannya; meniru `revenue-target-view.module.css`, memakai token desain |
+
+### 20.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung saldo, subtotal, atau tanda saldo di peramban | Bagian 20.1 |
+| Kolom atau saringan Jenis Pajak di daftar `FE-C1` | Bagian 20.3 |
+| Tombol tandai pajak di Rincian Akun | Aksi rincian master data hanya Kembali, Perbarui, Hapus |
+| Kolom kumulatif, pembanding, grafik | `ACC-DEC-215` |
+| Total keseluruhan atau kartu ringkasan | `ACC-DEC-224` butir 2 |
+| Detail transaksi pajak, DPP, setoran, bukti potong, rekonsiliasi | Cakupan B, kartu `008-07` ⛔ |
+| Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

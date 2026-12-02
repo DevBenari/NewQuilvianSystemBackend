@@ -475,3 +475,41 @@ dicatat `WarningAsync`.
    tidak melihat angka anggaran (`ACC-DEC-206`).
 2. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
    `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
+
+
+## `ACC-PERMISSION-0.13` — Jenis Pajak dan Rekap Akun Pajak *(**`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-216`, `217`; kontrak `ACC-API-0.22`. **Nol Resource baru, nol Action baru**, nol pemberian hak baru
+di Akses Role.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak | Dicatat? |
+|---|---|---|
+| `GET /general-ledger/tax-account-summary` | `[AccessPermission("GeneralLedger", "Read")]` | **Ya** — `FinancialStatement.TaxAccountSummary` |
+| `GET /general-ledger/tax-account-summary/export` | Sama | **Ya** — `GeneralLedger.Export` |
+| `POST /master-data/chart-of-accounts` membawa `tax` | `ChartOfAccount : Create` (lama) | **Ya** — `ChartOfAccount.Create` (lama) + `ChartOfAccount.TaxType` (baru) bila terisi |
+| `PUT /master-data/chart-of-accounts/{id}` membawa `tax` | `ChartOfAccount : Update` (lama) | **Ya** — `ChartOfAccount.Update` (lama) + `ChartOfAccount.TaxType` (baru) bila nilainya berubah |
+
+Kedua endpoint rekap di `GeneralLedgerController` yang ada, dengan
+`[AccessAction("Read", "Read General Ledger", Description = "...", AccessType = AccessTypes.Read, SortOrder = 1)]`.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `ChartOfAccount.TaxType` | Jenis Pajak diisi, diubah, dikosongkan, atau penolakannya | Kode akun, jenis pajak lama → baru ("kosong" bila tidak ada) | Saldo (lewat `TanpaNominal`) |
+| `FinancialStatement.TaxAccountSummary` | Rekap dibuka; gagal validasi | Badan hukum, periode, jumlah akun dan kelompok; pada penolakan, pesan galatnya | Seluruh nominal, nama akun |
+| `GeneralLedger.Export` | CSV rekap diunduh | Jenis laporan rekap akun pajak, badan hukum, periode, jumlah baris | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Permintaan gagal dicatat
+`WarningAsync`. Pelaku dan waktu dibaca `LoggerService` dari klaim permintaan.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Siapa pun yang boleh mengubah akun (`ChartOfAccount : Update`) boleh mengubah Jenis Pajak; tidak ada hak khusus
+   PIC Pajak (`ACC-DEC-216`, opsi izin khusus ditolak). Bila kelak dibutuhkan, itu Resource baru dan keputusan baru.
+2. Rekap tidak membuka data baru: angka yang sama sudah terbaca lewat Buku Besar dan Neraca oleh pemegang
+   `GeneralLedger : Read`.
+3. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.

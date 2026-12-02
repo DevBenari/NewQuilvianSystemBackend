@@ -510,3 +510,33 @@ ditandai butuh izin.
 
 **Regresi.** Laba Rugi, Neraca, Rasio, dan seluruh layar Anggaran tetap lulus tanpa perubahan angka maupun
 susunan, karena `GetIncomeStatementAsync`, `SusunBagian`, dan `Budget/**` tidak disentuh.
+
+
+## 9. Amendment ACC-FIN-008-06 Cakupan A Rekap Akun Pajak *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202B`)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+DB dev 2 Desember 2026: 48 akun, **nol** akun pajak, nol akun bertanda (kolom belum ada). Skenario bertanda
+"izin" membutuhkan izin Rizki saat uji untuk membuat akun uji bertanda dan satu jurnal `Posted` yang
+menyentuhnya (`02-backend-architecture.md` bagian 30.16). Akun uji contoh: `2-2001 UJI Utang PPh 21`
+(Liabilitas) di bawah grup uji `2-2000`, dan satu akun Aset uji bertanda PPh 23.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan | Data |
+|---|---|---|---|---|
+| `F80` | `FR-FIN-084` | `PUT` akun uji Liabilitas menerima transaksi dengan `tax: { taxType: 1 }`; `GET /{id}` | `200`; `taxType = 1`; log `ChartOfAccount.TaxType` "Akun {kode}: jenis pajak kosong -> PPh 21." | Izin |
+| `F81` | `FR-FIN-084` | `POST` akun Aset uji baru dengan `tax: { taxType: 3 }` | `201`; `taxType = 3`; log `ChartOfAccount.TaxType` | Izin |
+| `F82` | `FR-FIN-085`, `VAL-TAX-02` | `PUT` 4-1002 dan 5-2001 dengan `tax: { taxType: 1 }` | `400` "Jenis pajak hanya untuk akun Aset dan Liabilitas."; tidak ada yang tersimpan | Tanpa izin |
+| `F83` | `FR-FIN-085`, `VAL-TAX-03` | `PUT` grup 2-1000 dengan `tax`; lalu (izin) `PUT` akun uji bertanda dengan `isPostable: false` tanpa mengosongkan `tax` | `400` "Jenis pajak hanya untuk akun yang menerima transaksi." keduanya | Sebagian izin |
+| `F84` | `VAL-TAX-01` | `PUT` akun mana pun dengan `taxType: 10` | `400` "Jenis pajak tidak dikenal." | Tanpa izin |
+| `F85` | `FR-FIN-085`, `VAL-TAX-04` | `POST` akun baru dengan induk = akun uji bertanda (belum bertransaksi); `PUT` akun uji lain pindah induk ke bawahnya | `409` "Akun {kode} bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. …" keduanya; induk tetap menerima transaksi dan tetap bertanda | Izin |
+| `F86` | `FR-FIN-084` | `PUT` akun bertanda **tanpa** kelompok `tax`; lalu `PUT` dengan `tax: { taxType: null }` | Pertama: tanda tetap, tidak ada log `TaxType`; kedua: tanda kosong, log "PPh 21 -> kosong" | Izin |
+| `F87` | `FR-FIN-086`, `087` | `GET tax-account-summary` bulan jurnal uji; bandingkan per akun dengan `movements/summary` (akun itu, rentang bulan) dan `trial-balance` | Kelompok urut jenis lalu Aset sebelum Liabilitas; `debit`/`credit` sama persis; saldo Aset sama persis; saldo Liabilitas sama dengan tanda terbalik dari Buku Besar; subtotal = jumlah baris | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F88` | `FR-FIN-087`, `VAL-TAX-09`, `10` | Rekap bulan tanpa jurnal untuk akun bertanda; nonaktifkan satu akun bertanda yang nol | Akun bertanda aktif tampil dengan empat nilai `0`; akun nonaktif nol tidak tampil tetapi `taggedAccountCount` tetap menghitungnya; akun tanpa tanda tidak tampil | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F89` | `FR-FIN-087`, `VAL-TAX-08` | `GET tax-account-summary` 2026-11 **sebelum** akun uji ditandai | `200`; `groups = []`; `taggedAccountCount = 0` | Tanpa izin |
+| `F90` | `VAL-TAX-06`, `07` | `periodCode` `2026/11`; lalu `2099-01` | `400`; `404` | Tanpa izin |
+| `F91` | `FR-FIN-088` | Akun tanpa `GeneralLedger : Read` (LOKET) membuka rekap dan CSV; akun tanpa `ChartOfAccount : Update` mengirim `PUT` dengan `tax` | `403` ketiganya | Tanpa izin |
+| `F92` | `FR-FIN-089`, `084` | Menu Akuntansi → Rekap Akun Pajak; form Tambah/Perbarui Akun untuk akun Pendapatan, grup Aset, dan akun Liabilitas penerima transaksi; Rincian Akun; klik kode akun di rekap | Butir tepat sesudah Target Pendapatan; isian Jenis Pajak tersembunyi untuk Pendapatan, nonaktif untuk grup, aktif untuk Liabilitas penerima transaksi; rincian menulis jenisnya; keadaan kosong `F89` memuat tombol Buka Bagan Akun; klik membuka Buku Besar akun itu rentang bulan; tidak ada kata "SPT" sebagai judul | Sebagian izin |
+| `F93` | `FR-FIN-090` | Unduh CSV; Cetak; periksa log sesudah `F80`, `F87`, `F89`, `F90` | CSV ber-BOM, `;`, koma desimal, kepala "Bukan SPT", baris subtotal per kelompok; cetakan tanpa filter dan tombol; `FinancialStatement.TaxAccountSummary` (Info dan Warning) dan `GeneralLedger.Export` tercatat dengan badan hukum dan periode, tanpa nominal | Sebagian izin |
+
+**Regresi.** Neraca Saldo, Buku Besar, Laba Rugi, Neraca, Rasio, Target Pendapatan tidak berubah angka maupun
+susunan. Bagan Akun: `F25`..`F41` (bagian 5) tetap lulus — kode otomatis, jenis warisan, dan klasifikasi tidak
+berubah; permintaan tanpa kelompok `tax` berperilaku persis seperti sebelumnya.

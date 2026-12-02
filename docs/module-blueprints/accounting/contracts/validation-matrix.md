@@ -495,3 +495,38 @@ yang menolak permintaan; sisanya **bukan galat** — laporan tetap dikirim `200`
 **Yang sengaja tidak divalidasi:** status periode (`Open`, `Closing`, `Closed`, dibuka kembali) — sama dengan
 laporan keuangan lain (`ACC-DEC-144` butir 5); bulan yang belum berjalan boleh dipilih dan realisasinya Rp 0
 (`ACC-DEC-210` butir 1).
+
+
+---
+
+## 11. Jenis Pajak dan Rekap Akun Pajak *(`ACC-VALIDATION-0.17`, **`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-212`..`217`, `224`; kontrak `ACC-API-0.22`; `02-backend-architecture.md` bagian 30. Aturan Bagan Akun
+yang lama (bagian 1 dan 7) **tetap berlaku** dan tidak diulang. Aturan `01`..`04` menolak penulisan; `05`..`07`
+menolak permintaan rekap; `08`..`10` bukan galat.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-TAX-01` | Nilai Jenis Pajak harus ada di daftar 1–9 | `POST`, `PUT` yang membawa `tax` | `400` | "Jenis pajak tidak dikenal." | `taxType: 10` → ditolak |
+| `VAL-TAX-02` | Jenis Pajak hanya untuk akun Aset dan Liabilitas | `POST`, `PUT` | `400` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." | 5-2004 Beban PPh Badan diisi PPh 25/29 → ditolak |
+| `VAL-TAX-03` | Jenis Pajak hanya untuk akun yang menerima transaksi, dinilai atas keadaan akhir — termasuk `PUT` yang mematikan "menerima transaksi" tanpa mengosongkan Jenis Pajak | `POST`, `PUT` | `400` | "Jenis pajak hanya untuk akun yang menerima transaksi." | Grup 2-2000 Utang Pajak diisi PPh 21 → ditolak |
+| `VAL-TAX-04` | Induk yang dipilih tidak boleh bertanda Jenis Pajak — tambah akun di bawahnya atau pindah induk ke bawahnya | `POST`, `PUT` bila induk berganti | `409` | "Akun {kode} bertanda jenis pajak {jenis}, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." | Tambah anak di bawah 2-2001 (PPh 21, belum bertransaksi) → ditolak |
+| `VAL-TAX-05` | Penjaga badan hukum yang ada | `GET tax-account-summary`, `/export` | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-TAX-06` | `PeriodCode` wajib, berbentuk `YYYY-MM` — sama dengan `VAL-GL-04` | sama | `400` | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." | `2027/07` → ditolak |
+| `VAL-TAX-07` | Periode harus ada pada badan hukum itu — sama dengan `VAL-GL-05` | sama | `404` | "Periode akuntansi tidak ditemukan." | `2099-01` → ditolak |
+| `VAL-TAX-08` | Badan hukum tanpa satu pun akun bertanda → `Groups` kosong, `TaggedAccountCount = 0` | sama | `200` | Layar: "Belum ada akun yang ditandai jenis pajak. …" | DB dev 2 Desember 2026 |
+| `VAL-TAX-09` | Akun bertanda aktif tetap dikirim walau keempat nilainya nol; akun bertanda **nonaktif** yang keempat nilainya nol tidak dikirim | sama | `200` | — | 2-2002 Utang PPh 4(2) aktif tanpa jurnal → tampil nol |
+| `VAL-TAX-10` | Akun tanpa Jenis Pajak tidak pernah masuk rekap, apa pun nama atau kodenya | sama | `200` | — | Akun "Utang Pajak Lain" tanpa tanda → tidak tampil |
+
+**Urutan penolakan Bagan Akun:** aturan lama sampai jenis dan tingkat → `VAL-TAX-04` → `VAL-TAX-01` → `02` → `03` →
+klasifikasi (`VAL-COA-07`..`11`). **Urutan penolakan rekap:** hak oleh filter → `05` → `06` → `07`.
+
+**Yang sengaja tidak divalidasi:**
+
+| Hal | Alasan |
+|---|---|
+| Kecocokan Jenis Pajak dengan nama akun, kode akun, atau saldo normal | `ACC-DEC-212` butir 2 |
+| Jurnal ke akun bertanda atau tidak bertanda | Penanda hanya untuk laporan |
+| Lebih dari satu akun dengan Jenis Pajak yang sama | Diizinkan — mis. Utang PPh 21 pegawai dan Utang PPh 21 dokter |
+| Jenis Pajak pada akun nonaktif atau yang sudah bertransaksi | Diizinkan, pola klasifikasi (`ACC-DEC-169`) |
+| Status periode (`Open`, `Closing`, `Closed`, dibuka kembali) pada rekap | Sama dengan laporan keuangan lain (`ACC-DEC-144` butir 5) |

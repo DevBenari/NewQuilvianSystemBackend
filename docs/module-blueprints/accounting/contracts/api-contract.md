@@ -1891,3 +1891,162 @@ Parameter lain (`CostCenterId`, `IncludeZeroAccounts`) yang terkirim diabaikan.
 ### Enum
 
 Tidak ada enum baru; `RowKind` memakai `FinancialStatementRowKind` yang ada.
+
+## `ACC-API-0.22` — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.22` — status **`approved`** (`GATE-DESAIN-1202B`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 2 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@25` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 30 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `1d99e57e` |
+| Traceability | `ACC-DEC-160`, `211`..`217`, `223`, `224`; PRD `ACC-FIN-PRD-001` ACC-FIN-008; `04-prd-to-mvp.md` bagian 35 |
+| Dampak kompatibilitas | **Tidak mematahkan.** Dua endpoint baru. `POST`/`PUT` Bagan Akun mendapat satu kelompok opsional `tax` yang, bila tidak dikirim, membiarkan Jenis Pajak apa adanya. Respons daftar, rincian, dan pohon akun bertambah satu field. Satu penolakan baru pada aturan lama: menambah atau memindah akun ke bawah induk bertanda Jenis Pajak ditolak `409` — di DB dev 0 akun terkena karena belum ada akun bertanda |
+
+### `[Tags("Corporate / Accounting / Master Data / Chart of Account")]` — Jenis Pajak
+
+Base URL: `api/v1/corporate/accounting/master-data/chart-of-accounts`
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` per akun | `ChartOfAccount : Read` | `ChartOfAccountPagedQuery` (tidak berubah) | `ApiResponse<PagedResult<ChartOfAccountListResponse>>` |
+| `GET` | `/{id}` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` | `ChartOfAccount : Read` | — | `ApiResponse<ChartOfAccountDetailResponse>` |
+| `GET` | `/tree` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` | `ChartOfAccount : Read` | `legalEntityId` | `ApiResponse<List<ChartOfAccountTreeResponse>>` |
+| `POST` | `/` | **Diperluas** — Rencana (belum tersedia) | + kelompok `tax`; induk bertanda ditolak | `ChartOfAccount : Create` | `CreateChartOfAccountRequest` | `ApiResponse<ChartOfAccountDetailResponse>` — `201` |
+| `PUT` | `/{id}` | **Diperluas** — Rencana (belum tersedia) | + kelompok `tax` (ganti penuh; `null` = kosongkan); pindah ke bawah induk bertanda ditolak | `ChartOfAccount : Update` | `UpdateChartOfAccountRequest` | `ApiResponse<ChartOfAccountDetailResponse>` |
+
+`/next-code`, `/options`, `/{id}/deactivate`, dan `/{id}/activate` tidak berubah.
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — rekap akun pajak
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller buku besar yang ada (`ACC-DEC-216`).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/tax-account-summary` | **Baru** — Rencana (belum tersedia) | Saldo awal, debit, kredit, saldo akhir akun bertanda Jenis Pajak untuk satu bulan, berkelompok Jenis Pajak × jenis akun | `GeneralLedger : Read` | `TaxAccountSummaryQuery` | `ApiResponse<TaxAccountSummaryResponse>` |
+| `GET` | `/tax-account-summary/export` | **Baru** — Rencana (belum tersedia) | Unduh CSV rekap | `GeneralLedger : Read` | `TaxAccountSummaryQuery` | Berkas `text/csv`, nama `rekap-akun-pajak_{periode}.csv` |
+
+### Enum baru
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `AccountTaxType` | `1` `Pph21` (PPh 21), `2` `Pph22` (PPh 22), `3` `Pph23` (PPh 23), `4` `Pph4Ayat2` (PPh 4(2)), `5` `Pph26` (PPh 26), `6` `Pph25Dan29` (PPh 25/29 (Badan)), `7` `PpnMasukan` (PPN Masukan), `8` `PpnKeluaran` (PPN Keluaran), `9` `Lainnya` (Pajak Lainnya) | Tidak ada — `null` = bukan akun pajak |
+
+Dikirim sebagai angka, seperti `AccountType`. Kode yang sama dipakai kontrak Cakupan B (`ACC-DEC-219` butir 3).
+
+### Request
+
+**`ChartOfAccountTaxRequest`** — baru
+
+| Field | Tipe | Wajib | Bawaan | Validasi | Sensitif |
+|---|---|:---:|---|---|:---:|
+| `TaxType` | `AccountTaxType?` | Tidak | `null` = bukan akun pajak | 1–9 (`VAL-TAX-01`); hanya Aset/Liabilitas (`VAL-TAX-02`); hanya akun menerima transaksi (`VAL-TAX-03`) | Tidak |
+
+**`CreateChartOfAccountRequest`**, **`UpdateChartOfAccountRequest`** — diperluas
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| *(field lama, termasuk `Classification`)* | — | — | — | Tidak berubah |
+| **`Tax`** | `ChartOfAccountTaxRequest?` | Tidak | Tidak dikirim = `POST`: bukan akun pajak; `PUT`: tidak berubah | Isi kelompok mengganti penuh nilai Jenis Pajak; induk bertanda ditolak `409` (`VAL-TAX-04`) |
+
+**`TaxAccountSummaryQuery`** — baru
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| `LegalEntityId` | `Guid` | Ya | — | Penjaga badan hukum yang ada (`VAL-TAX-05`) |
+| `PeriodCode` | `string`, maks 7 | Ya | — | Bentuk `YYYY-MM` → `400`; tidak ditemukan → `404` (`VAL-TAX-06`, `07`) |
+
+Parameter lain yang terkirim diabaikan.
+
+### Response
+
+**`ChartOfAccountListResponse`**, **`ChartOfAccountDetailResponse`**, **`ChartOfAccountTreeResponse`** — + `TaxType` (`AccountTaxType?`, nilai milik akun; tidak ada pewarisan).
+
+**`TaxAccountSummaryResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName` | — | Periode terpilih |
+| `PeriodStartDate`, `PeriodEndDate` | `DateTime` | Rentang bulan terpilih |
+| `TaggedAccountCount` | `int` | Jumlah akun bertanda badan hukum itu, termasuk yang tidak dikirim karena nonaktif dan nol |
+| `Groups` | `List<TaxAccountSummaryGroupResponse>` | Urut Jenis Pajak 1..9, lalu Aset sebelum Liabilitas; kelompok tanpa baris tidak dikirim |
+
+**`TaxAccountSummaryGroupResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `TaxType` | `int` (`AccountTaxType`) | — |
+| `TaxTypeName` | `string` | "PPh 21" |
+| `AccountType` | `int` (`AccountType`) | `1` Aset atau `2` Liabilitas |
+| `AccountTypeName` | `string` | "Aset" atau "Liabilitas" |
+| `Rows` | `List<TaxAccountSummaryRowResponse>` | Urut kode akun |
+| `Subtotal` | `TaxAccountSummaryAmountsResponse` | Jumlah baris kelompok |
+
+**`TaxAccountSummaryRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `AccountId` | `Guid` | Untuk tautan Buku Besar |
+| `AccountCode`, `AccountName` | `string` | — |
+| `IsActive` | `bool` | Akun nonaktif tetap dikirim bila salah satu nilainya ≠ 0 |
+| `Amounts` | `TaxAccountSummaryAmountsResponse` | — |
+
+**`TaxAccountSummaryAmountsResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `OpeningBalance` | `decimal` | Saldo sebelum bulan terpilih; Aset = debit − kredit, Liabilitas = kredit − debit |
+| `Debit` | `decimal` | Jumlah debit dalam bulan; sama persis dengan `TotalDebit` Buku Besar |
+| `Credit` | `decimal` | Jumlah kredit dalam bulan; sama persis dengan `TotalCredit` Buku Besar |
+| `ClosingBalance` | `decimal` | Saldo akhir bulan, tanda seperti `OpeningBalance` |
+
+### Contoh
+
+Permintaan `PUT /chart-of-accounts/{id}` (dipotong):
+
+```json
+{
+  "accountCode": "2-2001",
+  "accountName": "Utang PPh 21",
+  "parentAccountId": "…",
+  "accountLevel": 3,
+  "isPostable": true,
+  "tax": { "taxType": 1 }
+}
+```
+
+Respons `GET /general-ledger/tax-account-summary?legalEntityId=…&periodCode=2027-07` (dipotong):
+
+```json
+{
+  "periodCode": "2027-07",
+  "periodName": "Juli 2027",
+  "periodStartDate": "2027-07-01T00:00:00",
+  "periodEndDate": "2027-07-31T00:00:00",
+  "taggedAccountCount": 3,
+  "groups": [
+    {
+      "taxType": 1, "taxTypeName": "PPh 21", "accountType": 2, "accountTypeName": "Liabilitas",
+      "rows": [
+        {
+          "accountCode": "2-2001", "accountName": "Utang PPh 21", "isActive": true,
+          "amounts": { "openingBalance": 12000000, "debit": 12000000, "credit": 13000000, "closingBalance": 13000000 }
+        }
+      ],
+      "subtotal": { "openingBalance": 12000000, "debit": 12000000, "credit": 13000000, "closingBalance": 13000000 }
+    }
+  ]
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| `tax-account-summary`, `/export` | `200` | Berhasil — termasuk tanpa akun bertanda (bukan galat) | "Rekap akun pajak Juli 2027 berhasil diambil." |
+| sama | `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| sama | `403` | Tanpa `GeneralLedger : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+| `POST`/`PUT` Bagan Akun | `400` | `VAL-TAX-01`..`03` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." |
+| sama | `409` | `VAL-TAX-04` | "Akun 2-2001 bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." |

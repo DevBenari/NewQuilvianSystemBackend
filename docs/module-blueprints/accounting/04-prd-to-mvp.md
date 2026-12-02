@@ -1495,3 +1495,100 @@ Skenario `F69`..`F79` dirinci di `testing/acceptance-test-matrix.md` bagian 8.
 | `ACC-DEC-210` | Pengesahan turunan desain (termasuk koreksi butir 1: `400`/`404`, bukan `422`) | **Tertutup** — disahkan `GATE-DESAIN-1202` | Rizki |
 | Akun uji `F75` lapis 2 | Izin mengatur hak sementara akun ber-`GeneralLedger : Read` tanpa `Budget : Read` | Tidak memblokir desain; ditanyakan saat uji | Rizki |
 | `OQ-159-1`, `OQ-159-2` | Pemetaan `PrcBudget`; target per unit | Tidak | Rizki + pihak terkait |
+
+
+## 35. Amendment ACC-FIN-008-06 Cakupan A — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak *(2 Desember 2026, **`approved`** Rizki, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-160`, `211`..`217`, `223` (approved Rizki 2 Desember 2026), turunan `224` (disahkan `GATE-DESAIN-1202B`);
+`02-backend-architecture.md` bagian 30; `03-frontend-architecture.md` bagian 20; kontrak `ACC-API-0.22`,
+`ACC-VALIDATION-0.17`, `ACC-PERMISSION-0.13`; `erd/data-dictionary.md` bagian 25;
+`flowcharts/11-rekap-akun-pajak.md`; `testing/acceptance-test-matrix.md` bagian 9.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan ulang sebagai berkas `evidence` tersendiri. Alasannya:
+kemampuan ini bagian ACC-FIN-008 yang sudah dipetakan (`finishing/01-capability-map-finishing.md`, `U-07` →
+`ACC-DEC-160`), `OQ-160-1` bagian Cakupan A ditutup `ACC-DEC-212`..`217` (approved Rizki 2 Desember 2026),
+kemampuannya penanda pada master Accounting dan laporan yang hanya membaca jurnal Accounting tanpa dampak
+billing atau keselamatan klinis, dan tidak ada open question berpenanda `BLOCKING` untuk Cakupan A. Arsitektur
+domain: `DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama. Cakupan B **tidak** dinilai siap: kontraknya
+menunggu ratifikasi `OQ-218-1`.
+
+### 35.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | PIC Pajak menandai akun pajak lewat form Tambah/Perbarui Akun |
+| **Titik akhir** | Staf akuntansi membuka Rekap Akun Pajak untuk satu bulan, membaca saldo awal, debit, kredit, dan saldo akhir setiap akun bertanda yang berkelompok per jenis pajak, menelusuri ke Buku Besar, mengunduh CSV, mencetak; penandaan, pembukaan, dan unduhan tercatat di log |
+| **Bukan bagian amendment** | Cakupan B — detail transaksi pajak, DPP, tarif, setoran, NTPN, bukti potong, rekonsiliasi dengan modul sumber (kartu `008-07` ⛔, `OQ-218-1`); SPT, e-Bupot, Coretax; menghitung pajak; kolom kumulatif dan pembanding; total keseluruhan; saringan Jenis Pajak di daftar Bagan Akun; kartu beranda |
+
+### 35.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-TAX-1` | Penanda Jenis Pajak pada akun Aset/Liabilitas penerima transaksi, sembilan pilihan, tercatat di log | `ACC-FIN-008` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md) — laporan pajak `Extend`; `U-07` → `ACC-DEC-160`, `212`..`214` |
+| `MH-TAX-2` | Rekap per bulan yang angkanya sama dengan Buku Besar, berkelompok jenis pajak, tidak pernah mengarang akun pajak | `ACC-DEC-215`, `224` |
+| `MH-TAX-3` | Hak `GeneralLedger : Read`, CSV, cetak, log tanpa nominal, tidak disebut SPT | `ACC-DEC-216`, `217` |
+
+### 35.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Transaksi pajak dan rekonsiliasi dengan modul sumber (Cakupan B) | `OQ-218-1` — kontrak menunggu ratifikasi Finance, Payroll, Billing, pemilik jasa dokter | Rekap saldo akun (amendment ini) + laporan masing-masing modul sumber |
+| Status setor dan NTPN | `ACC-DEC-220` — milik Finance, belum dicatat | Debit akun utang pajak di rekap menunjukkan pengurangan tercatat, **bukan** bukti setor |
+| Kolom kumulatif dan pembanding | `ACC-DEC-215` | Buka rekap per bulan; Buku Besar untuk rentang bebas |
+| Saringan Jenis Pajak di daftar Bagan Akun | Tidak diputuskan | Rincian akun dan rekap |
+
+### 35.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-084` | E-FIN-10 Rekap akun pajak | Isian Jenis Pajak (sembilan pilihan, kosong = bukan akun pajak) di Tambah/Perbarui Akun lewat kelompok `tax`; tidak dikirim = tidak berubah; tampil di Rincian Akun; perubahan tercatat log `ChartOfAccount.TaxType` lama → baru | `EXTEND` | `212`, `213`, `216`, `224` |
+| `FR-FIN-085` | E-FIN-10 | Jenis Pajak hanya pada akun Aset/Liabilitas penerima transaksi, tanpa pewarisan; akun bertanda tidak dapat diberi turunan | `EXTEND` | `214`, `224` |
+| `FR-FIN-086` | E-FIN-10 | Rekap satu bulan per akun bertanda: Saldo Awal, Debit, Kredit, Saldo Akhir dari jurnal `Posted`; debit dan kredit sama persis dengan Buku Besar; saldo bertanda menurut jenis akun seperti Neraca | `MISSING / NEW` (memakai jalur hitung Neraca Saldo yang ada) | `215`, `224` |
+| `FR-FIN-087` | E-FIN-10 | Kelompok Jenis Pajak × jenis akun dengan subtotal; akun bertanda tampil walau nol kecuali nonaktif dan nol; tanpa akun bertanda → catatan; akun tanpa tanda tidak pernah tampil | `MISSING / NEW` | `212`, `215`, `224` |
+| `FR-FIN-088` | E-FIN-10 | `GeneralLedger : Read` untuk rekap; `ChartOfAccount : Create`/`Update` untuk penandaan; tanpa Resource baru | `EXISTING / REUSE` | `216` |
+| `FR-FIN-089` | E-FIN-10 | Layar Rekap Akun Pajak di menu sesudah Target Pendapatan; kode akun bertaut ke Buku Besar; catatan tanpa akun bertanda bertaut ke Bagan Akun; tidak disebut SPT | `MISSING / NEW` | `217`, `160` |
+| `FR-FIN-090` | E-FIN-10 | CSV dari backend, Cetak, log `FinancialStatement.TaxAccountSummary` dan `GeneralLedger.Export` tanpa nominal | `EXTEND` | `217` |
+
+Nol epic berstatus `OPEN DECISION`.
+
+### 35.5 Skenario UAT
+
+Skenario `F80`..`F93` dirinci di `testing/acceptance-test-matrix.md` bagian 9.
+
+| Kelompok | Jalur berhasil | Jalur gagal / kosong |
+|---|---|---|
+| Penandaan akun | `F80`, `F81`, `F86` | `F82`, `F83`, `F84`, `F85` |
+| Hitungan dan kecocokan angka | `F87`, `F88` | `F89` (tanpa akun bertanda), `F90` (periode) |
+| Hak, layar, unduhan, log | `F92`, `F93` | `F91` (tanpa hak) |
+
+### 35.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | Kelompok `tax` di `POST`/`PUT`, field `taxType` di respons Bagan Akun, `GET /general-ledger/tax-account-summary` dan `/export` berdiri persis `ACC-API-0.22` | Swagger, JSON |
+| 2 | Migration `AddChartOfAccountTaxType` hanya berisi satu kolom, dibuat dan diterapkan Rizki | Isi berkas migration, `__EFMigrationsHistory` |
+| 3 | Nol tabel baru, nol Resource/Action baru, nol controller baru, nol baris `Program.cs`; Neraca Saldo, Buku Besar, dan laporan lain tidak berubah | Diff |
+| 4 | `F82`..`F85`: setiap aturan isian menolak dengan kode dan pesan `ACC-VALIDATION-0.17` | JSON |
+| 5 | `F87`: debit dan kredit setiap akun sama persis dengan Buku Besar; saldo sesuai aturan tanda | JSON, atau `SOURCE VERIFIED` bila izin data uji tidak diberikan |
+| 6 | `F89`: tanpa akun bertanda → `200` dan catatan | JSON, tangkapan |
+| 7 | `F93`: log tanpa nominal; perubahan Jenis Pajak tercatat lama → baru | Kutipan log |
+| 8 | Menu Rekap Akun Pajak tepat sesudah Target Pendapatan; tidak ada judul "SPT" | Tangkapan |
+| 9 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 10 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+| 11 | ACC-FIN-008 berstatus "selesai kecuali 008-07 (menunggu lintas modul)", tidak selesai penuh | Roadmap, `MODULE-STATUS.md` |
+
+### 35.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-9` | Backend: enum, kolom, migration (Rizki), aturan isian, log Bagan Akun → frontend: isian form dan rincian → backend: rekap + CSV + log → frontend: menu, layar rekap, unduh, cetak, tautan Buku Besar. Pembagian kartu ditetapkan `plan-module-delivery` | `FIN-8` selesai (sudah, 2 Desember 2026); gerbang desain amendment ini; izin migration |
+| `POST-AMENDMENT` | `008-07` Cakupan B (`OQ-218-1`); ACC-FIN-014..017 | Ratifikasi `evidence/20`; `ACC-DEC-171` |
+
+### 35.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `ACC-DEC-224` | Pengesahan turunan desain — terutama butir 2 (subtotal per Jenis Pajak × jenis akun, merinci "subtotal per jenis" `215`) dan butir 4 (akun bertanda tidak boleh menjadi induk) | **Tertutup** — disahkan `GATE-DESAIN-1202B` | Rizki |
+| Izin migration `AddChartOfAccountTaxType` | Rizki membuat dan menerapkan sendiri | **Tertutup** — izin diberikan Rizki 2 Desember 2026 (pertanyaan pilihan saat `plan-module-delivery`) | Rizki |
+| Izin data uji | Akun uji bertanda dan satu jurnal `Posted` di DB dev | Tidak memblokir desain; ditanyakan saat uji | Rizki |
+| `OQ-218-1` | Ratifikasi kontrak Cakupan B | Tidak untuk amendment ini; memblokir `008-07` | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter |

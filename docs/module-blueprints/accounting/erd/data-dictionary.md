@@ -916,3 +916,60 @@ maupun diubah, dan tidak ada migration.** Target lawan realisasi dihitung setiap
 | Realisasi bulan dan kumulatif per akun | Baris jurnal `Posted` tanpa `JT` dan pembaliknya | Tidak — tidak masuk log |
 | Selisih, capaian, sisa target | Rumus `02-backend-architecture.md` bagian 29.5 | Tidak — tidak masuk log |
 | Versi target berlaku | `AccBudget` Disetujui | Tidak — masuk teks log (nomor versi saja) |
+
+
+---
+
+## 25. Amendment ACC-FIN-008-06 Cakupan A — `AccChartOfAccount` `Diperbarui` (satu kolom) *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-212`..`215`, `224`; `02-backend-architecture.md` bagian 30. Pemilik: Accounting —
+`MasterData/ChartOfAccount`. Model: `Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/Models/AccChartOfAccount.cs`.
+Migration: `AddChartOfAccountTaxType` (dibuat Rizki sendiri; izin diberikan 2 Desember 2026).
+Rekap akun pajak tidak disimpan.
+
+### 25.1 Kolom baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index | Relasi | Perilaku hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|---|:---:|---|
+| `TaxType` | `int?` (`integer NULL`) | Tidak | `NULL` — **tanpa** `HasDefaultValue` | Enum `AccountTaxType`: `1` PPh 21, `2` PPh 22, `3` PPh 23, `4` PPh 4(2), `5` PPh 26, `6` PPh 25/29 (Badan), `7` PPN Masukan, `8` PPN Keluaran, `9` Pajak Lainnya | Tidak | — | — | Tidak | Jenis pajak milik akun ini. `NULL` = bukan akun pajak. Hanya pada akun Aset/Liabilitas yang menerima transaksi (`VAL-TAX-02`, `03`). Tidak diwariskan. Tidak diisi otomatis saat migration maupun rilis (`ACC-DEC-212`) |
+
+Tidak ada index baru: kolom hanya dibaca bersama akun satu badan hukum (puluhan sampai ratusan baris), tidak
+dipakai sebagai saringan berhalaman.
+
+**Audit dan concurrency.** Perubahan memakai kolom warisan `UpdateBy`/`UpdateDateTime` dan log
+`ChartOfAccount.TaxType` (nilai lama → baru). Tidak ada kolom versi dan tidak ada kunci baru (bagian 30.6 arsitektur
+backend, "Balapan").
+
+### 25.2 Kolom lama yang aturannya berubah
+
+| Kolom | Aturan lama | Aturan baru |
+|---|---|---|
+| `ParentAccountId` | FK ke akun sebadan hukum, tanpa lingkaran, berjenis sama, tidak mematahkan sub-klasifikasi turunan | + induk tidak boleh bertanda Jenis Pajak (`VAL-TAX-04`) |
+| `IsPostable` | Induk tidak boleh menerima transaksi | + tidak boleh dimatikan selama Jenis Pajak terisi (`VAL-TAX-03`) |
+
+### 25.3 Kolom yang dibaca rekap
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Diperbarui | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsActive`, `TaxType`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `JournalStatus` (`Posted`), `AccountingDate`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 25.4 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Saldo awal, debit, kredit, saldo akhir per akun bertanda | Baris jurnal `Posted`; tanda menurut jenis akun (bagian 30.7) | Tidak — angka internal, tetapi **tidak** masuk log |
+| Subtotal per Jenis Pajak × jenis akun | Jumlah baris kelompok | Tidak — tidak masuk log |
+| Jumlah akun bertanda dan jumlah kelompok | `AccChartOfAccount.TaxType` | Tidak — masuk teks log |
+
+Contoh isi baris sesudah PIC Pajak menandai (data samaran untuk nama, struktur nyata):
+
+| `AccountCode` | `AccountType` | `IsPostable` | `TaxType` | Masuk rekap |
+|---|---:|:---:|---|---|
+| 2-2000 | 2 | Tidak | `NULL` | Tidak — grup |
+| 2-2001 | 2 | Ya | `1` | Kelompok PPh 21 — Liabilitas |
+| 1-1201 | 1 | Ya | `3` | Kelompok PPh 23 — Aset |
+| 5-2004 | 5 | Ya | `NULL` | Tidak — Beban tidak boleh ditandai |
