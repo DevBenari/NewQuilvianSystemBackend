@@ -6131,13 +6131,13 @@ FE-HRD-306 ✅ s.d. FE-HRD-315 ✅ ─> FE-HRD-316 🟡
 #### Grafik F85 — `POST-MVP` dan task terblokir
 
 ```text
-FE-HRD-306 ✅ ─┬─> FE-HRD-317 ⬜ (BE-HRD-352)
-               ├─> FE-HRD-318 ⬜ (BE-HRD-353, BE-HRD-354)
-               ├─> FE-HRD-319 ⬜ (BE-HRD-355)
-               ├─> FE-HRD-320 ⬜ (BE-HRD-356)
+FE-HRD-306 ✅ ─┬─> FE-HRD-317 ✅ (BE-HRD-352)
+               ├─> FE-HRD-318 ✅ (BE-HRD-353, BE-HRD-354)
+               ├─> FE-HRD-319 ✅ (BE-HRD-355)
+               ├─> FE-HRD-320 ✅ (BE-HRD-356)
                ├─> FE-HRD-321 ✅ (BE-HRD-357)
-               └─> FE-HRD-322 ⬜ (BE-HRD-340)
-FE-HRD-317 ⬜ s.d. FE-HRD-322 ⬜ ─> FE-HRD-323 ⬜
+               └─> FE-HRD-322 ✅ (BE-HRD-340)
+FE-HRD-317 ✅ s.d. FE-HRD-322 ✅ ─> FE-HRD-323 ⬜
 {Kontrak v31 ✅} ─> FE-HRD-324 (dipindah ke bagian 32)
 ```
 
@@ -6340,8 +6340,9 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: Uji browser jalur berhasil dan tumpang tindih.
 * **Risiko**: Rendah.
 
-#### ⬜ `FE-HRD-320` — Gangguan mesin dan pilihan kejadian pada koreksi (`POST-MVP`)
+#### ✅ `FE-HRD-320` — Gangguan mesin dan pilihan kejadian pada koreksi (`POST-MVP`)
 * **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-118`
+* **Status**: ✅ Selesai (2026-12-02). Layar baru `/hr/attendance/device-incidents`: daftar (penyaring mesin/status; jumlah koreksi merujuk), Catat Gangguan (jam WIB; selesai sesudah mulai `VR-PK-20` di layar), Batalkan (alasan wajib); entri menu M07 "Kegagalan Perangkat" tampil (56 dari 58). Formulir koreksi ESS dibenahi (sebelumnya tidak dapat dipakai: tanpa `AttendanceDailyId`, jam berakhiran `Z`, tanpa `submit`): rekap harian dicari dari tanggal, jam `+07:00`, pilihan kejadian pada tanggal itu, status lampiran, unggah bukti, draf lalu diajukan; daftar riwayat berlabel status Indonesia dan jumlah data benar. Data asli devYoga (workflow `ATTENDANCE_CORRECTION` sementara atas persetujuan pengguna, dibersihkan): gangguan `UJI-A52-GDB-01` 1 Des 06.30–09.00 dicatat (log mesin tetap 86), koreksi Gilang 09.30 tertahan wajib lampiran tanpa permintaan, 06.50 tanpa lampiran diajukan (`UnderReview`, workflow `InProgress`), kejadian menampilkan 1 koreksi merujuk; desktop dan ponsel. Uji unit 8/8 (4/4 mutasi), suite unit 159/6.083 (satu kegagalan baru milik Logistik dari merge `26456d4e2`), ESLint 0 galat, build lulus, E2E menu 4/4 + 2/2. Tanpa celah kontrak. Laporan: [FE-HRD-320](../task/report/frontend/FE-HRD-320.md)
 * **Outcome**: Layar kejadian gangguan; formulir koreksi ESS menawarkan kejadian pada tanggal itu.
 * **Requirement/decision**: `FR-PK-028`, `FR-PK-029`
 * **Kontrak**: `v26` — `attendance/device-incidents`, `device-incident-options`
@@ -6365,8 +6366,9 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: `AT-HRD-PK-40`, `AT-HRD-PK-41`.
 * **Risiko**: Rendah.
 
-#### ⬜ `FE-HRD-322` — Realisasi Jadwal (rencana saat terbit vs kondisi akhir) (`POST-MVP`)
+#### ✅ `FE-HRD-322` — Realisasi Jadwal (rencana saat terbit vs kondisi akhir) (`POST-MVP`)
 * **Slice / MVP**: `A52` / `POST-MVP` / `EPIC HRD-110` (tampilan tambahan)
+* **Status**: ✅ Selesai (2026-12-02). Layar baru `/hr/scheduling/realization` (baca saja): per tanggal, rencana saat roster terbit vs kondisi akhir, disusun dari detail periode + seluruh halaman Riwayat Revisi tanpa endpoint baru (rencana = sisi sebelum revisi pertama, Tambah Shift bukan rencana; akhir = sisi sesudah revisi terakhir, Hapus Shift tidak ada); entri yang berubah ditebalkan; `?changed=true` = Verifikasi Jadwal Aktual (hanya tanggal berubah). Entri menu M04 "Realisasi Jadwal" dan M11 "Verifikasi Jadwal Aktual" tampil — seluruh 58 entri 36.2 kini tampil. Data asli devYoga `ROST-202611-0002`: 13 tanggal, 8 berubah, 12 perubahan; 14 Feb rencana Bagas → akhir Arif (petugas antara tidak tampil), tambah-lalu-hapus 20/21 Feb "Kembali sama dengan rencana"; roster tanpa revisi kosong pada tampilan berubah; menu M11 satu penanda aktif; ponsel; 0 permintaan tulis. Uji unit 7/7 (4/4 mutasi), suite unit 159/6.090 identik baseline, ESLint bersih, build lulus, E2E menu 4/4 + 2/2 (58 entri). Tanpa celah kontrak. Laporan: [FE-HRD-322](../task/report/frontend/FE-HRD-322.md)
 * **Outcome**: Tampilan per tanggal: petugas rencana awal dan petugas akhir, dari Riwayat Revisi.
 * **Requirement/decision**: `HRD-DEC-195` butir 5
 * **Kontrak**: `v26` — `GET roster-periods/{id}/revisions`
