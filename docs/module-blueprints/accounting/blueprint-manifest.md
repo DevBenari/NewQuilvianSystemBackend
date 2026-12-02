@@ -5,7 +5,7 @@ blueprint_id: ACC-BP-001
 module_name: Accounting
 module_slug: accounting
 module_prefix: ACC
-revision: 21   # 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, draft desain, 1 migration menunggu izin); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
+revision: 21   # 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, approved GATE-DESAIN-1201 1 Des 2026, 1 migration diizinkan); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
 status: approved
 current_phase: ACC-PH-005
 created_at: 2026-09-01T09:53:36+07:00
@@ -1244,7 +1244,7 @@ Urutan pengerjaan: `BE-ACC-FIN-008-04` → `FE-ACC-FIN-008-04`. Sesudahnya yang 
 ⛔ `008-05` (ACC-FIN-013) dan ⛔ `008-06` (`OQ-160-1`).
 
 
-## Amendment ACC-FIN-013 Fondasi anggaran — revision 21, 26 November 2026 (`draft`)
+## Amendment ACC-FIN-013 Fondasi anggaran — revision 21, 26 November 2026 (`approved`, `GATE-DESAIN-1201`)
 
 | Field | Nilai |
 |---|---|
@@ -1255,7 +1255,7 @@ Urutan pengerjaan: `BE-ACC-FIN-008-04` → `FE-ACC-FIN-008-04`. Sesudahnya yang 
 | `frontend_commit_sha` | `64ba2c07e` (branch `RizkiV2`) + pekerjaan 26 November belum di-commit |
 | Impact scan | Tidak dibutuhkan: amendment ini hanya menambah; source yang dibaca (`AccJournal*`, `AccAccountingPeriod`, `MstCostCenter`, `Program.cs` blok Accounting) dicek langsung 26 November 2026 |
 | `blueprint_shape` | Tetap `SINGLE` (`ACC-DEC-186`) |
-| Status desain | **`draft`** — menunggu gerbang desain Rizki, termasuk `ACC-DEC-197`, `199` |
+| Status desain | **`approved`** Rizki, 1 Desember 2026 — `GATE-DESAIN-1201` ("saya setujui desain anggaran"), termasuk `ACC-DEC-197`, `199` |
 | Kode dan migration | Belum ada kode. Desain menetapkan **tiga tabel baru** dan **satu migration** `AddAccountingBudget` (dibuat Rizki sendiri, izin terpisah), satu controller baru, satu service baru (satu baris `Program.cs`, `ACC-DEC-198`), satu Resource hak baru `Budget` |
 
 | Artefak | Versi | Perubahan |
@@ -1277,6 +1277,30 @@ Urutan pengerjaan: `BE-ACC-FIN-008-04` → `FE-ACC-FIN-008-04`. Sesudahnya yang 
 
 | Butir | Pemilik | Memblokir |
 |---|---|---|
-| Pengesahan `ACC-DEC-197`, `199` | Rizki | Ya — bersama gerbang desain |
-| Izin migration `AddAccountingBudget` | Rizki | Ya untuk implementasi `FIN-6` |
+| Pengesahan `ACC-DEC-197`, `199` | Rizki | **Tertutup** — `GATE-DESAIN-1201` |
+| Izin migration `AddAccountingBudget` | Rizki | **Tertutup** — diizinkan 1 Desember 2026; dibuat dan diterapkan Rizki sendiri |
 | `OQ-159-1`, `OQ-159-2` | Rizki + pihak terkait | Tidak |
+| Izin data uji Disetujui permanen; periode 2026 bukan Terbuka untuk `F65` | Rizki | Tidak memblokir rencana; ditanyakan saat uji `BE-ACC-FIN-013-03`/`04` |
+
+### Gerbang desain — `GATE-DESAIN-1201`, 1 Desember 2026
+
+Rizki: "saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013". Seluruh artefak tabel di
+atas berubah dari `draft` menjadi `approved` (`GATE-DESAIN-1201`), termasuk `ACC-DEC-197` dan `199`.
+`ACC-API-0.20` `approved_by` Rizki, `approved_at` 2026-12-01. Revision manifest tetap 21 (pola gerbang
+sebelumnya). Izin migration `AddAccountingBudget` diberikan lewat pertanyaan pilihan saat
+`plan-module-delivery`.
+
+### Roadmap finishing revisi 4 — `plan-module-delivery`, 1 Desember 2026
+
+Source acuan: backend `rizkiG` `97ff725b` (sesudah merge integration #386), frontend `RizkiV2` `58d24a802`
+(sesudah merge integration #226). Blok Accounting `Program.cs` kini di baris ±1456–1472.
+
+| Artefak | Isi |
+|---|---|
+| `roadmap/backend-roadmap-finishing.md` | Revisi 4 `APPROVED`. + `BE-ACC-FIN-013-01` (tiga tabel + migration Rizki, buat/rincian/ubah keterangan/hapus; `FIN-6`), `013-02` (baris + CSV; `FIN-6`), `013-03` (ajukan/tarik/setujui/tolak; `FIN-7`), `013-04` (revisi + bulan terkunci + Digantikan; `FIN-7`). Blocker "ACC-FIN-013" diganti `BE-ACC-FIN-013-04` + blocker baru "Desain 008-05". Pengecualian wewenang khusus anggaran (tabel, controller, satu baris `Program.cs`). Grafik 10 → 14 panah |
+| `roadmap/frontend-roadmap-finishing.md` | Revisi 4 `APPROVED`. + `FE-ACC-FIN-013-01` (menu, daftar, buat, rincian), `013-02` (Ubah Baris, sebar rata, CSV), `013-03` (aksi persetujuan), `013-04` (revisi, bulan terkunci). Grafik 18 → 26 panah |
+| `roadmap/requirement-traceability-finishing.md` | Revisi 4. + `FR-FIN-067`..`075`, status ACC-FIN-013, dependency antar task dan operasional (migration, hak `Budget`, akun penyetuju), coverage gap (`F65`, data permanen, `F58` Excel) |
+
+Urutan pengerjaan (BE dan FE berpasangan): `BE-ACC-FIN-013-01` → `FE-ACC-FIN-013-01` → `BE-013-02` →
+`FE-013-02` → `BE-013-03` → `FE-013-03` → `BE-013-04` → `FE-013-04`. Sesudahnya ACC-FIN-008 tinggal ⛔
+`008-05` (butuh desain sendiri) dan ⛔ `008-06` (`OQ-160-1`).

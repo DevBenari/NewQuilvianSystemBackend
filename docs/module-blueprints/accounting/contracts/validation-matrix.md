@@ -446,7 +446,7 @@ dengan laporan keuangan lain (`ACC-DEC-144` butir 5).
 
 ---
 
-## 9. Anggaran Accounting *(`ACC-VALIDATION-0.15`, **`draft`**, menunggu gerbang desain Rizki)*
+## 9. Anggaran Accounting *(`ACC-VALIDATION-0.15`, **`approved`** Rizki 1 Desember 2026, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`.
 

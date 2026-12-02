@@ -703,7 +703,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 (!x.PatientClassId.HasValue || x.PatientClassId == patientClassId);
         }
 
-        private static Expression<Func<MstInsuranceTariff, bool>> InsuranceTariffScope(EncounterInsuranceContext context)
+        // internal: dipakai juga oleh BillingAmbulancePriceResolver supaya predikat kandidat kontrak satu sumber.
+        internal static Expression<Func<MstInsuranceTariff, bool>> InsuranceTariffScope(EncounterInsuranceContext context)
         {
             var providerId = context.InsuranceProviderId;
             var date = context.ServiceDate;
@@ -900,7 +901,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
             };
         }
 
-        private static decimal ResolveContractUnitPrice(
+        // internal: rumus harga kontrak yang sama dipakai BillingAmbulancePriceResolver (tanpa duplikasi aturan).
+        internal static decimal ResolveContractUnitPrice(
             MstInsuranceTariff insuranceTariff,
             decimal hospitalUnitPrice)
         {

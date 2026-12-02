@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Services;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
@@ -40,13 +41,79 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
         private readonly ApplicationDbContext _dbContext;
         private readonly LoggerService _loggerService;
+        private readonly BillingAmbulanceTariffService _ambulanceTariffService;
 
         public TariffController(
             ApplicationDbContext dbContext,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            BillingAmbulanceTariffService ambulanceTariffService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
+            _ambulanceTariffService = ambulanceTariffService;
+        }
+
+        // Tarif Ambulans: enam slot tarif tetap (AMB-*) pada kategori AMBULANCE. Kode AMB-* tidak dapat dibuat lewat
+        // POST umum karena kode tarif dibuat otomatis (TF-RSMMC-*); slot dibuat dan diubah lewat tiga aksi di bawah.
+        [HttpGet("ambulance")]
+        [ProducesResponseType(typeof(ApiResponse<AmbulanceTariffOverviewResponse>), StatusCodes.Status200OK)]
+        [AccessAction("Read", "Read Ambulance Tariff", Description = "Melihat tarif ambulans", AccessType = AccessTypes.Read, SortOrder = 6)]
+        [AccessPermission("Tariff", "Read")]
+        public async Task<IActionResult> GetAmbulanceTariffs(CancellationToken cancellationToken)
+        {
+            var result = await _ambulanceTariffService.GetOverviewAsync(cancellationToken);
+            return Ok(ApiResponse<AmbulanceTariffOverviewResponse>.Ok(result, "Tarif ambulans berhasil diambil."));
+        }
+
+        [HttpPost("ambulance/{tariffCode}")]
+        [ProducesResponseType(typeof(ApiResponse<AmbulanceTariffSlotResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [AccessAction("Create", "Create Ambulance Tariff", Description = "Membuat slot tarif ambulans", AccessType = AccessTypes.Create, SortOrder = 7)]
+        [AccessPermission("Tariff", "Create")]
+        public Task<IActionResult> CreateAmbulanceTariff(
+            string tariffCode,
+            [FromBody] SaveAmbulanceTariffRequest request,
+            CancellationToken cancellationToken)
+            => RunAmbulanceTariffAsync(
+                async () => await _ambulanceTariffService.CreateAsync(tariffCode, request, GetCurrentUserId(), cancellationToken),
+                "Tarif ambulans berhasil dibuat.");
+
+        [HttpPut("ambulance/{tariffCode}")]
+        [ProducesResponseType(typeof(ApiResponse<AmbulanceTariffSlotResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction("Update", "Update Ambulance Tariff", Description = "Mengubah harga dan status slot tarif ambulans", AccessType = AccessTypes.Update, SortOrder = 8)]
+        [AccessPermission("Tariff", "Update")]
+        public Task<IActionResult> UpdateAmbulanceTariff(
+            string tariffCode,
+            [FromBody] SaveAmbulanceTariffRequest request,
+            CancellationToken cancellationToken)
+            => RunAmbulanceTariffAsync(
+                async () => await _ambulanceTariffService.UpdateAsync(tariffCode, request, GetCurrentUserId(), cancellationToken),
+                "Tarif ambulans berhasil diperbarui.");
+
+        private async Task<IActionResult> RunAmbulanceTariffAsync(
+            Func<Task<AmbulanceTariffSlotResponse>> operation,
+            string successMessage)
+        {
+            try
+            {
+                var result = await operation();
+                return Ok(ApiResponse<AmbulanceTariffSlotResponse>.Ok(result, successMessage));
+            }
+            catch (KeyNotFoundException exception)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, exception.Message));
+            }
+            catch (BillingAmbulanceTariffService.AmbulanceTariffConflictException exception)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, exception.Message));
+            }
+            catch (BillingAmbulanceTariffService.AmbulanceTariffValidationException exception)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, exception.Message));
+            }
         }
 
         [HttpGet("filters/metadata")]

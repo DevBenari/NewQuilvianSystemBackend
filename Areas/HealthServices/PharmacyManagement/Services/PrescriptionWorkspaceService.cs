@@ -16,6 +16,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
         private readonly PrescriptionAggregateService _aggregateService;
         private readonly PrescriptionFinancialClearanceService _financialClearanceService;
         private readonly CompoundCalculationService _compoundCalculationService = new();
+        private readonly PrescriptionCompoundInstructionService _instructionService;
 
         public PrescriptionWorkspaceService(
             ApplicationDbContext dbContext,
@@ -27,6 +28,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             _insuranceCoverageService = insuranceCoverageService;
             _aggregateService = aggregateService;
             _financialClearanceService = financialClearanceService;
+            _instructionService = new PrescriptionCompoundInstructionService(dbContext);
         }
 
         public async Task<PrescriptionWorkspaceResponse?> GetAsync(
@@ -52,6 +54,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             }
 
             var response = MapWorkspace(entity);
+            await FillCompoundInstructionsAsync(response.Compounds, cancellationToken);
             response.FinancialClearance =
                 await _financialClearanceService.DescribeAsync(entity.Id, cancellationToken);
 
@@ -415,7 +418,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             entity.UpdateBy = actorUserId;
             entity.IsDelete = false;
             entity.IsCancel = false;
+
             return entity;
+        }
+
+        private async Task FillCompoundInstructionsAsync(
+            List<PrescriptionWorkspaceCompoundResponse> compounds,
+            CancellationToken cancellationToken)
+        {
+            var (available, byCompound) = await _instructionService.LoadAsync(
+                compounds.Select(x => x.Id).ToList(),
+                cancellationToken);
+
+            foreach (var compound in compounds)
+            {
+                compound.IsStructuredInstructionAvailable = available;
+                compound.CompoundingInstructions = byCompound.TryGetValue(compound.Id, out var list)
+                    ? list
+                    : new();
+                // FIN-24: tampilkan catatan manual saja; instruksi terstruktur sudah ada di daftar.
+                compound.CompoundingInstruction = PrescriptionCompoundInstructionService.ExtractManualNote(
+                    compound.CompoundingInstruction, compound.CompoundingInstructions);
+            }
         }
 
         private async Task<PhmPrescriptionCompound> UpsertCompoundAsync(
@@ -439,7 +463,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             ValidateCompoundHeader(request, finalQuantityUnit);
 
             PhmPrescriptionCompound entity;
-            if (request.Id.HasValue && request.Id.Value != Guid.Empty)
+            var isNewCompound = !(request.Id.HasValue && request.Id.Value != Guid.Empty);
+
+            // Keputusan 06: validasi instruksi terstruktur sebelum racikan diubah. Galat melempar
+            // InvalidOperationException sehingga transaksi autosave tidak di-commit.
+            var instructionError = await _instructionService.ValidateAsync(
+                isNewCompound ? null : request.Id,
+                request.CompoundingInstructions,
+                cancellationToken);
+            if (instructionError != null)
+                throw new InvalidOperationException(instructionError);
+
+            if (!isNewCompound)
             {
                 entity = await _dbContext.Set<PhmPrescriptionCompound>()
                     .FirstOrDefaultAsync(x => x.Id == request.Id.Value &&
@@ -493,6 +528,26 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services
             entity.UpdateBy = actorUserId;
             entity.IsDelete = false;
             entity.IsCancel = false;
+
+            var finalInstructions = await _instructionService.ApplyAsync(
+                entity.Id,
+                isNewCompound,
+                request.CompoundingInstructions,
+                actorUserId,
+                now,
+                cancellationToken);
+
+            // FIN-24: kolom teks menyimpan instruksi terstruktur + catatan manual agar aplikasi lama tetap
+            // membaca seluruh informasi.
+            if (finalInstructions != null)
+            {
+                var legacyText = PrescriptionCompoundInstructionService.ComposeLegacyText(
+                    finalInstructions, NormalizeText(request.CompoundingInstruction));
+                if (PrescriptionCompoundInstructionService.IsLegacyTextTooLong(legacyText))
+                    throw new InvalidOperationException(PrescriptionCompoundInstructionService.LegacyTextTooLongMessage);
+                entity.CompoundingInstruction = legacyText;
+            }
+
             return entity;
         }
 
