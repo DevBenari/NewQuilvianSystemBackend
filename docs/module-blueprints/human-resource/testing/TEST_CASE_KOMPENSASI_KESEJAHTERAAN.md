@@ -135,11 +135,11 @@ Menu kini **9 layar**: "Kepesertaan Asuransi Pegawai" dihapus (alamat lama = pen
 | Kelompok | Hasil | Catatan |
 | --- | --- | --- |
 | E01 pengalih alamat lama · B03 tanpa Penyesuaian Saldo | PASS · PASS | kasus baru putaran 2 |
-| Benefit lama (K/T/B/D) | 15/16 | B01 menunggu backend `:7184` dibangun & dijalankan ulang |
+| Benefit lama (K/T/B/D) | 16/16 | B01 PASS sesudah backend dibangun & dijalankan ulang pengguna (2 Des 14.11); API 30/30, sapuan 11/11 |
 | Kepesertaan V01–V09 | 9/9 | |
 | Sapuan · izin · teks | 11/11 · 10/10 · 9/9 | |
 | Ponsel 390 px CSS (superadmin) | 9/9 | lebar dikoreksi `devicePixelRatio` |
 | Unit test FE penuh vs HEAD `a18ed0d9e` | 0 regresi | 5.656 / 158 identik |
 | Unit test backend | 16/16 | Hak Berobat, Penyesuaian ditolak, unit tanggungan, reset akhir tahun |
 | Build FE · BE | lulus · lulus | |
-| **Syarat go-live tersisa** | — | (1) bangun & jalankan ulang backend; (2) isi Katalog Paket, penetapan gaji & rekening 65 pegawai |
+| **Syarat go-live tersisa** | — | Isi Katalog Paket, penetapan gaji & rekening 65 pegawai (data RS, bukan kode) |

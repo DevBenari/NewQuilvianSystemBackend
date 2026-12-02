@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji go-live atas permintaan pengguna ("lakukan testing pada menu Kompensasi & Kesejahteraan untuk kesiapan go live dan digunakan client") |
 | Planning asal | — (uji layar yang sudah berjalan); test case: [TEST_CASE_KOMPENSASI_KESEJAHTERAAN.md](../../testing/TEST_CASE_KOMPENSASI_KESEJAHTERAAN.md) |
 | Repository terdampak | QuilvianSystemFrontendDev (`HamzahV2`, HEAD `4e033d7c5`), NewQuilvianSystemBackend (`MHamzah`, HEAD `bbe157da`) |
-| Status | **Selesai, lulus uji ulang 2 Desember 2026** (putaran 1: M1–M10, M12; putaran 2: M11, M13, M14 atas keputusan pengguna). M4/M9/M11 backend terbukti lewat unit test; berlaku di layar sesudah backend `:7184` dibangun & dijalankan ulang |
+| Status | **Selesai, lulus uji ulang 2 Desember 2026** (putaran 1: M1–M10, M12; putaran 2: M11, M13, M14 atas keputusan pengguna). M4/M9/M11 backend terbukti lewat unit test **dan** di backend `:7184` yang dibangun ulang pengguna (DLL 2 Des 13.54, proses 14.11): B01 PASS, API 30/30 |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Semua penyebab di bawah **sudah ada di HEAD** (belum ada perubahan kode sebelum uji).
@@ -188,3 +188,15 @@ Pengguna: "ikuti rekomendasi Anda untuk K1, K2, K4, K5". Putaran 1 sudah di-comm
 | 10 | ESLint (18 berkas) · pemeriksa CSS (9 JSX) | **0 · 0 temuan** |
 | 11 | `npm run build` | **✓ Compiled successfully**, rute pengalih `/corporate/hrd/benefits/enrollments` ada |
 | 12 | Build backend `%TEMP%\qbe-kk-1202` + unit test (`BenefitInHouseCoverageTests` + `YearEndBenefitResetTests`) | **Build succeeded**; **16/16 PASS** (termasuk "penyesuaian saldo manual ditolak jelas tanpa mengubah saldo atau buku besar") |
+
+### Uji ulang sesudah backend dibangun & dijalankan ulang pengguna (2 Desember 2026, 14.11)
+
+Putaran 2 sudah di-commit pengguna (FE `e74de8cab`, BE `ca2cd85b`).
+
+| No | Pemeriksaan | Hasil nyata |
+| ---: | --- | --- |
+| 1 | API Hak Berobat Amanda Fitriani (belum terdaftar) | `benefitPlanName: null`, `annualQuotaLimit: 0`, `inpatientRoomClass: null`, diskon 0, alasan "Pegawai belum terdaftar pada paket berobat RS." |
+| 2 | API Penyesuaian Saldo | **400** "Penyesuaian saldo manual tidak tersedia… lewat pembatalan atau retur tagihan di Billing" (dulu 500 CHECK) |
+| 3 | B01 di browser (pegawai nyata belum terdaftar) | **PASS** — peringatan "Belum ada paket berobat", tanpa plafon/kelas/diskon karangan |
+| 4 | Suite API `kk-1202-02-api.mjs` | **30/30 PASS** (API-24 diperbarui ke perilaku K4: 400 + pesan Billing) |
+| 5 | Sapuan P0 superadmin | **11/11 PASS** |

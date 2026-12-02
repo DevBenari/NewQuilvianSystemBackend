@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji go-live menu Kompensasi & Kesejahteraan — [PLAN-REPAIR-016](plan-repair-016-kompensasi-kesejahteraan-siap-go-live.md) keputusan K5 |
 | Planning asal | — (pengguna: "ikuti rekomendasi Anda untuk K1, K2, K4, K5") |
 | Repository terdampak | NewQuilvianSystemBackend (`MHamzah`) |
-| Status | **Selesai, lulus uji ulang 2 Desember 2026** (unit test & build); berlaku sesudah backend dibangun & dijalankan ulang sebelum 31 Desember 2026 |
+| Status | **Selesai, lulus uji ulang 2 Desember 2026** (unit test & build); sudah aktif di backend `:7184` yang dibangun & dijalankan ulang pengguna pada 2 Desember 2026 14.11 (sebelum tenggat 31 Desember) |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Semua penyebab **sudah ada di HEAD** (`548bc6fe`). Tenggat nyata: pergantian tahun 31 Desember 2026 → 1 Januari 2027.
