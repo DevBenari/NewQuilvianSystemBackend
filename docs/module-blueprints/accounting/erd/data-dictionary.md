@@ -887,3 +887,32 @@ Draft/Ditolak (`ACC-DEC-199` butir 3).
 | `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsPostable`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
 | `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `FiscalYear`, `PeriodMonth`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
 | `MstCostCenter` | Sudah ada (HR) | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`, `IsDelete` | `HumanResource/MasterData/Organization/Models/MstCostCenter.cs` |
+
+---
+
+## 24. Amendment ACC-FIN-008-05 Target pendapatan — nol tabel dan kolom berubah *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-200`..`210`; `02-backend-architecture.md` bagian 29. **Tidak ada tabel atau kolom yang ditambah
+maupun diubah, dan tidak ada migration.** Target lawan realisasi dihitung setiap permintaan dan tidak disimpan.
+
+### 24.1 Kolom yang dibaca
+
+| Tabel | Status | Kolom yang dipakai aturan target pendapatan | Model |
+|---|---|---|---|
+| `AccBudget` | Sudah ada | `Id`, `LegalEntityId`, `FiscalYear`, `VersionNo`, `BudgetStatus` (hanya `Approved`), `ApprovedAt`, `IsDelete` | `Budget/Models/AccBudget.cs` |
+| `AccBudgetLine` | Sudah ada | `BudgetId`, `AccountId`, `Amount01`..`Amount12`, `IsDelete` (`CostCenterId` tidak dipakai — dijumlah per akun) | `Budget/Models/AccBudgetLine.cs` |
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType` (hanya `Revenue`), `NormalBalance`, `IsActive`, `IsPostable`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `Status` (`Posted`), `AccountingDate`, `JournalTypeId`, `ReversalOfJournalId` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournalType` | Sudah ada | `Id`, kode `JT` | `MasterData/JournalType/Models/AccJournalType.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 24.2 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Target bulan, kumulatif, setahun per akun | Baris versi anggaran Disetujui, bertanda `NilaiBertanda` | Tidak — angka anggaran internal, tetapi **tidak** masuk log |
+| Realisasi bulan dan kumulatif per akun | Baris jurnal `Posted` tanpa `JT` dan pembaliknya | Tidak — tidak masuk log |
+| Selisih, capaian, sisa target | Rumus `02-backend-architecture.md` bagian 29.5 | Tidak — tidak masuk log |
+| Versi target berlaku | `AccBudget` Disetujui | Tidak — masuk teks log (nomor versi saja) |

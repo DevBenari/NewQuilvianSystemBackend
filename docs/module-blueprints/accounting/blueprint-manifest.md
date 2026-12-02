@@ -5,7 +5,7 @@ blueprint_id: ACC-BP-001
 module_name: Accounting
 module_slug: accounting
 module_prefix: ACC
-revision: 21   # 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, approved GATE-DESAIN-1201 1 Des 2026, 1 migration diizinkan); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
+revision: 22   # 2 Des 2026 - Amendment ACC-FIN-008-05 target pendapatan (ACC-DEC-200..210, draft desain, nol migration); 21 = 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, approved GATE-DESAIN-1201 1 Des 2026, 1 migration diizinkan); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
 status: approved
 current_phase: ACC-PH-005
 created_at: 2026-09-01T09:53:36+07:00
@@ -1304,3 +1304,67 @@ Source acuan: backend `rizkiG` `97ff725b` (sesudah merge integration #386), fron
 Urutan pengerjaan (BE dan FE berpasangan): `BE-ACC-FIN-013-01` → `FE-ACC-FIN-013-01` → `BE-013-02` →
 `FE-013-02` → `BE-013-03` → `FE-013-03` → `BE-013-04` → `FE-013-04`. Sesudahnya ACC-FIN-008 tinggal ⛔
 `008-05` (butuh desain sendiri) dan ⛔ `008-06` (`OQ-160-1`).
+
+---
+
+## Amendment ACC-FIN-008-05 Analisis target pendapatan — revision 22, 2 Desember 2026 (`approved`, `GATE-DESAIN-1202`)
+
+| Field | Nilai |
+|---|---|
+| `revision` | **21 → 22**, 2 Desember 2026. `00-interview-decisions.md` revision 23 (`ACC-DEC-200`..`209` approved; `210` `draft` turunan desain) |
+| Masukan | `grill-me` Amendment 2 Desember 2026 (delapan pertanyaan, seluruh jawaban = opsi rekomendasi) di atas `ACC-DEC-159`, `199` butir 9 |
+| Dikerjakan lewat | `grill-me` Amendment → `design-business-module` Amendment. `requirement-completeness-gate` tidak dijalankan ulang; `DOMAIN_ARCHITECTURE_NOT_RUN` (alasan di `04-prd-to-mvp.md` bagian 34) |
+| `backend_commit_sha` | `9bf16814` (branch `rizkiG`, sudah di-push) |
+| `frontend_commit_sha` | `48ca312a4` (branch `RizkiV2`, sudah di-push) |
+| Impact scan | Tidak dibutuhkan: source yang dibaca desain (`AccGeneralLedgerService.FinancialStatement.cs`, `GeneralLedgerController`, `Budget/**`, `AccessPermissionAttribute`, layar Laba Rugi dan menu) dicek langsung 2 Desember 2026; `Budget/**` baru saja dibangun dan diuji sendiri |
+| `blueprint_shape` | Tetap `SINGLE` (`ACC-DEC-186`) |
+| Status desain | **`approved`** Rizki, 2 Desember 2026 — `GATE-DESAIN-1202` ("saya setujui desain 008-05"), termasuk `ACC-DEC-210` |
+| Kode dan migration | Belum ada kode. **Nol** tabel, kolom, migration, Resource/Action hak, controller, baris `Program.cs`. Dua endpoint baru di `GeneralLedgerController`, satu berkas `partial` baru |
+
+| Artefak | Versi | Perubahan |
+|---|---|---|
+| `00-interview-decisions.md` | revision 23 | + `ACC-DEC-200`..`210`, acceptance T1..T8; butir 1 `ACC-DEC-210` dikoreksi saat desain |
+| `02-backend-architecture.md` | bagian 29 | Kepemilikan, class diagram, berkas `partial` `.RevenueTarget.cs`, nilai per akun, versi target, susunan baris, hak dua lapis, log, CSV, kode status, yang sengaja tidak dibuat |
+| `03-frontend-architecture.md` | bagian 19 | Butir menu "Target Pendapatan" sesudah Anggaran, skema `FE-T1`, state, berkas tersentuh |
+| `04-prd-to-mvp.md` | bagian 34 | `MH-TGT-1`..`3`, `FR-FIN-076`..`083`, DoD, gelombang `FIN-8` |
+| `contracts/api-contract.md` | `ACC-API-0.21` | Dua endpoint baru di grup General Ledger; nol enum baru |
+| `contracts/validation-matrix.md` | `ACC-VALIDATION-0.16` | `VAL-TGT-01`..`09` |
+| `contracts/permission-audit-matrix.md` | `ACC-PERMISSION-0.12` | Hak dua lapis (nol baru), log `FinancialStatement.RevenueTarget` |
+| `contracts/state-transition-matrix.md` | tetap | Tidak disunting — laporan tidak punya status tersimpan |
+| `erd/data-dictionary.md` | bagian 24 | Nol tabel/kolom berubah; kolom yang dibaca dan nilai yang dihitung |
+| `flowcharts/10-target-pendapatan.md` | baru | Membaca target pendapatan dan keadaan tanpa target; diindeks di `00-alur-utama.md` |
+| `testing/acceptance-test-matrix.md` | bagian 8 | `F69`..`F79` + regresi |
+| `contracts/integration-contract.md`, `cross-module-contract.md` | — | **Tidak disunting** — tidak ada integrasi; `PrcBudget` tidak dipakai |
+
+### Koreksi yang terjadi saat desain
+
+| Hal | Koreksi |
+|---|---|
+| `ACC-DEC-210` butir 1 menulis periode yang belum dibangkitkan "ditolak `422` seperti Laba Rugi" | Source Laba Rugi menolak `400` (bentuk kode salah) dan `404` (periode tidak ada). Butir 1 dibetulkan; desain mengikuti source |
+
+### Yang masih `OPEN`
+
+| Butir | Pemilik | Memblokir |
+|---|---|---|
+| Gerbang desain amendment ini, termasuk pengesahan `ACC-DEC-210` | Rizki | **Tertutup** — `GATE-DESAIN-1202` |
+| Izin akun uji `F75` lapis 2 | Rizki | Tidak memblokir desain; ditanyakan saat uji |
+| `OQ-159-1`, `OQ-159-2` | Rizki + pihak terkait | Tidak |
+
+### Gerbang desain — `GATE-DESAIN-1202`, 2 Desember 2026
+
+Rizki: "saya setujui desain 008-05, lanjut plan-module-delivery". Seluruh artefak tabel di atas berubah dari
+`draft` menjadi `approved` (`GATE-DESAIN-1202`), termasuk `ACC-DEC-210`. `ACC-API-0.21` `approved_by` Rizki, `approved_at`
+2026-12-02. Revision manifest tetap 22 (pola gerbang sebelumnya). Tidak ada migration yang perlu diizinkan.
+
+### Roadmap finishing revisi 5 — `plan-module-delivery`, 2 Desember 2026
+
+Source acuan: backend `rizkiG` `9bf16814`, frontend `RizkiV2` `48ca312a4` (keduanya sudah di-push 1 Desember 2026).
+
+| Artefak | Isi |
+|---|---|
+| `roadmap/backend-roadmap-finishing.md` | Revisi 5 `APPROVED`. `BE-ACC-FIN-008-05` dari ⛔ menjadi kartu siap dikerjakan (`FIN-8`, prasyarat `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04`); node blocker "Desain 008-05" dihapus. Batas wewenang + konstruktor `GeneralLedgerController` (`AccessPermissionService`). Grafik 14 → 13 panah |
+| `roadmap/frontend-roadmap-finishing.md` | Revisi 5 `APPROVED`. `FE-ACC-FIN-008-05` siap dikerjakan (prasyarat `BE-ACC-FIN-008-05`, `FE-ACC-FIN-013-01`). Grafik tetap 26 panah |
+| `roadmap/requirement-traceability-finishing.md` | Revisi 5. + `FR-FIN-076`..`083`; dependency 008-05; coverage gap `F71` dan `F75` lapis 2 |
+
+Urutan pengerjaan: `BE-ACC-FIN-008-05` → `FE-ACC-FIN-008-05`. Sesudahnya yang tersisa di ACC-FIN-008 hanya
+⛔ `008-06` (`OQ-160-1`).

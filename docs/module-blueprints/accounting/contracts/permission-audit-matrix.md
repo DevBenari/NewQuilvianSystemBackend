@@ -435,3 +435,43 @@ boleh menarik — diperiksa service, bukan lewat nama peran.
 | `Budget.Create`, `Budget.Revise`, `Budget.Update`, `Budget.Lines`, `Budget.Submit`, `Budget.Withdraw`, `Budget.Approve`, `Budget.Reject`, `Budget.Delete` | Setiap aksi tulis | Tahun, nomor versi, status, jumlah baris, sumber (layar/CSV), alasan tolak | Seluruh nominal |
 
 Membaca dan mengunduh anggaran tidak dicatat. Penolakan dicatat `WarningAsync`.
+
+---
+
+## `ACC-PERMISSION-0.12` — target pendapatan *(**`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-206`, `208`; kontrak `ACC-API-0.21`. **Nol Resource baru, nol Action baru**, nol pemberian
+hak baru di Akses Role. Yang baru hanya **cara**: satu action membutuhkan dua hak yang sudah ada.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak lapis 1 (atribut) | Hak lapis 2 (controller) | Pembacaan dicatat? |
+|---|---|---|---|
+| `GET /general-ledger/revenue-targets` | `[AccessPermission("GeneralLedger", "Read")]` | `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")` | **Ya** — `FinancialStatement.RevenueTarget` |
+| `GET /general-ledger/revenue-targets/export` | Sama | Sama | **Ya** — `GeneralLedger.Export` |
+
+Keduanya di `GeneralLedgerController` yang ada, dengan
+`[AccessAction("Read", "Read General Ledger", Description = "...", AccessType = AccessTypes.Read, SortOrder = 1)]`.
+Akses Role tetap menampilkan modul akses buku besar dan modul akses anggaran yang ada; tidak ada centang baru.
+
+**Mengapa lapis 2 di controller.** `AccessPermissionAttribute` tidak `AllowMultiple`; pola pemeriksaan hak
+kedua lewat `AccessPermissionService` sudah dipakai `BudgetController`. Pesan `403` lapis 2 sama persis
+dengan pesan filter supaya pengguna tidak dapat membedakan hak mana yang kurang dari luar.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.RevenueTarget` | Laporan dibuka; gagal validasi; ditolak lapis 2 | Badan hukum, periode, versi target atau "belum ada anggaran disetujui"; pada penolakan, alasannya | Seluruh nominal, capaian, nama akun |
+| `GeneralLedger.Export` | CSV diunduh | Jenis laporan target pendapatan, badan hukum, periode, versi target, jumlah baris | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Permintaan gagal
+dicatat `WarningAsync`.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Peran penyetuju anggaran yang hanya memegang `Budget` tidak otomatis dapat membuka laporan ini; admin
+   perlu mencentang `GeneralLedger : Read` juga. Sebaliknya pemegang laporan keuangan tanpa hak anggaran
+   tidak melihat angka anggaran (`ACC-DEC-206`).
+2. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.

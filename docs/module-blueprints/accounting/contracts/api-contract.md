@@ -1771,3 +1771,123 @@ Base URL: `api/v1/corporate/accounting/budgets`. Controller `BudgetController`,
 |---|---|---|
 | `BudgetStatus` | `1` `Draft`, `2` `Submitted` (Diajukan), `3` `Approved` (Disetujui), `4` `Rejected` (Ditolak), `5` `Superseded` (Digantikan) | `Draft` |
 | `BudgetApprovalAction` | `1` `Submitted`, `2` `Withdrawn`, `3` `Approved`, `4` `Rejected` | — |
+
+---
+
+## `ACC-API-0.21` — analisis target pendapatan (ACC-FIN-008-05)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.21` — status **`approved`** (`GATE-DESAIN-1202`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 2 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@23` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 29 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `9bf16814` |
+| Traceability | `ACC-DEC-159`, `199` butir 9, `200`..`210`; PRD `ACC-FIN-PRD-001` ACC-FIN-008; `04-prd-to-mvp.md` bagian 34 |
+| Dampak kompatibilitas | **Tidak mematahkan.** Dua endpoint baru; tidak ada endpoint lama yang berubah. Konstruktor `GeneralLedgerController` bertambah satu dependensi yang sudah terdaftar |
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — target pendapatan
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller buku besar yang ada (`ACC-DEC-206`).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/revenue-targets` | **Baru** — Rencana (belum tersedia) | Target lawan realisasi akun Pendapatan untuk bulan terpilih, kumulatif, dan setahun | `GeneralLedger : Read` (atribut) **dan** `Budget : Read` (diperiksa controller) | `RevenueTargetQuery` | `ApiResponse<RevenueTargetResponse>` |
+| `GET` | `/revenue-targets/export` | **Baru** — Rencana (belum tersedia) | Unduh CSV target pendapatan | Sama | `RevenueTargetQuery` | Berkas `text/csv`, nama `target-pendapatan_{periode}.csv` |
+
+### Request
+
+**`RevenueTargetQuery`**
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| `LegalEntityId` | `Guid` | Ya | — | Penjaga badan hukum yang ada (`VAL-TGT-01`) |
+| `PeriodCode` | `string`, maks 7 | Ya | — | Bentuk `YYYY-MM` → `400`; tidak ditemukan → `404` (`VAL-TGT-02`, `03`) |
+
+Parameter lain (`CostCenterId`, `IncludeZeroAccounts`) yang terkirim diabaikan.
+
+### Response
+
+**`RevenueTargetResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName`, `FiscalYear` | — | Periode terpilih |
+| `PeriodMonth` | `int` | 1–12 |
+| `PeriodStartDate`, `PeriodEndDate` | `DateTime` | Rentang bulan terpilih |
+| `YearToDateStartDate` | `DateTime` | Awal tahun buku periode itu |
+| `TargetAvailable` | `bool` | `false` bila tahun buku itu belum punya versi anggaran Disetujui |
+| `TargetBudgetId` | `Guid?` | Versi anggaran yang dipakai |
+| `TargetVersionNo` | `int?` | Contoh `2` |
+| `TargetApprovedAt` | `DateTime?` | Waktu versi itu disetujui |
+| `TargetUnavailableReason` | `string?` | "Belum ada anggaran disetujui untuk 2020." |
+| `Rows` | `List<RevenueTargetRowResponse>` | Hierarki akun Pendapatan, urut kode; akun nol di semua nilai tidak dikirim |
+| `Total` | `RevenueTargetAmountsResponse` | Total Pendapatan |
+
+**`RevenueTargetRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `RowKind` | `int` (`FinancialStatementRowKind`) | `1` `Account` untuk akun tanpa anak, `2` `Group` untuk induk |
+| `AccountId`, `ParentAccountId` | `Guid`, `Guid?` | `ParentAccountId` = induk tampilan |
+| `AccountCode`, `AccountName` | `string` | — |
+| `Depth` | `int` | Mulai 0 |
+| `IsActive` | `bool` | Akun nonaktif tetap tampil bila bernilai |
+| `Amounts` | `RevenueTargetAmountsResponse` | Untuk induk = jumlah keturunan |
+
+**`RevenueTargetAmountsResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `MonthTarget` | `decimal?` | Target bulan terpilih; `0` bila akun tidak dianggarkan; `null` bila `TargetAvailable = false` |
+| `MonthActual` | `decimal` | Realisasi bulan terpilih, sama dengan kolom periode Laba Rugi |
+| `MonthVariance` | `decimal?` | Realisasi − target |
+| `MonthAchievement` | `decimal?` | Persen, dua desimal; `null` bila target ≤ 0 atau tidak tersedia |
+| `YearToDateTarget`, `YearToDateActual`, `YearToDateVariance`, `YearToDateAchievement` | sama | Januari s.d. bulan terpilih; realisasi sama dengan kolom YTD Laba Rugi |
+| `AnnualTarget` | `decimal?` | Target setahun |
+| `RemainingTarget` | `decimal?` | Target setahun − realisasi kumulatif; negatif bila sudah melampaui |
+
+### Contoh respons (dipotong)
+
+```json
+{
+  "periodCode": "2027-07",
+  "periodName": "Juli 2027",
+  "fiscalYear": 2027,
+  "periodMonth": 7,
+  "targetAvailable": true,
+  "targetVersionNo": 2,
+  "targetUnavailableReason": null,
+  "rows": [
+    {
+      "rowKind": 1, "accountCode": "4001", "accountName": "Pendapatan Rawat Jalan", "depth": 1,
+      "amounts": {
+        "monthTarget": 100000000, "monthActual": 92000000, "monthVariance": -8000000, "monthAchievement": 92.00,
+        "yearToDateTarget": 700000000, "yearToDateActual": 690000000, "yearToDateVariance": -10000000, "yearToDateAchievement": 98.57,
+        "annualTarget": 1200000000, "remainingTarget": 510000000
+      }
+    },
+    {
+      "rowKind": 1, "accountCode": "4009", "accountName": "Pendapatan Lain-lain", "depth": 1,
+      "amounts": {
+        "monthTarget": 0, "monthActual": 3000000, "monthVariance": 3000000, "monthAchievement": null,
+        "yearToDateTarget": 0, "yearToDateActual": 3000000, "yearToDateVariance": 3000000, "yearToDateAchievement": null,
+        "annualTarget": 0, "remainingTarget": -3000000
+      }
+    }
+  ]
+}
+```
+
+### Arti kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil — termasuk bila tahun buku belum punya versi Disetujui (bukan galat) | "Target pendapatan Juli 2027 badan hukum … berhasil diambil; target: Anggaran 2027 versi 2." |
+| `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| `403` | Tanpa `GeneralLedger : Read` (filter) atau tanpa `Budget : Read` (controller) | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+
+### Enum
+
+Tidak ada enum baru; `RowKind` memakai `FinancialStatementRowKind` yang ada.

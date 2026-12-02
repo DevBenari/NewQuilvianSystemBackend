@@ -469,3 +469,29 @@ Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`.
 | `VAL-BGT-15` | Hapus hanya Draft/Ditolak | `409` | "Anggaran berstatus {status} tidak dapat dihapus." | Hapus versi Disetujui |
 | `VAL-BGT-16` | Impor CSV: ≤ 2 MB, ≤ 10.000 baris, kepala kolom sesuai templat; satu baris galat menggagalkan seluruh impor (maks. 50 galat disebut) | `400` | "Baris {r} kolom {k}: {pesan}." | Kode akun tidak dikenal |
 | `VAL-BGT-17` | Dua persetujuan serentak untuk badan hukum × tahun yang sama: hanya satu berhasil | `409` | "Anggaran {t} baru saja disetujui oleh pengguna lain. Muat ulang." | — |
+
+---
+
+## 10. Target pendapatan *(`ACC-VALIDATION-0.16`, **`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-200`..`210`; kontrak `ACC-API-0.21`. Tidak ada aturan yang menulis data. Hanya `VAL-TGT-01`..`04`
+yang menolak permintaan; sisanya **bukan galat** — laporan tetap dikirim `200`.
+
+| ID | Aturan | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|
+| `VAL-TGT-01` | Penjaga badan hukum yang ada | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-TGT-02` | `PeriodCode` wajib, berbentuk `YYYY-MM` — sama dengan `VAL-GL-04` | `400` | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." | `2027/07` → ditolak |
+| `VAL-TGT-03` | Periode harus ada pada badan hukum itu — sama dengan `VAL-GL-05` | `404` | "Periode akuntansi tidak ditemukan." | `2099-01` → ditolak |
+| `VAL-TGT-04` | Pemanggil wajib punya `GeneralLedger : Read` **dan** `Budget : Read` | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | Akun ber-`GeneralLedger : Read` tanpa hak anggaran → ditolak |
+| `VAL-TGT-05` | Tahun buku belum punya versi anggaran Disetujui → realisasi tetap, seluruh nilai target `null` | `200` | `TargetUnavailableReason`: "Belum ada anggaran disetujui untuk {t}." | 2020 tanpa anggaran |
+| `VAL-TGT-06` | Hanya versi berstatus Disetujui yang menjadi target; Digantikan, Draft, Diajukan, Ditolak tidak pernah dipakai | `200` | — | 2026: v1 Digantikan diabaikan, v2 dipakai |
+| `VAL-TGT-07` | Target ≤ 0 → capaian `null` ("—"), bukan 0 % atau tak hingga | `200` | — | Akun tak dianggarkan dengan realisasi Rp 3.000.000 |
+| `VAL-TGT-08` | Akun bernilai nol pada kelima nilai dasar (target bulan, realisasi bulan, target kumulatif, realisasi kumulatif, target setahun) dan seluruh keturunannya tidak dikirim | `200` | — | Akun 4005 tanpa target dan tanpa jurnal |
+| `VAL-TGT-09` | Akun Beban tidak pernah masuk laporan, walau dianggarkan | `200` | — | Baris 5-1001 pada versi berlaku diabaikan |
+
+**Urutan penolakan:** `01` → `02` → `03`; `04` lapis `GeneralLedger` oleh filter sebelum seluruhnya, lapis
+`Budget` oleh controller sebelum service dipanggil.
+
+**Yang sengaja tidak divalidasi:** status periode (`Open`, `Closing`, `Closed`, dibuka kembali) — sama dengan
+laporan keuangan lain (`ACC-DEC-144` butir 5); bulan yang belum berjalan boleh dipilih dan realisasinya Rp 0
+(`ACC-DEC-210` butir 1).

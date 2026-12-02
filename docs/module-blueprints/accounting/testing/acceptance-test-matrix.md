@@ -483,3 +483,30 @@ uji**. Empat mata memakai akun penyetuju uji yang ada.
 | `F68` | `FR-FIN-074` | Akun tanpa `Budget : Approve` menyetujui; tanpa `Budget : Read` membuka daftar | `403`; layar menolak |
 
 **Regresi.** Laporan keuangan, jurnal, dan bagan akun tidak berubah (anggaran tidak menulis ke tabel lain).
+
+---
+
+## 8. Amendment ACC-FIN-008-05 Target pendapatan *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202`)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+DB dev 2 Desember 2026: 2026 v2 Disetujui (4001 tanpa unit: Januari Rp 101.000.000, Februari–Desember
+Rp 100.000.000; 5-1001 berunit) dan v1 Digantikan (Januari Rp 100.000.000); 2019 v1 dan 2031 v1 Disetujui;
+2020 berperiode tanpa anggaran. Skenario dijalankan pada data itu tanpa membuat data baru, kecuali yang
+ditandai butuh izin.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan |
+|---|---|---|---|
+| `F69` | `FR-FIN-076`, `080` | `GET revenue-targets` 2026-11 | `200`; kepala versi 2; 4001 target bulan 100.000.000, kumulatif 1.101.000.000, setahun 1.201.000.000; selisih = realisasi − target; capaian = realisasi ÷ target × 100 dua desimal; sisa = 1.201.000.000 − realisasi kumulatif |
+| `F70` | `FR-FIN-077` | Bandingkan realisasi bulan dan kumulatif setiap akun serta Total dengan `income-statement` 2026-11 bagian Pendapatan | Sama persis sampai rupiah |
+| `F71` | `FR-FIN-078`, `VAL-TGT-07` | Akun Pendapatan dengan realisasi tanpa baris anggaran (bila ada di DB dev) | Target `0`, capaian `null`; bila DB dev tidak punya akun seperti itu: simulasi layar + `SOURCE VERIFIED` backend |
+| `F72` | `FR-FIN-079`, `VAL-TGT-05` | `GET` 2020-06 | `200`; `TargetAvailable = false`; alasan "Belum ada anggaran disetujui untuk 2020."; seluruh target/selisih/capaian/sisa `null`; realisasi tetap |
+| `F73` | `FR-FIN-079`, `VAL-TGT-06` | `GET` 2026-01 | Target Januari 4001 = 101.000.000 (v2), bukan 100.000.000 (v1 Digantikan); kepala versi 2 |
+| `F74` | `VAL-TGT-02`, `03` | `PeriodCode` `2026/11`; lalu `2099-01` | `400`; `404` |
+| `F75` | `FR-FIN-081`, `VAL-TGT-04` | Akun tanpa `GeneralLedger : Read` (LOKET); akun penyetuju (punya `Budget : Read`, tanpa `GeneralLedger : Read`); akun ber-`GeneralLedger : Read` tanpa `Budget : Read` (butuh izin pengaturan hak sementara) | `403` ketiganya; tanpa izin, lapis 2 `SOURCE VERIFIED` |
+| `F76` | `FR-FIN-078`, `VAL-TGT-08`, `09` | Periksa baris `F69` | Hanya akun Pendapatan; 5-1001 dan akun Beban lain tidak ada; akun Pendapatan tanpa target dan tanpa realisasi tidak tampil; induk menjumlah anak |
+| `F77` | `FR-FIN-082` | Buka menu Akuntansi → Target Pendapatan; pilih 2026-11 lalu 2020-06; klik realisasi 4001 | Butir tepat sesudah Anggaran; baris versi target; tabel sebelas kolom angka, capaian "92,00 %" atau "—"; 2020: catatan + Buka Anggaran; klik membuka Buku Besar 4001 rentang yang sesuai |
+| `F78` | `FR-FIN-083` | Unduh CSV; Cetak | CSV ber-BOM, `;`, koma desimal, kepala menyebut versi target, capaian kosong untuk "—", baris Total Pendapatan; cetakan tanpa filter dan tombol |
+| `F79` | `FR-FIN-083` | Periksa log sesudah `F69`, `F72`, `F75`, `F78` | `FinancialStatement.RevenueTarget` (Info dan Warning) dan `GeneralLedger.Export` tercatat; teks memuat badan hukum, periode, versi; tanpa nominal |
+
+**Regresi.** Laba Rugi, Neraca, Rasio, dan seluruh layar Anggaran tetap lulus tanpa perubahan angka maupun
+susunan, karena `GetIncomeStatementAsync`, `SusunBagian`, dan `Budget/**` tidak disentuh.

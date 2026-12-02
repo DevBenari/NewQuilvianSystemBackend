@@ -1560,3 +1560,122 @@ Peran tidak di-hardcode; admin mencentang di Akses Role.
 | Persetujuan bertingkat | `ACC-DEC-190` |
 | Menghitung status atau menolak isian bulan terkunci tanpa backend | Backend penegak |
 | Menyentuh `globals.css` atau tema | Konvensi |
+
+---
+
+## 19. Amendment 2 Desember 2026 — Target Pendapatan (ACC-FIN-008-05) — **approved** Rizki (`GATE-DESAIN-1202`)
+
+Dasar: `ACC-DEC-200`..`209` (approved Rizki 2 Desember 2026), turunan `210` (disahkan `GATE-DESAIN-1202`); kontrak `ACC-API-0.21`;
+backend `02-backend-architecture.md` bagian 29. Source acuan: `RizkiV2` `48ca312a4`.
+
+### 19.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Target, realisasi, selisih, capaian, dan sisa dihitung backend; layar tidak menghitung ulang dan tidak membulatkan ulang. Capaian `null` ditulis "—", bukan 0 %. Tidak ada warna ambang (`ACC-DEC-205`). Layar dijaga `GeneralLedger : Read` **dan** `Budget : Read`; penolakan sesungguhnya di backend |
+| Brief produk yang disetujui | `ACC-DEC-201` (kolom bulan, kumulatif, setahun, sisa), `203` (hierarki gabungan, akun nol tersembunyi), `204` (versi berlaku disebut; catatan bila belum ada), `207` (menu "Target Pendapatan" sesudah Anggaran, rute `/corporate/accounting/revenue-targets`), `208` (CSV, cetak) |
+| Konvensi proyek | Pola layar laporan yang ada (`income-statement-view.jsx`): `Hero` + `AccountingHeroLegalEntity`, `DataFilter`/`FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `SummaryGrid`, `FinancialStatementTable` (hierarki dan subtotal), realisasi yang dapat diklik ke Buku Besar (pola penelusuran Laba Rugi, `ACC-DEC-153`), cetak lewat kelas `printRoot` |
+| `DEV_DISCRETION` | Pengelompokan kolom di tabel lebar, isi dan urutan kartu ringkasan, ikon menu dari pustaka ikon yang sudah dipakai menu Akuntansi, bunyi keadaan kosong |
+
+### 19.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Anggaran | 1 | Accounting | `/corporate/accounting/budgets` | `FE-B1` | `Budget : Read` | Sudah ada |
+| **Target Pendapatan** | 1 | Accounting | `/corporate/accounting/revenue-targets` | `FE-T1` | `GeneralLedger : Read` + `Budget : Read` | **Baru**, tepat sesudah Anggaran, sebelum Rekonsiliasi Control Account (`ACC-DEC-207`) |
+
+Layar anak: tidak ada. Tautan keluar: angka realisasi ke `FE-L1` Buku Besar tersaring akun dan rentang
+(pola Laba Rugi); tombol **Buka Anggaran** pada catatan tanpa target ke `FE-B1`.
+
+### 19.3 Layar
+
+| ID | Layar | Rute | Status | Jalan masuk |
+|---|---|---|---|---|
+| `FE-T1` | Target Pendapatan | `/corporate/accounting/revenue-targets` | Baru | Menu |
+
+### 19.4 Skema `FE-T1` Target Pendapatan
+
+```text
++- Target Pendapatan ---------------------------------------------- FE-T1 -+
+| [Hero: judul, deskripsi, badan hukum]                                    |
++--------------------------------------------------------------------------+
+| Laporan Target Pendapatan                [Unduh CSV] [Cetak] [Muat Ulang]|
+| [Periode v]                                                              |
+| Target: Anggaran 2027 versi 2 · disetujui 15 Jan 2027                    |
++--------------------------------------------------------------------------+
+| ! Belum ada anggaran disetujui untuk 2020.          [Buka Anggaran]      |
+|   (hanya bila tidak ada versi Disetujui; kolom target tampil "—")        |
++--------------------------------------------------------------------------+
+| [Capaian Juli] [Capaian Jan–Jul] [Realisasi Jan–Jul] [Sisa target]       |
++--------------------------------------------------------------------------+
+|              |------- Juli 2027 --------|---- Januari–Juli 2027 ----|   |
+| Akun         | Target | Real. | Sel. | %| Target | Real. | Sel. | %  |Th|Sisa
+|--------------+--------+-------+------+--+--------+-------+------+----+--+----
+| 4000 Pendapatan (subtotal)  ...                                          |
+|   4001 Rawat Jalan | 100 jt | 92 jt | −8 jt | 92,00 | 700 jt | 690 jt |…|
+|   4009 Lain-lain   |      0 |  3 jt | 3 jt  | —     |      0 |  3 jt  |…|
+|--------------+--------+-------+------+--+--------+-------+------+----+--+----
+| Total Pendapatan   | ...                                                 |
++--------------------------------------------------------------------------+
+| Target dari versi anggaran Disetujui yang berlaku. Realisasi = jurnal    |
+| disahkan, sama dengan Laba Rugi. Tidak ada ambang capaian.               |
++--------------------------------------------------------------------------+
+| belum pilih periode / gagal: pola sama dengan FE-L3 Laba Rugi            |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Daftar periode badan hukum, terbaru di atas | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Baris versi target | "Target: Anggaran {t} versi {n} · disetujui {tanggal}" | `TargetVersionNo`, `TargetApprovedAt` di `GET /general-ledger/revenue-targets` | `GeneralLedger : Read` + `Budget : Read` | Tidak tampil bila target tidak tersedia |
+| Catatan tanpa target | `TargetUnavailableReason` + tombol **Buka Anggaran** | Respons yang sama | `Budget : Read` (sudah dipegang pemakai layar ini) | Tidak tampil bila target ada |
+| Kartu ringkasan | Dari `Total`: capaian bulan, capaian kumulatif, realisasi kumulatif, sisa target | Respons yang sama | — | Kartu target menulis "—" bila tidak tersedia |
+| Tabel | Hierarki akun Pendapatan, sebelas kolom angka bagian 29.5; subtotal induk; baris Total Pendapatan | `Rows`, `Total` | — | Belum pilih periode: "Pilih periode untuk menampilkan target pendapatan."; tidak ada baris: "Belum ada target maupun realisasi pendapatan pada periode ini." |
+| Tautan realisasi | Klik realisasi bulan/kumulatif akun daun → Buku Besar akun itu dengan rentang bulan atau Januari s.d. bulan | `AccountId` + tanggal periode | `GeneralLedger : Read` | — |
+| Keterangan kaki | Sumber target, realisasi, tanpa ambang | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET /general-ledger/revenue-targets/export` | Kedua hak | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan tidak tercetak; baris versi target dan tabel tercetak | — | — | — |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada (negatif dibaca "minus"); capaian
+ditulis dua desimal dengan koma dan tanda "%"; `null` → "—".
+
+### 19.5 Aksi per peran
+
+Pemakai layar butuh `GeneralLedger : Read` dan `Budget : Read`. Tanpa salah satunya, `AccessDeniedGate`
+menampilkan akses ditolak. Tidak ada aksi tulis.
+
+### 19.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getRevenueTargets` dan potongan state `revenueTargets` dengan pola `requestId` (seperti `getIncomeStatement`) |
+| Hook | `use-revenue-target.jsx` baru di `lib/hooks/corporate/accounting/general-ledger/`, meniru `use-income-statement.jsx` (periode, muat ulang, unduhan blob lewat `InstanceAxios`, cetak, buka Buku Besar) |
+| Tabel | `FinancialStatementTable` dipakai ulang untuk hierarki dan subtotal. Kolom capaian bukan rupiah, sehingga tabel butuh **perluasan aditif**: format per kolom (bawaan tetap rupiah). Keputusan `EXTEND` atau kolom sendiri diambil di gerbang komponen task FE, beserta opsinya |
+| Konstanta | `revenue-target-constants.jsx` baru: config layar, label kolom, bunyi keadaan kosong, keterangan kaki |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`) |
+| Aksesibilitas | Capaian ditulis sebagai teks; "—" diberi label baca "tidak ada target" |
+
+### 19.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/revenue-targets/page.jsx` + `revenue-targets-client.jsx` | Baru (pola `income-statement`) |
+| `src/components/view/corporate/accounting/general-ledger/revenue-target-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-revenue-target.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/revenue-target-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+1 thunk, +1 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui bila gerbang komponen memilih `EXTEND` (format per kolom, aditif) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Anggaran) |
+| `src/style/corporate/accounting/revenue-target-view.module.css` | Baru bila aturan cetak membutuhkannya; meniru `income-statement-view.module.css`, memakai token desain |
+
+### 19.8 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung atau membulatkan capaian di peramban | Bagian 19.1 |
+| Warna ambang, grafik tren, perkiraan akhir tahun | `ACC-DEC-205`; di luar scope `200` |
+| Pemilih versi anggaran | `ACC-DEC-204` |
+| Saringan unit biaya | `OQ-159-2` |
+| Kartu di Beranda Akuntansi | `ACC-DEC-209` |
+| Mengubah layar Laba Rugi atau Anggaran | Tidak dibutuhkan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

@@ -2896,3 +2896,284 @@ Skenario `F53`..`F68` di `testing/acceptance-test-matrix.md` bagian 7, lewat API
 dev, tanpa SQL tulis. Data uji: anggaran tahun buku yang sudah ada di DB dev (2026), dibuat lewat aplikasi
 lalu dihapus (Draft) bila memungkinkan; versi Disetujui tidak dapat dihapus sehingga uji persetujuan
 meninggalkan data — **izin Rizki diminta saat uji**. Aturan empat mata memakai akun penyetuju uji yang ada.
+
+---
+
+## 29. Amendment 2 Desember 2026 — analisis target pendapatan (ACC-FIN-008-05) — **approved** Rizki (`GATE-DESAIN-1202`)
+
+Dasar: `ACC-DEC-159` (target resmi = anggaran Disetujui; realisasi = jurnal `Posted`), `199` butir 9,
+`200`..`209` (approved Rizki 2 Desember 2026), dan turunan desain `ACC-DEC-210` (disahkan `GATE-DESAIN-1202`). Dibangun di atas fondasi anggaran (bagian 28, `BE-ACC-FIN-013-01`..`04` selesai
+1 Desember 2026) dan laba rugi (bagian 25, `BE-ACC-FIN-008-02`). Source acuan: `rizkiG` `9bf16814`,
+`RizkiV2` `48ca312a4`. Arsitektur domain rumah sakit: `NOT_RUN` — laporan internal Accounting yang hanya
+membaca data Accounting sendiri (jurnal dan anggaran), tidak melintasi bounded context, tidak menyentuh
+billing maupun keselamatan klinis.
+
+**Ringkasnya:** dua endpoint baru di `GeneralLedgerController` yang ada (layar dan CSV), satu berkas
+`partial` baru `AccGeneralLedgerService.RevenueTarget.cs`, empat DTO baru di berkas DTO laporan yang ada.
+**Nol tabel, nol kolom, nol migration, nol Resource/Action hak baru, nol controller baru, nol baris
+`Program.cs`.** Target dan capaian **tidak disimpan**; dihitung setiap kali diminta.
+
+**Contoh ujung ke ujung.** Anggaran 2027 versi 2 sudah Disetujui; akun 4001 Pendapatan Rawat Jalan
+dianggarkan Rp 100.000.000 per bulan. Staf keuangan membuka menu Target Pendapatan dan memilih Juli 2027.
+Kepala laporan menulis "Target: Anggaran 2027 versi 2". Baris 4001: target Juli Rp 100.000.000, realisasi
+Juli Rp 92.000.000, selisih −Rp 8.000.000, capaian 92,00 %; target Januari–Juli Rp 700.000.000, realisasi
+Rp 690.000.000, selisih −Rp 10.000.000, capaian 98,57 %; target setahun Rp 1.200.000.000, sisa target
+Rp 510.000.000. Akun 4009 Pendapatan Lain-lain tidak dianggarkan tetapi menerima Rp 3.000.000 pada Juli:
+tampil dengan target Rp 0 dan capaian "—". Angka realisasi Juli dan Januari–Juli sama persis dengan layar
+Laba Rugi Juli 2027.
+
+### 29.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Versi dan baris anggaran | Accounting — `Budget` (bagian 28) | Dibaca: versi Disetujui yang berlaku per badan hukum × tahun buku, baris akun Pendapatan | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: realisasi bulan dan kumulatif, aturan Laba Rugi | Tidak |
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | Dibaca: jenis, saldo normal (tanda nilai target), induk (hierarki) | Tidak |
+| Periode dan tahun buku | Accounting — `AccountingPeriod` | Dibaca: bulan terpilih, awal tahun buku | Tidak |
+| Jenis jurnal `JT` | Accounting — `MasterData/JournalType` | Dibaca: pengecualian jurnal penutup (`ACC-DEC-142`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum dan nama untuk teks log | Tidak |
+| Anggaran pengadaan `PrcBudget` | Procurement | **Tidak dipakai** (`ACC-DEC-159` butir 1, `OQ-159-1`) | — |
+| Hasil target lawan realisasi | — | **Tidak disimpan** | — |
+
+**Mengapa hasilnya tidak disimpan:** realisasi berubah setiap jurnal disahkan atau dibalik, dan target
+berubah ketika revisi disetujui. Hasil yang disimpan akan basi tanpa tanda, sementara Laba Rugi di sebelahnya
+sudah berubah (`ACC-DEC-202`).
+
+### 29.2 Class diagram
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetRevenueTargets(query)
+        +ExportRevenueTargets(query)
+    }
+    class AccessPermissionService {
+        <<Sudah ada>>
+        +HasAccessAsync(user, resource, action)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        +GetRevenueTargetAsync(query)
+        +BuildRevenueTargetCsvAsync(query)
+        -AmbilTargetBerlakuAsync(badanHukum, tahun)
+        -SusunBarisTarget(akun, nilai)
+    }
+    class AccBudgetService {
+        <<Sudah ada>>
+        +NilaiBertanda(jenis, saldoNormal, nilai)$
+    }
+    class RevenueTargetResponse {
+        <<Baru>>
+        +TargetAvailable bool
+        +TargetVersionNo int?
+        +Rows List
+        +Total RevenueTargetAmountsResponse
+    }
+    class RevenueTargetRowResponse {
+        <<Baru>>
+        +RowKind FinancialStatementRowKind
+        +Depth int
+        +Amounts RevenueTargetAmountsResponse
+    }
+    class RevenueTargetAmountsResponse {
+        <<Baru>>
+        +MonthTarget decimal?
+        +MonthActual decimal
+        +MonthAchievement decimal?
+        +YearToDateTarget decimal?
+        +YearToDateActual decimal
+        +AnnualTarget decimal?
+        +RemainingTarget decimal?
+    }
+    GeneralLedgerController --> AccessPermissionService : Budget Read
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService --> AccBudgetService : tanda nilai target
+    AccGeneralLedgerService ..> RevenueTargetResponse
+    RevenueTargetResponse --> RevenueTargetRowResponse
+    RevenueTargetRowResponse --> RevenueTargetAmountsResponse
+```
+
+### 29.3 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + `GetRevenueTargets` (`GET revenue-targets`) dan `ExportRevenueTargets` (`GET revenue-targets/export`), keduanya `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`; sebelum memanggil service memeriksa `Budget : Read` lewat `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")` → `403` bila tidak ada. Konstruktor menerima `AccessPermissionService` (sudah terdaftar; dipakai `BudgetController`). Log `FinancialStatement.RevenueTarget` dan `GeneralLedger.Export` | — | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.RevenueTarget.cs` | `GetRevenueTargetAsync`: penjaga badan hukum → periode (`SiapkanPeriodeLaporanAsync` yang ada) → awal tahun buku → akun (`MuatAkunLaporanAsync`) → realisasi bulan dan kumulatif akun Pendapatan dari `BarisTanpaTutupTahunAsync` + `JumlahPerAkunAsync` + `NilaiMenurutJenis` (persis jalur `GetIncomeStatementAsync`) → target berlaku (`AmbilTargetBerlakuAsync`) → baris hierarki (`SusunBarisTarget`) dan total. `AmbilTargetBerlakuAsync`: versi `Approved` yang tidak dihapus untuk badan hukum × tahun buku (paling banyak satu, index unik bagian 28), lalu baris akun berjenis Pendapatan, nilai bulan diberi tanda dengan `AccBudgetService.NilaiBertanda`, dijumlah per akun (seluruh unit biaya) | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking` |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildRevenueTargetCsvAsync`: memanggil `GetRevenueTargetAsync`, menulis CSV lewat `AccLedgerCsv` yang ada | `GeneralLedgerController` | Tidak |
+| `AccBudgetService` | Sudah ada | `Budget/Services/AccBudgetService.cs` | `NilaiBertanda` (`public static`) dipakai apa adanya; tidak diubah | — | — |
+| `AccessPermissionService` | Sudah ada | Platform | `HasAccessAsync` dipakai apa adanya | — | — |
+| `RevenueTargetQuery` | Baru | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | `LegalEntityId` (`Guid`), `PeriodCode` (`string?`) | — | — |
+| `RevenueTargetResponse` | Baru | sama | Kepala laporan + `Rows` + `Total` | — | — |
+| `RevenueTargetRowResponse` | Baru | sama | `RowKind`, `AccountId`, `ParentAccountId`, `AccountCode`, `AccountName`, `Depth`, `IsActive`, `Amounts` — bentuk sama dengan `FinancialStatementRowResponse` | — | — |
+| `RevenueTargetAmountsResponse` | Baru | sama | Sepuluh nilai bagian 29.5 | — | — |
+| `FinancialStatementRowKind` | Sudah ada, enum | `GeneralLedger/Enums/FinancialStatementRowKind.cs` | Dipakai apa adanya (`Group`, `Account`) | — | — |
+
+**Mengapa di `GeneralLedgerController`/`AccGeneralLedgerService`, bukan di `BudgetController`/`AccBudgetService`.**
+Realisasi wajib sama persis dengan Laba Rugi (`ACC-DEC-202`), dan seluruh pembantu jalur Laba Rugi
+(`BarisTanpaTutupTahunAsync`, `JumlahPerAkunAsync`, `NilaiMenurutJenis`, `IndukTampilan`,
+`MuatAkunLaporanAsync`, `SiapkanPeriodeLaporanAsync`) adalah `private` di kelas `partial` ini. Menaruh laporan di
+`AccBudgetService` berarti menyalin jalur realisasi — dua salinan aturan Laba Rugi yang bisa menyimpang.
+Atribut `GeneralLedger : Read` juga keputusan `ACC-DEC-206`; hak anggaran diperiksa di dalam.
+
+**Mengapa `Budget : Read` diperiksa di controller, bukan atribut kedua.** `AccessPermissionAttribute` tidak
+`AllowMultiple`, sehingga satu action hanya membawa satu atribut. Pola pemeriksaan hak kedua lewat
+`AccessPermissionService` sudah dipakai `BudgetController#AmbilIzinAsync`. Pemeriksaan di controller
+(bukan service) supaya service tetap tidak bergantung pada `ClaimsPrincipal`, sama dengan laporan lain.
+
+**Mengapa `GetIncomeStatementAsync` dan `SusunBagian` tidak dipanggil atau diubah.** `GetIncomeStatementAsync`
+juga menghitung Beban dan pembanding tahun lalu yang dibuang di sini, dan menyembunyikan akun nol menurut
+nilai Laba Rugi saja — padahal di sini akun tanpa realisasi tetap tampil bila punya target. `SusunBagian`
+bekerja atas `NilaiLaporan` (kini, pembanding, YTD); memperluasnya untuk sepuluh nilai target menyentuh tiga
+laporan yang sudah diuji (Laba Rugi, Neraca, Rasio). `SusunBarisTarget` memakai **algoritma yang sama**
+(induk tampilan lewat `IndukTampilan`, urutan kode ordinal, pohon yang tidak terjangkau dijadikan akar) atas
+nilai target. Kecocokan realisasi dijamin karena keduanya memakai pembantu yang sama atas baris yang sama;
+uji `F70` membandingkan langsung dengan layar Laba Rugi.
+
+### 29.4 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                       Diperbarui (+2 action, +AccessPermissionService di konstruktor)
+├── DTOs/
+│   └── FinancialStatementDtos.cs                        Diperbarui (+4 class)
+├── Enums/
+│   └── FinancialStatementRowKind.cs                     Sudah ada
+└── Services/
+    ├── AccGeneralLedgerService.FinancialStatement.cs    Sudah ada (tidak diubah)
+    ├── AccGeneralLedgerService.Export.cs                Diperbarui (+BuildRevenueTargetCsvAsync)
+    └── AccGeneralLedgerService.RevenueTarget.cs         Baru
+
+Areas/Corporate/AccountingManagement/Budget/              Sudah ada (dibaca; tidak diubah)
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 29.5 Nilai per akun (`ACC-DEC-201`, `202`, `205`, `210` butir 2–3)
+
+`b` = bulan terpilih (1–12), `t` = tahun buku periode terpilih.
+
+| Nilai | Field | Cara menghitung | Bila target tidak tersedia |
+|---|---|---|---|
+| Target bulan | `MonthTarget` | Jumlah nilai bulan `b` seluruh baris akun itu pada versi berlaku, bertanda `NilaiBertanda` | `null` |
+| Realisasi bulan | `MonthActual` | `NilaiMenurutJenis` dari baris jurnal `Posted` tanpa `JT` pada rentang tanggal periode `b` | Tetap dihitung |
+| Selisih bulan | `MonthVariance` | Realisasi − target | `null` |
+| Capaian bulan | `MonthAchievement` | Realisasi ÷ target × 100, dua desimal `AwayFromZero`; target ≤ 0 → `null` | `null` |
+| Target kumulatif | `YearToDateTarget` | Jumlah nilai bulan 1..`b` | `null` |
+| Realisasi kumulatif | `YearToDateActual` | Sama, rentang awal tahun buku s.d. akhir periode `b` | Tetap dihitung |
+| Selisih kumulatif | `YearToDateVariance` | Realisasi kumulatif − target kumulatif | `null` |
+| Capaian kumulatif | `YearToDateAchievement` | Sama dengan capaian bulan atas angka kumulatif | `null` |
+| Target setahun | `AnnualTarget` | Jumlah nilai bulan 1..12 | `null` |
+| Sisa target | `RemainingTarget` | Target setahun − realisasi kumulatif (negatif = sudah melampaui) | `null` |
+
+Akun tanpa baris anggaran pada versi yang ada → target `0` (bukan `null`), capaian `null` ("—").
+
+**Baris induk dan total.** Target dan realisasi induk = jumlah anak (dan nilai akun induk itu sendiri, bila
+ada); selisih, capaian, dan sisa dihitung **dari jumlah itu**, bukan rata-rata capaian anak (`210` butir 3).
+`Total` = jumlah akar, sama dengan Total Pendapatan Laba Rugi untuk realisasi.
+
+**Tanda.** Akun kontra pendapatan (saldo normal Debit) bertanda negatif di kedua sisi: realisasi lewat
+`NilaiMenurutJenis` (kredit − debit) dan target lewat `NilaiBertanda`. Akun kontra yang dianggarkan Rp 2.000.000
+per bulan mengurangi target total Rp 2.000.000; capaiannya "—" karena targetnya ≤ 0.
+
+Nilai rupiah dikirim tanpa pembulatan; hanya capaian yang dibulatkan dua desimal.
+
+### 29.6 Versi target (`ACC-DEC-204`)
+
+| Keadaan | Respons |
+|---|---|
+| Ada versi `Approved` untuk badan hukum × `t` | `TargetAvailable = true`; `TargetBudgetId`, `TargetVersionNo`, `TargetApprovedAt` terisi; semua target terisi |
+| Tidak ada versi `Approved` (belum pernah disetujui, atau hanya Draft/Diajukan/Ditolak) | `TargetAvailable = false`; `TargetUnavailableReason` = "Belum ada anggaran disetujui untuk {t}."; seluruh field target, selisih, capaian, sisa `null`; realisasi tetap |
+| Versi lama berstatus `Superseded` | Tidak pernah dipakai |
+
+Satu versi berlaku untuk seluruh bulan. Bulan yang periodenya sudah tidak Terbuka tetap konsisten antar
+versi karena revisi tidak dapat mengubahnya (`VAL-BGT-10`).
+
+### 29.7 Susunan baris (`ACC-DEC-203`)
+
+1. Anggota: akun berjenis Pendapatan milik badan hukum (`MuatAkunLaporanAsync`, termasuk induk dan akun
+   nonaktif).
+2. Induk tampilan: `IndukTampilan` yang ada (naik ke induk berjenis sama).
+3. Akun ditampilkan bila sekurang-kurangnya satu dari target bulan, realisasi bulan, target kumulatif,
+   realisasi kumulatif, atau target setahun ≠ 0 pada dirinya atau keturunannya (`null` dianggap 0).
+4. Baris induk ber-`RowKind = Group`, akun daun `Account`; `Depth` mulai 0; urut kode akun ordinal.
+5. Akun Beban tidak pernah tampil (`ACC-DEC-200`).
+
+### 29.8 Hak akses (`ACC-DEC-206`)
+
+| Lapis | Tempat | Hasil bila tidak punya |
+|---|---|---|
+| `GeneralLedger : Read` | `[AccessPermission("GeneralLedger", "Read")]` | `403` dari filter platform |
+| `Budget : Read` | Controller, `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")`, sebelum service dipanggil | `403` `ApiResponse.Fail` dengan pesan yang sama dengan filter: "Anda tidak memiliki akses ke menu atau fitur ini." |
+
+Akses Role tidak berubah: action tetap "Read" di modul akses buku besar yang ada.
+
+### 29.9 Pencatatan audit (`ACC-DEC-208`)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.RevenueTarget` (**baru**) | `GET revenue-targets` berhasil | "Target pendapatan {periode} badan hukum {nama} berhasil diambil; target: Anggaran {t} versi {n}." atau "…; belum ada anggaran disetujui untuk {t}." | Seluruh nominal, capaian, nama akun |
+| `FinancialStatement.RevenueTarget` | Gagal validasi atau tanpa `Budget : Read` | `WarningAsync` dengan pesan galatnya; untuk hak: "Akses target pendapatan ditolak: tanpa hak Budget : Read." | Sama |
+| `GeneralLedger.Export` (lama) | `GET revenue-targets/export` | "Target pendapatan {periode} badan hukum {nama} diunduh: {jumlah} baris; target: Anggaran {t} versi {n}." | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 29.10 CSV (`ACC-DEC-208`)
+
+Format sama dengan CSV laporan lain lewat `AccLedgerCsv`: BOM UTF-8, pemisah `;`, koma desimal, sel
+berawalan `=`, `+`, `-`, `@` dinetralkan. Nama berkas `target-pendapatan_{periode}.csv`.
+
+| Bagian | Isi |
+|---|---|
+| Kepala | Laporan "Target Pendapatan"; Badan Hukum; Periode; Kumulatif (tanggal awal s.d. akhir); Target ("Anggaran 2027 versi 2" atau alasan tidak tersedia); Diunduh |
+| Kolom | Kode Akun; Nama Akun; Target Bulan; Realisasi Bulan; Selisih Bulan; Capaian Bulan (%); Target Kumulatif; Realisasi Kumulatif; Selisih Kumulatif; Capaian Kumulatif (%); Target Setahun; Sisa Target |
+| Baris | Hierarki seperti CSV Laba Rugi: nama akun diberi inden dua spasi per tingkat; sel bernilai `null` ditulis kosong (capaian "—" → kosong) |
+| Penutup | Baris "Total Pendapatan" |
+
+### 29.11 Kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil, termasuk tanpa target Disetujui | "Target pendapatan Juli 2027 badan hukum … berhasil diambil; target: Anggaran 2027 versi 2." |
+| `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| `403` | Tanpa `GeneralLedger : Read` atau tanpa `Budget : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+
+**Koreksi saat desain.** `ACC-DEC-210` butir 1 (draft) menulis bulan yang periodenya belum dibangkitkan
+"ditolak `422` seperti Laba Rugi". Source Laba Rugi menolak `400` untuk bentuk kode periode yang salah dan
+`404` untuk periode yang tidak ada (`SiapkanPeriodeLaporanAsync`). Desain mengikuti source; butir 1 dibetulkan
+di decision log.
+
+### 29.12 Status model dan migration
+
+**Tidak ada tabel atau kolom yang berubah. Tidak ada migration.** Seluruh data yang dibaca sudah ada sejak
+`AddAccountingBudget` (bagian 28) dan laba rugi (bagian 25).
+
+### 29.13 Data master awal
+
+Tidak ada. Laporan bermakna setelah ada versi anggaran Disetujui untuk tahun buku yang dipilih; sebelum itu
+laporan tetap terbuka dengan realisasi dan catatan tanpa target.
+
+### 29.14 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel atau cache hasil target lawan realisasi | Bagian 29.1 |
+| Endpoint "target pendapatan berlaku" terpisah | `ACC-DEC-209` |
+| Anggaran Beban lawan realisasi | `ACC-DEC-200`; ACC-FIN-015 |
+| Saringan atau rincian per unit biaya | `OQ-159-2` |
+| Pemilihan versi lama (Digantikan) | `ACC-DEC-204` |
+| Ambang warna/status capaian | `ACC-DEC-205` |
+| Pembanding tahun lalu, perkiraan akhir tahun | Di luar scope `ACC-DEC-200` |
+| Memanggil/mengubah `GetIncomeStatementAsync` atau `SusunBagian` | Bagian 29.3 |
+| Controller, service, Resource, atau Action hak baru | Bagian 29.3, 29.8 |
+| Membaca `PrcBudget` | `ACC-DEC-159` butir 1 |
+
+### 29.15 Pengujian developer
+
+Skenario `F69`..`F79` di `testing/acceptance-test-matrix.md` bagian 8, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis. DB dev 2 Desember 2026: 2026 v2 Disetujui (v1 Digantikan), 2019 v1 dan 2031 v1 Disetujui,
+2020 tanpa anggaran — sehingga jalur target ada, versi Digantikan, dan tanpa target dapat dibuktikan tanpa
+membuat data baru. Akun yang punya `GeneralLedger : Read` tetapi tidak `Budget : Read` belum ada; jalur
+`403` lapis kedua membutuhkan izin Rizki mengatur hak sementara, atau dibuktikan dari source.

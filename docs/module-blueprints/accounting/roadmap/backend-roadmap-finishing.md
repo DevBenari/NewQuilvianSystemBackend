@@ -4,21 +4,21 @@
 
 ```yaml
 blueprint_id: ACC-BP-001
-blueprint_revision: 21
-blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124 (24 Nov 2026); ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026)
-roadmap_revision: 4                     # 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
-roadmap_status: APPROVED                # revisi 4 disusun atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
+blueprint_revision: 22
+blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124 (24 Nov 2026); ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026)
+roadmap_revision: 5                     # 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
+roadmap_status: APPROVED                # revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 disusun atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
 approved_by: [Rizki]
-approved_at: 2026-12-01
-source_backend: 97ff725b                # rizkiG sesudah merge QuilvianIntegrationBackend (#386); kode FIN-4/FIN-5 di 57d8d0b8, desain anggaran di 2495e2a6; revisi 3 pada 26229ec7
-source_frontend: 58d24a802              # RizkiV2 sesudah merge QuilvianIntegrationFrontend (#226); FE FIN-4/FIN-5 di 61a6257d7; revisi 3 pada 64ba2c07e
-decision_revision: 22                   # 00-interview-decisions.md, ACC-DEC-141..199
-contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-STATE-0.7 bagian 6, ACC-TEST bagian 4, 5, 6, dan 7]
-design_inputs: [02-backend-architecture.md bagian 25, 26, 27, dan 28, 04-prd-to-mvp.md bagian 30, 31, 32, dan 33, erd/data-dictionary.md bagian 20, 21, 22, dan 23, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md]
+approved_at: 2026-12-02
+source_backend: 9bf16814                # rizkiG sesudah FIN-7 (push 1 Des 2026); revisi 4 pada 97ff725b;                # rizkiG sesudah merge QuilvianIntegrationBackend (#386); kode FIN-4/FIN-5 di 57d8d0b8, desain anggaran di 2495e2a6; revisi 3 pada 26229ec7
+source_frontend: 48ca312a4              # RizkiV2 sesudah FIN-7 (push 1 Des 2026); revisi 4 pada 58d24a802;              # RizkiV2 sesudah merge QuilvianIntegrationFrontend (#226); FE FIN-4/FIN-5 di 61a6257d7; revisi 3 pada 64ba2c07e
+decision_revision: 23                   # 00-interview-decisions.md, ACC-DEC-141..210
+contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-STATE-0.7 bagian 6, ACC-TEST bagian 4, 5, 6, dan 7]
+design_inputs: [02-backend-architecture.md bagian 25, 26, 27, 28, dan 29, 04-prd-to-mvp.md bagian 30, 31, 32, 33, dan 34, erd/data-dictionary.md bagian 20, 21, 22, 23, dan 24, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md]
 requirement_source: MASTER PRD ACC-FIN-PRD-001 (24 Nov 2026) + keputusan tertulis Rizki 25-26 Nov 2026 - ClickUp belum terbaca (U-01)
 clickup_refs: [z8m132yv7x Transaksi, z8m132yv84 Laporan Keuangan]
-scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7]
-excluded_scope: [ACC-FIN-008 target pendapatan (008-05), ACC-FIN-008 laporan pajak (008-06), ACC-FIN-002 kunci grup COA, ACC-FIN-014..017, integrasi PrcBudget (OQ-159-1)]
+scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8]
+excluded_scope: [ACC-FIN-008 laporan pajak (008-06), ACC-FIN-002 kunci grup COA, ACC-FIN-014..017, integrasi PrcBudget (OQ-159-1)]
 task_namespace: BE-ACC-FIN-<nomor kebutuhan PRD>-<urut>
 acceptance_policy: automated test bukan acceptance criterion (ACC-DEC-081); unit test tidak ditulis (kesepakatan kerja Rizki)
 migration: dua - AddChartOfAccountReportClassification (BE-ACC-FIN-001-02, diizinkan 25 Nov 2026, OQ-167-1) dan AddAccountingBudget (BE-ACC-FIN-013-01, diizinkan Rizki 1 Des 2026 saat plan-module-delivery); keduanya dibuat dan diterapkan Rizki sendiri
@@ -60,9 +60,8 @@ flowchart LR
     BEACCFIN01302["✅ BE-ACC-FIN-013-02<br/>Baris anggaran dan CSV"]:::selesai
     BEACCFIN01303["✅ BE-ACC-FIN-013-03<br/>Ajukan, tarik, setujui, tolak"]:::selesai
     BEACCFIN01304["✅ BE-ACC-FIN-013-04<br/>Revisi berversi dan bulan terkunci"]:::selesai
-    BEACCFIN00805["⛔ BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::terblokir
+    BEACCFIN00805["BE-ACC-FIN-008-05<br/>Analisis target pendapatan"]:::belum
     BEACCFIN00806["⛔ BE-ACC-FIN-008-06<br/>Laporan pajak"]:::terblokir
-    D00805{{"⛔ Desain 008-05<br/>Realisasi lawan target belum dirancang"}}:::terblokir
     OQ1601{{"⛔ OQ-160-1<br/>Akun pajak dan kontrak sumber"}}:::terblokir
 
     BEACCFIN00501 --> BEACCFIN00801
@@ -77,21 +76,19 @@ flowchart LR
     BEACCFIN01303 --> BEACCFIN01304
     BEACCFIN00802 --> BEACCFIN00805
     BEACCFIN01304 --> BEACCFIN00805
-    D00805 --> BEACCFIN00805
     OQ1601 --> BEACCFIN00806
 ```
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| 1 | — | ✅ `BE-ACC-FIN-005-01` (`FIN-0`); ✅ `BE-ACC-FIN-001-01` (`FIN-2`); `BE-ACC-FIN-013-01` (`FIN-6`) |
-| 2 | `BE-ACC-FIN-005-01` / `BE-ACC-FIN-001-01` / `BE-ACC-FIN-013-01` | ✅ `BE-ACC-FIN-008-01` (`FIN-0`), ✅ `BE-ACC-FIN-008-02` (`FIN-1`); ✅ `BE-ACC-FIN-001-02` (`FIN-3`); `BE-ACC-FIN-013-02` (`FIN-6`) |
+| 1 | — | ✅ `BE-ACC-FIN-005-01` (`FIN-0`); ✅ `BE-ACC-FIN-001-01` (`FIN-2`); ✅ `BE-ACC-FIN-013-01` (`FIN-6`) |
+| 2 | `BE-ACC-FIN-005-01` / `BE-ACC-FIN-001-01` / `BE-ACC-FIN-013-01` | ✅ `BE-ACC-FIN-008-01` (`FIN-0`), ✅ `BE-ACC-FIN-008-02` (`FIN-1`); ✅ `BE-ACC-FIN-001-02` (`FIN-3`); ✅ `BE-ACC-FIN-013-02` (`FIN-6`) |
 | 3 | `BE-ACC-FIN-008-02` / `BE-ACC-FIN-013-02` | ✅ `BE-ACC-FIN-008-03` (`FIN-1`); ✅ `BE-ACC-FIN-013-03` (`FIN-7`) |
-| 4 | `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-03` / `BE-ACC-FIN-013-03` | ✅ `BE-ACC-FIN-001-03` (`FIN-4`); `BE-ACC-FIN-013-04` (`FIN-7`) |
-| 5 | `BE-ACC-FIN-001-03` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`) |
-| — | ⛔ menunggu desain 008-05, `BE-ACC-FIN-013-04`, dan `BE-ACC-FIN-008-02` | `BE-ACC-FIN-008-05` |
+| 4 | `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-03` / `BE-ACC-FIN-013-03` | ✅ `BE-ACC-FIN-001-03` (`FIN-4`); ✅ `BE-ACC-FIN-013-04` (`FIN-7`) |
+| 5 | `BE-ACC-FIN-001-03` / `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`); `BE-ACC-FIN-008-05` (`FIN-8`) |
 | — | ⛔ menunggu `OQ-160-1` | `BE-ACC-FIN-008-06` |
 
-Jumlah panah: 14. Jumlah entri kolom `Dependency` pada ringkasan task: 14.
+Jumlah panah: 13. Jumlah entri kolom `Dependency` pada ringkasan task: 13.
 
 **Urutan kerja anggaran (kesepakatan BE dan FE berpasangan).** `BE-ACC-FIN-013-01` → `FE-ACC-FIN-013-01`
 → `BE-013-02` → `FE-013-02` (akhir `FIN-6`) → `BE-013-03` → `FE-013-03` → `BE-013-04` → `FE-013-04` (akhir
@@ -123,6 +120,13 @@ lawan target sendiri belum dirancang (`ACC-DEC-199` butir 9). Panah: −1 (block
 (`013-04` dan blocker desain ke `008-05`) → 10 + 4 = 14. Tanda ✅ yang tertinggal di tabel gelombang
 (`001-01`, `001-02`) ikut dibetulkan.
 
+**Perubahan revisi 5 (2 Desember 2026).** Desain 008-05 disetujui Rizki (`GATE-DESAIN-1202`, termasuk
+`ACC-DEC-210`). `BE-ACC-FIN-008-05` tidak lagi terblokir dan mendapat kartu (`FIN-8`); node blocker "Desain 008-05"
+dan panahnya dihapus. Prasyarat teknisnya tetap `BE-ACC-FIN-008-02` (jalur realisasi Laba Rugi) dan
+`BE-ACC-FIN-013-04` (versi Disetujui dan Digantikan). Panah 14 − 1 = 13. Tanda ✅ yang tertinggal di tabel
+gelombang (`013-01`, `013-02`, `013-04`) ikut dibetulkan. Urutan kerja berpasangan: `BE-ACC-FIN-008-05` →
+`FE-ACC-FIN-008-05`.
+
 ## Baca ini lebih dahulu
 
 ### Batas wewenang roadmap ini
@@ -134,6 +138,7 @@ lawan target sendiri belum dirancang (`ACC-DEC-199` butir 9). Panah: −1 (block
 | Menyunting `AccChartOfAccount` dan `AccChartOfAccountConfiguration` untuk dua kolom klasifikasi | Menambah controller baru (modul akses kedua di Akses Role) |
 | Memakai `LoggerService` dan pola `pg_advisory_xact_lock` yang ada | Menambah baris di `Program.cs` |
 | Membaca tabel milik modul lain (`MstCostCenter`, `MstLegalEntity`) | Menulis ke database lewat SQL; data uji hanya lewat layar atau API |
+| `BE-ACC-FIN-008-05`: menambah `AccessPermissionService` ke konstruktor `GeneralLedgerController` dan membaca `AccBudget`/`AccBudgetLine` dari `GeneralLedger/` | Menyunting `Budget/**`, `SusunBagian`, atau `GetIncomeStatementAsync` dari task `008-05` |
 
 **Pengecualian khusus task anggaran `BE-ACC-FIN-013-*`** (disetujui `GATE-DESAIN-1201` dan `ACC-DEC-198`):
 
@@ -162,10 +167,10 @@ lawan target sendiri belum dirancang (`ACC-DEC-199` butir 9). Panah: −1 (block
 
 ### Batas cakupan ACC-FIN-008 dan ACC-FIN-001
 
-ACC-FIN-008 pada PRD memuat enam laporan; roadmap ini merencanakan empat (neraca saldo + CSV, laba rugi,
-neraca, rasio keuangan `008-04` sejak revisi 3). Dua sisanya tercatat sebagai task ⛔ `008-05` dan `06`.
-ACC-FIN-008 **tidak boleh** ditandai selesai sebelum keduanya dikerjakan atau dikeluarkan dari lingkup
-lewat keputusan Rizki.
+ACC-FIN-008 pada PRD memuat enam laporan; roadmap ini merencanakan lima (neraca saldo + CSV, laba rugi,
+neraca, rasio keuangan `008-04` sejak revisi 3, target pendapatan `008-05` sejak revisi 5). Sisanya, laporan
+pajak, tercatat sebagai task ⛔ `008-06`. ACC-FIN-008 **tidak boleh** ditandai selesai sebelum ia dikerjakan
+atau dikeluarkan dari lingkup lewat keputusan Rizki.
 
 ACC-FIN-001 direncanakan lewat `001-01`..`03` (kode otomatis, jenis warisan, klasifikasi laporan).
 Penguncian grup COA adalah ACC-FIN-002 dan belum dirancang; definisi grupnya sudah dikunci
@@ -177,7 +182,8 @@ ACC-FIN-013 direncanakan sebagai **fondasi** saja (`ACC-DEC-185`): versi anggara
 badan hukum × tahun buku, isian layar dan CSV, persetujuan empat mata, revisi dengan bulan tertutup terkunci.
 Realisasi lawan target (`008-05`), CAPEX (`014`), OPEX rinci (`015`), konsolidasi (`016`), pengendalian
 jurnal (`017`), pemetaan `PrcBudget` (`OQ-159-1`), dan target per unit (`OQ-159-2`) **bukan** bagian
-roadmap ini. Endpoint "target pendapatan berlaku" juga tidak dibuat (`ACC-DEC-199` butir 9).
+roadmap ini. Endpoint "target pendapatan berlaku" juga tidak dibuat (`ACC-DEC-199` butir 9, ditutup `ACC-DEC-209`). Sejak
+revisi 5, realisasi lawan target direncanakan sebagai `BE-ACC-FIN-008-05`, yang hanya membaca anggaran.
 
 ## Ringkasan task
 
@@ -195,7 +201,7 @@ roadmap ini. Endpoint "target pendapatan berlaku" juga tidak dibuat (`ACC-DEC-19
 | ✅ `BE-ACC-FIN-013-02` | Baris akun × unit biaya × 12 bulan tersimpan sah, total per bulan per jenis terhitung, templat/baris dapat diunduh dan diunggah CSV gagal utuh | `FR-FIN-068`, `070`; `ACC-DEC-187`, `188`, `192`, `194`, `197` butir 1–2, `199` butir 2, 3, 7, 8 | `ACC-API-0.20` (`PUT /{id}/lines`, `POST /{id}/lines/import`, `GET /{id}/lines/export`); `VAL-BGT-05`..`09`, `16` | `AccLedgerCsv` (BOM, `;`, koma desimal), pola ganti baris jurnal Draft, `AccChartOfAccount.IsPostable`/`NormalBalance`, `MstCostCenter.CostCenterCode` | Lihat kartu | `BE-ACC-FIN-013-01` | AC-1..AC-9 | Skrip API `F55`, `F56`, `F58`, `F59`; berkas CSV | Pengurai CSV impor (format angka Indonesia); Rizki | Kartu |
 | ✅ `BE-ACC-FIN-013-03` | Versi dapat diajukan, ditarik pengaju, disetujui atau ditolak beralasan oleh pengguna lain; riwayat tercatat | `FR-FIN-071`, `073`, `074`; `ACC-DEC-190`, `193`, `197` butir 3, 7, `199` butir 5 | `ACC-API-0.20` (`submit`, `withdraw`, `approve`, `reject`); `VAL-BGT-09`, `11`..`15`, `17`; `ACC-STATE-0.7` bagian 6 | `AccJournalService` submit/approve/reject + `AccJournalApproval`, `[AccessAction("Approve", ...)]` `JournalController` | Lihat kartu | `BE-ACC-FIN-013-02` | AC-1..AC-10 | Skrip API dua akun `F60`..`F63`, `F67` (Disetujui), `F68` (Approve); skrip serentak `VAL-BGT-17` | Data Disetujui tidak dapat dihapus (izin uji); dua akun berhak; Rizki | Kartu |
 | ✅ `BE-ACC-FIN-013-04` | Revisi membuat versi N+1 salinan baris; bulan berperiode bukan Terbuka terkunci saat simpan, impor, dan ajukan; persetujuan menggantikan versi lama | `FR-FIN-072`; `ACC-DEC-191`, `197` butir 5, `199` butir 4, 6 | `ACC-API-0.20` (`POST /{id}/revise`, `LockedMonths`; `approve` + Digantikan); `VAL-BGT-04`, `10`, `17` | `AccAccountingPeriod` + `AccountingPeriodStatus`, kunci dan transaksi dari `013-03` | Lihat kartu | `BE-ACC-FIN-013-03` | AC-1..AC-8 | Skrip API `F64`..`F66` | Butuh periode 2026 bukan Terbuka di DB dev; Rizki | Kartu |
-| ⛔ `BE-ACC-FIN-008-05` | Analisis target pendapatan | ACC-FIN-008 (PRD); `ACC-DEC-159`, `199` butir 9 | Belum dirancang | — | Belum dirancang | Desain 008-05, `BE-ACC-FIN-013-04`, `BE-ACC-FIN-008-02` | — | — | Rizki; owner Procurement untuk ratifikasi integrasi | — |
+| `BE-ACC-FIN-008-05` | Target, realisasi (sama dengan Laba Rugi), selisih, capaian per akun Pendapatan untuk bulan, kumulatif, dan setahun dari versi anggaran berlaku; tanpa versi Disetujui tetap terbaca; CSV; log; hak ganda | `FR-FIN-076`..`083`; `ACC-DEC-159`, `199` butir 9, `200`..`210` | `ACC-API-0.21` (`GET /revenue-targets`, `/revenue-targets/export`); `VAL-TGT-01`..`09`; `ACC-PERMISSION-0.12` | Pembantu jalur Laba Rugi di `AccGeneralLedgerService`, `AccBudgetService.NilaiBertanda`, `AccessPermissionService`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-008-02`, `BE-ACC-FIN-013-04` | AC-1..AC-9 | Skrip API `F69`..`F76`, `F78`, `F79`; pembanding JSON Laba Rugi | Akun uji `F75` lapis 2 (izin); `F71` bergantung data; Rizki | Kartu |
 | ⛔ `BE-ACC-FIN-008-06` | Laporan pajak | ACC-FIN-008 (PRD); `ACC-DEC-160` | Belum dirancang | — | Belum dirancang | `OQ-160-1` | — | — | Rizki + PIC Pajak + owner modul sumber | — |
 
 ---
@@ -1291,17 +1297,107 @@ traceability diperbarui. QBE preflight dan kesesuaian engineering diselesaikan s
 
 ---
 
+## `BE-ACC-FIN-008-05` — Target lawan realisasi pendapatan
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-8`. **Pasangan frontend:** `FE-ACC-FIN-008-05`.
+**Prasyarat:** `BE-ACC-FIN-008-02` (jalur realisasi Laba Rugi) dan `BE-ACC-FIN-013-04` (versi Disetujui yang
+berlaku dan status Digantikan).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-076`..`083` (`04-prd-to-mvp.md` bagian 34) |
+| Decision | `ACC-DEC-159`, `199` butir 9, `200`..`210` (`GATE-DESAIN-1202`) |
+| Kontrak | `ACC-API-0.21` (`GET /general-ledger/revenue-targets`, `/revenue-targets/export`); `ACC-VALIDATION-0.16` `VAL-TGT-01`..`09`; `ACC-PERMISSION-0.12` |
+| Desain | `02-backend-architecture.md` bagian 29 |
+
+**Implementasi yang sudah ada.** Pembantu `private` di `AccGeneralLedgerService`: `SiapkanPeriodeLaporanAsync`,
+`MuatAkunLaporanAsync`, `BarisTanpaTutupTahunAsync`, `JumlahPerAkunAsync`, `NilaiMenurutJenis`,
+`IndukTampilan`, `NamaPeriode`; `AccLedgerCsv` dan pola CSV hierarki Laba Rugi; `AccBudgetService.NilaiBertanda`
+(`public static`); `AccessPermissionService.HasAccessAsync` (pola `BudgetController#AmbilIzinAsync`); pola log dan
+unduhan action laporan di `GeneralLedgerController`.
+
+**Cakupan.**
+1. DTO di `FinancialStatementDtos.cs`: `RevenueTargetQuery`, `RevenueTargetResponse`, `RevenueTargetRowResponse`,
+   `RevenueTargetAmountsResponse` (bentuk persis `ACC-API-0.21`).
+2. `AccGeneralLedgerService.RevenueTarget.cs` (`partial` baru): `GetRevenueTargetAsync` — penjaga badan hukum →
+   periode → awal tahun buku → realisasi bulan dan kumulatif akun Pendapatan lewat jalur Laba Rugi → target
+   berlaku (`AmbilTargetBerlakuAsync`: versi `Approved` badan hukum × tahun, baris akun Pendapatan, bertanda
+   `NilaiBertanda`, dijumlah per akun) → sepuluh nilai bagian 29.5 → hierarki `SusunBarisTarget` (algoritma
+   `SusunBagian`, tanpa menyunting `SusunBagian`) → `Total`. Pesan berisi badan hukum, periode, versi target.
+3. `AccGeneralLedgerService.Export.cs`: `BuildRevenueTargetCsvAsync` (bagian 29.10).
+4. `GeneralLedgerController`: konstruktor + `AccessPermissionService`; dua action
+   `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`; sebelum
+   service, `HasAccessAsync(User, "Budget", "Read")` → `403` dengan pesan filter; log
+   `FinancialStatement.RevenueTarget` (Info/Warning) dan `GeneralLedger.Export`.
+
+**Berkas terdampak.**
+
+| Berkas | Status |
+|---|---|
+| `GeneralLedger/DTOs/FinancialStatementDtos.cs` | Diperbarui |
+| `GeneralLedger/Services/AccGeneralLedgerService.RevenueTarget.cs` | Baru |
+| `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | Diperbarui |
+| `GeneralLedger/Controllers/GeneralLedgerController.cs` | Diperbarui |
+
+`AccGeneralLedgerService.FinancialStatement.cs` (laba rugi, neraca, `SusunBagian`) dan seluruh `Budget/**`
+**tidak** disunting.
+
+**Kontrak API.**
+
+| Method | Path | Hak | Request | Respons |
+|---|---|---|---|---|
+| `GET` | `/api/v1/corporate/accounting/general-ledger/revenue-targets` | `GeneralLedger : Read` + `Budget : Read` | `RevenueTargetQuery` | `ApiResponse<RevenueTargetResponse>` |
+| `GET` | `/api/v1/corporate/accounting/general-ledger/revenue-targets/export` | Sama | `RevenueTargetQuery` | `text/csv` `target-pendapatan_{periode}.csv` |
+
+**Aturan bisnis.**
+
+| Aturan | Contoh |
+|---|---|
+| Realisasi sama persis dengan Laba Rugi (jurnal `Posted`, tanpa `JT`, bertanda) | 4001 realisasi Juli = kolom periode Laba Rugi Juli |
+| Target hanya dari versi Disetujui yang berlaku; tanpa versi Disetujui → target `null` + alasan | 2020 → "Belum ada anggaran disetujui untuk 2020." |
+| Akun tak dianggarkan bertarget 0, capaian `null`; target ≤ 0 → capaian `null` | 4009 realisasi Rp 3.000.000, target 0 → "—" |
+| Capaian dua desimal `AwayFromZero` dari jumlah, bukan rata-rata capaian anak | 690.000.000 ÷ 700.000.000 → 98,57 |
+| Akun Beban tidak pernah tampil; akun nol di lima nilai dasar disembunyikan | 5-1001 pada versi berlaku diabaikan |
+| Nominal dan capaian tidak masuk log | "…; target: Anggaran 2026 versi 2." |
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | `GET` 2026-11 → `200`, kepala versi 2; 4001 target bulan 100.000.000, kumulatif 1.101.000.000, setahun 1.201.000.000; selisih, capaian, sisa sesuai bagian 29.5 (`F69`) |
+| AC-2 | Realisasi bulan dan kumulatif setiap akun dan `Total` sama persis dengan `income-statement` 2026-11 bagian Pendapatan (`F70`) |
+| AC-3 | 2026-01 → target Januari 4001 = 101.000.000 (v2), bukan 100.000.000 (v1 Digantikan) (`F73`) |
+| AC-4 | 2020-06 → `200`, `TargetAvailable = false`, alasan kontrak, seluruh nilai target `null`, realisasi tetap (`F72`) |
+| AC-5 | Akun Pendapatan dengan realisasi tanpa baris anggaran → target 0, capaian `null` — dari source bila DB dev tidak punya akun seperti itu (`F71`) |
+| AC-6 | Hanya akun Pendapatan; akun nol disembunyikan; induk menjumlah anak (`F76`) |
+| AC-7 | `2026/11` → `400`; `2099-01` → `404` (`F74`) |
+| AC-8 | Tanpa `GeneralLedger : Read` → `403`; tanpa `Budget : Read` → `403` — lapis 2 dengan akun uji berizin atau `SOURCE VERIFIED` (`F75`) |
+| AC-9 | CSV: BOM, `;`, koma desimal, kepala menyebut versi, capaian "—" kosong, baris Total Pendapatan; log `FinancialStatement.RevenueTarget` dan `GeneralLedger.Export` tanpa nominal (`F78`, `F79`) |
+
+**Skenario negatif.** Periode `2026/11` → `400`; `2099-01` → `404`; akun LOKET → `403`; akun penyetuju
+(punya `Budget : Read`, tanpa `GeneralLedger : Read`) → `403`.
+
+**Skenario regresi.** Laba Rugi, Neraca, dan Rasio 2026-11 identik sebelum dan sesudah task (JSON); seluruh
+endpoint anggaran tidak berubah.
+
+**Bukti.** Diff; QBE preflight; build Rizki; JSON `revenue-targets` dan `income-statement` pembanding; CSV;
+kutipan log; laporan `task/report/backend/BE-ACC-FIN-008-05.md`.
+
+**DoD.** AC-1..AC-9 terbukti (AC-5 dan lapis 2 AC-8 boleh `SOURCE VERIFIED` dengan alasan tertulis); laporan;
+roadmap dan traceability diperbarui. QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari
+`AGENTS.md` backend dan dokumen engineering canonical.
+
+---
+
 ## Sisa cakupan ACC-FIN-008 — task ⛔ belum dirancang
 
-Kedua task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Masing-masing **belum punya
-desain maupun kontrak**; arahnya sudah diputuskan 25 November 2026, sehingga yang dibutuhkan berikutnya
-adalah `design-business-module` per task (dan `grill-me` untuk butir yang belum terkunci). `008-04`
-dirancang 26 November 2026 (`GATE-DESAIN-1126`) dan kini punya kartu di atas.
+Task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Ia **belum punya desain maupun kontrak**;
+arahnya sudah diputuskan 25 November 2026 (`ACC-DEC-160`). `008-04` dirancang 26 November 2026
+(`GATE-DESAIN-1126`) dan `008-05` 2 Desember 2026 (`GATE-DESAIN-1202`); keduanya kini punya kartu di atas.
 
 | Task | Isi | Arah yang sudah diputuskan | Blocker tersisa | Pekerjaan yang tetap berjalan |
 |---|---|---|---|---|
-| ⛔ `BE-ACC-FIN-008-05` Analisis target pendapatan | Realisasi lawan target per badan hukum dan COA | `ACC-DEC-159` (anggaran milik Accounting, `PrcBudget` tetap milik Procurement); `199` butir 9 (endpoint target berlaku dirancang bersama 008-05) | Desain 008-05 belum ada (`grill-me` + `design-business-module`); fondasi anggaran ✅ `BE-ACC-FIN-013-04` selesai 1 Desember 2026; ratifikasi Procurement `OQ-159-1` hanya untuk integrasi | Seluruh `FIN-6`, `FIN-7` |
-| ⛔ `BE-ACC-FIN-008-06` Laporan pajak | Cakupan A rekap akun pajak; Cakupan B transaksi dan rekonsiliasi | `ACC-DEC-160` | `OQ-160-1` — akun pajak yang berlaku (Cakupan A) dan kontrak sumber data (Cakupan B) | Seluruh `FIN-6`, `FIN-7` |
+| ⛔ `BE-ACC-FIN-008-06` Laporan pajak | Cakupan A rekap akun pajak; Cakupan B transaksi dan rekonsiliasi | `ACC-DEC-160` | `OQ-160-1` — akun pajak yang berlaku (Cakupan A) dan kontrak sumber data (Cakupan B) | Seluruh `FIN-6`..`FIN-8` |
 
 ## Keputusan terbuka yang tidak memblokir
 
@@ -1314,6 +1410,7 @@ dirancang 26 November 2026 (`GATE-DESAIN-1126`) dan kini punya kartu di atas.
 | `OQ-159-2` | Target pendapatan per unit | Tidak memblokir; `LATER SLICE` |
 | Izin data uji anggaran permanen | Versi Disetujui/Digantikan tidak dapat dihapus | Ditanyakan saat uji `013-03`; tanpa izin → `SOURCE VERIFIED` |
 | Periode 2026 bukan Terbuka untuk `F65` | Bergantung keadaan DB dev saat uji | Ditanyakan saat uji `013-04` bila semua periode `Open` |
+| Akun uji `F75` lapis 2 | Akun ber-`GeneralLedger : Read` tanpa `Budget : Read` belum ada di DB dev | Ditanyakan saat uji `008-05`; tanpa izin → `SOURCE VERIFIED` |
 
 `C-05` tertutup oleh `ACC-DEC-166` dan dikerjakan `001-01`; aturan cadangan `ACC-DEC-146` butir 5 di
 `008-02`/`008-03` tetap sebagai pengaman data lama.
@@ -1322,7 +1419,9 @@ dirancang 26 November 2026 (`GATE-DESAIN-1126`) dan kini punya kartu di atas.
 
 | Requirement | Gap | Alasan |
 |---|---|---|
-| ACC-FIN-008 target, pajak | Belum ada task terancang | Bagian *Sisa cakupan* (rasio dirancang dan selesai, `008-04`) |
+| ACC-FIN-008 pajak | Belum ada task terancang | Bagian *Sisa cakupan* (rasio `008-04` selesai; target `008-05` terancang revisi 5) |
+| `F71` akun Pendapatan tak dianggarkan | Bergantung data DB dev | Bila tidak ada, simulasi layar + `SOURCE VERIFIED` backend |
+| `F75` lapis 2 (`GeneralLedger` tanpa `Budget`) | Butuh akun uji berizin | `SOURCE VERIFIED` bila izin tidak diberikan |
 | ACC-FIN-014..017 (CAPEX, OPEX rinci, konsolidasi, pengendalian jurnal) | Belum ada task | Di luar fondasi anggaran (`ACC-DEC-185`) |
 | `VAL-BGT-10` saat ajukan sesudah periode berubah (`013-04` AC-5) | Mungkin hanya `SOURCE VERIFIED` | Mengubah status periode di tengah uji tidak sepadan |
 | `F58` dengan Excel komputer rumah sakit | Pulang-pergi CSV anggaran dibuktikan dengan berkas teks, bukan Excel rumah sakit | Sama dengan `F20`; tim UAT |

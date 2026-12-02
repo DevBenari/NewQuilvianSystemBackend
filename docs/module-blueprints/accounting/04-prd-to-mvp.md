@@ -1399,3 +1399,99 @@ Skenario `F53`..`F68` di `testing/acceptance-test-matrix.md` bagian 7.
 | Izin migration `AddAccountingBudget` | Rizki membuat dan menerapkan | **Tertutup** — diizinkan Rizki 1 Desember 2026 saat `plan-module-delivery` | Rizki |
 | Data uji persetujuan | Versi Disetujui tidak dapat dihapus | Tidak memblokir desain; ditanyakan saat uji | Rizki |
 | `OQ-159-1`, `OQ-159-2` | Integrasi `PrcBudget`; target per unit | Tidak | Rizki + owner Procurement / pemilik proses akuntansi |
+
+---
+
+## 34. Amendment ACC-FIN-008-05 — Analisis target pendapatan *(2 Desember 2026, **`approved`** Rizki, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-159`, `199` butir 9, `200`..`209` (approved Rizki 2 Desember 2026), turunan `210` (disahkan `GATE-DESAIN-1202`);
+`02-backend-architecture.md` bagian 29; `03-frontend-architecture.md` bagian 19; kontrak `ACC-API-0.21`,
+`ACC-VALIDATION-0.16`, `ACC-PERMISSION-0.12`; `erd/data-dictionary.md` bagian 24;
+`flowcharts/10-target-pendapatan.md`; `testing/acceptance-test-matrix.md` bagian 8.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan ulang sebagai berkas `evidence` tersendiri. Alasannya:
+kemampuan ini bagian ACC-FIN-008 yang sudah dipetakan (`finishing/01-capability-map-finishing.md`; konflik
+`C-02` ditutup `ACC-DEC-159`), fondasi datanya (ACC-FIN-013) sudah berdiri dan teruji 1 Desember 2026, seluruh
+keputusan bisnisnya `approved` Rizki 2 Desember 2026, kemampuannya laporan internal Accounting yang hanya
+membaca data Accounting sendiri tanpa dampak billing atau keselamatan klinis, dan tidak ada open question
+berpenanda `BLOCKING`. Arsitektur domain: `DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama.
+
+### 34.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Staf keuangan membuka menu Target Pendapatan dan memilih periode |
+| **Titik akhir** | Target, realisasi, selisih, dan capaian setiap akun Pendapatan tampil untuk bulan terpilih dan sejak awal tahun, beserta target setahun dan sisanya; versi target disebut; tahun tanpa anggaran Disetujui tetap terbaca; dapat diunduh CSV dan dicetak; pembukaan dan unduhan tercatat di log |
+| **Bukan bagian amendment** | Anggaran Beban lawan realisasi (ACC-FIN-015); per unit biaya (`OQ-159-2`); integrasi `PrcBudget` (`OQ-159-1`); perkiraan akhir tahun; pembanding tahun lalu; ambang capaian; endpoint target berlaku terpisah; kartu beranda; laporan pajak (008-06) |
+
+### 34.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-TGT-1` | Target dari versi anggaran Disetujui lawan realisasi yang sama dengan Laba Rugi, per akun Pendapatan, bulan dan kumulatif | `ACC-FIN-008` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md) — `Extend`; `C-02` → `ACC-DEC-159`; fondasi ACC-FIN-013 |
+| `MH-TGT-2` | Keadaan tanpa target dan akun tak dianggarkan tidak pernah tampil sebagai capaian palsu | `ACC-DEC-203`, `204`, `205` |
+| `MH-TGT-3` | Hak ganda, CSV, cetak, log tanpa nominal | `ACC-DEC-206`, `208` |
+
+### 34.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Anggaran Beban lawan realisasi | `ACC-DEC-200`; ACC-FIN-015 | Rincian anggaran Beban di layar Anggaran; realisasi di Laba Rugi |
+| Target per unit biaya | `OQ-159-2` — pendapatan tanpa unit belum terpetakan | Laporan per akun |
+| Ambang capaian berwarna | `ACC-DEC-205` — belum ada kebijakan tertulis | Pembaca menilai sendiri dari angka |
+| Pembanding tahun lalu, perkiraan akhir tahun | Di luar scope `ACC-DEC-200` | Laba Rugi menampilkan pembanding tahun lalu |
+| Endpoint target berlaku untuk modul lain | `ACC-DEC-209` | Endpoint laporan |
+
+### 34.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-076` | E-FIN-9 Target pendapatan | Per akun Pendapatan: target, realisasi, selisih, capaian bulan terpilih dan kumulatif Januari s.d. bulan itu; target setahun dan sisa target | `MISSING / NEW` | `201`, `205` |
+| `FR-FIN-077` | E-FIN-9 | Realisasi = aturan Laba Rugi (jurnal `Posted`, tanpa `JT`, bertanda); angka per akun dan total sama dengan Laba Rugi | `EXISTING / REUSE` | `202` |
+| `FR-FIN-078` | E-FIN-9 | Hierarki COA gabungan target dan realisasi, akun nol disembunyikan, akun tak dianggarkan bertarget 0 dengan capaian "—", target per unit dijumlah ke akun, akun Beban tidak tampil | `MISSING / NEW` | `200`, `203`, `210` |
+| `FR-FIN-079` | E-FIN-9 | Target hanya dari versi Disetujui yang berlaku, versinya disebut; tanpa versi Disetujui laporan tetap terbuka dengan catatan | `MISSING / NEW` | `204` |
+| `FR-FIN-080` | E-FIN-9 | Capaian dua desimal, target ≤ 0 → "—"; tanpa ambang warna | `MISSING / NEW` | `205` |
+| `FR-FIN-081` | E-FIN-9 | `GeneralLedger : Read` dan `Budget : Read` ditegakkan backend pada kedua endpoint | `EXTEND` | `206` |
+| `FR-FIN-082` | E-FIN-9 | Layar Target Pendapatan di menu sesudah Anggaran; realisasi bertaut ke Buku Besar; catatan tanpa target bertaut ke Anggaran | `MISSING / NEW` | `207` |
+| `FR-FIN-083` | E-FIN-9 | CSV dari backend, Cetak, log `FinancialStatement.RevenueTarget` dan `GeneralLedger.Export` tanpa nominal | `EXTEND` | `208` |
+
+Nol epic berstatus `OPEN DECISION`.
+
+### 34.5 Skenario UAT
+
+Skenario `F69`..`F79` dirinci di `testing/acceptance-test-matrix.md` bagian 8.
+
+| Kelompok | Jalur berhasil | Jalur gagal / tanpa target |
+|---|---|---|
+| Hitungan dan kecocokan angka | `F69`, `F70`, `F73` | `F71` (tak dianggarkan) |
+| Versi dan susunan | `F73`, `F76` | `F72` (tanpa versi Disetujui) |
+| Layar, unduhan, cetak, log | `F77`, `F78`, `F79` | `F74` (periode), `F75` (tanpa hak) |
+
+### 34.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | `GET /general-ledger/revenue-targets` dan `/revenue-targets/export` berdiri persis `ACC-API-0.21` | Swagger, JSON |
+| 2 | Nol tabel, nol kolom, nol migration, nol Resource/Action baru, nol controller baru, nol baris `Program.cs`; `GetIncomeStatementAsync`, `SusunBagian`, dan `Budget/**` tidak berubah | Diff |
+| 3 | `F70`: realisasi setiap akun dan Total sama persis dengan Laba Rugi periode yang sama | JSON |
+| 4 | `F72`, `F73`: tanpa versi Disetujui → catatan; versi Digantikan tidak pernah dipakai | JSON |
+| 5 | `F75`: `403` untuk tiap hak yang kurang, atau lapis 2 `SOURCE VERIFIED` bila izin akun uji tidak diberikan | JSON atau laporan |
+| 6 | `F79`: log tanpa nominal, versi dan periode di teks pesan | Kutipan log |
+| 7 | Menu Target Pendapatan tepat sesudah Anggaran | Tangkapan |
+| 8 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 9 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+
+### 34.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-8` | Backend: dua endpoint + CSV + log + hak ganda — lalu frontend: menu, layar, unduh, cetak, tautan Buku Besar | `FIN-7` selesai (sudah, 1 Desember 2026); gerbang desain amendment ini |
+| `POST-AMENDMENT` | 008-06 pajak (`OQ-160-1`); ACC-FIN-014..017 | `ACC-DEC-171` |
+
+### 34.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `ACC-DEC-210` | Pengesahan turunan desain (termasuk koreksi butir 1: `400`/`404`, bukan `422`) | **Tertutup** — disahkan `GATE-DESAIN-1202` | Rizki |
+| Akun uji `F75` lapis 2 | Izin mengatur hak sementara akun ber-`GeneralLedger : Read` tanpa `Budget : Read` | Tidak memblokir desain; ditanyakan saat uji | Rizki |
+| `OQ-159-1`, `OQ-159-2` | Pemetaan `PrcBudget`; target per unit | Tidak | Rizki + pihak terkait |
