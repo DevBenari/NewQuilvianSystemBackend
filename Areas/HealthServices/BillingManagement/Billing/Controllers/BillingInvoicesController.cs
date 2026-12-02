@@ -417,9 +417,13 @@ public sealed class BillingInvoicesController : ControllerBase
     [AccessAction("Read", "Read Billing Ambulance Charge Options", AccessType = AccessTypes.Read, SortOrder = 25)]
     [AccessPermission("BillingInvoice", "Read")]
     [ProducesResponseType(typeof(ApiResponse<AmbulanceChargeOptionsResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAmbulanceChargeOptions(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAmbulanceChargeOptions(
+        [FromQuery] Guid? encounterId,
+        CancellationToken cancellationToken)
     {
-        var result = await _ambulanceChargeService.GetOptionsAsync(cancellationToken);
+        // encounterId opsional: dengan kunjungan, tiap tarif membawa keputusan harga backend (tarif RS vs harga kontrak
+        // penanggung kunjungan). Penanggung selalu dibaca dari kunjungan, tidak pernah dari klien.
+        var result = await _ambulanceChargeService.GetOptionsAsync(encounterId, cancellationToken);
         return Ok(ApiResponse<AmbulanceChargeOptionsResponse>.Ok(
             result, "Pilihan biaya ambulans berhasil diambil."));
     }
