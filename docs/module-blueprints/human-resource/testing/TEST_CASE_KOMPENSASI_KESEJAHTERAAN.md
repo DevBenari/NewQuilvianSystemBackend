@@ -8,7 +8,7 @@
 | Dipakai untuk | (1) uji otomatis agen di Chrome headed (CDP 9345) dan (2) lembar UAT — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (`next dev` milik pengguna, branch `HamzahV2`, HEAD `4e033d7c5` + perbaikan), backend `https://localhost:7184` (`dotnet run --no-build` milik pengguna, branch `MHamzah`, HEAD `bbe157da`), DB dev `QuilvianNewDevHamzah` |
 | Perbaikan terkait | [PLAN-REPAIR-016](../docs/plan-repair/plan-repair-016-kompensasi-kesejahteraan-siap-go-live.md) (M1–M10) |
-| Status | **Lulus dengan catatan** per 2 Desember 2026 — 1 masalah menunggu keputusan (M11), data dasar RS belum diisi (bagian 4.2) |
+| Status | **Lulus** per 2 Desember 2026 sesudah PLAN-REPAIR-016 (2 putaran) & 017; syarat go-live: backend dibangun & dijalankan ulang, data dasar RS diisi (bagian 4.3) |
 
 ## 1. Cakupan
 
@@ -110,7 +110,7 @@ SQLite di memori: pegawai tanpa paket (0/null), enrollment Aktif dipilih walau a
 | Enrollment V01–V08 | 6 PASS, 2 FAIL | V06 (modal sempit), V07 (galat `setDependentFormErrors`) → M7, M1 |
 | Angsuran/Piutang/Penggajian/COB | 6/6 PASS sesudah perbaikan skrip | C01 rincian 430 px → M7 |
 | Teks | 9/10 | TX02 "server" + eyebrow 5 versi → M3, M8 |
-| Ponsel 390 px | 10/10 | |
+| Ponsel 390 px | (10/10 tidak sah) | diukur pada 750 px (zoom profil 90%); diukur ulang di 4.3 |
 | Unit test FE terkait (127) | 120 PASS, 7 FAIL | 7 gagal lama di HEAD (uji teks sumber usang), bukan perilaku aplikasi |
 
 ### 4.2 Uji ulang sesudah PLAN-REPAIR-016
@@ -127,3 +127,19 @@ SQLite di memori: pegawai tanpa paket (0/null), enrollment Aktif dipilih walau a
 | Unit test backend baru | 6/6 PASS | `BenefitInHouseCoverageTests.cs` |
 | Build FE / BE | lulus / lulus | |
 | **Belum siap** | M11 Penyesuaian Saldo (keputusan K4); K1 menu Kepesertaan Asuransi; K3 data dasar RS; K5 pekerja akhir tahun | Lihat register PLAN-REPAIR-016 |
+
+### 4.3 Putaran 2 — keputusan pengguna K1, K2, K4, K5 (2 Desember 2026)
+
+Menu kini **9 layar**: "Kepesertaan Asuransi Pegawai" dihapus (alamat lama = pengalih), "Enrollment Benefit Pegawai" menjadi **"Kepesertaan Benefit Pegawai"**, Penyesuaian Saldo dinonaktifkan, reset plafon 1 Januari diperbaiki ([PLAN-REPAIR-017](../docs/plan-repair/plan-repair-017-reset-plafon-benefit-akhir-tahun.md)).
+
+| Kelompok | Hasil | Catatan |
+| --- | --- | --- |
+| E01 pengalih alamat lama · B03 tanpa Penyesuaian Saldo | PASS · PASS | kasus baru putaran 2 |
+| Benefit lama (K/T/B/D) | 15/16 | B01 menunggu backend `:7184` dibangun & dijalankan ulang |
+| Kepesertaan V01–V09 | 9/9 | |
+| Sapuan · izin · teks | 11/11 · 10/10 · 9/9 | |
+| Ponsel 390 px CSS (superadmin) | 9/9 | lebar dikoreksi `devicePixelRatio` |
+| Unit test FE penuh vs HEAD `a18ed0d9e` | 0 regresi | 5.656 / 158 identik |
+| Unit test backend | 16/16 | Hak Berobat, Penyesuaian ditolak, unit tanggungan, reset akhir tahun |
+| Build FE · BE | lulus · lulus | |
+| **Syarat go-live tersisa** | — | (1) bangun & jalankan ulang backend; (2) isi Katalog Paket, penetapan gaji & rekening 65 pegawai |

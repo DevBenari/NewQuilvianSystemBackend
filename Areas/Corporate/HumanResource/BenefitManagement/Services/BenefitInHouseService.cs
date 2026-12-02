@@ -374,79 +374,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             }).ToList();
         }
 
-        public async Task<BenefitBalanceMovementDto> AdjustLedgerBalanceAsync(
+        /// <summary>
+        /// PLAN-REPAIR-016 M11 (keputusan pengguna K4, 2 Des 2026): penyesuaian saldo manual dinonaktifkan. Buku besar
+        /// <c>HrdBenefitBalanceMovement</c> hanya menerima pemakaian (USE) dan pengembalian (RETURN) yang terkait tagihan
+        /// (CHECK CK_HrdBenefitBalanceMovement_*), sehingga baris "ManualAdjustment" dulu selalu gagal disimpan (HTTP 500).
+        /// Kini ditolak dengan alasan jelas (HTTP 400). Koreksi saldo dilakukan lewat pembatalan/retur tagihan di Billing.
+        /// </summary>
+        public Task<BenefitBalanceMovementDto> AdjustLedgerBalanceAsync(
             AdjustBalanceManualRequestDto request, Guid actorUserId, CancellationToken cancellationToken)
         {
-            // PLAN-REPAIR-016 M4: koreksi saldo pada enrollment yang sama dengan yang ditampilkan layar (bukan enrollment sembarang).
-            var enrollment = await FindCurrentEnrollmentAsync(request.WorkforceProfileId, asTracking: true, cancellationToken);
-
-            if (enrollment == null)
-            {
-                throw new KeyNotFoundException("Pegawai belum terdaftar pada paket berobat RS, sehingga saldonya belum dapat disesuaikan.");
-            }
-
-            var balanceBefore = enrollment.RemainingAmount;
-            var balanceAfter = balanceBefore + request.AdjustmentAmount;
-
-            if (balanceAfter < 0m)
-            {
-                throw new InvalidOperationException($"Penyesuaian saldo ditolak. Saldo akhir tidak boleh bernilai negatif (Rp {balanceAfter:N0}).");
-            }
-
-            enrollment.RemainingAmount = balanceAfter;
-            enrollment.UpdateDateTime = DateTime.UtcNow;
-            enrollment.UpdateBy = actorUserId;
-
-            // Referensi koreksi: pakai nomor dari pemohon bila ada, selain itu nomor urut harian dari provider
-            // bersama (QBE-CODE-003), bukan angka acak. Bentuk: ADJ-20261110-0001
-            var referenceNumber = !string.IsNullOrWhiteSpace(request.ReferenceNumber)
-                ? request.ReferenceNumber
-                : await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
-                    SequenceKey: BenefitNumberSeries.LedgerAdjustmentKey,
-                    Prefix: BenefitNumberSeries.LedgerAdjustmentPrefix,
-                    ResetPolicy: BenefitNumberSeries.LedgerAdjustmentResetPolicy,
-                    SequenceDigits: BenefitNumberSeries.LedgerAdjustmentDigits,
-                    ActorUserId: actorUserId == Guid.Empty ? BenefitNumberSeries.SystemFallbackUserId : actorUserId,
-                    Instant: DateTimeOffset.UtcNow), cancellationToken);
-
-            var movement = new HrdBenefitBalanceMovement
-            {
-                Id = Guid.NewGuid(),
-                EmployeeBenefitEnrollmentId = enrollment.Id,
-                WorkforceProfileId = request.WorkforceProfileId,
-                BenefitPersonKind = "EMPLOYEE",
-                MovementType = "ManualAdjustment",
-                Amount = request.AdjustmentAmount,
-                BalanceBefore = balanceBefore,
-                BalanceAfter = balanceAfter,
-                ReferenceNumber = referenceNumber,
-                Description = $"Penyesuaian manual oleh HR: {request.Reason}",
-                ReasonText = request.Reason,
-                OccurredAt = DateTimeOffset.UtcNow,
-                ActorUserId = actorUserId,
-                CreateDateTime = DateTime.UtcNow,
-                CreateBy = actorUserId
-            };
-
-            _dbContext.HrdBenefitBalanceMovements.Add(movement);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
             _logger.LogInformation(
-                "[AUDIT-BEN-07] Penyesuaian saldo manual untuk nakes '{WorkforceProfileId}' sebesar Rp {Amount:N0} oleh user '{UserId}'. Alasan: {Reason}",
-                request.WorkforceProfileId, request.AdjustmentAmount, actorUserId, request.Reason);
-
-            return new BenefitBalanceMovementDto
-            {
-                Id = movement.Id,
-                WorkforceProfileId = request.WorkforceProfileId,
-                MovementType = movement.MovementType,
-                Amount = movement.Amount,
-                BalanceBefore = movement.BalanceBefore,
-                BalanceAfter = movement.BalanceAfter,
-                ReferenceNumber = movement.ReferenceNumber,
-                Description = movement.Description,
-                OccurredAt = movement.OccurredAt
-            };
+                "Penyesuaian saldo manual ditolak (fitur dinonaktifkan) untuk profil '{WorkforceProfileId}' oleh user '{UserId}'.",
+                request.WorkforceProfileId, actorUserId);
+            throw new InvalidOperationException(
+                "Penyesuaian saldo manual tidak tersedia. Buku besar plafon hanya mencatat pemakaian dari kasir dan pengembalian saat tagihan dibatalkan; koreksi saldo dilakukan lewat pembatalan atau retur tagihan di Billing.");
         }
     }
 }

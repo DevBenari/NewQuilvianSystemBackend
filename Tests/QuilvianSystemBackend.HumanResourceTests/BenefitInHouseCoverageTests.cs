@@ -128,18 +128,22 @@ public sealed class BenefitInHouseCoverageTests : IDisposable
         Assert.Equal("Berkas tanggungan menunggu verifikasi HR.", result.IneligibilityReason);
     }
 
-    // Catatan PLAN-REPAIR-016 M11: penyimpanan penyesuaian saldo yang berhasil belum bisa diuji — baris mutasi
-    // "ManualAdjustment"/"EMPLOYEE" melanggar CK_HrdBenefitBalanceMovement_* (hanya USE/RETURN, ENROLLMENT/DEPENDENT).
-    // Menunggu keputusan pengguna (migration jenis ADJUSTMENT atau fitur dinonaktifkan).
-
+    // PLAN-REPAIR-016 M11 (keputusan K4): penyesuaian saldo manual dinonaktifkan karena buku besar hanya menerima USE/RETURN.
     [Fact]
-    public async Task Penyesuaian_saldo_pegawai_tanpa_paket_ditolak_dengan_pesan_jelas()
+    public async Task Penyesuaian_saldo_manual_ditolak_jelas_tanpa_mengubah_saldo_atau_buku_besar()
     {
-        using var ctx = _db.CreateContext();
-        var error = await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateService(ctx).AdjustLedgerBalanceAsync(
-            new AdjustBalanceManualRequestDto { WorkforceProfileId = _wfAmanda, AdjustmentAmount = 100_000m, Reason = "Koreksi uji tanpa paket", ReferenceNumber = "BA-UJI-002" },
-            Guid.NewGuid(), CancellationToken.None));
-        Assert.Contains("belum terdaftar", error.Message);
+        using (var ctx = _db.CreateContext())
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateService(ctx).AdjustLedgerBalanceAsync(
+                new AdjustBalanceManualRequestDto { WorkforceProfileId = _wfRina, AdjustmentAmount = 250_000m, Reason = "Pengembalian kelebihan potong kasir", ReferenceNumber = "BA-UJI-001" },
+                Guid.NewGuid(), CancellationToken.None));
+            Assert.Contains("tidak tersedia", error.Message);
+            Assert.Contains("Billing", error.Message);
+        }
+
+        using var check = _db.CreateContext();
+        Assert.Equal(12_000_000m, (await check.TrxEmployeeBenefitEnrollments.SingleAsync(x => x.Id == _enrActive)).RemainingAmount);
+        Assert.Equal(0, await check.HrdBenefitBalanceMovements.CountAsync());
     }
 
     [Fact]

@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji go-live atas permintaan pengguna ("lakukan testing pada menu Kompensasi & Kesejahteraan untuk kesiapan go live dan digunakan client") |
 | Planning asal | — (uji layar yang sudah berjalan); test case: [TEST_CASE_KOMPENSASI_KESEJAHTERAAN.md](../../testing/TEST_CASE_KOMPENSASI_KESEJAHTERAAN.md) |
 | Repository terdampak | QuilvianSystemFrontendDev (`HamzahV2`, HEAD `4e033d7c5`), NewQuilvianSystemBackend (`MHamzah`, HEAD `bbe157da`) |
-| Status | **Selesai, lulus uji ulang 2 Desember 2026** untuk M1–M10 & M12; **M11 menunggu keputusan pengguna**; M4/M9 terbukti lewat unit test backend, berlaku di layar sesudah backend `:7184` dijalankan ulang |
+| Status | **Selesai, lulus uji ulang 2 Desember 2026** (putaran 1: M1–M10, M12; putaran 2: M11, M13, M14 atas keputusan pengguna). M4/M9/M11 backend terbukti lewat unit test; berlaku di layar sesudah backend `:7184` dibangun & dijalankan ulang |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Semua penyebab di bawah **sudah ada di HEAD** (belum ada perubahan kode sebelum uji).
@@ -29,10 +29,10 @@ Semua penyebab di bawah **sudah ada di HEAD** (belum ada perubahan kode sebelum 
 | M9 | Verifikasi Tanggungan: kolom **Unit** selalu "-" (backend mengisi `"-"` tetap) | P4 | Backend mengisi dari `WorkforceProfile.PrimaryDepartment.DepartmentName` | ✅ |
 | M10 | Verifikasi Tanggungan: plafon tanggungan dikosongkan ("Kosongkan untuk mengikuti paket pegawai") ternyata disimpan **Rp10.000.000 tetap** oleh server | P1 | Plafon tanggungan wajib diisi (> 0) di layar, keterangan menyesatkan dihapus (sama dengan layar Enrollment v1 yang sudah mewajibkan plafon) | ✅ |
 
-| M11 | Buku Besar › **Penyesuaian Saldo selalu gagal saat disimpan**: baris mutasi `ManualAdjustment` / `EMPLOYEE` melanggar CHECK DB (`MovementType` hanya `USE`/`RETURN`, `BenefitPersonKind` hanya `ENROLLMENT`/`DEPENDENT`, `Amount > 0`) | P1 | Menunggu keputusan K4 (migration jenis penyesuaian, atau tombol dinonaktifkan) | ⛔ |
+| M11 | Buku Besar › **Penyesuaian Saldo selalu gagal saat disimpan**: baris mutasi `ManualAdjustment` / `EMPLOYEE` melanggar CHECK DB (`MovementType` hanya `USE`/`RETURN`, `BenefitPersonKind` hanya `ENROLLMENT`/`DEPENDENT`, `Amount > 0`) | P1 | Keputusan K4: tombol & modal dihapus, catatan koreksi lewat Billing, server menolak dengan 400 + pesan jelas (putaran 2) | ✅ |
 | M12 | Mutasi buku besar dari kasir (`USE`/`RETURN`) tampil kode mentah di Buku Besar; di Enrollment › Buku Mutasi Plafon pemakaian tampil **+Rp** (seharusnya −Rp), pemakaian pegawai tertulis "Tanggungan", saringan "Pemakaian" mengirim `USAGE` sehingga selalu kosong | P1 | Peta label & tanda nominal memakai `USE`/`RETURN` dan `ENROLLMENT`/`DEPENDENT`; opsi saringan hanya Pemakaian/Pengembalian | ✅ |
 
-**Ringkasan: 11 dari 12 perbaikan selesai; M11 menunggu keputusan pengguna.**
+**Ringkasan: 14 dari 14 perbaikan selesai (M13–M14 = putaran 2, bagian 5).**
 
 Keputusan yang **menunggu pengguna** (tidak dikerjakan di putaran ini):
 
@@ -114,7 +114,7 @@ Keputusan yang **menunggu pengguna** (tidak dikerjakan di putaran ini):
 - **Gejala:** unit test `Penyesuaian_saldo_mengenai_enrollment_aktif…` → `DbUpdateException: CHECK constraint failed: CK_HrdBenefitBalanceMovement_Balance`. Constraint yang sama ada di DB dev (dibaca dengan `pg_get_constraintdef`, `test-with-agy/scripts/kk-1202-db-ck.sql`): Type `USE|RETURN`, Kind `ENROLLMENT|DEPENDENT`, Amount `> 0`, Reverses wajib untuk `RETURN`.
 - **Penyebab:** `BenefitInHouseService.cs` `AdjustLedgerBalanceAsync` menulis `MovementType = "ManualAdjustment"`, `BenefitPersonKind = "EMPLOYEE"`, `Amount` bisa negatif — semantik buku besar lama; skema `HrdBenefitBalanceMovementConfiguration.cs:15-31` sudah diganti ke model pemakaian/retur billing (`EmployeeBenefitBalanceService`). Sudah ada di HEAD.
 - **Contoh di rumah sakit:** HR ingin mengembalikan Rp250.000 yang terpotong ganda di kasir → tombol Simpan berujung galat server; saldo tidak berubah.
-- **Perbaikan:** belum dikerjakan — butuh keputusan K4 (migration atau menonaktifkan fitur).
+- **Perbaikan (putaran 2, keputusan K4):** fitur dinonaktifkan — lihat bagian 5.
 
 ### M12 — Kode mutasi buku besar tidak dikenali layar
 
@@ -159,3 +159,32 @@ Sesudah: Total 5 · Aktif 3 · Menunggu Persetujuan 1 · Disetujui 1 (menunggu t
 | 6 | Unit test backend baru `BenefitInHouseCoverageTests` (SQLite memori) | PASS | **6/6 PASS** (pegawai tanpa paket, enrollment Aktif vs Dibatalkan, kelas kamar seragam/beragam, tanggungan ikut paket induk, penyesuaian tanpa paket ditolak, unit di antrean tanggungan) |
 | 7 | `npm run build` | Berhasil | **✓ Compiled successfully**, exit 0 |
 | 8 | Build backend ke `%TEMP%\qbe-kk-1202` | Berhasil | **Build succeeded**, 0 galat (27 menit) |
+
+---
+
+## 5. Putaran 2 — keputusan pengguna (2 Desember 2026)
+
+Pengguna: "ikuti rekomendasi Anda untuk K1, K2, K4, K5". Putaran 1 sudah di-commit pengguna (FE `a18ed0d9e`, BE `548bc6fe`). K5 dikerjakan di [PLAN-REPAIR-017](plan-repair-017-reset-plafon-benefit-akhir-tahun.md).
+
+| No | Keputusan | Perbaikan | Status |
+| --- | --- | --- | :---: |
+| M13 (K1) | Sembunyikan "Kepesertaan Asuransi Pegawai" | Butir menu `corporateBenefitEnrollments` dihapus; `/corporate/hrd/benefits/enrollments` menjadi pengalih ke `/hr/benefit/enrollments` (pola PLAN-REPAIR-012 M15); view `benefit-enrollments-view.jsx` & `PolicyNumberModal.jsx` dihapus karena tidak dipakai lagi; `BENEFIT_ROUTES.enrollments` menunjuk alamat baru; test menu 206→205 butir, 204→203 alamat, Kompensasi 10→9, manifest 141→140; test BPJS tidak lagi mendaftar dua berkas yang dihapus | ✅ |
+| M14 (K2) | Label "Kepesertaan Benefit Pegawai" | Label menu, judul layar & rincian, tombol, teks konfirmasi/toast/kosong: "Enrollment" → "Kepesertaan" (key menu, alamat, dan kontrak API tidak berubah) | ✅ |
+| M11 (K4) | Nonaktifkan Penyesuaian Saldo | Tombol & `ManualBalanceAdjustmentModal.jsx` dihapus dari Buku Besar; layar memberi catatan koreksi lewat pembatalan/retur tagihan di Billing; backend `AdjustLedgerBalanceAsync` menolak dengan 400 + pesan jelas (bukan 500 karena CHECK); unit test disesuaikan | ✅ |
+
+### Uji ulang putaran 2
+
+| No | Pemeriksaan | Hasil nyata |
+| ---: | --- | --- |
+| 1 | E01 alamat lama `/corporate/hrd/benefits/enrollments` → mendarat di `/hr/benefit/enrollments`, judul "Kepesertaan Benefit Pegawai", tautan & label menu lama tidak ada | **PASS** |
+| 2 | B03 Buku Besar tanpa tombol Penyesuaian Saldo + catatan koreksi lewat Billing | **PASS** |
+| 3 | Skenario Benefit lama (K01–K06, T01–T04, B01m, B02, B05, D01) | **15/16 PASS** — B01 masih FAIL hanya karena backend `:7184` berjalan dari `bin` 1 Des 22.29 (direstart 10.01 tanpa build ulang); T01 sempat FAIL karena halaman belum selesai dimuat saat CPU dipakai build backend, ulang: PASS |
+| 4 | Kepesertaan Benefit Pegawai V01–V09 (tombol "+ Tambah Kepesertaan Benefit Pegawai") | **9/9 PASS** |
+| 5 | Sapuan P0 superadmin (9 menu + modal/rincian) | **11/11 PASS** |
+| 6 | Izin `bukanAtasan_nonAdmin` (sidebar + 9 alamat langsung) | **10/10 PASS** |
+| 7 | Teks 9 layar (judul = label menu, eyebrow seragam, tanpa server/kode aturan) | **9/9 PASS** |
+| 8 | Ponsel 390 px CSS (akun superadmin) | **9/9 PASS**. **Koreksi:** angka putaran 1 ("10/10") tidak sah — diukur pada lebar 750 px karena profil Chrome uji memakai zoom 90% dan emulasi tidak berlaku; skrip kini mengoreksi lebar dengan `devicePixelRatio` dan selalu login superadmin |
+| 9 | Unit test FE penuh dibanding HEAD `a18ed0d9e` | 5.814 test: 5.656 lulus / 158 gagal — **identik dengan HEAD, 0 regresi**. Test yang diubah sengaja: `hr-master-data-sidebar-grouping` (206→205 butir, 204→203 alamat, Kompensasi 10→9, manifest 141→140), `bpjs-feature-deactivation` (dua berkas yang dihapus tidak lagi didaftar) |
+| 10 | ESLint (18 berkas) · pemeriksa CSS (9 JSX) | **0 · 0 temuan** |
+| 11 | `npm run build` | **✓ Compiled successfully**, rute pengalih `/corporate/hrd/benefits/enrollments` ada |
+| 12 | Build backend `%TEMP%\qbe-kk-1202` + unit test (`BenefitInHouseCoverageTests` + `YearEndBenefitResetTests`) | **Build succeeded**; **16/16 PASS** (termasuk "penyesuaian saldo manual ditolak jelas tanpa mengubah saldo atau buku besar") |
