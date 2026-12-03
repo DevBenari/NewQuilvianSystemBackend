@@ -87,6 +87,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
 
         public CurrentAssetCategory? CurrentAssetCategory { get; set; }
 
+        public AccountTaxType? TaxType { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
 
         [MaxLength(500)]
