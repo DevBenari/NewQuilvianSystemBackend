@@ -39,19 +39,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 throw new ArgumentNullException(nameof(standard));
             }
 
-            // Ambil seluruh angka beban kerja yang berlaku untuk unit ini pada tanggal periode tersebut
-            var workloads = await _dbContext.HrdStaffingWorkloadInputs.AsNoTracking()
-                .Where(w => w.OrganizationUnitId == standard.OrganizationUnitId &&
-                            !w.IsDelete &&
-                            w.PeriodStartDate <= periodStartDate &&
-                            w.PeriodEndDate >= periodStartDate)
-                .ToListAsync(cancellationToken);
+            var activeLines = standard.Lines.Where(l => !l.IsDelete).ToList();
+            var needsWorkload = activeLines.Any(l => l.CalculationMethod == StaffingCalculationMethod.WorkloadRatio);
+
+            // Ambil angka beban kerja hanya bila ada baris dengan metode Rasio Beban Kerja;
+            // metode Jumlah Tetap dan Cakupan Layanan tidak bergantung pada Angka Beban.
+            var workloads = needsWorkload
+                ? await _dbContext.HrdStaffingWorkloadInputs.AsNoTracking()
+                    .Where(w => w.OrganizationUnitId == standard.OrganizationUnitId &&
+                                !w.IsDelete &&
+                                w.PeriodStartDate <= periodStartDate &&
+                                w.PeriodEndDate >= periodStartDate)
+                    .ToListAsync(cancellationToken)
+                : new List<HrdStaffingWorkloadInput>();
 
             var workloadMap = workloads
                 .GroupBy(w => w.PositionId)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(w => w.PeriodStartDate).First());
-
-            var activeLines = standard.Lines.Where(l => !l.IsDelete).ToList();
 
             var response = new StaffingRecommendationResponse
             {

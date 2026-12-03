@@ -35,6 +35,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
     public sealed class UpdateManpowerPlanRequest
     {
+        public DateOnly? ReferenceDate { get; set; }
         public string? Justification { get; set; }
         public List<ManpowerPlanLineRequest> Lines { get; set; } = new();
     }

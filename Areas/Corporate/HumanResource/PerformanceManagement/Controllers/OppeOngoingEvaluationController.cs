@@ -79,6 +79,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 var result = await _oppeService.CreateMetricCatalogAsync(request, creatorId, cancellationToken);
                 return CreatedAtAction(nameof(GetMetricCatalogs), ApiResponse<OppeMetricCatalogDto>.Ok(result, "Indikator mutu klinis OPPE berhasil didaftarkan."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
@@ -127,6 +132,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 var result = await _oppeService.CreateEvaluationPeriodAsync(request, creatorId, cancellationToken);
                 return StatusCode(201, ApiResponse<OppeEvaluationPeriodDto>.Ok(result, "Periode evaluasi kinerja klinis OPPE berhasil dibuka."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
@@ -149,6 +159,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 var count = await _oppeService.InitiateStaffEvaluationsForPeriodAsync(id, Guid.Empty, cancellationToken);
                 return Ok(ApiResponse<int>.Ok(count, $"Berhasil menginisiasi draf rapor OPPE untuk {count} orang nakes."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
@@ -214,6 +229,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 var result = await _oppeService.AggregateSimrsQuantitativeMetricsAsync(id, Guid.Empty, cancellationToken);
                 return Ok(ApiResponse<OppeStaffEvaluationDto>.Ok(result, "Agregasi data indikator kuantitatif SIMRS/KMKP (bobot 60%) berhasil dihitung."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
@@ -238,6 +258,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 var result = await _oppeService.FinalizeStaffEvaluationAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<OppeStaffEvaluationDto>.Ok(result, "Rapor evaluasi kinerja OPPE berhasil disahkan oleh Kepala KSM."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
@@ -261,6 +286,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 var result = await _oppeService.AcknowledgeStaffEvaluationAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<OppeStaffEvaluationDto>.Ok(result, "Konfirmasi penerimaan rapor OPPE berhasil dicatat di sistem."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
@@ -312,6 +342,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 var success = await _oppeService.SubmitPeerReviewScoresAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<bool>.Ok(success, "Penilaian telaah sejawat kualitatif (bobot 40%) berhasil disimpan."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M11: periode/rapor tidak ditemukan → 404 (sebelumnya 400).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {

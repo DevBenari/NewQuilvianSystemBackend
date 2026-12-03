@@ -8,7 +8,7 @@
 | Dipakai untuk | (1) uji otomatis agen di Chrome headed (CDP 9346) dan API langsung, (2) lembar UAT — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (`next dev` milik pengguna, branch `HamzahV2`, HEAD `e74de8cab`), backend `https://localhost:7184` (milik pengguna, `bin/Debug`, branch `MHamzah`, HEAD `3583d289`), DB dev `QuilvianNewDevHamzah` |
 | Perbaikan terkait | [PLAN-REPAIR-018](../docs/plan-repair/plan-repair-018-tata-kelola-kepatuhan-siap-go-live.md) |
-| Status | **Frontend lulus** per 2 Desember 2026 sesudah PLAN-REPAIR-018 (bagian 5); **uji API backend menunggu** backend `:7184` dibangun & dijalankan ulang |
+| Status | **Lulus** per 3 Desember 2026 sesudah PLAN-REPAIR-018 putaran 1–2 (bagian 5–6) |
 
 ## 1. Cakupan
 
@@ -113,4 +113,19 @@ Prioritas: **P0** layar terbuka / data benar / alur tidak buntu · **P1** aturan
 | Daftar baru A1–A5 (K01, K04, O01, O03, O04, R01) | `tkk-1202-06-daftar.mjs` (GET ditiru sesuai DTO) | **6/6 PASS** | Proctoring & Pleno tidak lagi buntu; rapor OPPE per periode; STR/SIP seluruh nakes; kolom Pegawai; Status Permohonan Kredensial |
 | UM-05 ponsel 390 px | `tkk-1202-05-mobile.mjs` | **29/29 PASS** | |
 | Build | `npm run build` | **Compiled successfully** | Backend: build scratch 0 galat; unit test 17/17 PASS |
-| API nyata | `TKK_FIXED_BACKEND=1 tkk-1202-02-api.mjs` | **Menunggu** | Backend `:7184` milik pengguna masih DLL lama (dibangun 2 Des 13.54) |
+| API nyata | `TKK_FIXED_BACKEND=1 tkk-1202-02-api.mjs` | Lihat bagian 6 | |
+
+## 6. Hasil uji ulang dengan backend nyata (3 Desember 2026)
+
+Backend dibangun ulang di tempat dan dijalankan agen di `:7184` (DLL 3 Des 09.54), frontend `next dev` `:3000`.
+
+| Kelompok | Skrip | Hasil |
+| --- | --- | --- |
+| API langsung (90 kasus, termasuk endpoint baru A1–A4) | `TKK_FIXED_BACKEND=1 tkk-1202-02-api.mjs` | **90/90 PASS** (baseline 55/82) |
+| UM-01 sapuan superadmin | `tkk-1202-01-sweep.mjs superadmin` | **41 pemeriksaan, 0 FAIL** (Kesehatan Saya kini 404 dengan pesan, bukan 500) |
+| Daftar baru A1–A5 | `tkk-1202-06-daftar.mjs` | **6/6 PASS** |
+| H02 Kesehatan Saya | `tkk-1202-07-kesehatan-saya.mjs` | **PASS** (peringatan kuning) |
+| Unit test backend | `TkkHrTests` | **18/18 PASS** |
+| DB dev | `tkk-1202-db-cek-sampah.sql` | 0 baris data uji tersimpan |
+
+Judul "Sertifikasi Kompetensi" dan "Persyaratan Jabatan" sengaja mengikuti menu lain yang memakai alamat sama (layar bersama).

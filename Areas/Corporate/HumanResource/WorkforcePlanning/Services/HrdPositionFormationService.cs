@@ -264,7 +264,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                             !f.IsDelete &&
                             f.EffectiveStartDate <= date &&
                             (f.EffectiveEndDate == null || f.EffectiveEndDate >= date))
-                .OrderByDescending(f => f.VersionNumber)
+                .OrderByDescending(f => f.EffectiveStartDate)
+                .ThenByDescending(f => f.VersionNumber)
                 .FirstOrDefaultAsync(cancellationToken);
         }
 

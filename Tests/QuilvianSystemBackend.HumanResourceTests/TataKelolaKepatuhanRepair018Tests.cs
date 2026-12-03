@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
@@ -23,6 +24,7 @@ namespace QuilvianSystemBackend.Tests.HumanResource;
 //   M2: filter galat domain HR memetakan "tidak ditemukan" ke 404 (sebelumnya K3RS menjawab 500).
 //   M3: SP wajib pegawai yang ada; tanpa BAP wajib persetujuan direktur; BAP wajib milik pegawai yang sama.
 //   M4: rapor komposit & putusan rekredensial untuk profil yang tidak ada → KeyNotFoundException (404), bukan data karangan.
+//   M12 (putaran 2): pengajuan PHK untuk pegawai yang tidak ada ditolak sebelum simpan (sebelumnya baru gagal FK → 409).
 public sealed class TataKelolaKepatuhanRepair018Tests : IDisposable
 {
     private static DateTime Tgl(int tahun, int bulan, int hari) => new(tahun, bulan, hari, 0, 0, 0, DateTimeKind.Utc);
@@ -157,6 +159,18 @@ public sealed class TataKelolaKepatuhanRepair018Tests : IDisposable
         Assert.StartsWith("SP1/HRD/", sp.SanctionNumber);
         var spDariBap = await LayananSp().IssueSanctionAsync(Sp(_pegawaiLain, _bapLain), "uji@rsmmc.local");
         Assert.Equal(_bapLain, spDariBap.InvestigationId);
+    }
+
+    [Fact]
+    public async Task M12_Phk_PegawaiTidakAda_DitolakSebelumSimpan()
+    {
+        var layanan = new EmployeeSeparationService(new EmployeeRelationUnitOfWork(_db.CreateContext()), new NumberSeriesAllocator(new PabrikKonteks(_db)));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => layanan.InitiateSeparationAsync(new InitiateSeparationRequestDto
+        {
+            EmployeeId = Guid.NewGuid(), SeparationReason = "ContractEnd", NoticeDate = Tgl(2026, 12, 2), EffectiveDate = Tgl(2027, 1, 15),
+        }, "uji@rsmmc.local"));
+        using var ctx = _db.CreateContext();
+        Assert.Equal(0, ctx.Set<TrxEmployeeSeparation>().Count());
     }
 
     [Fact]

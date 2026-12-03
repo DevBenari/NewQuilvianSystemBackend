@@ -164,6 +164,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
+            if (request == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Data permintaan tidak boleh kosong.", 400);
+            }
+
+            if (user == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Pengguna tidak terautentikasi.", 401);
+            }
+
+            if (request.PeriodStartDate == default || request.PeriodEndDate == default)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Periode awal dan akhir rencana wajib diisi.", 422);
+            }
+
+            if (request.PeriodEndDate < request.PeriodStartDate)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Akhir periode tidak boleh sebelum awal periode.", 422);
+            }
+
+            var refDateValidation = ValidateReferenceDate(request.ReferenceDate, request.PeriodEndDate);
+            if (!refDateValidation.Success)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(refDateValidation.Message, refDateValidation.StatusCode);
+            }
+
+            if (!string.IsNullOrEmpty(request.Justification) && request.Justification.Trim().Length > 2000)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Justifikasi maksimal 2000 karakter.", 422);
+            }
+
             var userId = GetCurrentUserId(user);
 
             // Validasi: Rencana tahunan kedua untuk RS dan tahun yang sama (VR-WFP-15)
@@ -255,6 +286,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
+            if (request == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Data permintaan tidak boleh kosong.", 400);
+            }
+
+            if (user == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Pengguna tidak terautentikasi.", 401);
+            }
+
             var userId = GetCurrentUserId(user);
 
             // Validasi: Addendum hanya dari rencana Approved (VR-WFP-16)
@@ -269,6 +310,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             if (parentPlan.PlanStatus != ManpowerPlanStatus.Approved)
             {
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Addendum hanya dapat dibuat dari rencana yang telah disetujui (Approved).", 422);
+            }
+
+            var refDateValidation = ValidateReferenceDate(request.ReferenceDate, parentPlan.PeriodEndDate);
+            if (!refDateValidation.Success)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(refDateValidation.Message, refDateValidation.StatusCode);
+            }
+
+            if (!string.IsNullOrEmpty(request.Justification) && request.Justification.Trim().Length > 2000)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Justifikasi maksimal 2000 karakter.", 422);
             }
 
             if (request.Lines == null || request.Lines.Count == 0)
@@ -355,6 +407,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
+            if (request == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Data permintaan tidak boleh kosong.", 400);
+            }
+
+            if (user == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Pengguna tidak terautentikasi.", 401);
+            }
+
             var userId = GetCurrentUserId(user);
 
             var entity = await _dbContext.HrdManpowerPlans
@@ -379,6 +441,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf atau rencana yang dikembalikan yang dapat diubah.", 400);
             }
 
+            if (request.ReferenceDate.HasValue)
+            {
+                var refDateValidation = ValidateReferenceDate(request.ReferenceDate.Value, entity.PeriodEndDate);
+                if (!refDateValidation.Success)
+                {
+                    return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(refDateValidation.Message, refDateValidation.StatusCode);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(request.Justification) && request.Justification.Trim().Length > 2000)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Justifikasi maksimal 2000 karakter.", 422);
+            }
+
             var now = DateTime.UtcNow;
             var requestLines = request.Lines ?? new List<ManpowerPlanLineRequest>();
             var existingGradeIds = entity.Lines
@@ -398,7 +474,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             try
             {
-                entity.Justification = request.Justification;
+                if (request.ReferenceDate.HasValue)
+                {
+                    entity.ReferenceDate = request.ReferenceDate.Value;
+                }
+
+                entity.Justification = string.IsNullOrWhiteSpace(request.Justification) ? null : request.Justification.Trim();
                 entity.UpdateDateTime = now;
                 entity.UpdateBy = userId;
                 entity.RowVersion = Guid.NewGuid();
@@ -453,6 +534,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 throw;
             }
 
+            _dbContext.ChangeTracker.Clear();
             await InternalRecalculateAsync(entity.Id, cancellationToken);
 
             return await GetByIdAsync(entity.Id, user, cancellationToken);
@@ -463,6 +545,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
+            if (user == null)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Pengguna tidak terautentikasi.", 401);
+            }
+
             var entity = await _dbContext.HrdManpowerPlans
                 .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == id, cancellationToken);
 
@@ -477,6 +564,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf rencana yang dapat dihitung ulang.", 400);
             }
 
+            entity.UpdateBy = GetCurrentUserId(user);
             await InternalRecalculateAsync(id, cancellationToken);
             return await GetByIdAsync(id, user, cancellationToken);
         }
@@ -770,42 +858,81 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var plan = await _dbContext.HrdManpowerPlans
                 .Include(p => p.Lines.Where(l => !l.IsDelete))
-                .FirstOrDefaultAsync(p => p.Id == planId, cancellationToken);
+                .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == planId, cancellationToken);
 
             if (plan == null) return;
+
+            var formationAsOfDate = plan.ReferenceDate != default
+                ? plan.ReferenceDate
+                : (plan.PeriodStartDate != default ? plan.PeriodStartDate : DateOnly.FromDateTime(DateTime.UtcNow));
 
             decimal totalEstimated = 0m;
             var hasCalculatedLine = false;
 
             foreach (var line in plan.Lines)
             {
-                // 1. Ambil formasi yang berlaku saat ini
+                // 1. Ambil formasi yang berlaku pada tanggal acuan rencana
                 var formation = await _formationService.GetEffectiveFormationForPositionAsync(
                     line.OrganizationUnitId,
                     line.PositionId,
-                    plan.ReferenceDate,
+                    formationAsOfDate,
                     cancellationToken);
 
                 line.CurrentFormationQuantity = formation?.FormationQuantity ?? 0m;
                 line.ChangeQuantity = line.ProposedFormationQuantity - line.CurrentFormationQuantity;
 
-                // 2. Ambil rekomendasi standar kebutuhan tenaga
+                // 2. Ambil rekomendasi standar kebutuhan tenaga yang telah disahkan (Active atau Scheduled)
+                // untuk periode perencanaan terkait, tanpa mengubah status standar sebelum waktu berlakunya.
+                var standardEffectiveDate = line.EffectiveStartDate != default &&
+                                            (plan.PeriodStartDate == default || line.EffectiveStartDate >= plan.PeriodStartDate)
+                    ? line.EffectiveStartDate
+                    : (plan.PeriodStartDate != default ? plan.PeriodStartDate : formationAsOfDate);
+
+                if (plan.ReferenceDate != default &&
+                    plan.ReferenceDate > standardEffectiveDate &&
+                    (plan.PeriodEndDate == default || plan.ReferenceDate <= plan.PeriodEndDate))
+                {
+                    standardEffectiveDate = plan.ReferenceDate;
+                }
+
                 var standard = await _dbContext.HrdStaffingStandards
                     .AsNoTracking()
                     .Include(s => s.Lines.Where(l => !l.IsDelete))
-                    .FirstOrDefaultAsync(s => !s.IsDelete &&
-                                              s.OrganizationUnitId == line.OrganizationUnitId &&
-                                              s.StandardStatus == StaffingStandardStatus.Active &&
-                                              s.EffectiveStartDate <= plan.ReferenceDate &&
-                                              (!s.EffectiveEndDate.HasValue || s.EffectiveEndDate.Value >= plan.ReferenceDate),
-                                          cancellationToken);
+                    .Where(s => !s.IsDelete &&
+                                s.OrganizationUnitId == line.OrganizationUnitId &&
+                                (s.StandardStatus == StaffingStandardStatus.Active ||
+                                 s.StandardStatus == StaffingStandardStatus.Scheduled) &&
+                                s.EffectiveStartDate <= standardEffectiveDate &&
+                                (!s.EffectiveEndDate.HasValue || s.EffectiveEndDate.Value >= standardEffectiveDate))
+                    .OrderByDescending(s => s.EffectiveStartDate)
+                    .ThenByDescending(s => s.VersionNumber)
+                    .FirstOrDefaultAsync(cancellationToken);
 
                 if (standard != null)
                 {
-                    var rec = await _recommendationService.CalculateRecommendationAsync(standard, plan.PeriodStartDate, cancellationToken);
+                    var rec = await _recommendationService.CalculateRecommendationAsync(
+                        standard,
+                        standardEffectiveDate,
+                        cancellationToken);
                     var lineRec = rec.Lines.FirstOrDefault(r => r.PositionId == line.PositionId);
-                    line.RecommendedQuantity = lineRec?.RecommendedQuantity;
-                    line.RecommendationBreakdown = lineRec?.Breakdown;
+                    if (lineRec != null)
+                    {
+                        line.RecommendedQuantity = lineRec.RecommendedQuantity;
+                        line.RecommendationBreakdown = TruncateBreakdown(lineRec.Breakdown ?? lineRec.MissingInput);
+                    }
+                    else
+                    {
+                        line.RecommendedQuantity = null;
+                        line.RecommendationBreakdown = TruncateBreakdown(
+                            $"Jabatan belum tercantum pada standar {standard.StandardNumber}.");
+                    }
+                }
+                else
+                {
+                    // Bersihkan nilai rekomendasi lama apabila tidak ada standar sah yang memenuhi syarat
+                    line.RecommendedQuantity = null;
+                    line.RecommendationBreakdown =
+                        "Belum ada standar kebutuhan tenaga yang disahkan dan berlaku untuk unit pada periode rencana.";
                 }
 
                 // 3. Hitung estimasi biaya internal tanpa penyamaran agar tetap tersimpan di DB
@@ -813,7 +940,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     line.SalaryGradeId,
                     line.ProposedFormationQuantity,
                     line.MonthsInPeriod > 0 ? line.MonthsInPeriod : 12,
-                    plan.ReferenceDate,
+                    formationAsOfDate,
                     cancellationToken);
 
                 line.MonthlyRateSnapshot = cost.MidpointSalary;
@@ -835,6 +962,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             plan.TotalEstimatedCost = plan.Lines.Count == 0
                 ? 0m
                 : (hasCalculatedLine ? totalEstimated : null);
+            plan.UpdateDateTime = DateTime.UtcNow;
+            plan.RowVersion = Guid.NewGuid();
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
@@ -894,6 +1023,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     })
                     .ToList()
             };
+        }
+
+        private static (bool Success, int StatusCode, string Message) ValidateReferenceDate(
+            DateOnly referenceDate,
+            DateOnly periodEndDate)
+        {
+            if (referenceDate == default || referenceDate.Year < 1900 || referenceDate.Year > 2200)
+            {
+                return (false, 422, "Tanggal acuan wajib diisi dengan tanggal yang valid.");
+            }
+
+            if (periodEndDate != default && referenceDate > periodEndDate)
+            {
+                return (false, 422, "Tanggal acuan tidak boleh melewati akhir periode rencana.");
+            }
+
+            return (true, 200, string.Empty);
+        }
+
+        private static string? TruncateBreakdown(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var trimmed = text.Trim();
+            return trimmed.Length <= 1000 ? trimmed : trimmed[..1000];
         }
 
         private static Guid GetCurrentUserId(ClaimsPrincipal user)
