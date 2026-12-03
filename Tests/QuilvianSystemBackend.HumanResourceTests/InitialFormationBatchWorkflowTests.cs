@@ -664,7 +664,11 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Null(recovered.Data.SubmittedAt);
             Assert.Null(recovered.Data.WorkflowInstanceId);
             Assert.False(recovered.Data.HasWorkflowIntegrityIssue);
-            Assert.Contains("Pemulihan ke Draft", recovered.Data.Notes);
+            Assert.Contains("Pemulihan ke Draf oleh", recovered.Data.Notes);
+            // PLAN-REPAIR-021 M3: jam WIB, bukan UTC, dan tanpa istilah Inggris "Draft".
+            Assert.Contains(" WIB][", recovered.Data.Notes);
+            Assert.DoesNotContain("UTC", recovered.Data.Notes);
+            Assert.DoesNotContain("Draft", recovered.Data.Notes);
             draftRowVersion = recovered.Data.RowVersion;
         }
 

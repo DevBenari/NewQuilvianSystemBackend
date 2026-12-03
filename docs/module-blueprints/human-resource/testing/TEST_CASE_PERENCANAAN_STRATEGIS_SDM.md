@@ -7,7 +7,7 @@
 | Tujuan | Memastikan 9 layar siap dipakai klien rumah sakit: bisa dibuka, datanya benar, aturan isian sama dengan backend, pesan galat jelas, dan tidak ada istilah teknis |
 | Dipakai untuk | (1) uji otomatis oleh agen di Chrome (headed) dan (2) lembar UAT klien — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (build produksi), backend `https://localhost:7184`, DB dev `QuilvianNewDevHamzah` |
-| Status | **Lulus** — 74/74 test case pada branch frontend `HamzahV2` + perbaikan PLAN-REPAIR-011 (1 Desember 2026); rincian di bagian 4 |
+| Status | **Lulus** — 74/74 test case pada branch frontend `HamzahV2` + perbaikan PLAN-REPAIR-011 (1 Desember 2026); rincian di bagian 4. **Putaran go-live 3 Desember 2026:** 99/99 titik regresi, 16/16 titik go-live, uji tulis nyata 5 layar lulus; temuan → PLAN-REPAIR-021 (bagian 4.1) |
 
 ## 1. Cakupan
 
@@ -168,6 +168,29 @@ Prioritas: **P0** layar terbuka tanpa galat · **P1** aturan bisnis, izin, isi k
 
 **Jumlah: 74 test case** (P0 11 · P1 33 · P2 20 · P3 1 · P4 7 · P5 2).
 
+### 3.11 Kesiapan go-live (ditambahkan 3 Desember 2026)
+
+| ID | Prio | Langkah | Hasil yang diharapkan |
+| --- | :---: | --- | --- |
+| UM-01 (rev.) | P0 | Lihat sidebar grup Perencanaan Strategis SDM | 9 menu dalam 4 kelompok berurutan: **Data Awal & Standar** (Batch Formasi Awal, Standar Kebutuhan Tenaga), **Analisis & Perencanaan** (Analisa Beban Kerja, Rencana Tahunan, Formasi Pegawai, Evaluasi Kebutuhan), **Pemenuhan Kebutuhan** (Pengajuan Kebutuhan Tenaga, Antrean Rekrutmen), **Pengaturan** (Pengaturan Perencanaan) |
+| GL-01 | P0 | Buka halaman detail setiap data nyata di DB (11 dokumen: rencana, 2 standar, 2 formasi, 2 pengaturan RS, 2 pengajuan, batch, angka beban) | Terbuka tanpa galat 4xx/5xx; tanpa istilah teknis, status berbahasa Inggris, atau teks rusak (`undefined`, `NaN`, `Invalid Date`) |
+| GL-02 | P1 | Detail Rencana Tahunan Draf tanpa tanggal acuan → Simpan; pilih tanggal → Simpan | Isian "Tanggal Acuan Gap" wajib: pesan "Tanggal Acuan Gap wajib dipilih." tanpa kiriman; sesudah dipilih PUT membawa `referenceDate` |
+| GL-03 | P1 | Ubah justifikasi rencana Draf lalu langsung Hitung Ulang | Perubahan disimpan dulu (PUT), baru `recalculate`; pesan sukses |
+| GL-04 | P2 | Buat Rencana dengan Tanggal Acuan sesudah Akhir Periode | "Tanggal acuan tidak boleh melewati akhir periode rencana."; tanpa kiriman |
+| GL-05 | P1 | Login Kepala Bagian SDM dan Staf Administrasi Kepegawaian | Kedua akun melihat dan bisa membuka 9 menu |
+
+### 3.12 Uji tulis nyata ke DB dev (izin pengguna 3 Desember 2026; data bertanda `[UJI-PSS-1203]`, dibersihkan sesudahnya)
+
+| ID | Prio | Langkah | Hasil yang diharapkan |
+| --- | :---: | --- | --- |
+| N-ABK | P0 | Angka Beban: tambah, lalu ubah nilai | POST & PUT 200; nilai baru tampil sesudah muat ulang |
+| N-PKT | P0 | Pengajuan: buat draf 1 kursi → Ubah Draf + kursi ke-2 (0,5) → Simpan Draf | POST & PUT 200 (jalur yang dulu 409); 2 kursi; nomor `REQ-000004` satu strip |
+| N-PKT-AJU | P0 | Staf Adm. Kepegawaian: Ajukan → Tarik Kembali | submit & withdraw 200; status Diajukan lalu Ditarik |
+| N-RT | P0 | Rencana Tahunan 2028: buat → tambah baris + Tanggal Acuan Gap → Simpan → Hitung Ulang | POST/PUT/recalculate 200; baris tampil dengan nama; tanggal acuan baru tersimpan |
+| N-SKT | P0 | Standar: versi baru → tambah baris → Simpan Draf dua kali | POST + 2× PUT 200 |
+| N-BFA | P0 | Batch: baru (Periksa Baris + Simpan) → tambah baris ke-2 → Simpan | validate 200, POST 201, PUT 200; 2 baris sesudah muat ulang |
+| N-T13 | P1 | Staf Adm. Kepegawaian: Batalkan kursi REQ--000002 #2 | Diteruskan ke alur T13 (Kepala Bagian SDM); bila lowongan masih aktif ditolak dengan pesan "Tutup lowongan terlebih dahulu." |
+
 ## 4. Hasil uji
 
 Uji otomatis di Chrome headed lewat CDP (`QuilvianSystemFrontendDev/test-with-agy/scripts/pss-1130-0[1-7]-*.mjs`,
@@ -197,10 +220,33 @@ PKT-13 diperiksa lewat kode dan build backend.
 | AR-01…AR-03 | ✅ 3/3 | — |
 | RT-01…RT-09 | ✅ 9/9 | Validasi periode; nama unit/jabatan/grade; Ajukan meminta simpan dulu |
 
+### 4.1 Putaran go-live — Kamis, 3 Desember 2026
+
+Kondisi: frontend `HamzahV2` HEAD `3ab455bd4` (bersih, `next dev :3000`), backend `MHamzah` HEAD `820b882a`
+dibangun ke `%TEMP%\qbe-pss-1203` dan dijalankan di `:7184` (backend lama dibangun 09.54, lebih tua dari perubahan
+Rencana Tahunan 10.35, dihentikan atas izin pengguna). Skrip: `pss-1130-0[1-7]-*.mjs` (diperbarui),
+`pss-1203-08-golive.mjs`, `pss-1203-09-nyata.mjs`; screenshot `test-with-agy/screenshots/pss-1130/*-1203`,
+`08-golive`, `09-nyata`.
+
+| Kelompok | Titik | Hasil pertama | Hasil akhir | Catatan |
+| --- | ---: | --- | --- | --- |
+| Regresi 74 test case (99 titik) | 99 | 97 lulus, 2 gagal | **99/99** | Keduanya kesalahan skrip: BFA-02 batas tunggu 4 detik < waktu kompilasi rute dev; RT-01 mengira DB kosong padahal kini ada PLN-000001. UM-01 diperbarui ke 4 kelompok sidebar; UM-06 kini memastikan `innerWidth` benar 390 px (profil Chrome ber-zoom) |
+| Go-live GL-01…GL-05 | 16 | 14 lulus, 2 gagal | **16/16** (GL-01.10 dengan catatan data) | GL-02 kesalahan selektor skrip. GL-01.10: catatan IFB-000001 memuat "UTC/Draft" (teks sistem → [PLAN-REPAIR-021](../docs/plan-repair/plan-repair-021-perencanaan-strategis-sdm-siap-go-live.md) M3) dan "workflow T10" (ketikan pengguna, dikecualikan seperti UM-05.BFA) |
+| Uji tulis nyata N-* | 8 | 6 lulus, 1 terhalang akun, 1 terhalang aturan | **7/8 + 1 terhalang aturan bisnis yang benar** | N-PKT: superadmin tanpa data pegawai tidak bisa Ajukan (→ M2), diulang dengan Staf Adm. Kepegawaian = lulus. N-T13: ditolak "Tutup lowongan terlebih dahulu" karena REQ--000002 masih punya lowongan aktif |
+| ESLint folder menu | — | 0 error, 1 peringatan lama | sama | `react-hooks/set-state-in-effect` di layar Pengaturan |
+| `npm run build` | — | lulus | — | 18 rute `/hr/workforce-planning/*` terdaftar |
+| Unit test FE khusus menu | 33 | 33/33 | — | 6 test struktur sidebar SDM gagal karena label kelompok baru (bukan kode menu ini) |
+| Unit test backend menu (proyek uji scratch, 7 berkas) | 42 | 36/41 (5 gagal fixture `UserCode`) | **42/42** | Fixture `ManpowerPlanSalaryGradeAndCostTests` diperbaiki; +1 test M2 |
+| Akses akun Bagian SDM | 2 | 2/2 | — | Kepala Bagian SDM & Staf Adm. Kepegawaian: 9/9 menu terbuka |
+
+Data uji tulis nyata (REQ-000004, PLN-000002, STD-000003, IFB-000002, 1 angka beban, 1 alur persetujuan Ditarik,
+2 potret gap) dihapus dengan `pss-1203-12-bersih.sql` — verifikasi 0 sisa. REQ--000003 (kejadian 30 Nov) dihapus
+atas keputusan pengguna. Langkah persetujuan T13 "Kepala Bagian SDM" ditambahkan dan dibiarkan.
+
 **Catatan kejadian (30 Nov 2026, 11.34 WIB):** satu pengajuan uji **REQ--000003** (Draf, 2 kursi, alasan
 "Tambahan perawat untuk pembukaan bed baru") tersimpan di DB dev karena kasus PKT-08 dijalankan sendiri
 sehingga tiruan POST dari PKT-05 ikut terlewati. Sejak itu pustaka uji memblokir semua tulis yang tidak
-ditiru (dibuktikan: POST tanpa tiruan dijawab 418). Data itu belum dihapus — menunggu keputusan pemilik.
+ditiru (dibuktikan: POST tanpa tiruan dijawab 418). Data itu dihapus 3 Desember 2026 atas keputusan pemilik (`pss-1203-hapus-req3.sql`).
 
 **Catatan data:** selama sesi pihak lain menambah angka beban "Simulasi UAT…" dan STD-000001 di DB dev;
 ABK-01/SKT-01 menerima "kosong atau ada data". Alasan yang diketik pengguna pada riwayat IFB-000001 masih

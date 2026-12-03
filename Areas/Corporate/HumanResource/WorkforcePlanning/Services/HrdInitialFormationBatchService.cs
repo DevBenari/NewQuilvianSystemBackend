@@ -1802,7 +1802,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 brokenWorkflow.WorkflowStatus = WorkflowValueConstants.WorkflowStatus.Cancelled;
                 brokenWorkflow.CancelledAt = now;
-                brokenWorkflow.CancellationReason = $"Dibatalkan saat pemulihan batch {batch.BatchNumber} ke Draft oleh {actorName}: {request.Reason.Trim()}";
+                brokenWorkflow.CancellationReason = $"Dibatalkan saat pemulihan batch {batch.BatchNumber} ke Draf oleh {actorName}: {request.Reason.Trim()}";
                 brokenWorkflow.IsActive = false;
                 brokenWorkflow.UpdateDateTime = now;
                 brokenWorkflow.UpdateBy = currentUserId;
@@ -1820,7 +1820,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             batch.UpdateDateTime = now;
             batch.UpdateBy = currentUserId;
 
-            var recoveryNote = $"[{now:yyyy-MM-dd HH:mm:ss} UTC][Pemulihan ke Draft oleh {actorName}]: Status batch dikembalikan dari Menunggu Persetujuan ke Draf karena alur persetujuan belum terbentuk. Alasan: {request.Reason.Trim()}";
+            // PLAN-REPAIR-021 M3: catatan ini tampil apa adanya di layar klien → jam WIB dan istilah Indonesia ("Draf").
+            var recoveryNote = $"[{now.AddHours(7):dd-MM-yyyy HH.mm} WIB][Pemulihan ke Draf oleh {actorName}]: Status batch dikembalikan dari Menunggu Persetujuan ke Draf karena alur persetujuan belum terbentuk. Alasan: {request.Reason.Trim()}";
             batch.Notes = string.IsNullOrWhiteSpace(batch.Notes) ? recoveryNote : $"{batch.Notes}\n{recoveryNote}";
 
             await _dbContext.SaveChangesAsync(cancellationToken);

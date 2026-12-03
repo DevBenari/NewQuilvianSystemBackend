@@ -159,10 +159,10 @@ public sealed class ManpowerPlanSalaryGradeAndCostTests : IDisposable
             });
 
         ctx.Users.AddRange(
-            new ApplicationUser { Id = _userHartiniId, UserName = "hartini", Email = "hartini.sulistyowati@rsmmc.local", IsActive = true },
-            new ApplicationUser { Id = _userNoviId, UserName = "novi", Email = "novi.ariyanti@rsmmc.local", IsActive = true },
-            new ApplicationUser { Id = _userFinanceManagerId, UserName = "finance", Email = "finance.manager@rsmmc.local", IsActive = true },
-            new ApplicationUser { Id = _userAuditorCostId, UserName = "auditor", Email = "auditor@rsmmc.local", IsActive = true });
+            new ApplicationUser { Id = _userHartiniId, UserName = "hartini", UserCode = "HARTINI1", Email = "hartini.sulistyowati@rsmmc.local", IsActive = true },
+            new ApplicationUser { Id = _userNoviId, UserName = "novi", UserCode = "NOVI0001", Email = "novi.ariyanti@rsmmc.local", IsActive = true },
+            new ApplicationUser { Id = _userFinanceManagerId, UserName = "finance", UserCode = "FINANCE1", Email = "finance.manager@rsmmc.local", IsActive = true },
+            new ApplicationUser { Id = _userAuditorCostId, UserName = "auditor", UserCode = "AUDITOR1", Email = "auditor@rsmmc.local", IsActive = true });
 
         ctx.ApplicationUserOrganizations.AddRange(
             new ApplicationUserOrganization
