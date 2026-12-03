@@ -159,6 +159,54 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
         }
 
         [Fact]
+        public async Task Satuan_bukan_untuk_obat_boleh_untuk_barang_umum_tetapi_ditolak_untuk_obat()
+        {
+            using var database = TestDatabase.Create();
+            var actor = Guid.NewGuid();
+            var pcs = new MstMeasurement
+            {
+                Id = Guid.NewGuid(), MeasurementCode = "PCS", MeasurementName = "Pcs",
+                IsForDrug = false, IsActive = true, CreateDateTime = DateTime.UtcNow, CreateBy = actor
+            };
+            var drugCategory = new MstDrugCategory
+            {
+                Id = Guid.NewGuid(), DrugCategoryCode = "DGC-UJI", DrugCategoryName = "Obat Uji",
+                IsActive = true, CreateDateTime = DateTime.UtcNow, CreateBy = actor
+            };
+
+            await using (var context = database.CreateContext())
+            {
+                await CategoryTypeSeeder.SeedAsync(context, actor);
+                context.Add(pcs);
+                context.Add(drugCategory);
+                await context.SaveChangesAsync();
+            }
+
+            await using var check = database.CreateContext();
+            var generalCategoryId = await check.Set<MstDrugCategory>()
+                .Where(c => c.DrugCategoryCode == "LGC-GEN-ATK").Select(c => c.Id).SingleAsync();
+            var service = new DrugRegistrationService(check, null!);
+
+            var general = await service.ValidateRequestAsync(null, Request(r =>
+            {
+                r.DrugCategoryId = generalCategoryId;
+                r.DrugName = "Pulpen";
+                r.BaseUnitMeasurementId = pcs.Id;
+            }));
+            Assert.True(general.IsValid, general.ErrorMessage);
+
+            // Kategori lama tanpa tipe = kategori obat: satuan wajib bertanda untuk obat.
+            var drug = await service.ValidateRequestAsync(null, Request(r =>
+            {
+                r.DrugCategoryId = drugCategory.Id;
+                r.DrugName = "Obat";
+                r.BaseUnitMeasurementId = pcs.Id;
+            }));
+            Assert.False(drug.IsValid);
+            Assert.Contains("Measurement", drug.ErrorMessage);
+        }
+
+        [Fact]
         public async Task Master_tipe_kategori_menolak_kode_kembar()
         {
             using var database = TestDatabase.Create();

@@ -72,7 +72,7 @@ Seeder `CategoryTypeSeeder` (aktif bila `Seeders:RunCategoryTypeSeed=true`) meng
 | --- | --- |
 | Build backend (`SkipMigrationMetadata=true`) | Berhasil |
 | QBE Strict (Integration..`Ikbal`) | PASS, 0 pelanggaran |
-| Uji backend terisolasi (`KatalogBarangTests` dan `PermissionMatrixTests`) | 305/305 lulus |
+| Uji backend terisolasi (`KatalogBarangTests` dan `PermissionMatrixTests`) | 306/306 lulus |
 | Uji unit frontend `katalog-barang.test.mjs` | 11/11 lulus. Seluruh suite: 254 gagal dari 5985, dibanding 255 gagal dari 5975 tanpa perubahan ini. Kegagalan ada di modul lain. |
 | Migrasi lokal `QuilvianNewDevIkbalFr` | Berhasil. Jumlah data lama tidak berubah. |
 | Uji API manual (tambah, detail, filter, ringkasan, nonaktif, validasi) | Lulus. Data uji sudah di-soft-delete. |
@@ -81,5 +81,5 @@ Seeder `CategoryTypeSeeder` (aktif bila `Seeders:RunCategoryTypeSeed=true`) meng
 ## 7. Terbuka
 
 1. **Batch dan tanggal kadaluarsa di master barang.** Task Input Barang Medis/Umum memintanya di master, sedangkan task Form Input Obat menyatakan batch dan kadaluarsa seharusnya di data stok. Ini menunggu konfirmasi pemilik task.
-2. Satuan non-obat untuk barang umum belum diuji dengan data nyata, karena database lokal belum punya satuan dengan `IsForDrug = false`.
-3. Belum ada halaman frontend untuk mengelola Tipe Kategori. API-nya sudah tersedia, dan sesuai task data awal cukup diisi seeder.
+2. ~~Satuan non-obat untuk barang umum belum diuji~~. Sekarang dikunci uji `Satuan_bukan_untuk_obat_boleh_untuk_barang_umum_tetapi_ditolak_untuk_obat`.
+3. ~~Halaman Tipe Kategori~~. Sekarang sudah tersedia di Master Data > Farmasi > Tipe Kategori (`/health-services/master-data/category-types`) dengan izin `CategoryType:Read`.
