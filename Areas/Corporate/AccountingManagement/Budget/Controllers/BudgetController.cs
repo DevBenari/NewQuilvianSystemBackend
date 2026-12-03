@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
@@ -84,6 +85,124 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
             return ToActionResult(hasil);
         }
 
+        [HttpPut("{id:guid}/lines")]
+        [AccessAction("Update", "Update Budget", Description = "Menyimpan seluruh baris anggaran Draft atau Ditolak", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> ReplaceLines(Guid id, [FromBody] ReplaceBudgetLinesRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var (hasil, galat) = await _service.ReplaceLinesAsync(id, request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Lines", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil, galat);
+        }
+
+        [HttpPost("{id:guid}/lines/import")]
+        [AccessAction("Update", "Update Budget", Description = "Mengunggah CSV pengganti seluruh baris anggaran", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        [RequestSizeLimit(AccBudgetService.BatasUkuranBerkas + 1024 * 1024)]
+        public async Task<IActionResult> ImportLines(Guid id, [FromForm] IFormFile? file, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var (hasil, galat) = await _service.ImportLinesAsync(id, file, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Lines", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil, galat);
+        }
+
+        [HttpGet("{id:guid}/lines/export")]
+        [AccessAction("Read", "Read Budget", Description = "Mengunduh baris atau templat anggaran sebagai CSV", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("Budget", "Read")]
+        public async Task<IActionResult> ExportLines(Guid id, CancellationToken ct)
+        {
+            var hasil = await _service.BuildLinesCsvAsync(id, ct);
+
+            if (!hasil.Success) return ToActionResult(hasil);
+
+            return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
+        }
+
+        [HttpPost("{id:guid}/submit")]
+        [AccessAction("Update", "Update Budget", Description = "Mengajukan anggaran Draft atau Ditolak untuk disetujui", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> Submit(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.SubmitAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Submit", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/withdraw")]
+        [AccessAction("Update", "Update Budget", Description = "Menarik kembali pengajuan anggaran oleh pengajunya", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("Budget", "Update")]
+        public async Task<IActionResult> Withdraw(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.WithdrawAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Withdraw", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/approve")]
+        [AccessAction("Approve", "Approve Budget", Description = "Menyetujui anggaran yang diajukan pengguna lain", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("Budget", "Approve")]
+        public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.ApproveAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Approve", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/reject")]
+        [AccessAction("Approve", "Approve Budget", Description = "Menolak anggaran yang diajukan pengguna lain beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("Budget", "Approve")]
+        public async Task<IActionResult> Reject(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.RejectAsync(id, request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Reject", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/revise")]
+        [AccessAction("Create", "Create Budget", Description = "Membuat versi revisi dari anggaran yang disetujui", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("Budget", "Create")]
+        public async Task<IActionResult> Revise(Guid id, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.ReviseAsync(id, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Revise", hasil.Success, hasil.StatusCode, hasil.Message, hasil.Data?.Id ?? id);
+
+            return ToActionResult(hasil);
+        }
+
         [HttpDelete("{id:guid}")]
         [AccessAction("Delete", "Delete Budget", Description = "Menghapus anggaran Draft atau Ditolak", AccessType = AccessTypes.Delete, SortOrder = 5)]
         [AccessPermission("Budget", "Delete")]
@@ -108,7 +227,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
                 CanCreate: await Boleh("Create"),
                 CanUpdate: await Boleh("Update"),
                 CanApprove: await Boleh("Approve"),
-                CanDelete: await Boleh("Delete"));
+                CanDelete: await Boleh("Delete"),
+                ActorUserId: GetCurrentUserId());
         }
 
         private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
@@ -116,6 +236,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
             return result.Success
                 ? StatusCode(result.StatusCode, ApiResponse<T>.Ok(result.Data, result.Message))
                 : StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message));
+        }
+
+        private IActionResult ToActionResult<T>(AccountingServiceResult<T> result, List<BudgetImportErrorResponse> galat)
+        {
+            if (result.Success || galat.Count == 0) return ToActionResult(result);
+
+            return StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message, galat));
         }
 
         private IActionResult IdentitasTidakValid()
