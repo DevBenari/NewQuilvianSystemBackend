@@ -93,14 +93,44 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 async () => await _ambulanceTariffService.UpdateAsync(tariffCode, request, GetCurrentUserId(), cancellationToken),
                 "Tarif ambulans berhasil diperbarui.");
 
-        private async Task<IActionResult> RunAmbulanceTariffAsync(
-            Func<Task<AmbulanceTariffSlotResponse>> operation,
+        // Pengaturan Cakupan Penjamin biaya ambulans: satu-satunya yang diubah adalah IsCoveredByInsuranceDefault kategori
+        // AMBULANCE (kolom yang sudah ada, dibaca resolver harga dan kalkulasi Billing). Rute memakai "ambulance-coverage"
+        // (bukan "ambulance/coverage") agar tidak bertabrakan dengan rute slot "ambulance/{tariffCode}".
+        [HttpGet("ambulance-coverage")]
+        [ProducesResponseType(typeof(ApiResponse<QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos.AmbulanceCoverageSettingResponse>), StatusCodes.Status200OK)]
+        [AccessAction("Read", "Read Ambulance Coverage Setting", Description = "Melihat pengaturan cakupan penjamin biaya ambulans", AccessType = AccessTypes.Read, SortOrder = 9)]
+        [AccessPermission("Tariff", "Read")]
+        public async Task<IActionResult> GetAmbulanceCoverageSetting(
+            [FromServices] BillingAmbulanceCoverageSettingService settingService,
+            CancellationToken cancellationToken)
+        {
+            var result = await settingService.GetAsync(cancellationToken);
+            return Ok(ApiResponse<QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos.AmbulanceCoverageSettingResponse>.Ok(
+                result, "Pengaturan cakupan penjamin biaya ambulans berhasil diambil."));
+        }
+
+        [HttpPut("ambulance-coverage")]
+        [ProducesResponseType(typeof(ApiResponse<QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos.AmbulanceCoverageSettingResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [AccessAction("Update", "Update Ambulance Coverage Setting", Description = "Mengubah pengaturan cakupan penjamin biaya ambulans", AccessType = AccessTypes.Update, SortOrder = 10)]
+        [AccessPermission("Tariff", "Update")]
+        public Task<IActionResult> UpdateAmbulanceCoverageSetting(
+            [FromBody] QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Dtos.UpdateAmbulanceCoverageSettingRequest request,
+            [FromServices] BillingAmbulanceCoverageSettingService settingService,
+            CancellationToken cancellationToken)
+            => RunAmbulanceTariffAsync(
+                async () => await settingService.UpdateAsync(request.IsCoverableByInsurance, GetCurrentUserId(), cancellationToken),
+                "Pengaturan cakupan penjamin biaya ambulans berhasil disimpan.");
+
+        private async Task<IActionResult> RunAmbulanceTariffAsync<TResponse>(
+            Func<Task<TResponse>> operation,
             string successMessage)
         {
             try
             {
                 var result = await operation();
-                return Ok(ApiResponse<AmbulanceTariffSlotResponse>.Ok(result, successMessage));
+                return Ok(ApiResponse<TResponse>.Ok(result, successMessage));
             }
             catch (KeyNotFoundException exception)
             {

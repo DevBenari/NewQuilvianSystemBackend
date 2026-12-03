@@ -16,7 +16,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.S
 /// (harga di <c>NormalPrice</c>); tidak ada tabel baru dan tidak ada nominal bawaan: harga diisi petugas yang berwenang.
 ///
 /// Kategori AMBULANCE dibuat bila belum ada, dengan <c>IsCoveredByInsuranceDefault = false</c> (biaya ambulans tidak
-/// diasumsikan ditanggung penjamin sampai pemilik proses memutuskan).
+/// diasumsikan ditanggung penjamin sampai pemilik proses memutuskan). Keputusan itu dinyalakan lewat pengaturan Cakupan
+/// Penjamin (<see cref="BillingAmbulanceCoverageSettingService"/>), bukan dengan mengubah bawaan di sini.
 /// </summary>
 public sealed class BillingAmbulanceTariffService
 {

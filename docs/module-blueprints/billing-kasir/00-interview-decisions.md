@@ -3868,3 +3868,37 @@ Yang tetap berlaku dan perlu diketahui desain:
 - `BKC-DEC-170` tetap berlaku: tidak ada jalur ketik manual sebagai pengecualian.
 - Mekanisme yang benar-benar menutup jalur ketik hari ini hanya blokir tujuh domain klinis untuk Rawat Jalan dan Rawat Inap (F8). Untuk kunjungan `Emergency`, `MedicalCheckup`, `Telemedicine`, `Unknown`, dan domain di luar tujuh itu, `POST /invoices/from-source` masih menerima `DoctorShare` dari pemanggil. Pencabutan ini **tidak mengubah** keadaan tersebut.
 - Bila desain menemukan jalur itu bertentangan dengan `BKC-DEC-170`, desain wajib mengangkatnya sebagai pertanyaan baru, bukan menutupnya diam-diam.
+
+---
+
+## Pass `/grill-me` (Amendment) — Jawaban surat Accounting nomor 20: kontrak sumber data pajak, 3 Desember 2026
+
+| Field | Nilai |
+|---|---|
+| Masukan | `docs/module-blueprints/accounting/evidence/20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md`, butir `20.11`..`20.14` |
+| Pemilik | Yasmin (owner Billing/Kasir) |
+| Source dibaca | Backend `8ba5507b` (branch `Yasmina`) |
+| Catatan lintas modul | Pass ini dijalankan bersama jawaban Finance, Payroll, dan Medical Fee. Scope dan fakta source lengkap ada di `finance-management/00-interview-decisions.md`, bagian *Pass `/grill-me` (Amendment) — Jawaban surat Accounting nomor 20*, keputusan `FIN-DEC-293` dan fakta `F-PJK-01`..`09` |
+
+Fakta Billing yang dipakai: Billing memungut PPN Keluaran hanya atas obat/alkes (`IsPharmacy`) pada kunjungan non-rawat inap bila ada aturan pajak aktif, sesuai `BKC-DEC-076`..`083` (`F-PJK-07`); Billing tidak punya jalur kejadian akuntansi sendiri dan tidak ada penomoran faktur pajak di source mana pun (`F-PJK-08`).
+
+| ID | Jenis | Rumusan | Pemilik | Status | Disetujui | Dasar / Tautan |
+|---|---|---|---|---|---|---|
+| `BKC-DEC-179` | Decision | **Billing meratifikasi aturan 1–4 surat Accounting 20 (`ACC-DEC-218`..`221`) beserta baris PPN Keluaran di tabel bagian 7, dengan koreksi isi baris:** porsi Billing hanya obat/alkes pada kunjungan non-rawat inap (rawat jalan, IGD, MCU, telemedicine, OTC); rawat inap dibebaskan (`BKC-DEC-076`..`083`). Badan hukum pada baris antarmuka Billing mengikuti badan hukum yang dicap Finance pada kejadian akuntansinya (`FIN-DEC-294`). Toleransi rekonsiliasi Rp 0 dapat dipenuhi karena sisa pembulatan PPN dibebankan ke komponen terakhir (`BillingCalculationService.ApplyInvoiceTax`). **Contoh:** invoice rawat jalan dengan obat Rp 200.000 dan tarif PPN aktif 11% menghasilkan PPN Rp 22.000 yang tampil di antarmuka Billing; invoice rawat inap dengan obat yang sama tidak menghasilkan baris PPN. **Akibat:** satu task antarmuka baca masuk roadmap Billing (jadwal diputuskan terpisah) | Yasmin | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 1, pilihan A; menjawab `20.11` |
+| `BKC-DEC-180` | Decision | **Jalan PPN Keluaran ke buku besar dan faktur pajaknya (`20.12`..`20.14`).** (1) **`20.12`:** dijawab oleh `BKC-DEC-076`..`083` — PPN Keluaran dipungut atas obat/alkes pada kunjungan non-rawat inap; rawat inap dibebaskan. Keberadaan aturan pajak aktif di database diperiksa lewat layar Billing › Master Data › Aturan Pajak (`/health-services/billing-management/master-data/tax-rule`) atau SQL baca-saja atas `MstTaxRule` (`IsActive`, `EffectiveFrom`/`EffectiveTo`); kepastian hukumnya milik PIC Pajak. (2) **`20.13`:** nilai PPN ikut fakta tagihan/penerimaan pada serah terima Billing → Finance yang sudah ada; Finance yang membukukannya lewat kode baru (`FIN-DEC-299`). Billing **tidak** membangun jalur kejadian akuntansi sendiri. Ruas PPN pada fakta serah terima dan saat pengakuan PPN ditetapkan di desain bersama PIC Pajak (`BKC-OQ-152`). (3) **`20.14`:** Quilvian **tidak** menomori faktur pajak keluaran pada rilis ini. Bila faktur diwajibkan (misalnya diminta penjamin atau perusahaan), PIC Pajak menerbitkannya di Coretax; baris antarmuka Billing mengirim nomor faktur kosong dengan alasan "faktur pajak dikelola di luar Quilvian". Kasir tidak mendapat isian baru. Pelaporan PPN atas transaksi pasien perorangan dikonfirmasi PIC Pajak. **Contoh:** obat rawat jalan Rp 200.000 + PPN Rp 22.000 (contoh tarif) dibayar tunai 3 Agustus 2027; baris antarmuka Billing menampilkan PPN Rp 22.000 dengan nomor faktur kosong beralasan | Yasmin | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 7, pilihan A; menjawab `20.12`, `20.13`, `20.14`. Pasangan `FIN-DEC-299` |
+
+| ID | Jenis | Isi | Owner | Status / Memblokir |
+|---|---|---|---|---|
+| `BKC-OQ-152` | Open Question | Ruas nilai PPN pada fakta serah terima Billing → Finance, saat pengakuan PPN Keluaran (tagihan final atau pembayaran), dan cara pelaporan PPN atas transaksi pasien perorangan | Yasmin (Billing dan Finance) bersama PIC Pajak | `OPEN` — memblokir `DESIGN` jalur PPN Keluaran (`BKC-DEC-180`, `FIN-DEC-299`) |
+| `A-BKC-PJK-01` | Assumption | Baris antarmuka pajak Billing memakai aturan penyamaran `FIN-DEC-298`: nama pasien selalu disamarkan; nama penjamin atau perusahaan tampil utuh; NPWP/NIK hanya empat digit terakhir | Yasmin | `Assumption` — dapat dikoreksi |
+
+Kriteria penerimaan tambahan:
+
+- `BKC-AC-127` (`BKC-DEC-179`): **Gerbang PPN pada antarmuka.** Invoice rawat jalan dengan obat Rp 200.000 dan aturan PPN aktif menghasilkan satu baris PPN Keluaran pada masa tanggal invoice; invoice rawat inap dengan obat yang sama tidak menghasilkan baris; masa tanpa invoice kena PPN mengembalikan daftar kosong, bukan kegagalan.
+- `BKC-AC-128` (`BKC-DEC-180`): **Faktur di luar Quilvian.** Setiap baris PPN Keluaran Billing mengirim nomor faktur kosong dengan alasan "faktur pajak dikelola di luar Quilvian"; tidak ada isian faktur baru di layar kasir.
+
+| ID | Jenis | Rumusan | Pemilik | Status | Disetujui | Dasar / Tautan |
+|---|---|---|---|---|---|---|
+| `BKC-DEC-181` | Decision | **PPN Keluaran obat/alkes diakui saat tagihan final; transaksi pasien perorangan dilaporkan sebagai rekap per masa (menutup bagian ketetapan pajak `BKC-OQ-152`; disahkan Yasmin selaku PIC Pajak, `FIN-DEC-301`).** (1) PPN masuk masa pajak **tanggal tagihan final** (saat penyerahan), tidak menunggu pembayaran — juga untuk porsi PPN yang ditanggung asuransi (`BKC-DEC-077`). (2) Kejadian `PPN-KELUARAN-PENJUALAN` (`FIN-DEC-299`) terbit saat tagihan final; pembatalan atau koreksi tagihan menerbitkan pembaliknya pada tanggal koreksi. (3) Transaksi pasien perorangan direkap per masa dari antarmuka PPN Billing sebagai bahan pelaporan; faktur individual hanya diterbitkan PIC Pajak di Coretax bila diminta penjamin atau perusahaan (`BKC-DEC-180`). (4) **Ruas PPN pada fakta serah terima Billing → Finance** adalah urusan teknis dan ditetapkan saat desain (sisa `BKC-OQ-152`, tidak memblokir ketetapan pajak). **Contoh:** Rina, pasien rawat jalan peserta asuransi, menebus obat Rp 300.000 + PPN Rp 33.000 (contoh tarif) pada 3 Agustus 2027; asuransi menanggung 100% dan membayar 15 Oktober; PPN Rp 33.000 masuk masa **Agustus** | Yasmin selaku PIC Pajak | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan PIC Pajak 4, pilihan A. Kelaziman "PPN terutang saat penyerahan" dan syarat pelaporan konsumen akhir di Coretax ditandai "perlu dicek" pada rekomendasi; disahkan sebagai ketetapan PIC Pajak |
+
+`BKC-OQ-152` — bagian ketetapan pajak (saat pengakuan dan pelaporan) **ditutup** oleh `BKC-DEC-181`; bagian ruas PPN pada fakta serah terima tetap terbuka sebagai butir **desain** (pemilik: Yasmin, Billing dan Finance), tidak lagi memblokir ketetapan.
