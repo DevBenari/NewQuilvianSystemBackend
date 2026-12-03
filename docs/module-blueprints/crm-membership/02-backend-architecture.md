@@ -10,6 +10,7 @@
 | Backend SHA desain | `1aecf642` |
 | Applicability | `TOUCHED LEGACY` untuk `MstPatientMembership`, `MstMembershipTier`, `PatientMembershipController`, `MstPatient`. `NEW CODE` untuk service, history, dan hosted service baru |
 | Slice | S1a, S1b, S3, S4 (kontrak manfaat), S5. S2 (iuran) hanya titik sambung, menunggu `DEC-CRM-001` |
+| Revisi 1b | 2026-12-03, **`approved`** oleh Yoga Aji Pratama, 2026-12-03 (`CRM-DEC-053`), termasuk `CRM-ASM-003`, `CRM-ASM-004`, `CRM-DEC-051`, `052`. Menambah bagian 11–20 di akhir dokumen: Rekap Iuran Membership (`S6`), serta sisi CRM dari `S2a`/`S2b`/`S2c`. Masukan: `CRM-DEC-034` s.d. `050`, `CRM-ASM-001`/`002`, capability map pass 5 (`CRM-CAP-017` s.d. `033`), gerbang revisi 1b, arsitektur domain revisi 1b. Backend SHA `06e5707c`. Bagian 1–10 di atas tetap revision 1 `approved` |
 
 ## 1. Bounded Context dan Ownership
 
@@ -334,3 +335,452 @@ Nilai iuran, diskon, dan jendela waktu **MUST NOT** di-hardcode di controller at
 | Billing → Membership: iuran lunas | `PatientMembershipService.ConfirmFeePaidAsync(membershipId, chargeReferenceId, paidAt)`, idempoten berdasarkan `chargeReferenceId` | Method dirancang, pemanggilnya menunggu billing |
 | Membership → Billing: batalkan tagihan / minta refund | Permintaan diterbitkan saat batal otomatis, salah input, atau Terjadwal dibatalkan | **OPEN DECISION** |
 | Billing → Membership: manfaat sudah terpakai? (`AG-02`) | Dibutuhkan untuk syarat refund salah input | **OPEN DECISION** |
+
+---
+
+# Revisi 1b — Rekap Iuran Membership dan Sisi CRM dari Tagihan Iuran (2026-12-03, `draft`)
+
+Bagian 11–20 **menambah** revision 1. Bila ada perbedaan, bagian ini yang berlaku untuk slice
+di bawah. Disetujui Yoga Aji Pratama pada 2026-12-03 (`CRM-DEC-053`).
+
+| Field | Nilai |
+|---|---|
+| Slice | `S6` Rekap Iuran Membership. `S2a` sisi CRM (port dan kabar lunas). `S2b` sisi CRM (batal berdana). `S2c` sisi CRM (penerima kabar pembalikan), termasuk kasus tepi yang ditutup pass 5b (`CRM-ASM-003`, `004`, `CRM-DEC-051`, `052`) |
+| Kesiapan masukan | Gerbang revisi 1b: `S6` dan `S2a` `READY_FOR_DOMAIN_DESIGN`, sisi CRM `S2b`/`S2c` siap. Arsitektur domain revisi 1b: `DOMAIN_ARCHITECTURE_PARTIAL`, slice di atas dinyatakan independen (`03-domain-architecture.md` `1b-N`) |
+| Tidak dirancang | Pembatalan tagihan berdana dan refund (`DEC-CRM-006`), pengirim kabar pembalikan (`DEC-CRM-007`), penerimaan resmi dan akuntansi di Finance (`DEC-CRM-009`, `010`). Semuanya hanya dicatat sebagai titik sambung (bagian 20) |
+| Applicability | `NEW CODE` untuk service rekap, workbook, DTO rekap, dan penerima pembalikan. `TOUCHED LEGACY` untuk `PatientMembershipController`, `PatientMembershipService`, `PatientMembershipFeeLinkService`, `IMembershipFeeChargePort`, dan implementasinya di Billing |
+| Migration | **Tidak ada.** Revisi ini tidak menambah atau mengubah tabel maupun kolom (bagian 16) |
+
+Contoh yang dipakai di seluruh bagian ini memakai data samaran: Ibu Sari, Gold, iuran
+Rp 2.400.000.
+
+## 11. Ringkasan Desain untuk Pembaca Umum
+
+1. **Rekap tidak punya tabel sendiri.** Setiap baris rekap dirangkai saat dibuka dari dua sumber:
+   data pendaftaran milik CRM dan data tagihan milik Billing. Karena tidak ada salinan, angka di
+   rekap selalu sama dengan halaman tagihan iuran kasir (AC 25).
+2. **CRM tetap tidak membaca tabel Billing secara langsung.** Billing menyediakan "kueri baca
+   tagihan" lewat port `IMembershipFeeChargePort`. CRM menggabungkannya dengan data
+   membership dalam satu kueri basis data, sehingga saringan, urutan, dan halaman tetap benar
+   (keputusan `AG-05`, bagian 12).
+3. **Batal walau sudah ada dana sebagian.** Membership tetap dibatalkan pada hari ke-7 atau oleh
+   petugas. Dananya tidak disentuh dan tetap tercatat di tagihan Billing. Rekap menampilkannya
+   sebagai "Perlu Refund".
+4. **Penerima kabar pembalikan disiapkan sekarang.** Saat pembayaran yang membuat lunas dibalik,
+   CRM mengembalikan membership ke Menunggu Pembayaran dengan batas bayar baru 7 hari. Untuk
+   upgrade, membership lama dipulihkan. Pengirim kabarnya di Billing menunggu `DEC-CRM-007`,
+   sehingga sampai saat itu penerima hanya diuji dengan pengirim tiruan.
+5. **Izin baru:** `PatientMembership : ReadFeeRecap`, terpisah dari izin Daftar Membership.
+
+## 12. Keputusan Desain `AG-05` — Cara Rekap Membaca Dua Context
+
+| Kandidat | Cara kerja | Masalah | Keputusan |
+|---|---|---|---|
+| (1) Billing menyediakan pencarian rekap lengkap | Billing menyaring membership dan tagihan sekaligus | Billing harus membaca kolom membership lebih banyak lagi, sehingga `AG-06` (Billing membaca tabel membership langsung) melebar. Aturan tanda rekap ikut pindah ke Billing, padahal pemiliknya `BC-MBR` | Ditolak |
+| (2) CRM menyaring datanya sendiri, lalu meminta ringkasan per halaman | `GetSummariesAsync` untuk ID di halaman itu | Saringan Status Bayar, tanggal lunas, dan tanda tidak bisa dihitung sebelum halaman dipotong. Halaman 1 bisa berisi 3 baris walaupun total cocok 40. Jumlah total juga salah | Ditolak |
+| **(3) Port memberi kueri baca tagihan yang dapat digabung** | Billing mengembalikan `IQueryable<MembershipFeeChargeRecapRow>` atas **tabel Billing saja**. CRM menggabungkannya (left join pada `MembershipId`) dengan kueri membership miliknya. Keduanya memakai `ApplicationDbContext` yang sama dalam satu request, sehingga EF Core menerjemahkannya menjadi satu SQL | Port membocorkan `IQueryable`. Diterima karena kedua context berada di satu aplikasi dan satu basis data, dan bentuk baris tetap milik port | **Dipilih** |
+
+Akibat yang diterima: implementasi di Billing hanya boleh memakai tabel Billing
+(`BilMembershipFeeCharges`, `BilMembershipFeeAllocations`). Join ke membership dilakukan di
+CRM. Implementasi port **MUST NOT** memakai `QueryRows()` yang sudah ada, karena kueri itu
+membaca tabel membership.
+
+Contoh: filter "tanggal lunas 1–31 Des 2026, jenis Semua, Status Bayar Lunas" menghasilkan
+satu SQL: membership (jenis Baru/Perpanjangan/Upgrade) left join proyeksi tagihan, disaring
+`SettledAt` antara 30 Nov 17.00 UTC dan 31 Des 17.00 UTC, lalu dihitung, dijumlah, dan dipotong
+per halaman.
+
+## 13. Tabel Kepemilikan Data — Tambahan
+
+| Kelompok data | Modul pemilik | Dipakai modul ini | Dibuat ulang di modul ini |
+|---|---|:---:|---|
+| Tagihan iuran, dana bersih, alokasi, pembalikan (`BilMembershipFeeCharge`, `BilMembershipFeeAllocation`) | Billing-Kasir | Ya, dibaca lewat port | Tidak. Tidak ada salinan jumlah uang di CRM (`INV-12`) |
+| Tender, kwitansi, cara bayar (`BilTender`, `MstPaymentMethod`) | Billing-Kasir | Ya, rincian pembayaran lewat port | Tidak. Nama kasir tidak dibaca (`CRM-DEC-048`) |
+| Rekap Iuran Membership | Patient Management (`BC-MBR`) | Ya, **pemilik** | Tidak ada tabel. Model baca saja (`DC-13`) |
+| Aturan tanda rekap | Patient Management (`BC-MBR`) | Ya, **pemilik** | Ya, sebagai aturan baca di service rekap (`DC-16`) |
+| Penerimaan resmi, jurnal, refund pasien (`FinReceipt`, `FinPatientRefundRequest`) | Finance / Accounting | Tidak | Tidak. Titik sambung saja (`DEC-CRM-006`, `009`, `010`) |
+| Audit unduhan | Platform (`LoggerService`) | Ya | Tidak |
+
+## 14. Class Diagram — Tambahan
+
+### 14.1 Port dan baris baca
+
+```mermaid
+classDiagram
+    class IMembershipFeeChargePort {
+        <<interface>>
+        +EnsureChargeAsync()
+        +CancelChargeAsync()
+        +GetSummariesAsync()
+        +RetryUnconfirmedAsync()
+        +QueryChargeRecapRows() IQueryable~MembershipFeeChargeRecapRow~
+        +GetPaymentLinesAsync(chargeId)
+    }
+    class MembershipFeeChargeRecapRow {
+        +Guid ChargeId
+        +Guid MembershipId
+        +string ChargeNumber
+        +decimal FeeAmount
+        +decimal PaidAmount
+        +string Status
+        +DateTimeOffset PaymentDueAt
+        +DateTimeOffset? SettledAt
+        +DateTimeOffset? CancelledAt
+        +bool HasReversal
+    }
+    class MembershipFeePaymentLine {
+        +DateTimeOffset OccurredAt
+        +string PaymentMethodName
+        +decimal Amount
+        +string? KwitansiNumber
+        +string Status
+        +DateTimeOffset? ReversedAt
+    }
+    class MembershipFeeChargeSummary {
+        +bool HasReversal
+    }
+    class BillingMembershipFeeService
+    IMembershipFeeChargePort <|.. BillingMembershipFeeService : implementasi Billing
+    IMembershipFeeChargePort --> MembershipFeeChargeRecapRow
+    IMembershipFeeChargePort --> MembershipFeePaymentLine
+    IMembershipFeeChargePort --> MembershipFeeChargeSummary
+```
+
+### 14.2 Service, controller, dan penerima kabar
+
+```mermaid
+classDiagram
+    class PatientMembershipController {
+        +GetFeeRecapFilterMetadata()
+        +GetFeeRecap()
+        +GetFeeRecapPayments(membershipId)
+        +ExportFeeRecap()
+    }
+    class PatientMembershipFeeRecapService {
+        +GetMetadataAsync()
+        +GetPagedAsync(query)
+        +GetPaymentsAsync(membershipId)
+        +ExportAsync(query, actor)
+    }
+    class PatientMembershipFeeRecapWorkbook {
+        +Build(rows, totals, filterText) byte[]
+    }
+    class PatientMembershipService {
+        +CancelAsync() diperbarui
+        -CancelUnpaidAsync() diperbarui
+    }
+    class PatientMembershipFeeLinkService {
+        +ConfirmFeePaidAsync()
+        +ApplyFeePaymentReversedAsync(notice) baru
+    }
+    class IMembershipFeeChargePort {
+        <<interface>>
+    }
+    PatientMembershipController --> PatientMembershipFeeRecapService
+    PatientMembershipFeeRecapService --> IMembershipFeeChargePort : baca tagihan
+    PatientMembershipFeeRecapService --> PatientMembershipFeeRecapWorkbook
+    PatientMembershipService --> IMembershipFeeChargePort : status tagihan saat batal
+    PatientMembershipFeeLinkService --> IMembershipFeeChargePort : periksa ulang Status Bayar
+```
+
+Pengirim yang akan memanggil `ApplyFeePaymentReversedAsync` (Billing) sengaja tidak
+digambar karena menunggu `DEC-CRM-007`.
+
+## 15. Penjelasan Setiap Class — Tambahan dan Perubahan
+
+### 15.1 `IMembershipFeeChargePort` (beserta record di berkas yang sama)
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Diperbarui` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/Membership/Services/IMembershipFeeChargePort.cs` |
+| Kategori | Port (lapisan penerjemah `BC-MBR` → `BC-BIL`) |
+| Tambahan method | `IQueryable<MembershipFeeChargeRecapRow> QueryChargeRecapRows()`: kueri baca **tanpa eksekusi**, satu baris per tagihan yang tidak dihapus. `Task<IReadOnlyList<MembershipFeePaymentLine>> GetPaymentLinesAsync(Guid chargeId, CancellationToken)`: rincian pembayaran satu tagihan |
+| Tambahan record | `MembershipFeeChargeRecapRow` (kelas dengan properti `get; init;` agar dapat diproyeksikan EF Core), `MembershipFeePaymentLine`. `MembershipFeeChargeSummary` menambah `bool HasReversal` di akhir parameter (`AG-08`) |
+| Tambahan konstanta | `MembershipFeeChargeStatusCodes`: `UNPAID`, `PARTIALLY_PAID`, `PAID`, `CANCELLED`. Nilainya **wajib** sama dengan `BillingMembershipFeeChargeStatuses`. Konstanta Billing boleh merujuk konstanta ini, tetapi tidak sebaliknya |
+| Catatan desain | Method yang ada tidak berubah perilaku. `GetPaymentLinesAsync` **MUST NOT** mengembalikan nama atau ID kasir, catatan kasir, maupun referensi penyedia pembayaran (`CRM-DEC-048`, data minimum) |
+
+`MembershipFeeChargeRecapRow`:
+
+| Properti | Tipe | Isi |
+|---|---|---|
+| `ChargeId` | `Guid` | ID tagihan |
+| `MembershipId` | `Guid` | Kunci gabung ke membership |
+| `ChargeNumber` | `string` | Nomor tagihan iuran |
+| `FeeAmount` | `decimal` | Nominal tagihan |
+| `PaidAmount` | `decimal` | Dana bersih setelah pembalikan. Tetap terisi walau tagihan Dibatalkan |
+| `Status` | `string` | Salah satu `MembershipFeeChargeStatusCodes` |
+| `PaymentDueAt` | `DateTimeOffset` | Batas bayar menurut tagihan |
+| `SettledAt` | `DateTimeOffset?` | Waktu lunas. Kosong bila tidak Lunas, termasuk sesudah pembalikan |
+| `CancelledAt` | `DateTimeOffset?` | Waktu tagihan dibatalkan |
+| `HasReversal` | `bool` | Ada minimal satu alokasi pembalik (`ReversesAllocationId` terisi) |
+
+`MembershipFeePaymentLine`:
+
+| Properti | Tipe | Isi |
+|---|---|---|
+| `TenderId` | `Guid` | Untuk kunci baris tampilan saja |
+| `OccurredAt` | `DateTimeOffset` | `SettledAt` tender, atau `AttemptedAt` bila belum selesai |
+| `PaymentMethodName` | `string` | Cara bayar |
+| `Amount` | `decimal` | Nominal tender |
+| `KwitansiNumber` | `string?` | Nomor kwitansi |
+| `Status` | `string` | `SUCCEEDED`, `PENDING`, atau `REVERSED`. Tender `CREATED`, `FAILED`, `EXPIRED`, dan `CANCELLED` tidak dikembalikan karena bukan pembayaran |
+| `ReversedAt` | `DateTimeOffset?` | Waktu alokasi pembalik untuk settlement itu. Kosong bila tidak dibalik |
+
+### 15.2 `BillingMembershipFeeService`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Diperbarui` (implementasi port saja, **milik Billing-Kasir**) |
+| **Lokasi file** | `Areas/HealthServices/BillingManagement/Billing/Services/BillingMembershipFeeService.cs` |
+| Perubahan | (1) `QueryChargeRecapRows()` atas `BilMembershipFeeCharges` `AsNoTracking`, `!IsDelete`, dengan `HasReversal` sebagai sub-kueri `Any` pada alokasi. (2) `GetPaymentLinesAsync` memakai ulang kueri `GetPaymentsAsync`, ditambah penyaring status dan `ReversedAt`. (3) `GetSummariesAsync` mengisi `HasReversal` |
+| Membuka transaksi database | Tidak. Ketiganya baca saja |
+| Catatan desain | Perubahan **tambahan dan baca saja**. Tidak mengubah aturan uang, status, atau izin Billing. Tetap diberitahukan ke owner `billing-kasir` (tambahan butir F di `CRM-DECREQ-002`). `QueryRows()` dan `AG-06` tidak diperluas |
+
+### 15.3 `PatientMembershipFeeRecapService`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Baru` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/Membership/Services/PatientMembershipFeeRecapService.cs` |
+| Kategori | Service baca (model baca `DC-13` dan aturan tanda `DC-16`) |
+| Tanggung jawab utama | Menyusun kueri rekap, menerapkan saringan, menghitung tanda dan total, memotong halaman, membaca rincian pembayaran, dan menyiapkan unduhan |
+| Dipanggil oleh | `PatientMembershipController` |
+| Membuka transaksi database | **Tidak.** Baca saja (`INV-15`). Unduhan hanya menulis audit lewat `LoggerService` |
+| Catatan desain | Kueri: `MstPatientMembership` (`!IsDelete`, `RegistrationType` ∈ Baru/Perpanjangan/Upgrade) left join `QueryChargeRecapRows()` pada `MembershipId`, join `MstPatient` dan `MstMembershipTier` untuk nama, No. RM, dan nama tingkat. Seluruh tanda dihitung sebagai ekspresi di dalam kueri supaya bisa disaring dan dihitung totalnya. Batas tanggal memakai `PatientMembershipStatusResolver` (WIB). Didaftarkan `AddScoped` di blok pendaftaran service membership yang sudah ada |
+
+Aturan tanda (penajaman `03-domain-architecture.md` `1b-F`, lihat catatan di bawah tabel):
+
+| Tanda | Ekspresi | Contoh |
+|---|---|---|
+| `IsMismatch` (a) | `Status = PAID` dan (membership `PendingPayment`, atau `Cancelled` dengan kategori `Unpaid`) | Lunas 2 Des 10.00, kabar lunas gagal, membership masih Menunggu |
+| `IsMismatch` (b) | Membership `Active` atau `Scheduled`, dan (tidak ada tagihan, atau `Status ≠ PAID`) | Transfer Gold dibalik 4 Des, kabar pembalikan belum ada (`CRM-CONF-010`) |
+| `IsRefundPending` | Membership `Cancelled`, `PaidAmount > 0`, dan (`ActivatedAt` kosong, atau kategori `InputError`) | Gold dibayar Rp 1.000.000, batal 20 Okt |
+| `HasReversal` | Dari baris tagihan | Tender transfer pernah dibalik |
+
+`MismatchReason` berisi "Lunas tetapi membership belum aktif" untuk (a) dan "Membership berjalan
+tetapi iuran tidak lunas" untuk (b). `RefundPendingAmount` = `PaidAmount` saat `IsRefundPending`.
+
+> **Penajaman `1b-F` (umpan balik ke arsitektur domain).** `1b-F` menulis "Perlu Refund =
+> membership Batal dan dana bersih > 0". Bila dipakai apa adanya, membership **Aktif** yang
+> dibatalkan atas permintaan pasien ikut tampil "Perlu Refund", padahal `CRM-DEC-013` menetapkan
+> pembatalan itu tanpa refund. Desain ini memakai syarat tambahan "belum pernah aktif, atau
+> kategori salah input". Syarat itu menurunkan dari keputusan yang sudah disetujui
+> (`CRM-DEC-013`, `025`, `040`, `046`), bukan kebijakan baru. Arsitektur domain perlu
+> menyelaraskan `1b-F` pada pass berikutnya (`DSN-CRM-02`). **Disetujui** owner (`CRM-DEC-053`)
+> dan sudah diselaraskan ke `1b-F`.
+
+Contoh: Gold Aktif sejak 2 Des dibatalkan permintaan pasien 10 Des. Dana Rp 2.400.000, tetapi
+tidak tampil "Perlu Refund". Gold Terjadwal yang dibatalkan upgrade tampil "Perlu Refund"
+Rp 2.400.000 karena belum pernah aktif.
+
+### 15.4 `PatientMembershipFeeRecapWorkbook`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Baru` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/Membership/Services/PatientMembershipFeeRecapWorkbook.cs` |
+| Tanggung jawab utama | Membangun berkas Excel memakai ClosedXML (pola `AssetReportWorkbook`). Baris 1 judul "Rekap Iuran Membership". Baris 2 keterangan **"Rekap operasional CRM, bukan laporan keuangan resmi"**. Baris 3 filter yang dipakai dan waktu unduh (WIB). Lalu tabel kolom yang sama dengan layar, dan satu baris total |
+| Dipanggil oleh | `PatientMembershipFeeRecapService.ExportAsync` |
+| Membuka transaksi database | Tidak |
+| Catatan desain | Konstanta `ContentType` = `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`. Nama berkas `rekap-iuran-membership_<daftar|lunas>_<yyyyMMdd>-<yyyyMMdd>.xlsx`. Nominal ditulis sebagai angka, bukan teks, supaya bisa dijumlah di Excel |
+
+### 15.5 `PatientMembershipService`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Diperbarui` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/Membership/Services/PatientMembershipService.cs` |
+| Perubahan `CancelAsync` (status `PendingPayment`) | Bila `CancelChargeAsync` menjawab `PaymentReceived`, service membaca ringkasan tagihan lewat `GetSummariesAsync`. Status `PARTIALLY_PAID`: pembatalan **diteruskan**. Status `PAID`: tetap 409, karena itu aktivasi tertunda, bukan dana yang perlu dikembalikan. `PaymentInProgress` tetap 409 |
+| Perubahan `CancelUnpaidAsync` | Sama: `PARTIALLY_PAID` dibatalkan dengan kategori `Unpaid`. `PAID` dan `PaymentInProgress` tetap dilewati dan dicoba lagi pada putaran berikutnya |
+| Riwayat batal berdana | `CANCELLED` (atau `UNPAID_CANCELLED`) seperti biasa, ditambah `REFUND_REQUESTED` (sudah ada) dengan `ReferenceId` = tagihan dan alasan "Dana iuran yang sudah diterima perlu dikembalikan lewat Kasir (CRM-DEC-046)." **Tanpa nominal** (`INV-12`) |
+| Membuka transaksi database | Ya, seperti sebelumnya, di bawah kunci pasien |
+| Catatan desain | Tagihan dibiarkan `PARTIALLY_PAID`. Tagihan itu tidak bisa dibayar lagi karena membership bukan Menunggu Pembayaran (`ValidatePayableAsync`). Konstanta catatan lama `PendingBillingNote` yang menyebut `DEC-CRM-001` diganti rujukan `DEC-CRM-006` |
+
+### 15.6 `PatientMembershipFeeLinkService`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Diperbarui` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/Membership/Services/PatientMembershipFeeLinkService.cs` |
+| Method baru | `Task<MembershipFeeReversalResult> ApplyFeePaymentReversedAsync(MembershipFeeReversalNotice notice, Guid actorUserId, CancellationToken)` |
+| Record baru | `MembershipFeeReversalNotice(Guid MembershipId, Guid ChargeId, Guid ReversedTenderId, Guid SettlementId, string? KwitansiNumber, DateTimeOffset ReversedAt)` dan `MembershipFeeReversalResult(MembershipFeeReversalOutcome Outcome, string Message, DateTimeOffset? NewPaymentDueAt)` |
+| Enum baru | `MembershipFeeReversalOutcome` (bagian 15.8) |
+| Dipanggil oleh | **Belum ada pemanggil di produksi.** Pengirimnya di Billing menunggu `DEC-CRM-007`. Sampai saat itu dipanggil uji unit dengan pengirim tiruan |
+| Membuka transaksi database | Ya, satu transaksi di bawah kunci pasien, pola sama dengan `ConfirmFeePaidAsync` |
+| Catatan desain | Langkah kerja di bagian 17 |
+
+### 15.7 `PatientMembershipController`
+
+| Aspek | Penjelasan |
+|---|---|
+| **Status** | `Diperbarui` |
+| **Lokasi file** | `Areas/HealthServices/PatientManagement/MasterData/Controllers/PatientMembershipController.cs` |
+| Service yang dipakai | `PatientMembershipFeeRecapService` (baru di konstruktor) |
+| Atribut akses | Empat endpoint baru memakai `[AccessAction("ReadFeeRecap", "Read Membership Fee Recap", Description = "Melihat dan mengunduh rekap iuran membership", AccessType = AccessTypes.Read, SortOrder = 7)]` dan `[AccessPermission("PatientMembership", "ReadFeeRecap")]` |
+| Penempatan | `GET admin/fee-recap/filters/metadata` dideklarasikan tepat sesudah konstruktor, bersama metadata yang sudah ada. Tanpa `<summary>` XML pada action |
+| Endpoint | Lihat `contracts/api-contract.md` revisi `v3` |
+
+### 15.8 DTO dan enum
+
+| Nama | Jenis | Status | Lokasi | Isi |
+|---|---|---|---|---|
+| `PatientMembershipFeeRecapQuery` | PagedQuery | Baru | `Areas/HealthServices/PatientManagement/MasterData/DTOs/PatientMembershipFeeRecapDtos.cs` | `RegistrationType?` (bawaan `New`; `null` = semua), `DateBasis` (bawaan `Registration`), `StartDate?`, `EndDate?` (tanggal WIB, bawaan bulan berjalan), `PaymentStatus?`, `MembershipStatus?`, `MembershipTierId?`, `Flag?`, `Search?`, `SortBy?`, `SortDirection?`, `PageNumber`, `PageSize` (≤ 100) |
+| `PatientMembershipFeeRecapItem` | Response | Baru | sama | Lihat `contracts/api-contract.md` |
+| `PatientMembershipFeeRecapTotals` | Response | Baru | sama | `RowCount`, `TotalFeeAmount`, `TotalPaidAmount`, `TotalOutstandingAmount`, `RefundPendingCount`, `TotalRefundPendingAmount` |
+| `PatientMembershipFeeRecapPageResponse` | Response | Baru | sama | `PagedResult<PatientMembershipFeeRecapItem>` + `Totals` |
+| `PatientMembershipFeePaymentResponse` | Response | Baru | sama | `OccurredAt`, `PaymentMethodName`, `Amount`, `KwitansiNumber`, `Status`, `StatusName`, `ReversedAt` |
+| `PatientMembershipFeeRecapMetadataResponse` | Response | Baru | sama | Pilihan jenis, dasar tanggal, Status Bayar, status membership, tanda, tingkat, bawaan filter, dan batas rentang unduhan |
+| `MembershipFeeRecapDateBasis` | Enum | Baru | `Areas/HealthServices/PatientManagement/Membership/Enums/MembershipFeeRecapDateBasis.cs` | `Registration = 1` (bawaan), `Paid = 2` |
+| `MembershipFeeRecapFlag` | Enum | Baru | `.../Membership/Enums/MembershipFeeRecapFlag.cs` | `Mismatch = 1`, `RefundPending = 2`, `Reversed = 3`. Tanpa bawaan |
+| `MembershipCancellationCategory` | Enum | Diperbarui | `Areas/HealthServices/PatientManagement/Membership/Enums/MembershipCancellationCategory.cs` | Tambah `SupersededByReversal = 5` (pendaftaran turunan dibatalkan karena pembayaran induknya dibalik, `CRM-DEC-051`). Nilai lama tidak berubah. Kolom tetap `int`, tanpa migration. Label: "Induk dibalik" |
+| `MembershipFeeReversalOutcome` | Enum | Baru | `.../Membership/Services/PatientMembershipFeeLinkService.cs` (berdampingan dengan `MembershipFeeConfirmationOutcome`) | `Reverted = 1`, `RevertedAndRestored = 2`, `AlreadyApplied = 3`, `ChargeStillPaid = 4`, `NotApplicable = 5`, `NeedsReview = 6`, `ChargeMismatch = 7`, `NotFound = 8` |
+
+`PaymentStatus` pada query memakai kode Billing ditambah `NO_CHARGE` untuk pendaftaran yang
+belum punya tagihan (misalnya pendaftaran sebelum 19 Okt 2026 yang belum di-backfill).
+
+## 16. Arsitektur Folder dan Status Model — Tambahan
+
+```text
+Areas/HealthServices/
+├── PatientManagement/
+│   ├── MasterData/
+│   │   ├── Controllers/PatientMembershipController.cs           # Diperbarui (+4 endpoint rekap)
+│   │   └── DTOs/PatientMembershipFeeRecapDtos.cs                # Baru
+│   └── Membership/
+│       ├── Enums/MembershipFeeRecapDateBasis.cs                 # Baru
+│       ├── Enums/MembershipFeeRecapFlag.cs                      # Baru
+│       └── Services/
+│           ├── IMembershipFeeChargePort.cs                      # Diperbarui (+2 method, +2 record, HasReversal)
+│           ├── PatientMembershipFeeRecapService.cs              # Baru
+│           ├── PatientMembershipFeeRecapWorkbook.cs             # Baru
+│           ├── PatientMembershipService.cs                      # Diperbarui (batal berdana)
+│           └── PatientMembershipFeeLinkService.cs               # Diperbarui (penerima pembalikan)
+└── BillingManagement/Billing/Services/
+    └── BillingMembershipFeeService.cs                           # Diperbarui, milik Billing (implementasi port, baca saja)
+Tests/QuilvianSystemBackend.PatientManagementTests/Infrastructure/
+    └── TiruanPortTagihanIuran.cs                                # Diperbarui (method port baru)
+```
+
+| Model | Status | Kolom berubah | Dampak migration |
+|---|---|---|---|
+| `MstPatientMembership` | Sudah ada | Tidak ada. Kolom yang dipakai: `RegistrationType`, `JoinDate`, `MembershipStatus`, `CancellationCategory`, `ActivatedAt`, `PaymentDueAt`, `PeriodStartDate`, `ExpiredDate`, `PreviousPatientMembershipId`, `FeeChargeReferenceId` | Tidak ada |
+| `PatMembershipStatusHistory` | Sudah ada | Tidak ada. Kode aksi baru `FEE_PAYMENT_REVERSED` dan `UPGRADE_REVERTED` (teks, panjang ≤ 50) | Tidak ada |
+| `BilMembershipFeeCharge`, `BilMembershipFeeAllocation` | Sudah ada (milik Billing) | Tidak ada | Tidak ada |
+
+Index yang dibutuhkan kueri rekap sudah ada atau cukup kecil: unik `MembershipId` pada tagihan,
+dan `JoinDate` belum ber-index. Bila volume membuat kueri tanggal daftar lambat (> 2 detik untuk
+satu bulan), tambahkan index `(RegistrationType, JoinDate)` lewat migration tersendiri dengan
+persetujuan terpisah (`DSN-CRM-03`). Revisi ini tidak memerlukannya.
+
+## 17. Penerima Kabar Pembalikan — Langkah Kerja
+
+Semua langkah di bawah kunci pasien (`pg_advisory_xact_lock`) dalam satu transaksi.
+
+1. Muat membership `notice.MembershipId`. Tidak ada → `NotFound`.
+2. `FeeChargeReferenceId ≠ notice.ChargeId` → `ChargeMismatch`.
+3. Sudah ada riwayat `FEE_PAYMENT_REVERSED` dengan `ReferenceId = notice.ReversedTenderId` →
+   `AlreadyApplied`. Tidak ada perubahan (`INV-13`).
+4. Periksa ulang lewat `GetSummariesAsync`. Tagihan masih `PAID` → `ChargeStillPaid`. Contoh:
+   tender kedua sudah menutup kekurangan sebelum kabar diproses.
+5. Status membership sekarang:
+   - `Active` jenis `New` → lanjut ke langkah 6.
+   - `Active` jenis `Upgrade` → lanjut ke langkah 6, lalu langkah 7.
+   - `Active` jenis `Renewal` (perpanjangan yang sudah berjalan) → lanjut ke langkah 6
+     (`CRM-DEC-052`). Periode lama sudah berakhir, jadi tidak ada yang dipulihkan.
+   - `Scheduled` jenis `Renewal` → lanjut ke langkah 6 (`CRM-DEC-050`).
+   - `PendingPayment`, `Cancelled`, `Expired`, `Upgraded`, `NeedsVerification` →
+     `NotApplicable`. Contoh: membership sudah Kedaluwarsa, sehingga manfaatnya sudah selesai.
+6. **Pendaftaran turunan** (`CRM-DEC-051`), hanya bila membership yang dibalik berstatus
+   `Active`: setiap membership lain milik pasien yang `PendingPayment` atau `Scheduled` dibatalkan
+   lebih dulu. Untuk masing-masing: `CancelChargeAsync` lewat port (hasil apa pun diterima;
+   dana tidak disentuh), status `Cancelled`, kategori `SupersededByReversal`, alasan "Dibatalkan
+   karena pembayaran <nomor membership> dibalik.", riwayat `CANCELLED` sumber `Billing`
+   ber-`ReferenceId` membership yang dibalik. Bila hasil port `PaymentReceived`, tambah riwayat
+   `REFUND_REQUESTED` (dana tercatat Perlu Refund). Membership yang dibalik berstatus `Scheduled`
+   tidak punya turunan. Bila saat itu pasien punya `PendingPayment` lain (misalnya upgrade yang
+   didaftarkan dari Aktif yang masih berjalan) → `NeedsReview` tanpa perubahan (`DSN-CRM-05`).
+   Perpanjangan Terjadwal yang **dulu** sudah dibatalkan oleh upgrade ini tidak disentuh dan
+   tetap di jalur refund (`CRM-ASM-003`).
+   Lalu membership → `PendingPayment`. `PaymentDueAt` = `ReversedAt` + `PaymentDueDays`
+   (7). `PeriodStartDate`, `ExpiredDate`, dan `ActivatedAt` dikosongkan. `IsActive` dan
+   `IsPrimary` = `false`. `RowVersion` baru. Riwayat `FEE_PAYMENT_REVERSED` (dari status lama ke
+   `PendingPayment`), sumber `Billing`, `ReferenceId` = `ReversedTenderId`, alasan "Pembayaran
+   iuran dibalik pada <tanggal jam WIB>, kwitansi <nomor>." Simpan dulu, supaya index "satu
+   Aktif per pasien" tidak bentrok di langkah 7.
+7. Khusus upgrade: muat membership `PreviousPatientMembershipId`. Dipulihkan hanya bila statusnya
+   `Upgraded` **dan** riwayat terbarunya `UPGRADED` ber-`ReferenceId` membership ini (`INV-14`).
+   `ExpiredDate` ≥ hari ini WIB → `Active` (`IsActive`/`IsPrimary` = `true`). Sudah lewat →
+   `Expired`. Riwayat `UPGRADE_REVERTED` pada membership lama, sumber `Billing`, `ReferenceId` =
+   membership baru. Hasil `RevertedAndRestored`.
+8. `SyncPatientProjectionAsync`, simpan, commit. Kembalikan `NewPaymentDueAt` supaya pengirim
+   dapat menyamakan batas bayar tagihan (kewajiban pengirim, `DEC-CRM-007`).
+9. Log aplikasi: `Audit` untuk `Reverted`/`RevertedAndRestored`, `Warning` untuk `NeedsReview`.
+   Teks pesan memuat ID membership, ID tagihan, dan hasil. Tidak memuat nama pasien.
+
+Keadaan `NeedsReview` hanya tersisa untuk `DSN-CRM-05` dan data yang tidak konsisten (misalnya
+dua Aktif lama). Hasil itu tidak memperbaiki apa pun dan tidak diulang otomatis. Kasusnya tetap
+tampak di rekap lewat tanda ketidaksesuaian (b) dan "Pembayaran Dibalik".
+
+Saat pendaftaran yang dibalik dilunasi ulang, `ConfirmFeePaidAsync` yang sudah ada menghitung
+periodenya: perpanjangan tanpa Aktif berjalan dimulai pada tanggal lunas (`CRM-ASM-004`,
+`CRM-DEC-052`). Tidak ada perubahan di jalur pelunasan.
+
+Contoh turunan (`CRM-DEC-051`): Gold hasil upgrade Aktif s.d. 1 Des 2027. Pada 10 Nov 2027 pasien
+mendaftar perpanjangan Gold (Menunggu, belum dibayar). Pada 12 Nov pembayaran upgrade Gold dibalik.
+Dalam satu transaksi: perpanjangan → `Cancelled` (`SupersededByReversal`), Gold →
+`PendingPayment` batas 19 Nov, Silver lama yang berakhir 30 Apr 2027 → `Expired`.
+
+Contoh lengkap (`CRM-DEC-049`): Silver Ibu Sari Aktif s.d. 30 Apr 2027. Upgrade Gold lunas lewat
+transfer 2 Des 2026. Pada 4 Des 14.00 WIB transfer dibalik. Kabar diterima: Gold →
+`PendingPayment` dengan batas 11 Des 14.00 WIB, Silver → `Active` s.d. 30 Apr 2027, proyeksi
+pasien kembali Silver. Hasil `RevertedAndRestored`, `NewPaymentDueAt` = 11 Des 2026 14.00 WIB.
+Pelunasan ulang 6 Des berjalan lewat `ConfirmFeePaidAsync` biasa, sehingga Silver `Upgraded`
+lagi dan Gold Aktif 6 Des 2026 s.d. 5 Des 2027.
+
+## 18. Rencana Migration dan Data Master Awal — Revisi 1b
+
+**Migration:** tidak ada. Seluruh perubahan berada di kode dan konfigurasi.
+
+| Master / pengaturan | Isi minimum | Sumber nilai |
+|---|---|---|
+| Role Access | Aksi `PatientMembership : ReadFeeRecap` dipasang ke jabatan petugas CRM dan supervisor, serta staf Finance bila owner menghendaki. POST Role Access menimpa seluruh set, jadi baca dulu lalu kirim ulang utuh | Owner rumah sakit (`CRM-DEC-041`) |
+| `PatientMembership:FeeRecapExportMaxDays` | `366` | `S6-G-03` (`CONFIGURABLE_DEFAULT`). Dapat diubah tanpa ubah kode (perlu restart) |
+| `PatientMembership:PaymentDueDays` | `7` (sudah ada) | Dipakai juga untuk batas bayar baru setelah pembalikan (`CRM-DEC-042`) |
+
+Tanpa izin `ReadFeeRecap` di Role Access, menu Rekap tidak muncul bagi siapa pun kecuali
+superadmin.
+
+## 19. Yang Sengaja Tidak Dibuat — Tambahan
+
+| Yang ditolak | Alasan |
+|---|---|
+| Tabel `PatMembershipFeeRecap` atau view basis data | Isinya sudah ada di dua context. Salinan menjadi basi saat pembalikan (`03-domain-architecture.md` `1b-D`). View basis data juga melanggar batas kepemilikan karena menggabungkan tabel dua modul di luar kode |
+| Status membership "Perlu Refund" atau kolom penanda refund | Uang milik Billing (`INV-12`) |
+| Kolom jumlah dana di `MstPatientMembership` | Sama dengan di atas |
+| Endpoint rekap di controller Billing | Izinnya harus milik CRM (`CRM-DEC-041`) |
+| Endpoint "sinkronkan pembalikan" untuk petugas | `CRM-DEC-047`: hanya kabar aktif dari Billing |
+| Kategori batal baru untuk batal berdana | `1b-D`: memakai kategori yang ada. (Kategori `SupersededByReversal` dibuat untuk keadaan lain, yaitu pendaftaran turunan saat pembayaran induk dibalik, `CRM-DEC-051`) |
+| Baris rekap per pembayaran | `CRM-DEC-037`: satu baris per pendaftaran |
+| Nama kasir di rincian | `CRM-DEC-048` |
+| Unduhan PDF | `CRM-DEC-044` |
+| Pencarian rekap lengkap di Billing (kandidat 1 `AG-05`) | Bagian 12 |
+
+## 20. Titik Sambung yang Menunggu Owner Lain dan Catatan Desain
+
+| Arah | Kebutuhan dari sisi CRM | Status |
+|---|---|---|
+| Billing → CRM: kabar pembalikan (`J6`) | Memanggil `ApplyFeePaymentReversedAsync` setelah transaksi pembalikan tersimpan. Mengulang otomatis bila gagal (misalnya penanda "kabar pembalikan belum terkirim" di tagihan). Menyamakan `PaymentDueAt` tagihan dengan `NewPaymentDueAt`. **Mengosongkan `MembershipConfirmedAt`** pada pembalikan, karena `ConfirmChargeAsync` melewati tagihan yang sudah bertanda konfirmasi, sehingga pelunasan ulang tidak akan pernah mengaktifkan membership | **OPEN DECISION** `DEC-CRM-007` |
+| Billing: tagihan berdana dibatalkan dan diterbitkan kredit dapat-dikembalikan | Status "Sudah Dikembalikan" di rekap (`S6-G-05`) menyusul | **OPEN DECISION** `DEC-CRM-006` |
+| Billing: tanda tinjau untuk Dibayar Sebagian dengan membership Batal (`AG-09`) | Tidak dibutuhkan CRM. Rekap sudah menampakkannya | Ikut `DEC-CRM-006` |
+| Billing → Finance: surat penerimaan iuran | Identitas yang perlu dibawa sudah tersedia di membership (nomor membership tidak berubah, `CRM-DEC-023`) | **OPEN DECISION** `DEC-CRM-009` |
+| Accounting | — | **OPEN DECISION** `DEC-CRM-010` |
+
+| ID | Catatan desain | Memblokir |
+|---|---|---|
+| `DSN-CRM-01` | ~~Pembalikan saat pasien sudah punya pendaftaran Menunggu Pembayaran atau Terjadwal lain~~ **Ditutup** oleh `CRM-DEC-051` (pass 5b): pendaftaran turunan ikut dibatalkan sistem (bagian 17 langkah 6) | Ditutup |
+| `DSN-CRM-02` | Penajaman aturan "Perlu Refund" (bagian 15.3) **disetujui** owner (`CRM-DEC-053`) dan diselaraskan ke `03-domain-architecture.md` `1b-F` | Ditutup |
+| `DSN-CRM-05` | Perpanjangan Terjadwal dibalik saat pasien sudah punya pendaftaran Menunggu Pembayaran lain (misalnya upgrade yang didaftarkan dari Aktif yang masih berjalan). Pendaftaran itu bukan turunan dari perpanjangan, jadi `CRM-DEC-051` tidak berlaku. Desain memilih fail-closed (`NeedsReview`). Contoh: Gold Aktif s.d. 12 Okt 2027, perpanjangan Terjadwal lunas 1 Okt, upgrade Platinum didaftarkan 2 Okt (Menunggu), lalu transfer perpanjangan dibalik 3 Okt | Tidak. Sangat jarang, tetap tampak di rekap |
+| `DSN-CRM-03` | Index `(RegistrationType, JoinDate)` hanya bila uji beban menunjukkan perlu | Tidak |
+| `DSN-CRM-04` | Pembalikan lintas bulan menggeser total rekap bulan lama (rekap selalu menampilkan keadaan terkini), sedangkan Finance mencatat pembalikan di bulan pembalikan. Pencocokan AC 32 dilakukan atas keadaan terkini dan perlu dijelaskan ke Finance saat `DEC-CRM-009`. Contoh: lunas 30 Nov, dibalik 2 Des, tidak dibayar ulang. Rekap November kini Rp 0, sedangkan Finance mencatat +Rp 2.400.000 November dan −Rp 2.400.000 Desember | Tidak bagi CRM |
+| `RSK-CRM-01` | Pembatalan berdana tidak tahu ada tender kedua yang sedang berjalan, karena Billing memeriksa dana lebih dulu daripada tender berjalan (`CancelChargeAsync`). Bila tender itu berhasil sesudah membership batal, dana masuk ke tagihan, Billing menandainya untuk ditinjau, dan rekap menampilkan "Perlu Refund" sebesar dana penuh. Uang tidak hilang. Billing dapat menukar urutan pemeriksaan sebagai bagian `DEC-CRM-006` | Tidak |
