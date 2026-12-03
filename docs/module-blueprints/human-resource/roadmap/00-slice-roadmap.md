@@ -364,8 +364,8 @@ Early Leave Permission adalah bagian attendance/permission flow (`S-B1`), bukan 
 | --- | --- |
 | **Current State** | Uji browser `FE-HRD-316` menemukan kisi roster tanpa petugas pengganti dan tutup periode yang tertolak pengecualian calon Alpa (`HRD-TF-092`, `093`); `BE-HRD-359`, `FE-HRD-100`, `FE-HRD-324` tertahan keputusan; layar HR Perubahan Shift/Tukar Dinas belum ada dan daftarnya tanpa cakupan unit (`HRD-TF-094`, `099`) |
 | **Target State** | `HRD-DEC-248` s.d. `HRD-DEC-256`; desain `02-backend-architecture.md` bagian 39, `03-frontend-architecture.md` bagian 36, PRD bagian 44; kontrak `v31` |
-| **Backend Impact** | `EXTEND` + `NEW`: 7 task — `BE-HRD-463` s.d. `BE-HRD-468` dan `BE-HRD-359` dibuka kembali (`backend-roadmap.md` bagian 32) |
-| **Frontend Impact** | 10 task — `FE-HRD-410` s.d. `FE-HRD-417`, `FE-HRD-100` dan `FE-HRD-324` dibuka kembali (`frontend-roadmap.md` bagian 32) |
+| **Backend Impact** | `EXTEND` + `NEW`: 7 task — `BE-HRD-463` s.d. `BE-HRD-468` dan `BE-HRD-359` dibuka kembali (`backend-roadmap.md` bagian 32); tindak lanjut temuan `FE-HRD-417`: `BE-HRD-471` ✅ (bagian 38, 2 Desember 2026) |
+| **Frontend Impact** | 10 task — `FE-HRD-410` s.d. `FE-HRD-417`, `FE-HRD-100` dan `FE-HRD-324` dibuka kembali (`frontend-roadmap.md` bagian 32); tindak lanjut temuan `FE-HRD-417`: `FE-HRD-423` ✅ (bagian 38, 2 Desember 2026) |
 | **Database Impact** | Tidak ada — tanpa tabel, kolom, atau migration baru |
 | **Dependency** | Amandemen `A52` (`BE-HRD-334` s.d. `BE-HRD-358` ✅; `HrdUnitScopeService`, pratinjau tutup, `ShiftRevisionRecorder`) |
 | **Blocking Decision** | Tidak ada. Gerbang non-keputusan: izin data uji devYoga (bukti data asli); pemberian hak akses oleh Admin Sistem (DoD) |

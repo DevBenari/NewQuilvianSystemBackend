@@ -178,6 +178,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
                 .Select(PrescriptionCompoundItemController.ToResponseStatic)
                 .ToList();
 
+            var (instructionAvailable, instructions) = await new PrescriptionCompoundInstructionService(_dbContext)
+                .LoadAsync(new[] { entity.Id }, cancellationToken);
+            result.IsStructuredInstructionAvailable = instructionAvailable;
+            result.CompoundingInstructions = instructions.TryGetValue(entity.Id, out var list) ? list : new();
+            result.CompoundingInstruction = PrescriptionCompoundInstructionService.ExtractManualNote(
+                result.CompoundingInstruction, result.CompoundingInstructions);
+
             return Ok(ApiResponse<PrescriptionCompoundDetailResponse>.Ok(
                 result,
                 "Detail racikan resep berhasil diambil."));
@@ -209,6 +216,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
             {
                 return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
+
+            var instructionService = new PrescriptionCompoundInstructionService(_dbContext);
+            var instructionError = await instructionService.ValidateAsync(
+                null, request.CompoundingInstructions, cancellationToken);
+            if (instructionError != null)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, instructionError));
 
             var packageUnit = await ResolveMeasurementAsync(request.PackageUnitMeasurementId, cancellationToken);
             var doseUnit = await ResolveMeasurementAsync(request.DoseUnitMeasurementId, cancellationToken);
@@ -262,6 +275,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
             };
 
             _dbContext.Set<PhmPrescriptionCompound>().Add(entity);
+            var finalInstructions = await instructionService.ApplyAsync(
+                entity.Id, true, request.CompoundingInstructions, actorUserId, now, cancellationToken);
+            var legacyError = ApplyLegacyInstructionText(entity, finalInstructions, request.CompoundingInstruction);
+            if (legacyError != null)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, legacyError));
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             var aggregate = await _prescriptionAggregateService.RebuildAsync(
@@ -311,6 +329,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
                 return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
 
+            var instructionService = new PrescriptionCompoundInstructionService(_dbContext);
+            var instructionError = await instructionService.ValidateAsync(
+                entity.Id, request.CompoundingInstructions, cancellationToken);
+            if (instructionError != null)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, instructionError));
+
             var packageUnit = await ResolveMeasurementAsync(request.PackageUnitMeasurementId, cancellationToken);
             var doseUnit = await ResolveMeasurementAsync(request.DoseUnitMeasurementId, cancellationToken);
             var finalQuantityUnit = await ResolveMeasurementAsync(
@@ -352,6 +376,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
             entity.UpdateDateTime = now;
             entity.UpdateBy = actorUserId;
 
+            // Racikan dan instruksinya tersimpan dalam satu SaveChanges (atomik).
+            var finalInstructions = await instructionService.ApplyAsync(
+                entity.Id, false, request.CompoundingInstructions, actorUserId, now, cancellationToken);
+            var legacyError = ApplyLegacyInstructionText(entity, finalInstructions, request.CompoundingInstruction);
+            if (legacyError != null)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, legacyError));
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             var aggregate = await _prescriptionAggregateService.RebuildAsync(
@@ -362,6 +393,24 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Controll
 
             var response = ToMutationResponse(entity, aggregate);
             return Ok(ApiResponse<PrescriptionCompoundMutationResponse>.Ok(response, "Racikan resep berhasil diubah."));
+        }
+
+        /// <summary>
+        /// FIN-24: kolom teks = instruksi terstruktur + catatan manual (dibaca aplikasi lama). Pesan galat bila
+        /// gabungan melebihi batas kolom; perubahan belum disimpan karena dipanggil sebelum SaveChanges.
+        /// </summary>
+        private static string? ApplyLegacyInstructionText(
+            PhmPrescriptionCompound entity,
+            List<PrescriptionCompoundInstructionResponse>? finalInstructions,
+            string? manualNote)
+        {
+            if (finalInstructions == null) return null;
+            var legacyText = PrescriptionCompoundInstructionService.ComposeLegacyText(
+                finalInstructions, NormalizeNullableText(manualNote));
+            if (PrescriptionCompoundInstructionService.IsLegacyTextTooLong(legacyText))
+                return PrescriptionCompoundInstructionService.LegacyTextTooLongMessage;
+            entity.CompoundingInstruction = legacyText;
+            return null;
         }
 
         [HttpDelete("{id:guid}")]

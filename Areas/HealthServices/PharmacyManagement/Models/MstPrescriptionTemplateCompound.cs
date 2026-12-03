@@ -70,5 +70,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models
 
         public ICollection<MstPrescriptionTemplateCompoundItem> Items { get; set; }
             = new List<MstPrescriptionTemplateCompoundItem>();
+
+        /// <summary>Instruksi peracikan terstruktur template (FIN-22). Tidak di-Include query existing.</summary>
+        public ICollection<PhmPrescriptionTemplateCompoundInstruction> Instructions { get; set; }
+            = new List<PhmPrescriptionTemplateCompoundInstruction>();
     }
 }

@@ -81,6 +81,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
         public string? DoctorNote { get; set; }
         public int SortOrder { get; set; }
         public List<PrescriptionTemplateCompoundItemResponse> Items { get; set; } = new();
+
+        /// <summary>FIN-22: instruksi terstruktur template; nilai LatinCode/nama = master terkini (bukan snapshot).</summary>
+        public List<PrescriptionCompoundInstructionResponse> CompoundingInstructions { get; set; } = new();
+        public bool IsStructuredInstructionAvailable { get; set; } = true;
     }
 
     public class PrescriptionTemplateCompoundItemResponse
@@ -197,6 +201,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
         [MaxLength(500)] public string? AdministrationInstruction { get; set; }
         [MaxLength(500)] public string? DoctorNote { get; set; }
         public int SortOrder { get; set; }
+
+        /// <summary>FIN-22: Id master + urutan. null = tanpa instruksi terstruktur.</summary>
+        public List<PrescriptionCompoundInstructionRequest>? CompoundingInstructions { get; set; }
         public List<PrescriptionTemplateCompoundItemRequest> Items { get; set; } = new();
     }
 
@@ -244,6 +251,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.DTOs
 
         /// <summary>BE-RWI-105 / FR-DOK-090. Benar bila ada butir bertanda bentrok alergi atau tidak tersedia.</summary>
         public bool HasFlaggedItems { get; set; }
+
+        /// <summary>FIN-22: instruksi template yang tidak dipasang karena masternya nonaktif/terhapus.</summary>
+        public List<string> SkippedInstructions { get; set; } = new();
 
         /// <summary>Hasil per butir template beserta penandanya.</summary>
         public List<ApplyPrescriptionTemplateItemResult> Items { get; set; } = new();

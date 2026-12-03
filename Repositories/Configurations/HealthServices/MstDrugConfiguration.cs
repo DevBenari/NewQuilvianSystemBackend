@@ -241,6 +241,20 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
                 .HasForeignKey(x => x.DefaultDoseUnitMeasurementId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Master farmasi (keputusan pemilik 04): produsen dan bentuk sediaan Many-to-One.
+            entity.HasOne(x => x.Manufacturer)
+                .WithMany()
+                .HasForeignKey(x => x.ManufacturerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.DosageForm)
+                .WithMany()
+                .HasForeignKey(x => x.DosageFormId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.ManufacturerId);
+            entity.HasIndex(x => x.DosageFormId);
+
             entity.HasIndex(x => x.DrugCategoryId);
 
             entity.HasIndex(x => x.StrengthMeasurementId);

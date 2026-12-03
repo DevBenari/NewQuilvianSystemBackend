@@ -18,10 +18,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
     public class MedicalFeeSharingService
     {
         private readonly ApplicationDbContext _dbContext;
+        private readonly MedicalFeeSharingRuleMatcher _ruleMatcher;
 
-        public MedicalFeeSharingService(ApplicationDbContext dbContext)
+        public MedicalFeeSharingService(ApplicationDbContext dbContext, MedicalFeeSharingRuleMatcher ruleMatcher)
         {
             _dbContext = dbContext;
+            _ruleMatcher = ruleMatcher;
         }
 
         // =====================================================================
@@ -1013,23 +1015,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     "MDF_RULE_OUT_OF_BOUNDS");
             }
 
-            // Aturan 3.6: Jumlah persentase seluruh peran pada tanggal mulai baru tidak melebihi 100%
-            var otherRolesPercentage = await _dbContext.MdfSharingRules
-                .Where(r =>
-                    r.AgreementId == agreementId &&
-                    !r.IsDelete &&
-                    r.Id != oldRule.Id &&
-                    r.TariffId == oldRule.TariffId &&
-                    r.TariffCategoryId == oldRule.TariffCategoryId &&
-                    r.EffectiveStart <= request.EffectiveStart &&
-                    (r.EffectiveEnd == null || r.EffectiveEnd.Value >= request.EffectiveStart))
-                .SumAsync(r => (decimal?)r.SharingPercentage, ct) ?? 0m;
+            // Aturan 3.6: Jumlah persentase seluruh peran tidak melebihi 100% pada hari mana pun di rentang aturan pengganti
+            // (dari tanggal mulai baru sampai akhir aturan lama), bukan hanya pada tanggal mulai barunya.
+            var exceeded = await FindPercentageExceededAsync(
+                agreementId, oldRule.TariffId, oldRule.TariffCategoryId, oldRule.Id,
+                request.SharingPercentage, request.EffectiveStart, oldRule.EffectiveEnd, ct);
 
-            if (otherRolesPercentage + request.SharingPercentage > 100m)
+            if (exceeded.HasValue)
             {
                 return MedicalFeeServiceResult<SharingRuleResponse>.Fail(
                     StatusCodes.Status422UnprocessableEntity,
-                    $"Jumlah persentase seluruh peran pada tanggal {request.EffectiveStart:yyyy-MM-dd} ({otherRolesPercentage + request.SharingPercentage:F2}%) melebihi batas 100%.",
+                    $"Jumlah persentase seluruh peran pada tanggal {exceeded.Value.Day:yyyy-MM-dd} ({exceeded.Value.Total:F2}%) melebihi batas 100%.",
                     "MDF_RULE_PERCENTAGE_EXCEEDED");
             }
 
@@ -1129,6 +1125,302 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         }
 
         // =====================================================================
+        // Opsi penerima, opsi kontrak HR, dan pratinjau perhitungan (baca-saja)
+        // =====================================================================
+
+        private static readonly string[] NonSelectableContractStatuses = { "Ended", "Expired", "Terminated", "Cancelled" };
+
+        /// <summary>
+        /// Mencari penerima jasa untuk form kesepakatan berdasarkan jenis penerima, terpaginasi di sisi server.
+        /// Id yang dikembalikan adalah MstDoctor.Id (Doctor) atau MstWorkforceProfile.Id (Workforce) — identitas yang sama dengan
+        /// MdfSharingAgreement.PayeeReferenceId, sehingga dokter dan tenaga kerja tidak tertukar. Profil tenaga kerja milik dokter
+        /// tidak ditawarkan pada jenis Workforce karena pelaksana dokter selalu dicocokkan sebagai Doctor.
+        /// </summary>
+        public async Task<PagedResult<SharingPayeeOptionResponse>> GetPayeeOptionsAsync(
+            string payeeType,
+            SharingPayeeOptionQuery query,
+            MedicalFeeActorContext? actorContext = null,
+            CancellationToken ct = default)
+        {
+            var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+            var pageSize = query.PageSize < 1 ? 25 : (query.PageSize > 100 ? 100 : query.PageSize);
+
+            var empty = new PagedResult<SharingPayeeOptionResponse>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalData = 0,
+                TotalPage = 0,
+                Items = new List<SharingPayeeOptionResponse>()
+            };
+
+            // Pembatasan data lapis service: tenaga medis hanya melihat dirinya sendiri (MF-DEC-010).
+            Guid? onlyPayeeId = null;
+            if (MedicalFeeDataRestrictionPolicy.ApplyListFilter(actorContext, ref onlyPayeeId, out bool shouldReturnEmpty))
+            {
+                if (shouldReturnEmpty) return empty;
+                if (!string.Equals(actorContext?.RestrictedPayeeType, payeeType, StringComparison.Ordinal)) return empty;
+            }
+
+            var keyword = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim().ToLower();
+            List<SharingPayeeOptionResponse> items;
+            int total;
+
+            if (payeeType == MdfPayeeTypes.Doctor)
+            {
+                var q = _dbContext.MstDoctors.AsNoTracking().Where(d => !d.IsDelete && d.IsActive);
+                if (onlyPayeeId.HasValue) q = q.Where(d => d.Id == onlyPayeeId.Value);
+                if (keyword != null)
+                {
+                    q = q.Where(d => d.FullName.ToLower().Contains(keyword) || d.DoctorCode.ToLower().Contains(keyword));
+                }
+
+                total = await q.CountAsync(ct);
+                items = await q
+                    .OrderBy(d => d.FullName).ThenBy(d => d.Id)
+                    .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+                    .Select(d => new SharingPayeeOptionResponse
+                    {
+                        Id = d.Id,
+                        PayeeType = MdfPayeeTypes.Doctor,
+                        Code = d.DoctorCode,
+                        Name = d.FullName
+                    })
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                var q = _dbContext.MstWorkforceProfiles.AsNoTracking()
+                    .Where(w => !w.IsDelete && w.IsActive &&
+                                !_dbContext.MstDoctors.Any(d => !d.IsDelete && d.WorkforceProfileId == w.Id));
+                if (onlyPayeeId.HasValue) q = q.Where(w => w.Id == onlyPayeeId.Value);
+                if (keyword != null)
+                {
+                    q = q.Where(w => w.DisplayName.ToLower().Contains(keyword) || w.ProfileCode.ToLower().Contains(keyword));
+                }
+
+                total = await q.CountAsync(ct);
+                items = await q
+                    .OrderBy(w => w.DisplayName).ThenBy(w => w.Id)
+                    .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+                    .Select(w => new SharingPayeeOptionResponse
+                    {
+                        Id = w.Id,
+                        PayeeType = MdfPayeeTypes.Workforce,
+                        Code = w.ProfileCode,
+                        Name = w.DisplayName
+                    })
+                    .ToListAsync(ct);
+            }
+
+            return new PagedResult<SharingPayeeOptionResponse>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalData = total,
+                TotalPage = (int)Math.Ceiling(total / (double)pageSize),
+                Items = items
+            };
+        }
+
+        /// <summary>
+        /// Mengambil riwayat kontrak HR milik penerima terpilih. Kontrak dokter dicari lewat MstDoctor.WorkforceProfileId, kontrak
+        /// tenaga kerja lewat MstWorkforceProfile.Id — sama dengan pemeriksaan pemilik kontrak pada <see cref="CreateAsync"/>.
+        /// Kontrak milik penerima lain tidak pernah muncul. Pemeriksaan di CreateAsync tetap menjadi penegak akhir.
+        /// </summary>
+        public async Task<List<SharingContractOptionResponse>> GetContractOptionsAsync(
+            string payeeType,
+            Guid payeeReferenceId,
+            MedicalFeeActorContext? actorContext = null,
+            CancellationToken ct = default)
+        {
+            Guid? requested = payeeReferenceId;
+            if (MedicalFeeDataRestrictionPolicy.ApplyListFilter(actorContext, ref requested, out bool shouldReturnEmpty) && shouldReturnEmpty)
+            {
+                return new List<SharingContractOptionResponse>();
+            }
+
+            Guid? workforceProfileId = payeeType == MdfPayeeTypes.Doctor
+                ? await _dbContext.MstDoctors.AsNoTracking()
+                    .Where(d => d.Id == payeeReferenceId && !d.IsDelete)
+                    .Select(d => (Guid?)d.WorkforceProfileId)
+                    .FirstOrDefaultAsync(ct)
+                : await _dbContext.MstWorkforceProfiles.AsNoTracking()
+                    .Where(w => w.Id == payeeReferenceId && !w.IsDelete)
+                    .Select(w => (Guid?)w.Id)
+                    .FirstOrDefaultAsync(ct);
+
+            if (!workforceProfileId.HasValue) return new List<SharingContractOptionResponse>();
+
+            var rows = await _dbContext.WfpContractHistories.AsNoTracking()
+                .Where(c => !c.IsDelete && c.WorkforceProfileId == workforceProfileId.Value)
+                .OrderByDescending(c => c.StartDate).ThenByDescending(c => c.RenewalSequence)
+                .Take(100)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.ContractNumber,
+                    c.ContractStatus,
+                    c.HistoryType,
+                    c.StartDate,
+                    c.EndDate,
+                    c.IsCurrent
+                })
+                .ToListAsync(ct);
+
+            return rows.Select(c =>
+            {
+                var start = DateOnly.FromDateTime(c.StartDate);
+                DateOnly? end = c.EndDate.HasValue ? DateOnly.FromDateTime(c.EndDate.Value) : null;
+                var selectable = !NonSelectableContractStatuses.Contains(c.ContractStatus);
+
+                return new SharingContractOptionResponse
+                {
+                    Id = c.Id,
+                    ContractNumber = c.ContractNumber,
+                    ContractStatus = c.ContractStatus,
+                    HistoryType = c.HistoryType,
+                    StartDate = start,
+                    EndDate = end,
+                    IsCurrent = c.IsCurrent,
+                    IsSelectable = selectable,
+                    UnselectableReason = selectable ? null : $"Kontrak berstatus '{c.ContractStatus}' tidak lagi berlaku.",
+                    Label = $"{c.ContractNumber} · {start:yyyy-MM-dd} s.d. {(end.HasValue ? end.Value.ToString("yyyy-MM-dd") : "berjalan")} · {c.ContractStatus}"
+                };
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Pratinjau jasa (simulasi BACA-SAJA). Memakai langkah yang sama dengan <see cref="MedicalFeeDoctorShareResolver"/>
+        /// (kesepakatan Active pada tanggal layanan → masa berlaku kontrak → kategori tarif → <see cref="MedicalFeeSharingRuleMatcher"/>)
+        /// dan rumus kalkulasi yang sama: Round(BaseAmount × SharingPercentage / 100, 2, AwayFromZero).
+        /// Tidak menulis apa pun ke database: bukan MdfServiceFee, bukan MdfServiceFeeDetail, bukan handoff Finance, bukan input Payroll.
+        /// </summary>
+        public async Task<SharingRulePreviewResponse> PreviewAsync(
+            string payeeType,
+            SharingRulePreviewQuery query,
+            DateOnly serviceDate,
+            MedicalFeeActorContext? actorContext = null,
+            CancellationToken ct = default)
+        {
+            var response = new SharingRulePreviewResponse
+            {
+                ServiceDate = serviceDate,
+                BaseAmount = query.BaseAmount
+            };
+
+            // Tenaga medis yang dibatasi tidak boleh mensimulasikan penerima lain (tanpa membocorkan keberadaannya).
+            Guid? requested = query.PayeeReferenceId;
+            if (MedicalFeeDataRestrictionPolicy.ApplyListFilter(actorContext, ref requested, out bool shouldReturnEmpty) && shouldReturnEmpty)
+            {
+                response.OutcomeCode = "AGREEMENT_MISSING";
+                response.Message = "Tidak ada kesepakatan tarif Active untuk penerima ini pada tanggal layanan.";
+                return response;
+            }
+
+            var role = await _dbContext.MstMedicalFeeRoles.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == query.RoleId && !r.IsDelete, ct);
+            if (role == null || !role.IsActive)
+            {
+                response.OutcomeCode = "ROLE_UNMAPPED";
+                response.Message = "Peran pelaksana tidak ditemukan atau tidak aktif.";
+                return response;
+            }
+            response.RoleCode = role.RoleCode;
+            response.RoleName = role.RoleName;
+
+            var tariff = await _dbContext.MstTariffs.AsNoTracking()
+                .Where(t => t.Id == query.TariffId && !t.IsDelete)
+                .Select(t => new { t.TariffCode, t.TariffName, t.TariffCategoryId })
+                .FirstOrDefaultAsync(ct);
+            if (tariff == null)
+            {
+                response.OutcomeCode = "TARIFF_NOT_FOUND";
+                response.Message = "Tarif/tindakan yang dipilih tidak ditemukan.";
+                return response;
+            }
+            response.TariffCode = tariff.TariffCode;
+            response.TariffName = tariff.TariffName;
+            response.TariffCategoryId = tariff.TariffCategoryId;
+
+            var agreement = await _dbContext.MdfSharingAgreements
+                .AsNoTracking()
+                .Include(a => a.SharingRules.Where(sr => !sr.IsDelete &&
+                                                         sr.RoleId == role.Id &&
+                                                         sr.EffectiveStart <= serviceDate &&
+                                                         (sr.EffectiveEnd == null || sr.EffectiveEnd >= serviceDate)))
+                .Include(a => a.SourceContractHistory)
+                .FirstOrDefaultAsync(a => !a.IsDelete &&
+                                          a.PayeeType == payeeType &&
+                                          a.PayeeReferenceId == query.PayeeReferenceId &&
+                                          a.Status == MdfSharingAgreementStatuses.Active &&
+                                          a.EffectiveStart <= serviceDate &&
+                                          (a.EffectiveEnd == null || a.EffectiveEnd >= serviceDate), ct);
+
+            if (agreement == null)
+            {
+                response.OutcomeCode = "AGREEMENT_MISSING";
+                response.Message = $"Tidak ada kesepakatan tarif berstatus Active untuk penerima ini yang berlaku pada {serviceDate:yyyy-MM-dd}.";
+                return response;
+            }
+
+            response.AgreementId = agreement.Id;
+            response.AgreementNumber = agreement.AgreementNumber;
+
+            var contract = agreement.SourceContractHistory;
+            if (contract != null)
+            {
+                response.ContractHistoryId = contract.Id;
+                response.ContractNumber = contract.ContractNumber;
+                response.ContractStatus = contract.ContractStatus;
+                response.ContractEndDate = contract.EndDate.HasValue ? DateOnly.FromDateTime(contract.EndDate.Value) : null;
+
+                if (contract.EndDate.HasValue && serviceDate > DateOnly.FromDateTime(contract.EndDate.Value))
+                {
+                    response.OutcomeCode = "CONTRACT_EXPIRED";
+                    response.Message = $"Kontrak HR {contract.ContractNumber} telah berakhir sebelum tanggal layanan {serviceDate:yyyy-MM-dd}.";
+                    return response;
+                }
+            }
+
+            var match = _ruleMatcher.MatchRule(
+                agreement.SharingRules,
+                role.Id,
+                serviceDate,
+                query.TariffId,
+                tariff.TariffCategoryId,
+                role.RoleCode,
+                agreementNumber: agreement.AgreementNumber);
+
+            if (match.Status == MedicalFeeSharingRuleMatchStatus.NoRule)
+            {
+                response.OutcomeCode = "RULE_MISSING";
+                response.Message = match.Message ?? "Tidak ditemukan aturan tarif yang berlaku.";
+                return response;
+            }
+
+            if (match.Status == MedicalFeeSharingRuleMatchStatus.Overlap)
+            {
+                response.OutcomeCode = "MDF_RULE_OVERLAP";
+                response.Message = match.Message ?? "Ditemukan aturan tarif yang bertabrakan.";
+                return response;
+            }
+
+            var rule = match.Rule!;
+            response.OutcomeCode = "MATCHED";
+            response.Message = "Aturan tarif ditemukan. Nominal di bawah hanya estimasi, bukan hasil jasa final.";
+            response.RuleId = rule.Id;
+            response.RuleScope = rule.TariffId.HasValue && rule.TariffId == query.TariffId ? "TARIFF"
+                : rule.TariffCategoryId.HasValue ? "CATEGORY"
+                : "ROLE_DEFAULT";
+            response.SharingPercentage = rule.SharingPercentage;
+            response.RuleEffectiveStart = rule.EffectiveStart;
+            response.RuleEffectiveEnd = rule.EffectiveEnd;
+            response.EstimatedAmount = Math.Round(query.BaseAmount * rule.SharingPercentage / 100.00m, 2, MidpointRounding.AwayFromZero);
+            return response;
+        }
+
+        // =====================================================================
         // Internal Validation Helpers
         // =====================================================================
 
@@ -1218,24 +1510,65 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 return (false, StatusCodes.Status422UnprocessableEntity, "Terdapat baris aturan tarif lain dengan lingkup dan peran yang sama yang masa berlakunya tumpang-tindih.", "MDF_RULE_OVERLAP");
             }
 
-            // Aturan 3.6: Jumlah persentase seluruh peran pada satu lingkup dan tanggal mulai tidak melebihi 100%
-            var existingSum = await _dbContext.MdfSharingRules
+            // Aturan 3.6: Jumlah persentase seluruh peran pada satu lingkup tidak melebihi 100% pada hari mana pun di dalam
+            // masa berlaku aturan ini. Sebelumnya hanya tanggal mulai aturan baru yang diperiksa, sehingga aturan peran lain yang
+            // baru mulai SESUDAH tanggal itu (tetapi masih di dalam rentang aturan baru) lolos dan jumlahnya dapat melebihi 100%.
+            var exceeded = await FindPercentageExceededAsync(
+                agreementId, tariffId, tariffCategoryId, excludeRuleId, sharingPercentage, effectiveStart, effectiveEnd, ct);
+
+            if (exceeded.HasValue)
+            {
+                return (false, StatusCodes.Status422UnprocessableEntity, $"Jumlah persentase seluruh peran pada lingkup ini per {exceeded.Value.Day:yyyy-MM-dd} ({exceeded.Value.Total:F2}%) melebihi batas 100%.", "MDF_RULE_PERCENTAGE_EXCEEDED");
+            }
+
+            return (true, StatusCodes.Status200OK, string.Empty, null);
+        }
+
+        /// <summary>
+        /// Mencari hari pertama pada masa berlaku sebuah aturan di mana jumlah persentase seluruh peran pada lingkup yang sama
+        /// (TariffId + TariffCategoryId identik) melebihi 100%. Jumlah hanya berubah pada tanggal mulai aturan itu atau pada tanggal
+        /// mulai tiap aturan lain di dalam rentangnya, sehingga hanya titik-titik itu yang diperiksa. Mengembalikan null bila aman.
+        /// Dipakai bersama oleh penambahan aturan dan penggantian versi agar keduanya tidak menyimpang.
+        /// </summary>
+        private async Task<(DateOnly Day, decimal Total)?> FindPercentageExceededAsync(
+            Guid agreementId,
+            Guid? tariffId,
+            Guid? tariffCategoryId,
+            Guid? excludeRuleId,
+            decimal sharingPercentage,
+            DateOnly effectiveStart,
+            DateOnly? effectiveEnd,
+            CancellationToken ct)
+        {
+            var scopeRules = await _dbContext.MdfSharingRules
+                .AsNoTracking()
                 .Where(r =>
                     r.AgreementId == agreementId &&
                     !r.IsDelete &&
                     (excludeRuleId == null || r.Id != excludeRuleId.Value) &&
                     r.TariffId == tariffId &&
                     r.TariffCategoryId == tariffCategoryId &&
-                    r.EffectiveStart <= effectiveStart &&
+                    (effectiveEnd == null || r.EffectiveStart <= effectiveEnd.Value) &&
                     (r.EffectiveEnd == null || r.EffectiveEnd.Value >= effectiveStart))
-                .SumAsync(r => (decimal?)r.SharingPercentage, ct) ?? 0m;
+                .Select(r => new { r.SharingPercentage, r.EffectiveStart, r.EffectiveEnd })
+                .ToListAsync(ct);
 
-            if (existingSum + sharingPercentage > 100.00m)
+            var checkpoints = new List<DateOnly> { effectiveStart };
+            checkpoints.AddRange(scopeRules.Where(r => r.EffectiveStart > effectiveStart).Select(r => r.EffectiveStart));
+
+            foreach (var day in checkpoints.Distinct().OrderBy(d => d))
             {
-                return (false, StatusCodes.Status422UnprocessableEntity, $"Jumlah persentase seluruh peran pada lingkup ini ({existingSum + sharingPercentage:F2}%) melebihi batas 100%.", "MDF_RULE_PERCENTAGE_EXCEEDED");
+                var existingSum = scopeRules
+                    .Where(r => r.EffectiveStart <= day && (r.EffectiveEnd == null || r.EffectiveEnd.Value >= day))
+                    .Sum(r => r.SharingPercentage);
+
+                if (existingSum + sharingPercentage > 100.00m)
+                {
+                    return (day, existingSum + sharingPercentage);
+                }
             }
 
-            return (true, StatusCodes.Status200OK, string.Empty, null);
+            return null;
         }
 
         private static SharingRuleResponse MapToRuleResponse(MdfSharingRule r)

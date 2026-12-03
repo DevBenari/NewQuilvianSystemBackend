@@ -8,7 +8,13 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
     {
         public void Configure(EntityTypeBuilder<MstDrugStorageLocation> entity)
         {
-            entity.ToTable("MstDrugStorageLocation", "public");
+            entity.ToTable("MstDrugStorageLocation", "public", table =>
+            {
+                // Nullable selama transisi (data lama belum diklasifikasikan); bila terisi harus salah satu tipe.
+                table.HasCheckConstraint(
+                    "CK_MstDrugStorageLocation_InventoryLocationType",
+                    "\"InventoryLocationType\" IS NULL OR \"InventoryLocationType\" IN ('WAREHOUSE', 'DEPOT', 'UNIT')");
+            });
 
             entity.HasKey(x => x.Id);
 
@@ -154,6 +160,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
                 .WithMany()
                 .HasForeignKey(x => x.RoomId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(x => x.InventoryLocationType)
+                .HasMaxLength(20);
+
+            entity.HasIndex(x => x.InventoryLocationType);
 
             entity.HasIndex(x => x.ParentStorageLocationId);
 
