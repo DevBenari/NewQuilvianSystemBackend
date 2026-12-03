@@ -18,6 +18,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     /// <summary>
     /// REST API Controller untuk Kualitas Rekredensialing, Kalkulator Komposit 3 Tahun, dan Sinkronisasi SIMRS EMR
     /// </summary>
+    [HrDomainExceptionFilter] // PLAN-REPAIR-018 M4: profil/putusan tidak ditemukan → 404 (rapor & kalkulasi tanpa try/catch)
     [ApiController]
     [Route("api/v1/corporate/hrd/credentialing/recredentialing")]
     [Authorize]
@@ -115,6 +116,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M4: data tidak ditemukan → 404 (sebelumnya 201 dengan nama cadangan / 500).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat penyesuaian tier: {ex.Message}"));
@@ -154,6 +160,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M4: data tidak ditemukan → 404 (sebelumnya 201 dengan nama cadangan / 500).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat penerbitan putusan: {ex.Message}"));
@@ -187,6 +198,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             catch (InvalidOperationException ex)
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M4: data tidak ditemukan → 404 (sebelumnya 201 dengan nama cadangan / 500).
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {

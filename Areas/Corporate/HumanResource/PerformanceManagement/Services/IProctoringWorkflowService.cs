@@ -17,6 +17,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// </summary>
         Task<FppeEngagementResponseDto?> GetEngagementByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+        /// <summary>PLAN-REPAIR-018 A1: daftar penugasan FPPE terpaginasi (terbaru di atas).</summary>
+        Task<QuilvianSystemBackend.Responses.PagedResult<FppeEngagementListItemDto>> GetEngagementsAsync(FppeEngagementListQuery query, CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Menambahkan catatan kasus tindakan klinis terproctoring dengan pseudonimisasi pasien (VR-OPP-11)
         /// </summary>

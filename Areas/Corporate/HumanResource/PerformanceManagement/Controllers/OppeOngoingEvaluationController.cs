@@ -159,6 +159,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
         #region STAFF EVALUATION & SIMRS AGGREGATION
         /// <summary>
+        /// PLAN-REPAIR-018 A2: daftar rapor OPPE seluruh dokter (saring periode, status, cari nama/kode).
+        /// </summary>
+        [HttpGet("staff-evaluations")]
+        [AccessAction("ViewEvaluation", "Melihat Rapor OPPE", AccessType = AccessTypes.Read, SortOrder = 3)]
+        [AccessPermission("OppeOngoingEvaluation", "ViewEvaluation")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<OppeStaffEvaluationListItemDto>>), 200)]
+        public async Task<IActionResult> GetStaffEvaluations(
+            [FromQuery] OppeStaffEvaluationListQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _oppeService.GetStaffEvaluationsAsync(query, cancellationToken);
+            return Ok(ApiResponse<PagedResult<OppeStaffEvaluationListItemDto>>.Ok(result, "Daftar rapor OPPE berhasil dimuat."));
+        }
+
+        /// <summary>
         /// Mengambil rincian lembar rapor OPPE staf dan skor per indikator 6 pilar
         /// </summary>
         [HttpGet("staff-evaluations/{id}")]

@@ -54,7 +54,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var dbQuery = _dbContext.HrdManpowerPlans
                 .AsNoTracking()
@@ -136,7 +136,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default)
         {
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var entity = await _dbContext.HrdManpowerPlans
                 .AsNoTracking()
@@ -181,6 +181,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     $"Rencana tahunan untuk rumah sakit dan tahun {request.PlanYear} sudah ada. Buat addendum jika ingin melakukan perubahan.", 409);
             }
 
+            var requestLines = request.Lines ?? new List<ManpowerPlanLineRequest>();
+            var lineValidation = await ValidatePlanLinesAsync(requestLines, null, cancellationToken);
+            if (!lineValidation.Success)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(lineValidation.Message, lineValidation.StatusCode);
+            }
+
             string planNumber;
             try
             {
@@ -216,7 +223,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 CreateBy = userId
             };
 
-            foreach (var lineReq in request.Lines)
+            foreach (var lineReq in requestLines)
             {
                 plan.Lines.Add(new HrdManpowerPlanLine
                 {
@@ -237,8 +244,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             _dbContext.HrdManpowerPlans.Add(plan);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
-            // Hitung ulang formasi, rekomendasi, dan biaya
-            await InternalRecalculateAsync(plan.Id, user, cancellationToken);
+            // Hitung ulang formasi, rekomendasi, dan biaya internal sebelum penyamaran response
+            await InternalRecalculateAsync(plan.Id, cancellationToken);
 
             return await GetByIdAsync(plan.Id, user, cancellationToken);
         }
@@ -267,6 +274,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             if (request.Lines == null || request.Lines.Count == 0)
             {
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Addendum wajib memuat sekurangnya satu baris perubahan.", 422);
+            }
+
+            var addendumValidation = await ValidatePlanLinesAsync(request.Lines, null, cancellationToken);
+            if (!addendumValidation.Success)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(addendumValidation.Message, addendumValidation.StatusCode);
             }
 
             var nextSeq = await _dbContext.HrdManpowerPlans
@@ -331,7 +344,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             _dbContext.HrdManpowerPlans.Add(addendum);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
-            await InternalRecalculateAsync(addendum.Id, user, cancellationToken);
+            await InternalRecalculateAsync(addendum.Id, cancellationToken);
 
             return await GetByIdAsync(addendum.Id, user, cancellationToken);
         }
@@ -368,6 +381,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var now = DateTime.UtcNow;
             var requestLines = request.Lines ?? new List<ManpowerPlanLineRequest>();
+            var existingGradeIds = entity.Lines
+                .Where(l => !l.IsDelete && l.SalaryGradeId != Guid.Empty)
+                .Select(l => l.SalaryGradeId)
+                .ToHashSet();
+            var lineValidation = await ValidatePlanLinesAsync(requestLines, existingGradeIds, cancellationToken);
+            if (!lineValidation.Success)
+            {
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(lineValidation.Message, lineValidation.StatusCode);
+            }
+
             var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
             await using var transaction = ownTransaction
                 ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
@@ -430,7 +453,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 throw;
             }
 
-            await InternalRecalculateAsync(entity.Id, user, cancellationToken);
+            await InternalRecalculateAsync(entity.Id, cancellationToken);
 
             return await GetByIdAsync(entity.Id, user, cancellationToken);
         }
@@ -454,7 +477,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf rencana yang dapat dihitung ulang.", 400);
             }
 
-            await InternalRecalculateAsync(id, user, cancellationToken);
+            await InternalRecalculateAsync(id, cancellationToken);
             return await GetByIdAsync(id, user, cancellationToken);
         }
 
@@ -557,7 +580,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
 
-            if (!_costService.HasCostReadPermission(user))
+            if (!await _costService.HasCostReadPermissionAsync(user, cancellationToken))
             {
                 return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
                     "Hanya peninjau Keuangan (Finance) yang berwenang mengoreksi total biaya rencana.", 403);
@@ -623,6 +646,61 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 "Potret gap rencana berhasil diambil.");
         }
 
+        public async Task<WorkforcePlanningResult<PagedResult<ManpowerPlanSalaryGradeOptionResponse>>> GetSalaryGradeOptionsAsync(
+            bool onlyActive = true,
+            string? search = null,
+            int pageNumber = 1,
+            int pageSize = 25,
+            CancellationToken cancellationToken = default)
+        {
+            pageNumber = Math.Max(1, pageNumber);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var dbQuery = _dbContext.MstSalaryGrades
+                .AsNoTracking()
+                .Where(g => !g.IsDelete);
+
+            if (onlyActive)
+            {
+                dbQuery = dbQuery.Where(g => g.IsActive);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                dbQuery = dbQuery.Where(g =>
+                    g.SalaryGradeCode.ToLower().Contains(term) ||
+                    g.SalaryGradeName.ToLower().Contains(term));
+            }
+
+            var totalCount = await dbQuery.CountAsync(cancellationToken);
+
+            var items = await dbQuery
+                .OrderBy(g => g.GradeLevel)
+                .ThenBy(g => g.SalaryGradeName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(g => new ManpowerPlanSalaryGradeOptionResponse
+                {
+                    Id = g.Id,
+                    SalaryGradeCode = g.SalaryGradeCode,
+                    SalaryGradeName = g.SalaryGradeName,
+                    GradeLevel = g.GradeLevel
+                })
+                .ToListAsync(cancellationToken);
+
+            return WorkforcePlanningResult<PagedResult<ManpowerPlanSalaryGradeOptionResponse>>.Ok(
+                new PagedResult<ManpowerPlanSalaryGradeOptionResponse>
+                {
+                    Items = items,
+                    TotalData = totalCount,
+                    TotalPage = pageSize > 0 ? (int)Math.Ceiling((double)totalCount / pageSize) : 0,
+                    PageNumber = pageNumber,
+                    PageSize = pageSize
+                },
+                "Pilihan referensi grade gaji rencana berhasil diambil.");
+        }
+
         public ManpowerPlanFilterMetadataResponse GetFilterMetadata()
         {
             return new ManpowerPlanFilterMetadataResponse
@@ -632,9 +710,62 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             };
         }
 
+        private async Task<(bool Success, int StatusCode, string Message)> ValidatePlanLinesAsync(
+            IReadOnlyCollection<ManpowerPlanLineRequest> lines,
+            IReadOnlySet<Guid>? existingGradeIds,
+            CancellationToken cancellationToken)
+        {
+            if (lines.Count == 0)
+            {
+                return (true, 200, string.Empty);
+            }
+
+            var seenKeys = new HashSet<(Guid OrganizationUnitId, Guid PositionId)>();
+            foreach (var line in lines)
+            {
+                if (line.OrganizationUnitId == Guid.Empty || line.PositionId == Guid.Empty)
+                {
+                    return (false, 422, "Unit dan jabatan wajib dipilih pada setiap baris rencana.");
+                }
+
+                if (line.SalaryGradeId == Guid.Empty)
+                {
+                    return (false, 422, "Grade gaji wajib dipilih untuk setiap baris rencana.");
+                }
+
+                if (line.ProposedFormationQuantity < 0m)
+                {
+                    return (false, 422, "Usulan formasi tidak boleh bernilai negatif.");
+                }
+
+                if (!seenKeys.Add((line.OrganizationUnitId, line.PositionId)))
+                {
+                    return (false, 409, "Unit dan jabatan yang sama tidak boleh muncul lebih dari satu kali dalam satu rencana.");
+                }
+            }
+
+            var requestedGradeIds = lines.Select(l => l.SalaryGradeId).Distinct().ToList();
+            var grades = await _dbContext.MstSalaryGrades
+                .AsNoTracking()
+                .Where(g => requestedGradeIds.Contains(g.Id) && !g.IsDelete)
+                .Select(g => new { g.Id, g.IsActive })
+                .ToListAsync(cancellationToken);
+
+            var activeOrExisting = grades
+                .Where(g => g.IsActive || (existingGradeIds != null && existingGradeIds.Contains(g.Id)))
+                .Select(g => g.Id)
+                .ToHashSet();
+
+            if (requestedGradeIds.Any(id => !activeOrExisting.Contains(id)))
+            {
+                return (false, 422, "Grade gaji yang dipilih tidak ditemukan atau tidak aktif.");
+            }
+
+            return (true, 200, string.Empty);
+        }
+
         private async Task InternalRecalculateAsync(
             Guid planId,
-            ClaimsPrincipal user,
             CancellationToken cancellationToken)
         {
             var plan = await _dbContext.HrdManpowerPlans
@@ -644,6 +775,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             if (plan == null) return;
 
             decimal totalEstimated = 0m;
+            var hasCalculatedLine = false;
 
             foreach (var line in plan.Lines)
             {
@@ -676,13 +808,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     line.RecommendationBreakdown = lineRec?.Breakdown;
                 }
 
-                // 3. Hitung estimasi biaya
-                var cost = await _costService.CalculateEstimatedCostAsync(
+                // 3. Hitung estimasi biaya internal tanpa penyamaran agar tetap tersimpan di DB
+                var cost = await _costService.CalculateInternalEstimatedCostAsync(
                     line.SalaryGradeId,
                     line.ProposedFormationQuantity,
                     line.MonthsInPeriod > 0 ? line.MonthsInPeriod : 12,
                     plan.ReferenceDate,
-                    user,
                     cancellationToken);
 
                 line.MonthlyRateSnapshot = cost.MidpointSalary;
@@ -697,10 +828,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 if (line.EstimatedCost.HasValue)
                 {
                     totalEstimated += line.EstimatedCost.Value;
+                    hasCalculatedLine = true;
                 }
             }
 
-            plan.TotalEstimatedCost = totalEstimated;
+            plan.TotalEstimatedCost = plan.Lines.Count == 0
+                ? 0m
+                : (hasCalculatedLine ? totalEstimated : null);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 

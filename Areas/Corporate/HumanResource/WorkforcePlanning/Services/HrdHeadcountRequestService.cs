@@ -55,7 +55,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
             var scopedUnitIds = await GetScopedOrganizationUnitIdsAsync(userId, cancellationToken);
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var dbQuery = _dbContext.HrdHeadcountRequests
                 .AsNoTracking()
@@ -207,7 +207,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
             var scopedUnitIds = await GetScopedOrganizationUnitIdsAsync(userId, cancellationToken);
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var entity = await _dbContext.HrdHeadcountRequests
                 .AsNoTracking()
@@ -370,12 +370,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var totalFte = request.Seats.Sum(s => s.SeatFte);
 
-            var costResult = await _costService.CalculateEstimatedCostAsync(
+            var costResult = await _costService.CalculateInternalEstimatedCostAsync(
                 request.SalaryGradeId,
                 totalFte,
                 12,
                 request.RequiredStartDate,
-                user,
                 cancellationToken);
 
             var entity = new HrdHeadcountRequest
@@ -465,12 +464,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var totalFte = request.Seats.Sum(s => s.SeatFte);
 
-            var costResult = await _costService.CalculateEstimatedCostAsync(
+            var costResult = await _costService.CalculateInternalEstimatedCostAsync(
                 request.SalaryGradeId,
                 totalFte,
                 12,
                 request.RequiredStartDate,
-                user,
                 cancellationToken);
 
             var now = DateTime.UtcNow;
@@ -855,7 +853,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
 
-            if (!_costService.HasCostReadPermission(user))
+            if (!await _costService.HasCostReadPermissionAsync(user, cancellationToken))
             {
                 return WorkforcePlanningResult<HeadcountRequestResponse>.Fail("Hanya peninjau Keuangan (Finance) yang berwenang mengoreksi estimasi biaya.", 403);
             }
