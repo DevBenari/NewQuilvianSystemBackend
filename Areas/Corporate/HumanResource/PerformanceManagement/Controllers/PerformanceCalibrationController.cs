@@ -180,14 +180,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<AppraisalDisputeDto>), 201)]
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> SubmitDispute(
-            [FromQuery] Guid? staffId = null,
             [FromBody] SubmitAppraisalDisputeRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-023: pemohon = pegawai akun login (sama dengan disputes/mine). Sebelumnya staffId dibaca dari
+            // query; layar tidak mengirimnya sehingga setiap sanggahan ditolak, dan query itu bisa dipakai mengajukan
+            // sanggahan atas nama pegawai lain.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
             try
             {
-                var sId = staffId ?? Guid.Empty;
-                var result = await _disputeService.SubmitDisputeAsync(dto, sId, cancellationToken);
+                var result = await _disputeService.SubmitDisputeAsync(dto, staffId.Value, cancellationToken);
                 return StatusCode(201, ApiResponse<AppraisalDisputeDto>.Ok(result, "Permohonan sanggah banding nilai resmi berhasil diregistrasi."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))

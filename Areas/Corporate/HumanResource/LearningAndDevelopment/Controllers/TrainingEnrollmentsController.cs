@@ -57,6 +57,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-023: kelas yang sedang membuka pendaftaran, untuk layar "Daftar Pelatihan" pegawai. Sebelumnya layar
+        /// memakai GET learning/sessions (TrainingSession : Read, hak Bagian Diklat) sehingga pegawai yang berhak mendaftar
+        /// tidak pernah melihat kelas. Isinya data jadwal/tempat/kuota saja, tanpa data peserta.
+        /// </summary>
+        [HttpGet("open-sessions")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(ApiResponse<List<TrainingSessionDto>>), 200)]
+        public async Task<IActionResult> GetOpenSessions(
+            [FromServices] ITrainingSessionService sessionService,
+            CancellationToken cancellationToken)
+        {
+            var sessions = await sessionService.GetSessionsAsync(null, "RegistrationOpen", null, null, cancellationToken);
+            return Ok(ApiResponse<List<TrainingSessionDto>>.Ok(sessions, "Daftar kelas yang membuka pendaftaran berhasil dimuat."));
+        }
+
         /// <summary>PLANNING sisa S1: pendaftaran pelatihan milik pegawai yang login.</summary>
         [HttpGet("mine")]
         [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]

@@ -176,7 +176,15 @@ namespace QuilvianSystemBackend.Services.Security
                 select policy.Id
             ).AnyAsync();
 
-            return hasAccess;
+            if (hasAccess)
+            {
+                return true;
+            }
+
+            // PLAN-REPAIR-023: hak dasar layanan mandiri bagi setiap akun yang terhubung data pegawai aktif,
+            // tanpa diatur per jabatan. Hanya pasangan milik-sendiri (lihat EmployeeSelfServiceBaseline).
+            return EmployeeSelfServiceBaseline.Contains(controllerName, actionName) &&
+                   await IsActiveEmployeeAsync(user);
         }
 
         /// <summary>
@@ -315,6 +323,29 @@ namespace QuilvianSystemBackend.Services.Security
                 .Select(x => new EffectivePermission(x.Resource, x.Action))
                 .ToList();
 
+            // PLAN-REPAIR-023: hak dasar layanan mandiri, persis seperti cabang yang sama pada HasAccessAsync —
+            // hanya pasangan yang terdaftar, hidup, dan bukan system-only.
+            if (await IsActiveEmployeeAsync(user))
+            {
+                var resourceDasar = EmployeeSelfServiceBaseline.Resources.ToList();
+                var dasar = await terdaftar
+                    .Where(x =>
+                        !x.IsSystemOnly &&
+                        !x.ControllerAccess!.IsSystemOnly &&
+                        resourceDasar.Contains(x.ControllerAccess!.ControllerName))
+                    .Select(x => new
+                    {
+                        Resource = x.ControllerAccess!.ControllerName,
+                        Action = x.ActionName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                hasil.AddRange(dasar
+                    .Where(x => EmployeeSelfServiceBaseline.Contains(x.Resource, x.Action))
+                    .Select(x => new EffectivePermission(x.Resource, x.Action)));
+            }
+
             // SuperAdmin dengan penegakan kebijakan klinis tetap memegang pasangan bertanda
             // system-only, persis seperti cabang yang sama pada HasAccessAsync.
             if (isSuperAdmin)
@@ -375,6 +406,29 @@ namespace QuilvianSystemBackend.Services.Security
 
             var roles = await _userManager.GetRolesAsync(user);
             return IsSuperAdminUser(user, roles);
+        }
+
+        /// <summary>
+        /// Akun terhubung dengan data pegawai yang masih aktif (PLAN-REPAIR-023). Mitra/dokter tamu tanpa
+        /// <c>MstEmployee</c> dan akun tanpa data pegawai (mis. superadmin) tidak memegang hak dasar layanan mandiri.
+        /// </summary>
+        private async Task<bool> IsActiveEmployeeAsync(ApplicationUser user)
+        {
+            var employeeId = user.EmployeeId is { } e && e != Guid.Empty ? e : (Guid?)null;
+            var workforceProfileId = user.WorkforceProfileId is { } w && w != Guid.Empty ? w : (Guid?)null;
+
+            if (employeeId == null && workforceProfileId == null)
+            {
+                return false;
+            }
+
+            return await _dbContext.MstEmployees
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.IsActive &&
+                    !x.IsDelete &&
+                    ((employeeId != null && x.Id == employeeId) ||
+                     (workforceProfileId != null && x.WorkforceProfileId == workforceProfileId)));
         }
 
         private static bool IsSuperAdminUser(ApplicationUser user, IEnumerable<string> roles)
