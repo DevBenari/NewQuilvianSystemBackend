@@ -164,6 +164,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             [FromQuery] DateTime? endDate,
             [FromQuery] string? customPeriod,
             [FromQuery] Guid? drugCategoryId,
+            [FromQuery] string? categoryTypeCode,
             [FromQuery] Guid? baseUnitMeasurementId,
             [FromQuery] Guid? strengthMeasurementId,
             [FromQuery] string? drugForm,
@@ -199,6 +200,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             var query = BuildBaseQuery();
 
             query = ApplyDateFilter(query, startDate, endDate, customPeriod);
+            query = ApplyCategoryTypeFilter(query, categoryTypeCode);
             query = ApplyStandardFilter(
                 query,
                 drugCategoryId,
@@ -668,6 +670,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.UpdateBy = actorUserId;
 
             // Produsen, bentuk sediaan, generik, dan rute ikut tersimpan pada SaveChanges yang sama.
+            DrugItemProfile.Apply(entity, request);
             await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: false);
 
             await _dbContext.SaveChangesAsync();
@@ -863,6 +866,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             }
 
             return query;
+        }
+
+        /// <summary>
+        /// Saring per tipe kategori logistik (DRUG/MEDICAL/GENERAL). Kategori lama yang belum
+        /// dipetakan (CategoryTypeId kosong) dianggap kategori obat.
+        /// </summary>
+        private IQueryable<MstDrug> ApplyCategoryTypeFilter(IQueryable<MstDrug> query, string? categoryTypeCode)
+        {
+            if (string.IsNullOrWhiteSpace(categoryTypeCode))
+                return query;
+
+            var code = categoryTypeCode.Trim().ToUpperInvariant();
+            var typeIds = _dbContext.Set<MstCategoryType>()
+                .Where(t => !t.IsDelete && t.CategoryTypeCode == code)
+                .Select(t => (Guid?)t.Id);
+            var categoryIds = _dbContext.Set<MstDrugCategory>()
+                .Where(c => typeIds.Contains(c.CategoryTypeId)
+                    || (code == MstCategoryType.DrugCode && c.CategoryTypeId == null))
+                .Select(c => c.Id);
+
+            return query.Where(x => categoryIds.Contains(x.DrugCategoryId));
         }
 
         private static IQueryable<MstDrug> ApplyStandardFilter(
@@ -1120,6 +1144,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var baseResponse = MapResponse(entity, actorNames);
             CopyDrugResponse(baseResponse, response);
+            DrugItemProfile.Fill(response, entity);
 
             return response;
         }

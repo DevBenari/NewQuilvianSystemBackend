@@ -1051,6 +1051,7 @@ namespace QuilvianSystemBackend.Repositories
         // Master Data Farmasi & Lokasi Persediaan (requirement analis ClickUp, 2026-12-01). Tabelnya menunggu
         // migrasi oleh pihak berwenang (rencana: docs/module-blueprints/logistik/master-inventory-finishing).
         public DbSet<MstGeneric> MstGenerics { get; set; }
+        public DbSet<MstCategoryType> MstCategoryTypes { get; set; }
         public DbSet<MstManufacturer> MstManufacturers { get; set; }
         public DbSet<MstDosageForm> MstDosageForms { get; set; }
         public DbSet<MstCompoundingInstruction> MstCompoundingInstructions { get; set; }

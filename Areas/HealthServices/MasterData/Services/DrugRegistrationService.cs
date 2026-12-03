@@ -166,6 +166,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
 
             _dbContext.Set<MstDrug>().Add(entity);
+            DrugItemProfile.Apply(entity, request);
             await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: true, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -215,6 +216,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             CreateDrugRequest request,
             CancellationToken cancellationToken = default)
         {
+            DrugItemProfile.DefaultUnitsFromBase(request);
+            var profileError = DrugItemProfile.Validate(request);
+            if (profileError != null)
+                return (false, profileError);
+
             if (request.DrugCategoryId == Guid.Empty)
                 return (false, "Drug category wajib dipilih.");
 

@@ -89,6 +89,14 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
 
             entity.HasIndex(x => x.DrugCategoryType);
 
+            // Tipe kategori logistik (Obat/Medis/Umum); kolom baru nullable tanpa default.
+            entity.HasOne<MstCategoryType>()
+                .WithMany()
+                .HasForeignKey(x => x.CategoryTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.CategoryTypeId);
+
             entity.HasIndex(x => new
             {
                 x.IsAntibiotic,
