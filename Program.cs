@@ -1487,6 +1487,7 @@ try
         builder.Configuration.GetSection("Accounting:AccountingEventScheduler"));
     builder.Services.AddScoped<AccAccountingEventService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services.AccBudgetService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services.AccCostAllocationService>();
 
     builder.Services.AddScoped<LeaveBalanceLedgerService>();
     builder.Services.AddScoped<LeaveEntitlementBalanceQueryService>();
