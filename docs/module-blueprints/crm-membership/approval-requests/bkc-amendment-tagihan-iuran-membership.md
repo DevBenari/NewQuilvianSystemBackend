@@ -5,7 +5,7 @@
 | Diajukan oleh | Yoga Aji Pratama (owner `crm-membership`) |
 | Ditujukan kepada | Product/Domain Owner `billing-kasir` (nama belum tercatat di blueprint billing) |
 | Tanggal | 2026-10-13 |
-| Status | `draft` — menunggu keputusan owner billing |
+| Status | `draft` — menunggu keputusan owner billing. **2026-12-03:** bagian tagihan iuran, refund, dan akuntansi (pertanyaan 1–4) **digantikan** oleh `2026-12-03-bkc-ratifikasi-dan-amendment-iuran-membership.md`, karena tagihan iuran ternyata sudah dibangun (`CRM-DEC-045`). Bagian penerapan diskon (pertanyaan 5) **tetap terbuka** dan kini dipegang Sukma Giri dari sisi CRM (`CRM-DEC-031`) |
 | Dasar | `crm-membership/00-interview-decisions.md` `CRM-DEC-004`, `CRM-DEC-013`, `CRM-DEC-014`, `CRM-DEC-019`, `CRM-DEC-020`, `CRM-DEC-024` s.d. `CRM-DEC-027`; `01-existing-capability-map.md` `CRM-CAP-008` |
 | Backend SHA | `36422a4d` |
 

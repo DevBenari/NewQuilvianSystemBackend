@@ -11,6 +11,7 @@
 | Kontrak masukan | API `v2`, state/validasi/integrasi/izin `v1`, semua `approved`. Hash per berkas di `blueprint-manifest.md#artifact_hashes` |
 | Masukan desain | `02-backend-architecture.md`, `erd/data-dictionary.md`, `04-prd-to-mvp.md` §10, §20 |
 | Owner | Yoga Aji Pratama |
+| Revisi 1b | **`approved` (Yoga Aji Pratama, 2026-12-03)**: `MVP-3` dan `MVP-4` (`BE-CRM-030` s.d. `041`), lihat bagian "Revisi 1b" di bawah. Bagian revision 1 tetap `approved` |
 
 > **Batas dokumen.**
 > 1. Roadmap ini memecah desain menjadi task kecil, tetapi **bukan** izin menulis kode. Setiap task baru boleh dikerjakan lewat `build-module-backend` dengan `TASK MODE: BACKEND` dan approval task yang eksplisit.
@@ -295,9 +296,173 @@ Selesai 2026-10-16, dipenuhi oleh `BE-RJP-002` pada roadmap `rawat-jalan` (runti
 | DoD | Kriteria terbukti dan persetujuan tercatat |
 | Pekerjaan yang tetap jalan tanpa ini | Semua task lain. Antrean RJ tetap memakai aturannya sendiri yang sudah memeriksa status dan tanggal |
 
+---
+
+# Revisi 1b — `MVP-3` dan `MVP-4` (2026-12-03, `approved`)
+
+| Field | Nilai |
+|---|---|
+| Status | **`approved` (Yoga Aji Pratama, 2026-12-03)**. Blueprint revisi 1b `approved` (`CRM-DEC-053`). Persetujuan roadmap bukan approval task: setiap task tetap disetujui satu per satu |
+| Cakupan | `MVP-3`: `EPIC CRM-10` (Rekap Iuran Membership) dan `EPIC CRM-11` (batal berdana). `MVP-4`: `EPIC CRM-12` (penerima kabar pembalikan). `EPIC CRM-08` diakui sudah dibangun (`CRM-DEC-045`). `EPIC CRM-13` **tidak** masuk gelombang mana pun (`DEC-CRM-006`, `009`, `010`) |
+| SHA baseline | BE `06e5707c` (branch `yoga`), FE `f1e568ec1` (branch `YogaV2`). Diperiksa ulang 2026-12-03: kedua HEAD masih sama dengan SHA desain, jadi tidak perlu impact scan |
+| Kontrak masukan | API `v3`, state/validasi/integrasi/izin `v2`, semua `approved` 2026-12-03. Hash per berkas di `blueprint-manifest.md` bagian revisi 1b |
+| Masukan desain | `02-backend-architecture.md` bagian 11–20, `04-prd-to-mvp.md` revisi 1b, `testing/acceptance-test-matrix.md` `AT-38` s.d. `AT-70` |
+| Migration | **Tidak ada** di revisi ini (`02-backend-architecture.md` bagian 18). Index `(RegistrationType, JoinDate)` hanya bila uji beban menunjukkan perlu (`DSN-CRM-03`), lewat task dan persetujuan terpisah |
+
+> **Batas tambahan revisi 1b.**
+> 1. Setiap task tetap butuh approval eksplisit sebelum `build-module-backend` dijalankan.
+> 2. **QBE preflight** dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/`. Roadmap ini tidak menggantikannya.
+> 3. `BE-CRM-030` menyentuh berkas milik Billing-Kasir (`BillingMembershipFeeService.cs`). Perubahannya terbatas pada implementasi baca port. Owner billing diberi tahu lewat `CRM-DECREQ-002` butir F, tanpa menunggu jawabannya.
+> 4. Proyek uji `PatientManagementTests` saat ini gagal kompilasi karena berkas milik modul lain. Uji unit dijalankan di salinan harness di scratchpad, seperti task CRM sebelumnya, dan laporan task menyebut lokasi salinannya.
+
+## Grafik Dependency — Revisi 1b
+
+```text
+⛔{Butir F CRM-DECREQ-002 terkirim} ─> BE-CRM-030 ─┬─> BE-CRM-031 ─┬─> BE-CRM-032
+                                                   │               └─> BE-CRM-035 (Role Access, bukan task kode)
+                                                   ├─> BE-CRM-033
+                                                   └─> BE-CRM-040 ─> BE-CRM-041
+```
+
+| Gelombang | Task | Boleh mulai setelah |
+|---|---|---|
+| `MVP-3` | `BE-CRM-030`, `BE-CRM-031`, `BE-CRM-032`, `BE-CRM-033`, `BE-CRM-035` | Roadmap revisi 1b disetujui. Butir F `CRM-DECREQ-002` terkirim ke owner billing |
+| `MVP-4` | `BE-CRM-040`, `BE-CRM-041` | `BE-CRM-030` selesai (butuh `HasReversal` dan pemeriksaan ulang ringkasan). Tidak menunggu `DEC-CRM-007`, karena penerima belum punya pemanggil di produksi |
+
+`BE-CRM-040` hanya bergantung pada `BE-CRM-030`. Bila owner ingin, `MVP-4` dapat berjalan sejajar
+dengan `BE-CRM-031` s.d. `033`. PRD menaruhnya sesudah `MVP-3` sebagai urutan rilis, bukan karena
+ketergantungan kode.
+
+## Ringkasan Task — Revisi 1b
+
+| Task ID | Outcome | Epic | Dependency | Status |
+|---|---|---|---|---|
+| `BE-CRM-030` | Port tagihan iuran menambah kueri rekap, rincian pembayaran, dan `HasReversal` | CRM-10 | ⛔ butir F terkirim | Belum dimulai |
+| `BE-CRM-031` | Endpoint metadata, rekap, dan rincian pembayaran dengan izin `ReadFeeRecap` | CRM-10 | 030 | Belum dimulai |
+| `BE-CRM-032` | Unduh Excel rekap dengan audit | CRM-10 | 031 | Belum dimulai |
+| `BE-CRM-033` | Batal berdana: otomatis pada batas bayar dan oleh petugas | CRM-11 | 030 | Belum dimulai |
+| `BE-CRM-035` | Aksi `ReadFeeRecap` dipasang di Role Access jabatan uji (bukan task kode) | CRM-10 | 031 | Belum dimulai |
+| `BE-CRM-040` | Penerima kabar pembalikan: Baru, Upgrade (pemulihan), Perpanjangan Aktif, Perpanjangan Terjadwal, idempotency | CRM-12 | 030 | Belum dimulai |
+| `BE-CRM-041` | Pendaftaran turunan ikut batal, kategori `SupersededByReversal`, dan kasus `DSN-CRM-05` | CRM-12 | 040 | Belum dimulai |
+
+## Rincian Task — Revisi 1b
+
+### `BE-CRM-030` — Port tagihan iuran untuk rekap
+
+| Field | Isi |
+|---|---|
+| Outcome | `IMembershipFeeChargePort` menambah `QueryChargeRecapRows()` (kueri baca tanpa eksekusi, satu baris per tagihan yang tidak dihapus) dan `GetPaymentLinesAsync(chargeId)`. `MembershipFeeChargeSummary` menambah `HasReversal`, sehingga detail membership (`detail.FeeCharge`) ikut membawanya tanpa perubahan controller. Konstanta `MembershipFeeChargeStatusCodes` dibuat dengan nilai sama persis dengan konstanta Billing |
+| Requirement/decision | `FR-CRM-100`, `FR-CRM-103`, `FR-CRM-106`; `CRM-DEC-037`, `042`, `048`; `AG-05` (kandidat 3), `AG-08` |
+| Kontrak | `02-backend-architecture.md` bagian 15.1–15.2; API `v3` (`PatientMembershipFeePaymentResponse`); izin `v2` (data minimum) |
+| Reuse | `GetPaymentsAsync` dan `GetSummariesAsync` di `BillingMembershipFeeService`; record port yang ada; `TiruanPortTagihanIuran` di harness uji |
+| Cakupan | `IMembershipFeeChargePort.cs` (+2 method, +2 record, `HasReversal`, konstanta), implementasi di `BillingMembershipFeeService.cs` (baca saja, `AsNoTracking`, `!IsDelete`), `TiruanPortTagihanIuran.cs`. **Tanpa** perubahan aturan uang, status, atau izin Billing. `QueryRows()` (`AG-06`) tidak diperluas |
+| Dependency | ⛔ butir F `CRM-DECREQ-002` terkirim ke owner billing (pemberitahuan, tidak menunggu jawaban). Pemilik pengiriman: Yoga Aji Pratama |
+| Acceptance criteria | (1) Tagihan dengan dua tender, satu dibalik: `GetPaymentLinesAsync` mengembalikan dua baris, satu `REVERSED` dengan `ReversedAt` terisi (bagian dari `AT-40`). (2) Tender `CREATED`/`FAILED`/`EXPIRED`/`CANCELLED` tidak dikembalikan. (3) Baris rincian tidak memuat nama/ID kasir, catatan kasir, maupun referensi penyedia (`AT-56`). (4) `PaidAmount` baris rekap sama dengan ringkasan tagihan yang dibaca kasir (bagian dari `AT-41`). (5) `HasReversal` = `true` hanya bila ada alokasi ber-`ReversesAllocationId`. (6) Uji yang memakai `MembershipFeeChargeSummary` tetap lulus |
+| Verifikasi | Uji unit harness atas implementasi Billing sungguhan (bukan port tiruan) untuk kriteria 1–5; build `-p:RunAnalyzers=False` |
+| Risiko/pemilik | Menyentuh berkas Billing. Perubahan dibatasi pada method baca baru. Pemilik: Yoga, dengan pemberitahuan ke owner `billing-kasir` |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria 1–6 terbukti, laporan task tertulis, pemberitahuan butir F tercatat terkirim |
+
+### `BE-CRM-031` — Endpoint rekap dan rincian
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET admin/fee-recap/filters/metadata`, `GET admin/fee-recap`, dan `GET admin/fee-recap/{membershipId}/payments` di `PatientMembershipController`, dengan `[AccessAction("ReadFeeRecap", "Read Membership Fee Recap", Description = "Melihat dan mengunduh rekap iuran membership", AccessType = AccessTypes.Read, SortOrder = 7)]` dan `[AccessPermission("PatientMembership", "ReadFeeRecap")]`. Rekap satu baris per pendaftaran Baru/Perpanjangan/Upgrade, empat tanda, total atas seluruh baris yang cocok filter |
+| Requirement/decision | `FR-CRM-101` s.d. `FR-CRM-107`; `CRM-DEC-036` s.d. `042`, `046`, `048`, `053`; `CRM-ASM-002`; `VAL-23`, `VAL-24`, `VAL-26`; `INV-15`; `S6-G-01`, `02`, `04` |
+| Kontrak | API `v3` (query, item, totals, metadata, kode status); izin `v2`; validasi `v2`; `02-backend-architecture.md` bagian 15.3, 15.7, 15.8 |
+| Reuse | `PatientMembershipStatusResolver` (batas hari WIB), pola `PagedResult`, port dari `BE-CRM-030` |
+| Cakupan | `PatientMembershipFeeRecapService` (baru, `AddScoped` di blok service membership), `PatientMembershipFeeRecapDtos.cs` (baru), enum `MembershipFeeRecapDateBasis` dan `MembershipFeeRecapFlag` (baru), tiga action controller. `filters/metadata` dideklarasikan tepat sesudah konstruktor, tanpa `<summary>` XML pada action. Tanda dihitung sebagai ekspresi kueri supaya bisa disaring, dihitung totalnya, dan di-paging. Pilihan tingkat diambil dari metadata, bukan endpoint master tingkat |
+| Dependency | `BE-CRM-030` |
+| Acceptance criteria | `AT-38` s.d. `AT-46`, `AT-52`, `AT-53` (sisi backend: 403 di `GET /admin` untuk pemegang `ReadFeeRecap` saja), `AT-56`, `AT-64` s.d. `AT-66` lulus (bagian non-unduhan). Tanda Perlu Refund mengikuti aturan yang dipertajam: Aktif yang dibatalkan permintaan pasien **tidak** bertanda (`AT-46`). `GET .../payments` untuk `LegacyImport` → 404 |
+| Verifikasi | Uji unit harness untuk tanda dan batas tanggal; uji integrasi endpoint lokal untuk izin (akun asli dari `BE-CRM-035`) dan `AT-64` (tender dibalik lewat alur kasir yang sudah ada); pengukuran waktu respons satu bulan data dev (`NFR-011`, sasaran ≤ 2 detik) |
+| Risiko/pemilik | Kueri lintas dua context dengan saringan tanda bisa lambat. Bila > 2 detik, catat dan ajukan `DSN-CRM-03` (index lewat migration terpisah), jangan menambah migration di task ini. Pemilik: implementer + Yoga |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria terbukti, kontrak `v3` ditandai tersedia untuk tiga endpoint ini, laporan task tertulis |
+
+### `BE-CRM-032` — Unduh Excel rekap
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET admin/fee-recap/export` mengembalikan `.xlsx` (ClosedXML): baris 1 judul, baris 2 "Rekap operasional CRM, bukan laporan keuangan resmi", baris 3 filter dan waktu unduh WIB, lalu tabel kolom layar dan satu baris total. Nominal ditulis sebagai angka. Setiap unduhan tercatat `PatientMembership.FeeRecapExported` di **teks pesan** `LoggerService` (filter, jumlah baris), tanpa nama pasien, dengan kata kunci pencarian tersamar |
+| Requirement/decision | `FR-CRM-107`, `FR-CRM-108`; `CRM-DEC-044`; `VAL-25`; `S6-G-03`; `NFR-009`, `NFR-010`, `NFR-011` |
+| Kontrak | API `v3` (`/admin/fee-recap/export`); izin dan audit `v2`; `02-backend-architecture.md` bagian 15.4, 18 |
+| Reuse | Pola `AssetReportWorkbook` (ClosedXML), kueri rekap dari `BE-CRM-031` tanpa paging |
+| Cakupan | `PatientMembershipFeeRecapWorkbook` (baru), `ExportAsync` di service rekap, satu action controller, pengaturan `PatientMembership:FeeRecapExportMaxDays` = `366`. Nama berkas `rekap-iuran-membership_<daftar|lunas>_<yyyyMMdd>-<yyyyMMdd>.xlsx` |
+| Dependency | `BE-CRM-031` |
+| Acceptance criteria | `AT-54`, `AT-55`, `AT-65`, `AT-66` (sisi unduhan) lulus. Isi berkas sama dengan baris rekap untuk filter yang sama. `LoggerService` mengabaikan objek payload, jadi kelengkapan audit dibuktikan dari teks pesan |
+| Verifikasi | Uji unit: buka berkas hasil dengan ClosedXML dan bandingkan sel; uji endpoint lokal dengan rentang 366 dan 367 hari; ukur unduhan 12 bulan data dev (sasaran ≤ 15 detik) |
+| Risiko/pemilik | Unduhan besar memakan memori. Batas rentang mengendalikannya. Pemilik: implementer |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria terbukti dan laporan task tertulis |
+
+### `BE-CRM-033` — Batal berdana
+
+| Field | Isi |
+|---|---|
+| Outcome | `CancelAsync` dan `CancelUnpaidAsync`: bila `CancelChargeAsync` menjawab `PaymentReceived`, service membaca ringkasan lewat `GetSummariesAsync`. `PARTIALLY_PAID` → pembatalan diteruskan (otomatis: kategori `Unpaid`) dengan riwayat batal ditambah `REFUND_REQUESTED` ber-`ReferenceId` tagihan, tanpa nominal. `PAID` → tetap 409 (`VAL-27`) atau dilewati. Pembayaran berjalan → tetap 409 atau dilewati. Pesan 200 menyebut nominal yang dibaca saat itu. Catatan `PendingBillingNote` merujuk `DEC-CRM-006` |
+| Requirement/decision | `FR-CRM-110`, `FR-CRM-111`, `FR-CRM-112`; `CRM-DEC-040`, `046`; `CRM-ASM-001`; `VAL-10`, `VAL-27`, `VAL-28`; `INV-12`; memperbaiki `CRM-CONF-009` |
+| Kontrak | API `v3` (perubahan `POST /admin/{id}/cancel`); state `v2` (dua baris batal berdana); validasi `v2` |
+| Reuse | `PatientMembershipService`, `PatientMembershipLifecycleHostedService` (tanpa perubahan jadwal), `ValidatePayableAsync` di Billing (penolakan pembayaran setelah batal, sudah ada) |
+| Cakupan | Dua method service + konstanta catatan. Tagihan dibiarkan `PARTIALLY_PAID`. Tanpa perubahan Billing |
+| Dependency | `BE-CRM-030` (konstanta status) |
+| Acceptance criteria | `AT-47` s.d. `AT-51` lulus. `UAT-23` (proses 00.05 WIB dengan jam tiruan) dan `UAT-25` (kasir menolak sisa pembayaran) lulus |
+| Verifikasi | Uji unit harness dengan port tiruan untuk `AT-47`, `AT-48`; uji integrasi endpoint lokal untuk `AT-49`, `AT-50`; `AT-51`/`UAT-25` lewat jalur bayar kasir yang sudah ada |
+| Risiko/pemilik | `RSK-CRM-01`: tender kedua yang berhasil sesudah batal masuk ke tagihan. Uang tidak hilang dan rekap menampilkan Perlu Refund penuh. Penukaran urutan pemeriksaan milik Billing (`DEC-CRM-006`). Pemilik: Yoga |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria terbukti, kontrak `v3` untuk `POST /admin/{id}/cancel` ditandai tersedia, laporan task tertulis |
+
+### `BE-CRM-035` — Role Access untuk rekap (bukan task kode)
+
+| Field | Isi |
+|---|---|
+| Outcome | Aksi `PatientMembership : ReadFeeRecap` terpasang pada (1) jabatan petugas CRM uji (bersama izin yang sudah dimiliki) dan (2) satu jabatan uji tanpa role Administrator yang hanya memegang `ReadFeeRecap`, meniru staf Finance |
+| Requirement/decision | `FR-CRM-107`, `FR-CRM-109`; `CRM-DEC-041`; `02-backend-architecture.md` bagian 18 |
+| Kontrak | Izin `v2` |
+| Reuse | Role Access (`SysAccessPolicies` per departemen-posisi) |
+| Cakupan | Konfigurasi data lewat layar/API Role Access di devYoga. POST Role Access menimpa seluruh set izin, jadi set lama dibaca dulu lalu dikirim ulang utuh |
+| Dependency | `BE-CRM-031` (aksi baru terdaftar setelah endpoint dibangun). ⛔ Izin tertulis user untuk menulis ke devYoga pada sesi itu |
+| Acceptance criteria | Dua akun uji memegang set izin yang dimaksud. Set izin lain pada jabatan itu tidak berkurang |
+| Verifikasi | Pembacaan ulang set izin sebelum dan sesudah, tangkapan Role Access |
+| Risiko/pemilik | Salah kirim menghapus izin lain. Pemilik: Yoga |
+| DoD | Kedua akun siap dipakai `AT-52`, `AT-53`, `UAT-19`, `UAT-20` |
+
+### `BE-CRM-040` — Penerima kabar pembalikan
+
+| Field | Isi |
+|---|---|
+| Outcome | `PatientMembershipFeeLinkService.ApplyFeePaymentReversedAsync(MembershipFeeReversalNotice, actorUserId, ct)` → `MembershipFeeReversalResult`, satu transaksi di bawah kunci pasien. Langkah 1–5, 6 (bagian induk), 7–9 `02-backend-architecture.md` bagian 17: `NotFound`, `ChargeMismatch`, `AlreadyApplied` (kunci = `ReversedTenderId`), `ChargeStillPaid`, `NotApplicable`; `Active` (`New`, `Upgrade`, `Renewal`) dan `Scheduled` (`Renewal`) → `PendingPayment` dengan batas pembalikan + 7 hari, periode dan `ActivatedAt` kosong, riwayat `FEE_PAYMENT_REVERSED`; upgrade memulihkan membership lama (`Active`, atau `Expired` bila akhir asli lewat) dengan riwayat `UPGRADE_REVERTED`; proyeksi pasien disegarkan; `NewPaymentDueAt` dikembalikan |
+| Requirement/decision | `FR-CRM-120`, `FR-CRM-121`, `FR-CRM-122`, `FR-CRM-125`, `FR-CRM-127`; `CRM-DEC-042`, `047`, `049`, `050`, `052`; `CRM-ASM-003`, `004`; `VAL-29`, `VAL-30`; `INV-01`, `INV-13`, `INV-14`; `NFR-012` |
+| Kontrak | Integrasi `v2` `INT-09` (sisi penerima); state `v2`; validasi `v2`; `02-backend-architecture.md` bagian 15.6, 15.8, 17 |
+| Reuse | Pola `ConfirmFeePaidAsync` (kunci pasien, transaksi, sinkronisasi proyeksi); `ConfirmFeePaidAsync` tanpa perubahan untuk pelunasan ulang |
+| Cakupan | Method, dua record, enum `MembershipFeeReversalOutcome`. **Tanpa** endpoint HTTP (`CRM-DEC-047`) dan **tanpa** pemanggil di Billing (`DEC-CRM-007`). Perpanjangan Terjadwal yang dulu dibatalkan upgrade tidak disentuh |
+| Dependency | `BE-CRM-030` (`HasReversal`, ringkasan untuk pemeriksaan ulang) |
+| Acceptance criteria | `AT-57` s.d. `AT-62`, `AT-67`, `AT-68`, `AT-69` lulus. `UAT-26`, `UAT-27` lulus lewat harness dengan pengirim tiruan |
+| Verifikasi | Uji unit harness dengan port tiruan dan jam tiruan. Pelunasan ulang (`AT-60`, `AT-68`, `AT-69`) dijalankan lewat `ConfirmFeePaidAsync` sungguhan. Satu uji memastikan index "satu Aktif per pasien" tidak bentrok saat Gold turun dan Silver pulih dalam satu transaksi |
+| Risiko/pemilik | Tanpa pengirim, efek di produksi nol. Billing wajib mengosongkan `MembershipConfirmedAt` saat membalik (`02-backend-architecture.md` bagian 20). Bila tidak, pelunasan ulang tidak pernah mengaktifkan membership. Ini kewajiban pengirim di `DEC-CRM-007`, bukan task ini. Pemilik: Yoga, pengirim: owner `billing-kasir` |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria terbukti dan laporan task tertulis. Status `INT-09` sisi penerima menjadi tersedia |
+
+### `BE-CRM-041` — Pendaftaran turunan dan `DSN-CRM-05`
+
+| Field | Isi |
+|---|---|
+| Outcome | Langkah 6 bagian turunan: bila membership yang dibalik berstatus `Active`, setiap membership lain milik pasien yang `PendingPayment` atau `Scheduled` dibatalkan lebih dulu dalam transaksi yang sama: `CancelChargeAsync` lewat port (hasil apa pun diterima), status `Cancelled`, kategori `SupersededByReversal`, alasan "Dibatalkan karena pembayaran <nomor membership> dibalik.", riwayat `CANCELLED` sumber `Billing` ber-`ReferenceId` membership induk, ditambah `REFUND_REQUESTED` bila hasil port `PaymentReceived`. Perpanjangan `Scheduled` yang dibalik saat pasien punya `PendingPayment` lain → `NeedsReview` tanpa perubahan dan log `Warning` |
+| Requirement/decision | `FR-CRM-123`, `FR-CRM-126`; `CRM-DEC-051`; `DSN-CRM-05`; `VAL-31`; `INV-01`, `INV-03`, `INV-12` |
+| Kontrak | State `v2` (baris turunan); validasi `v2` `VAL-31`; integrasi `v2` `INT-09`; `02-backend-architecture.md` bagian 15.8, 17 langkah 6 |
+| Reuse | Method dari `BE-CRM-040`, `CancelChargeAsync` di port |
+| Cakupan | Enum `MembershipCancellationCategory` +`SupersededByReversal = 5` (label "Induk dibalik"), logika turunan dan `NeedsReview` di `ApplyFeePaymentReversedAsync`. Label kategori ikut tampil di nama kategori rekap (`cancellationCategoryName`). Tanpa migration (kolom `integer` tanpa CHECK) |
+| Dependency | `BE-CRM-040` |
+| Acceptance criteria | `AT-63` dan `AT-70` lulus. Setelah `AT-70` pasien hanya punya satu `PendingPayment`, dan rekap menandai turunan berdana "Batal – Perlu Refund" |
+| Verifikasi | Uji unit harness dengan port tiruan; satu uji gabungan dengan rekap (`BE-CRM-031`) untuk tanda Perlu Refund pada turunan |
+| Risiko/pemilik | Salah mengenali turunan bisa membatalkan pendaftaran yang sah. Cakupan dibatasi ke pasien yang sama dan status `PendingPayment`/`Scheduled` saat induk `Active`. Pemilik: Yoga |
+| Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
+| DoD | Kriteria terbukti dan laporan task tertulis |
+
 ## Di luar Roadmap Ini
 
 | Epic | Penyebab | Yang terjadi selama MVP |
 |---|---|---|
-| `EPIC CRM-08` (iuran, `ConfirmFeePaidAsync`, refund, pembatalan tagihan) | `DEC-CRM-001` | Membership baru berhenti di Menunggu Pembayaran dan batal otomatis setelah 7 hari. Member lama aktif lewat verifikasi |
+| ~~`EPIC CRM-08` (iuran, `ConfirmFeePaidAsync`, refund, pembatalan tagihan)~~ | ~~`DEC-CRM-001`~~ | **Diperbarui revisi 1b:** iuran dan aktivasi sudah dibangun 19 Okt 2026 di luar roadmap ini dan diakui `CRM-DEC-045`. Refund dipindah ke `EPIC CRM-13` |
+| `EPIC CRM-13` (refund iuran, pembatalan tagihan berdana, penerimaan Finance) | `DEC-CRM-006`, `009`, `010` | Rekap menampilkan daftar kerja "Perlu Refund". Dana tetap tercatat di tagihan. Iuran terhitung di laporan shift kasir |
+| Pengirim kabar pembalikan di Billing (`FR-CRM-124`) | `DEC-CRM-007` | Penerima (`BE-CRM-040`) siap tanpa pemanggil. Pembalikan tampak di rekap |
 | `EPIC CRM-09` (diskon di billing, snapshot IGD/rawat inap) | `DEC-CRM-001` pertanyaan 5, `AG-01` | Belum ada diskon member pada tagihan |
