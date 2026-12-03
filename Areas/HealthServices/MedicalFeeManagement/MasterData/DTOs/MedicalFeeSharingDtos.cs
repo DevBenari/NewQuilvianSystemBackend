@@ -310,4 +310,105 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         public string Value { get; set; } = string.Empty;
         public string Label { get; set; } = string.Empty;
     }
+
+    // =========================================================================
+    // Opsi penerima, opsi kontrak HR, dan pratinjau perhitungan (semuanya baca-saja)
+    // =========================================================================
+
+    /// <summary>
+    /// Parameter pencarian penerima jasa (dokter atau tenaga kerja) untuk form kesepakatan, terpaginasi di sisi server.
+    /// </summary>
+    public class SharingPayeeOptionQuery
+    {
+        /// <summary>Doctor atau Workforce (MdfPayeeTypes). Wajib.</summary>
+        public string? PayeeType { get; set; }
+        public string? Search { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 25;
+    }
+
+    /// <summary>
+    /// Satu pilihan penerima jasa. <see cref="Id"/> adalah MstDoctor.Id (Doctor) atau MstWorkforceProfile.Id (Workforce),
+    /// sama dengan yang disimpan pada MdfSharingAgreement.PayeeReferenceId.
+    /// </summary>
+    public class SharingPayeeOptionResponse
+    {
+        public Guid Id { get; set; }
+        public string PayeeType { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Label => string.IsNullOrWhiteSpace(Code) ? Name : $"{Name} ({Code})";
+        public string Value => Id.ToString();
+    }
+
+    /// <summary>
+    /// Satu pilihan riwayat kontrak HR milik penerima terpilih. Kontrak berstatus akhir tetap ditampilkan agar jelas
+    /// mengapa tidak dapat dipilih (<see cref="IsSelectable"/> = false), bukan disembunyikan diam-diam.
+    /// </summary>
+    public class SharingContractOptionResponse
+    {
+        public Guid Id { get; set; }
+        public string ContractNumber { get; set; } = string.Empty;
+        public string ContractStatus { get; set; } = string.Empty;
+        public string HistoryType { get; set; } = string.Empty;
+        public DateOnly StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public bool IsCurrent { get; set; }
+        public bool IsSelectable { get; set; }
+        public string? UnselectableReason { get; set; }
+        public string Label { get; set; } = string.Empty;
+        public string Value => Id.ToString();
+    }
+
+    /// <summary>
+    /// Parameter pratinjau jasa (simulasi baca-saja). Tidak membuat MdfServiceFee, MdfServiceFeeDetail, invoice,
+    /// handoff Finance, maupun input variabel Payroll.
+    /// </summary>
+    public class SharingRulePreviewQuery
+    {
+        public string? PayeeType { get; set; }
+        public Guid PayeeReferenceId { get; set; }
+        public Guid RoleId { get; set; }
+        public Guid TariffId { get; set; }
+        public DateOnly? ServiceDate { get; set; }
+        public decimal BaseAmount { get; set; }
+    }
+
+    /// <summary>
+    /// Hasil pratinjau. <see cref="IsEstimate"/> selalu true: angka ini bukan hasil jasa final dan tidak boleh dibaca
+    /// sebagai hak yang sudah timbul.
+    /// </summary>
+    public class SharingRulePreviewResponse
+    {
+        public bool IsEstimate { get; set; } = true;
+
+        /// <summary>MATCHED, atau salah satu: AGREEMENT_MISSING, ROLE_UNMAPPED, TARIFF_NOT_FOUND, CONTRACT_EXPIRED, RULE_MISSING, MDF_RULE_OVERLAP.</summary>
+        public string OutcomeCode { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+
+        public Guid? AgreementId { get; set; }
+        public string? AgreementNumber { get; set; }
+        public Guid? ContractHistoryId { get; set; }
+        public string? ContractNumber { get; set; }
+        public string? ContractStatus { get; set; }
+        public DateOnly? ContractEndDate { get; set; }
+
+        public Guid? TariffCategoryId { get; set; }
+        public string? TariffCode { get; set; }
+        public string? TariffName { get; set; }
+        public string? RoleCode { get; set; }
+        public string? RoleName { get; set; }
+
+        public Guid? RuleId { get; set; }
+
+        /// <summary>TARIFF (tarif spesifik), CATEGORY (kategori tarif), ROLE_DEFAULT (semua tindakan untuk peran).</summary>
+        public string? RuleScope { get; set; }
+        public decimal? SharingPercentage { get; set; }
+        public DateOnly? RuleEffectiveStart { get; set; }
+        public DateOnly? RuleEffectiveEnd { get; set; }
+
+        public DateOnly ServiceDate { get; set; }
+        public decimal BaseAmount { get; set; }
+        public decimal? EstimatedAmount { get; set; }
+    }
 }

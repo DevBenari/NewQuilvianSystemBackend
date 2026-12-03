@@ -38,13 +38,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private const string LogCategory = "HealthServices.MedicalFeeManagement.FeeCalculation.Unresolved";
 
         private readonly MedicalFeeCalculationService _calculationService;
+        private readonly MedicalFeeAccessGuard _accessGuard;
         private readonly LoggerService _loggerService;
 
         public MedicalFeeUnresolvedServicesController(
             MedicalFeeCalculationService calculationService,
+            MedicalFeeAccessGuard accessGuard,
             LoggerService loggerService)
         {
             _calculationService = calculationService;
+            _accessGuard = accessGuard;
             _loggerService = loggerService;
         }
 
@@ -96,7 +99,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         [AccessPermission("MedicalFeeUnresolvedServices", AccessTypes.Read)]
         public async Task<IActionResult> GetPaged([FromQuery] UnresolvedServicePagedQuery query, CancellationToken ct = default)
         {
-            var result = await _calculationService.GetUnresolvedPagedAsync(query, ct);
+            // Identitas pelaksana hanya untuk aktor tanpa pembatasan data; dokter/staf yang dibatasi tidak boleh melihat pelaksana lain.
+            var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+            var result = await _calculationService.GetUnresolvedPagedAsync(query, actorContext.IsUnrestricted, ct);
             return Ok(ApiResponse<PagedResult<UnresolvedServiceItemResponse>>.Ok(result, "Daftar layanan medis belum terhitung berhasil diambil."));
         }
 
@@ -116,7 +121,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         {
             try
             {
-                var result = await _calculationService.GetUnresolvedByIdAsync(id, ct);
+                var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+                var result = await _calculationService.GetUnresolvedByIdAsync(id, actorContext.IsUnrestricted, ct);
                 return Ok(ApiResponse<UnresolvedServiceItemResponse>.Ok(result, "Detail layanan medis belum terhitung berhasil diambil."));
             }
             catch (KeyNotFoundException ex)

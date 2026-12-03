@@ -9,6 +9,7 @@ using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Logging;
+using QuilvianSystemBackend.Services.Security;
 using System.Security.Claims;
 
 using ResponseDrugStorageLocationPagedResult =
@@ -49,15 +50,24 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             "Quarantine"
         };
 
+        /// <summary>
+        /// FIN-19: izin khusus Konfigurasi Operasional (routing dan parameter operasional lokasi).
+        /// Identitas lokasi tetap memakai izin Create/Update biasa lewat inventory-locations.
+        /// </summary>
+        public const string ConfigureOperationAction = "ConfigureOperation";
+
         private readonly ApplicationDbContext _dbContext;
         private readonly LoggerService _loggerService;
+        private readonly AccessPermissionService _accessPermissionService;
 
         public DrugStorageLocationController(
             ApplicationDbContext dbContext,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            AccessPermissionService accessPermissionService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
+            _accessPermissionService = accessPermissionService;
         }
 
         [HttpGet("filters/metadata")]
@@ -322,6 +332,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     StorageLocationName = x.StorageLocationName,
                     StorageLocationType = x.StorageLocationType,
                     LocationGroupName = x.LocationGroupName,
+                    InventoryLocationType = x.InventoryLocationType,
                     FloorName = x.FloorName,
                     RoomName = x.RoomName,
                     RackCode = x.RackCode,
@@ -371,6 +382,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         [AccessPermission("DrugStorageLocation", "Create")]
         public async Task<IActionResult> CreateDrugStorageLocation([FromBody] CreateDrugStorageLocationRequest request)
         {
+            // FIN-20: endpoint lama tetap ada, tetapi menetapkan routing selain General butuh izin
+            // Konfigurasi Operasional.
+            // Unit Layanan/Klinik ikut dihitung: routing depo memilih lokasi berdasarkan keduanya.
+            var setsRouting =
+                !string.Equals(request.StorageLocationType?.Trim(), "General", StringComparison.OrdinalIgnoreCase) ||
+                (request.ServiceUnitId.HasValue && request.ServiceUnitId.Value != Guid.Empty) ||
+                (request.ClinicId.HasValue && request.ClinicId.Value != Guid.Empty);
+            if (setsRouting &&
+                !await _accessPermissionService.HasAccessAsync(User, "DrugStorageLocation", ConfigureOperationAction))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(
+                    StatusCodes.Status403Forbidden,
+                    "Anda tidak memiliki izin Konfigurasi Operasional untuk menetapkan routing lokasi.",
+                    new { Code = "ROUTING_PERMISSION_REQUIRED" }));
+            }
+
             var validation = await ValidateRequestAsync(
                 excludeId: null,
                 parentStorageLocationId: request.ParentStorageLocationId,
@@ -463,8 +490,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         [ProducesResponseType(typeof(ApiResponse<DrugStorageLocationUpdateResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
-        [AccessAction("Update", "Update Drug Storage Location", Description = "Mengubah data drug storage location", AccessType = AccessTypes.Update, SortOrder = 3)]
-        [AccessPermission("DrugStorageLocation", "Update")]
+        [AccessAction(ConfigureOperationAction, "Configure Drug Storage Location Operation", Description = "Mengubah Konfigurasi Operasional lokasi (routing dan parameter operasional)", AccessType = AccessTypes.Update, SortOrder = 5)]
+        [AccessPermission("DrugStorageLocation", ConfigureOperationAction)]
         public async Task<IActionResult> UpdateDrugStorageLocation(Guid id, [FromBody] UpdateDrugStorageLocationRequest request)
         {
             var entity = await _dbContext.Set<MstDrugStorageLocation>()
@@ -476,6 +503,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     StatusCodes.Status404NotFound,
                     "Drug storage location tidak ditemukan."
                 ));
+            }
+
+            // Keputusan 07: endpoint ini = Konfigurasi Operasional. Identitas Lokasi Persediaan (kode, nama,
+            // tipe, grup + IsPharmacyLocation yang mengikuti grup) hanya diubah lewat inventory-locations.
+            // Klien lama tetap mengirim nilai identitas yang dimuatnya; nilai yang SAMA diterima dan diabaikan,
+            // nilai yang BERBEDA ditolak supaya perubahan tidak hilang diam-diam.
+            var identityError = DescribeIdentityChange(entity, request);
+            if (identityError != null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    identityError,
+                    new { Code = "IDENTITY_READ_ONLY" }));
             }
 
             var validation = await ValidateRequestAsync(
@@ -512,9 +552,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.ServiceUnitId = NormalizeNullableGuid(request.ServiceUnitId);
             entity.ClinicId = NormalizeNullableGuid(request.ClinicId);
             entity.RoomId = NormalizeNullableGuid(request.RoomId);
-            entity.StorageLocationName = request.StorageLocationName.Trim();
+            // Identitas (StorageLocationName, LocationGroupName, IsPharmacyLocation, StorageLocationCode,
+            // InventoryLocationType) sengaja tidak ditulis di sini.
             entity.StorageLocationType = NormalizeStorageLocationType(request.StorageLocationType);
-            entity.LocationGroupName = NormalizeNullableText(request.LocationGroupName);
             entity.FloorName = NormalizeNullableText(request.FloorName);
             entity.RoomName = NormalizeNullableText(request.RoomName);
             entity.RackCode = NormalizeNullableText(request.RackCode);
@@ -526,7 +566,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.MaximumHumidityPercent = request.MaximumHumidityPercent;
             entity.IsDefault = request.IsDefault;
             entity.IsMainWarehouse = request.IsMainWarehouse;
-            entity.IsPharmacyLocation = request.IsPharmacyLocation;
             entity.IsColdChain = request.IsColdChain;
             entity.IsControlledDrugStorage = request.IsControlledDrugStorage;
             entity.IsHighAlertStorage = request.IsHighAlertStorage;
@@ -551,6 +590,30 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             ));
         }
 
+
+        /// <summary>
+        /// Pesan galat bila permintaan Konfigurasi Operasional mencoba mengubah identitas lokasi, atau null.
+        /// Nama/grup kosong dianggap "tidak dikirim". Dipakai juga oleh uji kontrak.
+        /// </summary>
+        internal static string? DescribeIdentityChange(
+            MstDrugStorageLocation entity,
+            UpdateDrugStorageLocationRequest request)
+        {
+            var requestedName = request.StorageLocationName?.Trim();
+            if (!string.IsNullOrEmpty(requestedName) &&
+                !string.Equals(requestedName, entity.StorageLocationName?.Trim(), StringComparison.Ordinal))
+                return "Nama Lokasi Persediaan tidak dapat diubah melalui Konfigurasi Operasional. Gunakan menu Lokasi Persediaan.";
+
+            var requestedGroup = NormalizeNullableText(request.LocationGroupName);
+            if (requestedGroup != null &&
+                !string.Equals(requestedGroup, NormalizeNullableText(entity.LocationGroupName), StringComparison.Ordinal))
+                return "Grup Lokasi Persediaan tidak dapat diubah melalui Konfigurasi Operasional. Gunakan menu Lokasi Persediaan.";
+
+            if (request.IsPharmacyLocation != entity.IsPharmacyLocation)
+                return "Penanda lokasi farmasi mengikuti Grup Lokasi Persediaan dan tidak dapat diubah melalui Konfigurasi Operasional.";
+
+            return null;
+        }
 
         [HttpPatch("{id:guid}/status")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]

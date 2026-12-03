@@ -199,6 +199,26 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 item.OverdueDays = LabRescheduleEligibility.OverdueDays(snapshot, today);
             }
 
+            // r51 46.4 (BE-LAB-41) — penyerahan hasil ke pasien. Pola potret BE-LAB-103: SATU kueri
+            // untuk seluruh halaman (tidak bertambah per baris), lalu dinilai LabPatientDeliveryGate —
+            // rumus yang sama dengan ringkasan dan penolakan 409, bukan salinan rumus di SQL (INV-73).
+            // Daftar hanya membaca; versi tidak diterbitkan di sini.
+            var penyerahan = await LabPatientDeliverySnapshotReader.ReadAsync(
+                _dbContext, items.Select(x => x.LabOrderId).ToList(), cancellationToken);
+
+            foreach (var item in items)
+            {
+                if (!penyerahan.TryGetValue(item.LabOrderId, out var snapshot)) continue;
+
+                var verdict = LabPatientDeliveryGate.Evaluate(snapshot);
+
+                item.PatientResultSentCount = snapshot.SentCount;
+                item.PatientResultNeedsResend = snapshot.NeedsResend;
+                item.PatientDeliveryAvailable = verdict.CanDeliver;
+                item.PatientDeliveryBlockReasonCode = verdict.BlockReasonCode;
+                item.PatientDeliveryBlockReason = verdict.BlockReason;
+            }
+
             // r47 — daftar pemeriksaan yang diminta, satu kueri untuk seluruh halaman.
             var orderIds = items.Select(x => x.LabOrderId).ToList();
             var permintaan = await _dbContext.LabOrderedProcedures
