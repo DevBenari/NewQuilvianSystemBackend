@@ -11,14 +11,14 @@
 | Trace | Layar `FE-PBJ-PS-08`, `-09`, `-10`; tab Penetapan `-03`; jenis penetapan di `-11`; menu 6 butir "Penetapan Penyedia"; `PBJ-ASM-005`; `PBJ-DEC-070`, `073`, `076`, `078`, `084`, `085`, `093`; `AT-PS-34`, `40`, `41`, `55`, `65`; `UAT-PS-09`, `10` |
 | Contract version | Set `1.0` (`PBJ-PS-API` §Procurement Quotation `comparison`/`negotiations`, §Package Award; `-VAL` `PBJ-VAL-090`, `128`, `131`, `137`..`143`, `146`, `148`) + amandemen `BE-PBJ-PS-013` (`GET /procurement-package-awards/{id}/approval`, keputusan pemilik 2 Desember 2026) |
 | Wewenang UI | `PBJ-FE-001` (label "Penetapan Penyedia" usulan sampai `PBJ-OQ-038`), `PBJ-FE-003` (harga tertutup tanpa `ReadPrice`), `PBJ-FE-004`; tata letak `PBJ-FE-002` `DEV_DISCRETION` |
-| Dependency | `FE-PBJ-PS-004` ✅, `BE-PBJ-PS-013` ✅ (amandemen 🟡: build dan uji linimasa menunggu) |
+| Dependency | `FE-PBJ-PS-004` ✅, `BE-PBJ-PS-013` ✅ (amandemen ✅ 2 Desember 2026) |
 | Klasifikasi | `HEAVY` — 3 layar baru, tab baru di Detail Paket, 2 form, 3 hook, 1 service baru + 2 diperluas, amandemen backend kecil |
 | Task mode | `CROSS-REPO` (tulis frontend; amandemen backend atas keputusan pemilik; laporan dan status roadmap di repository backend), instruksi pengguna "lanjutkan", 2 Desember 2026 |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit frontend saat dikerjakan | `d8e6d370e` (branch `sukmagpV2`; perubahan `FE-PBJ-PS-001`..`006` belum di-commit) |
-| Commit backend yang dijadikan rujukan | `66be13b6` (branch `sukmagp`; build pengguna 2 Desember 2026 14.18, belum memuat amandemen) |
+| Commit backend yang dijadikan rujukan | `66be13b6` (branch `sukmagp`); jalan 1–2 memakai build pengguna 14.18 (belum memuat amandemen), jalan 3 memakai build pengguna 15.31 (memuat amandemen) |
 | Tanggal | 2 Desember 2026 |
-| Status | 🟡 Sebagian — kriteria (1), (3)–(7) terbukti di layar; kriteria (2) terbukti bagian galat dan pengajuannya, bagian linimasa menunggu `dotnet build` (amandemen `BE-PBJ-PS-013`); `npm run build` belum |
+| Status | ✅ Selesai, 2 Desember 2026 — kriteria (1)–(7) terbukti di layar; uji ulang penuh sesudah `dotnet build` dan `npm run build` pengguna 15/15 `PASS` |
 
 ---
 
@@ -212,13 +212,13 @@ Tangkapan layar disimpan di `shots/PS006-*.png`.
 | --- | --- | --- | --- |
 | `npx eslint` 19 berkas | exit 0, 0 error, 0 warning | `PASS` | keluaran perintah |
 | Grep anti-regresi (hex/`rgb(`, `style={{`, `button`/`select`/`input` mentah, `axios` langsung) | 0 temuan; 2 `<table>` = pola `lineTable` | `PASS` | keluaran perintah |
-| `npm run build` | Tidak dijalankan agen (dijalankan pengguna) | `NOT RUN` | — |
+| `npm run build` | Dijalankan pengguna, dilaporkan berhasil 2 Desember 2026 (`.next/BUILD_ID` 15.23, sesudah berkas task terakhir 15.14); tidak dijalankan agen | `PASS` (pengguna) | pesan pengguna |
 | `AUTOMATED TEST` | `SKIPPED (opsional) — test-policy` | `NOT RUN` | — |
 | `T1` Tab Penawaran → "Bandingkan & negosiasi" → `-08`: V1 peringkat 1 ★ Rp 27.750.000 (−Rp 250.000); V2 +Rp 1.415.000 dan V3 di atas HPS; HPS Rp 28.000.000 | Sesuai | `PASS` | `PS006-T1-perbandingan.png` |
 | `T2` `AT-PS-34`: harga naik 2.700.000 → galat di isian, 0 request; turun 2.450.000 → V2 1 putaran, peringkat 1 ★ Rp 27.195.000; V1 peringkat 2 | Sesuai | `PASS` | `PS006-T2-negosiasi.png` |
 | `T3` Rincian V2: ditawarkan Rp 2.650.000, terkini Rp 2.450.000; riwayat "Rp 2.650.000 → Rp 2.450.000" + peserta | Sesuai | `PASS` | `ps006.pw.results.json` |
 | `T4` `AT-PS-41`/`UAT-PS-10`: V1 bukan terendah tanpa alasan → "Vendor ini bukan penawar terendah. Tuliskan alasan memilihnya.", 0 request; isian alasan HPS tidak muncul | Sesuai | `PASS` | — |
-| `T5` `AT-PS-40`: V3 di atas HPS tanpa alasan HPS → galat isian, 0 request; dengan alasan → `-10` Menunggu Persetujuan, Di atas HPS, Bukan terendah, V3 Dipilih di peringkat tersimpan; linimasa dua langkah | Galat dan pengajuan sesuai; linimasa "Rincian persetujuan gagal dimuat." (404, build lama tanpa amandemen) | `FAIL` → diulang sesudah build | `PS006-T5-di-atas-hps.png` |
+| `T5` `AT-PS-40`: V3 di atas HPS tanpa alasan HPS → galat isian, 0 request; dengan alasan → `-10` Menunggu Persetujuan, Di atas HPS, Bukan terendah, V3 Dipilih di peringkat tersimpan; linimasa dua langkah | Galat dan pengajuan sesuai; linimasa "Rincian persetujuan gagal dimuat." (404, build lama tanpa amandemen) | `FAIL` → `PASS` di jalan 3 | `PS006-T5-di-atas-hps.png` |
 | `T6` Tarik pengajuan → Ditarik; paket Evaluasi | Sesuai | `PASS` | — |
 | `T7` `-11`: tugas "Penetapan Penyedia PKT-000027" dengan Lihat; Minta revisi → Dikembalikan; Ajukan ulang dengan V2 (terendah, 0 isian alasan) → pengajuan ke-2 | Sesuai (jalan 2) | `PASS` | — |
 | `T8` `UAT-PS-09`: Setujui → Disetujui, paket "Penyedia Ditetapkan", komitmen IGD · Operasional · Umum · 2027 Rp 27.195.000 Aktif; `AT-PS-55`: Tim Pengadaan tanpa `Revoke` tidak melihat Cabut | Sesuai | `PASS` | `PS006-T8-disetujui.png` |
@@ -237,10 +237,21 @@ Riwayat jalan uji, ditulis apa adanya:
 | 2 (`T7`..`T12`, `PE`) | `PASS` | — | — |
 | Tata letak | Tabel `-08` bergulir menyamping (tombol Negosiasi menggeser kolom Peringkat/Vendor keluar layar); `-09` meluap 53 px; tanda "Tidak wajib" merah; peringkat tersimpan tidak urut | Cacat layar F-6 | Kolom digabung (Sah · Layak; Total · Selisih HPS; negosiasi di bawah vendor; tahun di bawah paket; catatan di bawah vendor); "Tidak wajib" bernada info; peringkat diurutkan. `L1` `PASS` |
 
+
+**Jalan 3 — uji ulang penuh sesudah build pengguna 2 Desember 2026** (backend 15.31 dengan amandemen `BE-PBJ-PS-013`, frontend 15.23). Fixture baru run `20261202153519` (`PKT-000028`, `RFQ-000022`), susunan sama dengan jalan 1.
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| `T1`..`T4` | Sama dengan jalan 1; kolom tabel sesudah perbaikan F-6 ("Sah · Layak", "negosiasi 1 putaran" di bawah vendor) | `PASS` | `PS006-T1-perbandingan.png`, `PS006-T2-negosiasi.png` |
+| `T5` `AT-PS-40` | Galat alasan HPS tanpa request; diajukan → Menunggu Persetujuan, Di atas HPS, Bukan terendah; tab Persetujuan: "1. Penyetuju penetapan penyedia — Berjalan", "2. Persetujuan nilai melebihi HPS — Menunggu giliran" | `PASS` | `PS006-T5-di-atas-hps.png` |
+| `T6`..`T12`, `PE` | Sama dengan jalan 1 dan 2 (tarik; minta revisi → ajukan ulang V2; setujui → Penyedia Ditetapkan + komitmen Rp 27.195.000; cabut oleh Manajer → komitmen dilepas; `-09` satu baris filter selisih 1 px; tab Penetapan; Keuangan tanpa angka harga, perbandingan 403; 0 `pageerror`) | `PASS` | `ps006.pw.results.json` |
+| `L1` Lebar 1600 px | `-08`, `-09`, `-10` tanpa wadah bergulir menyamping | `PASS` | `PS006-L1-*.png` |
+| `A1`..`A5` API amandemen | `GET /procurement-package-awards/{id}/approval`: penetapan di atas HPS → 200, dua langkah; pengajuan ulang di bawah HPS → 200, satu langkah; tanpa `ProcurementPackageAward : Read` → 403; id tidak ada → 404; lampiran `PBJ_PACKAGE_AWARD` → 200 daftar kosong | `PASS` | `ps006.api.results.json` |
+
+Total hasil terakhir: **15/15 `PASS`** (`T1`..`T12`, `L1`, `PE`, dan `A1`..`A5` sebagai satu kelompok API).
+
 **Tidak dijalankan:**
 
-- `npm run build` dan `dotnet build`.
-- Uji linimasa penetapan (`T5`, menunggu build).
 - Tes unit.
 - Sinkron ulang (`applyError`): pagu uji sudah ada sehingga penetapan langsung diterapkan.
 - 409 `PBJ-VAL-090` dari layar.
@@ -253,13 +264,13 @@ Riwayat jalan uji, ditulis apa adanya:
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
 | (1) Harga negosiasi naik → galat (`AT-PS-34`) | Terpenuhi | `T2` |
-| (2) Di atas HPS tanpa alasan → galat; dengan alasan → langkah tambahan tampil di linimasa (`AT-PS-40`) | **Sebagian** | Galat dan pengajuan `T5`; linimasa menunggu `dotnet build` amandemen `BE-PBJ-PS-013` |
+| (2) Di atas HPS tanpa alasan → galat; dengan alasan → langkah tambahan tampil di linimasa (`AT-PS-40`) | Terpenuhi | `T5` jalan 3; API `A1`, `A2` |
 | (3) Bukan terendah tanpa alasan → galat (`AT-PS-41`, `UAT-PS-10`) | Terpenuhi | `T4` |
 | (4) Disetujui → paket "Ditetapkan" (`UAT-PS-09`) | Terpenuhi | `T8` |
 | (5) Cabut hanya tampil bagi pemegang `Revoke` (`AT-PS-55`) | Terpenuhi | `T8`, `T9` |
 | (6) Keuangan melihat nilai penetapan di `-09` tanpa rincian penawaran | Terpenuhi | `T12` |
 | (7) `AT-PS-65` untuk `-09` | Terpenuhi | `T10` |
-| `npm run build` | **Belum** | Dijalankan pengguna |
+| `npm run build` | Terpenuhi | Build pengguna 2 Desember 2026 15.23 |
 | DoD: laporan ini | Terpenuhi | Berkas ini |
 
 ---
@@ -270,8 +281,8 @@ Riwayat jalan uji, ditulis apa adanya:
 | --- | --- |
 | Keputusan F-1 | Amandemen `BE-PBJ-PS-013` (pemilik, 2 Desember 2026); kontrak `api-contract.md` perlu amandemen oleh pemilik desain |
 | Masalah yang diketahui | Tab Penetapan Detail Paket bergantung pada pencarian nomor paket (F-2); paket tanpa nomor tidak punya penetapan, jadi tidak terdampak |
-| Dependency backend | Amandemen `BE-PBJ-PS-013` menunggu `dotnet build` |
+| Dependency backend | Amandemen `BE-PBJ-PS-013` ✅ (build pengguna 15.31, uji `A1`..`A5`) |
 | Perubahan sampingan | `procurement-approval-service.js` dan `PROCUREMENT_DOCUMENT_TYPES` (Lihat penetapan di `-11`) — sengaja, menutup `FE-PBJ-PS-003` F-7. `git status --short` frontend memuat entri `FE-PBJ-PS-001`..`006` (belum di-commit) |
-| Data uji | `ps006_cleanup.py apply` (run `20261202150804`), atas izin pembersihan data uji 30 November 2026. **API:** `PBJ-PKT-PENETAPAN` dan matriksnya dikembalikan (`Draft`/tidak aktif). **SQL** (hapus lunak satu transaksi): 1 paket, 2 penetapan, 1 komitmen, 1 pagu, 1 RFQ dan 3 undangan, 3 penawaran dan 3 barisnya, 1 negosiasi dan barisnya, 1 lampiran, 1 PR, 1 barang, 3 profil/kategori vendor, 3 supplier, 55 policy, 6 pegawai, 6 jabatan, 3 unit (kode `-DEL-<run>`), 6 akun dinonaktifkan dan dikunci. SELECT sesudahnya: 0 paket, penetapan, pagu, komitmen, supplier, dan matriks uji aktif; empat definisi `Wfl` uji `Draft`/tidak aktif |
-| Langkah berikutnya | Pengguna menjalankan `dotnet build` dan `npm run build`; agen menjalankan ulang `ps006_fx.py` → `ps006_pw.cjs` → `ps006_layout.cjs` → `ps006_cleanup.py` pada fixture baru. Bila `T5` lulus, `FE-PBJ-PS-006` dan amandemen `BE-PBJ-PS-013` menjadi ✅. Berikutnya `FE-PBJ-PS-007` |
+| Data uji | `ps006_cleanup.py apply` (run `20261202150804`), atas izin pembersihan data uji 30 November 2026. **API:** `PBJ-PKT-PENETAPAN` dan matriksnya dikembalikan (`Draft`/tidak aktif). **SQL** (hapus lunak satu transaksi): 1 paket, 2 penetapan, 1 komitmen, 1 pagu, 1 RFQ dan 3 undangan, 3 penawaran dan 3 barisnya, 1 negosiasi dan barisnya, 1 lampiran, 1 PR, 1 barang, 3 profil/kategori vendor, 3 supplier, 55 policy, 6 pegawai, 6 jabatan, 3 unit (kode `-DEL-<run>`), 6 akun dinonaktifkan dan dikunci. SELECT sesudahnya: 0 paket, penetapan, pagu, komitmen, supplier, dan matriks uji aktif; empat definisi `Wfl` uji `Draft`/tidak aktif. Jalan 3 (run `20261202153519`) dibersihkan dengan cara dan jumlah yang sama, hasil SELECT sama |
+| Langkah berikutnya | `FE-PBJ-PS-007` (nomor PO, pecah, batal, panel di Detail PR). Amandemen `api-contract.md` untuk `GET /procurement-package-awards/{id}/approval` oleh pemilik desain |
 | Status Git | Tidak ada stage/commit/push |

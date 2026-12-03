@@ -221,7 +221,7 @@ instance `Wfl` uji (termasuk satu instance penetapan putaran 2 yang masih menung
 | Field | Nilai |
 | --- | --- |
 | Dasar | Keputusan pemilik 2 Desember 2026 atas delta `FE-PBJ-PS-006`: pilihan "Amandemen BE-PBJ-PS-013 (Recommended)". Kartu `FE-PBJ-PS-006` meminta linimasa persetujuan di Detail Penetapan (langkah tambahan bila di atas HPS, `AT-PS-40`), dan `03-frontend-architecture.md` bagian 4.3 menyebut linimasa penetapan; kontrak `PBJ-PS-API` 1.0 tidak memuat endpoint linimasa penetapan |
-| Status amandemen | 🟡 Kode selesai dan QBE Strict `PASS` (4 berkas, 0 temuan). **Belum:** `dotnet build` (dijalankan pengguna) dan uji runtime linimasa |
+| Status amandemen | ✅ Selesai, 2 Desember 2026. QBE Strict `PASS` (4 berkas, 0 temuan); `dotnet build` pengguna berhasil (`QuilvianSystemBackend.dll` 15.31); uji runtime `A1`..`A5` dan layar `FE-PBJ-PS-006` `T5` `PASS` |
 | Wewenang | Menambah permukaan teknis baca (sub-resource `GET /{id}/approval`) untuk kemampuan yang sudah disetujui; memakai `ProcurementApprovalTimelineService` yang sama dengan PR, rencana, pagu, dan persiapan paket. Tanpa migration, tanpa aturan bisnis baru |
 | Preflight | `Corporate` / `ProcurementManagement` / `Sourcing` (+ `Common` untuk service linimasa); registry `Sourcing · Prc · ACTIVE`; `TOUCHED LEGACY` (empat berkas yang sudah ada); QBE `QBE-NAM-001`, `QBE-NAM-002`, `QBE-SVC-001`, `QBE-CODE-004` |
 
@@ -247,8 +247,15 @@ Contoh: penetapan Vendor C di atas HPS → dua langkah, "Penyetuju penetapan pen
 | Perintah atau skenario | Hasil | Klasifikasi |
 | --- | --- | --- |
 | QBE Strict, 4 berkas | 0 `VIOLATION`, 0 `REVIEW`, 0 `INFO` | `PASS` |
-| `dotnet build` | Menunggu pengguna | `NOT RUN` |
-| Uji runtime linimasa (`FE-PBJ-PS-006` `T5`: penetapan di atas HPS → dua langkah di tab Persetujuan) | Jalan pertama memakai build lama (2 Desember 2026 14.18) → 404, sesuai dugaan; diulang sesudah build | `NOT RUN` (menunggu build) |
+| `dotnet build` | Dijalankan pengguna, dilaporkan berhasil 2 Desember 2026; tidak dijalankan agen | `PASS` (pengguna) |
+| `A1` Penetapan di atas HPS (Vendor C) | 200; langkah "Penyetuju penetapan penyedia", "Persetujuan nilai melebihi HPS" | `PASS` |
+| `A2` Penetapan diajukan ulang di bawah HPS | 200; satu langkah (instance pengajuan terakhir) | `PASS` |
+| `A3` Pengguna tanpa `ProcurementPackageAward : Read` | 403 | `PASS` |
+| `A4` Id penetapan tidak ada | 404 | `PASS` |
+| `A5` Lampiran `PBJ_PACKAGE_AWARD` | 200, daftar kosong (lampiran penetapan tertutup) | `PASS` |
+| Layar `FE-PBJ-PS-006` `T5` | Tab Persetujuan menampilkan dua langkah; jalan pertama dengan build lama 14.18 → 404, sesuai dugaan | `PASS` (jalan 3) |
+
+Backend `https://localhost:7184`, `QuilvianNewDevSukma`, fixture run `20261202153519` lewat API, dibersihkan dengan hapus lunak (rincian di laporan `FE-PBJ-PS-006` bagian 6 dan 8).
 
 ### 8.4 Risiko dan catatan
 
