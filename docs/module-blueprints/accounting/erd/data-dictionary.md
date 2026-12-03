@@ -975,10 +975,10 @@ Contoh isi baris sesudah PIC Pajak menandai (data samaran untuk nama, struktur n
 | 5-2004 | 5 | Ya | `NULL` | Tidak — Beban tidak boleh ditandai |
 
 
-## 26. Amendment ACC-FIN-002 Kunci grup COA per periode — dua tabel `Baru` *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+## 26. Amendment ACC-FIN-002 Kunci grup COA per periode — dua tabel `Baru` *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1203`)*
 
 Dasar: `ACC-DEC-225`..`235`; `02-backend-architecture.md` bagian 31. Pemilik: Accounting — `AccountingPeriod`.
-Migration: `AddAccountGroupLock` (dibuat Rizki sendiri; izin ditanyakan saat `plan-module-delivery`). Kolom warisan
+Migration: `AddAccountGroupLock` (dibuat Rizki sendiri; izin diberikan 3 Desember 2026). Kolom warisan
 `IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
 `CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada keduanya dan tidak diulang. Tidak ada kolom
 sensitif: tidak ada data pasien atau pegawai, tidak ada nominal.

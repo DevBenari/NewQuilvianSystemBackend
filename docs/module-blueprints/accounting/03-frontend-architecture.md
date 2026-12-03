@@ -1844,9 +1844,9 @@ berlawanan normal, mis. utang pajak yang terlanjur lebih bayar, tampil negatif a
 | Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
 
-## 21. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+## 21. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **approved** Rizki (`GATE-DESAIN-1203`)
 
-Dasar: `ACC-DEC-225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (`draft`); kontrak `ACC-API-0.23`;
+Dasar: `ACC-DEC-225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (disahkan `GATE-DESAIN-1203`); kontrak `ACC-API-0.23`;
 backend `02-backend-architecture.md` bagian 31. Source acuan: `RizkiV2` `de1874450`.
 
 ### 21.1 Hierarki wewenang yang dipakai

@@ -541,7 +541,7 @@ menyentuhnya (`02-backend-architecture.md` bagian 30.16). Akun uji contoh: `2-20
 susunan. Bagan Akun: `F25`..`F41` (bagian 5) tetap lulus — kode otomatis, jenis warisan, dan klasifikasi tidak
 berubah; permintaan tanpa kelompok `tax` berperilaku persis seperti sebelumnya.
 
-## 10. Amendment ACC-FIN-002 Kunci grup COA per periode *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+## 10. Amendment ACC-FIN-002 Kunci grup COA per periode *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1203`)*
 
 Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
 Setiap Kunci/Buka menambah baris riwayat permanen, sehingga skenario bertanda "izin" membutuhkan izin Rizki saat uji

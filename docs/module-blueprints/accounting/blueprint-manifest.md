@@ -5,7 +5,7 @@ blueprint_id: ACC-BP-001
 module_name: Accounting
 module_slug: accounting
 module_prefix: ACC
-revision: 24   # 2 Des 2026 - Amendment ACC-FIN-002 kunci/buka grup COA per periode (ACC-DEC-225..235, draft desain, 1 migration menunggu izin); 23 = 2 Des 2026 - Amendment ACC-FIN-008-06 Cakupan A Rekap Akun Pajak (ACC-DEC-211..224, draft desain, 1 migration menunggu izin); 22 = 2 Des 2026 - Amendment ACC-FIN-008-05 target pendapatan (ACC-DEC-200..210, draft desain, nol migration); 21 = 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, approved GATE-DESAIN-1201 1 Des 2026, 1 migration diizinkan); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
+revision: 24   # 2 Des 2026 - Amendment ACC-FIN-002 kunci/buka grup COA per periode (ACC-DEC-225..235, approved GATE-DESAIN-1203 3 Des 2026, 1 migration diizinkan, roadmap finishing revisi 7); 23 = 2 Des 2026 - Amendment ACC-FIN-008-06 Cakupan A Rekap Akun Pajak (ACC-DEC-211..224, draft desain, 1 migration menunggu izin); 22 = 2 Des 2026 - Amendment ACC-FIN-008-05 target pendapatan (ACC-DEC-200..210, draft desain, nol migration); 21 = 26 Nov 2026 - Amendment ACC-FIN-013 fondasi anggaran (ACC-DEC-185..199, approved GATE-DESAIN-1201 1 Des 2026, 1 migration diizinkan); 20 = 26 Nov 2026 - Amendment ACC-FIN-008-04 rasio keuangan (ACC-DEC-174..184, draft desain, nol migration); 19 = 25 Nov 2026 - Amendment ACC-FIN-001 Master COA (ACC-DEC-162..173, draft desain, 1 migration menunggu izin OQ-167-1); 18 = 24 Nov 2026 - finishing ACC-FIN-005 + 008 (ACC-DEC-141..155, draft desain, nol migration); 17 = 5 Okt 2026 - jawaban atas surat Finance 22 + permintaan kode sewa (ACC-DEC-132..140, ACC-XMOD-0.7, dokumen saja); 16 = 1 Okt 2026 - jawaban atas surat Finance 15/16/21 (ACC-DEC-125..131, ACC-XMOD-0.6, dokumen saja); 15 = 30 Sep 2026 - amendment ACC-DEC-122..124 (dokumen saja, nol kode), GATE-DESAIN-0930; 14 = 29 Sep 2026 - amendment draft jurnal hasil kejadian (ACC-DEC-116..121), GATE-DESAIN-0929; 13 = 28 Sep 2026 rekonsiliasi saldo subledger (ACC-DEC-107..115), GATE-DESAIN-0928; 12 = 24 Sep 2026 pasca-ratifikasi Finance
 status: approved
 current_phase: ACC-PH-005
 created_at: 2026-09-01T09:53:36+07:00
@@ -1431,7 +1431,7 @@ Urutan pengerjaan: `BE-ACC-FIN-008-06` (berhenti untuk migration Rizki di tengah
 ACC-FIN-008 berstatus "selesai kecuali 008-07 (menunggu lintas modul)"; `008-07` menunggu ratifikasi `evidence/20`
 (surat belum ditulis).
 
-## Amendment ACC-FIN-002 Kunci/Buka Grup COA per Periode — revision 24, 2 Desember 2026 (`draft`, menunggu gerbang desain)
+## Amendment ACC-FIN-002 Kunci/Buka Grup COA per Periode — revision 24, 2 Desember 2026 (`approved`, `GATE-DESAIN-1203`)
 
 | Field | Nilai |
 |---|---|
@@ -1442,8 +1442,8 @@ ACC-FIN-008 berstatus "selesai kecuali 008-07 (menunggu lintas modul)"; `008-07`
 | `frontend_commit_sha` | `de1874450` (branch `RizkiV2`, belum di-push) |
 | Impact scan | Tidak dibutuhkan: baris ACC-FIN-002 peta kemampuan finishing (`1f353c45`) dicek ulang langsung di source 2 Desember 2026 dan masih berlaku; source yang dibaca desain — `AccJournalService` (`PeriksaSembilanSyaratAsync`, `SubmitAsync`, `PostAsync`, `SahkanDariKejadianAsync`, `ReverseAsync`, `AmbilNamaAktorAsync`), `AccAccountingEventService` (baris 604–643, `TentukanTanggalAkuntansiAsync`), `AccRecurringJournalService` baris 673, `AccYearEndClosingService` baris 244, `AccAccountingPeriodService` (`AlasanPenolakanJenisJurnal`, `NamaPeriode`), `AccountingPeriodController`, `AccPeriodClosingApproval` + konfigurasinya, `AccChartOfAccountService#UpdateAsync`, `ApplicationDbContext`, FE `accounting-period-view.jsx`, `use-accounting-period.jsx`, `use-period-closing.jsx`, `periods/[slug]/closing/page.jsx`, `store.jsx` — dibaca pada kedua SHA di atas |
 | `blueprint_shape` | Tetap `SINGLE` (`ACC-DEC-186`) |
-| Status desain | **`draft`** — menunggu gerbang desain Rizki, termasuk pengesahan `ACC-DEC-235` |
-| Kode dan migration | Belum ada kode. **Dua** tabel baru (`AccAccountGroupLock`, `AccAccountGroupLockHistory`) lewat migration `AddAccountGroupLock` yang dibuat Rizki sendiri (izin ditanyakan saat `plan-module-delivery`); satu enum baru; lima endpoint baru di `AccountingPeriodController`; perilaku baru di Ajukan/Sahkan/Balik jurnal, sah dari kejadian, dan pindah induk Bagan Akun. Nol Resource/Action hak baru, nol controller baru, nol baris `Program.cs`, nol `DbSet` baru |
+| Status desain | **`approved`** Rizki, 3 Desember 2026 — `GATE-DESAIN-1203` ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"), termasuk `ACC-DEC-235` |
+| Kode dan migration | Belum ada kode. **Dua** tabel baru (`AccAccountGroupLock`, `AccAccountGroupLockHistory`) lewat migration `AddAccountGroupLock` yang dibuat Rizki sendiri (izin **diberikan** 3 Desember 2026 saat `plan-module-delivery`); satu enum baru; lima endpoint baru di `AccountingPeriodController`; perilaku baru di Ajukan/Sahkan/Balik jurnal, sah dari kejadian, dan pindah induk Bagan Akun. Nol Resource/Action hak baru, nol controller baru, nol baris `Program.cs`, nol `DbSet` baru |
 
 | Artefak | Versi | Perubahan |
 |---|---|---|
@@ -1464,6 +1464,30 @@ ACC-FIN-008 berstatus "selesai kecuali 008-07 (menunggu lintas modul)"; `008-07`
 
 | Butir | Pemilik | Memblokir |
 |---|---|---|
-| Gerbang desain amendment ini, termasuk pengesahan `ACC-DEC-235` | Rizki | `plan-module-delivery` |
-| Izin migration `AddAccountGroupLock` | Rizki | Kartu BE pertama; ditanyakan saat `plan-module-delivery` |
+| Gerbang desain amendment ini, termasuk pengesahan `ACC-DEC-235` | Rizki | **Tertutup** — `GATE-DESAIN-1203` |
+| Izin migration `AddAccountGroupLock` | Rizki | **Tertutup** — diizinkan 3 Desember 2026 |
 | Izin data uji (kunci dan riwayat permanen di periode 2031-01 dan grup uji 1-5000, Draft uji, jurnal `Posted` uji) | Rizki | Tidak memblokir desain; ditanyakan saat uji |
+
+### Gerbang desain — `GATE-DESAIN-1203`, 3 Desember 2026
+
+Rizki: "saya setujui desain ACC-FIN-002, lanjut plan-module-delivery". Sebelumnya Rizki menyelesaikan merge integration ke
+`rizkiG` (`19e6bec3`, sudah di-push); pemeriksaan baca-saja atas merge itu menemukan nol berkas Accounting berubah, snapshot
+identik dengan GitHub tanpa entitas hilang, dan lima migration baru seluruhnya milik modul lain — sehingga desain tidak perlu
+impact scan ulang. Seluruh artefak tabel amendment ini berubah dari `draft` menjadi `approved`, termasuk `ACC-DEC-235`.
+`ACC-API-0.23` `approved_by` Rizki, `approved_at` 2026-12-03. Revision manifest tetap 24 (pola gerbang sebelumnya). Izin
+migration `AddAccountGroupLock` diberikan lewat pertanyaan pilihan pada hari yang sama: Rizki membuat dan menerapkannya
+sendiri; agent berhenti sebelum `dotnet ef migrations add`.
+
+### Roadmap finishing revisi 7 — `plan-module-delivery`, 3 Desember 2026
+
+Source acuan: backend `rizkiG` `19e6bec3` (sesudah merge integration, sudah di-push), frontend `RizkiV2` `de1874450` (sama
+dengan origin).
+
+| Artefak | Isi |
+|---|---|
+| `roadmap/backend-roadmap-finishing.md` | Revisi 7 `APPROVED`. `BE-ACC-FIN-002-01` (dua tabel, kunci/buka/baca, riwayat, log; prasyarat `BE-ACC-FIN-008-06`; titik berhenti migration di langkah 3) dan `BE-ACC-FIN-002-02` (syarat 10 di jalur jurnal, kunci bersama/eksklusif, pindah induk; prasyarat `002-01`), gelombang `FIN-10`. Pengecualian batas wewenang khusus `002-*`. Grafik 16 → 18 panah |
+| `roadmap/frontend-roadmap-finishing.md` | Revisi 7 `APPROVED`. `FE-ACC-FIN-002-01` (halaman Kunci Grup Akun dan butir Tindakan; prasyarat `BE-ACC-FIN-002-01` dan `002-02`). Grafik 30 → 32 panah |
+| `roadmap/requirement-traceability-finishing.md` | Revisi 7. + `FR-FIN-091`..`100`, baris ACC-FIN-002 di bagian 1, dependency `002-*`, migration, hak periode, titik sentuh kejadian; coverage gap `F97`, `F101`, `F102`, `F110`, data uji |
+
+Urutan pengerjaan: `BE-ACC-FIN-002-01` (berhenti untuk migration Rizki di tengah) → `BE-ACC-FIN-002-02` →
+`FE-ACC-FIN-002-01` (uji layar sekali sesudah keduanya). Sesudahnya ACC-FIN-002 selesai (development).

@@ -3569,10 +3569,10 @@ dinonaktifkan atau dikosongkan tandanya sesuai izin.
 |---|---|
 | `F89` (tanpa akun bertanda — keadaan DB dev sekarang, diuji **sebelum** akun uji ditandai), `F90` (periode), `F91` (hak), penolakan `F82`/`F83`/`F84` atas akun yang ada (permintaan ditolak, tidak menulis) | `F80`, `F81`, `F85`, `F86`, `F87`, `F88`; tanpa izin, `F87`/`F88` berstatus `SOURCE VERIFIED` |
 
-## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **approved** Rizki (`GATE-DESAIN-1203`)
 
 Dasar: `ACC-DEC-165` (grup = akun induk), `225`..`234` (approved Rizki 2 Desember 2026, `grill-me`), turunan teknis
-`ACC-DEC-235` (`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
+`ACC-DEC-235` (disahkan `GATE-DESAIN-1203`, 3 Desember 2026). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
 Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan Accounting atas master dan jurnal Accounting
 sendiri; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis. Modul sumber kejadian
 tidak berubah apa pun (`ACC-DEC-230` butir 5).
@@ -3882,7 +3882,7 @@ jurnal.
 **`GetPendingJournalsAsync(periodId, accountId)`** untuk dialog Kunci: jurnal belum dihapus pada periode itu
 dengan status Draft, Menunggu Persetujuan, Disetujui, **atau Ditolak**, yang punya sekurang-kurangnya satu baris
 pada turunan grup. Jurnal Ditolak ikut dihitung karena juga akan tertolak saat diajukan ulang (`ACC-DEC-235`
-butir 10, `draft`). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
+butir 10). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
 urut tanggal akuntansi. Peringatan **tidak** menghalangi Kunci.
 
 **Contoh:** grup 1-1000 November 2026 → `{ draftCount: 0, pendingApprovalCount: 0, approvedCount: 1,
@@ -3935,7 +3935,7 @@ Rincian kolom: `erd/data-dictionary.md` bagian 26.
 | Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
 | Pengisian data lama | **Tidak ada.** Tabel kosong = tidak ada grup terkunci = perilaku hari ini |
 | Langkah mundur | `Down` membuang kedua tabel; kunci dan riwayat yang sempat dibuat hilang, jurnal dan saldo tidak terpengaruh. Kode aplikasi dikembalikan bersama — DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 10 membaca tabel kunci |
-| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izinnya ditanyakan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin **diberikan** Rizki 3 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
 | Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi dua `CreateTable` ini |
 | Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — karena syarat 10 ada di jalur setiap pengesahan jurnal |
 

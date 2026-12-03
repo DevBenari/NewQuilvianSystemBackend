@@ -531,7 +531,7 @@ klasifikasi (`VAL-COA-07`..`11`). **Urutan penolakan rekap:** hak oleh filter â†
 | Jenis Pajak pada akun nonaktif atau yang sudah bertransaksi | Diizinkan, pola klasifikasi (`ACC-DEC-169`) |
 | Status periode (`Open`, `Closing`, `Closed`, dibuka kembali) pada rekap | Sama dengan laporan keuangan lain (`ACC-DEC-144` butir 5) |
 
-## 12. Kunci/Buka Grup COA per Periode *(`ACC-VALIDATION-0.18`, **`draft`**, menunggu gerbang desain Rizki)*
+## 12. Kunci/Buka Grup COA per Periode *(`ACC-VALIDATION-0.18`, **`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203`)*
 
 Dasar: `ACC-DEC-225`..`235`; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31. Aturan jurnal lama
 (syarat 1â€“9, bagian 1) dan aturan Bagan Akun lama **tetap berlaku** dan tidak diulang. Aturan `01`..`10` menolak

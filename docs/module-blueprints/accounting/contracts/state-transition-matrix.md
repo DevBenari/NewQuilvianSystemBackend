@@ -321,7 +321,7 @@ stateDiagram-v2
 
 ---
 
-## 7. Kunci grup akun per periode — baru *(`ACC-STATE-0.8`, Amendment ACC-FIN-002, 2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+## 7. Kunci grup akun per periode — baru *(`ACC-STATE-0.8`, Amendment ACC-FIN-002, 2 Desember 2026, **`approved`**, `GATE-DESAIN-1203`)*
 
 Dasar: `ACC-DEC-226`, `229`, `231`, `233`, `235` butir 3, 6. Kunci tidak punya kolom status: keadaannya dibaca dari
 ada atau tidaknya baris `AccAccountGroupLock` yang belum ditandai dibuka untuk grup × periode itu. Setiap

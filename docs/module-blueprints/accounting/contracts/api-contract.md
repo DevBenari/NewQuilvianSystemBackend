@@ -2055,9 +2055,9 @@ Respons `GET /general-ledger/tax-account-summary?legalEntityId=…&periodCode=20
 
 | Field | Nilai |
 |---|---|
-| Versi | `ACC-API-0.23` — status **`draft`**, menunggu gerbang desain Rizki |
+| Versi | `ACC-API-0.23` — status **`approved`** (`GATE-DESAIN-1203`) |
 | Owner | Rizki |
-| `approved_by` / `approved_at` | Belum ada |
+| `approved_by` / `approved_at` | Rizki, 3 Desember 2026 |
 | `input_revision` | `00-interview-decisions.md@26` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 31 |
 | `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `2f68ce14` |
 | Traceability | `ACC-DEC-165`, `225`..`235`; PRD `ACC-FIN-PRD-001` ACC-FIN-002; `04-prd-to-mvp.md` bagian 36 |

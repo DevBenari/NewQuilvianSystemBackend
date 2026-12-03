@@ -1593,9 +1593,9 @@ Skenario `F80`..`F93` dirinci di `testing/acceptance-test-matrix.md` bagian 9.
 | Izin data uji | Akun uji bertanda dan satu jurnal `Posted` di DB dev | Tidak memblokir desain; ditanyakan saat uji | Rizki |
 | `OQ-218-1` | Ratifikasi kontrak Cakupan B | Tidak untuk amendment ini; memblokir `008-07` | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter |
 
-## 36. Amendment ACC-FIN-002 — Kunci/Buka Grup COA per Periode *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+## 36. Amendment ACC-FIN-002 — Kunci/Buka Grup COA per Periode *(2 Desember 2026, **`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203`)*
 
-Dasar: `ACC-DEC-165`, `225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (`draft`);
+Dasar: `ACC-DEC-165`, `225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (disahkan `GATE-DESAIN-1203`);
 `02-backend-architecture.md` bagian 31; `03-frontend-architecture.md` bagian 21; kontrak `ACC-API-0.23`,
 `ACC-VALIDATION-0.18`, `ACC-PERMISSION-0.14`, `ACC-STATE-0.8`; `erd/data-dictionary.md` bagian 26;
 `flowcharts/12-kunci-grup-coa.md`; `testing/acceptance-test-matrix.md` bagian 10.
@@ -1682,13 +1682,13 @@ Skenario `F94`..`F110` dirinci di `testing/acceptance-test-matrix.md` bagian 10.
 
 | Gelombang | Isi | Prasyarat |
 |---|---|---|
-| `FIN-10` | Backend: model, konfigurasi, migration (Rizki), kunci/buka/baca + log → backend: syarat 10 di jalur jurnal + kunci bersama + pindah induk → frontend: butir Tindakan, halaman Kunci Grup Akun, dialog, riwayat. Pembagian kartu ditetapkan `plan-module-delivery` | `FIN-9` selesai (sudah, 2 Desember 2026); gerbang desain amendment ini; izin migration |
+| `FIN-10` | Backend: model, konfigurasi, migration (Rizki), kunci/buka/baca + log → backend: syarat 10 di jalur jurnal + kunci bersama + pindah induk → frontend: butir Tindakan, halaman Kunci Grup Akun, dialog, riwayat. Pembagian kartu ditetapkan `plan-module-delivery` | `FIN-9` selesai (sudah, 2 Desember 2026); `GATE-DESAIN-1203` (3 Desember 2026); izin migration (diberikan 3 Desember 2026) |
 | `POST-AMENDMENT` | Kunci otomatis terjadwal; kunci akun tunggal; tanda kunci di Bagan Akun dan form jurnal — bila kelak diputuskan | Keputusan baru |
 
 ### 36.8 Pertanyaan terbuka sebelum development lock
 
 | ID | Pertanyaan | Memblokir? | Pemilik |
 |---|---|:---:|---|
-| `ACC-DEC-235` | Pengesahan turunan teknis — terutama butir 7 (kunci bersamaan memakai kunci advisory bersama/eksklusif per badan hukum dan transaksi baru di `PostAsync`), butir 10 (jurnal Ditolak ikut dihitung peringatan), dan butir 3 (kunci tetap berlaku sesudah periode dibuka kembali) | Ya — gerbang desain | Rizki |
-| Izin migration `AddAccountGroupLock` | Rizki membuat dan menerapkan sendiri | Ya — sebelum `BE` pertama, ditanyakan saat `plan-module-delivery` | Rizki |
+| `ACC-DEC-235` | Pengesahan turunan teknis — terutama butir 7 (kunci bersamaan memakai kunci advisory bersama/eksklusif per badan hukum dan transaksi baru di `PostAsync`), butir 10 (jurnal Ditolak ikut dihitung peringatan), dan butir 3 (kunci tetap berlaku sesudah periode dibuka kembali) | **Tertutup** — disahkan `GATE-DESAIN-1203` | Rizki |
+| Izin migration `AddAccountGroupLock` | Rizki membuat dan menerapkan sendiri | **Tertutup** — izin diberikan Rizki 3 Desember 2026 (pertanyaan pilihan saat `plan-module-delivery`) | Rizki |
 | Izin data uji | Kunci dan riwayat permanen di DB dev (periode 2031-01, grup uji 1-5000), Draft uji, jurnal `Posted` uji | Tidak memblokir desain; ditanyakan saat uji | Rizki |

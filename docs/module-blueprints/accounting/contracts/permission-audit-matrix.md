@@ -514,7 +514,7 @@ Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek mua
 3. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
    `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
 
-## `ACC-PERMISSION-0.14` — Kunci/Buka Grup COA per Periode *(**`draft`**, menunggu gerbang desain Rizki)*
+## `ACC-PERMISSION-0.14` — Kunci/Buka Grup COA per Periode *(**`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203`)*
 
 Dasar: `ACC-DEC-233`, `235` butir 8; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31.9–31.10.
 **Nol Resource dan nol Action baru**: kelima endpoint memakai hak Resource `AccountingPeriod` yang sudah ada.
