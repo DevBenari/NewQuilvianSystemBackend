@@ -179,6 +179,7 @@ public sealed class ProcurementPackagesController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> UpdateEvaluators(Guid id, [FromBody] UpdateEvaluatorsRequest request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _preparation.UpdateEvaluatorsAsync(User, id, request, cancellationToken), "Evaluator paket berhasil disimpan.");
 

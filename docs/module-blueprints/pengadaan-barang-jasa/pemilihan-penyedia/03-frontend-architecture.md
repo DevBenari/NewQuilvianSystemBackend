@@ -5,11 +5,11 @@
 | Blueprint | `PBJ-BP-001` revisi 2, sub-modul `pemilihan-penyedia` (`PBJ-PS`) · status `approved` (`PBJ-DEC-095`, 2026-11-26) |
 | Masukan | `02-backend-architecture.md`, `contracts/*` 1.0 (approved); `PBJ-FE-001`..`004`; `PBJ-DEC-074`, `079`, `080`, `085` |
 | Repository | `V2QuilvianSystemFrontendDev` @`3e5386679` |
-| Kewenangan UI | `PBJ-FE-001` nama menu SOURCE (**nama 11 submenu menunggu `PBJ-OQ-038`**); `PBJ-FE-004` standar layar daftar; rupa lain `PBJ-FE-002` `DEV_DISCRETION`; `PBJ-FE-003` invariant keamanan tampilan |
+| Kewenangan UI | `PBJ-FE-001` nama menu SOURCE, dengan pengecualian submenu menu 4 dan 6: label final `PBJ-DEC-105` (3 Desember 2026); `PBJ-FE-004` standar layar daftar; rupa lain `PBJ-FE-002` `DEV_DISCRETION`; `PBJ-FE-003` invariant keamanan tampilan |
 
-> **Desain frontend ini tertahan sebagian oleh `PBJ-OQ-038`.** Layar, isi, dan sumber datanya sudah dikunci; yang belum
-> dikunci adalah label dan pemetaan 11 butir submenu SOURCE menu 4 dan 6 ke layar-layar di bawah. Pemetaan pada bagian 3
-> adalah **usulan** berdasarkan urutan kemampuan K-05 dan K-07.
+> **Pembaruan 3 Desember 2026 (`PBJ-DEC-105`).** `PBJ-OQ-038` ditutup: label submenu pada bagian 3 menjadi **final**, dan
+> 11 nama SOURCE menu 4 dan 6 (BRD B10) tidak dipakai. Sebelum keputusan itu, bagian ini menyatakan desain frontend tertahan
+> sebagian oleh `PBJ-OQ-038` dan pemetaan bagian 3 masih usulan.
 
 ## 1. Lokasi kode
 
@@ -44,10 +44,10 @@ Mengikuti pola `perencanaan-permintaan` dan `manajemen-vendor`: route `src/app/c
 
 ## 3. Peta butir menu
 
-Daftar induk seluruh modul ada di `../02-module-map.md` bagian 3.1. Butir milik sub-modul ini (label submenu **usulan**,
-menunggu `PBJ-OQ-038`):
+Daftar induk seluruh modul ada di `../02-module-map.md` bagian 3.1. Butir milik sub-modul ini (label submenu **final**,
+`PBJ-DEC-105`):
 
-| Tingkat | Induk | Butir (usulan) | Route usulan | Layar | Hak akses |
+| Tingkat | Induk | Butir | Route | Layar | Hak akses |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | Pengadaan Barang & Jasa | 4. Persiapan Pengadaan | — | — | Salah satu izin di bawah |
 | 2 | 4 | Paket Pengadaan (spesifikasi, KAK/TOR, HPS, metode, checklist) | `/corporate/procurement/sourcing/packages` | `-01` (→ `-02`, `-03`) | `ProcurementPackage : Read` |
@@ -62,9 +62,9 @@ menunggu `PBJ-OQ-038`):
 
 **Layar anak:** `-02` dari tombol "+ Buat Paket" di `-01`; `-03` dari baris `-01`, `-04`, `-09`, `-11`; `-05` dari baris
 `-04` dan tab RFQ `-03`; `-07` dari baris `-06`; `-08` dari tab Penawaran `-03`; `-10` dari tombol "Ajukan penetapan" di
-`-08` dan baris `-09`; `-15` adalah panel di Detail PR yang sudah ada. Sebelas butir SOURCE menu 4 dan 6 dapat menjadi
-butir sendiri yang membuka `-01`, `-03`, `-04`, `-06`, `-08`, atau `-09` dengan saringan/tab awal berbeda; pemetaan finalnya
-setelah `PBJ-OQ-038`.
+`-08` dan baris `-09`; `-15` adalah panel di Detail PR yang sudah ada. Sesuai `PBJ-DEC-105`, menu 4 dan 6 hanya
+berisi 4 butir di atas; tidak ada butir tambahan yang membuka layar yang sama dengan saringan atau tab awal berbeda.
+Keterjangkauan setiap layar dibuktikan `AT-PS-63` (`FE-PBJ-PS-008`, Playwright 16/16).
 
 ## 4. Skema fitur per layar
 
@@ -198,7 +198,7 @@ evaluator hanya `-06`, `-07`; penyetuju membaca `-03`, `-10` dan memutus di `-11
 
 | Hal | Status |
 | --- | --- |
-| Nama dan pemetaan 11 submenu menu 4 dan 6 | **Menunggu `PBJ-OQ-038`** (`PBJ-FE-001`) |
+| Nama dan pemetaan submenu menu 4 dan 6 | Final: 4 butir pada bagian 3 (`PBJ-DEC-105`, 3 Desember 2026; pengecualian `PBJ-FE-001`) |
 | Baris filter dan hero tanpa tombol pada daftar | `PBJ-FE-004` (approved) |
 | Pembagian tab Detail Paket, tata letak, warna, ikon | `DEV_DISCRETION` (`PBJ-FE-002`) |
 | Harga tidak tampil bagi evaluator dan pengguna tanpa `ReadPrice` | Invariant (`PBJ-FE-003`, `PBJ-DEC-079`) |

@@ -15,10 +15,10 @@
 | Klasifikasi | `MEDIUM` — 3 aksi di Detail Paket, 1 panel di layar sub-modul lain, label di 4 layar perencanaan-permintaan |
 | Task mode | `CROSS-REPO` (tulis frontend; laporan dan status roadmap di repository backend), instruksi pengguna "lanjutkan", 2–3 Desember 2026 |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
-| Commit frontend saat dikerjakan | `303cd54d2` (branch `sukmagpV2`; perubahan task ini belum di-commit) |
+| Commit frontend saat dikerjakan | `303cd54d2` (branch `sukmagpV2`); perubahan task ini di-commit pengguna sebagai `df22c4e92` |
 | Commit backend yang dijadikan rujukan | `2c3460e8` (branch `sukmagp`; build pengguna 2 Desember 2026 15.31) |
 | Tanggal | 3 Desember 2026 |
-| Status | 🟡 Sebagian — acceptance criteria (1)–(6) dan label "termasuk PPN" terbukti di layar; `npm run build` belum dijalankan untuk kode task ini (dijalankan pengguna) |
+| Status | ✅ Selesai, 3 Desember 2026 — acceptance criteria (1)–(6) dan label "termasuk PPN" terbukti di layar; `npm run build` pengguna berhasil 3 Desember 2026 09.38 |
 
 ---
 
@@ -189,7 +189,7 @@ Tangkapan layar disimpan di `shots/PS007-*.png`.
 | --- | --- | --- | --- |
 | `npx eslint` 13 berkas | exit 0, 0 error, 0 warning | `PASS` | keluaran perintah |
 | Grep anti-regresi (hex/`rgb(`, `style={{`, `button`/`select`/`input` mentah, `axios` langsung, `price` di berkas baru) | 0 temuan | `PASS` | keluaran perintah |
-| `npm run build` | Tidak dijalankan agen (dijalankan pengguna) | `NOT RUN` | — |
+| `npm run build` | Dijalankan pengguna, dilaporkan berhasil 3 Desember 2026 (`.next/BUILD_ID` 09.38, sesudah berkas task terakhir 09.22); tidak dijalankan agen | `PASS` (pengguna) | pesan pengguna |
 | `AUTOMATED TEST` | `SKIPPED (opsional) — test-policy` | `NOT RUN` | — |
 | `T1` PA: pesan `AWARDED`; tombol Catat No. PO dan Batalkan (Pecah tidak, karena satu barang); nomor kosong → galat, 0 request; `PO/UJI/…` → "Sudah Dipesan", nomor PO di ringkasan, tombol Catat/Batalkan hilang | Sesuai | `PASS` | `PS007-T1-po.png` |
 | `T2` `AT-PS-50`/`UAT-PS-12`: nomor sama dalam huruf kecil di PB → "Nomor PO po/uji/… sudah tercatat pada paket PKT-000029."; PB tetap Penyedia Ditetapkan | Sesuai | `PASS` | `PS007-T2-po-ganda.png` |
@@ -218,7 +218,6 @@ Uji manual: `PASS`.
 
 **Tidak dijalankan:**
 
-- `npm run build`.
 - Tes unit.
 - 409 `PBJ-VAL-147` dari layar: tombol Batalkan memang tidak tampil untuk paket Sudah Dipesan, dibuktikan di `T1`.
 - Lebar selain 1600 px.
@@ -236,8 +235,8 @@ Uji manual: `PASS`.
 | (5) Pecah saat penetapan diajukan → pesan `PBJ-VAL-144` (`AT-PS-54`) | Terpenuhi | `T5` |
 | (6) Regresi layar PR dan pagu | Terpenuhi | `T6`, `T7` |
 | Cakupan: label "termasuk PPN" pada harga perkiraan PR dan nilai pagu (`PBJ-DEC-084`) | Terpenuhi | `T6` |
-| `npm run build` | **Belum** | Dijalankan pengguna |
-| DoD: kriteria + regresi + laporan | Terpenuhi kecuali build | Berkas ini |
+| `npm run build` | Terpenuhi | Build pengguna 3 Desember 2026 09.38 |
+| DoD: kriteria + regresi + laporan | Terpenuhi | Berkas ini |
 
 ---
 
@@ -248,8 +247,8 @@ Uji manual: `PASS`.
 | Risiko | F-2: penetapan paket yang dibatalkan tetap berstatus Disetujui di daftar penetapan (riwayat). Layar detail menjelaskannya; daftar `-09` masih menampilkan "Disetujui" |
 | Masalah yang diketahui | Tidak ada di cakupan task |
 | Dependency backend | Tidak ada yang tertunda |
-| Perubahan sampingan | Layar sub-modul `perencanaan-permintaan` (Detail PR, baris PR, pagu) — sengaja, sesuai kartu task (`PBJ-DEC-095`). `quotation-list.jsx`, `package-sourcing-tabs.jsx`, `award-detail-view.jsx` — F-2..F-4. `git status --short` frontend memuat 10 berkas diubah dan 2 berkas baru dari task ini |
+| Perubahan sampingan | Layar sub-modul `perencanaan-permintaan` (Detail PR, baris PR, pagu) — sengaja, sesuai kartu task (`PBJ-DEC-095`). `quotation-list.jsx`, `package-sourcing-tabs.jsx`, `award-detail-view.jsx` — F-2..F-4. Sesudah commit pengguna `df22c4e92`, `git status --short` frontend bersih |
 | Data uji | `ps007_cleanup.py apply`, atas izin pembersihan data uji 30 November 2026. **API:** empat definisi `Wfl` uji sudah dikembalikan oleh fixture. **SQL** (hapus lunak satu transaksi): 5 paket (termasuk hasil pecah `PKT-000033`), 3 penetapan, 2 komitmen, 1 pagu, 5 RFQ dan 10 undangan, 10 penawaran dan 12 barisnya, 4 lampiran, 1 PR dan 6 barisnya, 6 barang, 2 profil/kategori vendor, 2 supplier, 52 policy, 5 pegawai, 5 jabatan, 3 unit (kode `-DEL-<run>`), 5 akun dinonaktifkan dan dikunci. SELECT sesudahnya: 0 paket, penetapan, pagu, komitmen, supplier, dan matriks uji aktif; empat definisi `Wfl` `Draft`/tidak aktif. Nomor `PR-000065`, `PKT-000029`..`033` dibiarkan sebagai jejak audit |
 | Interupsi | Batas penggunaan sesi saat menyambungkan aksi ke Detail Paket; dilanjutkan dari keadaan berkas yang diperiksa ulang, tanpa mengulang |
-| Langkah berikutnya | Pengguna menjalankan `npm run build`; bila berhasil, `FE-PBJ-PS-007` menjadi ✅. Sisa roadmap: `FE-PBJ-PS-008` ⛔ (menunggu `PBJ-OQ-038`, nama 11 submenu) |
-| Status Git | Tidak ada stage/commit/push |
+| Langkah berikutnya | Sisa roadmap: `FE-PBJ-PS-008` ⛔ (menunggu keputusan `PBJ-OQ-038`, nama 11 submenu) |
+| Status Git | Agen tidak melakukan stage/commit/push; commit `df22c4e92` oleh pengguna |

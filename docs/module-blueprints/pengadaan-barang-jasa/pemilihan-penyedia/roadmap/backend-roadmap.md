@@ -3,11 +3,11 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `pemilihan-penyedia` (`approved`, `PBJ-DEC-095`) |
-| Revisi roadmap | `1` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri) |
-| Tanggal | 26 November 2026 |
-| Kontrak | set `1.0`: `PBJ-PS-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`); `PBJ-PP-INT` 1.2 |
-| Keputusan | `PBJ-DEC-066`..`096`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-FE-004` (`decision_revision 19`) |
-| SHA | BE `45b22777` (branch `sukmagp`; catatan approval 26 November 2026 masih di working tree), FE `3e5386679` (branch `sukmagpV2`) |
+| Revisi roadmap | `2` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Revisi 2 (3 Desember 2026) menambah `BE-PBJ-PS-016` untuk `PBJ-DEC-107`; task revisi 1 tidak berubah |
+| Tanggal | 26 November 2026 (revisi 1); 3 Desember 2026 (revisi 2) |
+| Kontrak | set `1.0`: `PBJ-PS-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`); `PBJ-PP-INT` 1.2. Revisi 2: `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, `PBJ-PS-TEST` 1.2 (`approved`, `PBJ-DEC-107`) dan `02-backend-architecture.md` bagian 13 |
+| Keputusan | `PBJ-DEC-066`..`096`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-FE-004` (`decision_revision 19`). Revisi 2: `PBJ-DEC-107`, `PBJ-AC-037` (`decision_revision 21`) |
+| SHA | BE `45b22777` (branch `sukmagp`; catatan approval 26 November 2026 masih di working tree), FE `3e5386679` (branch `sukmagpV2`). Revisi 2: BE `c2e29200`, FE `df22c4e92` |
 | Hash masukan | Lihat `../blueprint-manifest.md` (`input_hashes`, `artifact_hashes`) |
 | Repository target | `NewQuilvianSystemBackend` |
 | Registry | Submodule `ProcurementManagement / Sourcing` (`Prc`) `ACTIVE` (`PBJ-DEC-096`); master di `MasterData` (`Mst`) |
@@ -41,8 +41,8 @@ di roadmap ini, bukan di roadmap `perencanaan-permintaan`. Ketiganya wajib membu
 
 ## Grafik Urutan Dependency
 
-Grafik dipotong menjadi tiga blok supaya lebar baris tetap di bawah 100 karakter. `BE-PBJ-PS-006` dan `BE-PBJ-PS-010` pada
-blok berikutnya adalah node yang sama (sambungan), bukan task baru.
+Grafik dipotong menjadi empat blok supaya lebar baris tetap di bawah 100 karakter. `BE-PBJ-PS-006`, `BE-PBJ-PS-007`, dan
+`BE-PBJ-PS-010` pada blok berikutnya adalah node yang sama (sambungan), bukan task baru.
 
 Blok 1 — fondasi, paket draf, lampiran:
 
@@ -64,7 +64,13 @@ Blok 3 — evaluasi, negosiasi, penetapan, nomor PO, pecah dan batal:
 BE-PBJ-PS-010 ✅ ─> BE-PBJ-PS-011 ✅ ─> BE-PBJ-PS-012 ✅ ─> BE-PBJ-PS-013 ✅ ─> BE-PBJ-PS-014 ✅ ─> BE-PBJ-PS-015 ✅
 ```
 
-Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sama dengan isi kolom `Dependency`.
+Blok 4 — revisi 2, penegakan calon evaluator (`PBJ-DEC-107`):
+
+```text
+BE-PBJ-PS-007 ✅ ─> BE-PBJ-PS-016 ✅
+```
+
+Jumlah pasangan prasyarat → task: **15** (blok 1: 5, blok 2: 4, blok 3: 5, blok 4: 1), sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -82,6 +88,7 @@ Jumlah pasangan prasyarat → task: **14** (blok 1: 5, blok 2: 4, blok 3: 5), sa
 | 12 | `BE-PBJ-PS-012` | `BE-PBJ-PS-013` ✅ — 30 November 2026 |
 | 13 | `BE-PBJ-PS-013` | `BE-PBJ-PS-014` ✅ — 30 November 2026 |
 | 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` ✅ |
+| 15 | `BE-PBJ-PS-007` | `BE-PBJ-PS-016` ✅ — 3 Desember 2026; revisi 2. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan; nomor gelombang mengikuti urutan penambahan, bukan kedalaman dependency |
 
 Rantainya sengaja lurus. Setiap tahap membutuhkan data tahap sebelumnya agar kriterianya dapat diuji lewat API: penawaran
 butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Frontend berjalan sejajar sejak master siap
@@ -93,6 +100,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 - `MVP-PS1` = 005–008 (`PS-02` kecuali pecah dan batal; tiga metode baris PR; lampiran harga tertutup).
 - `MVP-PS2` = 009–011 (`PS-03`, `PS-04`).
 - `MVP-PS3` = 012–015 (`PS-05`, `PS-06`, ditambah pecah dan batal paket).
+- Revisi 2: `BE-PBJ-PS-016` memperkuat `PS-04` (evaluasi teknis) sebelum pemakaian nyata; syarat kesiapan K-4 (`G-05`).
 
 **Penyimpangan urutan yang disengaja.** Kriteria tetap sama, hanya waktu pembuktiannya yang bergeser:
 
@@ -120,6 +128,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | `BE-PBJ-PS-013` | Penetapan disetujui menjadi komitmen pagu per unit | `PBJ-DEC-070`, `073`, `076`, `078`, `085`, `092`, `093`, `094`; FR-PS-042..044 | API §Package Award; STATE §3; VAL-139..143, 146, 148; INT §1 | `ProcurementBudgetCommitmentService`, `ProcurementVendorEligibilityService.CheckAsync`, `ProcurementApprovalGateway` | `ProcurementPackageAwardsController`, `ProcurementAwardService`, penerap `PBJ_PACKAGE_AWARD`, kondisi `PBJ_OVER_HPS` | `BE-PBJ-PS-012` | `AT-PS-40`..`46`, `55` | API, DB; matriks uji `Wfl` | Jumlah komitmen = nilai penetapan; pembulatan ke sumber terakhir | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-013.md)) |
 | `BE-PBJ-PS-014` | Nomor PO tercatat; unit peminta melihat paketnya | `PBJ-DEC-011`, `079`, `080`; `PBJ-ASM-009`; FR-PS-050, 051 | API `purchase-order`, `request-summary`; VAL-145, 146 | — | Catat nomor PO (`ORDERED`), ringkasan paket per PR tanpa harga | `BE-PBJ-PS-013` | `AT-PS-50`, `51`; `request-summary` tanpa field harga | API, DB; aktor Unit Peminta | — | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-014.md)) |
 | `BE-PBJ-PS-015` ✅ | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | ✅ ([laporan](../task/report/backend/BE-PBJ-PS-015.md)) |
+| `BE-PBJ-PS-016` | Server hanya menerima calon evaluator baru | `PBJ-DEC-107`; `PBJ-AC-037`; FR-PS-030; kesiapan `G-05` | API 1.2 `PUT /{id}/evaluators`; VAL 1.1 `PBJ-VAL-150`; PERM 1.1 §4; arsitektur §13 | Kueri calon `GetEvaluatorOptionsAsync` | Satu metode pemegang izin `Evaluate` untuk daftar calon dan penolakan; `UpdateEvaluatorsAsync` menolak akun baru bukan calon (422) | `BE-PBJ-PS-007` | `AT-PS-19`; regresi `AT-PS-30`, `E1`..`E4` | QBE, build, API + DB; aktor non-SuperAdmin, izin jabatan lewat API Akses Role lalu dikembalikan | Daftar calon dan penolakan wajib satu sumber; tanpa migration | Kriteria + regresi + laporan | ✅ 3 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-PS-016.md)) |
 
 ## Kartu task
 
@@ -271,6 +280,23 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Acceptance criteria | `AT-PS-52` (409 `PBJ-VAL-147` untuk `ORDERED`), `53`, `54` (409 `PBJ-VAL-144`) |
 | DoD | Kriteria + laporan |
 | **Status** | ✅ **SELESAI 2 Desember 2026.** Kode 30 November 2026 (`ProcurementPackageSplitService`, `ProcurementPackageService.CancelAsync`, `POST /{id}/split`, `POST /{id}/cancel` dengan aksi baru `ProcurementPackage : Cancel`); build pengguna `PASS` 2 Desember 2026; QBE Strict `PASS` 5 berkas 0 temuan; uji runtime 6/6 `PASS` (`F-00`, `F-01`, `AT-PS-52`, `53`, `54a`, `54b`); fixture dan konfigurasi `Wfl` uji dibersihkan. Bukti: [BE-PBJ-PS-015](../task/report/backend/BE-PBJ-PS-015.md) |
+
+### ✅ `BE-PBJ-PS-016` — Penegakan calon evaluator (revisi 2)
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Akun yang **baru** ditugaskan sebagai evaluator teknis wajib memegang `ProcurementTechnicalEvaluation : Evaluate` lewat penempatannya. Klien API mana pun tidak lagi dapat menugaskan akun yang tidak bisa menilai, sehingga paket tidak macet di evaluasi karena salah tugas |
+| Requirement / decision | `PBJ-DEC-107` (`approved` 3 Desember 2026), `PBJ-AC-037`, FR-PS-030; menutup laporan kesiapan `G-05` |
+| Kontrak | `PBJ-PS-API` 1.2 (`PUT /procurement-packages/{id}/evaluators`, 422 `PBJ-VAL-150`), `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1 bagian 4, `PBJ-PS-TEST` 1.2 (`AT-PS-19`), `02-backend-architecture.md` bagian 13 |
+| Reuse | Kueri pemegang izin di `GetEvaluatorOptionsAsync` (amandemen `BE-PBJ-PS-007`); `ProcurementSourcingValidationException` → 422 (pola `PBJ-VAL-148`) |
+| Cakupan | Di `ProcurementPackagePreparationService`: (1) kueri himpunan pemegang izin `Evaluate` menjadi satu metode privat yang dipakai `GetEvaluatorOptionsAsync` dan `UpdateEvaluatorsAsync`; (2) `UpdateEvaluatorsAsync` memeriksa hanya akun baru (belum menjadi evaluator aktif paket), sesudah pemeriksaan akun aktif dan sebelum perubahan apa pun; (3) pesan menyebut nama setiap akun yang ditolak; (4) aksi `Evaluate` tidak terdaftar → himpunan kosong → semua akun baru ditolak. Konstanta `PBJ-VAL-150` bila kode Sourcing disimpan sebagai konstanta |
+| Di luar cakupan | Controller, DTO, dan layar (tidak berubah); evaluator lama yang izinnya dicabut (sengaja tidak diperiksa ulang); migration; pemberian izin ke jabatan nyata (admin Akses Role) |
+| Dependency | `BE-PBJ-PS-007` ✅ (endpoint evaluator dan amandemen `evaluator-options`) |
+| Acceptance criteria | `AT-PS-19`: (a) Dedi berizin + Sari tanpa izin → 422 `PBJ-VAL-150` menyebut Sari, evaluator aktif tetap kosong; (b) Dedi saja → 200; (c) izin jabatan Dedi dicabut, lalu Dedi + Budi → 200, Dedi tetap, Budi ditambah; (d) hasil (a)..(c) konsisten dengan `GET /{id}/evaluator-options`. Regresi: `AT-PS-30` (pencatat ≠ penilai), uji `E1`..`E4` amandemen `BE-PBJ-PS-007`, pemilih evaluator layar `FE-PBJ-PS-003` |
+| Verifikasi | QBE Strict; build oleh pengguna; uji API dengan aktor non-SuperAdmin dan izin jabatan yang dipasang lewat API Akses Role lalu dikembalikan; pemeriksaan DB baca-saja `PrcPackageEvaluator` |
+| Risiko / pemilik | Bila daftar calon dan penolakan memakai sumber berbeda, layar menawarkan akun yang server tolak; dijaga satu metode bersama. Pemilik: builder backend |
+| DoD | Kriteria + regresi + laporan `task/report/backend/BE-PBJ-PS-016.md` |
+| **Status** | ✅ **SELESAI 3 Desember 2026.** `UpdateEvaluatorsAsync` menolak akun baru yang bukan calon (422 `PBJ-VAL-150`, menyebut namanya); evaluator lama tidak diperiksa ulang; daftar calon dan penolakan memakai satu metode `GetEvaluateHolderIdsAsync`. Tanpa migration. Build pengguna `PASS` (DLL 3 Desember 2026 11.23), QBE Strict `PASS` 2 berkas. Uji runtime 7184/`QuilvianNewDevSukma` 11/11 `PASS`: `AT-PS-19` (a)–(d), urutan pemeriksaan (409 `PBJ-VAL-090` dan 400 lebih dulu), pencabutan izin lewat API Akses Role, evaluator yang dilepas lalu ditambah lagi, 403 tanpa `Update`; regresi `E1`..`E4` amandemen `BE-PBJ-PS-007` tercakup. Dikecualikan dengan alasan: regresi `AT-PS-30` (service evaluasi tidak disentuh) dan layar `FE-PBJ-PS-003` (frontend tidak berubah). Fixture dan matriks `Wfl` uji dibersihkan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-016.md) |
 
 ## Tidak masuk roadmap ini
 
