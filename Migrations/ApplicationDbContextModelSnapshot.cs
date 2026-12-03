@@ -3825,6 +3825,9 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<int?>("ReportClassification")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("TaxType")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UpdateBy")
                         .HasColumnType("uuid");
 

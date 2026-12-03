@@ -435,3 +435,125 @@ boleh menarik — diperiksa service, bukan lewat nama peran.
 | `Budget.Create`, `Budget.Revise`, `Budget.Update`, `Budget.Lines`, `Budget.Submit`, `Budget.Withdraw`, `Budget.Approve`, `Budget.Reject`, `Budget.Delete` | Setiap aksi tulis | Tahun, nomor versi, status, jumlah baris, sumber (layar/CSV), alasan tolak | Seluruh nominal |
 
 Membaca dan mengunduh anggaran tidak dicatat. Penolakan dicatat `WarningAsync`.
+
+---
+
+## `ACC-PERMISSION-0.12` — target pendapatan *(**`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-206`, `208`; kontrak `ACC-API-0.21`. **Nol Resource baru, nol Action baru**, nol pemberian
+hak baru di Akses Role. Yang baru hanya **cara**: satu action membutuhkan dua hak yang sudah ada.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak lapis 1 (atribut) | Hak lapis 2 (controller) | Pembacaan dicatat? |
+|---|---|---|---|
+| `GET /general-ledger/revenue-targets` | `[AccessPermission("GeneralLedger", "Read")]` | `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")` | **Ya** — `FinancialStatement.RevenueTarget` |
+| `GET /general-ledger/revenue-targets/export` | Sama | Sama | **Ya** — `GeneralLedger.Export` |
+
+Keduanya di `GeneralLedgerController` yang ada, dengan
+`[AccessAction("Read", "Read General Ledger", Description = "...", AccessType = AccessTypes.Read, SortOrder = 1)]`.
+Akses Role tetap menampilkan modul akses buku besar dan modul akses anggaran yang ada; tidak ada centang baru.
+
+**Mengapa lapis 2 di controller.** `AccessPermissionAttribute` tidak `AllowMultiple`; pola pemeriksaan hak
+kedua lewat `AccessPermissionService` sudah dipakai `BudgetController`. Pesan `403` lapis 2 sama persis
+dengan pesan filter supaya pengguna tidak dapat membedakan hak mana yang kurang dari luar.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.RevenueTarget` | Laporan dibuka; gagal validasi; ditolak lapis 2 | Badan hukum, periode, versi target atau "belum ada anggaran disetujui"; pada penolakan, alasannya | Seluruh nominal, capaian, nama akun |
+| `GeneralLedger.Export` | CSV diunduh | Jenis laporan target pendapatan, badan hukum, periode, versi target, jumlah baris | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Permintaan gagal
+dicatat `WarningAsync`.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Peran penyetuju anggaran yang hanya memegang `Budget` tidak otomatis dapat membuka laporan ini; admin
+   perlu mencentang `GeneralLedger : Read` juga. Sebaliknya pemegang laporan keuangan tanpa hak anggaran
+   tidak melihat angka anggaran (`ACC-DEC-206`).
+2. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
+
+
+## `ACC-PERMISSION-0.13` — Jenis Pajak dan Rekap Akun Pajak *(**`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-216`, `217`; kontrak `ACC-API-0.22`. **Nol Resource baru, nol Action baru**, nol pemberian hak baru
+di Akses Role.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak | Dicatat? |
+|---|---|---|
+| `GET /general-ledger/tax-account-summary` | `[AccessPermission("GeneralLedger", "Read")]` | **Ya** — `FinancialStatement.TaxAccountSummary` |
+| `GET /general-ledger/tax-account-summary/export` | Sama | **Ya** — `GeneralLedger.Export` |
+| `POST /master-data/chart-of-accounts` membawa `tax` | `ChartOfAccount : Create` (lama) | **Ya** — `ChartOfAccount.Create` (lama) + `ChartOfAccount.TaxType` (baru) bila terisi |
+| `PUT /master-data/chart-of-accounts/{id}` membawa `tax` | `ChartOfAccount : Update` (lama) | **Ya** — `ChartOfAccount.Update` (lama) + `ChartOfAccount.TaxType` (baru) bila nilainya berubah |
+
+Kedua endpoint rekap di `GeneralLedgerController` yang ada, dengan
+`[AccessAction("Read", "Read General Ledger", Description = "...", AccessType = AccessTypes.Read, SortOrder = 1)]`.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `ChartOfAccount.TaxType` | Jenis Pajak diisi, diubah, dikosongkan, atau penolakannya | Kode akun, jenis pajak lama → baru ("kosong" bila tidak ada) | Saldo (lewat `TanpaNominal`) |
+| `FinancialStatement.TaxAccountSummary` | Rekap dibuka; gagal validasi | Badan hukum, periode, jumlah akun dan kelompok; pada penolakan, pesan galatnya | Seluruh nominal, nama akun |
+| `GeneralLedger.Export` | CSV rekap diunduh | Jenis laporan rekap akun pajak, badan hukum, periode, jumlah baris | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Permintaan gagal dicatat
+`WarningAsync`. Pelaku dan waktu dibaca `LoggerService` dari klaim permintaan.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Siapa pun yang boleh mengubah akun (`ChartOfAccount : Update`) boleh mengubah Jenis Pajak; tidak ada hak khusus
+   PIC Pajak (`ACC-DEC-216`, opsi izin khusus ditolak). Bila kelak dibutuhkan, itu Resource baru dan keputusan baru.
+2. Rekap tidak membuka data baru: angka yang sama sudah terbaca lewat Buku Besar dan Neraca oleh pemegang
+   `GeneralLedger : Read`.
+3. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
+
+## `ACC-PERMISSION-0.14` — Kunci/Buka Grup COA per Periode *(**`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-233`, `235` butir 8; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31.9–31.10.
+**Nol Resource dan nol Action baru**: kelima endpoint memakai hak Resource `AccountingPeriod` yang sudah ada.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak | Dicatat? |
+|---|---|---|
+| `GET /periods/{id}/account-group-locks` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak (pola GET periode) |
+| `GET /periods/{id}/account-group-locks/history` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak |
+| `GET /periods/{id}/account-group-locks/{accountId}/pending-journals` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak |
+| `POST /periods/{id}/account-group-locks` | `[AccessPermission("AccountingPeriod", "Close")]` | **Ya** — `AccountingPeriod.LockAccountGroup` |
+| `POST /periods/{id}/account-group-locks/{accountId}/unlock` | `[AccessPermission("AccountingPeriod", "Reopen")]` | **Ya** — `AccountingPeriod.UnlockAccountGroup` |
+| `POST /journals/{id}/submit`, `/post`, `/reverse` (lama) | Hak lama tidak berubah | Ya — log lama; penolakan syarat 10 masuk `WarningAsync` yang ada |
+| `PUT /master-data/chart-of-accounts/{id}` (lama) | `ChartOfAccount : Update` tidak berubah | Ya — `ChartOfAccount.Update` lama; penolakan pindah induk masuk `WarningAsync` yang ada |
+
+`[AccessAction]` memakai nama, label, `AccessType`, dan `SortOrder` yang **persis** sama dengan aksi lama di
+`AccountingPeriodController` (`Read` / `Close` / `Reopen`), hanya `Description`-nya baru, sehingga matriks Akses Role
+tidak bertambah butir.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `AccountingPeriod.LockAccountGroup` | Kunci berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Kode dan nama grup, nama periode, catatan; pada penolakan, pesan galatnya | — |
+| `AccountingPeriod.UnlockAccountGroup` | Buka berhasil atau ditolak | Kode dan nama grup, nama periode, alasan, leluhur yang masih mengunci; pada penolakan, pesan galatnya | — |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Pelaku dan waktu dibaca
+`LoggerService` dari klaim permintaan. Data bisnis riwayat disimpan terpisah di `AccAccountGroupLockHistory`
+(siapa, kapan, tindakan, catatan/alasan) dan tidak pernah diubah atau dihapus.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Pemegang `Close` dapat mengunci tetapi tidak dapat membuka tanpa `Reopen`; keduanya biasanya dipegang Accounting
+   Manager (`ACC-DEC-026`). Pembuka tidak harus orang yang mengunci, dan tidak ada persetujuan orang kedua
+   (`ACC-DEC-233` butir 4).
+2. Kunci grup tidak memberi hak baru pada jurnal: menolak saja. Pemegang `Journal : Post` tetap tidak dapat
+   mengesahkan jurnal ke grup terkunci sampai pemegang `AccountingPeriod : Reopen` membukanya.
+3. Layar membaca hak lewat `usePermission` (pola layar Periode Akuntansi); penolakan sesungguhnya tetap `403` dari
+   backend.
+4. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.

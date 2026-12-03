@@ -469,3 +469,105 @@ Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`.
 | `VAL-BGT-15` | Hapus hanya Draft/Ditolak | `409` | "Anggaran berstatus {status} tidak dapat dihapus." | Hapus versi Disetujui |
 | `VAL-BGT-16` | Impor CSV: ≤ 2 MB, ≤ 10.000 baris, kepala kolom sesuai templat; satu baris galat menggagalkan seluruh impor (maks. 50 galat disebut) | `400` | "Baris {r} kolom {k}: {pesan}." | Kode akun tidak dikenal |
 | `VAL-BGT-17` | Dua persetujuan serentak untuk badan hukum × tahun yang sama: hanya satu berhasil | `409` | "Anggaran {t} baru saja disetujui oleh pengguna lain. Muat ulang." | — |
+
+---
+
+## 10. Target pendapatan *(`ACC-VALIDATION-0.16`, **`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-200`..`210`; kontrak `ACC-API-0.21`. Tidak ada aturan yang menulis data. Hanya `VAL-TGT-01`..`04`
+yang menolak permintaan; sisanya **bukan galat** — laporan tetap dikirim `200`.
+
+| ID | Aturan | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|
+| `VAL-TGT-01` | Penjaga badan hukum yang ada | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-TGT-02` | `PeriodCode` wajib, berbentuk `YYYY-MM` — sama dengan `VAL-GL-04` | `400` | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." | `2027/07` → ditolak |
+| `VAL-TGT-03` | Periode harus ada pada badan hukum itu — sama dengan `VAL-GL-05` | `404` | "Periode akuntansi tidak ditemukan." | `2099-01` → ditolak |
+| `VAL-TGT-04` | Pemanggil wajib punya `GeneralLedger : Read` **dan** `Budget : Read` | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | Akun ber-`GeneralLedger : Read` tanpa hak anggaran → ditolak |
+| `VAL-TGT-05` | Tahun buku belum punya versi anggaran Disetujui → realisasi tetap, seluruh nilai target `null` | `200` | `TargetUnavailableReason`: "Belum ada anggaran disetujui untuk {t}." | 2020 tanpa anggaran |
+| `VAL-TGT-06` | Hanya versi berstatus Disetujui yang menjadi target; Digantikan, Draft, Diajukan, Ditolak tidak pernah dipakai | `200` | — | 2026: v1 Digantikan diabaikan, v2 dipakai |
+| `VAL-TGT-07` | Target ≤ 0 → capaian `null` ("—"), bukan 0 % atau tak hingga | `200` | — | Akun tak dianggarkan dengan realisasi Rp 3.000.000 |
+| `VAL-TGT-08` | Akun bernilai nol pada kelima nilai dasar (target bulan, realisasi bulan, target kumulatif, realisasi kumulatif, target setahun) dan seluruh keturunannya tidak dikirim | `200` | — | Akun 4005 tanpa target dan tanpa jurnal |
+| `VAL-TGT-09` | Akun Beban tidak pernah masuk laporan, walau dianggarkan | `200` | — | Baris 5-1001 pada versi berlaku diabaikan |
+
+**Urutan penolakan:** `01` → `02` → `03`; `04` lapis `GeneralLedger` oleh filter sebelum seluruhnya, lapis
+`Budget` oleh controller sebelum service dipanggil.
+
+**Yang sengaja tidak divalidasi:** status periode (`Open`, `Closing`, `Closed`, dibuka kembali) — sama dengan
+laporan keuangan lain (`ACC-DEC-144` butir 5); bulan yang belum berjalan boleh dipilih dan realisasinya Rp 0
+(`ACC-DEC-210` butir 1).
+
+
+---
+
+## 11. Jenis Pajak dan Rekap Akun Pajak *(`ACC-VALIDATION-0.17`, **`approved`** Rizki 2 Desember 2026, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-212`..`217`, `224`; kontrak `ACC-API-0.22`; `02-backend-architecture.md` bagian 30. Aturan Bagan Akun
+yang lama (bagian 1 dan 7) **tetap berlaku** dan tidak diulang. Aturan `01`..`04` menolak penulisan; `05`..`07`
+menolak permintaan rekap; `08`..`10` bukan galat.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-TAX-01` | Nilai Jenis Pajak harus ada di daftar 1–9 | `POST`, `PUT` yang membawa `tax` | `400` | "Jenis pajak tidak dikenal." | `taxType: 10` → ditolak |
+| `VAL-TAX-02` | Jenis Pajak hanya untuk akun Aset dan Liabilitas | `POST`, `PUT` | `400` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." | 5-2004 Beban PPh Badan diisi PPh 25/29 → ditolak |
+| `VAL-TAX-03` | Jenis Pajak hanya untuk akun yang menerima transaksi, dinilai atas keadaan akhir — termasuk `PUT` yang mematikan "menerima transaksi" tanpa mengosongkan Jenis Pajak | `POST`, `PUT` | `400` | "Jenis pajak hanya untuk akun yang menerima transaksi." | Grup 2-2000 Utang Pajak diisi PPh 21 → ditolak |
+| `VAL-TAX-04` | Induk yang dipilih tidak boleh bertanda Jenis Pajak — tambah akun di bawahnya atau pindah induk ke bawahnya | `POST`, `PUT` bila induk berganti | `409` | "Akun {kode} bertanda jenis pajak {jenis}, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." | Tambah anak di bawah 2-2001 (PPh 21, belum bertransaksi) → ditolak |
+| `VAL-TAX-05` | Penjaga badan hukum yang ada | `GET tax-account-summary`, `/export` | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-TAX-06` | `PeriodCode` wajib, berbentuk `YYYY-MM` — sama dengan `VAL-GL-04` | sama | `400` | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." | `2027/07` → ditolak |
+| `VAL-TAX-07` | Periode harus ada pada badan hukum itu — sama dengan `VAL-GL-05` | sama | `404` | "Periode akuntansi tidak ditemukan." | `2099-01` → ditolak |
+| `VAL-TAX-08` | Badan hukum tanpa satu pun akun bertanda → `Groups` kosong, `TaggedAccountCount = 0` | sama | `200` | Layar: "Belum ada akun yang ditandai jenis pajak. …" | DB dev 2 Desember 2026 |
+| `VAL-TAX-09` | Akun bertanda aktif tetap dikirim walau keempat nilainya nol; akun bertanda **nonaktif** yang keempat nilainya nol tidak dikirim | sama | `200` | — | 2-2002 Utang PPh 4(2) aktif tanpa jurnal → tampil nol |
+| `VAL-TAX-10` | Akun tanpa Jenis Pajak tidak pernah masuk rekap, apa pun nama atau kodenya | sama | `200` | — | Akun "Utang Pajak Lain" tanpa tanda → tidak tampil |
+
+**Urutan penolakan Bagan Akun:** aturan lama sampai jenis dan tingkat → `VAL-TAX-04` → `VAL-TAX-01` → `02` → `03` →
+klasifikasi (`VAL-COA-07`..`11`). **Urutan penolakan rekap:** hak oleh filter → `05` → `06` → `07`.
+
+**Yang sengaja tidak divalidasi:**
+
+| Hal | Alasan |
+|---|---|
+| Kecocokan Jenis Pajak dengan nama akun, kode akun, atau saldo normal | `ACC-DEC-212` butir 2 |
+| Jurnal ke akun bertanda atau tidak bertanda | Penanda hanya untuk laporan |
+| Lebih dari satu akun dengan Jenis Pajak yang sama | Diizinkan — mis. Utang PPh 21 pegawai dan Utang PPh 21 dokter |
+| Jenis Pajak pada akun nonaktif atau yang sudah bertransaksi | Diizinkan, pola klasifikasi (`ACC-DEC-169`) |
+| Status periode (`Open`, `Closing`, `Closed`, dibuka kembali) pada rekap | Sama dengan laporan keuangan lain (`ACC-DEC-144` butir 5) |
+
+## 12. Kunci/Buka Grup COA per Periode *(`ACC-VALIDATION-0.18`, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-225`..`235`; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31. Aturan jurnal lama
+(syarat 1–9, bagian 1) dan aturan Bagan Akun lama **tetap berlaku** dan tidak diulang. Aturan `01`..`10` menolak
+permintaan kunci/buka; `11` menolak jurnal; `12` menolak pindah induk; `13`..`15` bukan galat.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-LCK-01` | Penjaga badan hukum yang ada | Kelima endpoint kunci | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-LCK-02` | Periode harus ada dan belum dihapus | Kelima endpoint | `404` | "Periode akuntansi tidak ditemukan." | Id periode acak → ditolak |
+| `VAL-LCK-03` | Akun wajib dan harus ada (belum dihapus). Di badan permintaan → `400`; di path → `404` | `POST` kunci (badan); buka dan jurnal dalam proses (path) | `400`/`404` | "Akun tidak ditemukan." | `accountId` kosong → `400` |
+| `VAL-LCK-04` | Akun milik badan hukum periode | `POST` kunci, buka, jurnal dalam proses | `409` | "Akun {kode} bukan milik badan hukum periode ini." | Grup badan hukum lain → ditolak |
+| `VAL-LCK-05` | Hanya akun grup — punya sekurang-kurangnya satu turunan belum dihapus (`ACC-DEC-165`, `227`). Status aktif grup tidak diperiksa | `POST` kunci, jurnal dalam proses | `400` | "Hanya akun grup yang dapat dikunci. Akun {kode} tidak memiliki akun turunan." | 1-1003 Bank BCA → ditolak |
+| `VAL-LCK-06` | Periode `Closed` tidak dapat dikunci atau dibuka kuncinya | `POST` kunci, buka | `409` | "Periode {nama} sudah ditutup permanen. Kunci grup tidak dapat diubah." | Periode Tutup Permanen → ditolak |
+| `VAL-LCK-07` | Satu kunci berlaku per grup × periode, termasuk dua permintaan bersamaan (unique bersaring) | `POST` kunci | `409` | "Grup {kode} {nama} sudah terkunci untuk periode {nama}." | Kunci 1-1000 November dua kali → kedua ditolak |
+| `VAL-LCK-08` | Catatan ≤ 500 karakter | `POST` kunci | `400` | "Catatan paling banyak 500 karakter." | — |
+| `VAL-LCK-09` | Alasan membuka wajib, 1–500 karakter sesudah dipangkas | `POST` buka | `400` | "Alasan membuka kunci wajib diisi." | `reason: "   "` → ditolak |
+| `VAL-LCK-10` | Grup harus sedang terkunci pada periode itu (kunci leluhur tidak dihitung) | `POST` buka | `409` | "Grup {kode} {nama} tidak sedang terkunci untuk periode {nama}." | Buka 1-1000 yang hanya terkunci lewat 1-0000 → ditolak |
+| `VAL-LCK-11` | **Syarat 10 jurnal:** tidak ada baris pada akun yang leluhurnya punya kunci berlaku pada periode jurnal; jenis `JT` dikecualikan; disebut leluhur terdekat dan baris pertama yang terkena | Ajukan, Sahkan, sah dari kejadian, Balik | `422` | "Baris ke-{n}: akun {kode akun} berada di grup {kode grup} {nama grup} yang terkunci untuk periode {nama}. Minta pemegang hak membuka kuncinya lebih dahulu." | JU 28 November ke 1-1003 saat 1-1000 terkunci November → ditolak; JU yang sama bertanggal 1 Desember → lolos |
+| `VAL-LCK-12` | Akun yang sedang terkunci oleh kunci leluhur pada periode yang belum `Closed` tidak dapat dipindah induknya; disebut leluhur terdekat dan periode paling awal | `PUT` Bagan Akun bila induk berganti | `409` | "Akun {kode} masih terkunci oleh grup {kode grup} {nama grup} untuk periode {nama}. Buka kuncinya lebih dahulu." | 1-1003 dipindah dari 1-1000 (terkunci November) → ditolak |
+| `VAL-LCK-13` | Jurnal dalam proses (Draft, Menunggu Persetujuan, Disetujui, Ditolak) tidak menghalangi Kunci | `POST` kunci | `200` | Layar menampilkan peringatan dari `pending-journals` | JU/2026/11/00007 Disetujui → kunci tetap berhasil |
+| `VAL-LCK-14` | Memindah akun **masuk** ke bawah grup terkunci, atau menambah akun baru di bawahnya, tidak ditolak; akun itu ikut terkunci | `POST`/`PUT` Bagan Akun | `200`/`201` | — | 1-1005 ditambah di bawah 1-1000 → jurnal November ke 1-1005 ditolak `VAL-LCK-11` |
+| `VAL-LCK-15` | Grup tanpa kunci sendiri tetapi leluhurnya terkunci tampil dengan `lockedByAncestor` | `GET` kunci | `200` | Layar: "Terkunci oleh grup {kode leluhur}" | 1-1000 saat 1-0000 terkunci |
+
+**Urutan penolakan kunci:** hak oleh filter → `01` → `02` → `06` → `03` → `04` → `05` → `08` → `07`.
+**Urutan penolakan buka:** hak → `01` → `09` → `02` → `06` → `03` → `04` → `10`.
+**Urutan syarat jurnal:** syarat 1–9 lama, lalu `11` sebagai syarat 10. **Urutan `PUT` Bagan Akun:** aturan lama sampai
+pemeriksaan induk dan tingkat → `VAL-TAX-04` → `12` → klasifikasi.
+
+**Yang sengaja tidak divalidasi:**
+
+| Hal | Alasan |
+|---|---|
+| Status aktif grup yang dikunci | Mengunci grup nonaktif tidak merugikan (`ACC-DEC-235` butir 11) |
+| Periode yang belum berjalan | Boleh dikunci (`ACC-DEC-235` butir 4) |
+| Status periode `Open`, `SoftClosed`, `PendingClosingApproval` | Ketiganya boleh dikunci dan dibuka (`ACC-DEC-235` butir 3) |
+| Leluhur sudah terkunci saat mengunci grup anak | Diizinkan (`ACC-DEC-231` butir 2) |
+| Kunci grup saat Simpan Draft, sunting Draft, Setujui | `ACC-DEC-229` butir 1, 5 |
+| Jurnal `JT` | `ACC-DEC-228` butir 2 |
+| Siapa yang membuka dibanding siapa yang mengunci | Tanpa empat mata (`ACC-DEC-233` butir 4) |
