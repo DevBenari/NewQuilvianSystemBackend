@@ -1,27 +1,27 @@
-# Roadmap Delivery Backend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008 sebagian, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA)
+# Roadmap Delivery Backend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008 sebagian, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA, ACC-FIN-003 Alokasi Biaya)
 
 ## Metadata
 
 ```yaml
 blueprint_id: ACC-BP-001
-blueprint_revision: 24
-blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124 (24 Nov 2026); ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026)
-roadmap_revision: 7                     # 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
-roadmap_status: APPROVED                # revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 disusun atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
+blueprint_revision: 25
+blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124 (24 Nov 2026); ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026); ACC-FIN-003 alokasi biaya: GATE-DESAIN-1203B (3 Des 2026)
+roadmap_revision: 8                     # 8 = 3 Des 2026 (ACC-FIN-003 alokasi biaya, FIN-11); 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
+roadmap_status: APPROVED                # revisi 8 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-003, lanjut plan-module-delivery"; izin migration AddCostAllocation diberikan); revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 disusun atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
 approved_by: [Rizki]
 approved_at: 2026-12-03
-source_backend: 19e6bec3                # rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
-source_frontend: de1874450              # RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
-decision_revision: 26                   # 00-interview-decisions.md, ACC-DEC-141..235
-contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-TEST bagian 4, 5, 6, 7, 8, 9, dan 10]
-design_inputs: [02-backend-architecture.md bagian 25, 26, 27, 28, 29, 30, dan 31, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, dan 36, erd/data-dictionary.md bagian 20, 21, 22, 23, 24, 25, dan 26, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md]
+source_backend: cf0882ac                # revisi 8: rizkiG sesudah FIN-10 (b6f76063 + cf0882ac, belum push); revisi 7 pada 19e6bec3, rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
+source_frontend: 40272c45c              # revisi 8: RizkiV2 sesudah FIN-10 (belum push); revisi 7 pada de1874450, RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
+decision_revision: 27                   # 00-interview-decisions.md, ACC-DEC-141..256
+contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-API-0.24, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-VALIDATION-0.19, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-PERMISSION-0.15, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-STATE-0.9 bagian 8, ACC-TEST bagian 4, 5, 6, 7, 8, 9, 10, dan 11]
+design_inputs: [02-backend-architecture.md bagian 25, 26, 27, 28, 29, 30, 31, dan 32, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, 36, dan 37, erd/data-dictionary.md bagian 20, 21, 22, 23, 24, 25, 26, dan 27, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md, flowcharts/13-alokasi-biaya.md]
 requirement_source: MASTER PRD ACC-FIN-PRD-001 (24 Nov 2026) + keputusan tertulis Rizki 25-26 Nov 2026 - ClickUp belum terbaca (U-01)
 clickup_refs: [z8m132yv7x Transaksi, z8m132yv84 Laporan Keuangan]
-scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10]
+scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10, FIN-11]
 excluded_scope: [ACC-FIN-008 pajak Cakupan B (008-07, OQ-218-1), ACC-FIN-014..017, integrasi PrcBudget (OQ-159-1)]
 task_namespace: BE-ACC-FIN-<nomor kebutuhan PRD>-<urut>
 acceptance_policy: automated test bukan acceptance criterion (ACC-DEC-081); unit test tidak ditulis (kesepakatan kerja Rizki)
-migration: empat - AddChartOfAccountReportClassification (BE-ACC-FIN-001-02, diizinkan 25 Nov 2026, OQ-167-1), AddAccountingBudget (BE-ACC-FIN-013-01, diizinkan Rizki 1 Des 2026 saat plan-module-delivery), AddChartOfAccountTaxType (BE-ACC-FIN-008-06, diizinkan Rizki 2 Des 2026 saat plan-module-delivery), dan AddAccountGroupLock (BE-ACC-FIN-002-01, diizinkan Rizki 3 Des 2026 saat plan-module-delivery); keempatnya dibuat dan diterapkan Rizki sendiri
+migration: lima - AddChartOfAccountReportClassification (BE-ACC-FIN-001-02, diizinkan 25 Nov 2026, OQ-167-1), AddAccountingBudget (BE-ACC-FIN-013-01, diizinkan Rizki 1 Des 2026 saat plan-module-delivery), AddChartOfAccountTaxType (BE-ACC-FIN-008-06, diizinkan Rizki 2 Des 2026 saat plan-module-delivery), AddAccountGroupLock (BE-ACC-FIN-002-01, diizinkan Rizki 3 Des 2026 saat plan-module-delivery), dan AddCostAllocation (BE-ACC-FIN-003-01, diizinkan Rizki 3 Des 2026 saat plan-module-delivery); kelimanya dibuat dan diterapkan Rizki sendiri
 ```
 
 **Namespace task.** `BE-ACC-FIN-005-01` dibaca "task backend pertama untuk kebutuhan PRD ACC-FIN-005".
@@ -66,6 +66,10 @@ flowchart LR
     OQ2181{{"⛔ OQ-218-1<br/>Ratifikasi kontrak sumber Cakupan B"}}:::terblokir
     BEACCFIN00201["✅ BE-ACC-FIN-002-01<br/>Tabel kunci grup, kunci/buka/baca, riwayat"]:::selesai
     BEACCFIN00202["✅ BE-ACC-FIN-002-02<br/>Syarat 10 jurnal, kunci bersamaan, pindah induk"]:::selesai
+    BEACCFIN00301["✅ BE-ACC-FIN-003-01<br/>Tabel alokasi, pengaturan, jenis jurnal JA"]:::selesai
+    BEACCFIN00302["BE-ACC-FIN-003-02<br/>Syarat 11, perlakuan JA, periode, asal buku besar"]:::belum
+    BEACCFIN00303["BE-ACC-FIN-003-03<br/>Simulasi, jurnal alokasi, Alokasi Ulang, peringatan"]:::belum
+    BEACCFIN00304["BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::belum
 
     BEACCFIN00501 --> BEACCFIN00801
     BEACCFIN00501 --> BEACCFIN00802
@@ -85,6 +89,11 @@ flowchart LR
     OQ2181 --> BEACCFIN00807
     BEACCFIN00806 --> BEACCFIN00201
     BEACCFIN00201 --> BEACCFIN00202
+    BEACCFIN00201 --> BEACCFIN00301
+    BEACCFIN00301 --> BEACCFIN00302
+    BEACCFIN00202 --> BEACCFIN00302
+    BEACCFIN00302 --> BEACCFIN00303
+    BEACCFIN00303 --> BEACCFIN00304
 ```
 
 | Gelombang | Boleh mulai setelah | Task |
@@ -92,11 +101,14 @@ flowchart LR
 | 1 | — | ✅ `BE-ACC-FIN-005-01` (`FIN-0`); ✅ `BE-ACC-FIN-001-01` (`FIN-2`); ✅ `BE-ACC-FIN-013-01` (`FIN-6`) |
 | 2 | `BE-ACC-FIN-005-01` / `BE-ACC-FIN-001-01` / `BE-ACC-FIN-013-01` | ✅ `BE-ACC-FIN-008-01` (`FIN-0`), ✅ `BE-ACC-FIN-008-02` (`FIN-1`); ✅ `BE-ACC-FIN-001-02` (`FIN-3`); ✅ `BE-ACC-FIN-013-02` (`FIN-6`) |
 | 3 | `BE-ACC-FIN-008-02` / `BE-ACC-FIN-013-02` / `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-02` | ✅ `BE-ACC-FIN-008-03` (`FIN-1`); ✅ `BE-ACC-FIN-013-03` (`FIN-7`); ✅ `BE-ACC-FIN-008-06` (`FIN-9`) |
-| 4 | `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-03` / `BE-ACC-FIN-013-03` / `BE-ACC-FIN-008-06` | ✅ `BE-ACC-FIN-001-03` (`FIN-4`); ✅ `BE-ACC-FIN-013-04` (`FIN-7`); `BE-ACC-FIN-002-01` (`FIN-10`) |
-| 5 | `BE-ACC-FIN-001-03` / `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04` / `BE-ACC-FIN-002-01` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`); ✅ `BE-ACC-FIN-008-05` (`FIN-8`); `BE-ACC-FIN-002-02` (`FIN-10`) |
+| 4 | `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-03` / `BE-ACC-FIN-013-03` / `BE-ACC-FIN-008-06` | ✅ `BE-ACC-FIN-001-03` (`FIN-4`); ✅ `BE-ACC-FIN-013-04` (`FIN-7`); ✅ `BE-ACC-FIN-002-01` (`FIN-10`) |
+| 5 | `BE-ACC-FIN-001-03` / `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04` / `BE-ACC-FIN-002-01` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`); ✅ `BE-ACC-FIN-008-05` (`FIN-8`); ✅ `BE-ACC-FIN-002-02` (`FIN-10`); ✅ `BE-ACC-FIN-003-01` (`FIN-11`) |
+| 6 | `BE-ACC-FIN-003-01` dan `BE-ACC-FIN-002-02` | `BE-ACC-FIN-003-02` (`FIN-11`) |
+| 7 | `BE-ACC-FIN-003-02` | `BE-ACC-FIN-003-03` (`FIN-11`) |
+| 8 | `BE-ACC-FIN-003-03` | `BE-ACC-FIN-003-04` (`FIN-11`) |
 | — | ⛔ menunggu `OQ-218-1` dan `BE-ACC-FIN-008-06` | `BE-ACC-FIN-008-07` |
 
-Jumlah panah: 18. Jumlah entri kolom `Dependency` pada ringkasan task: 18.
+Jumlah panah: 23. Jumlah entri kolom `Dependency` pada ringkasan task: 23.
 
 **Urutan kerja anggaran (kesepakatan BE dan FE berpasangan).** `BE-ACC-FIN-013-01` → `FE-ACC-FIN-013-01`
 → `BE-013-02` → `FE-013-02` (akhir `FIN-6`) → `BE-013-03` → `FE-013-03` → `BE-013-04` → `FE-013-04` (akhir
@@ -154,6 +166,15 @@ menunggu `002-01` (tabel kunci dan kunci eksklusif). Panah 16 + 2 = 18. Tanda �
 gelombang ikut dibetulkan. Urutan kerja: `BE-ACC-FIN-002-01` → `BE-ACC-FIN-002-02` → `FE-ACC-FIN-002-01` (uji layar sekali
 sesudah keduanya, karena `002-02` tidak punya perubahan layar).
 
+**Perubahan revisi 8 (3 Desember 2026).** Desain ACC-FIN-003 pusat biaya/pusat laba dan alokasi biaya disetujui Rizki
+(`GATE-DESAIN-1203B`, termasuk `ACC-DEC-254` butir 4, `255`, `256`) dan migration `AddCostAllocation` diizinkan. + `BE-ACC-FIN-003-01`
+(tujuh tabel, pengaturan, jenis `JA`; titik berhenti migration), `BE-ACC-FIN-003-02` (syarat 11, perlakuan `JA`, periode, asal
+buku besar), `BE-ACC-FIN-003-03` (simulasi, jurnal alokasi, Alokasi Ulang, peringatan penutupan), dan `BE-ACC-FIN-003-04` (laba
+rugi per unit), gelombang `FIN-11`. Prasyarat `003-01` adalah `BE-ACC-FIN-002-01`: migration baru menyusul `AddAccountGroupLock`
+di atas snapshot yang sama. `003-02` juga menunggu `BE-ACC-FIN-002-02` karena menyunting `PeriksaSembilanSyaratAsync` dan
+`ReverseAsync` yang sama. Panah 18 + 5 = 23. Tanda ✅ `002-01` dan `002-02` yang tertinggal di tabel gelombang ikut dibetulkan.
+Urutan kerja berpasangan: `BE-003-01` → `FE-003-01` → `BE-003-02` → `BE-003-03` → `FE-003-02` → `BE-003-04` → `FE-003-03`.
+
 ## Baca ini lebih dahulu
 
 ### Batas wewenang roadmap ini
@@ -184,6 +205,19 @@ sesudah keduanya, karena `002-02` tidak punya perubahan layar).
 | **Dua tabel baru** `AccAccountGroupLock`, `AccAccountGroupLockHistory` beserta model, konfigurasi, dan enum di folder `AccountingPeriod` (`BE-ACC-FIN-002-01` saja) | Menjalankan `dotnet ef migrations add AddAccountGroupLock` atau `database update` — **Rizki sendiri** |
 | Kata `partial` pada `AccAccountingPeriodService` dan berkas `partial` baru `AccAccountingPeriodService.AccountGroupLock.cs`; lima action di `AccountingPeriodController` | Resource/Action hak baru, controller baru, `DbSet`, baris `Program.cs` |
 | `BE-ACC-FIN-002-02`: `PeriksaSembilanSyaratAsync`, `PostAsync`, `SahkanDariKejadianAsync`, `ReverseAsync` di `AccJournalService`; `UpdateAsync` (induk berganti) di `AccChartOfAccountService` | Menyunting `AccAccountingEventService` (termasuk `TentukanTanggalAkuntansiAsync`), `AccPeriodClosingService`, status periode, `SubmitAsync`/`ApproveAsync`/`CreateAsync` jurnal |
+
+**Pengecualian khusus task alokasi biaya `BE-ACC-FIN-003-*`** (disetujui `GATE-DESAIN-1203B`, `ACC-DEC-256`):
+
+| Boleh, hanya untuk alokasi biaya | Tetap tidak boleh |
+|---|---|
+| Folder baru `Areas/Corporate/AccountingManagement/CostAllocation/` dan `Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/` | Menjalankan `dotnet ef migrations add AddCostAllocation` atau `database update` — **Rizki sendiri** |
+| **Tujuh tabel baru** `AccCostCenterClassification`, `AccRevenueAccountMapping`, `AccCostAllocationRule`, `AccCostAllocationRuleTarget`, `AccCostAllocationSetting`, `AccCostAllocationRun`, `AccCostAllocationRunLine` (`BE-ACC-FIN-003-01` saja) | Kolom baru di tabel lama, termasuk `AccAccountingConfiguration` dan `MstCostCenter`; `DbSet` di `ApplicationDbContext` |
+| **Satu controller baru** `CostAllocationController` (modul akses baru `ACCOUNTING_COST_ALLOCATION`, Resource `CostAllocation`) | Resource atau aksi selain `CostAllocation : Read/Update/Generate` |
+| **Tepat satu baris** `builder.Services.AddScoped<…CostAllocation.Services.AccCostAllocationService>();` di blok CORPORATE - ACCOUNTING `Program.cs`, sesudah `AccBudgetService` | Baris `Program.cs` lain, seeder startup, atau logika startup |
+| `BE-ACC-FIN-003-01`: satu definisi `JA` di `AccountingMasterDataSeeder` | Mengubah definisi `JU`, `JP`, `JB`, `SA`, `JT` |
+| `BE-ACC-FIN-003-02`: `AccJournalService` (`PeriksaSembilanSyaratAsync`, cabang penyesuaian `ReverseAsync`, `UpdateAsync`, `CreateManualAsync`, `SubmitAsync`, `DeleteAsync`, `TindakanTersedia`); `AccRecurringJournalService` (dua tempat simpan template); `AccPostingRuleService` (pemeriksaan baris); `AccAccountingPeriodService` (baris 378, 406–407); `LedgerSourceKind` + `AccGeneralLedgerService.Movement.cs` | `AccAccountingEventService`, `TentukanTanggalAkuntansiAsync`, `ApproveAsync`, `PostAsync` di luar `PeriksaSembilanSyaratAsync`, status periode |
+| `BE-ACC-FIN-003-03`: `AccPeriodClosingService#GetChecklistAsync` (dua butir peringatan) | Penghalang penutupan baru (`ACC-DEC-248`) |
+| `BE-ACC-FIN-003-04`: berkas `partial` `AccGeneralLedgerService.UnitIncomeStatement.cs`, `.Export.cs`, tiga action `GeneralLedgerController`, enum dan DTO laporan | `GetIncomeStatementAsync`, `SusunBagian`, saringan unit biaya Laba Rugi |
 
 ### Catatan yang mengikat setiap task backend
 
@@ -230,6 +264,15 @@ halaman per periode. Kunci otomatis terjadwal, kunci akun tunggal, kunci multi-b
 atau form jurnal **bukan** bagian roadmap ini (`ACC-DEC-225`, `227`, `234`). Sesudah `002-01`, `002-02`, dan
 `FE-ACC-FIN-002-01` selesai, ACC-FIN-002 berstatus selesai (development).
 
+### Batas cakupan ACC-FIN-003
+
+ACC-FIN-003 direncanakan utuh sesuai `ACC-DEC-236`: klasifikasi Pusat Laba/Unit Penunjang, peta akun pendapatan, aturan alokasi
+metode langsung dengan angka dasar per tujuan, simulasi, jurnal alokasi `JA` lewat alur jurnal yang ada, Alokasi Ulang, peringatan
+daftar periksa penutupan, dan laporan Laba Rugi per Unit. Pengelolaan unit biaya (HR), unit per kejadian dari modul sumber,
+anggaran/target per unit (`OQ-159-2`), penyusutan per unit (ACC-FIN-023, `OQ-236-1`), metode bertingkat, dan angka statistik
+otomatis **bukan** bagian roadmap ini. Sesudah `003-01`..`04` dan `FE-ACC-FIN-003-01`..`03` selesai, ACC-FIN-003 berstatus selesai
+(development).
+
 ## Ringkasan task
 
 | Task ID | Outcome | Requirement / decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko / pemilik | DoD |
@@ -250,6 +293,10 @@ atau form jurnal **bukan** bagian roadmap ini (`ACC-DEC-225`, `227`, `234`). Ses
 | ✅ `BE-ACC-FIN-008-06` | Akun Aset/Liabilitas dapat ditandai Jenis Pajak (sembilan pilihan, tercatat log); rekap satu bulan per akun bertanda berkelompok Jenis Pajak × jenis akun, angka sama dengan Buku Besar; CSV; log | `FR-FIN-084`..`090`; `ACC-DEC-160`, `211`..`217`, `223`, `224` | `ACC-API-0.22` (Bagan Akun + `tax`; `GET /tax-account-summary`, `/export`); `VAL-TAX-01`..`10`; `ACC-PERMISSION-0.13`; kamus data bagian 25 | Kelompok `Classification` + `CatatKlasifikasiAsync` (pola), `JadikanIndukTanpaTransaksi`, `BarisDisahkan`, `SiapkanPeriodeLaporanAsync`, bentuk query `GetTrialBalanceAsync`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-001-02`, `BE-ACC-FIN-008-02` | AC-1..AC-10 | Diff migration + snapshot; skrip API `F80`..`F91`, `F93` | Migration menyapu model lain; DB dev tanpa akun pajak (izin data uji); Rizki | Kartu |
 | ✅ `BE-ACC-FIN-002-01` | Grup COA dapat dikunci dan dibuka per periode dengan catatan/alasan; pohon grup beserta status kunci, leluhur yang mengunci, riwayat, dan jurnal dalam proses terbaca; log | `FR-FIN-091`, `092`, `095`, `097`, `098`; `ACC-DEC-165`, `225`..`227`, `229`, `231`, `233`, `235` | `ACC-API-0.23` (lima endpoint `/periods/{id}/account-group-locks…`); `VAL-LCK-01`..`10`, `13`, `15`; `ACC-PERMISSION-0.14`; `ACC-STATE-0.8` bagian 7; kamus data bagian 26 | `AccountingPeriodController` (aksi `Read`/`Close`/`Reopen`, `CatatAsync`), `AccPeriodClosingApproval` (bentuk riwayat), `AccountingLegalEntityGuard`, pola kunci advisory `AlokasikanNomorJurnalAsync`, `AmbilNamaAktorAsync` | Lihat kartu | `BE-ACC-FIN-008-06` | AC-1..AC-9 | Diff migration + snapshot; skrip API `F94`..`F97`, `F103`, `F106`..`F108` | Migration menyapu model lain; riwayat uji permanen (izin); Rizki | Kartu |
 | ✅ `BE-ACC-FIN-002-02` | Jurnal yang menyentuh grup terkunci ditolak di Ajukan, Sahkan, sah dari kejadian, dan Balik (kecuali `JT`); kejadian menjadi `Gagal` tanpa geser tanggal; pindah induk keluar ditolak; kunci dan Sahkan bersamaan aman | `FR-FIN-093`..`096`, `100`; `ACC-DEC-228`..`232`, `235` | `ACC-API-0.23` (perilaku baru endpoint jurnal, kejadian, `PUT` Bagan Akun); `VAL-LCK-11`, `12`, `14` | `PeriksaSembilanSyaratAsync`, pola `AlasanPenolakanJenisJurnalAsync`, transaksi kejadian dan jalur `Gagal`, transaksi `UpdateAsync` Bagan Akun | Lihat kartu | `BE-ACC-FIN-002-01` | AC-1..AC-9 | Skrip API `F98`..`F100`, `F102`, `F104`, `F105`; `SOURCE VERIFIED` `F101`, `F110`; regresi jalur jurnal | Jalur pengesahan setiap jurnal (transaksi baru di `PostAsync`); Rizki | Kartu |
+| ✅ `BE-ACC-FIN-003-01` | Tujuh tabel alokasi berdiri (migration Rizki); klasifikasi unit, peta akun pendapatan, aturan alokasi, dan akun alokasi dapat dikelola lewat 12 endpoint dengan log lama → baru; jenis `JA` terisi lewat seeder | `FR-FIN-101`..`104`, `109`, `116`; `ACC-DEC-236`..`244`, `249`, `252`, `255`, `256` | `ACC-API-0.24` (12 endpoint pengaturan); `VAL-ALC-01`..`15`; `ACC-PERMISSION-0.15`; kamus data bagian 27 | `BudgetController`/`AccBudgetService` (controller, Resource, `Program.cs`), `AccBudget*Configuration`, `AccountingLegalEntityGuard`, pola log COA, `AccountingMasterDataSeeder` | Lihat kartu | `BE-ACC-FIN-002-01` | AC-1..AC-9 | Diff migration + snapshot; skrip API `F111`..`F116`, `F125` (seed), `F130` | Migration menyapu model lain; seeder dilewati bila master jenis jurnal memuat kode lain; Rizki | Kartu |
+| `BE-ACC-FIN-003-02` | Akun alokasi hanya dapat dipakai `JA`, `JT`, dan pembalikan penuhnya; jenis `JA` hanya dari Alokasi Biaya; `JA` tidak dapat disunting/diajukan ulang tetapi Ditolak-nya dapat dihapus; periode `SoftClosed` menerima `JA`; buku besar menandai asal Alokasi Biaya | `FR-FIN-107`, `109`, `110`, `111`, `118`; `ACC-DEC-245`, `246`, `247`, `254`, `255` | `ACC-API-0.24` (perilaku baru endpoint lama); `VAL-ALC-27`..`30` | `PeriksaSembilanSyaratAsync`, pola `AlasanControlAccountAsync`/`MencerminkanJurnalAsalAsync`, `CariKejadianSumberAsync`, `TindakanTersedia`, aturan periode, `Movement.cs` | Lihat kartu | `BE-ACC-FIN-003-01`, `BE-ACC-FIN-002-02` | AC-1..AC-9 | Skrip API `F123`..`F125`; regresi jalur jurnal; `SOURCE VERIFIED` `F135` | Jalur pengesahan setiap jurnal; Rizki | Kartu |
+| `BE-ACC-FIN-003-03` | Simulasi alokasi satu periode; satu `JA` Menunggu Persetujuan per periode dengan jejak angka; riwayat dengan status turunan; Alokasi Ulang lewat `JB`; dua peringatan daftar periksa | `FR-FIN-105`..`108`, `112`, `116`, `119`; `ACC-DEC-243`, `244`, `246`..`248`, `251`, `255` | `ACC-API-0.24` (5 endpoint proses); `VAL-ALC-15`..`26`, `32`..`34`; `ACC-STATE-0.9` bagian 8 | `CreateAsync` + `SubmitAsync` + `ReverseAsync`, pola kunci advisory, pola `BarisTanpaTutupTahunAsync`, `AccPeriodClosingService#Butir` | Lihat kartu | `BE-ACC-FIN-003-02` | AC-1..AC-9 | Skrip API `F116` (akhir), `F117`..`F122`, `F126`; `SOURCE VERIFIED` `F119` (`Closed`), `F135` | `JA`/`JB` Sah permanen (izin); pembulatan; Rizki | Kartu |
+| `BE-ACC-FIN-003-04` | Laba rugi per unit berkelompok dengan pendapatan teratribusi lewat peta, beban langsung, alokasi, laba sebelum/sesudah; rincian per akun; CSV; log | `FR-FIN-113`..`115`; `ACC-DEC-240`, `250`..`253`, `255` | `ACC-API-0.24` (3 endpoint laporan); `VAL-ALC-16`, `31` | `SiapkanPeriodeLaporanAsync`, `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SusunBagian`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-003-03` | AC-1..AC-6 | Skrip API `F127`..`F129`; pembanding Laba Rugi | Kecocokan total dengan Laba Rugi; Rizki | Kartu |
 | ⛔ `BE-ACC-FIN-008-07` | Transaksi pajak dari modul sumber dan rekonsiliasi dengan buku besar (Cakupan B) | ACC-FIN-008 (PRD); `ACC-DEC-160`, `218`..`223` | Belum dirancang — kontrak sumber sisi Accounting `ACC-DEC-218`..`221`, menunggu ratifikasi `evidence/20` | — | Belum dirancang | `BE-ACC-FIN-008-06`, `OQ-218-1` | — | — | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter (`C-01`); Rizki | — |
 
 ---
@@ -1787,6 +1834,371 @@ engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan dokumen engi
 
 ---
 
+## Alokasi biaya ACC-FIN-003 — catatan bersama keempat task backend
+
+Desain: `02-backend-architecture.md` bagian 32 (`GATE-DESAIN-1203B`, 3 Desember 2026). Keputusan `ACC-DEC-236`..`256`.
+Kontrak `ACC-API-0.24`, `ACC-VALIDATION-0.19` (`VAL-ALC-01`..`34`), `ACC-PERMISSION-0.15`, `ACC-STATE-0.9` bagian 8, kamus
+data bagian 27, `flowcharts/13-alokasi-biaya.md`. Uji `F111`..`F135` (`testing/acceptance-test-matrix.md` bagian 11).
+
+**Mengapa empat task.** `003-01` membangun tujuh tabel (titik berhenti migration) dan seluruh pengaturan, sehingga
+dapat diuji lewat API dan layar sendiri. `003-02` memasang penjaga di jalur jurnal dan master lain — jalur paling ramai
+di modul — sehingga regresinya diperiksa terpisah, sebelum jurnal `JA` pertama dapat lahir. `003-03` membuat proses
+alokasi (simulasi, `JA`, riwayat, Alokasi Ulang, peringatan penutupan). `003-04` membaca semuanya menjadi laporan per
+unit. **Urutan kerja berpasangan:** `BE-003-01` → `FE-003-01` → `BE-003-02` → `BE-003-03` → `FE-003-02` →
+`BE-003-04` → `FE-003-03`. `003-02` tidak punya pasangan layar sendiri; penolakannya terbaca di layar jurnal yang ada
+dan ikut diuji di `FE-003-02`.
+
+**Data uji (izin Rizki saat uji).** Akun Beban uji **baru** sebagai akun alokasi; klasifikasi CC-MMC-00001..5
+(dapat dikosongkan lagi); aturan uji; jurnal beban uji `Posted` berunit penunjang di 2031-01; jurnal `JA`/`JB` Sah
+(permanen); seed `JA`; satu periode `SoftClosed` (2019/2020) untuk `F125`. DB dev tidak punya periode `Closed`.
+
+---
+
+## ✅ `BE-ACC-FIN-003-01` — Tabel alokasi, pengaturan, dan jenis jurnal JA
+
+**Status:** ✅ SELESAI, 3 Desember 2026. Migration `20261203075314_AddCostAllocation` dibuat + diterapkan Rizki dan diperiksa bersih (`Up` 7 `CreateTable` + 19 index, 19 FK `Restrict`; `Down` 7 `DropTable`; snapshot +674/−0, tepat tujuh entitas). Uji API `F111`..`F116`, `F125` (seed), `F130`: 12/13 `PASS`, 13/13 sesudah penilaian ulang log (cacat pola skrip); regresi baca 6/6. Pesan `VAL-ALC-09` dan `VAL-ALC-13` yang menyimpang dari kontrak diperbaiki (QBE Strict 2/2), build ulang Rizki (DLL 15:22), uji ulang pesan 5/5 `PASS`. AC-1..AC-9 `PASS`; delta: aksi `Generate` (AC-8) lahir di `003-03` bersama `POST /runs`. Belum di-commit. Bukti: [laporan](../task/report/backend/BE-ACC-FIN-003-01.md). **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** `FE-ACC-FIN-003-01`.
+**Prasyarat:** `BE-ACC-FIN-002-01` ✅ — migration terakhir (`AddAccountGroupLock`) dan snapshot yang menjadi dasar
+`AddCostAllocation`.
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-101`, `102`, `103`, `104`, `109` (seeder), `116` (`Read`/`Update`) (`04-prd-to-mvp.md` bagian 37) |
+| Decision | `ACC-DEC-236`..`244`, `249`, `252`, `255` butir 1–4, 12, 15, 17–19, 25, 26, `256` (`GATE-DESAIN-1203B`); izin migration `AddCostAllocation` 3 Desember 2026 |
+| Kontrak | `ACC-API-0.24` (12 endpoint pengaturan `/cost-allocation…`); `VAL-ALC-01`..`15`; `ACC-PERMISSION-0.15` (`Read`, `Update`, empat aksi logger pengaturan); kamus data bagian 27 (ketujuh tabel) |
+| Desain | `02-backend-architecture.md` bagian 32.1–32.8, 32.16–32.21 |
+
+**Implementasi yang sudah ada.** `BudgetController` + `AccBudgetService` (controller dan Resource baru,
+`[AccessController]`/`[AccessAction]`, `CatatAsync`, `AmbilNamaAktorAsync`, satu baris `Program.cs`);
+`AccBudget*Configuration` (konfigurasi tabel baru tanpa `DbSet`, unique bersaring); `AccountingLegalEntityGuard`;
+`AccChartOfAccountService` (pola log nilai lama → baru, `AmbilTurunanAsync`); `AccountingMasterDataSeeder` +
+`POST /master-data/journal-types/seed`; `MstCostCenter` (baca).
+
+**Cakupan.** Dikerjakan berurutan; langkah 3 adalah titik berhenti.
+
+1. Enum `CostCenterClassification`, `CostAllocationRunStatus`, `CostAllocationPeriodState` (`CostAllocation/Enums/`).
+2. Tujuh model (`CostAllocation/Models/`) dan tujuh konfigurasi
+   (`Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/`) persis kamus data bagian 27: FK
+   `Restrict`, unique bersaring `"IsDelete" = false`, presisi `numeric`. **Tanpa `DbSet`.** Model jejak (`Run`,
+   `RunLine`) ikut di task ini karena satu migration; layanannya di `003-03`.
+3. **Berhenti untuk migration.** Agent membandingkan model dengan `ApplicationDbContextModelSnapshot` dan melaporkan
+   model modul lain yang belum punya migration (Rizki memutuskan ikut atau tidak), lalu memberi Rizki urutan: hentikan
+   backend → `dotnet build -p:RunAnalyzers=false` → `dotnet ef migrations add AddCostAllocation --no-build` → agent
+   memeriksa berkas migration secara baca-saja (`Up` hanya tujuh `CreateTable` beserta FK dan index; `Down` tujuh
+   `DropTable`; snapshot hanya bertambah tujuh entitas) → `dotnet ef database update --no-build` → backend nyala.
+4. `CostAllocation/DTOs/CostAllocationDtos.cs`: request/response pengaturan `ACC-API-0.24` (klasifikasi, peta, aturan,
+   pengaturan). DTO proses ditambah di `003-03`.
+5. `AccCostAllocationService.cs`: daftar unit + klasifikasi, ubah klasifikasi (penjaga `VAL-ALC-04`), daftar peta
+   (peta langsung + efektif, pewarisan leluhur terdekat), ubah peta, aturan (daftar, rincian dengan porsi dan
+   keabsahan, buat, ubah dengan ganti seluruh tujuan dalam satu transaksi, status, hapus), pengaturan akun alokasi
+   (`VAL-ALC-13`..`15`), static `IdAkunAlokasiAsync`, `KlasifikasiAsync`, `PetaEfektifAsync`; log teks pesan bagian 32.17.
+6. `CostAllocationController` (modul akses `ACCOUNTING_COST_ALLOCATION`): 12 endpoint dengan
+   `[AccessPermission("CostAllocation", "Read" | "Update")]`; **tepat satu** baris `AddScoped<…AccCostAllocationService>()`
+   di blok `CORPORATE - ACCOUNTING` `Program.cs`, sesudah `AccBudgetService` (`ACC-DEC-256`).
+7. `AccountingMasterDataSeeder`: + `new JournalTypeDefinition("JA", "Jurnal Alokasi", "JA", true, true)`.
+
+**Berkas terdampak.**
+
+| Berkas | Status |
+|---|---|
+| `CostAllocation/Enums/*.cs` (3) | Baru |
+| `CostAllocation/Models/*.cs` (7) | Baru |
+| `Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/*.cs` (7) | Baru |
+| `Migrations/{timestamp}_AddCostAllocation.cs` + designer + snapshot | Baru / diperbarui — **dibuat Rizki** |
+| `CostAllocation/DTOs/CostAllocationDtos.cs` | Baru |
+| `CostAllocation/Services/AccCostAllocationService.cs` | Baru |
+| `CostAllocation/Controllers/CostAllocationController.cs` | Baru |
+| `Program.cs` | Diperbarui — satu baris |
+| `MasterData/Seeders/AccountingMasterDataSeeder.cs` | Diperbarui — satu definisi |
+
+`AccJournalService`, `AccPeriodClosingService`, `AccAccountingPeriodService`, `AccGeneralLedgerService`,
+`AccAccountingEventService`, `ApplicationDbContext.cs`, dan `MstCostCenter` **tidak** disunting di task ini.
+
+**Kontrak API.** Base `api/v1/corporate/accounting/cost-allocation`.
+
+| Method | Path | Hak | Perubahan |
+|---|---|---|---|
+| `GET` | `/cost-centers` | `CostAllocation : Read` | Baru |
+| `PUT` | `/cost-centers/{costCenterId}/classification` | `CostAllocation : Update` | Baru |
+| `GET` | `/revenue-account-mappings` | `CostAllocation : Read` | Baru |
+| `PUT` | `/revenue-account-mappings/{accountId}` | `CostAllocation : Update` | Baru |
+| `GET` | `/rules`, `/rules/{id}` | `CostAllocation : Read` | Baru |
+| `POST` | `/rules` | `CostAllocation : Update` | Baru — `201` |
+| `PUT` | `/rules/{id}` | `CostAllocation : Update` | Baru |
+| `PATCH` | `/rules/{id}/status` | `CostAllocation : Update` | Baru |
+| `DELETE` | `/rules/{id}` | `CostAllocation : Update` | Baru |
+| `GET` | `/settings` | `CostAllocation : Read` | Baru |
+| `PUT` | `/settings` | `CostAllocation : Update` | Baru |
+| `POST` | `/master-data/journal-types/seed` (lama) | `JournalType : Create` | Perilaku: mengisi `JA` bila belum ada |
+
+**Aturan bisnis.**
+
+| Aturan | Contoh |
+|---|---|
+| Klasifikasi `1`/`2`/kosong; unit yang dipakai aturan/peta tertahan pada perannya | CC-MMC-00001 sumber aturan aktif → ubah ke Pusat Laba `409` |
+| Peta hanya akun Pendapatan → Pusat Laba aktif; diwarisi turunan, terdekat menang | Peta 4-1000 → anak 4-1002 efektif sama kecuali dipeta sendiri |
+| Satu aturan per Unit Penunjang (termasuk nonaktif); tujuan Pusat Laba aktif, tidak ganda; angka ≥ 0, jumlah > 0 | Aturan kedua untuk CC-MMC-00001 → `409` |
+| Ubah aturan mengganti seluruh tujuan; log menyebut angka lama → baru | "… CC-MMC-00002 1.200 → 1.500 …" |
+| Akun alokasi: Beban penerima transaksi aktif, bukan control account, belum pernah dipakai, berbeda; terkunci sesudah dipakai `JA` | 5-1001 bersaldo → `409` |
+| Log tanpa rupiah, isi di teks pesan | "Klasifikasi CC-MMC-00001 …: Belum diklasifikasi → Unit Penunjang." |
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Migration hanya berisi tujuh `CreateTable` beserta FK dan index bagian 32.19; snapshot tidak kehilangan maupun menambah entitas modul lain tanpa persetujuan Rizki |
+| AC-2 | `GET /cost-centers` memuat seluruh unit badan hukum urut kode dengan klasifikasi dan hitungan; ubah klasifikasi berhasil dan tercatat lama → baru; nilai sama tidak menulis (`F111`) |
+| AC-3 | `VAL-ALC-02`..`04` → kode dan pesan kontrak (`F111`, `F112`) |
+| AC-4 | Peta langsung dan efektif sesuai pewarisan; `VAL-ALC-05`, `06` (`F113`) |
+| AC-5 | Aturan dibuat, diubah, dinonaktifkan, diaktifkan, dihapus; porsi dan keabsahan di rincian; `VAL-ALC-07`..`12` (`F114`, `F115`) |
+| AC-6 | Pengaturan akun alokasi `VAL-ALC-13`, `14`; `isLocked` `false` sebelum ada `JA` (`F116`; `VAL-ALC-15` diuji di `003-03`) |
+| AC-7 | Seed jenis jurnal menambah tepat satu baris `JA` (`IsSystemType = true`) atau melapor dilewati; `JU`..`JT` tidak berubah (`F125` bagian seed) |
+| AC-8 | Tanpa hak → `403` per baris tabel hak (`F130` bagian pengaturan); modul akses `ACCOUNTING_COST_ALLOCATION` muncul di Akses Role dengan tiga aksi |
+| AC-9 | Satu baris `Program.cs`; nol `DbSet`; `MstCostCenter` tidak disunting (diff) |
+
+**Skenario regresi.** Seluruh jalur jurnal, laporan, dan periode tidak berubah (belum ada yang membaca tabel baru
+selain endpoint `CostAllocation`); seed jenis jurnal tidak mengubah lima jenis lama.
+
+**Bukti.** Diff; isi berkas migration + snapshot; QBE preflight; build Rizki; JSON pengaturan dan penolakan; kutipan
+log; tangkapan Akses Role; laporan `task/report/backend/BE-ACC-FIN-003-01.md`.
+
+**Risiko / pemilik.** Migration menyapu model modul lain (terjadi 19 November, 1 Desember, 3 Desember 2026) —
+pemeriksaan snapshot di langkah 3; seeder dilewati bila master jenis jurnal memuat kode lain (`IsOwnedByAnotherSource`)
+— periksa dulu, bila perlu `JA` dibuat lewat `POST /journal-types` dan dilaporkan. Pemilik: Rizki.
+
+**DoD.** AC-1..AC-9 terbukti; laporan; roadmap dan traceability diperbarui. QBE preflight dan kesesuaian engineering
+diselesaikan saat eksekusi dari `AGENTS.md` backend dan dokumen engineering canonical.
+
+---
+
+## `BE-ACC-FIN-003-02` — Penjaga jalur jurnal: syarat 11, perlakuan JA, periode, dan asal buku besar
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** tidak ada layar sendiri;
+penolakannya diuji dari layar jurnal yang ada di `FE-ACC-FIN-003-02`.
+**Prasyarat:** `BE-ACC-FIN-003-01` (tabel pengaturan, `IdAkunAlokasiAsync`, jenis `JA`) dan `BE-ACC-FIN-002-02` ✅
+(syarat 10 di `PeriksaSembilanSyaratAsync` dan `ReverseAsync` — method yang sama disunting).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-107` (perlakuan `JA` di jalur jurnal), `109` (aturan periode), `110`, `111`, `118` |
+| Decision | `ACC-DEC-245`, `246` butir 3, `247` butir 4, `254` (butir 4 disahkan `GATE-DESAIN-1203B`), `255` butir 20–22, 27 |
+| Kontrak | `ACC-API-0.24` (perilaku baru endpoint jurnal, template berulang, aturan posting, periode, buku besar); `VAL-ALC-27`..`30`; `LedgerSourceKind = 6` |
+| Desain | `02-backend-architecture.md` bagian 32.12, 32.13 (aturan periode), 32.15 |
+
+**Implementasi yang sudah ada.** `AccJournalService`: `PeriksaSembilanSyaratAsync` (syarat 10 baris 1344),
+`AlasanControlAccountAsync` + `BerasalDariJalurOtomatisAsync` + `MencerminkanJurnalAsalAsync` (pola penjaga akun
+khusus), `CariKejadianSumberAsync` (pola tolak sunting dan pengecualian hapus Ditolak), `PeriksaDapatDisunting`,
+`TindakanTersedia`; `AccRecurringJournalService` baris 430 dan 1121; `AccPostingRuleService` sekitar baris 562;
+`AccAccountingPeriodService#AlasanPenolakanJenisJurnal` (baris 378) dan `JenisJurnalYangDiterima` (406–407);
+`AccGeneralLedgerService.Movement.cs` (penentuan asal); `LedgerSourceKind`.
+
+**Cakupan.**
+
+1. `AccJournalService`: syarat 11 di `PeriksaSembilanSyaratAsync` sesudah syarat 10 (bagian 32.12 butir 1–4); pemeriksaan
+   sama di cabang penyesuaian `ReverseAsync` sesudah `AlasanControlAccountAsync`; `UpdateAsync` menolak jurnal `JA`
+   (`409`) dan pemilihan jenis `JA` (`422`); `CreateManualAsync` menolak jenis `JA` (`422`); `SubmitAsync` menolak `JA`
+   Ditolak (`409`); `DeleteAsync` mengizinkan `JA` Ditolak; `TindakanTersedia` mengenali `JA`.
+2. `AccRecurringJournalService`: template berjenis `JA` ditolak `422` di dua tempat simpan.
+3. `AccPostingRuleService`: baris pada akun alokasi ditolak `409`.
+4. `AccAccountingPeriodService`: `SoftClosed` menerima `JA` (bunyi pesan diperbarui); `JenisJurnalYangDiterima` memuat
+   `JA` untuk `Open` dan `SoftClosed`.
+5. `LedgerSourceKind.CostAllocation = 6`; `AccGeneralLedgerService.Movement.cs` menandai jurnal `JA` (sesudah cabang
+   `Correction` dan `YearEnd`).
+
+**Berkas terdampak.**
+
+| Berkas | Status |
+|---|---|
+| `JournalManagement/Services/AccJournalService.cs` | Diperbarui |
+| `RecurringJournal/Services/AccRecurringJournalService.cs` | Diperbarui |
+| `MasterData/PostingRule/Services/AccPostingRuleService.cs` | Diperbarui |
+| `AccountingPeriod/Services/AccAccountingPeriodService.cs` | Diperbarui |
+| `GeneralLedger/Enums/LedgerSourceKind.cs`, `GeneralLedger/Services/AccGeneralLedgerService.Movement.cs` | Diperbarui |
+
+`AccAccountingEventService`, `TentukanTanggalAkuntansiAsync`, `ApproveAsync`, `PostAsync` (selain lewat
+`PeriksaSembilanSyaratAsync`), `AccPeriodClosingService`, dan `CostAllocation/**` **tidak** disunting di task ini.
+
+**Aturan bisnis.**
+
+| Aturan | Contoh |
+|---|---|
+| Akun alokasi hanya di `JA`, `JT`, dan pembalikan penuh yang mencerminkan keduanya; diperiksa Ajukan, Sahkan, sah dari kejadian, penyesuaian | JU 1002 debit / akun Masuk kredit → Simpan `200`, Ajukan `422` |
+| Belum ada pengaturan akun alokasi → syarat 11 lolos | Badan hukum tanpa pengaturan: perilaku lama |
+| Jenis `JA` hanya dari layar Alokasi Biaya | Draft manual berjenis `JA` → `422` |
+| `JA` tidak dapat disunting; Ditolak tidak dapat diajukan ulang, boleh dihapus | `PUT /journals/{JA}` → `409` |
+| Periode `SoftClosed` menerima `JA` | `acceptedJournalTypeCodes` 2019-xx memuat `JA` |
+| Buku besar menandai `JA` | `sourceKind = 6`, "Alokasi Biaya · Januari 2031" |
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Syarat 11 menolak JU manual pada akun alokasi saat Ajukan dengan bunyi `VAL-ALC-27`; Simpan Draft tetap berhasil (`F123`) |
+| AC-2 | Penyesuaian yang menyentuh akun alokasi ditolak `422`; pembalikan penuh atas `JA` lolos (diuji dengan `JA` dari `003-03`, `F123`) |
+| AC-3 | Jenis `JA` ditolak di jurnal manual, ubah jenis Draft, dan template berulang (`F124`) |
+| AC-4 | Aturan posting dengan akun alokasi ditolak `409` (`F124`) |
+| AC-5 | `JA` tidak dapat disunting, `JA` Ditolak tidak dapat diajukan ulang, `JA` Ditolak dapat dihapus, `availableActions` sesuai (diuji dengan `JA` dari `003-03`, `F120`; sampai itu `SOURCE VERIFIED`) |
+| AC-6 | `acceptedJournalTypeCodes` memuat `JA` untuk `Open` dan `SoftClosed`; bunyi penolakan `SoftClosed` menyebut alokasi (`F125`) |
+| AC-7 | `JT` dan pembaliknya lolos syarat 11 (`SOURCE VERIFIED`, `F135`) |
+| AC-8 | Baris buku besar jurnal `JA` ber-`sourceKind = 6` dan berlabel "Alokasi Biaya · {periode}" (diuji dengan `JA` dari `003-03`, `F131`) |
+| AC-9 | Regresi: tanpa pengaturan akun alokasi, Ajukan/Sahkan/Balik jurnal, sah dari kejadian, jurnal berulang, aturan posting, dan buku besar berperilaku persis seperti sebelumnya |
+
+**Bukti.** Diff; QBE preflight; build Rizki; JSON penolakan dan regresi; laporan
+`task/report/backend/BE-ACC-FIN-003-02.md`. AC-2, AC-5, AC-8 boleh ditandai "diuji ulang di `003-03`" dengan rujukan
+baris source sampai `JA` dapat dibuat.
+
+**Risiko / pemilik.** Jalur pengesahan setiap jurnal bertambah satu query; regresi harus dibuktikan tanpa pengaturan
+dan dengan pengaturan. Pemilik: Rizki.
+
+**DoD.** AC-1..AC-9 terbukti atau `SOURCE VERIFIED` dengan alasan tertulis; laporan; roadmap dan traceability
+diperbarui. QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi.
+
+---
+
+## `BE-ACC-FIN-003-03` — Simulasi, Buat Jurnal Alokasi, riwayat, Alokasi Ulang, dan peringatan penutupan
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** `FE-ACC-FIN-003-02`.
+**Prasyarat:** `BE-ACC-FIN-003-02` — `JA` yang lahir harus melewati syarat 11 dan aturan periode `JA`.
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-105`, `106`, `107` (lahir Diajukan, empat mata), `108`, `112`, `116` (`Generate`), `119` |
+| Decision | `ACC-DEC-243`, `244`, `246`..`248`, `251`, `255` butir 5–11, 14, 16, 20, 23, 24 |
+| Kontrak | `ACC-API-0.24` (`GET /simulation`, `POST /runs`, `GET /runs`, `GET /runs/{id}`, `POST /runs/{id}/reallocate`; daftar periksa); `VAL-ALC-15`..`26`, `32`..`34`; `ACC-PERMISSION-0.15` (`Generate`, `CostAllocation.Generate`, `CostAllocation.Reallocate`); `ACC-STATE-0.9` bagian 8 |
+| Desain | `02-backend-architecture.md` bagian 32.9–32.11, 32.13 (peringatan) |
+
+**Implementasi yang sudah ada.** `AccJournalService#CreateAsync`, `SubmitAsync`, `ReverseAsync` (dipanggil, tidak
+disunting); pola transaksi + kunci advisory `AlokasikanNomorJurnalAsync`; `AccJournalTypeService.CariMenurutKodeAsync`;
+pola `BarisTanpaTutupTahunAsync` (pengecualian `JT`); `SiapkanPeriodeLaporanAsync` (kode periode); `AccPeriodClosingService`
+(`Butir`, daftar `peringatan`); layanan dan controller dari `003-01`.
+
+**Cakupan.**
+
+1. `AccCostAllocationService.Run.cs` (`partial` baru): `GetSimulationAsync`, static `HitungKolamAsync` dan
+   `KeadaanAlokasiPeriodeAsync`, pembulatan bagian 32.9; `GenerateAsync` bagian 32.10 (transaksi, kunci advisory
+   `ACC_ALOKASI_{LegalEntityId:N}_{AccountingPeriodId:N}`, `CreateAsync` + `SubmitAsync`, jejak); `GetRunsAsync`,
+   `GetRunAsync` dengan status turunan bagian 32.11; `ReallocateAsync` lewat `ReverseAsync`.
+2. DTO proses di `CostAllocationDtos.cs`; lima action di `CostAllocationController` dengan
+   `[AccessPermission("CostAllocation", "Read" | "Generate")]` dan log `CostAllocation.Generate`/`Reallocate`.
+3. `AccCostAllocationService` (`003-01`): `isLocked` di pengaturan kini membaca jejak `JA` (`VAL-ALC-15`).
+4. `AccPeriodClosingService#GetChecklistAsync`: butir `ALLOCATION_NOT_RUN` dan `ALLOCATION_STALE` (`menahan: false`)
+   memanggil `KeadaanAlokasiPeriodeAsync`.
+
+**Berkas terdampak.**
+
+| Berkas | Status |
+|---|---|
+| `CostAllocation/Services/AccCostAllocationService.Run.cs` | Baru |
+| `CostAllocation/Services/AccCostAllocationService.cs` | Diperbarui (`isLocked`) |
+| `CostAllocation/DTOs/CostAllocationDtos.cs` | Diperbarui |
+| `CostAllocation/Controllers/CostAllocationController.cs` | Diperbarui — lima action |
+| `AccountingPeriod/Services/AccPeriodClosingService.cs` | Diperbarui — dua butir peringatan |
+
+`AccJournalService` **tidak** disunting di task ini (dipakai apa adanya sesudah `003-02`).
+
+**Aturan bisnis.**
+
+| Aturan | Contoh |
+|---|---|
+| Kolam = beban Posted unit penunjang di periode itu, di luar akun alokasi dan `JT`; Draft tidak dihitung | Beban uji Rp 1.000.000 Posted + Draft Rp 500.000 → kolam Rp 1.000.000 |
+| Porsi presisi penuh, nominal 2 desimal, selisih ke porsi terbesar | 1/3 × Rp 10.000.000 → 3.333.333,34 + 3.333.333,33 × 2 |
+| Satu `JA` Menunggu Persetujuan per badan hukum × periode, tanggal akhir periode | JA/2031/01/00001 tanggal 31 Januari 2031 |
+| Alokasi hidup kedua ditolak; aturan tidak sah atau semua dilewati ditolak `422` | `POST /runs` kedua → `409` |
+| Alokasi Ulang hanya dari Berlaku, alasan wajib; `JB` lahir Menunggu Persetujuan | Status Pembalikan Diproses → Digantikan sesudah `JB` Sah |
+| Daftar periksa: belum dijalankan / usang sebagai peringatan, tidak menahan | `canSubmitClosing` tidak berubah |
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Simulasi menghitung kolam, porsi, nominal, aturan dilewati/tidak sah, unit belum diklasifikasi, `periodState`, `canGenerate`; tidak menulis apa pun (`F117`) |
+| AC-2 | `POST /runs` membuat `JA` Menunggu Persetujuan seimbang, tanggal akhir periode, baris sesuai bagian 32.10, jejak sama dengan simulasi; log tanpa rupiah (`F118`) |
+| AC-3 | Pembuat tidak dapat menyetujui `JA`; penyetuju lain menyetujui dan mengesahkan; status alokasi Berlaku (`F118`) |
+| AC-4 | `VAL-ALC-17`..`22` (`F119`; periode `Closed` `SOURCE VERIFIED`) |
+| AC-5 | `JA` Ditolak → status Ditolak, dapat dihapus (status Dihapus), alokasi baru dapat dibuat (`F120`) |
+| AC-6 | Usang terdeteksi; Alokasi Ulang → `JB`; `POST /runs` ditolak selama `JB` belum Sah; sesudah Sah → Digantikan, alokasi baru dari kolam terkini (`F121`, `F122`) |
+| AC-7 | `isLocked` pengaturan `true` sesudah `JA` pertama; ubah akun → `409` (`F116` bagian akhir) |
+| AC-8 | Daftar periksa memuat `ALLOCATION_NOT_RUN` dan `ALLOCATION_STALE` sesuai keadaan, tidak menahan (`F126`) |
+| AC-9 | Tanpa `Generate` → `403` pada `POST /runs` dan reallocate (`F130`); bersamaan aman (`F135`, `SOURCE VERIFIED`) |
+
+**Bukti.** Diff; QBE preflight; build Rizki; JSON simulasi, `JA`, riwayat, rincian, Alokasi Ulang, daftar periksa;
+kutipan log; laporan `task/report/backend/BE-ACC-FIN-003-03.md`. AC-2/AC-5/AC-8 `003-02` diuji ulang di sini.
+
+**Risiko / pemilik.** `JA` dan `JB` Sah permanen di DB dev (izin); `CreateAsync` + `SubmitAsync` dalam satu transaksi
+harus membatalkan semuanya bila Ajukan gagal; selisih pembulatan. Pemilik: Rizki.
+
+**DoD.** AC-1..AC-9 terbukti (periode `Closed` dan bersamaan boleh `SOURCE VERIFIED` dengan alasan tertulis); laporan;
+roadmap dan traceability diperbarui. QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi.
+
+---
+
+## `BE-ACC-FIN-003-04` — Laporan Laba Rugi per Unit dan CSV
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** `FE-ACC-FIN-003-03`.
+**Prasyarat:** `BE-ACC-FIN-003-03` — `KeadaanAlokasiPeriodeAsync` dan jurnal `JA` Sah untuk membuktikan kolom Alokasi.
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-113`, `114`, `115` |
+| Decision | `ACC-DEC-240`, `250`..`252`, `253` butir 1, `255` butir 13, 28–30 |
+| Kontrak | `ACC-API-0.24` (`GET /general-ledger/unit-income-statement`, `/detail`, `/export`); `VAL-ALC-16`, `31`; `ACC-PERMISSION-0.15` (`FinancialStatement.UnitIncomeStatement`, `GeneralLedger.Export`) |
+| Desain | `02-backend-architecture.md` bagian 32.14 |
+
+**Implementasi yang sudah ada.** `AccGeneralLedgerService`: `SiapkanPeriodeLaporanAsync`, `BarisTanpaTutupTahunAsync`,
+`MuatAkunLaporanAsync`, `SusunBagian`, `IndukTampilan`, `NilaiMenurutJenis`; `AccLedgerCsv` + pola `.Export.cs`;
+`GeneralLedgerController` (pola action laporan, log baca dan unduh); static `KlasifikasiAsync`, `PetaEfektifAsync`,
+`IdAkunAlokasiAsync` (`003-01`), `KeadaanAlokasiPeriodeAsync` (`003-03`).
+
+**Cakupan.**
+
+1. Enum `UnitIncomeStatementGroupKind`; DTO laporan per unit di `FinancialStatementDtos.cs`.
+2. `AccGeneralLedgerService.UnitIncomeStatement.cs` (`partial` baru): ringkasan dan rincian bagian 32.14.
+3. `.Export.cs`: `BuildUnitIncomeStatementCsvAsync`.
+4. `GeneralLedgerController`: tiga action `[AccessPermission("GeneralLedger", "Read")]`, log
+   `FinancialStatement.UnitIncomeStatement` dan `GeneralLedger.Export` tanpa rupiah.
+
+**Berkas terdampak.**
+
+| Berkas | Status |
+|---|---|
+| `GeneralLedger/Enums/UnitIncomeStatementGroupKind.cs` | Baru |
+| `GeneralLedger/DTOs/FinancialStatementDtos.cs` | Diperbarui |
+| `GeneralLedger/Services/AccGeneralLedgerService.UnitIncomeStatement.cs` | Baru |
+| `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | Diperbarui |
+| `GeneralLedger/Controllers/GeneralLedgerController.cs` | Diperbarui — tiga action |
+
+`GetIncomeStatementAsync`, `SusunBagian`, dan saringan unit biaya Laba Rugi (`ACC-DEC-147`) **tidak** disunting.
+
+**Aturan bisnis.**
+
+| Aturan | Contoh |
+|---|---|
+| Pendapatan: peta efektif → unit Pusat Laba di baris → Belum teratribusi | 4-1002 terpeta CC-MMC-00003, baris berunit CC-MMC-00002 → CC-MMC-00003 |
+| Beban mengikuti unit di baris; akun alokasi masuk kolom Alokasi (kredit − debit) | Pusat laba negatif, unit penunjang positif |
+| Kelompok menurut klasifikasi terkini; unit nol disembunyikan | Unit tanpa transaksi tidak tampil |
+| Total Laba Sesudah = laba bersih Laba Rugi; total Alokasi = 0 | Bandingkan dengan `GET /income-statement` periode sama |
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Ringkasan berkelompok dengan lima kolom, subtotal, total; total Laba Sesudah = laba bersih Laba Rugi periode sama; total Alokasi = 0 (`F127`) |
+| AC-2 | Peta menang atas unit di baris; pendapatan tak terpeta di unit non-Pusat Laba → Belum teratribusi; `notices` sesuai (`F127`) |
+| AC-3 | Rincian per akun dalam hierarki, Sebelum/Sesudah, akun alokasi Sebelum = 0; `VAL-ALC-31` (`F128`) |
+| AC-4 | CSV kolom dan baris sesuai bagian 32.14; log baca dan unduh tanpa rupiah (`F129`) |
+| AC-5 | Periode salah `400`/`404`; tanpa `GeneralLedger : Read` → `403` (`F127`, `F130`) |
+| AC-6 | Regresi: Laba Rugi, Neraca, Buku Besar, saringan unit biaya Laba Rugi tidak berubah angkanya |
+
+**Bukti.** Diff; QBE preflight; build Rizki; JSON ringkasan, rincian, pembanding Laba Rugi; CSV; kutipan log; laporan
+`task/report/backend/BE-ACC-FIN-003-04.md`.
+
+**Risiko / pemilik.** Kecocokan total dengan Laba Rugi (pengecualian `JT` harus sama); performa satu query
+`GROUP BY (AccountId, CostCenterId)` pada data besar. Pemilik: Rizki.
+
+**DoD.** AC-1..AC-6 terbukti; laporan; roadmap dan traceability diperbarui. QBE preflight dan kesesuaian engineering
+diselesaikan saat eksekusi.
+
+---
+
 ## Sisa cakupan ACC-FIN-008 — task ⛔ belum dirancang
 
 Task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Ia **belum punya desain**; arahnya diputuskan
@@ -1811,6 +2223,9 @@ Task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Ia **belum punya 
 | Akun uji `F75` lapis 2 | Akun ber-`GeneralLedger : Read` tanpa `Budget : Read` belum ada di DB dev | Ditanyakan saat uji `008-05`; tanpa izin → `SOURCE VERIFIED` |
 | Izin data uji `008-06` | DB dev tanpa akun pajak; akun uji bertanda dan satu jurnal `Posted` meninggalkan kode permanen | Ditanyakan saat uji `BE-ACC-FIN-008-06`; tanpa izin → bagian yang butuh data `SOURCE VERIFIED` |
 | Izin data uji `002-*` | Kunci/buka meninggalkan riwayat permanen; jurnal `Posted` uji (`F99`, `F100`) permanen | Ditanyakan saat uji `BE-ACC-FIN-002-01`; usulan periode 2031-01 dan grup uji 1-5000; tanpa izin → bagian yang butuh data `SOURCE VERIFIED` |
+| `OQ-239-1` | Bagan akun memisah pendapatan per layanan | Tidak memblokir `003-*`; tanpa itu pendapatan tampil "Belum teratribusi" — kesiapan uji dan cutover |
+| `OQ-236-1` | Unit pada jurnal penyusutan diambil dari aturan posting yang tetap | Tidak memblokir `003-*`; dibawa ke ACC-FIN-023 |
+| Izin data uji `003-*` | Akun Beban uji baru, klasifikasi, aturan, jurnal beban uji Posted, `JA`/`JB` Sah permanen di 2031-01, `JA` di periode `SoftClosed`, seed `JA` | Ditanyakan saat uji `BE-ACC-FIN-003-01`; tanpa izin → bagian yang butuh data `SOURCE VERIFIED`. 3 Des 2026: izin bagian `003-01` diberikan (akun 5-2004/5-2005 terpasang, klasifikasi/peta/aturan contoh dibiarkan, seed `JA`, hak Read sementara lalu dipulihkan); jurnal beban `Posted`, `JA`/`JB` Sah, dan `JA` `SoftClosed` belum ditanyakan — saat uji `003-02`/`003-03` |
 
 `C-05` tertutup oleh `ACC-DEC-166` dan dikerjakan `001-01`; aturan cadangan `ACC-DEC-146` butir 5 di
 `008-02`/`008-03` tetap sebagai pengaman data lama.
@@ -1832,4 +2247,7 @@ Task berikut dicatat supaya ACC-FIN-008 tidak terbaca selesai. Ia **belum punya 
 | `F20` (Excel komputer rumah sakit) | Hanya dapat dibuktikan di perangkat rumah sakit | Bentuk CSV `PROPOSED` (`evidence/19` butir 14b) |
 | `VAL-COA-13` batas 999/99 | Hanya `SOURCE VERIFIED` | Membuat ratusan akun di DB dev tidak sepadan |
 | `F21`..`F24` (laba ditahan) | Tercatat di decision log, belum di `acceptance-test-matrix.md` | Koreksi dikerjakan Rizki lewat layar, bukan task roadmap |
+| `F119` periode `Closed` untuk `POST /runs`, `F135` `JT` dan Buat Jurnal Alokasi bersamaan | DB dev tanpa periode `Closed` dan tanpa tahun siap ditutup; waktu bersamaan tidak dapat diatur andal | `SOURCE VERIFIED` dengan rujukan baris (`BE-ACC-FIN-003-02`, `003-03`) |
+| `F117`..`F122`, `F127` butuh jurnal beban `Posted` berunit penunjang dan `JA`/`JB` Sah | Data permanen di DB dev | Izin Rizki saat uji `BE-ACC-FIN-003-01`; tanpa izin `SOURCE VERIFIED` |
+| Pendapatan per unit bermakna | Bergantung bagan akun memisah pendapatan per layanan (`OQ-239-1`) | Kesiapan cutover; laporan tetap benar dengan baris "Belum teratribusi" |
 | Automated test | Tidak ada | `ACC-DEC-081` dan kesepakatan kerja Rizki |

@@ -1692,3 +1692,124 @@ Skenario `F94`..`F110` dirinci di `testing/acceptance-test-matrix.md` bagian 10.
 | `ACC-DEC-235` | Pengesahan turunan teknis — terutama butir 7 (kunci bersamaan memakai kunci advisory bersama/eksklusif per badan hukum dan transaksi baru di `PostAsync`), butir 10 (jurnal Ditolak ikut dihitung peringatan), dan butir 3 (kunci tetap berlaku sesudah periode dibuka kembali) | **Tertutup** — disahkan `GATE-DESAIN-1203` | Rizki |
 | Izin migration `AddAccountGroupLock` | Rizki membuat dan menerapkan sendiri | **Tertutup** — izin diberikan Rizki 3 Desember 2026 (pertanyaan pilihan saat `plan-module-delivery`) | Rizki |
 | Izin data uji | Kunci dan riwayat permanen di DB dev (periode 2031-01, grup uji 1-5000), Draft uji, jurnal `Posted` uji | Tidak memblokir desain; ditanyakan saat uji | Rizki |
+
+## 37. Amendment ACC-FIN-003 — Pusat Biaya/Pusat Laba dan Alokasi Biaya *(3 Desember 2026, **`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-236`..`254` (approved Rizki 3 Desember 2026), turunan `255`, `256` (disahkan `GATE-DESAIN-1203B`);
+`02-backend-architecture.md` bagian 32; `03-frontend-architecture.md` bagian 22; kontrak `ACC-API-0.24`,
+`ACC-VALIDATION-0.19`, `ACC-PERMISSION-0.15`, `ACC-STATE-0.9`; `erd/data-dictionary.md` bagian 27;
+`flowcharts/13-alokasi-biaya.md`; `testing/acceptance-test-matrix.md` bagian 11.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan ulang sebagai berkas `evidence` tersendiri. Alasannya: kemampuan
+ini sudah dipetakan (`finishing/01-capability-map-finishing.md` baris ACC-FIN-003, `Missing`; dicek ulang di source
+`cf0882ac` 3 Desember 2026 dan masih berlaku, dengan satu fakta tambahan tentang unit pada jurnal kejadian); seluruh
+aturan bisnisnya — termasuk dasar alokasi yang oleh peta kemampuan ditandai "wajib diputuskan pemilik proses" —
+ditutup `ACC-DEC-236`..`254` oleh pemilik proses; kemampuannya pelaporan manajemen dan pembebanan internal di dalam
+pembukuan Accounting, tanpa dampak billing, tarif, klaim, atau keselamatan klinis; dan tidak ada open question
+berpenanda `BLOCKING` di luar pengesahan turunan teknis. Arsitektur domain: `DOMAIN_ARCHITECTURE_NOT_RUN` dengan
+alasan yang sama; master unit biaya milik HR hanya dibaca.
+
+### 37.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Pengelola alokasi membuka menu Alokasi Biaya, menyiapkan akun alokasi, klasifikasi unit, peta akun pendapatan, dan aturan alokasi |
+| **Titik akhir** | Biaya unit penunjang satu bulan terbagi ke pusat laba lewat satu jurnal alokasi yang disetujui orang kedua dan disahkan; laporan Laba Rugi per Unit menampilkan pendapatan, beban langsung, alokasi, dan laba sebelum/sesudah alokasi per unit dengan total yang sama dengan Laba Rugi; alokasi dapat diulang lewat pembalikan bila bebannya berubah; daftar periksa penutupan memperingatkan alokasi yang belum dijalankan atau usang |
+| **Bukan bagian amendment** | Pengelolaan unit biaya (HR); unit per kejadian dari modul sumber; anggaran dan target per unit; penyusutan per unit; metode bertingkat dan distribusi ganda; angka statistik wajib per periode atau tarikan otomatis; aturan per akun beban; pembanding tahun lalu di laporan per unit; riwayat klasifikasi berlaku-mulai; impor CSV aturan |
+
+### 37.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-ALC-1` | Pusat laba sebagai klasifikasi unit di Accounting dan atribusi pendapatan lewat peta akun | `ACC-FIN-003` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md) — `Missing` ("konsep pusat laba"); `ACC-DEC-238`..`240`, `251`, `252` |
+| `MH-ALC-2` | Aturan alokasi metode langsung dengan angka dasar per tujuan, dan dua akun alokasi khusus | `ACC-FIN-003` ("aturan alokasi"); `ACC-DEC-241`..`244`, `254` |
+| `MH-ALC-3` | Simulasi, jurnal alokasi `JA` lewat alur jurnal yang ada, dan Alokasi Ulang | `ACC-FIN-003` ("simulasi, jurnal alokasi"); `ACC-DEC-245`..`247` |
+| `MH-ALC-4` | Laporan Laba Rugi per Unit beserta rincian per akun | `ACC-FIN-003` ("laporan per unit"); `ACC-DEC-250`, `253` |
+| `MH-ALC-5` | Hak `CostAllocation` dan peringatan daftar periksa penutupan | `ACC-DEC-248`, `249` |
+
+### 37.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Unit per kejadian dari Billing/Finance/Farmasi | `ACC-DEC-236` butir b | Peta akun pendapatan → pusat laba (`ACC-DEC-239`, `240`) |
+| Metode bertingkat / distribusi ganda | `ACC-DEC-241` | Metode langsung; layanan antarpenunjang diabaikan |
+| Angka statistik bulanan wajib, tarikan otomatis | `ACC-DEC-242`, `236` butir e | Angka per tujuan disunting sebelum alokasi bila berubah |
+| Anggaran dan target per unit | ACC-FIN-013, `OQ-159-2` | Laporan per unit realisasi saja |
+| Penyusutan per unit | ACC-FIN-023 (`OQ-236-1`) | Penyusutan tercatat di unit aturan posting; ikut kolam bila unit itu Unit Penunjang |
+| Pembanding tahun lalu di laporan per unit | `ACC-DEC-255` butir 13 | Laporan per unit per bulan; Laba Rugi tetap punya pembanding |
+
+### 37.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-101` | E-FIN-12 Alokasi biaya | Klasifikasi unit biaya Pusat Laba/Unit Penunjang/kosong di tabel Accounting; penjaga perubahan peran yang dipakai aturan atau peta; log lama → baru | `MISSING / NEW` | `238`, `251`, `252`, `255` |
+| `FR-FIN-102` | E-FIN-12 | Peta akun Pendapatan (grup atau penerima transaksi) → Pusat Laba, diwarisi turunan, peta terdekat menang; log lama → baru | `MISSING / NEW` | `239`, `252`, `255` |
+| `FR-FIN-103` | E-FIN-12 | Aturan per Unit Penunjang: satuan, tujuan Pusat Laba, angka dasar; satu aturan per unit; aktif/nonaktif; hapus; ganti seluruh tujuan; log angka lama → baru | `MISSING / NEW` | `241`..`243`, `255` |
+| `FR-FIN-104` | E-FIN-12 | Dua akun alokasi khusus per badan hukum; terkunci sesudah dipakai `JA` | `MISSING / NEW` | `244`, `255` |
+| `FR-FIN-105` | E-FIN-12 | Simulasi satu periode: kolam dari beban Posted, porsi, nominal dengan aturan pembulatan, aturan dilewati/tidak sah, unit belum diklasifikasi, keadaan alokasi; tidak disimpan | `MISSING / NEW` | `243`, `246`, `251`, `255` |
+| `FR-FIN-106` | E-FIN-12 | Buat Jurnal Alokasi: satu `JA` Menunggu Persetujuan per badan hukum × periode, tanggal akhir periode, 1 kredit + n debit per aturan, jejak angka tersimpan; satu alokasi hidup | `MISSING / NEW` | `244`, `246`, `255` |
+| `FR-FIN-107` | E-FIN-12 | `JA` melewati syarat jurnal 1–11 saat lahir; disetujui/disahkan lewat layar Jurnal (empat mata); tidak dapat disunting; `JA` Ditolak tidak dapat diajukan ulang tetapi boleh dihapus | `EXTEND` | `246`, `247` |
+| `FR-FIN-108` | E-FIN-12 | Alokasi Ulang beralasan: `JB` pembalik lewat `ReverseAsync` yang ada; alokasi lama Digantikan sesudah `JB` sah; status alokasi diturunkan dari jurnal | `MISSING / NEW` + `EXISTING / REUSE` | `247`, `255` |
+| `FR-FIN-109` | E-FIN-12 | Jenis jurnal `JA` lewat seeder; periode `Open` dan `SoftClosed` menerima `JA` | `EXTEND` | `245` |
+| `FR-FIN-110` | E-FIN-12 | Syarat 11: akun alokasi hanya di `JA`, `JT`, dan pembalikan penuhnya; diperiksa Ajukan, Sahkan, sah dari kejadian, penyesuaian | `EXTEND` | `254` |
+| `FR-FIN-111` | E-FIN-12 | Jenis `JA` ditolak untuk jurnal manual dan template; akun alokasi ditolak di aturan posting | `EXTEND` | `254`, `256` |
+| `FR-FIN-112` | E-FIN-12 | Daftar periksa penutupan: peringatan `ALLOCATION_NOT_RUN` dan `ALLOCATION_STALE`, tidak menahan | `EXTEND` | `248` |
+| `FR-FIN-113` | E-FIN-12 | Laporan Laba Rugi per Unit: kelompok, lima kolom, subtotal, total = Laba Rugi, catatan | `MISSING / NEW` | `240`, `250`..`252` |
+| `FR-FIN-114` | E-FIN-12 | Rincian satu baris laporan per akun, sebelum dan sesudah alokasi | `MISSING / NEW` | `250` |
+| `FR-FIN-115` | E-FIN-12 | CSV ringkasan, cetak, log baca/unduh tanpa rupiah | `MISSING / NEW` | `255` butir 13 |
+| `FR-FIN-116` | E-FIN-12 | Resource `CostAllocation` (`Read`, `Update`, `Generate`); laporan `GeneralLedger : Read` | `MISSING / NEW` | `249` |
+| `FR-FIN-117` | E-FIN-12 | Menu Laba Rugi per Unit sesudah Laba Rugi dan Alokasi Biaya sesudah Rekap Akun Pajak; layar `FE-A1`..`A5`, `FE-U1`..`U2` | `MISSING / NEW` | `253` |
+| `FR-FIN-118` | E-FIN-12 | Buku besar menandai jurnal `JA` sebagai asal "Alokasi Biaya" | `EXTEND` | `255` |
+| `FR-FIN-119` | E-FIN-12 | Buat Jurnal Alokasi bersamaan tidak menghasilkan dua alokasi hidup | `MISSING / NEW` | `255` butir 10 |
+
+Nol epic berstatus `OPEN DECISION`.
+
+### 37.5 Skenario UAT
+
+Skenario `F111`..`F135` dirinci di `testing/acceptance-test-matrix.md` bagian 11.
+
+| Kelompok | Jalur berhasil | Jalur gagal / tertahan |
+|---|---|---|
+| Pengaturan | `F111`, `F113`, `F114`, `F115`, `F116` | `F111` (nilai salah), `F112`, `F113` (akun/unit salah), `F114` (aturan salah), `F116` (akun terpakai) |
+| Simulasi dan jurnal alokasi | `F117`, `F118`, `F125` | `F119`, `F120` |
+| Koreksi | `F121` | `F122` |
+| Penjaga jurnal | `F123` (pembalikan penuh lolos), `F135` (`JT`) | `F123`, `F124` |
+| Daftar periksa | `F126` | `F126` (usang) |
+| Laporan | `F127`, `F128`, `F129`, `F131` | `F127`/`F128` (periode dan baris salah) |
+| Hak dan layar | `F132`, `F133`, `F134` | `F130`, `F132`/`F134` (tanpa hak) |
+
+### 37.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | 17 endpoint `CostAllocation` dan 3 endpoint laporan berdiri persis `ACC-API-0.24` dengan hak `ACC-PERMISSION-0.15` | Swagger, JSON |
+| 2 | Migration `AddCostAllocation` hanya berisi tujuh `CreateTable` beserta index-nya, dibuat dan diterapkan Rizki | Isi berkas migration, `__EFMigrationsHistory` |
+| 3 | Satu baris `Program.cs`, nol `DbSet` baru, nol kolom baru di tabel lama, `MstCostCenter` tidak disunting, `AccAccountingEventService` tidak disunting | Diff |
+| 4 | `F117`/`F118`: kolam dari jurnal Posted saja, pembulatan, `JA` seimbang dan lahir Menunggu Persetujuan, jejak sama dengan simulasi, empat mata | JSON |
+| 5 | `F119`/`F120`: alokasi kedua `409`, aturan tidak sah dan tanpa kolam `422`, `JA` tidak dapat disunting dan diajukan ulang, `JA` Ditolak dapat dihapus | JSON |
+| 6 | `F121`: Alokasi Ulang lewat `JB`, status Pembalikan Diproses → Digantikan, alokasi baru dari kolam terkini | JSON, kutipan log |
+| 7 | `F123`/`F124`: syarat 11 dan penolakan jenis `JA` | JSON |
+| 8 | `F126`: dua peringatan daftar periksa, tidak menahan | JSON |
+| 9 | `F127`/`F128`: total laporan per unit = laba bersih Laba Rugi; total Alokasi = 0; peta menang atas unit di baris | JSON |
+| 10 | `F130`: `403` per hak | JSON |
+| 11 | `F132`..`F134`: layar sesuai skema bagian 22, termasuk keadaan tanpa hak | Tangkapan |
+| 12 | Regresi bagian 11: tanpa pengaturan, jalur jurnal, kejadian, jurnal berulang, tutup tahun, aturan posting, daftar periksa, dan laporan lama tidak berubah | JSON regresi |
+| 13 | `F119` (periode `Closed`) dan `F135` diuji atau berstatus `SOURCE VERIFIED` dengan rujukan baris source | Laporan task |
+| 14 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 15 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+
+### 37.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-11` | Backend: model, konfigurasi, migration (Rizki), seeder `JA`, pengaturan (klasifikasi, peta, aturan, akun) + log → backend: simulasi, Buat Jurnal Alokasi, riwayat, Alokasi Ulang, perlakuan `JA` dan syarat 11 di jalur jurnal, aturan periode, daftar periksa, asal buku besar → backend: laporan per unit + CSV → frontend: Alokasi Biaya (pengaturan + proses + riwayat + rincian) → frontend: Laba Rugi per Unit. Pembagian kartu dan pasangan BE/FE ditetapkan `plan-module-delivery` | `FIN-10` selesai (development, 3 Desember 2026); `GATE-DESAIN-1203B` (3 Desember 2026); izin migration (diberikan 3 Desember 2026). Kartu: `BE-ACC-FIN-003-01`..`04`, `FE-ACC-FIN-003-01`..`03` (roadmap finishing revisi 8) |
+| `POST-AMENDMENT` | Unit per kejadian dari modul sumber; metode bertingkat; pembanding tahun lalu; anggaran/target per unit; penyusutan per unit — bila kelak diputuskan | Keputusan baru |
+
+### 37.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `OQ-255-1` | Pengesahan `ACC-DEC-255` dan `256` — terutama pengecualian `JT` (`254` butir 4), urutan dua langkah Alokasi Ulang (`255` butir 9), akun alokasi wajib akun baru yang belum pernah dipakai (`255` butir 17), satu baris `Program.cs` (`256`), dan koreksi bunyi `245` butir 1 (jenis `JA` global) | **Tertutup** — `GATE-DESAIN-1203B`, 3 Desember 2026 | Rizki |
+| Izin migration `AddCostAllocation` | Rizki membuat dan menerapkan sendiri | **Tertutup** — izin diberikan Rizki 3 Desember 2026 (pertanyaan pilihan saat `plan-module-delivery`) | Rizki |
+| `OQ-239-1` | Apakah bagan akun memisah pendapatan per layanan | Tidak — kesiapan uji dan cutover | Rizki |
+| Izin data uji | Akun Beban uji baru, klasifikasi, aturan, jurnal beban uji Posted, jurnal `JA`/`JB` Sah permanen di 2031-01 dan periode `SoftClosed`, seed `JA` | Tidak memblokir desain; ditanyakan saat uji | Rizki |

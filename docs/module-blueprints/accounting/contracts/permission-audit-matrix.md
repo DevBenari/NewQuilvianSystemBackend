@@ -557,3 +557,60 @@ Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek mua
    backend.
 4. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
    `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
+
+## `ACC-PERMISSION-0.15` — Pusat Biaya/Pusat Laba dan Alokasi Biaya *(**`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-249`, `252` butir 3, `255` butir 14–15; kontrak `ACC-API-0.24`; `02-backend-architecture.md` bagian
+32.16–32.17. **Satu Resource baru `CostAllocation`** di modul akses baru `ACCOUNTING_COST_ALLOCATION`, dengan tiga
+aksi: `Read`, `Update`, `Generate`. Muncul di Akses Role dari `[AccessController]`; belum ada peran yang
+memegangnya sampai admin mencentang. Laporan per unit memakai `GeneralLedger : Read` yang ada.
+
+### Hak akses per endpoint
+
+| Endpoint | Resource | Action (`[AccessAction]` arg 1) | `AccessType` | Atribut | Dicatat? |
+|---|---|---|---|---|---|
+| `GET /cost-allocation/cost-centers`, `/revenue-account-mappings`, `/rules`, `/rules/{id}`, `/settings`, `/simulation`, `/runs`, `/runs/{id}` | `CostAllocation` | `Read` | `Read` | `[AccessPermission("CostAllocation", "Read")]` | Tidak |
+| `PUT /cost-allocation/cost-centers/{costCenterId}/classification` | `CostAllocation` | `Update` | `Update` | `[AccessPermission("CostAllocation", "Update")]` | **Ya** — `CostAllocation.Classification` |
+| `PUT /cost-allocation/revenue-account-mappings/{accountId}` | `CostAllocation` | `Update` | `Update` | `[AccessPermission("CostAllocation", "Update")]` | **Ya** — `CostAllocation.RevenueMapping` |
+| `POST /cost-allocation/rules`, `PUT /rules/{id}`, `PATCH /rules/{id}/status`, `DELETE /rules/{id}` | `CostAllocation` | `Update` | `Update` | `[AccessPermission("CostAllocation", "Update")]` | **Ya** — `CostAllocation.RuleCreate`, `RuleUpdate`, `RuleStatus`, `RuleDelete` |
+| `PUT /cost-allocation/settings` | `CostAllocation` | `Update` | `Update` | `[AccessPermission("CostAllocation", "Update")]` | **Ya** — `CostAllocation.Setting` |
+| `POST /cost-allocation/runs` | `CostAllocation` | `Generate` | `Create` | `[AccessPermission("CostAllocation", "Generate")]` | **Ya** — `CostAllocation.Generate` |
+| `POST /cost-allocation/runs/{id}/reallocate` | `CostAllocation` | `Generate` | `Create` | `[AccessPermission("CostAllocation", "Generate")]` | **Ya** — `CostAllocation.Reallocate` |
+| `GET /general-ledger/unit-income-statement`, `/detail` | `GeneralLedger` | `Read` | `Read` | `[AccessPermission("GeneralLedger", "Read")]` | **Ya** — `FinancialStatement.UnitIncomeStatement` |
+| `GET /general-ledger/unit-income-statement/export` | `GeneralLedger` | `Read` | `Read` | `[AccessPermission("GeneralLedger", "Read")]` | **Ya** — `GeneralLedger.Export` |
+| `POST /journals/{id}/approve`, `/post` atas `JA` atau `JB` pembaliknya (lama) | `Journal` | `Approve` / `Post` | — | Tidak berubah | Ya — log jurnal lama |
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `CostAllocation.Classification` | Ubah klasifikasi, berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | "Klasifikasi {kode} {nama}: {lama} → {baru}." | — |
+| `CostAllocation.RevenueMapping` | Ubah peta | "Peta akun {kode} {nama}: {lama} → {baru}." | — |
+| `CostAllocation.RuleCreate` / `RuleUpdate` / `RuleStatus` / `RuleDelete` | Tulis aturan | Kode sumber, satuan, angka per tujuan; pada ubah, lama → baru per tujuan; aktif/nonaktif | Rupiah |
+| `CostAllocation.Setting` | Ubah akun alokasi | Kode dan nama kedua akun, lama → baru | — |
+| `CostAllocation.Generate` | Buat Jurnal Alokasi | Nomor `JA`, periode, jumlah aturan dan baris; pada penolakan, pesan galatnya | Rupiah |
+| `CostAllocation.Reallocate` | Alokasi Ulang | Nomor `JA`, nomor `JB`, periode, alasan | Rupiah |
+| `FinancialStatement.UnitIncomeStatement` | Baca ringkasan atau rincian | Badan hukum, periode, baris yang dibuka | Rupiah |
+| `GeneralLedger.Export` | Unduh CSV | Badan hukum, periode, nama berkas | Rupiah |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Pelaku dan waktu dibaca
+`LoggerService` dari klaim permintaan. Membaca pengaturan, simulasi, dan riwayat alokasi tidak dicatat
+(`ACC-DEC-255` butir 14). Jejak bisnis angka alokasi disimpan terpisah di `AccCostAllocationRunLine` dan tidak pernah
+diubah.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. **Empat mata ada di jurnal, bukan di aturan.** Pembuat `JA` (pemegang `Generate`) tidak dapat menyetujui `JA`
+   buatannya sendiri — aturan jurnal yang ada (`PeriksaBukanJurnalSendiri`). Hal yang sama berlaku untuk `JB` hasil
+   Alokasi Ulang. Aturan dan angka dasar tidak butuh persetujuan orang kedua (`ACC-DEC-249` butir 6).
+2. **`Generate` mencakup pembalikan.** Alokasi Ulang memanggil pembalikan jurnal tanpa menuntut `Journal : Reverse`
+   (`ACC-DEC-249` butir 4). Pembalikan penuh `JA` dari layar Jurnal tetap mungkin bagi pemegang `Journal : Reverse`,
+   dengan akibat yang sama.
+3. **Pembaca laporan tidak butuh `CostAllocation`.** Laporan per unit hanya `GeneralLedger : Read`, sehingga
+   Direksi dan kepala unit dapat membacanya tanpa melihat pengaturan (`ACC-DEC-253` butir 3).
+4. **Layar membaca hak lewat `usePermission`** (pola layar Accounting); penolakan sesungguhnya tetap `403` dari
+   backend. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`).
+5. **Unit biaya dibaca tanpa hak HR.** Daftar unit di layar Alokasi Biaya datang dari `GET /cost-allocation/
+   cost-centers` (hak `CostAllocation : Read`), bukan dari endpoint unit biaya HR, sehingga pengguna Accounting tidak
+   perlu hak master data HR.

@@ -3976,3 +3976,816 @@ pada grup uji yang sudah nonaktif (1-5000 UJI COA Grup), lalu dibuka lagi di akh
 memakai Draft uji yang dihapus sesudahnya; yang butuh jurnal `Posted` baru, jurnal `JT`, atau kejadian modul lain
 berstatus `SOURCE VERIFIED` bila izin tidak diberikan. DB dev tidak punya periode `Closed`, sehingga penolakan
 periode `Closed` dan pindah induk pada kunci periode `Closed` berstatus `SOURCE VERIFIED`.
+
+## 32. Amendment 3 Desember 2026 — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003) — **approved** Rizki (`GATE-DESAIN-1203B`)
+
+Dasar: `ACC-DEC-236`..`254` (approved Rizki 3 Desember 2026, `grill-me`), turunan teknis `ACC-DEC-255` dan
+`256` (disahkan `GATE-DESAIN-1203B`, 3 Desember 2026). Source acuan: `rizkiG` `cf0882ac`, `RizkiV2` `40272c45c`. Arsitektur
+domain rumah sakit: `NOT_RUN` — pelaporan manajemen dan pembebanan internal di dalam pembukuan Accounting sendiri;
+tidak mengubah tarif, tagihan, klaim, maupun keselamatan klinis, dan tidak menyentuh modul sumber kejadian
+(`ACC-DEC-236` butir b). `MstCostCenter` milik HR Master Data hanya **dibaca** (`ACC-DEC-236` butir a).
+
+**Ringkasnya:** folder subdomain baru `CostAllocation/` berisi tujuh tabel baru — klasifikasi unit, peta akun
+pendapatan, aturan alokasi beserta tujuannya, pengaturan dua akun alokasi, dan jejak setiap jurnal alokasi —
+satu controller baru `CostAllocationController` (modul akses baru `ACCOUNTING_COST_ALLOCATION`, Resource
+`CostAllocation`: `Read`, `Update`, `Generate`), satu layanan baru `AccCostAllocationService` (satu baris
+`AddScoped` di blok Accounting `Program.cs`, `ACC-DEC-256`), dan satu migration `AddCostAllocation` yang dibuat
+Rizki sendiri. Jenis jurnal baru `JA` diisi lewat seeder jenis jurnal yang ada. Laporan Laba Rugi per Unit menjadi
+berkas `partial` baru `AccGeneralLedgerService.UnitIncomeStatement.cs` dengan tiga endpoint di
+`GeneralLedgerController`. Jalur lama yang disentuh: `AccJournalService` (syarat 11 dan perlakuan `JA`),
+`AccAccountingPeriodService` (aturan periode `JA`), `AccPeriodClosingService` (dua peringatan),
+`AccPostingRuleService` dan `AccRecurringJournalService` (penolakan saat simpan), `AccountingMasterDataSeeder`
+(+`JA`), dan `LedgerSourceKind` (+`CostAllocation`).
+
+**Contoh ujung ke ujung.** November 2026. Pengaturan sudah ada sejak awal bulan: LDR-01 Laundry dan IT-01 IT
+diklasifikasi Unit Penunjang; RI-01 Rawat Inap, IGD-01 IGD, OK-01 Kamar Operasi, dan RAD-01 Radiologi Pusat Laba;
+4-1200 Pendapatan Radiologi dipetakan ke RAD-01; aturan Laundry (satuan "kg cucian": RI-01 1.200, IGD-01 500,
+OK-01 300) dan aturan IT (satuan "perangkat": RI-01 7, IGD-01 5, RAD-01 3); akun alokasi 6-9200 Alokasi Biaya
+Keluar dan 6-9100 Beban Alokasi Masuk. 6 Desember staf akuntansi membuka **Alokasi Biaya**, memilih November 2026,
+dan membaca simulasi: kolam Laundry Rp 20.000.000 (Gaji 12 jt, Listrik 5 jt, Bahan Kimia 3 jt dari jurnal Sah) →
+RI-01 Rp 12.000.000, IGD-01 Rp 5.000.000, OK-01 Rp 3.000.000; kolam IT Rp 30.000.000 → RI-01 Rp 14.000.000,
+IGD-01 Rp 10.000.000, RAD-01 Rp 6.000.000; peringatan "1 unit belum diklasifikasi: HD-01 Hemodialisa, beban
+Rp 8.000.000". Ia menekan **Buat Jurnal Alokasi** → JA/2026/11/00001 lahir **Menunggu Persetujuan** dengan delapan
+baris (dua kredit 6-9200 di LDR-01 dan IT-01, enam debit 6-9100), tanggal akuntansi 30 November 2026; jejak angka
+dasar dan porsinya tersimpan. Accounting Manager menyetujui dan mengesahkannya dari layar Jurnal. Direksi membuka
+**Laba Rugi per Unit** November: Rawat Inap Laba Sebelum Alokasi Rp 120 jt, Alokasi −Rp 26 jt, Laba Sesudah
+Rp 94 jt; Laundry dan IT Sesudah Alokasi Rp 0; total sama dengan Laba Rugi November. 8 Desember masuk `JP`
++Rp 2.000.000 beban Laundry November; daftar periksa November menampilkan peringatan "Alokasi usang — LDR-01
+Laundry: tersimpan Rp 20.000.000, terkini Rp 22.000.000". Staf menekan **Alokasi Ulang** dengan alasan → `JB`
+pembalik JA-00001 lahir Menunggu Persetujuan; sesudah `JB` Sah, JA-00001 berstatus Digantikan dan staf membuat
+JA/2026/11/00002 dari kolam terkini.
+
+### 32.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Unit biaya (pusat biaya) | HR Master Data — `MstCostCenter` | Dibaca: `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`. Tidak ada kolom yang ditambah | **Tidak** — `ACC-DEC-236` butir a |
+| Klasifikasi Pusat Laba / Unit Penunjang | Accounting — `CostAllocation` | **Baru**: `AccCostCenterClassification` | — |
+| Peta akun pendapatan → pusat laba | Accounting — `CostAllocation` | **Baru**: `AccRevenueAccountMapping` | — |
+| Aturan alokasi dan angka dasarnya | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationRule`, `AccCostAllocationRuleTarget` | — |
+| Dua akun alokasi per badan hukum | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationSetting` | Tidak — kolom `AccAccountingConfiguration` sengaja tidak dipakai (bagian 32.8) |
+| Jejak setiap jurnal alokasi | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationRun`, `AccCostAllocationRunLine` | — |
+| Jurnal dan barisnya | Accounting — `JournalManagement` | Jurnal `JA` dibuat lewat `CreateAsync` + `SubmitAsync` yang ada; pembalik lewat `ReverseAsync` yang ada; syarat 11 baru | Tidak |
+| Jenis jurnal | Accounting — `MasterData/JournalType` | + satu baris global `JA` lewat seeder yang ada | Tidak |
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | Dibaca: jenis, induk, penerima transaksi, aktif, control account | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca; aturan jenis jurnal per status bertambah `JA`; daftar periksa bertambah dua peringatan | Tidak |
+| Aturan posting, template berulang | Accounting — `MasterData/PostingRule`, `RecurringJournal` | Penolakan baru saat disimpan | Tidak |
+| Kejadian modul lain | Accounting — `AccountingEvent` | Tidak diubah. Unit pada jurnal kejadian tetap disalin dari aturan posting; laporan per unit menutup celahnya lewat peta akun | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum | Tidak |
+
+**Mengapa folder subdomain sendiri.** Kemampuan ini punya Resource hak sendiri (`ACC-DEC-249`), tabelnya tidak
+dimiliki subdomain lain, dan `Budget/` (ACC-FIN-013) sudah menjadi preseden folder subdomain sejajar
+`JournalManagement/`. Prefix `Acc` sudah terdaftar untuk `AccountingManagement`; folder baru di bawahnya tercakup
+baris itu, sama seperti `Budget/`. Tidak ada pendaftaran registry baru.
+
+### 32.2 Class diagram — pengaturan
+
+```mermaid
+classDiagram
+    class CostAllocationController {
+        <<Baru>>
+        +GetCostCenters(legalEntityId)
+        +SetClassification(costCenterId, request)
+        +GetRevenueAccountMappings(legalEntityId)
+        +SetRevenueAccountMapping(accountId, request)
+        +GetRules(legalEntityId)
+        +GetRule(id)
+        +CreateRule(request)
+        +UpdateRule(id, request)
+        +SetRuleStatus(id, request)
+        +DeleteRule(id)
+        +GetSetting(legalEntityId)
+        +SaveSetting(request)
+    }
+    class AccCostAllocationService {
+        <<Baru>>
+        +IdAkunAlokasiAsync(db, legalEntityId)$
+    }
+    class AccCostCenterClassification {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +CostCenterId Guid
+        +Classification CostCenterClassification
+    }
+    class AccRevenueAccountMapping {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountId Guid
+        +CostCenterId Guid
+    }
+    class AccCostAllocationRule {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +SourceCostCenterId Guid
+        +BasisUnitName string
+        +Description string?
+        +IsActive bool
+    }
+    class AccCostAllocationRuleTarget {
+        <<Baru>>
+        +Id Guid
+        +RuleId Guid
+        +TargetCostCenterId Guid
+        +BasisValue decimal
+    }
+    class AccCostAllocationSetting {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AllocationOutAccountId Guid
+        +AllocationInAccountId Guid
+    }
+    class CostCenterClassification {
+        <<Baru, enum>>
+        ProfitCenter = 1
+        SupportUnit = 2
+    }
+    class MstCostCenter {
+        <<Sudah ada, milik HR>>
+    }
+    class AccChartOfAccount {
+        <<Sudah ada>>
+    }
+    CostAllocationController --> AccCostAllocationService
+    AccCostAllocationService --> AccCostCenterClassification
+    AccCostAllocationService --> AccRevenueAccountMapping
+    AccCostAllocationService --> AccCostAllocationRule
+    AccCostAllocationService --> AccCostAllocationSetting
+    AccCostAllocationRule "1" --> "1..*" AccCostAllocationRuleTarget
+    AccCostCenterClassification --> MstCostCenter
+    AccCostCenterClassification --> CostCenterClassification
+    AccRevenueAccountMapping --> AccChartOfAccount
+    AccRevenueAccountMapping --> MstCostCenter
+    AccCostAllocationRule --> MstCostCenter : sumber
+    AccCostAllocationRuleTarget --> MstCostCenter : tujuan
+    AccCostAllocationSetting --> AccChartOfAccount : dua akun
+```
+
+### 32.3 Class diagram — proses dan laporan
+
+```mermaid
+classDiagram
+    class CostAllocationController {
+        <<Baru>>
+        +GetSimulation(legalEntityId, periodCode)
+        +Generate(request)
+        +GetRuns(legalEntityId, fiscalYear)
+        +GetRun(id)
+        +Reallocate(id, request)
+    }
+    class AccCostAllocationService {
+        <<Baru, partial .Run.cs>>
+        +GetSimulationAsync(legalEntityId, periodCode)
+        +GenerateAsync(request, actor)
+        +GetRunsAsync(legalEntityId, fiscalYear)
+        +GetRunAsync(id)
+        +ReallocateAsync(id, request, actor)
+        +HitungKolamAsync(db, legalEntityId, periode, idUnit)$
+        +KeadaanAlokasiPeriodeAsync(db, legalEntityId, periode)$
+    }
+    class AccCostAllocationRun {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +JournalId Guid
+        +RuleCount int
+        +TotalAmount decimal
+    }
+    class AccCostAllocationRunLine {
+        <<Baru>>
+        +Id Guid
+        +RunId Guid
+        +RuleId Guid
+        +SourceCostCenterId Guid
+        +BasisUnitName string
+        +PoolAmount decimal
+        +TotalBasisValue decimal
+        +TargetCostCenterId Guid
+        +BasisValue decimal
+        +Proportion decimal
+        +Amount decimal
+        +LineOrder int
+    }
+    class AccJournalService {
+        <<Diperbarui>>
+        +CreateAsync(request, actor)
+        +SubmitAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+    }
+    class AccJournal {
+        <<Sudah ada>>
+    }
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetUnitIncomeStatement(query)
+        +GetUnitIncomeStatementDetail(query)
+        +ExportUnitIncomeStatement(query)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial .UnitIncomeStatement.cs>>
+        +GetUnitIncomeStatementAsync(query)
+        +GetUnitIncomeStatementDetailAsync(query)
+        +BuildUnitIncomeStatementCsvAsync(query)
+    }
+    CostAllocationController --> AccCostAllocationService
+    AccCostAllocationService --> AccJournalService : buat JA, balik JA
+    AccCostAllocationService --> AccCostAllocationRun
+    AccCostAllocationRun "1" --> "1..*" AccCostAllocationRunLine
+    AccCostAllocationRun --> AccJournal : JournalId
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService ..> AccCostAllocationService : baca klasifikasi, peta, akun alokasi
+```
+
+### 32.4 Class diagram — penjaga di jalur lain
+
+```mermaid
+classDiagram
+    class AccJournalService {
+        <<Diperbarui>>
+        -PeriksaSembilanSyaratAsync(jurnal)
+        +CreateManualAsync(request, actor)
+        +UpdateAsync(id, request, actor)
+        +SubmitAsync(id, actor)
+        +DeleteAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+        -TindakanTersedia(...)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui>>
+        +AlasanPenolakanJenisJurnal(status, nama, kode)$
+        +JenisJurnalYangDiterima(status)$
+    }
+    class AccPeriodClosingService {
+        <<Diperbarui>>
+        +GetChecklistAsync(periodId)
+    }
+    class AccPostingRuleService {
+        <<Diperbarui>>
+    }
+    class AccRecurringJournalService {
+        <<Diperbarui>>
+    }
+    class AccountingMasterDataSeeder {
+        <<Diperbarui>>
+    }
+    class LedgerSourceKind {
+        <<Diperbarui, enum>>
+        CostAllocation = 6
+    }
+    class AccCostAllocationService {
+        <<Baru>>
+        +IdAkunAlokasiAsync(db, legalEntityId)$
+        +KeadaanAlokasiPeriodeAsync(db, legalEntityId, periode)$
+    }
+    AccJournalService ..> AccCostAllocationService : syarat 11
+    AccPeriodClosingService ..> AccCostAllocationService : dua peringatan
+    AccPostingRuleService ..> AccCostAllocationService : tolak akun alokasi
+```
+
+`AccAccountingEventService` tidak disunting: jurnal kejadian yang menyentuh akun alokasi tertolak syarat 11 di
+`SahkanDariKejadianAsync`, dan kejadian menjadi `Gagal` lewat jalur yang ada. Dalam praktik ini tidak terjadi,
+karena aturan posting sudah menolak akun alokasi saat disimpan (`ACC-DEC-254` butir 3).
+
+### 32.5 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccCostCenterClassification` | Baru | `CostAllocation/Models/AccCostCenterClassification.cs` | Satu peran per unit biaya: Pusat Laba atau Unit Penunjang (`ACC-DEC-238`). Mengosongkan klasifikasi = `IsDelete = true` | — | — |
+| `AccRevenueAccountMapping` | Baru | `CostAllocation/Models/AccRevenueAccountMapping.cs` | Satu akun Pendapatan (grup atau penerima transaksi) → satu Pusat Laba (`ACC-DEC-239`, `255` butir 4) | — | — |
+| `AccCostAllocationRule` | Baru | `CostAllocation/Models/AccCostAllocationRule.cs` | Satu aturan per Unit Penunjang: satuan dasar, keterangan, aktif (`ACC-DEC-242`, `243`) | — | — |
+| `AccCostAllocationRuleTarget` | Baru | `CostAllocation/Models/AccCostAllocationRuleTarget.cs` | Satu Pusat Laba tujuan beserta angka dasarnya | — | — |
+| `AccCostAllocationSetting` | Baru | `CostAllocation/Models/AccCostAllocationSetting.cs` | Dua akun alokasi per badan hukum (`ACC-DEC-244`) | — | — |
+| `AccCostAllocationRun` | Baru | `CostAllocation/Models/AccCostAllocationRun.cs` | Satu baris per jurnal `JA` yang pernah dibuat: badan hukum, periode, jurnal, jumlah aturan, total. Statusnya **diturunkan** dari jurnal (bagian 32.11), tidak disimpan | — | — |
+| `AccCostAllocationRunLine` | Baru | `CostAllocation/Models/AccCostAllocationRunLine.cs` | Jejak angka per aturan × tujuan pada saat `JA` dibuat (`ACC-DEC-242` butir 4) | — | — |
+| `CostCenterClassification` | Baru, enum | `CostAllocation/Enums/CostCenterClassification.cs` | `ProfitCenter = 1` ("Pusat Laba"), `SupportUnit = 2` ("Unit Penunjang"), `[Display(Name = ...)]` | — | — |
+| `CostAllocationRunStatus` | Baru, enum | `CostAllocation/Enums/CostAllocationRunStatus.cs` | Status turunan untuk respons (bagian 32.11) | — | — |
+| `CostAllocationPeriodState` | Baru, enum | `CostAllocation/Enums/CostAllocationPeriodState.cs` | Keadaan alokasi satu periode untuk simulasi dan daftar periksa | — | — |
+| Tujuh `*Configuration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/` | Tabel, FK `Restrict`, unique bersaring, index, presisi desimal (bagian 32.19) — pola `AccBudget*Configuration` | — | — |
+| `AccCostAllocationService` | Baru | `CostAllocation/Services/AccCostAllocationService.cs` | Pengaturan: klasifikasi, peta, aturan, akun alokasi (bagian 32.7–32.8). Static `IdAkunAlokasiAsync`, `PetaEfektifAsync`, `KlasifikasiAsync` | `CostAllocationController`; static: `AccJournalService`, `AccPostingRuleService`, `AccGeneralLedgerService` | Setiap tulis satu `SaveChangesAsync`; ganti tujuan aturan dalam satu transaksi |
+| `AccCostAllocationService` | Baru, `partial` | `CostAllocation/Services/AccCostAllocationService.Run.cs` | Simulasi, Buat Jurnal Alokasi, riwayat, Alokasi Ulang (bagian 32.9–32.11). Static `HitungKolamAsync`, `KeadaanAlokasiPeriodeAsync` | `CostAllocationController`; static: `AccPeriodClosingService` | Buat Jurnal Alokasi membuka transaksi + kunci advisory; Alokasi Ulang memakai transaksi `ReverseAsync` |
+| `CostAllocationController` | Baru | `CostAllocation/Controllers/CostAllocationController.cs` | 17 endpoint (bagian 32.16), log lewat pola `CatatAsync` controller Accounting | — | — |
+| `CostAllocationDtos` (berkas) | Baru | `CostAllocation/DTOs/CostAllocationDtos.cs` | Request/response di `ACC-API-0.24` | — | — |
+| `AccJournalService` | Diperbarui | `JournalManagement/Services/AccJournalService.cs` | Syarat 11 di `PeriksaSembilanSyaratAsync`; pemeriksaan akun alokasi di cabang penyesuaian `ReverseAsync`; `JA` tidak dapat disunting, `JA` Ditolak tidak dapat diajukan ulang tetapi boleh dihapus; jenis `JA` ditolak di `CreateManualAsync`/`UpdateAsync`; `TindakanTersedia` mengenali `JA` (bagian 32.12) | Controller jurnal, `AccCostAllocationService`, `AccAccountingEventService` | Tidak berubah |
+| `AccRecurringJournalService` | Diperbarui | `RecurringJournal/Services/AccRecurringJournalService.cs` | Template berjenis `JA` ditolak saat disimpan (di dua tempat yang sudah memanggil `AlasanControlAccountAsync`, baris 430 dan 1121) | `RecurringJournalController` | Tidak berubah |
+| `AccPostingRuleService` | Diperbarui | `MasterData/PostingRule/Services/AccPostingRuleService.cs` | Baris aturan posting pada akun alokasi ditolak (pemeriksaan baris, sekitar baris 562) | `PostingRuleController` | Tidak berubah |
+| `AccAccountingPeriodService` | Diperbarui | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | `SoftClosed` menerima `JA` (baris 378, bunyi pesan ikut); `JenisJurnalYangDiterima` memuat `JA` untuk `Open` dan `SoftClosed` (baris 406–407) | Jalur jurnal, layar periode | — |
+| `AccPeriodClosingService` | Diperbarui | `AccountingPeriod/Services/AccPeriodClosingService.cs` | Dua butir peringatan `ALLOCATION_NOT_RUN`, `ALLOCATION_STALE` (bagian 32.13) | `AccountingPeriodController` | — |
+| `AccountingMasterDataSeeder` | Diperbarui | `MasterData/Seeders/AccountingMasterDataSeeder.cs` | + `new JournalTypeDefinition("JA", "Jurnal Alokasi", "JA", true, true)` | `POST /master-data/journal-types/seed` | Tidak berubah |
+| `AccGeneralLedgerService` | Diperbarui, `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.UnitIncomeStatement.cs` | Laporan ringkasan dan rincian per unit (bagian 32.14); memakai `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SiapkanPeriodeLaporanAsync`, `SusunBagian` yang ada di kelas yang sama | `GeneralLedgerController` | Tidak |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildUnitIncomeStatementCsvAsync` (format `AccLedgerCsv`) | `GeneralLedgerController` | Tidak |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Movement.cs` | Asal jurnal `JA` → `LedgerSourceKind.CostAllocation`, label "Alokasi Biaya · {nama periode}" (bagian 32.15) | — | — |
+| `LedgerSourceKind` | Diperbarui, enum | `GeneralLedger/Enums/LedgerSourceKind.cs` | + `CostAllocation = 6` ("Alokasi Biaya"), ditambahkan di belakang | — | — |
+| `UnitIncomeStatementGroupKind` | Baru, enum | `GeneralLedger/Enums/UnitIncomeStatementGroupKind.cs` | `ProfitCenter = 1`, `SupportUnit = 2`, `Unclassified = 3`, `Unattributed = 4` | — | — |
+| `FinancialStatementDtos` (berkas) | Diperbarui | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | + DTO laporan per unit (`ACC-API-0.24`) | — | — |
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + tiga action, hak `GeneralLedger : Read`, log pola laporan | — | — |
+| `Program.cs` | Diperbarui | `Program.cs` blok `CORPORATE - ACCOUNTING`, sesudah baris `AccBudgetService` (±baris 1489) | + `builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services.AccCostAllocationService>();` — satu baris, nama lengkap, tanpa seeder atau logika startup (`ACC-DEC-256`, pola `ACC-DEC-198`) | — | — |
+
+**Mengapa layanan baru, bukan `partial` layanan lain.** Pengaturan, proses, dan jejak alokasi adalah aggregate
+sendiri dengan Resource hak sendiri; menempelkannya ke `AccJournalService` atau `AccGeneralLedgerService` membuat
+kelas yang sudah besar menanggung tanggung jawab yang tidak berhubungan. `AccBudgetService` (ACC-FIN-013) memakai
+jalan yang sama dengan satu baris `Program.cs` yang disetujui (`ACC-DEC-198`). Pemeriksaan yang dipakai layanan
+lain dibuat `public static` dengan `ApplicationDbContext` sebagai parameter, sehingga `AccJournalService`,
+`AccPeriodClosingService`, `AccPostingRuleService`, dan `AccGeneralLedgerService` tidak perlu menyuntikkan layanan
+baru. Tidak ada ketergantungan melingkar: `AccCostAllocationService` menyuntikkan `AccJournalService`, bukan
+sebaliknya.
+
+**Mengapa laporan di `AccGeneralLedgerService`.** Laporan per unit adalah laporan keuangan yang dibaca dengan hak
+`GeneralLedger : Read` (`ACC-DEC-249` butir 5) dan memakai pembantu laba rugi yang ada (pengecualian `JT`, akun
+laporan, periode laporan, susunan bagian). Polanya sama dengan rasio, target pendapatan, dan rekap pajak.
+
+**Mengapa tanpa `DbSet`.** Sama dengan `AccBudget*` dan `AccAccountGroupLock*`: tabel terdaftar lewat konfigurasi
+(`ApplyConfigurationsFromAssembly`) dan dibaca lewat `_db.Set<T>()`.
+
+### 32.6 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/CostAllocation/              Baru
+├── Controllers/
+│   └── CostAllocationController.cs                               Baru
+├── DTOs/
+│   └── CostAllocationDtos.cs                                     Baru
+├── Enums/
+│   ├── CostCenterClassification.cs                               Baru
+│   ├── CostAllocationRunStatus.cs                                Baru
+│   └── CostAllocationPeriodState.cs                              Baru
+├── Models/
+│   ├── AccCostCenterClassification.cs                            Baru
+│   ├── AccRevenueAccountMapping.cs                               Baru
+│   ├── AccCostAllocationRule.cs                                  Baru
+│   ├── AccCostAllocationRuleTarget.cs                            Baru
+│   ├── AccCostAllocationSetting.cs                               Baru
+│   ├── AccCostAllocationRun.cs                                   Baru
+│   └── AccCostAllocationRunLine.cs                               Baru
+└── Services/
+    ├── AccCostAllocationService.cs                               Baru
+    └── AccCostAllocationService.Run.cs                           Baru
+
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/GeneralLedgerController.cs                        Diperbarui (+3 action)
+├── DTOs/FinancialStatementDtos.cs                                Diperbarui
+├── Enums/
+│   ├── LedgerSourceKind.cs                                       Diperbarui (+CostAllocation = 6)
+│   └── UnitIncomeStatementGroupKind.cs                           Baru
+└── Services/
+    ├── AccGeneralLedgerService.UnitIncomeStatement.cs            Baru
+    ├── AccGeneralLedgerService.Export.cs                         Diperbarui
+    └── AccGeneralLedgerService.Movement.cs                       Diperbarui
+
+Areas/Corporate/AccountingManagement/
+├── JournalManagement/Services/AccJournalService.cs               Diperbarui
+├── RecurringJournal/Services/AccRecurringJournalService.cs       Diperbarui
+├── MasterData/PostingRule/Services/AccPostingRuleService.cs      Diperbarui
+├── MasterData/Seeders/AccountingMasterDataSeeder.cs              Diperbarui
+└── AccountingPeriod/Services/
+    ├── AccAccountingPeriodService.cs                             Diperbarui
+    └── AccPeriodClosingService.cs                                Diperbarui
+
+Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/   Baru
+├── AccCostCenterClassificationConfiguration.cs                   Baru
+├── AccRevenueAccountMappingConfiguration.cs                      Baru
+├── AccCostAllocationRuleConfiguration.cs                         Baru
+├── AccCostAllocationRuleTargetConfiguration.cs                   Baru
+├── AccCostAllocationSettingConfiguration.cs                      Baru
+├── AccCostAllocationRunConfiguration.cs                          Baru
+└── AccCostAllocationRunLineConfiguration.cs                      Baru
+
+Migrations/{timestamp}_AddCostAllocation.cs                       Baru — dibuat Rizki sendiri
+Program.cs                                                        Diperbarui — satu baris AddScoped
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 32.7 Klasifikasi unit dan peta akun pendapatan (`ACC-DEC-238`..`240`, `251`, `252`, `255` butir 3–4)
+
+**Daftar unit — `GET /cost-centers`.** Seluruh `MstCostCenter` badan hukum yang belum dihapus, aktif maupun
+nonaktif, urut kode, dengan klasifikasi saat ini (atau kosong) dan tiga hitungan yang menjelaskan mengapa
+klasifikasi mungkin terkunci: menjadi sumber aturan aktif, menjadi tujuan berapa aturan aktif, dan menjadi tujuan
+berapa peta akun.
+
+**Mengubah klasifikasi — `PUT /cost-centers/{costCenterId}/classification`**, badan `{ legalEntityId,
+classification: 1 | 2 | null }`:
+
+1. Penjaga badan hukum; unit tidak ada → `404`; badan hukum unit berbeda dari `legalEntityId` → `409`.
+2. Nilai di luar `1`, `2`, `null` → `400`.
+3. Nilai sama dengan yang tersimpan → `200` tanpa menulis dan tanpa log.
+4. **Penjaga `ACC-DEC-255` butir 3** — ditolak `409` bila unit sedang menjadi sumber aturan **aktif** dan nilai
+   baru bukan Unit Penunjang, atau unit sedang menjadi tujuan aturan aktif atau tujuan peta akun dan nilai baru
+   bukan Pusat Laba. Pesan menyebut aturan atau akun yang menahan.
+5. Belum ada baris → tambah; sudah ada → ubah `Classification`; `null` → tandai `IsDelete`. Simpan.
+6. Log `CostAllocation.Classification`: "Klasifikasi {kode} {nama}: {lama} → {baru}." dengan "Belum diklasifikasi"
+   untuk kosong (`ACC-DEC-252` butir 3).
+
+Unit nonaktif boleh diklasifikasi; status aktif baru diperiksa saat aturan disimpan dan saat alokasi dibuat.
+
+**Daftar peta — `GET /revenue-account-mappings`.** Seluruh akun berjenis Pendapatan badan hukum (grup dan penerima
+transaksi, termasuk nonaktif), urut kode, masing-masing dengan peta langsung (bila ada) dan **peta efektif**:
+peta pada dirinya atau leluhur terdekat (`ACC-DEC-255` butir 4). `inheritedFromAccountCode` terisi bila peta
+efektif berasal dari leluhur.
+
+**Mengubah peta — `PUT /revenue-account-mappings/{accountId}`**, badan `{ legalEntityId, costCenterId | null }`:
+
+1. Akun tidak ada → `404`; badan hukum lain → `409`; jenis bukan Pendapatan → `409`.
+2. `costCenterId` terisi: unit harus ada, milik badan hukum yang sama, aktif, dan berklasifikasi Pusat Laba —
+   selain itu `409`.
+3. Tambah, ubah, atau tandai `IsDelete` (`null`); simpan; log `CostAllocation.RevenueMapping`: "Peta akun {kode}
+   {nama}: {lama} → {baru}."
+
+**Contoh:** peta 4-1200 Pendapatan Radiologi (grup) → RAD-01. Anaknya 4-1201 Pendapatan CT Scan dan 4-1202
+Pendapatan Rontgen ikut terpeta ke RAD-01 tanpa baris sendiri. Peta langsung 4-1202 → RAD-02 menimpa pewarisan
+untuk 4-1202 saja.
+
+**Atribusi di laporan (`ACC-DEC-240`).** Untuk baris jurnal akun Pendapatan: (1) peta efektif ada → pusat laba
+peta, apa pun unit di baris; (2) tanpa peta dan unit di baris berklasifikasi Pusat Laba → unit di baris;
+(3) selain itu → "Belum teratribusi". Unit di baris yang belum diklasifikasi termasuk butir 3: pendapatannya tidak
+ditebak masuk unit mana pun. Beban selalu mengikuti unit di baris (syarat 7 menjamin unitnya ada).
+
+### 32.8 Aturan alokasi dan akun alokasi (`ACC-DEC-241`..`244`, `254`, `255` butir 2, 12)
+
+**Aturan.** `POST /rules` (`CreateCostAllocationRuleRequest`), `PUT /rules/{id}`
+(`UpdateCostAllocationRuleRequest` — sumber tidak dapat diganti; ganti sumber = buat aturan baru), `PATCH
+/rules/{id}/status`, dan `DELETE /rules/{id}` (tandai `IsDelete`). Aturan pemeriksaan (`VAL-ALC-07`..`12`):
+
+| Butir | Aturan |
+|---|---|
+| Sumber | Ada, milik badan hukum, aktif, berklasifikasi Unit Penunjang |
+| Satu aturan per sumber | Unique `SourceCostCenterId` di antara aturan belum dihapus, aktif maupun nonaktif; aturan kedua → `409` |
+| Satuan dasar | Wajib, 1–50 karakter sesudah dipangkas, teks bebas ("kg cucian", "m²", "orang", "persen") |
+| Keterangan | Opsional, ≤ 500 karakter |
+| Tujuan | 1–200 baris; tiap tujuan ada, milik badan hukum, aktif, berklasifikasi Pusat Laba; tidak boleh ganda |
+| Angka dasar | ≥ 0, paling banyak 4 desimal, ≤ 99.999.999.999.999,9999; jumlah seluruh tujuan > 0 |
+| Mengaktifkan kembali | Sumber dan tujuan diperiksa ulang seperti saat disimpan |
+
+`PUT` mengganti **seluruh** tujuan: baris lama ditandai `IsDelete` dan baris baru ditambah dalam satu transaksi, jadi
+riwayat angka tetap terbaca di tabel dan di log. Log `CostAllocation.RuleUpdate` menyebut perubahan angka per tujuan:
+"Aturan LDR-01 Laundry (kg cucian): RI-01 1.200 → 1.400; IGD-01 500 tetap; OK-01 300 → dihapus; RAD-01 baru 200."
+Angka dasar bukan rupiah, sehingga boleh masuk log. Mengubah, menonaktifkan, atau menghapus aturan **tidak**
+mengubah jurnal `JA` yang sudah ada: jejaknya tersimpan di `AccCostAllocationRunLine`.
+
+**Akun alokasi — `GET /settings`, `PUT /settings`.** Disimpan di tabel sendiri `AccCostAllocationSetting`, satu
+baris per badan hukum. Aturan (`VAL-ALC-13`..`15`):
+
+1. Kedua akun ada, milik badan hukum, berjenis Beban, menerima transaksi, aktif, dan berbeda satu sama lain.
+2. Kedua akun bukan control account dan belum dipakai baris jurnal mana pun (status apa pun, belum dihapus), baris
+   aturan posting, maupun baris template berulang — selain itu `409`. Akun alokasi harus akun **khusus** yang baru
+   dibuat, supaya angka "Alokasi" di laporan tidak pernah tercampur transaksi lain.
+3. Sesudah salah satu akun dipakai jurnal `JA` mana pun (termasuk yang Ditolak atau dihapus), pengaturan tidak dapat
+   diubah lagi → `409` (`ACC-DEC-255` butir 12).
+4. Log `CostAllocation.Setting`: "Akun alokasi {nama badan hukum}: Keluar {lama} → {baru}; Masuk {lama} → {baru}."
+
+**Mengapa tabel sendiri, bukan kolom di `AccAccountingConfiguration`.** Baris pengaturan Accounting baru lahir bila
+akun laba ditahan sudah dipilih (`RetainedEarningsAccountId` wajib) dan dijaga hak `AccountingConfiguration :
+Update`, sedangkan `ACC-DEC-249` butir 2 menempatkan akun alokasi di bawah `CostAllocation : Update`. Tabel sendiri
+menjaga kedua kendali itu terpisah. Bunyi `ACC-DEC-244` butir 2 ("pengaturan Accounting") tetap terpenuhi: ini
+pengaturan milik Accounting, di layar Alokasi Biaya.
+
+### 32.9 Simulasi — cara menghitung (`ACC-DEC-241`..`243`, `246` butir 1, `251`, `255` butir 5–6, 14)
+
+`GET /simulation?legalEntityId=&periodCode=` membaca keadaan saat ini dan **tidak menyimpan apa pun**. Urutan:
+
+1. Periode dari kode (pola `SiapkanPeriodeLaporanAsync`: format salah `400`, tidak ada `404`). Simulasi boleh dibaca
+   pada status periode apa pun; `canGenerate` menjawab apakah Buat Jurnal Alokasi boleh dijalankan.
+2. **Kolam per Unit Penunjang** — `HitungKolamAsync(db, legalEntityId, periode, idUnit)`: jumlah (debit − kredit)
+   baris jurnal **Posted** badan hukum itu, bertanggal akuntansi di dalam periode, akun berjenis Beban,
+   `CostCenterId` = unit itu; **di luar** kedua akun alokasi serta jurnal `JT` beserta pembaliknya (pola
+   `BarisTanpaTutupTahunAsync`). Satu query `GROUP BY CostCenterId` untuk seluruh sumber.
+3. Untuk setiap aturan **aktif**, urut kode unit sumber:
+   - **Tidak sah** bila sumber tidak lagi Unit Penunjang atau tidak aktif, atau salah satu tujuan tidak lagi Pusat
+     Laba atau tidak aktif. Alasannya disebut dan aturan tidak dihitung.
+   - **Dilewati** bila kolam ≤ 0: "Kolam biaya LDR-01 Laundry November 2026 Rp 0 — tidak ada yang dialokasikan."
+   - Selain itu: porsi tiap tujuan = angka ÷ jumlah angka, presisi penuh; nominal = kolam × porsi, dibulatkan 2
+     desimal (`MidpointRounding.AwayFromZero`); selisih (kolam − jumlah nominal) ditambahkan ke tujuan dengan porsi
+     terbesar, seri → kode unit terkecil (`ACC-DEC-255` butir 6).
+4. **Unit belum diklasifikasi** yang punya beban Posted di periode itu: daftar unit beserta jumlah bebannya
+   (`ACC-DEC-251` butir 3). Tidak menghalangi.
+5. **Keadaan alokasi periode** — `KeadaanAlokasiPeriodeAsync` (bagian 32.11): belum dijalankan, menunggu
+   pengesahan, berlaku, usang (dengan daftar unit yang kolamnya berubah), atau pembalikan diproses.
+6. `canGenerate = true` hanya bila periode `Open`/`SoftClosed`, akun alokasi sudah diatur, jenis `JA` ada, tidak ada
+   alokasi hidup, nol aturan tidak sah, dan sekurang-kurangnya satu aturan berkolam > 0. Setiap syarat yang gagal
+   masuk `cannotGenerateReasons` dengan bunyi yang sama dengan penolakan `POST /runs`.
+
+**Contoh pembulatan:** kolam IT Rp 10.000.000, tiga tujuan masing-masing angka 1 → porsi 1/3; nominal
+Rp 3.333.333,33 × 3 = Rp 9.999.999,99; selisih Rp 0,01 masuk ke tujuan berkode terkecil (IGD-01) → Rp 3.333.333,34.
+
+### 32.10 Buat Jurnal Alokasi (`ACC-DEC-244`..`246`, `255` butir 7, 8, 10, 11)
+
+`POST /runs`, badan `{ legalEntityId, periodCode }`, hak `CostAllocation : Generate`:
+
+1. Penjaga badan hukum; periode dari kode (`400`/`404`).
+2. Status periode bukan `Open`/`SoftClosed` → `409` (`VAL-ALC-17`).
+3. Pengaturan akun alokasi belum ada → `409`; akun tidak lagi memenuhi bagian 32.8 butir 1 → `409`.
+4. Jenis `JA` tidak ada pada master → `422` "Jenis jurnal JA belum ada pada master jenis jurnal. Jalankan pengisian
+   data master jenis jurnal lebih dahulu." (bunyi sama dengan `ReverseAsync` untuk `JB`/`JP`).
+5. Buka transaksi; ambil kunci advisory eksklusif
+   `pg_advisory_xact_lock(hashtext('ACC_ALOKASI_{LegalEntityId:N}_{AccountingPeriodId:N}'))` (hanya pada Npgsql).
+6. Alokasi hidup sudah ada untuk badan hukum × periode → `409` "Periode {nama} sudah punya jurnal alokasi {nomor}
+   ({status}). Gunakan Alokasi Ulang untuk mengoreksinya." (`VAL-ALC-20`).
+7. Hitung ulang simulasi **di dalam transaksi**. Ada aturan tidak sah → `422` dengan daftar alasannya; semua aturan
+   dilewati → `422` "Tidak ada biaya unit penunjang yang dapat dialokasikan pada periode {nama}."
+8. Susun `CreateJournalRequest`: `JournalTypeId` = `JA`; `AccountingDate` = `EndDate` periode; `DocumentDate` = hari
+   ini (tanggal WIB, `ACC-DEC-136`); `DocumentNumber` kosong; `Description` = "Alokasi biaya {nama periode} — {n}
+   unit penunjang". Baris per aturan, urut kode sumber: satu kredit akun Alokasi Biaya Keluar berunit sumber sebesar
+   kolam ("Alokasi biaya {kode} {nama} ke {k} pusat laba"), lalu satu debit akun Beban Alokasi Masuk per tujuan urut
+   kode ("Alokasi dari {kode sumber} {nama sumber} — {angka}/{jumlah angka} {satuan}").
+9. `_journal.CreateAsync(...)` → Draft; lalu `_journal.SubmitAsync(id, actor)` → **Menunggu Persetujuan**. Ajukan
+   menjalankan seluruh syarat jurnal yang ada — seimbang, akun aktif dan menerima transaksi, unit aktif dan satu badan
+   hukum, syarat 9 periode menerima `JA`, syarat 10 kunci grup, syarat 11 akun alokasi — sehingga `JA` tidak punya
+   jalan pintas. Penolakan apa pun dari kedua panggilan membatalkan seluruh transaksi (tidak ada draft tertinggal)
+   dan diteruskan dengan kode aslinya.
+10. Tambah `AccCostAllocationRun` (`JournalId`, `RuleCount`, `TotalAmount` = jumlah kolam) dan satu
+    `AccCostAllocationRunLine` per aturan × tujuan (urutan = urutan baris debit); simpan; commit.
+11. Log `CostAllocation.Generate`: "Jurnal alokasi {nomor} dibuat untuk periode {nama}: {n} aturan, {m} baris."
+    Tanpa nominal (pola log Accounting).
+12. Respons `201` = rincian alokasi (`CostAllocationRunDetailResponse`), termasuk nomor dan status jurnal.
+
+`SubmitAsync` mengisi `SubmittedBy` dengan pembuat, dan aturan jurnal yang ada melarang pembuat menyetujui
+jurnalnya sendiri (`TindakanTersedia` hanya menawarkan "approve" bila bukan pembuatnya; `ApproveAsync` memanggil
+`PeriksaBukanJurnalSendiri`). Persetujuan dan pengesahan `JA` berjalan di layar Jurnal dengan `Journal : Approve`
+dan `Journal : Post` (`ACC-DEC-249` butir 4).
+
+**Bersamaan (`ACC-DEC-255` butir 10).** Dua permintaan Buat Jurnal Alokasi untuk badan hukum × periode yang sama
+antre di kunci advisory; yang kedua membaca alokasi hidup yang baru tersimpan dan ditolak `409`. Pada penyedia
+selain Npgsql kunci dilewati, pola yang sama dengan nomor jurnal.
+
+### 32.11 Status alokasi dan Alokasi Ulang (`ACC-DEC-246`, `247`, `255` butir 9)
+
+Status sebuah `AccCostAllocationRun` **diturunkan** dari jurnal `JA`-nya dan pembaliknya. Tidak ada kolom status,
+sehingga tidak pernah berselisih dengan jurnal:
+
+| Status (`CostAllocationRunStatus`) | Syarat | Hidup? |
+|---|---|:---:|
+| `1` Diajukan | `JA` Menunggu Persetujuan | Ya |
+| `2` Disetujui | `JA` Disetujui | Ya |
+| `3` Berlaku | `JA` Disahkan, tanpa jurnal pembalik yang belum dihapus | Ya |
+| `4` Pembalikan Diproses | `JA` Disahkan dan ada pembalik (`ReversalOfJournalId` = `JA`) yang belum Disahkan: Draft, Menunggu Persetujuan, Disetujui, atau Ditolak | Ya |
+| `5` Digantikan | `JA` Disahkan dan pembaliknya Disahkan | Tidak |
+| `6` Ditolak | `JA` Ditolak | Tidak |
+| `7` Dihapus | `JA` ditandai `IsDelete` (hanya mungkin dari Ditolak) | Tidak |
+
+"Hidup" = status 1–4. Paling banyak satu alokasi hidup per badan hukum × periode (`ACC-DEC-246` butir 4), dijaga
+langkah 6 bagian 32.10.
+
+**Keadaan alokasi periode (`CostAllocationPeriodState`)** untuk simulasi dan daftar periksa: `NotRun` (tidak ada
+alokasi hidup), `InProgress` (hidup, status 1–2), `Effective` (status 3 dan tidak usang), `Stale` (status 3 tetapi
+usang), `ReversalInProgress` (status 4). **Usang** (`ACC-DEC-248` butir 2, `255` butir 16) berarti ada Unit Penunjang
+yang kolam terkininya berbeda dari `PoolAmount` tersimpan, atau ada aturan aktif berkolam > 0 yang sumbernya tidak
+ada di jejak alokasi itu.
+
+**Alokasi Ulang — `POST /runs/{id}/reallocate`**, badan `{ reason }`, hak `CostAllocation : Generate`:
+
+1. Alasan wajib 1–500 karakter sesudah dipangkas → `400`.
+2. Alokasi tidak ada → `404`; penjaga badan hukum → `400`/`403`.
+3. Status bukan **Berlaku** → `409`. Diajukan/Disetujui: "Jurnal alokasi {nomor} belum disahkan. Tolak jurnal itu di
+   layar Jurnal bila perlu dikoreksi, lalu buat jurnal alokasi baru." Pembalikan Diproses: "Jurnal alokasi {nomor}
+   sedang dibalik dengan {nomor JB} ({status})." Digantikan/Ditolak/Dihapus: "Alokasi ini sudah tidak berlaku."
+4. `_journal.ReverseAsync(JournalId, { CorrectionType = FullReversal, Reason = "Alokasi ulang: {alasan}",
+   AccountingDate = null }, actor)` — tanggal pembalik = tanggal `JA`. `ReverseAsync` yang ada memeriksa periode
+   menerima `JB` (`422`), kunci grup (`422`), dan pembalik ganda (`409`), lalu melahirkan `JB` Menunggu Persetujuan.
+   Hak `Journal : Reverse` tidak dituntut (`ACC-DEC-249` butir 4).
+5. Log `CostAllocation.Reallocate`: "Alokasi ulang {nama periode}: jurnal alokasi {nomor JA} dibalik dengan {nomor
+   JB}. Alasan: {alasan}."
+6. Respons `200` = rincian alokasi dengan status Pembalikan Diproses dan nomor `JB`.
+
+**Langkah kedua** terjadi sendiri: sesudah `JB` disetujui dan disahkan di layar Jurnal, alokasi lama berstatus
+Digantikan, keadaan periode kembali `NotRun`, dan Buat Jurnal Alokasi tersedia lagi dengan kolam dan angka dasar
+terkini. Bila `JB` ditolak, `JA` lama tetap hidup (Pembalikan Diproses) sampai `JB` diperbaiki dan diajukan ulang dari
+layar Jurnal (aturan jurnal Ditolak yang ada). Dengan urutan ini tidak pernah ada dua alokasi berlaku sekaligus.
+
+**Membalik `JA` dari layar Jurnal.** Tombol Balik di rincian jurnal `JA` tetap tersedia bagi pemegang
+`Journal : Reverse`: pembalikan penuh berakibat sama dengan langkah 1 Alokasi Ulang dan terbaca sama di riwayat
+alokasi. Jurnal **penyesuaian** atas `JA` tertolak syarat 11 (bagian 32.12), karena menyentuh akun alokasi tanpa
+mencerminkan `JA` utuh.
+
+### 32.12 Penjaga jurnal — syarat 11 dan jenis `JA` (`ACC-DEC-246` butir 3, `247` butir 4, `254`)
+
+**Syarat 11 — akun alokasi hanya untuk jurnal alokasi.** Di `PeriksaSembilanSyaratAsync`, sesudah syarat 10:
+
+1. `IdAkunAlokasiAsync(db, legalEntityId)` → dua Id akun alokasi badan hukum jurnal; belum diatur → lolos.
+2. Tidak ada baris pada kedua akun → lolos (jalur biasa, satu query kecil).
+3. Lolos bila kode jenis jurnal `JA` atau `JT`; atau bila jurnal adalah pembalikan penuh (`CorrectionType =
+   FullReversal`) atas jurnal berjenis `JA` atau `JT` yang barisnya mencerminkan jurnal asal utuh (pembantu
+   `MencerminkanJurnalAsalAsync` yang ada).
+4. Selain itu `422`: "Baris ke-{n}: akun {kode} {nama} hanya untuk Jurnal Alokasi (JA)." — baris pertama yang terkena.
+
+Karena `PeriksaSembilanSyaratAsync` dipanggil Ajukan, Sahkan, dan sah dari kejadian, syarat 11 berlaku di ketiganya;
+Simpan Draft tetap berhasil (`ACC-DEC-254` butir 1). Cabang **penyesuaian** di `ReverseAsync`, yang melahirkan `JP`
+Menunggu Persetujuan tanpa Ajukan, memanggil pemeriksaan yang sama sesudah `AlasanControlAccountAsync`; cabang
+pembalikan penuh lolos lewat butir 3. **Butir 3 untuk `JT` adalah turunan `ACC-DEC-254` butir 4 (disahkan `GATE-DESAIN-1203B`):** jurnal
+penutup tahun mengelompokkan saldo Pendapatan dan Beban per unit biaya (`AccYearEndClosingService` baris 320–337),
+sehingga ikut menutup saldo kedua akun alokasi.
+
+**Perlakuan jurnal `JA` di `AccJournalService`:**
+
+| Jalur | Perlakuan baru | Kode | Bunyi |
+|---|---|---|---|
+| `UpdateAsync` atas jurnal `JA` | Ditolak (pola jurnal hasil kejadian) | `409` | "Jurnal alokasi {nomor} dibentuk dari layar Alokasi Biaya dan tidak dapat diubah." |
+| `CreateManualAsync`, atau `UpdateAsync` yang memilih jenis `JA` | Ditolak | `422` | "Jenis jurnal JA hanya dibentuk dari layar Alokasi Biaya." |
+| `SubmitAsync` atas `JA` Ditolak | Ditolak | `409` | "Jurnal alokasi yang ditolak tidak dapat diajukan ulang. Buat jurnal alokasi baru dari layar Alokasi Biaya." |
+| `DeleteAsync` atas `JA` Ditolak | **Diizinkan** (pengecualian seperti jurnal kejadian Ditolak) | `200` | "Jurnal alokasi {nomor} dihapus." |
+| `DeleteAsync` atas `JA` status lain | Aturan lama | `409` | Pesan lama |
+| `TindakanTersedia` untuk `JA` | Draft tidak pernah terjadi; Ditolak → hanya `delete` (bila `CanDelete`); Menunggu Persetujuan, Disetujui, Disahkan → aturan lama | — | — |
+
+Template berulang berjenis `JA` ditolak saat disimpan (`422`, bunyi sama dengan baris kedua). Baris aturan posting
+pada akun alokasi ditolak saat disimpan (`409`): "Akun {kode} {nama} adalah akun alokasi biaya dan hanya dipakai
+Jurnal Alokasi (JA)." Jenis jurnal dikenali dari **kodenya** (`JA`) — pola `JT` dan `SA` — dan karena jenis `JA`
+bertanda `IsSystemType`, kode dan awalan nomornya tidak dapat diubah lewat master jenis jurnal.
+
+### 32.13 Periode dan daftar periksa penutupan (`ACC-DEC-245`, `248`)
+
+**Aturan periode.** `AlasanPenolakanJenisJurnal`: `Open` sudah menerima kode apa pun (tidak berubah); `SoftClosed`
+menerima `JP`, `JB`, `JT`, **`JA`**, dengan bunyi penolakan "Periode {nama} sudah ditutup sementara. Hanya jurnal
+penyesuaian, pembalikan, alokasi, dan penutup tahun yang masih dapat disahkan."; `Closed` dan
+`PendingClosingApproval` tetap menolak semuanya. `JenisJurnalYangDiterima`: `Open` → `JU`, `JP`, `JB`, `SA`, `JT`,
+`JA`; `SoftClosed` → `JP`, `JB`, `JT`, `JA`.
+
+Periode menjadi `SoftClosed` sesudah penutupan bulanannya disetujui. Jadi alokasi dapat dijalankan sebelum penutupan
+diajukan (periode `Open`, daftar periksa memberi peringatan bila belum) maupun sesudah penutupan disetujui (periode
+`SoftClosed`), sampai periode ditutup permanen.
+
+**Dua peringatan baru** di daftar `peringatan` milik `GetChecklistAsync`, sesudah `KodeKejadianTertahan`, keduanya
+`menahan: false`:
+
+| Kode | Judul | Dihitung bila | Count | Bunyi |
+|---|---|---|---|---|
+| `ALLOCATION_NOT_RUN` | Alokasi biaya belum dijalankan | Badan hukum periode punya ≥ 1 aturan aktif dan keadaan alokasi periode bukan `Effective`, `Stale`, maupun `ReversalInProgress` (tidak ada `JA` Sah yang hidup) | Jumlah aturan aktif | "Ada {n} aturan alokasi aktif, tetapi periode ini belum punya jurnal alokasi yang disahkan." / "Alokasi biaya periode ini sudah disahkan atau tidak ada aturan alokasi aktif." |
+| `ALLOCATION_STALE` | Alokasi biaya usang | Keadaan `Stale` | Jumlah unit penunjang yang berubah | "Alokasi usang — {kode} {nama}: tersimpan Rp {x}, terkini Rp {y}; …" (paling banyak tiga unit, lalu "dan {k} unit lain") / "Alokasi biaya periode ini sesuai dengan beban terkini." |
+
+`JA` yang masih Menunggu Persetujuan atau Disetujui sudah menahan lewat penghalang `UNPOSTED_JOURNALS` yang ada
+(`ACC-DEC-248` butir 4); tidak ada penghalang baru. Nominal di bunyi peringatan hanya tampil di layar; daftar periksa
+tidak dicatat ke log.
+
+### 32.14 Laporan Laba Rugi per Unit (`ACC-DEC-240`, `250`..`252`, `255` butir 13)
+
+**Ringkasan — `GET /general-ledger/unit-income-statement?legalEntityId=&periodCode=`:**
+
+1. Periode lewat `SiapkanPeriodeLaporanAsync` yang ada (`400`/`404`).
+2. Dasar = `BarisTanpaTutupTahunAsync` (jurnal Posted, tanpa `JT` dan pembaliknya — sama dengan Laba Rugi,
+   `ACC-DEC-142`), akun Pendapatan dan Beban, tanggal di dalam periode, dijumlah per `(AccountId, CostCenterId)`.
+3. Dimuat sekali: akun laporan (`MuatAkunLaporanAsync`), klasifikasi unit, peta efektif akun Pendapatan, kedua akun
+   alokasi (`IdAkunAlokasiAsync`), dan unit biaya badan hukum.
+4. Setiap kelompok baris jurnal masuk ke satu **baris laporan** (`rowKey`):
+
+| Jenis baris jurnal | Baris laporan | Kolom |
+|---|---|---|
+| Akun Pendapatan | Pusat laba menurut atribusi bagian 32.7, atau `UNATTRIBUTED` | Pendapatan (+ kredit − debit) |
+| Akun Beban selain akun alokasi | Unit di baris; tanpa unit (hanya data lama) → `UNATTRIBUTED` | Beban Langsung (+ debit − kredit) |
+| Akun alokasi (Keluar atau Masuk) | Unit di baris | Alokasi (+ kredit − debit): pusat laba bernilai negatif, unit penunjang positif |
+
+5. Per baris: Laba Sebelum Alokasi = Pendapatan − Beban Langsung; Laba Sesudah Alokasi = Laba Sebelum + Alokasi.
+6. Kelompok (`UnitIncomeStatementGroupKind`) menurut klasifikasi **terkini** (`ACC-DEC-252`): Pusat Laba, Unit
+   Penunjang, Belum Diklasifikasi, Belum Teratribusi — masing-masing dengan subtotal; baris urut kode unit. Unit yang
+   nol di kelima kolom disembunyikan; kelompok tanpa baris tidak tampil.
+7. Total = jumlah semua kelompok. Total Laba Sesudah Alokasi = laba bersih Laba Rugi periode yang sama (kolom
+   "Kini"); total Alokasi = 0 selama setiap `JA` seimbang.
+8. `notices`: pendapatan belum teratribusi bila ≠ 0 ("Pendapatan Rp {x} belum teratribusi ke pusat laba. Petakan akun
+   pendapatannya di Alokasi Biaya."); jumlah unit belum diklasifikasi bila ada; keadaan alokasi periode bila bukan
+   `Effective` ("Alokasi biaya periode ini belum disahkan — kolom Alokasi belum terisi." atau "Alokasi biaya periode
+   ini usang …").
+
+**Rincian satu baris — `GET /general-ledger/unit-income-statement/detail?legalEntityId=&periodCode=&rowKey=`.**
+`rowKey` = Id unit biaya atau `UNATTRIBUTED`; selain itu `400`, unit bukan milik badan hukum `404`. Isinya laba rugi
+per akun untuk baris itu dalam hierarki COA: dua bagian (Pendapatan, Beban) dengan subtotal grup, memakai pembantu
+`SusunBagian`/`IndukTampilan` yang ada, dan **dua kolom**: Sebelum Alokasi (tanpa akun alokasi) dan Sesudah Alokasi
+(dengan akun alokasi). Akun alokasi tampil sebagai baris di bagian Beban dengan nilai Sebelum = 0. Pendapatan yang
+diatribusikan lewat peta tampil di pusat laba tujuannya walaupun baris jurnalnya berunit lain.
+
+**CSV — `GET /general-ledger/unit-income-statement/export`.** Format `AccLedgerCsv` yang ada; kolom Kelompok, Kode
+Unit, Nama Unit, Pendapatan, Beban Langsung, Laba Sebelum Alokasi, Alokasi, Laba Sesudah Alokasi; baris subtotal dan
+total; nama berkas `laba-rugi-per-unit-{periodCode}.csv`. Rincian per unit tidak diunduh — dicetak dari layar.
+
+**Hubungan dengan saringan unit biaya Laba Rugi (`ACC-DEC-147`).** Tidak berubah. Saringan itu tetap membaca unit di
+baris jurnal apa adanya; laporan per unit adalah laporan terpisah dengan atribusi peta.
+
+### 32.15 Buku besar — asal jurnal
+
+`LedgerSourceKind.CostAllocation = 6` ditambahkan di belakang. Di `AccGeneralLedgerService.Movement.cs`, sesudah
+cabang `Correction` dan `YearEnd`: kode jenis `JA` → `CostAllocation`, label "Alokasi Biaya · {nama periode
+jurnal}". Pembalik `JA` tetap `Correction` (cabang pertama). Frontend menampilkan label sebagai teks untuk jenis yang
+tidak dikenalnya (`general-ledger-view.jsx` baris 104–120), sehingga label tampil benar tanpa perubahan layar.
+
+### 32.16 Hak akses (`ACC-DEC-249`)
+
+`[AccessController(moduleCode: "ACCOUNTING_COST_ALLOCATION", moduleName: "Accounting Cost Allocation", displayName:
+"Cost Allocation", AreaName = "Corporate", ControllerName = "CostAllocation", Description = "Corporate accounting cost
+and profit center allocation", SortOrder = 1)]`, route `api/v1/corporate/accounting/cost-allocation`,
+`[Tags("Corporate / Accounting / Cost Allocation")]`.
+
+| Endpoint | Hak | `AccessAction` |
+|---|---|---|
+| `GET /cost-centers`, `GET /revenue-account-mappings`, `GET /rules`, `GET /rules/{id}`, `GET /settings`, `GET /simulation`, `GET /runs`, `GET /runs/{id}` | `CostAllocation : Read` | `("Read", "Read Cost Allocation", AccessType = AccessTypes.Read, SortOrder = 1)` |
+| `PUT /cost-centers/{costCenterId}/classification`, `PUT /revenue-account-mappings/{accountId}`, `POST /rules`, `PUT /rules/{id}`, `PATCH /rules/{id}/status`, `DELETE /rules/{id}`, `PUT /settings` | `CostAllocation : Update` | `("Update", "Update Cost Allocation", AccessType = AccessTypes.Update, SortOrder = 2)` |
+| `POST /runs`, `POST /runs/{id}/reallocate` | `CostAllocation : Generate` | `("Generate", "Generate Cost Allocation Journal", AccessType = AccessTypes.Create, SortOrder = 3)` |
+| `GET /general-ledger/unit-income-statement`, `/detail`, `/export` | `GeneralLedger : Read` | Atribut `Read` yang ada di `GeneralLedgerController` |
+
+Membuat dan menghapus aturan memakai `Update`, bukan `Create`/`Delete`, karena `ACC-DEC-249` hanya menetapkan tiga
+aksi. Persetujuan dan pengesahan `JA`/`JB` tetap `Journal : Approve`/`Post` di layar Jurnal. Tanpa hak → `403` dari
+filter. Modul akses baru muncul di Akses Role dari `[AccessController]`; belum ada peran yang memegangnya sampai
+admin mencentang.
+
+### 32.17 Pencatatan audit (`ACC-DEC-252` butir 3, `255` butir 15)
+
+| Aksi logger | Kapan | Isi di teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `CostAllocation.Classification` | `PUT …/classification` berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Kode dan nama unit, lama → baru | — |
+| `CostAllocation.RevenueMapping` | `PUT /revenue-account-mappings/{accountId}` | Kode dan nama akun, pusat laba lama → baru | — |
+| `CostAllocation.RuleCreate`, `RuleUpdate`, `RuleStatus`, `RuleDelete` | Tulis aturan | Kode sumber, satuan, angka per tujuan (lama → baru saat ubah), aktif/nonaktif | Rupiah |
+| `CostAllocation.Setting` | `PUT /settings` | Kode dan nama kedua akun, lama → baru | — |
+| `CostAllocation.Generate` | `POST /runs` | Nomor `JA`, periode, jumlah aturan dan baris; saat ditolak, pesan galatnya | Rupiah |
+| `CostAllocation.Reallocate` | `POST /runs/{id}/reallocate` | Nomor `JA`, nomor `JB`, periode, alasan | Rupiah |
+| `FinancialStatement.UnitIncomeStatement` | `GET` ringkasan dan rincian | Badan hukum, periode, baris yang dibuka (rincian) | Rupiah |
+| `GeneralLedger.Export` (yang ada) | `GET …/export` | Badan hukum, periode, nama berkas | Rupiah |
+| GET pengaturan, simulasi, riwayat | **Tidak dicatat** (`ACC-DEC-255` butir 14; pola GET master) | — | — |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 32.18 Kode status
+
+| Kode | Kapan |
+|---|---|
+| `200` | Baca; ubah klasifikasi, peta, aturan, status aturan, pengaturan; hapus aturan; Alokasi Ulang |
+| `201` | `POST /rules`, `POST /runs` |
+| `400` | Penjaga badan hukum; isian tidak lengkap atau di luar batas (satuan, angka, tujuan ganda, alasan kosong); kode periode salah bentuk; `rowKey` salah bentuk |
+| `403` | Tanpa hak |
+| `404` | Unit, akun, aturan, alokasi, atau periode tidak ditemukan |
+| `409` | Badan hukum berbeda; klasifikasi tertahan aturan/peta; aturan ganda per sumber; sumber bukan Unit Penunjang atau tujuan bukan Pusat Laba; akun alokasi tidak memenuhi syarat atau sudah terpakai; periode bukan `Open`/`SoftClosed`; alokasi hidup sudah ada; Alokasi Ulang atas alokasi yang tidak Berlaku; `JA` disunting atau diajukan ulang |
+| `422` | Jenis `JA` belum ada; aturan tidak sah atau semua dilewati saat Buat Jurnal Alokasi; syarat jurnal 1–11 saat `JA`/`JB` lahir; syarat 11 pada jurnal lain; jenis `JA` dipakai jurnal manual atau template |
+
+### 32.19 Status model dan migration
+
+| Tabel | Status | Kolom utama | Index / unique | Perilaku hapus |
+|---|---|---|---|---|
+| `AccCostCenterClassification` | **Baru** | `Id`, `LegalEntityId`, `CostCenterId`, `Classification` | Unique `CostCenterId` bersaring `"IsDelete" = false`; index `LegalEntityId` | FK badan hukum, unit `Restrict` |
+| `AccRevenueAccountMapping` | **Baru** | `Id`, `LegalEntityId`, `AccountId`, `CostCenterId` | Unique `AccountId` bersaring; index `CostCenterId`; index `LegalEntityId` | FK `Restrict` |
+| `AccCostAllocationRule` | **Baru** | `Id`, `LegalEntityId`, `SourceCostCenterId`, `BasisUnitName`, `Description`, `IsActive` | Unique `SourceCostCenterId` bersaring; index `LegalEntityId` | FK `Restrict` |
+| `AccCostAllocationRuleTarget` | **Baru** | `Id`, `RuleId`, `TargetCostCenterId`, `BasisValue` `numeric(18,4)` | Unique `(RuleId, TargetCostCenterId)` bersaring; index `TargetCostCenterId` | FK aturan, unit `Restrict` |
+| `AccCostAllocationSetting` | **Baru** | `Id`, `LegalEntityId`, `AllocationOutAccountId`, `AllocationInAccountId` | Unique `LegalEntityId` bersaring; index kedua akun | FK `Restrict` |
+| `AccCostAllocationRun` | **Baru** | `Id`, `LegalEntityId`, `AccountingPeriodId`, `JournalId`, `RuleCount`, `TotalAmount` `numeric(18,2)` | Unique `JournalId`; index `(LegalEntityId, AccountingPeriodId)` | FK badan hukum, periode, jurnal `Restrict` |
+| `AccCostAllocationRunLine` | **Baru** | `Id`, `RunId`, `RuleId`, `SourceCostCenterId`, `BasisUnitName`, `PoolAmount` `numeric(18,2)`, `TotalBasisValue` `numeric(22,4)`, `TargetCostCenterId`, `BasisValue` `numeric(18,4)`, `Proportion` `numeric(18,10)`, `Amount` `numeric(18,2)`, `LineOrder` | Index `RunId`; index `RuleId` | FK `Restrict` |
+| `AccJournalType` | Sudah ada | Tidak berubah — `JA` adalah **baris** data | — | — |
+| `AccJournal`, `AccJournalLine`, `AccAccountingPeriod`, `AccChartOfAccount`, `MstCostCenter` | Sudah ada | Tidak berubah | Tidak berubah | — |
+
+Semua tabel baru mewarisi `IdentityModel`. Rincian kolom: `erd/data-dictionary.md` bagian 27.
+
+### 32.20 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddCostAllocation` |
+| Isi `Up` | Tujuh `CreateTable` beserta FK `Restrict`, unique bersaring, dan index bagian 32.19. Tidak ada perubahan pada tabel lama; tidak ada `InsertData` |
+| Isi `Down` | Tujuh `DropTable`, urutan terbalik (baris jejak → jejak → tujuan → aturan → peta, klasifikasi, pengaturan) |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan (`AddAccountGroupLock`); tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
+| Pengisian data lama | **Tidak ada.** Tanpa pengaturan akun alokasi, syarat 11 lolos untuk semua jurnal — perilaku hari ini |
+| Langkah mundur | `Down` membuang ketujuh tabel. Jurnal `JA` yang sempat dibuat tetap ada di `AccJournal` (tidak dapat dihapus bila sudah Sah) tetapi kehilangan jejak angka dasarnya; kode aplikasi dikembalikan bersama. DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 11 membaca `AccCostAllocationSetting` |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddCostAllocation` dan menerapkannya; izin **diberikan** Rizki 3 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery`. Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November, 1 Desember, dan 3 Desember 2026 — tabel farmasi BenariDev02 ikut `AddAccountGroupLock`). Migration yang terbentuk harus hanya berisi ketujuh `CreateTable` ini; selebihnya dilaporkan ke Rizki sebelum diterapkan |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — syarat 11 ada di jalur setiap pengesahan jurnal |
+
+### 32.21 Data master awal
+
+| Data | Isi minimum | Cara |
+|---|---|---|
+| Jenis jurnal `JA` | Satu baris global: kode `JA`, nama "Jurnal Alokasi", awalan nomor `JA`, butuh persetujuan, `IsSystemType = true` | `POST /master-data/journal-types/seed` yang ada, sesudah rilis. **Prasyarat:** seeder melewati seluruh pengisian bila master memuat kode hidup di luar daftarnya (`IsOwnedByAnotherSource`); sebelum menjalankannya, periksa master jenis jurnal DB tujuan hanya berisi `JU`, `JP`, `JB`, `SA`, `JT`. Bila ada kode lain, `JA` dibuat lewat `POST /master-data/journal-types` dengan isian yang sama; `IsSystemType` tidak dapat diisi lewat sana, sehingga kode dan awalannya tidak terkunci — dicatat sebagai keterbatasan dan dilaporkan |
+| Dua akun alokasi | Dua akun Beban penerima transaksi **baru** per badan hukum, mis. 6-9200 Alokasi Biaya Keluar dan 6-9100 Beban Alokasi Masuk | Dibuat petugas lewat Bagan Akun, lalu dipilih di Alokasi Biaya → Akun Alokasi. Tidak diisi otomatis |
+| Klasifikasi, peta, aturan | Kosong | Diisi pemilik proses lewat layar. Tanpa aturan aktif, tidak ada peringatan `ALLOCATION_NOT_RUN` dan tidak ada yang dialokasikan |
+| Hak `CostAllocation` | Belum dipegang peran mana pun | Admin mencentang di Akses Role |
+
+### 32.22 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Kolom di `MstCostCenter` (jenis unit, penanda pusat laba) | `ACC-DEC-236` butir a, `238` butir 2 |
+| Entitas pusat laba atau kelompok unit di atas unit biaya | `ACC-DEC-238` butir 3 |
+| Unit per kejadian, perubahan kontrak kejadian | `ACC-DEC-236` butir b |
+| Metode bertingkat, distribusi ganda, penunjang sebagai tujuan | `ACC-DEC-241` |
+| Angka statistik wajib per periode, tarikan otomatis dari modul lain | `ACC-DEC-242`, `236` butir e |
+| Aturan per akun atau grup beban, nominal tetap, anggaran sebagai kolam | `ACC-DEC-243` |
+| Reklasifikasi per akun asli, akun alokasi per unit penunjang | `ACC-DEC-244` |
+| Jenis `JA` per badan hukum | Master jenis jurnal global (`AccJournalType` tanpa `LegalEntityId`); koreksi atas bunyi `ACC-DEC-245` butir 1 |
+| `JA` lahir Draft, `JA` per aturan, simulasi yang disimpan | `ACC-DEC-246` |
+| `JA` tambahan sebesar selisih | `ACC-DEC-247` |
+| Penghalang penutupan karena alokasi | `ACC-DEC-248` |
+| Aksi `Create`/`Delete`/`Approve` untuk alokasi; persetujuan orang kedua atas aturan | `ACC-DEC-249` |
+| Matriks akun × unit, laba rugi satu unit tanpa ringkasan, mode per unit di halaman Laba Rugi | `ACC-DEC-250`, `253` |
+| Pembanding tahun lalu dan kumulatif di laporan per unit | `ACC-DEC-255` butir 13 |
+| Riwayat klasifikasi/peta berlaku-mulai-periode | `ACC-DEC-252` |
+| Kolom status di `AccCostAllocationRun` | Status diturunkan dari jurnal (bagian 32.11) supaya tidak pernah berselisih |
+| Salinan kode/nama unit di jejak alokasi | Kode unit milik HR jarang berubah; jejak memakai FK dan menampilkan kode terkini, pola riwayat kunci grup |
+| Kolom akun alokasi di `AccAccountingConfiguration` | Bagian 32.8 |
+| Tombol tolak atau hapus `JA` di layar Alokasi Biaya | Tolak dan hapus memakai layar Jurnal yang ada |
+| Unduhan CSV rincian per unit | Rincian dicetak dari layar (bagian 32.14) |
+
+### 32.23 Pengujian developer
+
+Skenario `F111`..`F135` di `testing/acceptance-test-matrix.md` bagian 11, lewat API dan layar terhadap DB dev, tanpa
+SQL tulis dan tanpa automated test (`ACC-DEC-081`). Sebagian besar skenario **menulis data permanen**: akun alokasi
+baru di Bagan Akun, klasifikasi dan aturan (dapat dikosongkan lagi), jurnal `JA` dan `JB` (yang Sah tidak dapat
+dihapus), serta log. Karena itu setiap skenario bertanda "izin" membutuhkan izin Rizki saat uji. Usulan supaya data
+asli tidak terganggu: periode **2031-01** (`Open`) untuk jalur utama, periode 2019/2020 (`SoftClosed`) untuk
+penerimaan `JA` di Tutup Sementara, unit CC-MMC-00001..5 sebagai sumber/tujuan uji, dan dua akun Beban uji baru
+sebagai akun alokasi. Skenario yang membutuhkan `JT`, periode `Closed`, atau permintaan bersamaan berstatus
+`SOURCE VERIFIED`.

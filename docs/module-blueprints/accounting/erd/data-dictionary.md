@@ -1026,3 +1026,117 @@ Baris riwayat tidak pernah diubah maupun dihapus (`ACC-DEC-233` butir 6). Tidak 
 | `AspNetUsers` (Identity) | Sudah ada | `Id`, `DisplayName`, `UserName`, `Email`, `UserCode` — nama pelaku untuk tampilan saja, tidak disimpan | Platform |
 
 ---
+
+## 27. Amendment ACC-FIN-003 Pusat biaya/pusat laba dan alokasi biaya — tujuh tabel `Baru` *(3 Desember 2026, **`approved`**, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-236`..`256`; `02-backend-architecture.md` bagian 32. Pemilik: Accounting — `CostAllocation`.
+Migration: `AddCostAllocation` (dibuat Rizki sendiri; izin diberikan 3 Desember 2026). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada ketujuhnya dan tidak diulang. **Tidak ada kolom
+sensitif**: tidak ada data pasien atau pegawai. Nominal rupiah ada di dua tabel jejak; nominal itu data akuntansi
+internal, tidak masuk log (bagian 32.17).
+
+### 27.1 `AccCostCenterClassification` — klasifikasi unit biaya
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum unit (`VAL-ALC-02`) | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `CostCenterId` | `uuid` | Ya | — | Unit belum dihapus | FK `MstCostCenter`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Satu klasifikasi hidup per unit |
+| `Classification` | `integer` | Ya | — | Enum `CostCenterClassification`: `1` Pusat Laba, `2` Unit Penunjang (`VAL-ALC-03`, `04`) | — | — | Tidak | `HasConversion<int>()` |
+
+Mengosongkan klasifikasi = `IsDelete = true`; mengklasifikasi lagi membuat baris baru. Mengubah nilai = ubah baris
+yang sama (`UpdateBy`, `UpdateDateTime`). Riwayat perubahan dibaca dari log `CostAllocation.Classification`.
+**Contoh:** LDR-01 Laundry → `Classification = 2`.
+
+### 27.2 `AccRevenueAccountMapping` — peta akun pendapatan ke pusat laba
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum akun dan unit | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `AccountId` | `uuid` | Ya | — | Akun Pendapatan, grup atau penerima transaksi (`VAL-ALC-05`) | FK `AccChartOfAccount`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Peta diwarisi turunan; peta terdekat menang |
+| `CostCenterId` | `uuid` | Ya | — | Pusat Laba aktif (`VAL-ALC-06`) | FK `MstCostCenter`; index | `Restrict` | Tidak | — |
+
+**Contoh:** `AccountId` 4-1200 Pendapatan Radiologi, `CostCenterId` RAD-01.
+
+### 27.3 `AccCostAllocationRule` — aturan alokasi per unit penunjang
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `SourceCostCenterId` | `uuid` | Ya | — | Unit Penunjang aktif (`VAL-ALC-07`); tidak dapat diganti | FK `MstCostCenter`; unique bersaring `"IsDelete" = false` (`VAL-ALC-08`) | `Restrict` | Tidak | Satu aturan per unit penunjang |
+| `BasisUnitName` | `varchar(50)` | Ya | — | 1–50 sesudah dipangkas (`VAL-ALC-09`) | — | — | Tidak | "kg cucian", "m²", "orang", "persen" |
+| `Description` | `varchar(500)` | Tidak | `NULL` | ≤ 500 | — | — | Tidak | — |
+| `IsActive` | `boolean` | Ya | `true` | — | — | — | Tidak | Hanya aturan aktif ikut simulasi dan `JA` |
+
+### 27.4 `AccCostAllocationRuleTarget` — tujuan aturan dan angka dasarnya
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `RuleId` | `uuid` | Ya | — | — | FK `AccCostAllocationRule`; unique `(RuleId, TargetCostCenterId)` bersaring `"IsDelete" = false` | `Restrict` | Tidak | — |
+| `TargetCostCenterId` | `uuid` | Ya | — | Pusat Laba aktif (`VAL-ALC-10`) | FK `MstCostCenter`; index | `Restrict` | Tidak | — |
+| `BasisValue` | `numeric(18,4)` | Ya | — | ≥ 0; jumlah per aturan > 0 (`VAL-ALC-11`) | — | — | Tidak | Porsi = angka ÷ jumlah angka aturan |
+
+Menyimpan aturan mengganti seluruh tujuan: baris lama ditandai `IsDelete`, baris baru ditambah. **Contoh:** aturan
+LDR-01: RI-01 `1200.0000`, IGD-01 `500.0000`, OK-01 `300.0000`.
+
+### 27.5 `AccCostAllocationSetting` — dua akun alokasi per badan hukum
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Satu pengaturan per badan hukum |
+| `AllocationOutAccountId` | `uuid` | Ya | — | Akun Beban penerima transaksi aktif, belum pernah dipakai, bukan control account (`VAL-ALC-13`, `14`) | FK `AccChartOfAccount`; index | `Restrict` | Tidak | "Alokasi Biaya Keluar"; dikredit di unit penunjang |
+| `AllocationInAccountId` | `uuid` | Ya | — | Sama; berbeda dari akun Keluar | FK `AccChartOfAccount`; index | `Restrict` | Tidak | "Beban Alokasi Masuk"; didebit di pusat laba |
+
+Kedua kolom tidak dapat diubah sesudah salah satu akun dipakai jurnal `JA` (`VAL-ALC-15`).
+
+### 27.6 `AccCostAllocationRun` — satu baris per jurnal alokasi
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; index `(LegalEntityId, AccountingPeriodId)` | `Restrict` | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | Periode `Open`/`SoftClosed` saat dibuat | FK `AccAccountingPeriod` | `Restrict` | Tidak | — |
+| `JournalId` | `uuid` | Ya | — | Jurnal `JA` yang dibentuk | FK `AccJournal`; unique | `Restrict` | Tidak | Status alokasi diturunkan dari jurnal ini dan pembaliknya |
+| `RuleCount` | `integer` | Ya | — | ≥ 1 | — | — | Tidak | Aturan yang benar-benar dijurnal (tanpa yang dilewati) |
+| `TotalAmount` | `numeric(18,2)` | Ya | — | > 0 | — | — | Tidak | Jumlah kolam = total debit = total kredit `JA` |
+
+Tidak ada kolom status (bagian 32.11). Baris tidak pernah diubah maupun dihapus; `CreateBy`/`CreateDateTime` =
+pembuat dan waktu Buat Jurnal Alokasi.
+
+### 27.7 `AccCostAllocationRunLine` — jejak angka per aturan × tujuan
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `RunId` | `uuid` | Ya | — | — | FK `AccCostAllocationRun`; index | `Restrict` | Tidak | — |
+| `RuleId` | `uuid` | Ya | — | Aturan saat `JA` dibuat | FK `AccCostAllocationRule`; index | `Restrict` | Tidak | Aturan boleh dihapus kemudian (tandai hapus); jejak tetap |
+| `SourceCostCenterId` | `uuid` | Ya | — | — | FK `MstCostCenter` | `Restrict` | Tidak | — |
+| `BasisUnitName` | `varchar(50)` | Ya | — | Salinan satuan saat itu | — | — | Tidak | — |
+| `PoolAmount` | `numeric(18,2)` | Ya | — | > 0 | — | — | Tidak | Kolam sumber saat itu; dipakai peringatan "usang" |
+| `TotalBasisValue` | `numeric(22,4)` | Ya | — | > 0 | — | — | Tidak | Jumlah angka seluruh tujuan saat itu |
+| `TargetCostCenterId` | `uuid` | Ya | — | — | FK `MstCostCenter` | `Restrict` | Tidak | — |
+| `BasisValue` | `numeric(18,4)` | Ya | — | ≥ 0 | — | — | Tidak | Salinan angka saat itu |
+| `Proportion` | `numeric(18,10)` | Ya | — | 0–1 | — | — | Tidak | Angka ÷ jumlah angka, presisi penuh dibulatkan 10 desimal untuk disimpan |
+| `Amount` | `numeric(18,2)` | Ya | — | ≥ 0 | — | — | Tidak | Nominal debit tujuan sesudah pembulatan (`ACC-DEC-255` butir 6) |
+| `LineOrder` | `integer` | Ya | — | ≥ 1 | — | — | Tidak | Urutan sama dengan baris debit `JA` |
+
+`PoolAmount`, `BasisUnitName`, dan `TotalBasisValue` berulang untuk setiap tujuan aturan yang sama; satu tabel
+dipilih supaya jejak terbaca tanpa gabungan tambahan. **Contoh:** JA/2026/11/00001, aturan LDR-01 → tiga baris
+(RI-01 `1200`/`0.6`/`12.000.000,00`, IGD-01 `500`/`0.25`/`5.000.000,00`, OK-01 `300`/`0.15`/`3.000.000,00`), semuanya
+`PoolAmount = 20.000.000,00`, `TotalBasisValue = 2000`.
+
+### 27.8 Tabel dan baris data yang dibaca atau bertambah
+
+| Tabel | Status | Kolom yang dipakai | Catatan |
+|---|---|---|---|
+| `MstCostCenter` (HR) | Sudah ada | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`, `IsDelete` | Dibaca saja. `HR/MasterData/Organization/Models/MstCostCenter.cs` |
+| `AccJournal`, `AccJournalLine` | Sudah ada | `JournalTypeId`, `JournalStatus`, `AccountingDate`, `ReversalOfJournalId`, `CorrectionType`; baris `AccountId`, `CostCenterId`, `DebitAmount`, `CreditAmount` | Kolam biaya, laporan, syarat 11 |
+| `AccJournalType` | Sudah ada | `JournalTypeCode` | **+1 baris** `JA` lewat seeder; tidak ada kolom berubah |
+| `AccChartOfAccount` | Sudah ada | `AccountType`, `ParentAccountId`, `IsPostable`, `IsActive`, `IsControlAccount` | Peta efektif, akun alokasi, laporan |
+| `AccAccountingPeriod` | Sudah ada | `PeriodCode`, `PeriodStatus`, `StartDate`, `EndDate` | — |
+| `AccPostingRuleLine`, `AccRecurringJournalTemplateLine` | Sudah ada | `AccountId` | Pemeriksaan "akun belum pernah dipakai" (`VAL-ALC-14`) |

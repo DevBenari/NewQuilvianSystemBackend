@@ -1,23 +1,23 @@
-# Roadmap Delivery Frontend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008 sebagian, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA)
+# Roadmap Delivery Frontend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008 sebagian, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA, ACC-FIN-003 Alokasi Biaya)
 
 ## Metadata
 
 ```yaml
 blueprint_id: ACC-BP-001
-blueprint_revision: 24
-blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124; ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026)
-roadmap_revision: 7                     # 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
-roadmap_status: APPROVED                # revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
+blueprint_revision: 25
+blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124; ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026); ACC-FIN-003 alokasi biaya: GATE-DESAIN-1203B (3 Des 2026)
+roadmap_revision: 8                     # 8 = 3 Des 2026 (ACC-FIN-003 alokasi biaya, FIN-11); 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
+roadmap_status: APPROVED                # revisi 8 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-003, lanjut plan-module-delivery"; izin migration AddCostAllocation diberikan); revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
 approved_by: [Rizki]
 approved_at: 2026-12-03
-source_backend: 19e6bec3                # rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
-source_frontend: de1874450              # RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
-decision_revision: 26                   # 00-interview-decisions.md, ACC-DEC-141..235
-contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-TEST bagian 4, 5, 6, 7, 8, 9, dan 10]
-design_inputs: [03-frontend-architecture.md bagian 15, 16, 17, 18, 19, 20, dan 21, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, dan 36, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md]
+source_backend: cf0882ac                # revisi 8: rizkiG sesudah FIN-10 (b6f76063 + cf0882ac, belum push); revisi 7 pada 19e6bec3, rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
+source_frontend: 40272c45c              # revisi 8: RizkiV2 sesudah FIN-10 (belum push); revisi 7 pada de1874450, RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
+decision_revision: 27                   # 00-interview-decisions.md, ACC-DEC-141..256
+contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-API-0.24, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-VALIDATION-0.19, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-PERMISSION-0.15, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-STATE-0.9 bagian 8, ACC-TEST bagian 4, 5, 6, 7, 8, 9, 10, dan 11]
+design_inputs: [03-frontend-architecture.md bagian 15, 16, 17, 18, 19, 20, 21, dan 22, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, 36, dan 37, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md, flowcharts/13-alokasi-biaya.md]
 backend_roadmap: backend-roadmap-finishing.md
 clickup_refs: [z8m132yv7x Transaksi, z8m132yv84 Laporan Keuangan]
-scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10]
+scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10, FIN-11]
 task_namespace: FE-ACC-FIN-<nomor kebutuhan PRD>-<urut>
 branch: RizkiV2
 ```
@@ -63,6 +63,9 @@ flowchart LR
         BEACCFIN01304["✅ BE-ACC-FIN-013-04<br/>Revisi berversi dan bulan terkunci"]:::luar
         BEACCFIN00201["✅ BE-ACC-FIN-002-01<br/>Tabel kunci grup, kunci/buka/baca, riwayat"]:::luar
         BEACCFIN00202["✅ BE-ACC-FIN-002-02<br/>Syarat 10 jurnal, kunci bersamaan, pindah induk"]:::luar
+        BEACCFIN00301["✅ BE-ACC-FIN-003-01<br/>Tabel alokasi, pengaturan, jenis jurnal JA"]:::luar
+        BEACCFIN00303["BE-ACC-FIN-003-03<br/>Simulasi, jurnal alokasi, Alokasi Ulang, peringatan"]:::luar
+        BEACCFIN00304["BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai
@@ -81,6 +84,9 @@ flowchart LR
     FEACCFIN01303["✅ FE-ACC-FIN-013-03<br/>Aksi persetujuan di rincian"]:::selesai
     FEACCFIN01304["✅ FE-ACC-FIN-013-04<br/>Revisi dan bulan terkunci"]:::selesai
     FEACCFIN00201["✅ FE-ACC-FIN-002-01<br/>Halaman Kunci Grup Akun dan butir Tindakan"]:::selesai
+    FEACCFIN00301["FE-ACC-FIN-003-01<br/>Menu Alokasi Biaya, pengaturan, layar aturan"]:::belum
+    FEACCFIN00302["FE-ACC-FIN-003-02<br/>Proses alokasi, riwayat, rincian alokasi"]:::belum
+    FEACCFIN00303["FE-ACC-FIN-003-03<br/>Layar Laba Rugi per Unit dan rincian unit"]:::belum
 
     BEACCFIN00501 --> FEACCFIN00501
     BEACCFIN00801 --> FEACCFIN00801
@@ -114,11 +120,18 @@ flowchart LR
     FEACCFIN01303 --> FEACCFIN01304
     BEACCFIN00201 --> FEACCFIN00201
     BEACCFIN00202 --> FEACCFIN00201
+    BEACCFIN00301 --> FEACCFIN00301
+    FEACCFIN00806 --> FEACCFIN00301
+    BEACCFIN00303 --> FEACCFIN00302
+    FEACCFIN00301 --> FEACCFIN00302
+    BEACCFIN00304 --> FEACCFIN00303
+    FEACCFIN00301 --> FEACCFIN00303
+    FEACCFIN00802 --> FEACCFIN00303
 ```
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| 1 | Backend pasangannya | ✅ `FE-ACC-FIN-005-01` (`FIN-0`); ✅ `FE-ACC-FIN-001-01` (`FIN-2`, sesudah `BE-ACC-FIN-001-01`); `FE-ACC-FIN-002-01` (`FIN-10`, sesudah `BE-ACC-FIN-002-01` dan `BE-ACC-FIN-002-02`) |
+| 1 | Backend pasangannya | ✅ `FE-ACC-FIN-005-01` (`FIN-0`); ✅ `FE-ACC-FIN-001-01` (`FIN-2`, sesudah `BE-ACC-FIN-001-01`); ✅ `FE-ACC-FIN-002-01` (`FIN-10`, sesudah `BE-ACC-FIN-002-01` dan `BE-ACC-FIN-002-02`) |
 | 2 | `FE-ACC-FIN-005-01` / `FE-ACC-FIN-001-01`; backend pasangannya | ✅ `FE-ACC-FIN-008-01` (`FIN-0`), ✅ `FE-ACC-FIN-008-02` (`FIN-1`); ✅ `FE-ACC-FIN-001-02` (`FIN-3`, sesudah `BE-ACC-FIN-001-02`) |
 | 3 | `FE-ACC-FIN-008-02`; backend `008-03` | ✅ `FE-ACC-FIN-008-03` (`FIN-1`) |
 | 4 | `FE-ACC-FIN-001-02`, `FE-ACC-FIN-008-03`; backend `001-03` | ✅ `FE-ACC-FIN-001-03` (`FIN-4`) |
@@ -126,10 +139,11 @@ flowchart LR
 | 6 | `FE-ACC-FIN-008-04`; backend `013-01` | ✅ `FE-ACC-FIN-013-01` (`FIN-6`) |
 | 7 | `FE-ACC-FIN-013-01`; backend `013-02` / `008-05` | ✅ `FE-ACC-FIN-013-02` (`FIN-6`); ✅ `FE-ACC-FIN-008-05` (`FIN-8`) |
 | 8 | `FE-ACC-FIN-013-02`; backend `013-03` / `FE-ACC-FIN-001-02` dan `FE-ACC-FIN-008-05`; backend `008-06` | ✅ `FE-ACC-FIN-013-03` (`FIN-7`); ✅ `FE-ACC-FIN-008-06` (`FIN-9`, sesudah `BE-ACC-FIN-008-06`) |
-| 9 | `FE-ACC-FIN-013-03`; backend `013-04` | ✅ `FE-ACC-FIN-013-04` (`FIN-7`) |
+| 9 | `FE-ACC-FIN-013-03`; backend `013-04` / `FE-ACC-FIN-008-06`; backend `003-01` | ✅ `FE-ACC-FIN-013-04` (`FIN-7`); `FE-ACC-FIN-003-01` (`FIN-11`) |
+| 10 | `FE-ACC-FIN-003-01`; backend `003-03` / `FE-ACC-FIN-003-01` dan `FE-ACC-FIN-008-02`; backend `003-04` | `FE-ACC-FIN-003-02` (`FIN-11`); `FE-ACC-FIN-003-03` (`FIN-11`) |
 | — | ⛔ menunggu `BE-ACC-FIN-008-07` (`OQ-218-1`) dan `FE-ACC-FIN-008-06` | `FE-ACC-FIN-008-07` |
 
-Jumlah panah: 32. Jumlah entri kolom `Dependency` pada ringkasan task: 32. Node backend di
+Jumlah panah: 39. Jumlah entri kolom `Dependency` pada ringkasan task: 39. Node backend di
 subgraph adalah cermin baca-saja; tandanya disalin dari `backend-roadmap-finishing.md`.
 
 **Perubahan revisi 2.** + `FE-ACC-FIN-001-01`..`03` beserta tiga cermin backend.
@@ -165,6 +179,14 @@ kedua task backend `BE-ACC-FIN-002-01` dan `002-02`, karena uji layar sekali jug
 dari `002-02` di layar yang ada. Tidak ada prasyarat frontend: halaman ini tidak memakai jangkar menu atau komponen dari
 task frontend finishing lain. Cermin backend `002-01`, `002-02` ditambah. Panah 30 + 2 = 32. Tanda ✅ yang tertinggal di
 tabel gelombang (`001-01`, `001-02`, `008-06`) ikut dibetulkan.
+
+**Perubahan revisi 8 (3 Desember 2026).** Desain ACC-FIN-003 disetujui (`GATE-DESAIN-1203B`). + `FE-ACC-FIN-003-01` (menu Alokasi
+Biaya, wilayah Pengaturan, layar aturan), `FE-ACC-FIN-003-02` (wilayah Proses dan Riwayat, rincian alokasi), dan `FE-ACC-FIN-003-03`
+(menu dan layar Laba Rugi per Unit), gelombang `FIN-11`. `003-01` menunggu `BE-ACC-FIN-003-01` dan `FE-ACC-FIN-008-06` (butir menu Rekap
+Akun Pajak sebagai jangkar letak, `ACC-DEC-253`). `003-02` menunggu `BE-ACC-FIN-003-03` (transitif `003-02`) dan `FE-003-01` (halaman
+dan slice yang sama). `003-03` menunggu `BE-ACC-FIN-003-04`, `FE-003-01` (tujuan tautan catatan), dan `FE-ACC-FIN-008-02` (butir menu
+Laba Rugi sebagai jangkar). Cermin backend `003-01`, `003-03`, `003-04` ditambah; `003-02` tidak dicerminkan karena tidak ada task
+frontend yang menunggunya langsung. Panah 32 + 7 = 39. Tanda ✅ `002-01` yang tertinggal di tabel gelombang ikut dibetulkan.
 
 ## Baca ini lebih dahulu
 
@@ -205,6 +227,9 @@ tabel gelombang (`001-01`, `001-02`, `008-06`) ikut dibetulkan.
 | ✅ `FE-ACC-FIN-008-05` | Butir menu Target Pendapatan sesudah Anggaran; layar target lawan realisasi bertingkat dengan versi target, catatan tanpa target, ringkasan, tautan Buku Besar, unduh, cetak | `FR-FIN-076`..`080`, `082`, `083`; `ACC-DEC-200`..`210` | `ACC-API-0.21` `GET /revenue-targets`, `/revenue-targets/export` | `income-statement-view.jsx` + `use-income-statement.jsx`, `FinancialStatementTable`, `SummaryGrid`, `InformationAlert` | Kartu | `BE-ACC-FIN-008-05`, `FE-ACC-FIN-013-01` | AC-1..AC-8 | Layar `F69`, `F71`, `F72`, `F75`, `F77`, `F78` | Kolom capaian (gerbang komponen); `F71` bergantung data; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-008-06` | Isian Jenis Pajak di Tambah/Perbarui Akun dan baris di Rincian; butir menu Rekap Akun Pajak sesudah Target Pendapatan; layar rekap berkelompok dengan catatan tanpa akun bertanda, tautan Buku Besar, unduh, cetak | `FR-FIN-084`, `085`, `087`, `089`, `090`; `ACC-DEC-212`..`217`, `224` | `ACC-API-0.22` Bagan Akun + `tax`; `GET /tax-account-summary`, `/export` | Editor dan rincian COA dari `001-02`, `revenue-target-view.jsx` + `use-revenue-target.jsx`, `FinancialStatementTable`, `buildGeneralLedgerHref`, `InformationAlert` | Kartu | `BE-ACC-FIN-008-06`, `FE-ACC-FIN-001-02`, `FE-ACC-FIN-008-05` | AC-1..AC-10 | Layar `F80`, `F85`..`F87`, `F89`, `F91`..`F93` | Rekap berisi bergantung izin data uji; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-002-01` | Butir Tindakan "Kunci Grup Akun" di baris periode; halaman per periode berisi pohon grup dan status kunci, dialog Kunci dengan peringatan jurnal dalam proses, dialog Buka beralasan, riwayat; hanya-baca pada periode Tutup Permanen | `FR-FIN-095`, `097`..`099`; `ACC-DEC-229`, `231`, `233`..`235` | `ACC-API-0.23` lima endpoint `/periods/{id}/account-group-locks…` | `accounting-period-view.jsx`, `use-accounting-period.jsx` (`usePermission`), `period-closing-view.jsx` + `use-period-closing.jsx` + `accounting-period-closing-slice.jsx`, `ConfirmModal`, `StatusBadge`, `InformationAlert` | Kartu | `BE-ACC-FIN-002-01`, `BE-ACC-FIN-002-02` | AC-1..AC-9 | Layar `F94`, `F95`, `F98`, `F103`..`F109` | Riwayat uji permanen (izin dari `BE-002-01`); `store.jsx` bersama; Rizki | Kartu |
+| `FE-ACC-FIN-003-01` | Butir menu Alokasi Biaya sesudah Rekap Akun Pajak; wilayah Pengaturan (klasifikasi unit, peta akun pendapatan, daftar aturan bersaklar, akun alokasi); layar tambah, rincian, perbarui aturan | `FR-FIN-101`..`104`, `116`, `117`; `ACC-DEC-238`..`244`, `249`, `251`..`253`, `255` | `ACC-API-0.24` (12 endpoint pengaturan) | Rute dan view `budgets`/`posting-rules`, `BaseEditorView`, `BaseDetailView`, `DataTable`, saklar status master data, `ConfirmModal`, `AccessDeniedGate`, `usePermission`, pola slice kunci grup | Kartu | `BE-ACC-FIN-003-01`, `FE-ACC-FIN-008-06` | AC-1..AC-9 | Layar `F111`..`F116`, `F132`, `F133` | Data pengaturan DB dev (izin); `store.jsx` dan `menu-items.jsx` bersama; Rizki | Kartu |
+| `FE-ACC-FIN-003-02` | Wilayah Proses (simulasi, Buat Jurnal Alokasi, Alokasi Ulang beralasan) dan Riwayat; rincian alokasi; penolakan jurnal, peringatan penutupan, dan asal buku besar terbaca di layar yang ada | `FR-FIN-105`..`108`, `110`, `112`, `116`..`118`; `ACC-DEC-246`..`248`, `251`, `255` | `ACC-API-0.24` (5 endpoint proses) | Halaman dan slice `003-01`, `ConfirmModal showReason`, `journal-detail-view.jsx`, `period-closing-view.jsx`, `general-ledger-view.jsx` | Kartu | `BE-ACC-FIN-003-03`, `FE-ACC-FIN-003-01` | AC-1..AC-8 | Layar `F117`..`F123`, `F126`, `F131`..`F133` | `JA`/`JB` Sah permanen (izin); Rizki | Kartu |
+| `FE-ACC-FIN-003-03` | Butir menu Laba Rugi per Unit sesudah Laba Rugi; ringkasan berkelompok lima kolom dengan catatan; rincian per akun sebelum/sesudah alokasi; unduh CSV; cetak | `FR-FIN-113`..`115`, `117`; `ACC-DEC-250`, `251`, `253`, `255` | `ACC-API-0.24` (3 endpoint laporan) | `income-statement-view.jsx`, `tax-account-summary-view.jsx`, `FinancialStatementTable`, `formatStatementAmount`, `InformationAlert` | Kartu | `BE-ACC-FIN-003-04`, `FE-ACC-FIN-003-01`, `FE-ACC-FIN-008-02` | AC-1..AC-6 | Layar `F127`..`F129`, `F134` | Tabel lima kolom saat cetak; Rizki | Kartu |
 | ⛔ `FE-ACC-FIN-008-07` | Layar transaksi dan rekonsiliasi pajak (Cakupan B) | ACC-FIN-008 (PRD); `ACC-DEC-218`..`223` | Belum dirancang | — | — | `BE-ACC-FIN-008-07`, `FE-ACC-FIN-008-06` | — | — | `OQ-218-1` | — |
 
 ---
@@ -1172,6 +1197,176 @@ diperbarui.
 
 ---
 
+## Alokasi biaya ACC-FIN-003 — catatan bersama ketiga task frontend
+
+Desain: `03-frontend-architecture.md` bagian 22 (`GATE-DESAIN-1203B`, 3 Desember 2026). Keputusan `ACC-DEC-236`..`256`.
+Kontrak `ACC-API-0.24`. Uji layar `F132`..`F134` beserta bagian layar `F111`..`F131`.
+
+**Urutan kerja berpasangan:** `BE-003-01` → `FE-003-01` → `BE-003-02` → `BE-003-03` → `FE-003-02` → `BE-003-04` →
+`FE-003-03`. Halaman Alokasi Biaya dibangun dua tahap di rute yang sama: `003-01` mengisi wilayah Pengaturan,
+`003-02` menambah wilayah Proses dan Riwayat. Pembagian wilayah di dalam halaman (tab, bagian bertumpuk, kartu) tetap
+`DEV_DISCRETION`, tetapi diputuskan sekali di `003-01` supaya `003-02` tinggal menambah.
+
+---
+
+## `FE-ACC-FIN-003-01` — Menu Alokasi Biaya, pengaturan, dan layar aturan
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Prasyarat:** `BE-ACC-FIN-003-01` (12 endpoint
+pengaturan) dan `FE-ACC-FIN-008-06` ✅ (butir menu Rekap Akun Pajak sebagai jangkar letak menu, `ACC-DEC-253`).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-101`..`104`, `116` (akses di layar), `117` (menu Alokasi Biaya, `FE-A1` Pengaturan, `FE-A2`..`FE-A4`) |
+| Decision | `ACC-DEC-238`..`244`, `249`, `251`, `252`, `253`, `255` butir 3–4, 12, 17, 25, 26 |
+| Kontrak | `ACC-API-0.24` (12 endpoint pengaturan) |
+| Desain | `03-frontend-architecture.md` bagian 22.1–22.5, 22.8–22.10 |
+
+**Implementasi yang sudah ada.** Rute dan view `budgets` (daftar → `create` → `[slug]` → `[slug]/update`, token rute
+privat), `posting-rules` (editor berbaris), `BaseEditorView`, `BaseDetailView`, `DataTable`, `StatusBadge`,
+`FilterSelect`, `ConfirmModal`, `InformationAlert`, `AccessDeniedGate`, `Hero` + `AccountingHeroLegalEntity`,
+`usePermission`, saklar status master data, `accounting-account-group-lock-slice.jsx` (pola slice + `store.jsx`),
+`menu-items.jsx` (CRLF).
+
+**Cakupan.**
+
+1. Butir menu **Alokasi Biaya** sesudah Rekap Akun Pajak, sebelum Rekonsiliasi Control Account; ikon dari pustaka yang
+   dipakai menu Akuntansi.
+2. Rute `cost-allocation/page.jsx` + client; `cost-allocation/rules/create`, `rules/[slug]`, `rules/[slug]/update`.
+3. Slice `accounting-cost-allocation-slice.jsx` (+ `store.jsx`): thunk unit, klasifikasi, peta, aturan
+   (daftar/rincian/buat/ubah/status/hapus), pengaturan; pola `requestId`.
+4. Konstanta `cost-allocation-constants.jsx`; hook `use-cost-allocation.jsx` (bagian pengaturan),
+   `use-cost-allocation-rule-editor.jsx`, `use-cost-allocation-rule-detail.jsx`.
+5. View `FE-A1` wilayah **Pengaturan** (Klasifikasi Unit, Peta Akun Pendapatan, Aturan Alokasi, Akun Alokasi) persis
+   skema bagian 22.4; `FE-A2`/`FE-A4` editor aturan dengan pratinjau porsi; `FE-A3` rincian aturan (Kembali, Perbarui,
+   Hapus).
+6. Gerbang komponen (`REUSE`/`EXTEND`/baru beserta opsi dan rekomendasi) untuk isian per baris di tabel klasifikasi dan
+   pohon peta.
+7. Module CSS bila perlu, token desain, tanpa menyentuh `globals.css`.
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Menu Alokasi Biaya tepat sesudah Rekap Akun Pajak; membuka `FE-A1`; tanpa `CostAllocation : Read` → akses ditolak (`F132`) |
+| AC-2 | Tabel klasifikasi sama dengan respons API (urutan, peran, hitungan, keterangan "Dipakai"); ubah per baris berhasil dengan toast pesan backend; penolakan `409` tampil di baris itu (`F111`, `F112` dari layar) |
+| AC-3 | Pohon peta menampilkan peta langsung dan efektif ("dari {akun}"); pilihan pusat laba hanya Pusat Laba aktif; ubah dan hapus peta (`F113` dari layar) |
+| AC-4 | Daftar aturan dengan saklar aktif dan keabsahan; Tambah → `FE-A2`; klik dua kali → `FE-A3` (`F114`, `F115` dari layar) |
+| AC-5 | Editor aturan: pilihan sumber hanya Unit Penunjang tanpa aturan; tujuan hanya Pusat Laba aktif; pratinjau porsi; galat `400`/`409` di isian atau form; `FE-A4` sumber hanya-baca (`F133`) |
+| AC-6 | Rincian aturan beraksi Kembali, Perbarui, Hapus (konfirmasi dengan keterangan bahwa jurnal alokasi lama tidak berubah) (`F133`) |
+| AC-7 | Akun Alokasi: dua isian akun Beban penerima transaksi, Simpan, keterangan akun khusus; tombol Buka Bagan Akun; hanya-baca bila `isLocked` (simulasi `route.fulfill` sampai `JA` ada) (`F116` dari layar) |
+| AC-8 | Tanpa `Update`: isian dan tombol ubah hanya-baca atau tidak tampil (`F132`) |
+| AC-9 | `npm run lint` nol galat pada berkas tersentuh; rute `next dev` Rizki terkompilasi `200` |
+
+**Skenario regresi.** Urutan butir menu Akuntansi lain tidak berubah; Bagan Akun, Jurnal, Periode tidak berubah kode.
+
+**Bukti.** Lint; uji layar Playwright terhadap server Rizki; tangkapan; laporan
+`task/report/frontend/FE-ACC-FIN-003-01.md`.
+
+**Risiko.** Klasifikasi dan aturan dari layar menulis data DB dev (izin dari `BE-003-01`); `store.jsx` dan
+`menu-items.jsx` berkas bersama — tambahan saja, pertahankan CRLF.
+
+**DoD.** AC-1..AC-9 terbukti (AC-7 `isLocked` lewat simulasi dengan alasan tertulis); laporan; roadmap dan traceability
+diperbarui.
+
+---
+
+## `FE-ACC-FIN-003-02` — Proses alokasi, riwayat, dan rincian alokasi
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Prasyarat:** `BE-ACC-FIN-003-03` (simulasi, buat,
+riwayat, rincian, Alokasi Ulang; transitif `003-02`) dan `FE-ACC-FIN-003-01` (halaman, slice, konstanta).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-105`..`108`, `110` (penolakan terbaca di layar jurnal), `112` (peringatan terbaca di rincian penutupan), `116` (`Generate` di layar), `117` (`FE-A1` Proses dan Riwayat, `FE-A5`), `118` (label di Buku Besar) |
+| Decision | `ACC-DEC-246`..`248`, `251`, `255` butir 9, 14, 23 |
+| Kontrak | `ACC-API-0.24` (`simulation`, `runs`, `runs/{id}`, `reallocate`; perilaku endpoint jurnal, daftar periksa, buku besar hanya dibaca) |
+| Desain | `03-frontend-architecture.md` bagian 22.3, 22.4 (Proses, Riwayat), 22.6, 22.9 |
+
+**Implementasi yang sudah ada.** Halaman, slice, konstanta, hook dari `FE-003-01`; `ConfirmModal` (`showReason`);
+`journal-detail-view.jsx` (tujuan tautan nomor jurnal); `period-closing-view.jsx` (render `warnings` generik);
+`general-ledger-view.jsx` (label asal sebagai teks); `formatStatementAmount`.
+
+**Cakupan.**
+
+1. Slice: thunk simulasi, buat, riwayat, rincian, Alokasi Ulang (`requestId` untuk simulasi dan riwayat).
+2. Hook `use-cost-allocation.jsx` bagian proses; `use-cost-allocation-run-detail.jsx`.
+3. View `FE-A1` wilayah **Proses** (periode, keadaan, peringatan, tabel simulasi, Buat Jurnal Alokasi dengan
+   konfirmasi, Alokasi Ulang dengan alasan wajib) dan **Riwayat** (saring tahun buku); rute
+   `cost-allocation/runs/[slug]` + `FE-A5`.
+4. Pemeriksaan tanpa perubahan kode: penolakan syarat 11 dan jenis `JA` di form/rincian jurnal, tombol `JA` di rincian
+   jurnal (`availableActions`), butir peringatan di rincian penutupan, label "Alokasi Biaya" di Buku Besar. Bila salah
+   satu tidak generik, catat dan ajukan perubahan terpisah — bukan diam-diam di task ini.
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Simulasi sama dengan respons API: kolam, porsi, nominal, baris dilewati/tidak sah, peringatan unit belum diklasifikasi, keadaan periode (`F117` dari layar) |
+| AC-2 | Buat Jurnal Alokasi aktif hanya bila `canGenerate`; konfirmasi menyebut periode, jumlah aturan, total; berhasil → `FE-A5`; galat di dialog; tombol mati selama permintaan (`F118`, `F119` dari layar) |
+| AC-3 | Riwayat memuat status alokasi, nomor `JA`/`JB` bertaut ke rincian jurnal (`F120`, `F121` dari layar) |
+| AC-4 | Alokasi Ulang hanya pada alokasi Berlaku; tombol konfirmasi mati selama alasan kosong; berhasil → status Pembalikan Diproses (`F121`, `F122` dari layar) |
+| AC-5 | `FE-A5` menampilkan kepala dan jejak angka persis respons; catatan bahwa angka adalah angka saat jurnal dibuat (`F133`) |
+| AC-6 | Penolakan dari `BE-003-02` terbaca apa adanya di layar yang ada: Ajukan JU ke akun alokasi (`422`), Perbarui `JA` (`409`), `JA` Ditolak hanya tombol Hapus; peringatan `ALLOCATION_*` di rincian penutupan; label "Alokasi Biaya" di Buku Besar (`F123`, `F126`, `F131` dari layar) |
+| AC-7 | Tanpa `Generate`: tombol Buat dan Alokasi Ulang tidak tampil (`F132`) |
+| AC-8 | `npm run lint` nol galat; rute terkompilasi `200` |
+
+**Bukti.** Lint; uji layar Playwright; tangkapan; laporan `task/report/frontend/FE-ACC-FIN-003-02.md`.
+
+**Risiko.** `JA`/`JB` dari layar Sah permanen (izin dari `BE-003-03`); simulasi basi bila jurnal disahkan di layar
+lain (Muat Ulang tersedia, backend memeriksa ulang).
+
+**DoD.** AC-1..AC-8 terbukti; laporan; roadmap dan traceability diperbarui.
+
+---
+
+## `FE-ACC-FIN-003-03` — Layar Laba Rugi per Unit dan rincian unit
+
+**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Prasyarat:** `BE-ACC-FIN-003-04` (tiga endpoint
+laporan), `FE-ACC-FIN-003-01` (rute `FE-A1` tujuan tautan catatan), `FE-ACC-FIN-008-02` ✅ (butir menu Laba Rugi
+sebagai jangkar, pola layar laporan).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-113`..`115`, `117` (menu Laba Rugi per Unit, `FE-U1`, `FE-U2`) |
+| Decision | `ACC-DEC-250`, `251`, `253`, `255` butir 13, 28 |
+| Kontrak | `ACC-API-0.24` (`unit-income-statement`, `/detail`, `/export`) |
+| Desain | `03-frontend-architecture.md` bagian 22.2, 22.7, 22.9, 22.10 |
+
+**Implementasi yang sudah ada.** `income-statement-view.jsx` + `use-income-statement.jsx`, `tax-account-summary-view.jsx`
++ `use-tax-account-summary.jsx` (pola laporan, unduh blob, cetak `printRoot`), `FinancialStatementTable`,
+`formatStatementAmount`, `InformationAlert`, `accounting-general-ledger-slice.jsx`, `menu-items.jsx`.
+
+**Cakupan.**
+
+1. Butir menu **Laba Rugi per Unit** tepat sesudah Laba Rugi.
+2. Rute `unit-income-statement/page.jsx` + client dan `[slug]/page.jsx` (token = periode + `rowKey`).
+3. Slice GL: thunk `getUnitIncomeStatement`, `getUnitIncomeStatementDetail` (`requestId`).
+4. Konstanta, hook `use-unit-income-statement.jsx` (unduh CSV, cetak), `use-unit-income-statement-detail.jsx`.
+5. View `FE-U1` dan `FE-U2` sesuai skema bagian 22.7; gerbang komponen `FinancialStatementTable` (`REUSE`/`EXTEND`
+   aditif/kolom sendiri beserta opsi).
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Menu tepat sesudah Laba Rugi; tanpa `GeneralLedger : Read` → akses ditolak (`F134`) |
+| AC-2 | Ringkasan sama dengan respons: kelompok, baris, subtotal, total, lima kolom; Alokasi bertanda; tidak ada hitungan di peramban (`F127` dari layar) |
+| AC-3 | Catatan tampil sesuai `notices`; tautan Buka Alokasi Biaya hanya bagi pemegang `CostAllocation : Read` (`F134`) |
+| AC-4 | Klik unit → `FE-U2` dua kolom Sebelum/Sesudah dalam hierarki; baris akun alokasi ditandai (`F128` dari layar) |
+| AC-5 | Unduh CSV dari backend; cetak tanpa filter, tombol, dan catatan bertaut (`F129`, `F134`) |
+| AC-6 | `npm run lint` nol galat; rute terkompilasi `200` |
+
+**Skenario regresi.** Layar Laba Rugi dan urutan menu lain tidak berubah; `FinancialStatementTable` hanya diperluas
+aditif bila gerbang komponen memilih `EXTEND`.
+
+**Bukti.** Lint; uji layar Playwright; tangkapan; laporan `task/report/frontend/FE-ACC-FIN-003-03.md`.
+
+**Risiko.** Tabel lima kolom angka saat cetak; laporan bermakna butuh data alokasi dari `003-02`.
+
+**DoD.** AC-1..AC-6 terbukti; laporan; roadmap dan traceability diperbarui.
+
+---
+
 ## Sisa cakupan ACC-FIN-008 — task ⛔ belum dirancang
 
 | Task | Blocker | Catatan |
@@ -1180,5 +1375,5 @@ diperbarui.
 
 ## Keputusan terbuka yang tidak memblokir
 
-`OQ-173-1` (neraca terkelompok) dan `U-01` (ClickUp) — keduanya tidak memblokir task di atas. `C-05`
+`OQ-173-1` (neraca terkelompok) dan `U-01` (ClickUp) — keduanya tidak memblokir task di atas. `OQ-239-1` (bagan akun memisah pendapatan per layanan) tidak memblokir `FE-ACC-FIN-003-*`: tanpa itu laporan per unit tetap benar dengan baris "Belum teratribusi". Izin data uji `003-*` ditanyakan saat uji `BE-ACC-FIN-003-01`. `C-05`
 tertutup oleh `ACC-DEC-166`; layar laporan tetap membaca susunan apa adanya dari respons.

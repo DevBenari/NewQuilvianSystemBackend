@@ -353,3 +353,56 @@ mengubah status periode, dan perpindahan status periode tidak mengubah kunci gru
 
 **Invariant:** per grup × periode paling banyak satu kunci berlaku, dijaga unique bersaring dan kunci advisory per
 badan hukum. Jurnal tidak pernah sah sesudah kunci yang menolaknya tersimpan (`ACC-DEC-235` butir 7).
+
+## 8. Alokasi biaya per periode — baru *(`ACC-STATE-0.9`, Amendment ACC-FIN-003, 3 Desember 2026, **`approved`**, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-246`, `247`, `248`, `255` butir 9. Alokasi (`AccCostAllocationRun`) **tidak punya kolom status**:
+statusnya diturunkan dari jurnal `JA`-nya dan jurnal `JB` yang membaliknya, sehingga tidak pernah berselisih dengan
+jurnal. Semua perpindahan terjadi lewat tindakan jurnal yang ada, kecuali pembuatan dan Alokasi Ulang.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Diajukan: Buat Jurnal Alokasi (CostAllocation Generate)
+    Diajukan --> Disetujui: Setujui JA (Journal Approve, bukan pembuat)
+    Diajukan --> Ditolak: Tolak JA
+    Disetujui --> Ditolak: Tolak JA
+    Disetujui --> Berlaku: Sahkan JA (Journal Post)
+    Berlaku --> PembalikanDiproses: Alokasi Ulang (Generate, alasan wajib) atau Balik dari layar Jurnal
+    PembalikanDiproses --> Digantikan: JB disahkan
+    PembalikanDiproses --> PembalikanDiproses: JB ditolak, diperbaiki, diajukan ulang
+    Ditolak --> Dihapus: Hapus JA (Journal Delete)
+    Digantikan --> [*]
+    Dihapus --> [*]
+```
+
+| Status | Arti | Hidup? | Aksi sah | Terminal |
+|---|---|:---:|---|---|
+| `1` Diajukan | `JA` menunggu persetujuan; angka belum masuk laporan | Ya | Setujui, Tolak (layar Jurnal) | Tidak |
+| `2` Disetujui | `JA` disetujui, belum disahkan | Ya | Sahkan, Tolak | Tidak |
+| `3` Berlaku | `JA` sah; kolom Alokasi laporan per unit terisi | Ya | Alokasi Ulang | Tidak |
+| `4` Pembalikan Diproses | `JB` pembalik ada tetapi belum sah; `JA` masih berlaku | Ya | Proses `JB` di layar Jurnal | Tidak |
+| `5` Digantikan | `JB` sah; alokasi tidak berlaku lagi | Tidak | — | Ya |
+| `6` Ditolak | `JA` ditolak; tidak dapat diajukan ulang (`VAL-ALC-29`) | Tidak | Hapus | Tidak |
+| `7` Dihapus | `JA` Ditolak yang sudah dihapus | Tidak | — | Ya |
+
+**Transisi tidak sah:** Buat Jurnal Alokasi saat ada alokasi hidup → `409` (`VAL-ALC-20`); Alokasi Ulang selain dari
+Berlaku → `409` (`VAL-ALC-25`); menyunting `JA` → `409`; mengajukan ulang `JA` Ditolak → `409` (`VAL-ALC-29`);
+membuat `JA` pada periode `Closed` atau `PendingClosingApproval` → `409` (`VAL-ALC-17`).
+
+**Satu alokasi hidup per badan hukum × periode.** Sesudah status 5, 6, atau 7, Buat Jurnal Alokasi tersedia lagi
+untuk periode itu. Riwayat alokasi menampilkan seluruh alokasi, termasuk yang tidak hidup.
+
+**Keadaan alokasi periode (`CostAllocationPeriodState`)** — dibaca simulasi, laporan per unit, dan daftar periksa:
+
+| Keadaan | Syarat | Daftar periksa |
+|---|---|---|
+| `1` Belum dijalankan | Tidak ada alokasi hidup | `ALLOCATION_NOT_RUN` bila ada aturan aktif |
+| `2` Menunggu pengesahan | Alokasi hidup berstatus 1–2 | `ALLOCATION_NOT_RUN` bila ada aturan aktif; `UNPOSTED_JOURNALS` (lama) menahan |
+| `3` Berlaku | Status 3, kolam terkini sama dengan tersimpan | — |
+| `4` Usang | Status 3, kolam terkini berbeda atau ada sumber baru berkolam > 0 | `ALLOCATION_STALE` |
+| `5` Pembalikan diproses | Status 4 | `UNPOSTED_JOURNALS` (lama) menahan selama `JB` belum sah |
+
+**Hubungan dengan status periode (bagian 2).** Alokasi tidak mengubah status periode. Status periode membatasi kapan
+`JA` dan `JB` dapat lahir dan disahkan: `Open` dan `SoftClosed` menerima `JA` (`ACC-DEC-245`); `PendingClosingApproval`
+dan `Closed` menolak semua jurnal, sehingga alokasi yang masih Diajukan atau Disetujui tertahan sampai periode kembali
+terbuka. Membuka kembali periode dari `Closed` ke `SoftClosed` tidak mengubah alokasi yang tercatat.

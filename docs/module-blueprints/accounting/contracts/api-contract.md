@@ -2222,3 +2222,402 @@ Koreksi biaya admin bank. Akun turunannya masih terkunci oleh grup 1-0000 Aset."
 | `PUT` Bagan Akun | `409` | Pindah induk keluar dari grup terkunci | "Akun 1-1003 masih terkunci oleh grup 1-1000 Kas dan Setara Kas untuk periode November 2026. Buka kuncinya lebih dahulu." |
 
 Bunyi lengkap: `contracts/validation-matrix.md` bagian 12.
+
+## `ACC-API-0.24` — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.24` — status **`approved`** (`GATE-DESAIN-1203B`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 3 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@27` (pass 3 Desember 2026), `02-backend-architecture.md` bagian 32 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `cf0882ac` |
+| Traceability | `ACC-DEC-236`..`256`; PRD `ACC-FIN-PRD-001` ACC-FIN-003; `04-prd-to-mvp.md` bagian 37 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** 17 endpoint baru di controller baru dan 3 endpoint baru di grup General Ledger. **Satu nilai enum baru** pada respons lama: `LedgerSourceKind = 6` (`CostAllocation`) di baris buku besar. **Perilaku baru pada endpoint lama:** Ajukan, Sahkan, dan Balik (penyesuaian) jurnal dapat ditolak `422` syarat 11; `PUT /journals/{id}` atas jurnal `JA` `409`; `POST /journals` dan `PUT /journals/{id}` berjenis `JA` `422`; `POST /journals/{id}/submit` atas `JA` Ditolak `409`; `DELETE /journals/{id}` atas `JA` Ditolak kini `200`; simpan aturan posting dengan akun alokasi `409`; simpan template berulang berjenis `JA` `422`; daftar periksa penutupan bertambah dua butir peringatan; daftar jenis jurnal yang diterima periode bertambah `JA`. Selama akun alokasi belum diatur dan jenis `JA` belum diisi (keadaan sesudah migration), perilaku lama tidak berubah sama sekali |
+
+### `[Tags("Corporate / Accounting / Cost Allocation")]` — pengaturan dan proses alokasi biaya
+
+Base URL: `api/v1/corporate/accounting/cost-allocation` — controller baru `CostAllocationController`, modul akses
+`ACCOUNTING_COST_ALLOCATION`. Semua endpoint berstatus **Baru — Rencana (belum tersedia)**.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|
+| `GET` | `/cost-centers?legalEntityId=` | Seluruh unit biaya badan hukum beserta klasifikasinya | `CostAllocation : Read` | — | `ApiResponse<CostCenterClassificationListResponse>` |
+| `PUT` | `/cost-centers/{costCenterId}/classification` | Menetapkan, mengubah, atau mengosongkan klasifikasi satu unit | `CostAllocation : Update` | `SetCostCenterClassificationRequest` | `ApiResponse<CostCenterClassificationRowResponse>` — `200` |
+| `GET` | `/revenue-account-mappings?legalEntityId=` | Seluruh akun Pendapatan beserta peta langsung dan peta efektif | `CostAllocation : Read` | — | `ApiResponse<RevenueAccountMappingListResponse>` |
+| `PUT` | `/revenue-account-mappings/{accountId}` | Menetapkan, mengubah, atau menghapus peta satu akun Pendapatan | `CostAllocation : Update` | `SetRevenueAccountMappingRequest` | `ApiResponse<RevenueAccountMappingRowResponse>` — `200` |
+| `GET` | `/rules?legalEntityId=` | Daftar aturan alokasi badan hukum | `CostAllocation : Read` | — | `ApiResponse<List<CostAllocationRuleListItemResponse>>` |
+| `GET` | `/rules/{id}` | Rincian satu aturan beserta tujuan, angka, porsi, dan keabsahannya | `CostAllocation : Read` | — | `ApiResponse<CostAllocationRuleDetailResponse>` |
+| `POST` | `/rules` | Membuat aturan untuk satu Unit Penunjang | `CostAllocation : Update` | `CreateCostAllocationRuleRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `201` |
+| `PUT` | `/rules/{id}` | Mengganti satuan, keterangan, dan **seluruh** tujuan beserta angkanya | `CostAllocation : Update` | `UpdateCostAllocationRuleRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `200` |
+| `PATCH` | `/rules/{id}/status` | Mengaktifkan atau menonaktifkan aturan | `CostAllocation : Update` | `SetCostAllocationRuleStatusRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `200` |
+| `DELETE` | `/rules/{id}` | Menghapus aturan (tandai hapus) | `CostAllocation : Update` | — | `ApiResponse<bool>` — `200` |
+| `GET` | `/settings?legalEntityId=` | Dua akun alokasi badan hukum | `CostAllocation : Read` | — | `ApiResponse<CostAllocationSettingResponse>` |
+| `PUT` | `/settings` | Menetapkan dua akun alokasi | `CostAllocation : Update` | `SaveCostAllocationSettingRequest` | `ApiResponse<CostAllocationSettingResponse>` — `200` |
+| `GET` | `/simulation?legalEntityId=&periodCode=` | Simulasi alokasi satu periode dan keadaan alokasinya; tidak menyimpan apa pun | `CostAllocation : Read` | — | `ApiResponse<CostAllocationSimulationResponse>` |
+| `POST` | `/runs` | Buat Jurnal Alokasi: satu `JA` Menunggu Persetujuan untuk badan hukum × periode | `CostAllocation : Generate` | `GenerateCostAllocationRequest` | `ApiResponse<CostAllocationRunDetailResponse>` — `201` |
+| `GET` | `/runs?legalEntityId=&fiscalYear=` | Riwayat alokasi, terbaru di atas; `fiscalYear` opsional | `CostAllocation : Read` | — | `ApiResponse<List<CostAllocationRunListItemResponse>>` |
+| `GET` | `/runs/{id}` | Rincian satu alokasi: jurnal, status, jejak angka per aturan × tujuan | `CostAllocation : Read` | — | `ApiResponse<CostAllocationRunDetailResponse>` |
+| `POST` | `/runs/{id}/reallocate` | Alokasi Ulang langkah 1: membalik `JA` yang Berlaku dengan `JB` Menunggu Persetujuan | `CostAllocation : Generate` | `ReallocateCostAllocationRequest` | `ApiResponse<CostAllocationRunDetailResponse>` — `200` |
+
+`POST /runs/{id}/reallocate` menjawab `200`, karena yang dikembalikan adalah keadaan alokasi yang sama, bukan sumber
+daya baru. Jurnal `JB` yang lahir dibuka dan diproses lewat endpoint jurnal yang ada.
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — laba rugi per unit
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller yang ada.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/unit-income-statement?legalEntityId=&periodCode=` | **Baru** — Rencana (belum tersedia) | Ringkasan laba rugi per unit satu periode | `GeneralLedger : Read` | — | `ApiResponse<UnitIncomeStatementResponse>` |
+| `GET` | `/unit-income-statement/detail?legalEntityId=&periodCode=&rowKey=` | **Baru** — Rencana (belum tersedia) | Laba rugi per akun satu baris laporan, sebelum dan sesudah alokasi | `GeneralLedger : Read` | — | `ApiResponse<UnitIncomeStatementDetailResponse>` |
+| `GET` | `/unit-income-statement/export?legalEntityId=&periodCode=` | **Baru** — Rencana (belum tersedia) | Unduhan CSV ringkasan | `GeneralLedger : Read` | — | `text/csv` `laba-rugi-per-unit-{periodCode}.csv` |
+
+**Endpoint lama yang perilakunya bertambah (bentuk tidak berubah):**
+
+| Grup | Endpoint | Tambahan |
+|---|---|---|
+| `Corporate / Accounting / Journal Management / Journal` | `POST /journals/{id}/submit`, `POST /journals/{id}/post` | `422` syarat 11: baris pada akun alokasi di jurnal selain `JA`, `JT`, atau pembalikan penuh atas keduanya. `submit` atas `JA` Ditolak → `409` |
+| sama | `POST /journals/{id}/reverse` | Penyesuaian yang menyentuh akun alokasi → `422` syarat 11 |
+| sama | `POST /journals`, `PUT /journals/{id}` | Jenis jurnal `JA` dipilih → `422`; `PUT` atas jurnal `JA` → `409` |
+| sama | `DELETE /journals/{id}` | Jurnal `JA` Ditolak dapat dihapus (`200`) |
+| sama | `GET /journals/{id}` | `availableActions` jurnal `JA` Ditolak hanya `delete` |
+| `Corporate - Accounting - Accounting Event` | Pemrosesan otomatis dan `retry` | Kejadian `Gagal` dengan alasan syarat 11 bila aturan posting lama menyentuh akun alokasi (praktis tidak terjadi; aturan posting baru menolaknya) |
+| `Corporate / Accounting / Master Data / Posting Rule` | `POST`, `PUT` aturan posting | Baris pada akun alokasi → `409` |
+| `Corporate / Accounting / Recurring Journal` | `POST`, `PUT` template | Jenis `JA` → `422` |
+| `Corporate / Accounting / Accounting Period` | `GET` daftar/rincian periode | `acceptedJournalTypeCodes` memuat `JA` untuk `Open` dan `SoftClosed` |
+| sama | `GET /periods/{id}/closing-checklist` | `warnings` bertambah `ALLOCATION_NOT_RUN` dan `ALLOCATION_STALE` |
+| `Corporate / Accounting / General Ledger` | `GET /movements` | Baris jurnal `JA`: `sourceKind = 6`, `sourceLabel` "Alokasi Biaya · {periode}" |
+| `Corporate / Accounting / Master Data / Journal Type` | `POST /seed` | Mengisi `JA` bila belum ada |
+
+### Enum baru dan berubah
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `CostCenterClassification` | `1` `ProfitCenter` (Pusat Laba), `2` `SupportUnit` (Unit Penunjang) | Tidak ada — kosong berarti belum diklasifikasi |
+| `CostAllocationRunStatus` | `1` Diajukan, `2` Disetujui, `3` Berlaku, `4` Pembalikan Diproses, `5` Digantikan, `6` Ditolak, `7` Dihapus | Diturunkan, tidak disimpan |
+| `CostAllocationPeriodState` | `1` `NotRun` (Belum dijalankan), `2` `InProgress` (Menunggu pengesahan), `3` `Effective` (Berlaku), `4` `Stale` (Usang), `5` `ReversalInProgress` (Pembalikan diproses) | Diturunkan |
+| `UnitIncomeStatementGroupKind` | `1` Pusat Laba, `2` Unit Penunjang, `3` Belum Diklasifikasi, `4` Belum Teratribusi | — |
+| `LedgerSourceKind` (**berubah**, aditif) | + `6` `CostAllocation` (Alokasi Biaya) | — |
+
+Dikirim sebagai angka; setiap respons membawa pasangan `…Name` berisi label Indonesianya.
+
+### Request
+
+**`SetCostCenterClassificationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum unit (`VAL-ALC-02`) | — |
+| `classification` | `int?` | Tidak | `1`, `2`, atau `null` = kosongkan (`VAL-ALC-03`, `04`) | `2` |
+
+**`SetRevenueAccountMappingRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum akun | — |
+| `costCenterId` | `uuid?` | Tidak | Pusat Laba aktif badan hukum yang sama; `null` = hapus peta (`VAL-ALC-05`, `06`) | Id RAD-01 |
+
+**`CreateCostAllocationRuleRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `sourceCostCenterId` | `uuid` | Ya | Unit Penunjang aktif; belum punya aturan (`VAL-ALC-07`, `08`) | Id LDR-01 |
+| `basisUnitName` | `string` | Ya | 1–50 karakter sesudah dipangkas (`VAL-ALC-09`) | "kg cucian" |
+| `description` | `string?` | Tidak | ≤ 500 | "Timbangan bagian Laundry per bulan" |
+| `isActive` | `bool` | Tidak | Bawaan `true` | `true` |
+| `targets` | `CostAllocationRuleTargetRequest[]` | Ya | 1–200 baris, tujuan tidak ganda (`VAL-ALC-10`, `11`) | — |
+
+**`CostAllocationRuleTargetRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `targetCostCenterId` | `uuid` | Ya | Pusat Laba aktif badan hukum yang sama | Id RI-01 |
+| `basisValue` | `decimal` | Ya | ≥ 0, ≤ 4 desimal, ≤ 99.999.999.999.999,9999; jumlah semua tujuan > 0 | `1200` |
+
+**`UpdateCostAllocationRuleRequest`** — `basisUnitName`, `description`, `targets` seperti di atas. Sumber tidak dapat
+diganti.
+
+**`SetCostAllocationRuleStatusRequest`** — `isActive` (`bool`, wajib). Mengaktifkan memeriksa ulang sumber dan tujuan.
+
+**`SaveCostAllocationSettingRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `allocationOutAccountId` | `uuid` | Ya | Akun Beban penerima transaksi aktif, belum pernah dipakai, bukan control account (`VAL-ALC-13`..`15`) | Id 6-9200 Alokasi Biaya Keluar |
+| `allocationInAccountId` | `uuid` | Ya | Sama; berbeda dari akun Keluar | Id 6-9100 Beban Alokasi Masuk |
+
+**`GenerateCostAllocationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `periodCode` | `string` | Ya | Bentuk `YYYY-MM`, periode badan hukum ada (`VAL-ALC-16`) | `"2026-11"` |
+
+**`ReallocateCostAllocationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `reason` | `string` | Ya | 1–500 karakter sesudah dipangkas (`VAL-ALC-24`) | "Penyesuaian beban Laundry November +Rp 2 jt" |
+
+### Response
+
+**`CostCenterClassificationListResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `profitCenterCount`, `supportUnitCount`, `unclassifiedCount` | `int` | Hitungan unit belum dihapus |
+| `items` | `CostCenterClassificationRowResponse[]` | Urut kode unit |
+
+**`CostCenterClassificationRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `costCenterId`, `costCenterCode`, `costCenterName` | `uuid`, `string`, `string` | Dari `MstCostCenter` |
+| `isActive` | `bool` | Status unit di HR |
+| `classification`, `classificationName` | `int?`, `string` | `null` → "Belum diklasifikasi" |
+| `activeRuleAsSource` | `bool` | Unit menjadi sumber aturan aktif |
+| `activeRuleTargetCount` | `int` | Jumlah aturan aktif yang menjadikannya tujuan |
+| `revenueMappingCount` | `int` | Jumlah akun yang dipetakan langsung ke unit ini |
+| `updatedAt`, `updatedByName` | `date-time?`, `string?` | Perubahan klasifikasi terakhir |
+
+**`RevenueAccountMappingListResponse`** — `legalEntityId`, `mappedAccountCount` (peta langsung), `items`
+(`RevenueAccountMappingRowResponse[]`, urut kode akun).
+
+**`RevenueAccountMappingRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Akun Pendapatan |
+| `accountLevel`, `parentAccountId` | `int`, `uuid?` | Untuk indentasi pohon |
+| `isPostable`, `isActive` | `bool` | — |
+| `costCenterId`, `costCenterCode`, `costCenterName` | `uuid?`, `string?`, `string?` | Peta **langsung** |
+| `effectiveCostCenterId`, `effectiveCostCenterCode`, `effectiveCostCenterName` | `uuid?`, `string?`, `string?` | Peta **efektif** (langsung atau warisan leluhur terdekat) |
+| `inheritedFromAccountCode` | `string?` | Terisi bila peta efektif berasal dari leluhur |
+
+**`CostAllocationRuleListItemResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | — |
+| `sourceCostCenterId`, `sourceCostCenterCode`, `sourceCostCenterName` | `uuid`, `string`, `string` | Unit Penunjang |
+| `basisUnitName` | `string` | — |
+| `targetCount` | `int` | — |
+| `isActive` | `bool` | — |
+| `isValid` | `bool` | `false` bila sumber/tujuan tidak lagi memenuhi syarat (bagian 32.9 butir 3) |
+| `updatedAt`, `updatedByName` | `date-time?`, `string?` | — |
+
+**`CostAllocationRuleDetailResponse`** — semua field daftar ditambah `description`, `totalBasisValue` (`decimal`),
+`invalidReasons` (`string[]`), dan `targets` (`CostAllocationRuleTargetResponse[]`: `targetCostCenterId`,
+`targetCostCenterCode`, `targetCostCenterName`, `basisValue`, `proportion` — pecahan 0–1, 10 desimal —, `isValid`,
+`invalidReason`).
+
+**`CostAllocationSettingResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `isConfigured` | `bool` | Kedua akun sudah ditetapkan |
+| `allocationOutAccountId`, `allocationOutAccountCode`, `allocationOutAccountName` | `uuid?`, `string?`, `string?` | — |
+| `allocationInAccountId`, `allocationInAccountCode`, `allocationInAccountName` | `uuid?`, `string?`, `string?` | — |
+| `isLocked` | `bool` | `true` bila salah satu akun sudah dipakai jurnal `JA`; pengaturan tidak dapat diubah lagi |
+
+**`CostAllocationSimulationResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `periodStatus`, `periodStatusName` | `AccountingPeriodStatus`, `string` | — |
+| `periodStartDate`, `periodEndDate` | `date-time` | — |
+| `periodState`, `periodStateName` | `CostAllocationPeriodState`, `string` | Keadaan alokasi periode |
+| `currentRunId`, `currentJournalId`, `currentJournalNumber` | `uuid?`, `uuid?`, `string?` | Alokasi hidup, bila ada |
+| `currentRunStatus`, `currentRunStatusName` | `CostAllocationRunStatus?`, `string?` | — |
+| `staleUnits` | `CostAllocationStaleUnitResponse[]` | `costCenterId`, `costCenterCode`, `costCenterName`, `storedPoolAmount` (`decimal?`, `null` = belum ada di jejak), `currentPoolAmount` |
+| `canGenerate` | `bool` | Syarat Buat Jurnal Alokasi terpenuhi |
+| `cannotGenerateReasons` | `string[]` | Bunyi sama dengan penolakan `POST /runs` |
+| `rules` | `CostAllocationSimulationRuleResponse[]` | Aturan **aktif**, urut kode sumber |
+| `unclassifiedUnits` | `CostAllocationUnclassifiedUnitResponse[]` | `costCenterId`, `costCenterCode`, `costCenterName`, `expenseAmount` |
+| `ruleCount`, `skippedRuleCount`, `invalidRuleCount` | `int` | — |
+| `totalAllocatedAmount` | `decimal` | Jumlah kolam aturan yang dihitung |
+
+**`CostAllocationSimulationRuleResponse`** — `ruleId`, `sourceCostCenterId`, `sourceCostCenterCode`,
+`sourceCostCenterName`, `basisUnitName`, `poolAmount`, `totalBasisValue`, `isValid`, `invalidReason`, `isSkipped`,
+`skipReason`, `targets` (`targetCostCenterId`, `targetCostCenterCode`, `targetCostCenterName`, `basisValue`,
+`proportion`, `amount`).
+
+**`CostAllocationRunListItemResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | Id alokasi |
+| `legalEntityId` | `uuid` | — |
+| `accountingPeriodId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `journalId`, `journalNumber` | `uuid`, `string` | Jurnal `JA` |
+| `journalStatus`, `journalStatusName` | `JournalStatus`, `string` | — |
+| `runStatus`, `runStatusName` | `CostAllocationRunStatus`, `string` | Bagian 32.11 |
+| `isLiving` | `bool` | Status 1–4 |
+| `ruleCount` | `int` | — |
+| `totalAmount` | `decimal` | Jumlah kolam |
+| `reversalJournalId`, `reversalJournalNumber`, `reversalJournalStatusName` | `uuid?`, `string?`, `string?` | Pembalik, bila ada |
+| `createdAt`, `createdByName` | `date-time`, `string?` | Pembuat `JA` |
+| `canReallocate` | `bool` | Status Berlaku; **bukan** penanda hak — hak tetap dijaga `403` |
+
+**`CostAllocationRunDetailResponse`** — semua field daftar ditambah `lines`
+(`CostAllocationRunLineResponse[]`: `ruleId`, `sourceCostCenterCode`, `sourceCostCenterName`, `basisUnitName`,
+`poolAmount`, `totalBasisValue`, `targetCostCenterCode`, `targetCostCenterName`, `basisValue`, `proportion`, `amount`,
+`lineOrder`), urut `lineOrder`.
+
+**`UnitIncomeStatementResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `periodStartDate`, `periodEndDate` | `date-time` | — |
+| `allocationState`, `allocationStateName` | `CostAllocationPeriodState`, `string` | — |
+| `groups` | `UnitIncomeStatementGroupResponse[]` | Urut: Pusat Laba, Unit Penunjang, Belum Diklasifikasi, Belum Teratribusi; kelompok kosong tidak dikirim |
+| `total` | `UnitIncomeStatementAmountsResponse` | Jumlah semua kelompok |
+| `notices` | `string[]` | Bagian 32.14 butir 8 |
+
+**`UnitIncomeStatementGroupResponse`** — `groupKind`, `groupName`, `rows` (`UnitIncomeStatementRowResponse[]`),
+`subtotal` (`UnitIncomeStatementAmountsResponse`).
+
+**`UnitIncomeStatementRowResponse`** — `rowKey` (`string`: Id unit atau `"UNATTRIBUTED"`), `costCenterId`
+(`uuid?`), `costCenterCode`, `costCenterName` (untuk `UNATTRIBUTED`: `null` dan "Belum teratribusi"), `isActive`,
+ditambah kelima angka di bawah.
+
+**`UnitIncomeStatementAmountsResponse`** — `revenue`, `directExpense`, `profitBeforeAllocation`, `allocation`,
+`profitAfterAllocation` (`decimal`). `allocation` bertanda dampak pada laba: negatif pada pusat laba, positif pada
+unit penunjang.
+
+**`UnitIncomeStatementDetailResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| Kepala | — | `legalEntityId`, `periodCode`, `periodName`, `periodStartDate`, `periodEndDate`, `allocationState`, `allocationStateName` |
+| `row` | `UnitIncomeStatementRowResponse` | Baris ringkasan yang dibuka, termasuk `groupKind`/`groupName` |
+| `sections` | `UnitIncomeStatementDetailSectionResponse[]` | Dua bagian: Pendapatan, Beban |
+| `profitBeforeAllocation`, `profitAfterAllocation` | `decimal` | Sama dengan baris ringkasan |
+
+**`UnitIncomeStatementDetailSectionResponse`** — `sectionName`, `lines` (`UnitIncomeStatementDetailLineResponse[]`:
+`rowKind` — `FinancialStatementRowKind` yang ada —, `accountId`, `accountCode`, `accountName`, `accountLevel`,
+`isAllocationAccount`, `beforeAllocation`, `afterAllocation`), `totalBeforeAllocation`, `totalAfterAllocation`.
+
+### Contoh
+
+`GET api/v1/corporate/accounting/cost-allocation/simulation?legalEntityId={RS}&periodCode=2026-11` (dipotong):
+
+```json
+{
+  "success": true,
+  "message": "Simulasi alokasi biaya November 2026 berhasil dihitung.",
+  "data": {
+    "periodCode": "2026-11",
+    "periodName": "November 2026",
+    "periodStatus": 1,
+    "periodState": 1,
+    "periodStateName": "Belum dijalankan",
+    "canGenerate": true,
+    "cannotGenerateReasons": [],
+    "rules": [
+      {
+        "sourceCostCenterCode": "LDR-01", "sourceCostCenterName": "Laundry",
+        "basisUnitName": "kg cucian", "poolAmount": 20000000.00, "totalBasisValue": 2000.0000,
+        "isValid": true, "isSkipped": false,
+        "targets": [
+          { "targetCostCenterCode": "RI-01", "basisValue": 1200.0000, "proportion": 0.6000000000, "amount": 12000000.00 },
+          { "targetCostCenterCode": "IGD-01", "basisValue": 500.0000, "proportion": 0.2500000000, "amount": 5000000.00 },
+          { "targetCostCenterCode": "OK-01", "basisValue": 300.0000, "proportion": 0.1500000000, "amount": 3000000.00 }
+        ]
+      }
+    ],
+    "unclassifiedUnits": [
+      { "costCenterCode": "HD-01", "costCenterName": "Hemodialisa", "expenseAmount": 8000000.00 }
+    ],
+    "ruleCount": 2,
+    "skippedRuleCount": 0,
+    "invalidRuleCount": 0,
+    "totalAllocatedAmount": 50000000.00
+  }
+}
+```
+
+`POST api/v1/corporate/accounting/cost-allocation/runs` dengan `{ "legalEntityId": "{RS}", "periodCode": "2026-11" }`
+→ `201`, `message`: "Jurnal alokasi JA/2026/11/00001 dibuat untuk periode November 2026 dan menunggu persetujuan.",
+`data.runStatus = 1`, `data.journalNumber = "JA/2026/11/00001"`, `data.lines` delapan baris. Permintaan yang sama
+sekali lagi → `409`:
+
+```json
+{
+  "success": false,
+  "message": "Periode November 2026 sudah punya jurnal alokasi JA/2026/11/00001 (Diajukan). Gunakan Alokasi Ulang untuk mengoreksinya."
+}
+```
+
+`GET api/v1/corporate/accounting/general-ledger/unit-income-statement?legalEntityId={RS}&periodCode=2026-11`
+(dipotong, nilai dalam rupiah):
+
+```json
+{
+  "success": true,
+  "message": "Laba rugi per unit November 2026 berhasil diambil.",
+  "data": {
+    "allocationState": 3,
+    "groups": [
+      {
+        "groupKind": 1, "groupName": "Pusat Laba",
+        "rows": [
+          { "rowKey": "{Id RI-01}", "costCenterCode": "RI-01", "costCenterName": "Rawat Inap",
+            "revenue": 300000000, "directExpense": 180000000, "profitBeforeAllocation": 120000000,
+            "allocation": -26000000, "profitAfterAllocation": 94000000 }
+        ]
+      },
+      {
+        "groupKind": 2, "groupName": "Unit Penunjang",
+        "rows": [
+          { "rowKey": "{Id LDR-01}", "costCenterCode": "LDR-01", "costCenterName": "Laundry",
+            "revenue": 0, "directExpense": 20000000, "profitBeforeAllocation": -20000000,
+            "allocation": 20000000, "profitAfterAllocation": 0 }
+        ]
+      },
+      {
+        "groupKind": 4, "groupName": "Belum Teratribusi",
+        "rows": [
+          { "rowKey": "UNATTRIBUTED", "costCenterCode": null, "costCenterName": "Belum teratribusi",
+            "revenue": 5000000, "directExpense": 0, "profitBeforeAllocation": 5000000,
+            "allocation": 0, "profitAfterAllocation": 5000000 }
+        ]
+      }
+    ],
+    "notices": [
+      "Pendapatan Rp 5.000.000 belum teratribusi ke pusat laba. Petakan akun pendapatannya di Alokasi Biaya.",
+      "1 unit belum diklasifikasi."
+    ]
+  }
+}
+```
+
+`POST /journals/{id}/submit` untuk JU manual yang mendebit 6-9100 → `422`:
+
+```json
+{
+  "success": false,
+  "message": "Baris ke-2: akun 6-9100 Beban Alokasi Masuk hanya untuk Jurnal Alokasi (JA)."
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| Semua endpoint baru | `200`/`201` | Berhasil | "Klasifikasi LDR-01 Laundry disimpan: Unit Penunjang." |
+| sama | `400` | Penjaga badan hukum; isian kosong atau di luar batas; kode periode salah bentuk; `rowKey` salah bentuk | "Satuan dasar wajib diisi, paling banyak 50 karakter." |
+| sama | `403` | Tanpa hak sesuai tabel | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Unit, akun, aturan, alokasi, atau periode tidak ditemukan | "Periode akuntansi 2026-13 tidak ditemukan." |
+| Pengaturan, aturan, Buat Jurnal Alokasi, Alokasi Ulang | `409` | Bentrok keadaan (`VAL-ALC-02`, `04`, `06`..`08`, `10`, `13`..`15`, `17`, `18`, `20`, `25`) | "Unit LDR-01 Laundry masih menjadi sumber aturan aktif dan harus tetap Unit Penunjang." |
+| `POST /runs` | `422` | Jenis `JA` belum ada; aturan tidak sah; semua dilewati; syarat jurnal saat `JA` lahir | "Tidak ada biaya unit penunjang yang dapat dialokasikan pada periode November 2026." |
+| Ajukan, Sahkan, Balik jurnal | `422` | Syarat 11 | Contoh di atas |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 13.

@@ -1975,3 +1975,283 @@ diputuskan di gerbang komponen task FE beserta buktinya.
 | Mengubah tampilan galat form jurnal, Bagan Akun, atau Kejadian Akuntansi | Pesan backend sudah ditampilkan apa adanya |
 | Kartu di Beranda Akuntansi | Tidak diputuskan |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 22. Amendment 3 Desember 2026 — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003) — **approved** Rizki (`GATE-DESAIN-1203B`)
+
+Dasar: `ACC-DEC-236`..`254` (approved Rizki 3 Desember 2026), turunan `255`, `256` (disahkan `GATE-DESAIN-1203B`); kontrak `ACC-API-0.24`;
+backend `02-backend-architecture.md` bagian 32. Source acuan: `RizkiV2` `40272c45c`.
+
+### 22.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Kolam, porsi, pembulatan, status alokasi, keadaan periode, dan seluruh angka laporan dihitung backend; layar tidak menghitung ulang dan tidak menebak klasifikasi atau peta. Hak dijaga backend (`CostAllocation : Read/Update/Generate`, `GeneralLedger : Read`); layar hanya menyembunyikan atau mematikan tombol lewat `usePermission`. Jurnal `JA` disetujui dan disahkan di layar Jurnal yang ada, bukan di layar Alokasi Biaya |
+| Brief produk yang disetujui | `ACC-DEC-238` (dua peran), `239`–`240` (peta akun, peta menang), `242` (angka per tujuan + satuan), `243` (satu aturan per unit penunjang), `246` (simulasi tidak disimpan; satu `JA` Diajukan per periode), `247` (Alokasi Ulang beralasan), `250` (ringkasan per unit + rincian akun, lima kolom), `251` (baris dan peringatan unit belum diklasifikasi), `253` (dua menu, dua rute, pembaca laporan tanpa hak `CostAllocation`) |
+| Konvensi proyek | Layar laporan pola `income-statement-view.jsx`/`tax-account-summary-view.jsx`: `Hero` + `AccountingHeroLegalEntity`, `FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `FinancialStatementTable`, cetak lewat `printRoot`. Master data pola Anggaran/Aturan Posting: daftar → `create` → `[slug]` → `[slug]/update`, editor `BaseEditorView`, rincian `BaseDetailView` dengan aksi Kembali, Perbarui, Hapus. Dialog konfirmasi `ConfirmModal` (dengan `showReason` dari FE-ACC-FIN-002-01). Token rute `[slug]` pola yang ada. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Pembagian wilayah FE-A1 (tab, bagian bertumpuk, atau kartu), bentuk isian klasifikasi dan peta per baris, letak tombol, ikon menu dari pustaka ikon menu Akuntansi, bunyi keadaan kosong, bentuk baris kelompok dan subtotal laporan |
+
+### 22.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Laba Rugi | 1 | Accounting | `/corporate/accounting/income-statement` | `FE-L3` | `GeneralLedger : Read` | Sudah ada |
+| **Laba Rugi per Unit** | 1 | Accounting | `/corporate/accounting/unit-income-statement` | `FE-U1` | `GeneralLedger : Read` | **Baru**, tepat sesudah Laba Rugi, sebelum Neraca (`ACC-DEC-253`) |
+| Rekap Akun Pajak | 1 | Accounting | `/corporate/accounting/tax-account-summary` | `FE-P1` | `GeneralLedger : Read` | Sudah ada |
+| **Alokasi Biaya** | 1 | Accounting | `/corporate/accounting/cost-allocation` | `FE-A1` | `CostAllocation : Read` | **Baru**, tepat sesudah Rekap Akun Pajak, sebelum Rekonsiliasi Control Account (`ACC-DEC-253`) |
+
+Layar anak beserta jalan masuknya:
+
+| Layar anak | Induk | Jalan masuk |
+|---|---|---|
+| `FE-A2` Tambah Aturan Alokasi | `FE-A1` | Tombol **Tambah Aturan** di wilayah Aturan Alokasi |
+| `FE-A3` Rincian Aturan Alokasi | `FE-A1` | Klik dua kali baris aturan |
+| `FE-A4` Perbarui Aturan Alokasi | `FE-A3` | Tombol **Perbarui** di rincian aturan |
+| `FE-A5` Rincian Alokasi | `FE-A1` | Klik dua kali baris riwayat alokasi; juga sesudah Buat Jurnal Alokasi berhasil |
+| `FE-U2` Rincian Laba Rugi Unit | `FE-U1` | Klik nama unit (atau "Belum teratribusi") di ringkasan |
+
+Tautan keluar: nomor `JA`/`JB` di `FE-A1`/`FE-A5` → rincian jurnal yang ada (`/corporate/accounting/journals/[slug]`);
+catatan "unit belum diklasifikasi" dan "pendapatan belum teratribusi" di `FE-U1` → `FE-A1` (dijaga
+`CostAllocation : Read`; tanpa hak, tautan tidak tampil); tombol **Buka Bagan Akun** di wilayah Akun Alokasi →
+`FE-C1`.
+
+### 22.3 Layar
+
+| ID | Layar | Rute | Status |
+|---|---|---|---|
+| `FE-A1` | Alokasi Biaya | `/corporate/accounting/cost-allocation` | **Baru** |
+| `FE-A2` | Tambah Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/create` | **Baru** |
+| `FE-A3` | Rincian Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/[slug]` | **Baru** |
+| `FE-A4` | Perbarui Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/[slug]/update` | **Baru** |
+| `FE-A5` | Rincian Alokasi | `/corporate/accounting/cost-allocation/runs/[slug]` | **Baru** |
+| `FE-U1` | Laba Rugi per Unit | `/corporate/accounting/unit-income-statement` | **Baru** |
+| `FE-U2` | Rincian Laba Rugi Unit | `/corporate/accounting/unit-income-statement/[slug]` (token = periode + `rowKey`) | **Baru** |
+
+Layar yang **tidak** berubah: rincian dan daftar Jurnal (tombol mengikuti `availableActions` dari backend, termasuk
+`JA` Ditolak yang hanya bisa dihapus), Periode Akuntansi (daftar jenis jurnal yang diterima dibaca dari
+`acceptedJournalTypeCodes`), rincian penutupan (butir peringatan dirender generik dari `warnings`), Buku Besar (label
+asal ditampilkan sebagai teks untuk jenis yang tidak dikenalnya). Ketiganya diperiksa ulang saat task FE; perubahan
+hanya bila pemeriksaan menemukan rendering yang tidak generik.
+
+### 22.4 Skema `FE-A1` Alokasi Biaya
+
+```text
++- Alokasi Biaya ---------------------------------------------------------- FE-A1 -+
+| [Hero: judul, deskripsi, badan hukum]                                            |
++----------------------------------------------------------------------------------+
+| PROSES ALOKASI                                                                   |
+| [Periode v]   Keadaan: Belum dijalankan                    [Muat Ulang]          |
+| ! 1 unit belum diklasifikasi: HD-01 Hemodialisa — beban Rp 8.000.000             |
+| ! (bila tidak dapat dibuat) Akun alokasi badan hukum ini belum diatur. ...       |
+|                                                                                  |
+| Unit Penunjang   Satuan      Kolam          Tujuan    Angka   Porsi   Nominal   |
+| LDR-01 Laundry   kg cucian   20.000.000     RI-01     1.200   60,00%  12.000.000|
+|                                             IGD-01      500   25,00%   5.000.000|
+|                                             OK-01       300   15,00%   3.000.000|
+| IT-01 IT         perangkat   30.000.000     RI-01         7   46,67%  14.000.000|
+|                                             ...                                  |
+| GZ-01 Gizi       porsi                0     Dilewati — kolam Rp 0                |
+| Total dialokasikan                     50.000.000                                |
+|                         [Buat Jurnal Alokasi]   (atau)   [Alokasi Ulang]         |
++----------------------------------------------------------------------------------+
+| RIWAYAT ALOKASI                                     [Tahun buku v]               |
+| Periode       Jurnal              Status               Total        Pembalik     |
+| Nov 2026      JA/2026/11/00002    Diajukan             52.000.000   -            |
+| Nov 2026      JA/2026/11/00001    Digantikan           50.000.000   JB/2026/11/..|
++----------------------------------------------------------------------------------+
+| PENGATURAN                                                                       |
+|  Klasifikasi Unit   Pusat Laba 6 · Unit Penunjang 3 · Belum 1                    |
+|   Kode     Nama         Status   Klasifikasi [v]      Dipakai                    |
+|   LDR-01   Laundry      Aktif    [Unit Penunjang v]   Sumber aturan aktif        |
+|   HD-01    Hemodialisa  Aktif    [Belum diklasifikasi v]                         |
+|  Peta Akun Pendapatan                                                            |
+|   4-1000 Pendapatan Layanan      Pusat laba [— v]                                |
+|     4-1200 Pendapatan Radiologi  Pusat laba [RAD-01 Radiologi v]                 |
+|       4-1201 Pendapatan CT Scan  RAD-01 (dari 4-1200)          [Atur]            |
+|  Aturan Alokasi                                          [Tambah Aturan]         |
+|   Unit Penunjang   Satuan      Tujuan   Aktif    Keabsahan                       |
+|   LDR-01 Laundry   kg cucian   3        [on]     Sah                             |
+|  Akun Alokasi                                                                    |
+|   Alokasi Biaya Keluar [6-9200 v]   Beban Alokasi Masuk [6-9100 v]   [Simpan]    |
+|   (terkunci: "Akun alokasi sudah dipakai jurnal alokasi dan tidak dapat diganti.")|
++----------------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Periode badan hukum, terbaru di atas; bawaan periode berjalan | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Keadaan periode | `periodStateName`, nomor dan status jurnal alokasi hidup (tautan ke rincian jurnal) | `GET /cost-allocation/simulation` | `CostAllocation : Read` | — |
+| Peringatan | Unit belum diklasifikasi; unit usang (tersimpan vs terkini); `cannotGenerateReasons` | sama | — | Tidak tampil bila kosong |
+| Tabel simulasi | Per aturan aktif: sumber, satuan, kolam, tujuan, angka, porsi, nominal; aturan dilewati dan tidak sah berbaris sendiri beserta alasannya; total | `rules[]`, `totalAllocatedAmount` | — | Tanpa aturan aktif: "Belum ada aturan alokasi aktif. Tambahkan aturan di bagian Pengaturan." |
+| Buat Jurnal Alokasi | Tombol; aktif bila `canGenerate`. Konfirmasi: "Buat jurnal alokasi {periode}: {n} aturan, total Rp {x}. Jurnal akan menunggu persetujuan di layar Jurnal." Berhasil → `FE-A5` | `POST /cost-allocation/runs` | `CostAllocation : Generate` — tanpa hak tombol tidak tampil | Galat backend tampil apa adanya di dialog |
+| Alokasi Ulang | Tombol; tampil bila alokasi hidup berstatus Berlaku (`canReallocate`). Dialog alasan wajib (`ConfirmModal showReason`), tombol konfirmasi mati selama alasan kosong | `POST /cost-allocation/runs/{id}/reallocate` | `CostAllocation : Generate` | Galat backend tampil di dialog |
+| Riwayat | Periode, nomor `JA`, status alokasi, total, nomor dan status `JB`, pembuat, waktu; saring tahun buku | `GET /cost-allocation/runs` | `CostAllocation : Read` | "Belum ada jurnal alokasi." |
+| Klasifikasi Unit | Hitungan per peran; tabel unit dengan isian peran per baris; keterangan "Dipakai" (sumber aturan aktif, tujuan n aturan, n peta) menjelaskan mengapa pilihan bisa ditolak | `GET /cost-allocation/cost-centers`; simpan `PUT …/classification` per baris | Baca: `Read`; ubah: `Update` — tanpa hak isian hanya-baca | Tanpa unit: "Badan hukum ini belum memiliki unit biaya. Unit biaya dikelola di Master Data HR." Penolakan `409` tampil di baris itu |
+| Peta Akun Pendapatan | Pohon akun Pendapatan; kolom peta langsung (isian Pusat Laba) dan peta efektif ("dari {akun leluhur}") | `GET /cost-allocation/revenue-account-mappings`; simpan `PUT …/{accountId}` per baris | `Read` / `Update` | Tanpa akun Pendapatan: "Belum ada akun Pendapatan di Bagan Akun." Pilihan pusat laba kosong: "Klasifikasikan unit sebagai Pusat Laba lebih dahulu." |
+| Aturan Alokasi | Daftar aturan; saklar aktif (pola status master data); keabsahan; klik dua kali → `FE-A3`; tombol Tambah → `FE-A2` | `GET /cost-allocation/rules`; `PATCH /rules/{id}/status` | `Read`; saklar dan Tambah: `Update` | "Belum ada aturan alokasi." |
+| Akun Alokasi | Dua isian akun Beban penerima transaksi; Simpan; keterangan bahwa akun harus khusus dan baru; hanya-baca bila `isLocked`; tombol **Buka Bagan Akun** | `GET`/`PUT /cost-allocation/settings` | `Read` / `Update` | Belum diatur: "Akun alokasi belum diatur. Buat dua akun Beban baru di Bagan Akun, lalu pilih di sini." |
+
+### 22.5 Skema `FE-A2`/`FE-A4` Tambah/Perbarui Aturan dan `FE-A3` Rincian Aturan
+
+```text
++- Tambah Aturan Alokasi / Perbarui Aturan Alokasi --------------- FE-A2/A4 -+
+| Unit penunjang   [LDR-01 Laundry v]   (A4: hanya-baca)                      |
+| Satuan dasar     [kg cucian        ]                                         |
+| Keterangan       [Timbangan bagian Laundry per bulan       ]                 |
+| Aktif            [x]   (A2 saja; A4 lewat saklar di daftar)                  |
+| Tujuan                                                    [+ Tambah Tujuan]  |
+|   Pusat laba            Angka dasar     Porsi (pratinjau)                    |
+|   [RI-01 Rawat Inap v]  [ 1.200   ]     60,00%                  [Hapus]      |
+|   [IGD-01 IGD       v]  [   500   ]     25,00%                  [Hapus]      |
+|   [OK-01 Kamar Op.  v]  [   300   ]     15,00%                  [Hapus]      |
+|   Jumlah                  2.000        100,00%                               |
+|                                              [Batal]  [Simpan]               |
++-----------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Unit penunjang | Pilihan unit berklasifikasi Unit Penunjang aktif yang belum punya aturan | `GET /cost-allocation/cost-centers` (disaring di layar) + `GET /rules` | `CostAllocation : Update` | "Tidak ada Unit Penunjang tanpa aturan. Klasifikasikan unit di Alokasi Biaya lebih dahulu." |
+| Tujuan | Pilihan unit Pusat Laba aktif; angka dasar desimal ≤ 4 angka | sama | sama | "Tambahkan sekurang-kurangnya satu tujuan." |
+| Porsi (pratinjau) | Angka ÷ jumlah, hanya tampilan; nilai sah dihitung backend | Dihitung di layar dari isian | — | Jumlah 0: "Jumlah angka dasar harus lebih dari nol." |
+| Simpan | `POST /rules` (A2) atau `PUT /rules/{id}` (A4); berhasil → `FE-A3` | — | `Update` | Galat `400`/`409` tampil di isian terkait atau sebagai galat form |
+
+Pratinjau porsi adalah satu-satunya hitungan di layar; ia tidak dikirim dan tidak menggantikan porsi backend.
+
+**`FE-A3` Rincian Aturan:** sumber, satuan, keterangan, status aktif, keabsahan beserta alasannya, tabel tujuan
+(angka, porsi dari backend). Aksi master data: **Kembali**, **Perbarui** (→ `FE-A4`), **Hapus** (konfirmasi; "Aturan
+yang dihapus tidak mengubah jurnal alokasi yang sudah dibuat."). Hak `Update` untuk Perbarui dan Hapus.
+
+### 22.6 Skema `FE-A5` Rincian Alokasi
+
+```text
++- Rincian Alokasi --------------------------------------------- FE-A5 -+
+| November 2026 · JA/2026/11/00001 · Status: Berlaku       [Kembali]     |
+| Dibuat oleh Staf Akuntansi, 6 Des 2026 10.12 · Total Rp 50.000.000    |
+| Pembalik: -                                       [Alokasi Ulang]      |
++-----------------------------------------------------------------------+
+| Unit Penunjang  Satuan     Kolam       Tujuan   Angka  Porsi   Nominal |
+| LDR-01 Laundry  kg cucian  20.000.000  RI-01    1.200  60,00%  12.000.000|
+| ...                                                                   |
++-----------------------------------------------------------------------+
+| i Angka di atas adalah angka saat jurnal dibuat. Perubahan aturan     |
+|   sesudahnya tidak mengubah jurnal ini.                               |
++-----------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila gagal |
+|---|---|---|---|---|
+| Kepala | Periode, nomor `JA` (tautan ke rincian jurnal), status alokasi, pembuat, waktu, total, nomor dan status `JB` (tautan) | `GET /cost-allocation/runs/{id}` | `CostAllocation : Read` | `404`: "Alokasi tidak ditemukan." |
+| Tabel jejak | `lines[]` urut `lineOrder` | sama | — | — |
+| Alokasi Ulang | Sama dengan `FE-A1` | `POST /runs/{id}/reallocate` | `Generate` | Galat di dialog |
+
+Persetujuan, penolakan, pengesahan, dan penghapusan `JA` **tidak** ada di layar ini; tautan nomor jurnal membawa ke
+layar Jurnal yang ada.
+
+### 22.7 Skema `FE-U1` Laba Rugi per Unit dan `FE-U2` Rincian Unit
+
+```text
++- Laba Rugi per Unit -------------------------------------------- FE-U1 -+
+| [Hero: judul, deskripsi, badan hukum]                                    |
++--------------------------------------------------------------------------+
+| Laba Rugi per Unit                      [Unduh CSV] [Cetak] [Muat Ulang] |
+| [Periode v]   November 2026 · 1–30 November 2026                         |
+| i Pendapatan Rp 5.000.000 belum teratribusi ... [Buka Alokasi Biaya]     |
+| i Alokasi biaya periode ini belum disahkan — kolom Alokasi belum terisi. |
++--------------------------------------------------------------------------+
+| Unit             | Pendapatan | Beban Langsung | Sebelum | Alokasi | Sesudah |
+| PUSAT LABA                                                               |
+|  RI-01 Rawat Inap|300.000.000 |   180.000.000  |120.000.000|-26.000.000|94.000.000|
+|  ...                                                                     |
+|  Subtotal Pusat Laba                                                     |
+| UNIT PENUNJANG                                                           |
+|  LDR-01 Laundry  |          0 |    20.000.000  |-20.000.000|+20.000.000|     0|
+|  Subtotal Unit Penunjang                                                 |
+| BELUM DIKLASIFIKASI                                                      |
+|  HD-01 Hemodialisa |        0 |     8.000.000  | -8.000.000|         0|-8.000.000|
+| BELUM TERATRIBUSI  |  5.000.000 |          0  |  5.000.000|         0| 5.000.000|
+| TOTAL            | ...                                     |    0    | = Laba Rugi |
++--------------------------------------------------------------------------+
+| Pendapatan per unit memakai peta akun pendapatan; beban memakai unit di  |
+| baris jurnal. Kolom Alokasi berasal dari jurnal alokasi yang disahkan.   |
++--------------------------------------------------------------------------+
+
++- Rincian Laba Rugi Unit ---------------------------------------- FE-U2 -+
+| RI-01 Rawat Inap · Pusat Laba · November 2026     [Kembali] [Cetak]      |
+| Akun                              | Sebelum Alokasi | Sesudah Alokasi    |
+| PENDAPATAN                                                               |
+|   4-1100 Pendapatan Rawat Inap    |   300.000.000   |   300.000.000      |
+| BEBAN                                                                    |
+|   5-1001 Beban Gaji               |   150.000.000   |   150.000.000      |
+|   6-9100 Beban Alokasi Masuk      |             0   |    26.000.000      |
+| LABA                              |   120.000.000   |    94.000.000      |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Periode badan hukum | `GET /accounting-periods` (lama) | Layar | Sama dengan `FE-L3` |
+| Catatan | `notices[]`; tautan **Buka Alokasi Biaya** hanya bila pengguna punya `CostAllocation : Read` | `GET /general-ledger/unit-income-statement` | `GeneralLedger : Read` | Tidak tampil bila kosong |
+| Tabel ringkasan | Kelompok, baris unit, subtotal, total; lima kolom rupiah; nama unit dapat diklik → `FE-U2` | `groups[]`, `total` | — | Belum pilih periode: "Pilih periode untuk menampilkan laba rugi per unit."; tanpa baris: "Tidak ada pendapatan maupun beban pada periode ini." |
+| Keterangan kaki | Sumber angka dan arti tanda kolom Alokasi | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET …/unit-income-statement/export` | `GeneralLedger : Read` | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan bertaut tidak tercetak | — | — | — |
+| `FE-U2` kepala dan tabel | Unit, kelompok, periode; dua bagian Pendapatan/Beban dalam hierarki COA dengan subtotal grup; dua kolom; baris akun alokasi ditandai | `GET …/unit-income-statement/detail` | `GeneralLedger : Read` | `404`: "Unit tidak ditemukan pada badan hukum ini." |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada. Kolom Alokasi menampilkan tanda tambah untuk
+nilai positif (unit penunjang) supaya pembaca melihat arah pembebanan; nilai lain mengikuti format yang ada.
+
+### 22.8 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Staf akuntansi pengelola alokasi | `CostAllocation : Read` + `Update` | Mengklasifikasi unit, memetakan akun, menyusun aturan dan angka dasar, menetapkan akun alokasi, membaca simulasi dan riwayat |
+| Accounting Supervisor | `CostAllocation : Read` + `Generate` | Membuat jurnal alokasi dan Alokasi Ulang |
+| Accounting Manager | `Journal : Approve` + `Post` | Menyetujui dan mengesahkan `JA`/`JB` di layar Jurnal (bukan buatannya sendiri) |
+| Direksi, kepala unit | `GeneralLedger : Read` | Membaca, mengunduh, dan mencetak laporan per unit |
+| Tanpa `CostAllocation : Read` | — | `AccessDeniedGate` di `FE-A1`..`FE-A5`; menu Alokasi Biaya mengikuti aturan menu yang ada |
+
+### 22.9 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux alokasi | Slice baru `accounting-cost-allocation-slice.jsx` (+ daftar di `store.jsx`): thunk unit, peta, aturan (daftar/rincian/simpan/status/hapus), pengaturan, simulasi, buat, riwayat, rincian alokasi, alokasi ulang; pola `requestId` untuk simulasi dan riwayat seperti `accounting-account-group-lock-slice.jsx` |
+| Redux laporan | `accounting-general-ledger-slice.jsx` + thunk `getUnitIncomeStatement` dan `getUnitIncomeStatementDetail` dengan potongan state dan `requestId` (pola `getTaxAccountSummary`) |
+| Hook | `use-cost-allocation.jsx` (FE-A1: periode, simulasi, riwayat, pengaturan, aksi), `use-cost-allocation-rule-editor.jsx` (FE-A2/A4), `use-cost-allocation-rule-detail.jsx` (FE-A3), `use-cost-allocation-run-detail.jsx` (FE-A5), `use-unit-income-statement.jsx` (FE-U1: unduhan blob lewat `InstanceAxios`, cetak), `use-unit-income-statement-detail.jsx` (FE-U2) |
+| Konstanta | `cost-allocation-constants.jsx` (config layar, label klasifikasi dan status alokasi/periode, kolom, bunyi keadaan kosong dan konfirmasi), `unit-income-statement-constants.jsx` |
+| Sesudah tulis | Ubah klasifikasi → muat ulang daftar unit dan simulasi; ubah peta → muat ulang peta; simpan/hapus/status aturan → muat ulang daftar aturan dan simulasi; Buat Jurnal Alokasi dan Alokasi Ulang → muat ulang simulasi dan riwayat |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`). Simulasi dapat basi bila jurnal disahkan di layar lain; tombol Muat Ulang tersedia dan Buat Jurnal Alokasi tetap diperiksa ulang backend |
+| Kirim ganda | Tombol Buat Jurnal Alokasi, Alokasi Ulang, Simpan dimatikan selama permintaan berjalan; backend tetap menolak alokasi kedua (`409`) |
+| Aksesibilitas | Baris kelompok, subtotal, dan total diberi label baca; status dan peringatan berupa teks, bukan warna saja; isian per baris berlabel nama unit/akun |
+
+### 22.10 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/cost-allocation/page.jsx` + `cost-allocation-client.jsx` | Baru |
+| `src/app/corporate/accounting/cost-allocation/rules/create/page.jsx`, `rules/[slug]/page.jsx`, `rules/[slug]/update/page.jsx` | Baru (pola `budgets`) |
+| `src/app/corporate/accounting/cost-allocation/runs/[slug]/page.jsx` | Baru |
+| `src/app/corporate/accounting/unit-income-statement/page.jsx` + `unit-income-statement-client.jsx`, `[slug]/page.jsx` | Baru |
+| `src/components/view/corporate/accounting/cost-allocation/` (view utama, form aturan, rincian aturan, rincian alokasi) | Baru |
+| `src/components/view/corporate/accounting/general-ledger/unit-income-statement-view.jsx`, `unit-income-statement-detail-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/cost-allocation/*.jsx`, `general-ledger/use-unit-income-statement*.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/cost-allocation/cost-allocation-constants.jsx`, `general-ledger/unit-income-statement-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-cost-allocation-slice.jsx` + `store.jsx` | Baru / Diperbarui |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+2 thunk, +2 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui hanya bila gerbang komponen memilih `EXTEND` (aditif) |
+| `src/lib/constants/corporate/accounting/general-ledger/general-ledger-constants.jsx` | Diperbarui opsional (+`COST_ALLOCATION: 6`) — label sudah tampil tanpa ini |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+2 butir; berkas ber-CRLF — pertahankan) |
+| `src/style/corporate/accounting/cost-allocation-view.module.css`, `unit-income-statement-view.module.css` | Baru bila dibutuhkan; memakai token desain |
+
+### 22.11 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung kolam, porsi sah, nominal, status alokasi, atau angka laporan di peramban | Bagian 22.1; pratinjau porsi di editor aturan hanya tampilan |
+| Setujui, tolak, sahkan, atau hapus `JA` dari layar Alokasi Biaya | Layar Jurnal yang ada (`ACC-DEC-249` butir 4) |
+| Mengubah layar Jurnal, Periode, rincian penutupan, Buku Besar | Bagian 22.3 — dibaca dari backend secara generik |
+| Mengelola unit biaya | Master Data HR (`ACC-DEC-236` butir a) |
+| Pembanding tahun lalu, kumulatif, grafik di laporan per unit | `ACC-DEC-255` butir 13 |
+| Matriks akun × unit; mode per unit di halaman Laba Rugi | `ACC-DEC-250`, `253` |
+| Impor CSV aturan atau angka dasar | Tidak diminta |
+| Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

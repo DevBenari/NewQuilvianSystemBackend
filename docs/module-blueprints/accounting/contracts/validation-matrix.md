@@ -571,3 +571,63 @@ pemeriksaan induk dan tingkat → `VAL-TAX-04` → `12` → klasifikasi.
 | Kunci grup saat Simpan Draft, sunting Draft, Setujui | `ACC-DEC-229` butir 1, 5 |
 | Jurnal `JT` | `ACC-DEC-228` butir 2 |
 | Siapa yang membuka dibanding siapa yang mengunci | Tanpa empat mata (`ACC-DEC-233` butir 4) |
+
+## 13. Pusat Biaya/Pusat Laba dan Alokasi Biaya *(`ACC-VALIDATION-0.19`, **`approved`** Rizki 3 Desember 2026, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-236`..`256`; kontrak `ACC-API-0.24`; `02-backend-architecture.md` bagian 32. Aturan jurnal lama
+(syarat 1–10) dan aturan periode lama **tetap berlaku** dan tidak diulang. `01`..`15` menjaga pengaturan; `16`..`26`
+menjaga proses alokasi; `27`..`30` menjaga jalur jurnal dan master lain; `31` menjaga laporan; `32`..`34` bukan galat.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-ALC-01` | Penjaga badan hukum yang ada | Semua endpoint baru | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-ALC-02` | Unit biaya harus ada (belum dihapus) dan milik badan hukum permintaan | `PUT …/classification`; aturan; peta | `404`/`409` | "Unit biaya tidak ditemukan." / "Unit {kode} bukan milik badan hukum ini." | Unit badan hukum lain → ditolak |
+| `VAL-ALC-03` | Klasifikasi hanya `1`, `2`, atau kosong | `PUT …/classification` | `400` | "Klasifikasi tidak dikenali. Pilih Pusat Laba atau Unit Penunjang." | `classification: 3` → ditolak |
+| `VAL-ALC-04` | Unit yang menjadi sumber aturan aktif harus tetap Unit Penunjang; unit yang menjadi tujuan aturan aktif atau tujuan peta akun harus tetap Pusat Laba (`ACC-DEC-255` butir 3) | `PUT …/classification` | `409` | "Unit {kode} {nama} masih menjadi sumber aturan aktif dan harus tetap Unit Penunjang. Nonaktifkan aturannya lebih dahulu." / "Unit {kode} {nama} masih menjadi tujuan {n} aturan aktif atau {m} peta akun dan harus tetap Pusat Laba." | Gizi sumber aturan aktif diubah ke Pusat Laba → ditolak |
+| `VAL-ALC-05` | Akun peta harus ada, milik badan hukum, berjenis Pendapatan (grup atau penerima transaksi) | `PUT /revenue-account-mappings/{accountId}` | `404`/`409` | "Hanya akun Pendapatan yang dapat dipetakan ke pusat laba." | 5-1001 (Beban) → ditolak |
+| `VAL-ALC-06` | Tujuan peta harus Pusat Laba aktif badan hukum yang sama | sama | `409` | "Unit {kode} {nama} bukan Pusat Laba aktif." | Peta ke LDR-01 (Unit Penunjang) → ditolak |
+| `VAL-ALC-07` | Sumber aturan harus Unit Penunjang aktif badan hukum yang sama | `POST /rules`, `PATCH …/status` (mengaktifkan) | `409` | "Sumber aturan harus Unit Penunjang yang aktif. Unit {kode} {nama} {berklasifikasi …/nonaktif}." | Sumber RI-01 (Pusat Laba) → ditolak |
+| `VAL-ALC-08` | Satu aturan per Unit Penunjang (aturan belum dihapus, aktif maupun nonaktif) | `POST /rules` | `409` | "Unit {kode} {nama} sudah punya aturan alokasi. Ubah aturan itu." | Aturan kedua untuk LDR-01 → ditolak |
+| `VAL-ALC-09` | Satuan dasar 1–50 karakter; keterangan ≤ 500 | `POST`, `PUT /rules` | `400` | "Satuan dasar wajib diisi, paling banyak 50 karakter." | `basisUnitName: ""` → ditolak |
+| `VAL-ALC-10` | Tujuan 1–200 baris, tidak ganda; tiap tujuan Pusat Laba aktif badan hukum yang sama | `POST`, `PUT /rules`, `PATCH …/status` (mengaktifkan) | `400`/`409` | "Aturan wajib memiliki sekurang-kurangnya satu tujuan." / "Unit {kode} tercantum lebih dari sekali." / "Tujuan {kode} {nama} bukan Pusat Laba aktif." | Tujuan IT-01 (Unit Penunjang) → `409` |
+| `VAL-ALC-11` | Angka dasar ≥ 0, ≤ 4 desimal, ≤ 99.999.999.999.999,9999; jumlah seluruh tujuan > 0 | `POST`, `PUT /rules` | `400` | "Angka dasar tidak boleh negatif." / "Jumlah angka dasar seluruh tujuan harus lebih dari nol." | Semua tujuan 0 → ditolak |
+| `VAL-ALC-12` | Aturan harus ada (belum dihapus) | `GET`/`PUT`/`PATCH`/`DELETE /rules/{id}` | `404` | "Aturan alokasi tidak ditemukan." | — |
+| `VAL-ALC-13` | Kedua akun alokasi ada, milik badan hukum, berjenis Beban, menerima transaksi, aktif, bukan control account, dan berbeda | `PUT /settings` | `400`/`409` | "Akun alokasi harus akun Beban yang aktif dan menerima transaksi." / "Akun alokasi keluar dan masuk harus berbeda." | 6-9000 (grup) → ditolak |
+| `VAL-ALC-14` | Akun alokasi belum pernah dipakai baris jurnal mana pun, baris aturan posting, atau baris template berulang | `PUT /settings` | `409` | "Akun {kode} {nama} sudah dipakai jurnal atau aturan lain. Buat akun khusus alokasi yang belum pernah dipakai." | 5-1001 yang bersaldo → ditolak |
+| `VAL-ALC-15` | Pengaturan terkunci sesudah salah satu akun dipakai jurnal `JA` mana pun | `PUT /settings` | `409` | "Akun alokasi sudah dipakai jurnal alokasi dan tidak dapat diganti." | Ganti akun sesudah JA/2026/11/00001 → ditolak |
+| `VAL-ALC-16` | Kode periode berbentuk `YYYY-MM` dan periode badan hukum ada | `GET /simulation`, `POST /runs`, laporan per unit | `400`/`404` | "Kode periode harus berbentuk YYYY-MM." / "Periode akuntansi {kode} tidak ditemukan." | `2026-13` → `404` |
+| `VAL-ALC-17` | Buat Jurnal Alokasi hanya pada periode `Open` atau `SoftClosed` | `POST /runs` | `409` | "Periode {nama} {sedang menunggu persetujuan penutupan/sudah ditutup permanen}. Jurnal alokasi tidak dapat dibuat." | Periode `Closed` → ditolak |
+| `VAL-ALC-18` | Akun alokasi sudah diatur dan masih memenuhi `13` | `POST /runs` | `409` | "Akun alokasi badan hukum ini belum diatur. Tetapkan di Alokasi Biaya → Akun Alokasi." | — |
+| `VAL-ALC-19` | Jenis jurnal `JA` ada pada master | `POST /runs` | `422` | "Jenis jurnal JA belum ada pada master jenis jurnal. Jalankan pengisian data master jenis jurnal lebih dahulu." | — |
+| `VAL-ALC-20` | Paling banyak satu alokasi hidup (Diajukan, Disetujui, Berlaku, Pembalikan Diproses) per badan hukum × periode, termasuk dua permintaan bersamaan | `POST /runs` | `409` | "Periode {nama} sudah punya jurnal alokasi {nomor} ({status}). Gunakan Alokasi Ulang untuk mengoreksinya." | Buat dua kali → kedua ditolak |
+| `VAL-ALC-21` | Seluruh aturan aktif sah: sumber masih Unit Penunjang aktif, tujuan masih Pusat Laba aktif | `POST /runs` | `422` | "Aturan alokasi tidak sah: {kode sumber}: {alasan}; …. Perbaiki aturannya lebih dahulu." | Tujuan IGD-01 dinonaktifkan HR → ditolak |
+| `VAL-ALC-22` | Sekurang-kurangnya satu aturan aktif berkolam > 0 | `POST /runs` | `422` | "Tidak ada biaya unit penunjang yang dapat dialokasikan pada periode {nama}." | Periode tanpa beban unit penunjang → ditolak |
+| `VAL-ALC-23` | Jurnal `JA` yang lahir lolos syarat jurnal 1–11 (termasuk kunci grup); bila tidak, seluruh pembuatan dibatalkan | `POST /runs` | Kode asli jurnal (`400`/`409`/`422`) | Pesan asli syarat jurnal | Grup 6-9000 terkunci November → `422` syarat 10 |
+| `VAL-ALC-24` | Alasan Alokasi Ulang wajib 1–500 karakter sesudah dipangkas | `POST /runs/{id}/reallocate` | `400` | "Alasan alokasi ulang wajib diisi." | `reason: "  "` → ditolak |
+| `VAL-ALC-25` | Alokasi Ulang hanya atas alokasi berstatus Berlaku | sama | `409` | Bunyi bagian 32.11 butir 3 | JA masih Diajukan → ditolak |
+| `VAL-ALC-26` | Pembalik `JB` lolos aturan `ReverseAsync` yang ada (periode menerima `JB`, kunci grup, pembalik ganda) | sama | `409`/`422` | Pesan asli `ReverseAsync` | Periode `Closed` → `422` |
+| `VAL-ALC-27` | **Syarat 11 jurnal:** baris pada akun alokasi hanya boleh ada di jurnal `JA`, `JT`, atau pembalikan penuh yang mencerminkan `JA`/`JT` utuh | Ajukan, Sahkan, sah dari kejadian, penyesuaian `ReverseAsync` | `422` | "Baris ke-{n}: akun {kode} {nama} hanya untuk Jurnal Alokasi (JA)." | JU manual ke 6-9100 → Simpan `200`, Ajukan `422` |
+| `VAL-ALC-28` | Jenis `JA` tidak boleh dipakai jurnal manual atau template berulang | `POST`/`PUT /journals`, `POST`/`PUT /recurring-journals` | `422` | "Jenis jurnal JA hanya dibentuk dari layar Alokasi Biaya." | Draft manual berjenis JA → ditolak |
+| `VAL-ALC-29` | Jurnal `JA` tidak dapat disunting; `JA` Ditolak tidak dapat diajukan ulang | `PUT /journals/{id}`, `POST /journals/{id}/submit` | `409` | "Jurnal alokasi {nomor} dibentuk dari layar Alokasi Biaya dan tidak dapat diubah." / "Jurnal alokasi yang ditolak tidak dapat diajukan ulang. Buat jurnal alokasi baru dari layar Alokasi Biaya." | — |
+| `VAL-ALC-30` | Baris aturan posting tidak boleh memakai akun alokasi | `POST`/`PUT /posting-rules` | `409` | "Akun {kode} {nama} adalah akun alokasi biaya dan hanya dipakai Jurnal Alokasi (JA)." | — |
+| `VAL-ALC-31` | `rowKey` laporan = Id unit biaya badan hukum atau `UNATTRIBUTED` | `GET …/unit-income-statement/detail` | `400`/`404` | "Baris laporan tidak dikenali." / "Unit biaya tidak ditemukan." | `rowKey=abc` → `400` |
+| `VAL-ALC-32` | Unit belum diklasifikasi yang bertransaksi tidak menghalangi simulasi maupun Buat Jurnal Alokasi | `GET /simulation`, `POST /runs` | `200`/`201` | Peringatan "{n} unit belum diklasifikasi: …" | HD-01 Rp 8 jt → tetap dapat dibuat |
+| `VAL-ALC-33` | Aturan berkolam ≤ 0 dilewati, bukan galat | sama | `200`/`201` | "Kolam biaya {kode} {nama} {periode} Rp 0 — tidak ada yang dialokasikan." | — |
+| `VAL-ALC-34` | Alokasi belum dijalankan atau usang tidak menahan penutupan | `GET /periods/{id}/closing-checklist`, ajukan penutupan | `200` | Peringatan `ALLOCATION_NOT_RUN` / `ALLOCATION_STALE` | Ajukan penutupan tetap dapat dilakukan |
+
+**Urutan penolakan klasifikasi:** hak → `01` → `02` → `03` → `04`. **Peta:** hak → `01` → `05` → `06`.
+**Aturan:** hak → `01` → `12` (ubah) → `09` → `07` → `08` → `10` → `11`. **Pengaturan:** hak → `01` → `13` → `15` →
+`14`. **Buat Jurnal Alokasi:** hak → `01` → `16` → `17` → `18` → `19` → (kunci) → `20` → `21` → `22` → `23`.
+**Alokasi Ulang:** hak → `24` → `01` → alokasi ada (`404`) → `25` → `26`. **Syarat jurnal:** syarat 1–10 lama, lalu
+`27` sebagai syarat 11.
+
+**Yang sengaja tidak divalidasi:**
+
+| Hal | Alasan |
+|---|---|
+| Status aktif unit saat diklasifikasi | Unit nonaktif boleh diklasifikasi; status aktif diperiksa saat aturan disimpan dan saat `JA` dibuat |
+| Kecocokan satuan dasar dengan unit (mis. kg untuk Laundry) | Teks bebas pilihan pemilik proses (`ACC-DEC-242` butir 1) |
+| Keseragaman satuan antaraturan | Tiap aturan berdiri sendiri |
+| Kelengkapan peta seluruh akun Pendapatan | Akun tak terpeta tampil "Belum teratribusi" (`ACC-DEC-239` butir 3) |
+| Kelengkapan klasifikasi seluruh unit | Peringatan saja (`ACC-DEC-251`) |
+| Persetujuan orang kedua atas aturan dan angka | `ACC-DEC-249` butir 6 |
