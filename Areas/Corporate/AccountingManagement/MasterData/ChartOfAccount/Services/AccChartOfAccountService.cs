@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.DTOs;
@@ -639,6 +640,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
             if (periksaKlasifikasi)
             {
                 await KunciKlasifikasiAsync(akun.LegalEntityId, ct);
+
+                if (indukBerubah)
+                {
+                    await AccAccountingPeriodService.KunciGrupBersamaAsync(_db, akun.LegalEntityId, ct);
+
+                    var alasanKunciGrup = await AccAccountingPeriodService.AlasanPindahIndukTerkunciAsync(
+                        _db, akun.LegalEntityId, akun.Id, ct);
+
+                    if (alasanKunciGrup is not null)
+                    {
+                        return AccountingServiceResult<ChartOfAccountDetailResponse>.Fail(
+                            StatusCodes.Status409Conflict, alasanKunciGrup);
+                    }
+                }
 
                 var konsisten = await PeriksaKonsistensiKlasifikasiAsync<ChartOfAccountDetailResponse>(
                     akun.LegalEntityId,

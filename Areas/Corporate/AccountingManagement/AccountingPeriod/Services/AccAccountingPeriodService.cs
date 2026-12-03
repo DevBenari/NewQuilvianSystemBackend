@@ -16,7 +16,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
     /// <summary>
     /// Daur hidup periode akuntansi, `ACC-STATE-0.1` bagian 2.
     /// </summary>
-    public class AccAccountingPeriodService
+    public partial class AccAccountingPeriodService
     {
         private readonly ApplicationDbContext _db;
 

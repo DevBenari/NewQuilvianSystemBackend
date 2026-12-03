@@ -776,6 +776,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     StatusCodes.Status409Conflict, status);
             }
 
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await AccAccountingPeriodService.KunciGrupBersamaAsync(_db, jurnal.LegalEntityId, ct);
+
             // Diperiksa ulang — syarat 9 khususnya. Periode dapat ditutup sesudah persetujuan.
             var syarat = await PeriksaSembilanSyaratAsync<JournalDetailResponse>(jurnal, ct);
             if (syarat is not null) return syarat;
@@ -791,6 +797,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             CatatRiwayat(jurnal, JournalApprovalAction.Posted, actorUserId, null, sekarang);
 
             await _db.SaveChangesAsync(ct);
+
+            if (transaksi is not null) await transaksi.CommitAsync(ct);
 
             return await MuatDanPetakanAsync(jurnal.Id, "Jurnal berhasil disahkan.", actorUserId, izin, ct);
         }
@@ -810,6 +818,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     $"Jurnal {jurnal.JournalNumber} bukan draft dan tidak dapat disahkan otomatis.");
             }
 
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await AccAccountingPeriodService.KunciGrupBersamaAsync(_db, jurnal.LegalEntityId, ct);
+
             var syarat = await PeriksaSembilanSyaratAsync<JournalDetailResponse>(jurnal, ct);
             if (syarat is not null) return syarat;
 
@@ -824,6 +838,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             CatatRiwayat(jurnal, JournalApprovalAction.Posted, actorUserId, null, sekarang);
 
             await _db.SaveChangesAsync(ct);
+
+            if (transaksi is not null) await transaksi.CommitAsync(ct);
 
             return await MuatDanPetakanAsync(jurnal.Id, "Jurnal kejadian berhasil disahkan.", actorUserId, null, ct);
         }
@@ -1018,6 +1034,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 }
 
                 baris = disusun.Baris;
+            }
+
+            var alasanKunciGrup = await AccAccountingPeriodService.AlasanKunciGrupAsync(
+                _db,
+                asal.LegalEntityId,
+                periode.Id,
+                jenis.JournalTypeCode,
+                baris.Select(x => (x.LineNumber, x.AccountId)).ToList(),
+                ct);
+
+            if (alasanKunciGrup is not null)
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, alasanKunciGrup);
             }
 
             var sekarang = DateTime.UtcNow;
@@ -1309,6 +1339,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             {
                 return AccountingServiceResult<T>.Fail(
                     StatusCodes.Status422UnprocessableEntity, alasanPeriode);
+            }
+
+            var alasanKunciGrup = await AccAccountingPeriodService.AlasanKunciGrupAsync(
+                _db,
+                jurnal.LegalEntityId,
+                jurnal.AccountingPeriodId,
+                kodeJenis,
+                baris.Select(x => (x.LineNumber, x.AccountId)).ToList(),
+                ct);
+
+            if (alasanKunciGrup is not null)
+            {
+                return AccountingServiceResult<T>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, alasanKunciGrup);
             }
 
             return null;
