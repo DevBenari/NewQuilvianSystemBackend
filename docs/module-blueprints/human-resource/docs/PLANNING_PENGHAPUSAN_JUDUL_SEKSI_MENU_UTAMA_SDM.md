@@ -6,9 +6,9 @@
 | Modul | Human Resource — Navigasi Sidebar Menu Utama *Sumber Daya Manusia* |
 | Repository terdampak | `QuilvianSystemFrontendDev` (konfigurasi menu & unit test saja; `NewQuilvianSystemBackend` tidak diubah kode maupun databasenya, hanya menyimpan dokumen planning ini) |
 | Commit acuan | Frontend `c689aa34e` (`HamzahV2`); Backend `90d0c854` (`MHamzah`) |
-| Status | Rencana — keputusan bagian 4 berisi rekomendasi dan menunggu persetujuan |
+| Status | Disetujui, diimplementasikan, dan lulus uji (3 Desember 2026) |
 | Alur kerja | Analisis → Planning → Implementasi → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
-| Dokumen terkait | [PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md](./PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md), [PLANNING_PENATAAN_IZIN_DAN_VISIBILITAS_MENU_SDM.md](./PLANNING_PENATAAN_IZIN_DAN_VISIBILITAS_MENU_SDM.md), [PLAN-REPAIR-021](./plan-repair/plan-repair-021-perencanaan-strategis-sdm-siap-go-live.md) (`O3`) |
+| Dokumen terkait | [PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md](./PLANNING_IMPLEMENTASI_STRUKTUR_MENU_SDM_QUILVIAN_V2.md), [PLANNING_PENATAAN_IZIN_DAN_VISIBILITAS_MENU_SDM.md](./PLANNING_PENATAAN_IZIN_DAN_VISIBILITAS_MENU_SDM.md), [PLAN-REPAIR-021](./plan-repair/plan-repair-021-perencanaan-strategis-sdm-siap-go-live.md) (`O3`), [PLAN-REPAIR-022](./plan-repair/plan-repair-022-sidebar-search-params-sync-hilang-saat-merge.md) |
 
 ---
 
@@ -231,4 +231,31 @@ Kode status yang dikembalikan:
 
 ## 10. Hasil implementasi
 
-*(Akan diisi oleh skill `quilvian-testing` setelah Fase 1–3 selesai dijalankan, mencakup penyimpangan dari rencana bila ada dan hasil pengujian aktual).*
+Implementasi disetujui penuh sesuai rekomendasi Bagian 4 (`Alternatif` A & B tidak dipilih), dilaksanakan dalam dua tahap karena sempat diselingi penyelesaian konflik merge `origin/QuilvianIntegrationFrontend` (`e03a31523`) ke `HamzahV2`, serta melewati satu siklus Plan & Repair ([PLAN-REPAIR-022](./plan-repair/plan-repair-022-sidebar-search-params-sync-hilang-saat-merge.md)).
+
+### 10.1 Penyesuaian ruang lingkup pasca-merge `4b1d7df4d`
+
+- **Implementasi awal (`122119b34`):** 5 label seksi tingkat 1 SDM dihapus dari `menu-items.jsx` dan test `HR-13` pada `hr-master-data-sidebar-grouping.test.mjs` diperbarui menjadi `sectionLabels(hrMenu.subMenu) = []`.
+- **Merge `origin/QuilvianIntegrationFrontend` (`4b1d7df4d`):** PR integrasi `FE-HRD-324` menambah menu utama baru **Penjadwalan & Kehadiran** (`58` leaf dalam `12` subgrup) sehingga susunan tingkat 1 SDM menjadi **11** menu utama (`236` leaf total / `234` pathname unik, tetap tanpa judul seksi tingkat 1), merampingkan *Perencanaan Strategis SDM* menjadi `6` leaf (`4` judul internal) dan *Kotak Masuk Persetujuan Terpadu (V2)* menjadi `4` leaf (`3` judul internal), serta menambah `SidebarSearchParamsSync` dan dukungan parameter rute (`menu-route-match.js`).
+- **Siklus Plan & Repair ([PLAN-REPAIR-022](./plan-repair/plan-repair-022-sidebar-search-params-sync-hilang-saat-merge.md)):** Uji browser putaran pertama menemukan galat runtime `SidebarSearchParamsSync is not defined` (terhapus oleh auto-merge pada `left-sidebar-items-virtualized.jsx`) dan parameter kueri menu yang terbuang di `left-sidebar-menu-handle.jsx`. Keduanya diperbaiki bersama penambahan uji regresi pada `tests/unit/hr-scheduling-attendance-menu.test.mjs`.
+
+### 10.2 Daftar berkas aktual terdampak (`QuilvianSystemFrontendDev`)
+
+- `src/utils/menu-sidebar/menu-items.jsx` — 5 judul tingkat 1 SDM dihapus, hasil merge `FE-HRD-324` direkonsiliasi (`CRLF`, `LF-only: 0`).
+- `tests/unit/hr-master-data-sidebar-grouping.test.mjs` — `HR-07`, `HR-13`, `HR-14`, `HR-16` disesuaikan pasca-penghapusan judul & merge (`11` menu utama, `236` leaf, `sectionLabels(hrMenu.subMenu) = []`).
+- `src/components/view/hr/attendance/attendance-periods-view.jsx` & `tests/unit/self-service-side-menu.test.mjs` — resolusi konflik merge `4b1d7df4d`.
+- `src/components/features/left-sidebar/left-sidebar-items-virtualized.jsx` & `src/components/features/left-sidebar/left-sidebar-menu-handle.jsx` — pemulihan `SidebarSearchParamsSync`, pembersihan import, serta delegasi `getItemHref`/`findBestActivePath`/`buildActivePathKeys` ke `menu-route-match.js` (`PLAN-REPAIR-022`).
+- `tests/unit/hr-scheduling-attendance-menu.test.mjs` — urutan alias duplikat (`b751833d5`) dan uji regresi `PLAN-REPAIR-022`.
+
+### 10.3 Ringkasan hasil verifikasi akhir (setelah suntingan kode & test terakhir)
+
+| No | Pemeriksaan | Hasil | Bukti / Catatan |
+| ---: | --- | --- | --- |
+| 1 | Penyajian baris akhir (`CRLF`) | **LULUS** | Seluruh `7` berkas yang disentuh mempertahankan `CRLF` dengan `LF-only=0`. |
+| 2 | `npx eslint` | **LULUS (`ESLINT_EXIT=0`)** | `0` galat dan `0` peringatan pada seluruh `7` berkas berubah/terkait. |
+| 3 | Pemeriksa CSS (`check-css-usage.mjs`) | **LULUS (`CSS_EXIT=0`)** | `0` temuan pada `4` berkas JSX yang disentuh. |
+| 4 | Unit test target SDM & sidebar (`6` berkas) | **LULUS (`54/54 PASS`)** | Mencakup `HD-01..03`, `HR-01..16`, `AC1..AC3` + `PLAN-REPAIR-022`, `ESS-DEDUP-01..04`, `SM-01..05`, dan `sidebar-scroll`. |
+| 5 | Unit test penuh dibanding `HEAD` (`b751833d5`) | **TANPA REGRESI FRONTEND** | Working tree `6135` test (`5975` lulus, `160` gagal) vs `HEAD` `6134` (`5731` lulus, `223` gagal; `65` lebih banyak yang lulus). `2` test kontrak backend di `ut-now` yang gagal membaca repo sibling `../NewQuilvianSystemBackend` berstatus `# SKIP` pada folder ekspor temp `HEAD` dan tidak terkait perubahan ini. |
+| 6 | Build produksi (`npm run build` + standalone) | **LULUS (`BUILD_EXIT=0`)** | `✓ Compiled successfully in 104s`, `1007/1007` halaman statis, standalone runtime siap. |
+| 7 | Uji Chrome headed (`sdmmenu-1203-01-menu-utama.mjs`, port `9349`) | **LULUS (`7/7 PASS`)** | `M01`–`M07` lulus semua dengan `0` galat konsol/halaman, `0` HTTP `5xx`/`4xx`, dan screenshot di `test-with-agy/screenshots/sdmmenu-1203/01-menu-utama/`. |
+| 8 | Diagnostik lebar ponsel `390 px` (`sdmmenu-1203-diag-mobile.mjs`) | **LULUS (`offenders=[]`)** | `/hr/dashboard` (`main`, `vw=375, rootScroll=330, rootClient=330`) dan `/hr/attendance/periods?status=Open` (`body`, `vw=375, rootScroll=360, rootClient=360`; halaman ini tanpa `<main>`). |
