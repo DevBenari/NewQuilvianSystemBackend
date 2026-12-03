@@ -59,3 +59,17 @@ dan uji proses. Ketiadaan test otomatis backend **bukan** gap.
 | Data master untuk UAT | Nominal tunjangan sah (DEC-PRL-004) belum ditetapkan; UAT boleh memakai data uji samaran, produksi menunggu keputusan |
 | Hak akses baru | Admin harus memberi hak `SalaryStructureAllowance`, `PayrollVariableInput`, `PayrollRun : Simulate` sebelum UAT; bukan task kode |
 | Epic `OPEN DECISION` | `PGJ-08` s.d. `PGJ-17` tidak punya task sampai keputusannya turun; tercatat di `../04-prd-to-mvp.md` bagian 10 |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai
+
+| Requirement | Decision | Desain | Task backend | Task frontend | Bukti | Status |
+|---|---|---|---|---|---|---|
+| `FR-PGJ-062` | `PRL-DEC-53` | `PAY-DES-001`, `002` | 🟡 `PAY-BE-25`, 🟡 `PAY-BE-26` | 🟡 `FE-PGJ-12` | `UAT-23`, `UAT-24`; [laporan PAY-BE-25](../task/report/backend/PAY-BE-25.md); [laporan PAY-BE-26](../task/report/backend/PAY-BE-26.md); [laporan FE-PGJ-12](../task/report/frontend/FE-PGJ-12.md) | 🟡 aturan kandidat dan `AutoClaimForRunAsync` ada (`PAY-BE-25` 🟡, build lulus) dan dipanggil perhitungan run sebelum penghasilan dihitung (`PAY-BE-26` 🟡, build lulus); detail run menampilkan jumlah dan nominal jasa yang ditambahkan otomatis serta peringatan saklar mati (`FE-PGJ-12` 🟡, belum dibuild/dilihat); UAT belum |
+| `FR-PGJ-063` | `PRL-DEC-51` | — (mesin pajak run yang ada) | 🟡 `PAY-BE-26`, 🟡 `PAY-BE-27` | — | `UAT-23`; [laporan PAY-BE-26](../task/report/backend/PAY-BE-26.md); [laporan PAY-BE-27](../task/report/backend/PAY-BE-27.md) | 🟡 jasa masuk bruto dan dasar PPh 21 lewat mesin pajak run yang ada (penelusuran kode; build lulus); saklar menyala di lingkungan uji lokal (`PAY-BE-27` 🟡); komponen kena pajak menunggu pemilik |
+| `FR-PGJ-064` | `PRL-DEC-51` | `PAY-DES-003` | 🟡 `PAY-BE-26` | 🟡 `FE-PGJ-12` | `UAT-25`; [laporan PAY-BE-26](../task/report/backend/PAY-BE-26.md); [laporan FE-PGJ-12](../task/report/frontend/FE-PGJ-12.md) | 🟡 komponen jasa medis yang tidak kena pajak menolak hitung `422` tanpa perubahan (build lulus, UAT belum); pesannya tampil apa adanya di bawah tombol aksi detail run (`FE-PGJ-12` 🟡, perilaku lama) |
+| `FR-PGJ-065` | `MF-DEC-019` | `PAY-DES-002`, `004` | 🟡 `PAY-BE-25` | 🟡 `FE-PGJ-11` | `UAT-26`; [laporan PAY-BE-25](../task/report/backend/PAY-BE-25.md); [laporan FE-PGJ-11](../task/report/frontend/FE-PGJ-11.md) | 🟡 klaim manual menolak `FINANCE_AP` dan menerima penyerahan `Withdrawn`; daftar kandidat mengenal jalur (build lulus, UAT belum); layar memberi label posisi baru (`FE-PGJ-11` 🟡, belum dibuild/dilihat) |
+| `FR-PGJ-066` | `MF-DEC-021` | `PAY-DES-002` | 🟡 `PAY-BE-25` | 🟡 `FE-PGJ-11` | Test service (testing matrix) / pemeriksaan data uji; [laporan PAY-BE-25](../task/report/backend/PAY-BE-25.md); [laporan FE-PGJ-11](../task/report/frontend/FE-PGJ-11.md) | 🟡 jasa `HELD` terambil begitu penerimanya punya profil payroll aktif dan menjadi penerima run (aturan kandidat syarat 7; build lulus) |
+
+Gap: tidak ada requirement tanpa task.

@@ -12,29 +12,37 @@ using QuilvianSystemBackend.Services.Logging;
 namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 
 /// <summary>
-/// Intake jasa medis yang sudah disahkan ke jalur PAYROLL (PAY-BE-07). Perhitungan dan aturan sharing jasa medis TETAP milik Medical
-/// Fee; Payroll hanya mengonsumsi hasil sah untuk penerima payroll. Tepat SATU jalur bayar per hak jasa medis (SourceId):
-/// PAYROLL (penghasilan variabel pada slip) atau FINANCE_AP (utang dokter di Finance), tidak pernah keduanya.
+/// Penerimaan jasa tenaga medis pegawai ke jalur PAYROLL (PAY-BE-07, PAY-BE-25; PRL-DEC-51, PRL-DEC-53). Perhitungan dan jalur bayar
+/// tetap milik Medical Fee: saat periode disetujui, Medical Fee menetapkan PaymentRoute setiap hasil jasa (FINANCE_AP, PAYROLL, HELD).
+/// Payroll hanya mengambil hasil jasa berjalur PAYROLL atau HELD dan tidak pernah menulis tabel Medical Fee.
 ///
-/// Pengamanan pembayaran ganda (berlapis):
-/// 1. Kebijakan jalur PAYROLL dimatikan secara bawaan (NEEDS CONFIRMATION, [jalur honor dokter kontrak/nonpegawai]); klaim ditolak.
-/// 2. Payroll hanya mengklaim hasil jasa yang BELUM memiliki catatan penyerahan Finance AP dalam status apa pun. Saat ini persetujuan
-///    periode Medical Fee otomatis membuat penyerahan AP untuk setiap hasil jasa, sehingga klaim praktis tidak mungkin sampai Medical
-///    Fee memutuskan penerima payroll tidak diserahkan ke AP (perubahan itu milik Medical Fee dan belum dilakukan).
-/// 3. Klaim dicatat sebagai PrlPayrollVariableInput (SourceType = MdfServiceFee, SourceId = hasil jasa) dan dijaga indeks unik
-///    database sehingga satu hasil jasa tidak dapat diklaim dua kali.
-/// Perlakuan PPh 21 atas jasa medis BELUM dihitung otomatis (NEEDS CONFIRMATION).
+/// Satu aturan kandidat (PAY-DES-002) dipakai bersama oleh penarikan otomatis saat run dihitung, klaim manual, dan daftar kandidat:
+/// hasil jasa Approved, jalur PAYROLL/HELD, disetujui sebelum batas waktu, tanpa klaim aktif (bukan Cancelled/Rejected), tanpa
+/// penyerahan Finance kecuali yang sudah ditarik (Withdrawn), FinalAmount &gt; 0, dan penerimanya penerima run itu.
+///
+/// Pengamanan pembayaran ganda: aturan kandidat di atas, indeks unik klaim aktif per hasil jasa (PrlPayrollVariableInput.SourceId),
+/// dan penolakan jalur FINANCE_AP. Komponen jasa medis wajib aktif, Earning, dan kena pajak (PAY-DES-003): jasa tidak pernah dibayar
+/// tanpa PPh 21.
 /// </summary>
 public sealed class PayrollMedicalFeeIntakeService
 {
     public const string PolicyNote =
-        "NEEDS CONFIRMATION: jalur PAYROLL untuk jasa medis belum disahkan. Selama nonaktif, seluruh jasa medis dibayar lewat Finance AP " +
-        "(perilaku Medical Fee saat ini). Mengaktifkannya juga memerlukan perubahan di Medical Fee agar penerima payroll tidak diserahkan ke AP.";
+        "Saklar jalur Payroll untuk jasa tenaga medis (PayrollPolicy:MedicalFeePayrollPathEnabled) sedang dimatikan sebagai pemutus " +
+        "darurat. Jasa pegawai tidak diambil ke run dan menunggu sampai saklar dinyalakan; jasa bukan pegawai tetap dibayar Finance.";
+
+    public const string ActivePathNote =
+        "Jasa tenaga medis pegawai (jalur Payroll atau Ditahan dengan profil payroll aktif) diambil otomatis saat run dihitung, dan " +
+        "PPh 21-nya dihitung bersama gaji. Jasa bukan pegawai dibayar Finance dan tidak pernah masuk run.";
 
     private const string LogCategory = "Corporate.PayrollManagement.MedicalFeeIntake";
     private const string PayeeDoctor = "Doctor";
-    private const string TaxNote =
-        "PPh 21 atas jasa medis belum dihitung otomatis (NEEDS CONFIRMATION); nominal masuk penghasilan variabel sebesar nilai akhir jasa kotor.";
+    private const string ClaimNumberPrefix = "MFI-";
+    private const string ClaimInputType = "MedicalServiceFee";
+    private const string ClaimInputStatusApproved = "Approved";
+
+    // Status klaim yang tidak lagi aktif; sama dengan filter indeks unik klaim PrlPayrollVariableInput.SourceId.
+    private const string ClaimCancelledStatus = "Cancelled";
+    private const string ClaimRejectedStatus = "Rejected";
 
     private readonly ApplicationDbContext _dbContext;
     private readonly LoggerService _loggerService;
@@ -49,6 +57,132 @@ public sealed class PayrollMedicalFeeIntakeService
 
     private sealed record Payee(Guid WorkforceProfileId, string Number, string Name);
 
+    private sealed record RunEmployeeRef(Guid Id, Guid WorkforceProfileId, string CurrencyCode);
+
+    // ------------------------------------------------------------------------------------
+    // Aturan kandidat bersama (PAY-DES-002)
+    // ------------------------------------------------------------------------------------
+
+    private static bool IsPayrollRoute(string? route) =>
+        string.Equals(route, MdfPaymentRoutes.Payroll, StringComparison.Ordinal)
+        || string.Equals(route, MdfPaymentRoutes.Held, StringComparison.Ordinal);
+
+    /// <summary>Penyerahan Finance yang masih berlaku: ada, tidak dihapus, dan belum ditarik (Withdrawn).</summary>
+    private static bool HasActiveFinanceHandoff(MdfServiceFee fee) =>
+        fee.FinanceHandoff is { IsDelete: false } handoff
+        && !string.Equals(handoff.Status, MdfFinanceHandoffStatuses.Withdrawn, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Alasan hasil jasa tidak boleh diambil Payroll menurut PAY-DES-002, atau null bila memenuhi. Klaim yang sudah ada dan penerima run
+    /// diperiksa terpisah oleh pemanggil. Pesan jalur Finance sesuai validation-matrix J.2.
+    /// </summary>
+    private static string? GetCandidateRejection(MdfServiceFee fee, DateTime cutoffUtc)
+    {
+        if (string.Equals(fee.PaymentRoute, MdfPaymentRoutes.FinanceAp, StringComparison.Ordinal))
+            return "Jasa ini dibayar lewat Finance.";
+        if (!IsPayrollRoute(fee.PaymentRoute))
+            return "Hasil jasa belum memiliki jalur bayar Payroll dari Medical Fee; hanya jalur dibayar bersama gaji atau ditahan yang dapat diambil Payroll.";
+        if (HasActiveFinanceHandoff(fee))
+            return $"Sudah memiliki penyerahan Finance AP aktif (status {fee.FinanceHandoff!.Status}); jalur bayar tidak boleh ganda. Tarik dulu lewat Alihkan Jasa Pegawai ke Payroll di Medical Fee.";
+        if (!string.Equals(fee.Status, MdfServiceFeeStatuses.Approved, StringComparison.OrdinalIgnoreCase))
+            return $"Hasil jasa berstatus {fee.Status}; hanya yang berstatus Approved yang dapat diambil Payroll.";
+        if (fee.ApprovedAt is null || fee.ApprovedAt > cutoffUtc)
+            return "Hasil jasa belum disetujui Medical Fee sebelum batas waktu perhitungan.";
+        if (fee.FinalAmount <= 0m)
+            return "Nilai akhir jasa tidak positif.";
+        return null;
+    }
+
+    /// <summary>Kueri kandidat PAY-DES-002 di sisi database (tanpa syarat penerima run, yang diperiksa sesudah penerima diketahui).</summary>
+    private IQueryable<MdfServiceFee> CandidateFeesQuery(DateTime cutoffUtc) =>
+        _dbContext.MdfServiceFees.AsNoTracking()
+            .Include(x => x.Period)
+            .Include(x => x.FinanceHandoff)
+            .Where(x => !x.IsDelete
+                && x.Status == MdfServiceFeeStatuses.Approved
+                && (x.PaymentRoute == MdfPaymentRoutes.Payroll || x.PaymentRoute == MdfPaymentRoutes.Held)
+                && x.FinalAmount > 0m
+                && x.ApprovedAt != null && x.ApprovedAt <= cutoffUtc
+                && (x.FinanceHandoff == null || x.FinanceHandoff.IsDelete || x.FinanceHandoff.Status == MdfFinanceHandoffStatuses.Withdrawn)
+                && !_dbContext.PrlPayrollVariableInputs.Any(c => !c.IsDelete
+                    && c.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                    && c.SourceId == x.Id
+                    && c.InputStatus != ClaimCancelledStatus
+                    && c.InputStatus != ClaimRejectedStatus));
+
+    /// <summary>
+    /// Komponen jasa medis wajib aktif, bertipe Earning, dan kena pajak (PAY-DES-003, validation-matrix J.1). Hanya dipanggil bila ada
+    /// yang akan diklaim; dilempar sebagai 422 tanpa perubahan data.
+    /// </summary>
+    private async Task<Guid> LoadTaxableMedicalFeeComponentIdAsync(string whenText, CancellationToken cancellationToken)
+    {
+        var code = _policy.MedicalFeeComponentCode;
+        var component = await _dbContext.MstPayrollComponents.AsNoTracking()
+            .Where(c => !c.IsDelete && c.PayrollComponentCode == code)
+            .Select(c => new { c.Id, c.IsActive, c.ComponentType, c.IsTaxable })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (component is null || !component.IsActive || component.ComponentType != "Earning" || !component.IsTaxable)
+            throw new PayrollRunValidationException(
+                $"Komponen jasa tenaga medis ({code}) harus aktif, bertipe penghasilan, dan kena pajak {whenText}.");
+
+        return component.Id;
+    }
+
+    /// <summary>Nomor klaim per hasil jasa yang sudah terpakai, termasuk klaim yang dibatalkan (indeks unik InputNumber mencakupnya).</summary>
+    private async Task<HashSet<string>> LoadUsedClaimNumbersAsync(IReadOnlyCollection<Guid> feeIds, CancellationToken cancellationToken)
+    {
+        if (feeIds.Count == 0) return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var numbers = await _dbContext.PrlPayrollVariableInputs.AsNoTracking()
+            .Where(x => !x.IsDelete && x.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                && x.SourceId != null && feeIds.Contains(x.SourceId.Value))
+            .Select(x => x.InputNumber)
+            .ToListAsync(cancellationToken);
+        return numbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// MFI-&lt;nomor jasa&gt; untuk klaim pertama; bila nomor itu sudah dipakai klaim yang dibatalkan, ditambah akhiran -2, -3, dan
+    /// seterusnya. Indeks unik InputNumber tetap menjadi penjaga terakhir bila dua run berebut hasil jasa yang sama.
+    /// </summary>
+    private static string NextClaimNumber(string feeNumber, HashSet<string> used)
+    {
+        var baseNumber = $"{ClaimNumberPrefix}{feeNumber}";
+        var number = baseNumber;
+        for (var suffix = 2; used.Contains(number); suffix++)
+            number = $"{baseNumber}-{suffix}";
+        used.Add(number);
+        return number;
+    }
+
+    private static PrlPayrollVariableInput BuildClaimInput(
+        MdfServiceFee fee, Guid runEmployeeId, string currencyCode, Guid componentId, string inputNumber,
+        Guid actorUserId, DateTime now, string? note)
+        => new()
+        {
+            PayrollRunEmployeeId = runEmployeeId,
+            PayrollComponentId = componentId,
+            InputNumber = inputNumber,
+            InputDate = DateOnly.FromDateTime(now),
+            InputType = ClaimInputType,
+            InputStatus = ClaimInputStatusApproved,
+            CurrencyCode = currencyCode,
+            Quantity = 1m,
+            Rate = fee.FinalAmount,
+            Amount = fee.FinalAmount,
+            SourceType = PayrollVariableInputSources.MedicalServiceFee,
+            SourceId = fee.Id,
+            Notes = $"Jasa medis {fee.FeeNumber} periode {fee.Period?.PeriodCode}"
+                + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" — {note.Trim()}"),
+            SubmittedAt = now,
+            SubmittedByUserId = actorUserId,
+            VerifiedAt = fee.ApprovedAt,
+            VerifiedByUserId = fee.ApprovedBy,
+            CreateDateTime = now,
+            CreateBy = actorUserId
+        };
+
     // ------------------------------------------------------------------------------------
     // Kandidat dan posisi jalur (hanya baca)
     // ------------------------------------------------------------------------------------
@@ -57,6 +191,7 @@ public sealed class PayrollMedicalFeeIntakeService
     {
         var pageNumber = Math.Max(1, query.PageNumber);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
+        var now = DateTime.UtcNow;
 
         var fees = _dbContext.MdfServiceFees.AsNoTracking()
             .Where(x => !x.IsDelete && (x.Status == MdfServiceFeeStatuses.Approved || x.Status == MdfServiceFeeStatuses.HandedOff));
@@ -78,7 +213,7 @@ public sealed class PayrollMedicalFeeIntakeService
                 .Include(x => x.PayrollRunEmployee).ThenInclude(e => e!.PayrollRun)
                 .Where(x => !x.IsDelete && x.SourceType == PayrollVariableInputSources.MedicalServiceFee
                     && x.SourceId != null && feeIds.Contains(x.SourceId.Value)
-                    && x.InputStatus != "Cancelled" && x.InputStatus != "Rejected")
+                    && x.InputStatus != ClaimCancelledStatus && x.InputStatus != ClaimRejectedStatus)
                 .ToListAsync(cancellationToken))
             .GroupBy(x => x.SourceId!.Value).ToDictionary(g => g.Key, g => g.First());
 
@@ -95,31 +230,7 @@ public sealed class PayrollMedicalFeeIntakeService
             claims.TryGetValue(fee.Id, out var claim);
             var isPayrollPayee = payee is not null && payrollWorkforceIds.Contains(payee.WorkforceProfileId);
             var handoff = fee.FinanceHandoff;
-
-            string state, explanation;
-            if (claim is not null)
-            {
-                state = PayrollMedicalFeePathStates.PayrollClaimed;
-                explanation = "Dibayar lewat slip gaji (jalur PAYROLL). Tidak boleh diserahkan ke Finance AP.";
-            }
-            else if (handoff is not null)
-            {
-                state = string.Equals(handoff.Status, MdfFinanceHandoffStatuses.Failed, StringComparison.OrdinalIgnoreCase)
-                    ? PayrollMedicalFeePathStates.ApFailed : PayrollMedicalFeePathStates.ApActive;
-                explanation = state == PayrollMedicalFeePathStates.ApFailed
-                    ? "Penyerahan ke Finance AP ditolak. Memindahkan ke jalur PAYROLL perlu keputusan pemilik Medical Fee dan Finance."
-                    : "Sudah diserahkan ke Finance AP (jalur FINANCE_AP). Payroll tidak boleh membayarnya lagi.";
-            }
-            else if (isPayrollPayee)
-            {
-                state = PayrollMedicalFeePathStates.NoPathYet;
-                explanation = "Belum memiliki jalur bayar. Dapat diklaim jalur PAYROLL bila kebijakan diaktifkan.";
-            }
-            else
-            {
-                state = PayrollMedicalFeePathStates.NotPayrollPayee;
-                explanation = "Penerima bukan penerima payroll; hanya dapat dibayar lewat Finance AP.";
-            }
+            var (state, explanation) = ResolvePathState(fee, claim, isPayrollPayee);
 
             return new PayrollMedicalFeeCandidateResponse
             {
@@ -133,11 +244,13 @@ public sealed class PayrollMedicalFeeIntakeService
                 FeeStatus = fee.Status,
                 FinalAmount = fee.FinalAmount,
                 PathState = state,
-                ApHandoffStatus = handoff?.Status,
+                ApHandoffStatus = handoff is { IsDelete: false } ? handoff.Status : null,
                 ClaimInputNumber = claim?.InputNumber,
                 ClaimRunNumber = claim?.PayrollRunEmployee?.PayrollRun?.RunNumber,
                 ClaimInputStatus = claim?.InputStatus,
-                CanClaim = _policy.MedicalFeePayrollPathEnabled && state == PayrollMedicalFeePathStates.NoPathYet,
+                CanClaim = _policy.MedicalFeePayrollPathEnabled
+                    && state == PayrollMedicalFeePathStates.NoPathYet
+                    && GetCandidateRejection(fee, now) is null,
                 Explanation = explanation
             };
         }).ToList();
@@ -148,7 +261,7 @@ public sealed class PayrollMedicalFeeIntakeService
         return new PayrollMedicalFeeCandidateListResponse
         {
             PayrollPathEnabled = _policy.MedicalFeePayrollPathEnabled,
-            PolicyNote = PolicyNote,
+            PolicyNote = _policy.MedicalFeePayrollPathEnabled ? ActivePathNote : PolicyNote,
             Candidates = new PagedResult<PayrollMedicalFeeCandidateResponse>
             {
                 PageNumber = pageNumber,
@@ -158,6 +271,42 @@ public sealed class PayrollMedicalFeeIntakeService
                 Items = items.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList()
             }
         };
+    }
+
+    /// <summary>
+    /// Posisi jalur satu hasil jasa untuk daftar kandidat, berurutan: klaim aktif, penyerahan Finance aktif, jalur FINANCE_AP, jalur
+    /// PAYROLL/HELD (dengan atau tanpa profil payroll aktif), lalu data tanpa jalur.
+    /// </summary>
+    private static (string State, string Explanation) ResolvePathState(MdfServiceFee fee, PrlPayrollVariableInput? claim, bool isPayrollPayee)
+    {
+        if (claim is not null)
+            return (PayrollMedicalFeePathStates.PayrollClaimed,
+                "Dibayar bersama gaji (jalur PAYROLL). Tidak boleh diserahkan ke Finance AP.");
+
+        if (HasActiveFinanceHandoff(fee))
+        {
+            return string.Equals(fee.FinanceHandoff!.Status, MdfFinanceHandoffStatuses.Failed, StringComparison.OrdinalIgnoreCase)
+                ? (PayrollMedicalFeePathStates.ApFailed,
+                    "Penyerahan ke Finance AP ditolak. Bila penerimanya pegawai, tarik lewat Alihkan Jasa Pegawai ke Payroll di Medical Fee.")
+                : (PayrollMedicalFeePathStates.ApActive,
+                    "Sudah diserahkan ke Finance AP. Payroll tidak boleh membayarnya lagi.");
+        }
+
+        if (string.Equals(fee.PaymentRoute, MdfPaymentRoutes.FinanceAp, StringComparison.Ordinal))
+            return (PayrollMedicalFeePathStates.FinanceApRoute,
+                "Medical Fee menetapkan jasa ini dibayar Finance (penerima bukan pegawai). Payroll tidak mengambilnya.");
+
+        if (IsPayrollRoute(fee.PaymentRoute))
+        {
+            return isPayrollPayee
+                ? (PayrollMedicalFeePathStates.NoPathYet,
+                    "Jalur Payroll: diambil otomatis saat run gaji penerima dihitung.")
+                : (PayrollMedicalFeePathStates.HeldNoPayrollProfile,
+                    "Ditahan: penerima belum punya profil payroll aktif. Jasa terambil otomatis begitu profil payroll aktif dan run dihitung.");
+        }
+
+        return (PayrollMedicalFeePathStates.NotPayrollPayee,
+            "Hasil jasa belum memiliki jalur bayar dari Medical Fee; tidak diambil Payroll.");
     }
 
     /// <summary>Penerima per hasil jasa: Doctor = MstDoctor.Id, Workforce = MstWorkforceProfile.Id (rujukan polimorfik tanpa FK).</summary>
@@ -200,7 +349,102 @@ public sealed class PayrollMedicalFeeIntakeService
     }
 
     // ------------------------------------------------------------------------------------
-    // Klaim ke jalur PAYROLL
+    // Penarikan otomatis saat run dihitung (PAY-DES-001)
+    // ------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Mengambil seluruh kandidat PAY-DES-002 milik penerima run ini menjadi input jasa medis (satu input MFI-… per hasil jasa).
+    /// WAJIB dipanggil di dalam transaksi perhitungan run (PayrollRunService.CalculateAsync, PAY-BE-26), sesudah baris karyawan run
+    /// tersimpan dan sebelum penghasilan dihitung. Tidak membuka transaksi sendiri; perubahan disimpan di transaksi pemanggil supaya
+    /// input baru terbaca oleh perhitungan berikutnya, dan ikut batal bila perhitungan gagal. Status run diperiksa pemanggil.
+    /// Aman diulang: hasil jasa yang sudah punya klaim aktif bukan kandidat lagi.
+    /// Saklar jalur PAYROLL mati → tidak ada yang diambil; jumlah kandidat dikembalikan sebagai dasar peringatan (PAY-DES-004).
+    /// Ada kandidat tetapi komponen jasa medis tidak memenuhi syarat → PayrollRunValidationException (422), tanpa perubahan (PAY-DES-003).
+    /// </summary>
+    public async Task<PayrollMedicalFeeAutoClaimResponse> AutoClaimForRunAsync(PrlPayrollRun run, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        if (_dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("AutoClaimForRunAsync harus dipanggil di dalam transaksi perhitungan payroll run.");
+
+        var result = new PayrollMedicalFeeAutoClaimResponse();
+        var cutoffUtc = run.CalculationStartedAt ?? DateTime.UtcNow;
+
+        var runEmployees = (await _dbContext.PrlPayrollRunEmployees.AsNoTracking()
+                .Where(x => x.PayrollRunId == run.Id && !x.IsDelete)
+                .Select(x => new RunEmployeeRef(x.Id, x.WorkforceProfileId, x.CurrencyCode))
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.WorkforceProfileId).ToDictionary(g => g.Key, g => g.First());
+        if (runEmployees.Count == 0) return result;
+
+        var fees = await CandidateFeesQuery(cutoffUtc).ToListAsync(cancellationToken);
+        if (fees.Count == 0) return result;
+
+        var payees = await ResolvePayeesAsync(fees, cancellationToken);
+        var candidates = new List<(MdfServiceFee Fee, RunEmployeeRef Employee)>();
+        foreach (var fee in fees.OrderBy(f => f.FeeNumber, StringComparer.Ordinal))
+        {
+            if (payees.TryGetValue(fee.Id, out var payee) && runEmployees.TryGetValue(payee.WorkforceProfileId, out var employee))
+                candidates.Add((fee, employee));
+        }
+        if (candidates.Count == 0) return result;
+
+        if (!_policy.MedicalFeePayrollPathEnabled)
+        {
+            result.PendingWhilePathDisabledCount = candidates.Count;
+            return result;
+        }
+
+        var componentId = await LoadTaxableMedicalFeeComponentIdAsync("sebelum run dihitung", cancellationToken);
+        var usedNumbers = await LoadUsedClaimNumbersAsync(candidates.Select(c => c.Fee.Id).ToList(), cancellationToken);
+        var now = DateTime.UtcNow;
+
+        foreach (var (fee, employee) in candidates)
+        {
+            _dbContext.PrlPayrollVariableInputs.Add(BuildClaimInput(
+                fee, employee.Id, employee.CurrencyCode, componentId, NextClaimNumber(fee.FeeNumber, usedNumbers),
+                actorUserId, now, $"diambil otomatis saat run {run.RunNumber} dihitung"));
+            result.ClaimedCount++;
+            result.ClaimedAmount += fee.FinalAmount;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>
+    /// Melepas klaim jasa medis milik run yang dibatalkan (invariant 5, UAT-27): status klaim menjadi Cancelled sehingga hasil jasanya
+    /// kembali menjadi kandidat run berikutnya. Dipanggil di dalam transaksi pembatalan run (PayrollRunService.CancelAsync), yang juga
+    /// menyimpan perubahannya. Hanya untuk run yang belum disahkan; pembalikan run yang sudah disahkan tidak melepas klaim, karena
+    /// perlakuan jasa yang sudah dibayar belum diputuskan.
+    /// </summary>
+    public async Task<int> ReleaseClaimsOfCancelledRunAsync(Guid runId, string reason, Guid actorUserId, DateTime now, CancellationToken cancellationToken)
+    {
+        var claims = await _dbContext.PrlPayrollVariableInputs
+            .Where(x => !x.IsDelete
+                && x.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                && x.PayrollRunEmployee != null
+                && x.PayrollRunEmployee.PayrollRunId == runId
+                && x.InputStatus != ClaimCancelledStatus
+                && x.InputStatus != ClaimRejectedStatus)
+            .ToListAsync(cancellationToken);
+
+        foreach (var claim in claims)
+        {
+            claim.InputStatus = ClaimCancelledStatus;
+            claim.IsCancel = true;
+            claim.CancelDateTime = now;
+            claim.CancelBy = actorUserId;
+            claim.DecisionReason = reason;
+            claim.UpdateDateTime = now;
+            claim.UpdateBy = actorUserId;
+        }
+
+        return claims.Count;
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Klaim manual ke jalur PAYROLL (koreksi; PAY-DES-004)
     // ------------------------------------------------------------------------------------
 
     public Task<PayrollMedicalFeeIntakeResponse> ClaimAsync(PayrollMedicalFeeIntakeRequest request, Guid actorUserId, CancellationToken cancellationToken)
@@ -215,12 +459,6 @@ public sealed class PayrollMedicalFeeIntakeService
             if (run.IsLocked || !PayrollRunStatuses.AcceptsInputs(run.RunStatus))
                 throw new PayrollInvalidTransitionException($"Payroll run {run.RunNumber} berstatus {run.RunStatus} dan tidak lagi menerima input.");
 
-            var component = await _dbContext.MstPayrollComponents.AsNoTracking()
-                .FirstOrDefaultAsync(c => !c.IsDelete && c.IsActive && c.PayrollComponentCode == _policy.MedicalFeeComponentCode
-                    && c.ComponentType == "Earning", cancellationToken)
-                ?? throw new PayrollRunValidationException(
-                    $"Komponen penggajian jasa medis dengan kode '{_policy.MedicalFeeComponentCode}' (tipe Earning, aktif) belum ada di Data Induk > Komponen Penggajian.");
-
             var ids = request.ServiceFeeIds.Distinct().ToList();
             var fees = await _dbContext.MdfServiceFees.AsNoTracking()
                 .Include(x => x.Period).Include(x => x.FinanceHandoff)
@@ -230,15 +468,16 @@ public sealed class PayrollMedicalFeeIntakeService
                     .Include(x => x.PayrollRunEmployee)
                     .Where(x => !x.IsDelete && x.SourceType == PayrollVariableInputSources.MedicalServiceFee
                         && x.SourceId != null && ids.Contains(x.SourceId.Value)
-                        && x.InputStatus != "Cancelled" && x.InputStatus != "Rejected")
+                        && x.InputStatus != ClaimCancelledStatus && x.InputStatus != ClaimRejectedStatus)
                     .ToListAsync(cancellationToken))
                 .GroupBy(x => x.SourceId!.Value).ToDictionary(g => g.Key, g => g.First());
             var payees = await ResolvePayeesAsync(fees.Values.ToList(), cancellationToken);
             var runEmployees = await _dbContext.PrlPayrollRunEmployees
                 .Where(x => x.PayrollRunId == run.Id && !x.IsDelete).ToListAsync(cancellationToken);
 
-            var response = new PayrollMedicalFeeIntakeResponse { PayrollRunId = run.Id, RunNumber = run.RunNumber, TaxNote = TaxNote };
+            var response = new PayrollMedicalFeeIntakeResponse { PayrollRunId = run.Id, RunNumber = run.RunNumber };
             var now = DateTime.UtcNow;
+            var accepted = new List<(MdfServiceFee Fee, PrlPayrollRunEmployee Employee, PayrollMedicalFeeIntakeItemResult Result)>();
             foreach (var id in ids)
             {
                 var result = new PayrollMedicalFeeIntakeItemResult { ServiceFeeId = id };
@@ -255,51 +494,37 @@ public sealed class PayrollMedicalFeeIntakeService
                     else Reject(response, result, "Hasil jasa ini sudah diklaim pada payroll run lain (satu sumber hanya satu jalur aktif).");
                     continue;
                 }
-                if (fee.FinanceHandoff is not null)
-                { Reject(response, result, $"Sudah memiliki catatan penyerahan Finance AP (status {fee.FinanceHandoff.Status}); jalur bayar tidak boleh ganda. Pemindahan jalur perlu keputusan pemilik."); continue; }
-                if (!string.Equals(fee.Status, MdfServiceFeeStatuses.Approved, StringComparison.OrdinalIgnoreCase))
-                { Reject(response, result, $"Hasil jasa berstatus {fee.Status}; hanya yang berstatus Approved dan belum diserahkan yang dapat diklaim."); continue; }
+
+                var rejection = GetCandidateRejection(fee, now);
+                if (rejection is not null)
+                { Reject(response, result, rejection); continue; }
                 if (!payees.TryGetValue(id, out var payee))
                 { Reject(response, result, "Penerima jasa medis tidak ditemukan di HRD."); continue; }
                 var runEmployee = runEmployees.FirstOrDefault(e => e.WorkforceProfileId == payee.WorkforceProfileId);
                 if (runEmployee is null)
                 { Reject(response, result, $"{payee.Name} bukan penerima pada payroll run ini (belum punya profil payroll eligible)."); continue; }
-                if (fee.FinalAmount <= 0m)
-                { Reject(response, result, "Nilai akhir jasa tidak positif."); continue; }
 
-                var input = new PrlPayrollVariableInput
-                {
-                    PayrollRunEmployeeId = runEmployee.Id,
-                    PayrollComponentId = component.Id,
-                    InputNumber = $"MFI-{fee.FeeNumber}",
-                    InputDate = DateOnly.FromDateTime(now),
-                    InputType = "MedicalServiceFee",
-                    InputStatus = "Approved",
-                    CurrencyCode = runEmployee.CurrencyCode,
-                    Quantity = 1m,
-                    Rate = fee.FinalAmount,
-                    Amount = fee.FinalAmount,
-                    SourceType = PayrollVariableInputSources.MedicalServiceFee,
-                    SourceId = fee.Id,
-                    Notes = $"Jasa medis {fee.FeeNumber} periode {fee.Period?.PeriodCode}"
-                        + (string.IsNullOrWhiteSpace(request.Notes) ? string.Empty : $" — {request.Notes.Trim()}"),
-                    SubmittedAt = now,
-                    SubmittedByUserId = actorUserId,
-                    VerifiedAt = fee.ApprovedAt,
-                    VerifiedByUserId = fee.ApprovedBy,
-                    CreateDateTime = now,
-                    CreateBy = actorUserId
-                };
-                _dbContext.PrlPayrollVariableInputs.Add(input);
-                result.Outcome = "Diklaim";
-                result.InputNumber = input.InputNumber;
-                result.Message = "Diklaim ke jalur PAYROLL; akan masuk penghasilan saat run dihitung.";
-                response.ClaimedCount++;
-                response.ClaimedAmount += fee.FinalAmount;
+                accepted.Add((fee, runEmployee, result));
             }
 
-            if (response.ClaimedCount > 0)
+            if (accepted.Count > 0)
             {
+                // Komponen diperiksa hanya bila ada yang akan diklaim: jasa tidak pernah dibayar tanpa PPh 21 (PAY-DES-003).
+                var componentId = await LoadTaxableMedicalFeeComponentIdAsync("sebelum jasa diklaim", cancellationToken);
+                var usedNumbers = await LoadUsedClaimNumbersAsync(accepted.Select(a => a.Fee.Id).ToList(), cancellationToken);
+
+                foreach (var (fee, runEmployee, result) in accepted)
+                {
+                    var input = BuildClaimInput(fee, runEmployee.Id, runEmployee.CurrencyCode, componentId,
+                        NextClaimNumber(fee.FeeNumber, usedNumbers), actorUserId, now, request.Notes);
+                    _dbContext.PrlPayrollVariableInputs.Add(input);
+                    result.Outcome = "Diklaim";
+                    result.InputNumber = input.InputNumber;
+                    result.Message = "Diklaim ke jalur PAYROLL; masuk penghasilan dan PPh 21 saat run dihitung.";
+                    response.ClaimedCount++;
+                    response.ClaimedAmount += fee.FinalAmount;
+                }
+
                 // Run yang sudah dihitung dimundurkan agar wajib dihitung ulang sebelum diajukan (penjaga hitung ulang).
                 if (string.Equals(run.RunStatus, PayrollRunStatuses.Calculated, StringComparison.OrdinalIgnoreCase))
                     run.RunStatus = PayrollRunStatuses.CollectingInput;

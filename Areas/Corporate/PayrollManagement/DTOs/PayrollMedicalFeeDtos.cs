@@ -21,7 +21,7 @@ public static class PayrollMedicalFeePathStates
     /// <summary>Sudah diklaim jalur PAYROLL (masuk penghasilan variabel slip).</summary>
     public const string PayrollClaimed = "PAYROLL_PATH_CLAIMED";
 
-    /// <summary>Sudah diserahkan ke Finance AP (Created/Acknowledged). Perilaku Medical Fee saat ini untuk setiap hasil jasa yang disetujui.</summary>
+    /// <summary>Sudah diserahkan ke Finance AP (Created/Acknowledged): jalur FINANCE_AP, atau penyerahan lama yang belum ditarik.</summary>
     public const string ApActive = "AP_PATH_ACTIVE";
 
     /// <summary>Penyerahan ke Finance AP ditolak (Failed). Pemindahan jalur butuh keputusan pemilik Medical Fee/Finance.</summary>
@@ -30,8 +30,20 @@ public static class PayrollMedicalFeePathStates
     /// <summary>Belum punya catatan AP maupun klaim, dan penerimanya penerima payroll: dapat diklaim bila kebijakan jalur PAYROLL aktif.</summary>
     public const string NoPathYet = "NO_PATH_YET";
 
-    /// <summary>Belum punya catatan AP dan penerimanya bukan penerima payroll (mis. dokter nonpegawai): hanya dapat lewat Finance AP.</summary>
+    /// <summary>
+    /// Hasil jasa belum memiliki jalur bayar dari Medical Fee dan tidak punya penyerahan aktif (data sebelum pemilahan jalur):
+    /// tidak diambil Payroll.
+    /// </summary>
     public const string NotPayrollPayee = "NO_PATH_NOT_PAYROLL_PAYEE";
+
+    /// <summary>
+    /// Jalur PAYROLL atau Ditahan (HELD), tetapi penerima belum punya profil payroll aktif. Jasa menunggu dan terambil otomatis begitu
+    /// profil payroll aktif dan run dihitung (PAY-DES-002).
+    /// </summary>
+    public const string HeldNoPayrollProfile = "HELD_NO_PAYROLL_PROFILE";
+
+    /// <summary>Medical Fee menetapkan jalur FINANCE_AP (penerima bukan pegawai) dan belum ada penyerahan aktif: Payroll tidak mengambilnya.</summary>
+    public const string FinanceApRoute = "FINANCE_AP_ROUTE";
 }
 
 public sealed class PayrollMedicalFeeCandidateResponse
@@ -56,14 +68,17 @@ public sealed class PayrollMedicalFeeCandidateResponse
     public string? ClaimRunNumber { get; set; }
     public string? ClaimInputStatus { get; set; }
 
-    /// <summary>True hanya bila kebijakan jalur PAYROLL aktif dan state = NO_PATH_YET.</summary>
+    /// <summary>True hanya bila saklar jalur PAYROLL menyala, state = NO_PATH_YET, dan hasil jasa memenuhi aturan kandidat (PAY-DES-002).</summary>
     public bool CanClaim { get; set; }
     public string? Explanation { get; set; }
 }
 
 public sealed class PayrollMedicalFeeCandidateListResponse
 {
-    /// <summary>Status kebijakan jalur PAYROLL (NEEDS CONFIRMATION). Bila false, klaim ditolak dan seluruh jasa medis dibayar lewat Finance AP.</summary>
+    /// <summary>
+    /// Saklar pemutus darurat jalur PAYROLL (PayrollPolicy:MedicalFeePayrollPathEnabled, PAY-DES-004). Bila false, klaim ditolak dan
+    /// penarikan otomatis saat run dihitung dilewati; jasa pegawai menunggu sampai saklar dinyalakan.
+    /// </summary>
     public bool PayrollPathEnabled { get; set; }
     public string PolicyNote { get; set; } = string.Empty;
     public PagedResult<PayrollMedicalFeeCandidateResponse> Candidates { get; set; } = new();
@@ -97,7 +112,17 @@ public sealed class PayrollMedicalFeeIntakeResponse
     public int RejectedCount { get; set; }
     public decimal ClaimedAmount { get; set; }
     public List<PayrollMedicalFeeIntakeItemResult> Items { get; set; } = new();
+}
 
-    /// <summary>Catatan perlakuan pajak yang belum disahkan, ditampilkan apa adanya.</summary>
-    public string TaxNote { get; set; } = string.Empty;
+/// <summary>
+/// Hasil penarikan otomatis jasa tenaga medis pegawai saat run dihitung (PAY-DES-001). Dipasang pada respons detail run oleh PAY-BE-26
+/// sebagai <c>medicalFeeAutoClaim</c>. Nominal sensitif.
+/// </summary>
+public sealed class PayrollMedicalFeeAutoClaimResponse
+{
+    public int ClaimedCount { get; set; }
+    public decimal ClaimedAmount { get; set; }
+
+    /// <summary>Kandidat yang tidak diambil karena saklar jalur PAYROLL mati (dasar peringatan "N jasa menunggu jalur Payroll").</summary>
+    public int PendingWhilePathDisabledCount { get; set; }
 }

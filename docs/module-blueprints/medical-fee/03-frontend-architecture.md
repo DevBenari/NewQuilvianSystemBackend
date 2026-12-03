@@ -150,3 +150,68 @@ justru menghapus perlindungannya.
 
 Seluruhnya MUST diputuskan lewat UI brief sebelum pekerjaan frontend dimulai. Kontrak fungsional
 pada dokumen ini berlaku apa pun bentuk yang dipilih.
+
+---
+
+## 9. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+Status `draft`. Kontrak fungsional; rupa (warna, ikon, letak persis) tetap `DEV_DISCRETION`.
+
+### 9.1 Peta butir menu
+
+**Tidak ada butir menu baru.** Seluruh perubahan berada di layar yang sudah punya butir menu.
+
+| Layar | Route yang sudah ada | Hak akses penjaga | Perubahan |
+|---|---|---|---|
+| Detail Periode Jasa | `/health-services/medical-fee/periods/[slug]` | `MedicalFeePeriods:Read` | Ringkasan jalur bayar; kolom jalur pada daftar hasil jasa |
+| Penyerahan ke Finance | `/health-services/medical-fee/finance-handoffs` | `MedicalFeeHandoff:View`; tombol `MedicalFeeHandoff:Manage` | Status "Ditarik"; tombol **Alihkan Jasa Pegawai ke Payroll** |
+| Jasa Saya | `/health-services/medical-fee/my-fees` | Hak Jasa Saya yang sudah ada | Label jalur bayar per hasil jasa |
+
+### 9.2 Skema layar
+
+**Detail Periode Jasa — wilayah baru "Jalur Bayar"** (tampil setelah periode disetujui)
+
+```text
++----------------------------------------------------------------------+
+| Jalur Bayar                                                          |
+| [Dibayar bersama gaji]  12 hasil jasa   Rp 310.000.000               |
+| [Dibayar Finance]       27 hasil jasa   Rp 540.000.000               |
+| [Ditahan]                3 hasil jasa   Rp  45.000.000  (lihat sebab)|
++----------------------------------------------------------------------+
+| Daftar hasil jasa: ... | Jalur Bayar (badge) | Sebab (teks pendek)   |
++----------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Kosong / gagal |
+|---|---|---|---|
+| Ringkasan jalur | Jumlah dan nilai per jalur | `GET /fee-periods/{id}` → `paymentRouteSummary` | Periode belum disetujui: wilayah tidak tampil |
+| Kolom Jalur Bayar | Badge + sebab; untuk jalur gaji, nomor run bila sudah masuk | Daftar hasil jasa → `paymentRouteLabel`, `paymentRouteReason`, `payrollRunNumber` | Data lama tanpa jalur: "—" |
+
+**Penyerahan ke Finance — tombol Alihkan Jasa Pegawai ke Payroll** (modal)
+
+```text
++--------------------------------------------------------------+
+| Alihkan Jasa Pegawai ke Payroll                               |
+| Alasan* [______________________________________________]     |
+| [Periksa Dulu]                                               |
+| Hasil pemeriksaan: 42 dinilai · 12 ke Payroll · 3 ditahan    |
+|                    27 tetap ke Finance · 0 dilewati          |
+| (tabel: nomor jasa, periode, inisial, jalur, sebab, hasil)   |
+| [Batal]                                   [Jalankan Pengalihan]|
++--------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber | Penjaga | Kosong / gagal |
+|---|---|---|---|---|
+| Periksa Dulu | Hasil `dryRun = true` | `POST /finance-handoffs/employee-reroute` | `MedicalFeeHandoff:Manage` | "Tidak ada penyerahan lama yang perlu dialihkan" |
+| Jalankan Pengalihan | Aktif hanya sesudah Periksa Dulu berhasil dan alasan tidak berubah | Endpoint yang sama, `dryRun = false` | Sama | Pesan galat backend apa adanya; daftar dimuat ulang |
+
+**Jasa Saya** — kolom "Cara Dibayar": "Bersama gaji (run NOV-2027)", "Oleh Finance", atau "Ditahan — profil payroll belum aktif, hubungi HR".
+
+### 9.3 Perilaku yang MUST benar
+
+| # | Perilaku |
+|---:|---|
+| 1 | Tombol Jalankan Pengalihan tidak dapat ditekan dua kali (status sibuk) dan tidak aktif tanpa pemeriksaan |
+| 2 | Inisial penerima saja yang tampil di hasil pengalihan; nominal per orang tidak ditampilkan di modal |
+| 3 | Layar tidak menghitung jalur sendiri; seluruh jalur dari backend |

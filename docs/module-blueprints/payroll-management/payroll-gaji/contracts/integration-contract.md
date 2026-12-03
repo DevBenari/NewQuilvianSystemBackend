@@ -44,3 +44,15 @@ di dalam satu aplikasi dan satu basis data.
 | Membuat jurnal atau memanggil Accounting | PRL-DEC-27 |
 | Mengirim instruksi ke bank | PRL-DEC-39, keputusan 11 November 2026 |
 | Memanggil endpoint mesin Modern | PRL-DEC-44 |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+| Arah | Isi | Aturan |
+|---|---|---|
+| Medical Fee → Payroll | Payroll membaca `MdfServiceFee` (`Status`, `PaymentRoute`, `FinalAmount`, penerima, `ApprovedAt`, kode periode, status penyerahan) | Kontrak `MDF-INTEGRATION-1.2`; Payroll tidak menulis tabel Medical Fee |
+| Payroll → Medical Fee | Medical Fee membaca klaim (`PrlPayrollVariableInput` bersumber hasil jasa) untuk menampilkan nomor run | Baca-saja |
+| Payroll → Finance | Tidak ada. Jasa pegawai tidak pernah menjadi utang Finance | — |

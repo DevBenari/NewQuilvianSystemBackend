@@ -139,3 +139,20 @@ ini — potongan semacam itu ditangani Finance lewat `FinPaymentDeduction` (`MF-
 | Masa berlaku dan status kontrak kerja | HR | Medical Fee membaca, tidak memvalidasi isinya |
 | Potongan PPh 21, kasbon, iuran | Finance | `MF-DEC-005` |
 | Jurnal atas beban jasa | Accounting | Dibuat dari sisi Finance |
+
+---
+
+## 9. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+`last_changed_in`: `MDF-VAL-1.2` · status `draft`.
+
+| # | Aturan | Lapis | Kode gagal |
+|---:|---|---|---|
+| 9.1 | `PaymentRoute` hanya `FINANCE_AP`, `PAYROLL`, `HELD`, atau kosong | DB (check) | — |
+| 9.2 | Setiap hasil jasa yang disetujui periode MUST mendapat jalur dan alasan | SVC | Persetujuan dibatalkan (`500`, kesalahan sistem — bukan isian petugas) |
+| 9.3 | Penyerahan hanya dibuat untuk jalur `FINANCE_AP` | SVC | — |
+| 9.4 | Penerima yang tidak ditemukan di HR dijalur `HELD` dengan alasan, tidak pernah `FINANCE_AP` | SVC | — |
+| 9.5 | Alasan pengalihan 10–500 karakter | SVC | `MDF_REROUTE_REASON_REQUIRED` (400) |
+| 9.6 | Hanya penyerahan `Created`/`Failed` tanpa utang Finance yang dapat ditarik | SVC | Baris `Dilewati` (`MDF_HANDOFF_NOT_WITHDRAWABLE`) |
+| 9.7 | `Withdrawn` menuntut `WithdrawnAt`, `WithdrawnBy`, `WithdrawReason` | DB (check) | — |
+| 9.8 | Penyerahan `Withdrawn` tidak dapat dikirim ulang | SVC | `422` |

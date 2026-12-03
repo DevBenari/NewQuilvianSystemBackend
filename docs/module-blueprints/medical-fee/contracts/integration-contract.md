@@ -440,3 +440,16 @@ Permintaan penegasan Billing (`BKC-DEC-173`) terjawab.
 | Billing mengubah perlakuan diskon dokter | Bagian 3 |
 | HR mengubah `WfpContractHistory` | Bagian 6 |
 | `FIN-BP-001` menyentuh `FinMedicalServicePayable` | Bagian 7 |
+
+---
+
+## Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+`last_changed_in`: `MDF-INTEGRATION-1.2` · status `draft` · alur gambar: `flowcharts/jalur-bayar-jasa-tenaga-medis.md`.
+
+| Arah | Bentuk | Isi kontrak | Aturan |
+|---|---|---|---|
+| HR → Medical Fee | Baca-saja in-process | `MstDoctor`/`MstEmployee` (`WorkforceProfileId`, `EmploymentStatusId`, `EmploymentTypeId`), `WfpEmploymentHistory` (`EffectiveDate`, id baru), `MstEmploymentStatus.IsActiveEmployment`, `MstEmploymentType.IsPayrollEligible` | Medical Fee tidak memvalidasi isi master HR; flag yang salah menghasilkan jalur salah, sehingga pemeriksaan flag adalah prasyarat rilis |
+| Payroll → Medical Fee | Baca-saja in-process | `PrlPayroll` (`IsActive`, `IsPayrollEligible`, `PayrollStatus`) | Syarat sama persis dengan `PayrollMedicalFeeIntakeService` |
+| Medical Fee → Payroll | Payroll membaca `MdfServiceFee` | `Id`, `FeeNumber`, `Status`, `PaymentRoute`, `FinalAmount`, `PayeeType`, `PayeeReferenceId`, `ApprovedAt`, `Period.PeriodCode`, penyerahan (status) | Payroll hanya mengambil `Approved` + `PAYROLL`/`HELD` tanpa penyerahan non-`Withdrawn`. Payroll tidak menulis tabel Medical Fee |
+| Medical Fee → Finance | Baris `MdfFinanceHandoff` (perilaku lama) | Tidak berubah, kecuali status `Withdrawn` | Finance hanya menerima `Created`; `Withdrawn` MUST NOT pernah menjadi utang. Finance mengubah status lewat `AcknowledgeAsync`/`FailAsync` |
