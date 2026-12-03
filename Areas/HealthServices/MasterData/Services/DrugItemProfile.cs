@@ -44,8 +44,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 return "Jenis Penggunaan tidak valid. Gunakan SINGLE_USE atau REUSABLE.";
             if (Normalize(request.ReuseType) == "REUSABLE" && (request.MaxUsageCount is null or < 1))
                 return "Maksimal penggunaan wajib diisi (minimal 1) untuk barang yang dapat digunakan kembali.";
-            if (request.HasExpiryDate == true && request.ExpiryDate is null)
-                return "Tanggal kadaluarsa wajib diisi bila barang memiliki kadaluarsa.";
             return null;
         }
 
@@ -66,10 +64,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             entity.SterilityStatus = Normalize(request.SterilityStatus);
             entity.ReuseType = Normalize(request.ReuseType);
             entity.MaxUsageCount = entity.ReuseType == "REUSABLE" ? request.MaxUsageCount : null;
-            entity.BatchNumber = Text(request.BatchNumber);
-            entity.SerialNumber = Text(request.SerialNumber);
-            entity.HasExpiryDate = request.HasExpiryDate;
-            entity.ExpiryDate = request.HasExpiryDate == true ? request.ExpiryDate : null;
         }
 
         public static void Fill(DrugDetailResponse response, MstDrug entity)
@@ -82,10 +76,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             response.SterilityStatus = entity.SterilityStatus;
             response.ReuseType = entity.ReuseType;
             response.MaxUsageCount = entity.MaxUsageCount;
-            response.BatchNumber = entity.BatchNumber;
-            response.SerialNumber = entity.SerialNumber;
-            response.HasExpiryDate = entity.HasExpiryDate;
-            response.ExpiryDate = entity.ExpiryDate;
         }
 
         private static bool IsAllowed(string? value, string[] allowed)

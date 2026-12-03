@@ -124,10 +124,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public string? SterilityStatus { get; set; }
         public string? ReuseType { get; set; }
         public int? MaxUsageCount { get; set; }
-        public string? BatchNumber { get; set; }
-        public string? SerialNumber { get; set; }
-        public bool? HasExpiryDate { get; set; }
-        public DateOnly? ExpiryDate { get; set; }
         public Guid? ManufacturerId { get; set; }
         public DrugPharmacyReferenceResponse? Manufacturer { get; set; }
         public Guid? DosageFormId { get; set; }
@@ -161,6 +157,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
     public class DrugOptionResponse
     {
+        /// <summary>Jenis barang: DRUG, MEDICAL, atau GENERAL.</summary>
+        public string CategoryTypeCode { get; set; } = "DRUG";
+        /// <summary>Nomor batch wajib saat penerimaan/saldo awal (obat selalu; medis/umum bila dilacak per batch).</summary>
+        public bool RequiresBatchNumber { get; set; } = true;
+        /// <summary>Tanggal kedaluwarsa wajib saat penerimaan/saldo awal (obat selalu; medis/umum bila memiliki kadaluarsa).</summary>
+        public bool RequiresExpiryDate { get; set; } = true;
         public Guid Id { get; set; }
         public Guid DrugCategoryId { get; set; }
         public string DrugCategoryName { get; set; } = string.Empty;
@@ -440,10 +442,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         [MaxLength(20)] public string? SterilityStatus { get; set; }
         [MaxLength(20)] public string? ReuseType { get; set; }
         public int? MaxUsageCount { get; set; }
-        [MaxLength(100)] public string? BatchNumber { get; set; }
-        [MaxLength(100)] public string? SerialNumber { get; set; }
-        public bool? HasExpiryDate { get; set; }
-        public DateOnly? ExpiryDate { get; set; }
     }
 
     public class UpdateDrugRequest : CreateDrugRequest

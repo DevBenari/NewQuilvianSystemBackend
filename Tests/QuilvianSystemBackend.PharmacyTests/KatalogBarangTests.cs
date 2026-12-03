@@ -49,10 +49,6 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
             => Assert.Null(DrugItemProfile.Validate(Request(r => { r.ReuseType = "REUSABLE"; r.MaxUsageCount = 3; })));
 
         [Fact]
-        public void Punya_kadaluarsa_tanpa_tanggal_ditolak()
-            => Assert.Contains("kadaluarsa", DrugItemProfile.Validate(Request(r => r.HasExpiryDate = true)));
-
-        [Fact]
         public void Status_sterilisasi_asing_ditolak()
             => Assert.Contains("Sterilisasi", DrugItemProfile.Validate(Request(r => r.SterilityStatus = "SEMI")));
 
@@ -87,14 +83,10 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
                 r.RepeatedUseProvision = "tidak boleh tersimpan";
                 r.ReuseType = "SINGLE_USE";
                 r.MaxUsageCount = 5;
-                r.HasExpiryDate = false;
-                r.ExpiryDate = new DateOnly(2030, 1, 1);
             }));
 
             Assert.Null(entity.RepeatedUseProvision);
             Assert.Null(entity.MaxUsageCount);
-            Assert.Null(entity.ExpiryDate);
-            Assert.False(entity.HasExpiryDate);
         }
 
         [Fact]
@@ -106,13 +98,13 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
                 r.SterilityStatus = " sterile ";
                 r.UsageType = "multiple_dose";
                 r.RepeatedUseProvision = "  tutup rapat  ";
-                r.SerialNumber = "  ";
+                r.ItemSize = "  ";
             }));
 
             Assert.Equal("STERILE", entity.SterilityStatus);
             Assert.Equal("MULTIPLE_DOSE", entity.UsageType);
             Assert.Equal("tutup rapat", entity.RepeatedUseProvision);
-            Assert.Null(entity.SerialNumber);
+            Assert.Null(entity.ItemSize);
         }
 
         [Fact]
@@ -187,21 +179,35 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
                 .Where(c => c.DrugCategoryCode == "LGC-GEN-ATK").Select(c => c.Id).SingleAsync();
             var service = new DrugRegistrationService(check, null!);
 
-            var general = await service.ValidateRequestAsync(null, Request(r =>
+            var generalRequest = Request(r =>
             {
                 r.DrugCategoryId = generalCategoryId;
                 r.DrugName = "Pulpen";
                 r.BaseUnitMeasurementId = pcs.Id;
-            }));
+                r.IsNeedPrescription = true;
+                r.IsBatchTracked = false;
+            });
+            var general = await service.ValidateRequestAsync(null, generalRequest);
             Assert.True(general.IsValid, general.ErrorMessage);
+            // Barang umum tidak boleh muncul di pencarian obat resep.
+            Assert.False(generalRequest.IsPrescribable);
+            Assert.False(generalRequest.IsNeedPrescription);
+            // Barang umum boleh tidak dilacak per batch (pilihan pengguna dipertahankan).
+            Assert.False(generalRequest.IsBatchTracked);
 
             // Kategori lama tanpa tipe = kategori obat: satuan wajib bertanda untuk obat.
-            var drug = await service.ValidateRequestAsync(null, Request(r =>
+            var drugRequest = Request(r =>
             {
                 r.DrugCategoryId = drugCategory.Id;
                 r.DrugName = "Obat";
                 r.BaseUnitMeasurementId = pcs.Id;
-            }));
+                r.IsBatchTracked = false;
+                r.IsExpiryDateTracked = false;
+            });
+            var drug = await service.ValidateRequestAsync(null, drugRequest);
+            // Obat selalu dilacak per batch dan kadaluarsa (kartu stok, FEFO).
+            Assert.True(drugRequest.IsBatchTracked);
+            Assert.True(drugRequest.IsExpiryDateTracked);
             Assert.False(drug.IsValid);
             Assert.Contains("Measurement", drug.ErrorMessage);
         }

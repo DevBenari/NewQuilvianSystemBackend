@@ -196,15 +196,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         /// <summary>Maksimal penggunaan untuk barang REUSABLE.</summary>
         public int? MaxUsageCount { get; set; }
 
-        [MaxLength(100)]
-        public string? BatchNumber { get; set; }
-
-        [MaxLength(100)]
-        public string? SerialNumber { get; set; }
-
-        public bool? HasExpiryDate { get; set; }
-
-        public DateOnly? ExpiryDate { get; set; }
+        // Nomor batch, tanggal kadaluarsa, dan serial number TIDAK disimpan di master: satu barang punya
+        // banyak batch/unit, dicatat per penerimaan/stok (PhmDrugBatch) sesuai praktik kartu stok & FEFO.
+        // Master hanya menyimpan sifatnya lewat IsBatchTracked dan IsExpiryDateTracked.
 
         public MstDrugCategory? DrugCategory { get; set; }
         public MstManufacturer? Manufacturer { get; set; }

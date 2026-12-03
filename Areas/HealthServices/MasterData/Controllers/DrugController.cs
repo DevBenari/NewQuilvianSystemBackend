@@ -279,6 +279,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             [FromQuery] bool? isCompoundIngredientAllowed = null,
             [FromQuery] bool? isNeedPrescription = null,
             [FromQuery] bool? isPrescribable = true,
+            [FromQuery] string? categoryTypeCode = null,
             [FromQuery] string? search = null,
             [FromQuery] int pageNumber = 1,
             [FromQuery] int pageSize = 25)
@@ -312,10 +313,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 null,
                 null,
                 isNeedPrescription,
-                isPrescribable,
+                null,
                 null,
                 search
             );
+
+            query = ApplyCategoryTypeFilter(query, categoryTypeCode);
+
+            // Saringan "dapat diresepkan" hanya berlaku untuk obat. Barang medis/umum memang tidak dapat
+            // diresepkan, tetapi tetap harus muncul di pilihan logistik (permintaan unit, opname, stok,
+            // laporan) yang memakai endpoint ini. Pencarian obat resep memakai prescribing-drugs.
+            if (isPrescribable.HasValue)
+            {
+                var nonDrugCategoryIds = NonDrugCategoryIds();
+                query = isPrescribable.Value
+                    ? query.Where(x => x.IsPrescribable || nonDrugCategoryIds.Contains(x.DrugCategoryId))
+                    : query.Where(x => !x.IsPrescribable);
+            }
 
             var totalData = await query.CountAsync();
 
@@ -327,6 +341,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 .ToListAsync();
 
             var items = entities.Select(MapOptionResponse).ToList();
+
+            // Jenis barang dan kewajiban batch/kedaluwarsa, mengikuti aturan DrugStockService.EnsureBatchAsync.
+            var categoryIds = entities.Select(x => x.DrugCategoryId).Distinct().ToList();
+            var typeByCategory = await _dbContext.Set<MstDrugCategory>()
+                .AsNoTracking()
+                .Where(c => categoryIds.Contains(c.Id))
+                .Select(c => new
+                {
+                    c.Id,
+                    Code = _dbContext.Set<MstCategoryType>()
+                        .Where(t => t.Id == c.CategoryTypeId)
+                        .Select(t => t.CategoryTypeCode)
+                        .FirstOrDefault()
+                })
+                .ToDictionaryAsync(x => x.Id, x => x.Code ?? MstCategoryType.DrugCode);
+            var flagsById = entities.ToDictionary(x => x.Id, x => (x.IsBatchTracked, x.IsExpiryDateTracked));
+            foreach (var item in items)
+            {
+                var code = typeByCategory.GetValueOrDefault(item.DrugCategoryId, MstCategoryType.DrugCode);
+                var isDrug = code == MstCategoryType.DrugCode;
+                var (batchTracked, expiryTracked) = flagsById[item.Id];
+                item.CategoryTypeCode = code;
+                item.RequiresBatchNumber = isDrug || batchTracked;
+                item.RequiresExpiryDate = isDrug || expiryTracked;
+            }
 
             var result = new DrugOptionPagedResponse
             {
@@ -883,6 +922,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         /// Saring per tipe kategori logistik (DRUG/MEDICAL/GENERAL). Kategori lama yang belum
         /// dipetakan (CategoryTypeId kosong) dianggap kategori obat.
         /// </summary>
+        /// <summary>Kategori bertipe MEDICAL/GENERAL (kategori tanpa tipe dianggap obat).</summary>
+        private IQueryable<Guid> NonDrugCategoryIds()
+        {
+            var nonDrugTypeIds = _dbContext.Set<MstCategoryType>()
+                .Where(t => t.CategoryTypeCode != MstCategoryType.DrugCode)
+                .Select(t => (Guid?)t.Id);
+            return _dbContext.Set<MstDrugCategory>()
+                .Where(c => nonDrugTypeIds.Contains(c.CategoryTypeId))
+                .Select(c => c.Id);
+        }
+
         private IQueryable<MstDrug> ApplyCategoryTypeFilter(IQueryable<MstDrug> query, string? categoryTypeCode)
         {
             if (string.IsNullOrWhiteSpace(categoryTypeCode))
@@ -976,6 +1026,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     x.DrugName.ToLower().Contains(keyword) ||
                     (x.GenericName != null && x.GenericName.ToLower().Contains(keyword)) ||
                     (x.BrandName != null && x.BrandName.ToLower().Contains(keyword)) ||
+                    (x.ItemSpecification != null && x.ItemSpecification.ToLower().Contains(keyword)) ||
                     (x.ManufacturerName != null && x.ManufacturerName.ToLower().Contains(keyword)) ||
                     (x.DrugForm != null && x.DrugForm.ToLower().Contains(keyword)) ||
                     (x.Strength != null && x.Strength.ToLower().Contains(keyword)) ||
