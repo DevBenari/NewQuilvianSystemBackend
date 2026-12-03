@@ -160,6 +160,33 @@ public sealed class AttendanceDispensationTests : IDisposable
         Assert.Equal(5, (await Svc("Budi").GetMetadataAsync()).MaxBackdatedDays);
     }
 
+    // BE-HRD-473: metadata layanan mandiri — pegawai melihat batas hari mundur sebelum mengirim (AC FE-HRD-318), dijaga
+    // MyAttendanceDispensation : Read, isi sama dengan metadata HR.
+    [Fact]
+    public async Task BE_HRD_473_metadata_layanan_mandiri_membawa_batas_hari_mundur()
+    {
+        var controller = new QuilvianSystemBackend.Areas.SelfServices.HumanResource.Controllers.AttendanceDispensationSelfServiceController(Svc("Budi"), null!);
+        var hasil = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await controller.GetFilterMetadata());
+        var data = Assert.IsType<QuilvianSystemBackend.Responses.ApiResponse<DispensationFilterMetadataResponse>>(hasil.Value).Data!;
+        Assert.Equal(3, data.MaxBackdatedDays);
+        Assert.Equal(new[] { "LateArrival", "EarlyDeparture" }, data.DispensationTypeOptions.Select(x => x.Value).ToArray());
+        Assert.Equal(new[] { "Submitted", "Approved", "Rejected", "Cancelled" }, data.StatusOptions.Select(x => x.Value).OrderBy(x => x == "Submitted" ? 0 : x == "Approved" ? 1 : x == "Rejected" ? 2 : 3).ToArray());
+
+        using (var ctx = _db.CreateContext())
+        {
+            ctx.HrdAttendanceSettings.Single().MaxBackdatedCorrectionDays = 7;
+            ctx.SaveChanges();
+        }
+        var ubah = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await new QuilvianSystemBackend.Areas.SelfServices.HumanResource.Controllers.AttendanceDispensationSelfServiceController(Svc("Budi"), null!).GetFilterMetadata());
+        Assert.Equal(7, Assert.IsType<QuilvianSystemBackend.Responses.ApiResponse<DispensationFilterMetadataResponse>>(ubah.Value).Data!.MaxBackdatedDays);
+
+        var metode = typeof(QuilvianSystemBackend.Areas.SelfServices.HumanResource.Controllers.AttendanceDispensationSelfServiceController).GetMethod("GetFilterMetadata")!;
+        var izin = (QuilvianSystemBackend.Attributes.AccessPermissionAttribute)Attribute.GetCustomAttribute(metode, typeof(QuilvianSystemBackend.Attributes.AccessPermissionAttribute))!;
+        Assert.Equal(new object[] { "MyAttendanceDispensation", "Read" }, izin.Arguments!.Take(2).ToArray());
+        var rute = (Microsoft.AspNetCore.Mvc.HttpGetAttribute)Attribute.GetCustomAttribute(metode, typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute))!;
+        Assert.Equal("filters/metadata", rute.Template);
+    }
+
     [Fact]
     public async Task Validasi_pengajuan()
     {

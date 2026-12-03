@@ -292,3 +292,30 @@ Sudah diselaraskan (hanya status dan rujukan, desain tidak ditulis ulang): `blue
 **Selesai 27 Oktober 2026**: `contracts/integration-contract.md` §4–5 ditulis ulang sebagai `MDF-INTEGRATION-1.1` lalu dikunci owner Medical Fee; `MF-OQ-012` diputuskan pilihan A; roadmap revisi 5 menjadwalkan `BE-MDF-015`/`016` sebagai `POST-MVP`, siap setelah `BE-MDF-010`.
 Rujukan `BIL-INTEGRATION-0.4` yang masih tersisa di kepala `integration-contract.md` dikoreksi menjadi `BIL-INTEGRATION-1.9` bersama penulisan ulang kontrak itu; di `blueprint-manifest.md` ia sudah dicatat sebagai riwayat.
 
+
+---
+
+## Amendment pass `/grill-me` — jawaban surat Accounting nomor 20, butir `20.10` (`C-01`), 3 Desember 2026
+
+| Field | Isi |
+|---|---|
+| Masukan | `docs/module-blueprints/accounting/evidence/20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md` bagian 8 temuan 1 dan butir `20.10` |
+| Pemilik | Yasmin (owner Medical Fee, Finance, dan Payroll) |
+| Source dibaca | Backend `8ba5507b` (branch `Yasmina`) |
+| Catatan lintas modul | Scope dan fakta lengkap di `finance-management/00-interview-decisions.md`, bagian *Pass `/grill-me` (Amendment) — Jawaban surat Accounting nomor 20* (`FIN-DEC-293`, fakta `F-PJK-01`..`09`). Pasangan keputusan: `FIN-DEC-300` (Finance) dan `PRL-DEC-51` (Payroll) |
+
+**Keadaan yang ditutup (`C-01`).** Persetujuan periode Medical Fee menyerahkan seluruh hasil jasa ke Finance sebagai utang; jalur Payroll untuk jasa medis mati secara bawaan dan belum menghitung PPh 21 (`PayrollMedicalFeeIntakeService`, `PolicyNote` dan `TaxNote`); Finance menolak pembayaran utang `MEDICAL_SERVICE` (`FinancePaymentService.cs` baris 123 dan 293). Hasilnya: PPh 21 jasa tenaga medis tidak dipotong siapa pun.
+
+| ID | Jenis | Keputusan | Pemilik | Status | Disetujui | Dasar |
+|---|---|---|---|---|---|---|
+| `MF-DEC-019` | Decision | **Jalur bayar dan pemotong PPh 21 jasa tenaga medis dipisah menurut status kepegawaian penerima di HR. Merevisi sebagian `MF-DEC-005` dan `MF-DEC-010` untuk penerima berstatus pegawai; keduanya tetap berlaku untuk penerima bukan pegawai.** (1) **Status dibaca otomatis**, tidak dipilih petugas: "pegawai" berarti penerima punya hubungan kerja aktif sebagai pegawai di HR pada tanggal akhir periode jasa; selain itu "bukan pegawai" (dokter mitra/tamu ber-PKS). (2) **Pegawai** (termasuk dokter dan perawat pegawai): hasil jasa tidak diserahkan ke Finance, melainkan diklaim Payroll sebagai penghasilan variabel pada slip; PPh 21 dihitung mesin Payroll bersama gaji dalam masa yang sama, dengan satu bukti potong (`PRL-DEC-51`). (3) **Bukan pegawai:** hasil jasa kotor diserahkan ke Finance sebagai utang dan dibayar dua tahap (`MF-DEC-010`); Finance memotong PPh 21 bukan pegawai saat membayar (`FIN-DEC-300`). Penerima berbentuk badan (klinik, KSO) dipotong PPh 23 oleh Finance (`FIN-DEC-296`). (4) **Satu hak jasa, satu jalur bayar** — invariant yang sudah dijaga `PayrollMedicalFeeIntakeService` (indeks unik klaim dan pemeriksaan penyerahan AP) tetap berlaku. **Contoh:** Juli 2027, dr. Sari (pegawai tetap, gaji Rp 15.000.000) berhak jasa Rp 25.000.000 — slip Juli memuat Rp 40.000.000 dan PPh 21 dihitung dari total itu; dr. Budi (dokter mitra) berhak jasa Rp 20.000.000 — menjadi utang Finance, dan saat dibayar dipotong PPh 21 bukan pegawai atas DPP 50% × Rp 20.000.000 = Rp 10.000.000 (dengan tarif contoh 5% = Rp 500.000). **Akibat:** Medical Fee berhenti menyerahkan jasa penerima pegawai ke Finance; perlakuan pajaknya dikonfirmasi PIC Pajak (`MF-OQ-013`) | Yasmin | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 8, pilihan A ("plihan 1"); menjawab `20.10`. Dasar praktik: tenaga medis organik dibayar lewat gaji, dokter mitra lewat honor — lazim di rumah sakit umum swasta sekelas RS MMC (`Assumption`) |
+
+| ID | Yang perlu dikonfirmasi | Owner | Memblokir |
+|---|---|---|---|
+| `MF-OQ-013` | Konfirmasi perlakuan pajak `MF-DEC-019`: PPh 21 jasa tenaga medis pegawai dihitung bersama gaji di Payroll; PPh 21 bukan pegawai (DPP 50% × penghasilan bruto × tarif Pasal 17) dipotong Finance saat pembayaran; penerima berbadan dipotong PPh 23 | PIC Pajak | `IMPLEMENTATION` jalur pajak jasa medis; tidak memblokir desain |
+
+| ID | Jenis | Keputusan | Pemilik | Status | Disetujui | Dasar |
+|---|---|---|---|---|---|---|
+| `MF-DEC-020` | Decision | **Cara hitung pajak jasa tenaga medis (menutup `MF-OQ-013`; disahkan Yasmin selaku PIC Pajak, `FIN-DEC-301`).** (1) **Pegawai:** jasa dijumlahkan dengan gaji pada masa yang sama dan dipotong dengan tarif efektif bulanan pegawai; pada masa terakhir tahun pajak PPh setahun dihitung ulang — perilaku mesin Payroll yang sudah ada (`PRL-DEC-51`). (2) **Bukan pegawai (orang perorangan):** DPP = 50% × **jasa kotor hak penerima dari Medical Fee** (`MF-DEC-005`), **sebelum** potongan lain (kasbon, KSO, iuran, potongan utang pasien); tarif progresif Pasal 17 dibaca dari Kebijakan PPh berversi; dipotong Finance saat membayar (`FIN-DEC-300`). (3) **Penerima berbadan:** PPh 23 atas nilai jasa, tarif dari Kebijakan PPh. (4) Penerima tanpa NPWP/NIK terdaftar dikenai tarif lebih tinggi sesuai Kebijakan PPh. (5) **Angka tarif tidak ditulis di keputusan ini**; tarif dan perubahannya disimpan sebagai versi Kebijakan PPh yang disahkan (keputusan regulasi berversi Payroll), sehingga perubahan peraturan tidak membuka ulang keputusan ini. **Contoh:** dr. Budi (dokter mitra), jasa kotor Juli 2027 Rp 20.000.000 dan kasbon Rp 1.000.000 → DPP Rp 10.000.000; dengan tarif lapisan pertama 5%, PPh 21 Rp 500.000; transfer Rp 18.500.000. Klinik Mata Sejahtera (CV), jasa Rp 30.000.000 dengan tarif 2% → PPh 23 Rp 600.000. dr. Sari (pegawai), gaji Rp 15.000.000 + jasa Rp 25.000.000 → dipotong atas Rp 40.000.000 | Yasmin selaku PIC Pajak | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan PIC Pajak 3, pilihan A. Rujukan PMK 168/2023 dan ketentuan khusus dokter yang praktik di rumah sakit ditandai "perlu dicek" pada rekomendasi; disahkan sebagai ketetapan PIC Pajak |
+
+`MF-OQ-013` — **ditutup** oleh `MF-DEC-020`, 3 Desember 2026.

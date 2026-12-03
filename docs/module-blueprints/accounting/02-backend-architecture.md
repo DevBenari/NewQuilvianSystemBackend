@@ -2605,10 +2605,10 @@ diizinkan, dari source beserta simulasi respons di layar. Neraca tidak seimbang 
 
 ---
 
-## 28. Amendment 26 November 2026 — fondasi anggaran Accounting (ACC-FIN-013) — **draft**, menunggu gerbang desain Rizki
+## 28. Amendment 26 November 2026 — fondasi anggaran Accounting (ACC-FIN-013) — **approved** Rizki (`GATE-DESAIN-1201`)
 
 Dasar: `ACC-DEC-159` (arah), `185`..`198` (approved Rizki 26 November 2026), turunan `197` dan `199`
-(`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `26229ec7` + pekerjaan 26 November belum
+(disahkan `GATE-DESAIN-1201`, 1 Desember 2026). Source acuan: `rizkiG` `26229ec7` + pekerjaan 26 November belum
 di-commit; `RizkiV2` `64ba2c07e` + pekerjaan 26 November belum di-commit. Arsitektur domain rumah sakit:
 `NOT_RUN` — anggaran finansial adalah data internal Accounting; ia hanya **membaca** bagan akun, periode,
 dan unit biaya (milik HR Master Data), tidak menyentuh billing maupun keselamatan klinis, dan tidak
@@ -2852,7 +2852,7 @@ keunikan itu karena itu juga diperiksa service di dalam transaksi.
 | Tanpa downtime? | **Ya** — hanya tabel baru; aplikasi lama tidak mengenalnya |
 | Pengisian data lama | Tidak ada |
 | Langkah mundur | `Down`; anggaran yang sempat diisi hilang, tidak ada data lain terdampak |
-| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddAccountingBudget` dan menerapkannya sesudah izin terpisah (ditanyakan saat `plan-module-delivery`). Agent berhenti sebelum langkah itu |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddAccountingBudget` dan menerapkannya; izin diberikan 1 Desember 2026 saat `plan-module-delivery` (task `BE-ACC-FIN-013-01`). Agent berhenti sebelum langkah itu |
 | Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 dan 25 November 2026). Migration yang terbentuk harus hanya berisi tiga tabel ini |
 
 ### 28.12 Pencatatan audit
@@ -2896,3 +2896,1083 @@ Skenario `F53`..`F68` di `testing/acceptance-test-matrix.md` bagian 7, lewat API
 dev, tanpa SQL tulis. Data uji: anggaran tahun buku yang sudah ada di DB dev (2026), dibuat lewat aplikasi
 lalu dihapus (Draft) bila memungkinkan; versi Disetujui tidak dapat dihapus sehingga uji persetujuan
 meninggalkan data — **izin Rizki diminta saat uji**. Aturan empat mata memakai akun penyetuju uji yang ada.
+
+---
+
+## 29. Amendment 2 Desember 2026 — analisis target pendapatan (ACC-FIN-008-05) — **approved** Rizki (`GATE-DESAIN-1202`)
+
+Dasar: `ACC-DEC-159` (target resmi = anggaran Disetujui; realisasi = jurnal `Posted`), `199` butir 9,
+`200`..`209` (approved Rizki 2 Desember 2026), dan turunan desain `ACC-DEC-210` (disahkan `GATE-DESAIN-1202`). Dibangun di atas fondasi anggaran (bagian 28, `BE-ACC-FIN-013-01`..`04` selesai
+1 Desember 2026) dan laba rugi (bagian 25, `BE-ACC-FIN-008-02`). Source acuan: `rizkiG` `9bf16814`,
+`RizkiV2` `48ca312a4`. Arsitektur domain rumah sakit: `NOT_RUN` — laporan internal Accounting yang hanya
+membaca data Accounting sendiri (jurnal dan anggaran), tidak melintasi bounded context, tidak menyentuh
+billing maupun keselamatan klinis.
+
+**Ringkasnya:** dua endpoint baru di `GeneralLedgerController` yang ada (layar dan CSV), satu berkas
+`partial` baru `AccGeneralLedgerService.RevenueTarget.cs`, empat DTO baru di berkas DTO laporan yang ada.
+**Nol tabel, nol kolom, nol migration, nol Resource/Action hak baru, nol controller baru, nol baris
+`Program.cs`.** Target dan capaian **tidak disimpan**; dihitung setiap kali diminta.
+
+**Contoh ujung ke ujung.** Anggaran 2027 versi 2 sudah Disetujui; akun 4001 Pendapatan Rawat Jalan
+dianggarkan Rp 100.000.000 per bulan. Staf keuangan membuka menu Target Pendapatan dan memilih Juli 2027.
+Kepala laporan menulis "Target: Anggaran 2027 versi 2". Baris 4001: target Juli Rp 100.000.000, realisasi
+Juli Rp 92.000.000, selisih −Rp 8.000.000, capaian 92,00 %; target Januari–Juli Rp 700.000.000, realisasi
+Rp 690.000.000, selisih −Rp 10.000.000, capaian 98,57 %; target setahun Rp 1.200.000.000, sisa target
+Rp 510.000.000. Akun 4009 Pendapatan Lain-lain tidak dianggarkan tetapi menerima Rp 3.000.000 pada Juli:
+tampil dengan target Rp 0 dan capaian "—". Angka realisasi Juli dan Januari–Juli sama persis dengan layar
+Laba Rugi Juli 2027.
+
+### 29.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Versi dan baris anggaran | Accounting — `Budget` (bagian 28) | Dibaca: versi Disetujui yang berlaku per badan hukum × tahun buku, baris akun Pendapatan | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: realisasi bulan dan kumulatif, aturan Laba Rugi | Tidak |
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | Dibaca: jenis, saldo normal (tanda nilai target), induk (hierarki) | Tidak |
+| Periode dan tahun buku | Accounting — `AccountingPeriod` | Dibaca: bulan terpilih, awal tahun buku | Tidak |
+| Jenis jurnal `JT` | Accounting — `MasterData/JournalType` | Dibaca: pengecualian jurnal penutup (`ACC-DEC-142`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum dan nama untuk teks log | Tidak |
+| Anggaran pengadaan `PrcBudget` | Procurement | **Tidak dipakai** (`ACC-DEC-159` butir 1, `OQ-159-1`) | — |
+| Hasil target lawan realisasi | — | **Tidak disimpan** | — |
+
+**Mengapa hasilnya tidak disimpan:** realisasi berubah setiap jurnal disahkan atau dibalik, dan target
+berubah ketika revisi disetujui. Hasil yang disimpan akan basi tanpa tanda, sementara Laba Rugi di sebelahnya
+sudah berubah (`ACC-DEC-202`).
+
+### 29.2 Class diagram
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetRevenueTargets(query)
+        +ExportRevenueTargets(query)
+    }
+    class AccessPermissionService {
+        <<Sudah ada>>
+        +HasAccessAsync(user, resource, action)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        +GetRevenueTargetAsync(query)
+        +BuildRevenueTargetCsvAsync(query)
+        -AmbilTargetBerlakuAsync(badanHukum, tahun)
+        -SusunBarisTarget(akun, nilai)
+    }
+    class AccBudgetService {
+        <<Sudah ada>>
+        +NilaiBertanda(jenis, saldoNormal, nilai)$
+    }
+    class RevenueTargetResponse {
+        <<Baru>>
+        +TargetAvailable bool
+        +TargetVersionNo int?
+        +Rows List
+        +Total RevenueTargetAmountsResponse
+    }
+    class RevenueTargetRowResponse {
+        <<Baru>>
+        +RowKind FinancialStatementRowKind
+        +Depth int
+        +Amounts RevenueTargetAmountsResponse
+    }
+    class RevenueTargetAmountsResponse {
+        <<Baru>>
+        +MonthTarget decimal?
+        +MonthActual decimal
+        +MonthAchievement decimal?
+        +YearToDateTarget decimal?
+        +YearToDateActual decimal
+        +AnnualTarget decimal?
+        +RemainingTarget decimal?
+    }
+    GeneralLedgerController --> AccessPermissionService : Budget Read
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService --> AccBudgetService : tanda nilai target
+    AccGeneralLedgerService ..> RevenueTargetResponse
+    RevenueTargetResponse --> RevenueTargetRowResponse
+    RevenueTargetRowResponse --> RevenueTargetAmountsResponse
+```
+
+### 29.3 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + `GetRevenueTargets` (`GET revenue-targets`) dan `ExportRevenueTargets` (`GET revenue-targets/export`), keduanya `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`; sebelum memanggil service memeriksa `Budget : Read` lewat `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")` → `403` bila tidak ada. Konstruktor menerima `AccessPermissionService` (sudah terdaftar; dipakai `BudgetController`). Log `FinancialStatement.RevenueTarget` dan `GeneralLedger.Export` | — | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.RevenueTarget.cs` | `GetRevenueTargetAsync`: penjaga badan hukum → periode (`SiapkanPeriodeLaporanAsync` yang ada) → awal tahun buku → akun (`MuatAkunLaporanAsync`) → realisasi bulan dan kumulatif akun Pendapatan dari `BarisTanpaTutupTahunAsync` + `JumlahPerAkunAsync` + `NilaiMenurutJenis` (persis jalur `GetIncomeStatementAsync`) → target berlaku (`AmbilTargetBerlakuAsync`) → baris hierarki (`SusunBarisTarget`) dan total. `AmbilTargetBerlakuAsync`: versi `Approved` yang tidak dihapus untuk badan hukum × tahun buku (paling banyak satu, index unik bagian 28), lalu baris akun berjenis Pendapatan, nilai bulan diberi tanda dengan `AccBudgetService.NilaiBertanda`, dijumlah per akun (seluruh unit biaya) | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking` |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildRevenueTargetCsvAsync`: memanggil `GetRevenueTargetAsync`, menulis CSV lewat `AccLedgerCsv` yang ada | `GeneralLedgerController` | Tidak |
+| `AccBudgetService` | Sudah ada | `Budget/Services/AccBudgetService.cs` | `NilaiBertanda` (`public static`) dipakai apa adanya; tidak diubah | — | — |
+| `AccessPermissionService` | Sudah ada | Platform | `HasAccessAsync` dipakai apa adanya | — | — |
+| `RevenueTargetQuery` | Baru | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | `LegalEntityId` (`Guid`), `PeriodCode` (`string?`) | — | — |
+| `RevenueTargetResponse` | Baru | sama | Kepala laporan + `Rows` + `Total` | — | — |
+| `RevenueTargetRowResponse` | Baru | sama | `RowKind`, `AccountId`, `ParentAccountId`, `AccountCode`, `AccountName`, `Depth`, `IsActive`, `Amounts` — bentuk sama dengan `FinancialStatementRowResponse` | — | — |
+| `RevenueTargetAmountsResponse` | Baru | sama | Sepuluh nilai bagian 29.5 | — | — |
+| `FinancialStatementRowKind` | Sudah ada, enum | `GeneralLedger/Enums/FinancialStatementRowKind.cs` | Dipakai apa adanya (`Group`, `Account`) | — | — |
+
+**Mengapa di `GeneralLedgerController`/`AccGeneralLedgerService`, bukan di `BudgetController`/`AccBudgetService`.**
+Realisasi wajib sama persis dengan Laba Rugi (`ACC-DEC-202`), dan seluruh pembantu jalur Laba Rugi
+(`BarisTanpaTutupTahunAsync`, `JumlahPerAkunAsync`, `NilaiMenurutJenis`, `IndukTampilan`,
+`MuatAkunLaporanAsync`, `SiapkanPeriodeLaporanAsync`) adalah `private` di kelas `partial` ini. Menaruh laporan di
+`AccBudgetService` berarti menyalin jalur realisasi — dua salinan aturan Laba Rugi yang bisa menyimpang.
+Atribut `GeneralLedger : Read` juga keputusan `ACC-DEC-206`; hak anggaran diperiksa di dalam.
+
+**Mengapa `Budget : Read` diperiksa di controller, bukan atribut kedua.** `AccessPermissionAttribute` tidak
+`AllowMultiple`, sehingga satu action hanya membawa satu atribut. Pola pemeriksaan hak kedua lewat
+`AccessPermissionService` sudah dipakai `BudgetController#AmbilIzinAsync`. Pemeriksaan di controller
+(bukan service) supaya service tetap tidak bergantung pada `ClaimsPrincipal`, sama dengan laporan lain.
+
+**Mengapa `GetIncomeStatementAsync` dan `SusunBagian` tidak dipanggil atau diubah.** `GetIncomeStatementAsync`
+juga menghitung Beban dan pembanding tahun lalu yang dibuang di sini, dan menyembunyikan akun nol menurut
+nilai Laba Rugi saja — padahal di sini akun tanpa realisasi tetap tampil bila punya target. `SusunBagian`
+bekerja atas `NilaiLaporan` (kini, pembanding, YTD); memperluasnya untuk sepuluh nilai target menyentuh tiga
+laporan yang sudah diuji (Laba Rugi, Neraca, Rasio). `SusunBarisTarget` memakai **algoritma yang sama**
+(induk tampilan lewat `IndukTampilan`, urutan kode ordinal, pohon yang tidak terjangkau dijadikan akar) atas
+nilai target. Kecocokan realisasi dijamin karena keduanya memakai pembantu yang sama atas baris yang sama;
+uji `F70` membandingkan langsung dengan layar Laba Rugi.
+
+### 29.4 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                       Diperbarui (+2 action, +AccessPermissionService di konstruktor)
+├── DTOs/
+│   └── FinancialStatementDtos.cs                        Diperbarui (+4 class)
+├── Enums/
+│   └── FinancialStatementRowKind.cs                     Sudah ada
+└── Services/
+    ├── AccGeneralLedgerService.FinancialStatement.cs    Sudah ada (tidak diubah)
+    ├── AccGeneralLedgerService.Export.cs                Diperbarui (+BuildRevenueTargetCsvAsync)
+    └── AccGeneralLedgerService.RevenueTarget.cs         Baru
+
+Areas/Corporate/AccountingManagement/Budget/              Sudah ada (dibaca; tidak diubah)
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 29.5 Nilai per akun (`ACC-DEC-201`, `202`, `205`, `210` butir 2–3)
+
+`b` = bulan terpilih (1–12), `t` = tahun buku periode terpilih.
+
+| Nilai | Field | Cara menghitung | Bila target tidak tersedia |
+|---|---|---|---|
+| Target bulan | `MonthTarget` | Jumlah nilai bulan `b` seluruh baris akun itu pada versi berlaku, bertanda `NilaiBertanda` | `null` |
+| Realisasi bulan | `MonthActual` | `NilaiMenurutJenis` dari baris jurnal `Posted` tanpa `JT` pada rentang tanggal periode `b` | Tetap dihitung |
+| Selisih bulan | `MonthVariance` | Realisasi − target | `null` |
+| Capaian bulan | `MonthAchievement` | Realisasi ÷ target × 100, dua desimal `AwayFromZero`; target ≤ 0 → `null` | `null` |
+| Target kumulatif | `YearToDateTarget` | Jumlah nilai bulan 1..`b` | `null` |
+| Realisasi kumulatif | `YearToDateActual` | Sama, rentang awal tahun buku s.d. akhir periode `b` | Tetap dihitung |
+| Selisih kumulatif | `YearToDateVariance` | Realisasi kumulatif − target kumulatif | `null` |
+| Capaian kumulatif | `YearToDateAchievement` | Sama dengan capaian bulan atas angka kumulatif | `null` |
+| Target setahun | `AnnualTarget` | Jumlah nilai bulan 1..12 | `null` |
+| Sisa target | `RemainingTarget` | Target setahun − realisasi kumulatif (negatif = sudah melampaui) | `null` |
+
+Akun tanpa baris anggaran pada versi yang ada → target `0` (bukan `null`), capaian `null` ("—").
+
+**Baris induk dan total.** Target dan realisasi induk = jumlah anak (dan nilai akun induk itu sendiri, bila
+ada); selisih, capaian, dan sisa dihitung **dari jumlah itu**, bukan rata-rata capaian anak (`210` butir 3).
+`Total` = jumlah akar, sama dengan Total Pendapatan Laba Rugi untuk realisasi.
+
+**Tanda.** Akun kontra pendapatan (saldo normal Debit) bertanda negatif di kedua sisi: realisasi lewat
+`NilaiMenurutJenis` (kredit − debit) dan target lewat `NilaiBertanda`. Akun kontra yang dianggarkan Rp 2.000.000
+per bulan mengurangi target total Rp 2.000.000; capaiannya "—" karena targetnya ≤ 0.
+
+Nilai rupiah dikirim tanpa pembulatan; hanya capaian yang dibulatkan dua desimal.
+
+### 29.6 Versi target (`ACC-DEC-204`)
+
+| Keadaan | Respons |
+|---|---|
+| Ada versi `Approved` untuk badan hukum × `t` | `TargetAvailable = true`; `TargetBudgetId`, `TargetVersionNo`, `TargetApprovedAt` terisi; semua target terisi |
+| Tidak ada versi `Approved` (belum pernah disetujui, atau hanya Draft/Diajukan/Ditolak) | `TargetAvailable = false`; `TargetUnavailableReason` = "Belum ada anggaran disetujui untuk {t}."; seluruh field target, selisih, capaian, sisa `null`; realisasi tetap |
+| Versi lama berstatus `Superseded` | Tidak pernah dipakai |
+
+Satu versi berlaku untuk seluruh bulan. Bulan yang periodenya sudah tidak Terbuka tetap konsisten antar
+versi karena revisi tidak dapat mengubahnya (`VAL-BGT-10`).
+
+### 29.7 Susunan baris (`ACC-DEC-203`)
+
+1. Anggota: akun berjenis Pendapatan milik badan hukum (`MuatAkunLaporanAsync`, termasuk induk dan akun
+   nonaktif).
+2. Induk tampilan: `IndukTampilan` yang ada (naik ke induk berjenis sama).
+3. Akun ditampilkan bila sekurang-kurangnya satu dari target bulan, realisasi bulan, target kumulatif,
+   realisasi kumulatif, atau target setahun ≠ 0 pada dirinya atau keturunannya (`null` dianggap 0).
+4. Baris induk ber-`RowKind = Group`, akun daun `Account`; `Depth` mulai 0; urut kode akun ordinal.
+5. Akun Beban tidak pernah tampil (`ACC-DEC-200`).
+
+### 29.8 Hak akses (`ACC-DEC-206`)
+
+| Lapis | Tempat | Hasil bila tidak punya |
+|---|---|---|
+| `GeneralLedger : Read` | `[AccessPermission("GeneralLedger", "Read")]` | `403` dari filter platform |
+| `Budget : Read` | Controller, `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")`, sebelum service dipanggil | `403` `ApiResponse.Fail` dengan pesan yang sama dengan filter: "Anda tidak memiliki akses ke menu atau fitur ini." |
+
+Akses Role tidak berubah: action tetap "Read" di modul akses buku besar yang ada.
+
+### 29.9 Pencatatan audit (`ACC-DEC-208`)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.RevenueTarget` (**baru**) | `GET revenue-targets` berhasil | "Target pendapatan {periode} badan hukum {nama} berhasil diambil; target: Anggaran {t} versi {n}." atau "…; belum ada anggaran disetujui untuk {t}." | Seluruh nominal, capaian, nama akun |
+| `FinancialStatement.RevenueTarget` | Gagal validasi atau tanpa `Budget : Read` | `WarningAsync` dengan pesan galatnya; untuk hak: "Akses target pendapatan ditolak: tanpa hak Budget : Read." | Sama |
+| `GeneralLedger.Export` (lama) | `GET revenue-targets/export` | "Target pendapatan {periode} badan hukum {nama} diunduh: {jumlah} baris; target: Anggaran {t} versi {n}." | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 29.10 CSV (`ACC-DEC-208`)
+
+Format sama dengan CSV laporan lain lewat `AccLedgerCsv`: BOM UTF-8, pemisah `;`, koma desimal, sel
+berawalan `=`, `+`, `-`, `@` dinetralkan. Nama berkas `target-pendapatan_{periode}.csv`.
+
+| Bagian | Isi |
+|---|---|
+| Kepala | Laporan "Target Pendapatan"; Badan Hukum; Periode; Kumulatif (tanggal awal s.d. akhir); Target ("Anggaran 2027 versi 2" atau alasan tidak tersedia); Diunduh |
+| Kolom | Kode Akun; Nama Akun; Target Bulan; Realisasi Bulan; Selisih Bulan; Capaian Bulan (%); Target Kumulatif; Realisasi Kumulatif; Selisih Kumulatif; Capaian Kumulatif (%); Target Setahun; Sisa Target |
+| Baris | Hierarki seperti CSV Laba Rugi: nama akun diberi inden dua spasi per tingkat; sel bernilai `null` ditulis kosong (capaian "—" → kosong) |
+| Penutup | Baris "Total Pendapatan" |
+
+### 29.11 Kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil, termasuk tanpa target Disetujui | "Target pendapatan Juli 2027 badan hukum … berhasil diambil; target: Anggaran 2027 versi 2." |
+| `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| `403` | Tanpa `GeneralLedger : Read` atau tanpa `Budget : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+
+**Koreksi saat desain.** `ACC-DEC-210` butir 1 (draft) menulis bulan yang periodenya belum dibangkitkan
+"ditolak `422` seperti Laba Rugi". Source Laba Rugi menolak `400` untuk bentuk kode periode yang salah dan
+`404` untuk periode yang tidak ada (`SiapkanPeriodeLaporanAsync`). Desain mengikuti source; butir 1 dibetulkan
+di decision log.
+
+### 29.12 Status model dan migration
+
+**Tidak ada tabel atau kolom yang berubah. Tidak ada migration.** Seluruh data yang dibaca sudah ada sejak
+`AddAccountingBudget` (bagian 28) dan laba rugi (bagian 25).
+
+### 29.13 Data master awal
+
+Tidak ada. Laporan bermakna setelah ada versi anggaran Disetujui untuk tahun buku yang dipilih; sebelum itu
+laporan tetap terbuka dengan realisasi dan catatan tanpa target.
+
+### 29.14 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel atau cache hasil target lawan realisasi | Bagian 29.1 |
+| Endpoint "target pendapatan berlaku" terpisah | `ACC-DEC-209` |
+| Anggaran Beban lawan realisasi | `ACC-DEC-200`; ACC-FIN-015 |
+| Saringan atau rincian per unit biaya | `OQ-159-2` |
+| Pemilihan versi lama (Digantikan) | `ACC-DEC-204` |
+| Ambang warna/status capaian | `ACC-DEC-205` |
+| Pembanding tahun lalu, perkiraan akhir tahun | Di luar scope `ACC-DEC-200` |
+| Memanggil/mengubah `GetIncomeStatementAsync` atau `SusunBagian` | Bagian 29.3 |
+| Controller, service, Resource, atau Action hak baru | Bagian 29.3, 29.8 |
+| Membaca `PrcBudget` | `ACC-DEC-159` butir 1 |
+
+### 29.15 Pengujian developer
+
+Skenario `F69`..`F79` di `testing/acceptance-test-matrix.md` bagian 8, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis. DB dev 2 Desember 2026: 2026 v2 Disetujui (v1 Digantikan), 2019 v1 dan 2031 v1 Disetujui,
+2020 tanpa anggaran — sehingga jalur target ada, versi Digantikan, dan tanpa target dapat dibuktikan tanpa
+membuat data baru. Akun yang punya `GeneralLedger : Read` tetapi tidak `Budget : Read` belum ada; jalur
+`403` lapis kedua membutuhkan izin Rizki mengatur hak sementara, atau dibuktikan dari source.
+
+---
+
+## 30. Amendment 2 Desember 2026 — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A) — **approved** Rizki (`GATE-DESAIN-1202B`)
+
+Dasar: `ACC-DEC-160` (arah: Accounting pusat konsolidasi, bukan mesin pajak kedua), `211`..`217` dan `223`
+(approved Rizki 2 Desember 2026), turunan desain `ACC-DEC-224` (disahkan `GATE-DESAIN-1202B`).
+Cakupan B (transaksi dan rekonsiliasi, `ACC-DEC-218`..`221`) **di luar bagian ini** — menunggu ratifikasi
+`evidence/20` dan menjadi kartu `008-07` ⛔. Source acuan: `rizkiG` `1d99e57e`, `RizkiV2` `f9d02ae54`.
+Arsitektur domain rumah sakit: `NOT_RUN` — penanda pada master Accounting sendiri dan laporan yang hanya
+membaca jurnal Accounting; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis.
+
+**Ringkasnya:** satu kolom nullable `TaxType` di `AccChartOfAccount` (satu migration, dibuat Rizki sendiri),
+satu enum baru `AccountTaxType` (sembilan nilai), satu kelompok isian opsional `Tax` di Tambah/Ubah Akun,
+satu log baru `ChartOfAccount.TaxType`; dua endpoint baru di `GeneralLedgerController` yang ada (rekap dan
+CSV), satu berkas `partial` baru di masing-masing service. **Nol tabel baru, nol Resource/Action hak baru,
+nol controller baru, nol baris `Program.cs`.** Rekap **tidak disimpan**; dihitung setiap kali diminta.
+
+**Contoh ujung ke ujung.** PIC Pajak RS membuka Bagan Akun, memperbarui 2-2001 Utang PPh 21 (Liabilitas,
+menerima transaksi) dan mengisi Jenis Pajak = PPh 21; log mencatat "Akun 2-2001: jenis pajak kosong -> PPh 21."
+Pada Agustus 2027 staf akuntansi membuka menu Rekap Akun Pajak dan memilih Juli 2027. Kelompok
+"PPh 21 — Liabilitas" memuat 2-2001: Saldo Awal Rp 12.000.000, Debit Rp 12.000.000 (setoran Juni), Kredit
+Rp 13.000.000 (potongan gaji Juli), Saldo Akhir Rp 13.000.000. Debit dan Kredit sama persis dengan Buku Besar
+2-2001 rentang 1–31 Juli 2027; Buku Besar menulis saldo akhirnya −Rp 13.000.000 (debit − kredit), rekap
+menulis Rp 13.000.000 seperti Neraca. Kode 2-2001 menaut ke Buku Besar itu.
+
+### 30.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | **Diperbarui**: + kolom `TaxType`; dibaca: jenis akun, kode, nama, status aktif, menerima transaksi | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: saldo sebelum bulan terpilih dan mutasi debit/kredit di dalamnya, jalur `BarisDisahkan` yang sama dengan Neraca Saldo dan Buku Besar | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca: rentang bulan terpilih | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum dan nama untuk teks log | Tidak |
+| Data pajak transaksi (potongan, pungutan, setoran, bukti potong) | Finance, Payroll, Billing, pemilik jasa dokter | **Tidak dipakai** di Cakupan A (`ACC-DEC-218`; kartu `008-07`) | — |
+| Tarif pajak | Payroll (`PrlTaxPolicy`), Billing (`MstTaxRule`) | **Tidak dipakai**; Accounting tidak menghitung pajak (`ACC-DEC-160` butir 4) | — |
+| Hasil rekap | — | **Tidak disimpan** | — |
+
+**Mengapa penanda di `AccChartOfAccount`, bukan tabel pemetaan.** Keputusan `ACC-DEC-212`: satu sumber
+kebenaran, akun pajak baru langsung masuk rekap tanpa langkah pemetaan kedua, pola yang sama dengan
+klasifikasi laporan (bagian 26.8). Tidak ada pewarisan (`ACC-DEC-214`), sehingga nilai yang disimpan adalah
+nilai yang berlaku — tidak ada "nilai efektif" yang dihitung.
+
+### 30.2 Class diagram — Bagan Akun
+
+```mermaid
+classDiagram
+    class ChartOfAccountController {
+        <<Diperbarui>>
+        +Create(request)
+        +Update(id, request)
+        -CatatJenisPajakAsync(hasil)
+    }
+    class AccChartOfAccountService {
+        <<Diperbarui, partial>>
+        +CreateAsync(request, actor)
+        +UpdateAsync(id, request, actor)
+        +PerubahanJenisPajakTerakhir PerubahanJenisPajak
+        -PeriksaIsianJenisPajak(jenis, menerimaTransaksi, jenisPajak)$
+        -PeriksaIndukBertandaPajak(induk)$
+    }
+    class AccChartOfAccount {
+        <<Diperbarui>>
+        +AccountType AccountType
+        +IsPostable bool
+        +TaxType AccountTaxType?
+    }
+    class AccountTaxType {
+        <<Baru, enum>>
+        Pph21 = 1
+        Pph22 = 2
+        Pph23 = 3
+        Pph4Ayat2 = 4
+        Pph26 = 5
+        Pph25Dan29 = 6
+        PpnMasukan = 7
+        PpnKeluaran = 8
+        Lainnya = 9
+    }
+    class ChartOfAccountTaxRequest {
+        <<Baru>>
+        +TaxType AccountTaxType?
+    }
+    ChartOfAccountController --> AccChartOfAccountService
+    AccChartOfAccountService --> AccChartOfAccount
+    AccChartOfAccount --> AccountTaxType
+    ChartOfAccountController ..> ChartOfAccountTaxRequest
+```
+
+### 30.3 Class diagram — Rekap Akun Pajak
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetTaxAccountSummary(query)
+        +ExportTaxAccountSummary(query)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        +GetTaxAccountSummaryAsync(query)
+        +BuildTaxAccountSummaryCsvAsync(query)
+        -SiapkanPeriodeLaporanAsync(badanHukum, periode)
+        -BarisDisahkan(badanHukum)
+    }
+    class TaxAccountSummaryResponse {
+        <<Baru>>
+        +PeriodCode string
+        +TaggedAccountCount int
+        +Groups List
+    }
+    class TaxAccountSummaryGroupResponse {
+        <<Baru>>
+        +TaxType AccountTaxType
+        +AccountType AccountType
+        +Rows List
+        +Subtotal TaxAccountSummaryAmountsResponse
+    }
+    class TaxAccountSummaryRowResponse {
+        <<Baru>>
+        +AccountId Guid
+        +AccountCode string
+        +IsActive bool
+        +Amounts TaxAccountSummaryAmountsResponse
+    }
+    class TaxAccountSummaryAmountsResponse {
+        <<Baru>>
+        +OpeningBalance decimal
+        +Debit decimal
+        +Credit decimal
+        +ClosingBalance decimal
+    }
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService ..> TaxAccountSummaryResponse
+    TaxAccountSummaryResponse --> TaxAccountSummaryGroupResponse
+    TaxAccountSummaryGroupResponse --> TaxAccountSummaryRowResponse
+    TaxAccountSummaryRowResponse --> TaxAccountSummaryAmountsResponse
+```
+
+### 30.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccountTaxType` | Baru, enum | `MasterData/ChartOfAccount/Enums/AccountTaxType.cs` | Sembilan nilai bagian 30.6, `[Display(Name = ...)]` berbahasa Indonesia seperti enum klasifikasi | — | — |
+| `AccChartOfAccount` | Diperbarui | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` | + `TaxType` (`AccountTaxType?`) | — | — |
+| `AccChartOfAccountConfiguration` | Diperbarui | `Repositories/Configurations/Corporate/AccountingManagement/MasterData/AccChartOfAccountConfiguration.cs` | + `entity.Property(x => x.TaxType).HasConversion<int>().IsRequired(false)`, persis pola `ReportClassification`; tanpa `HasDefaultValue`, tanpa index | — | — |
+| `AccChartOfAccountService` | Diperbarui — berkas `partial` baru | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.TaxType.cs` | Kelas `PerubahanJenisPajak` (`AccountId`, `AccountCode`, `TaxTypeBefore`, `TaxTypeAfter`, `Changed`); properti `PerubahanJenisPajakTerakhir`; `PeriksaIsianJenisPajak` (aturan `VAL-TAX-01`..`03` atas keadaan **akhir** akun); `PeriksaIndukBertandaPajak` (`VAL-TAX-04`) | `CreateAsync`, `UpdateAsync` | — |
+| `AccChartOfAccountService` | Diperbarui | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.cs` | `CreateAsync`: sesudah jenis ditentukan → `PeriksaIndukBertandaPajak(induk)` → `PeriksaIsianJenisPajak(jenis, request.IsPostable, request.Tax?.TaxType)`; isi `TaxType` dan `PerubahanJenisPajakTerakhir` bila `Tax` dikirim. `UpdateAsync`: bila induk berganti → `PeriksaIndukBertandaPajak(indukBaru)`; jenis pajak akhir = `request.Tax` dikirim ? nilainya : nilai tersimpan → `PeriksaIsianJenisPajak(akun.AccountType, request.IsPostable, akhir)`; isi `PerubahanJenisPajakTerakhir` bila `Tax` dikirim; simpan dalam `SaveChanges` yang sama. Proyeksi daftar, rincian, pohon + `TaxType` | `ChartOfAccountController` | Ikut transaksi yang sudah ada; tidak membuka transaksi baru |
+| `ChartOfAccountController` | Diperbarui | `MasterData/ChartOfAccount/Controllers/ChartOfAccountController.cs` | + `CatatJenisPajakAsync` (pola `CatatKlasifikasiAsync`) dipanggil di `Create` dan `Update` sesudah log lama; hak tidak berubah (`ChartOfAccount : Create` / `Update`) | — | — |
+| `ChartOfAccountTaxRequest` | Baru | `MasterData/ChartOfAccount/DTOs/ChartOfAccountDtos.cs` | `TaxType` (`AccountTaxType?`) | — | — |
+| `CreateChartOfAccountRequest`, `UpdateChartOfAccountRequest` | Diperbarui | sama | + `Tax` (`ChartOfAccountTaxRequest?`) | — | — |
+| `ChartOfAccountListResponse`, `ChartOfAccountDetailResponse`, `ChartOfAccountTreeResponse` | Diperbarui | sama | + `TaxType` (`AccountTaxType?`); detail mewarisi dari list | — | — |
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + `GetTaxAccountSummary` (`GET tax-account-summary`) dan `ExportTaxAccountSummary` (`GET tax-account-summary/export`), keduanya `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`. Log `FinancialStatement.TaxAccountSummary` dan `GeneralLedger.Export` | — | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.TaxAccountSummary.cs` | `GetTaxAccountSummaryAsync`: penjaga badan hukum → `SiapkanPeriodeLaporanAsync` (yang ada) → akun bertanda badan hukum itu → saldo sebelum `StartDate` dan mutasi `StartDate`..`EndDate` per akun dari `BarisDisahkan` (bentuk query sama dengan `GetTrialBalanceAsync`, dibatasi akun bertanda) → nilai bertanda jenis akun → kelompok dan subtotal (bagian 30.7) | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking` |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildTaxAccountSummaryCsvAsync`: memanggil `GetTaxAccountSummaryAsync`, menulis lewat `AccLedgerCsv` yang ada | `GeneralLedgerController` | Tidak |
+| `TaxAccountSummaryQuery`, `TaxAccountSummaryResponse`, `TaxAccountSummaryGroupResponse`, `TaxAccountSummaryRowResponse`, `TaxAccountSummaryAmountsResponse` | Baru | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | Bentuk di `ACC-API-0.22` | — | — |
+
+**Mengapa rekap di `AccGeneralLedgerService`, bukan di layanan Bagan Akun.** Saldo dan mutasi wajib sama dengan
+Buku Besar dan Neraca (`ACC-DEC-215` butir 3); pembantunya (`BarisDisahkan`, `SiapkanPeriodeLaporanAsync`,
+`NamaPeriode`) adalah `private` di kelas `partial` ini. Hak `GeneralLedger : Read` juga keputusan `ACC-DEC-216`.
+
+**Mengapa tidak memanggil `GetTrialBalanceAsync` lalu menyaring.** Neraca Saldo menerima kode periode tanpa
+pemeriksaan bentuk (hanya `404`), menghitung seluruh akun badan hukum, dan tidak membawa jenis akun maupun
+status aktif. Rekap memakai **bentuk query yang sama** atas akun bertanda saja, dengan penolakan periode
+pola Laba Rugi (`ACC-DEC-224` butir 6). Neraca Saldo tidak diubah.
+
+### 30.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/
+├── Controllers/
+│   └── ChartOfAccountController.cs                      Diperbarui (+CatatJenisPajakAsync)
+├── DTOs/
+│   └── ChartOfAccountDtos.cs                            Diperbarui (+ChartOfAccountTaxRequest, +Tax, +TaxType)
+├── Enums/
+│   └── AccountTaxType.cs                                Baru
+├── Models/
+│   └── AccChartOfAccount.cs                             Diperbarui (+TaxType)
+└── Services/
+    ├── AccChartOfAccountService.cs                      Diperbarui (Create/Update, proyeksi)
+    └── AccChartOfAccountService.TaxType.cs              Baru
+
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                       Diperbarui (+2 action)
+├── DTOs/
+│   └── FinancialStatementDtos.cs                        Diperbarui (+5 class)
+└── Services/
+    ├── AccGeneralLedgerService.Export.cs                Diperbarui (+BuildTaxAccountSummaryCsvAsync)
+    └── AccGeneralLedgerService.TaxAccountSummary.cs     Baru
+
+Repositories/Configurations/Corporate/AccountingManagement/MasterData/
+└── AccChartOfAccountConfiguration.cs                    Diperbarui (+1 properti)
+
+Migrations/
+└── {timestamp}_AddChartOfAccountTaxType.cs              Baru — dibuat Rizki sendiri
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 30.6 Jenis Pajak di Bagan Akun (`ACC-DEC-212`..`214`, `224` butir 4–5)
+
+**Daftar nilai** (`ACC-DEC-213`), dikirim sebagai angka seperti `AccountType`:
+
+| Nilai | Nama enum | Tampil |
+|---:|---|---|
+| 1 | `Pph21` | PPh 21 |
+| 2 | `Pph22` | PPh 22 |
+| 3 | `Pph23` | PPh 23 |
+| 4 | `Pph4Ayat2` | PPh 4(2) |
+| 5 | `Pph26` | PPh 26 |
+| 6 | `Pph25Dan29` | PPh 25/29 (Badan) |
+| 7 | `PpnMasukan` | PPN Masukan |
+| 8 | `PpnKeluaran` | PPN Keluaran |
+| 9 | `Lainnya` | Pajak Lainnya |
+
+Kode yang sama dipakai kontrak Cakupan B (`ACC-DEC-219` butir 3), sehingga modul sumber kelak mengirim angka
+yang sama.
+
+**Validasi isian** — dinilai atas keadaan **akhir** akun sesudah permintaan diterapkan:
+
+| # | Aturan | Kode | Titik |
+|---:|---|---|---|
+| 1 | Nilai di luar 1–9 | `400` | `POST`, `PUT` yang membawa `Tax` |
+| 2 | Jenis Pajak terisi pada akun selain Aset dan Liabilitas | `400` | `POST`, `PUT` |
+| 3 | Jenis Pajak terisi pada akun yang tidak menerima transaksi — termasuk `PUT` yang mematikan "menerima transaksi" tanpa mengosongkan Jenis Pajak | `400` | `POST`, `PUT` |
+| 4 | Induk yang dipilih (tambah akun, atau pindah induk saat Ubah Akun) bertanda Jenis Pajak | `409` | `POST`, `PUT` |
+
+Urutan di `CreateAsync`: aturan lama (dasar, badan hukum, kode, induk, induk bertransaksi, jenis, tingkat)
+→ aturan 4 → aturan 1–3 → klasifikasi (lama). Di `UpdateAsync`: aturan lama sampai pemeriksaan "akun induk
+tidak menerima transaksi" → aturan 4 bila induk berganti → aturan 1–3 → klasifikasi (lama).
+
+**Mengapa aturan 4 menolak, bukan mengosongkan diam-diam.** Saat akun diberi anak, `JadikanIndukTanpaTransaksi`
+otomatis mematikan "menerima transaksi" pada induk. Bila induk itu bertanda, tandanya menjadi melanggar aturan 3
+tanpa ada yang memutuskan. Menolak memaksa PIC memindahkan tanda ke akun turunan secara sadar. Akun bertanda
+yang sudah bertransaksi memang sudah tidak dapat diberi anak (aturan lama), sehingga aturan 4 hanya menggigit
+akun bertanda yang belum bertransaksi.
+
+**Mengubah lewat `PUT`.** Kelompok `Tax` yang dikirim mengganti Jenis Pajak; `taxType: null` di dalamnya berarti
+kosongkan. Kelompok yang tidak dikirim membiarkan Jenis Pajak apa adanya — permintaan lama tetap aman (pola
+`Classification`, bagian 26.8). Akun nonaktif dan akun yang sudah dipakai jurnal `Posted` boleh ditandai dan
+diubah tandanya; tanda berlaku untuk semua periode, sama dengan klasifikasi (`ACC-DEC-169`).
+
+**Balapan.** Penandaan induk dan penambahan anak yang terjadi bersamaan dapat sama-sama lolos. Risiko ini sama
+dengan aturan lama "akun induk tidak menerima transaksi" yang juga dibaca dari keadaan tersimpan; tidak ditambah
+kunci baru. Akibatnya terbatas: akun grup bertanda tidak punya baris jurnal sendiri, sehingga di rekap ia tampil
+bernilai nol dan dapat dikosongkan tandanya.
+
+### 30.7 Rekap Akun Pajak — cara menghitung (`ACC-DEC-215`, `224` butir 1–3, 7–8)
+
+`s` = `StartDate`, `e` = `EndDate` periode terpilih; baris = baris jurnal `Posted` badan hukum itu
+(`BarisDisahkan`), sama dengan Neraca Saldo dan Buku Besar.
+
+| Nilai | Field | Aset | Liabilitas |
+|---|---|---|---|
+| Saldo Awal | `OpeningBalance` | Σ(debit − kredit) baris bertanggal sebelum `s` | Σ(kredit − debit) baris bertanggal sebelum `s` |
+| Debit | `Debit` | Σ debit baris bertanggal `s`..`e` | sama |
+| Kredit | `Credit` | Σ kredit baris bertanggal `s`..`e` | sama |
+| Saldo Akhir | `ClosingBalance` | Saldo Awal + Debit − Kredit | Saldo Awal + Kredit − Debit |
+
+Jenis jurnal `JT` tidak dikecualikan, sama dengan Neraca Saldo dan Buku Besar; jurnal penutup tidak pernah
+menyentuh akun Aset atau Liabilitas pajak, sehingga hasilnya sama dengan Neraca.
+
+**Kecocokan dengan Buku Besar** (`GET /general-ledger/movements/summary`, akun itu, `dateFrom = s`, `dateTo = e`):
+`Debit` = `TotalDebit`, `Credit` = `TotalCredit` persis; untuk akun Aset `OpeningBalance`/`ClosingBalance` sama
+persis; untuk akun Liabilitas sama dengan tanda terbalik, karena Buku Besar menulis saldo sebagai debit − kredit.
+
+**Kelompok** (`ACC-DEC-224` butir 2):
+
+1. Anggota: akun badan hukum itu yang `TaxType` terisi dan tidak dihapus.
+2. Kunci kelompok = (`TaxType`, `AccountType`); urutan = nilai `TaxType` 1..9, lalu Aset sebelum Liabilitas.
+3. Baris dalam kelompok urut kode akun ordinal; tidak ada hierarki induk.
+4. `Subtotal` = jumlah keempat nilai baris dalam kelompok. Tidak ada total keseluruhan.
+5. Akun tampil walau keempat nilainya nol (`224` butir 3), **kecuali** akun nonaktif yang keempat nilainya nol.
+6. Kelompok tanpa baris tidak dikirim. `TaggedAccountCount` = jumlah akun bertanda (termasuk yang disembunyikan
+   butir 5), supaya layar dapat membedakan "belum ada akun ditandai" (`0`) dari "semua akun bertanda nonaktif dan nol".
+
+**Contoh.** Badan hukum dengan 1-1201 PPh 23 Dibayar Dimuka (Aset, PPh 23), 2-2001 Utang PPh 21 (Liabilitas,
+PPh 21), 2-2003 Utang PPh 23 (Liabilitas, PPh 23) → tiga kelompok berurutan: "PPh 21 — Liabilitas" (2-2001),
+"PPh 23 — Aset" (1-1201), "PPh 23 — Liabilitas" (2-2003).
+
+Nilai rupiah dikirim tanpa pembulatan.
+
+### 30.8 Hak akses (`ACC-DEC-216`)
+
+| Tindakan | Hak | Tempat | Hasil bila tidak punya |
+|---|---|---|---|
+| Membuka rekap dan CSV | `GeneralLedger : Read` | `[AccessPermission("GeneralLedger", "Read")]` | `403` dari filter platform |
+| Mengisi Jenis Pajak saat tambah akun | `ChartOfAccount : Create` | Atribut lama di `Create` | `403` |
+| Mengubah atau mengosongkan Jenis Pajak | `ChartOfAccount : Update` | Atribut lama di `Update` | `403` |
+
+Akses Role tidak berubah.
+
+### 30.9 Pencatatan audit (`ACC-DEC-216` butir 3, `217`)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `ChartOfAccount.TaxType` (**baru**) | `POST` yang membawa `Tax` terisi; `PUT` yang membawa `Tax` dan nilainya berubah; juga penolakannya | Berhasil: "Jenis pajak akun diubah. Akun {kode}: jenis pajak {lama atau kosong} -> {baru atau kosong}." Ditolak (`WarningAsync`): "{pesan galat} Ditolak: Akun {kode}: jenis pajak {lama} -> {baru}." | Saldo (pesan lewat `TanpaNominal`) |
+| `ChartOfAccount.Create`, `ChartOfAccount.Update` (lama) | Tidak berubah | — | — |
+| `FinancialStatement.TaxAccountSummary` (**baru**) | `GET tax-account-summary` berhasil atau gagal validasi | "Rekap akun pajak {periode} badan hukum {nama} berhasil diambil: {n} akun dalam {k} kelompok." Gagal: `WarningAsync` dengan pesan galatnya | Seluruh nominal, nama akun |
+| `GeneralLedger.Export` (lama) | `GET tax-account-summary/export` | "Rekap akun pajak {periode} badan hukum {nama} diunduh: {n} baris." | Seluruh nominal dan isi berkas |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 30.10 CSV (`ACC-DEC-217`)
+
+Format sama dengan CSV laporan lain lewat `AccLedgerCsv`: BOM UTF-8, pemisah `;`, koma desimal, sel berawalan
+`=`, `+`, `-`, `@` dinetralkan. Nama berkas `rekap-akun-pajak_{periode}.csv`.
+
+| Bagian | Isi |
+|---|---|
+| Kepala | Laporan "Rekap Akun Pajak"; Badan Hukum; Periode (nama dan rentang tanggal); Keterangan "Saldo menurut buku besar. Bukan SPT."; Diunduh |
+| Kolom | Jenis Pajak; Jenis Akun; Kode Akun; Nama Akun; Status; Saldo Awal; Debit; Kredit; Saldo Akhir |
+| Baris | Per akun, berurutan seperti layar; sesudah baris akun terakhir tiap kelompok, baris "Subtotal {Jenis Pajak} — {Jenis Akun}" |
+| Tanpa akun bertanda | Kepala saja ditambah baris "Belum ada akun bertanda jenis pajak." |
+
+### 30.11 Kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| `GET tax-account-summary`, `/export` | `200` | Berhasil, termasuk tanpa akun bertanda | "Rekap akun pajak Juli 2027 berhasil diambil." |
+| sama | `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| sama | `403` | Tanpa `GeneralLedger : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+| `POST`/`PUT` Bagan Akun | `400` | `VAL-TAX-01`..`03` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." |
+| sama | `409` | `VAL-TAX-04` | "Akun 2-2001 bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 11.
+
+### 30.12 Status model dan migration
+
+| Tabel | Status | Kolom berubah | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccChartOfAccount` | **Diperbarui** | + `TaxType` `integer NULL`. Kolom lama tidak berubah | Tidak ada index baru; unique `(LegalEntityId, AccountCode)` tetap | Tidak berubah (`Restrict`) | `AddChartOfAccountTaxType` |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 25.
+
+### 30.13 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddChartOfAccountTaxType` |
+| Isi `Up` | Satu `AddColumn<int>` nullable `TaxType` pada `public."AccChartOfAccount"`; tanpa `defaultValue`, tanpa index |
+| Isi `Down` | Satu `DropColumn` |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan; tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Kolom nullable tanpa default di PostgreSQL hanya mengubah katalog; aplikasi lama yang tidak mengenal kolom tetap berjalan |
+| Pengisian data lama | **Tidak ada** — sengaja (`ACC-DEC-212` butir 2). Seluruh akun mulai tanpa Jenis Pajak |
+| Langkah mundur | `Down` membuang kolom; tanda yang sempat diisi hilang, angka laporan lain tidak terpengaruh. Kode aplikasi dikembalikan bersama |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin **diberikan** Rizki 2 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery` (`ACC-DEC-212` butir 4). Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi satu kolom ini |
+| Urutan nyala | DLL baru tanpa kolom di database → `42703` di semua query Bagan Akun (pelajaran `BE-ACC-FIN-001-02`); migration diterapkan dulu, baru backend baru dinyalakan |
+
+### 30.14 Data master awal
+
+Tidak ada seed, dan Jenis Pajak **tidak** diisi otomatis (`ACC-DEC-212` butir 2). DB dev 2 Desember 2026 tidak
+punya satu pun akun pajak, sehingga tidak ada usulan pengisian. Langkah operasional sesudah rilis, dikerjakan
+PIC Pajak RS lewat form Perbarui Akun pada bagan akun resmi (impor `gl_coa`): menandai setiap akun utang pajak,
+pajak dibayar dimuka, dan PPN. Sebelum itu, rekap terbuka dengan catatan "belum ada akun bertanda".
+
+### 30.15 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel pemetaan jenis pajak → akun, atau layar Pengaturan Pajak | `ACC-DEC-212` (opsi pemetaan ditolak) |
+| Master data jenis pajak | `ACC-DEC-213` butir 3 (daftar tetap) |
+| Pewarisan Jenis Pajak dari induk; "nilai efektif" | `ACC-DEC-214` butir 2 |
+| Jenis Pajak pada akun Beban (Beban PPh Badan, PPN tak dapat dikreditkan) | `ACC-DEC-214` butir 3 |
+| Menebak Jenis Pajak dari nama atau kode akun; mengisi otomatis saat migration | `ACC-DEC-212` butir 2, `ACC-DEC-168` |
+| Menolak jurnal ke akun pajak, atau ke akun pajak tanpa tanda | Penanda hanya untuk laporan |
+| Total keseluruhan rekap | `ACC-DEC-224` butir 2 |
+| Hierarki induk di rekap | Kelompok sudah per jenis; akun bertanda selalu menerima transaksi (daun) |
+| Kolom kumulatif tahun berjalan, pembanding | `ACC-DEC-215` (opsi kumulatif ditolak) |
+| Saringan Jenis Pajak di daftar Bagan Akun, kolom daftar baru | Tidak diputuskan; rincian akun dan rekap sudah menunjukkan tanda |
+| Data transaksi pajak, DPP, tarif, setoran, NTPN, bukti potong, rekonsiliasi | Cakupan B, kartu `008-07` ⛔ (`ACC-DEC-218`..`223`) |
+| Menyebut rekap sebagai SPT atau laporan pajak resmi; integrasi Coretax | `ACC-DEC-160` butir 1, 5; `217` |
+| Mengubah `GetTrialBalanceAsync`, `GetMovementSummaryAsync`, atau laporan lain | Bagian 30.4 |
+| Resource, Action, atau controller baru | `ACC-DEC-216` |
+| Endpoint `PATCH {id}/tax-type` atau tombol di Rincian Akun | Aksi rincian master data hanya Kembali, Perbarui, Hapus (`AGENTS.md` frontend; alasan sama dengan bagian 26.14) |
+
+### 30.16 Pengujian developer
+
+Skenario `F80`..`F93` di `testing/acceptance-test-matrix.md` bagian 9, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis dan tanpa automated test (`ACC-DEC-081`). DB dev tidak punya akun pajak, sehingga skenario yang
+menulis membutuhkan **izin Rizki** saat uji untuk membuat akun uji bertanda (contoh: grup Liabilitas baru
+`2-2000 UJI Utang Pajak` dengan `2-2001 UJI Utang PPh 21`, dan satu akun Aset uji) serta satu jurnal `Posted`
+yang menyentuhnya (pengaju dan penyetuju berbeda). Kode akun uji terpakai permanen; sesudah uji, akun uji
+dinonaktifkan atau dikosongkan tandanya sesuai izin.
+
+| Tanpa izin data uji | Dengan izin |
+|---|---|
+| `F89` (tanpa akun bertanda — keadaan DB dev sekarang, diuji **sebelum** akun uji ditandai), `F90` (periode), `F91` (hak), penolakan `F82`/`F83`/`F84` atas akun yang ada (permintaan ditolak, tidak menulis) | `F80`, `F81`, `F85`, `F86`, `F87`, `F88`; tanpa izin, `F87`/`F88` berstatus `SOURCE VERIFIED` |
+
+## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+
+Dasar: `ACC-DEC-165` (grup = akun induk), `225`..`234` (approved Rizki 2 Desember 2026, `grill-me`), turunan teknis
+`ACC-DEC-235` (`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
+Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan Accounting atas master dan jurnal Accounting
+sendiri; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis. Modul sumber kejadian
+tidak berubah apa pun (`ACC-DEC-230` butir 5).
+
+**Ringkasnya:** dua tabel baru di folder `AccountingPeriod` — `AccAccountGroupLock` (kunci yang sedang berlaku,
+satu baris per grup × periode) dan `AccAccountGroupLockHistory` (riwayat kunci/buka, hanya ditambah barisnya) —
+satu enum baru `AccountGroupLockAction`, satu migration `AddAccountGroupLock` yang dibuat Rizki sendiri. Lima
+endpoint baru di `AccountingPeriodController` yang ada, memakai hak periode yang ada (`Read`, `Close`, `Reopen`).
+Satu berkas `partial` baru `AccAccountingPeriodService.AccountGroupLock.cs` memuat layanan kunci dan tiga method
+`public static` yang dipanggil `AccJournalService` (Ajukan, Sahkan, sah dari kejadian, pembalikan) dan
+`AccChartOfAccountService` (pindah induk). **Nol Resource/Action hak baru, nol controller baru, nol baris
+`Program.cs`, nol `DbSet` baru.**
+
+**Contoh ujung ke ujung.** 11 Desember 2026, Accounting Manager selesai merekonsiliasi rekening bank November.
+Ia membuka Periode Akuntansi → baris November 2026 → Tindakan → **Kunci Grup Akun**, memilih grup 1-1000 Kas dan
+Setara Kas, dan menekan Kunci. Dialog memberi tahu "1 jurnal dalam proses menyentuh grup ini: JU/2026/11/00007
+(Disetujui)". Ia mengisi catatan "Rekonsiliasi bank November selesai" dan mengunci. Sistem menyimpan satu baris
+kunci dan satu baris riwayat "Dikunci", lalu mencatat log "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode
+November 2026. Catatan: Rekonsiliasi bank November selesai." 12 Desember staf menekan Sahkan pada JU/2026/11/00007
+(tanggal 28 November, debit 1-1003 BCA) dan ditolak `422`: "Baris ke-1: akun 1-1003 berada di grup 1-1000 Kas dan
+Setara Kas yang terkunci untuk periode November 2026. Minta pemegang hak membuka kuncinya lebih dahulu." Kejadian
+Finance bertanggal 27 November yang tiba hari itu dan mendebit 1-1004 menjadi `Gagal` dengan alasan yang sama.
+Manager membuka kunci dengan alasan "Jurnal penerimaan 27–28 November tertinggal", staf mengesahkan jurnal dan
+mencoba ulang kejadian, lalu Manager mengunci lagi.
+
+### 31.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Kunci grup per periode dan riwayatnya | Accounting — `AccountingPeriod` | **Baru**: `AccAccountGroupLock`, `AccAccountGroupLockHistory` | — |
+| Bagan akun dan pohonnya | Accounting — `MasterData/ChartOfAccount` | Dibaca: `ParentAccountId`, kode, nama, jenis, tingkat, status aktif; grup = akun yang punya turunan belum dihapus (`ACC-DEC-165`). `UpdateAsync` mendapat satu pemeriksaan pindah induk | Tidak — tanpa tabel grup (`ACC-DEC-165`) |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca: badan hukum, status, rentang, nama. Status periode **tidak** berubah karena kunci grup | Tidak |
+| Jurnal dan barisnya | Accounting — `JournalManagement` | Dibaca: status, periode, akun baris; penjaga di Ajukan, Sahkan, sah dari kejadian, pembalikan | Tidak |
+| Kejadian akuntansi | Accounting — `AccountingEvent` | Tidak diubah; penolakan penjaga menjadi `Gagal` lewat jalur yang ada | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku untuk tampilan (pola `AccBudgetService#AmbilNamaAktorAsync`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum | Tidak |
+
+**Mengapa dua tabel, bukan satu.** `ACC-DEC-233` butir 6 meminta riwayat yang barisnya tidak pernah diubah. Tabel
+kunci justru berubah (kunci dicabut saat dibuka), dan penjaga jurnal hanya perlu bertanya "grup mana yang sedang
+terkunci untuk periode ini" lewat satu index. Memisahkan keduanya membuat riwayat murni ditambah, dan pertanyaan
+penjaga murah.
+
+**Mengapa di folder `AccountingPeriod`.** Kunci grup adalah penutupan sebagian sebuah periode (`ACC-DEC-233`),
+dijaga hak periode, dan halamannya anak dari layar periode (`ACC-DEC-234`). Prefix `Acc` sudah terdaftar untuk
+`AccountingManagement` di registry; folder `AccountingPeriod` sudah memuat `AccAccountingPeriod` dan
+`AccPeriodClosingApproval`. Tidak ada pendaftaran registry baru.
+
+### 31.2 Class diagram — kunci grup
+
+```mermaid
+classDiagram
+    class AccountingPeriodController {
+        <<Diperbarui>>
+        +GetAccountGroupLocks(id)
+        +GetAccountGroupLockHistory(id)
+        +GetAccountGroupLockPendingJournals(id, accountId)
+        +LockAccountGroup(id, request)
+        +UnlockAccountGroup(id, accountId, request)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui, partial>>
+        +GetAccountGroupLocksAsync(periodId)
+        +GetAccountGroupLockHistoryAsync(periodId)
+        +GetPendingJournalsAsync(periodId, accountId)
+        +LockAccountGroupAsync(periodId, request, actor)
+        +UnlockAccountGroupAsync(periodId, accountId, request, actor)
+        +AlasanKunciGrupAsync(db, legalEntityId, periodId, kodeJenis, baris)$
+        +AlasanPindahIndukTerkunciAsync(db, akun)$
+        +KunciGrupBersamaAsync(db, legalEntityId)$
+    }
+    class AccAccountGroupLock {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +AccountId Guid
+        +LockedBy Guid
+        +LockedAt DateTime
+        +Note string?
+    }
+    class AccAccountGroupLockHistory {
+        <<Baru>>
+        +Id Guid
+        +AccountGroupLockId Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +AccountId Guid
+        +Action AccountGroupLockAction
+        +ActionBy Guid
+        +ActionAt DateTime
+        +Note string?
+    }
+    class AccountGroupLockAction {
+        <<Baru, enum>>
+        Locked = 1
+        Unlocked = 2
+    }
+    class AccAccountingPeriod {
+        <<Sudah ada>>
+    }
+    class AccChartOfAccount {
+        <<Sudah ada>>
+    }
+    AccountingPeriodController --> AccAccountingPeriodService
+    AccAccountingPeriodService --> AccAccountGroupLock
+    AccAccountingPeriodService --> AccAccountGroupLockHistory
+    AccAccountGroupLock --> AccAccountingPeriod
+    AccAccountGroupLock --> AccChartOfAccount
+    AccAccountGroupLockHistory --> AccAccountGroupLock
+    AccAccountGroupLockHistory --> AccountGroupLockAction
+```
+
+### 31.3 Class diagram — penjaga di jalur lain
+
+```mermaid
+classDiagram
+    class AccJournalService {
+        <<Diperbarui>>
+        +PostAsync(id, actor)
+        +SahkanDariKejadianAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+        -PeriksaSembilanSyaratAsync(jurnal)
+    }
+    class AccChartOfAccountService {
+        <<Diperbarui>>
+        +UpdateAsync(id, request, actor)
+    }
+    class AccAccountingEventService {
+        <<Sudah ada, tidak diubah>>
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui, partial>>
+        +AlasanKunciGrupAsync(...)$
+        +AlasanPindahIndukTerkunciAsync(...)$
+        +KunciGrupBersamaAsync(...)$
+    }
+    AccJournalService ..> AccAccountingPeriodService : syarat 10, kunci bersama
+    AccChartOfAccountService ..> AccAccountingPeriodService : pindah induk, kunci bersama
+    AccAccountingEventService --> AccJournalService : SahkanDariKejadianAsync
+```
+
+`AccAccountingEventService` tidak disunting: penolakan dari `SahkanDariKejadianAsync` sudah melempar
+`PemrosesanKejadianException` dan kejadian menjadi `Gagal` (baris 604–643).
+
+### 31.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccAccountGroupLock` | Baru | `AccountingPeriod/Models/AccAccountGroupLock.cs` | Satu kunci yang sedang berlaku: grup × periode, siapa, kapan, catatan. Dibuka = ditandai `IsDelete = true` dengan `DeleteBy`/`DeleteDateTime` = pembuka | — | — |
+| `AccAccountGroupLockHistory` | Baru | `AccountingPeriod/Models/AccAccountGroupLockHistory.cs` | Satu baris per tindakan Kunci atau Buka; tidak pernah diubah maupun dihapus | — | — |
+| `AccountGroupLockAction` | Baru, enum | `AccountingPeriod/Enums/AccountGroupLockAction.cs` | `Locked = 1` ("Dikunci"), `Unlocked = 2` ("Dibuka"), `[Display(Name = ...)]` pola `PeriodClosingAction` | — | — |
+| `AccAccountGroupLockConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/AccountingPeriod/AccAccountGroupLockConfiguration.cs` | Tabel, FK `Restrict`, unique bersaring, index (bagian 31.11) — pola `AccPeriodClosingApprovalConfiguration` | — | — |
+| `AccAccountGroupLockHistoryConfiguration` | Baru | `.../AccountingPeriod/AccAccountGroupLockHistoryConfiguration.cs` | Sama | — | — |
+| `AccAccountingPeriodService` | Diperbarui — kata `partial` di deklarasi kelas | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | `public class` → `public partial class`; isi lain tidak berubah | — | — |
+| `AccAccountingPeriodService` | Diperbarui — berkas `partial` baru | `AccountingPeriod/Services/AccAccountingPeriodService.AccountGroupLock.cs` | Lima method layanan (bagian 31.6–31.8) dan tiga `public static`: `AlasanKunciGrupAsync` (syarat 10 jurnal), `AlasanPindahIndukTerkunciAsync` (pindah induk), `KunciGrupBersamaAsync` (kunci advisory bersama). Pembantu nama pelaku disalin dari pola `AccBudgetService` | `AccountingPeriodController`; static: `AccJournalService`, `AccChartOfAccountService` | Kunci dan Buka membuka transaksi sendiri; baca tidak |
+| `AccountingPeriodController` | Diperbarui | `AccountingPeriod/Controllers/AccountingPeriodController.cs` | + lima action (bagian 31.9), log lewat `CatatAsync` yang ada | — | — |
+| `AccountGroupLockDtos` (berkas) | Baru | `AccountingPeriod/DTOs/AccountGroupLockDtos.cs` | `AccountGroupLockOverviewResponse`, `AccountGroupLockRowResponse`, `AccountGroupLockAncestorResponse`, `AccountGroupLockHistoryResponse`, `AccountGroupLockPendingJournalResponse`, `LockAccountGroupRequest`, `UnlockAccountGroupRequest` — bentuk di `ACC-API-0.23` | — | — |
+| `AccJournalService` | Diperbarui | `JournalManagement/Services/AccJournalService.cs` | `PeriksaSembilanSyaratAsync`: sesudah syarat 9 memanggil `AlasanKunciGrupAsync` (syarat 10) → `422`. `PostAsync` dan `SahkanDariKejadianAsync`: sebelum memeriksa syarat, membuka transaksi bila belum ada lalu `KunciGrupBersamaAsync`. `ReverseAsync`: sesudah baris pembalik/penyesuaian tersusun, sebelum disimpan, memanggil `AlasanKunciGrupAsync` | Controller jurnal, `AccAccountingEventService` | `PostAsync` kini membuka transaksi bila belum ada; `SahkanDariKejadianAsync` memakai transaksi kejadian yang sudah ada |
+| `AccChartOfAccountService` | Diperbarui | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.cs` | `UpdateAsync`, bila induk berganti: di dalam transaksi yang sudah dibuka untuk perubahan induk (baris 635), sesudah `KunciKlasifikasiAsync` → `KunciGrupBersamaAsync` → `AlasanPindahIndukTerkunciAsync` → `409` | `ChartOfAccountController` | Ikut transaksi yang ada |
+
+**Mengapa `partial` pada layanan periode, bukan layanan baru.** Layanan baru butuh satu baris `AddScoped` di
+`Program.cs`; menambah kode ke `Program.cs` dihindari bila ada layanan modul yang sudah terdaftar dan cocok. Pola
+`static` yang menerima `ApplicationDbContext` sudah dipakai `AlasanPenolakanJenisJurnalAsync` di kelas yang sama,
+sehingga `AccJournalService` dan `AccChartOfAccountService` tidak perlu menyuntikkan layanan lain.
+
+**Mengapa tanpa `DbSet`.** Pola tabel Accounting terbaru (`AccBudget`, `AccBudgetLine`, `AccBudgetApproval`)
+didaftarkan lewat konfigurasi (`ApplyConfigurationsFromAssembly`) dan dibaca lewat `_db.Set<T>()`, tanpa menyentuh
+`ApplicationDbContext.cs`.
+
+### 31.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/AccountingPeriod/
+├── Controllers/
+│   └── AccountingPeriodController.cs                    Diperbarui (+5 action)
+├── DTOs/
+│   └── AccountGroupLockDtos.cs                          Baru
+├── Enums/
+│   └── AccountGroupLockAction.cs                        Baru
+├── Models/
+│   ├── AccAccountGroupLock.cs                           Baru
+│   └── AccAccountGroupLockHistory.cs                    Baru
+└── Services/
+    ├── AccAccountingPeriodService.cs                    Diperbarui (kata partial saja)
+    └── AccAccountingPeriodService.AccountGroupLock.cs   Baru
+
+Areas/Corporate/AccountingManagement/JournalManagement/Services/
+└── AccJournalService.cs                                 Diperbarui (syarat 10, kunci bersama, pembalikan)
+
+Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/Services/
+└── AccChartOfAccountService.cs                          Diperbarui (pindah induk)
+
+Repositories/Configurations/Corporate/AccountingManagement/AccountingPeriod/
+├── AccAccountGroupLockConfiguration.cs                  Baru
+└── AccAccountGroupLockHistoryConfiguration.cs           Baru
+
+Migrations/
+└── {timestamp}_AddAccountGroupLock.cs                   Baru — dibuat Rizki sendiri
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 31.6 Mengunci dan membuka (`ACC-DEC-226`, `227`, `231`, `233`, `235` butir 3–6)
+
+**Kunci — `LockAccountGroupAsync(periodId, request, actor)`**
+
+1. Penjaga badan hukum yang ada.
+2. Muat periode (belum dihapus) → tidak ada: `404`.
+3. Periode `Closed` → `409` (`VAL-LCK-06`).
+4. Muat akun `request.AccountId` (belum dihapus) → tidak ada: `400`; badan hukum berbeda dari periode: `409`;
+   tidak punya satu pun turunan belum dihapus: `400` (`VAL-LCK-03`..`05`). Status aktif grup **tidak** diperiksa
+   (`ACC-DEC-235` butir 11).
+5. Buka transaksi; ambil kunci advisory **eksklusif**
+   `pg_advisory_xact_lock(hashtext('ACC_KUNCI_GRUP_{LegalEntityId}'))` (hanya pada Npgsql, pola
+   `AlokasikanNomorJurnalAsync`).
+6. Sudah ada kunci berlaku untuk grup dan periode itu → `409` (`VAL-LCK-07`).
+7. Tambah `AccAccountGroupLock` (`LockedBy` = pelaku, `LockedAt` = sekarang UTC, `Note` dipangkas) dan
+   `AccAccountGroupLockHistory` (`Action = Locked`, `Note` sama); simpan; commit. Pelanggaran unique bersaring
+   (`23505`, dua permintaan lolos bersamaan pada penyedia tanpa kunci advisory) → `409` dengan pesan `VAL-LCK-07`.
+8. Pesan berhasil: "Grup {kode} {nama} dikunci untuk periode {nama periode}." ditambah " Catatan: {catatan}." bila
+   ada. Respons = baris grup itu (`AccountGroupLockRowResponse`).
+
+**Buka — `UnlockAccountGroupAsync(periodId, accountId, request, actor)`**
+
+1. Penjaga badan hukum; `Reason` dipangkas wajib 1–500 karakter → `400` (`VAL-LCK-09`).
+2. Periode tidak ada → `404`; `Closed` → `409`.
+3. Akun tidak ada pada badan hukum periode → `404`.
+4. Buka transaksi; muat kunci berlaku grup × periode → tidak ada: `409` (`VAL-LCK-10`).
+5. Tandai kunci `IsDelete = true`, `DeleteBy` = pelaku, `DeleteDateTime` = sekarang; tambah riwayat
+   (`Action = Unlocked`, `Note` = alasan); simpan; commit. Membuka tidak memakai kunci advisory: membuka hanya
+   melonggarkan, sehingga balapan dengan Sahkan tidak pernah meloloskan jurnal yang seharusnya ditolak.
+6. Pesan: "Kunci grup {kode} {nama} periode {nama periode} dibuka. Alasan: {alasan}." Bila leluhurnya masih
+   terkunci untuk periode itu, ditambah " Akun turunannya masih terkunci oleh grup {kode leluhur} {nama leluhur}."
+   (`ACC-DEC-231` butir 4).
+
+**Contoh:** November 2026 terkunci 1-0000 Aset dan 1-1000 Kas. Buka 1-1000 dengan alasan "Koreksi biaya admin
+bank" → `200`, pesan "… dibuka. Alasan: Koreksi biaya admin bank. Akun turunannya masih terkunci oleh grup 1-0000
+Aset." Jurnal ke 1-1003 bertanggal November tetap ditolak, kini dengan grup 1-0000 di pesannya.
+
+**Kunci periode tidak tersentuh.** Membuka kembali periode dari `Closed` ke `SoftClosed` tidak menghapus kunci
+grup (`ACC-DEC-235` butir 3). Kunci boleh dipasang pada periode yang sudah dibangkitkan tetapi belum berjalan
+(butir 4).
+
+### 31.7 Penjaga jurnal — syarat 10 (`ACC-DEC-228`..`232`, `235` butir 1–2, 7)
+
+**`AlasanKunciGrupAsync(db, legalEntityId, accountingPeriodId, kodeJenisJurnal, baris, ct)`**, `baris` =
+daftar (nomor baris, `AccountId`) urut nomor baris. Mengembalikan pesan penolakan atau `null`.
+
+1. Kode jenis `JT` → `null` (`ACC-DEC-228` butir 2).
+2. Muat kunci berlaku periode itu (`AccountId` saja, lewat unique index). Kosong → `null`. Inilah jalur biasa
+   ketika tidak ada yang mengunci: satu query kecil, tanpa memuat pohon.
+3. Muat peta akun badan hukum (`Id`, `ParentAccountId`, `AccountCode`, `AccountName`; termasuk akun nonaktif,
+   tanpa yang dihapus) dalam satu query `AsNoTracking`.
+4. Untuk setiap baris, telusuri leluhur akunnya ke atas menurut `ParentAccountId` **saat ini** (`ACC-DEC-232`
+   butir 1), dengan pagar tingkat maksimum seperti `PeriksaIndukAsync`. Leluhur **terdekat** yang terkunci menjadi
+   alasan (`ACC-DEC-235` butir 12). Baris pertama yang terkena menghentikan pemeriksaan.
+5. Pesan: "Baris ke-{n}: akun {kode akun} berada di grup {kode grup} {nama grup} yang terkunci untuk periode
+   {nama periode}. Minta pemegang hak membuka kuncinya lebih dahulu."
+
+**Di mana dipanggil:**
+
+| Jalur | Tempat | Kode | Akibat |
+|---|---|---|---|
+| Ajukan (`SubmitAsync`) | `PeriksaSembilanSyaratAsync`, sesudah syarat 9 | `422` | Jurnal tetap Draft/Ditolak |
+| Sahkan (`PostAsync`) | Sama | `422` | Jurnal tetap Disetujui (tertahan, `ACC-DEC-229` butir 3) |
+| Sah dari kejadian (`SahkanDariKejadianAsync`) | Sama | `422` → `PemrosesanKejadianException` | Transaksi kejadian dibatalkan, kejadian `Gagal` dengan pesan itu (`ACC-DEC-230`) |
+| Pembalikan/penyesuaian (`ReverseAsync`) | Sesudah baris tersusun, sebelum simpan; periode = periode tanggal pembalikan | `422` | Tidak ada jurnal pembalik yang dibuat |
+| Jurnal berulang, jurnal penutup tahun | Lahir Draft lewat `CreateAsync`; terjaring saat Ajukan/Sahkan | — | Pembuatan draft tidak ditolak (`ACC-DEC-229` butir 1); `JT` lolos |
+| Simpan/sunting Draft (`CreateAsync`, `UpdateAsync`), Setujui (`ApproveAsync`) | **Tidak** dipanggil | — | `ACC-DEC-229` butir 1, 5 |
+
+Kode `422` dipilih sama dengan syarat 9 (`ACC-DEC-235` butir 2): keduanya berarti "isian benar, tetapi keadaan
+pembukuan saat ini tidak menerima jurnal ini".
+
+**Urutan pada kejadian.** `TentukanTanggalAkuntansiAsync` tidak disunting: tanggal ditentukan dulu menurut status
+periode (boleh bergeser ke periode terbuka berikutnya, `ACC-DEC-047`), lalu syarat 10 memeriksa periode
+hasilnya. Kunci grup tidak pernah menggeser tanggal (`ACC-DEC-230` butir 2).
+
+**Bersamaan dengan Kunci (`ACC-DEC-235` butir 7).** `PostAsync` dan `SahkanDariKejadianAsync` memanggil
+`KunciGrupBersamaAsync` — `pg_advisory_xact_lock_shared(hashtext('ACC_KUNCI_GRUP_{LegalEntityId}'))` — di dalam
+transaksi **sebelum** syarat diperiksa, dan memegangnya sampai jurnal tersimpan. Kunci mengambil versi eksklusif
+dari kunci yang sama. Akibatnya:
+
+| Urutan kejadian | Hasil |
+|---|---|
+| Sahkan memegang kunci bersama lebih dulu | Kunci menunggu sampai jurnal tersimpan; jurnal sah **sebelum** kunci ada — benar |
+| Kunci memegang kunci eksklusif lebih dulu | Sahkan menunggu, lalu membaca kunci yang sudah tersimpan dan menolak — benar |
+| Dua Sahkan bersamaan | Kunci bersama tidak saling menunggu; tidak ada perlambatan antar-pengesahan |
+
+`PostAsync` saat ini menyimpan tanpa transaksi eksplisit; ia kini membuka transaksi bila belum ada (pola
+`_db.Database.CurrentTransaction is null`). `SahkanDariKejadianAsync` dipanggil di dalam transaksi kejadian, jadi
+memakai transaksi itu. `SubmitAsync` dan `ReverseAsync` tidak perlu kunci bersama: jurnal yang lolos di sana tetap
+diperiksa ulang saat Sahkan. Pada penyedia selain Npgsql kunci advisory dilewati, pola yang sama dengan nomor
+jurnal.
+
+### 31.8 Pindah induk dan peringatan jurnal dalam proses (`ACC-DEC-229` butir 4, `232`, `235` butir 10)
+
+**`AlasanPindahIndukTerkunciAsync(db, akun, ct)`** dipanggil `UpdateAsync` Bagan Akun hanya bila induk berganti:
+
+1. Kumpulkan leluhur akun menurut induk **lama** (keadaan tersimpan), tanpa akun itu sendiri — kunci milik akun itu
+   ikut pindah bersamanya.
+2. Cari kunci berlaku pada leluhur itu yang periodenya **bukan** `Closed` (`ACC-DEC-232` butir 5).
+3. Ada → `409`: "Akun {kode} masih terkunci oleh grup {kode grup} {nama grup} untuk periode {nama periode}. Buka
+   kuncinya lebih dahulu." Bila lebih dari satu, disebut leluhur terdekat dan periode paling awal.
+4. Memindah **masuk** ke bawah grup terkunci, dan menambah akun baru di bawahnya, tidak diperiksa: akunnya otomatis
+   ikut terkunci karena penjaga membaca pohon terkini (`ACC-DEC-232` butir 3–4).
+
+**`GetPendingJournalsAsync(periodId, accountId)`** untuk dialog Kunci: jurnal belum dihapus pada periode itu
+dengan status Draft, Menunggu Persetujuan, Disetujui, **atau Ditolak**, yang punya sekurang-kurangnya satu baris
+pada turunan grup. Jurnal Ditolak ikut dihitung karena juga akan tertolak saat diajukan ulang (`ACC-DEC-235`
+butir 10, `draft`). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
+urut tanggal akuntansi. Peringatan **tidak** menghalangi Kunci.
+
+**Contoh:** grup 1-1000 November 2026 → `{ draftCount: 0, pendingApprovalCount: 0, approvedCount: 1,
+rejectedCount: 0, totalCount: 1, sampleJournalNumbers: ["JU/2026/11/00007"] }` → dialog: "1 jurnal dalam proses
+menyentuh grup ini dan akan tertahan saat diajukan atau disahkan: JU/2026/11/00007."
+
+### 31.9 Hak akses (`ACC-DEC-233`)
+
+| Endpoint | Hak | `AccessAction` (pola atribut yang ada di controller ini) | Tanpa hak |
+|---|---|---|---|
+| `GET {id}/account-group-locks` | `AccountingPeriod : Read` | `("Read", "Read Accounting Period", Description = "Melihat kunci grup akun periode", AccessType = AccessTypes.Read, SortOrder = 1)` | `403` |
+| `GET {id}/account-group-locks/history` | `AccountingPeriod : Read` | Sama, Description "Melihat riwayat kunci grup akun" | `403` |
+| `GET {id}/account-group-locks/{accountId}/pending-journals` | `AccountingPeriod : Read` | Sama, Description "Melihat jurnal dalam proses pada grup akun" | `403` |
+| `POST {id}/account-group-locks` | `AccountingPeriod : Close` | `("Close", "Close Accounting Period", Description = "Mengunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 3)` | `403` |
+| `POST {id}/account-group-locks/{accountId}/unlock` | `AccountingPeriod : Reopen` | `("Reopen", "Reopen Accounting Period", Description = "Membuka kunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 4)` | `403` |
+
+Nama dan `AccessType` aksi persis sama dengan aksi lama di controller ini, sehingga Akses Role tidak bertambah
+butir. Akses Role tidak berubah.
+
+### 31.10 Pencatatan audit (`ACC-DEC-233` butir 6, `235` butir 8)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `AccountingPeriod.LockAccountGroup` (**baru**) | `POST account-group-locks`, berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Berhasil: pesan bagian 31.6 (kode dan nama grup, nama periode, catatan). Ditolak: pesan galat | — |
+| `AccountingPeriod.UnlockAccountGroup` (**baru**) | `POST …/unlock`, berhasil atau ditolak | Berhasil: kode dan nama grup, periode, alasan (+ leluhur yang masih mengunci). Ditolak: pesan galat | — |
+| Log jurnal dan Bagan Akun yang ada | Penolakan syarat 10 dan pindah induk | Pesan galatnya, lewat log lama controller jurnal dan `ChartOfAccount.Update` | Tidak berubah |
+| GET kunci, riwayat, jurnal dalam proses | **Tidak dicatat** — pola GET periode yang ada | — | — |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan. Tabel riwayat adalah
+data bisnis untuk layar; log adalah jejak teknis. Keduanya ditulis.
+
+### 31.11 Status model dan migration
+
+| Tabel | Status | Kolom | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccAccountGroupLock` | **Baru** | `Id`, `LegalEntityId`, `AccountingPeriodId`, `AccountId`, `LockedBy`, `LockedAt`, `Note` + `IdentityModel` | Unique `(AccountingPeriodId, AccountId)` bersaring `"IsDelete" = false`; index `AccountId`; index `LegalEntityId` | FK periode, akun, badan hukum `Restrict` | `AddAccountGroupLock` |
+| `AccAccountGroupLockHistory` | **Baru** | `Id`, `AccountGroupLockId`, `LegalEntityId`, `AccountingPeriodId`, `AccountId`, `Action`, `ActionBy`, `ActionAt`, `Note` + `IdentityModel` | Index `(AccountingPeriodId, ActionAt)`; index `AccountGroupLockId`; index `ActionBy` | FK kunci, periode, akun, badan hukum `Restrict` | `AddAccountGroupLock` |
+| `AccChartOfAccount`, `AccAccountingPeriod`, `AccJournal`, `AccJournalLine`, `AccAccountingEvent` | Sudah ada | Tidak berubah | Tidak berubah | Tidak berubah | — |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 26.
+
+### 31.12 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddAccountGroupLock` |
+| Isi `Up` | Dua `CreateTable` (`AccAccountGroupLock`, `AccAccountGroupLockHistory`) beserta FK `Restrict` dan index bagian 31.11. Tidak ada perubahan pada tabel lama |
+| Isi `Down` | Dua `DropTable`, riwayat dulu |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan (`AddChartOfAccountTaxType`); tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
+| Pengisian data lama | **Tidak ada.** Tabel kosong = tidak ada grup terkunci = perilaku hari ini |
+| Langkah mundur | `Down` membuang kedua tabel; kunci dan riwayat yang sempat dibuat hilang, jurnal dan saldo tidak terpengaruh. Kode aplikasi dikembalikan bersama — DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 10 membaca tabel kunci |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izinnya ditanyakan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi dua `CreateTable` ini |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — karena syarat 10 ada di jalur setiap pengesahan jurnal |
+
+### 31.13 Data master awal
+
+Tidak ada. Tabel kunci dan riwayat mulai kosong, dan tidak ada grup yang dikunci otomatis (kunci otomatis
+terjadwal di luar scope, `ACC-DEC-225`). Langkah operasional sesudah rilis: Accounting Manager mulai mengunci
+grup yang selesai direkonsiliasi, per bulan, dari halaman periode.
+
+### 31.14 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel grup atau daftar anggota grup yang dibekukan | `ACC-DEC-165`, `232` butir 1 |
+| Kunci akun penerima transaksi tunggal | `ACC-DEC-227` |
+| Kunci "sampai dengan periode" atau rentang tanggal | `ACC-DEC-226` |
+| Pengecualian `JP`/`JB` seperti Tutup Sementara | `ACC-DEC-228` (opsi ditolak) |
+| Pemeriksaan kunci saat Simpan Draft atau Setujui | `ACC-DEC-229` butir 1, 5 |
+| Kunci yang dihalangi jurnal dalam proses | `ACC-DEC-229` butir 4 — peringatan saja |
+| Menggeser tanggal kejadian karena kunci grup; status kejadian baru | `ACC-DEC-230` |
+| Penolakan kunci anak karena leluhur sudah terkunci; memecah kunci induk ke grup anak | `ACC-DEC-231` (opsi ditolak) |
+| Hak atau Resource baru (`LockAccountGroup`), persetujuan empat mata untuk Buka | `ACC-DEC-233` |
+| Menu baru, matriks setahun, kunci beberapa bulan sekaligus | `ACC-DEC-234` |
+| Kunci otomatis terjadwal | `ACC-DEC-225` |
+| Lencana kunci di Bagan Akun, peringatan di form jurnal sebelum Ajukan | Di luar scope pass (`00-interview-decisions.md`, tabel *Di luar scope*) |
+| `AvailableActions` per grup dari backend berbasis hak | Layar periode yang ada membaca hak lewat `usePermission`; backend tetap menolak `403`. Respons hanya membawa `CanChangeLocks` berbasis status periode (`ACC-DEC-235` butir 13) |
+| Salinan kode/nama grup di riwayat | Kode grup jarang berubah dan tidak dibekukan jurnal (grup tidak menerima transaksi); riwayat menampilkan kode dan nama terkini |
+| Layanan baru dan baris `Program.cs`; `DbSet` baru | Bagian 31.4 |
+| Mengubah `AccAccountingEventService`, `TentukanTanggalAkuntansiAsync`, atau status periode | Bagian 31.3, 31.7 |
+
+### 31.15 Pengujian developer
+
+Skenario `F94`..`F110` di `testing/acceptance-test-matrix.md` bagian 10, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis dan tanpa automated test (`ACC-DEC-081`). Mengunci di DB dev menambah baris riwayat permanen
+(tidak dapat dihapus lewat API), sehingga **setiap** skenario yang mengunci membutuhkan **izin Rizki** saat uji.
+Usulan agar data asli tidak terganggu: kunci dipasang pada periode yang belum dipakai (mis. 2031-01, `Open`) atau
+pada grup uji yang sudah nonaktif (1-5000 UJI COA Grup), lalu dibuka lagi di akhir. Skenario yang butuh jurnal
+memakai Draft uji yang dihapus sesudahnya; yang butuh jurnal `Posted` baru, jurnal `JT`, atau kejadian modul lain
+berstatus `SOURCE VERIFIED` bila izin tidak diberikan. DB dev tidak punya periode `Closed`, sehingga penolakan
+periode `Closed` dan pindah induk pada kunci periode `Closed` berstatus `SOURCE VERIFIED`.

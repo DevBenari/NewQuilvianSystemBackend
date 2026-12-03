@@ -44,7 +44,7 @@ tidak terhubung ke uji dikeluarkan sebagai celah pada bagian 4.
 | Tiga celah ditutup pada slice pertama | `RM-DEC-019` | `02-backend-architecture.md#7` | api `0.1.0` | `BE-03` | — | `AT-RM-01`, `AT-RM-19`, `AT-RM-20`, `AT-RM-34` | Planned |
 | Definisi berhalangan | `RM-DEC-020` | `erd/keutuhan-dokumen.md` | validation `0.1.0` | `BE-05` | — | `AT-RM-14`, `AT-RM-26`, `AT-RM-27` | Planned |
 | Tanda tangan cukup identitas pengguna masuk | `RM-DEC-021` | `erd/data-dictionary.md#1` | api `0.1.0` | `BE-04` | `FE-03` | `AT-RM-02` | Planned |
-| `PrivateNote` tersembunyi, terbuka lewat akses beralasan | `RM-DEC-022` | `contracts/validation-matrix.md#4` | api `0.1.0` | `BE-15` | `FE-01`, `FE-08` | `AT-RM-16`, `AT-RM-37` | **Terpenuhi pada kode** — `AT-RM-37` terbukti pada `BE-14` dan `AT-RM-16` pada `BE-15`, 9 uji lulus. **Butir komunikasi DoD belum dijalankan:** penulis CPPT belum diberi tahu, lihat `roadmap/BE-15-pemberitahuan-penulis-cppt.md` |
+| `PrivateNote` tersembunyi, terbuka lewat akses beralasan | `RM-DEC-022` | `contracts/validation-matrix.md#4` | api `0.1.0` | `BE-15` | `FE-01`, `FE-08` | `AT-RM-16`, `AT-RM-37` | **Terpenuhi** — `AT-RM-37` terbukti pada `BE-14` dan `AT-RM-16` pada `BE-15`, 9 uji lulus. Butir komunikasi DoD dijalankan 3 Desember 2026 (rapat/sosialisasi kepada seluruh penulis CPPT), lihat `roadmap/BE-15-pemberitahuan-penulis-cppt.md` |
 | Masa simpan jejak ditetapkan sebelum desain | `RM-DEC-023` | `erd/jejak-akses.md#4` | — | `BE-10` | — | — | **Tertutup** — 25 tahun, `RM-DEC-024` |
 | Desain berjalan di atas keputusan draft | `RM-DEC-025` | Seluruh artefak | — | — | — | Peringatan pada setiap artefak | Selesai |
 
@@ -75,7 +75,7 @@ Kolom terakhir menjawab: apakah temuan audit benar-benar ditutup seseorang?
 | `RM-CAP-024` — kewenangan per pasien | `Missing` | `BE-11` | `AT-RM-06`, `AT-RM-07` | — |
 | `RM-CAP-025` — bypass `SuperAdmin` | `Conflict` | `BE-11` | `AT-RM-13` | Ditutup **sebagian**, lihat `GAP-05` |
 | `RM-CAP-026` — kerahasiaan tidak ditegakkan | `Conflict` | **Tidak ditutup** | `AT-RM-42` | Sengaja, `RM-DEC-018`. Ditutup dengan keterangan jujur, bukan penegakan |
-| `RM-CAP-027` — kerahasiaan `PrivateNote` | `Unknown` | `BE-15` | `AT-RM-16` — `tests/.../MedicalRecordPrivateNoteTests.cs`, 9 uji lulus | **Ditutup pada kode.** Kolom ini ternyata tidak pernah rahasia; sekarang dibuka lewat satu jalur beralasan, berizin terpisah, dan tercatat. Sisa: pemberitahuan ke penulis CPPT |
+| `RM-CAP-027` — kerahasiaan `PrivateNote` | `Unknown` | `BE-15` | `AT-RM-16` — `tests/.../MedicalRecordPrivateNoteTests.cs`, 9 uji lulus | **Ditutup pada kode.** Kolom ini ternyata tidak pernah rahasia; sekarang dibuka lewat satu jalur beralasan, berizin terpisah, dan tercatat. Pemberitahuan ke penulis CPPT disampaikan 3 Desember 2026 |
 | `RM-CAP-032` — tidak ada uji otomatis | `Missing` | `BE-00` **selesai**; `BE-17`, `FE-09` menyusul | `dotnet test`: `Failed: 0, Passed: 4`, tiga kali berturut-turut | Fondasi uji backend sudah ada di `tests/`. Cakupan masih fondasi, belum menyentuh alur klinis |
 
 ---

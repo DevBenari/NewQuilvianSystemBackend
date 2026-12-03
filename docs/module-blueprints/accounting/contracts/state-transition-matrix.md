@@ -289,7 +289,7 @@ naik versi pada amendment ini.
 
 ---
 
-## 6. Anggaran (`BudgetStatus`) — baru *(`ACC-STATE-0.7`, Amendment ACC-FIN-013, 26 November 2026, **`draft`**)*
+## 6. Anggaran (`BudgetStatus`) — baru *(`ACC-STATE-0.7`, Amendment ACC-FIN-013, 26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-190`, `191`, `196`, `199`.
 
@@ -317,3 +317,39 @@ stateDiagram-v2
 **Transisi tidak sah** → `409`, mis. Setujui versi Draft, Hapus versi Disetujui, Revisi dari versi Digantikan.
 **Invariant:** per badan hukum × tahun buku paling banyak satu Disetujui dan paling banyak satu dalam proses
 (Draft/Diajukan/Ditolak), dijaga index unik bersaring dan kunci transaksi.
+
+
+---
+
+## 7. Kunci grup akun per periode — baru *(`ACC-STATE-0.8`, Amendment ACC-FIN-002, 2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-226`, `229`, `231`, `233`, `235` butir 3, 6. Kunci tidak punya kolom status: keadaannya dibaca dari
+ada atau tidaknya baris `AccAccountGroupLock` yang belum ditandai dibuka untuk grup × periode itu. Setiap
+perpindahan menambah satu baris `AccAccountGroupLockHistory`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Terbuka
+    Terbuka --> Terkunci: Kunci (AccountingPeriod Close, catatan opsional)
+    Terkunci --> Terbuka: Buka (AccountingPeriod Reopen, alasan wajib)
+```
+
+| Keadaan grup × periode | Arti bagi jurnal pada periode itu | Aksi sah | Terminal |
+|---|---|---|---|
+| Terbuka (tidak ada kunci berlaku) | Diterima, kecuali leluhurnya terkunci | Kunci | Tidak |
+| Terkunci | Ditolak di Ajukan, Sahkan, sah dari kejadian, Balik — kecuali `JT` | Buka | Tidak |
+
+**Transisi tidak sah** → `409`: Kunci grup yang sudah terkunci; Buka grup yang tidak terkunci; Kunci atau Buka pada
+periode `Closed`. Siklus Terbuka → Terkunci → Terbuka boleh berulang tanpa batas; setiap putaran tercatat.
+
+**Hubungan dengan status periode (`AccountingPeriodStatus`, bagian 2).** Keduanya berdiri sendiri. Kunci grup tidak
+mengubah status periode, dan perpindahan status periode tidak mengubah kunci grup:
+
+| Perpindahan periode | Akibat pada kunci grup |
+|---|---|
+| `Open` → `PendingClosingApproval` → `SoftClosed` | Kunci tetap; syarat 9 menyaring jenis jurnal dulu, lalu syarat 10 |
+| `SoftClosed`/`Open` → `Closed` | Kunci tetap tercatat tetapi tidak dapat diubah; tidak lagi berarti karena periode menolak semua jurnal |
+| `Closed` → `SoftClosed` (dibuka kembali) | Kunci yang tercatat **berlaku lagi** (`ACC-DEC-235` butir 3) |
+
+**Invariant:** per grup × periode paling banyak satu kunci berlaku, dijaga unique bersaring dan kunci advisory per
+badan hukum. Jurnal tidak pernah sah sesudah kunci yang menolaknya tersimpan (`ACC-DEC-235` butir 7).

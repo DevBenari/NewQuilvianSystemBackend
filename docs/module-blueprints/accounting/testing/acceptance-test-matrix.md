@@ -455,10 +455,10 @@ karena `GetBalanceSheetAsync` dan `GetIncomeStatementAsync` tidak disentuh.
 
 ---
 
-## 7. Amendment ACC-FIN-013 Anggaran *(26 November 2026, **`draft`**)*
+## 7. Amendment ACC-FIN-013 Anggaran *(26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test
-(`ACC-DEC-081`), sesudah migration `AddAccountingBudget` diterapkan Rizki. Tahun uji: tahun buku yang sudah
+(`ACC-DEC-081`), sesudah migration `AddAccountingBudget` diterapkan Rizki (diizinkan 1 Desember 2026). Tahun uji: tahun buku yang sudah
 punya dua belas periode di DB dev (2026; Januari–Oktober 2026 berstatus sesuai DB dev saat uji). Uji
 persetujuan meninggalkan versi Disetujui/Digantikan yang tidak dapat dihapus — **izin Rizki diminta saat
 uji**. Empat mata memakai akun penyetuju uji yang ada.
@@ -483,3 +483,92 @@ uji**. Empat mata memakai akun penyetuju uji yang ada.
 | `F68` | `FR-FIN-074` | Akun tanpa `Budget : Approve` menyetujui; tanpa `Budget : Read` membuka daftar | `403`; layar menolak |
 
 **Regresi.** Laporan keuangan, jurnal, dan bagan akun tidak berubah (anggaran tidak menulis ke tabel lain).
+
+---
+
+## 8. Amendment ACC-FIN-008-05 Target pendapatan *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202`)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+DB dev 2 Desember 2026: 2026 v2 Disetujui (4001 tanpa unit: Januari Rp 101.000.000, Februari–Desember
+Rp 100.000.000; 5-1001 berunit) dan v1 Digantikan (Januari Rp 100.000.000); 2019 v1 dan 2031 v1 Disetujui;
+2020 berperiode tanpa anggaran. Skenario dijalankan pada data itu tanpa membuat data baru, kecuali yang
+ditandai butuh izin.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan |
+|---|---|---|---|
+| `F69` | `FR-FIN-076`, `080` | `GET revenue-targets` 2026-11 | `200`; kepala versi 2; 4001 target bulan 100.000.000, kumulatif 1.101.000.000, setahun 1.201.000.000; selisih = realisasi − target; capaian = realisasi ÷ target × 100 dua desimal; sisa = 1.201.000.000 − realisasi kumulatif |
+| `F70` | `FR-FIN-077` | Bandingkan realisasi bulan dan kumulatif setiap akun serta Total dengan `income-statement` 2026-11 bagian Pendapatan | Sama persis sampai rupiah |
+| `F71` | `FR-FIN-078`, `VAL-TGT-07` | Akun Pendapatan dengan realisasi tanpa baris anggaran (bila ada di DB dev) | Target `0`, capaian `null`; bila DB dev tidak punya akun seperti itu: simulasi layar + `SOURCE VERIFIED` backend |
+| `F72` | `FR-FIN-079`, `VAL-TGT-05` | `GET` 2020-06 | `200`; `TargetAvailable = false`; alasan "Belum ada anggaran disetujui untuk 2020."; seluruh target/selisih/capaian/sisa `null`; realisasi tetap |
+| `F73` | `FR-FIN-079`, `VAL-TGT-06` | `GET` 2026-01 | Target Januari 4001 = 101.000.000 (v2), bukan 100.000.000 (v1 Digantikan); kepala versi 2 |
+| `F74` | `VAL-TGT-02`, `03` | `PeriodCode` `2026/11`; lalu `2099-01` | `400`; `404` |
+| `F75` | `FR-FIN-081`, `VAL-TGT-04` | Akun tanpa `GeneralLedger : Read` (LOKET); akun penyetuju (punya `Budget : Read`, tanpa `GeneralLedger : Read`); akun ber-`GeneralLedger : Read` tanpa `Budget : Read` (butuh izin pengaturan hak sementara) | `403` ketiganya; tanpa izin, lapis 2 `SOURCE VERIFIED` |
+| `F76` | `FR-FIN-078`, `VAL-TGT-08`, `09` | Periksa baris `F69` | Hanya akun Pendapatan; 5-1001 dan akun Beban lain tidak ada; akun Pendapatan tanpa target dan tanpa realisasi tidak tampil; induk menjumlah anak |
+| `F77` | `FR-FIN-082` | Buka menu Akuntansi → Target Pendapatan; pilih 2026-11 lalu 2020-06; klik realisasi 4001 | Butir tepat sesudah Anggaran; baris versi target; tabel sebelas kolom angka, capaian "92,00 %" atau "—"; 2020: catatan + Buka Anggaran; klik membuka Buku Besar 4001 rentang yang sesuai |
+| `F78` | `FR-FIN-083` | Unduh CSV; Cetak | CSV ber-BOM, `;`, koma desimal, kepala menyebut versi target, capaian kosong untuk "—", baris Total Pendapatan; cetakan tanpa filter dan tombol |
+| `F79` | `FR-FIN-083` | Periksa log sesudah `F69`, `F72`, `F75`, `F78` | `FinancialStatement.RevenueTarget` (Info dan Warning) dan `GeneralLedger.Export` tercatat; teks memuat badan hukum, periode, versi; tanpa nominal |
+
+**Regresi.** Laba Rugi, Neraca, Rasio, dan seluruh layar Anggaran tetap lulus tanpa perubahan angka maupun
+susunan, karena `GetIncomeStatementAsync`, `SusunBagian`, dan `Budget/**` tidak disentuh.
+
+
+## 9. Amendment ACC-FIN-008-06 Cakupan A Rekap Akun Pajak *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202B`)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+DB dev 2 Desember 2026: 48 akun, **nol** akun pajak, nol akun bertanda (kolom belum ada). Skenario bertanda
+"izin" membutuhkan izin Rizki saat uji untuk membuat akun uji bertanda dan satu jurnal `Posted` yang
+menyentuhnya (`02-backend-architecture.md` bagian 30.16). Akun uji contoh: `2-2001 UJI Utang PPh 21`
+(Liabilitas) di bawah grup uji `2-2000`, dan satu akun Aset uji bertanda PPh 23.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan | Data |
+|---|---|---|---|---|
+| `F80` | `FR-FIN-084` | `PUT` akun uji Liabilitas menerima transaksi dengan `tax: { taxType: 1 }`; `GET /{id}` | `200`; `taxType = 1`; log `ChartOfAccount.TaxType` "Akun {kode}: jenis pajak kosong -> PPh 21." | Izin |
+| `F81` | `FR-FIN-084` | `POST` akun Aset uji baru dengan `tax: { taxType: 3 }` | `201`; `taxType = 3`; log `ChartOfAccount.TaxType` | Izin |
+| `F82` | `FR-FIN-085`, `VAL-TAX-02` | `PUT` 4-1002 dan 5-2001 dengan `tax: { taxType: 1 }` | `400` "Jenis pajak hanya untuk akun Aset dan Liabilitas."; tidak ada yang tersimpan | Tanpa izin |
+| `F83` | `FR-FIN-085`, `VAL-TAX-03` | `PUT` grup 2-1000 dengan `tax`; lalu (izin) `PUT` akun uji bertanda dengan `isPostable: false` tanpa mengosongkan `tax` | `400` "Jenis pajak hanya untuk akun yang menerima transaksi." keduanya | Sebagian izin |
+| `F84` | `VAL-TAX-01` | `PUT` akun mana pun dengan `taxType: 10` | `400` "Jenis pajak tidak dikenal." | Tanpa izin |
+| `F85` | `FR-FIN-085`, `VAL-TAX-04` | `POST` akun baru dengan induk = akun uji bertanda (belum bertransaksi); `PUT` akun uji lain pindah induk ke bawahnya | `409` "Akun {kode} bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. …" keduanya; induk tetap menerima transaksi dan tetap bertanda | Izin |
+| `F86` | `FR-FIN-084` | `PUT` akun bertanda **tanpa** kelompok `tax`; lalu `PUT` dengan `tax: { taxType: null }` | Pertama: tanda tetap, tidak ada log `TaxType`; kedua: tanda kosong, log "PPh 21 -> kosong" | Izin |
+| `F87` | `FR-FIN-086`, `087` | `GET tax-account-summary` bulan jurnal uji; bandingkan per akun dengan `movements/summary` (akun itu, rentang bulan) dan `trial-balance` | Kelompok urut jenis lalu Aset sebelum Liabilitas; `debit`/`credit` sama persis; saldo Aset sama persis; saldo Liabilitas sama dengan tanda terbalik dari Buku Besar; subtotal = jumlah baris | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F88` | `FR-FIN-087`, `VAL-TAX-09`, `10` | Rekap bulan tanpa jurnal untuk akun bertanda; nonaktifkan satu akun bertanda yang nol | Akun bertanda aktif tampil dengan empat nilai `0`; akun nonaktif nol tidak tampil tetapi `taggedAccountCount` tetap menghitungnya; akun tanpa tanda tidak tampil | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F89` | `FR-FIN-087`, `VAL-TAX-08` | `GET tax-account-summary` 2026-11 **sebelum** akun uji ditandai | `200`; `groups = []`; `taggedAccountCount = 0` | Tanpa izin |
+| `F90` | `VAL-TAX-06`, `07` | `periodCode` `2026/11`; lalu `2099-01` | `400`; `404` | Tanpa izin |
+| `F91` | `FR-FIN-088` | Akun tanpa `GeneralLedger : Read` (LOKET) membuka rekap dan CSV; akun tanpa `ChartOfAccount : Update` mengirim `PUT` dengan `tax` | `403` ketiganya | Tanpa izin |
+| `F92` | `FR-FIN-089`, `084` | Menu Akuntansi → Rekap Akun Pajak; form Tambah/Perbarui Akun untuk akun Pendapatan, grup Aset, dan akun Liabilitas penerima transaksi; Rincian Akun; klik kode akun di rekap | Butir tepat sesudah Target Pendapatan; isian Jenis Pajak tersembunyi untuk Pendapatan, nonaktif untuk grup, aktif untuk Liabilitas penerima transaksi; rincian menulis jenisnya; keadaan kosong `F89` memuat tombol Buka Bagan Akun; klik membuka Buku Besar akun itu rentang bulan; tidak ada kata "SPT" sebagai judul | Sebagian izin |
+| `F93` | `FR-FIN-090` | Unduh CSV; Cetak; periksa log sesudah `F80`, `F87`, `F89`, `F90` | CSV ber-BOM, `;`, koma desimal, kepala "Bukan SPT", baris subtotal per kelompok; cetakan tanpa filter dan tombol; `FinancialStatement.TaxAccountSummary` (Info dan Warning) dan `GeneralLedger.Export` tercatat dengan badan hukum dan periode, tanpa nominal | Sebagian izin |
+
+**Regresi.** Neraca Saldo, Buku Besar, Laba Rugi, Neraca, Rasio, Target Pendapatan tidak berubah angka maupun
+susunan. Bagan Akun: `F25`..`F41` (bagian 5) tetap lulus — kode otomatis, jenis warisan, dan klasifikasi tidak
+berubah; permintaan tanpa kelompok `tax` berperilaku persis seperti sebelumnya.
+
+## 10. Amendment ACC-FIN-002 Kunci grup COA per periode *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+Setiap Kunci/Buka menambah baris riwayat permanen, sehingga skenario bertanda "izin" membutuhkan izin Rizki saat uji
+(`02-backend-architecture.md` bagian 31.15). Usulan data: periode **2031-01** (`Open`, belum dipakai) untuk grup
+asli (1-1000 Kas dan Setara Kas, 4-0000 > 4-1000), dan grup uji nonaktif **1-5000 UJI COA Grup** untuk pindah induk;
+Draft uji dibuat lalu dihapus. DB dev tidak punya periode `Closed`.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan | Data |
+|---|---|---|---|---|
+| `F94` | `FR-FIN-091`, `099` | `GET /periods/{2031-01}/account-group-locks` sebelum mengunci | `200`; `groups` = seluruh akun grup badan hukum urut kode, termasuk 1-5000 nonaktif; semua `isLocked = false`, `lockedByAncestor = null`; `lockedGroupCount = 0`; `canChangeLocks = true` | Tanpa izin |
+| `F95` | `FR-FIN-091` | `POST` kunci 1-1000 untuk 2031-01 dengan catatan; `GET` overview dan riwayat | `200`, pesan "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode Januari 2031. Catatan: …"; 1-1000 `isLocked`; riwayat satu baris "Dikunci" berpelaku dan catatan; log `AccountingPeriod.LockAccountGroup` berisi kode, periode, catatan | Izin |
+| `F96` | `FR-FIN-091`, `VAL-LCK-05`, `07`, `08`, `03` | Kunci 1-1003 (akun penerima transaksi); kunci 1-1000 lagi; catatan 501 karakter; `accountId` kosong | `400` "Hanya akun grup …"; `409` "sudah terkunci"; `400`; `400`. Tidak ada baris riwayat bertambah | Sebagian izin (kunci ganda butuh `F95`) |
+| `F97` | `VAL-LCK-02`, `06` | Periode acak; periode `Closed` | `404`; `409` "sudah ditutup permanen" | `404` tanpa izin; `Closed` `SOURCE VERIFIED` |
+| `F98` | `FR-FIN-093`, `VAL-LCK-11` | Saat 1-1000 terkunci 2031-01: buat Draft JU bertanggal 15 Januari 2031 (1-1003 debit, 1-1004 kredit) → Simpan; Ajukan; ubah tanggal ke 1 Februari 2031 → Ajukan; hapus draft | Simpan `200`; Ajukan pertama `422` "Baris ke-1: akun 1-1003 berada di grup 1-1000 … Januari 2031 …", status tetap Draft; Ajukan kedua lolos (atau ditarik/hapus sesuai izin) | Izin |
+| `F99` | `FR-FIN-093` | Jurnal Disetujui sebelum dikunci → kunci → Sahkan → buka → Sahkan | Sahkan pertama `422`, status tetap Disetujui; sesudah buka, Sahkan `200` | Izin (menghasilkan jurnal `Posted` permanen) atau `SOURCE VERIFIED` |
+| `F100` | `FR-FIN-093` | Kunci grup akun jurnal `Posted` yang ada pada periodenya; `POST /journals/{id}/reverse` bertanggal di periode itu | `422` syarat 10; tidak ada jurnal pembalik yang dibuat | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F101` | `FR-FIN-093` | Jurnal `JT` menyentuh grup terkunci | Lolos Ajukan dan Sahkan | `SOURCE VERIFIED` (DB dev tidak punya tahun yang siap ditutup) |
+| `F102` | `FR-FIN-094` | Kejadian `LangsungSahkan` bertanggal di periode terkunci yang menyentuh grup terkunci; buka; Coba Ulang | Kejadian `Gagal`, alasan syarat 10, `AccountingDate` jurnal tidak bergeser; sesudah buka, `retry` → `Terjurnal` pada tanggal aslinya | Izin bila ada jalur kirim kejadian uji; selain itu `SOURCE VERIFIED` |
+| `F103` | `FR-FIN-095`, `VAL-LCK-10`, `15` | Kunci 4-0000 dan 4-1000 untuk 2031-01; `GET` overview; buka 4-0000; `GET`; buka 4-1000; buka 4-1000 sekali lagi | Sebelum: 4-0000 `isLocked`, `lockedByAncestor = null`; 4-1000 `isLocked`, `lockedByAncestor` = 4-0000. Sesudah 4-0000 dibuka: 4-1000 tetap `isLocked`, `lockedByAncestor = null`. Buka 4-1000 pertama `200`, kedua `409` "tidak sedang terkunci" | Izin |
+| `F104` | `FR-FIN-095`, `092` | Kunci 1-0000 (bila ada) dan 1-1000; buka 1-1000 | Pesan buka memuat "Akun turunannya masih terkunci oleh grup 1-0000 …"; jurnal ke 1-1003 tetap `422` dengan grup 1-0000 di pesannya | Izin; bila DB dev tidak punya grup di atas 1-1000, pakai 4-0000/4-1000 dari `F103` |
+| `F105` | `FR-FIN-096`, `VAL-LCK-12`, `14` | Kunci 1-5000 untuk 2031-01; `PUT` 1-5002 dengan induk lain; tambah akun uji baru di bawah 1-5000 (bila diizinkan) | Pindah keluar `409` "Akun 1-5002 masih terkunci oleh grup 1-5000 …"; induk tidak berubah; akun baru ikut terkunci (Draft ke akun itu ditolak saat Ajukan) | Izin |
+| `F106` | `FR-FIN-097`, `VAL-LCK-13` | Buat Draft dan (bila diizinkan) jurnal Diajukan yang menyentuh 1-1000 di 2031-01; `GET …/1-1000/pending-journals`; lalu kunci | Jumlah per status dan `sampleJournalNumbers` sesuai; kunci tetap `200` | Izin |
+| `F107` | `FR-FIN-092`, `VAL-LCK-09` | Buka 1-1000 tanpa alasan; dengan alasan spasi; dengan alasan | `400`, `400`; lalu `200`, pesan memuat alasan; riwayat "Dibuka" beralasan; log `AccountingPeriod.UnlockAccountGroup` | Izin |
+| `F108` | `FR-FIN-098` | Akun LOKET (tanpa hak periode) memanggil kelima endpoint; akun dengan `Close` tanpa `Reopen` memanggil Buka | `403` semuanya; Buka `403` | Tanpa izin (penolakan tidak menulis) |
+| `F109` | `FR-FIN-099` | Layar: Periode Akuntansi → Tindakan → Kunci Grup Akun; Kunci dengan dialog peringatan; Buka dengan alasan; periode `Closed` (lewat `route.fulfill`); pengguna tanpa `Close`/`Reopen` | Butir tersedia untuk semua status; pohon, status, leluhur, riwayat sesuai API; tombol Buka Kunci mati selama alasan kosong; periode `Closed` hanya-baca dengan catatan; tanpa hak tombol tidak tampil | Sebagian izin |
+| `F110` | `FR-FIN-100` | Baca kode `PostAsync`, `SahkanDariKejadianAsync`, `LockAccountGroupAsync`, `UpdateAsync` Bagan Akun | Kunci bersama diambil di dalam transaksi sebelum syarat diperiksa; kunci eksklusif pada Kunci; kunci dan pindah induk memakai kunci yang sama | `SOURCE VERIFIED` (waktu bersamaan tidak dapat diatur andal) |
+
+**Regresi.** Tanpa satu pun kunci, Ajukan/Sahkan/Balik jurnal, sah dari kejadian, jurnal berulang, dan tutup tahun
+berperilaku persis seperti sebelumnya; `PUT` Bagan Akun tanpa ganti induk tidak berubah. Tutup periode, buka kembali
+periode, dan daftar periksa penutupan tidak berubah. Skenario bagian 1–9 yang menyentuh jurnal tetap lulus.

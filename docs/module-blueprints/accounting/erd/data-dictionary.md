@@ -831,7 +831,7 @@ disimpan.
 
 ---
 
-## 23. Amendment ACC-FIN-013 Anggaran — tiga tabel `Baru` *(26 November 2026, **`draft`**)*
+## 23. Amendment ACC-FIN-013 Anggaran — tiga tabel `Baru` *(26 November 2026, **`approved`**, `GATE-DESAIN-1201`)*
 
 Dasar: `ACC-DEC-185`..`199`; `02-backend-architecture.md` bagian 28. Pemilik: Accounting — `Budget`.
 Migration: `AddAccountingBudget` (dibuat Rizki sendiri; izin terpisah). Kolom warisan `IdentityModel`
@@ -887,3 +887,142 @@ Draft/Ditolak (`ACC-DEC-199` butir 3).
 | `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsPostable`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
 | `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `FiscalYear`, `PeriodMonth`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
 | `MstCostCenter` | Sudah ada (HR) | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`, `IsDelete` | `HumanResource/MasterData/Organization/Models/MstCostCenter.cs` |
+
+---
+
+## 24. Amendment ACC-FIN-008-05 Target pendapatan — nol tabel dan kolom berubah *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-200`..`210`; `02-backend-architecture.md` bagian 29. **Tidak ada tabel atau kolom yang ditambah
+maupun diubah, dan tidak ada migration.** Target lawan realisasi dihitung setiap permintaan dan tidak disimpan.
+
+### 24.1 Kolom yang dibaca
+
+| Tabel | Status | Kolom yang dipakai aturan target pendapatan | Model |
+|---|---|---|---|
+| `AccBudget` | Sudah ada | `Id`, `LegalEntityId`, `FiscalYear`, `VersionNo`, `BudgetStatus` (hanya `Approved`), `ApprovedAt`, `IsDelete` | `Budget/Models/AccBudget.cs` |
+| `AccBudgetLine` | Sudah ada | `BudgetId`, `AccountId`, `Amount01`..`Amount12`, `IsDelete` (`CostCenterId` tidak dipakai — dijumlah per akun) | `Budget/Models/AccBudgetLine.cs` |
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType` (hanya `Revenue`), `NormalBalance`, `IsActive`, `IsPostable`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `Status` (`Posted`), `AccountingDate`, `JournalTypeId`, `ReversalOfJournalId` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournalType` | Sudah ada | `Id`, kode `JT` | `MasterData/JournalType/Models/AccJournalType.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 24.2 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Target bulan, kumulatif, setahun per akun | Baris versi anggaran Disetujui, bertanda `NilaiBertanda` | Tidak — angka anggaran internal, tetapi **tidak** masuk log |
+| Realisasi bulan dan kumulatif per akun | Baris jurnal `Posted` tanpa `JT` dan pembaliknya | Tidak — tidak masuk log |
+| Selisih, capaian, sisa target | Rumus `02-backend-architecture.md` bagian 29.5 | Tidak — tidak masuk log |
+| Versi target berlaku | `AccBudget` Disetujui | Tidak — masuk teks log (nomor versi saja) |
+
+
+---
+
+## 25. Amendment ACC-FIN-008-06 Cakupan A — `AccChartOfAccount` `Diperbarui` (satu kolom) *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-212`..`215`, `224`; `02-backend-architecture.md` bagian 30. Pemilik: Accounting —
+`MasterData/ChartOfAccount`. Model: `Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/Models/AccChartOfAccount.cs`.
+Migration: `AddChartOfAccountTaxType` (dibuat Rizki sendiri; izin diberikan 2 Desember 2026).
+Rekap akun pajak tidak disimpan.
+
+### 25.1 Kolom baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index | Relasi | Perilaku hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|---|:---:|---|
+| `TaxType` | `int?` (`integer NULL`) | Tidak | `NULL` — **tanpa** `HasDefaultValue` | Enum `AccountTaxType`: `1` PPh 21, `2` PPh 22, `3` PPh 23, `4` PPh 4(2), `5` PPh 26, `6` PPh 25/29 (Badan), `7` PPN Masukan, `8` PPN Keluaran, `9` Pajak Lainnya | Tidak | — | — | Tidak | Jenis pajak milik akun ini. `NULL` = bukan akun pajak. Hanya pada akun Aset/Liabilitas yang menerima transaksi (`VAL-TAX-02`, `03`). Tidak diwariskan. Tidak diisi otomatis saat migration maupun rilis (`ACC-DEC-212`) |
+
+Tidak ada index baru: kolom hanya dibaca bersama akun satu badan hukum (puluhan sampai ratusan baris), tidak
+dipakai sebagai saringan berhalaman.
+
+**Audit dan concurrency.** Perubahan memakai kolom warisan `UpdateBy`/`UpdateDateTime` dan log
+`ChartOfAccount.TaxType` (nilai lama → baru). Tidak ada kolom versi dan tidak ada kunci baru (bagian 30.6 arsitektur
+backend, "Balapan").
+
+### 25.2 Kolom lama yang aturannya berubah
+
+| Kolom | Aturan lama | Aturan baru |
+|---|---|---|
+| `ParentAccountId` | FK ke akun sebadan hukum, tanpa lingkaran, berjenis sama, tidak mematahkan sub-klasifikasi turunan | + induk tidak boleh bertanda Jenis Pajak (`VAL-TAX-04`) |
+| `IsPostable` | Induk tidak boleh menerima transaksi | + tidak boleh dimatikan selama Jenis Pajak terisi (`VAL-TAX-03`) |
+
+### 25.3 Kolom yang dibaca rekap
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Diperbarui | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsActive`, `TaxType`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `JournalStatus` (`Posted`), `AccountingDate`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 25.4 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Saldo awal, debit, kredit, saldo akhir per akun bertanda | Baris jurnal `Posted`; tanda menurut jenis akun (bagian 30.7) | Tidak — angka internal, tetapi **tidak** masuk log |
+| Subtotal per Jenis Pajak × jenis akun | Jumlah baris kelompok | Tidak — tidak masuk log |
+| Jumlah akun bertanda dan jumlah kelompok | `AccChartOfAccount.TaxType` | Tidak — masuk teks log |
+
+Contoh isi baris sesudah PIC Pajak menandai (data samaran untuk nama, struktur nyata):
+
+| `AccountCode` | `AccountType` | `IsPostable` | `TaxType` | Masuk rekap |
+|---|---:|:---:|---|---|
+| 2-2000 | 2 | Tidak | `NULL` | Tidak — grup |
+| 2-2001 | 2 | Ya | `1` | Kelompok PPh 21 — Liabilitas |
+| 1-1201 | 1 | Ya | `3` | Kelompok PPh 23 — Aset |
+| 5-2004 | 5 | Ya | `NULL` | Tidak — Beban tidak boleh ditandai |
+
+
+## 26. Amendment ACC-FIN-002 Kunci grup COA per periode — dua tabel `Baru` *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-225`..`235`; `02-backend-architecture.md` bagian 31. Pemilik: Accounting — `AccountingPeriod`.
+Migration: `AddAccountGroupLock` (dibuat Rizki sendiri; izin ditanyakan saat `plan-module-delivery`). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada keduanya dan tidak diulang. Tidak ada kolom
+sensitif: tidak ada data pasien atau pegawai, tidak ada nominal.
+
+### 26.1 `AccAccountGroupLock` — kunci yang sedang berlaku
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum periode dan akun (`VAL-LCK-04`) | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | Periode bukan `Closed` saat dikunci (`VAL-LCK-06`) | FK `AccAccountingPeriod`; unique `(AccountingPeriodId, AccountId)` bersaring `"IsDelete" = false` | `Restrict` | Tidak | Kolom pertama unique dipakai penjaga jurnal |
+| `AccountId` | `uuid` | Ya | — | Akun grup (`VAL-LCK-05`) | FK `AccChartOfAccount`; index `AccountId` | `Restrict` | Tidak | Index dipakai pemeriksaan pindah induk |
+| `LockedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `LockedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak | `NULL` | ≤ 500, dipangkas | — | — | Tidak | Catatan saat mengunci |
+
+**Membuka kunci** menandai baris `IsDelete = true` dengan `DeleteBy` = pembuka dan `DeleteDateTime` = waktu buka;
+baris tidak dihapus. Mengunci lagi membuat baris baru. **Contoh:** 1-1000 November dikunci 11 Desember (baris A),
+dibuka 12 Desember (A ditandai), dikunci lagi 12 Desember sore (baris B) → riwayat memuat tiga baris.
+
+### 26.2 `AccAccountGroupLockHistory` — riwayat kunci dan buka
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `AccountGroupLockId` | `uuid` | Ya | — | Kunci yang dipasang atau dibuka | FK `AccAccountGroupLock`; index | `Restrict` | Tidak | Satu kunci = satu baris "Dikunci" dan paling banyak satu "Dibuka" |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity` | `Restrict` | Tidak | Disalin dari kunci |
+| `AccountingPeriodId` | `uuid` | Ya | — | — | FK `AccAccountingPeriod`; index `(AccountingPeriodId, ActionAt)` | `Restrict` | Tidak | Untuk daftar riwayat per periode |
+| `AccountId` | `uuid` | Ya | — | — | FK `AccChartOfAccount` | `Restrict` | Tidak | — |
+| `Action` | `integer` | Ya | — | Enum `AccountGroupLockAction` (`1` Dikunci, `2` Dibuka) | — | — | Tidak | `HasConversion<int>()` |
+| `ActionBy` | `uuid` | Ya | — | Pengguna login | Index | — | Tidak | — |
+| `ActionAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | Bagian index di atas | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak saat Dikunci; **Ya** saat Dibuka | `NULL` | ≤ 500; wajib 1–500 saat Dibuka (`VAL-LCK-09`) | — | — | Tidak | Catatan atau alasan |
+
+Baris riwayat tidak pernah diubah maupun dihapus (`ACC-DEC-233` butir 6). Tidak ada endpoint yang menyuntingnya.
+
+### 26.3 Tabel yang dibaca
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType`, `AccountLevel`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccAccountingPeriod` | Sudah ada | `Id`, `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournal` | Sudah ada | `Id`, `JournalNumber`, `AccountingPeriodId`, `AccountingDate`, `JournalStatus`, `JournalTypeId`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `LineNumber`, `AccountId`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AspNetUsers` (Identity) | Sudah ada | `Id`, `DisplayName`, `UserName`, `Email`, `UserCode` — nama pelaku untuk tampilan saja, tidak disimpan | Platform |
+
+---

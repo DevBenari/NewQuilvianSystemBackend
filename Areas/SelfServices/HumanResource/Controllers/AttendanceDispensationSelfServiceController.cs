@@ -34,6 +34,14 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Controllers
             _loggerService = loggerService;
         }
 
+        // BE-HRD-473: batas hari mundur (VR-PK-14), jenis, dan status untuk formulir pegawai; isi sama dengan metadata HR.
+        [HttpGet("filters/metadata")]
+        [ProducesResponseType(typeof(ApiResponse<DispensationFilterMetadataResponse>), StatusCodes.Status200OK)]
+        [AccessAction("Read", "Read My Attendance Dispensation", Description = "Melihat dispensasi milik sendiri", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MyAttendanceDispensation", "Read")]
+        public async Task<IActionResult> GetFilterMetadata(CancellationToken cancellationToken = default) =>
+            Ok(ApiResponse<DispensationFilterMetadataResponse>.Ok(await _service.GetMetadataAsync(cancellationToken), "Metadata dispensasi berhasil diambil."));
+
         [HttpGet]
         [ProducesResponseType(typeof(ApiResponse<PagedResult<DispensationResponse>>), StatusCodes.Status200OK)]
         [AccessAction("Read", "Read My Attendance Dispensation", Description = "Melihat dispensasi milik sendiri", AccessType = AccessTypes.Read, SortOrder = 1)]
