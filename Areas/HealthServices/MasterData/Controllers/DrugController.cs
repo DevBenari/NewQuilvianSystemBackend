@@ -119,11 +119,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         [ProducesResponseType(typeof(ApiResponse<DrugSummaryResponse>), StatusCodes.Status200OK)]
         [AccessAction("Read", "Read Drug", Description = "Melihat ringkasan drug", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("Drug", "Read")]
-        public async Task<IActionResult> GetSummary()
+        public async Task<IActionResult> GetSummary([FromQuery] string? categoryTypeCode = null)
         {
             var query = _dbContext.Set<MstDrug>()
                 .AsNoTracking()
                 .Where(x => !x.IsDelete);
+            query = ApplyCategoryTypeFilter(query, categoryTypeCode);
 
             var result = new DrugSummaryResponse
             {
@@ -467,6 +468,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var data = MapDetailResponse(entity, actorNames);
             await new DrugPharmacyReferenceService(_dbContext).FillDetailAsync(data);
+
+            // Jenis barang (DRUG/MEDICAL/GENERAL) dari tipe kategori; kategori tanpa tipe = DRUG.
+            data.CategoryTypeCode = await _dbContext.Set<MstDrugCategory>()
+                .AsNoTracking()
+                .Where(c => c.Id == entity.DrugCategoryId)
+                .Select(c => _dbContext.Set<MstCategoryType>()
+                    .Where(t => t.Id == c.CategoryTypeId)
+                    .Select(t => t.CategoryTypeCode)
+                    .FirstOrDefault())
+                .FirstOrDefaultAsync() ?? MstCategoryType.DrugCode;
 
             return Ok(ApiResponse<DrugDetailResponse>.Ok(
                 data,

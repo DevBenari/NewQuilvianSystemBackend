@@ -114,6 +114,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     public class DrugDetailResponse : DrugResponse
     {
         // ----- Profil barang (Katalog Barang). Semua opsional.
+        /// <summary>Jenis barang dari tipe kategori: DRUG, MEDICAL, atau GENERAL.</summary>
+        public string CategoryTypeCode { get; set; } = "DRUG";
         public string? CompoundingEligibility { get; set; }
         public string? UsageType { get; set; }
         public string? RepeatedUseProvision { get; set; }

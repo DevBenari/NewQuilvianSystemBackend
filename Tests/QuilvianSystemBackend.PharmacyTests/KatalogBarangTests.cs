@@ -1,0 +1,176 @@
+using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.Seeders;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.Services;
+using QuilvianSystemBackend.Tests.Pharmacy.Infrastructure;
+
+namespace QuilvianSystemBackend.Tests.Pharmacy
+{
+    /// <summary>
+    /// Task ClickUp "Master Barang & Gudang" (2026-12-03): Tipe Kategori logistik, profil obat
+    /// (Kelayakan Peracikan, Penggunaan Obat), dan spesifikasi Barang Medis/Umum.
+    /// </summary>
+    public class KatalogBarangTests
+    {
+        private static CreateDrugRequest Request(Action<CreateDrugRequest>? setup = null)
+        {
+            var request = new CreateDrugRequest { DrugCategoryId = Guid.NewGuid(), DrugName = "Kasa Steril" };
+            setup?.Invoke(request);
+            return request;
+        }
+
+        [Fact]
+        public void Profil_kosong_valid()
+            => Assert.Null(DrugItemProfile.Validate(Request()));
+
+        [Theory]
+        [InlineData("ALLOWED")]
+        [InlineData("not_allowed")]
+        [InlineData("CONDITIONAL")]
+        [InlineData("UNVERIFIED")]
+        public void Kelayakan_peracikan_yang_dikenal_valid(string value)
+            => Assert.Null(DrugItemProfile.Validate(Request(r => r.CompoundingEligibility = value)));
+
+        [Fact]
+        public void Kelayakan_peracikan_asing_ditolak()
+            => Assert.Contains("Kelayakan Peracikan", DrugItemProfile.Validate(Request(r => r.CompoundingEligibility = "XX")));
+
+        [Fact]
+        public void Penggunaan_obat_asing_ditolak()
+            => Assert.Contains("Penggunaan Obat", DrugItemProfile.Validate(Request(r => r.UsageType = "TRIPLE")));
+
+        [Fact]
+        public void Reusable_tanpa_maksimal_penggunaan_ditolak()
+            => Assert.Contains("Maksimal penggunaan", DrugItemProfile.Validate(Request(r => r.ReuseType = "REUSABLE")));
+
+        [Fact]
+        public void Reusable_dengan_maksimal_penggunaan_valid()
+            => Assert.Null(DrugItemProfile.Validate(Request(r => { r.ReuseType = "REUSABLE"; r.MaxUsageCount = 3; })));
+
+        [Fact]
+        public void Punya_kadaluarsa_tanpa_tanggal_ditolak()
+            => Assert.Contains("kadaluarsa", DrugItemProfile.Validate(Request(r => r.HasExpiryDate = true)));
+
+        [Fact]
+        public void Status_sterilisasi_asing_ditolak()
+            => Assert.Contains("Sterilisasi", DrugItemProfile.Validate(Request(r => r.SterilityStatus = "SEMI")));
+
+        [Theory]
+        [InlineData("ALLOWED", true)]
+        [InlineData("CONDITIONAL", true)]
+        [InlineData("NOT_ALLOWED", false)]
+        [InlineData("UNVERIFIED", false)]
+        public void Kelayakan_peracikan_menyinkronkan_kolom_lama(string value, bool expected)
+        {
+            var entity = new MstDrug { IsCompoundIngredientAllowed = !expected };
+            DrugItemProfile.Apply(entity, Request(r => r.CompoundingEligibility = value));
+            Assert.Equal(expected, entity.IsCompoundIngredientAllowed);
+        }
+
+        [Fact]
+        public void Kelayakan_kosong_tidak_mengubah_kolom_lama()
+        {
+            var entity = new MstDrug { IsCompoundIngredientAllowed = true };
+            DrugItemProfile.Apply(entity, Request());
+            Assert.True(entity.IsCompoundIngredientAllowed);
+            Assert.Null(entity.CompoundingEligibility);
+        }
+
+        [Fact]
+        public void Isian_bersyarat_dikosongkan_bila_syarat_tidak_terpenuhi()
+        {
+            var entity = new MstDrug();
+            DrugItemProfile.Apply(entity, Request(r =>
+            {
+                r.UsageType = "SINGLE_DOSE";
+                r.RepeatedUseProvision = "tidak boleh tersimpan";
+                r.ReuseType = "SINGLE_USE";
+                r.MaxUsageCount = 5;
+                r.HasExpiryDate = false;
+                r.ExpiryDate = new DateOnly(2030, 1, 1);
+            }));
+
+            Assert.Null(entity.RepeatedUseProvision);
+            Assert.Null(entity.MaxUsageCount);
+            Assert.Null(entity.ExpiryDate);
+            Assert.False(entity.HasExpiryDate);
+        }
+
+        [Fact]
+        public void Nilai_dinormalkan_ke_huruf_besar_dan_teks_dirapikan()
+        {
+            var entity = new MstDrug();
+            DrugItemProfile.Apply(entity, Request(r =>
+            {
+                r.SterilityStatus = " sterile ";
+                r.UsageType = "multiple_dose";
+                r.RepeatedUseProvision = "  tutup rapat  ";
+                r.SerialNumber = "  ";
+            }));
+
+            Assert.Equal("STERILE", entity.SterilityStatus);
+            Assert.Equal("MULTIPLE_DOSE", entity.UsageType);
+            Assert.Equal("tutup rapat", entity.RepeatedUseProvision);
+            Assert.Null(entity.SerialNumber);
+        }
+
+        [Fact]
+        public void Satuan_dispense_dan_dosis_kosong_mengikuti_satuan_dasar()
+        {
+            var baseUnit = Guid.NewGuid();
+            var request = Request(r => r.BaseUnitMeasurementId = baseUnit);
+            DrugItemProfile.DefaultUnitsFromBase(request);
+            Assert.Equal(baseUnit, request.DispenseUnitMeasurementId);
+            Assert.Equal(baseUnit, request.DefaultDoseUnitMeasurementId);
+        }
+
+        [Fact]
+        public void Satuan_dispense_yang_sudah_diisi_tidak_ditimpa()
+        {
+            var dispense = Guid.NewGuid();
+            var request = Request(r => { r.BaseUnitMeasurementId = Guid.NewGuid(); r.DispenseUnitMeasurementId = dispense; });
+            DrugItemProfile.DefaultUnitsFromBase(request);
+            Assert.Equal(dispense, request.DispenseUnitMeasurementId);
+        }
+
+        [Fact]
+        public async Task Seeder_mengisi_tiga_tipe_dan_enam_belas_kategori_secara_idempoten()
+        {
+            using var database = TestDatabase.Create();
+            var actor = Guid.NewGuid();
+
+            await using (var context = database.CreateContext())
+            {
+                await CategoryTypeSeeder.SeedAsync(context, actor);
+                await CategoryTypeSeeder.SeedAsync(context, actor);
+            }
+
+            await using var check = database.CreateContext();
+            var types = await check.Set<MstCategoryType>().Select(x => x.CategoryTypeCode).OrderBy(x => x).ToListAsync();
+            Assert.Equal(new[] { "DRUG", "GENERAL", "MEDICAL" }, types);
+
+            var categories = await check.Set<MstDrugCategory>().ToListAsync();
+            Assert.Equal(16, categories.Count);
+            Assert.All(categories, c => Assert.NotNull(c.CategoryTypeId));
+
+            var medicalId = await check.Set<MstCategoryType>().Where(x => x.CategoryTypeCode == "MEDICAL").Select(x => x.Id).SingleAsync();
+            Assert.Equal(4, categories.Count(c => c.CategoryTypeId == medicalId));
+        }
+
+        [Fact]
+        public async Task Master_tipe_kategori_menolak_kode_kembar()
+        {
+            using var database = TestDatabase.Create();
+            await using var context = database.CreateContext();
+            var service = new CategoryTypeService(context);
+
+            var first = await service.CreateAsync(new CreateCategoryTypeRequest { CategoryTypeCode = "drug", CategoryTypeName = "Kategori Obat" }, Guid.NewGuid());
+            Assert.Equal(CategoryTypeStatus.Success, first.Status);
+            Assert.Equal("DRUG", first.Entity!.CategoryTypeCode);
+
+            var duplicate = await service.CreateAsync(new CreateCategoryTypeRequest { CategoryTypeCode = "DRUG", CategoryTypeName = "Lain" }, Guid.NewGuid());
+            Assert.Equal(CategoryTypeStatus.DuplicateCode, duplicate.Status);
+        }
+    }
+}

@@ -211,6 +211,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
         }
 
+        /// <summary>Kategori obat = tipe DRUG atau kategori lama tanpa tipe.</summary>
+        private async Task<bool> IsDrugCategoryAsync(Guid drugCategoryId, CancellationToken cancellationToken)
+        {
+            var typeCode = await _dbContext.Set<MstDrugCategory>()
+                .AsNoTracking()
+                .Where(c => c.Id == drugCategoryId)
+                .Select(c => _dbContext.Set<MstCategoryType>()
+                    .Where(t => t.Id == c.CategoryTypeId)
+                    .Select(t => t.CategoryTypeCode)
+                    .FirstOrDefault())
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return typeCode == null || typeCode == MstCategoryType.DrugCode;
+        }
+
         public async Task<(bool IsValid, string? ErrorMessage)> ValidateRequestAsync(
             Guid? excludeId,
             CreateDrugRequest request,
@@ -287,13 +302,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             if (measurementIds.Count > 0)
             {
+                // Barang medis/umum boleh memakai satuan apa pun yang aktif (pcs, rim, roll, ...);
+                // syarat "satuan untuk obat" hanya berlaku untuk kategori obat.
+                var requiresDrugMeasurement = await IsDrugCategoryAsync(request.DrugCategoryId, cancellationToken);
                 var validMeasurementCount = await _dbContext.Set<MstMeasurement>()
                     .AsNoTracking()
                     .CountAsync(
                         x => measurementIds.Contains(x.Id)
                             && !x.IsDelete
                             && x.IsActive
-                            && x.IsForDrug,
+                            && (x.IsForDrug || !requiresDrugMeasurement),
                         cancellationToken);
 
                 if (validMeasurementCount != measurementIds.Count)
