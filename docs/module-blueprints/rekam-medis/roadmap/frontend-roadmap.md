@@ -164,7 +164,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-00` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 27 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Frontend punya cara memanggil API rekam medis, dengan penanganan galat yang seragam |
 | **Trace** | API contract `0.1.1`; arsitektur frontend bagian 5 |
 | **Reuse** | Pola `src/lib/services/health-services/clinical-management/`; `InstanceAxios`; pembungkus `unwrapApiResponse` |
@@ -184,7 +184,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-01` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas dapat melihat seluruh riwayat klinis seorang pasien lintas kunjungan dalam satu tempat, tanpa membuka kunjungan satu per satu |
 | **Trace** | `RM-DEC-002`, `RM-DEC-013`, `RM-DEC-018`; `RM-FE-001`, `RM-FE-006`, `RM-FE-008`, `RM-FE-009` |
 | **Reuse** | Pola pemuatan bertahap per bulan pada `use-doctor-cppt.js:372`; komponen tabel yang sudah ada |
@@ -200,7 +200,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-02` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 (dinormalkan 31 Agustus 2026 sesudah `BE-19`) — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas yang membuka rekam medis pasien di luar rawatannya diminta keperluan lebih dulu, dan tahu bahwa aksesnya dicatat |
 | **Trace** | `RM-DEC-005`, `RM-DEC-016`; `RM-FE-003` |
 | **Reuse** | Komponen modal atau drawer yang sudah ada — bentuknya `DEV_DISCRETION` |
@@ -220,7 +220,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-03` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Dokter dan perawat dapat menemukan catatannya sendiri yang belum ditandatangani, lalu menandatanganinya |
 | **Trace** | `RM-DEC-003`, `RM-DEC-021` |
 | **Reuse** | Pola daftar dan tabel yang sudah ada |
@@ -236,7 +236,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-04` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Koreksi atas catatan yang sudah terkunci tampil menempel pada catatan aslinya, sehingga pembaca melihat keduanya beserta urutannya |
 | **Trace** | `RM-DEC-004`, `RM-DEC-020`; `RM-FE-002`, `RM-FE-010` |
 | **Reuse** | `FE-01` |
@@ -256,7 +256,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-05` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Unit rekam medis dapat memeriksa akses yang perlu ditinjau, sehingga jejak akses berguna alih-alih hanya menumpuk |
 | **Trace** | `RM-DEC-005` |
 | **Reuse** | Pola daftar dengan penyaring yang sudah ada |
@@ -272,7 +272,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-06` |
-| **Status** | **`TERTAHAN BACKEND`** — dikoreksi 27 Agustus 2026. Bukan `SIAP`. Keenam endpoint master keperluan akses **belum ada**: `BE-09` menyelesaikan tabel `MstMedicalRecordAccessPurpose.cs` dan konfigurasi EF-nya, **bukan** controller-nya. Tidak ada `MedicalRecordAccessPurposeController` di seluruh source backend |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — dibuka `BE-20` (controller dan keenam endpoint); lihat tabel ringkasan milestone di atas. Dirapikan 3 Desember 2026; catatan semula (27 Agustus 2026): **`TERTAHAN BACKEND`** — Bukan `SIAP`. Keenam endpoint master keperluan akses **belum ada**: `BE-09` menyelesaikan tabel `MstMedicalRecordAccessPurpose.cs` dan konfigurasi EF-nya, **bukan** controller-nya. Tidak ada `MedicalRecordAccessPurposeController` di seluruh source backend |
 | **Outcome** | Unit rekam medis dapat mengubah daftar keperluan akses sendiri, tanpa meminta perubahan kode |
 | **Trace** | Arsitektur backend bagian 9; arsitektur frontend bagian 11.5; `RM-FE-016` |
 | **Reuse** | Pola layar master data pada `src/components/view/health-services/master-data/`. **Tidak perlu pola baru** |
@@ -292,7 +292,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-07` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas dapat mencapai layar rekam medis dari menu |
 | **Trace** | `RM-CAP-008`; `RM-FE-004`, `RM-FE-013`, `RM-FE-016`; arsitektur frontend bagian 10 |
 | **Reuse** | `src/utils/menu-sidebar/menu-items.jsx`. Kedalaman tiga tingkat sudah didukung — `subItems` sudah terdaftar pada `NESTED_MENU_KEYS`. **Tidak ada perubahan komponen sidebar yang diperlukan** |
@@ -308,7 +308,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-08` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Pengguna mendapat penjelasan yang dapat dipahami ketika terjadi gangguan, bukan pesan galat teknis |
 | **Trace** | Arsitektur frontend bagian 4; `RM-FE-012` |
 | **Reuse** | Pola penanganan galat yang sudah ada |
@@ -328,7 +328,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-09` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Empat aturan antarmuka yang berasal dari keputusan keamanan dan klinis terbukti berjalan, bukan hanya dinyatakan |
 | **Trace** | `AT-RM-39` sampai `AT-RM-42` |
 | **Reuse** | `tests/e2e/` yang sudah ada |

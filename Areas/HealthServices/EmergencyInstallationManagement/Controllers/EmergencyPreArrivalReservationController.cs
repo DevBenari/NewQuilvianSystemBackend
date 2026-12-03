@@ -38,17 +38,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
         private readonly EmergencyPreArrivalReservationService _service;
         private readonly LoggerService _loggerService;
         private readonly BillingAmbulanceChargeService _ambulanceChargeService;
+        private readonly BillingAmbulanceCoverageHintService _ambulanceCoverageHintService;
 
         public EmergencyPreArrivalReservationController(
             ApplicationDbContext dbContext,
             EmergencyPreArrivalReservationService service,
             LoggerService loggerService,
-            BillingAmbulanceChargeService ambulanceChargeService)
+            BillingAmbulanceChargeService ambulanceChargeService,
+            BillingAmbulanceCoverageHintService ambulanceCoverageHintService)
         {
             _dbContext = dbContext;
             _service = service;
             _loggerService = loggerService;
             _ambulanceChargeService = ambulanceChargeService;
+            _ambulanceCoverageHintService = ambulanceCoverageHintService;
         }
 
         // Pilihan form ambulans (jenis layanan, kategori jarak, tarif aktif dari Master Tarif). Memakai service Billing yang sama
@@ -62,6 +65,30 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
             var result = await _ambulanceChargeService.GetOptionsAsync(cancellationToken);
             return Ok(ApiResponse<AmbulanceChargeOptionsResponse>.Ok(
                 result, "Pilihan biaya ambulans berhasil diambil."));
+        }
+
+        // Petunjuk apakah biaya ambulans kemungkinan ditanggung asuransi pasien. BACA-SAJA dan informasi saja: belum ada kunjungan,
+        // jadi penanggung final belum ditetapkan dan tidak ada invoice/charge yang dibuat. Memakai kartu asuransi aktif pasien,
+        // aturan tanggungan, kontrak harga, dan pengaturan kategori ambulans. Respons tidak memuat nomor polis atau kartu.
+        [HttpGet("ambulance-insurance-hint")]
+        [ProducesResponseType(typeof(ApiResponse<AmbulanceCoverageHintResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("Read", "Read Emergency Pre-Arrival Reservation", Description = "Melihat data reservasi pra-kedatangan IGD", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("EmergencyPreArrivalReservation", "Read")]
+        public async Task<IActionResult> GetAmbulanceInsuranceHint(
+            [FromQuery] Guid patientId,
+            [FromQuery] Guid tariffId,
+            [FromQuery] DateTime? serviceDate = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (patientId == Guid.Empty)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Pasien wajib dipilih untuk melihat petunjuk asuransi."));
+            if (tariffId == Guid.Empty)
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Tarif ambulans wajib dipilih untuk melihat petunjuk asuransi."));
+
+            var result = await _ambulanceCoverageHintService.GetForPatientAsync(patientId, tariffId, serviceDate, cancellationToken);
+            return Ok(ApiResponse<AmbulanceCoverageHintResponse>.Ok(
+                result, "Petunjuk asuransi biaya ambulans berhasil diambil."));
         }
 
         [HttpGet("filters/metadata")]

@@ -58,6 +58,10 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
                 .HasConversion<int>()
                 .IsRequired(false);
 
+            entity.Property(x => x.TaxType)
+                .HasConversion<int>()
+                .IsRequired(false);
+
             entity.Property(x => x.EffectiveStartDate)
                 .HasColumnType("date")
                 .IsRequired(false);
