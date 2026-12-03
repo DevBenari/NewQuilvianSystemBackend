@@ -3,15 +3,15 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint ID | `PBJ-BP-001` |
-| Revisi peta | `2` — revisi 1 (audit penuh pertama, 12 November 2026) + impact scan `pemilihan-penyedia` (bagian 7, 26 November 2026) |
+| Revisi peta | `3` — revisi 1 (audit penuh pertama, 12 November 2026) + impact scan `pemilihan-penyedia` (bagian 7, 26 November 2026) + impact scan `kontrak-pelaksanaan` (bagian 8, 3 Desember 2026) |
 | Status | `draft` |
-| Revisi blueprint / keputusan | revisi `2` / `decision_revision 18` (`PBJ-DEC-001`..`081`) |
-| Masukan | BRD & PRD v1.0 DRAFT; `00-interview-decisions.md` (scope pass `pemilihan-penyedia` `PBJ-DEC-066`..`081`) |
-| Backend SHA | Revisi 1: `100c011d54147bb19ca4bd874fdfb200448ba46a`. Revisi 2: `d5fdc8faefb8724810fcd1fe42f9128a2fcc0ede` (branch `sukmagp`; working tree hanya berisi `00-interview-decisions.md` yang belum di-commit) |
-| Frontend SHA | Revisi 1: `763d665b2db3f31cf370ddba68623dc8aa57cf18`. Revisi 2: `3e538667994feba533d2c93a142a6f333092066d` (branch `sukmagpV2`, bersih) |
+| Revisi blueprint / keputusan | revisi `2` / `decision_revision 18` (`PBJ-DEC-001`..`081`); revisi 3: `decision_revision 23` (`PBJ-DEC-001`..`114`) |
+| Masukan | BRD & PRD v1.0 DRAFT; `00-interview-decisions.md` (scope pass `pemilihan-penyedia` `PBJ-DEC-066`..`081`); revisi 3: scope pass `kontrak-pelaksanaan` `PBJ-DEC-109`..`114` |
+| Backend SHA | Revisi 1: `100c011d54147bb19ca4bd874fdfb200448ba46a`. Revisi 2: `d5fdc8faefb8724810fcd1fe42f9128a2fcc0ede` (branch `sukmagp`; working tree hanya berisi `00-interview-decisions.md` yang belum di-commit). Revisi 3: `b6e8a7affde304f0648d9e723c2ac2953400b02a` (branch `sukmagp`, bersih) |
+| Frontend SHA | Revisi 1: `763d665b2db3f31cf370ddba68623dc8aa57cf18`. Revisi 2: `3e538667994feba533d2c93a142a6f333092066d` (branch `sukmagpV2`, bersih). Revisi 3: `9e5b174e2451628056847ad412ec1df263cbee2c` (branch `sukmagpV2`, bersih) |
 | Kontrak yang berlaku | `perencanaan-permintaan` set 1.0 (API 1.4, INT 1.1, PERM 1.3); `manajemen-vendor` set 1.1 |
-| Sifat audit | **Hanya membaca.** Tidak ada source aplikasi yang diubah. Database tidak disentuh |
-| Tanggal | 12 November 2026 (revisi 1); 26 November 2026 (revisi 2) |
+| Sifat audit | **Hanya membaca.** Tidak ada source aplikasi yang diubah. Database tidak disentuh. Revisi 3: query `SELECT` dalam transaksi `READ ONLY` di `QuilvianNewDevSukma` (jumlah baris PO/GR Finance) |
+| Tanggal | 12 November 2026 (revisi 1); 26 November 2026 (revisi 2); 3 Desember 2026 (revisi 3) |
 
 > **Baca bagian 7 lebih dulu** untuk kebutuhan `pemilihan-penyedia`. Status baris `PBJ-CAP-001`..`018` di bagian 3
 > adalah keadaan 12 November 2026; status terkininya untuk sub-modul ini ada di bagian 7.1.
@@ -206,3 +206,101 @@ Besar Farmasi kedaluwarsa sejak 16-11-2026."] }`.
 - **Belum ada:** daftar baris PR siap paket, rencana paket disetujui, cakupan evaluator per penugasan, master metode, checklist
   dokumen paket, baris registry submodule, menu 4 dan 6.
 - **Butuh keputusan:** `PBJ-OQ-039` (rencana paket sebagai sumber isi paket).
+
+---
+
+## 8. Impact scan `kontrak-pelaksanaan` — 3 Desember 2026
+
+### 8.0 Batas dan cara
+
+| Hal | Isi |
+| --- | --- |
+| Pemicu | Scope pass `kontrak-pelaksanaan` (`PBJ-DEC-109`..`114`). Revisi 2 peta ini menulis "kebutuhan `kontrak-pelaksanaan` tidak diperiksa", dan SHA-nya (`d5fdc8fa`/`3e5386679`) sudah tertinggal dua sub-modul |
+| Source | Backend `b6e8a7af` (branch `sukmagp`, bersih); frontend `9e5b174e2` (branch `sukmagpV2`, bersih) |
+| Diperiksa | (1) entity kontrak, SPK, termin, addendum, BAST, NCR, pemeriksaan di semua `Areas`; (2) PO/GR Finance: model, endpoint, query, izin, jumlah data di dev; (3) register aset; (4) komitmen pagu; (5) `Wfl`: gateway, penerap status, linimasa, definisi; (6) nomor dokumen; (7) lampiran; (8) vendor dan kelayakan; (9) paket `ORDERED`; (10) registry prefix; (11) menu dan halaman FE |
+| Cara | `rg`/`grep` terarah, membaca model/service/controller yang relevan, query `SELECT` dalam transaksi `READ ONLY` di `QuilvianNewDevSukma` |
+| Tidak diperiksa | Perilaku runtime; notifikasi (`PBJ-CAP-017` tetap `Unknown`); integrasi BLM ujung-ke-ujung (`FIN-OQ-141`); tanda tangan elektronik |
+| Sifat | Hanya membaca. Tidak ada source, database, atau konfigurasi yang diubah |
+
+### 8.1 Status terkini baris lama yang dipakai `kontrak-pelaksanaan`
+
+| ID | Status 26 Nov | Status 3 Des | Bukti (`@b6e8a7af` / `@9e5b174e2`) | Arti bagi `kontrak-pelaksanaan` |
+| --- | --- | --- | --- | --- |
+| `PBJ-CAP-001` Mesin persetujuan | `Reuse with adapter` | `Reuse with adapter` | `BE/.../ProcurementManagement/Common/Services/ProcurementApprovalGateway.cs#SubmitAsync`, `#WithdrawAsync`, `#CloseReturnedAsync`; `.../ProcurementWorkflowLifecycleHandler.cs#IProcurementWorkflowStatusApplier`; kondisi langkah `.../Common/Constants/ProcurementWorkflowCodes.cs` (`PBJ_OVER_HPS`, `PBJ_METHOD_OUT_OF_RANGE`) | Kontrak dan addendum memakai pola yang sama dengan paket dan penetapan: satu penerap status per jenis dokumen. Definisi `Wfl` kontrak/addendum belum ada (lihat `PBJ-CAP-036`) |
+| `PBJ-CAP-003` Nomor dokumen | `Ready to reuse` | `Ready to reuse` | `BE/.../Common/Constants/ProcurementNumberSeries.cs` (prefix `PR`, `RKB`, `RPK`, `KTL`, `UBV`, `PKT`, `RFQ`; `ResetPolicy = Never`); `NumberSeriesAllocator` membuat deret pada alokasi pertama (`BE-PBJ-PS-001` D-6) | Tambah prefix SPK/kontrak, addendum, BAST, NCR; tanpa seeder deret |
+| `PBJ-CAP-004` Lampiran | `Extend` | `Reuse with adapter` | `BE/.../Common/Services/ProcurementAttachmentService.cs`; titik perluasan `.../IProcurementDocumentAccessProvider.cs` dan `.../IProcurementAttachmentCategoryPolicy.cs` (dibangun `BE-PBJ-PS-006`) | Arsip kontrak dan foto NCR cukup menambah jenis dokumen beserta penyedia akses dan aturan kategori; tidak perlu penyimpanan berkas baru |
+| `PBJ-CAP-005` Jejak audit | `Ready to reuse` | `Ready to reuse` | `BE/.../Common/Services/ProcurementDocumentHistoryWriter.cs`; `.../ProcurementDocumentHistoryActions.cs` | Riwayat kontrak, addendum, BAST, NCR |
+| `PBJ-CAP-007` Cakupan per unit | `Reuse with adapter` | `Reuse with adapter` | `BE/.../Common/Services/ProcurementDataScopeService.cs#ResolveAsync` | Kontrak mewarisi unit dari baris PR paket (pola cakupan paket, `BE-PBJ-PS-005` D-5) |
+| `PBJ-CAP-009`/`010` Identitas dan status vendor | `Ready to reuse` | `Ready to reuse` | `MstSupplier` dan `SupplierProcurementStatusService` tanpa perubahan perilaku | Kontrak memakai vendor penetapan; status blokir tidak menghentikan kontrak berjalan (`PBJ-DEC-054`) |
+| `PBJ-CAP-014` PO menurut nomor | `Extend` | `Extend` | `BE/.../FinanceManagement/Purchasing/DTOs/FinancePurchaseOrderDtos.cs#PurchaseOrderQuery` (hanya `SupplierId`, `Status`, `DateFrom`, `DateTo`, halaman); unik `IX_FinPurchaseOrder_PONumber`; jalur `Purchasing` **0 commit** sejak `d5fdc8fa`; `FinPurchaseOrder` di dev **0 baris** | Monitoring pesanan (menu 8) hanya dapat menampilkan nomor PO yang dicatat paket sampai Finance menambah pencarian nomor dan data BLM masuk |
+| `PBJ-CAP-015` Kuantitas diterima | `Reuse with adapter` | `Reuse with adapter` | `GET /api/v1/corporate/finance-management/purchasing/purchase-orders/{id}/document-trail`; `FinGoodsReceiptItem.ReceivedQuantity`, `AcceptedBaseQuantity` | Bergantung pada `PBJ-CAP-014`; di dev belum ada data untuk diuji |
+| `PBJ-CAP-016` Ditagih dan dibayar | `Reuse with adapter` | `Reuse with adapter` | Bagian `INVOICES`/`PAYMENTS` pada `document-trail` | Status bayar termin dibaca dari sini (`PBJ-DEC-012`); belum dapat dicocokkan selama PO tidak dapat dicari menurut nomor |
+| `PBJ-CAP-018` Menu FE | `Missing` (menu 4 dan 6) | `Missing` (menu 7, 8, 9) | `FE/src/utils/menu-sidebar/menu-items.jsx`: tidak ada butir Pengadaan untuk menu 7–9; Finance sudah punya "Pesanan Pembelian (PO)" `/finance/purchasing/purchase-orders` (`FinancePurchaseOrder : Read`) dan "Penerimaan Barang" `/finance/purchasing/goods-receipts` (`FinanceGoodsReceipt : Read`) beserta `/finance/purchasing/monitoring` | Submenu "Purchase Order (PO)" (menu 7) dan "Serah Terima Barang" (menu 9) yang hanya membaca dapat menunjuk halaman Finance atau tampilan baca Pengadaan — perlu keputusan (`PBJ-OQ-052`) |
+
+### 8.2 Kemampuan baru yang dibutuhkan `kontrak-pelaksanaan`
+
+| ID | Kebutuhan (keputusan) | Pemilik | Bukti (`@b6e8a7af` / `@9e5b174e2`) | Status | Gap / penghubung | Risiko |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-CAP-031` | SPK, Kontrak, Termin, Addendum, Arsip (`PBJ-DEC-012`, `111`, `112`) | `kontrak-pelaksanaan` | Tidak ada entity kontrak pengadaan di `Areas` mana pun. Yang ada berbeda domain: kontrak kerja pegawai `BE/Areas/Corporate/HumanResource/LifecycleManagement/Models/HrdContractDecision.cs` dan sejenisnya; **SPK RKK** kredensial tenaga klinis `BE/.../CredentialingManagement/Models/TrxSpkRkkIssuance.cs`; piutang cicilan `BE/.../FinanceManagement/Receivable/Models/FinReceivableInstallmentPlan.cs` | `Missing` | Model baru di sub-modul ini. Istilah "SPK" sudah dipakai HR untuk Surat Penugasan Klinis; nama kelas memakai prefix `Prc` sehingga tidak bentrok, tetapi label layar perlu jelas | Salah baca istilah SPK antara HR dan Pengadaan |
+| `PBJ-CAP-032` | Pemeriksaan, Serah Terima Pengerjaan, BAST, NCR, Penyelesaian (`PBJ-DEC-013`) | `kontrak-pelaksanaan` | Tidak ada BAST/NCR pengadaan. `BE/Areas/Corporate/AssetManagement/Register/Models/AstAssetHandover.cs` adalah **Berita Acara Penyerahan aset antar unit** (lokasi dan penanggung jawab), bukan serah terima dari vendor; `OffboardingHandoverController` milik HR | `Missing` | Model baru; tidak memakai ulang `AstAssetHandover` | Nama "Berita Acara" dipakai dua modul dengan arti berbeda |
+| `PBJ-CAP-033` | Monitoring: jadwal kirim, progres jasa, keterlambatan, perubahan jadwal, kendala (K-09, `PBJ-DEC-114`) | `kontrak-pelaksanaan` | Tidak ada data jadwal kirim atau progres jasa di Pengadaan. `FE/src/app/finance/purchasing/monitoring/page.jsx` (`purchasing-monitoring-view.jsx`) memantau dokumen pembelian Finance, bukan jadwal kontrak | `Missing` | Model baru; kuantitas diterima dibaca dari `PBJ-CAP-015` bila sudah ada data | Data penerimaan Finance di dev kosong |
+| `PBJ-CAP-034` | Paket `ORDERED` beserta vendor, nilai penetapan, barang, sumber per unit, nomor PO (`PBJ-DEC-111`) | `pemilihan-penyedia` | `pemilihan-penyedia/contracts/integration-contract.md` baris `kontrak-pelaksanaan` → `ProcurementPackageService.GetOrderedAsync` "bentuk akhir dikunci saat `kontrak-pelaksanaan` dirancang"; metode itu **belum ada** di `BE/.../Sourcing/Services/ProcurementPackageService.cs`; status `ProcurementStatuses.Package.Ordered` ada | `Extend` | Satu metode baca di service pemilik paket (pola `PBJ-PP-INT`), dikunci saat desain | Bila dibaca langsung dari tabel `PrcPackage*`, melanggar kepemilikan data |
+| `PBJ-CAP-035` | Penyesuaian komitmen pagu saat addendum disetujui (`PBJ-DEC-009`, `109`) | `perencanaan-permintaan` | `BE/.../Planning/Services/ProcurementBudgetCommitmentService.cs#CommitAsync` (idempoten per garis pagu × jenis × dokumen sumber: memanggil ulang memperbarui nilai), `#ReleaseAsync`, `#FindCurrentLineageAsync`; `perencanaan-permintaan/contracts/integration-contract.md` sudah menyebut `kontrak-pelaksanaan` sebagai pemanggil | `Reuse with adapter` | Nilai addendum harus dibagi per sumber unit seperti penerap penetapan (`BE-PBJ-PS-013`, sisa pembulatan ke sumber terakhir). Perlu keputusan jenis dokumen sumber: memperbarui komitmen `PBJ_PACKAGE_AWARD` atau melepasnya lalu mencatat `PBJ_CONTRACT` (`PBJ-OQ-051`) | Komitmen ganda bila penetapan dan kontrak sama-sama aktif |
+| `PBJ-CAP-036` | Persetujuan kontrak dan addendum (`PBJ-DEC-007`, `109`) | Mesin `Wfl` + penerap di sub-modul ini | Definisi `PBJ-*` yang ada: `PBJ-PR`, `PBJ-PR-MENDESAK`, `PBJ-RKB`, `PBJ-RPK`, `PBJ-PAGU`, `PBJ-VND-BLOKIR`, `PBJ-VND-BUKA`, `PBJ-PKT-PERSIAPAN`, `PBJ-PKT-PENETAPAN` (tidak ada kontrak/addendum); `ProcurementApprovalTimelineService` mengenal 7 jenis dokumen lewat `switch` | `Reuse with adapter` | Dua definisi baru (tidak aktif sampai SOP, pola `PBJ-DEC-038`), penerap status, cabang linimasa, penyedia akses dokumen persetujuan | Matriks nyata menunggu `PBJ-OQ-019` |
+| `PBJ-CAP-037` | Nomor SPK/kontrak, addendum, BAST, NCR (`PBJ-CAP-003`) | Platform `Num` | Pola `ProcurementNumberSeries` | `Ready to reuse` | Konstanta kunci dan prefix baru | — |
+| `PBJ-CAP-038` | Arsip kontrak dan foto NCR (`PBJ-DEC-012`, `013`) | `perencanaan-permintaan` (`Common`) | `PBJ-CAP-004` baris 8.1 | `Reuse with adapter` | Jenis dokumen `PBJ_*` baru, penyedia akses, aturan kategori; dokumen berisi harga (kontrak bernilai) mengikuti `ReadPrice` atau aturan baru | Nilai kontrak bocor lewat berkas bila kategorinya tidak ditutup |
+| `PBJ-CAP-039` | Mencocokkan nomor GR manual ke GR Finance (`PBJ-DEC-113`) | Finance Management | `BE/.../Purchasing/Models/FinGoodsReceipt.cs` (`GRNumber` ≤ 50, unik `IX_FinGoodsReceipt_GRNumber`, `PurchaseOrderId`, `SourceSystem`); `BE/.../Purchasing/DTOs/*GoodsReceiptQuery` hanya `PurchaseOrderId`, `SupplierId`, `Status`; `FinanceGoodsReceiptsController` (`FinanceGoodsReceipt : Read`); `FinGoodsReceipt` di dev **0 baris**; `FinPurchasingInboundMessage` **0 baris** | `Extend` | Pencocokan otomatis butuh pencarian menurut nomor GR di Finance (bukan milik Pengadaan) dan data BLM yang masuk (`FIN-OQ-141`). Sampai itu, nomor GR disimpan sebagai teks tanpa FK | Nomor salah ketik baru ketahuan saat pencocokan |
+| `PBJ-CAP-040` | Folder submodule untuk `kontrak-pelaksanaan` | Registry prefix | `BE/docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md` baris 55–60: `Procurement`, `Planning`, `Request`, `Common`, `Vendor`, `Sourcing` — tidak ada submodule kontrak | `Missing` | Pendaftaran submodule baru sebelum model pertama (`QBE-MOD-002`, pola `PBJ-DEC-063`/`096`); nama folder diputuskan pemilik (`PBJ-OQ-049`) | Implementasi terblokir `QBE-MOD-002` tanpa baris registry |
+| `PBJ-CAP-041` | Data keterlambatan dan NCR untuk evaluasi vendor per kontrak (`PBJ-DEC-044`) | `manajemen-vendor` (pembaca) | `manajemen-vendor/contracts/integration-contract.md`: "evaluasi per kontrak akan menulis `CONTRACT`" (`S-V7`) | `Reuse with adapter` | Sub-modul ini menyediakan data baca; penulisan nilai tetap di `manajemen-vendor` | — |
+| `PBJ-CAP-042` | Hubungan BAST barang jenis Aset dengan register aset | AssetManagement | `BE/.../AssetManagement/Register/Models/AstAsset.cs` (`PurchaseOrderId`, `GoodsReceiptId`, `GoodsReceiptNumber` → `FinPurchaseOrder`/`FinGoodsReceipt`); `AssetRecordService.Draft.cs` mengisi dari GR Finance | `Unknown` | Register aset mengambil sumber dari GR Finance, bukan dari Pengadaan. Belum diputuskan apakah BAST aset di Pengadaan perlu memberi tanda/rujukan ke register aset (`PBJ-OQ-050`) | Aset tercatat sebelum pemeriksaan Pengadaan selesai |
+
+### 8.3 Kontrak as-is yang menjadi titik sentuh
+
+#### Corporate / Finance Management / Purchasing / Goods Receipt
+
+Base `api/v1/corporate/finance-management/purchasing/goods-receipts`; `[AccessController("CORPORATE_FINANCE_MANAGEMENT_GOODS_RECEIPT", …)]`.
+
+| Method | Path | Kegunaan | Hak akses |
+| --- | --- | --- | --- |
+| `GET` | `/` | Daftar GR; saringan `PurchaseOrderId`, `SupplierId`, `Status` (tanpa nomor GR) | `FinanceGoodsReceipt : Read` |
+| `GET` | `/{id}` | Detail GR | `FinanceGoodsReceipt : Read` |
+| `GET` | `/{id}/document-trail` | Jejak dokumen GR | `FinanceGoodsReceipt : Read` |
+| `POST` | `/`, `PUT /{id}`, `POST /{id}/cancel` | Ditulis Finance/BLM | Bukan untuk Pengadaan (`PBJ-DEC-001`) |
+
+Purchase Order: lihat bagian 4 (tidak berubah sejak revisi 1).
+
+#### Service milik sub-modul lain yang akan dipanggil
+
+| Pemilik | Service | Status |
+| --- | --- | --- |
+| `perencanaan-permintaan` | `ProcurementBudgetCommitmentService.FindCurrentLineageAsync` / `CommitAsync` / `ReleaseAsync` | Ada; `kontrak-pelaksanaan` sudah tercantum di `PBJ-PP-INT` |
+| `perencanaan-permintaan` (`Common`) | `ProcurementApprovalGateway`, `ProcurementAttachmentService`, `ProcurementDocumentHistoryWriter`, `ProcurementDataScopeService`, `ProcurementApprovalTimelineService` | Ada; butuh jenis dokumen baru |
+| `pemilihan-penyedia` | `ProcurementPackageService.GetOrderedAsync` | **Belum ada**; dikunci saat desain sub-modul ini |
+| `manajemen-vendor` | Penulisan evaluasi `SourceType = CONTRACT` | Rencana `S-V7` |
+
+### 8.4 Conflict, Unknown, dan pertanyaan penutup
+
+Tidak ditemukan Conflict kepemilikan: tidak ada modul lain yang sudah memiliki kontrak, BAST, atau NCR pengadaan.
+
+| ID | Jenis | Pertanyaan | Pemilik | Memblokir |
+| --- | --- | --- | --- | --- |
+| `PBJ-OQ-049` | Open Question | Nama folder/submodule registry untuk `kontrak-pelaksanaan` (mis. `ProcurementManagement / Contract`) | Pengguna sesi | `IMPLEMENTATION` (`QBE-MOD-002`); tidak memblokir `DESIGN` |
+| `PBJ-OQ-050` | Unknown → Open Question | Apakah BAST barang jenis Aset perlu dirujuk register aset (AssetManagement), atau register aset tetap hanya dari GR Finance? | Pengguna sesi; pemilik AssetManagement | `DESIGN` titik sentuh aset |
+| `PBJ-OQ-051` | Open Question | Saat addendum mengubah nilai: perbarui komitmen penetapan (`PBJ_PACKAGE_AWARD`), atau lepas lalu catat komitmen kontrak (`PBJ_CONTRACT`)? | Pengguna sesi | `DESIGN` addendum (bersama `PBJ-OQ-043`) |
+| `PBJ-OQ-052` | Open Question | Submenu "Purchase Order (PO)" (menu 7) dan "Serah Terima Barang" (menu 9) yang hanya membaca: tautan ke halaman Finance yang sudah ada, atau tampilan baca di Pengadaan? | Pengguna sesi | `DESIGN` frontend menu 7 dan 9 |
+| `PBJ-UNK-002` | Unknown | Data PO/GR Finance di dev kosong (0 baris) dan integrasi BLM belum berjalan (`FIN-OQ-141`); pembacaan kuantitas diterima dan status bayar tidak dapat diuji | Finance | `LATER SLICE` pencocokan otomatis; tidak memblokir pencatatan manual (`PBJ-DEC-113`) |
+
+Pertanyaan `PBJ-OQ-049`..`052` dicatat ke log keputusan pada closure pass `grill-me`, bersama `PBJ-OQ-043`..`048`.
+
+### 8.5 Ringkasan
+
+- **Reuse:** mesin persetujuan, nomor, lampiran, riwayat, cakupan unit, vendor, komitmen pagu, dan pembacaan PO/GR Finance —
+  semuanya lewat titik perluasan yang sudah dibangun dua sub-modul sebelumnya.
+- **Baru di sub-modul ini:** kontrak/SPK/termin/addendum/arsip (`PBJ-CAP-031`), pemeriksaan/BAST/NCR/penyelesaian
+  (`PBJ-CAP-032`), monitoring jadwal dan kendala (`PBJ-CAP-033`).
+- **Perluasan di pemilik lain:** `GetOrderedAsync` di `pemilihan-penyedia` (`PBJ-CAP-034`); pencarian nomor PO/GR di Finance
+  (`PBJ-CAP-014`, `039`) — tidak memblokir karena nomor dicatat manual.
+- **Prasyarat implementasi:** baris registry submodule (`PBJ-CAP-040`).
+- **Pemicu impact scan tambahan:** `Areas/Corporate/FinanceManagement/Purchasing/**` (pencarian nomor PO/GR),
+  `Areas/Corporate/AssetManagement/Register/**` (rujukan BAST), `.../Sourcing/Services/ProcurementPackageService.cs`
+  (`GetOrderedAsync`), dan `manajemen-vendor/contracts/integration-contract.md` (`S-V7`).

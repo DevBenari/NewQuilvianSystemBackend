@@ -198,3 +198,84 @@ G-06 ditutup (kontrak 1.1 `approved`). G-05 diputuskan; penutupannya menunggu ap
 | 3 Desember 2026 | K-4 sebagian (G-05) | `BE-PBJ-PS-016` ✅: `PUT /procurement-packages/{id}/evaluators` menolak akun baru yang bukan calon (422 `PBJ-VAL-150`); uji runtime 11/11 `PASS` (`AT-PS-19`); [laporan](../task/report/backend/BE-PBJ-PS-016.md) | `build-module-backend` |
 
 G-05 tertutup. Bagian pemilik keamanan pada K-4 masih terbuka; K-1..K-3, K-5, K-7 juga masih terbuka.
+
+---
+
+## 9. Pemeriksaan ulang 3 Desember 2026 (sesudah `BE-PBJ-PS-016`)
+
+| Field | Nilai |
+| --- | --- |
+| Source yang diperiksa | Backend `b6e8a7af` (branch `sukmagp`), frontend `9e5b174e2` (branch `sukmagpV2`); keduanya bersih, tanpa perubahan belum di-commit |
+| Cara | Read-only: riwayat dan diff Git sejak `c2e29200`/`df22c4e92`, hash 18 masukan dan artefak terhadap manifest, pencocokan roadmap (kartu, grafik, kolom `Dependency`), hitung endpoint dan atribut akses, query `SELECT` di `QuilvianNewDevSukma` dalam transaksi `READ ONLY`. Build dan uji runtime **tidak** diulang: satu-satunya perubahan kode sejak audit pertama adalah `BE-PBJ-PS-016`, yang sudah diuji 11/11 pada build yang sama isinya |
+| Kontrak yang berlaku | `PBJ-PS-API` 1.2, `-VAL` 1.1, `-PERM` 1.1, `-TEST` 1.2 (`PBJ-DEC-106`, `107`); `-STATE` 1.1, `-INT` 1.1, `-MVP` 1.1 |
+| Keputusan | `PBJ-DEC-066`..`097`, `105`..`107` untuk sub-modul ini (`decision_revision` 21) |
+| Verdict sub-modul | **Tetap `READY_WITH_CONDITIONS`** |
+| Verdict modul | **Tetap `NOT_READY`** — `kontrak-pelaksanaan` belum dimulai |
+
+**Ringkasnya:** semua pekerjaan dokumen dan kode yang bisa diselesaikan tim pengembang sudah selesai. Yang tersisa adalah
+konfigurasi oleh admin, keputusan pemilik keamanan, dan UAT oleh pengguna bisnis. **Contoh:** hari ini Teknisi IPSRS tetap tidak
+melihat menu "Evaluasi Teknis", karena belum ada jabatan nyata yang diberi izin Sourcing. Itu tugas admin Akses Role (K-2), bukan
+task kode.
+
+### 9.1 Dampak perubahan source sejak audit pertama
+
+| Repository | Perubahan sejak `c2e29200` / `df22c4e92` | Dampak pada bukti |
+| --- | --- | --- |
+| Backend | 2 berkas kode: `ProcurementPackagePreparationService.cs` (penegakan calon evaluator) dan `ProcurementPackagesController.cs` (atribut Swagger 422), keduanya milik `BE-PBJ-PS-016`. 19 berkas dokumen | Bukti `BE-PBJ-PS-016` (11/11) berlaku. Kode lain tidak bergerak, sehingga bukti task lain tidak basi |
+| Frontend | 2 berkas komentar `FE-PBJ-PS-008` (`menu-items.jsx`, `procurement-constants.jsx`) | Tidak mengubah perilaku |
+
+Pemeriksaan pendukung:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Hash masukan dan artefak terhadap manifest sub-modul | 18 / 18 cocok |
+| Laporan task | 24 / 24 ada (`BE-PBJ-PS-001`..`016`, `FE-PBJ-PS-001`..`008`) |
+| Roadmap backend | 16 kartu ✅; grafik 15 pasangan prasyarat = kolom `Dependency`; semua node ✅ |
+| Roadmap frontend | 8 kartu ✅; grafik 16 pasangan prasyarat = kolom `Dependency`; semua node ✅ |
+| Endpoint dan akses | 82 endpoint, 82 `[AccessPermission]`; 0 `AllowAnonymous`/`IsInRole` di `Sourcing` |
+| Uji penerimaan | 48 / 48 `AT-PS` berbukti `PASS` (47 sebelumnya + `AT-PS-19`); `UAT-PS` 0 / 14 |
+
+### 9.2 Keadaan gap
+
+| ID | Status 3 Desember 2026 (ulang) | Bukti |
+| --- | --- | --- |
+| G-01 | **Terbuka** | `PBJ-PKT-PERSIAPAN` dan `PBJ-PKT-PENETAPAN` masih `Draft`, tidak aktif; 0 matriks aktif |
+| G-02 | **Terbuka** | Metode aktif hanya `PEMBANDINGAN_PENAWARAN_CONTOH` dan `PENUNJUKAN_LANGSUNG_CONTOH`, keduanya `IsSample` |
+| G-03 | **Terbuka** | 37 aksi Sourcing terdaftar; 0 pasangan unit × jabatan nyata (di luar unit `TEST-*`) yang diberi izin |
+| G-04 | **Terbuka** | `owners.security` masih "belum ditetapkan" |
+| ~~G-05~~ | Ditutup | `PBJ-DEC-107`; `BE-PBJ-PS-016` ✅ (`AT-PS-19`, runtime 11/11) |
+| ~~G-06~~ | Ditutup | `PBJ-PS-API` 1.1 `approved` (`PBJ-DEC-106`), 1.2 `approved` (`PBJ-DEC-107`); label "Rencana (belum tersedia)" sudah diselaraskan |
+| G-07 | Tetap (diterima apa adanya) | Penetapan pada paket batal tetap `APPROVED` sebagai riwayat; layar memberi pesan khusus. Belum ada permintaan pemilik untuk mengubahnya |
+| ~~G-08~~ | Ditutup | Manifest, peta modul, PRD (`PBJ-PS-MVP` 1.1), dan arsitektur frontend diselaraskan `PBJ-DEC-105`; catatan kecil di G-12 |
+| G-09 | **Terbuka** | UAT 0 / 14 |
+| G-10 | Tetap (backlog) | Presisi menit waktu terima, tanpa batas waktu evaluasi, paket tanpa kriteria disimpulkan Lulus, tab Penetapan mencari dengan nomor |
+| ~~G-11~~ | Ditutup | Semua perubahan di-commit: backend `48a754db`, `b6e8a7af`; frontend `9e5b174e2` |
+| ~~G-12~~ (baru; ditutup 3 Desember 2026, `manage-module-blueprint`: manifest sub-modul dan modul kini mencatat `b6e8a7af`/`9e5b174e2`) | Dokumentasi, tidak memblokir | Manifest sub-modul dan modul masih mencatat SHA `c2e29200`/`df22c4e92`; HEAD kini `b6e8a7af`/`9e5b174e2`. Selisihnya hanya kode `BE-PBJ-PS-016` dan komentar `FE-PBJ-PS-008`. Arahkan ke `manage-module-blueprint` |
+| ~~G-13~~ (baru; ditutup 3 Desember 2026, `PBJ-DEC-108`: `data/data-dictionary.md` bagian 9 dan arsitektur backend as-built) | Dokumentasi, tidak memblokir | `data/data-dictionary.md` belum memuat delta kolom dari laporan backend (`CriterionNo` menggantikan `SortOrder`, `SortOrder` metode tidak dibuat, index unik parsial, FK `MstSupplier` pada penawaran). Kontrak API 1.1 bagian 7 sudah menyebutnya. Arahkan ke `design-business-module` |
+
+### 9.3 Keadaan syarat
+
+| No | Status | Keterangan |
+| ---: | --- | --- |
+| K-1 | **Terbuka** | Matriks `PBJ-PKT-*` dari SOP lalu aktifkan (G-01) |
+| K-2 | **Terbuka** | Bundel izin `PBJ-DEC-080` di Akses Role (G-03) |
+| K-3 | **Terbuka** | Metode dan batas nilai SOP (G-02) |
+| K-4 | Sebagian | Penegakan `PUT /evaluators` selesai (`PBJ-DEC-107`, `BE-PBJ-PS-016`); pemilik keamanan belum ditunjuk (G-04) |
+| K-5 | **Terbuka** | UAT-PS 0 / 14 (G-09) |
+| K-6 | Selesai | Kontrak API 1.1/1.2 `approved`; manifest diselaraskan |
+| K-7 | Selesai | Commit `48a754db`, `b6e8a7af` (backend) dan `9e5b174e2` (frontend) |
+
+**Skor diperbarui:** backend 16 / 16 task, kontrak dan kode selaras; frontend 8 / 8; verifikasi penerimaan 48 / 48 `AT-PS`, 0 / 14
+`UAT-PS`; integrasi 6 / 6 terbukti di dev, 0 / 2 alur `Wfl` dikonfigurasi produksi; fondasi 5 / 7 (G-01, G-02).
+
+**Pemeriksaan tingkat modul:** tidak berubah — 0 kemampuan yatim (13 / 13 punya pemilik), 0 tabel bertuan ganda.
+`perencanaan-permintaan` dan `manajemen-vendor` tetap `READY_WITH_CONDITIONS`; `kontrak-pelaksanaan` `NOT_STARTED`.
+
+### 9.4 Langkah berikutnya
+
+1. **Product Owner + admin `Wfl`:** isi dan aktifkan matriks `PBJ-PKT-PERSIAPAN`/`PENETAPAN` (K-1).
+2. **Admin Akses Role:** terapkan bundel `PBJ-DEC-080`, termasuk `ProcurementTechnicalEvaluation : Evaluate` untuk jabatan evaluator (K-2).
+3. **Product Owner + admin Pengaturan Pengadaan:** ganti metode contoh dengan metode SOP (K-3).
+4. **Product Owner:** tunjuk pemilik keamanan (K-4), lalu jadwalkan UAT `UAT-PS-01`..`14` (K-5).
+5. Opsional, dokumen: `manage-module-blueprint` untuk SHA manifest (G-12); `design-business-module` untuk kamus data (G-13).
+6. Sesudah K-1..K-5: `verify-module-readiness` untuk sign-off. Sub-modul berikutnya: `kontrak-pelaksanaan` lewat `grill-me`.

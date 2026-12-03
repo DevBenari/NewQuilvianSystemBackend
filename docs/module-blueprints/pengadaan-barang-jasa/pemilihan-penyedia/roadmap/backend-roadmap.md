@@ -3,11 +3,11 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `pemilihan-penyedia` (`approved`, `PBJ-DEC-095`) |
-| Revisi roadmap | `2` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Revisi 2 (3 Desember 2026) menambah `BE-PBJ-PS-016` untuk `PBJ-DEC-107`; task revisi 1 tidak berubah |
-| Tanggal | 26 November 2026 (revisi 1); 3 Desember 2026 (revisi 2) |
-| Kontrak | set `1.0`: `PBJ-PS-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`); `PBJ-PP-INT` 1.2. Revisi 2: `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, `PBJ-PS-TEST` 1.2 (`approved`, `PBJ-DEC-107`) dan `02-backend-architecture.md` bagian 13 |
-| Keputusan | `PBJ-DEC-066`..`096`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-FE-004` (`decision_revision 19`). Revisi 2: `PBJ-DEC-107`, `PBJ-AC-037` (`decision_revision 21`) |
-| SHA | BE `45b22777` (branch `sukmagp`; catatan approval 26 November 2026 masih di working tree), FE `3e5386679` (branch `sukmagpV2`). Revisi 2: BE `c2e29200`, FE `df22c4e92` |
+| Revisi roadmap | `3` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Revisi 2 (3 Desember 2026) menambah `BE-PBJ-PS-016` untuk `PBJ-DEC-107`; revisi 3 (3 Desember 2026) menambah `BE-PBJ-PS-017` untuk `PBJ-PS-INT` 1.2 (`PBJ-DEC-140`). Task sebelumnya tidak berubah |
+| Tanggal | 26 November 2026 (revisi 1); 3 Desember 2026 (revisi 2 dan 3) |
+| Kontrak | set `1.0`: `PBJ-PS-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`); `PBJ-PP-INT` 1.2. Revisi 2: `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, `PBJ-PS-TEST` 1.2 (`approved`, `PBJ-DEC-107`) dan `02-backend-architecture.md` bagian 13. Revisi 3: `PBJ-PS-INT` 1.2 (`approved`, `PBJ-DEC-140`) dengan bentuk masukan/keluaran di `../../kontrak-pelaksanaan/contracts/integration-contract.md` bagian 2 |
+| Keputusan | `PBJ-DEC-066`..`096`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-FE-004` (`decision_revision 19`). Revisi 2: `PBJ-DEC-107`, `PBJ-AC-037` (`decision_revision 21`). Revisi 3: `PBJ-DEC-111`, `116`, `117`, `126`, `137`, `140` (`decision_revision 26`) |
+| SHA | BE `45b22777` (branch `sukmagp`; catatan approval 26 November 2026 masih di working tree), FE `3e5386679` (branch `sukmagpV2`). Revisi 2: BE `c2e29200`, FE `df22c4e92`. Revisi 3: BE `b6e8a7af`, FE `9e5b174e2` |
 | Hash masukan | Lihat `../blueprint-manifest.md` (`input_hashes`, `artifact_hashes`) |
 | Repository target | `NewQuilvianSystemBackend` |
 | Registry | Submodule `ProcurementManagement / Sourcing` (`Prc`) `ACTIVE` (`PBJ-DEC-096`); master di `MasterData` (`Mst`) |
@@ -41,8 +41,8 @@ di roadmap ini, bukan di roadmap `perencanaan-permintaan`. Ketiganya wajib membu
 
 ## Grafik Urutan Dependency
 
-Grafik dipotong menjadi empat blok supaya lebar baris tetap di bawah 100 karakter. `BE-PBJ-PS-006`, `BE-PBJ-PS-007`, dan
-`BE-PBJ-PS-010` pada blok berikutnya adalah node yang sama (sambungan), bukan task baru.
+Grafik dipotong menjadi lima blok supaya lebar baris tetap di bawah 100 karakter. `BE-PBJ-PS-006`, `BE-PBJ-PS-007`,
+`BE-PBJ-PS-010`, `BE-PBJ-PS-013`, dan `BE-PBJ-PS-014` pada blok berikutnya adalah node yang sama (sambungan), bukan task baru.
 
 Blok 1 — fondasi, paket draf, lampiran:
 
@@ -70,7 +70,18 @@ Blok 4 — revisi 2, penegakan calon evaluator (`PBJ-DEC-107`):
 BE-PBJ-PS-007 ✅ ─> BE-PBJ-PS-016 ✅
 ```
 
-Jumlah pasangan prasyarat → task: **15** (blok 1: 5, blok 2: 4, blok 3: 5, blok 4: 1), sama dengan isi kolom `Dependency`.
+Blok 5 — revisi 3, empat metode untuk `kontrak-pelaksanaan` (`PBJ-PS-INT` 1.2):
+
+```text
+BE-PBJ-PS-013 ✅ ─┐
+                  │
+BE-PBJ-PS-014 ✅ ─┴─> BE-PBJ-PS-017
+```
+
+`BE-PBJ-PS-017` ditunggu `BE-PBJ-KP-004` dan `BE-PBJ-KP-010` di `../../kontrak-pelaksanaan/roadmap/backend-roadmap.md`;
+roadmap itu menggambarnya sebagai cermin `[PS]`.
+
+Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 4, blok 3: 5, blok 4: 1, blok 5: 2), sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -89,6 +100,7 @@ Jumlah pasangan prasyarat → task: **15** (blok 1: 5, blok 2: 4, blok 3: 5, blo
 | 13 | `BE-PBJ-PS-013` | `BE-PBJ-PS-014` ✅ — 30 November 2026 |
 | 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` ✅ |
 | 15 | `BE-PBJ-PS-007` | `BE-PBJ-PS-016` ✅ — 3 Desember 2026; revisi 2. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan; nomor gelombang mengikuti urutan penambahan, bukan kedalaman dependency |
+| 16 | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | `BE-PBJ-PS-017` — revisi 3. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan, paralel dengan gelombang 1–2 roadmap `kontrak-pelaksanaan` |
 
 Rantainya sengaja lurus. Setiap tahap membutuhkan data tahap sebelumnya agar kriterianya dapat diuji lewat API: penawaran
 butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Frontend berjalan sejajar sejak master siap
@@ -101,6 +113,9 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 - `MVP-PS2` = 009–011 (`PS-03`, `PS-04`).
 - `MVP-PS3` = 012–015 (`PS-05`, `PS-06`, ditambah pecah dan batal paket).
 - Revisi 2: `BE-PBJ-PS-016` memperkuat `PS-04` (evaluasi teknis) sebelum pemakaian nyata; syarat kesiapan K-4 (`G-05`).
+- Revisi 3: `BE-PBJ-PS-017` masuk gelombang `MVP-KP0` sub-modul `kontrak-pelaksanaan` (`../../kontrak-pelaksanaan/04-prd-to-mvp.md`
+  bagian 20), bukan gelombang MVP `pemilihan-penyedia`. Task ini ada di roadmap ini karena perubahannya milik
+  `pemilihan-penyedia` (data paket dan penetapan).
 
 **Penyimpangan urutan yang disengaja.** Kriteria tetap sama, hanya waktu pembuktiannya yang bergeser:
 
@@ -129,6 +144,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | `BE-PBJ-PS-014` | Nomor PO tercatat; unit peminta melihat paketnya | `PBJ-DEC-011`, `079`, `080`; `PBJ-ASM-009`; FR-PS-050, 051 | API `purchase-order`, `request-summary`; VAL-145, 146 | — | Catat nomor PO (`ORDERED`), ringkasan paket per PR tanpa harga | `BE-PBJ-PS-013` | `AT-PS-50`, `51`; `request-summary` tanpa field harga | API, DB; aktor Unit Peminta | — | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-014.md)) |
 | `BE-PBJ-PS-015` ✅ | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | ✅ ([laporan](../task/report/backend/BE-PBJ-PS-015.md)) |
 | `BE-PBJ-PS-016` | Server hanya menerima calon evaluator baru | `PBJ-DEC-107`; `PBJ-AC-037`; FR-PS-030; kesiapan `G-05` | API 1.2 `PUT /{id}/evaluators`; VAL 1.1 `PBJ-VAL-150`; PERM 1.1 §4; arsitektur §13 | Kueri calon `GetEvaluatorOptionsAsync` | Satu metode pemegang izin `Evaluate` untuk daftar calon dan penolakan; `UpdateEvaluatorsAsync` menolak akun baru bukan calon (422) | `BE-PBJ-PS-007` | `AT-PS-19`; regresi `AT-PS-30`, `E1`..`E4` | QBE, build, API + DB; aktor non-SuperAdmin, izin jabatan lewat API Akses Role lalu dikembalikan | Daftar calon dan penolakan wajib satu sumber; tanpa migration | Kriteria + regresi + laporan | ✅ 3 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-PS-016.md)) |
+| `BE-PBJ-PS-017` | `kontrak-pelaksanaan` membaca paket `ORDERED` dan mengubah komitmen penetapan lewat service pemilik | `PBJ-DEC-111`, `116`, `117`, `126`, `137`, `140`; `PBJ-CAP-034`, `035` | `PBJ-PS-INT` 1.2 bagian akhir; `PBJ-KP-INT` 1.0 §2 | Pembagian per sumber `AllocateAsync` di `ProcurementAwardService`, `ProcurementBudgetCommitmentService`, `ProcurementBudgetService.GetRemainingByCategoryAsync` | 4 metode publik di `ProcurementPackageService` dan `ProcurementAwardService`; pembagian komitmen satu sumber dengan penerap penetapan; tanpa endpoint dan migration | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | Kriteria kartu (1)–(4); regresi `AT-PS-40`, `45`, `52`..`54` | QBE, build, review kode, uji runtime regresi | Mengubah alur penetapan yang sudah ✅; dipakai `kontrak-pelaksanaan` | Kriteria + regresi + laporan | Belum dikerjakan |
 
 ## Kartu task
 
@@ -298,11 +314,28 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | DoD | Kriteria + regresi + laporan `task/report/backend/BE-PBJ-PS-016.md` |
 | **Status** | ✅ **SELESAI 3 Desember 2026.** `UpdateEvaluatorsAsync` menolak akun baru yang bukan calon (422 `PBJ-VAL-150`, menyebut namanya); evaluator lama tidak diperiksa ulang; daftar calon dan penolakan memakai satu metode `GetEvaluateHolderIdsAsync`. Tanpa migration. Build pengguna `PASS` (DLL 3 Desember 2026 11.23), QBE Strict `PASS` 2 berkas. Uji runtime 7184/`QuilvianNewDevSukma` 11/11 `PASS`: `AT-PS-19` (a)–(d), urutan pemeriksaan (409 `PBJ-VAL-090` dan 400 lebih dulu), pencabutan izin lewat API Akses Role, evaluator yang dilepas lalu ditambah lagi, 403 tanpa `Update`; regresi `E1`..`E4` amandemen `BE-PBJ-PS-007` tercakup. Dikecualikan dengan alasan: regresi `AT-PS-30` (service evaluasi tidak disentuh) dan layar `FE-PBJ-PS-003` (frontend tidak berubah). Fixture dan matriks `Wfl` uji dibersihkan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-016.md) |
 
+### `BE-PBJ-PS-017` — Empat metode untuk kontrak-pelaksanaan (revisi 3)
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Sub-modul `kontrak-pelaksanaan` dapat menyalin paket yang sudah dipesan dan mengubah komitmen pagu penetapan sesudah addendum atau pemutusan, tanpa menulis tabel `pemilihan-penyedia` secara langsung. Pembagian komitmen per unit tetap memakai aturan yang sama dengan penetapan |
+| Requirement / decision | `PBJ-DEC-111` (kontrak dari paket `ORDERED`), `116`, `137` (pratinjau melewati sisa pagu), `117` (realokasi sesudah addendum), `126` (komitmen = nilai ber-BAST sesudah pemutusan), `140` (`PBJ-PS-INT` 1.2 disetujui); `PBJ-CAP-034`, `035` |
+| Kontrak | `PBJ-PS-INT` 1.2 bagian akhir (`../contracts/integration-contract.md`); bentuk masukan dan keluaran di `../../kontrak-pelaksanaan/contracts/integration-contract.md` bagian 2 |
+| Reuse | Pembagian per sumber (`AllocateAsync`, privat di `ProcurementAwardService`) yang dipakai penerap `PBJ_PACKAGE_AWARD`; `ProcurementBudgetCommitmentService`; `ProcurementBudgetService.GetRemainingByCategoryAsync`; pencarian garis pagu berlaku (pola `PBJ-DEC-094`) |
+| Cakupan | (1) `ProcurementPackageService.GetOrderedAsync(packageId)`: salinan paket `ORDERED` (penetapan disetujui, barang, harga akhir penawaran terpilih, unit sumber, nomor PO), `null` bila bukan `ORDERED`, tanpa cakupan pengguna. (2) `ListOrderedAsync(departmentIds, search, page, size)`: ringkasan paket `ORDERED` tanpa harga. (3) `ProcurementAwardService.PreviewCommitmentReallocationAsync(awardId, amountByPackageItemId)`: komitmen baru per garis pagu dan tanda melewati sisa pagu (sisa = pagu berlaku − komitmen aktif lain di luar paket ini), tanpa menulis. (4) `ReallocateCommitmentAsync(awardId, amountByPackageItemId, actorUserId)`: menulis komitmen `PBJ_PACKAGE_AWARD` baru dalam transaksi pemanggil; mengembalikan pesan galat bila garis pagu tidak ada. Pembagian per sumber di (3), (4), dan penerap penetapan memakai **satu** metode bersama |
+| Di luar cakupan | Endpoint, controller, DTO publik; migration; perubahan status paket atau penetapan; pemanggil di `kontrak-pelaksanaan` (`BE-PBJ-KP-004`, `010`, `011`) |
+| Dependency | `BE-PBJ-PS-013` ✅ (penetapan dan pembagian komitmen), `BE-PBJ-PS-014` ✅ (paket `ORDERED` dan nomor PO) |
+| Acceptance criteria | (1) QBE Strict `PASS` dan build berhasil. (2) Review kode terhadap `PBJ-PS-INT` 1.2: `GetOrderedAsync` mengembalikan `null` untuk paket bukan `ORDERED`; `ListOrderedAsync` tidak memuat field harga; `PreviewCommitmentReallocationAsync` tidak menulis apa pun; `ReallocateCommitmentAsync` tidak memanggil `SaveChanges` sendiri. (3) Regresi penetapan sesudah pembagian dipindah ke metode bersama: `AT-PS-40` dan `45` menghasilkan komitmen per unit yang sama (contoh 27.500.000 + 13.750.000 = 41.250.000). (4) Regresi batal paket `AT-PS-52`..`54` melepas komitmen seperti sebelumnya. Bukti fungsional keempat metode lewat pemanggilnya dicatat di `BE-PBJ-KP-004` (`AT-KP-02`), `BE-PBJ-KP-010` (`AT-KP-31`, `32`, `35`), dan `BE-PBJ-KP-011` (`AT-KP-43`); bukti itu tidak menahan ✅ task ini |
+| Verifikasi | QBE Strict; build oleh pengguna; review kode; uji runtime regresi penetapan dan batal paket dengan matriks `Wfl` uji yang dicabut sesudahnya |
+| Risiko / pemilik | Menyentuh alur penetapan yang sudah ✅; bila pembagian penetapan dan realokasi memakai dua sumber, komitmen sesudah addendum bisa berbeda dari penetapan. Pemilik: builder backend; pemilik `pemilihan-penyedia` = pengguna sesi |
+| DoD | Kriteria + regresi + laporan `task/report/backend/BE-PBJ-PS-017.md` |
+| **Status** | Belum dikerjakan |
+
 ## Tidak masuk roadmap ini
 
 - Wajib evaluasi teknis per kategori (`PBJ-DEC-089`) — `POST-MVP`.
 - Laporan "direncanakan vs dipaketkan" dan `GetPackagedQuantityByNeedPlanLineKeysAsync` — `POST-MVP`.
-- `GetOrderedAsync` untuk `kontrak-pelaksanaan` — dikunci saat sub-modul itu dirancang.
+- Pemanggil empat metode `PBJ-PS-INT` 1.2 (kontrak, addendum, pemutusan) — roadmap `kontrak-pelaksanaan`.
 - Pencocokan nomor PO ke PO Finance — menunggu `PBJ-CAP-014` dan `FIN-OQ-141`.
 - Notifikasi aktif di luar `Wfl` — menunggu `PBJ-OQ-015`.
 - Pengisian matriks persetujuan nyata dan aktivasi definisi `PBJ-PKT-*` — tindakan admin `Wfl` dari SOP (`PBJ-OQ-019`), bukan task kode.

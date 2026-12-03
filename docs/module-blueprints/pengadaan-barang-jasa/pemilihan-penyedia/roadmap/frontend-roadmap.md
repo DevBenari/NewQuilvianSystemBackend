@@ -6,6 +6,7 @@
 | Revisi roadmap | `1` · status `draft` |
 | Tanggal | 26 November 2026 |
 | Revisi 2 backend | 3 Desember 2026: roadmap backend revisi 2 menambah `BE-PBJ-PS-016` (`PBJ-DEC-107`). **Tidak ada task frontend baru**: pemilih evaluator `FE-PBJ-PS-003` ✅ sudah hanya mengirim calon dari `evaluator-options`, dan 422 `PBJ-VAL-150` ditampilkan lewat penanganan galat yang ada |
+| Revisi 3 backend | 3 Desember 2026: roadmap backend revisi 3 menambah `BE-PBJ-PS-017` (empat metode server untuk `kontrak-pelaksanaan`, `PBJ-DEC-140`). **Tidak ada task frontend baru** di roadmap ini; tombol "Buat Kontrak" dan "Status pelaksanaan" di Detail Paket dikerjakan `FE-PBJ-KP-002` dan `003` di roadmap `kontrak-pelaksanaan` |
 | Kontrak | set `1.0` (`PBJ-PS-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md` |
 | Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE; **nama 11 submenu menu 4 dan 6 menunggu `PBJ-OQ-038`**), `PBJ-FE-004` (standar layar daftar), `PBJ-FE-003` (invariant: harga tertutup, tombol tersembunyi bukan pengganti cek server); rupa lain `PBJ-FE-002` `DEV_DISCRETION` |
 | SHA | FE `3e5386679` (branch `sukmagpV2`), BE `45b22777` |

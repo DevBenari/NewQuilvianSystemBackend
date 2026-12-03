@@ -1,0 +1,126 @@
+# Kontrak & Pelaksanaan — Traceability Requirement
+
+| Field | Nilai |
+| --- | --- |
+| Blueprint | `PBJ-BP-001` revisi 2 · `kontrak-pelaksanaan` (`approved`, `PBJ-DEC-140`, 3 Desember 2026) |
+| Revisi roadmap | `1` · `draft` · 3 Desember 2026 |
+| Kontrak | set `1.0` (`approved`): `PBJ-KP-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP`; `PBJ-PS-INT` 1.2 |
+| Keputusan | `PBJ-DEC-109`..`141`, `PBJ-AC-038`..`045` (`decision_revision 26`) |
+| SHA | BE `b6e8a7af`, FE `9e5b174e2` |
+| Hash masukan | `../blueprint-manifest.md` |
+
+Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
+task di roadmap `pemilihan-penyedia`.
+
+**Status task (3 Desember 2026):** 0 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
+`BE-PBJ-PS-017` [PS] juga belum dikerjakan.
+
+## 1. Functional requirement → task
+
+| Requirement | Keputusan | Desain / kontrak | Task BE | Task FE | Bukti yang diharapkan |
+| --- | --- | --- | --- | --- | --- |
+| FR-KP-001 aturan SPK/Kontrak berkonfigurasi | `PBJ-DEC-112` | API §Contract Type Rule; VAL §2 | `BE-PBJ-KP-001`, `002` | `FE-PBJ-KP-001` | `UAT-KP-01`; tumpang tindih 409 |
+| FR-KP-002 aturan contoh `IsSample` | `PBJ-OQ-042` | Arsitektur §10 | `BE-PBJ-KP-001` | `FE-PBJ-KP-001` (penanda "Contoh") | `AT-KP-64` |
+| FR-KP-010 kontrak dari paket `ORDERED` | `PBJ-DEC-111`, `115`, `122` | API buat; VAL-161, 162; `PBJ-PS-INT` 1.2 | `BE-PBJ-KP-004`, `BE-PBJ-PS-017` [PS] | `FE-PBJ-KP-002` | `AT-KP-01`, `02`, `03`; `UAT-KP-03` |
+| FR-KP-011 jenis dari aturan | `PBJ-DEC-112` | VAL-163 | `BE-PBJ-KP-002`, `004` | `FE-PBJ-KP-002` | `AT-KP-02`, `04` |
+| FR-KP-012 data minimum, tahap, termin | `PBJ-DEC-012`, `128`, `129` | Kamus data; VAL-164..166 | `BE-PBJ-KP-003`, `004` | `FE-PBJ-KP-002` | `AT-KP-05` |
+| FR-KP-013 persetujuan `PBJ-KTR` | `PBJ-DEC-007`, `130` | STATE §1; arsitektur §8 | `BE-PBJ-KP-006` | `FE-PBJ-KP-003` | `AT-KP-06`, `07`, `08`; `UAT-KP-02` |
+| FR-KP-020 monitoring | `PBJ-DEC-114`, `119`, `136` | API `stages`, `issues`, `schedule-changes` | `BE-PBJ-KP-007` | `FE-PBJ-KP-004` | `AT-KP-11`; `UAT-KP-04` |
+| FR-KP-021 geser jadwal | `PBJ-DEC-119` | VAL-167 | `BE-PBJ-KP-007` | `FE-PBJ-KP-004` | `AT-KP-10`; `UAT-KP-05` |
+| FR-KP-022 termin "syarat terpenuhi" | `PBJ-DEC-118`, `135` | STATE termin | `BE-PBJ-KP-007`, `008` | `FE-PBJ-KP-004` | `AT-KP-12`, `13` |
+| FR-KP-030 pemeriksaan barang dan jasa | `PBJ-DEC-113`, `129` | VAL-172..174 | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` | `AT-KP-21`, `24`, `27` |
+| FR-KP-031 pemeriksa ≠ pencatat | `PBJ-DEC-122` | VAL-171 | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` | `AT-KP-20`; `UAT-KP-07` |
+| FR-KP-032 BAST dan NCR awal | `PBJ-DEC-120`, `134`, `138` | VAL-175 | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` | `AT-KP-22`, `23`; `UAT-KP-06` |
+| FR-KP-033 tutup NCR | `PBJ-DEC-120` | VAL-179 | `BE-PBJ-KP-009` | `FE-PBJ-KP-006` | `AT-KP-25` |
+| FR-KP-040 addendum barang yang ada | `PBJ-DEC-116`, `133`, `137` | VAL-166, 168..170 | `BE-PBJ-KP-010` | `FE-PBJ-KP-007` | `AT-KP-30`, `33`, `34`; `UAT-KP-09` |
+| FR-KP-041 langkah "melewati pagu" | `PBJ-DEC-116`, `137` | Arsitektur §8; `PBJ-PS-INT` 1.2 | `BE-PBJ-KP-010`, `BE-PBJ-PS-017` [PS] | `FE-PBJ-KP-007` | `AT-KP-31`; `UAT-KP-08` |
+| FR-KP-042 realokasi komitmen | `PBJ-DEC-117` | `PBJ-PS-INT` 1.2 | `BE-PBJ-KP-010`, `BE-PBJ-PS-017` [PS] | — | `AT-KP-32`, `35` |
+| FR-KP-050 penyelesaian | `PBJ-DEC-120`, `121`, `132` | STATE §1; VAL-176 | `BE-PBJ-KP-011` | `FE-PBJ-KP-008` | `AT-KP-40`, `41`, `42`; `UAT-KP-10` |
+| FR-KP-051 pemutusan | `PBJ-DEC-126`, `127` | Arsitektur §8; `PBJ-PS-INT` 1.2 | `BE-PBJ-KP-011`, `BE-PBJ-PS-017` [PS] | `FE-PBJ-KP-008` | `AT-KP-43`, `44`; `UAT-KP-11` |
+| FR-KP-060 nilai tertutup | `PBJ-DEC-131` | PERM §2, §6 | `BE-PBJ-KP-004`, `005`, `010` | `FE-PBJ-KP-003` | `AT-KP-50`; `UAT-KP-12` |
+| FR-KP-061 tampilan baca PO/GR | `PBJ-DEC-125` | API `purchasing-references` | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` | `AT-KP-52` |
+| FR-KP-062 arsip kontrak | `PBJ-DEC-012`, `128` | PERM §4 | `BE-PBJ-KP-005` | `FE-PBJ-KP-003` | Kriteria kartu `BE-PBJ-KP-005` — **coverage gap** (bagian 6) |
+
+## 2. Keputusan approval desain → task
+
+| Keputusan | Isi singkat | Task |
+| --- | --- | --- |
+| `PBJ-DEC-132` | Status akhir di kontrak; paket tetap `ORDERED`; "Status pelaksanaan" di Detail Paket | `BE-PBJ-KP-003`, `011`; `FE-PBJ-KP-003` |
+| `PBJ-DEC-133` | Addendum hanya barang yang ada | `BE-PBJ-KP-010`; `FE-PBJ-KP-007` |
+| `PBJ-DEC-134` | Pemeriksaan + BAST satu simpan; koreksi lewat pembatalan | `BE-PBJ-KP-008`, `009`; `FE-PBJ-KP-005` |
+| `PBJ-DEC-135` | Syarat "BAST ke-n" = jumlah BAST berlaku ≥ n | `BE-PBJ-KP-008` |
+| `PBJ-DEC-136` | Progres jasa, kendala, tanda jatuh tempo | `BE-PBJ-KP-007`; `FE-PBJ-KP-004` |
+| `PBJ-DEC-137` | Satu addendum berjalan; arti melewati sisa pagu | `BE-PBJ-KP-010`, `BE-PBJ-PS-017` [PS]; `FE-PBJ-KP-007` |
+| `PBJ-DEC-138` | Pemeriksa alkes/obat lewat izin; batch di GR Finance; arsip tidak dihapus | `BE-PBJ-KP-008`; tindakan admin Akses Role |
+| `PBJ-DEC-139` | Bundel peran | Penanda izin di setiap task backend; penerapan oleh admin |
+| `PBJ-DEC-140` | Desain dan `PBJ-PS-INT` 1.2 | Seluruh task; `BE-PBJ-PS-017` [PS] |
+| `PBJ-DEC-141` | Registry `Contract` `ACTIVE` | `BE-PBJ-KP-001` (`AT-KP-60`) |
+
+## 3. Matriks uji → task
+
+| Uji | Task BE | Task FE |
+| --- | --- | --- |
+| `AT-KP-01`..`05` | `BE-PBJ-KP-004` | `FE-PBJ-KP-002` (`01`, `02`, `05`) |
+| `AT-KP-06`..`08` | `BE-PBJ-KP-006` | `FE-PBJ-KP-003` (`07`, `08`) |
+| `AT-KP-10`, `11`, `13` | `BE-PBJ-KP-007` | `FE-PBJ-KP-004` |
+| `AT-KP-12` | `BE-PBJ-KP-008` | — |
+| `AT-KP-20`..`24`, `26`, `27` | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` (`20`, `21`, `22`) |
+| `AT-KP-25` | `BE-PBJ-KP-009` | `FE-PBJ-KP-006` |
+| `AT-KP-30`..`35` | `BE-PBJ-KP-010` | `FE-PBJ-KP-007` (`30`, `31`, `33`, `34`) |
+| `AT-KP-40`..`44` | `BE-PBJ-KP-011` | `FE-PBJ-KP-008` |
+| `AT-KP-50` | `BE-PBJ-KP-004` (kontrak, termin), `010` (addendum) | `FE-PBJ-KP-003` |
+| `AT-KP-51` | `BE-PBJ-KP-004` | — |
+| `AT-KP-52` | `BE-PBJ-KP-008` (API) | `FE-PBJ-KP-005` |
+| `AT-KP-60` | `BE-PBJ-KP-001` | — |
+| `AT-KP-61` | Setiap task backend | Setiap task frontend (build pengguna) |
+| `AT-KP-62` | `BE-PBJ-KP-001` (master), `003` | — |
+| `AT-KP-63` | — | `FE-PBJ-KP-008` |
+| `AT-KP-64` | `BE-PBJ-KP-001` | — |
+
+Seluruh 39 baris `AT-KP` punya task pemilik.
+
+## 4. Skenario UAT → task
+
+| UAT | Task |
+| --- | --- |
+| `UAT-KP-01` | `BE-PBJ-KP-002`, `FE-PBJ-KP-001` |
+| `UAT-KP-02`, `03` | `BE-PBJ-KP-004`, `006`; `FE-PBJ-KP-002`, `003` |
+| `UAT-KP-04`, `05` | `BE-PBJ-KP-007`; `FE-PBJ-KP-004` |
+| `UAT-KP-06`, `07` | `BE-PBJ-KP-008`; `FE-PBJ-KP-005` |
+| `UAT-KP-08`, `09` | `BE-PBJ-KP-010`; `FE-PBJ-KP-007` |
+| `UAT-KP-10`, `11` | `BE-PBJ-KP-011`; `FE-PBJ-KP-008` |
+| `UAT-KP-12` | `BE-PBJ-KP-004`; `FE-PBJ-KP-003` |
+
+Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan pada `verify-module-readiness`.
+
+## 5. Definition of Done → task
+
+| Butir DoD (`04-prd-to-mvp.md` bagian 19) | Task |
+| --- | --- |
+| Registry `Contract` `ACTIVE` sebelum model pertama | `BE-PBJ-KP-001` |
+| Satu paket dari `ORDERED` sampai kontrak `COMPLETED` di dev | `BE-PBJ-KP-004`, `006`, `008`, `011` |
+| Pemeriksa ≠ pencatat; pengaju ≠ penyetuju | `BE-PBJ-KP-008`, `006` |
+| Komitmen = nilai kontrak sesudah addendum; = nilai ber-BAST sesudah pemutusan | `BE-PBJ-KP-010`, `011`, `BE-PBJ-PS-017` [PS] |
+| NCR kritis menahan penyelesaian tanpa pengecualian | `BE-PBJ-KP-011` |
+| Nilai tertutup tanpa izin baca harga | `BE-PBJ-KP-004`, `005`, `010`; `FE-PBJ-KP-003` |
+| Seeder idempoten; aturan contoh terisi | `BE-PBJ-KP-001` |
+| Setiap layar terjangkau dari menu atau layar induk | `FE-PBJ-KP-008` |
+| Build backend dan frontend; skema sesuai kamus data | Semua task; `BE-PBJ-KP-001`, `003` |
+| Regresi `pemilihan-penyedia` sesudah empat metode integrasi | `BE-PBJ-PS-017` [PS] |
+
+## 6. Gap traceability
+
+| Gap | Keterangan | Tindakan |
+| --- | --- | --- |
+| FR-KP-062 tanpa `AT-KP` | Matriks uji tidak punya baris lampiran arsip | Kriteria (1)–(4) kartu `BE-PBJ-KP-005` menjadi bukti; bila pemilik ingin baris uji tetap, tambahkan `AT-KP` lewat amandemen `PBJ-KP-TEST` |
+| `NFR-KP-001` nilai tidak masuk log | Tanpa `AT-KP` | Diperiksa pada review diff setiap task backend |
+| `NFR-KP-003` saringan standar | Tanpa `AT-KP` (setara `AT-PS-65` di `pemilihan-penyedia`) | Kriteria baris filter di setiap task frontend yang membuat layar daftar |
+| `NFR-KP-004` aksi idempoten | Tanpa `AT-KP` | Kriteria `Idempotency-Key` di `BE-PBJ-KP-006`; versi data di setiap aksi status |
+| `NFR-KP-005` daftar ≤ 2 detik untuk 1.000 kontrak | Tanpa task dan tanpa `AT-KP`; dev tidak punya 1.000 kontrak | Diukur pada `verify-module-readiness` dengan data uji yang memadai |
+| Tanda jatuh tempo ≤ 3 hari (`PBJ-DEC-136`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-007` dan `FE-PBJ-KP-004` |
+| Status pelaksanaan di Detail Paket (`PBJ-DEC-132`) | Tanpa `AT-KP` | Kriteria (5) `FE-PBJ-KP-003` |
+| Hapus aturan terpakai (`PBJ-VAL-071`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-004` |
+| `PBJ-OQ-042`, `PBJ-OQ-019` | Nilai aturan SPK/Kontrak dan penyetuju dari SOP | Seeder memakai nilai contoh dan definisi tidak aktif; uji memakai matriks `Wfl` uji dev; pemakaian nyata menunggu SOP |
+| Bundel izin `PBJ-DEC-139` | Belum diterapkan ke jabatan nyata | Tindakan Admin Akses Role sebelum pemakaian nyata |
+| Pemilik keamanan | Belum ditunjuk untuk seluruh sub-modul Pengadaan | Syarat sign-off kesiapan, bukan task kode |
+| Requirement MVP tanpa task | Tidak ada | — |

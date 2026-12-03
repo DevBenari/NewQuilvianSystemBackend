@@ -3,7 +3,7 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · `pemilihan-penyedia` (`approved`, `PBJ-DEC-095`) |
-| Revisi roadmap | `2` · `draft` · 3 Desember 2026 (revisi 1: 26 November 2026) |
+| Revisi roadmap | `3` · `draft` · 3 Desember 2026 (revisi 1: 26 November 2026; revisi 2 dan 3: 3 Desember 2026) |
 | Kontrak | set `1.0` (`approved`); `PBJ-PP-INT` 1.2. Revisi 2: `PBJ-PS-API` 1.2, `-VAL` 1.1, `-PERM` 1.1, `-TEST` 1.2 (`approved`, `PBJ-DEC-107`) |
 | SHA | BE `45b22777`, FE `3e5386679` |
 | Hash masukan | `../blueprint-manifest.md` |
@@ -28,6 +28,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 - `BE-PBJ-PS-014` ✅ — catat nomor PO BLM (paket `AWARDED` → `ORDERED`, nomor unik antar paket) dan ringkasan paket per baris PR tanpa harga untuk Unit Peminta; cabut penetapan sesudah PO ditolak; uji runtime 13/14 + susulan `T-11b` `PASS` (`AT-PS-50`, `51`; butir gagal `T-11` adalah hak akses fixture skrip); laporan [BE-PBJ-PS-014](../task/report/backend/BE-PBJ-PS-014.md).
 - `BE-PBJ-PS-015` ✅ — pecah dan batal paket; uji runtime 6/6 `PASS`; laporan [BE-PBJ-PS-015](../task/report/backend/BE-PBJ-PS-015.md).
 - `BE-PBJ-PS-016` ✅ (revisi 2, `PBJ-DEC-107`) — server menolak evaluator baru yang bukan calon (422 `PBJ-VAL-150`); uji runtime 11/11 `PASS` (`AT-PS-19`); laporan [BE-PBJ-PS-016](../task/report/backend/BE-PBJ-PS-016.md).
+- `BE-PBJ-PS-017` (revisi 3, `PBJ-DEC-140`) — belum dikerjakan; empat metode `PBJ-PS-INT` 1.2 untuk `kontrak-pelaksanaan`.
 
 ## 1. Functional requirement → task
 
@@ -98,6 +99,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | `PBJ-ASM-007` (dokumen wajib persiapan) | `BE-PBJ-PS-001` ✅, `007` ✅, `008` ✅ |
 | `PBJ-ASM-008` (nomor `PKT`/`RFQ`) | `BE-PBJ-PS-001` ✅, `008` ✅ (`PKT`), `009` ✅ (`RFQ`) |
 | `PBJ-ASM-009` (nomor PO BLM) | `BE-PBJ-PS-014` ✅ |
+| `PBJ-DEC-140` (`PBJ-PS-INT` 1.2: `GetOrderedAsync`, `ListOrderedAsync`, `PreviewCommitmentReallocationAsync`, `ReallocateCommitmentAsync`) | `BE-PBJ-PS-017` (revisi 3); dipakai `BE-PBJ-KP-004`, `010`, `011` |
 
 ## 3. Matriks uji → task
 
@@ -107,7 +109,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | 2. Persiapan dan persetujuan | `AT-PS-10`..`19` | `BE-PBJ-PS-007` ✅ (`11`, `12`, `17`), `008` ✅ (`10`, `12`..`16`, `18`), `016` ✅ (`19` ✅ 3 Desember 2026, revisi 2, [BE-PBJ-PS-016](../task/report/backend/BE-PBJ-PS-016.md)); `FE-PBJ-PS-003` ✅ (`11`, `12`, `13`, `15`, `16` ✅ layar, [FE-PBJ-PS-003](../task/report/frontend/FE-PBJ-PS-003.md)) |
 | 3. RFQ dan penawaran | `AT-PS-20`..`26` | `BE-PBJ-PS-009` ✅ (`20`..`22`, `24`), `010` ✅ (`23`, `25`, `26`); `FE-PBJ-PS-004` ✅ (`21`..`25` ✅ layar, [FE-PBJ-PS-004](../task/report/frontend/FE-PBJ-PS-004.md)) |
 | 4. Evaluasi dan negosiasi | `AT-PS-30`..`35` | `BE-PBJ-PS-011` ✅ (`30`..`33`), `012` ✅ (`34`), `009` ✅ (`35`); `FE-PBJ-PS-005` ✅ (`30`, `31`, `33` ✅ layar, [FE-PBJ-PS-005](../task/report/frontend/FE-PBJ-PS-005.md)), `006` ✅ (`34` ✅ layar) |
-| 5. Penetapan dan komitmen | `AT-PS-40`..`46` | `BE-PBJ-PS-013` ✅; `FE-PBJ-PS-006` ✅ (`40`, `41` ✅ layar) |
+| 5. Penetapan dan komitmen | `AT-PS-40`..`46` | `BE-PBJ-PS-013` ✅; `FE-PBJ-PS-006` ✅ (`40`, `41` ✅ layar); regresi `40`, `45` di `BE-PBJ-PS-017` (revisi 3) |
 | 6. PO, batal, pecah | `AT-PS-50`..`55` | `BE-PBJ-PS-014` ✅ (`50`, `51`), `015` ✅ (`52`..`54`), `013` ✅ (`55`); `FE-PBJ-PS-006` ✅ (`55` ✅ layar), `007` ✅ (`50`, `52`..`54` ✅ layar) |
 | 7. Fondasi dan konformitas | `AT-PS-60`..`65` | `BE-PBJ-PS-001`, `004` (`60`..`62`, `64`); FE (`61`, `63`, `65`) |
 

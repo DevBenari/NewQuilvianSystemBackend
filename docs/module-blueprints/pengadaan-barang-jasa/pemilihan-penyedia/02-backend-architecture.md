@@ -3,7 +3,7 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2, sub-modul `pemilihan-penyedia` (`PBJ-PS`) |
-| Status | `approved` — `PBJ-DEC-095`, Pengguna sesi, 2026-11-26. Amandemen bagian 13 `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03) |
+| Status | `approved` — `PBJ-DEC-095`, Pengguna sesi, 2026-11-26. Amandemen bagian 13 `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); penyelarasan as-built class diagram, bagian 7, dan bagian 10 `approved` (`PBJ-DEC-108`, 2026-12-03) |
 | Masukan | `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; keputusan modul yang berlaku (`PBJ-DEC-006`, `007`, `009`, `011`, `022`..`025`, `028`, `031`, `038`, `045`..`047`, `052`, `054`); `PBJ-FE-004`; penilaian kelengkapan revisi 6 (`READY_FOR_DOMAIN_DESIGN` untuk `S-P1`..`S-P10`); capability map revisi 2 bagian 7 |
 | Arsitektur domain | `DOMAIN_ARCHITECTURE_NOT_RUN`: kemampuan administratif tanpa data klinis maupun tagihan pasien; lintas konteks (`perencanaan-permintaan`, `manajemen-vendor`, `Wfl`, Finance/BLM) sudah diputuskan eksplisit (`PBJ-DEC-071`, `076`, `078`, `082`, `011`) |
 | SHA | BE `d5fdc8fa`, FE `3e5386679` (branch `sukmagp` / `sukmagpV2`) |
@@ -84,7 +84,6 @@ classDiagram
         +int MinimumQuotationCount
         +bool RequiresTechnicalEvaluation
         +bool IsSample
-        +int SortOrder
         +bool IsActive
     }
     class MstProcurementPackageDocumentType {
@@ -232,6 +231,7 @@ classDiagram
     class PrcTechnicalCriterion {
         +Guid Id
         +Guid PackageItemId
+        +int CriterionNo
         +string CriterionText
     }
     class PrcTechnicalEvaluationResult {
@@ -497,6 +497,9 @@ Tidak ada penyimpangan pola baru. Utang teknis yang **tidak** ditiru: `PrcPurcha
 | 2 | `AddProcurementPurchaseRequestLinePackage` | 2 kolom di `PrcPurchaseRequestLine` | Ya | `Down` menghapus kolom; tidak ada data lama |
 | 3 | `AddProcurementSourcing` | 14 tabel `Prc*` Sourcing | Ya | `Down` menghapus 14 tabel; jalankan hanya sebelum data produksi ada |
 
+As-built (amandemen 3 Desember 2026, `approved` `PBJ-DEC-108`): ketiganya ada sebagai `20261126043027_AddProcurementSourcingMasterData`, `20261126080005_AddProcurementPurchaseRequestLinePackage`, `20261126091428_AddProcurementSourcing` dan sudah diterapkan di
+`QuilvianNewDevSukma`. Index, CHECK, dan kolom tanpa FK fisik dirinci di `data/data-dictionary.md` bagian 9.
+
 Urutan lintas sub-modul (setelah `AddProcurementVendorManagement`) dicatat di `../02-module-map.md` bagian 3.2. Ketiganya dapat
 digabung bila task backend menghendaki; urutan di atas mengikuti ketergantungan FK.
 
@@ -542,9 +545,9 @@ sudah bernomor langsung mendapat nomor baru saat dipecah, karena persiapannya su
 | --- | --- | --- |
 | `MstProcurementMethod` | **[NILAI AWAL, `IsSample = true`]** "Penunjukan Langsung (contoh)" ≤ Rp 50.000.000, min. 1 penawaran, tanpa evaluasi teknis; "Pembandingan Penawaran (contoh)" > Rp 50.000.000, min. 3 penawaran, wajib evaluasi teknis | SOP (`PBJ-OQ-005`); diganti admin sebelum produksi (`PBJ-DEC-069`) |
 | `MstProcurementPackageDocumentType` | KAK/TOR (`PREPARATION`), Spesifikasi Teknis (`PREPARATION`), Dasar HPS (`PREPARATION`, `IsPriceSensitive`), Surat Penawaran Harga (`QUOTATION`, `IsPriceSensitive`), Lampiran Teknis Penawaran (`QUOTATION`), Berita Acara Negosiasi (`NEGOTIATION`, `IsPriceSensitive`) | Turunan `PBJ-ASM-005`, `007`, `PBJ-DEC-086` |
-| `MstProcurementPackageDocumentRequirement` | KAK/TOR wajib untuk jenis Jasa; Spesifikasi Teknis wajib untuk jenis Aset; Dasar HPS wajib untuk semua metode contoh | `PBJ-ASM-007`, `PBJ-DEC-086` |
-| Definisi `Wfl` | `PBJ-PKT-PERSIAPAN` 1 langkah, `PBJ-PKT-PENETAPAN` 1 langkah + 1 langkah bersyarat `PBJ_OVER_HPS`; tidak aktif | `PBJ-OQ-019` |
-| Deret nomor | `PBJ_PACKAGE`, `PBJ_RFQ` | `PBJ-ASM-008` |
+| `MstProcurementPackageDocumentRequirement` | KAK/TOR wajib untuk jenis Jasa; Spesifikasi Teknis wajib untuk jenis Aset; Dasar HPS wajib untuk semua metode contoh (as-built: empat baris, karena Dasar HPS satu baris per metode contoh) | `PBJ-ASM-007`, `PBJ-DEC-086`; `BE-PBJ-PS-001` D-4 |
+| Definisi `Wfl` | `PBJ-PKT-PERSIAPAN` 1 langkah (as-built: ditambah 1 langkah bersyarat `PBJ_METHOD_OUT_OF_RANGE`, `BE-PBJ-PS-001` D-5), `PBJ-PKT-PENETAPAN` 1 langkah + 1 langkah bersyarat `PBJ_OVER_HPS`; tidak aktif | `PBJ-OQ-019` |
+| Deret nomor | `PBJ_PACKAGE`, `PBJ_RFQ` (as-built: tidak di-seed; dibuat `NumberSeriesAllocator` pada alokasi pertama, `BE-PBJ-PS-001` D-6) | `PBJ-ASM-008` |
 
 ## 11. Keamanan, privasi, dan pencatatan
 
