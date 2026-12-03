@@ -83,3 +83,22 @@ Contoh: petugas A dan petugas B mendaftarkan Gold untuk pasien yang sama pada de
 Kunci per pasien membuat salah satunya menunggu. Bila kunci terlewati karena kesalahan, index
 `UX_..._Pending` tetap menolak baris kedua, dan petugas B menerima pesan "Pasien ini sudah
 punya pendaftaran yang menunggu pembayaran" (kode 409).
+
+---
+
+## Revisi 1b (2026-12-03, `approved`, `CRM-DEC-053`)
+
+**Tidak ada perubahan tabel, kolom, index, maupun relasi** di context ini. Yang berubah hanya
+cara kolom yang sudah ada dipakai:
+
+| Kolom | Pemakaian baru | Dasar |
+|---|---|---|
+| `JoinDate` | Dasar tanggal daftar di rekap | `CRM-DEC-038`, `S6-G-02` |
+| `RegistrationType` | Saringan jenis rekap. `LegacyImport` tidak pernah tampil | `CRM-DEC-036` |
+| `ActivatedAt` | Penentu "pernah aktif" untuk tanda Perlu Refund. Dikosongkan saat pembayaran dibalik | `CRM-DEC-013`, `042` |
+| `PaymentDueAt` | Diisi ulang waktu pembalikan + 7 hari | `CRM-DEC-042` |
+| `PeriodStartDate`, `ExpiredDate` | Dikosongkan saat pembayaran dibalik, dihitung ulang saat lunas lagi | `CRM-DEC-004`, `042` |
+| `PreviousPatientMembershipId` | Penunjuk membership lama yang dipulihkan saat upgrade dibalik | `INV-14`, `CRM-DEC-049` |
+| `CancellationCategory` | Nilai enum baru `SupersededByReversal = 5` ("Induk dibalik") untuk pendaftaran turunan yang dibatalkan sistem saat pembayaran membership berjalan dibalik. Kolom tetap `integer` tanpa CHECK, jadi tanpa migration | `CRM-DEC-051` |
+| `PatMembershipStatusHistory.ActionCode` | Nilai baru `FEE_PAYMENT_REVERSED`, `UPGRADE_REVERTED`. Pembatalan turunan memakai `CANCELLED` (+ `REFUND_REQUESTED` bila berdana) dengan `ReferenceId` = membership yang dibalik | `CRM-DEC-042`, `049`, `051` |
+| `PatMembershipStatusHistory.ReferenceId` | Untuk `FEE_PAYMENT_REVERSED` = tender yang dibalik (kunci idempotency). Untuk `UPGRADE_REVERTED` = membership upgrade | `INV-13`, `INV-14` |

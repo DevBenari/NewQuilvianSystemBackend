@@ -62,3 +62,63 @@ erDiagram
 
 Rujukan snapshot dari kunjungan ke membership adalah rujukan historis. Snapshot tidak
 berubah walaupun status membership berubah sesudahnya (`CRM-DEC-005`).
+
+---
+
+## Revisi 1b — Tagihan Iuran dan Rekap (2026-12-03, `approved`, `CRM-DEC-053`)
+
+Tagihan iuran kini **sudah ada** di Billing (`CRM-DEC-045`). Rekap Iuran Membership adalah model
+baca tanpa tabel (`DC-13`). Backend SHA `06e5707c`.
+
+```mermaid
+erDiagram
+    MstPatientMembership {
+        uuid Id PK
+        varchar MemberNumber UK
+        int RegistrationType "enum"
+        date JoinDate "tanggal daftar WIB"
+        int MembershipStatus "enum"
+        uuid FeeChargeReferenceId "tanpa FK"
+    }
+    BilMembershipFeeCharge {
+        uuid Id PK
+        varchar ChargeNumber UK
+        uuid MembershipId FK "UK, ke membership, Restrict"
+        varchar Status "UNPAID/PARTIALLY_PAID/PAID/CANCELLED"
+        numeric PaidAmount "dana bersih"
+        timestamptz SettledAt "waktu lunas"
+    }
+    BilMembershipFeeAllocation {
+        uuid Id PK
+        uuid MembershipFeeChargeId FK
+        uuid SettlementId FK
+        uuid ReversesAllocationId "terisi = pembalik"
+    }
+    BilSettlement {
+        uuid Id PK
+        varchar Purpose "MEMBERSHIP_FEE"
+        uuid MembershipFeeChargeId FK
+    }
+    BilTender {
+        uuid Id PK
+        uuid SettlementId FK
+        varchar Status "SUCCEEDED/REVERSED/..."
+        varchar KwitansiNumber
+    }
+    MstPatientMembership ||--o| BilMembershipFeeCharge : "1:0..1 — Sudah ada, BC-BIL merujuk BC-MBR"
+    BilMembershipFeeCharge ||--o{ BilMembershipFeeAllocation : "1:N — Sudah ada, append-only"
+    BilMembershipFeeCharge ||--o{ BilSettlement : "1:N — Sudah ada"
+    BilSettlement ||--o{ BilTender : "1:N — Sudah ada"
+```
+
+| Context | Entity | Status | Owner | Dipakai rekap lewat |
+|---|---|---|---|---|
+| `BC-BIL` | `BilMembershipFeeCharge` | Sudah ada | Billing-Kasir | `QueryChargeRecapRows()` |
+| `BC-BIL` | `BilMembershipFeeAllocation` | Sudah ada | Billing-Kasir | `HasReversal` di `QueryChargeRecapRows()` |
+| `BC-BIL` | `BilSettlement`, `BilTender` | Sudah ada | Billing-Kasir | `GetPaymentLinesAsync()` |
+| `BC-MBR` | Rekap Iuran Membership | **Adapter/View**, tanpa tabel | Patient Management | `PatientMembershipFeeRecapService` |
+| `BC-FIN`, `BC-ACC` | Penerimaan, refund pasien, jurnal | Sudah ada, **tidak dirujuk** | Finance / Accounting | — (`DEC-CRM-006`, `009`, `010`) |
+
+Arah panah: Billing merujuk membership (`MembershipId`), bukan sebaliknya. Membership hanya
+menyimpan `FeeChargeReferenceId` tanpa FK. Rekap menggabungkan keduanya di kode CRM lewat port,
+bukan lewat view basis data.

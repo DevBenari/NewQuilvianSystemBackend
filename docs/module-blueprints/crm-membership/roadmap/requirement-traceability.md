@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Revision | `1`, status `approved` (Yoga Aji Pratama, 2026-10-13) |
-| Roadmap | `CRM-RM-BE-001` r1, `CRM-RM-FE-001` r1 |
+| Roadmap | `CRM-RM-BE-001` r1, `CRM-RM-FE-001` r1. Revisi 1b `approved` (Yoga Aji Pratama, 2026-12-03) di bagian akhir |
 | Blueprint | `crm-membership` r1 `approved` |
 | SHA | BE `1aecf642`, FE `f1e5e273a` |
 | Kontrak | API `v2`, state/validasi/integrasi/izin `v1` |
@@ -68,3 +68,74 @@ Saran: izin `PatientMembership : Create` tidak diberikan ke petugas di produksi 
 dan izin itulah yang memunculkan tombol **+ Pendaftaran Membership** di Daftar Membership.
 Yang dipakai di produksi cukup Daftar Membership dan verifikasi data lama.
 Keputusan pemberian izin tetap di tangan owner.
+
+---
+
+# Revisi 1b — `MVP-3` dan `MVP-4` (2026-12-03, `approved`)
+
+| Field | Nilai |
+|---|---|
+| Revision | `1b`, status `approved` (Yoga Aji Pratama, 2026-12-03) |
+| Roadmap | `CRM-RM-BE-001` revisi 1b, `CRM-RM-FE-001` revisi 1b |
+| Blueprint | `crm-membership` revisi 1b `approved` (Yoga Aji Pratama, 2026-12-03, `CRM-DEC-053`) |
+| SHA | BE `06e5707c`, FE `f1e568ec1` |
+| Kontrak | API `v3`, state/validasi/integrasi/izin `v2`, semua `approved` |
+| Input hash | `blueprint-manifest.md` bagian revisi 1b |
+
+## Requirement → Task → Bukti (revisi 1b)
+
+| Requirement | Keputusan | Desain | Kontrak | Task BE | Task FE | Bukti yang diharapkan | Status |
+|---|---|---|---|---|---|---|---|
+| `FR-CRM-070` | `CRM-DEC-045` | `EPIC CRM-08` `EXISTING / REUSE` | `INT-05` | — (sudah dibangun 19 Okt 2026, `CRM-CAP-023`) | — | Bukti `AT-04`, `AT-05`, `AT-07` belum dikumpulkan di roadmap CRM (`GAP-01`) | Kode ada, diakui |
+| `FR-CRM-071` | `CRM-DEC-045`, `DEC-CRM-006` | `EPIC CRM-08` | `INT-06` | — | — | Batal tanpa dana: kode ada. Refund: `GAP-04` | Sebagian diakui; refund terkunci |
+| `FR-CRM-100` | `AG-05`, `AG-08` | BE §15.1–15.2 | API `v3` | `BE-CRM-030` | — | `AT-40`, `AT-41`, `AT-56` (bagian port) | Direncanakan |
+| `FR-CRM-101` | `CRM-DEC-036`, `037` | BE §15.3 | API `v3`, `VAL-23` | `BE-CRM-031` | `FE-CRM-010` ✅, `FE-CRM-012` ⚠ | `AT-38`, `AT-39`, `UAT-16`. Lapisan data: filter terkirim apa adanya, uji unit lulus ([laporan](../task/report/frontend/FE-CRM-010.md)). Layar: bawaan Baru/Tanggal Daftar/bulan berjalan dan Semua Jenis terbukti E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-102` | `CRM-DEC-038`, `CRM-ASM-002` | BE §15.3 | API `v3`, `VAL-24` | `BE-CRM-031` | `FE-CRM-012` ⚠ | `AT-42`, `AT-43`, `UAT-17`. Layar: `dateBasis=Paid` terkirim, kalimat kosong tambahan tampil, E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-103` | `CRM-DEC-037` | BE §15.1 | API `v3` | `BE-CRM-030`, `BE-CRM-031` | `FE-CRM-012` ⚠ | `AT-41`. Layar: 14 kolom wajib tampil, E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-104` | `CRM-DEC-039`, `040`, `042`, `046`, `053` | BE §15.3, domain `1b-F` | API `v3` | `BE-CRM-031` | `FE-CRM-012` ⚠ | `AT-44`, `AT-45`, `AT-46`, `AT-64`, `UAT-18`. Layar: tanda sebagai teks dengan keterangan, uji unit + E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-105` | `CRM-DEC-037` | BE §15.3 | API `v3` (`totals`) | `BE-CRM-031` | `FE-CRM-012` ⚠ | `AT-38` (total), `UAT-16`. Layar: ringkasan dari `totals`, uji unit + E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-106` | `CRM-DEC-048` | BE §15.1 | API `v3`, izin `v2` | `BE-CRM-030`, `BE-CRM-031` | `FE-CRM-010` ✅, `FE-CRM-012` ⚠ | `AT-40`, `AT-56`, `UAT-18`. Lapisan data: rincian dimuat per baris, galat rincian terpisah dari tabel ([laporan](../task/report/frontend/FE-CRM-010.md)). Layar: rincian tanpa nama/catatan kasir, E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-107` | `CRM-DEC-041` | BE §15.7 | Izin `v2` | `BE-CRM-031`, `BE-CRM-032`, `BE-CRM-035` | — | `AT-52`, `AT-53` | Direncanakan |
+| `FR-CRM-108` | `CRM-DEC-044`, `S6-G-03` | BE §15.4 | API `v3`, `VAL-25`, audit `v2` | `BE-CRM-032` | `FE-CRM-010` ✅, `FE-CRM-012` ⚠ | `AT-54`, `AT-55`, `UAT-21`, `UAT-22`. Lapisan data: unduhan blob tanpa paging, nama cadangan format server, pesan 400 diteruskan ([laporan](../task/report/frontend/FE-CRM-010.md)). Layar: tombol terkunci selama unduh, pesan 400 tampil, E2E API tiruan ([laporan](../task/report/frontend/FE-CRM-012.md)) | Layar FE selesai dengan API tiruan; BE direncanakan |
+| `FR-CRM-109` | `CRM-DEC-043`, `CRM-FE-001` | FE 1b.1 | Izin `v2` | `BE-CRM-035` | `FE-CRM-011` ⚠ | `AT-52`, `AT-53`, `UAT-19`, `UAT-20`. Menu: penyaringan per izin dan penyorotan terbukti uji unit + E2E izin tiruan ([laporan](../task/report/frontend/FE-CRM-011.md)) | Menu FE selesai dengan izin tiruan; uji akun asli menunggu BE |
+| `FR-CRM-110` | `CRM-DEC-040`, `046` | BE §15.5 | State `v2`, `VAL-28` | `BE-CRM-033` | — | `AT-47`, `UAT-23` | Direncanakan |
+| `FR-CRM-111` | `CRM-ASM-001` | BE §15.5 | API `v3`, `VAL-10` | `BE-CRM-033` | `FE-CRM-013` | `AT-49`, `AT-50`, `UAT-24` | Direncanakan |
+| `FR-CRM-112` | `VAL-27` | BE §15.5 | State `v2` | `BE-CRM-033` | — | `AT-48` | Direncanakan (dipertahankan) |
+| `FR-CRM-113` | `CRM-DEC-046` | FE 1b.1 | API `v3` | — | `FE-CRM-013` | `AT-49` lewat UI | Direncanakan |
+| (pendukung) `hasReversal` di detail | `CRM-DEC-042` | FE 1b.1 | API `v3` | `BE-CRM-030` | `FE-CRM-013` | Label "Pembayaran Dibalik" di detail | Direncanakan |
+| (pendukung) `INV-12` dana tidak hilang | `CRM-DEC-046` | Domain `1b-E` | State `v2` | `BE-CRM-033` | — | `AT-51`, `UAT-25` | Direncanakan |
+| `FR-CRM-120` | `CRM-DEC-042`, `050` | BE §17 | `INT-09`, state `v2` | `BE-CRM-040` | — | `AT-57`, `AT-62` | Direncanakan |
+| `FR-CRM-121` | `CRM-DEC-049`, `INV-14` | BE §17 langkah 7 | State `v2` | `BE-CRM-040` | — | `AT-60`, `AT-61`, `UAT-26` | Direncanakan |
+| `FR-CRM-122` | `INV-13`, `VAL-29`, `VAL-30` | BE §17 langkah 3–4 | `INT-09` | `BE-CRM-040` | — | `AT-58`, `AT-59`, `UAT-27` | Direncanakan |
+| `FR-CRM-123` | `DSN-CRM-05`, `VAL-31` | BE §17 langkah 6, §20 | State `v2` | `BE-CRM-041` | — | `AT-63` | Direncanakan |
+| `FR-CRM-124` | `DEC-CRM-007` | BE §20 | `INT-09` (pengirim) | — | — | — | **Tidak direncanakan** (`OPEN DECISION`, milik Billing) |
+| `FR-CRM-125` | `CRM-DEC-052`, `CRM-ASM-004` | BE §17 langkah 5 | State `v2` | `BE-CRM-040` | — | `AT-68`, `AT-69` | Direncanakan |
+| `FR-CRM-126` | `CRM-DEC-051` | BE §17 langkah 6 | State `v2`, `VAL-31` | `BE-CRM-041` | `FE-CRM-014` | `AT-70` | Direncanakan |
+| `FR-CRM-127` | `CRM-ASM-003` | BE §17 langkah 6 | State `v2` | `BE-CRM-040` | — | `AT-67` | Direncanakan |
+| `FR-CRM-130` | `DEC-CRM-006` | BE §20 | — | — | — | — | **Tidak direncanakan** (`EPIC CRM-13`) |
+| `FR-CRM-131` | `DEC-CRM-009`, `010` | BE §20 | — | — | — | — | **Tidak direncanakan** (`EPIC CRM-13`) |
+| `NFR-008` s.d. `NFR-012` | `S6-G-04`, `CRM-DEC-044`, `INV-15` | PRD 1b.13 | Izin `v2` | `BE-CRM-031`, `032`, `040` | `FE-CRM-012` | `AT-65`, `AT-66`, ukuran waktu di laporan `BE-CRM-031`/`032` | Direncanakan |
+
+Setiap `AT-38` s.d. `AT-70` kini punya task pemilik, kecuali yang disebut di coverage gap di bawah.
+
+## Coverage Gap — Revisi 1b
+
+| ID | Yang belum tercakup | Sebab | Kapan tertutup |
+|---|---|---|---|
+| `GAP-01` s.d. `GAP-03` (diperbarui) | `AT-04`, `AT-05`, `AT-07`, `AT-13`, `AT-31`, `AT-32`, `UAT-07` | Kode pelunasan sudah ada sejak 19 Okt 2026 (`CRM-DEC-045`, `CRM-CAP-023`), tetapi bukti AT-nya belum dikumpulkan di roadmap CRM. Tidak dibuat task baru karena bukan bagian `MVP-3`/`MVP-4` | Saat `verify-module-readiness` atau atas permintaan owner |
+| `GAP-04` (tetap) | `AT-17`, refund iuran | `DEC-CRM-006` | Setelah `CRM-DECREQ-002`/`003` dijawab |
+| `GAP-09` | UAT pembalikan lewat layar kasir, dan efek pembalikan di produksi | Pengirim di Billing `OPEN DECISION` (`DEC-CRM-007`). `UAT-26`/`27` hanya lewat harness | Setelah `DEC-CRM-007` disetujui dan dibangun Billing |
+| `GAP-10` | AC 32 (pencocokan bulanan rekap dengan Finance) | Penerimaan resmi Finance `DEC-CRM-009`, `010`. Lihat juga `DSN-CRM-04` | Setelah `EPIC CRM-13` dibuka |
+| `GAP-11` | Status "Sudah Dikembalikan" di rekap (`S6-G-05`) | Ikut `DEC-CRM-006` | Bersama `EPIC CRM-13` |
+| `GAP-12` | Index `(RegistrationType, JoinDate)` (`DSN-CRM-03`) | Hanya bila ukuran waktu di `BE-CRM-031` melampaui 2 detik | Task + migration terpisah dengan persetujuan |
+
+## Catatan Operasional — Revisi 1b
+
+- Rekap baru terlihat oleh petugas setelah `BE-CRM-035` memasang aksi `ReadFeeRecap` di Role
+  Access. Untuk produksi, pemasangan ke jabatan nyata (termasuk staf Finance) adalah keputusan
+  owner rumah sakit (`CRM-DEC-041`).
+- `MVP-4` dapat dirilis tanpa efek di produksi. Selama `DEC-CRM-007` belum dibangun, pembalikan
+  tetap terlihat lewat tanda "Tidak Sesuai" dan "Pembayaran Dibalik" di rekap (`AT-64`), dan
+  petugas CRM melapor ke kasir.
+- Surat `CRM-DECREQ-002` (butir F wajib terkirim sebelum `BE-CRM-030`) dan `CRM-DECREQ-003` belum
+  dikirim per 2026-12-03.
