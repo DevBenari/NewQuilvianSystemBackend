@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PS-API` · `last_changed_in: 1.2` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03). Aturan berlabel **Rencana (belum tersedia)** baru berlaku di server sesudah `BE-PBJ-PS-016` selesai; sampai saat itu server berperilaku seperti versi 1.1 (`approved`, `PBJ-DEC-106`) |
+| Kontrak | `PBJ-PS-API` · `last_changed_in: 1.2` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03). Seluruh isi 1.2 tersedia di server sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026, uji runtime 11/11) |
 | Pemilik | Pengguna sesi (Product Owner Pengadaan). Versi 1.0: `approved_by: Pengguna sesi`, `approved_at: 2026-11-26`. Versi 1.1: `approved_by: Pengguna sesi`, `approved_at: 2026-12-03` (`PBJ-DEC-106`). Versi 1.2: `approved_by: Pengguna sesi`, `approved_at: 2026-12-03` (`PBJ-DEC-107`) |
 | Masukan | **1.2:** `PBJ-DEC-107`, `PBJ-AC-037`, source `ProcurementPackagePreparationService` (`UpdateEvaluatorsAsync`, `GetEvaluatorOptionsAsync`) di `c2e29200`. **1.1:** versi 1.0; laporan task `BE-PBJ-PS-001`..`015` (tabel delta `D-*` dan bagian "Dokumentasi endpoint"); keputusan pemilik 2 Desember 2026 untuk calon evaluator (`BE-PBJ-PS-007` bagian 8) dan linimasa penetapan (`BE-PBJ-PS-013` bagian 8); `PBJ-DEC-097` (`PBJ-VAL-091` = 409); laporan kesiapan 3 Desember 2026 (`G-06`) |
 | Source yang dicocokkan | Backend `c2e29200` (branch `sukmagp`): 5 controller Sourcing dan 3 controller master pemilihan, 82 endpoint. Frontend `df22c4e92` (branch `sukmagpV2`): `package-service.js`, `rfq-service.js`, `quotation-service.js`, `technical-evaluation-service.js`, `award-service.js`, `sourcing-master-data-service.js`, `procurement-approval-service.js` |
@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | 1.0 | 26 November 2026 | `approved` (`PBJ-DEC-095`) | Kontrak awal. Seluruh endpoint berlabel "Rencana (belum tersedia)" |
 | 1.1 | 3 Desember 2026 | `approved` (`PBJ-DEC-106`) | Seluruh 82 endpoint tersedia; 2 endpoint amandemen (calon evaluator, linimasa penetapan); 5 endpoint tambahan yang dibangun sebagai permukaan teknis (`GET /procurement-packages/summary`, `GET /procurement-rfqs/{id}/history`, `GET /procurement-package-awards/filters/metadata`, `GET /procurement-package-awards/{id}/history`, ditambah kode status per endpoint); bentuk request dan respons yang sebenarnya. Rinciannya di bagian 9 |
-| 1.2 | 3 Desember 2026 | `approved` (`PBJ-DEC-107`) | Penegakan calon evaluator pada `PUT /procurement-packages/{id}/evaluators` (`PBJ-DEC-107`): akun yang baru ditambahkan wajib calon, 422 `PBJ-VAL-150`. **Rencana (belum tersedia)** sampai `BE-PBJ-PS-016` selesai. Rinciannya di bagian 10 |
+| 1.2 | 3 Desember 2026 | `approved` (`PBJ-DEC-107`) | Penegakan calon evaluator pada `PUT /procurement-packages/{id}/evaluators` (`PBJ-DEC-107`): akun yang baru ditambahkan wajib calon, 422 `PBJ-VAL-150`. Tersedia sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026). Rinciannya di bagian 10 |
 
 ---
 
@@ -22,7 +22,7 @@
 
 Seluruh endpoint di dokumen ini **tersedia** di backend `c2e29200`: 55 endpoint Sourcing dan 27 endpoint master
 pemilihan. Setiap endpoint memakai `[AccessAction]` dan `[AccessPermission]`; tidak ada yang `AllowAnonymous`.
-Tanda **(baru 1.1)** menandai endpoint yang tidak tercantum di versi 1.0. Aturan berlabel **Rencana (belum tersedia)** sudah disetujui sebagai target tetapi belum ada di kode; sampai task-nya selesai, server berperilaku seperti versi 1.1.
+Tanda **(baru 1.1)** menandai endpoint yang tidak tercantum di versi 1.0. Saat ini tidak ada aturan berlabel **Rencana (belum tersedia)**: penegakan calon evaluator versi 1.2 tersedia sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026, uji runtime 11/11); kodenya berada di working tree di atas `c2e29200` dan belum di-commit.
 
 Base URL: `api/v1/corporate/procurement-management`.
 
@@ -98,7 +98,7 @@ Base URL: `/procurement-packages` — **tersedia**. Controller `ProcurementPacka
 | `GET` | `/{id}/method-suggestion` | Semua metode aktif yang rentangnya mencakup HPS paket | `ProcurementPackage : Read` | — | `ApiResponse<MethodSuggestionResponse>` | 200, 404 |
 | `PUT` | `/{id}/items/{itemId}/criteria` | Ganti kriteria teknis satu barang | `ProcurementPackage : Update` | `UpdateTechnicalCriteriaRequest` | `ApiResponse<PackageResponse>` | 200, 400, 404, 409 (090, 128) |
 | `GET` | `/{id}/evaluator-options` **(baru 1.1)** | Calon evaluator teknis paket (keputusan pemilik 2 Desember 2026) | `ProcurementPackage : Update` | `search` (query, opsional) | `ApiResponse<List<PackageEvaluatorOptionResponse>>` | 200, 403, 404 |
-| `PUT` | `/{id}/evaluators` | Ganti daftar evaluator aktif. Akun yang baru ditambahkan wajib calon (1.2, **Rencana (belum tersedia)**) | `ProcurementPackage : Update` | `UpdateEvaluatorsRequest` | `ApiResponse<PackageResponse>` | 200, 400, 404, 409 (090, 128); 422 (150) mulai 1.2 |
+| `PUT` | `/{id}/evaluators` | Ganti daftar evaluator aktif. Akun yang baru ditambahkan wajib calon (1.2, tersedia sejak `BE-PBJ-PS-016`) | `ProcurementPackage : Update` | `UpdateEvaluatorsRequest` | `ApiResponse<PackageResponse>` | 200, 400, 404, 409 (090, 128); 422 (150) mulai 1.2 |
 | `POST` | `/{id}/preparation/submit` | Ajukan persiapan ke `Wfl`; nomor `PKT` dialokasikan pada pengajuan pertama | `ProcurementPackage : Submit` | `SubmitPackagePreparationRequest` + header `Idempotency-Key` (opsional) | `ApiResponse<PackageResponse>` | 200, 404, 409 (090, 091, 128), 422 (124..127) |
 | `POST` | `/{id}/preparation/withdraw` | Tarik pengajuan yang belum diputus | `ProcurementPackage : Submit` (hanya pemohon instance) | `WithdrawPackagePreparationRequest` | `ApiResponse<PackageResponse>` | 200, 403, 404, 409 (090, 128) |
 | `POST` | `/{id}/preparation/reopen` | Buka ulang persiapan yang sudah disetujui; RFQ `DRAFT`/`SENT` dibatalkan | `ProcurementPackage : Revise` | `ReopenPackagePreparationRequest` | `ApiResponse<PackageResponse>` | 200, 404, 409 (090, 128), 422 (148) |
@@ -120,13 +120,13 @@ Contoh respons:
    "positionName": "Teknisi Elektromedis", "isAssigned": false, "hasEvaluatePermission": true }]
 ```
 
-**Penegakan calon di `PUT /{id}/evaluators` (versi 1.2, `PBJ-DEC-107`) — Rencana (belum tersedia).** Server memeriksa
+**Penegakan calon di `PUT /{id}/evaluators` (versi 1.2, `PBJ-DEC-107`) — tersedia sejak `BE-PBJ-PS-016` ✅.** Server memeriksa
 akun yang **baru ditambahkan** ke daftar (belum menjadi evaluator aktif paket) dengan aturan calon yang sama persis dengan
 `evaluator-options`. Akun baru yang bukan calon → 422 `PBJ-VAL-150`, pesan menyebut nama akunnya, dan seluruh daftar tidak
 disimpan. Evaluator lama tidak diperiksa ulang walaupun izinnya sudah dicabut, sehingga menambah evaluator baru tidak gagal
 karena orang lain. Bila aksi `ProcurementTechnicalEvaluation : Evaluate` tidak terdaftar atau tidak aktif di Akses Role,
-tidak ada calon, sehingga setiap akun baru ditolak (fail-closed). Sampai `BE-PBJ-PS-016` selesai, server masih menerima akun
-aktif mana pun (perilaku 1.1).
+tidak ada calon, sehingga setiap akun baru ditolak (fail-closed). Bukti: `BE-PBJ-PS-016` (`AT-PS-19`, uji runtime 11/11,
+3 Desember 2026).
 
 Contoh: paket PKT-000012 belum punya evaluator. Body `{ "expectedRowVersion": "…", "evaluatorUserIds": ["<Dedi>", "<Sari>"] }`;
 Dedi (IPSRS) calon, Sari (Gudang) bukan → 422 `{ "message": "Sari Wulandari bukan calon evaluator: jabatannya belum diberi
@@ -441,4 +441,4 @@ API dan tidak dilipat ke dokumen ini.
 
 | No | Area | 1.1 | 1.2 | Sumber |
 | ---: | --- | --- | --- | --- |
-| 1 | `PUT /procurement-packages/{id}/evaluators` | Menerima akun aktif mana pun; hanya layar yang membatasi ke calon | Akun yang baru ditambahkan wajib calon (422 `PBJ-VAL-150`); evaluator lama tidak diperiksa ulang; tanpa calon terdaftar → setiap akun baru ditolak | `PBJ-DEC-107`, `PBJ-AC-037`; laporan kesiapan `G-05`; `PBJ-PS-VAL` 1.1, `PBJ-PS-TEST` 1.2 (`AT-PS-19`) |
+| 1 | `PUT /procurement-packages/{id}/evaluators` | Menerima akun aktif mana pun; hanya layar yang membatasi ke calon | Akun yang baru ditambahkan wajib calon (422 `PBJ-VAL-150`); evaluator lama tidak diperiksa ulang; tanpa calon terdaftar → setiap akun baru ditolak | `PBJ-DEC-107`, `PBJ-AC-037`; laporan kesiapan `G-05`; `PBJ-PS-VAL` 1.1, `PBJ-PS-TEST` 1.2 (`AT-PS-19`); dibangun `BE-PBJ-PS-016` ✅ 3 Desember 2026 |

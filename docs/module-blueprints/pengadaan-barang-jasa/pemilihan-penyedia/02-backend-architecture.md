@@ -572,7 +572,7 @@ sudah bernomor langsung mendapat nomor baru saat dipecah, karena persiapannya su
 
 ## 13. Amandemen 3 Desember 2026 — penegakan calon evaluator (`PBJ-DEC-107`)
 
-Status: **`approved`** (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03) bersama `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, dan `PBJ-PS-TEST` 1.2. Dikerjakan oleh `BE-PBJ-PS-016` (roadmap backend revisi 2). Source acuan: backend `c2e29200`, frontend `df22c4e92`.
+Status: **`approved`** (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03) bersama `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, dan `PBJ-PS-TEST` 1.2. Dikerjakan oleh `BE-PBJ-PS-016` ✅ (roadmap backend revisi 2; 3 Desember 2026, uji runtime 11/11). Source acuan: backend `c2e29200`, frontend `df22c4e92`.
 
 ### 13.1 Masalah
 

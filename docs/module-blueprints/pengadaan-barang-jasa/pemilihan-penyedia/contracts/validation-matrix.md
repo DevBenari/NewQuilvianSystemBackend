@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PS-VAL` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); versi 1.0 `approved` (`PBJ-DEC-095`, 2026-11-26). `PBJ-VAL-150` berlaku di server sesudah `BE-PBJ-PS-016` |
+| Kontrak | `PBJ-PS-VAL` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); versi 1.0 `approved` (`PBJ-DEC-095`, 2026-11-26). `PBJ-VAL-150` berlaku di server sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026, uji runtime 11/11) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-26` |
 | Masukan | `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-PS-STATE` 1.0. Versi 1.1: `PBJ-DEC-107`, `PBJ-AC-037` |
 | Kompatibilitas | Kode baru `PBJ-VAL-120`..`149`; versi 1.1 menambah `PBJ-VAL-150` (aditif, satu aturan baru pada simpan evaluator). Kode bersama yang dipakai ulang: `PBJ-VAL-071` (hapus master terpakai, `PBJ-DEC-041`), `PBJ-VAL-090` (data basi), `PBJ-VAL-091` (alur persetujuan belum dikonfigurasi) |

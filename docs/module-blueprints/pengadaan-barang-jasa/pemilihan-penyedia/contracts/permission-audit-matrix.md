@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PS-PERM` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); versi 1.0 `approved` (`PBJ-DEC-095`, 2026-11-26). Baris `PBJ-DEC-107` bagian 4 berlaku sesudah `BE-PBJ-PS-016` |
+| Kontrak | `PBJ-PS-PERM` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); versi 1.0 `approved` (`PBJ-DEC-095`, 2026-11-26). Baris `PBJ-DEC-107` bagian 4 berlaku sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026, uji runtime 11/11) |
 | Pemilik | Pengguna sesi · keamanan: **belum ditetapkan** (sama dengan sub-modul lain, K-3/K-5) · `approved_by: Pengguna sesi` · `approved_at: 2026-11-26` |
 | Masukan | `PBJ-DEC-074`, `079`, `080`, `085`; `PBJ-DEC-007`, `036`, `037`, `040`; `PBJ-PS-API` 1.0. Versi 1.1: `PBJ-DEC-107` (satu baris di bagian 4; resource dan aksi tidak berubah) |
 
@@ -48,7 +48,7 @@ Pemetaan endpoint ke hak akses hanya ada di kolom `Hak akses` pada `api-contract
 | --- | --- | --- | --- |
 | Pencatat ≠ evaluator penawaran (`PBJ-DEC-074`) | `ProcurementTechnicalEvaluationService` (403 `PBJ-VAL-135`) | Dua orang yang bersekongkol | Ditangani audit riwayat |
 | Pengaju ≠ penyetuju (`PBJ-DEC-007`) | `Wfl` `AllowSelfApproval = false` + pemeriksaan ulang di penerap status | — | — |
-| Evaluator baru = calon (`PBJ-DEC-107`, versi 1.1) | `ProcurementPackagePreparationService.UpdateEvaluatorsAsync` (422 `PBJ-VAL-150`; `BE-PBJ-PS-016`), dengan aturan calon yang sama dengan `GET /procurement-packages/{id}/evaluator-options`; membaca izin dari Akses Role, bukan dari nama peran | Evaluator lama yang izinnya dicabut sesudah ditugaskan (sengaja tidak diperiksa ulang) | Ia tidak dapat menilai, penawaran tetap Belum lengkap sampai diganti; layar menandai "tanpa izin evaluasi" |
+| Evaluator baru = calon (`PBJ-DEC-107`, versi 1.1) | `ProcurementPackagePreparationService.UpdateEvaluatorsAsync` (422 `PBJ-VAL-150`; `BE-PBJ-PS-016` ✅), dengan aturan calon yang sama dengan `GET /procurement-packages/{id}/evaluator-options`; membaca izin dari Akses Role, bukan dari nama peran | Evaluator lama yang izinnya dicabut sesudah ditugaskan (sengaja tidak diperiksa ulang) | Ia tidak dapat menilai, penawaran tetap Belum lengkap sampai diganti; layar menandai "tanpa izin evaluasi" |
 | Evaluator hanya paket ditugaskan | `PrcPackageEvaluator` di service evaluasi dan `ProcurementSourcingAccessProvider` (404) | Evaluator yang juga diberi `ProcurementPackage : Read` oleh admin | Admin wajib mengikuti bundel; dicek saat UAT |
 | Harga tertutup | Penyaring DTO + `ProcurementAttachmentService` (`PBJ-CAP-004`) | Berkas yang diunggah dengan kategori salah | Pengunggah memilih kategori dari daftar jenis dokumen; kategori bebas tidak diizinkan untuk `PBJ_PACKAGE`/`PBJ_RFQ` (`PBJ-DEC-095`) |
 | Alasan bukan terendah tampil ke penyetuju (`PBJ-DEC-085`) | `RankingSnapshotJson` + linimasa persetujuan | — | — |

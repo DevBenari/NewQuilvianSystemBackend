@@ -16,7 +16,7 @@ owners:
   frontend_authority: PBJ-FE-001 (pengecualian submenu menu 4 dan 6 — label final PBJ-DEC-105, 2026-12-03), PBJ-FE-004 (approved), PBJ-FE-002 (DEV_DISCRETION)
 approved_by: Pengguna sesi (Product Owner Pengadaan)
 approved_at: 2026-11-26
-backend_commit_sha: c2e29200ba3f14e32c18ebd67fc806caa2b51f2b   # branch sukmagp HEAD saat audit kesiapan 2026-12-03; dokumen FE-PBJ-PS-008, readiness-report, dan penyegaran ini belum di-commit (desain approval: 45b22777)
+backend_commit_sha: c2e29200ba3f14e32c18ebd67fc806caa2b51f2b   # branch sukmagp HEAD saat audit kesiapan 2026-12-03; kode BE-PBJ-PS-016 (2 berkas) serta dokumen FE-PBJ-PS-008, readiness-report, dan amandemen 2026-12-03 belum di-commit (desain approval: 45b22777)
 frontend_commit_sha: df22c4e92fe8cb317cad2243ff803d54a6d891f0  # branch sukmagpV2 HEAD 2026-12-03; 2 berkas komentar FE-PBJ-PS-008 belum di-commit (desain approval: 3e538667)
 last_verified_at: 2026-12-03       # verify-module-readiness pertama, testing/readiness-report.md
 readiness: READY_WITH_CONDITIONS   # 2026-12-03; 23/23 task ✅, 47/47 AT-PS, 0/14 UAT-PS; syarat K-1..K-7 (readiness-report bagian 6)
@@ -25,7 +25,7 @@ requirement_readiness: READY_FOR_DOMAIN_DESIGN    # 02-requirement-completeness-
 domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN   # administratif; alasan di penilaian bagian 10.6
 contract_versions:
   set: "1.0"
-  api-contract: PBJ-PS-API 1.2 (approved PBJ-DEC-107, 2026-12-03; penegakan calon evaluator Rencana sampai BE-PBJ-PS-016) — 1.1 approved PBJ-DEC-106 (82 endpoint, evaluator-options, linimasa penetapan, delta D-*)
+  api-contract: PBJ-PS-API 1.2 (approved PBJ-DEC-107, 2026-12-03; seluruh isi tersedia sejak BE-PBJ-PS-016 ✅) — 1.1 approved PBJ-DEC-106 (82 endpoint, evaluator-options, linimasa penetapan, delta D-*)
   state-transition-matrix: PBJ-PS-STATE 1.1 (approved, PBJ-DEC-095; 1.1 PBJ-DEC-097 status PBJ-VAL-091 = 409)
   validation-matrix: PBJ-PS-VAL 1.1 (approved PBJ-DEC-107, 2026-12-03: PBJ-VAL-150) — 1.0 approved PBJ-DEC-095
   integration-contract: PBJ-PS-INT 1.1 (approved, PBJ-DEC-095; 1.1 PBJ-DEC-097 status PBJ-VAL-091 = 409) — bersama amendment PBJ-PP-INT 1.1 → 1.2
@@ -43,15 +43,15 @@ input_hashes:            # SHA256 dipotong 16 karakter; dihitung ulang 3 Desembe
   02-requirement-completeness-assessment.md: 2263e90d532dfaba
   02-module-map.md: 103be6d7adbe96ef
 artifact_hashes:         # dihitung ulang 3 Desember 2026 (STATE/INT/TEST 1.1, MVP 1.1, frontend PBJ-DEC-105)
-  02-backend-architecture.md: 1572a5c551dbd2f6
+  02-backend-architecture.md: 5bf3f1890870c109
   03-frontend-architecture.md: 05fd44b8486fab9a
   04-prd-to-mvp.md: 4dd3a320563b73d6
   data/data-dictionary.md: 4e16e572fee2730a
-  contracts/api-contract.md: ff9afc39a6ca77ec
+  contracts/api-contract.md: 6c0529084675282a
   contracts/state-transition-matrix.md: 0a7952c941b3d5d5
-  contracts/validation-matrix.md: 2ec4255a3b11fc5b
+  contracts/validation-matrix.md: fd3bf4bf63af5ada
   contracts/integration-contract.md: 5ad930777c3c0f3b
-  contracts/permission-audit-matrix.md: fbaf8febe40b7fed
+  contracts/permission-audit-matrix.md: 6890796333fd31f6
   testing/acceptance-test-matrix.md: b93d445be99bfbd6
   flowcharts/00-alur-utama.md: dc6ee3751738c1b5
   flowcharts/persiapan-paket.md: 854173087b33a10d
@@ -77,7 +77,6 @@ compatibility_impact: >
 open_items:
   - PBJ-OQ-038 — DITUTUP PBJ-DEC-105 (2026-12-03): label usulan menu 4 dan 6 final
   - Syarat kesiapan K-1..K-7 (testing/readiness-report.md bagian 6): matriks PBJ-PKT-*, bundel izin PBJ-DEC-080, metode SOP, pemilik keamanan, UAT-PS, kontrak/manifest, commit
-  - Label "Rencana (belum tersedia)" aturan calon evaluator di api-contract 1.2 diselaraskan sesudah BE-PBJ-PS-016 ✅ — manage-module-blueprint
   - Amandemen data/data-dictionary.md untuk delta kolom laporan BE (CriterionNo, index parsial, FK penawaran) — design-business-module, belum dijadwalkan
   - Penegakan calon evaluator (readiness G-05) — ditutup BE-PBJ-PS-016 ✅ 2026-12-03 (AT-PS-19, runtime 11/11); dicatat pada audit ulang
   - PBJ-OQ-005, PBJ-OQ-019 nilai SOP (metode, batas nilai, penyetuju) — konfigurasi awal sebelum pemakaian nyata
