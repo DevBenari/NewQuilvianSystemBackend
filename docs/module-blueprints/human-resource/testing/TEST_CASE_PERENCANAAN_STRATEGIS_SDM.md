@@ -7,7 +7,7 @@
 | Tujuan | Memastikan 9 layar siap dipakai klien rumah sakit: bisa dibuka, datanya benar, aturan isian sama dengan backend, pesan galat jelas, dan tidak ada istilah teknis |
 | Dipakai untuk | (1) uji otomatis oleh agen di Chrome (headed) dan (2) lembar UAT klien — kolom "Langkah" dan "Hasil yang diharapkan" bisa diikuti penguji manusia |
 | Lingkungan | Frontend `http://localhost:3000` (build produksi), backend `https://localhost:7184`, DB dev `QuilvianNewDevHamzah` |
-| Status | **Lulus** — 74/74 test case pada branch frontend `HamzahV2` + perbaikan PLAN-REPAIR-011 (1 Desember 2026); rincian di bagian 4. **Putaran go-live 3 Desember 2026:** 99/99 titik regresi, 16/16 titik go-live, uji tulis nyata 5 layar lulus; temuan → PLAN-REPAIR-021 (bagian 4.1) |
+| Status | **Lulus** — 74/74 test case pada branch frontend `HamzahV2` + perbaikan PLAN-REPAIR-011 (1 Desember 2026); rincian di bagian 4. **Putaran go-live 3 Desember 2026:** 99/99 titik regresi, 16/16 titik go-live, uji tulis nyata 5 layar lulus; temuan → PLAN-REPAIR-021 (bagian 4.1), putaran 2 (form Login, nomor persetujuan `WF-yyyyMMdd-0000`, test sidebar) lulus — unit test backend 147/147 |
 
 ## 1. Cakupan
 

@@ -353,7 +353,8 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
                 new HumanResourceContextService(ctx, http, userManager),
                 userManager,
                 http,
-                sp.GetRequiredService<WorkflowReferenceLifecycleService>());
+                sp.GetRequiredService<WorkflowReferenceLifecycleService>(),
+                new NumberSeriesAllocator(new SqliteContextFactory(_db)));
         });
         services.AddSingleton(sp =>
             new HrdInitialFormationBatchService(
@@ -461,6 +462,9 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Equal(WorkflowValueConstants.WorkflowStatus.InProgress, res.Data!.WorkflowStatus);
             Assert.Equal(2, res.Data.CurrentStepOrder);
             Assert.Equal(3, await ctxS1.TrxWorkflowInstances.AsNoTracking().Where(w => w.Id == workflowId).Select(w => w.TotalSteps).SingleAsync());
+            // PLAN-REPAIR-021 M5: nomor persetujuan berurutan dan terbaca, bukan WF-{timestamp}-{GUID 32 karakter}.
+            var requestNumber = await ctxS1.TrxWorkflowInstances.AsNoTracking().Where(w => w.Id == workflowId).Select(w => w.RequestNumber).SingleAsync();
+            Assert.Matches(@"^WF-\d{8}-\d{4}$", requestNumber);
             Assert.Equal(0, await ctxS1.HrdPositionFormations.CountAsync(f => f.SourceDocumentId == batchId));
         }
 

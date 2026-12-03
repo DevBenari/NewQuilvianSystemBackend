@@ -6,9 +6,9 @@
 | Modul | Sumber Daya Manusia › **Perencanaan Strategis SDM** (9 layar `/hr/workforce-planning/*`) |
 | Ditemukan saat | Permintaan pengguna "lakukan testing pada menu Perencanaan Strategis SDM untuk kesiapan go live dan digunakan untuk client" — uji ulang 99 titik lama + 16 titik go-live + uji tulis nyata ke DB dev |
 | Planning asal | — (lanjutan [PLAN-REPAIR-011](plan-repair-011-perencanaan-strategis-sdm-siap-klien.md); test case [TEST_CASE_PERENCANAAN_STRATEGIS_SDM.md](../../testing/TEST_CASE_PERENCANAAN_STRATEGIS_SDM.md)) |
-| Repository terdampak | `NewQuilvianSystemBackend` (2 berkas service + 2 berkas test); konfigurasi DB dev (1 langkah workflow). Frontend tidak berubah |
+| Repository terdampak | Putaran 1: `NewQuilvianSystemBackend` (2 service + 3 test) dan konfigurasi DB dev (1 langkah workflow). Putaran 2: backend `WorkflowService.cs`; frontend form Login + 1 berkas unit test |
 | Keputusan pengguna (dialog 3 Des) | (1) restart backend `:7184` dan uji tulis nyata bertanda `[UJI-PSS-1203]`, lalu dibersihkan; (2) penyetuju T13 = **Kepala Bagian SDM**, diisi agen di DB dev; (3) hapus REQ--000003 |
-| Status | Selesai, lulus uji ulang 3 Desember 2026 — lihat bagian 3 |
+| Status | Selesai, lulus uji ulang 3 Desember 2026 — putaran 1 (bagian 3) dan putaran 2 (bagian 4) |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -23,7 +23,7 @@
 
 **Ringkasan: 3 dari 3 perbaikan selesai.** Catatan lama IFB-000001 tetap memuat teks lama karena itu data yang sudah tersimpan.
 
-### Temuan yang tidak diperbaiki di sini (di luar menu atau butuh keputusan)
+### Temuan di luar menu (O1–O4 dikerjakan di putaran 2 atas permintaan pengguna — bagian 4)
 
 | No | Temuan | Prioritas | Rekomendasi |
 | --- | --- | :---: | --- |
@@ -74,3 +74,35 @@
 **Status akhir: selesai, lulus uji ulang 3 Desember 2026** (kecuali siklus T13 sampai persetujuan, lihat baris 1).
 Berkas berubah (belum di-commit): `HrdWorkforcePlanningWorkflowIntegrationService.cs`, `HrdInitialFormationBatchService.cs`,
 `Tests/…/InitialFormationBatchWorkflowTests.cs`, `Tests/…/ManpowerPlanSalaryGradeAndCostTests.cs`, `Tests/…/WorkforcePlanningWorkflowMessageRepair021Tests.cs` (baru).
+
+---
+
+## 4. Putaran 2 — 3 Desember 2026 (pengguna: "iya perbaiki semua ya")
+
+Temuan O1–O4 di bagian 1 dikerjakan.
+
+| No | Masalah | Prioritas | Perbaikan | Status |
+| --- | --- | :---: | --- | :---: |
+| M4 (O1) | Form Login tanpa `method`: klik *Masuk* sebelum React siap → GET bawaan browser, email + sandi tampil di URL | P1 keamanan | `method="post"` pada `<Form>` di `QuilvianSystemFrontendDev/src/components/view/auth/base-login-view.jsx`. Pengiriman normal tetap lewat `onSubmitLogin` → `handleSubmit` (mencegah kiriman bawaan). Form sandi lain (PIN Dokumen Saya) hanya muncul di modal sesudah halaman siap, jadi tidak terdampak | ✅ |
+| M5 (O2) | Nomor persetujuan `WF-20261127025915-C044A0FDF6C348C79F0EA1F04BC3327D` tidak terbaca | P4 | `WorkflowService` (mesin alur bersama) menerbitkan nomor dari deret harian bersama `WorkflowNumberSeries.InstanceKey` lewat `NumberSeriesAllocator`: `WF-{yyyyMMdd}-{urut 4 digit}`, mis. `WF-20261203-0007`. Deret sama dengan Workflow V2 (`WF-{TIPE}-{yyyyMMdd}-{urut}`), jadi tidak bentrok. Konstruktor baru 6 parameter dipilih DI; konstruktor 5 parameter dipertahankan untuk uji lama (memakai bentuk lama). Nomor yang sudah terbit tidak berubah | ✅ |
+| M6 (O3) | 6 unit test struktur sidebar SDM gagal | P3 | `tests/unit/hr-master-data-sidebar-grouping.test.mjs`: helper `isSectionLabel`/`menuChildren`/`sectionLabels` — node label seksi tidak dihitung sebagai butir; urutan label seksi diperiksa tersendiri (tingkat 1: Ringkasan & Master … Persetujuan & Layanan; Perencanaan Strategis SDM: 4 kelompok); harapan urutan Perencanaan SDM, Penilaian Kerja, dan manifest HR-14 (140 butir, isi sama, 61 posisi bergeser) mengikuti menu sekarang; label yang diperjelas: Lowongan Kerja, Serah Terima Onboarding, Clearance Pegawai Keluar | ✅ |
+| M7 (O4) | Register PLAN-REPAIR-015 masih "0 dari 3" | — | Register ditutup 3/3 dengan bukti uji regresi dan uji tulis nyata | ✅ |
+
+### Uji ulang putaran 2
+
+| No | Pemeriksaan | Hasil |
+| ---: | --- | --- |
+| 1 | M4 browser (Chrome terpisah, JavaScript mati = keadaan sebelum hidrasi), kredensial palsu | Navigasi `GET /login` → **`POST /login`**; URL sesudah kirim `/login` tanpa query — **lulus** (sebelum perbaikan terlihat `/login?email=…&password=…`) |
+| 2 | M4 login normal (JavaScript hidup) | Masuk ke `/` — **lulus** |
+| 3 | ESLint `base-login-view.jsx` + berkas test sidebar | 0 masalah |
+| 4 | M6 `hr-master-data-sidebar-grouping.test.mjs` | **16/16** (sebelumnya 10/16) |
+| 5 | Unit test frontend penuh dibanding HEAD (`baseline-unit-test.ps1`) | Sekarang 5661 lulus / 158 gagal; HEAD 5450 / 201. Gagal sekarang tetapi tidak di HEAD: 2 — keduanya uji "kontrak Backend" yang membaca berkas backend di folder sebelah (kode settlement billing dan `appsettings.json`, tidak disentuh sesi ini); di salinan HEAD folder backend tidak ada sehingga keduanya tidak berjalan. **Bukan regresi** |
+| 6 | Build backend + M5 (`%TEMP%\qbe-pss-1203`) | 0 error, 623 peringatan (sama dengan HEAD) |
+| 7 | Unit test backend (proyek uji scratch, 14 berkas: 7 berkas Perencanaan SDM + 7 berkas lain yang membangun `WorkflowService` — Lifecycle, SPPD ×2, adapter aksi, delegasi, eskalasi, kotak masuk) | **147/147 lulus**; `InitialFormationBatchWorkflowTests` kini memastikan nomor alur `^WF-\d{8}-\d{4}$` |
+| 8 | M5 runtime (backend `:7184` dijalankan dari build M5, 14.3x) | Staf Adm. Kepegawaian membuat draf uji REQ-000006 → Ajukan 200 → nomor alur **`WF-20261203-0001`** → Tarik Kembali 200; data uji dihapus (`pss-1203-17-bersih-m5.sql`, verifikasi 0 sisa) |
+| 9 | `npm run build` frontend | Lulus (`Compiled successfully`, exit 0) |
+| 10 | Sapuan layar terhadap backend M5 | UM-01/02/03/05 20/20; GL-01 + GL-05 12/13 — GL-01.10 tetap karena catatan IFB-000001 yang sudah tersimpan (data lama), bukan teks aplikasi |
+
+**Status putaran 2: selesai, lulus uji ulang 3 Desember 2026.** Berkas tambahan (belum di-commit): backend
+`WorkflowManagement/Services/WorkflowService.cs`; frontend `src/components/view/auth/base-login-view.jsx`,
+`tests/unit/hr-master-data-sidebar-grouping.test.mjs`; dokumen `plan-repair-015-…md`.
