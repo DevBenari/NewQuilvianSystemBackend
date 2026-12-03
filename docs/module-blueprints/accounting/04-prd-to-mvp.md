@@ -1592,3 +1592,103 @@ Skenario `F80`..`F93` dirinci di `testing/acceptance-test-matrix.md` bagian 9.
 | Izin migration `AddChartOfAccountTaxType` | Rizki membuat dan menerapkan sendiri | **Tertutup** — izin diberikan Rizki 2 Desember 2026 (pertanyaan pilihan saat `plan-module-delivery`) | Rizki |
 | Izin data uji | Akun uji bertanda dan satu jurnal `Posted` di DB dev | Tidak memblokir desain; ditanyakan saat uji | Rizki |
 | `OQ-218-1` | Ratifikasi kontrak Cakupan B | Tidak untuk amendment ini; memblokir `008-07` | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter |
+
+## 36. Amendment ACC-FIN-002 — Kunci/Buka Grup COA per Periode *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-165`, `225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (`draft`);
+`02-backend-architecture.md` bagian 31; `03-frontend-architecture.md` bagian 21; kontrak `ACC-API-0.23`,
+`ACC-VALIDATION-0.18`, `ACC-PERMISSION-0.14`, `ACC-STATE-0.8`; `erd/data-dictionary.md` bagian 26;
+`flowcharts/12-kunci-grup-coa.md`; `testing/acceptance-test-matrix.md` bagian 10.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan ulang sebagai berkas `evidence` tersendiri. Alasannya:
+kemampuan ini sudah dipetakan (`finishing/01-capability-map-finishing.md` baris ACC-FIN-002, `Missing`; dicek ulang
+di source `2f68ce14` dan masih berlaku), definisi grup sudah dikunci `ACC-DEC-165` (`C-03`), seluruh aturan bisnisnya
+ditutup `ACC-DEC-225`..`234` (approved Rizki 2 Desember 2026), kemampuannya kendali internal pembukuan Accounting
+tanpa dampak billing atau keselamatan klinis, dan tidak ada open question berpenanda `BLOCKING`. Arsitektur
+domain: `DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama.
+
+### 36.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Accounting Manager membuka halaman Kunci Grup Akun sebuah periode dari menu Tindakan di layar Periode Akuntansi |
+| **Titik akhir** | Grup terkunci untuk bulan itu menolak setiap jurnal yang menyentuh turunannya — dari staf, template berulang, pembalikan, maupun kejadian modul lain — kecuali jurnal penutup tahun; kunci dapat dibuka dengan alasan; setiap kunci dan buka tercatat di riwayat layar dan di log |
+| **Bukan bagian amendment** | Kunci otomatis terjadwal; kunci akun penerima transaksi tunggal; kunci "sampai dengan" atau multi-bulan; matriks setahun; lencana kunci di Bagan Akun; peringatan di form jurnal sebelum Ajukan; persetujuan empat mata untuk membuka; penutupan subledger modul lain; perubahan pada kunci periode yang ada |
+
+### 36.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-LCK-1` | Mengunci dan membuka grup akun per bulan, dengan riwayat dan log | `ACC-FIN-002` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md) — `Missing`; `ACC-DEC-165`, `226`, `227`, `233` |
+| `MH-LCK-2` | Penjaga di setiap jalur pengesahan jurnal, termasuk kejadian modul lain, tanpa pengecualian kecuali `JT` | `ACC-DEC-228`..`230` |
+| `MH-LCK-3` | Kunci tidak dapat dilangkahi: kunci bertumpuk, pohon terkini dengan larangan pindah keluar, kunci dan pengesahan bersamaan tidak meloloskan jurnal | `ACC-DEC-231`, `232`, `235` butir 7 |
+| `MH-LCK-4` | Halaman per periode dengan peringatan jurnal dalam proses dan hak periode yang ada | `ACC-DEC-229` butir 4, `233`, `234` |
+
+### 36.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Kunci otomatis terjadwal | `ACC-DEC-225` | Manager mengunci manual tiap bulan |
+| Kunci per rekening (akun tunggal) | `ACC-DEC-227` | Beri rekening grup sendiri di Bagan Akun, atau kunci grup sesudah seluruh isinya selesai |
+| Kunci beberapa bulan sekaligus | `ACC-DEC-234` butir 4 | Kunci dari halaman tiap periode |
+| Tanda kunci di Bagan Akun dan form jurnal | Di luar scope pass | Pesan penolakan saat Ajukan menyebut grup dan bulan; halaman Kunci Grup Akun |
+
+### 36.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-091` | E-FIN-11 Kunci grup COA | Kunci satu akun grup untuk satu periode dengan catatan opsional; akun penerima transaksi `400`; kunci ganda `409`; periode `Closed` `409`; grup nonaktif boleh | `MISSING / NEW` | `226`, `227`, `233`, `235` |
+| `FR-FIN-092` | E-FIN-11 | Buka kunci dengan alasan wajib; riwayat Dikunci/Dibuka tidak pernah diubah; log `AccountingPeriod.LockAccountGroup`/`UnlockAccountGroup` berisi grup, periode, catatan/alasan di teks pesan | `MISSING / NEW` | `233`, `235` |
+| `FR-FIN-093` | E-FIN-11 | Syarat 10 jurnal: baris pada turunan grup terkunci di periode jurnal ditolak `422` saat Ajukan, Sahkan, sah dari kejadian, dan Balik; `JT` lolos; Simpan Draft dan Setujui tidak diperiksa; jurnal Disetujui tertahan | `EXTEND` | `228`, `229`, `235` |
+| `FR-FIN-094` | E-FIN-11 | Kejadian modul lain yang tertolak syarat 10 menjadi `Gagal` tanpa pergeseran tanggal; Coba Ulang sesudah buka menghasilkan `Terjurnal` pada tanggal aslinya | `EXTEND` | `230` |
+| `FR-FIN-095` | E-FIN-11 | Akun terkunci bila leluhur mana pun terkunci; kunci induk dan anak berdiri sendiri; status "terkunci oleh grup leluhur" tampil; pesan buka menyebut leluhur yang masih mengunci | `MISSING / NEW` | `231` |
+| `FR-FIN-096` | E-FIN-11 | Penjaga membaca pohon terkini; memindah induk akun keluar dari grup terkunci (periode belum `Closed`) ditolak `409`; akun baru dan akun yang dipindah masuk ikut terkunci | `EXTEND` | `232` |
+| `FR-FIN-097` | E-FIN-11 | Peringatan jumlah dan contoh jurnal dalam proses (Draft, Diajukan, Disetujui, Ditolak) sebelum mengunci; tidak menghalangi | `MISSING / NEW` | `229`, `235` |
+| `FR-FIN-098` | E-FIN-11 | Hak `AccountingPeriod : Read`/`Close`/`Reopen` yang ada; nol Resource/Action baru | `EXISTING / REUSE` | `233` |
+| `FR-FIN-099` | E-FIN-11 | Halaman `/corporate/accounting/periods/[slug]/account-group-locks` dari menu Tindakan baris periode, semua status; pohon grup, status, kunci/buka, riwayat; hanya-baca pada periode `Closed`; tanpa menu baru | `MISSING / NEW` | `234` |
+| `FR-FIN-100` | E-FIN-11 | Kunci dan Sahkan bersamaan: tidak ada jurnal sah sesudah kunci tersimpan | `MISSING / NEW` | `235` butir 7 |
+
+Nol epic berstatus `OPEN DECISION`.
+
+### 36.5 Skenario UAT
+
+Skenario `F94`..`F110` dirinci di `testing/acceptance-test-matrix.md` bagian 10.
+
+| Kelompok | Jalur berhasil | Jalur gagal / tertahan |
+|---|---|---|
+| Kunci dan buka | `F94`, `F95`, `F107` | `F96`, `F97`, `F108` |
+| Akibat pada jurnal dan kejadian | `F101` (`JT` lolos), `F99` sesudah buka, `F102` sesudah buka | `F98`, `F99`, `F100`, `F102` |
+| Kunci tidak dapat dilangkahi | `F103`, `F104` | `F105`, `F110` |
+| Peringatan dan layar | `F106`, `F109` | `F109` (periode `Closed`, tanpa hak) |
+
+### 36.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | Lima endpoint berdiri persis `ACC-API-0.23` dengan hak `AccountingPeriod` yang ada | Swagger, JSON |
+| 2 | Migration `AddAccountGroupLock` hanya berisi dua `CreateTable` dan index-nya, dibuat dan diterapkan Rizki | Isi berkas migration, `__EFMigrationsHistory` |
+| 3 | Nol Resource/Action baru, nol controller baru, nol baris `Program.cs`, nol `DbSet` baru; `AccAccountingEventService` tidak disunting | Diff |
+| 4 | `F98`: Ajukan ditolak `422` dengan bunyi `VAL-LCK-11`; draft tetap tersimpan; tanggal di luar periode terkunci lolos | JSON |
+| 5 | `F103`/`F105`: kunci bertumpuk dan larangan pindah keluar sesuai | JSON |
+| 6 | `F107`: alasan wajib; riwayat dan log memuat alasan | JSON, kutipan log |
+| 7 | `F108`: `403` tanpa hak | JSON |
+| 8 | `F109`: butir Tindakan, halaman, dialog peringatan, dialog alasan, hanya-baca pada `Closed` | Tangkapan |
+| 9 | Regresi: tanpa kunci, jalur jurnal, kejadian, jurnal berulang, tutup tahun, dan Bagan Akun tidak berubah | JSON regresi |
+| 10 | `F99`–`F102`, `F110` diuji atau berstatus `SOURCE VERIFIED` dengan rujukan baris source | Laporan task |
+| 11 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 12 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+
+### 36.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-10` | Backend: model, konfigurasi, migration (Rizki), kunci/buka/baca + log → backend: syarat 10 di jalur jurnal + kunci bersama + pindah induk → frontend: butir Tindakan, halaman Kunci Grup Akun, dialog, riwayat. Pembagian kartu ditetapkan `plan-module-delivery` | `FIN-9` selesai (sudah, 2 Desember 2026); gerbang desain amendment ini; izin migration |
+| `POST-AMENDMENT` | Kunci otomatis terjadwal; kunci akun tunggal; tanda kunci di Bagan Akun dan form jurnal — bila kelak diputuskan | Keputusan baru |
+
+### 36.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `ACC-DEC-235` | Pengesahan turunan teknis — terutama butir 7 (kunci bersamaan memakai kunci advisory bersama/eksklusif per badan hukum dan transaksi baru di `PostAsync`), butir 10 (jurnal Ditolak ikut dihitung peringatan), dan butir 3 (kunci tetap berlaku sesudah periode dibuka kembali) | Ya — gerbang desain | Rizki |
+| Izin migration `AddAccountGroupLock` | Rizki membuat dan menerapkan sendiri | Ya — sebelum `BE` pertama, ditanyakan saat `plan-module-delivery` | Rizki |
+| Izin data uji | Kunci dan riwayat permanen di DB dev (periode 2031-01, grup uji 1-5000), Draft uji, jurnal `Posted` uji | Tidak memblokir desain; ditanyakan saat uji | Rizki |

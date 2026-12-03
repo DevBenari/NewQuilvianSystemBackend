@@ -1843,3 +1843,135 @@ berlawanan normal, mis. utang pajak yang terlanjur lebih bayar, tampil negatif a
 | Detail transaksi pajak, DPP, setoran, bukti potong, rekonsiliasi | Cakupan B, kartu `008-07` ⛔ |
 | Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 21. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+
+Dasar: `ACC-DEC-225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (`draft`); kontrak `ACC-API-0.23`;
+backend `02-backend-architecture.md` bagian 31. Source acuan: `RizkiV2` `de1874450`.
+
+### 21.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Kunci ditegakkan backend di setiap jalur jurnal; layar tidak memutuskan apa pun tentang jurnal. Status "terkunci oleh grup leluhur" dihitung backend (`lockedByAncestor`), tidak dihitung ulang di peramban. Hak Kunci/Buka ditolak `403` oleh backend; layar hanya menyembunyikan atau mematikan tombol lewat `usePermission`. Alasan Buka wajib (`ACC-DEC-233`) — layar tidak mengirim permintaan tanpa alasan, backend tetap menolak `400` |
+| Brief produk yang disetujui | `ACC-DEC-234`: tombol "Kunci Grup Akun" di menu Tindakan baris periode, rute `/corporate/accounting/periods/[slug]/account-group-locks`, isi halaman (pohon grup + status + siapa/kapan/catatan, Kunci/Buka, peringatan jurnal dalam proses, keterangan leluhur, riwayat), tanpa menu baru dan tanpa kunci multi-bulan. `ACC-DEC-229` butir 4 (peringatan sebelum mengunci), `231` butir 4 (keterangan leluhur), `233` (catatan opsional, alasan wajib) |
+| Konvensi proyek | Layar anak periode pola `period-closing-view.jsx` (rute `[slug]/closing/page.jsx`, token rute lewat `resolveRouteParams`/`decodeRouteParam`, `Hero` + `AccountingHeroLegalEntity`, riwayat berupa tabel, dialog beralasan seperti Tolak Penutupan); menu Tindakan baris periode di `accounting-period-view.jsx`; hak lewat `usePermission("AccountingPeriod", ...)` seperti `use-accounting-period.jsx`; slice pola `accounting-period-closing-slice.jsx`. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Bentuk pohon (indentasi baris tabel atau komponen pohon yang sudah ada), letak kolom, ikon butir Tindakan, bunyi keadaan kosong, cara menampilkan contoh nomor jurnal di dialog, penempatan riwayat (di bawah tabel atau bagian terpisah di halaman yang sama) |
+
+### 21.2 Peta butir menu
+
+Tidak ada butir menu baru (`ACC-DEC-234`).
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Periode Akuntansi | 1 | Accounting | `/corporate/accounting/periods` | Layar Periode Akuntansi (MVP layar 8) | `AccountingPeriod : Read` | Sudah ada; menu Tindakan barisnya bertambah satu butir |
+
+**Layar anak** `FE-K1` Kunci Grup Akun — jalan masuk: menu **Tindakan** pada baris periode di layar Periode
+Akuntansi → butir **Kunci Grup Akun**, tersedia untuk **semua** status periode (pada periode `Closed` halaman
+hanya-baca). Jalan kembali: tombol Kembali ke Periode Akuntansi, pola layar Penutupan.
+
+### 21.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| — | Periode Akuntansi | `/corporate/accounting/periods` | Diperbarui | + butir Tindakan "Kunci Grup Akun" (tautan) |
+| `FE-K1` | Kunci Grup Akun | `/corporate/accounting/periods/[slug]/account-group-locks` | **Baru** | — `[slug]` = Id periode, sama dengan `/closing` |
+
+Form jurnal, rincian jurnal, Bagan Akun, dan Kejadian Akuntansi **tidak** berubah: penolakan `422`/`409` dan alasan
+`Gagal` sudah ditampilkan apa adanya oleh layar-layar itu.
+
+### 21.4 Skema `FE-K1` Kunci Grup Akun
+
+```text
++- Kunci Grup Akun ----------------------------------------------- FE-K1 -+
+| [Hero: judul, deskripsi, badan hukum]                  [Kembali]        |
++-------------------------------------------------------------------------+
+| November 2026 · 1–30 November 2026 · [Terbuka]   2 grup terkunci        |
+| i Periode ini sudah ditutup permanen. Kunci grup tidak dapat diubah.    |
+|   (hanya bila canChangeLocks = false)                                   |
++-------------------------------------------------------------------------+
+| Grup                        | Status                 | Dikunci oleh / catatan          | Aksi   |
+|-----------------------------+------------------------+---------------------------------+--------|
+| 1-0000 Aset                 | Terkunci               | Manajer Akt., 11 Des 10.15      | [Buka] |
+|   1-1000 Kas dan Setara Kas | Terkunci               | Manajer Akt., 11 Des · "Rekon…" | [Buka] |
+|   1-3000 Piutang            | Terkunci oleh 1-0000   | —                               | [Kunci]|
+| 2-1000 Utang Usaha          | Terbuka                | —                               | [Kunci]|
+| 1-5000 UJI COA Grup [nonakt]| Terbuka                | —                               | [Kunci]|
++-------------------------------------------------------------------------+
+| Riwayat kunci grup                                                      |
+| 11 Des 10.20 | 1-1000 Kas dan Setara Kas | Dikunci | Manajer | Rekon…   |
+| 11 Des 10.15 | 1-0000 Aset               | Dikunci | Manajer | —        |
++-------------------------------------------------------------------------+
+
+Dialog Kunci                              Dialog Buka
++-------------------------------------+   +-------------------------------------+
+| Kunci 1-1000 Kas dan Setara Kas     |   | Buka kunci 1-1000 Kas dan Setara Kas|
+| untuk November 2026?                |   | untuk November 2026?                |
+| ! 1 jurnal dalam proses menyentuh   |   | Alasan* [______________________]    |
+|   grup ini dan akan tertahan saat   |   | i Akun turunannya masih terkunci    |
+|   diajukan atau disahkan:           |   |   oleh grup 1-0000 Aset.            |
+|   JU/2026/11/00007 (Disetujui)      |   |   (bila lockedByAncestor terisi)    |
+| Catatan [______________________]    |   |           [Batal] [Buka Kunci]      |
+|           [Batal] [Kunci]           |   +-------------------------------------+
++-------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Baris periode | Nama, rentang, status periode (`StatusBadge`), jumlah grup terkunci | `GET /periods/{id}/account-group-locks` | `AccountingPeriod : Read` (403 → `AccessDeniedGate`) | Periode tidak ada: "Periode akuntansi tidak ditemukan." + Kembali |
+| Catatan periode tutup permanen | "Periode ini sudah ditutup permanen. Kunci grup tidak dapat diubah." | `canChangeLocks = false` | — | Tidak tampil bila `true` |
+| Tabel grup | Seluruh grup, urut kode, indentasi menurut `accountLevel`; status "Terkunci", "Terkunci oleh {kode leluhur}", atau "Terbuka"; penanda nonaktif berupa teks; siapa, kapan, catatan | `groups[]` | — | Tanpa grup: "Badan hukum ini belum memiliki akun grup di Bagan Akun." Gagal: "Kunci grup gagal dimuat." + Muat Ulang |
+| Tombol Kunci | Pada grup yang `isLocked = false` | `POST /periods/{id}/account-group-locks` | `AccountingPeriod : Close` — tanpa hak: tombol tidak tampil (pola `closeBlockedReason`) | Disembunyikan bila `canChangeLocks = false` |
+| Tombol Buka | Pada grup yang `isLocked = true` | `POST /periods/{id}/account-group-locks/{accountId}/unlock` | `AccountingPeriod : Reopen` — tanpa hak: tidak tampil | Sama |
+| Dialog Kunci | Peringatan jurnal dalam proses + catatan opsional (≤ 500) | `GET …/{accountId}/pending-journals` saat dialog dibuka | `AccountingPeriod : Read` | `totalCount = 0`: "Tidak ada jurnal dalam proses yang menyentuh grup ini." Gagal memuat peringatan: dialog tetap dapat dikonfirmasi dengan catatan "Jurnal dalam proses tidak dapat diperiksa." |
+| Dialog Buka | Alasan wajib (≤ 500), tombol Buka Kunci mati selama kosong; keterangan leluhur bila ada | Baris grup | — | Penolakan backend tampil di dialog |
+| Riwayat | Waktu, grup, tindakan, pelaku, catatan/alasan; terbaru di atas | `GET …/account-group-locks/history` | `AccountingPeriod : Read` | "Belum ada riwayat kunci grup pada periode ini." Gagal: "Riwayat gagal dimuat." — tabel grup tetap tampil |
+
+**Sesudah Kunci/Buka berhasil:** toast berisi `message` backend (termasuk kalimat leluhur yang masih mengunci),
+lalu tabel grup dan riwayat dimuat ulang. **Penolakan** (`400`, `409`) tampil di dialog; dialog tetap terbuka.
+
+### 21.5 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Accounting Manager | `AccountingPeriod : Read`, `Close`, `Reopen` | Melihat, mengunci, membuka |
+| Staf akuntansi, auditor | `AccountingPeriod : Read` | Melihat status kunci dan riwayat; tanpa tombol |
+| Tanpa `AccountingPeriod : Read` | — | `AccessDeniedGate` |
+
+### 21.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | Slice baru `accounting-account-group-lock-slice.jsx` pola `accounting-period-closing-slice.jsx`: thunk `getAccountGroupLocks`, `getAccountGroupLockHistory`, `getAccountGroupLockPendingJournals`, `lockAccountGroup`, `unlockAccountGroup`; potongan state overview, riwayat, peringatan, dan aksi (loading/error terpisah); didaftarkan di `src/lib/state/store.jsx` |
+| Hook | `use-account-group-lock.jsx` baru di `lib/hooks/corporate/accounting/accounting-period/`: muat overview + riwayat, `usePermission("AccountingPeriod", "Close"/"Reopen")`, buka dialog (memuat peringatan), kirim kunci/buka, muat ulang |
+| Konstanta | `account-group-lock-constants.jsx` baru di `lib/constants/corporate/accounting/accounting-period/`: config layar, label kolom dan status, bunyi keadaan kosong, label tindakan riwayat |
+| Duplikat kirim | Tombol dialog mati selama aksi berjalan; backend tetap menolak kunci ganda `409` |
+| Basi | Membuka dialog Kunci selalu memuat ulang peringatan; respons peringatan untuk grup lain dibuang (`requestId`) |
+| Aksesibilitas | Status kunci berupa teks, bukan warna saja; dialog memakai komponen modal yang ada (fokus dan Esc) |
+
+### 21.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/periods/[slug]/account-group-locks/page.jsx` | Baru (pola `[slug]/closing/page.jsx`) |
+| `src/components/view/corporate/accounting/accounting-period/account-group-lock/account-group-lock-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/accounting-period/use-account-group-lock.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/accounting-period/account-group-lock-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-account-group-lock-slice.jsx` | Baru |
+| `src/lib/state/store.jsx` | Diperbarui (+1 impor, +1 reducer) |
+| `src/components/view/corporate/accounting/accounting-period/accounting-period-view.jsx` | Diperbarui (+1 butir menu Tindakan, semua status) |
+| `src/style/corporate/accounting/account-group-lock-view.module.css` | Baru bila perlu; memakai token desain, meniru `period-closing-view.module.css` |
+
+Pemilihan komponen (tabel pohon, modal beralasan, `StatusBadge`, `InformationAlert`) — `REUSE`/`EXTEND`/baru —
+diputuskan di gerbang komponen task FE beserta buktinya.
+
+### 21.8 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Butir menu baru, matriks setahun, kunci beberapa bulan sekaligus | `ACC-DEC-234` |
+| Lencana kunci di Bagan Akun; peringatan di form jurnal sebelum Ajukan | Di luar scope pass |
+| Menghitung status leluhur atau jurnal dalam proses di peramban | Bagian 21.1 |
+| Mengubah tampilan galat form jurnal, Bagan Akun, atau Kejadian Akuntansi | Pesan backend sudah ditampilkan apa adanya |
+| Kartu di Beranda Akuntansi | Tidak diputuskan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

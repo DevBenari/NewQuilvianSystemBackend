@@ -2050,3 +2050,175 @@ Respons `GET /general-ledger/tax-account-summary?legalEntityId=…&periodCode=20
 | sama | `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
 | `POST`/`PUT` Bagan Akun | `400` | `VAL-TAX-01`..`03` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." |
 | sama | `409` | `VAL-TAX-04` | "Akun 2-2001 bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." |
+
+## `ACC-API-0.23` — Kunci/Buka Grup COA per Periode (ACC-FIN-002)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.23` — status **`draft`**, menunggu gerbang desain Rizki |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Belum ada |
+| `input_revision` | `00-interview-decisions.md@26` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 31 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `2f68ce14` |
+| Traceability | `ACC-DEC-165`, `225`..`235`; PRD `ACC-FIN-PRD-001` ACC-FIN-002; `04-prd-to-mvp.md` bagian 36 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Lima endpoint baru; tidak ada request/response lama yang berubah bentuk. **Perilaku baru pada endpoint lama:** Ajukan, Sahkan, dan Balik jurnal dapat ditolak `422` dengan alasan kunci grup; `PUT` Bagan Akun yang memindah induk dapat ditolak `409`; kejadian dapat `Gagal` dengan alasan kunci grup. Selama tidak ada grup yang dikunci (keadaan sesudah migration), perilaku lama tidak berubah sama sekali |
+
+### `[Tags("Corporate / Accounting / Accounting Period")]` — kunci grup akun
+
+Base URL: `api/v1/corporate/accounting/periods` — controller periode yang ada (`ACC-DEC-233`). `{id}` = Id periode.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/{id}/account-group-locks` | **Baru** — Rencana (belum tersedia) | Pohon grup badan hukum periode itu beserta status kuncinya | `AccountingPeriod : Read` | — | `ApiResponse<AccountGroupLockOverviewResponse>` |
+| `GET` | `/{id}/account-group-locks/history` | **Baru** — Rencana (belum tersedia) | Riwayat kunci dan buka pada periode itu, terbaru di atas | `AccountingPeriod : Read` | — | `ApiResponse<List<AccountGroupLockHistoryResponse>>` |
+| `GET` | `/{id}/account-group-locks/{accountId}/pending-journals` | **Baru** — Rencana (belum tersedia) | Jumlah jurnal dalam proses yang menyentuh grup itu pada periode itu — untuk peringatan sebelum mengunci | `AccountingPeriod : Read` | — | `ApiResponse<AccountGroupLockPendingJournalResponse>` |
+| `POST` | `/{id}/account-group-locks` | **Baru** — Rencana (belum tersedia) | Mengunci satu grup untuk periode itu | `AccountingPeriod : Close` | `LockAccountGroupRequest` | `ApiResponse<AccountGroupLockRowResponse>` — `200` |
+| `POST` | `/{id}/account-group-locks/{accountId}/unlock` | **Baru** — Rencana (belum tersedia) | Membuka kunci satu grup untuk periode itu, dengan alasan | `AccountingPeriod : Reopen` | `UnlockAccountGroupRequest` | `ApiResponse<AccountGroupLockRowResponse>` — `200` |
+
+`POST` mengunci menjawab `200` (bukan `201`), sama dengan aksi periode lain di controller ini (`close`, `reopen`,
+`submit-closing`): yang dikembalikan adalah keadaan grup, bukan sumber daya baru yang punya alamat sendiri.
+
+**Endpoint lama yang perilakunya bertambah (bentuk tidak berubah):**
+
+| Grup | Endpoint | Tambahan |
+|---|---|---|
+| `Corporate / Accounting / Journal Management / Journal` | `POST /journals/{id}/submit`, `POST /journals/{id}/post` | `422` syarat 10 bila baris menyentuh grup terkunci pada periode jurnal (kecuali `JT`) |
+| sama | `POST /journals/{id}/reverse` | `422` syarat 10 bila baris pembalik/penyesuaian menyentuh grup terkunci pada periode tanggal pembalikan |
+| `Corporate - Accounting - Accounting Event` | Pemrosesan otomatis dan `POST /accounting-events/{id}/retry` | Kejadian `Gagal` dengan alasan syarat 10; tanggal tidak digeser karena kunci grup |
+| `Corporate / Accounting / Master Data / Chart of Account` | `PUT /{id}` yang mengganti induk | `409` bila akun sedang terkunci oleh grup leluhur pada periode yang belum `Closed` |
+
+### Enum baru
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `AccountGroupLockAction` | `1` `Locked` (Dikunci), `2` `Unlocked` (Dibuka) | Tidak ada |
+
+Dikirim sebagai angka, seperti `PeriodClosingAction`; `ActionName` membawa label Indonesianya.
+
+### Request
+
+**`LockAccountGroupRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `accountId` | `uuid` | Ya | Akun grup milik badan hukum periode (`VAL-LCK-03`..`05`) | Id 1-1000 Kas dan Setara Kas |
+| `note` | `string?` | Tidak | ≤ 500 karakter, dipangkas; kosong = tanpa catatan | "Rekonsiliasi bank November selesai" |
+
+**`UnlockAccountGroupRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `reason` | `string` | Ya | 1–500 karakter sesudah dipangkas (`VAL-LCK-09`) | "Jurnal penerimaan 27–28 November tertinggal" |
+
+### Response
+
+**`AccountGroupLockOverviewResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountingPeriodId` | `uuid` | — |
+| `legalEntityId` | `uuid` | — |
+| `periodCode` | `string` | `2026-11` |
+| `periodName` | `string` | "November 2026" |
+| `periodStatus` | `AccountingPeriodStatus` | Angka status periode yang ada |
+| `periodStartDate`, `periodEndDate` | `date-time` | Rentang periode |
+| `canChangeLocks` | `bool` | `false` bila periode `Closed`; **bukan** penanda hak — hak tetap dijaga `403` |
+| `lockedGroupCount` | `int` | Jumlah grup yang punya kunci sendiri pada periode ini |
+| `groups` | `AccountGroupLockRowResponse[]` | Seluruh akun grup badan hukum (punya turunan belum dihapus), urut kode akun; termasuk grup nonaktif |
+
+**`AccountGroupLockRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | — |
+| `accountType` | `AccountType` | Angka jenis akun yang ada |
+| `accountLevel` | `int` | Tingkat 1–5, untuk indentasi pohon |
+| `parentAccountId` | `uuid?` | Induk saat ini |
+| `isActive` | `bool` | — |
+| `isLocked` | `bool` | Grup ini punya kunci sendiri pada periode ini |
+| `lockedBy`, `lockedByName`, `lockedAt`, `lockNote` | `uuid?`, `string?`, `date-time?`, `string?` | Terisi bila `isLocked` |
+| `lockedByAncestor` | `AccountGroupLockAncestorResponse?` | Leluhur **terdekat**, tidak termasuk grup ini sendiri, yang terkunci pada periode ini (`accountId`, `accountCode`, `accountName`); `null` bila tidak ada. Layar: `isLocked` → "Terkunci"; selain itu bila terisi → "Terkunci oleh {kode}"; selain itu "Terbuka" |
+
+**`AccountGroupLockHistoryResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | — |
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Kode dan nama **terkini** grup |
+| `action`, `actionName` | `AccountGroupLockAction`, `string` | `1` "Dikunci" / `2` "Dibuka" |
+| `actionBy`, `actionByName` | `uuid`, `string?` | — |
+| `actionAt` | `date-time` | UTC |
+| `note` | `string?` | Catatan saat mengunci, alasan saat membuka |
+
+**`AccountGroupLockPendingJournalResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Grup yang diperiksa |
+| `draftCount`, `pendingApprovalCount`, `approvedCount`, `rejectedCount` | `int` | Per status jurnal |
+| `totalCount` | `int` | Jumlah keempatnya |
+| `sampleJournalNumbers` | `string[]` | Paling banyak lima nomor, urut tanggal akuntansi |
+
+### Contoh
+
+`GET api/v1/corporate/accounting/periods/{id November 2026}/account-group-locks` sesudah 1-0000 dan 1-1000
+dikunci (dipotong):
+
+```json
+{
+  "success": true,
+  "message": "Kunci grup akun periode November 2026 berhasil diambil.",
+  "data": {
+    "periodCode": "2026-11",
+    "periodName": "November 2026",
+    "periodStatus": 1,
+    "canChangeLocks": true,
+    "lockedGroupCount": 2,
+    "groups": [
+      {
+        "accountCode": "1-0000", "accountName": "Aset", "accountLevel": 1,
+        "isLocked": true, "lockedByName": "Manajer Akuntansi", "lockedAt": "2026-12-11T03:15:00Z",
+        "lockNote": null,
+        "lockedByAncestor": null
+      },
+      {
+        "accountCode": "1-1000", "accountName": "Kas dan Setara Kas", "accountLevel": 2,
+        "isLocked": true, "lockNote": "Rekonsiliasi bank November selesai",
+        "lockedByAncestor": { "accountCode": "1-0000", "accountName": "Aset" }
+      },
+      {
+        "accountCode": "2-1000", "accountName": "Utang Usaha", "accountLevel": 2,
+        "isLocked": false, "lockedByAncestor": null
+      }
+    ]
+  }
+}
+```
+
+`POST …/account-group-locks/{id 1-1000}/unlock` dengan `{ "reason": "Koreksi biaya admin bank" }` saat 1-0000
+masih terkunci → `200`, `message`: "Kunci grup 1-1000 Kas dan Setara Kas periode November 2026 dibuka. Alasan:
+Koreksi biaya admin bank. Akun turunannya masih terkunci oleh grup 1-0000 Aset.", `data.isLocked = false`,
+`data.lockedByAncestor.accountCode = "1-0000"`.
+
+`POST /journals/{id}/post` untuk JU/2026/11/00007 saat 1-1000 terkunci → `422`:
+
+```json
+{
+  "success": false,
+  "message": "Baris ke-1: akun 1-1003 berada di grup 1-1000 Kas dan Setara Kas yang terkunci untuk periode November 2026. Minta pemegang hak membuka kuncinya lebih dahulu."
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| Kelima endpoint | `200` | Berhasil; badan hukum tanpa grup → `groups = []` | "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode November 2026." |
+| sama | `400` | Penjaga badan hukum; akun di badan permintaan tidak ada; akun bukan grup; catatan > 500; alasan kosong | "Hanya akun grup yang dapat dikunci. Akun 1-1003 tidak memiliki akun turunan." |
+| sama | `403` | Tanpa hak sesuai baris tabel | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada; akun di path tidak ada pada badan hukum periode | "Periode akuntansi tidak ditemukan." |
+| `POST` kunci dan buka | `409` | Periode `Closed`; akun milik badan hukum lain; sudah terkunci; tidak sedang terkunci | "Grup 1-1000 Kas dan Setara Kas sudah terkunci untuk periode November 2026." |
+| Ajukan, Sahkan, Balik jurnal | `422` | Syarat 10 | Contoh di atas |
+| `PUT` Bagan Akun | `409` | Pindah induk keluar dari grup terkunci | "Akun 1-1003 masih terkunci oleh grup 1-1000 Kas dan Setara Kas untuk periode November 2026. Buka kuncinya lebih dahulu." |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 12.

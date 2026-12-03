@@ -513,3 +513,47 @@ Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek mua
    `GeneralLedger : Read`.
 3. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
    `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.
+
+## `ACC-PERMISSION-0.14` — Kunci/Buka Grup COA per Periode *(**`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-233`, `235` butir 8; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31.9–31.10.
+**Nol Resource dan nol Action baru**: kelima endpoint memakai hak Resource `AccountingPeriod` yang sudah ada.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak | Dicatat? |
+|---|---|---|
+| `GET /periods/{id}/account-group-locks` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak (pola GET periode) |
+| `GET /periods/{id}/account-group-locks/history` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak |
+| `GET /periods/{id}/account-group-locks/{accountId}/pending-journals` | `[AccessPermission("AccountingPeriod", "Read")]` | Tidak |
+| `POST /periods/{id}/account-group-locks` | `[AccessPermission("AccountingPeriod", "Close")]` | **Ya** — `AccountingPeriod.LockAccountGroup` |
+| `POST /periods/{id}/account-group-locks/{accountId}/unlock` | `[AccessPermission("AccountingPeriod", "Reopen")]` | **Ya** — `AccountingPeriod.UnlockAccountGroup` |
+| `POST /journals/{id}/submit`, `/post`, `/reverse` (lama) | Hak lama tidak berubah | Ya — log lama; penolakan syarat 10 masuk `WarningAsync` yang ada |
+| `PUT /master-data/chart-of-accounts/{id}` (lama) | `ChartOfAccount : Update` tidak berubah | Ya — `ChartOfAccount.Update` lama; penolakan pindah induk masuk `WarningAsync` yang ada |
+
+`[AccessAction]` memakai nama, label, `AccessType`, dan `SortOrder` yang **persis** sama dengan aksi lama di
+`AccountingPeriodController` (`Read` / `Close` / `Reopen`), hanya `Description`-nya baru, sehingga matriks Akses Role
+tidak bertambah butir.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `AccountingPeriod.LockAccountGroup` | Kunci berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Kode dan nama grup, nama periode, catatan; pada penolakan, pesan galatnya | — |
+| `AccountingPeriod.UnlockAccountGroup` | Buka berhasil atau ditolak | Kode dan nama grup, nama periode, alasan, leluhur yang masih mengunci; pada penolakan, pesan galatnya | — |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Pelaku dan waktu dibaca
+`LoggerService` dari klaim permintaan. Data bisnis riwayat disimpan terpisah di `AccAccountGroupLockHistory`
+(siapa, kapan, tindakan, catatan/alasan) dan tidak pernah diubah atau dihapus.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Pemegang `Close` dapat mengunci tetapi tidak dapat membuka tanpa `Reopen`; keduanya biasanya dipegang Accounting
+   Manager (`ACC-DEC-026`). Pembuka tidak harus orang yang mengunci, dan tidak ada persetujuan orang kedua
+   (`ACC-DEC-233` butir 4).
+2. Kunci grup tidak memberi hak baru pada jurnal: menolak saja. Pemegang `Journal : Post` tetap tidak dapat
+   mengesahkan jurnal ke grup terkunci sampai pemegang `AccountingPeriod : Reopen` membukanya.
+3. Layar membaca hak lewat `usePermission` (pola layar Periode Akuntansi); penolakan sesungguhnya tetap `403` dari
+   backend.
+4. Seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read` untuk pilihan badan hukum (temuan
+   `FE-ACC-FIN-013-03`); berlaku sama untuk layar ini.

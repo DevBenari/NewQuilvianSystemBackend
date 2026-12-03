@@ -530,3 +530,44 @@ klasifikasi (`VAL-COA-07`..`11`). **Urutan penolakan rekap:** hak oleh filter �
 | Lebih dari satu akun dengan Jenis Pajak yang sama | Diizinkan — mis. Utang PPh 21 pegawai dan Utang PPh 21 dokter |
 | Jenis Pajak pada akun nonaktif atau yang sudah bertransaksi | Diizinkan, pola klasifikasi (`ACC-DEC-169`) |
 | Status periode (`Open`, `Closing`, `Closed`, dibuka kembali) pada rekap | Sama dengan laporan keuangan lain (`ACC-DEC-144` butir 5) |
+
+## 12. Kunci/Buka Grup COA per Periode *(`ACC-VALIDATION-0.18`, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-225`..`235`; kontrak `ACC-API-0.23`; `02-backend-architecture.md` bagian 31. Aturan jurnal lama
+(syarat 1–9, bagian 1) dan aturan Bagan Akun lama **tetap berlaku** dan tidak diulang. Aturan `01`..`10` menolak
+permintaan kunci/buka; `11` menolak jurnal; `12` menolak pindah induk; `13`..`15` bukan galat.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-LCK-01` | Penjaga badan hukum yang ada | Kelima endpoint kunci | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-LCK-02` | Periode harus ada dan belum dihapus | Kelima endpoint | `404` | "Periode akuntansi tidak ditemukan." | Id periode acak → ditolak |
+| `VAL-LCK-03` | Akun wajib dan harus ada (belum dihapus). Di badan permintaan → `400`; di path → `404` | `POST` kunci (badan); buka dan jurnal dalam proses (path) | `400`/`404` | "Akun tidak ditemukan." | `accountId` kosong → `400` |
+| `VAL-LCK-04` | Akun milik badan hukum periode | `POST` kunci, buka, jurnal dalam proses | `409` | "Akun {kode} bukan milik badan hukum periode ini." | Grup badan hukum lain → ditolak |
+| `VAL-LCK-05` | Hanya akun grup — punya sekurang-kurangnya satu turunan belum dihapus (`ACC-DEC-165`, `227`). Status aktif grup tidak diperiksa | `POST` kunci, jurnal dalam proses | `400` | "Hanya akun grup yang dapat dikunci. Akun {kode} tidak memiliki akun turunan." | 1-1003 Bank BCA → ditolak |
+| `VAL-LCK-06` | Periode `Closed` tidak dapat dikunci atau dibuka kuncinya | `POST` kunci, buka | `409` | "Periode {nama} sudah ditutup permanen. Kunci grup tidak dapat diubah." | Periode Tutup Permanen → ditolak |
+| `VAL-LCK-07` | Satu kunci berlaku per grup × periode, termasuk dua permintaan bersamaan (unique bersaring) | `POST` kunci | `409` | "Grup {kode} {nama} sudah terkunci untuk periode {nama}." | Kunci 1-1000 November dua kali → kedua ditolak |
+| `VAL-LCK-08` | Catatan ≤ 500 karakter | `POST` kunci | `400` | "Catatan paling banyak 500 karakter." | — |
+| `VAL-LCK-09` | Alasan membuka wajib, 1–500 karakter sesudah dipangkas | `POST` buka | `400` | "Alasan membuka kunci wajib diisi." | `reason: "   "` → ditolak |
+| `VAL-LCK-10` | Grup harus sedang terkunci pada periode itu (kunci leluhur tidak dihitung) | `POST` buka | `409` | "Grup {kode} {nama} tidak sedang terkunci untuk periode {nama}." | Buka 1-1000 yang hanya terkunci lewat 1-0000 → ditolak |
+| `VAL-LCK-11` | **Syarat 10 jurnal:** tidak ada baris pada akun yang leluhurnya punya kunci berlaku pada periode jurnal; jenis `JT` dikecualikan; disebut leluhur terdekat dan baris pertama yang terkena | Ajukan, Sahkan, sah dari kejadian, Balik | `422` | "Baris ke-{n}: akun {kode akun} berada di grup {kode grup} {nama grup} yang terkunci untuk periode {nama}. Minta pemegang hak membuka kuncinya lebih dahulu." | JU 28 November ke 1-1003 saat 1-1000 terkunci November → ditolak; JU yang sama bertanggal 1 Desember → lolos |
+| `VAL-LCK-12` | Akun yang sedang terkunci oleh kunci leluhur pada periode yang belum `Closed` tidak dapat dipindah induknya; disebut leluhur terdekat dan periode paling awal | `PUT` Bagan Akun bila induk berganti | `409` | "Akun {kode} masih terkunci oleh grup {kode grup} {nama grup} untuk periode {nama}. Buka kuncinya lebih dahulu." | 1-1003 dipindah dari 1-1000 (terkunci November) → ditolak |
+| `VAL-LCK-13` | Jurnal dalam proses (Draft, Menunggu Persetujuan, Disetujui, Ditolak) tidak menghalangi Kunci | `POST` kunci | `200` | Layar menampilkan peringatan dari `pending-journals` | JU/2026/11/00007 Disetujui → kunci tetap berhasil |
+| `VAL-LCK-14` | Memindah akun **masuk** ke bawah grup terkunci, atau menambah akun baru di bawahnya, tidak ditolak; akun itu ikut terkunci | `POST`/`PUT` Bagan Akun | `200`/`201` | — | 1-1005 ditambah di bawah 1-1000 → jurnal November ke 1-1005 ditolak `VAL-LCK-11` |
+| `VAL-LCK-15` | Grup tanpa kunci sendiri tetapi leluhurnya terkunci tampil dengan `lockedByAncestor` | `GET` kunci | `200` | Layar: "Terkunci oleh grup {kode leluhur}" | 1-1000 saat 1-0000 terkunci |
+
+**Urutan penolakan kunci:** hak oleh filter → `01` → `02` → `06` → `03` → `04` → `05` → `08` → `07`.
+**Urutan penolakan buka:** hak → `01` → `09` → `02` → `06` → `03` → `04` → `10`.
+**Urutan syarat jurnal:** syarat 1–9 lama, lalu `11` sebagai syarat 10. **Urutan `PUT` Bagan Akun:** aturan lama sampai
+pemeriksaan induk dan tingkat → `VAL-TAX-04` → `12` → klasifikasi.
+
+**Yang sengaja tidak divalidasi:**
+
+| Hal | Alasan |
+|---|---|
+| Status aktif grup yang dikunci | Mengunci grup nonaktif tidak merugikan (`ACC-DEC-235` butir 11) |
+| Periode yang belum berjalan | Boleh dikunci (`ACC-DEC-235` butir 4) |
+| Status periode `Open`, `SoftClosed`, `PendingClosingApproval` | Ketiganya boleh dikunci dan dibuka (`ACC-DEC-235` butir 3) |
+| Leluhur sudah terkunci saat mengunci grup anak | Diizinkan (`ACC-DEC-231` butir 2) |
+| Kunci grup saat Simpan Draft, sunting Draft, Setujui | `ACC-DEC-229` butir 1, 5 |
+| Jurnal `JT` | `ACC-DEC-228` butir 2 |
+| Siapa yang membuka dibanding siapa yang mengunci | Tanpa empat mata (`ACC-DEC-233` butir 4) |

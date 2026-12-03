@@ -540,3 +540,35 @@ menyentuhnya (`02-backend-architecture.md` bagian 30.16). Akun uji contoh: `2-20
 **Regresi.** Neraca Saldo, Buku Besar, Laba Rugi, Neraca, Rasio, Target Pendapatan tidak berubah angka maupun
 susunan. Bagan Akun: `F25`..`F41` (bagian 5) tetap lulus — kode otomatis, jenis warisan, dan klasifikasi tidak
 berubah; permintaan tanpa kelompok `tax` berperilaku persis seperti sebelumnya.
+
+## 10. Amendment ACC-FIN-002 Kunci grup COA per periode *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`).
+Setiap Kunci/Buka menambah baris riwayat permanen, sehingga skenario bertanda "izin" membutuhkan izin Rizki saat uji
+(`02-backend-architecture.md` bagian 31.15). Usulan data: periode **2031-01** (`Open`, belum dipakai) untuk grup
+asli (1-1000 Kas dan Setara Kas, 4-0000 > 4-1000), dan grup uji nonaktif **1-5000 UJI COA Grup** untuk pindah induk;
+Draft uji dibuat lalu dihapus. DB dev tidak punya periode `Closed`.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan | Data |
+|---|---|---|---|---|
+| `F94` | `FR-FIN-091`, `099` | `GET /periods/{2031-01}/account-group-locks` sebelum mengunci | `200`; `groups` = seluruh akun grup badan hukum urut kode, termasuk 1-5000 nonaktif; semua `isLocked = false`, `lockedByAncestor = null`; `lockedGroupCount = 0`; `canChangeLocks = true` | Tanpa izin |
+| `F95` | `FR-FIN-091` | `POST` kunci 1-1000 untuk 2031-01 dengan catatan; `GET` overview dan riwayat | `200`, pesan "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode Januari 2031. Catatan: …"; 1-1000 `isLocked`; riwayat satu baris "Dikunci" berpelaku dan catatan; log `AccountingPeriod.LockAccountGroup` berisi kode, periode, catatan | Izin |
+| `F96` | `FR-FIN-091`, `VAL-LCK-05`, `07`, `08`, `03` | Kunci 1-1003 (akun penerima transaksi); kunci 1-1000 lagi; catatan 501 karakter; `accountId` kosong | `400` "Hanya akun grup …"; `409` "sudah terkunci"; `400`; `400`. Tidak ada baris riwayat bertambah | Sebagian izin (kunci ganda butuh `F95`) |
+| `F97` | `VAL-LCK-02`, `06` | Periode acak; periode `Closed` | `404`; `409` "sudah ditutup permanen" | `404` tanpa izin; `Closed` `SOURCE VERIFIED` |
+| `F98` | `FR-FIN-093`, `VAL-LCK-11` | Saat 1-1000 terkunci 2031-01: buat Draft JU bertanggal 15 Januari 2031 (1-1003 debit, 1-1004 kredit) → Simpan; Ajukan; ubah tanggal ke 1 Februari 2031 → Ajukan; hapus draft | Simpan `200`; Ajukan pertama `422` "Baris ke-1: akun 1-1003 berada di grup 1-1000 … Januari 2031 …", status tetap Draft; Ajukan kedua lolos (atau ditarik/hapus sesuai izin) | Izin |
+| `F99` | `FR-FIN-093` | Jurnal Disetujui sebelum dikunci → kunci → Sahkan → buka → Sahkan | Sahkan pertama `422`, status tetap Disetujui; sesudah buka, Sahkan `200` | Izin (menghasilkan jurnal `Posted` permanen) atau `SOURCE VERIFIED` |
+| `F100` | `FR-FIN-093` | Kunci grup akun jurnal `Posted` yang ada pada periodenya; `POST /journals/{id}/reverse` bertanggal di periode itu | `422` syarat 10; tidak ada jurnal pembalik yang dibuat | Izin; tanpa izin `SOURCE VERIFIED` |
+| `F101` | `FR-FIN-093` | Jurnal `JT` menyentuh grup terkunci | Lolos Ajukan dan Sahkan | `SOURCE VERIFIED` (DB dev tidak punya tahun yang siap ditutup) |
+| `F102` | `FR-FIN-094` | Kejadian `LangsungSahkan` bertanggal di periode terkunci yang menyentuh grup terkunci; buka; Coba Ulang | Kejadian `Gagal`, alasan syarat 10, `AccountingDate` jurnal tidak bergeser; sesudah buka, `retry` → `Terjurnal` pada tanggal aslinya | Izin bila ada jalur kirim kejadian uji; selain itu `SOURCE VERIFIED` |
+| `F103` | `FR-FIN-095`, `VAL-LCK-10`, `15` | Kunci 4-0000 dan 4-1000 untuk 2031-01; `GET` overview; buka 4-0000; `GET`; buka 4-1000; buka 4-1000 sekali lagi | Sebelum: 4-0000 `isLocked`, `lockedByAncestor = null`; 4-1000 `isLocked`, `lockedByAncestor` = 4-0000. Sesudah 4-0000 dibuka: 4-1000 tetap `isLocked`, `lockedByAncestor = null`. Buka 4-1000 pertama `200`, kedua `409` "tidak sedang terkunci" | Izin |
+| `F104` | `FR-FIN-095`, `092` | Kunci 1-0000 (bila ada) dan 1-1000; buka 1-1000 | Pesan buka memuat "Akun turunannya masih terkunci oleh grup 1-0000 …"; jurnal ke 1-1003 tetap `422` dengan grup 1-0000 di pesannya | Izin; bila DB dev tidak punya grup di atas 1-1000, pakai 4-0000/4-1000 dari `F103` |
+| `F105` | `FR-FIN-096`, `VAL-LCK-12`, `14` | Kunci 1-5000 untuk 2031-01; `PUT` 1-5002 dengan induk lain; tambah akun uji baru di bawah 1-5000 (bila diizinkan) | Pindah keluar `409` "Akun 1-5002 masih terkunci oleh grup 1-5000 …"; induk tidak berubah; akun baru ikut terkunci (Draft ke akun itu ditolak saat Ajukan) | Izin |
+| `F106` | `FR-FIN-097`, `VAL-LCK-13` | Buat Draft dan (bila diizinkan) jurnal Diajukan yang menyentuh 1-1000 di 2031-01; `GET …/1-1000/pending-journals`; lalu kunci | Jumlah per status dan `sampleJournalNumbers` sesuai; kunci tetap `200` | Izin |
+| `F107` | `FR-FIN-092`, `VAL-LCK-09` | Buka 1-1000 tanpa alasan; dengan alasan spasi; dengan alasan | `400`, `400`; lalu `200`, pesan memuat alasan; riwayat "Dibuka" beralasan; log `AccountingPeriod.UnlockAccountGroup` | Izin |
+| `F108` | `FR-FIN-098` | Akun LOKET (tanpa hak periode) memanggil kelima endpoint; akun dengan `Close` tanpa `Reopen` memanggil Buka | `403` semuanya; Buka `403` | Tanpa izin (penolakan tidak menulis) |
+| `F109` | `FR-FIN-099` | Layar: Periode Akuntansi → Tindakan → Kunci Grup Akun; Kunci dengan dialog peringatan; Buka dengan alasan; periode `Closed` (lewat `route.fulfill`); pengguna tanpa `Close`/`Reopen` | Butir tersedia untuk semua status; pohon, status, leluhur, riwayat sesuai API; tombol Buka Kunci mati selama alasan kosong; periode `Closed` hanya-baca dengan catatan; tanpa hak tombol tidak tampil | Sebagian izin |
+| `F110` | `FR-FIN-100` | Baca kode `PostAsync`, `SahkanDariKejadianAsync`, `LockAccountGroupAsync`, `UpdateAsync` Bagan Akun | Kunci bersama diambil di dalam transaksi sebelum syarat diperiksa; kunci eksklusif pada Kunci; kunci dan pindah induk memakai kunci yang sama | `SOURCE VERIFIED` (waktu bersamaan tidak dapat diatur andal) |
+
+**Regresi.** Tanpa satu pun kunci, Ajukan/Sahkan/Balik jurnal, sah dari kejadian, jurnal berulang, dan tutup tahun
+berperilaku persis seperti sebelumnya; `PUT` Bagan Akun tanpa ganti induk tidak berubah. Tutup periode, buka kembali
+periode, dan daftar periksa penutupan tidak berubah. Skenario bagian 1–9 yang menyentuh jurnal tetap lulus.

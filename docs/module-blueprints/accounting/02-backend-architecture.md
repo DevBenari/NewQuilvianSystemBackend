@@ -3568,3 +3568,411 @@ dinonaktifkan atau dikosongkan tandanya sesuai izin.
 | Tanpa izin data uji | Dengan izin |
 |---|---|
 | `F89` (tanpa akun bertanda — keadaan DB dev sekarang, diuji **sebelum** akun uji ditandai), `F90` (periode), `F91` (hak), penolakan `F82`/`F83`/`F84` atas akun yang ada (permintaan ditolak, tidak menulis) | `F80`, `F81`, `F85`, `F86`, `F87`, `F88`; tanpa izin, `F87`/`F88` berstatus `SOURCE VERIFIED` |
+
+## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+
+Dasar: `ACC-DEC-165` (grup = akun induk), `225`..`234` (approved Rizki 2 Desember 2026, `grill-me`), turunan teknis
+`ACC-DEC-235` (`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
+Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan Accounting atas master dan jurnal Accounting
+sendiri; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis. Modul sumber kejadian
+tidak berubah apa pun (`ACC-DEC-230` butir 5).
+
+**Ringkasnya:** dua tabel baru di folder `AccountingPeriod` — `AccAccountGroupLock` (kunci yang sedang berlaku,
+satu baris per grup × periode) dan `AccAccountGroupLockHistory` (riwayat kunci/buka, hanya ditambah barisnya) —
+satu enum baru `AccountGroupLockAction`, satu migration `AddAccountGroupLock` yang dibuat Rizki sendiri. Lima
+endpoint baru di `AccountingPeriodController` yang ada, memakai hak periode yang ada (`Read`, `Close`, `Reopen`).
+Satu berkas `partial` baru `AccAccountingPeriodService.AccountGroupLock.cs` memuat layanan kunci dan tiga method
+`public static` yang dipanggil `AccJournalService` (Ajukan, Sahkan, sah dari kejadian, pembalikan) dan
+`AccChartOfAccountService` (pindah induk). **Nol Resource/Action hak baru, nol controller baru, nol baris
+`Program.cs`, nol `DbSet` baru.**
+
+**Contoh ujung ke ujung.** 11 Desember 2026, Accounting Manager selesai merekonsiliasi rekening bank November.
+Ia membuka Periode Akuntansi → baris November 2026 → Tindakan → **Kunci Grup Akun**, memilih grup 1-1000 Kas dan
+Setara Kas, dan menekan Kunci. Dialog memberi tahu "1 jurnal dalam proses menyentuh grup ini: JU/2026/11/00007
+(Disetujui)". Ia mengisi catatan "Rekonsiliasi bank November selesai" dan mengunci. Sistem menyimpan satu baris
+kunci dan satu baris riwayat "Dikunci", lalu mencatat log "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode
+November 2026. Catatan: Rekonsiliasi bank November selesai." 12 Desember staf menekan Sahkan pada JU/2026/11/00007
+(tanggal 28 November, debit 1-1003 BCA) dan ditolak `422`: "Baris ke-1: akun 1-1003 berada di grup 1-1000 Kas dan
+Setara Kas yang terkunci untuk periode November 2026. Minta pemegang hak membuka kuncinya lebih dahulu." Kejadian
+Finance bertanggal 27 November yang tiba hari itu dan mendebit 1-1004 menjadi `Gagal` dengan alasan yang sama.
+Manager membuka kunci dengan alasan "Jurnal penerimaan 27–28 November tertinggal", staf mengesahkan jurnal dan
+mencoba ulang kejadian, lalu Manager mengunci lagi.
+
+### 31.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Kunci grup per periode dan riwayatnya | Accounting — `AccountingPeriod` | **Baru**: `AccAccountGroupLock`, `AccAccountGroupLockHistory` | — |
+| Bagan akun dan pohonnya | Accounting — `MasterData/ChartOfAccount` | Dibaca: `ParentAccountId`, kode, nama, jenis, tingkat, status aktif; grup = akun yang punya turunan belum dihapus (`ACC-DEC-165`). `UpdateAsync` mendapat satu pemeriksaan pindah induk | Tidak — tanpa tabel grup (`ACC-DEC-165`) |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca: badan hukum, status, rentang, nama. Status periode **tidak** berubah karena kunci grup | Tidak |
+| Jurnal dan barisnya | Accounting — `JournalManagement` | Dibaca: status, periode, akun baris; penjaga di Ajukan, Sahkan, sah dari kejadian, pembalikan | Tidak |
+| Kejadian akuntansi | Accounting — `AccountingEvent` | Tidak diubah; penolakan penjaga menjadi `Gagal` lewat jalur yang ada | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku untuk tampilan (pola `AccBudgetService#AmbilNamaAktorAsync`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum | Tidak |
+
+**Mengapa dua tabel, bukan satu.** `ACC-DEC-233` butir 6 meminta riwayat yang barisnya tidak pernah diubah. Tabel
+kunci justru berubah (kunci dicabut saat dibuka), dan penjaga jurnal hanya perlu bertanya "grup mana yang sedang
+terkunci untuk periode ini" lewat satu index. Memisahkan keduanya membuat riwayat murni ditambah, dan pertanyaan
+penjaga murah.
+
+**Mengapa di folder `AccountingPeriod`.** Kunci grup adalah penutupan sebagian sebuah periode (`ACC-DEC-233`),
+dijaga hak periode, dan halamannya anak dari layar periode (`ACC-DEC-234`). Prefix `Acc` sudah terdaftar untuk
+`AccountingManagement` di registry; folder `AccountingPeriod` sudah memuat `AccAccountingPeriod` dan
+`AccPeriodClosingApproval`. Tidak ada pendaftaran registry baru.
+
+### 31.2 Class diagram — kunci grup
+
+```mermaid
+classDiagram
+    class AccountingPeriodController {
+        <<Diperbarui>>
+        +GetAccountGroupLocks(id)
+        +GetAccountGroupLockHistory(id)
+        +GetAccountGroupLockPendingJournals(id, accountId)
+        +LockAccountGroup(id, request)
+        +UnlockAccountGroup(id, accountId, request)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui, partial>>
+        +GetAccountGroupLocksAsync(periodId)
+        +GetAccountGroupLockHistoryAsync(periodId)
+        +GetPendingJournalsAsync(periodId, accountId)
+        +LockAccountGroupAsync(periodId, request, actor)
+        +UnlockAccountGroupAsync(periodId, accountId, request, actor)
+        +AlasanKunciGrupAsync(db, legalEntityId, periodId, kodeJenis, baris)$
+        +AlasanPindahIndukTerkunciAsync(db, akun)$
+        +KunciGrupBersamaAsync(db, legalEntityId)$
+    }
+    class AccAccountGroupLock {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +AccountId Guid
+        +LockedBy Guid
+        +LockedAt DateTime
+        +Note string?
+    }
+    class AccAccountGroupLockHistory {
+        <<Baru>>
+        +Id Guid
+        +AccountGroupLockId Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +AccountId Guid
+        +Action AccountGroupLockAction
+        +ActionBy Guid
+        +ActionAt DateTime
+        +Note string?
+    }
+    class AccountGroupLockAction {
+        <<Baru, enum>>
+        Locked = 1
+        Unlocked = 2
+    }
+    class AccAccountingPeriod {
+        <<Sudah ada>>
+    }
+    class AccChartOfAccount {
+        <<Sudah ada>>
+    }
+    AccountingPeriodController --> AccAccountingPeriodService
+    AccAccountingPeriodService --> AccAccountGroupLock
+    AccAccountingPeriodService --> AccAccountGroupLockHistory
+    AccAccountGroupLock --> AccAccountingPeriod
+    AccAccountGroupLock --> AccChartOfAccount
+    AccAccountGroupLockHistory --> AccAccountGroupLock
+    AccAccountGroupLockHistory --> AccountGroupLockAction
+```
+
+### 31.3 Class diagram — penjaga di jalur lain
+
+```mermaid
+classDiagram
+    class AccJournalService {
+        <<Diperbarui>>
+        +PostAsync(id, actor)
+        +SahkanDariKejadianAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+        -PeriksaSembilanSyaratAsync(jurnal)
+    }
+    class AccChartOfAccountService {
+        <<Diperbarui>>
+        +UpdateAsync(id, request, actor)
+    }
+    class AccAccountingEventService {
+        <<Sudah ada, tidak diubah>>
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui, partial>>
+        +AlasanKunciGrupAsync(...)$
+        +AlasanPindahIndukTerkunciAsync(...)$
+        +KunciGrupBersamaAsync(...)$
+    }
+    AccJournalService ..> AccAccountingPeriodService : syarat 10, kunci bersama
+    AccChartOfAccountService ..> AccAccountingPeriodService : pindah induk, kunci bersama
+    AccAccountingEventService --> AccJournalService : SahkanDariKejadianAsync
+```
+
+`AccAccountingEventService` tidak disunting: penolakan dari `SahkanDariKejadianAsync` sudah melempar
+`PemrosesanKejadianException` dan kejadian menjadi `Gagal` (baris 604–643).
+
+### 31.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccAccountGroupLock` | Baru | `AccountingPeriod/Models/AccAccountGroupLock.cs` | Satu kunci yang sedang berlaku: grup × periode, siapa, kapan, catatan. Dibuka = ditandai `IsDelete = true` dengan `DeleteBy`/`DeleteDateTime` = pembuka | — | — |
+| `AccAccountGroupLockHistory` | Baru | `AccountingPeriod/Models/AccAccountGroupLockHistory.cs` | Satu baris per tindakan Kunci atau Buka; tidak pernah diubah maupun dihapus | — | — |
+| `AccountGroupLockAction` | Baru, enum | `AccountingPeriod/Enums/AccountGroupLockAction.cs` | `Locked = 1` ("Dikunci"), `Unlocked = 2` ("Dibuka"), `[Display(Name = ...)]` pola `PeriodClosingAction` | — | — |
+| `AccAccountGroupLockConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/AccountingPeriod/AccAccountGroupLockConfiguration.cs` | Tabel, FK `Restrict`, unique bersaring, index (bagian 31.11) — pola `AccPeriodClosingApprovalConfiguration` | — | — |
+| `AccAccountGroupLockHistoryConfiguration` | Baru | `.../AccountingPeriod/AccAccountGroupLockHistoryConfiguration.cs` | Sama | — | — |
+| `AccAccountingPeriodService` | Diperbarui — kata `partial` di deklarasi kelas | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | `public class` → `public partial class`; isi lain tidak berubah | — | — |
+| `AccAccountingPeriodService` | Diperbarui — berkas `partial` baru | `AccountingPeriod/Services/AccAccountingPeriodService.AccountGroupLock.cs` | Lima method layanan (bagian 31.6–31.8) dan tiga `public static`: `AlasanKunciGrupAsync` (syarat 10 jurnal), `AlasanPindahIndukTerkunciAsync` (pindah induk), `KunciGrupBersamaAsync` (kunci advisory bersama). Pembantu nama pelaku disalin dari pola `AccBudgetService` | `AccountingPeriodController`; static: `AccJournalService`, `AccChartOfAccountService` | Kunci dan Buka membuka transaksi sendiri; baca tidak |
+| `AccountingPeriodController` | Diperbarui | `AccountingPeriod/Controllers/AccountingPeriodController.cs` | + lima action (bagian 31.9), log lewat `CatatAsync` yang ada | — | — |
+| `AccountGroupLockDtos` (berkas) | Baru | `AccountingPeriod/DTOs/AccountGroupLockDtos.cs` | `AccountGroupLockOverviewResponse`, `AccountGroupLockRowResponse`, `AccountGroupLockAncestorResponse`, `AccountGroupLockHistoryResponse`, `AccountGroupLockPendingJournalResponse`, `LockAccountGroupRequest`, `UnlockAccountGroupRequest` — bentuk di `ACC-API-0.23` | — | — |
+| `AccJournalService` | Diperbarui | `JournalManagement/Services/AccJournalService.cs` | `PeriksaSembilanSyaratAsync`: sesudah syarat 9 memanggil `AlasanKunciGrupAsync` (syarat 10) → `422`. `PostAsync` dan `SahkanDariKejadianAsync`: sebelum memeriksa syarat, membuka transaksi bila belum ada lalu `KunciGrupBersamaAsync`. `ReverseAsync`: sesudah baris pembalik/penyesuaian tersusun, sebelum disimpan, memanggil `AlasanKunciGrupAsync` | Controller jurnal, `AccAccountingEventService` | `PostAsync` kini membuka transaksi bila belum ada; `SahkanDariKejadianAsync` memakai transaksi kejadian yang sudah ada |
+| `AccChartOfAccountService` | Diperbarui | `MasterData/ChartOfAccount/Services/AccChartOfAccountService.cs` | `UpdateAsync`, bila induk berganti: di dalam transaksi yang sudah dibuka untuk perubahan induk (baris 635), sesudah `KunciKlasifikasiAsync` → `KunciGrupBersamaAsync` → `AlasanPindahIndukTerkunciAsync` → `409` | `ChartOfAccountController` | Ikut transaksi yang ada |
+
+**Mengapa `partial` pada layanan periode, bukan layanan baru.** Layanan baru butuh satu baris `AddScoped` di
+`Program.cs`; menambah kode ke `Program.cs` dihindari bila ada layanan modul yang sudah terdaftar dan cocok. Pola
+`static` yang menerima `ApplicationDbContext` sudah dipakai `AlasanPenolakanJenisJurnalAsync` di kelas yang sama,
+sehingga `AccJournalService` dan `AccChartOfAccountService` tidak perlu menyuntikkan layanan lain.
+
+**Mengapa tanpa `DbSet`.** Pola tabel Accounting terbaru (`AccBudget`, `AccBudgetLine`, `AccBudgetApproval`)
+didaftarkan lewat konfigurasi (`ApplyConfigurationsFromAssembly`) dan dibaca lewat `_db.Set<T>()`, tanpa menyentuh
+`ApplicationDbContext.cs`.
+
+### 31.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/AccountingPeriod/
+├── Controllers/
+│   └── AccountingPeriodController.cs                    Diperbarui (+5 action)
+├── DTOs/
+│   └── AccountGroupLockDtos.cs                          Baru
+├── Enums/
+│   └── AccountGroupLockAction.cs                        Baru
+├── Models/
+│   ├── AccAccountGroupLock.cs                           Baru
+│   └── AccAccountGroupLockHistory.cs                    Baru
+└── Services/
+    ├── AccAccountingPeriodService.cs                    Diperbarui (kata partial saja)
+    └── AccAccountingPeriodService.AccountGroupLock.cs   Baru
+
+Areas/Corporate/AccountingManagement/JournalManagement/Services/
+└── AccJournalService.cs                                 Diperbarui (syarat 10, kunci bersama, pembalikan)
+
+Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/Services/
+└── AccChartOfAccountService.cs                          Diperbarui (pindah induk)
+
+Repositories/Configurations/Corporate/AccountingManagement/AccountingPeriod/
+├── AccAccountGroupLockConfiguration.cs                  Baru
+└── AccAccountGroupLockHistoryConfiguration.cs           Baru
+
+Migrations/
+└── {timestamp}_AddAccountGroupLock.cs                   Baru — dibuat Rizki sendiri
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 31.6 Mengunci dan membuka (`ACC-DEC-226`, `227`, `231`, `233`, `235` butir 3–6)
+
+**Kunci — `LockAccountGroupAsync(periodId, request, actor)`**
+
+1. Penjaga badan hukum yang ada.
+2. Muat periode (belum dihapus) → tidak ada: `404`.
+3. Periode `Closed` → `409` (`VAL-LCK-06`).
+4. Muat akun `request.AccountId` (belum dihapus) → tidak ada: `400`; badan hukum berbeda dari periode: `409`;
+   tidak punya satu pun turunan belum dihapus: `400` (`VAL-LCK-03`..`05`). Status aktif grup **tidak** diperiksa
+   (`ACC-DEC-235` butir 11).
+5. Buka transaksi; ambil kunci advisory **eksklusif**
+   `pg_advisory_xact_lock(hashtext('ACC_KUNCI_GRUP_{LegalEntityId}'))` (hanya pada Npgsql, pola
+   `AlokasikanNomorJurnalAsync`).
+6. Sudah ada kunci berlaku untuk grup dan periode itu → `409` (`VAL-LCK-07`).
+7. Tambah `AccAccountGroupLock` (`LockedBy` = pelaku, `LockedAt` = sekarang UTC, `Note` dipangkas) dan
+   `AccAccountGroupLockHistory` (`Action = Locked`, `Note` sama); simpan; commit. Pelanggaran unique bersaring
+   (`23505`, dua permintaan lolos bersamaan pada penyedia tanpa kunci advisory) → `409` dengan pesan `VAL-LCK-07`.
+8. Pesan berhasil: "Grup {kode} {nama} dikunci untuk periode {nama periode}." ditambah " Catatan: {catatan}." bila
+   ada. Respons = baris grup itu (`AccountGroupLockRowResponse`).
+
+**Buka — `UnlockAccountGroupAsync(periodId, accountId, request, actor)`**
+
+1. Penjaga badan hukum; `Reason` dipangkas wajib 1–500 karakter → `400` (`VAL-LCK-09`).
+2. Periode tidak ada → `404`; `Closed` → `409`.
+3. Akun tidak ada pada badan hukum periode → `404`.
+4. Buka transaksi; muat kunci berlaku grup × periode → tidak ada: `409` (`VAL-LCK-10`).
+5. Tandai kunci `IsDelete = true`, `DeleteBy` = pelaku, `DeleteDateTime` = sekarang; tambah riwayat
+   (`Action = Unlocked`, `Note` = alasan); simpan; commit. Membuka tidak memakai kunci advisory: membuka hanya
+   melonggarkan, sehingga balapan dengan Sahkan tidak pernah meloloskan jurnal yang seharusnya ditolak.
+6. Pesan: "Kunci grup {kode} {nama} periode {nama periode} dibuka. Alasan: {alasan}." Bila leluhurnya masih
+   terkunci untuk periode itu, ditambah " Akun turunannya masih terkunci oleh grup {kode leluhur} {nama leluhur}."
+   (`ACC-DEC-231` butir 4).
+
+**Contoh:** November 2026 terkunci 1-0000 Aset dan 1-1000 Kas. Buka 1-1000 dengan alasan "Koreksi biaya admin
+bank" → `200`, pesan "… dibuka. Alasan: Koreksi biaya admin bank. Akun turunannya masih terkunci oleh grup 1-0000
+Aset." Jurnal ke 1-1003 bertanggal November tetap ditolak, kini dengan grup 1-0000 di pesannya.
+
+**Kunci periode tidak tersentuh.** Membuka kembali periode dari `Closed` ke `SoftClosed` tidak menghapus kunci
+grup (`ACC-DEC-235` butir 3). Kunci boleh dipasang pada periode yang sudah dibangkitkan tetapi belum berjalan
+(butir 4).
+
+### 31.7 Penjaga jurnal — syarat 10 (`ACC-DEC-228`..`232`, `235` butir 1–2, 7)
+
+**`AlasanKunciGrupAsync(db, legalEntityId, accountingPeriodId, kodeJenisJurnal, baris, ct)`**, `baris` =
+daftar (nomor baris, `AccountId`) urut nomor baris. Mengembalikan pesan penolakan atau `null`.
+
+1. Kode jenis `JT` → `null` (`ACC-DEC-228` butir 2).
+2. Muat kunci berlaku periode itu (`AccountId` saja, lewat unique index). Kosong → `null`. Inilah jalur biasa
+   ketika tidak ada yang mengunci: satu query kecil, tanpa memuat pohon.
+3. Muat peta akun badan hukum (`Id`, `ParentAccountId`, `AccountCode`, `AccountName`; termasuk akun nonaktif,
+   tanpa yang dihapus) dalam satu query `AsNoTracking`.
+4. Untuk setiap baris, telusuri leluhur akunnya ke atas menurut `ParentAccountId` **saat ini** (`ACC-DEC-232`
+   butir 1), dengan pagar tingkat maksimum seperti `PeriksaIndukAsync`. Leluhur **terdekat** yang terkunci menjadi
+   alasan (`ACC-DEC-235` butir 12). Baris pertama yang terkena menghentikan pemeriksaan.
+5. Pesan: "Baris ke-{n}: akun {kode akun} berada di grup {kode grup} {nama grup} yang terkunci untuk periode
+   {nama periode}. Minta pemegang hak membuka kuncinya lebih dahulu."
+
+**Di mana dipanggil:**
+
+| Jalur | Tempat | Kode | Akibat |
+|---|---|---|---|
+| Ajukan (`SubmitAsync`) | `PeriksaSembilanSyaratAsync`, sesudah syarat 9 | `422` | Jurnal tetap Draft/Ditolak |
+| Sahkan (`PostAsync`) | Sama | `422` | Jurnal tetap Disetujui (tertahan, `ACC-DEC-229` butir 3) |
+| Sah dari kejadian (`SahkanDariKejadianAsync`) | Sama | `422` → `PemrosesanKejadianException` | Transaksi kejadian dibatalkan, kejadian `Gagal` dengan pesan itu (`ACC-DEC-230`) |
+| Pembalikan/penyesuaian (`ReverseAsync`) | Sesudah baris tersusun, sebelum simpan; periode = periode tanggal pembalikan | `422` | Tidak ada jurnal pembalik yang dibuat |
+| Jurnal berulang, jurnal penutup tahun | Lahir Draft lewat `CreateAsync`; terjaring saat Ajukan/Sahkan | — | Pembuatan draft tidak ditolak (`ACC-DEC-229` butir 1); `JT` lolos |
+| Simpan/sunting Draft (`CreateAsync`, `UpdateAsync`), Setujui (`ApproveAsync`) | **Tidak** dipanggil | — | `ACC-DEC-229` butir 1, 5 |
+
+Kode `422` dipilih sama dengan syarat 9 (`ACC-DEC-235` butir 2): keduanya berarti "isian benar, tetapi keadaan
+pembukuan saat ini tidak menerima jurnal ini".
+
+**Urutan pada kejadian.** `TentukanTanggalAkuntansiAsync` tidak disunting: tanggal ditentukan dulu menurut status
+periode (boleh bergeser ke periode terbuka berikutnya, `ACC-DEC-047`), lalu syarat 10 memeriksa periode
+hasilnya. Kunci grup tidak pernah menggeser tanggal (`ACC-DEC-230` butir 2).
+
+**Bersamaan dengan Kunci (`ACC-DEC-235` butir 7).** `PostAsync` dan `SahkanDariKejadianAsync` memanggil
+`KunciGrupBersamaAsync` — `pg_advisory_xact_lock_shared(hashtext('ACC_KUNCI_GRUP_{LegalEntityId}'))` — di dalam
+transaksi **sebelum** syarat diperiksa, dan memegangnya sampai jurnal tersimpan. Kunci mengambil versi eksklusif
+dari kunci yang sama. Akibatnya:
+
+| Urutan kejadian | Hasil |
+|---|---|
+| Sahkan memegang kunci bersama lebih dulu | Kunci menunggu sampai jurnal tersimpan; jurnal sah **sebelum** kunci ada — benar |
+| Kunci memegang kunci eksklusif lebih dulu | Sahkan menunggu, lalu membaca kunci yang sudah tersimpan dan menolak — benar |
+| Dua Sahkan bersamaan | Kunci bersama tidak saling menunggu; tidak ada perlambatan antar-pengesahan |
+
+`PostAsync` saat ini menyimpan tanpa transaksi eksplisit; ia kini membuka transaksi bila belum ada (pola
+`_db.Database.CurrentTransaction is null`). `SahkanDariKejadianAsync` dipanggil di dalam transaksi kejadian, jadi
+memakai transaksi itu. `SubmitAsync` dan `ReverseAsync` tidak perlu kunci bersama: jurnal yang lolos di sana tetap
+diperiksa ulang saat Sahkan. Pada penyedia selain Npgsql kunci advisory dilewati, pola yang sama dengan nomor
+jurnal.
+
+### 31.8 Pindah induk dan peringatan jurnal dalam proses (`ACC-DEC-229` butir 4, `232`, `235` butir 10)
+
+**`AlasanPindahIndukTerkunciAsync(db, akun, ct)`** dipanggil `UpdateAsync` Bagan Akun hanya bila induk berganti:
+
+1. Kumpulkan leluhur akun menurut induk **lama** (keadaan tersimpan), tanpa akun itu sendiri — kunci milik akun itu
+   ikut pindah bersamanya.
+2. Cari kunci berlaku pada leluhur itu yang periodenya **bukan** `Closed` (`ACC-DEC-232` butir 5).
+3. Ada → `409`: "Akun {kode} masih terkunci oleh grup {kode grup} {nama grup} untuk periode {nama periode}. Buka
+   kuncinya lebih dahulu." Bila lebih dari satu, disebut leluhur terdekat dan periode paling awal.
+4. Memindah **masuk** ke bawah grup terkunci, dan menambah akun baru di bawahnya, tidak diperiksa: akunnya otomatis
+   ikut terkunci karena penjaga membaca pohon terkini (`ACC-DEC-232` butir 3–4).
+
+**`GetPendingJournalsAsync(periodId, accountId)`** untuk dialog Kunci: jurnal belum dihapus pada periode itu
+dengan status Draft, Menunggu Persetujuan, Disetujui, **atau Ditolak**, yang punya sekurang-kurangnya satu baris
+pada turunan grup. Jurnal Ditolak ikut dihitung karena juga akan tertolak saat diajukan ulang (`ACC-DEC-235`
+butir 10, `draft`). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
+urut tanggal akuntansi. Peringatan **tidak** menghalangi Kunci.
+
+**Contoh:** grup 1-1000 November 2026 → `{ draftCount: 0, pendingApprovalCount: 0, approvedCount: 1,
+rejectedCount: 0, totalCount: 1, sampleJournalNumbers: ["JU/2026/11/00007"] }` → dialog: "1 jurnal dalam proses
+menyentuh grup ini dan akan tertahan saat diajukan atau disahkan: JU/2026/11/00007."
+
+### 31.9 Hak akses (`ACC-DEC-233`)
+
+| Endpoint | Hak | `AccessAction` (pola atribut yang ada di controller ini) | Tanpa hak |
+|---|---|---|---|
+| `GET {id}/account-group-locks` | `AccountingPeriod : Read` | `("Read", "Read Accounting Period", Description = "Melihat kunci grup akun periode", AccessType = AccessTypes.Read, SortOrder = 1)` | `403` |
+| `GET {id}/account-group-locks/history` | `AccountingPeriod : Read` | Sama, Description "Melihat riwayat kunci grup akun" | `403` |
+| `GET {id}/account-group-locks/{accountId}/pending-journals` | `AccountingPeriod : Read` | Sama, Description "Melihat jurnal dalam proses pada grup akun" | `403` |
+| `POST {id}/account-group-locks` | `AccountingPeriod : Close` | `("Close", "Close Accounting Period", Description = "Mengunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 3)` | `403` |
+| `POST {id}/account-group-locks/{accountId}/unlock` | `AccountingPeriod : Reopen` | `("Reopen", "Reopen Accounting Period", Description = "Membuka kunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 4)` | `403` |
+
+Nama dan `AccessType` aksi persis sama dengan aksi lama di controller ini, sehingga Akses Role tidak bertambah
+butir. Akses Role tidak berubah.
+
+### 31.10 Pencatatan audit (`ACC-DEC-233` butir 6, `235` butir 8)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `AccountingPeriod.LockAccountGroup` (**baru**) | `POST account-group-locks`, berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Berhasil: pesan bagian 31.6 (kode dan nama grup, nama periode, catatan). Ditolak: pesan galat | — |
+| `AccountingPeriod.UnlockAccountGroup` (**baru**) | `POST …/unlock`, berhasil atau ditolak | Berhasil: kode dan nama grup, periode, alasan (+ leluhur yang masih mengunci). Ditolak: pesan galat | — |
+| Log jurnal dan Bagan Akun yang ada | Penolakan syarat 10 dan pindah induk | Pesan galatnya, lewat log lama controller jurnal dan `ChartOfAccount.Update` | Tidak berubah |
+| GET kunci, riwayat, jurnal dalam proses | **Tidak dicatat** — pola GET periode yang ada | — | — |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan. Tabel riwayat adalah
+data bisnis untuk layar; log adalah jejak teknis. Keduanya ditulis.
+
+### 31.11 Status model dan migration
+
+| Tabel | Status | Kolom | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccAccountGroupLock` | **Baru** | `Id`, `LegalEntityId`, `AccountingPeriodId`, `AccountId`, `LockedBy`, `LockedAt`, `Note` + `IdentityModel` | Unique `(AccountingPeriodId, AccountId)` bersaring `"IsDelete" = false`; index `AccountId`; index `LegalEntityId` | FK periode, akun, badan hukum `Restrict` | `AddAccountGroupLock` |
+| `AccAccountGroupLockHistory` | **Baru** | `Id`, `AccountGroupLockId`, `LegalEntityId`, `AccountingPeriodId`, `AccountId`, `Action`, `ActionBy`, `ActionAt`, `Note` + `IdentityModel` | Index `(AccountingPeriodId, ActionAt)`; index `AccountGroupLockId`; index `ActionBy` | FK kunci, periode, akun, badan hukum `Restrict` | `AddAccountGroupLock` |
+| `AccChartOfAccount`, `AccAccountingPeriod`, `AccJournal`, `AccJournalLine`, `AccAccountingEvent` | Sudah ada | Tidak berubah | Tidak berubah | Tidak berubah | — |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 26.
+
+### 31.12 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddAccountGroupLock` |
+| Isi `Up` | Dua `CreateTable` (`AccAccountGroupLock`, `AccAccountGroupLockHistory`) beserta FK `Restrict` dan index bagian 31.11. Tidak ada perubahan pada tabel lama |
+| Isi `Down` | Dua `DropTable`, riwayat dulu |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan (`AddChartOfAccountTaxType`); tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
+| Pengisian data lama | **Tidak ada.** Tabel kosong = tidak ada grup terkunci = perilaku hari ini |
+| Langkah mundur | `Down` membuang kedua tabel; kunci dan riwayat yang sempat dibuat hilang, jurnal dan saldo tidak terpengaruh. Kode aplikasi dikembalikan bersama — DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 10 membaca tabel kunci |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izinnya ditanyakan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi dua `CreateTable` ini |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — karena syarat 10 ada di jalur setiap pengesahan jurnal |
+
+### 31.13 Data master awal
+
+Tidak ada. Tabel kunci dan riwayat mulai kosong, dan tidak ada grup yang dikunci otomatis (kunci otomatis
+terjadwal di luar scope, `ACC-DEC-225`). Langkah operasional sesudah rilis: Accounting Manager mulai mengunci
+grup yang selesai direkonsiliasi, per bulan, dari halaman periode.
+
+### 31.14 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel grup atau daftar anggota grup yang dibekukan | `ACC-DEC-165`, `232` butir 1 |
+| Kunci akun penerima transaksi tunggal | `ACC-DEC-227` |
+| Kunci "sampai dengan periode" atau rentang tanggal | `ACC-DEC-226` |
+| Pengecualian `JP`/`JB` seperti Tutup Sementara | `ACC-DEC-228` (opsi ditolak) |
+| Pemeriksaan kunci saat Simpan Draft atau Setujui | `ACC-DEC-229` butir 1, 5 |
+| Kunci yang dihalangi jurnal dalam proses | `ACC-DEC-229` butir 4 — peringatan saja |
+| Menggeser tanggal kejadian karena kunci grup; status kejadian baru | `ACC-DEC-230` |
+| Penolakan kunci anak karena leluhur sudah terkunci; memecah kunci induk ke grup anak | `ACC-DEC-231` (opsi ditolak) |
+| Hak atau Resource baru (`LockAccountGroup`), persetujuan empat mata untuk Buka | `ACC-DEC-233` |
+| Menu baru, matriks setahun, kunci beberapa bulan sekaligus | `ACC-DEC-234` |
+| Kunci otomatis terjadwal | `ACC-DEC-225` |
+| Lencana kunci di Bagan Akun, peringatan di form jurnal sebelum Ajukan | Di luar scope pass (`00-interview-decisions.md`, tabel *Di luar scope*) |
+| `AvailableActions` per grup dari backend berbasis hak | Layar periode yang ada membaca hak lewat `usePermission`; backend tetap menolak `403`. Respons hanya membawa `CanChangeLocks` berbasis status periode (`ACC-DEC-235` butir 13) |
+| Salinan kode/nama grup di riwayat | Kode grup jarang berubah dan tidak dibekukan jurnal (grup tidak menerima transaksi); riwayat menampilkan kode dan nama terkini |
+| Layanan baru dan baris `Program.cs`; `DbSet` baru | Bagian 31.4 |
+| Mengubah `AccAccountingEventService`, `TentukanTanggalAkuntansiAsync`, atau status periode | Bagian 31.3, 31.7 |
+
+### 31.15 Pengujian developer
+
+Skenario `F94`..`F110` di `testing/acceptance-test-matrix.md` bagian 10, lewat API dan layar terhadap DB dev,
+tanpa SQL tulis dan tanpa automated test (`ACC-DEC-081`). Mengunci di DB dev menambah baris riwayat permanen
+(tidak dapat dihapus lewat API), sehingga **setiap** skenario yang mengunci membutuhkan **izin Rizki** saat uji.
+Usulan agar data asli tidak terganggu: kunci dipasang pada periode yang belum dipakai (mis. 2031-01, `Open`) atau
+pada grup uji yang sudah nonaktif (1-5000 UJI COA Grup), lalu dibuka lagi di akhir. Skenario yang butuh jurnal
+memakai Draft uji yang dihapus sesudahnya; yang butuh jurnal `Posted` baru, jurnal `JT`, atau kejadian modul lain
+berstatus `SOURCE VERIFIED` bila izin tidak diberikan. DB dev tidak punya periode `Closed`, sehingga penolakan
+periode `Closed` dan pindah induk pada kunci periode `Closed` berstatus `SOURCE VERIFIED`.

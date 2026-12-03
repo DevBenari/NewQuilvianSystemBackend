@@ -973,3 +973,56 @@ Contoh isi baris sesudah PIC Pajak menandai (data samaran untuk nama, struktur n
 | 2-2001 | 2 | Ya | `1` | Kelompok PPh 21 — Liabilitas |
 | 1-1201 | 1 | Ya | `3` | Kelompok PPh 23 — Aset |
 | 5-2004 | 5 | Ya | `NULL` | Tidak — Beban tidak boleh ditandai |
+
+
+## 26. Amendment ACC-FIN-002 Kunci grup COA per periode — dua tabel `Baru` *(2 Desember 2026, **`draft`**, menunggu gerbang desain Rizki)*
+
+Dasar: `ACC-DEC-225`..`235`; `02-backend-architecture.md` bagian 31. Pemilik: Accounting — `AccountingPeriod`.
+Migration: `AddAccountGroupLock` (dibuat Rizki sendiri; izin ditanyakan saat `plan-module-delivery`). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada keduanya dan tidak diulang. Tidak ada kolom
+sensitif: tidak ada data pasien atau pegawai, tidak ada nominal.
+
+### 26.1 `AccAccountGroupLock` — kunci yang sedang berlaku
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum periode dan akun (`VAL-LCK-04`) | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | Periode bukan `Closed` saat dikunci (`VAL-LCK-06`) | FK `AccAccountingPeriod`; unique `(AccountingPeriodId, AccountId)` bersaring `"IsDelete" = false` | `Restrict` | Tidak | Kolom pertama unique dipakai penjaga jurnal |
+| `AccountId` | `uuid` | Ya | — | Akun grup (`VAL-LCK-05`) | FK `AccChartOfAccount`; index `AccountId` | `Restrict` | Tidak | Index dipakai pemeriksaan pindah induk |
+| `LockedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `LockedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak | `NULL` | ≤ 500, dipangkas | — | — | Tidak | Catatan saat mengunci |
+
+**Membuka kunci** menandai baris `IsDelete = true` dengan `DeleteBy` = pembuka dan `DeleteDateTime` = waktu buka;
+baris tidak dihapus. Mengunci lagi membuat baris baru. **Contoh:** 1-1000 November dikunci 11 Desember (baris A),
+dibuka 12 Desember (A ditandai), dikunci lagi 12 Desember sore (baris B) → riwayat memuat tiga baris.
+
+### 26.2 `AccAccountGroupLockHistory` — riwayat kunci dan buka
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `AccountGroupLockId` | `uuid` | Ya | — | Kunci yang dipasang atau dibuka | FK `AccAccountGroupLock`; index | `Restrict` | Tidak | Satu kunci = satu baris "Dikunci" dan paling banyak satu "Dibuka" |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity` | `Restrict` | Tidak | Disalin dari kunci |
+| `AccountingPeriodId` | `uuid` | Ya | — | — | FK `AccAccountingPeriod`; index `(AccountingPeriodId, ActionAt)` | `Restrict` | Tidak | Untuk daftar riwayat per periode |
+| `AccountId` | `uuid` | Ya | — | — | FK `AccChartOfAccount` | `Restrict` | Tidak | — |
+| `Action` | `integer` | Ya | — | Enum `AccountGroupLockAction` (`1` Dikunci, `2` Dibuka) | — | — | Tidak | `HasConversion<int>()` |
+| `ActionBy` | `uuid` | Ya | — | Pengguna login | Index | — | Tidak | — |
+| `ActionAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | Bagian index di atas | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak saat Dikunci; **Ya** saat Dibuka | `NULL` | ≤ 500; wajib 1–500 saat Dibuka (`VAL-LCK-09`) | — | — | Tidak | Catatan atau alasan |
+
+Baris riwayat tidak pernah diubah maupun dihapus (`ACC-DEC-233` butir 6). Tidak ada endpoint yang menyuntingnya.
+
+### 26.3 Tabel yang dibaca
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType`, `AccountLevel`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccAccountingPeriod` | Sudah ada | `Id`, `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournal` | Sudah ada | `Id`, `JournalNumber`, `AccountingPeriodId`, `AccountingDate`, `JournalStatus`, `JournalTypeId`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `LineNumber`, `AccountId`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AspNetUsers` (Identity) | Sudah ada | `Id`, `DisplayName`, `UserName`, `Email`, `UserCode` — nama pelaku untuk tampilan saja, tidak disimpan | Platform |
+
+---

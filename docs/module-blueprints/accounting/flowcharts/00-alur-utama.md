@@ -72,3 +72,4 @@ flowchart TD
 | [`09-anggaran.md`](09-anggaran.md) | Menyusun, menyetujui, dan merevisi anggaran pendapatan dan beban *(Amendment ACC-FIN-013, 26 November 2026, `approved` `GATE-DESAIN-1201`)* |
 | [`10-target-pendapatan.md`](10-target-pendapatan.md) | Membaca target lawan realisasi pendapatan, keadaan tanpa anggaran Disetujui, dan menelusuri realisasi ke buku besar *(Amendment ACC-FIN-008-05, 2 Desember 2026, `approved` `GATE-DESAIN-1202`)* |
 | [`11-rekap-akun-pajak.md`](11-rekap-akun-pajak.md) | Menandai akun pajak di Bagan Akun dan membaca saldo serta mutasi akun pajak satu bulan, termasuk jalur tanpa akun bertanda *(Amendment ACC-FIN-008-06 Cakupan A, 2 Desember 2026, `approved` `GATE-DESAIN-1202B`)* |
+| [`12-kunci-grup-coa.md`](12-kunci-grup-coa.md) | Mengunci dan membuka grup akun per bulan, akibatnya pada jurnal dan kejadian, termasuk jurnal tertahan, kejadian Gagal, kunci bertumpuk, dan pindah induk *(Amendment ACC-FIN-002, 2 Desember 2026, `draft`)* |
