@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `5eb38bcb` (branch `yoga`) — di atas SHA roadmap `693941d5`; selisihnya di modul Lab hanya `BE-LAB-104` |
 | Tanggal | 2026-11-30 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus; harness SQLite **61/61**; enam contoh PDF terlampir. **Sisa:** pemeriksaan tampilan oleh pemilik modul terhadap `LAB-EVD-005` (bagian 6) dan uji HTTP di devYoga |
+| Status | ✅ **Selesai** (naik 2026-12-03, bagian 8): tampilan diterima pemilik modul apa adanya; *Preview* HTTP devYoga lulus 2026-12-02. Semula **Selesai — batas verifikasi**: build lulus; harness SQLite **61/61**; enam contoh PDF terlampir |
 
 ### Gerbang masukan
 
@@ -151,7 +151,7 @@ izin PDF. Basis data bersama tidak disentuh.
 | `VAL-180` | Terpenuhi | `409` `DisciplineNotSupported` / `NothingReleased` dengan pesan kontrak |
 | `T-S17-03` lulus | Terpenuhi (harness) | 14/14 |
 | Contoh PDF *Preview* PK dan Mikrobiologi dilampirkan | Terpenuhi | [`BE-LAB-105-lampiran/`](BE-LAB-105-lampiran/) |
-| Kecocokan tampilan dengan lembar lapangan | **Menunggu pemilik modul** | Daftar di bawah |
+| Kecocokan tampilan dengan lembar lapangan | **Terpenuhi** 2026-12-03 — diterima pemilik modul apa adanya (bagian 8) | Daftar di bawah |
 
 **Lampiran** (data samaran, dibangkitkan harness):
 
@@ -193,3 +193,12 @@ keputusan kontrak; mengubahnya cukup di renderer:
 | Interupsi | `NONE`. Build harness sempat gagal karena (a) berkas `Logs/…20261106.json` hilang di tengah salin konten, lalu (b) `bin/…/QuilvianSystemBackend.dll` dikunci PID 6792 — diatasi dengan `-p:BuildProjectReferences=false` + DLL dari `obj`, dan build verifikasi ke folder keluaran scratchpad. Proses itu **tidak** dihentikan |
 | Status Git | Baru: `LabPatientResultContentReader.cs`, `LabPatientResultPdfRenderer.cs`, `LabPatientResultDocumentService.cs`, `LabPatientResultController.cs`, laporan ini, `BE-LAB-105-lampiran/` (6 PDF). Diubah: `LabExaminationService.cs`, `Program.cs`, `roadmap/backend-roadmap.md`, `roadmap/traceability.md`. Tanpa commit |
 | Langkah berikutnya | (1) Pemilik modul mencocokkan lampiran dengan lembar lapangan (bagian 6). (2) `BE-LAB-106` — terbit versi, arsip privat, gerbang, ringkasan, cetak/unduh — memakai `RenderFinal`, `LockForEditing`, dan `LabPatientResultContentReader`. Migration `BE-LAB-104` ke devYoga tetap menunggu instruksi pemilik (`MVP-17e` no. 1) |
+
+## 8. Susulan 2026-12-03 — keputusan pemilik modul atas tampilan
+
+Yoga Aji Pratama selaku pemilik modul memilih **"Terima apa adanya"** atas ke-13 butir pilihan tampilan pada bagian 6
+(ditanyakan 2026-12-03 bersama daftar butir dan letak lampiran). Seluruh butir tetap seperti sekarang; butir yang menunggu
+keputusan lain tetap mengikuti penahannya sendiri — `NO. TRANS.`/`NO. MUTASI` (`PRD1-OPEN-01`), varian kultur steril
+(`LAB-OPEN-039`), dan penanda nilai kritis (`LAB-SIGN-001`). Bunyi kalimat anjuran Mikrobiologi (butir 6) diterima sebagaimana
+tertulis. *Preview* HTTP terhadap devYoga sudah lulus 2026-12-02 (`backend-roadmap.md` 6aw.6). Nol perubahan kode; status naik
+ke **Selesai**.

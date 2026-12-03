@@ -6137,7 +6137,7 @@ FE-HRD-306 ✅ ─┬─> FE-HRD-317 ✅ (BE-HRD-352)
                ├─> FE-HRD-320 ✅ (BE-HRD-356)
                ├─> FE-HRD-321 ✅ (BE-HRD-357)
                └─> FE-HRD-322 ✅ (BE-HRD-340)
-FE-HRD-317 ✅ s.d. FE-HRD-322 ✅ ─> FE-HRD-323 ⬜
+FE-HRD-317 ✅ s.d. FE-HRD-322 ✅ ─> FE-HRD-323 ✅
 {Kontrak v31 ✅} ─> FE-HRD-324 (dipindah ke bagian 32)
 ```
 
@@ -6379,8 +6379,9 @@ Verifikasi lulus; laporan di `task/report/frontend/<ID>.md`.
 * **Verifikasi**: Uji browser dengan data `UAT-PK-03`.
 * **Risiko**: Rendah.
 
-#### ⬜ `FE-HRD-323` — Verifikasi browser `POST-MVP` `A52`
+#### ✅ `FE-HRD-323` — Verifikasi browser `POST-MVP` `A52`
 * **Slice / MVP**: `A52` / `POST-MVP`
+* **Status**: ✅ Selesai (2026-12-03). Keenam layar diuji dengan data asli devYoga (backend lokal + dev 3000, login sungguhan), baca saja atas keputusan pengguna 3 Desember 2026: desktop 11/11, ponsel 390 px 8/8, non-superadmin gilang 3/3. Dashboard `FE-HRD-321` pertama kali dengan data asli: `AT-HRD-PK-40` (tanpa permintaan otomatis, Muat Ulang menghitung ulang), `AT-HRD-PK-41` (17 Nov: setiap angka = jumlah baris rincian; API 30/30 metrik cocok), unit IGD/ICU ikut ke kartu dan rincian, rute per kartu; gilang dengan izin sementara tanpa cakupan unit → pesan `403` server + Coba Lagi, tanpa pemilih unit; sesudah izin dipulihkan identik (35 butir) → pesan tanpa hak dan menu tidak tampil. Spec E2E baru `hr-a52-post-mvp-screens.spec.mjs` 6/6 untuk `317`–`320` dan `322` (5/5 mutasi tertangkap); regresi E2E 16/16, uji unit utilitas 47/47, ESLint bersih. Tanpa perubahan source aplikasi; tanpa cacat layar. Butir hak akses (izin belum diberikan ke jabatan) tetap terbuka. Laporan: [FE-HRD-323](../task/report/frontend/FE-HRD-323.md)
 * **Outcome**: Bukti uji layar `FE-HRD-317` s.d. `FE-HRD-322`.
 * **Requirement/decision**: `FR-PK-019` s.d. `FR-PK-031`
 * **Kontrak**: `v26`

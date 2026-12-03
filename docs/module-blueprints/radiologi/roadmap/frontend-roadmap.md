@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Roadmap ID | `RAD-RM-FE-001` |
-| Revision | `9` — uji layar data dan akun sungguhan (`RAD-EVD-002`): enam batas verifikasi ditutup, lima cacat diperbaiki, 2026-10-15. Sebelumnya `8` — `FE-RAD-18` dibuka dan dibangun: laporan operasional, Tarif Tindakan, Template Hasil, Ubah Pemeriksaan, Cetak Film, 2026-10-15. Sebelumnya `6` — `RAD-DEC-021`/`022` (ikut v1): `FE-RAD-17` selesai, `FE-RAD-15` ditutup, menu dan tab v1 bertanda, 2026-10-15. Sebelumnya `5` — `FE-RAD-16` (Beranda) selesai; `FE-RAD-15` tertahan keputusan, 2026-10-15. Sebelumnya `4` — paritas v1 (`RAD-EVD-001`): `FE-RAD-14`..`FE-RAD-17` dibuka, `FE-RAD-14` selesai, 2026-10-15. Sebelumnya `3` — sisa `FE-RAD-09` selesai, 2026-10-14 |
+| Revision | `10` — 2026-12-03: kolom *Keadaan* kartu `FE-RAD-09`, `10`, `14`, `16`, `17`, `18` dirapikan ke *Selesai*, sesuai bagian 0.1. Sebelumnya `9` — uji layar data dan akun sungguhan (`RAD-EVD-002`): enam batas verifikasi ditutup, lima cacat diperbaiki, 2026-10-15. Sebelumnya `8` — `FE-RAD-18` dibuka dan dibangun: laporan operasional, Tarif Tindakan, Template Hasil, Ubah Pemeriksaan, Cetak Film, 2026-10-15. Sebelumnya `6` — `RAD-DEC-021`/`022` (ikut v1): `FE-RAD-17` selesai, `FE-RAD-15` ditutup, menu dan tab v1 bertanda, 2026-10-15. Sebelumnya `5` — `FE-RAD-16` (Beranda) selesai; `FE-RAD-15` tertahan keputusan, 2026-10-15. Sebelumnya `4` — paritas v1 (`RAD-EVD-001`): `FE-RAD-14`..`FE-RAD-17` dibuka, `FE-RAD-14` selesai, 2026-10-15. Sebelumnya `3` — sisa `FE-RAD-09` selesai, 2026-10-14 |
 | Status | `approved` |
 | Blueprint | `RAD-BP-001` revision 9, status `approved` |
 | Frontend SHA baseline | `f66ed1885` |
@@ -281,7 +281,7 @@ bagian 5. Setiap task di bawah menyebut ketentuan mana yang berlaku padanya.
 | Risiko | Sedang. Petugas perlu tahu pasien sudah pernah disinari sebelumnya |
 | Owner | Frontend |
 | Definition of Done | Seluruh transisi study dapat dijalankan; penilaian mutu tidak dapat dikirim ganda |
-| **Keadaan** | **Selesai sebagian 2026-09-14** — laporan `task/report/frontend/FE-RAD-09.md`. 4 berkas baru, 4 diubah; 16 test baru lulus, 859 test repository lulus, lint 0 error. Ketentuan mengikat bagian 5 butir 7 dipenuhi dengan penanda yang **tidak pernah disembunyikan** — muncul selama `repeatOfStudyId` terisi, walaupun nomor urut study asalnya tidak dapat disebut. Layar tumbuh di route `FE-RAD-08`, bukan route baru. **Definition of Done tertahan:** empat transisi pada `RAD-STATE-001` bagian 2 — Tahan, Lanjutkan, Batalkan, dan Tandai Perlu Diulang — **tidak punya endpoint**, dan `RepeatRequired` tidak pernah ditulis di mana pun. **Temuan kedua:** `GET /rad-studies/filters/metadata` tidak menerbitkan `RadAbortCause`, `RadRepeatCause`, maupun `RadConsumptionItemType`, sehingga ketiganya terpaksa disalin ke frontend. Keduanya perlu keputusan pemilik modul |
+| **Keadaan** | **Selesai** (batas verifikasi ditutup 2026-10-15 oleh uji akun sungguhan `RAD-EVD-002`, revisi 9; bagian 0.1). Catatan semula: **Selesai sebagian 2026-09-14** — laporan `task/report/frontend/FE-RAD-09.md`. 4 berkas baru, 4 diubah; 16 test baru lulus, 859 test repository lulus, lint 0 error. Ketentuan mengikat bagian 5 butir 7 dipenuhi dengan penanda yang **tidak pernah disembunyikan** — muncul selama `repeatOfStudyId` terisi, walaupun nomor urut study asalnya tidak dapat disebut. Layar tumbuh di route `FE-RAD-08`, bukan route baru. **Definition of Done tertahan:** empat transisi pada `RAD-STATE-001` bagian 2 — Tahan, Lanjutkan, Batalkan, dan Tandai Perlu Diulang — **tidak punya endpoint**, dan `RepeatRequired` tidak pernah ditulis di mana pun. **Temuan kedua:** `GET /rad-studies/filters/metadata` tidak menerbitkan `RadAbortCause`, `RadRepeatCause`, maupun `RadConsumptionItemType`, sehingga ketiganya terpaksa disalin ke frontend. Keduanya perlu keputusan pemilik modul |
 
 ### `FE-RAD-10` — Daftar bacaan menunggu dan penulisan draf
 
@@ -298,7 +298,7 @@ bagian 5. Setiap task di bawah menyebut ketentuan mana yang berlaku padanya.
 | Risiko | Sedang. Data medis |
 | Owner | Frontend |
 | Definition of Done | Tidak ada isi bacaan tersisa di penyimpanan browser setelah halaman ditutup |
-| **Keadaan** | **Selesai sebagian 2026-09-14** — laporan `task/report/frontend/FE-RAD-10.md`. 11 berkas baru, 4 diubah; 17 test baru lulus, 876 test repository lulus, lint 0 error. Ketentuan mengikat bagian 5 butir 6 dipenuhi dan **dibuktikan lewat lima uji penjaga yang membaca source**, dan penjaganya sendiri diuji dengan melanggarnya lalu dikembalikan. Ditemukan pula **dua** `BaseTextField` di repository — yang di `base-text-field.jsx` punya prop `persist` yang menulis ke `sessionStorage`; layar bacaan dijaga agar tidak memakainya. **Separuh deliverable tertahan:** `EnsurePendingReportAsync` **tidak punya satu pun pemanggil**, sehingga bacaan berstatus `Pending` tidak pernah ada, `GET /rad-reports?reportStatus=Pending` selalu kosong, rekap `MenungguDraf` selalu nol, dan "daftar study layak yang **belum** dibaca" tidak punya sumber data. Ini penghalang `BE-RAD-08` yang masih terbuka. Layar menyatakan keterbatasannya apa adanya; jalan menulis bacaan disediakan dari konsol study. Perlu keputusan pemilik modul |
+| **Keadaan** | **Selesai** (batas verifikasi ditutup 2026-10-15 oleh uji akun sungguhan `RAD-EVD-002`, revisi 9; bagian 0.1). Catatan semula: **Selesai sebagian 2026-09-14** — laporan `task/report/frontend/FE-RAD-10.md`. 11 berkas baru, 4 diubah; 17 test baru lulus, 876 test repository lulus, lint 0 error. Ketentuan mengikat bagian 5 butir 6 dipenuhi dan **dibuktikan lewat lima uji penjaga yang membaca source**, dan penjaganya sendiri diuji dengan melanggarnya lalu dikembalikan. Ditemukan pula **dua** `BaseTextField` di repository — yang di `base-text-field.jsx` punya prop `persist` yang menulis ke `sessionStorage`; layar bacaan dijaga agar tidak memakainya. **Separuh deliverable tertahan:** `EnsurePendingReportAsync` **tidak punya satu pun pemanggil**, sehingga bacaan berstatus `Pending` tidak pernah ada, `GET /rad-reports?reportStatus=Pending` selalu kosong, rekap `MenungguDraf` selalu nol, dan "daftar study layak yang **belum** dibaca" tidak punya sumber data. Ini penghalang `BE-RAD-08` yang masih terbuka. Layar menyatakan keterbatasannya apa adanya; jalan menulis bacaan disediakan dari konsol study. Perlu keputusan pemilik modul |
 
 ### `FE-RAD-11` — Pengesahan dan perilisan bacaan
 
@@ -373,7 +373,7 @@ tayang, pengaman V2 tetap. Menu v1 di urutan teratas, menu khusus V2 di bawahnya
 | Yang dikerjakan | Rute `rad-patients` dan `rad-history`; dua butir menu teratas grup Radiologi; lima tab (RJ, RI, IGD, Persiapan, Perjanjian), kolom per tab sesuai v1 tayang, penyaring cari + cito (+ periode di Riwayat), paginasi 10 baris; aksi Konfirmasi, Buka Pemeriksaan, Batalkan Order; centang *Pasien Butuh Persiapan* pada form pesanan |
 | Selisih sengaja dari v1 | Tab **Gawat Darurat** ditambahkan (v1 tidak menampilkan pesanan IGD di mana pun); **Pasien Luar** dipasang bertanda "Fitur belum tersedia" (v1 data contoh; diubah `RAD-DEC-022`); Print Hasil/Label, Rincian, Kirim Hasil menyusul `FE-RAD-17` — tombolnya tidak dibuat dulu; penanda persiapan diisi pemesan, bukan diturunkan dari master pemeriksaan seperti v1 |
 | Test | `tests/unit/rad-patient-list-rules.test.mjs` (9 uji); verifikasi layar API tiruan 31/31 |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** Terhadap backend sungguhan menunggu migration `BE-RAD-18` diterapkan — [laporan](../task/report/frontend/FE-RAD-14.md) |
+| **Keadaan 2026-10-15** | **Selesai** (batas verifikasi ditutup 2026-10-15 oleh uji akun sungguhan `RAD-EVD-002`, revisi 9; bagian 0.1). Catatan semula: Terhadap backend sungguhan menunggu migration `BE-RAD-18` diterapkan — [laporan](../task/report/frontend/FE-RAD-14.md) |
 
 ### `FE-RAD-15` — Riwayat Pemeriksaan: Rekap Billing per pasien
 
@@ -392,11 +392,11 @@ tagihan kunjungan sengaja tidak pernah mengembalikan harga per item di luar kasi
 | Isi | Kartu Total Booking/Rawat Jalan/Rawat Inap/Pemeriksaan Lunas; status Menunggu/Diproses/Selesai/CITO; tren kunjungan 30 hari; komposisi pasien (pie, legenda berangka); lima booking terbaru. Baca saja |
 | Selisih sengaja dari v1 | Irisan **Gawat Darurat** pada komposisi dan keterangan kartu; muat ulang manual (v1 otomatis 30 menit) dengan keterangan jam muat; baris terbaru tidak dapat diklik, sama dengan v1 |
 | Test | `tests/unit/rad-dashboard-rules.test.mjs` (7 uji); verifikasi layar API tiruan |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI** — [laporan](../task/report/frontend/FE-RAD-16.md) |
+| **Keadaan 2026-10-15** | **Selesai** (batas verifikasi ditutup 2026-10-15 oleh uji akun sungguhan `RAD-EVD-002`, revisi 9; bagian 0.1). Catatan semula: batas verifikasi — [laporan](../task/report/frontend/FE-RAD-16.md) |
 
 ### `FE-RAD-17` — Detail Pasien Radiologi, Print Hasil/Label, Rincian Pasien
 
-Detail dari aksi Konfirmasi v1 (`RAD-EVD-001` bagian 2.3, 7.1). **Selesai — batas verifikasi** 2026-10-15:
+Detail dari aksi Konfirmasi v1 (`RAD-EVD-001` bagian 2.3, 7.1). **Selesai** — batas verifikasi ditutup 2026-10-15 oleh `RAD-EVD-002`. Catatan semula (2026-10-15):
 rute `rad-patients/[radOrderId]`; Informasi Pasien, Informasi Order (+ tarif, Petugas Radiologi), tabel pemeriksaan
 (Cito, Pemeriksaan, No. Foto, Foto PACS bertanda, Dokter Pemeriksa, Hasil → konsol, Cetak Film bertanda, Aksi);
 Simpan dan Konfirmasi (simpan penunjukan lalu `accept`). Aksi baris Daftar Pasien: Konfirmasi (→ Detail), Buka
@@ -405,7 +405,7 @@ Detail, Cetak Hasil. Menu Laporan/Pemeriksaan/Setup dan tab Pasien Luar bertanda
 
 ### `FE-RAD-18` — Fitur bertanda yang dibangun
 
-Instruksi pemilik modul 2026-10-15 (`RAD-DEC-022`), backend `BE-RAD-24`..`26`. **Selesai — batas verifikasi**:
+Instruksi pemilik modul 2026-10-15 (`RAD-DEC-022`), backend `BE-RAD-24`..`26`. **Selesai** — batas verifikasi ditutup 2026-10-15 oleh `RAD-EVD-002`. Catatan semula:
 rute `reports/[report]` untuk lima laporan v1 (rentang tanggal WIB, baris jumlah, Unduh CSV, Cetak);
 `setup/tarif-tindakan` (baca-saja, "Belum diatur" bila tanpa tarif); `setup/template-hasil` (kelola template,
 `RadReport : Validate`); Detail Pasien — centang Cetak Film (optimistis, dikembalikan bila ditolak) dan aksi Ubah
@@ -478,3 +478,4 @@ Sembilan ketentuan pada `RAD-ARCH-FE-001` bagian 5 tidak boleh diserahkan ke sel
 | 7 | 2026-10-15 | Uji layar data devYoga 17/17; panel Gambar Radiologi (`BE-RAD-22`) menggantikan penanda Unggah Gambar; layar API tiruan 69/69. Angka tidak berubah. | `approved` |
 | 8 | 2026-10-15 | `FE-RAD-18` dibuka dan dibangun atas instruksi pemilik modul: laporan operasional, Tarif Tindakan, Template Hasil, Ubah Pemeriksaan, Cetak Film; penanda tinggal Kategori, Parameter, Pasien Luar, PACS, AI. API tiruan 86/86. Angka: 18 nomor — 12 selesai, 6 batas verifikasi. | `approved` |
 | 9 | 2026-10-15 | Uji layar dengan data devYoga dan akun sungguhan (Bayu = Radiografer, dr. Arya = Kepala Instalasi) — `RAD-EVD-002`: alur penuh rencana → keselamatan → citra → tolak mutu → *Tandai Perlu Diulang* → ulangi → hentikan → ulangi → mutu layak → bacaan *Menunggu Draf* → draf bertemplate → sahkan → rilis → Print Hasil. Lima cacat ditemukan dan diperbaiki (enum teks ditolak backend, modal Ulangi/Hentikan tak terkirim, total daftar bacaan, pilihan Ubah Pemeriksaan 403, Tarif Tindakan tanpa paginasi). Batas verifikasi `FE-RAD-09`/`10`/`14`/`16`/`17`/`18` ditutup. Angka: 18 selesai. | `approved` |
+| 10 | 2026-12-03 | Perapian label atas instruksi pemilik modul: kolom *Keadaan* kartu `FE-RAD-09`, `10`, `14`, `16` dan paragraf pembuka `FE-RAD-17`, `18` masih bertuliskan *selesai sebagian*/*batas verifikasi*, padahal revisi 9 dan bagian 0.1 sudah menutupnya. Nol perubahan kode; angka bagian 0 tetap 18/18 selesai. | `draft` |

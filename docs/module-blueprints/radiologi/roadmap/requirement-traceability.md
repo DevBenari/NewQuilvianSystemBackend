@@ -136,7 +136,7 @@ Dari `04-prd-to-mvp.md` bagian 19.
 |---|---|---|
 | Registry mencatat `Rad` `ACTIVE` beserta entri riwayat | — | **Selesai 2026-09-10** |
 | Aturan keselamatan dapat disusun, diajukan, disahkan, ditolak | `BE-RAD-02` dan `BE-RAD-03` **selesai 2026-09-10**, `FE-RAD-04` | **Backend selesai** — sebelas endpoint tersedia dan terbukti 42 uji. Sisa hanya layarnya |
-| Setiap alat punya sekurang-kurangnya satu aturan aktif | `BE-RAD-15` **selesai sebagian 2026-09-11** | **BELUM TERPENUHI — terblokir `DEC-RAD-005`.** Dua belas draf sudah disiapkan untuk keenam alat; tinggal disahkan penanggung jawab klinis |
+| Setiap alat punya sekurang-kurangnya satu aturan aktif | `BE-RAD-15` **selesai 2026-12-03** | **Terpenuhi** (devYoga) — 12 aturan disahkan 2026-10-15; aturan DX, XA, NM (6 baris) disahkan 2026-12-03 atas keputusan pemilik modul, diajukan Radiografer dan disahkan Kepala Instalasi Radiologi; `GET /coverage` kosong. Isi aturan wajib ditinjau ulang terhadap SOP radiologi sebelum produksi. Semula: belum terpenuhi, terblokir `DEC-RAD-005` |
 | Seluruh tabel master MVP terisi | `BE-RAD-15` **selesai 2026-09-11** | **Terpenuhi** — enam alat dan empat butir keselamatan terisi seeder |
 | Satu pasien berjalan dari pesanan sampai hasil dibaca | Seluruh `MVP-0` s/d `MVP-3` | Direncanakan |
 | Bacaan non-spesialis tidak dapat dirilis tanpa diperiksa spesialis | `BE-RAD-08`, `BE-RAD-09`, dan `BE-RAD-14` **selesai 2026-09-11** | **Terpenuhi di backend, belum berjalan di sistem** — tujuh baris tabel pengesahan terbukti uji, kini juga lewat jalur HTTP, tetapi penanda `ActAsRadiologist` belum dapat diberikan kepada peran mana pun |

@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `5eb38bcb` (branch `yoga`); `BE-LAB-105`/`106`/`41` masih di working tree |
 | Tanggal | 2026-12-01 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus; harness SQLite **40/40**; kontrol negatif **2/2** tertangkap. **Sisa:** HTTP devYoga sesudah migration `BE-LAB-104`, dan penunjukan penyetuju oleh Kepala Instalasi (`LAB-OPEN-057`) |
+| Status | ✅ **Selesai** (naik 2026-12-03, bagian 8): jalur sensitif lulus HTTP devYoga dengan akun asli. Semula **Selesai — batas verifikasi**: build lulus; harness SQLite **40/40**; kontrol negatif **2/2** tertangkap. Penunjukan penyetuju nyata (`LAB-OPEN-057`) tetap langkah aktivasi, bukan bagian task ini |
 
 ### Gerbang masukan
 
@@ -160,3 +160,30 @@ data bersama tidak disentuh.
 | Perubahan sampingan | Penjaga versi dipecah tanpa mengubah urutan tindakan penyerahan — dibuktikan regresi `BE-LAB-41`/`106` |
 | Status Git | Baru: laporan ini. Diubah: `LabPatientResultDocumentService.cs`, `LabPatientResultController.cs`, `LabPatientResultDtos.cs`, `roadmap/backend-roadmap.md`, `roadmap/traceability.md`. Tanpa commit |
 | Langkah berikutnya | **Backend gelombang `MVP-17` selesai pada kode.** Sisa langkah rilis `MVP-17e`: (1) terapkan migration `BE-LAB-104` ke devYoga atas instruksi pemilik; (3) Role Access Kepala Instalasi; (4) `FileStorage:PrivateRootPath` server; (5) data uji; (6) UAT bersama `FE-LAB-60`..`62` |
+
+## 8. Susulan 2026-12-03 — uji HTTP di devYoga dengan akun asli
+
+Atas instruksi Yoga Aji Pratama (pemilik modul), yang juga memilih jabatan penyetuju uji. Backend lokal assembly 2026-12-02 13:38
+(branch `yoga` `6f5ff207`, memuat task ini), `ASPNETCORE_ENVIRONMENT=Development`, `LabPatientResult__VerificationBaseUrl` uji
+lewat env → devYoga. Akun asli dr. Bima (Kepala Instalasi, perilis `LAB-RSMMC-000028`) dan Gilang Mahendra (Analis
+Laboratorium); sandi lewat variabel lingkungan sekali jalan, tidak disimpan. Penyetuju uji **bukan** penunjukan nyata
+(`LAB-OPEN-057` tetap terbuka).
+
+| No | Langkah | Hasil |
+| ---: | --- | --- |
+| 1 | Role Access *Analis Laboratorium*: baca + cadangkan (35, nol kebijakan tersembunyi — cek baca-saja `SysAccessPolicy`), kirim ulang utuh + `LabPatientResult : Approve` | `200`, 35 → 36 |
+| 2 | dr. Bima menandai *Kalium* (satu-satunya pemeriksaan `000028`) sensitif; mengaktifkan PK beralasan | `201`; `200` |
+| 3 | Gilang: ringkasan | `requiresSensitiveApproval: true`, gerbang `SensitiveApprovalPending` |
+| 4 | Gilang: `file?purpose=print`, `whatsapp-preparation` | `409` `SensitiveApprovalPending` |
+| 5 | dr. Bima `POST …/versions/1/approvals` `Approved` | `403` (tanpa `Approve`) |
+| 6 | Gilang `Rejected` alasan spasi / keputusan `Maybe` / versi 9 | `422` *Tuliskan alasan penolakan.* / `422` *Pilih keputusan: Setujui atau Tolak.* / `404` |
+| 7 | Gilang `Rejected` beralasan | `201`; gerbang `SensitiveApprovalRejected` *Penyerahan hasil sensitif ditolak: …*; cetak tetap `409` |
+| 8 | Gilang `Approved` | `201`; gerbang `canDeliver: true`; ringkasan memuat dua keputusan, terbaru di atas |
+| 9 | Gilang `Approved` lagi / `Rejected` sesudah disetujui | `409` `AlreadyApproved` keduanya |
+| 10 | Gilang cetak, persiapan WhatsApp | `200`, `200` (catatan kirim tidak ditulis; *Terkirim* tetap 2) |
+| 11 | Pulihkan: cabut sensitif beralasan, nonaktifkan PK beralasan, Role Access dari cadangan | `200`, `200`, 36 → 35 identik per `actionAccessId`; gerbang kembali `DeliveryNotActivated` |
+
+Log backend: dua baris audit `LabPatientResult.Approve`; nol alasan dan nol nomor WhatsApp. Tetap bersandar pada harness:
+`ApproverIsReleaser` (butuh perilis pemegang `Approve`), `ApprovalNotRequired`, `VersionSuperseded`, `AC-375` versi 2.
+Jejak permanen di devYoga: dua keputusan pada V1 `26000009-V1` (sisip saja), jejak tanda/cabut sensitif, dua jejak aktivasi PK.
+**Status naik ke Selesai.**

@@ -608,9 +608,9 @@ sebenarnya sudah selesai, dan menugaskan orang membangun controller yang sudah a
 
 | Sisa | Task | Sifatnya |
 |---|---|---|
-| Isi awal master keperluan akses | `BE-09` bagian kedua | Menunggu SOP rekam medis rumah sakit. Tabelnya ada, layar pengisinya ada, **isinya nol** — dan selama nol, pembukaan berkas pasien di luar rawatan selalu ditolak |
+| ~~Isi awal master keperluan akses~~ | `BE-09` bagian kedua | **Selesai di devYoga 3 Desember 2026** — lima keperluan (`CROSS_UNIT`, `EMERGENCY`, `COMPLETENESS_REVIEW`, `OFFICIAL_REQUEST`, `OTHER` dengan teks bebas wajib), seluruhnya ditelaah, dipasang lewat API atas penetapan pemilik modul sebagai pengganti SOP yang belum ada. Di produksi: cocokkan dengan SOP rekam medis sebelum dipasang |
 | ~~Penelaahan data lama~~ | `BE-08` | **Selesai di devYoga 2 November 2026** — 10 CPPT terkunci tanpa tanda tangan, nol tersisa. Di produksi: penelaahan ulang dan pemberitahuan unit rekam medis menjadi syarat pemasangan |
-| Pemberitahuan ke penulis CPPT | `BE-15` | Bukan pekerjaan kode. Lihat `BE-15-pemberitahuan-penulis-cppt.md` |
+| Pemberitahuan ke penulis CPPT | `BE-15` | Bukan pekerjaan kode. Bahan siap kirim sejak 3 Desember 2026; penyampaian menunggu pemilik modul. Lihat `BE-15-pemberitahuan-penulis-cppt.md` |
 
 ### Utang kode yang ditemukan audit 10 September 2026
 

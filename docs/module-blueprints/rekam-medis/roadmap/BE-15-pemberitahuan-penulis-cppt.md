@@ -5,7 +5,7 @@
 | Task | `BE-15` |
 | Sumber kewajiban | `RM-DEC-022` |
 | Sifat pekerjaan | **Komunikasi, bukan kode** |
-| Status | **Belum dijalankan.** Perlu dijalankan pemilik modul, bukan oleh pengembang |
+| Status | **Belum dijalankan — bahan siap kirim** (diperiksa 3 Desember 2026). Perlu dijalankan pemilik modul, bukan oleh pengembang |
 | Penerima | Seluruh tenaga klinis yang menulis CPPT: dokter, perawat, dan profesi lain yang mengisi catatan terintegrasi |
 
 ---
@@ -91,6 +91,15 @@ Bahan berikut dapat dipakai apa adanya atau disesuaikan bahasanya.
 | 2. Menyepakati siapa yang berhak diberi izin `ReadPrivateNote` | Pemilik modul dan security/privacy | **Jangan** disamakan dengan hak baca rekam medis |
 | 3. Menyampaikan pemberitahuan | Bagian komunikasi atau kepala unit | Sebelum modul dipakai, bukan sesudah |
 | 4. Mencatat tanggal penyampaian | Pemilik modul | Isikan ke tabel di bawah sebagai bukti DoD |
+
+### Keadaan per 3 Desember 2026
+
+| Butir | Keadaan |
+|---|---|
+| Isi pemberitahuan (bagian 4) | Siap dipakai apa adanya; pemilik modul memilih menyiapkan dahulu, penyampaian belum dijadwalkan |
+| Pemegang izin `MedicalRecord : ReadPrivateNote` di devYoga | **Nol jabatan** (dicek baca-saja di `SysAccessPolicy`) — belum ada yang dapat membuka catatan pribadi selain superadmin; keadaan ini aman sampai langkah 2 diputuskan |
+| Keperluan akses untuk membuka catatan pribadi | Sudah tersedia lima pilihan sejak 3 Desember 2026 (`BE-09`) |
+| Yang tersisa | Langkah 1–4 di atas: tinjau bahasa, tetapkan pemegang izin, sampaikan sebelum modul dipakai, isi tabel bukti di bawah |
 
 ## 6. Bukti penyampaian
 
