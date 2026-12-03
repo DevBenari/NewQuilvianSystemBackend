@@ -604,13 +604,13 @@ Kekeliruan seperti ini berakibat nyata. Manifest adalah dokumen yang dibaca oran
 memutuskan pekerjaan berikutnya — pembaca revisi 2 akan menyiapkan sepuluh task frontend yang
 sebenarnya sudah selesai, dan menugaskan orang membangun controller yang sudah ada.
 
-### Yang tersisa — seluruhnya bukan pekerjaan kode
+### Yang tersisa — seluruhnya bukan pekerjaan kode (seluruhnya tertutup di devYoga per 3 Desember 2026)
 
 | Sisa | Task | Sifatnya |
 |---|---|---|
 | ~~Isi awal master keperluan akses~~ | `BE-09` bagian kedua | **Selesai di devYoga 3 Desember 2026** — lima keperluan (`CROSS_UNIT`, `EMERGENCY`, `COMPLETENESS_REVIEW`, `OFFICIAL_REQUEST`, `OTHER` dengan teks bebas wajib), seluruhnya ditelaah, dipasang lewat API atas penetapan pemilik modul sebagai pengganti SOP yang belum ada. Di produksi: cocokkan dengan SOP rekam medis sebelum dipasang |
 | ~~Penelaahan data lama~~ | `BE-08` | **Selesai di devYoga 2 November 2026** — 10 CPPT terkunci tanpa tanda tangan, nol tersisa. Di produksi: penelaahan ulang dan pemberitahuan unit rekam medis menjadi syarat pemasangan |
-| Pemberitahuan ke penulis CPPT | `BE-15` | Bukan pekerjaan kode. Bahan siap kirim sejak 3 Desember 2026; penyampaian menunggu pemilik modul. Lihat `BE-15-pemberitahuan-penulis-cppt.md` |
+| ~~Pemberitahuan ke penulis CPPT~~ | `BE-15` | **Selesai 3 Desember 2026** — disampaikan pemilik modul lewat rapat/sosialisasi kepada seluruh penulis CPPT; izin `ReadPrivateNote` belum diberikan ke jabatan mana pun (hanya superadmin). Bukti di `BE-15-pemberitahuan-penulis-cppt.md` |
 
 ### Utang kode yang ditemukan audit 10 September 2026
 

@@ -102,20 +102,20 @@ menjadi `SELESAI` setelah pengisian data lama dijalankan di devYoga.
 | B2 | `BE-12` | **`SELESAI`** 26 Agustus 2026 | Tinjauan akses, 4 endpoint, 6 uji lulus |
 | B3 | `BE-13` | **`SELESAI`** 26 Agustus 2026 | Service penggabungan riwayat 13 sumber, 10 uji lulus |
 | B3 | `BE-14` | **`SELESAI`** 27 Agustus 2026 | Endpoint berkas rekam medis, 4 endpoint, 11 uji lulus |
-| B3 | `BE-15` | **`SELESAI` sebagian** 27 Agustus 2026 | Endpoint catatan pribadi, izin terpisah, 9 uji lulus. **Pemberitahuan ke penulis CPPT belum dijalankan** — bahannya siap kirim sejak 3 Desember 2026 (pemegang `ReadPrivateNote` di devYoga: nol jabatan); lihat `BE-15-pemberitahuan-penulis-cppt.md` |
+| B3 | `BE-15` | **`SELESAI`** 3 Desember 2026 | Endpoint catatan pribadi, izin terpisah, 9 uji lulus (27 Agustus 2026). Pemberitahuan ke penulis CPPT: penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin; bukti di `BE-15-pemberitahuan-penulis-cppt.md` |
 | B3 | `BE-16` | **`SELESAI`** 27 Agustus 2026 | Pengaman pasien bernomor ganda, 4 pintu masuk dijaga, 7 uji lulus |
 | B4 | `BE-17` | **`SELESAI`** 27 Agustus 2026 | 14 jalur gagal seluruhnya punya uji dan lulus |
 | B4 | `BE-18` | **`SELESAI`** 27 Agustus 2026 | Swagger dan catatan rilis, 3 uji lulus. Catatan rilis disetujui pemilik API pada hari yang sama (`RM-DEC-028`) |
 | B5 | `BE-19` | **`SELESAI`** 31 Agustus 2026 | Penanda kunjungan aktif pada endpoint pencarian pasien, 12 uji lulus |
 | B5 | `BE-20` | **`SELESAI`** 31 Agustus 2026 | `MedicalRecordAccessPurposeController`, 6 endpoint, 9 uji lulus |
 
-**Denominator: 21 task. Dua puluh `SELESAI`, satu `SELESAI` sebagian (`BE-15`), nol `SIAP DIJALANKAN`,
-nol `SIAP`, nol `TERTAHAN APPROVAL`** (per 3 Desember 2026, `BE-09` naik; per 2 November 2026 sembilan belas `SELESAI` dan dua sebagian; sebelumnya delapan belas `SELESAI` dan satu
-`SIAP DIJALANKAN`, yaitu `BE-08`). Kedua `SELESAI` sebagian (`BE-09`, `BE-15`) kodenya sudah
-lengkap; sisanya isi master dari SOP dan pemberitahuan penulis CPPT.
+**Denominator: 21 task. Dua puluh satu `SELESAI`, nol `SELESAI` sebagian, nol `SIAP DIJALANKAN`,
+nol `SIAP`, nol `TERTAHAN APPROVAL`** (per 3 Desember 2026, `BE-09` lalu `BE-15` naik; per 2 November 2026 sembilan belas `SELESAI` dan dua sebagian; sebelumnya delapan belas `SELESAI` dan satu
+`SIAP DIJALANKAN`, yaitu `BE-08`). Kedua bekas `SELESAI` sebagian (`BE-09`, `BE-15`) kodenya sudah
+lengkap sejak Agustus; sisa non-kodenya — isi master keperluan akses dan pemberitahuan penulis CPPT — dijalankan 3 Desember 2026.
 
-**SELURUH PEKERJAAN KODE BACKEND SELESAI.** Tidak ada lagi task yang menunggu ditulis. Yang
-tersisa seluruhnya bukan pekerjaan kode — lihat tabel di bawah.
+**SELURUH TASK BACKEND SELESAI**, termasuk butir non-kode. Yang tersisa hanya syarat pemasangan
+produksi (lihat tabel di bawah).
 
 ### Milestone B5 — dua task yang ditambahkan setelah frontend berjalan
 
@@ -157,15 +157,15 @@ devYoga 2 November 2026.
 
 **Milestone B3 tuntas.** Seluruh kode `BE-13` sampai `BE-16` selesai dan terbukti uji; yang
 tersisa pada `BE-15` bukan pekerjaan kode, melainkan pemberitahuan kepada penulis CPPT yang
-diwajibkan `RM-DEC-022`.
+diwajibkan `RM-DEC-022` — dijalankan pemilik modul 3 Desember 2026.
 
-**Tiga butir yang bukan pekerjaan kode dan menahan penyelesaian penuh:**
+**Tiga butir yang bukan pekerjaan kode** (seluruhnya tertutup di devYoga per 3 Desember 2026):
 
 | Butir | Task | Menunggu | Akibat bila dilewati |
 |---|---|---|---|
 | ~~Isi awal master keperluan akses~~ | `BE-09` | **Selesai di devYoga** 3 Desember 2026 — lima keperluan akses dipasang di devYoga 2026-12-03 lewat API atas penetapan pemilik modul (pengganti SOP yang belum ada): `CROSS_UNIT` Konsultasi lintas unit, `EMERGENCY` Penanganan gawat darurat, `COMPLETENESS_REVIEW` Penelusuran kelengkapan berkas, `OFFICIAL_REQUEST` Permintaan resmi pasien atau keluarga, `OTHER` Lainnya (teks bebas wajib); seluruhnya ditelaah (`RequiresReview`). Di produksi: pasang isi yang sama lewat layar `FE-06`, lalu cocokkan dengan SOP rekam medis bila sudah terbit | **Seluruh** pembukaan rekam medis pasien di luar rawatan ditolak |
 | ~~Penjalanan pengisian data lama~~ | `BE-08` | **Selesai di devYoga** 2 November 2026; di produksi menjadi syarat pemasangan (penelaahan ulang + pemberitahuan unit rekam medis) | Catatan lama tidak punya baris keutuhan |
-| Pemberitahuan penulis CPPT | `BE-15` | Pemilik modul menjalankan penyampaian | Penulis CPPT tidak tahu catatan pribadinya dapat dibuka lewat jalur sah |
+| ~~Pemberitahuan penulis CPPT~~ | `BE-15` | **Selesai** 3 Desember 2026 — penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin | Penulis CPPT tidak tahu catatan pribadinya dapat dibuka lewat jalur sah |
 
 Butir keempat — persetujuan catatan rilis — **tertutup 27 Agustus 2026** lewat `RM-DEC-028`.
 
@@ -458,8 +458,8 @@ kepada siapa pun.
 
 **Yang belum selesai, dan bukan pekerjaan kode.** DoD `BE-15` menuntut dua hal: endpoint berjalan
 **dan** penulis CPPT sudah diberi tahu bahwa kolom itu ternyata dapat dibuka lewat jalur sah.
-Butir kedua belum dijalankan. Bahan siap pakainya ada pada
-`BE-15-pemberitahuan-penulis-cppt.md`, tetapi penyampaiannya adalah pekerjaan pemilik modul.
+Butir kedua **dijalankan pemilik modul 3 Desember 2026** (penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin). Bukti ada pada
+`BE-15-pemberitahuan-penulis-cppt.md` bagian 6.
 
 ### Hasil `BE-14`
 
@@ -1227,7 +1227,7 @@ dan seluruh pertimbangan pada panduan kembali berlaku penuh.
 | Field | Isi |
 |---|---|
 | **Task ID** | `BE-15` |
-| **Status** | **`SELESAI` sebagian** — kode selesai 27 Agustus 2026, ketiga acceptance criteria terbukti uji. **DoD belum penuh:** pemberitahuan ke penulis CPPT belum dijalankan. Lihat bagian 2 "Hasil `BE-15`" dan `BE-15-pemberitahuan-penulis-cppt.md` |
+| **Status** | **`SELESAI`** 3 Desember 2026 — kode selesai 27 Agustus 2026, ketiga acceptance criteria terbukti uji; DoD penuh sesudah penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin. Lihat bagian 2 "Hasil `BE-15`" dan `BE-15-pemberitahuan-penulis-cppt.md` |
 | **Outcome** | Catatan pribadi klinisi tidak terlihat pada pemakaian sehari-hari, tetapi tetap dapat dibuka secara sah bila benar diperlukan |
 | **Trace** | `RM-DEC-022`; api-contract bagian 2; validation matrix bagian 4 |
 | **Reuse** | `BE-11` |

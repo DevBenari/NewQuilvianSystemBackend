@@ -5,7 +5,7 @@
 | Task | `BE-15` |
 | Sumber kewajiban | `RM-DEC-022` |
 | Sifat pekerjaan | **Komunikasi, bukan kode** |
-| Status | **Belum dijalankan — bahan siap kirim** (diperiksa 3 Desember 2026). Perlu dijalankan pemilik modul, bukan oleh pengembang |
+| Status | **Sudah disampaikan 3 Desember 2026** lewat rapat/sosialisasi kepada seluruh penulis CPPT, penanggung jawab pemilik modul. Isi bagian 4 dipakai apa adanya. DoD `BE-15` terpenuhi |
 | Penerima | Seluruh tenaga klinis yang menulis CPPT: dokter, perawat, dan profesi lain yang mengisi catatan terintegrasi |
 
 ---
@@ -94,12 +94,13 @@ Bahan berikut dapat dipakai apa adanya atau disesuaikan bahasanya.
 
 ### Keadaan per 3 Desember 2026
 
-| Butir | Keadaan |
+| Langkah | Keadaan |
 |---|---|
-| Isi pemberitahuan (bagian 4) | Siap dipakai apa adanya; pemilik modul memilih menyiapkan dahulu, penyampaian belum dijadwalkan |
-| Pemegang izin `MedicalRecord : ReadPrivateNote` di devYoga | **Nol jabatan** (dicek baca-saja di `SysAccessPolicy`) — belum ada yang dapat membuka catatan pribadi selain superadmin; keadaan ini aman sampai langkah 2 diputuskan |
-| Keperluan akses untuk membuka catatan pribadi | Sudah tersedia lima pilihan sejak 3 Desember 2026 (`BE-09`) |
-| Yang tersisa | Langkah 1–4 di atas: tinjau bahasa, tetapkan pemegang izin, sampaikan sebelum modul dipakai, isi tabel bukti di bawah |
+| 1. Isi pemberitahuan | **Ditinjau pemilik modul** — bagian 4 dipakai apa adanya |
+| 2. Pemegang izin `MedicalRecord : ReadPrivateNote` | **Diputuskan pemilik modul: belum diberikan ke jabatan mana pun; hanya superadmin.** Di devYoga hanya ada tiga jabatan Rekam Medis (Admin Rekam Medis, Perekam Medis, Coder Casemix) dan belum ada jabatan komite/privasi; izin diberikan kelak lewat Role Access secara sengaja, terpisah dari hak baca rekam medis. Dicek baca-saja di `SysAccessPolicy`: nol jabatan |
+| 3. Penyampaian | **Dijalankan 3 Desember 2026** — lihat tabel bukti |
+| 4. Pencatatan | Tabel bukti di bawah terisi |
+| Pendukung | Lima keperluan akses tersedia sejak 3 Desember 2026 (`BE-09`); devYoga memuat 10 CPPT dan **nol** di antaranya berisi Catatan Pribadi (dicek baca-saja), jadi tidak ada catatan lama yang perlu ditelaah di lingkungan ini |
 
 ## 6. Bukti penyampaian
 
@@ -108,12 +109,12 @@ terpenuhi seluruhnya.**
 
 | Kelompok penerima | Tanggal disampaikan | Cara | Penanggung jawab |
 |---|---|---|---|
-| | | | |
+| Seluruh penulis CPPT — dokter, perawat, dan profesi lain yang mengisi catatan terintegrasi | 3 Desember 2026 | Rapat/sosialisasi | Yoga Aji Pratama (pemilik modul) |
 
 ## 7. Hal yang masih perlu diputuskan
 
 | Pertanyaan | Kenapa perlu dijawab |
 |---|---|
-| Siapa saja yang berhak diberi izin `MedicalRecord : ReadPrivateNote`? | Bila diberikan seluas hak baca rekam medis, seluruh pengaman ini kehilangan artinya |
+| ~~Siapa saja yang berhak diberi izin `MedicalRecord : ReadPrivateNote`?~~ | **Diputuskan 3 Desember 2026:** belum ada jabatan, hanya superadmin, sampai ada jabatan komite/privasi. Bila diberikan seluas hak baca rekam medis, seluruh pengaman ini kehilangan artinya |
 | Apakah penulis perlu diberi tahu saat catatannya dibuka orang lain? | Tidak ada pada rilis pertama. Perlu diputuskan apakah menjadi kebutuhan berikutnya |
 | Bagaimana perlakuan catatan pribadi yang sudah terlanjur ditulis sebagai catatan pribadi sungguhan? | Tidak ada pembersihan otomatis. Bila diperlukan, itu pekerjaan tersendiri dengan persetujuan clinical governance |
