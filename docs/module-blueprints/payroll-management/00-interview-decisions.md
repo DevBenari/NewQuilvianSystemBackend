@@ -203,3 +203,36 @@ Kutipan regulasi pada dokumen jawaban (Permenaker 6/2016, PP 58/2023, PMK 168/20
 7. Menu PPH21 dan BPJS menampilkan nilai tetapan profil, tanpa perhitungan otomatis.
 8. Setelah pensiun Modern, hanya mesin V2 yang menulis run.
 9. Tunjangan transport yang berlaku muncul sebagai baris penghasilan di slip dan tidak terbayar dua kali.
+
+---
+
+## 8. Amendment pass `/grill-me` — jawaban surat Accounting nomor 20 (kontrak sumber data pajak), 3 Desember 2026
+
+| Field | Nilai |
+|---|---|
+| Masukan | `docs/module-blueprints/accounting/evidence/20-permintaan-ratifikasi-kontrak-sumber-data-pajak.md`, butir `20.7`..`20.9` |
+| Pemilik | Yasmin (owner Payroll) |
+| Source dibaca | Backend `8ba5507b` (branch `Yasmina`) |
+| Catatan lintas modul | Pass ini dijalankan bersama jawaban Finance, Billing, dan Medical Fee. Scope dan fakta source lengkap ada di `finance-management/00-interview-decisions.md`, bagian *Pass `/grill-me` (Amendment) — Jawaban surat Accounting nomor 20*, keputusan `FIN-DEC-293` dan fakta `F-PJK-01`..`09` |
+
+Fakta Payroll yang dipakai: Payroll Run sudah menyimpan `LegalEntityId`; Payroll belum menomori bukti potong (1721-A1 hanya dokumen asal Saldo Awal PPh); kejadian akuntansi Payroll belum ada karena pemetaan akun belum disahkan; Finance Handoff produksi masih ditahan `PayrollFinanceHandoffGuard` (`F-PJK-06`).
+
+| ID | Type | Keputusan | Status | Disetujui | Dasar |
+|---|---|---|---|---|---|
+| PRL-DEC-49 | Decision | **Payroll meratifikasi aturan 1–4 surat Accounting 20 (`ACC-DEC-218`..`221`) beserta baris PPh 21 pegawai dan PPh 26 (penerima lewat slip) di tabel bagian 7.** Antarmuka baca Payroll hanya mengembalikan run yang sudah disahkan, per badan hukum Payroll Run × masa pajak. Butir yang belum dimiliki Payroll (nomor bukti potong, nomor jurnal) dikirim kosong beserta alasannya. **Contoh:** PPh 21 pegawai masa Juli 2027 Rp 13.000.000 dari run yang disahkan tampil per slip; selama kejadian akuntansi Payroll belum ada, slip itu muncul di daftar "transaksi tanpa jurnal" rekonsiliasi Accounting. **Akibat:** satu task antarmuka baca masuk roadmap Payroll (jadwal diputuskan terpisah) | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 1, pilihan A; menjawab `20.7` |
+| PRL-DEC-50 | Decision | **Payroll tidak menomori bukti potong PPh 21 sendiri; nomor resmi yang terbit di Coretax disimpan Payroll lewat impor per masa.** Petugas Payroll mengunduh daftar bukti potong masa dari Coretax lalu mengimpornya; sistem mencocokkan setiap baris dengan slip yang sudah disahkan berdasarkan NIK/NPWP dan masa; baris yang tidak cocok ditampilkan untuk diperiksa, tidak ditebak. Hal yang sama berlaku untuk bukti potong tahunan (1721-A1/BPA1). Sampai nomor diimpor, antarmuka pajak mengirim nomor kosong dengan alasan "bukti potong belum dicatat Payroll". **Contoh:** masa Juli 2027, 350 pegawai; bukti potong terbit di Coretax 20 Agustus; impor mencocokkan 348 baris, 2 baris dengan NIK berbeda tampil untuk diperiksa. **Jadwal:** slice tersendiri sesudah antarmuka baca Payroll; format berkas impor bergantung pada contoh unduhan Coretax dari PIC Pajak (`DEC-PRL-018`). Penomoran resmi oleh Coretax adalah `Assumption` yang dikonfirmasi PIC Pajak | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 6, pilihan A; menjawab `20.8` |
+| PRL-DEC-51 | Decision | **Payroll menerima jasa tenaga medis milik penerima berstatus pegawai sebagai penghasilan variabel, dan menghitung PPh 21-nya bersama gaji dalam masa yang sama (`MF-DEC-019`).** Jalur PAYROLL `PayrollMedicalFeeIntakeService` — kini mati secara bawaan dengan status NEEDS CONFIRMATION — dinyalakan **khusus** untuk penerima pegawai, sesudah Medical Fee berhenti menyerahkan jasa mereka ke Finance. `TaxNote` ("PPh 21 atas jasa medis belum dihitung otomatis") digantikan perhitungan mesin pajak Payroll yang sudah ada; satu bukti potong per pegawai per masa (`PRL-DEC-50`). Penerima bukan pegawai **tidak** pernah masuk slip. **Contoh:** dr. Sari, pegawai tetap bergaji Rp 15.000.000 dengan jasa Juli 2027 Rp 25.000.000, menerima satu slip Juli Rp 40.000.000 dengan PPh 21 dihitung dari total itu. **Akibat:** baris PPh 21 jasa dokter di tabel bagian 7 surat Accounting menjadi "Payroll untuk tenaga medis pegawai; Finance untuk bukan pegawai"; perlakuan pajak dikonfirmasi PIC Pajak (`MF-OQ-013`) | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan 8, pilihan A; menjawab `20.10` sisi Payroll |
+
+### Asumsi dan pertanyaan terbuka pass ini
+
+| ID | Jenis | Isi | Pemilik | Status |
+|---|---|---|---|---|
+| A-PRL-PJK-01 | Assumption | **Jawaban `20.9`:** kejadian akuntansi Payroll **belum dijadwalkan**. Ia bergantung pada pengesahan pemetaan akun Payroll (bersama Accounting) dan pada keputusan aturan Finance Handoff yang kini menahan run produksi (`PayrollFinanceHandoffGuard`). Sampai itu ada, slip Payroll muncul di daftar "transaksi tanpa jurnal" rekonsiliasi Accounting kecuali jurnal manualnya dapat ditautkan. Disampaikan sebagai informasi, bukan janji jadwal | Yasmin | `Assumption` — dapat dikoreksi |
+| A-PRL-PJK-02 | Assumption | Baris antarmuka pajak Payroll memakai aturan penyamaran `FIN-DEC-298`: seluruh penerima adalah orang perorangan, sehingga nama selalu disamarkan dan NPWP/NIK hanya empat digit terakhir | Yasmin | `Assumption` — dapat dikoreksi |
+| DEC-PRL-018 | Open Question | Contoh berkas unduhan daftar bukti potong PPh 21 dari Coretax (bulanan dan tahunan) untuk merancang impor `PRL-DEC-50`, serta konfirmasi bahwa nomornya diterbitkan Coretax | PIC Pajak | `OPEN` — memblokir `IMPLEMENTATION` impor; tidak memblokir antarmuka baca |
+
+| ID | Type | Keputusan | Status | Disetujui | Dasar |
+|---|---|---|---|---|---|
+| PRL-DEC-52 | Decision | **Nomor bukti potong PPh 21 — bulanan dan tahunan — diterbitkan Coretax; rumah sakit tidak menomori bukti potong sendiri** (disahkan Yasmin selaku PIC Pajak, `FIN-DEC-301`). Mengukuhkan asumsi `PRL-DEC-50`. `DEC-PRL-018` menyempit menjadi satu butir: **contoh berkas unduhan daftar bukti potong bulanan dan tahunan dari Coretax**, diserahkan PIC Pajak saat slice impor dirancang; butir itu tidak memblokir antarmuka baca Payroll. **Contoh:** masa Juli 2027, 350 bukti potong terbit di Coretax; Payroll menyimpan nomor resminya lewat impor, tanpa nomor internal kedua | `approved` | Yasmin selaku PIC Pajak, 3 Desember 2026 | Pertanyaan PIC Pajak 5, pilihan A |
+
+`DEC-PRL-018` — **diperbarui**: konfirmasi penomoran oleh Coretax sudah diberikan (`PRL-DEC-52`); yang tersisa hanya contoh berkas unduhan. Pemilik: PIC Pajak (Yasmin). Memblokir `IMPLEMENTATION` impor saja.
