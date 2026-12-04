@@ -102,3 +102,14 @@ Mengikuti 04 (validasi data baru, pemetaan, verification gate, constraint final,
 - [ ] Saldo per lokasi sama dengan sebelum deploy.
 - [ ] Routing depo resep (RJ/RI/IGD) dan sumber stok Kamar Operasi berjalan seperti sebelumnya.
 - [ ] UAT (09) dijalankan.
+
+## Tambahan 2026-12-03 — Katalog Barang (lihat 10)
+
+| Jenis | Objek | Jumlah |
+| --- | --- | --- |
+| Tabel baru | `MstCategoryType` | 1 |
+| Kolom baru (nullable, tanpa default) | `MstDrugCategory.CategoryTypeId`; 8 kolom profil di `MstDrug` | 9 |
+| Foreign key baru | `MstDrugCategory` → `MstCategoryType` (Restrict) | 1 |
+| Index baru | unik kode `MstCategoryType` (bersaring); (`IsActive`, nama); `MstDrugCategory.CategoryTypeId` | 3 |
+
+Inventaris total menjadi **10 tabel, 12 kolom pada tabel existing, 11 FK, dan 25 index**. Peringatan rilis terkoordinasi berlaku juga untuk `MstDrugCategory`: query kategori gagal (`42703`) bila aplikasi berjalan sebelum kolom ini ada. Data awal diisi lewat seeder `CategoryTypeSeeder` (`Seeders:RunCategoryTypeSeed=true`) setelah migrasi.

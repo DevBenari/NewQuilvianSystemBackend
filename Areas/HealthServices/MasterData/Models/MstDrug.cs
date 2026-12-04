@@ -165,6 +165,41 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         /// </summary>
         public Guid? DosageFormId { get; set; }
 
+        // ----- Profil barang (task ClickUp Katalog Barang, 2026-12-03). Semua nullable.
+
+        /// <summary>Kelayakan Peracikan: ALLOWED, NOT_ALLOWED, CONDITIONAL, UNVERIFIED.</summary>
+        [MaxLength(20)]
+        public string? CompoundingEligibility { get; set; }
+
+        /// <summary>Penggunaan Obat: SINGLE_DOSE atau MULTIPLE_DOSE.</summary>
+        [MaxLength(20)]
+        public string? UsageType { get; set; }
+
+        /// <summary>Ketentuan Pemakaian Berulang (hanya untuk MULTIPLE_DOSE).</summary>
+        [MaxLength(500)]
+        public string? RepeatedUseProvision { get; set; }
+
+        [MaxLength(500)]
+        public string? ItemSpecification { get; set; }
+
+        [MaxLength(100)]
+        public string? ItemSize { get; set; }
+
+        /// <summary>Status Sterilisasi barang medis: STERILE atau NON_STERILE.</summary>
+        [MaxLength(20)]
+        public string? SterilityStatus { get; set; }
+
+        /// <summary>Jenis Penggunaan: SINGLE_USE atau REUSABLE.</summary>
+        [MaxLength(20)]
+        public string? ReuseType { get; set; }
+
+        /// <summary>Maksimal penggunaan untuk barang REUSABLE.</summary>
+        public int? MaxUsageCount { get; set; }
+
+        // Nomor batch, tanggal kadaluarsa, dan serial number TIDAK disimpan di master: satu barang punya
+        // banyak batch/unit, dicatat per penerimaan/stok (PhmDrugBatch) sesuai praktik kartu stok & FEFO.
+        // Master hanya menyimpan sifatnya lewat IsBatchTracked dan IsExpiryDateTracked.
+
         public MstDrugCategory? DrugCategory { get; set; }
         public MstManufacturer? Manufacturer { get; set; }
         public MstDosageForm? DosageForm { get; set; }

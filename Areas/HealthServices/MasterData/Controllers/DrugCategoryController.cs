@@ -148,6 +148,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             [FromQuery] string? customPeriod,
             [FromQuery] bool? isActive,
             [FromQuery] string? drugCategoryType,
+            [FromQuery] Guid? categoryTypeId,
             [FromQuery] bool? isAntibiotic,
             [FromQuery] bool? isNarcotic,
             [FromQuery] bool? isPsychotropic,
@@ -176,6 +177,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var query = BuildBaseQuery();
             query = ApplyDateFilter(query, dateRange);
+            if (categoryTypeId.HasValue)
+                query = query.Where(x => x.CategoryTypeId == categoryTypeId.Value);
             query = ApplyStandardFilter(
                 query,
                 isActive,
@@ -198,6 +201,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var actorMap = await GetActorNameMapAsync(data.Select(x => x.CreateBy));
             var items = data.Select(x => ToResponse(x, actorMap)).ToList();
+            await FillCategoryTypeAsync(items);
 
             var result = new ResponseDrugCategoryPagedResult
             {
@@ -221,6 +225,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         public async Task<IActionResult> GetDrugCategoryOptions(
             [FromQuery] bool onlyActive = true,
             [FromQuery] string? drugCategoryType = null,
+            [FromQuery] Guid? categoryTypeId = null,
+            [FromQuery] string? categoryTypeCode = null,
             [FromQuery] bool? isForDrug = null,
             [FromQuery] string? search = null,
             [FromQuery] int pageNumber = 1,
@@ -239,6 +245,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             {
                 var normalizedType = NormalizeDrugCategoryType(drugCategoryType);
                 query = query.Where(x => x.DrugCategoryType.ToLower() == normalizedType.ToLower());
+            }
+
+            if (categoryTypeId.HasValue)
+                query = query.Where(x => x.CategoryTypeId == categoryTypeId.Value);
+
+            if (!string.IsNullOrWhiteSpace(categoryTypeCode))
+            {
+                var typeCode = categoryTypeCode.Trim().ToUpper();
+                var typeIds = _dbContext.Set<MstCategoryType>()
+                    .Where(t => !t.IsDelete && t.CategoryTypeCode == typeCode)
+                    .Select(t => (Guid?)t.Id);
+                query = query.Where(x => typeIds.Contains(x.CategoryTypeId)
+                    || (typeCode == MstCategoryType.DrugCode && x.CategoryTypeId == null));
             }
 
             if (isForDrug.HasValue && isForDrug.Value)
@@ -270,8 +289,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsChronicDiseaseDrug = x.IsChronicDiseaseDrug,
                 IsVaccine = x.IsVaccine,
                 IsConsumable = x.IsConsumable,
-                SortOrder = x.SortOrder
+                SortOrder = x.SortOrder,
+                CategoryTypeId = x.CategoryTypeId
             }).ToList();
+
+            var typeMap = await GetCategoryTypeMapAsync(items.Select(x => x.CategoryTypeId));
+            foreach (var item in items)
+            {
+                if (item.CategoryTypeId.HasValue && typeMap.TryGetValue(item.CategoryTypeId.Value, out var t))
+                {
+                    item.CategoryTypeCode = t.Code;
+                    item.CategoryTypeName = t.Name;
+                }
+            }
 
             var result = new DrugCategoryOptionPagedResponse
             {
@@ -308,6 +338,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             var actorMap = await GetActorNameMapAsync(new[] { entity.CreateBy, entity.UpdateBy });
             var response = ToDetailResponse(entity, actorMap);
+            await FillCategoryTypeAsync(new[] { response });
 
             return Ok(ApiResponse<DrugCategoryDetailResponse>.Ok(
                 response,
@@ -326,7 +357,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 excludeId: null,
                 drugCategoryName: request.DrugCategoryName,
                 drugCategoryType: request.DrugCategoryType,
-                drugGroupName: request.DrugGroupName
+                drugGroupName: request.DrugGroupName,
+                categoryTypeId: request.CategoryTypeId
             );
 
             if (!validation.IsValid)
@@ -357,6 +389,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsVaccine = request.IsVaccine,
                 IsConsumable = request.IsConsumable,
                 SortOrder = request.SortOrder,
+                CategoryTypeId = request.CategoryTypeId,
                 Description = NormalizeNullableText(request.Description),
                 IsActive = true,
                 CreateDateTime = now,
@@ -407,7 +440,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 excludeId: id,
                 drugCategoryName: request.DrugCategoryName,
                 drugCategoryType: request.DrugCategoryType,
-                drugGroupName: request.DrugGroupName
+                drugGroupName: request.DrugGroupName,
+                categoryTypeId: request.CategoryTypeId
             );
 
             if (!validation.IsValid)
@@ -432,6 +466,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.IsVaccine = request.IsVaccine;
             entity.IsConsumable = request.IsConsumable;
             entity.SortOrder = request.SortOrder;
+            entity.CategoryTypeId = request.CategoryTypeId;
             entity.Description = NormalizeNullableText(request.Description);
             entity.IsActive = request.IsActive;
             entity.UpdateDateTime = now;
@@ -639,8 +674,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             Guid? excludeId,
             string drugCategoryName,
             string drugCategoryType,
-            string? drugGroupName)
+            string? drugGroupName,
+            Guid? categoryTypeId = null)
         {
+            if (categoryTypeId.HasValue)
+            {
+                var typeIsActive = await _dbContext.Set<MstCategoryType>()
+                    .AsNoTracking()
+                    .AnyAsync(t => t.Id == categoryTypeId.Value && !t.IsDelete && !t.IsCancel && t.IsActive);
+                if (!typeIsActive)
+                    return (false, "Tipe kategori logistik tidak ditemukan atau tidak aktif.");
+            }
+
             if (string.IsNullOrWhiteSpace(drugCategoryName))
                 return (false, "Nama drug category wajib diisi.");
 
@@ -756,6 +801,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsVaccine = x.IsVaccine,
                 IsConsumable = x.IsConsumable,
                 SortOrder = x.SortOrder,
+                CategoryTypeId = x.CategoryTypeId,
                 IsActive = x.IsActive,
                 CreateDateTime = x.CreateDateTime,
                 CreateBy = x.CreateBy == Guid.Empty ? null : x.CreateBy,
@@ -781,6 +827,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsVaccine = x.IsVaccine,
                 IsConsumable = x.IsConsumable,
                 SortOrder = x.SortOrder,
+                CategoryTypeId = x.CategoryTypeId,
                 Description = x.Description,
                 IsActive = x.IsActive,
                 CreateDateTime = x.CreateDateTime,
@@ -839,6 +886,35 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                     Name = x.UserName ?? x.Email
                 })
                 .ToDictionaryAsync(x => x.Id, x => x.Name);
+        }
+
+        private async Task<Dictionary<Guid, (string Code, string Name)>> GetCategoryTypeMapAsync(IEnumerable<Guid?> ids)
+        {
+            var keys = ids.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
+            if (keys.Count == 0)
+                return new Dictionary<Guid, (string Code, string Name)>();
+
+            var rows = await _dbContext.Set<MstCategoryType>()
+                .AsNoTracking()
+                .Where(t => keys.Contains(t.Id))
+                .Select(t => new { t.Id, t.CategoryTypeCode, t.CategoryTypeName })
+                .ToListAsync();
+
+            return rows.ToDictionary(t => t.Id, t => (t.CategoryTypeCode, t.CategoryTypeName));
+        }
+
+        private async Task FillCategoryTypeAsync(IEnumerable<DrugCategoryResponse> items)
+        {
+            var list = items.ToList();
+            var map = await GetCategoryTypeMapAsync(list.Select(x => x.CategoryTypeId));
+            foreach (var item in list)
+            {
+                if (item.CategoryTypeId.HasValue && map.TryGetValue(item.CategoryTypeId.Value, out var t))
+                {
+                    item.CategoryTypeCode = t.Code;
+                    item.CategoryTypeName = t.Name;
+                }
+            }
         }
 
         private static (int PageNumber, int PageSize) NormalizePaging(int pageNumber, int pageSize)

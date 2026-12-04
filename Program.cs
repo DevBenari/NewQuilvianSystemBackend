@@ -1042,6 +1042,7 @@ try
     // Master Data Farmasi & Lokasi Persediaan (requirement analis 2026-12-01).
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
+    builder.Services.AddScoped<CategoryTypeService>();
     builder.Services.AddScoped<ManufacturerService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
@@ -2571,6 +2572,28 @@ try
             "Seeder master kriteria telaah resep selesai.");
     }
 
+    static async Task SeedCategoryTypesAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var systemUserId = await dbContext.Users
+            .AsNoTracking()
+            .Where(x =>
+                x.NormalizedUserName == "SUPERADMIN" ||
+                x.NormalizedEmail == "SUPERADMIN@ADMIN.COM")
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (systemUserId == Guid.Empty)
+            throw new InvalidOperationException("Seeder tipe kategori logistik membutuhkan akun SuperAdmin.");
+
+        await QuilvianSystemBackend.Areas.HealthServices.MasterData.Seeders.CategoryTypeSeeder.SeedAsync(
+            dbContext, systemUserId, cancellationToken);
+    }
+
     static async Task SeedDrugStorageLocationsAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -3387,6 +3410,13 @@ try
             await RunStartupSeederAsync(
                 "PrescriptionReviewCriterionSeeder",
                 () => SeedPrescriptionReviewCriteriaAsync(app.Services));
+        }
+
+        if (builder.Configuration.GetValue<bool>("Seeders:RunCategoryTypeSeed"))
+        {
+            await RunStartupSeederAsync(
+                "CategoryTypeSeeder",
+                () => SeedCategoryTypesAsync(app.Services));
         }
 
         var runDrugStorageLocationSeed =
