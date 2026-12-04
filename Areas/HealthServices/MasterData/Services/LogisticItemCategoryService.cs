@@ -14,7 +14,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     /// Master kategori barang medis (MstMedicalItemCategory) dan kategori barang umum
     /// (MstGeneralItemCategory): daftar, pilihan, detail, tambah, ubah, aktif/nonaktif. Tidak ada hapus.
     /// </summary>
-    public class LogisticItemCategoryService<T> where T : LogisticItemCategoryBase, new()
+    public class LogisticItemCategoryService<T> where T : QuilvianSystemBackend.Models.IdentityModel, ILogisticItemCategory, new()
     {
         private const int DefaultPageSize = 25;
         private const int MaxPageSize = 100;

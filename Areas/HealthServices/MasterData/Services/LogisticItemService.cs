@@ -23,7 +23,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     /// Master barang medis (MstMedicalItem) dan barang umum (MstGeneralItem): daftar, ringkasan,
     /// pilihan, detail, tambah, ubah, aktif/nonaktif. Tidak ada hapus.
     /// </summary>
-    public class LogisticItemService<T> where T : LogisticItemBase, new()
+    public class LogisticItemService<T> where T : QuilvianSystemBackend.Models.IdentityModel, ILogisticItem, new()
     {
         private const int DefaultPageSize = 25;
         private const int MaxPageSize = 100;
@@ -166,7 +166,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
         private IQueryable<T> BaseQuery() => _db.Set<T>().AsNoTracking().Where(x => !x.IsDelete && !x.IsCancel);
 
         private static IQueryable<T> WithReferences(IQueryable<T> query)
-            => query.Include("ItemCategory").Include(x => x.BaseUnitMeasurement).Include(x => x.Manufacturer);
+            => query.Include("ItemCategory").Include("BaseUnitMeasurement").Include("Manufacturer");
 
         private Task<T?> Tracked(Guid id, CancellationToken ct)
             => _db.Set<T>().FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete && !x.IsCancel, ct);
