@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.PostingRule.Models;
@@ -20,9 +21,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocat
     {
         private readonly ApplicationDbContext _db;
 
-        public AccCostAllocationService(ApplicationDbContext db)
+        private readonly AccJournalService _journal;
+
+        public AccCostAllocationService(ApplicationDbContext db, AccJournalService journal)
         {
             _db = db;
+            _journal = journal;
         }
 
         public const int BatasTujuan = 200;

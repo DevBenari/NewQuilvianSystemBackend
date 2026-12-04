@@ -177,6 +177,54 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocat
             return ToActionResult(hasil);
         }
 
+        [HttpGet("simulation")]
+        [AccessAction("Read", "Read Cost Allocation", Description = "Melihat simulasi alokasi biaya satu periode", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("CostAllocation", "Read")]
+        public async Task<IActionResult> GetSimulation([FromQuery] CostAllocationPeriodQuery query, CancellationToken ct)
+            => ToActionResult(await _service.GetSimulationAsync(query.LegalEntityId, query.PeriodCode, ct));
+
+        [HttpPost("runs")]
+        [AccessAction("Generate", "Generate Cost Allocation", Description = "Membuat jurnal alokasi biaya satu periode dan alokasi ulang", AccessType = AccessTypes.Create, SortOrder = 3)]
+        [AccessPermission("CostAllocation", "Generate")]
+        public async Task<IActionResult> Generate([FromBody] GenerateCostAllocationRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var (hasil, pesanLog) = await _service.GenerateAsync(request, actor, ct);
+
+            await CatatAsync("CostAllocation.Generate", hasil.Success, hasil.StatusCode, pesanLog ?? hasil.Message, hasil.Data?.Id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("runs")]
+        [AccessAction("Read", "Read Cost Allocation", Description = "Melihat riwayat alokasi biaya", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("CostAllocation", "Read")]
+        public async Task<IActionResult> GetRuns([FromQuery] CostAllocationRunListQuery query, CancellationToken ct)
+            => ToActionResult(await _service.GetRunsAsync(query.LegalEntityId, query.FiscalYear, ct));
+
+        [HttpGet("runs/{id:guid}")]
+        [AccessAction("Read", "Read Cost Allocation", Description = "Melihat rincian satu alokasi biaya", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("CostAllocation", "Read")]
+        public async Task<IActionResult> GetRun(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetRunAsync(id, ct));
+
+        [HttpPost("runs/{id:guid}/reallocate")]
+        [AccessAction("Generate", "Generate Cost Allocation", Description = "Membalik jurnal alokasi yang berlaku untuk alokasi ulang", AccessType = AccessTypes.Create, SortOrder = 3)]
+        [AccessPermission("CostAllocation", "Generate")]
+        public async Task<IActionResult> Reallocate(Guid id, [FromBody] ReallocateCostAllocationRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var (hasil, pesanLog) = await _service.ReallocateAsync(id, request, actor, ct);
+
+            await CatatAsync("CostAllocation.Reallocate", hasil.Success, hasil.StatusCode, pesanLog ?? hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
         private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
         {
             return result.Success
