@@ -273,6 +273,16 @@ public class MembershipRegisterPostgresSungguhanTests
         }
 
         public Task<int> RetryUnconfirmedAsync(CancellationToken cancellationToken) => dalam.RetryUnconfirmedAsync(cancellationToken);
+
+        public IQueryable<MembershipFeeChargeRecapRow> QueryChargeRecapRows()
+        {
+            lock (_kunci) return dalam.QueryChargeRecapRows();
+        }
+
+        public Task<IReadOnlyList<MembershipFeePaymentLine>> GetPaymentLinesAsync(Guid chargeId, CancellationToken cancellationToken)
+        {
+            lock (_kunci) return dalam.GetPaymentLinesAsync(chargeId, cancellationToken);
+        }
     }
 
     private sealed class PabrikKonteks(PostgresSekaliPakai pg) : IDbContextFactory<ApplicationDbContext>
