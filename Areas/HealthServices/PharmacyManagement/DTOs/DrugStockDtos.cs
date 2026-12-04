@@ -10,10 +10,11 @@ public class DrugBatchInput
 {
     [Required] public Guid DrugId { get; set; }
 
-    [Required, MaxLength(100)]
+    // Wajib untuk obat dan barang yang dilacak per batch; diperiksa di DrugStockService.EnsureBatchAsync.
+    [MaxLength(100)]
     public string BatchNumber { get; set; } = string.Empty;
 
-    /// <summary>Wajib diisi. Kolomnya boleh kosong di basis data, aturannya tidak.</summary>
+    /// <summary>Wajib untuk obat dan barang yang memiliki kadaluarsa; diperiksa di DrugStockService.EnsureBatchAsync.</summary>
     public DateOnly? ExpiryDate { get; set; }
 
     public Guid? SupplierId { get; set; }

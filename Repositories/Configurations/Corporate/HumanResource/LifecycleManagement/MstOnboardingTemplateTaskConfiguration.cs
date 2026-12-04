@@ -26,7 +26,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.HumanResou
             builder.Property(x => x.ItemKind).HasConversion<int>().IsRequired();
             builder.Property(x => x.AutomaticSource).HasConversion<int>();
             builder.Property(x => x.SystemItemCode).HasMaxLength(40);
-            builder.Property(x => x.IsRequired).HasDefaultValue(true);
+            // PLAN-REPAIR-012 M21: tanpa HasDefaultValue. Kolom DB tidak punya DEFAULT (lihat migration
+            // 20261113050000_AddMissingHrdColumnDefaults), sedangkan EF tidak mengirim kolom ber-default saat INSERT
+            // sehingga PostgreSQL menolak NULL (23502) setiap kali butir checklist ditambahkan. Nilai selalu dikirim
+            // dari pilihan pengguna (default C# = true).
+            builder.Property(x => x.IsRequired).IsRequired();
             builder.Property(x => x.DueDayOffset).HasDefaultValue(0);
             builder.Property(x => x.IsActive).HasDefaultValue(true);
 

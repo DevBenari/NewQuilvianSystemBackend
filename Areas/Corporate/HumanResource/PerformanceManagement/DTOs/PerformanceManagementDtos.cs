@@ -38,6 +38,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string? Description { get; set; }
     }
 
+    /// <summary>
+    /// PLAN-REPAIR-014 M1: pindah tahap siklus (GOAL_SETTING, ACTIVE_ASSESSMENT, CALIBRATION, CLOSED, CANCELLED).
+    /// </summary>
+    public class TransitionPerformanceCycleRequestDto
+    {
+        public string NewStatus { get; set; } = string.Empty;
+    }
+
     public class KpiMetricCatalogDto
     {
         public Guid Id { get; set; }
@@ -123,6 +131,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string? ManagerFeedbackNotes { get; set; }
         public string? SecondLineReviewNotes { get; set; }
         public string? EmployeeAcknowledgmentNotes { get; set; }
+        /// <summary>PLAN-REPAIR-014 M3/M4: lembar sudah selesai ditinjau atasan sehingga boleh dikalibrasi dan dirilis (diisi pada daftar kalibrasi).</summary>
+        public bool IsReadyForCalibration { get; set; }
         public List<PerformanceAppraisalDetailDto> Details { get; set; } = new();
     }
 
@@ -300,6 +310,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string ActionItemCompleted { get; set; } = string.Empty;
         public string MentorObservationNotes { get; set; } = string.Empty; // Wajib minimal 20 karakter (VR-PRF-09, VR-PRF-15)
         public string ProgressStatus { get; set; } = "ON_TRACK"; // ON_TRACK, NEEDS_ATTENTION, OFF_TRACK
+    }
+
+    /// <summary>PLANNING sisa S6: satu baris riwayat logbook mingguan PIP.</summary>
+    public class PipWeeklyLogDto
+    {
+        public Guid Id { get; set; }
+        public int WeekNumber { get; set; }
+        public DateTime LogDate { get; set; }
+        public string ActionItemCompleted { get; set; } = string.Empty;
+        public string MentorObservationNotes { get; set; } = string.Empty;
+        public string ProgressStatus { get; set; } = string.Empty;
+        public string? RecordedByName { get; set; }
     }
 
     public class VerdictPipRequestDto

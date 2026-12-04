@@ -33,6 +33,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         public bool IsConsumable { get; set; } = false;
         public int SortOrder { get; set; } = 0;
 
+        /// <summary>Tipe kategori logistik (MstCategoryType): Obat, Medis, atau Umum. Nullable selama transisi.</summary>
+        public Guid? CategoryTypeId { get; set; }
+
         [MaxLength(250)]
         public string? Description { get; set; }
 

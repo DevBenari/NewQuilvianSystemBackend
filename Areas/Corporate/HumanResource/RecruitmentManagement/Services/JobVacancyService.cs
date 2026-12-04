@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -15,10 +17,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
     public class JobVacancyService : IJobVacancyService
     {
         private readonly ApplicationDbContext _dbContext;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
 
-        public JobVacancyService(ApplicationDbContext dbContext)
+        public JobVacancyService(ApplicationDbContext dbContext, NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _dbContext = dbContext;
+            _numberSeriesAllocator = numberSeriesAllocator;
         }
 
         public async Task<RecruitmentResult<PagedResult<JobVacancyListItemResponse>>> GetPagedAsync(
@@ -131,6 +135,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             return RecruitmentResult<JobVacancyResponse>.Ok(MapToResponse(v, occupied), "Detail lowongan kerja berhasil diambil.");
         }
 
+        private async Task<string> AllocateVacancyNumberAsync(Guid actorUserId, CancellationToken cancellationToken)
+        {
+            const string prefix = "VAC";
+            if (_numberSeriesAllocator != null)
+            {
+                return await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
+                    SequenceKey: "HRD_JOB_VACANCY",
+                    Prefix: prefix,
+                    ResetPolicy: NumberSeriesResetPolicies.Never,
+                    SequenceDigits: 6,
+                    ActorUserId: actorUserId,
+                    Instant: DateTimeOffset.UtcNow), cancellationToken);
+            }
+
+            var existing = await _dbContext.HrdJobVacancies.IgnoreQueryFilters().AsNoTracking()
+                .Where(v => v.VacancyNumber.StartsWith(prefix + "-"))
+                .Select(v => v.VacancyNumber)
+                .ToListAsync(cancellationToken);
+            var max = existing
+                .Select(n => long.TryParse(n[(prefix.Length + 1)..], out var value) ? value : 0L)
+                .DefaultIfEmpty(0L)
+                .Max();
+            return $"{prefix}-{(max + 1):D6}";
+        }
+
         public async Task<RecruitmentResult<JobVacancyResponse>> CreateAsync(
             CreateJobVacancyRequest request,
             ClaimsPrincipal user,
@@ -162,7 +191,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             var now = DateTime.UtcNow;
-            var vacancyNumber = $"VAC-{now:yyyyMM}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            // PLAN-REPAIR-012 M18: nomor berurutan VAC-000001 (sebelumnya VAC-yyyyMM-<heksadesimal acak>).
+            var vacancyNumber = await AllocateVacancyNumberAsync(userId, cancellationToken);
 
             var entity = new HrdJobVacancy
             {

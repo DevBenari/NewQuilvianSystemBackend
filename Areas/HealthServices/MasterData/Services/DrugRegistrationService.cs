@@ -166,6 +166,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
 
             _dbContext.Set<MstDrug>().Add(entity);
+            DrugItemProfile.Apply(entity, request);
             await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: true, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -210,11 +211,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
         }
 
+        /// <summary>Kategori obat = tipe DRUG atau kategori lama tanpa tipe.</summary>
+        private async Task<bool> IsDrugCategoryAsync(Guid drugCategoryId, CancellationToken cancellationToken)
+        {
+            var typeCode = await _dbContext.Set<MstDrugCategory>()
+                .AsNoTracking()
+                .Where(c => c.Id == drugCategoryId)
+                .Select(c => _dbContext.Set<MstCategoryType>()
+                    .Where(t => t.Id == c.CategoryTypeId)
+                    .Select(t => t.CategoryTypeCode)
+                    .FirstOrDefault())
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return typeCode == null || typeCode == MstCategoryType.DrugCode;
+        }
+
         public async Task<(bool IsValid, string? ErrorMessage)> ValidateRequestAsync(
             Guid? excludeId,
             CreateDrugRequest request,
             CancellationToken cancellationToken = default)
         {
+            DrugItemProfile.DefaultUnitsFromBase(request);
+            var profileError = DrugItemProfile.Validate(request);
+            if (profileError != null)
+                return (false, profileError);
+
             if (request.DrugCategoryId == Guid.Empty)
                 return (false, "Drug category wajib dipilih.");
 
@@ -244,6 +265,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             if (!categoryExists)
                 return (false, "Drug category tidak ditemukan atau tidak aktif.");
+
+            // Barang medis/umum bukan obat: tidak dapat diresepkan dan tidak perlu resep, sehingga tidak
+            // muncul di pencarian obat resep/racikan/template (semua jalur itu menyaring IsPrescribable).
+            var isDrugCategory = await IsDrugCategoryAsync(request.DrugCategoryId, cancellationToken);
+            if (!isDrugCategory)
+            {
+                request.IsPrescribable = false;
+                request.IsNeedPrescription = false;
+            }
+            else
+            {
+                // Setiap obat wajib dilacak per batch dan tanggal kedaluwarsa (kartu stok, FEFO).
+                request.IsBatchTracked = true;
+                request.IsExpiryDateTracked = true;
+            }
 
             if (request.IsPrescribable)
             {
@@ -281,13 +317,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             if (measurementIds.Count > 0)
             {
+                // Barang medis/umum boleh memakai satuan apa pun yang aktif (pcs, rim, roll, ...);
+                // syarat "satuan untuk obat" hanya berlaku untuk kategori obat.
+                var requiresDrugMeasurement = isDrugCategory;
                 var validMeasurementCount = await _dbContext.Set<MstMeasurement>()
                     .AsNoTracking()
                     .CountAsync(
                         x => measurementIds.Contains(x.Id)
                             && !x.IsDelete
                             && x.IsActive
-                            && x.IsForDrug,
+                            && (x.IsForDrug || !requiresDrugMeasurement),
                         cancellationToken);
 
                 if (validMeasurementCount != measurementIds.Count)

@@ -93,6 +93,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-014 M17: peserta satu sesi beserta status lulus dan sertifikatnya (sumber tombol terbit di layar Asesmen).
+        /// </summary>
+        [HttpGet("sessions/{sessionId:guid}/candidates")]
+        [AccessAction("Read", "Melihat Sertifikat Pelatihan", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("TrainingCertificate", "Read")]
+        public async Task<IActionResult> GetSessionCandidates([FromRoute] Guid sessionId)
+        {
+            var results = await _certificationService.GetSessionCertificateCandidatesAsync(sessionId);
+            return Ok(ApiResponse<List<TrainingCertificateCandidateDto>>.Ok(results, "Daftar peserta dan sertifikat sesi berhasil diambil."));
+        }
+
+        /// <summary>
+        /// PLANNING sisa S2: unduh PDF e-sertifikat (dibuat dari data sertifikat yang sudah terbit).
+        /// </summary>
+        [HttpGet("{certificateId:guid}/pdf")]
+        [AccessAction("Read", "Melihat Sertifikat Pelatihan", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("TrainingCertificate", "Read")]
+        [ProducesResponseType(typeof(FileContentResult), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        public async Task<IActionResult> DownloadCertificatePdf([FromRoute] Guid certificateId)
+        {
+            var pdf = await _certificationService.GetCertificatePdfAsync(certificateId);
+            if (pdf == null)
+            {
+                return NotFound(ApiResponse<string>.Fail(StatusCodes.Status404NotFound, "Sertifikat tidak ditemukan."));
+            }
+            return File(pdf.Value.Content, "application/pdf", pdf.Value.FileName);
+        }
+
         [HttpGet("staff/{workforceProfileId:guid}")]
         [AccessAction("Read", "Melihat Sertifikat Pelatihan", AccessType = AccessTypes.Read, SortOrder = 2)]
         [AccessPermission("TrainingCertificate", "Read")]

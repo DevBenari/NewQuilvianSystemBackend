@@ -105,6 +105,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         }
 
         /// <summary>
+        /// PLAN-REPAIR-018 A3: daftar STR/SIP seluruh tenaga kesehatan (cari, saring jenis, status PSV, masa berlaku).
+        /// </summary>
+        [HttpGet]
+        [AccessAction("Read", "Melihat Lisensi Profesi", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("ProfessionalLicense", "Read")]
+        [ProducesResponseType(typeof(QuilvianSystemBackend.Responses.ApiResponse<QuilvianSystemBackend.Responses.PagedResult<ProfessionalLicenseDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetLicenses(
+            [FromQuery] ProfessionalLicenseListQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _verificationService.GetLicensesAsync(query, cancellationToken);
+            return Ok(QuilvianSystemBackend.Responses.ApiResponse<QuilvianSystemBackend.Responses.PagedResult<ProfessionalLicenseDto>>.Ok(result, "Daftar STR/SIP berhasil dimuat."));
+        }
+
+        /// <summary>
         /// Mengambil seluruh lisensi profesi milik satu tenaga kerja spesifik
         /// </summary>
         [HttpGet("employee/{employeeId:guid}")]

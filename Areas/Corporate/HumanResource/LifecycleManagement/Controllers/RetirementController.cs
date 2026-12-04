@@ -79,7 +79,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 // BE-HRD-368: tanpa kebijakan usia pensiun RS, kandidat pensiun otomatis tidak dihitung.
                 return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
                     StatusCodes.Status409Conflict,
-                    "Usia pensiun normal rumah sakit belum ditetapkan pada Pengaturan Siklus Kepegawaian. Kandidat pensiun otomatis tidak dapat dihitung; kasus pensiun yang sudah ada tetap dapat dibuka.",
+                    "Usia pensiun normal rumah sakit belum diatur. Isi Usia Pensiun Normal di menu Pengaturan Lifecycle agar calon pensiun dapat dihitung; kasus pensiun yang sudah ada tetap dapat dibuka.",
                     RetirementService.PolicyNotConfiguredCode));
             }
             return Ok(ApiResponse<List<EligibleRetirementEmployeeResponse>>.Ok(result, "Daftar pegawai mendekati usia pensiun berhasil diambil."));

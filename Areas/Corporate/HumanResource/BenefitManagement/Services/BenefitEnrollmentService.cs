@@ -532,7 +532,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                     EmployeeBenefitEnrollmentId = x.EmployeeBenefitEnrollmentId,
                     EmployeeName = x.WorkforceProfile != null ? x.WorkforceProfile.DisplayName : "-",
                     EmployeeCode = x.WorkforceProfile != null ? x.WorkforceProfile.ProfileCode : "-",
-                    DepartmentName = "-",
+                    // PLAN-REPAIR-016 M9: unit pegawai dari profil SDM (dulu "-" tetap).
+                    DepartmentName = x.WorkforceProfile != null && x.WorkforceProfile.PrimaryDepartment != null ? x.WorkforceProfile.PrimaryDepartment.DepartmentName : "-",
                     DependentName = x.DependentName,
                     NationalIdNumber = x.NationalIdNumber ?? x.IdentityNumber ?? "-",
                     FamilyCardNumber = x.FamilyCardNumber ?? "-",

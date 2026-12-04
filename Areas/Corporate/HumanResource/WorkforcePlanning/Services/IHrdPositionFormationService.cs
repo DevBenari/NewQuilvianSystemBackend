@@ -35,6 +35,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Mengambil detail satu versi formasi jabatan berdasarkan ID (termasuk formasi terjadwal di masa depan).
+        /// </summary>
+        Task<WorkforcePlanningResult<PositionFormationResponse>> GetFormationByIdAsync(
+            Guid id,
+            Guid currentUserId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Mengambil satu formasi yang sah berlaku untuk unit × jabatan pada suatu tanggal tertentu (helper domain service).
         /// </summary>
         Task<HrdPositionFormation?> GetEffectiveFormationForPositionAsync(
