@@ -15,6 +15,7 @@
 | Bukti keadaan saat ini | `01-existing-capability-map.md`: audit BE `36422a4d` / FE `9aba9929d`, impact scan BE `1aecf642` / FE `f1e5e273a` |
 | Baseline rujukan | Tidak dipakai |
 | **Kesiapan arsitektur** | **`DOMAIN_ARCHITECTURE_PARTIAL`** (lihat bagian N) |
+| Revisi 1b | 2026-12-03, `draft`. Menambah slice `S6` (Rekap Iuran Membership) dan sisi CRM dari `S2a`/`S2b`/`S2c` dari gerbang revisi 1b. Keputusan `CRM-DEC-029` s.d. `050`. Bukti BE `06e5707c` / FE `f1e568ec1`. Kesiapan tetap `DOMAIN_ARCHITECTURE_PARTIAL` (lihat bagian akhir) |
 
 > Dokumen ini memodelkan **makna bisnis dan kepemilikan**, bukan tabel atau endpoint. Nama
 > seperti `MstPatientMembership` disebut hanya untuk menunjuk bukti keadaan saat ini. Bentuk
@@ -281,3 +282,232 @@ membawa informasi klinis apa pun.
 Slice siap tidak bergantung pada bentuk teknis S2: membership tetap Menunggu Pembayaran sampai
 kontrak "iuran lunas" diterima, apa pun bentuk tagihannya nanti. Karena itu kelima slice
 boleh lanjut tanpa menunggu S2.
+
+---
+
+# Revisi 1b — Rekap Iuran dan Sisi CRM dari Tagihan Iuran (2026-12-03)
+
+Bagian ini **menambah**, bukan mengganti, bagian A–N di atas. Bila ada perbedaan, bagian ini
+yang berlaku untuk slice yang disebut di sini.
+
+## 1b-A. Scope dan Jejak
+
+| Field | Nilai |
+|---|---|
+| Slice | `S6` (siap penuh), `S2a` sisi CRM, `S2b` sisi CRM, `S2c` sisi CRM (dua kasus tepi `DEC-CRM-008` dimodelkan sejak pass 5b) |
+| Kesiapan requirement | `02-requirement-completeness-assessment.md` revisi 1b |
+| Tidak dimodelkan | Pembatalan tagihan berdana dan eksekusi refund di Billing/Finance (`DEC-CRM-006`), pengirim kabar pembalikan di Billing (`DEC-CRM-007`), dan penerimaan resmi serta akuntansi di Finance (`DEC-CRM-009`, `010`) |
+| Bukti keadaan saat ini | Impact scan 2026-12-03 (`CRM-CAP-017` s.d. `033`) |
+| Baseline rujukan | Tidak dipakai |
+
+## 1b-B. Bahasa Bersama Tambahan
+
+| Istilah | Arti di modul ini | Bukan |
+|---|---|---|
+| Rekap Iuran Membership | Tampilan baca atas pendaftaran beriuran beserta keadaan tagihannya, untuk operasional CRM | Bukan laporan keuangan dan bukan sumber angka Finance (`CRM-DEC-035`) |
+| Status Bayar | Keadaan tagihan iuran menurut Billing: Belum Dibayar, Dibayar Sebagian, Lunas, Dibatalkan | Bukan status membership |
+| Dana bersih | Jumlah yang diterima untuk satu tagihan setelah dikurangi pembalikan | Bukan jumlah tender yang dicoba |
+| Perlu Refund | Membership sudah Batal, tetapi dana bersih tagihannya masih lebih dari nol dan belum dikembalikan | Bukan status membership tersendiri, dan bukan status tagihan |
+| Pembayaran Dibalik | Tagihan yang pernah lunas kehilangan sebagian atau seluruh dananya karena tender dibalik kasir | Bukan pembatalan membership |
+| Tanda ketidaksesuaian | Peringatan bila Status Bayar dan status membership tidak sejalan (`CRM-DEC-039`) | Bukan perbaikan otomatis |
+
+## 1b-C. Peta Context — Perubahan
+
+| Context | Perubahan |
+|---|---|
+| `BC-BIL` | Kini **memiliki** tagihan iuran (`DC-11`, Existing di source, menunggu ratifikasi `DEC-CRM-001` sisa). Juga memiliki dana, alokasi, dan pembalikannya |
+| `BC-MBR` | **Mendefinisikan** port `IMembershipFeeChargePort` sebagai lapisan penerjemah (anti-corruption layer) ke `BC-BIL`. `BC-BIL` yang mengimplementasikannya. Rekap (`DC-13`) dimiliki `BC-MBR` sebagai tampilan |
+| `BC-FIN` (baru disebut) | Finance Management. Pemilik penerimaan resmi, refund pasien (`FinPatientRefundRequest`), dan laporan shift kasir. Hanya titik sentuh. Seluruh perubahannya terblokir (`DEC-CRM-006`, `009`) |
+| `BC-ACC` (baru disebut) | Accounting. Pemilik pengakuan pendapatan dan jurnal. Terblokir (`DEC-CRM-010`) |
+
+Arah ketergantungan yang dipertahankan: **CRM tidak membaca tabel Billing secara langsung, dan
+tidak menulis ke Billing.** Semua lewat port. Keadaan saat ini sebaliknya juga terjadi: Billing
+membaca tabel membership secara langsung (`BillingMembershipFeeService#QueryRows`). Itu dicatat
+sebagai `AG-06`, tidak diperluas, dan tidak dirapikan diam-diam.
+
+## 1b-D. Katalog Konsep — Tambahan dan Perubahan
+
+| ID | Nama | Klasifikasi | Pemilik | Ownership | Peran / invariant | Bukti |
+|---|---|---|---|---|---|---|
+| `DC-11` | Tagihan iuran | `EXTERNAL_CONTRACT` | `BC-BIL` | **Existing** (`BilMembershipFeeCharge`, `BilMembershipFeeAllocation`). Sebelumnya "menunggu `DEC-CRM-001`" | Satu tagihan per membership. Dana append-only, pembalikan sebagai baris baru | `CRM-DEC-045`; `CRM-CAP-017` |
+| `DC-13` | Rekap Iuran Membership | `Adapter/View` (model baca) | `BC-MBR` | **New**, sebagai tampilan. **Tidak dipersistensi** dan tanpa tabel baru | Satu baris per membership beriuran (Baru, Perpanjangan, Upgrade). Identitas baris = identitas membership. `INV-15` | `CRM-DEC-034`, `036`, `037` |
+| `DC-14` | Ringkasan tagihan | `VALUE_OBJECT` dari `BC-BIL` | `BC-BIL` (isi), `BC-MBR` (bentuk port) | **Extend** (`MembershipFeeChargeSummary` sudah ada) | Nominal, dana bersih, sisa, Status Bayar, batas bayar, tanggal lunas, penanda pernah dibalik. Dibaca apa adanya (`CRM-DEC-039`) | `CRM-CAP-018` |
+| `DC-15` | Rincian pembayaran | `VALUE_OBJECT` dari `BC-BIL` | `BC-BIL` | **Existing** (`MembershipFeePaymentItem`) | Tanggal, cara bayar, nominal, nomor kwitansi, status termasuk dibalik. **Tanpa** nama kasir (`CRM-DEC-048`) | `CRM-CAP-021` |
+| `DC-16` | Aturan tanda rekap | Aturan domain (layanan baca) | `BC-MBR` | **New** | Menurunkan tiga tanda dari `DC-01` + `DC-14`: ketidaksesuaian (a)/(b), Perlu Refund, dan Pembayaran Dibalik. Lihat `1b-F` | `CRM-DEC-039`, `040`, `042`, `046` |
+| `DC-04` | Riwayat status | `ENTITY` | `BC-MBR` | **Extend** | Sumber `Billing` (sudah ada) dipakai juga untuk pembalikan. Riwayat membawa rujukan settlement yang dibalik | `CRM-DEC-042`, `047` |
+| `DC-12` | Kejadian domain | `DOMAIN_EVENT` | `BC-MBR` | Extend | Tambah: pembayaran iuran dibalik diterima, membership lama dipulihkan, membership batal dengan dana | `CRM-DEC-042`, `046`, `049` |
+
+Sengaja **tidak** dibuat:
+
+- **Tabel atau entity rekap.** Semua isinya sudah tersimpan di `DC-01` dan `DC-11`, dan
+  salinannya akan basi saat ada pembalikan.
+- **Status membership "Perlu Refund".** Uangnya milik Billing (`CRM-DEC-046`). Menyimpan
+  penanda di CRM akan membuat dua sumber kebenaran atas satu kewajiban uang.
+- **Salinan jumlah dana di membership.**
+- **Kategori batal baru.** Batal berdana memakai kategori yang ada: `Unpaid` untuk batal
+  otomatis, dan kategori petugas (`PatientRequest`/`InputError`) untuk batal manual.
+
+## 1b-E. Invariant Tambahan
+
+| ID | Invariant | Contoh |
+|---|---|---|
+| `INV-12` | `BC-MBR` tidak pernah menghapus, mengubah, atau menghitung ulang uang. Dana milik `BC-BIL`. Membership Batal dengan dana bersih > 0 yang belum pernah Aktif, atau dibatalkan karena salah input, terbaca "Perlu Refund" sampai `BC-BIL`/`BC-FIN` mencatat refund (`1b-F`) | Gold batal 20 Okt dengan dana Rp 1.000.000 tetap "Perlu Refund" walaupun CRM tidak menyimpan angka itu |
+| `INV-13` | Kabar pembalikan diproses **paling banyak sekali** per pembalikan. Membership hanya turun bila, saat diperiksa ulang di bawah kunci pasien, tagihan memang tidak lagi lunas | Kabar yang sama terkirim dua kali → riwayat tetap satu baris |
+| `INV-14` | Pemulihan hanya untuk membership `Upgraded` yang ditutup oleh membership baru yang pembayarannya dibalik. Rujukannya lewat `PreviousPatientMembershipId` yang sudah ada | Silver dipulihkan karena Gold yang menggantikannya dibalik, bukan karena Silver lain milik pasien yang sama |
+| `INV-15` | Rekap tidak mengubah data apa pun. Unduhan hanya menambah catatan audit | Membuka atau mengunduh rekap tidak memicu aktivasi, pembatalan, atau sinkronisasi |
+| `INV-01` (ditegaskan) | Satu Aktif per pasien tetap berlaku setelah pemulihan, karena membership baru kembali ke Menunggu Pembayaran pada transaksi yang sama | Gold → Menunggu Pembayaran dan Silver → Aktif terjadi bersamaan |
+
+## 1b-F. Aturan Tanda Rekap (`DC-16`)
+
+| Tanda | Kondisi | Dasar |
+|---|---|---|
+| Ketidaksesuaian (a) | Status Bayar Lunas, tetapi membership Menunggu Pembayaran, atau Batal dengan kategori `Unpaid` | `CRM-DEC-039` |
+| Ketidaksesuaian (b) | Membership Aktif atau Terjadwal dari jenis Baru/Perpanjangan/Upgrade, tetapi Status Bayar bukan Lunas | `CRM-DEC-039` |
+| Perlu Refund | Membership Batal, dana bersih > 0, **dan** belum pernah Aktif atau dibatalkan karena salah input. Membership Aktif yang dibatalkan atas permintaan pasien tidak bertanda, karena pembatalan itu tanpa refund | `CRM-DEC-013`, `040`, `046`, `053` (`DSN-CRM-02`), `INV-12` |
+| Pembayaran Dibalik | Tagihan punya minimal satu alokasi pembalik | `CRM-DEC-042` |
+
+Sebelum kabar pembalikan tersedia (`DEC-CRM-007`), kondisi (b) dan "Pembayaran Dibalik" sudah
+**menampakkan** kasus `CRM-CONF-010` di rekap: membership tetap Aktif tetapi tagihan tidak lunas.
+Rekap tidak memperbaikinya.
+
+Logika serupa sudah ada di Billing (`EvaluateReview`, `GetReconciliationAsync`; `CRM-CAP-022`).
+Pemilik aturan rekap tetap `BC-MBR`. Desain boleh memakai keluaran Billing lewat port selama
+artinya sama dengan tabel di atas.
+
+## 1b-G. Lifecycle — Transisi Tambahan
+
+| Dari | Tindakan | Ke | Wewenang | Prasyarat / invariant | Audit |
+|---|---|---|---|---|---|
+| Menunggu Pembayaran (dana bersih > 0) | 7 hari lewat | Cancelled (`Unpaid`) | Sistem | `INV-12`. Tagihan tidak dibatalkan oleh CRM, dan tetap tidak dapat dibayar karena membership bukan lagi Menunggu Pembayaran | Riwayat, sumber sistem, catatan "dana perlu refund" |
+| Menunggu Pembayaran (dana bersih > 0) | Batal oleh petugas | Cancelled | Petugas CRM | Alasan wajib (`CRM-ASM-001`). `INV-12` | Riwayat + alasan |
+| Aktif (Baru, atau Upgrade tanpa membership lama yang dapat dipulihkan) | Kabar "pembayaran dibalik" | Menunggu Pembayaran | Kabar dari `BC-BIL` (J6) | `INV-13`. Batas bayar = waktu pembalikan + 7 hari. Periode dikosongkan dan dihitung ulang dari tanggal lunas berikutnya (`CRM-DEC-004`). Proyeksi pasien (`DC-10`) diperbarui | Riwayat, sumber `Billing`, rujukan settlement |
+| Aktif (hasil upgrade) | Kabar "pembayaran dibalik" | Menunggu Pembayaran, **dan** membership lama `Upgraded` → Aktif (atau Kedaluwarsa bila akhir asli sudah lewat) | Kabar dari `BC-BIL` | `INV-13`, `INV-14`, `INV-01`. Satu transaksi | Dua baris riwayat dengan rujukan silang |
+| Terjadwal | Kabar "pembayaran dibalik" sebelum periode mulai | Menunggu Pembayaran | Kabar dari `BC-BIL` | `INV-13`. Periode Aktif yang berjalan tidak tersentuh (`CRM-DEC-050`) | Riwayat, sumber `Billing` |
+| Menunggu Pembayaran (setelah dibalik) | Iuran lunas lagi | Aktif / Terjadwal | Kabar lunas (J4) | Seperti transisi lunas biasa. Untuk upgrade: membership lama ditutup `Upgraded` lagi | Riwayat |
+
+**Perubahan atas bagian G:** `Upgraded` tidak lagi status akhir mutlak. Status itu dapat kembali
+ke Aktif **hanya** lewat pemulihan `INV-14`. Larangan "Cancelled ke Aktif" dan "Kedaluwarsa ke
+Aktif" tetap berlaku.
+
+**Ditutup pass 5b (`DEC-CRM-008`, `DSN-CRM-01`):**
+
+| Dari | Tindakan | Ke | Wewenang | Prasyarat / invariant | Audit |
+|---|---|---|---|---|---|
+| Aktif (perpanjangan yang sudah berjalan) | Kabar "pembayaran dibalik" | Menunggu Pembayaran, batas pembalikan + 7 hari | Kabar dari `BC-BIL` | `INV-13`. Periode lama sudah berakhir, jadi tidak ada yang dipulihkan. Lunas ulang: periode mulai tanggal lunas (`CRM-DEC-052`, `CRM-ASM-004`) | Riwayat, sumber `Billing` |
+| Menunggu Pembayaran atau Terjadwal (pendaftaran turunan dari Aktif yang dibalik) | Ikut pembalikan induk | Cancelled ("Induk dibalik") | Sistem, satu transaksi dengan pembalikan induk | `INV-01`, `INV-03`, `INV-12`. Dana yang masuk tercatat Perlu Refund (`CRM-DEC-051`) | Riwayat batal ber-rujukan membership induk |
+| Cancelled (dibatalkan oleh upgrade) | Upgrade itu dibalik | Tetap Cancelled | — | Status akhir. Dana tetap di jalur refund (`CRM-ASM-003`) | Tanpa riwayat baru |
+
+Terjadwal yang dibalik lalu dilunasi ulang setelah periode lama habis juga mulai pada tanggal
+lunas (`CRM-ASM-004`). Satu kasus tetap fail-closed: perpanjangan Terjadwal dibalik saat pasien
+punya pendaftaran Menunggu Pembayaran lain yang **bukan** turunannya (misalnya upgrade yang
+didaftarkan dari Aktif yang masih berjalan). Kasus ini tidak diubah dan tampak di rekap
+(`DSN-CRM-05`, `02-backend-architecture.md` bagian 20).
+
+**Contoh perjalanan:** Silver Ibu Sari aktif s.d. 30 Apr 2027. Upgrade Gold lunas lewat transfer
+2 Des 2026, sehingga Silver `Upgraded` dan Gold Aktif. Pada 4 Des transfer dibalik. Billing
+mengabari CRM, lalu dalam satu transaksi Gold menjadi Menunggu Pembayaran (batas 11 Des) dan
+Silver kembali Aktif s.d. 30 Apr 2027. Kunjungan baru 5 Des tercatat Silver. Pada 6 Des Gold
+dilunasi tunai, sehingga Silver `Upgraded` lagi dan Gold Aktif 6 Des 2026 s.d. 5 Des 2027.
+
+## 1b-H. Authorization — Tambahan
+
+| Tindakan | Siapa | Dasar |
+|---|---|---|
+| Melihat rekap dan rincian pembayaran | Pemegang izin rekap. Izin ini terpisah dari izin Daftar Membership, dan dapat diberikan ke petugas CRM, supervisor, atau staf Finance | `CRM-DEC-041` |
+| Mengunduh rekap | Pemegang izin rekap yang sama (`PROPOSED`, `AG-07`) | `CRM-DEC-044` |
+| Membatalkan pendaftaran berdana | Petugas CRM dengan izin batal membership yang sudah ada | `CRM-ASM-001` |
+| Menurunkan atau memulihkan status karena pembalikan | Tidak ada petugas. Hanya kabar dari `BC-BIL` | `CRM-DEC-047` |
+| Identitas pasien di rekap | Nama dan No. RM saja (`PROPOSED`, `S6-G-04`) | Prinsip data minimum |
+
+## 1b-I. Audit / Histori — Tambahan
+
+| Kejadian | Yang tercatat | Dasar |
+|---|---|---|
+| Unduhan rekap | Pelaku, waktu, dan seluruh filter, **ditulis dalam teks pesan audit**, karena logger aplikasi tidak menyimpan objek data | `CRM-DEC-044`; `CRM-CAP-031` |
+| Pembalikan diterima | Riwayat status (`DC-04`): dari, ke, sumber `Billing`, rujukan settlement dan tagihan, waktu pembalikan | `CRM-DEC-042` |
+| Pemulihan setelah upgrade dibalik | Riwayat pada kedua membership, saling merujuk | `CRM-DEC-049` |
+| Batal dengan dana | Riwayat batal ditambah catatan bahwa dana perlu dikembalikan (tanpa nominal di CRM) | `CRM-DEC-046` |
+
+## 1b-J. Integrasi — Tambahan dan Perubahan
+
+### J4 (diperbarui). Iuran
+
+| Kontrak | Keadaan |
+|---|---|
+| "Buat tagihan iuran" (`BC-MBR` → `BC-BIL`) | **Sudah ada** (`EnsureChargeAsync`) |
+| "Iuran lunas" (`BC-BIL` → `BC-MBR`) | **Sudah ada** (`ConfirmFeePaidAsync`, dengan percobaan ulang) |
+| "Batalkan tagihan iuran" | Sudah ada untuk tagihan tanpa dana. Tagihan berdana: `BC-MBR` tetap membatalkan membership, dan hasil `PaymentReceived` **tidak lagi menghalangi** pembatalan (`CRM-DEC-046`). Pembatalan tagihan berdana di Billing menunggu `DEC-CRM-006` |
+| "Minta refund iuran" | Menunggu `DEC-CRM-006` |
+
+### J6. Kabar pembalikan pembayaran (`BC-BIL` → `BC-MBR`)
+
+| Aspek | Ketentuan |
+|---|---|
+| Penerima | `BC-MBR`, **siap dirancang** |
+| Pengirim | `BC-BIL`, **terblokir `DEC-CRM-007`** |
+| Isi minimum | Rujukan membership, rujukan tagihan, rujukan settlement yang dibalik, waktu pembalikan, dan Status Bayar setelah pembalikan |
+| Idempotency | `INV-13`. Kunci = tagihan + settlement + waktu pembalikan |
+| Urutan | Dijalankan setelah transaksi pembalikan di Billing tersimpan. Kabar lunas yang datang belakangan setelah pembalikan diproses seperti biasa |
+| Kegagalan | Percobaan ulang otomatis oleh pengirim. Selama belum terproses, rekap menampakkan kasusnya lewat tanda (`1b-F`) |
+| Batas bayar tagihan | Mengikuti batas baru membership. Ini kewajiban pengirim (`DEC-CRM-007`) |
+
+### J7. Bacaan rekap (`BC-MBR` membaca `BC-BIL` lewat port)
+
+| Aspek | Ketentuan |
+|---|---|
+| Kebutuhan | Saring berdasarkan jenis pendaftaran, dasar tanggal (daftar atau lunas, batas hari WIB), Status Bayar, status membership, dan pencarian. Paging, ringkasan per baris (`DC-14`), dan rincian pembayaran per tagihan (`DC-15`) |
+| Keadaan saat ini | Port sudah memberi ringkasan per membership (`GetSummariesAsync`). Belum ada saringan tanggal lunas, Status Bayar, maupun penanda pembalikan |
+| Celah desain | `AG-05`: bagaimana menyaring dan mem-paging bersama data dua context tanpa melanggar arah ketergantungan |
+
+### J8. Penerimaan iuran di Finance (S2d)
+
+Terblokir `DEC-CRM-009` dan `DEC-CRM-010`. Satu-satunya tanggung jawab `BC-MBR`: identitas yang
+dibawa ke Finance (nomor membership, tingkat, jenis pendaftaran) tersedia lewat port, dan nomor
+membership tidak pernah berubah setelah dibuat (`CRM-DEC-023`).
+
+## 1b-K. Dampak Billing
+
+- **S6:** tidak ada. Rekap tidak membuat, mengubah, atau membalik apa pun (`INV-15`).
+- **S2b sisi CRM:** membership batal walaupun ada dana. Tagihan dibiarkan terbuka tetapi tidak
+  dapat dibayar. Penanda tinjau Billing (`EvaluateReview`) hanya menangkap tagihan **Lunas** yang
+  membership-nya batal. Tagihan **Dibayar Sebagian** yang membership-nya batal tidak ditandai
+  Billing (`AG-09`), sehingga untuk sementara satu-satunya tempat kasus ini tampak adalah tanda
+  "Perlu Refund" di rekap (`1b-F`). Kewajiban uang tetap di Billing sampai `DEC-CRM-006`.
+- **S2c sisi CRM:** pasien yang membership-nya turun menjadi Reguler (atau Silver) tidak mendapat
+  diskon tingkat lama pada kunjungan baru. Kunjungan yang sudah terdaftar memakai snapshot
+  (`CRM-DEC-005`).
+
+## 1b-L. Dampak Keselamatan Klinis
+
+Tidak ada. Pembalikan hanya mengubah perlakuan administratif untuk kunjungan baru. `CRM-DEC-007`
+tetap mengikat: status member tidak mengubah urutan penanganan medis.
+
+## 1b-M. Celah Arsitektur dan Keputusan Terbuka — Tambahan
+
+| ID | Isu | Jenis | Memblokir |
+|---|---|---|---|
+| `AG-05` | Strategi kueri rekap lintas dua context dengan saringan dan paging. Dua kandidat: (1) port menyediakan pencarian rekap yang diimplementasikan Billing; (2) CRM menyaring datanya sendiri lalu meminta ringkasan per halaman, tetapi saringan Status Bayar/tanggal lunas tidak dapat di-paging dengan benar | Desain | Tidak. Diputuskan di `/design-business-module`. Kandidat (1) lebih aman untuk paging |
+| `AG-06` | Billing membaca tabel membership secara langsung (`QueryRows`) | Utang teknis, keadaan saat ini | Tidak. Jangan diperluas |
+| `AG-07` | Unduhan memakai izin rekap yang sama | `PROPOSED` | Tidak |
+| `AG-08` | Penanda "pernah dibalik" belum ada di ringkasan port | Desain (Extend `DC-14`) | Tidak |
+| `AG-09` | Penanda tinjau Billing tidak mencakup tagihan Dibayar Sebagian dengan membership Batal (`BillingMembershipFeeService#EvaluateReview`, 1171) | Celah di `BC-BIL`, ikut `DEC-CRM-006` | Tidak bagi CRM. Rekap tetap menampakkannya lewat "Perlu Refund" |
+| `S6-G-01` s.d. `05` | Usulan dari gerbang revisi 1b | `PROPOSED`/`CONFIGURABLE_DEFAULT` | Tidak |
+| `DEC-CRM-006`, `007`, `009`, `010` | Lihat gerbang revisi 1b | Keputusan bisnis | Bagian yang disebut di `1b-A` |
+| `DEC-CRM-008` | Ditutup pass 5b (`CRM-ASM-003`, `004`, `CRM-DEC-051`, `052`) | Keputusan bisnis | Tidak lagi |
+| `DSN-CRM-05` | Perpanjangan Terjadwal dibalik saat ada Menunggu lain yang bukan turunannya | Desain, fail-closed | Tidak. Sangat jarang, tampak di rekap |
+
+## 1b-N. Kesiapan Arsitektur
+
+**`DOMAIN_ARCHITECTURE_PARTIAL`** (tidak berubah secara keseluruhan)
+
+| Slice | Kesiapan | Boleh ke `/design-business-module`? |
+|---|---|---|
+| `S6` Rekap Iuran Membership | Siap | **Ya** |
+| `S2a` sisi CRM (port, kabar lunas) | Siap | **Ya**, sebagai kontrak port dan perluasan `DC-14` |
+| `S2b` sisi CRM (batal berdana) | Siap | **Ya** |
+| `S2c` sisi CRM (penerima kabar pembalikan, transisi, pemulihan upgrade, Terjadwal, pendaftaran turunan) | Siap penuh sejak pass 5b | **Ya**, sebagai penerima. Pengujian ujung-ke-ujung menunggu `DEC-CRM-007` |
+| `S2b`/`S2c` sisi Billing/Finance, `S2d` | Terblokir | Tidak |
+
+Slice yang siap berdiri sendiri. S6 hanya membaca. Batal berdana tidak membutuhkan perubahan
+Billing (tagihan otomatis tidak dapat dibayar). Penerima J6 dapat dibangun dan diuji dengan
+pengirim tiruan sebelum Billing menyetujui `DEC-CRM-007`.

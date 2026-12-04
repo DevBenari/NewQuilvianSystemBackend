@@ -25,3 +25,53 @@ pada MVP. Notifikasi WhatsApp ditunda (`CRM-OQ-003`).
 Sampai `DEC-CRM-001` diputuskan, tidak ada rekonsiliasi dengan billing. Setelah itu, laporan
 harian wajib menampilkan dua kelompok: (1) membership Menunggu Pembayaran yang tagihannya sudah
 lunas, dan (2) membership Aktif atau Terjadwal tanpa tagihan lunas, kecuali `LegacyImport`.
+
+---
+
+# Revisi `v2` — Port Tagihan Iuran, Rekap, dan Kabar Pembalikan (2026-12-03)
+
+| Field | Nilai |
+|---|---|
+| Contract version | `v2`, status **`approved`** oleh Yoga Aji Pratama, 2026-12-03 (`CRM-DEC-053`) untuk sisi CRM. Butir pengirim tetap menunggu owner `billing-kasir` (`DEC-CRM-007`) |
+| Owner | Yoga Aji Pratama. Titik sentuh: owner `billing-kasir` (`CRM-DECREQ-002`), Yasmin untuk Finance (`CRM-DECREQ-003`) |
+| Masukan | `03-domain-architecture.md` `1b-J`, `02-backend-architecture.md` bagian 12, 15, 17, 20; `CRM-DEC-035`, `042`, `045`, `047` |
+| Perubahan atas `v1` | `INT-05` dan sebagian `INT-06` kini **sudah ada di source** (dibangun 19 Okt 2026, diakui `CRM-DEC-045`, ratifikasi billing menunggu `DEC-CRM-001` sisa). `INT-09` s.d. `INT-11` baru |
+
+| ID | Produsen → Konsumen | Tujuan | Bentuk | Sinkron? | Idempotency | Kegagalan | Status |
+|---|---|---|---|---|---|---|---|
+| `INT-05` (diperbarui) | Billing → Membership | Kabar iuran lunas | `PatientMembershipFeeLinkService.ConfirmFeePaidAsync(membershipId, chargeId, paidAt, actor)`, dipanggil Billing setelah commit pelunasan | Ya, sesudah commit | Riwayat `FEE_PAID` per tagihan (`VAL-21`) | Diulang `RetryUnconfirmedAsync` untuk tagihan lunas sebelum batas bayar | **Sudah ada** (`CRM-CAP-023`) |
+| `INT-06` (diperbarui) | Membership → Billing | Buat dan batalkan tagihan iuran | `EnsureChargeAsync`, `CancelChargeAsync` lewat port | Ya, dalam transaksi pendaftaran / batal | Satu tagihan per membership (unik `MembershipId`) | Batal berdana: hasil `PaymentReceived` + Status Bayar Dibayar Sebagian **tidak lagi menghalangi** pembatalan membership. Tagihannya tetap terbuka (`CRM-DEC-046`) | Buat dan batal tanpa dana: **Sudah ada**. Batal berdana sisi CRM: **Rencana**. Pembatalan tagihan berdana di Billing dan refund: **OPEN DECISION** `DEC-CRM-006` |
+| `INT-09` | Billing → Membership | Kabar pembayaran iuran dibalik (`J6`) | `ApplyFeePaymentReversedAsync(MembershipFeeReversalNotice)` dalam proses, setelah transaksi pembalikan tersimpan | Ya, sesudah commit | Kunci = `ReversedTenderId` (riwayat `FEE_PAYMENT_REVERSED`, `VAL-29`). Pemeriksaan ulang Status Bayar di bawah kunci pasien (`VAL-30`) | Pengirim mengulang otomatis bila gagal. Pendaftaran turunan ikut batal dalam transaksi yang sama (`CRM-DEC-051`). `NeedsReview` (hanya `DSN-CRM-05`) tidak diulang dan tampak di rekap | Penerima: **Rencana**. Pengirim: **OPEN DECISION** `DEC-CRM-007` |
+| `INT-10` | Membership membaca Billing | Rekap iuran (`J7`) | `QueryChargeRecapRows()` (kueri baca yang dapat digabung) dan `GetPaymentLinesAsync(chargeId)` lewat port | Ya | Baca saja | Gagal baca: endpoint rekap 500. Tidak ada salinan, sehingga tidak ada data basi | **Rencana** (perubahan tambahan baca saja di `BillingMembershipFeeService`, diberitahukan lewat `CRM-DECREQ-002` butir F) |
+| `INT-11` | Billing → Finance | Surat penerimaan iuran dan pembaliknya (`J8`) | Ditetapkan owner Billing dan Finance | — | Satu penerimaan per tender berhasil, satu pembalik per pembalikan | — | **OPEN DECISION** `DEC-CRM-009`. CRM hanya menjamin nomor membership tidak berubah (`CRM-DEC-023`) |
+
+## Isi `MembershipFeeReversalNotice` (`INT-09`)
+
+| Field | Tipe | Wajib | Isi | Contoh |
+|---|---|:---:|---|---|
+| `MembershipId` | `uuid` | Ya | Membership pemilik tagihan | — |
+| `ChargeId` | `uuid` | Ya | Harus sama dengan `FeeChargeReferenceId` | — |
+| `ReversedTenderId` | `uuid` | Ya | Tender yang dibalik. Kunci idempotency | — |
+| `SettlementId` | `uuid` | Ya | Settlement tender itu | — |
+| `KwitansiNumber` | `string?` | Tidak | Untuk teks riwayat | `KW-2612-000311` |
+| `ReversedAt` | `datetimeoffset` | Ya | Waktu pembalikan tersimpan. Dasar batas bayar baru | `2026-12-04T14:00:00+07:00` |
+
+Hasil `MembershipFeeReversalResult.NewPaymentDueAt` wajib dipakai pengirim untuk menyamakan
+batas bayar tagihan, supaya kasir dapat menagih ulang (`CRM-DEC-042`).
+
+## Kewajiban pengirim (untuk `DEC-CRM-007`, bukan dibangun CRM)
+
+1. Memanggil setelah transaksi pembalikan tersimpan, dengan pola seperti
+   `ConfirmPaidChargeForSettlementAsync`.
+2. Mengosongkan `MembershipConfirmedAt` tagihan saat pembalikan membuat tagihan tidak lagi lunas.
+   Tanpa ini, pelunasan ulang tidak pernah mengabari CRM karena `ConfirmChargeAsync` melewati
+   tagihan yang sudah bertanda konfirmasi.
+3. Mengulang otomatis kabar yang gagal.
+4. Menyamakan `PaymentDueAt` tagihan dengan `NewPaymentDueAt`.
+
+## Rekonsiliasi — perubahan
+
+Rekonsiliasi kini tersedia di dua tempat dengan pemilik berbeda: daftar kejanggalan Billing
+(`GET .../membership-fee-charges/reconciliation`, izin Billing) dan tanda di Rekap Iuran
+Membership (izin `ReadFeeRecap`). Arti tanda di rekap mengikuti `02-backend-architecture.md`
+bagian 15.3.

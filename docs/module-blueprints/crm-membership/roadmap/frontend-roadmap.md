@@ -11,6 +11,7 @@
 | Kontrak masukan | API `v2` `approved`. Kerja paralel dengan backend diizinkan karena kontrak sudah approved dan ber-hash |
 | Masukan desain | `03-frontend-architecture.md` r1 |
 | Owner | Yoga Aji Pratama |
+| Revisi 1b | **`approved` (Yoga Aji Pratama, 2026-12-03)**: `FE-CRM-010` s.d. `014`, lihat bagian "Revisi 1b" di akhir. Bagian revision 1 tetap `approved` |
 
 > **Batas dokumen.**
 > 1. Bukan izin menulis kode. Setiap task dikerjakan lewat `build-module-frontend` dengan approval task eksplisit.
@@ -154,3 +155,127 @@ Selesai 2026-10-14 (5 uji unit, 4 skenario E2E dengan API tiruan termasuk `UAT-1
 | Verifikasi | E2E + uji unit util |
 | Risiko/pemilik | Menyentuh layar IGD. Pemilik: Yoga, dengan pemberitahuan ke owner IGD |
 | DoD | Kriteria terbukti |
+
+---
+
+# Revisi 1b — `MVP-3` dan `MVP-4` (2026-12-03, `approved`)
+
+| Field | Nilai |
+|---|---|
+| Status | **`approved` (Yoga Aji Pratama, 2026-12-03)** |
+| Cakupan | `EPIC CRM-10` (menu dan halaman Rekap Iuran Membership), `EPIC CRM-11` (dialog batal berdana), label pendukung `CRM-DEC-042` dan `CRM-DEC-051`. `EPIC CRM-13` tidak direncanakan |
+| SHA baseline | FE `f1e568ec1` (branch `YogaV2`), BE `06e5707c`. Diperiksa ulang 2026-12-03, tidak berubah |
+| Kontrak masukan | API `v3` `approved` (2026-12-03, `CRM-DEC-053`). Kerja paralel dengan backend diizinkan karena kontrak sudah approved dan ber-hash. Uji terhadap backend lokal menunggu task backend pasangannya |
+| Masukan desain | `03-frontend-architecture.md` revisi 1b (1b.1–1b.7), `04-prd-to-mvp.md` revisi 1b |
+
+> **Batas tambahan revisi 1b.**
+> 1. Rute halaman rekap, tata letak, urutan kolom, filter tambahan, bentuk rincian, dan warna label adalah `DEV_DISCRETION` (`CRM-FE-007`). Saran desain: rute di luar `.../patient-memberships/`, karena penyorotan menu memakai awalan path.
+> 2. Yang **tidak** boleh diubah pengembang: kolom wajib, dua status + tanda berupa teks, filter Jenis (bawaan Baru) dan dasar tanggal (bawaan Tanggal Daftar), tanpa nama kasir, tanpa NIK/No. Telp/alamat, keterangan "bukan laporan keuangan resmi" (`CRM-FE-006`, `S6-G-04`).
+> 3. Uji unit: `node --import ./tests/helpers/register.mjs --test tests/unit/`. E2E lewat server standalone dengan `UAT_BASE_URL` memakai `localhost`.
+
+## Grafik Dependency — Revisi 1b
+
+```text
+FE-CRM-010 ✅ ─┬─> FE-CRM-011 ⚠ (menu selesai; UAT nyata butuh BE-CRM-031, BE-CRM-035)
+            └─> FE-CRM-012 ⚠ (layar selesai; UAT nyata butuh BE-CRM-031, BE-CRM-032)
+FE-CRM-013 (UAT nyata butuh BE-CRM-030, BE-CRM-033)
+FE-CRM-014 (UAT nyata butuh BE-CRM-041)
+```
+
+| Gelombang | Task |
+|---|---|
+| `MVP-3` | `FE-CRM-010`, `FE-CRM-011`, `FE-CRM-012`, `FE-CRM-013` |
+| `MVP-4` | `FE-CRM-014` |
+
+## Ringkasan Task — Revisi 1b
+
+| Task ID | Outcome | Epic | Dependency | Status |
+|---|---|---|---|---|
+| `FE-CRM-010` ✅ | Lapisan data rekap: thunk metadata, rekap, rincian, unduh | CRM-10 | API `v3` | Selesai 2026-12-03 dengan tiruan API — [laporan](../task/report/frontend/FE-CRM-010.md) |
+| `FE-CRM-011` ⚠ | Menu Rekap Iuran Membership di grup CRM | CRM-10 | 010, 012; nyata: `BE-CRM-031`, `BE-CRM-035` | Menu selesai 2026-12-03 dengan izin tiruan; uji akun asli menunggu backend — [laporan](../task/report/frontend/FE-CRM-011.md) |
+| `FE-CRM-012` ⚠ | Halaman Rekap: filter, kolom, tanda, total, rincian, unduh | CRM-10 | 010; nyata: `BE-CRM-031`, `BE-CRM-032` | Layar selesai 2026-12-03 dengan API tiruan; uji nyata menunggu backend — [laporan](../task/report/frontend/FE-CRM-012.md) |
+| `FE-CRM-013` | Detail membership: peringatan batal berdana dan label "Pembayaran Dibalik" | CRM-11 | nyata: `BE-CRM-030`, `BE-CRM-033` | Belum dimulai |
+| `FE-CRM-014` | Label kategori batal "Induk dibalik" | CRM-12 | nyata: `BE-CRM-041` | Belum dimulai |
+
+## Rincian Task — Revisi 1b
+
+### `FE-CRM-010` ✅ — Lapisan data rekap
+
+Selesai 2026-12-03 (9 uji unit termasuk kontrol negatif, lint, build lulus). Metadata, rekap, dan rincian lewat slice baru `masterDataPatientMembershipFeeRecap`. Unduhan lewat service karena isinya `Blob` yang tidak boleh disimpan di Redux. Endpoint backend belum ada, jadi bukti memakai tiruan `InstanceAxios`. Uji terhadap backend lokal menyusul di `FE-CRM-012`. Laporan: [`task/report/frontend/FE-CRM-010.md`](../task/report/frontend/FE-CRM-010.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | Thunk dan konstanta endpoint untuk `GET /admin/fee-recap/filters/metadata`, `GET /admin/fee-recap`, `GET /admin/fee-recap/{membershipId}/payments`, dan `GET /admin/fee-recap/export` (`responseType: blob`). Tanggal dikirim `yyyy-MM-dd` tanpa jam. Nama berkas unduhan memakai nama cadangan berformat server `rekap-iuran-membership_<daftar|lunas>_<yyyyMMdd>-<yyyyMMdd>.xlsx`, karena `Content-Disposition` tidak terbaca lintas origin. Rekap tidak disimpan sebagai cache lintas kunjungan halaman |
+| Requirement/decision | `FR-CRM-101`, `FR-CRM-106`, `FR-CRM-108`; `CRM-FE-006`; `03-frontend-architecture.md` 1b.3 |
+| Kontrak | API `v3` |
+| Reuse | `InstanceAxios`, pola slice membership yang ada, pola unduh blob di layar Finance |
+| Cakupan | Slice/thunk + konstanta endpoint + util nama berkas |
+| Dependency | Kontrak API `v3` |
+| Acceptance criteria | (1) Parameter filter terkirim apa adanya, tanggal tanpa jam. (2) Nama berkas cadangan sesuai format untuk kedua dasar tanggal. (3) Gagal 400 unduhan meneruskan pesan backend |
+| Verifikasi | Uji unit thunk dan util nama berkas |
+| Risiko/pemilik | — |
+| DoD | Kriteria terbukti dan laporan task tertulis |
+
+### `FE-CRM-011` ⚠ — Menu Rekap
+
+Menu selesai 2026-12-03, dikerjakan sesudah `FE-CRM-012` karena uji menu mewajibkan halaman yang ditunjuk sudah ada. Uji unit penyaringan (dengan kontrol negatif) dan 3 skenario E2E izin tiruan lulus: izin rekap saja = grup berisi satu menu, petugas CRM = Daftar lalu Rekap, hanya Rekap tersorot di halaman rekap. Regex uji `FE-CRM-002` yang usang ikut diperbaiki (baseline uji unit 159 → 158). Belum selesai penuh: `UAT-19`/`UAT-20` dengan dua akun asli menunggu `BE-CRM-031` dan `BE-CRM-035`. Laporan: [`task/report/frontend/FE-CRM-011.md`](../task/report/frontend/FE-CRM-011.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | Grup **CRM** mendapat anak kedua **Rekap Iuran Membership** sesudah Daftar Membership, tampil bagi pemegang `{ resource: "PatientMembership", action: "ReadFeeRecap" }`. Pemegang izin rekap saja melihat grup CRM berisi satu menu |
+| Requirement/decision | `FR-CRM-109`; `CRM-FE-001`, `CRM-DEC-043`, `CRM-DEC-041` |
+| Kontrak | Izin `v2` |
+| Reuse | `src/utils/menu-sidebar/menu-items.jsx` grup `healthServicesCrm`, `filterMenuItemsByPermission` |
+| Cakupan | Entri menu + gating izin. Penyorotan menu tidak boleh menyorot Daftar Membership saat di halaman rekap |
+| Dependency | `FE-CRM-010` (rute halaman). Uji nyata: `BE-CRM-031`, `BE-CRM-035` |
+| Acceptance criteria | `AT-52` (menu tidak tampil tanpa izin), `AT-53` (izin rekap saja: grup berisi satu menu), `UAT-19`, `UAT-20` (alamat Daftar Membership ditolak bagi izin rekap saja) |
+| Verifikasi | Uji unit penyaringan menu; E2E dua akun asli dari `BE-CRM-035` |
+| Risiko/pemilik | — |
+| DoD | Kriteria terbukti dengan akun asli, laporan task tertulis |
+
+### `FE-CRM-012` ⚠ — Halaman Rekap Iuran Membership
+
+Layar selesai 2026-12-03: 10 uji unit pemformat (dengan kontrol negatif), lint, build, dan 11 skenario E2E dengan API tiruan lulus (`UAT-16`, `17`, `18`, `21`, `22` sisi layar; privasi; tautan detail sesuai izin; 390 px). Rute `/health-services/patient-management/membership-fee-recap`. Belum selesai penuh: E2E terhadap backend lokal dengan akun asli menunggu `BE-CRM-031`, `BE-CRM-032`, `BE-CRM-035`. Delta kontrak: nama ruas metadata Tingkat belum dirinci API `v3` (dibaca dari `membershipTierOptions`). Laporan: [`task/report/frontend/FE-CRM-012.md`](../task/report/frontend/FE-CRM-012.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | Halaman rekap: filter wajib (Jenis bawaan Baru, dasar tanggal bawaan Tanggal Daftar, rentang bawaan bulan berjalan WIB), filter tambahan dari metadata, kolom wajib (No. Membership, No. Tagihan, Pasien nama + No. RM, Tingkat, Jenis, Tanggal Daftar, Nominal, Sudah Dibayar, Sisa, Batas Bayar, Tanggal Lunas, Status Bayar, Status Membership, Tanda), tanda sebagai label teks dengan keterangan, ringkasan total dari `totals`, rincian pembayaran yang dimuat saat baris dibuka, tombol Unduh yang terkunci selama unduhan berjalan dengan kalimat "Rekap operasional CRM, bukan laporan keuangan resmi". Nomor membership bertautan ke detail hanya bagi pemegang `PatientMembership : Read` |
+| Requirement/decision | `FR-CRM-101` s.d. `FR-CRM-106`, `FR-CRM-108`; `CRM-DEC-036` s.d. `040`, `042`, `044`, `046`, `048`; `CRM-FE-006`, `CRM-FE-007` (`DEV_DISCRETION`); `NFR-008` |
+| Kontrak | API `v3` |
+| Reuse | Komponen tabel, filter, dan `FilterSelect` project; pola rincian di halaman tagihan kasir (sebagai rujukan bentuk saja) |
+| Cakupan | Halaman baru + komponen rincian. Keadaan memuat, kosong (dengan kalimat tambahan untuk dasar Tanggal Lunas), gagal + Coba Lagi, 403, rincian gagal tanpa menggagalkan tabel. Tidak memanggil endpoint master tingkat |
+| Dependency | `FE-CRM-010`. Uji nyata: `BE-CRM-031`, `BE-CRM-032`, data uji dari `03-frontend-architecture.md` 1b.7 |
+| Acceptance criteria | `UAT-16`, `UAT-17`, `UAT-18`, `UAT-21`, `UAT-22` lulus lewat UI. Tidak ada NIK, No. Telp, alamat, atau nama kasir di layar. Tanpa izin `Read`, nomor membership tampil sebagai teks |
+| Verifikasi | Uji unit pemformat tanda dan total; E2E dengan API tiruan lalu terhadap backend lokal dengan akun asli; pemeriksaan lebar 390 px |
+| Risiko/pemilik | Data uji tender dibalik butuh alur pembalikan kasir di devYoga (penulisan data butuh izin user per sesi). Pemilik: Yoga |
+| DoD | Kriteria terbukti dan laporan task tertulis |
+
+### `FE-CRM-013` — Batal berdana dan label pembalikan di detail
+
+| Field | Isi |
+|---|---|
+| Outcome | Dialog batal untuk Menunggu Pembayaran yang tagihannya Dibayar Sebagian menampilkan peringatan "Dana Rp 1.000.000 sudah diterima. Setelah dibatalkan, dana tercatat Perlu Refund dan dikembalikan lewat Kasir." (nominal dari `feeCharge` di detail). Bagian tagihan di detail menampilkan label "Pembayaran Dibalik" bila `feeCharge.hasReversal`. Pesan 200 dan 409 backend tampil apa adanya |
+| Requirement/decision | `FR-CRM-111`, `FR-CRM-113`; `CRM-ASM-001`, `CRM-DEC-042`, `046` |
+| Kontrak | API `v3` (perubahan `POST /admin/{id}/cancel`, `hasReversal` di ringkasan tagihan) |
+| Reuse | `patient-membership-action-dialog.jsx`, `patient-membership-fee-charge-section.jsx` |
+| Cakupan | Dua komponen yang ada |
+| Dependency | Uji nyata: `BE-CRM-030`, `BE-CRM-033` |
+| Acceptance criteria | `UAT-24` (batal tanpa alasan ditolak) dan `AT-49` lewat UI lulus. Peringatan hanya tampil untuk Dibayar Sebagian, tidak untuk Belum Dibayar |
+| Verifikasi | Uji unit kondisi peringatan; E2E dengan API tiruan lalu terhadap backend lokal |
+| Risiko/pemilik | — |
+| DoD | Kriteria terbukti dan laporan task tertulis |
+
+### `FE-CRM-014` — Label kategori "Induk dibalik"
+
+| Field | Isi |
+|---|---|
+| Outcome | `MEMBERSHIP_CANCELLATION_CATEGORY_LABELS` memuat nilai `5` = "Induk dibalik". Tanpa ini, detail menampilkan nama Inggris dari backend |
+| Requirement/decision | `FR-CRM-126`; `CRM-DEC-051` |
+| Kontrak | State `v2` (kategori `SupersededByReversal`) |
+| Reuse | `patient-membership-constants.jsx`, `patient-membership-detail-utils.jsx` |
+| Cakupan | Satu konstanta label |
+| Dependency | Uji nyata: `BE-CRM-041` |
+| Acceptance criteria | Detail membership dengan kategori `5` menampilkan "Induk dibalik" |
+| Verifikasi | Uji unit util label |
+| Risiko/pemilik | — |
+| DoD | Kriteria terbukti dan laporan task tertulis |

@@ -10,7 +10,8 @@
 | Backend SHA | `36422a4d` |
 | Frontend SHA | `9aba9929d` |
 | Baseline rujukan | Tidak dipakai. `indonesia-hospital-domain-reference` tidak dipanggil karena keputusan owner sudah menjawab pertanyaan inti. Ketiadaan baseline bukan bukti bahwa requirement tidak ada |
-| Kesimpulan | **`PARTIALLY_READY`**. Revisi 1a (amendment pass 3): S1a, S1b, S3, S4 (aturan manfaat), dan S5 siap. Hanya S2 yang menunggu `DEC-CRM-001` |
+| Kesimpulan | **`PARTIALLY_READY`**. Revisi 1a (amendment pass 3): S1a, S1b, S3, S4 (aturan manfaat), dan S5 siap. Hanya S2 yang menunggu `DEC-CRM-001`. **Revisi 1b (2026-12-03, pass 5/5a):** S2 dipecah menjadi S2a–S2d, dan slice baru S6 (Rekap Iuran Membership) ditambahkan. S6, S2a, serta sisi CRM dari S2b dan S2c siap. Sisi Billing/Finance dari S2b, S2c, dan seluruh S2d menunggu owner lain. Lihat bagian akhir |
+| Masukan revisi 1b | `00-interview-decisions.md` pass 5/5a (`CRM-DEC-034` s.d. `050`, `CRM-ASM-001` s.d. `004`), `01-existing-capability-map.md` impact scan 2026-12-03 (`CRM-CAP-017` s.d. `033`), `approval-requests/2026-12-03-bkc-ratifikasi-dan-amendment-iuran-membership.md` (`CRM-DECREQ-002`, `draft`), `approval-requests/2026-12-03-fin-penerimaan-dan-refund-iuran-membership.md` (`CRM-DECREQ-003`, `draft`). BE `06e5707c`, FE `f1e568ec1` |
 
 ## 1. Scope Penilaian
 
@@ -206,4 +207,132 @@ aktif" (referensi pasien vs klasifikasi antrean RJ). Slice S3 harus menetapkan s
 Diteruskan ke `hospital-domain-architect`: **S1a, S1b, S3, S4 (aturan manfaat), S5**. S2
 dimodelkan sebagai kontrak masuk "iuran lunas" dan kontrak keluar "batalkan tagihan" atau
 "minta refund", yang sumbernya menunggu `DEC-CRM-001`.
+
+## Revisi 1b — Rekap Iuran dan Penilaian Ulang S2 (2026-12-03)
+
+### 1b.1 Scope
+
+Permintaan owner pada 2026-12-03 adalah rekap transaksi pendaftaran membership beserta status
+pembayarannya, yang dapat terhubung ke Finance untuk pelaporan. Wawancara pass 5/5a
+menghasilkan `CRM-DEC-034` s.d. `050`. Impact scan menunjukkan tagihan iuran sudah dibangun di
+Billing pada 19 Okt 2026 (`CRM-CAP-017`, `023`). Karena itu S2 tidak lagi satu blok "belum
+diputuskan", melainkan empat bagian dengan kesiapan berbeda.
+
+| Slice | Isi | Kesiapan |
+|---|---|---|
+| `S2a` | Tagihan iuran non-kunjungan, pembayaran penuh per settlement, aktivasi setelah lunas, pembatalan tagihan tanpa dana | **`READY_FOR_DOMAIN_DESIGN`** (sisi CRM). Ratifikasi billing (`DEC-CRM-001` sisa) tidak memblokir desain CRM |
+| `S2b` | Pembatalan pendaftaran yang sudah menerima dana dan refund iuran (`CRM-DEC-013`, `025`, `040`, `046`, `CRM-ASM-001`) | **`PARTIALLY_READY`**. Sisi CRM (membership Batal, dana ditandai "Perlu Refund") siap. Pembatalan tagihan berdana di Billing dan eksekusi refund di Finance terblokir `DEC-CRM-006` |
+| `S2c` | Pembalikan pembayaran setelah lunas (`CRM-DEC-042`, `047`, `049`, `050`) | **`PARTIALLY_READY`**. Transisi status di CRM dan kontrak penerima kabar siap. Pengirim kabar di Billing terblokir `DEC-CRM-007`. Dua kasus tepi ~~terblokir `DEC-CRM-008`~~ siap sejak pass 5b |
+| `S2d` | Penerimaan resmi iuran di Finance dan pengakuan pendapatan (`CRM-DEC-035`) | **`BUSINESS_DECISION_REQUIRED`** (`DEC-CRM-009`, `DEC-CRM-010`). Seluruhnya di luar domain CRM. CRM hanya menyediakan identitas data |
+| `S6` | Rekap Iuran Membership: baca saja, satu baris per pendaftaran, filter Jenis dan dasar tanggal, dua status + tanda, izin terpisah, menu, unduh Excel (`CRM-DEC-034` s.d. `044`, `048`, `CRM-ASM-002`) | **`READY_FOR_DOMAIN_DESIGN`** |
+
+### 1b.2 Bukti yang dipakai
+
+| Sumber | Wewenang | Menjawab |
+|---|---|---|
+| `CRM-DEC-034` s.d. `050`, `CRM-ASM-001`/`002` (Yoga Aji Pratama, 2026-12-03) | 1, requirement eksplisit terkini dari owner poin 1 PDF (`CRM-DEC-031`) | Apa yang harus dibangun di CRM |
+| Impact scan `01-existing-capability-map.md` @`06e5707c`/`f1e568ec1` | 6, implementasi V2 terverifikasi | Apa yang ada: tagihan iuran, aktivasi, deteksi kejanggalan, refund pasien Finance, laporan shift |
+| `CRM-DECREQ-002`, `CRM-DECREQ-003` | Belum berwenang (`draft`, belum dikirim) | Sisi Billing, Finance, dan Accounting |
+| `billing-kasir/03-frontend-architecture.md` revisi 2.8 | Dokumen billing, tanpa keputusan owner billing atas iuran | Bukti bahwa layar kasir iuran sudah dipakai |
+
+Baseline `indonesia-hospital-domain-reference` tidak dipanggil. Rekap ini laporan operasional
+internal tanpa makna klinis, dan pertanyaan pengakuan pendapatan sengaja diserahkan ke
+Accounting, bukan dijawab dengan baseline.
+
+### 1b.3 Temuan per dimensi — S6 Rekap Iuran Membership
+
+| ID | Dimensi | Status | Isi dan bukti |
+|---|---|---|---|
+| 01 | Tujuan | `CONFIRMED` | Petugas CRM memantau pendaftaran beriuran dan status bayarnya. Angka resmi tetap milik Finance (`CRM-DEC-034`, `035`) |
+| 02 | Aktor | `CONFIRMED` | Petugas CRM, supervisor, dan staf Finance yang diberi izin rekap (`CRM-DEC-041`) |
+| 03 | Pemicu / Prasyarat | `CONFIRMED` | Pendaftaran Baru/Perpanjangan/Upgrade yang punya tagihan iuran. Data Lama tidak ikut (`CRM-DEC-036`) |
+| 04 | Alur Utama | `CONFIRMED` | Buka menu Rekap → filter Jenis (bawaan Baru) dan dasar tanggal → lihat baris → buka rincian pembayaran → unduh Excel (`CRM-DEC-036` s.d. `038`, `044`) |
+| 05 | Alur Alternatif | `CONFIRMED` | Lunas tapi belum aktif, atau aktif tapi tidak lunas (tanda, `CRM-DEC-039`). "Batal – Perlu Refund" (`CRM-DEC-040`, `046`). "Pembayaran Dibalik" (`CRM-DEC-042`). Tanpa izin → ditolak (`CRM-DEC-041`) |
+| 06 | Data Minimum | `CONFIRMED` + `PROPOSED` | Kolom baris dan rincian ditetapkan `CRM-DEC-037` dan `048`. Identitas pasien yang tampil belum dirinci, lihat `S6-G-04` |
+| 07 | Aturan Bisnis | `CONFIRMED` | Status Bayar dari Billing apa adanya, dua kondisi tanda, filter tanggal lunas mengecualikan yang belum lunas, batas hari WIB (`CRM-DEC-038`, `039`, `CRM-ASM-002`) |
+| 08 | Status | `CONFIRMED` | Rekap tidak punya status sendiri. Ia memproyeksikan status tagihan (Billing) dan status membership (CRM) |
+| 09 | Peran / Authorization | `CONFIRMED` + `PROPOSED` | Izin baca terpisah dari `PatientMembership : Read` (`CRM-DEC-041`). Nama aksi final belum ditetapkan, lihat `S6-G-01` |
+| 10 | Dependency Antarmodul | `CONFIRMED` | Billing sebagai sumber status bayar lewat port `IMembershipFeeChargePort` (`CRM-CAP-018`). Ratifikasi billing tidak mengubah kebutuhan rekap atas port ini |
+| 11 | Integrasi | `CONFIRMED` | Internal saja. Tanpa pihak eksternal |
+| 12 | Hasil Akhir | `CONFIRMED` | Petugas melihat dan mengunduh rekap yang totalnya dapat dicocokkan dengan Finance (AC 23–27, 29, 30, 38, 39) |
+| 13 | Pembatalan / Koreksi | Tidak berlaku | Rekap baca saja, tanpa tindakan yang mengubah data |
+| 14 | Audit / Histori | `CONFIRMED` | Setiap unduhan dicatat (siapa, kapan, filter) (`CRM-DEC-044`). Pembacaan layar tidak diaudit, karena tidak diminta owner |
+| 15 | Notifikasi | Tidak berlaku | Owner tidak meminta notifikasi rekap |
+| 16 | Dampak Billing | Tidak berlaku | Rekap tidak membuat, mengubah, atau membalik konsekuensi finansial |
+| 17 | Keselamatan Klinis | Tidak berlaku | Membership tidak memengaruhi urutan penanganan (`CRM-DEC-007`), dan rekap tidak dibaca alur klinis |
+| 18 | Pelaporan / Traceability | `CONFIRMED` | Rekap operasional berketerangan "bukan laporan keuangan resmi". Pencocokan bulanan dengan Finance (AC 32) baru dapat diuji setelah S2d |
+
+#### Gap S6
+
+| ID | Butir | Status | Dampak | Usulan |
+|---|---|---|---|---|
+| `S6-G-01` | Nama aksi izin rekap | `PROPOSED` | `NON_BLOCKING_STANDARD` | `PatientMembership : ReadFeeRecap` (usulan `CRM-DEC-041`). Ditetapkan saat desain |
+| `S6-G-02` | Arti "tanggal daftar" | `PROPOSED` | `NON_BLOCKING_STANDARD` | Waktu pendaftaran membership disimpan, bukan waktu tagihan dibuat. Keduanya hampir selalu sama, tetapi tagihan hasil backfill bisa lebih lambat |
+| `S6-G-03` | Batas unduhan Excel (rentang tanggal atau jumlah baris maksimum) | `MISSING` | `CONFIGURABLE_DEFAULT` | Rentang paling lama 12 bulan per unduhan, disimpan sebagai pengaturan. Mencegah unduhan raksasa tanpa mengubah aturan bisnis |
+| `S6-G-04` | Identitas pasien yang tampil kepada pemegang izin rekap (termasuk staf Finance) | `PROPOSED` | `NON_BLOCKING_STANDARD` | Nama dan No. RM saja, tanpa NIK, No. Telp, dan alamat. Prinsip data minimum. Bila owner meminta lebih, itu keputusan privasi tersendiri |
+| `S6-G-05` | Status "Sudah Dikembalikan" setelah refund | `MISSING` | `NON_BLOCKING_STANDARD` | Selama S2b sisi Finance belum ada, rekap hanya menampilkan "Perlu Refund". Status lanjutan menyusul bersama S2b |
+
+### 1b.4 Temuan S2a–S2d
+
+| ID | Butir | Status | Dampak | Bukti / catatan |
+|---|---|---|---|---|
+| `S2-R-01` | Tagihan iuran non-kunjungan, pembayaran penuh, aktivasi setelah lunas | `CONFIRMED` (sisi CRM) | — | `CRM-DEC-019`, `045`; source `CRM-CAP-017`, `023` |
+| `S2-R-02` | Ratifikasi owner billing atas A1–A7 | `MISSING` | `NON_BLOCKING_STANDARD` bagi desain CRM | `CRM-DECREQ-002` pertanyaan 1. CRM hanya bergantung pada port yang ia definisikan sendiri. Penolakan billing berarti perubahan di Billing yang tetap wajib memenuhi port |
+| `S2-R-03` | Membership batal walau sudah ada dana, dan dana ditandai "Perlu Refund" | `CONFIRMED` | — | `CRM-DEC-040`, `046`, `CRM-ASM-001`. Dapat dijalankan di CRM tanpa perubahan Billing: tagihan tetap terbuka, tetapi tidak dapat dibayar karena membership tidak lagi Menunggu Pembayaran (`ValidatePayableAsync`) |
+| `S2-R-04` | Pembatalan tagihan berdana di Billing dan refund lewat Finance | `MISSING` | **`BLOCKING`** (konsekuensi uang keluar, wewenang persetujuan) | `DEC-CRM-006` |
+| `S2-R-05` | Transisi status CRM saat pembayaran dibalik, termasuk pemulihan setelah upgrade dan Terjadwal | `CONFIRMED` | — | `CRM-DEC-042`, `049`, `050` |
+| `S2-R-06` | Billing mengirim kabar pembalikan secara aktif dan memperbarui batas bayar | `MISSING` | **`BLOCKING`** (kontrak integrasi lintas modul) | `DEC-CRM-007`. Kontrak penerima di CRM dapat dirancang lebih dulu, seperti J4 di revisi 1 |
+| `S2-R-07` | Kasus tepi pembalikan: Terjadwal yang dibatalkan oleh upgrade, dan perpanjangan dilunasi ulang setelah periode lama berakhir | `CONFIRMED` (pass 5b) | — | `CRM-ASM-003`, `004` `approved`, dilengkapi `CRM-DEC-051`, `052`. `DEC-CRM-008` ditutup |
+| `S2-R-08` | Surat penerimaan iuran ke Finance dan penerimaan resmi | `MISSING` | **`BLOCKING`** untuk S2d | `DEC-CRM-009` |
+| `S2-R-09` | Pengakuan pendapatan iuran, akun dana "Perlu Refund", dan jurnal pembalikan | `MISSING` | **`BLOCKING`** untuk S2d | `DEC-CRM-010` (`CRM-OQ-011`) |
+| `S2-R-10` | Perilaku source bertentangan dengan keputusan (`CRM-CONF-009` s.d. `011`) | `CONFLICT` antara implementasi dan requirement | Bukan pemblokir | Untuk pertanyaan "apa yang harus dibangun", keputusan owner yang berlaku. Conflict menjadi pekerjaan perbaikan, bukan keputusan terbuka |
+
+### 1b.5 Decision Log pemblokir baru
+
+| Decision ID | Pertanyaan | Slice terdampak | Pemilik | Status | Penutupan |
+|---|---|---|---|---|---|
+| `DEC-CRM-001` | (Sisa) Apakah owner billing meratifikasi tagihan iuran yang sudah dibangun? | S2a (keabsahan sisi billing) | Owner `billing-kasir` | `PARTIALLY_CLOSED`. Sisi CRM ditutup `CRM-DEC-045`. Bagian refund dipindah ke `DEC-CRM-006`, bagian akuntansi ke `DEC-CRM-010` | `CRM-DECREQ-002` pertanyaan 1 |
+| `DEC-CRM-006` | Billing boleh membatalkan tagihan berdana dan menerbitkan kredit dapat-dikembalikan untuk iuran? Finance memproses refund-nya lewat refund pasien? Siapa penyetujunya? | S2b sisi Billing/Finance | Owner `billing-kasir`, Yasmin | `OPEN` | `CRM-DECREQ-002` pertanyaan 2–3; `CRM-DECREQ-003` pertanyaan 3 |
+| `DEC-CRM-007` | Billing mengirim kabar pembalikan aktif ke CRM dan mengikuti batas bayar baru? | S2c sisi Billing | Owner `billing-kasir` | `OPEN` | `CRM-DECREQ-002` pertanyaan 4 |
+| `DEC-CRM-008` | Konfirmasi `CRM-ASM-003` dan `CRM-ASM-004` | S2c, dua kasus tepi | Yoga Aji Pratama | **`CLOSED`** 2026-12-03 | `/grill-me` pass 5b: `CRM-ASM-003`, `004`, `CRM-DEC-051`, `052` |
+| `DEC-CRM-009` | Surat penerimaan iuran dari Billing dan jenis penerimaan iuran di Finance | S2d | Owner `billing-kasir`, Yasmin | `OPEN` | `CRM-DECREQ-002` pertanyaan 5; `CRM-DECREQ-003` pertanyaan 1–2 |
+| `DEC-CRM-010` | Pengakuan pendapatan iuran dan jurnalnya | S2d | Owner `accounting` dengan Finance | `OPEN` | `CRM-DECREQ-003` pertanyaan 4 |
+
+### 1b.6 Apa yang boleh berjalan dan apa yang berhenti
+
+**Boleh diteruskan ke `hospital-domain-architect`:**
+
+- **S6** seluruhnya, dengan `S6-G-01` s.d. `05` dibawa sebagai usulan yang terlihat;
+- **S2a** sisi CRM, yaitu port `IMembershipFeeChargePort` sebagai kontrak baca dan penerima kabar lunas;
+- **S2b** sisi CRM, yaitu transisi Menunggu Pembayaran (berdana) → Batal dengan penanda dana;
+- **S2c** sisi CRM, yaitu transisi pembalikan dan kontrak penerima kabar pembalikan, tanpa dua kasus `DEC-CRM-008`.
+
+**Berhenti sampai keputusan ditutup:**
+
+- pembatalan tagihan berdana dan refund di Billing/Finance (`DEC-CRM-006`);
+- pengirim kabar pembalikan di Billing (`DEC-CRM-007`);
+- dua kasus tepi pembalikan (`DEC-CRM-008`);
+- seluruh S2d (`DEC-CRM-009`, `010`).
+
+Langkah berikutnya: `hospital-domain-architect` untuk slice yang boleh berjalan.
+`DEC-CRM-008` dapat ditutup kapan saja lewat `/grill-me` singkat. `DEC-CRM-006`, `007`, `009`,
+dan `010` menunggu jawaban atas surat `CRM-DECREQ-002`/`003`.
+
+### 1b.7 Pembaruan pass 5b (2026-12-03)
+
+`DEC-CRM-008` **ditutup**. Owner mengonfirmasi `CRM-ASM-003` (perpanjangan Terjadwal yang dibatalkan
+upgrade tetap batal saat upgrade dibalik) dan `CRM-ASM-004`, dilengkapi `CRM-DEC-052` (perpanjangan
+yang dibalik, baik Terjadwal maupun sudah Aktif, kembali Menunggu Pembayaran 7 hari, dan periode
+baru mulai tanggal lunas). `CRM-DEC-051` menambah aturan pendaftaran turunan yang ikut batal saat
+pembayaran induknya dibalik. Butir `S2-R-07` kini `CONFIRMED`.
+
+| Slice | Kesiapan setelah pass 5b |
+|---|---|
+| `S2c` sisi CRM | **`READY_FOR_DOMAIN_DESIGN`** penuh, termasuk dua kasus tepi |
+| `S2c` sisi Billing | Tetap terblokir `DEC-CRM-007` |
+| `S2b` sisi Billing/Finance, `S2d` | Tetap terblokir `DEC-CRM-006`, `009`, `010` |
+
+Tidak ada keputusan pemblokir milik owner CRM yang tersisa. Sisa pemblokir seluruhnya milik owner
+lain dan menunggu surat `CRM-DECREQ-002`/`003`.
+
 
