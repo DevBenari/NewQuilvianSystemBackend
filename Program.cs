@@ -596,6 +596,8 @@ try
     // crm-membership: konfirmasi pelunasan iuran dari Billing (satu-satunya pintu aktivasi setelah bayar).
     builder.Services.AddScoped<PatientMembershipFeeLinkService>();
     builder.Services.AddScoped<PatientMembershipService>();
+    // crm-membership BE-CRM-031 — Rekap Iuran Membership (baca saja, INV-15).
+    builder.Services.AddScoped<PatientMembershipFeeRecapService>();
     // rawat-jalan Amendment RP (BE-RJP-005) — konfigurasi Reservasi Pasien Prioritas.
     builder.Services.Configure<PriorityReservationOptions>(
         builder.Configuration.GetSection(PriorityReservationOptions.SectionName));

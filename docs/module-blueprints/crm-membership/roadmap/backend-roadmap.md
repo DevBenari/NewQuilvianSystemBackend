@@ -318,10 +318,10 @@ Selesai 2026-10-16, dipenuhi oleh `BE-RJP-002` pada roadmap `rawat-jalan` (runti
 ## Grafik Dependency — Revisi 1b
 
 ```text
-⛔{Butir F CRM-DECREQ-002 terkirim} ─> BE-CRM-030 ─┬─> BE-CRM-031 ─┬─> BE-CRM-032
-                                                   │               └─> BE-CRM-035 (Role Access, bukan task kode)
-                                                   ├─> BE-CRM-033
-                                                   └─> BE-CRM-040 ─> BE-CRM-041
+✅{Butir F CRM-DECREQ-002 disetujui} ─> BE-CRM-030 ✅ ─┬─> BE-CRM-031 ⚠ ─┬─> BE-CRM-032 ✅
+                                                   │                 └─> BE-CRM-035 ✅ (Role Access, bukan task kode)
+                                                   ├─> BE-CRM-033 ✅
+                                                   └─> BE-CRM-040 ✅ ─> BE-CRM-041 ✅
 ```
 
 | Gelombang | Task | Boleh mulai setelah |
@@ -337,17 +337,19 @@ ketergantungan kode.
 
 | Task ID | Outcome | Epic | Dependency | Status |
 |---|---|---|---|---|
-| `BE-CRM-030` | Port tagihan iuran menambah kueri rekap, rincian pembayaran, dan `HasReversal` | CRM-10 | ⛔ butir F terkirim | Belum dimulai |
-| `BE-CRM-031` | Endpoint metadata, rekap, dan rincian pembayaran dengan izin `ReadFeeRecap` | CRM-10 | 030 | Belum dimulai |
-| `BE-CRM-032` | Unduh Excel rekap dengan audit | CRM-10 | 031 | Belum dimulai |
-| `BE-CRM-033` | Batal berdana: otomatis pada batas bayar dan oleh petugas | CRM-11 | 030 | Belum dimulai |
-| `BE-CRM-035` | Aksi `ReadFeeRecap` dipasang di Role Access jabatan uji (bukan task kode) | CRM-10 | 031 | Belum dimulai |
-| `BE-CRM-040` | Penerima kabar pembalikan: Baru, Upgrade (pemulihan), Perpanjangan Aktif, Perpanjangan Terjadwal, idempotency | CRM-12 | 030 | Belum dimulai |
-| `BE-CRM-041` | Pendaftaran turunan ikut batal, kategori `SupersededByReversal`, dan kasus `DSN-CRM-05` | CRM-12 | 040 | Belum dimulai |
+| `BE-CRM-030` ✅ | Port tagihan iuran menambah kueri rekap, rincian pembayaran, dan `HasReversal` | CRM-10 | Butir F disetujui pemilik billing (Yasmina, dikabarkan 2026-12-04) | Selesai 2026-12-04 — [laporan](../task/report/backend/BE-CRM-030.md) |
+| `BE-CRM-031` ⚠ | Endpoint metadata, rekap, dan rincian pembayaran dengan izin `ReadFeeRecap` | CRM-10 | 030 | Kode selesai 2026-12-04, terbukti di harness. `AT-52`/`AT-53` lulus lewat HTTP dengan akun asli, `NFR-011` terukur, dan tanda Perlu Refund tampil pada data devYoga (2026-12-04). Tersisa: `AT-64` pada data asli **terhalang**, Billing belum punya jalur pembalikan tender (temuan, tanpa kartu task); terbukti di harness — [laporan](../task/report/backend/BE-CRM-031.md) |
+| `BE-CRM-032` ✅ | Unduh Excel rekap dengan audit | CRM-10 | 031 | Selesai 2026-12-04: `AT-54`/`AT-55`/`AT-65`/`AT-66` di harness; 366 hari `200`, 367 hari `400`, audit unduhan, dan unduhan 12 bulan 1,5 detik lewat HTTP dengan akun asli — [laporan](../task/report/backend/BE-CRM-032.md) |
+| `BE-CRM-033` ✅ | Batal berdana: otomatis pada batas bayar dan oleh petugas | CRM-11 | 030 | Selesai 2026-12-04. `AT-47` s.d. `AT-51` terbukti di harness; `AT-49`, `AT-50`/`UAT-24`, dan `AT-51`/`UAT-25` juga lewat HTTP, layar, dan alur Kasir sungguhan pada devYoga dengan akun asli. `UAT-23` hanya di harness dengan jam tetap (batas bayar data uji belum lewat) — [laporan](../task/report/backend/BE-CRM-033.md) |
+| `BE-CRM-035` ✅ | Aksi `ReadFeeRecap` dipasang di Role Access jabatan uji (bukan task kode) | CRM-10 | 031 | Selesai 2026-12-04: Customer Service 6 → 7 izin, Analis Laboratorium 35 → 36, nol izin hilang — [laporan](../task/report/backend/BE-CRM-035.md) |
+| `BE-CRM-040` ✅ | Penerima kabar pembalikan: Baru, Upgrade (pemulihan), Perpanjangan Aktif, Perpanjangan Terjadwal, idempotency | CRM-12 | 030 | Selesai 2026-12-04: `AT-57` s.d. `AT-62`, `AT-67` s.d. `AT-69`, `UAT-26`/`UAT-27` lulus di harness (pengirim tiruan). Pendaftaran lain yang terbuka → `NeedsReview` sampai `BE-CRM-041` — [laporan](../task/report/backend/BE-CRM-040.md) |
+| `BE-CRM-041` ✅ | Pendaftaran turunan ikut batal, kategori `SupersededByReversal`, dan kasus `DSN-CRM-05` | CRM-12 | 040 | Selesai 2026-12-04: `AT-63` dan `AT-70` lulus di harness (pengirim tiruan); `AT-70` juga dengan Billing dan Rekap Iuran sungguhan — [laporan](../task/report/backend/BE-CRM-041.md) |
 
 ## Rincian Task — Revisi 1b
 
-### `BE-CRM-030` — Port tagihan iuran untuk rekap
+### `BE-CRM-030` ✅ — Port tagihan iuran untuk rekap
+
+Selesai 2026-12-04. Butir F `CRM-DECREQ-002` disetujui pemilik billing, Yasmina (dikabarkan Yoga Aji Pratama dalam sesi; surat dan manifest masih `draft` dan perlu disegarkan pada pass blueprint). Port menambah `QueryChargeRecapRows()`, `GetPaymentLinesAsync()`, `MembershipFeeChargeStatusCodes`, dan `HasReversal` di ringkasan; detail membership ikut membawa `feeCharge.hasReversal`. 8 uji atas `BillingMembershipFeeService` sungguhan lulus (kriteria 1–6, termasuk kontrol negatif dan uji mutasi). Suite penuh salinan: 449 lulus, 16 dilewati, 1 gagal karena lingkungan (uji governance butuh akar repository). Proyek uji repository masih gagal kompilasi karena `BayiUji.cs:77` milik modul lain. Tanpa migration. Laporan: [`task/report/backend/BE-CRM-030.md`](../task/report/backend/BE-CRM-030.md).
 
 | Field | Isi |
 |---|---|
@@ -363,7 +365,7 @@ ketergantungan kode.
 | Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
 | DoD | Kriteria 1–6 terbukti, laporan task tertulis, pemberitahuan butir F tercatat terkirim |
 
-### `BE-CRM-031` — Endpoint rekap dan rincian
+### `BE-CRM-031` ⚠ — Endpoint rekap dan rincian
 
 | Field | Isi |
 |---|---|
@@ -379,7 +381,7 @@ ketergantungan kode.
 | Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
 | DoD | Kriteria terbukti, kontrak `v3` ditandai tersedia untuk tiga endpoint ini, laporan task tertulis |
 
-### `BE-CRM-032` — Unduh Excel rekap
+### `BE-CRM-032` ✅ — Unduh Excel rekap
 
 | Field | Isi |
 |---|---|
@@ -395,7 +397,7 @@ ketergantungan kode.
 | Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
 | DoD | Kriteria terbukti dan laporan task tertulis |
 
-### `BE-CRM-033` — Batal berdana
+### `BE-CRM-033` ✅ — Batal berdana
 
 | Field | Isi |
 |---|---|
@@ -411,7 +413,7 @@ ketergantungan kode.
 | Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
 | DoD | Kriteria terbukti, kontrak `v3` untuk `POST /admin/{id}/cancel` ditandai tersedia, laporan task tertulis |
 
-### `BE-CRM-035` — Role Access untuk rekap (bukan task kode)
+### `BE-CRM-035` ✅ — Role Access untuk rekap (bukan task kode)
 
 | Field | Isi |
 |---|---|
@@ -426,7 +428,7 @@ ketergantungan kode.
 | Risiko/pemilik | Salah kirim menghapus izin lain. Pemilik: Yoga |
 | DoD | Kedua akun siap dipakai `AT-52`, `AT-53`, `UAT-19`, `UAT-20` |
 
-### `BE-CRM-040` — Penerima kabar pembalikan
+### `BE-CRM-040` ✅ — Penerima kabar pembalikan
 
 | Field | Isi |
 |---|---|
@@ -442,7 +444,7 @@ ketergantungan kode.
 | Handoff | QBE preflight dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/` |
 | DoD | Kriteria terbukti dan laporan task tertulis. Status `INT-09` sisi penerima menjadi tersedia |
 
-### `BE-CRM-041` — Pendaftaran turunan dan `DSN-CRM-05`
+### `BE-CRM-041` ✅ — Pendaftaran turunan dan `DSN-CRM-05`
 
 | Field | Isi |
 |---|---|
