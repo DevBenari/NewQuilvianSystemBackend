@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Services;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
@@ -60,6 +61,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         /// <see cref="BerasalDariJalurOtomatisAsync"/>).
         /// </summary>
         private const string KodeJenisTutupTahun = "JT";
+
+        private const string KodeJenisAlokasi = "JA";
+
+        public const string PesanJenisAlokasiManual = "Jenis jurnal JA hanya dibentuk dari layar Alokasi Biaya.";
+
+        public static bool JenisJurnalAlokasi(string? kodeJenis)
+            => string.Equals(kodeJenis?.Trim(), KodeJenisAlokasi, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Sebutan jalur Form Jurnal pada kalimat penolakan control account:
@@ -326,6 +334,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<JournalDetailResponse>(_db, ct);
             if (penjaga is not null) return penjaga;
 
+            if (await JenisJurnalAlokasiMenurutIdAsync(request.JournalTypeId, ct))
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, PesanJenisAlokasiManual);
+            }
+
             var alasanControl = await AlasanControlAccountAsync(
                 _db,
                 (request.Lines ?? new List<CreateJournalLineRequest>()).Select(x => x.AccountId),
@@ -359,6 +373,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             var status = PeriksaDapatDisunting<JournalDetailResponse>(jurnal, untukPenghapusan: false);
             if (status is not null) return status;
 
+            if (JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode))
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    $"Jurnal alokasi {jurnal.JournalNumber} dibentuk dari layar Alokasi Biaya dan tidak dapat diubah.");
+            }
+
             var sumber = await CariKejadianSumberAsync(jurnal.Id, ct);
             if (sumber is not null)
             {
@@ -366,6 +387,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     StatusCodes.Status409Conflict,
                     $"Jurnal {jurnal.JournalNumber} dibentuk dari kejadian {sumber.EventNumber} dan tidak dapat diubah. "
                     + "Hapus jurnal ini untuk menjurnal ulang kejadiannya, atau minta Finance mengirim kejadian pembalik.");
+            }
+
+            if (await JenisJurnalAlokasiMenurutIdAsync(request.JournalTypeId, ct))
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, PesanJenisAlokasiManual);
             }
 
             // BE-ACC-P2-012. Setiap penggantian baris lewat method ini adalah susunan manusia —
@@ -498,7 +525,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
             var sumber = await CariKejadianSumberAsync(jurnal.Id, ct);
 
-            var status = sumber is not null && jurnal.JournalStatus == JournalStatus.Rejected
+            var jurnalAlokasi = JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode);
+
+            var status = (sumber is not null || jurnalAlokasi) && jurnal.JournalStatus == JournalStatus.Rejected
                 ? null
                 : PeriksaDapatDisunting<bool>(jurnal, untukPenghapusan: true);
             if (status is not null) return status;
@@ -510,7 +539,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 TandaiJurnalTerhapus(jurnal, actorUserId, sekarang);
                 await _db.SaveChangesAsync(ct);
 
-                return AccountingServiceResult<bool>.Ok(true, "Jurnal draft berhasil dihapus.");
+                return AccountingServiceResult<bool>.Ok(
+                    true,
+                    jurnalAlokasi ? $"Jurnal alokasi {jurnal.JournalNumber} dihapus." : "Jurnal draft berhasil dihapus.");
             }
 
             var namaAktor = await AmbilNamaAktorAsync(new Guid?[] { actorUserId }, ct);
@@ -611,6 +642,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 return AccountingServiceResult<JournalDetailResponse>.Fail(
                     StatusCodes.Status409Conflict,
                     $"Jurnal {jurnal.JournalNumber} sudah diajukan dan tidak dapat diajukan lagi.");
+            }
+
+            if (jurnal.JournalStatus == JournalStatus.Rejected && JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode))
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Jurnal alokasi yang ditolak tidak dapat diajukan ulang. Buat jurnal alokasi baru dari layar Alokasi Biaya.");
             }
 
             var syarat = await PeriksaSembilanSyaratAsync<JournalDetailResponse>(jurnal, ct);
@@ -1020,6 +1058,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 if (alasanControl is not null)
                     return TolakControlAccount<JournalDetailResponse>(alasanControl);
 
+                var alasanAlokasiPenyesuaian = await AlasanAkunAlokasiAsync(
+                    asal.LegalEntityId, jenis.JournalTypeCode, JournalCorrectionType.Adjustment, asal.Id, disusun.Baris, ct);
+
+                if (alasanAlokasiPenyesuaian is not null)
+                {
+                    return AccountingServiceResult<JournalDetailResponse>.Fail(
+                        StatusCodes.Status422UnprocessableEntity, alasanAlokasiPenyesuaian);
+                }
+
                 // Penyesuaian wajib seimbang sejak dibuat — berbeda dari jurnal manual biasa yang
                 // boleh disimpan timpang (`ACC-DEC-025`). Koreksi yang timpang berarti
                 // penyusunnya belum tahu apa yang hendak dikoreksi.
@@ -1355,8 +1402,74 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     StatusCodes.Status422UnprocessableEntity, alasanKunciGrup);
             }
 
+            var alasanAlokasi = await AlasanAkunAlokasiAsync(
+                jurnal.LegalEntityId, kodeJenis, jurnal.CorrectionType, jurnal.ReversalOfJournalId, baris, ct);
+
+            if (alasanAlokasi is not null)
+            {
+                return AccountingServiceResult<T>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, alasanAlokasi);
+            }
+
             return null;
         }
+
+        private async Task<string?> AlasanAkunAlokasiAsync(
+            Guid legalEntityId,
+            string kodeJenis,
+            JournalCorrectionType? koreksi,
+            Guid? idJurnalAsal,
+            List<AccJournalLine> baris,
+            CancellationToken ct)
+        {
+            if (await AccCostAllocationService.IdAkunAlokasiAsync(_db, legalEntityId, ct) is not { } alokasi) return null;
+
+            var barisHidup = baris.Where(x => !x.IsDelete).ToList();
+
+            var kena = barisHidup
+                .Where(x => x.AccountId == alokasi.Keluar || x.AccountId == alokasi.Masuk)
+                .OrderBy(x => x.LineNumber)
+                .FirstOrDefault();
+
+            if (kena is null) return null;
+
+            if (JenisJurnalAlokasi(kodeJenis)
+                || string.Equals(kodeJenis?.Trim(), KodeJenisTutupTahun, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            if (koreksi == JournalCorrectionType.FullReversal && idJurnalAsal.HasValue)
+            {
+                var kodeAsal = await _db.Set<AccJournal>()
+                    .AsNoTracking()
+                    .Where(x => x.Id == idJurnalAsal.Value)
+                    .Select(x => x.JournalType!.JournalTypeCode)
+                    .FirstOrDefaultAsync(ct);
+
+                if ((JenisJurnalAlokasi(kodeAsal)
+                     || string.Equals(kodeAsal, KodeJenisTutupTahun, StringComparison.OrdinalIgnoreCase))
+                    && await MencerminkanJurnalAsalAsync(idJurnalAsal.Value, barisHidup, ct))
+                {
+                    return null;
+                }
+            }
+
+            var akun = await _db.Set<AccChartOfAccount>()
+                .AsNoTracking()
+                .Where(x => x.Id == kena.AccountId)
+                .Select(x => new { x.AccountCode, x.AccountName })
+                .FirstOrDefaultAsync(ct);
+
+            return $"Baris ke-{kena.LineNumber}: akun {akun?.AccountCode} {akun?.AccountName} hanya untuk Jurnal Alokasi (JA).";
+        }
+
+        private async Task<bool> JenisJurnalAlokasiMenurutIdAsync(Guid idJenis, CancellationToken ct)
+            => JenisJurnalAlokasi(await _db.Set<AccJournalType>()
+                .AsNoTracking()
+                .Where(x => x.Id == idJenis)
+                .Select(x => x.JournalTypeCode)
+                .FirstOrDefaultAsync(ct));
 
         /// <remarks>
         /// <c>ACC-DEC-016</c> tanpa pengecualian. Dipisah menjadi method tersendiri supaya
@@ -2152,7 +2265,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     .ToList(),
                 Approvals = riwayat,
                 AvailableActions = TindakanTersedia(
-                    jurnal, actorUserId, izin ?? JournalActorPermissions.Kosong, sudahDibalik, sumber is not null)
+                    jurnal,
+                    actorUserId,
+                    izin ?? JournalActorPermissions.Kosong,
+                    sudahDibalik,
+                    sumber is not null,
+                    JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode))
             };
         }
 
@@ -2174,7 +2292,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             Guid actorUserId,
             JournalActorPermissions izin,
             bool sudahDibalik,
-            bool hasilKejadian)
+            bool hasilKejadian,
+            bool jurnalAlokasi)
         {
             var tindakan = new List<string>();
             var pembuatnyaSendiri = jurnal.CreateBy == actorUserId;
@@ -2182,15 +2301,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             switch (jurnal.JournalStatus)
             {
                 case JournalStatus.Draft:
-                    if (izin.CanUpdate && !hasilKejadian) tindakan.Add("update");
+                    if (izin.CanUpdate && !hasilKejadian && !jurnalAlokasi) tindakan.Add("update");
                     if (izin.CanDelete) tindakan.Add("delete");
                     if (izin.CanSubmit) tindakan.Add("submit");
                     break;
 
                 case JournalStatus.Rejected:
-                    if (izin.CanUpdate && !hasilKejadian) tindakan.Add("update");
-                    if (izin.CanDelete && hasilKejadian) tindakan.Add("delete");
-                    if (izin.CanSubmit) tindakan.Add("submit");
+                    if (izin.CanUpdate && !hasilKejadian && !jurnalAlokasi) tindakan.Add("update");
+                    if (izin.CanDelete && (hasilKejadian || jurnalAlokasi)) tindakan.Add("delete");
+                    if (izin.CanSubmit && !jurnalAlokasi) tindakan.Add("submit");
                     break;
 
                 case JournalStatus.PendingApproval:
