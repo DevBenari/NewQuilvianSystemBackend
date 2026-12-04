@@ -24,16 +24,40 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     /// </summary>
     public class MedicalFeeHandoffService
     {
+        /// <summary>Alasan jalur yang diisi migration 20261203090000_AddMdfServiceFeePaymentRoute pada hasil jasa HandedOff lama.</summary>
+        private const string LegacyHandedOffRouteReason = "Diserahkan sebelum pemilahan jalur (data lama)";
+        private const int RerouteReasonMinLength = 10;
+        private const int RerouteReasonMaxLength = 500;
+
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<MedicalFeeHandoffService> _logger;
+        private readonly MedicalFeePaymentRouteResolver _paymentRouteResolver;
 
         public MedicalFeeHandoffService(
             ApplicationDbContext dbContext,
-            ILogger<MedicalFeeHandoffService> logger)
+            ILogger<MedicalFeeHandoffService> logger,
+            MedicalFeePaymentRouteResolver paymentRouteResolver)
         {
             _dbContext = dbContext;
             _logger = logger;
+            _paymentRouteResolver = paymentRouteResolver;
         }
+
+        /// <summary>Satu penyerahan Created/Failed beserta data hasil jasanya, dibaca tanpa pelacakan untuk penilaian.</summary>
+        private sealed record RerouteCandidate(
+            Guid HandoffId,
+            string HandoffStatus,
+            Guid HandoffRowVersion,
+            Guid ServiceFeeId,
+            Guid FeeRowVersion,
+            string FeeNumber,
+            string FeeStatus,
+            string PayeeType,
+            Guid PayeeReferenceId,
+            string PeriodCode,
+            DateOnly PeriodEnd,
+            string? PaymentRoute,
+            string? PaymentRouteReason);
 
         /// <summary>
         /// Mengambil daftar penyerahan ke Finance terpaginasi dengan filter status, periodCode, payeeType, dan tanggal.
@@ -132,6 +156,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     CreatedAt = h.CreateDateTime,
                     AcknowledgedAt = h.AcknowledgedAt,
                     FailureReason = h.FailureReason,
+                    WithdrawnAt = h.WithdrawnAt,
+                    WithdrawReason = h.WithdrawReason,
                     RowVersion = h.RowVersion
                 })
                 .ToListAsync(ct);
@@ -187,6 +213,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 CausationId = handoff.CausationId,
                 AcknowledgedAt = handoff.AcknowledgedAt,
                 FailureReason = handoff.FailureReason,
+                WithdrawnAt = handoff.WithdrawnAt,
+                WithdrawReason = handoff.WithdrawReason,
                 RowVersion = handoff.RowVersion,
                 CreateDateTime = handoff.CreateDateTime,
                 CreateBy = handoff.CreateBy,
@@ -216,7 +244,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 {
                     new() { Key = MdfFinanceHandoffStatuses.Created, Label = "Created (Diserahkan)" },
                     new() { Key = MdfFinanceHandoffStatuses.Acknowledged, Label = "Acknowledged (Diterima Finance)" },
-                    new() { Key = MdfFinanceHandoffStatuses.Failed, Label = "Failed (Ditolak Finance)" }
+                    new() { Key = MdfFinanceHandoffStatuses.Failed, Label = "Failed (Ditolak Finance)" },
+                    new() { Key = MdfFinanceHandoffStatuses.Withdrawn, Label = "Withdrawn (Ditarik)" }
                 },
                 PayeeTypes = new List<HandoffFilterOptionItem>
                 {
@@ -362,6 +391,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 throw new DbUpdateConcurrencyException("Data penyerahan telah diperbarui oleh proses lain. Silakan muat ulang halaman.");
             }
 
+            // MDF-VAL-1.2 9.8, MDF-STATE-1.2 §7.2: Withdrawn adalah status akhir dan tidak dapat dikirim ulang.
+            if (handoff.Status == MdfFinanceHandoffStatuses.Withdrawn)
+            {
+                throw new InvalidOperationException("Penyerahan ini sudah ditarik (Withdrawn) dan tidak dapat dikirim ulang. Hasil jasanya dibayar lewat jalur Payroll atau ditahan.");
+            }
+
             // Transisi hanya sah dari Failed -> Created (MDF-STATE-1.0 §5)
             if (handoff.Status != MdfFinanceHandoffStatuses.Failed)
             {
@@ -383,6 +418,371 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 handoff.Id, handoff.HandoffKey);
 
             return await GetByIdAsync(id, ct);
+        }
+
+        /// <summary>
+        /// "Alihkan Jasa Pegawai ke Payroll" (MDF-DES-025, MDF-STATE-1.2 §7.2, MDF-API-1.2 employee-reroute).
+        ///
+        /// 1. Menilai SEMUA penyerahan Created/Failed dengan penentu jalur, per tanggal akhir periode masing-masing.
+        ///    Penyerahan Acknowledged DATA LAMA (jalur kosong atau beralasan "data lama") juga dinilai, tetapi hanya yang
+        ///    milik pegawai yang dilaporkan, sebagai "Dilewati" (MDF-STATE-1.2 §7.2 contoh, MDF-UAT-J5).
+        /// 2. Jalur FINANCE_AP (bukan pegawai) → tetap diserahkan. Alasan "data lama" dari migration diganti alasan penentu.
+        /// 3. Jalur PAYROLL/HELD → penyerahan Withdrawn, hasil jasa kembali Approved dengan jalur baru — HANYA bila Finance
+        ///    belum membuat utang bersumber hasil jasa/penyerahan itu (MDF-VAL-1.2 9.6). Satu transaksi per penyerahan;
+        ///    RowVersion penyerahan dan hasil jasa (token konkurensi) mencegah balapan dengan intake Finance.
+        /// 4. DryRun = true: hanya membaca; tidak ada yang disimpan.
+        /// Aman diulang: penyerahan yang sudah Withdrawn tidak dinilai lagi, dan alasan bukan pegawai hanya ditulis sekali.
+        /// Medical Fee hanya MEMBACA tabel utang Finance; tidak menulisnya.
+        /// </summary>
+        public async Task<EmployeeRerouteResponse> RerouteEmployeeHandoffsAsync(
+            EmployeeRerouteRequest request,
+            Guid actorUserId,
+            CancellationToken ct = default)
+        {
+            var reason = request.Reason?.Trim() ?? string.Empty;
+            if (reason.Length < RerouteReasonMinLength || reason.Length > RerouteReasonMaxLength)
+            {
+                throw new ArgumentException(
+                    $"Alasan pengalihan wajib diisi {RerouteReasonMinLength}–{RerouteReasonMaxLength} karakter (MDF_REROUTE_REASON_REQUIRED).");
+            }
+
+            // Bila DryRun tidak terisi (seharusnya ditolak validasi model), pilih mode yang aman.
+            var dryRun = request.DryRun ?? true;
+
+            var candidates = await _dbContext.MdfFinanceHandoffs
+                .AsNoTracking()
+                .Where(h => !h.IsDelete
+                    && (h.Status == MdfFinanceHandoffStatuses.Created
+                        || h.Status == MdfFinanceHandoffStatuses.Failed
+                        || (h.Status == MdfFinanceHandoffStatuses.Acknowledged
+                            && (h.ServiceFee!.PaymentRoute == null || h.ServiceFee!.PaymentRouteReason == LegacyHandedOffRouteReason))))
+                .OrderBy(h => h.PeriodCode)
+                .ThenBy(h => h.ServiceFee!.FeeNumber)
+                .Select(h => new RerouteCandidate(
+                    h.Id,
+                    h.Status,
+                    h.RowVersion,
+                    h.ServiceFeeId,
+                    h.ServiceFee!.RowVersion,
+                    h.ServiceFee!.FeeNumber,
+                    h.ServiceFee!.Status,
+                    h.ServiceFee!.PayeeType,
+                    h.ServiceFee!.PayeeReferenceId,
+                    h.PeriodCode,
+                    h.ServiceFee!.Period!.PeriodEnd,
+                    h.ServiceFee!.PaymentRoute,
+                    h.ServiceFee!.PaymentRouteReason))
+                .ToListAsync(ct);
+
+            var response = new EmployeeRerouteResponse { DryRun = dryRun, EvaluatedCount = candidates.Count };
+            if (candidates.Count == 0)
+            {
+                return response;
+            }
+
+            var feeIds = candidates.Select(c => c.ServiceFeeId).ToList();
+            var handoffIds = candidates.Select(c => c.HandoffId).ToList();
+            var payableSources = await _dbContext.FinMedicalServicePayables
+                .AsNoTracking()
+                .Where(p => !p.IsDelete
+                    && (feeIds.Contains(p.SourceMedicalServiceFeeId)
+                        || (p.SourceApHandoffId != null && handoffIds.Contains(p.SourceApHandoffId.Value))))
+                .Select(p => new { p.SourceMedicalServiceFeeId, p.SourceApHandoffId })
+                .ToListAsync(ct);
+            var feesWithPayable = payableSources.Select(p => p.SourceMedicalServiceFeeId).ToHashSet();
+            var handoffsWithPayable = payableSources.Where(p => p.SourceApHandoffId.HasValue).Select(p => p.SourceApHandoffId!.Value).ToHashSet();
+
+            var routes = await _paymentRouteResolver.ResolveAsync(
+                candidates.Select(c => new MedicalFeePaymentRouteRequest(c.ServiceFeeId, c.PayeeType, c.PayeeReferenceId, c.PeriodEnd)).ToList(),
+                ct);
+            var payeeLabels = await LoadPayeeLabelsAsync(candidates, ct);
+
+            foreach (var candidate in candidates)
+            {
+                var isAcknowledged = candidate.HandoffStatus == MdfFinanceHandoffStatuses.Acknowledged;
+                routes.TryGetValue(candidate.ServiceFeeId, out var route);
+
+                // Penyerahan lama yang sudah diterima Finance hanya dilaporkan bila milik pegawai.
+                if (isAcknowledged && (route is null || route.PaymentRoute == MdfPaymentRoutes.FinanceAp))
+                {
+                    continue;
+                }
+
+                var item = new EmployeeRerouteItemResponse
+                {
+                    HandoffId = candidate.HandoffId,
+                    FeeNumber = candidate.FeeNumber,
+                    PeriodCode = candidate.PeriodCode,
+                    PayeeLabel = payeeLabels.TryGetValue(candidate.ServiceFeeId, out var payeeLabel)
+                        ? payeeLabel
+                        : BuildPayeeLabel(candidate.PayeeType, candidate.PayeeReferenceId)
+                };
+                response.Items.Add(item);
+
+                if (route is null)
+                {
+                    MarkSkipped(response, item, candidate.PaymentRoute ?? string.Empty, "Jalur bayar tidak dapat ditentukan; penyerahan dibiarkan apa adanya.");
+                    continue;
+                }
+
+                item.Route = route.PaymentRoute;
+                item.Reason = route.Reason;
+
+                if (route.PaymentRoute == MdfPaymentRoutes.FinanceAp)
+                {
+                    item.Outcome = EmployeeRerouteOutcomes.StaysWithFinance;
+                    response.NonEmployeeCount++;
+
+                    var reasonNeverDetermined = candidate.PaymentRoute is null
+                        || (candidate.PaymentRoute == MdfPaymentRoutes.FinanceAp && candidate.PaymentRouteReason == LegacyHandedOffRouteReason);
+                    if (!dryRun && reasonNeverDetermined && !await TryRefreshNonEmployeeRouteAsync(candidate, route, actorUserId, ct))
+                    {
+                        item.Reason = $"{route.Reason} (alasan belum tersimpan: data berubah di tengah proses; jalankan ulang)";
+                    }
+
+                    continue;
+                }
+
+                if (isAcknowledged)
+                {
+                    MarkSkipped(response, item, route.PaymentRoute,
+                        "Sudah diterima Finance (Acknowledged); tidak dapat ditarik (MDF_HANDOFF_NOT_WITHDRAWABLE). Selesaikan bersama Finance dan Payroll.");
+                    continue;
+                }
+
+                if (candidate.FeeStatus != MdfServiceFeeStatuses.HandedOff)
+                {
+                    MarkSkipped(response, item, route.PaymentRoute,
+                        $"Hasil jasa berstatus '{candidate.FeeStatus}', bukan 'HandedOff'; periksa data sebelum mengalihkan.");
+                    continue;
+                }
+
+                if (feesWithPayable.Contains(candidate.ServiceFeeId) || handoffsWithPayable.Contains(candidate.HandoffId))
+                {
+                    MarkSkipped(response, item, route.PaymentRoute,
+                        "Sudah menjadi utang Finance; tidak dapat ditarik (MDF_HANDOFF_NOT_WITHDRAWABLE).");
+                    continue;
+                }
+
+                if (!dryRun)
+                {
+                    var skipReason = await TryWithdrawAsync(candidate, route, reason, actorUserId, ct);
+                    if (skipReason is not null)
+                    {
+                        MarkSkipped(response, item, route.PaymentRoute, skipReason);
+                        continue;
+                    }
+                }
+
+                item.Outcome = EmployeeRerouteOutcomes.Withdrawn;
+                response.WithdrawnCount++;
+                if (route.PaymentRoute == MdfPaymentRoutes.Payroll)
+                {
+                    response.ToPayrollCount++;
+                }
+                else
+                {
+                    response.HeldCount++;
+                }
+            }
+
+            // Baris Acknowledged milik bukan pegawai tidak dilaporkan, jadi jumlah yang dinilai = jumlah baris hasil.
+            response.EvaluatedCount = response.Items.Count;
+
+            if (!dryRun)
+            {
+                _logger.LogInformation(
+                    "Alihkan Jasa Pegawai ke Payroll oleh user '{UserId}': dinilai {Evaluated}, ditarik {Withdrawn} (Payroll {ToPayroll}, ditahan {Held}), tetap ke Finance {NonEmployee}, dilewati {Skipped}.",
+                    actorUserId, response.EvaluatedCount, response.WithdrawnCount, response.ToPayrollCount, response.HeldCount,
+                    response.NonEmployeeCount, response.SkippedCount);
+            }
+
+            return response;
+        }
+
+        /// <summary>
+        /// Menarik satu penyerahan dalam transaksinya sendiri. Mengembalikan null bila berhasil, atau alasan dilewati.
+        /// Status, RowVersion, dan ketiadaan utang Finance diperiksa ulang di dalam transaksi.
+        /// </summary>
+        private async Task<string?> TryWithdrawAsync(
+            RerouteCandidate candidate,
+            MedicalFeePaymentRouteResult route,
+            string withdrawReason,
+            Guid actorUserId,
+            CancellationToken ct)
+        {
+            const string ChangedMidway = "Data penyerahan atau hasil jasa berubah di tengah proses; jalankan ulang pengalihan.";
+
+            await using var tx = await _dbContext.Database.BeginTransactionAsync(ct);
+            try
+            {
+                var handoff = await _dbContext.MdfFinanceHandoffs
+                    .FirstOrDefaultAsync(h => h.Id == candidate.HandoffId && !h.IsDelete, ct);
+                var fee = await _dbContext.MdfServiceFees
+                    .FirstOrDefaultAsync(f => f.Id == candidate.ServiceFeeId && !f.IsDelete, ct);
+
+                if (handoff is null || fee is null
+                    || handoff.RowVersion != candidate.HandoffRowVersion
+                    || fee.RowVersion != candidate.FeeRowVersion
+                    || (handoff.Status != MdfFinanceHandoffStatuses.Created && handoff.Status != MdfFinanceHandoffStatuses.Failed)
+                    || fee.Status != MdfServiceFeeStatuses.HandedOff)
+                {
+                    await tx.RollbackAsync(ct);
+                    return ChangedMidway;
+                }
+
+                var hasPayable = await _dbContext.FinMedicalServicePayables
+                    .AsNoTracking()
+                    .AnyAsync(p => !p.IsDelete
+                        && (p.SourceMedicalServiceFeeId == fee.Id || p.SourceApHandoffId == handoff.Id), ct);
+                if (hasPayable)
+                {
+                    await tx.RollbackAsync(ct);
+                    return "Sudah menjadi utang Finance; tidak dapat ditarik (MDF_HANDOFF_NOT_WITHDRAWABLE).";
+                }
+
+                var now = DateTime.UtcNow;
+                handoff.Status = MdfFinanceHandoffStatuses.Withdrawn;
+                handoff.WithdrawnAt = now;
+                handoff.WithdrawnBy = actorUserId;
+                handoff.WithdrawReason = withdrawReason;
+                handoff.RowVersion = Guid.NewGuid();
+                handoff.UpdateBy = actorUserId;
+                handoff.UpdateDateTime = now;
+
+                // MDF-STATE-1.2 §7.1: HandedOff -> Approved dengan jalur PAYROLL/HELD dari penentu.
+                fee.Status = MdfServiceFeeStatuses.Approved;
+                route.ApplyTo(fee, now);
+                fee.RowVersion = Guid.NewGuid();
+                fee.UpdateBy = actorUserId;
+                fee.UpdateDateTime = now;
+
+                await _dbContext.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return null;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await tx.RollbackAsync(ct);
+                return ChangedMidway;
+            }
+            finally
+            {
+                // Setiap penyerahan diproses dengan pelacakan bersih; penilaian awal memakai AsNoTracking.
+                _dbContext.ChangeTracker.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Mengganti alasan "data lama" pada hasil jasa bukan pegawai dengan alasan penentu (02-backend-architecture §11.8 langkah 2).
+        /// Jalur tetap FINANCE_AP dan penyerahan tidak disentuh. Mengembalikan false bila data berubah di tengah proses.
+        /// </summary>
+        private async Task<bool> TryRefreshNonEmployeeRouteAsync(
+            RerouteCandidate candidate,
+            MedicalFeePaymentRouteResult route,
+            Guid actorUserId,
+            CancellationToken ct)
+        {
+            try
+            {
+                var fee = await _dbContext.MdfServiceFees
+                    .FirstOrDefaultAsync(f => f.Id == candidate.ServiceFeeId && !f.IsDelete, ct);
+                if (fee is null || fee.RowVersion != candidate.FeeRowVersion)
+                {
+                    return false;
+                }
+
+                var now = DateTime.UtcNow;
+                route.ApplyTo(fee, now);
+                fee.RowVersion = Guid.NewGuid();
+                fee.UpdateBy = actorUserId;
+                fee.UpdateDateTime = now;
+                await _dbContext.SaveChangesAsync(ct);
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
+            finally
+            {
+                _dbContext.ChangeTracker.Clear();
+            }
+        }
+
+        private static void MarkSkipped(EmployeeRerouteResponse response, EmployeeRerouteItemResponse item, string route, string reason)
+        {
+            item.Route = route;
+            item.Reason = reason;
+            item.Outcome = EmployeeRerouteOutcomes.Skipped;
+            response.SkippedCount++;
+        }
+
+        /// <summary>
+        /// Label penerima berisi jenis dan inisial nama saja (MDF-API-1.2: "payeeLabel (inisial saja)").
+        /// Doctor = MstDoctor.Id; Workforce = MstWorkforceProfile.Id (karyawan lebih dulu, lalu dokter).
+        /// </summary>
+        private async Task<Dictionary<Guid, string>> LoadPayeeLabelsAsync(List<RerouteCandidate> candidates, CancellationToken ct)
+        {
+            var doctorIds = candidates.Where(c => c.PayeeType == MdfPayeeTypes.Doctor).Select(c => c.PayeeReferenceId).Distinct().ToList();
+            var workforceIds = candidates.Where(c => c.PayeeType != MdfPayeeTypes.Doctor).Select(c => c.PayeeReferenceId).Distinct().ToList();
+
+            var doctors = await _dbContext.MstDoctors
+                .AsNoTracking()
+                .Where(d => !d.IsDelete && (doctorIds.Contains(d.Id) || workforceIds.Contains(d.WorkforceProfileId)))
+                .Select(d => new { d.Id, d.WorkforceProfileId, d.FullName })
+                .ToListAsync(ct);
+            var employees = workforceIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : (await _dbContext.MstEmployees
+                    .AsNoTracking()
+                    .Where(e => !e.IsDelete && workforceIds.Contains(e.WorkforceProfileId))
+                    .Select(e => new { e.WorkforceProfileId, e.FullName })
+                    .ToListAsync(ct))
+                    .GroupBy(e => e.WorkforceProfileId)
+                    .ToDictionary(g => g.Key, g => g.First().FullName);
+
+            var doctorsById = doctors.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First().FullName);
+            var doctorsByWorkforce = doctors.GroupBy(d => d.WorkforceProfileId).ToDictionary(g => g.Key, g => g.First().FullName);
+
+            var labels = new Dictionary<Guid, string>(candidates.Count);
+            foreach (var candidate in candidates)
+            {
+                string? name;
+                if (candidate.PayeeType == MdfPayeeTypes.Doctor)
+                {
+                    doctorsById.TryGetValue(candidate.PayeeReferenceId, out name);
+                }
+                else if (!employees.TryGetValue(candidate.PayeeReferenceId, out name))
+                {
+                    doctorsByWorkforce.TryGetValue(candidate.PayeeReferenceId, out name);
+                }
+
+                var initials = ToInitials(name);
+                if (initials.Length > 0)
+                {
+                    labels[candidate.ServiceFeeId] = $"{(candidate.PayeeType == MdfPayeeTypes.Doctor ? "Dokter" : "Tenaga")} {initials}";
+                }
+            }
+
+            return labels;
+        }
+
+        /// <summary>
+        /// Inisial nama tanpa gelar: bagian sesudah koma dibuang dan kata bertitik (dr., drg., Sp.PD) dilewati.
+        /// Contoh: "dr. Sari Wulandari, Sp.PD" → "S.W.". Paling banyak tiga huruf.
+        /// </summary>
+        private static string ToInitials(string? fullName)
+        {
+            var withoutDegree = (fullName ?? string.Empty).Split(',')[0];
+            var letters = withoutDegree
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(word => !word.Contains('.'))
+                .Select(word => word.FirstOrDefault(char.IsLetter))
+                .Where(letter => letter != default)
+                .Take(3)
+                .Select(letter => $"{char.ToUpperInvariant(letter)}.");
+            return string.Concat(letters);
         }
 
         /// <summary>
@@ -409,6 +809,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             if (sf.Status != MdfServiceFeeStatuses.Approved)
             {
                 throw new InvalidOperationException($"Hasil jasa '{sf.FeeNumber}' berstatus '{sf.Status}'. Penyerahan ke Finance hanya dapat dibuat untuk hasil jasa yang berstatus 'Approved' (MDF-VAL-1.0 §7.4, T-74).");
+            }
+
+            // MDF-VAL-1.2 9.3, MDF-DES-023: penyerahan hanya untuk jalur FINANCE_AP. Jalur Payroll, ditahan, atau belum
+            // ditetapkan ditolak agar jasa pegawai tidak pernah menjadi utang Finance (gagal-tertutup).
+            if (sf.PaymentRoute != MdfPaymentRoutes.FinanceAp)
+            {
+                var routeLabel = sf.PaymentRoute is not null && MdfPaymentRoutes.Labels.TryGetValue(sf.PaymentRoute, out var label)
+                    ? label
+                    : "belum ditetapkan";
+                throw new InvalidOperationException($"Hasil jasa '{sf.FeeNumber}' berjalur '{routeLabel}'. Penyerahan ke Finance hanya untuk hasil jasa berjalur 'Dibayar Finance' (MDF-VAL-1.2 9.3).");
             }
 
             // Validasi keunikan: satu hasil jasa paling banyak satu penyerahan (MDF-VAL-1.0 §7.5, T-73)

@@ -888,3 +888,57 @@ Check `CK_FinPurchasingSyncConflict_Target`: minimal satu dari `PurchaseOrderId`
 | `NextAttemptAt` | `timestamptz` | Tidak | `NULL` | — | Lihat index | — | Tidak | Hanya untuk `REQUESTED`/`FAILED` |
 | `InboundMessageId` | `uuid` | Tidak | `NULL` | — | — | FK → `FinPurchasingInboundMessage.Id`, `Restrict` | Tidak | Kiriman BLM yang mengonfirmasi atau memberi tahu pembatalan |
 | `RowVersion` | `uuid` | Ya | `Guid.NewGuid()` | — | Concurrency token | — | Tidak | |
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+### X.1 `FinMedicalServicePayableMovement` — Baru (pemilik: Finance)
+
+| Kolom | Tipe | Null | Bawaan | Kunci / index | Aturan | Sensitif |
+|---|---|---|---|---|---|---|
+| `Id` | `uuid` | Tidak | baru | PK | — | Tidak |
+| `MedicalServicePayableId` | `uuid` | Tidak | — | FK → `FinMedicalServicePayable`, `Restrict`; index (`MedicalServicePayableId`, `OccurredAt`) | — | Tidak |
+| `MovementType` | `varchar(30)` | Tidak | — | Check `IN ('PENGAKUAN','PEMBAYARAN-DOKUMEN','PENYESUAIAN')` | — | Tidak |
+| `Amount` | `numeric(18,2)` | Tidak | — | Check `> 0` | Selalu positif; arah dari jenis mutasi | Ya (penghasilan) |
+| `BalanceBefore`, `BalanceAfter` | `numeric(18,2)` | Tidak | — | Check `>= 0` | `BalanceAfter = BalanceBefore ± Amount` sesuai jenis | Ya |
+| `BusinessDate` | `date` | Tidak | — | Index | Tanggal bisnis WIB | Tidak |
+| `OccurredAt` | `timestamptz` | Tidak | — | — | UTC | Tidak |
+| `PaymentId` | `uuid` | Ya | null | FK → `FinPayment`, `Restrict` | Wajib untuk `PEMBAYARAN-DOKUMEN` | Tidak |
+| `PaymentAllocationId` | `uuid` | Ya | null | FK → `FinPaymentAllocation`, `Restrict` | Wajib untuk `PEMBAYARAN-DOKUMEN` | Tidak |
+| `ReferenceNumber` | `varchar(100)` | Ya | null | — | Nomor pembayaran / penyerahan | Tidak |
+| `Notes` | `varchar(500)` | Ya | null | — | — | Tidak |
+| `CorrelationId`, `CausationId` | `uuid` | Tidak | — | — | Jejak lintas modul | Tidak |
+
+**Contoh:** utang Rp 20.000.000 → `PENGAKUAN` 20.000.000 (0 → 20.000.000); bayar 12.000.000 →
+`PEMBAYARAN-DOKUMEN` 12.000.000 (20.000.000 → 8.000.000).
+
+### X.2 `FinPaymentDeduction` — Diperbarui (pemilik: Finance)
+
+| Kolom | Tipe | Null | Bawaan | Aturan | Sensitif |
+|---|---|---|---|---|---|
+| `DeductionType` | (sudah ada) | — | — | Check ditambah `PPH23`, `PPH4_2` | Tidak |
+| `TaxableGrossAmount` | `numeric(18,2)` | Ya | null | Bruto dasar pajak (jumlah alokasi untuk PPh 21 jasa medis; nilai jasa/sewa untuk baris ketik) | Ya |
+| `TaxBaseAmount` | `numeric(18,2)` | Ya | null | DPP. Jasa medis bukan pegawai: 50% × bruto. Wajib untuk baris pajak baru | Ya |
+| `TaxRatePercent` | `numeric(9,4)` | Ya | null | Tarif efektif = `Amount / TaxBaseAmount × 100` untuk tarif progresif; tarif tunggal untuk baris ketik | Tidak |
+| `TaxPolicyVersion` | `varchar(50)` | Ya | null | Versi Kebijakan PPh yang dipakai (baris sistem) | Tidak |
+| `TaxCalculationJson` | `jsonb` | Ya | null | Rincian hitung dari mesin (metode, lapisan tarif, NPWP). **Tidak boleh** masuk custom logger | Ya |
+| `IsSystemCalculated` | `boolean` | Tidak | `false` | Baris yang dihitung sistem tidak dapat dibuat atau diubah klien | Tidak |
+| `IsReversal` | `boolean` | Tidak | `false` | Check: `IsReversal = true` ⇒ `ReversalOfDeductionId IS NOT NULL` | Tidak |
+| `ReversalOfDeductionId` | `uuid` | Ya | null | FK → `FinPaymentDeduction.Id`, `Restrict`; unique parsial `WHERE ReversalOfDeductionId IS NOT NULL` (satu baris dibalik sekali) | Tidak |
+| `TaxPeriodYear` | `integer` | Ya | null | Diisi saat `PAID` dari tanggal bayar (WIB); pembalik/pengganti menyalin masa baris asli | Tidak |
+| `TaxPeriodMonth` | `smallint` | Ya | null | Check 1–12 | Tidak |
+| `CorrectionReason` | `varchar(500)` | Ya | null | Wajib pada pembalik dan pengganti, 10–500 karakter (service) | Tidak |
+
+### X.3 Tabel yang dipakai apa adanya
+
+| Tabel | Pemilik | Kolom kunci yang dipakai | Model |
+|---|---|---|---|
+| `FinMedicalServicePayable` | Finance | `SourceMedicalServiceFeeId` (unik), `PayeeType`, `PayeeReferenceId`, `OutstandingAmount`, `PaidAmount`, `Status` | `Payable/Models/FinMedicalServicePayable.cs` |
+| `FinPaymentAllocation` | Finance | `MedicalServicePayableId`, `Amount` | `Payable/Models/FinPaymentAllocation.cs` |
+| `MdfFinanceHandoff` | Medical Fee | `Status` (`Created`), `HandoffKey`, `ServiceFeeId`, `PayeeType`, `PayeeReferenceId`, `PeriodCode`, `GrossAmount` | `medical-fee/erd/data-dictionary.md` bagian 9 dan 11 |
+| `PrlTax` | Payroll | `WorkforceProfileId`, `IsNpwpRegistered` | `Areas/Corporate/PayrollManagement/Models/PrlTax.cs` |
+| `PrlTaxPolicy` | Payroll | Versi aktif per tanggal, formula bukan pegawai | Lewat `PayrollTaxPolicyEngine` |

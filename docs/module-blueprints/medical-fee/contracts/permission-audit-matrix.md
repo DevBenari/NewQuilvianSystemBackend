@@ -139,3 +139,15 @@ melihat penghasilan siapa adalah pertanyaan yang cepat atau lambat akan ditanyak
 | Membuat penyerahan ke Finance manual | Hanya lahir dari persetujuan |
 | Mengubah `HandoffKey` | Merusak idempotensi di sisi Finance |
 | Membuka kembali periode `Closed` | Tidak ada jalan kembali; koreksi lewat `MdfServiceFeeAdjustment` |
+
+---
+
+## Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+| Tindakan | `[AccessPermission]` | Peran yang lazim | Audit (tanpa nama, tanpa nominal per orang) |
+|---|---|---|---|
+| Menyetujui periode (kini menetapkan jalur) | `MedicalFeePeriods:Approve` — tidak berubah | Penyetuju Medical Fee | `MedicalFee.Route.Determined`: id periode, jumlah per jalur, pelaku |
+| Alihkan Jasa Pegawai ke Payroll | `MedicalFeeHandoff:Manage` — action yang sudah ada | Pengelola penyerahan | `MedicalFee.Handoff.Withdrawn` per baris: id penyerahan, nomor hasil jasa, jalur baru, alasan, pelaku. Mode uji tidak menulis audit |
+| Melihat jalur bayar | Hak baca hasil jasa yang sudah ada | — | — |
+
+Tidak ada resource atau action baru di Medical Fee.

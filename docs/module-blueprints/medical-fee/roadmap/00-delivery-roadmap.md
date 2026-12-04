@@ -195,3 +195,16 @@ backend-nya ada dan keduanya tercantum sebagai MUST.
 | `F-14`, `F-15` | `MF-DEC-007` | `MDF-DES-017` | `MDF-STATE-1.0` §3 | 🟡 `BE-MDF-013` | ✅ `FE-MDF-003` | `T-64`..`T-70` | 🟡 BE Sebagian, ✅ FE Selesai 27 Oktober 2026 ([laporan BE](../task/report/backend/BE-MDF-013.md), [laporan FE](../task/report/frontend/FE-MDF-003.md)) |
 | `F-16` | `MF-DEC-005`, `008` | `MDF-DES-018` | `MDF-INTEGRATION-1.0` §7 | 🟡 `BE-MDF-014` | ✅ `FE-MDF-006` | `T-71`..`T-79` | 🟡 BE Sebagian, ✅ FE Selesai 27 Oktober 2026 ([laporan BE](../task/report/backend/BE-MDF-014.md), [laporan FE](../task/report/frontend/FE-MDF-006.md)) |
 | `F-17` | `MF-DEC-010` | `MDF-DES-011` | `MDF-PERM-1.0` §5 | 🟡 `BE-MDF-017` | ✅ `FE-MDF-004` | `T-80`..`T-84` | 🟡 BE Sebagian 27 Oktober 2026 ([laporan BE](../task/report/backend/BE-MDF-017.md)), ✅ FE Selesai 27 Oktober 2026 ([laporan FE](../task/report/frontend/FE-MDF-004.md)) |
+
+---
+
+## Revisi 6 (3 Desember 2026) — Urutan lintas modul slice "Jalur bayar jasa tenaga medis"
+
+| Gelombang | Roadmap | Task | Syarat rilis |
+|---|---|---|---|
+| `MVP-J1` | Medical Fee backend/frontend | `BE-MDF-020`..`025`, `FE-MDF-007`..`009` | Flag HR diperiksa; migration `BE-MDF-021` diterapkan; lalu **Alihkan Jasa Pegawai ke Payroll** dijalankan sekali |
+| `MVP-J2` | `payroll-management/payroll-gaji/roadmap/` | `PAY-BE-25`..`27`, `FE-PGJ-11`..`12` | `BE-MDF-021` diterapkan; komponen `MEDICAL_SERVICE_FEE` kena pajak |
+| `MVP-J3` | `finance-management/roadmap/` REV-25 | `BE-FIN-148`..`151`, `FE-FIN-108` | `BE-FIN-149` diterapkan; saklar intake dinyalakan **sesudah** pengalihan `MVP-J1` |
+| `MVP-J4` | `finance-management/roadmap/` REV-25 | `BE-FIN-152`..`155`, `FE-FIN-109`..`111` | Cara hitung bukan pegawai di Kebijakan PPh diputuskan (`FIN-OQ-152`) |
+
+`MVP-J2` dan `MVP-J3` boleh berjalan paralel. Task builder dijalankan satu per satu atas persetujuan task oleh pemilik.

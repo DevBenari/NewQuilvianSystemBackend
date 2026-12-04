@@ -1490,3 +1490,63 @@ Kedua task ikut paket rilis `MVP-19` bersama backend.
 | Layar Monitoring Sinkronisasi, pemetaan supplier, penyelesaian konflik | `POST-MVP`; menunggu `FIN-OQ-141`. `FIN-OQ-138` dan `FIN-OQ-144` sudah dijawab 10 November 2026 (`FIN-DEC-279`, `281`) |
 | Jest, `@testing-library`, atau config test baru | `rules/frontend/test-policy.md` |
 | Warna, ikon, dan susunan visual kolom | `DEV_DISCRETION` |
+
+---
+
+# AMENDMENT ROADMAP REV-25 — Frontend utang dan pembayaran jasa tenaga medis (Blueprint Revisi 24)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-25
+blueprint_revision: 24          # approved 2026-12-03
+contract_versions: [FIN-API-1.14]
+layar: 03-frontend-architecture.md bagian 28
+requirements: [FR-FIN-285..287, FR-FIN-289..291, FR-FIN-293, FR-FIN-294]
+release_wave: MVP-J3 (FE-FIN-108), MVP-J4 (FE-FIN-109..111)
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_frontend: FE-FIN-108..FE-FIN-111
+tanggal: 3 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat belum terpenuhi; tanpa
+tanda = belum disentuh. `[BE]` = task roadmap backend Finance (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+BE-FIN-150 [BE] ─> FE-FIN-108
+
+BE-FIN-153 [BE] ─> FE-FIN-109 ─┐
+                               │
+BE-FIN-154 [BE] ───────────────┴─> FE-FIN-110 ─┐
+                                               │
+BE-FIN-155 [BE] ───────────────────────────────┴─> FE-FIN-111
+```
+
+
+**Pemeriksaan konsistensi.** **6** pasangan prasyarat→task: `150→108`, `153→109`, `109→110`, `154→110`, `110→111`,
+`155→111` — sama dengan kolom `Dependency`. Setiap task frontend muncul tepat satu kali. Bebas siklus.
+`FE-FIN-109` mendahului `FE-FIN-110` karena keduanya mengubah form pembayaran yang sama.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | `BE-FIN-150` [BE] | `FE-FIN-108` |
+| 1 | `BE-FIN-153` [BE] | `FE-FIN-109` — paralel dengan `FE-FIN-108` |
+| 2 | `FE-FIN-109`, `BE-FIN-154` [BE] | `FE-FIN-110` |
+| 3 | `FE-FIN-110`, `BE-FIN-155` [BE] | `FE-FIN-111` |
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif (dev server dengan
+API uji atau API tiruan), `npm run lint` pada berkas yang disentuh, `npm run test:unit` untuk suite yang ada, dan `npm run
+build` atas instruksi pemilik. Test unit disarankan hanya untuk util murni baru (pembaca DTO pajak, penghitung tampilan
+DPP × tarif untuk isian potongan). Rupa tetap `DEV_DISCRETION`. Layar tidak menghitung PPh 21; nilai resmi dari backend.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| `FE-FIN-108` | Petugas AP melihat dan menerima utang jasa medis | `FR-FIN-285`..`287` | `FIN-API-1.14` Medical Service Payable; layar 28.2 Daftar dan Detail | `DataTable`, `Hero`, `AccessDeniedGate`, pola daftar utang supplier (`/finance/payable`) | Route `/finance/medical-service-payables` dan `[slug]`, view, hook, service, butir menu **Utang Jasa Medis** di Transaksi A/P **Baru**; `menu-items.jsx` **Diperbarui** | `BE-FIN-150` [BE] | (1) Butir menu dijaga `FinanceMedicalServicePayable : Read`. (2) Tombol Ambil Penyerahan menampilkan jumlah menunggu, dijaga `Intake`, tidak dapat ditekan dua kali, hasil diterima/gagal tampil. (3) Detail memuat item, buku mutasi, pembayaran. (4) Keadaan kosong dan gagal sesuai skema | Manual, lint | Kriteria terbukti |
+| `FE-FIN-109` | Potongan pajak supplier diisi dengan DPP dan tarif, nilainya otomatis | `FR-FIN-293` | Layar 28.2 form potongan supplier | Form potongan di `/finance/payment-ap` | Form potongan, util tampilan DPP × tarif **Diperbarui/Baru** | `BE-FIN-153` [BE] | (1) Pilihan PPh 23 dan PPh 4(2). (2) Jenis pajak menampilkan isian DPP dan Tarif; nilai terisi otomatis dan tidak dapat diketik. (3) Pesan 400 backend tampil apa adanya | Manual, lint, test unit util bila ditulis | Kriteria terbukti |
+| `FE-FIN-110` | Petugas membayar jasa tenaga medis dengan PPh 21 terhitung sistem | `FR-FIN-289`..`291` | `FIN-API-1.14` Payment + pratinjau; layar 28.2 form Jasa Tenaga Medis | Form pembayaran A/P | Form pembayaran (jenis, pilih penerima, pilih utang + nominal, baris PPh 21 baca-saja, rincian), service pratinjau **Diperbarui/Baru** | `FE-FIN-109`, `BE-FIN-154` [BE] | (1) Jenis Jasa Tenaga Medis. (2) Hanya utang milik penerima terpilih; nominal ≤ sisa. (3) Pratinjau dipanggil sesudah nominal berhenti berubah; nilai resmi dari respons simpan. (4) Baris PPh 21 tidak dapat diubah/dihapus. (5) 422 data NPWP → pesan dan Simpan nonaktif. (6) Contoh `JM-UAT-04` tampil benar | Manual dengan data uji, lint | `JM-UAT-04`..`06` lulus di layar |
+| `FE-FIN-111` | Supervisor dapat mengoreksi potongan pajak setelah dibayar | `FR-FIN-294` | `FIN-API-1.14` `correction`; layar 28.2 modal koreksi | Detail pembayaran yang ada; modal dasar | Modal Koreksi Potongan Pajak, tampilan baris dikoreksi/pembalik/pengganti **Baru/Diperbarui** | `FE-FIN-110`, `BE-FIN-155` [BE] | (1) Tombol hanya pada pembayaran `PAID`, baris pajak, dijaga `FinancePayment : CorrectTax`. (2) Hitung Ulang untuk baris sistem; DPP dan tarif untuk baris ketik. (3) Alasan 10–500 karakter. (4) Selisih tampil sebagai kelebihan atau kekurangan potong dengan arahan koreksi utang. (5) 409 → pesan + muat ulang. (6) Baris lama tetap tampil bertanda dikoreksi | Manual, lint | `JM-UAT-09`, `10` lulus di layar |

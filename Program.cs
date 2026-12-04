@@ -1927,6 +1927,7 @@ try
     builder.Services.AddScoped<MedicalFeeSharingRuleMatcher>();
     builder.Services.AddScoped<MedicalFeeServiceSourceAdapter>();
     builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
+    builder.Services.AddScoped<MedicalFeePaymentRouteResolver>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();

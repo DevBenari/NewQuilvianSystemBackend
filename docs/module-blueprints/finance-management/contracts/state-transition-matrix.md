@@ -973,3 +973,21 @@ untuk PO berstatus `APPROVED`, `PARTIALLY_RECEIVED`, `FULLY_RECEIVED`.
 
 `FULLY_RECEIVED` dapat kembali menjadi `PARTIALLY_RECEIVED` atau `APPROVED` bila GR BLM dibatalkan atau dikoreksi turun.
 PO lama tetap memakai rumus lama (total dipesan vs total diterima). Contoh angka: `02-backend-architecture.md` W.1.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Entitas | Dari | Ke | Pemicu | Syarat |
+|---|---|---|---|---|
+| `FinMedicalServicePayable` | (tidak ada) | `OUTSTANDING` | Intake penyerahan `Created` | Belum ada utang bersumber hasil jasa itu |
+| `FinMedicalServicePayable` | `OUTSTANDING`/`PARTIAL` | `PARTIAL` | Pembayaran `PAID` sebagian | Sisa > 0 |
+| `FinMedicalServicePayable` | `OUTSTANDING`/`PARTIAL` | `PAID` | Pembayaran `PAID` | Sisa = 0 |
+| `MdfFinanceHandoff` (milik Medical Fee) | `Created` | `Acknowledged` / `Failed` | Intake Finance lewat `AcknowledgeAsync` / `FailAsync` | `HandoffKey` cocok |
+| Baris PPh 21 sistem | Dihitung | Dibekukan | Pembayaran disetujui | — |
+| Baris potongan pajak | Aktif | Dikoreksi (turunan: ada pembalik yang menunjuknya) | Koreksi Potongan Pajak | Pembayaran `PAID`; belum pernah dikoreksi |
+
+Ilegal: utang `PAID` kembali `PARTIAL` lewat pembayaran; koreksi pada pembayaran `DRAFT`/`APPROVED`; koreksi kedua atas baris yang sama; intake penyerahan `Withdrawn`.

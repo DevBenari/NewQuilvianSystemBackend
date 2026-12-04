@@ -1697,3 +1697,16 @@ kontrak itu nanti, atau diubah lewat revisi bernomor:
 
 Tanpa isi per satuan dan kode satuan dasar, kiriman menjadi konflik `CONVERSION_UNRESOLVED`. Syarat ini dicatat pada
 `FIN-OQ-141` untuk Tim BLM.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Arah | Bentuk | Isi | Aturan |
+|---|---|---|---|
+| Medical Fee → Finance | Baca `MdfFinanceHandoff` + panggilan in-process `AcknowledgeAsync`/`FailAsync` | Penyerahan `Created` jalur `FINANCE_AP` | `MDF-INTEGRATION-1.2`; Finance tidak menulis tabel Medical Fee secara langsung |
+| Payroll → Finance | Panggilan in-process `PayrollTaxPolicyEngine` + baca `PrlTaxPolicy`, `PrlTax` | Formula PPh 21 bukan pegawai, tabel tarif, status NPWP | Finance tidak menyalin tarif; versi kebijakan disimpan per baris potongan |
+| Finance → Accounting | Outbox | `PENGAKUAN-HUTANG-DOKTER` (intake), `PEMBAYARAN-HUTANG-DOKTER` (bayar, termasuk porsi potongan pajak seperti pembayaran supplier); saldo `UTANG-JASA-MEDIS` dari mutasi | Kode sudah ada di katalog. Kejadian koreksi potongan menunggu `FIN-OQ-151`; barisnya ditulis, pengirimannya ditahan |

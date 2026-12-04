@@ -114504,6 +114504,16 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("UpdateDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("WithdrawReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("WithdrawnBy")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HandoffKey")
@@ -114522,7 +114532,9 @@ namespace QuilvianSystemBackend.Migrations
                         {
                             t.HasCheckConstraint("CK_MdfFinanceHandoff_Amount", "\"GrossAmount\" >= 0");
 
-                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed')");
+                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed','Withdrawn')");
+
+                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Withdrawn", "\"Status\" <> 'Withdrawn' OR (\"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawReason\" IS NOT NULL)");
                         });
                 });
 
@@ -114565,6 +114577,12 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("DeleteDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EmploymentStatusIdAtPeriodEnd")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EmploymentTypeIdAtPeriodEnd")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FeeNumber")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -114597,6 +114615,17 @@ namespace QuilvianSystemBackend.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasDefaultValue("Doctor");
+
+                    b.Property<string>("PaymentRoute")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("PaymentRouteDeterminedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PaymentRouteReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid");
@@ -114632,6 +114661,8 @@ namespace QuilvianSystemBackend.Migrations
 
                     b.HasIndex("PeriodId", "Status");
 
+                    b.HasIndex("Status", "PaymentRoute");
+
                     b.HasIndex("PayeeType", "PayeeReferenceId", "Status");
 
                     b.HasIndex("PeriodId", "PayeeType", "PayeeReferenceId")
@@ -114643,6 +114674,8 @@ namespace QuilvianSystemBackend.Migrations
                             t.HasCheckConstraint("CK_MdfServiceFee_Gross", "\"GrossAmount\" >= 0");
 
                             t.HasCheckConstraint("CK_MdfServiceFee_Maker", "\"VerifiedBy\" IS NULL OR \"ApprovedBy\" IS NULL OR \"VerifiedBy\" <> \"ApprovedBy\"");
+
+                            t.HasCheckConstraint("CK_MdfServiceFee_PaymentRoute", "\"PaymentRoute\" IS NULL OR \"PaymentRoute\" IN ('FINANCE_AP','PAYROLL','HELD')");
 
                             t.HasCheckConstraint("CK_MdfServiceFee_Status", "\"Status\" IN ('Calculated','Verified','Approved','HandedOff')");
 
