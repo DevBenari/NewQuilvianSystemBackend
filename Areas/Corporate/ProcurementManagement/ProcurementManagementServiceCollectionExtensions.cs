@@ -1,5 +1,6 @@
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Services;
+using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.MasterData.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Planning.Services;
 using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Request.Services;
@@ -38,6 +39,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             services.AddScoped<ProcurementMethodService>();
             services.AddScoped<ProcurementPackageDocumentTypeService>();
             services.AddScoped<ProcurementPackageDocumentRequirementService>();
+
+            // BE-PBJ-KP-002 — master kontrak dan pelaksanaan: aturan SPK/Kontrak (dipakai juga service kontrak untuk resolusi).
+            services.AddScoped<ProcurementContractTypeRuleService>();
 
             // BE-PBJ-004 — lampiran. Penyedia akses per jenis dokumen (IProcurementDocumentAccessProvider)
             // didaftarkan task pemilik dokumennya; tanpa penyedia, lampiran jenis itu ditolak (fail-closed).
@@ -136,6 +140,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             // Amandemen BE-PBJ-PS-013 — baca linimasa persetujuan penetapan; lampiran penetapan tetap tertutup.
             services.AddScoped<IProcurementDocumentAccessProvider, AwardApprovalAccessProvider>();
             services.AddScoped<IProcurementAttachmentCategoryPolicy, ProcurementSourcingAttachmentCategoryPolicy>();
+
+            // BE-PBJ-KP-004 — SPK/kontrak bagian baca dan draf dari paket ORDERED (PBJ-KP-INT 1.0 bagian 2); harga tertutup tanpa
+            // ProcurementContract : ReadPrice.
+            services.AddScoped<ProcurementContractService>();
 
             return services;
         }

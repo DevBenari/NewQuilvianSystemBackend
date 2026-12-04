@@ -75,7 +75,7 @@ Blok 5 — revisi 3, empat metode untuk `kontrak-pelaksanaan` (`PBJ-PS-INT` 1.2)
 ```text
 BE-PBJ-PS-013 ✅ ─┐
                   │
-BE-PBJ-PS-014 ✅ ─┴─> BE-PBJ-PS-017
+BE-PBJ-PS-014 ✅ ─┴─> BE-PBJ-PS-017 ✅
 ```
 
 `BE-PBJ-PS-017` ditunggu `BE-PBJ-KP-004` dan `BE-PBJ-KP-010` di `../../kontrak-pelaksanaan/roadmap/backend-roadmap.md`;
@@ -100,7 +100,7 @@ Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 4, blok 3: 5, blo
 | 13 | `BE-PBJ-PS-013` | `BE-PBJ-PS-014` ✅ — 30 November 2026 |
 | 14 | `BE-PBJ-PS-014` | `BE-PBJ-PS-015` ✅ |
 | 15 | `BE-PBJ-PS-007` | `BE-PBJ-PS-016` ✅ — 3 Desember 2026; revisi 2. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan; nomor gelombang mengikuti urutan penambahan, bukan kedalaman dependency |
-| 16 | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | `BE-PBJ-PS-017` — revisi 3. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan, paralel dengan gelombang 1–2 roadmap `kontrak-pelaksanaan` |
+| 16 | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | `BE-PBJ-PS-017` ✅ — revisi 3. Prasyaratnya sudah ✅, jadi boleh langsung dikerjakan, paralel dengan gelombang 1–2 roadmap `kontrak-pelaksanaan` |
 
 Rantainya sengaja lurus. Setiap tahap membutuhkan data tahap sebelumnya agar kriterianya dapat diuji lewat API: penawaran
 butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Frontend berjalan sejajar sejak master siap
@@ -144,7 +144,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | `BE-PBJ-PS-014` | Nomor PO tercatat; unit peminta melihat paketnya | `PBJ-DEC-011`, `079`, `080`; `PBJ-ASM-009`; FR-PS-050, 051 | API `purchase-order`, `request-summary`; VAL-145, 146 | — | Catat nomor PO (`ORDERED`), ringkasan paket per PR tanpa harga | `BE-PBJ-PS-013` | `AT-PS-50`, `51`; `request-summary` tanpa field harga | API, DB; aktor Unit Peminta | — | Kriteria + laporan | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-PS-014.md)) |
 | `BE-PBJ-PS-015` ✅ | Paket dapat dipecah dan dibatalkan | `PBJ-DEC-077`, `083`; FR-PS-015, 016 | API `split`, `cancel`; STATE §1; VAL-144, 147, 148 | `ProcurementBudgetCommitmentService.ReleaseAsync`, `ReleaseLinesAsync` (`BE-PBJ-PS-005`) | `ProcurementPackageSplitService`, aksi batal | `BE-PBJ-PS-014` | `AT-PS-52`, `53`, `54` | API, DB | Salinan penawaran/evaluasi saat pecah | Kriteria + laporan | ✅ ([laporan](../task/report/backend/BE-PBJ-PS-015.md)) |
 | `BE-PBJ-PS-016` | Server hanya menerima calon evaluator baru | `PBJ-DEC-107`; `PBJ-AC-037`; FR-PS-030; kesiapan `G-05` | API 1.2 `PUT /{id}/evaluators`; VAL 1.1 `PBJ-VAL-150`; PERM 1.1 §4; arsitektur §13 | Kueri calon `GetEvaluatorOptionsAsync` | Satu metode pemegang izin `Evaluate` untuk daftar calon dan penolakan; `UpdateEvaluatorsAsync` menolak akun baru bukan calon (422) | `BE-PBJ-PS-007` | `AT-PS-19`; regresi `AT-PS-30`, `E1`..`E4` | QBE, build, API + DB; aktor non-SuperAdmin, izin jabatan lewat API Akses Role lalu dikembalikan | Daftar calon dan penolakan wajib satu sumber; tanpa migration | Kriteria + regresi + laporan | ✅ 3 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-PS-016.md)) |
-| `BE-PBJ-PS-017` | `kontrak-pelaksanaan` membaca paket `ORDERED` dan mengubah komitmen penetapan lewat service pemilik | `PBJ-DEC-111`, `116`, `117`, `126`, `137`, `140`; `PBJ-CAP-034`, `035` | `PBJ-PS-INT` 1.2 bagian akhir; `PBJ-KP-INT` 1.0 §2 | Pembagian per sumber `AllocateAsync` di `ProcurementAwardService`, `ProcurementBudgetCommitmentService`, `ProcurementBudgetService.GetRemainingByCategoryAsync` | 4 metode publik di `ProcurementPackageService` dan `ProcurementAwardService`; pembagian komitmen satu sumber dengan penerap penetapan; tanpa endpoint dan migration | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | Kriteria kartu (1)–(4); regresi `AT-PS-40`, `45`, `52`..`54` | QBE, build, review kode, uji runtime regresi | Mengubah alur penetapan yang sudah ✅; dipakai `kontrak-pelaksanaan` | Kriteria + regresi + laporan | Belum dikerjakan |
+| `BE-PBJ-PS-017` ✅ | `kontrak-pelaksanaan` membaca paket `ORDERED` dan mengubah komitmen penetapan lewat service pemilik | `PBJ-DEC-111`, `116`, `117`, `126`, `137`, `140`; `PBJ-CAP-034`, `035` | `PBJ-PS-INT` 1.2 bagian akhir; `PBJ-KP-INT` 1.0 §2 | Pembagian per sumber `AllocateAsync` di `ProcurementAwardService`, `ProcurementBudgetCommitmentService`, `ProcurementBudgetService.GetRemainingByCategoryAsync` | 4 metode publik di `ProcurementPackageService` dan `ProcurementAwardService`; pembagian komitmen satu sumber dengan penerap penetapan; tanpa endpoint dan migration | `BE-PBJ-PS-013`, `BE-PBJ-PS-014` | Kriteria kartu (1)–(4); regresi `AT-PS-40`, `45`, `52`..`54` | QBE, build, review kode, uji runtime regresi | Mengubah alur penetapan yang sudah ✅; dipakai `kontrak-pelaksanaan` | Kriteria + regresi + laporan | **SELESAI 3 Desember 2026.** Empat metode `PBJ-PS-INT` 1.2 dan pembagian bersama `AllocateAmountsAsync`; tanpa endpoint dan migration. QBE Strict `PASS` 4 berkas; build pengguna `PASS` (DLL 3 Desember 2026 22.57); review kode terhadap kontrak selesai; uji runtime regresi 15/15 `PASS` (`AT-PS-40`, `41`, `44`, `45`, `46`, `52`..`55`; komitmen IGD 27.500.000 + Rawat Inap 13.750.000 identik). Fixture dan `Wfl` uji dibersihkan. Delta kontrak D-1..D-4 dicatat di laporan. ([laporan](../task/report/backend/BE-PBJ-PS-017.md)) |
 
 ## Kartu task
 
@@ -314,7 +314,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | DoD | Kriteria + regresi + laporan `task/report/backend/BE-PBJ-PS-016.md` |
 | **Status** | ✅ **SELESAI 3 Desember 2026.** `UpdateEvaluatorsAsync` menolak akun baru yang bukan calon (422 `PBJ-VAL-150`, menyebut namanya); evaluator lama tidak diperiksa ulang; daftar calon dan penolakan memakai satu metode `GetEvaluateHolderIdsAsync`. Tanpa migration. Build pengguna `PASS` (DLL 3 Desember 2026 11.23), QBE Strict `PASS` 2 berkas. Uji runtime 7184/`QuilvianNewDevSukma` 11/11 `PASS`: `AT-PS-19` (a)–(d), urutan pemeriksaan (409 `PBJ-VAL-090` dan 400 lebih dulu), pencabutan izin lewat API Akses Role, evaluator yang dilepas lalu ditambah lagi, 403 tanpa `Update`; regresi `E1`..`E4` amandemen `BE-PBJ-PS-007` tercakup. Dikecualikan dengan alasan: regresi `AT-PS-30` (service evaluasi tidak disentuh) dan layar `FE-PBJ-PS-003` (frontend tidak berubah). Fixture dan matriks `Wfl` uji dibersihkan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-016.md) |
 
-### `BE-PBJ-PS-017` — Empat metode untuk kontrak-pelaksanaan (revisi 3)
+### ✅ `BE-PBJ-PS-017` — Empat metode untuk kontrak-pelaksanaan (revisi 3)
 
 | Aspek | Isi |
 | --- | --- |
@@ -329,7 +329,7 @@ butuh RFQ terkirim, evaluasi butuh penawaran, penetapan butuh hasil evaluasi. Fr
 | Verifikasi | QBE Strict; build oleh pengguna; review kode; uji runtime regresi penetapan dan batal paket dengan matriks `Wfl` uji yang dicabut sesudahnya |
 | Risiko / pemilik | Menyentuh alur penetapan yang sudah ✅; bila pembagian penetapan dan realokasi memakai dua sumber, komitmen sesudah addendum bisa berbeda dari penetapan. Pemilik: builder backend; pemilik `pemilihan-penyedia` = pengguna sesi |
 | DoD | Kriteria + regresi + laporan `task/report/backend/BE-PBJ-PS-017.md` |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 3 Desember 2026.** Empat metode `PBJ-PS-INT` 1.2 dan pembagian bersama `AllocateAmountsAsync`; tanpa endpoint dan migration. QBE Strict `PASS` 4 berkas; build pengguna `PASS` (DLL 3 Desember 2026 22.57); review kode terhadap kontrak selesai; uji runtime regresi 15/15 `PASS` (`AT-PS-40`, `41`, `44`, `45`, `46`, `52`..`55`; komitmen IGD 27.500.000 + Rawat Inap 13.750.000 identik). Fixture dan `Wfl` uji dibersihkan. Delta kontrak D-1..D-4 dicatat di laporan. Laporan: [laporan](../task/report/backend/BE-PBJ-PS-017.md) |
 
 ## Tidak masuk roadmap ini
 

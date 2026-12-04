@@ -474,3 +474,62 @@ public sealed class PackageRequestSummary
     public string? PurchaseOrderNumber { get; set; }
     public DateTimeOffset? PurchaseOrderRecordedAt { get; set; }
 }
+
+// =====================================================================================
+// BE-PBJ-PS-017 — data paket "Sudah Dipesan" untuk kontrak-pelaksanaan (PBJ-PS-INT 1.2; PBJ-KP-INT 1.0 bagian 2).
+//
+// Bukan DTO endpoint: dipakai service kontrak di server. Harga selalu terisi; penutupan harga bagi pengguna tanpa izin baca
+// harga menjadi tugas kontrak-pelaksanaan (PBJ-DEC-131). Nilai tidak boleh masuk payload logger.
+// =====================================================================================
+
+/// <summary>
+/// Salinan paket <c>ORDERED</c> sebagai dasar SPK/kontrak (PBJ-DEC-111, 115). Contoh: PKT-000012, PO-BLM-2027-0031, penetapan
+/// Rp 41.250.000 ke PT Sehat Medika, satu barang 15 kursi roda Rp 2.750.000, unit IGD dan Rawat Inap.
+/// </summary>
+public sealed class OrderedPackageSnapshot
+{
+    public Guid PackageId { get; set; }
+    public string? PackageNumber { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int FiscalYear { get; set; }
+    public Guid? MethodId { get; set; }
+    public string ProcurementTypeCode { get; set; } = string.Empty;
+    public string? PurchaseOrderNumber { get; set; }
+    public Guid AwardId { get; set; }
+    public decimal AwardTotal { get; set; }
+    public Guid SupplierId { get; set; }
+    public List<OrderedPackageItemSnapshot> Items { get; set; } = new();
+
+    /// <summary>Unit sumber yang barisnya masih berada di paket (sumber tidak dilepas).</summary>
+    public List<Guid> DepartmentIds { get; set; } = new();
+}
+
+/// <summary>Satu barang paket beserta harga akhir penawaran terpilih (termasuk PPN, PBJ-DEC-084).</summary>
+public sealed class OrderedPackageItemSnapshot
+{
+    public Guid PackageItemId { get; set; }
+    public Guid ItemId { get; set; }
+    public string ItemName { get; set; } = string.Empty;
+    public string? MeasurementName { get; set; }
+    public string? Specification { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal FinalUnitPrice { get; set; }
+    public decimal LineAmount { get; set; }
+}
+
+/// <summary>Ringkasan paket <c>ORDERED</c> untuk daftar "paket siap kontrak", tanpa harga.</summary>
+public sealed class OrderedPackageListItem
+{
+    public Guid PackageId { get; set; }
+    public string? PackageNumber { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int FiscalYear { get; set; }
+    public string ProcurementTypeCode { get; set; } = string.Empty;
+    public string ProcurementTypeName { get; set; } = string.Empty;
+    public string? MethodName { get; set; }
+    public string? PurchaseOrderNumber { get; set; }
+    public DateTimeOffset? PurchaseOrderRecordedAt { get; set; }
+    public Guid SupplierId { get; set; }
+    public string SupplierName { get; set; } = string.Empty;
+    public List<string> DepartmentNames { get; set; } = new();
+}

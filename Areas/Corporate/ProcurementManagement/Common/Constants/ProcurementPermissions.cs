@@ -48,6 +48,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string SourcingModuleCode = "CORPORATE_PROCUREMENT_MANAGEMENT_SOURCING";
         public const string SourcingModuleName = "Corporate Procurement Management Sourcing";
 
+        /// <summary>Kode modul layar Akses Role untuk kontrak dan pelaksanaan (BE-PBJ-KP-001, PBJ-KP-PERM 1.0).</summary>
+        public const string ContractModuleCode = "CORPORATE_PROCUREMENT_MANAGEMENT_CONTRACT";
+        public const string ContractModuleName = "Corporate Procurement Management Contract";
+
         public const string ReadAction = "Read";
         public const string CreateAction = "Create";
         public const string UpdateAction = "Update";
@@ -125,5 +129,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string ProcurementMethodResource = "ProcurementMethod";
         public const string PackageDocumentTypeResource = "ProcurementPackageDocumentType";
         public const string PackageDocumentRequirementResource = "ProcurementPackageDocumentRequirement";
+
+        // Kontrak dan pelaksanaan (BE-PBJ-KP-001, PBJ-KP-PERM 1.0 bagian 2). Aksi khusus (Monitor, Complete, Terminate,
+        // Close, ReadPrice) didaftarkan oleh task yang membuat endpoint-nya.
+        public const string ContractResource = "ProcurementContract";
+        public const string ContractAddendumResource = "ProcurementContractAddendum";
+        public const string InspectionResource = "ProcurementInspection";
+        public const string NonConformanceResource = "ProcurementNonConformance";
+        public const string ContractTypeRuleResource = "ProcurementContractTypeRule";
     }
 }

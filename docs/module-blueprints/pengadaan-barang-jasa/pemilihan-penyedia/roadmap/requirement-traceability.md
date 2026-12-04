@@ -28,7 +28,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 - `BE-PBJ-PS-014` ✅ — catat nomor PO BLM (paket `AWARDED` → `ORDERED`, nomor unik antar paket) dan ringkasan paket per baris PR tanpa harga untuk Unit Peminta; cabut penetapan sesudah PO ditolak; uji runtime 13/14 + susulan `T-11b` `PASS` (`AT-PS-50`, `51`; butir gagal `T-11` adalah hak akses fixture skrip); laporan [BE-PBJ-PS-014](../task/report/backend/BE-PBJ-PS-014.md).
 - `BE-PBJ-PS-015` ✅ — pecah dan batal paket; uji runtime 6/6 `PASS`; laporan [BE-PBJ-PS-015](../task/report/backend/BE-PBJ-PS-015.md).
 - `BE-PBJ-PS-016` ✅ (revisi 2, `PBJ-DEC-107`) — server menolak evaluator baru yang bukan calon (422 `PBJ-VAL-150`); uji runtime 11/11 `PASS` (`AT-PS-19`); laporan [BE-PBJ-PS-016](../task/report/backend/BE-PBJ-PS-016.md).
-- `BE-PBJ-PS-017` (revisi 3, `PBJ-DEC-140`) — belum dikerjakan; empat metode `PBJ-PS-INT` 1.2 untuk `kontrak-pelaksanaan`.
+- `BE-PBJ-PS-017` ✅ (revisi 3, `PBJ-DEC-140`) — **SELESAI 3 Desember 2026.** Empat metode `PBJ-PS-INT` 1.2 dan pembagian bersama `AllocateAmountsAsync`; tanpa endpoint dan migration. QBE Strict `PASS` 4 berkas; build pengguna `PASS` (DLL 3 Desember 2026 22.57); review kode terhadap kontrak selesai; uji runtime regresi 15/15 `PASS` (`AT-PS-40`, `41`, `44`, `45`, `46`, `52`..`55`; komitmen IGD 27.500.000 + Rawat Inap 13.750.000 identik). Fixture dan `Wfl` uji dibersihkan. Delta kontrak D-1..D-4 dicatat di laporan. Laporan [BE-PBJ-PS-017](../task/report/backend/BE-PBJ-PS-017.md).
 
 ## 1. Functional requirement → task
 
@@ -99,7 +99,7 @@ Kolom **Bukti** merujuk `testing/acceptance-test-matrix.md` (`AT-PS-*`) dan `04-
 | `PBJ-ASM-007` (dokumen wajib persiapan) | `BE-PBJ-PS-001` ✅, `007` ✅, `008` ✅ |
 | `PBJ-ASM-008` (nomor `PKT`/`RFQ`) | `BE-PBJ-PS-001` ✅, `008` ✅ (`PKT`), `009` ✅ (`RFQ`) |
 | `PBJ-ASM-009` (nomor PO BLM) | `BE-PBJ-PS-014` ✅ |
-| `PBJ-DEC-140` (`PBJ-PS-INT` 1.2: `GetOrderedAsync`, `ListOrderedAsync`, `PreviewCommitmentReallocationAsync`, `ReallocateCommitmentAsync`) | `BE-PBJ-PS-017` (revisi 3); dipakai `BE-PBJ-KP-004`, `010`, `011` |
+| `PBJ-DEC-140` (`PBJ-PS-INT` 1.2: `GetOrderedAsync`, `ListOrderedAsync`, `PreviewCommitmentReallocationAsync`, `ReallocateCommitmentAsync`) | `BE-PBJ-PS-017` ✅ (revisi 3); dipakai `BE-PBJ-KP-004`, `010`, `011` |
 
 ## 3. Matriks uji → task
 

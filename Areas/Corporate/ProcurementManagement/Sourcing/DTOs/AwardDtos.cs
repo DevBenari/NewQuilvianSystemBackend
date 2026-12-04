@@ -172,6 +172,47 @@ public sealed class PackageAwardSummaryResponse
     public decimal? AwardTotal { get; set; }
 }
 
+/// <summary>
+/// Pratinjau komitmen penetapan sesudah nilai per barang berubah (BE-PBJ-PS-017; PBJ-PS-INT 1.2; PBJ-DEC-116, 137). Bukan DTO
+/// endpoint: dipakai service addendum <c>kontrak-pelaksanaan</c>. Contoh: addendum +10% kursi roda → IGD Rp 27.500.000 menjadi
+/// Rp 30.250.000; sisa pagu IGD Rp 1.000.000 → kenaikan Rp 2.750.000 melewati sisa, <c>ExceedsAny = true</c>.
+/// </summary>
+public sealed class CommitmentReallocationPreview
+{
+    public Guid AwardId { get; set; }
+    public decimal CurrentTotal { get; set; }
+    public decimal NewTotal { get; set; }
+    public List<CommitmentReallocationLine> Lines { get; set; } = new();
+
+    /// <summary>Sekurang-kurangnya satu garis pagu terlewati (PBJ-DEC-137: cukup satu garis).</summary>
+    public bool ExceedsAny { get; set; }
+}
+
+/// <summary>Satu garis pagu (tahun, unit, kategori, sumber dana) pada pratinjau komitmen.</summary>
+public sealed class CommitmentReallocationLine
+{
+    public int FiscalYear { get; set; }
+    public Guid DepartmentId { get; set; }
+    public string DepartmentName { get; set; } = string.Empty;
+    public Guid ItemCategoryId { get; set; }
+    public string ItemCategoryName { get; set; } = string.Empty;
+    public Guid FundSourceId { get; set; }
+    public string FundSourceName { get; set; } = string.Empty;
+
+    /// <summary><c>false</c> bila garis pagu berlaku belum ada; realokasi akan gagal sampai pagu disusun (pola PBJ-DEC-094).</summary>
+    public bool HasBudgetLine { get; set; }
+
+    /// <summary>Komitmen aktif penetapan ini pada garis tersebut sekarang.</summary>
+    public decimal CurrentAmount { get; set; }
+    public decimal NewAmount { get; set; }
+
+    /// <summary>Sisa pagu garis sesudah seluruh komitmen aktif, termasuk komitmen penetapan ini (0 bila garis belum ada).</summary>
+    public decimal RemainingBudget { get; set; }
+
+    /// <summary>Kenaikan (<c>NewAmount − CurrentAmount</c>) lebih besar dari <see cref="RemainingBudget"/>.</summary>
+    public bool Exceeds { get; set; }
+}
+
 /// <summary>Metadata saringan daftar penetapan.</summary>
 public sealed class AwardFilterMetadataResponse
 {

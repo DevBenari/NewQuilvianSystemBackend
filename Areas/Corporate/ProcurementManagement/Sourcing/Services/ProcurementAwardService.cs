@@ -35,6 +35,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Sourcing.S
 /// (PBJ-DEC-094). Contoh <c>AT-PS-44</c>: Rp 41.250.000 untuk IGD 10 + Rawat Inap 5 → Rp 27.500.000 dan Rp 13.750.000.
 /// Dikembalikan → <c>RETURNED</c>; ditolak → <c>REJECTED</c>; ditarik → <c>WITHDRAWN</c>; paket kembali <c>EVALUATION</c>.</para>
 /// <para><b>Cabut</b> penetapan disetujui sebelum nomor PO (PBJ-DEC-093): komitmen dilepas, paket kembali <c>EVALUATION</c>.</para>
+/// <para><b>Untuk <c>kontrak-pelaksanaan</c></b> (BE-PBJ-PS-017; PBJ-PS-INT 1.2): pratinjau dan realokasi komitmen sesudah
+/// addendum atau pemutusan memakai aturan pembagian yang sama (<c>AllocateAmountsAsync</c>), tanpa mengubah status penetapan.</para>
 /// </remarks>
 public sealed class ProcurementAwardService
 {
@@ -70,6 +72,7 @@ public sealed class ProcurementAwardService
     private readonly ProcurementApprovalGateway _approvalGateway;
     private readonly WorkflowReferenceLifecycleService _lifecycleService;
     private readonly ProcurementBudgetCommitmentService _commitmentService;
+    private readonly ProcurementBudgetService _budgetService;
     private readonly ProcurementDocumentHistoryWriter _historyWriter;
     private readonly AccessPermissionService _accessPermissionService;
     private readonly LoggerService _loggerService;
@@ -81,6 +84,7 @@ public sealed class ProcurementAwardService
         ProcurementApprovalGateway approvalGateway,
         WorkflowReferenceLifecycleService lifecycleService,
         ProcurementBudgetCommitmentService commitmentService,
+        ProcurementBudgetService budgetService,
         ProcurementDocumentHistoryWriter historyWriter,
         AccessPermissionService accessPermissionService,
         LoggerService loggerService)
@@ -91,6 +95,7 @@ public sealed class ProcurementAwardService
         _approvalGateway = approvalGateway;
         _lifecycleService = lifecycleService;
         _commitmentService = commitmentService;
+        _budgetService = budgetService;
         _historyWriter = historyWriter;
         _accessPermissionService = accessPermissionService;
         _loggerService = loggerService;
@@ -439,6 +444,104 @@ public sealed class ProcurementAwardService
         return null;
     }
 
+    // ------------------------------------------------------------------ untuk kontrak-pelaksanaan (PBJ-PS-INT 1.2)
+
+    /// <summary>
+    /// Pratinjau komitmen penetapan bila nilai per barang paket berubah, tanpa menulis apa pun (BE-PBJ-PS-017; PBJ-PS-INT 1.2;
+    /// PBJ-DEC-116, 137). Pembagian sama persis dengan penerap penetapan. Satu garis melewati pagu bila kenaikannya
+    /// (<c>baru − sekarang</c>) lebih besar dari sisa pagu garis itu sesudah seluruh komitmen aktif; setara dengan "komitmen baru
+    /// > pagu berlaku − komitmen aktif lain". Contoh: IGD Rp 27.500.000 → Rp 30.250.000 dengan sisa Rp 1.000.000 → melewati.
+    /// </summary>
+    /// <param name="amountByPackageItemId">Nilai baru (termasuk PPN) untuk setiap barang paket; 0 bila barang tidak ada lagi.</param>
+    public async Task<CommitmentReallocationPreview> PreviewCommitmentReallocationAsync(
+        Guid awardId, IReadOnlyDictionary<Guid, decimal> amountByPackageItemId, CancellationToken cancellationToken)
+    {
+        var (award, package) = await LoadOrderedAwardAsync(awardId, cancellationToken);
+        var amounts = await NormalizeAmountsAsync(package.Id, amountByPackageItemId, cancellationToken);
+        var allocations = await AllocateAmountsAsync(package.Id, package.FiscalYear, amounts, amounts.Sum(x => x.Amount), cancellationToken);
+        var current = await ActiveCommitmentsAsync(award.Id, cancellationToken);
+
+        var departmentIds = allocations.Keys.Select(k => k.DepartmentId).Distinct().ToList();
+        var categoryIds = allocations.Keys.Select(k => k.ItemCategoryId).Distinct().ToList();
+        var fundIds = allocations.Keys.Select(k => k.FundSourceId).Distinct().ToList();
+        var departments = await _dbContext.MstDepartments.AsNoTracking().Where(x => departmentIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.DepartmentName, cancellationToken);
+        var categories = await _dbContext.MstProcurementItemCategories.AsNoTracking().Where(x => categoryIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.CategoryName, cancellationToken);
+        var funds = await _dbContext.MstProcurementFundSources.AsNoTracking().Where(x => fundIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.FundSourceName, cancellationToken);
+
+        var preview = new CommitmentReallocationPreview { AwardId = award.Id, CurrentTotal = current.Values.Sum() };
+        foreach (var (key, newAmount) in allocations.OrderBy(x => departments.GetValueOrDefault(x.Key.DepartmentId), StringComparer.CurrentCulture))
+        {
+            var lineage = await _commitmentService.FindCurrentLineageAsync(
+                key.FiscalYear, key.DepartmentId, key.ItemCategoryId, key.FundSourceId, cancellationToken);
+            var currentAmount = lineage.HasValue ? current.GetValueOrDefault(lineage.Value) : 0m;
+            var remaining = lineage.HasValue
+                ? (await _budgetService.GetRemainingByCategoryAsync(
+                    key.FiscalYear, key.DepartmentId, key.FundSourceId, [key.ItemCategoryId], cancellationToken))[key.ItemCategoryId]
+                : 0m;
+            var increase = newAmount - currentAmount;
+            preview.Lines.Add(new CommitmentReallocationLine
+            {
+                FiscalYear = key.FiscalYear,
+                DepartmentId = key.DepartmentId,
+                DepartmentName = departments.GetValueOrDefault(key.DepartmentId) ?? string.Empty,
+                ItemCategoryId = key.ItemCategoryId,
+                ItemCategoryName = categories.GetValueOrDefault(key.ItemCategoryId) ?? string.Empty,
+                FundSourceId = key.FundSourceId,
+                FundSourceName = funds.GetValueOrDefault(key.FundSourceId) ?? string.Empty,
+                HasBudgetLine = lineage.HasValue,
+                CurrentAmount = currentAmount,
+                NewAmount = newAmount,
+                RemainingBudget = remaining,
+                Exceeds = increase > 0 && increase > remaining
+            });
+        }
+
+        preview.NewTotal = preview.Lines.Sum(x => x.NewAmount);
+        preview.ExceedsAny = preview.Lines.Exists(x => x.Exceeds);
+        return preview;
+    }
+
+    /// <summary>
+    /// Menulis komitmen <c>PBJ_PACKAGE_AWARD</c> baru sesudah addendum disetujui atau kontrak diputus (BE-PBJ-PS-017;
+    /// PBJ-PS-INT 1.2; PBJ-DEC-117, 126). Pembagian sama dengan penerap penetapan; komitmen per garis diperbarui lewat
+    /// <see cref="ProcurementBudgetCommitmentService.CommitAsync"/>, dan garis lama yang tidak lagi menerima bagian dijadikan 0.
+    /// <b>Ikut transaksi pemanggil</b>: tidak memanggil <c>SaveChanges</c>. Mengembalikan <c>null</c> bila berhasil, atau pesan
+    /// galat tanpa perubahan apa pun bila garis pagu salah satu sumber belum ada (pola PBJ-DEC-094). Contoh pemutusan: 5 dari 15
+    /// kursi roda diterima, nilai baru Rp 13.750.000 → IGD Rp 9.166.666,67 dan Rawat Inap Rp 4.583.333,33.
+    /// </summary>
+    /// <param name="amountByPackageItemId">Nilai baru (termasuk PPN) untuk setiap barang paket; 0 bila barang tidak ada lagi.</param>
+    public async Task<string?> ReallocateCommitmentAsync(
+        Guid awardId, IReadOnlyDictionary<Guid, decimal> amountByPackageItemId, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var (award, package) = await LoadOrderedAwardAsync(awardId, cancellationToken);
+        var amounts = await NormalizeAmountsAsync(package.Id, amountByPackageItemId, cancellationToken);
+        var allocations = await AllocateAmountsAsync(package.Id, package.FiscalYear, amounts, amounts.Sum(x => x.Amount), cancellationToken);
+
+        var missing = new List<string>();
+        var lineages = new Dictionary<AllocationKey, Guid>();
+        foreach (var key in allocations.Keys)
+        {
+            var lineage = await _commitmentService.FindCurrentLineageAsync(key.FiscalYear, key.DepartmentId, key.ItemCategoryId, key.FundSourceId, cancellationToken);
+            if (lineage.HasValue) lineages[key] = lineage.Value;
+            else missing.Add(await DescribeAsync(key, cancellationToken));
+        }
+        if (missing.Count > 0)
+            return Truncate($"Komitmen pagu penetapan belum dapat diperbarui: {string.Join("; ", missing)}. Susun pagunya lalu sinkron ulang.");
+
+        foreach (var (key, amount) in allocations)
+            await _commitmentService.CommitAsync(lineages[key], ProcurementDocumentTypes.PackageAward, award.Id, amount, actorUserId, cancellationToken);
+
+        // Garis yang dulu menerima komitmen penetapan ini tetapi tidak lagi masuk pembagian (mis. garis keturunan pagu berganti)
+        // dijadikan 0 supaya jumlah komitmen aktif paket tetap sama dengan nilai baru.
+        var touched = lineages.Values.ToHashSet();
+        foreach (var stale in (await ActiveCommitmentsAsync(award.Id, cancellationToken)).Keys.Where(k => !touched.Contains(k)))
+            await _commitmentService.CommitAsync(stale, ProcurementDocumentTypes.PackageAward, award.Id, 0m, actorUserId, cancellationToken);
+        return null;
+    }
+
     /// <summary>
     /// Menerapkan persetujuan. Mengembalikan pesan galat bila belum dapat diterapkan (garis pagu belum ada), atau <c>null</c> bila
     /// penetapan berpindah ke <c>APPROVED</c>/<c>NOT_APPLIED</c>.
@@ -646,42 +749,107 @@ public sealed class ProcurementAwardService
             .Where(l => l.QuotationId == award.QuotationId && !l.IsDelete)
             .Select(l => new { l.PackageItemId, l.LineAmount })
             .ToListAsync(cancellationToken);
+        return await AllocateAmountsAsync(
+            package.Id, package.FiscalYear, lines.Select(l => (PackageItemId: l.PackageItemId, Amount: l.LineAmount)).ToList(), award.AwardTotal,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Satu-satunya aturan pembagian nilai ke garis pagu, dipakai penerap penetapan dan realokasi (BE-PBJ-PS-017; PBJ-PS-INT 1.2):
+    /// nilai tiap barang dibagi ke sumbernya menurut kuantitas (2 desimal), sisa pembulatan ke sumber terakhir, lalu dijumlah per
+    /// garis pagu. Selisih terhadap <paramref name="total"/> ditempel ke garis terakhir. Barang bernilai 0 tetap menghasilkan garis
+    /// bernilai 0, sehingga komitmen lama garis itu ikut diperbarui.
+    /// </summary>
+    private async Task<Dictionary<AllocationKey, decimal>> AllocateAmountsAsync(
+        Guid packageId, int fiscalYear, IReadOnlyList<(Guid PackageItemId, decimal Amount)> amounts, decimal total,
+        CancellationToken cancellationToken)
+    {
         var items = await _dbContext.PrcPackageItems.AsNoTracking()
-            .Where(i => i.PackageId == package.Id && !i.IsDelete)
+            .Where(i => i.PackageId == packageId && !i.IsDelete)
             .Select(i => new { i.Id, i.ItemCategoryId })
             .ToDictionaryAsync(i => i.Id, i => i.ItemCategoryId, cancellationToken);
         var sources = await _dbContext.PrcPackageItemSources.AsNoTracking()
-            .Where(s => !s.IsDelete && !s.IsReleased && s.PackageItem!.PackageId == package.Id && !s.PackageItem.IsDelete)
+            .Where(s => !s.IsDelete && !s.IsReleased && s.PackageItem!.PackageId == packageId && !s.PackageItem.IsDelete)
             .OrderBy(s => s.CreateDateTime).ThenBy(s => s.Id)
             .Select(s => new { s.PackageItemId, s.DepartmentId, s.FundSourceId, s.Quantity })
             .ToListAsync(cancellationToken);
 
         var result = new Dictionary<AllocationKey, decimal>();
         AllocationKey? lastKey = null;
-        foreach (var line in lines)
+        foreach (var (packageItemId, amount) in amounts)
         {
-            var itemSources = sources.Where(s => s.PackageItemId == line.PackageItemId).ToList();
+            var itemSources = sources.Where(s => s.PackageItemId == packageItemId).ToList();
             var totalQuantity = itemSources.Sum(s => s.Quantity);
-            if (itemSources.Count == 0 || totalQuantity <= 0 || !items.TryGetValue(line.PackageItemId, out var categoryId)) continue;
+            if (itemSources.Count == 0 || totalQuantity <= 0 || !items.TryGetValue(packageItemId, out var categoryId)) continue;
             var allocated = 0m;
             for (var i = 0; i < itemSources.Count; i++)
             {
                 var source = itemSources[i];
                 var share = i == itemSources.Count - 1
-                    ? line.LineAmount - allocated
-                    : Math.Round(line.LineAmount * source.Quantity / totalQuantity, 2, MidpointRounding.AwayFromZero);
+                    ? amount - allocated
+                    : Math.Round(amount * source.Quantity / totalQuantity, 2, MidpointRounding.AwayFromZero);
                 allocated += share;
-                var key = new AllocationKey(package.FiscalYear, source.DepartmentId, categoryId, source.FundSourceId);
+                var key = new AllocationKey(fiscalYear, source.DepartmentId, categoryId, source.FundSourceId);
                 result[key] = result.GetValueOrDefault(key) + share;
                 lastKey = key;
             }
         }
 
-        // Penjaga: jumlah pembagian = nilai penetapan (pembulatan ke sumber terakhir).
-        var difference = award.AwardTotal - result.Values.Sum();
+        // Penjaga: jumlah pembagian = total (pembulatan ke sumber terakhir).
+        var difference = total - result.Values.Sum();
         if (difference != 0 && lastKey.HasValue) result[lastKey.Value] += difference;
         return result;
     }
+
+    /// <summary>
+    /// Penetapan disetujui pada paket <c>ORDERED</c> beserta paketnya; dasar pratinjau dan realokasi. Penetapan atau paket dalam
+    /// status lain adalah kesalahan pemanggil, bukan aturan bisnis yang dijawab ke pengguna.
+    /// </summary>
+    private async Task<(PrcPackageAward Award, PrcPackage Package)> LoadOrderedAwardAsync(Guid awardId, CancellationToken cancellationToken)
+    {
+        var award = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == awardId && !x.IsDelete, cancellationToken)
+            ?? throw new KeyNotFoundException("Penetapan tidak ditemukan.");
+        var package = await _dbContext.PrcPackages.AsNoTracking()
+            .FirstAsync(x => x.Id == award.PackageId, cancellationToken);
+        if (award.Status != ProcurementStatuses.Award.Approved || package.Status != ProcurementStatuses.Package.Ordered)
+            throw new InvalidOperationException(
+                $"Komitmen hanya dapat dihitung ulang untuk penetapan Disetujui pada paket Sudah Dipesan (penetapan {LabelOf(award.Status)}, paket {ProcurementPackageService.LabelOf(package.Status)}).");
+        return (award, package);
+    }
+
+    /// <summary>
+    /// Nilai baru per barang wajib lengkap untuk setiap barang paket (0 bila barang tidak lagi diterima), tanpa barang asing dan
+    /// tanpa nilai negatif; dibulatkan 2 desimal dan diurutkan menurut nomor baris supaya pembagian deterministik.
+    /// </summary>
+    private async Task<List<(Guid PackageItemId, decimal Amount)>> NormalizeAmountsAsync(
+        Guid packageId, IReadOnlyDictionary<Guid, decimal> amountByPackageItemId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(amountByPackageItemId);
+        var itemIds = await _dbContext.PrcPackageItems.AsNoTracking()
+            .Where(i => i.PackageId == packageId && !i.IsDelete)
+            .OrderBy(i => i.LineNo)
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken);
+        if (amountByPackageItemId.Keys.Any(id => !itemIds.Contains(id)))
+            throw new ArgumentException("Nilai baru memuat barang yang bukan milik paket penetapan ini.", nameof(amountByPackageItemId));
+        if (itemIds.Any(id => !amountByPackageItemId.ContainsKey(id)))
+            throw new ArgumentException("Nilai baru wajib diisi untuk setiap barang paket (0 bila tidak ada lagi).", nameof(amountByPackageItemId));
+        if (amountByPackageItemId.Values.Any(v => v < 0))
+            throw new ArgumentOutOfRangeException(nameof(amountByPackageItemId), "Nilai baru per barang tidak boleh negatif.");
+        return itemIds
+            .Select(id => (PackageItemId: id, Amount: Math.Round(amountByPackageItemId[id], 2, MidpointRounding.AwayFromZero)))
+            .ToList();
+    }
+
+    /// <summary>Komitmen aktif penetapan per garis keturunan pagu.</summary>
+    private async Task<Dictionary<Guid, decimal>> ActiveCommitmentsAsync(Guid awardId, CancellationToken cancellationToken) =>
+        (await _dbContext.PrcBudgetCommitments.AsNoTracking()
+            .Where(c => c.SourceDocumentType == ProcurementDocumentTypes.PackageAward && c.SourceDocumentId == awardId && c.IsActive && !c.IsDelete)
+            .Select(c => new { c.BudgetLineageKey, c.Amount })
+            .ToListAsync(cancellationToken))
+        .GroupBy(c => c.BudgetLineageKey)
+        .ToDictionary(g => g.Key, g => g.Sum(c => c.Amount));
 
     private async Task<string> DescribeAsync(AllocationKey key, CancellationToken cancellationToken)
     {

@@ -12,8 +12,22 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (3 Desember 2026):** 0 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
-`BE-PBJ-PS-017` [PS] juga belum dikerjakan.
+**Status task (4 Desember 2026):** 4 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
+`BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
+
+- `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
+  diterapkan pemilik) dan snapshot; QBE Strict `PASS` 14 berkas; build `PASS`; `AT-KP-60`, `61`, `62` (master), `64` `PASS`. Laporan [BE-PBJ-KP-001](../task/report/backend/BE-PBJ-KP-001.md).
+- `BE-PBJ-KP-002` ✅ — sembilan endpoint master aturan SPK/Kontrak, tumpang tindih per metode, resolusi aturan; QBE Strict
+  `PASS` 4 berkas; uji runtime 12/12 `PASS` (`UAT-KP-01`). Resolusi aturan terbukti runtime di `BE-PBJ-KP-004` (Rp 28.975.000 →
+  `SPK_CONTOH`; tanpa aturan aktif → 422 `PBJ-VAL-163`).
+  Laporan [BE-PBJ-KP-002](../task/report/backend/BE-PBJ-KP-002.md).
+- `BE-PBJ-KP-003` ✅ — 14 tabel `Contract` (model, konfigurasi, migration `AddProcurementContract` susun tangan, diterapkan
+  pemilik, snapshot); QBE Strict `PASS` 33 berkas; build `PASS`; `AT-KP-61`, `62` `PASS`; uji batasan rollback 4/4 `PASS`.
+  Laporan [BE-PBJ-KP-003](../task/report/backend/BE-PBJ-KP-003.md).
+- `BE-PBJ-KP-004` ✅ — kontrak draf: delapan endpoint baca dan draf, salinan paket `ORDERED`, `PBJ-VAL-160`..`166`, cakupan
+  unit, nilai tertutup, penanda `ReadAllUnits`/`ReadPrice`, hapus aturan terpakai `PBJ-VAL-071`; QBE Strict `PASS` 8 berkas;
+  build pengguna `PASS`; uji runtime 19/19 `PASS` (`AT-KP-01`..`05`, `50` kontrak dan termin, `51`, `PBJ-VAL-071`), 4 Desember
+  2026. `PBJ-VAL-160` baru review kode (diuji ulang di `BE-PBJ-KP-006`). Laporan [BE-PBJ-KP-004](../task/report/backend/BE-PBJ-KP-004.md).
 
 ## 1. Functional requirement → task
 

@@ -251,6 +251,159 @@ public sealed class ProcurementPackageService
         return await _historyWriter.ReadAsync(ProcurementDocumentTypes.Package, id, cancellationToken);
     }
 
+    // ------------------------------------------------------------------ untuk kontrak-pelaksanaan (PBJ-PS-INT 1.2)
+
+    /// <summary>
+    /// Salinan paket <c>ORDERED</c> untuk SPK/kontrak (BE-PBJ-PS-017; PBJ-PS-INT 1.2; PBJ-DEC-111, 115): penetapan disetujui,
+    /// barang dengan harga akhir penawaran terpilih, unit sumber, dan nomor PO. Mengembalikan <c>null</c> bila paket tidak ada
+    /// atau bukan <c>ORDERED</c>. Dipanggil service server: tanpa cakupan pengguna dan harga selalu terisi; penutupan harga milik
+    /// pemanggil (PBJ-DEC-131).
+    /// </summary>
+    public async Task<OrderedPackageSnapshot?> GetOrderedAsync(Guid packageId, CancellationToken cancellationToken)
+    {
+        var snapshot = await _dbContext.PrcPackages.AsNoTracking()
+            .Where(x => x.Id == packageId && !x.IsDelete && x.Status == ProcurementStatuses.Package.Ordered)
+            .Select(x => new OrderedPackageSnapshot
+            {
+                PackageId = x.Id,
+                PackageNumber = x.PackageNumber,
+                Title = x.Title,
+                FiscalYear = x.FiscalYear,
+                MethodId = x.MethodId,
+                ProcurementTypeCode = x.ProcurementType!.TypeCode,
+                PurchaseOrderNumber = x.PurchaseOrderNumber
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (snapshot == null) return null;
+
+        // Paket ORDERED selalu punya tepat satu penetapan disetujui (BE-PBJ-PS-014); tanpa itu data dianggap tidak siap kontrak.
+        var award = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .Where(a => a.PackageId == packageId && !a.IsDelete && a.Status == ProcurementStatuses.Award.Approved)
+            .Select(a => new { a.Id, a.AwardTotal, a.SupplierId, a.QuotationId })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (award == null) return null;
+        snapshot.AwardId = award.Id;
+        snapshot.AwardTotal = award.AwardTotal;
+        snapshot.SupplierId = award.SupplierId;
+
+        var prices = (await _dbContext.PrcQuotationLines.AsNoTracking()
+                .Where(l => l.QuotationId == award.QuotationId && !l.IsDelete)
+                .Select(l => new { l.PackageItemId, l.FinalUnitPrice, l.LineAmount })
+                .ToListAsync(cancellationToken))
+            .GroupBy(l => l.PackageItemId)
+            .ToDictionary(g => g.Key, g => g.First());
+        snapshot.Items = await _dbContext.PrcPackageItems.AsNoTracking()
+            .Where(i => i.PackageId == packageId && !i.IsDelete)
+            .OrderBy(i => i.LineNo)
+            .Select(i => new OrderedPackageItemSnapshot
+            {
+                PackageItemId = i.Id,
+                ItemId = i.ItemId,
+                ItemName = i.Item!.ItemName,
+                MeasurementName = i.Item.Measurement != null ? i.Item.Measurement.MeasurementName : null,
+                Specification = i.Specification,
+                Quantity = i.Quantity
+            })
+            .ToListAsync(cancellationToken);
+        foreach (var item in snapshot.Items)
+        {
+            if (!prices.TryGetValue(item.PackageItemId, out var price)) continue;
+            item.FinalUnitPrice = price.FinalUnitPrice;
+            item.LineAmount = price.LineAmount;
+        }
+
+        snapshot.DepartmentIds = await ActiveSources()
+            .Where(s => s.PackageItem!.PackageId == packageId)
+            .Select(s => s.DepartmentId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return snapshot;
+    }
+
+    /// <summary>
+    /// Daftar paket <c>ORDERED</c> tanpa harga untuk "paket siap kontrak" (BE-PBJ-PS-017; PBJ-PS-INT 1.2). <paramref name="departmentIds"/>
+    /// kosong atau <c>null</c> = semua unit; selain itu paket yang memuat sumber unit tersebut. <paramref name="excludedPackageIds"/>
+    /// dipakai pemanggil untuk menyisihkan paket yang sudah punya kontrak hidup sebelum halaman dipotong, sehingga jumlah dan
+    /// halaman tetap benar. Urutan: PO tercatat terbaru lebih dulu.
+    /// </summary>
+    public async Task<PagedResult<OrderedPackageListItem>> ListOrderedAsync(
+        IReadOnlyCollection<Guid>? departmentIds,
+        string? search,
+        int pageNumber,
+        int pageSize,
+        IReadOnlyCollection<Guid>? excludedPackageIds,
+        CancellationToken cancellationToken)
+    {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = _dbContext.PrcPackages.AsNoTracking()
+            .Where(x => !x.IsDelete && x.Status == ProcurementStatuses.Package.Ordered);
+        if (departmentIds is { Count: > 0 })
+        {
+            var departments = departmentIds.Distinct().ToList();
+            var sources = ActiveSources();
+            query = query.Where(x => sources.Any(s => s.PackageItem!.PackageId == x.Id && departments.Contains(s.DepartmentId)));
+        }
+        if (excludedPackageIds is { Count: > 0 })
+        {
+            var excluded = excludedPackageIds.Distinct().ToList();
+            query = query.Where(x => !excluded.Contains(x.Id));
+        }
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToUpper();
+            query = query.Where(x => x.Title.ToUpper().Contains(term)
+                || (x.PackageNumber != null && x.PackageNumber.ToUpper().Contains(term)));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(x => x.PurchaseOrderRecordedAt).ThenBy(x => x.PackageNumber)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+            .Select(x => new OrderedPackageListItem
+            {
+                PackageId = x.Id,
+                PackageNumber = x.PackageNumber,
+                Title = x.Title,
+                FiscalYear = x.FiscalYear,
+                ProcurementTypeCode = x.ProcurementType!.TypeCode,
+                ProcurementTypeName = x.ProcurementType.TypeName,
+                MethodName = x.MethodName,
+                PurchaseOrderNumber = x.PurchaseOrderNumber,
+                PurchaseOrderRecordedAt = x.PurchaseOrderRecordedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var packageIds = items.Select(x => x.PackageId).ToList();
+        var suppliers = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .Where(a => packageIds.Contains(a.PackageId) && !a.IsDelete && a.Status == ProcurementStatuses.Award.Approved)
+            .Select(a => new { a.PackageId, a.SupplierId, a.Supplier!.SupplierName })
+            .ToListAsync(cancellationToken);
+        var departmentNames = await ActiveSources()
+            .Where(s => packageIds.Contains(s.PackageItem!.PackageId))
+            .Select(s => new { s.PackageItem!.PackageId, s.PurchaseRequest!.Department!.DepartmentName })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        foreach (var item in items)
+        {
+            var supplier = suppliers.FirstOrDefault(s => s.PackageId == item.PackageId);
+            if (supplier != null)
+            {
+                item.SupplierId = supplier.SupplierId;
+                item.SupplierName = supplier.SupplierName;
+            }
+            item.DepartmentNames = departmentNames.Where(d => d.PackageId == item.PackageId)
+                .Select(d => d.DepartmentName).OrderBy(d => d, StringComparer.CurrentCulture).ToList();
+        }
+
+        return new PagedResult<OrderedPackageListItem>
+        {
+            PageNumber = pageNumber, PageSize = pageSize, TotalData = total,
+            TotalPage = (int)Math.Ceiling(total / (double)pageSize), Items = items
+        };
+    }
+
     // ------------------------------------------------------------------ tulis
 
     /// <summary>

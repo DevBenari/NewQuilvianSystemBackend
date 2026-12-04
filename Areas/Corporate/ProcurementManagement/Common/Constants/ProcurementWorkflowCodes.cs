@@ -54,6 +54,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string PackagePreparationDefinition = "PBJ-PKT-PERSIAPAN";
         public const string PackageAwardDefinition = "PBJ-PKT-PENETAPAN";
 
+        // Kontrak dan pelaksanaan (BE-PBJ-KP-001; arsitektur kontrak-pelaksanaan bagian 8). Addendum yang menaikkan komitmen
+        // melewati sisa pagu salah satu unit mengirim OverBudgetCondition (PBJ-DEC-116, 137). Penyelesaian tanpa NCR kritis
+        // terbuka tidak lewat Wfl; PBJ-KTR-SELESAI hanya untuk pengecualian (PBJ-DEC-120, 121).
+        public const string ContractDefinition = "PBJ-KTR";
+        public const string ContractAddendumDefinition = "PBJ-KTR-ADD";
+        public const string ContractTerminationDefinition = "PBJ-KTR-PUTUS";
+        public const string ContractCompletionDefinition = "PBJ-KTR-SELESAI";
+
         public const string OverBudgetCondition = "PBJ_OVER_BUDGET";
         public const string OutOfPlanCondition = "PBJ_OUT_OF_PLAN";
 

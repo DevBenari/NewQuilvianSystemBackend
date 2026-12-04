@@ -42,11 +42,11 @@ Lima blok. Node yang muncul lagi di blok berikutnya (`FE-PBJ-KP-003`, `004`, `00
 Blok 1 — Pengaturan, daftar dan buat kontrak, detail dan persetujuan:
 
 ```text
-BE-PBJ-KP-002 [BE] ─> FE-PBJ-KP-001 ─┐
-                                     │
-BE-PBJ-KP-004 [BE] ──────────────────┴─> FE-PBJ-KP-002 ─┐
-                                                        │
-BE-PBJ-KP-006 [BE] ─────────────────────────────────────┴─> FE-PBJ-KP-003
+BE-PBJ-KP-002 ✅ [BE] ─> FE-PBJ-KP-001 ─┐
+                                        │
+BE-PBJ-KP-004 ✅ [BE] ──────────────────┴─> FE-PBJ-KP-002 ─┐
+                                                           │
+BE-PBJ-KP-006 [BE] ────────────────────────────────────────┴─> FE-PBJ-KP-003
 ```
 
 Blok 2 — monitoring dan termin:
@@ -94,8 +94,8 @@ Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 2, blok 3: 4, blo
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| 1 | `BE-PBJ-KP-002` | `FE-PBJ-KP-001` |
-| 2 | `FE-PBJ-KP-001`, `BE-PBJ-KP-004` | `FE-PBJ-KP-002` |
+| 1 | `BE-PBJ-KP-002` ✅ | `FE-PBJ-KP-001` |
+| 2 | `FE-PBJ-KP-001`, `BE-PBJ-KP-004` ✅ | `FE-PBJ-KP-002` |
 | 3 | `FE-PBJ-KP-002`, `BE-PBJ-KP-006` | `FE-PBJ-KP-003` |
 | 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` | `FE-PBJ-KP-004` |
 | 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-008` | `FE-PBJ-KP-005` |
