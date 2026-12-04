@@ -9,6 +9,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     /// </summary>
     public interface ILogisticItem
     {
+        DateTime CreateDateTime { get; set; }
+        Guid CreateBy { get; set; }
+        DateTime? UpdateDateTime { get; set; }
+        Guid UpdateBy { get; set; }
+        bool IsDelete { get; set; }
+        bool IsCancel { get; set; }
         Guid Id { get; set; }
         Guid ItemCategoryId { get; set; }
         string ItemCode { get; set; }
@@ -30,6 +36,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     /// <summary>Isian bersama kategori barang medis dan kategori barang umum.</summary>
     public interface ILogisticItemCategory
     {
+        DateTime CreateDateTime { get; set; }
+        Guid CreateBy { get; set; }
+        DateTime? UpdateDateTime { get; set; }
+        Guid UpdateBy { get; set; }
+        bool IsDelete { get; set; }
+        bool IsCancel { get; set; }
         Guid Id { get; set; }
         string CategoryCode { get; set; }
         string CategoryName { get; set; }
