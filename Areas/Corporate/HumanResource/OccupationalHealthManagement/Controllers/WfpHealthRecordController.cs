@@ -10,9 +10,11 @@ using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Logging;
 using System.Security.Claims;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Controllers
 {
+    [HrDomainExceptionFilter] // PLAN-REPAIR-018 M2: galat bisnis → 404/400/403, bukan 500
     [ApiController]
     [Authorize]
     [Route("api/v1/corporate/human-resource/workforce-profiles/{workforceProfileId:guid}/health-records")]

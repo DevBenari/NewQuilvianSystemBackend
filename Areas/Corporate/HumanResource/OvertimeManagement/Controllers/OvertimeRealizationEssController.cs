@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Ser
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 using System.Security.Claims;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Controllers
@@ -42,8 +43,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
             [FromBody] SubmitOvertimeRealizationCommand command,
             CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-023: klaim mandiri selalu atas nama pegawai akun login; WorkforceProfileId kiriman layar diabaikan.
+            var ownProfileId = User.GetWorkforceProfileId();
+            if (ownProfileId == null) return ProfileNotLinked();
+            if (command != null) command.WorkforceProfileId = ownProfileId.Value;
+
             var actorUserId = GetCurrentUserId();
-            var result = await _realizationService.SubmitRealizationAsync(command, actorUserId, cancellationToken);
+            var result = await _realizationService.SubmitRealizationAsync(command!, actorUserId, cancellationToken);
 
             return StatusCode(
                 result.StatusCode,
@@ -59,8 +65,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken = default)
         {
+            var ownProfileId = User.GetWorkforceProfileId();
+            if (ownProfileId == null) return ProfileNotLinked();
+
             var detail = await _realizationService.GetRealizationByIdAsync(id, cancellationToken);
-            if (detail == null)
+            // PLAN-REPAIR-023: klaim pegawai lain dijawab "tidak ditemukan".
+            if (detail == null || detail.WorkforceProfileId != ownProfileId.Value)
             {
                 return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Data realisasi lembur tidak ditemukan."));
             }
@@ -73,12 +83,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
         [AccessPermission("OvertimeRealizationEss", "View")]
         [ProducesResponseType(typeof(ApiResponse<PagedResult<OvertimeRealizationSummaryDto>>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetMyRealizations(
-            [FromQuery] Guid workforceProfileId,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var result = await _realizationService.GetMyRealizationsAsync(workforceProfileId, page, pageSize, cancellationToken);
+            // PLAN-REPAIR-023: riwayat milik pegawai akun login, bukan workforceProfileId dari query.
+            var ownProfileId = User.GetWorkforceProfileId();
+            if (ownProfileId == null) return ProfileNotLinked();
+
+            var result = await _realizationService.GetMyRealizationsAsync(ownProfileId.Value, page, pageSize, cancellationToken);
             return Ok(ApiResponse<PagedResult<OvertimeRealizationSummaryDto>>.Ok(result, "Riwayat klaim lembur berhasil diambil."));
         }
 
@@ -93,6 +106,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
             [FromBody] CancelOvertimeRealizationCommand command,
             CancellationToken cancellationToken = default)
         {
+            var ownProfileId = User.GetWorkforceProfileId();
+            if (ownProfileId == null) return ProfileNotLinked();
+
+            // PLAN-REPAIR-023: hanya klaim milik sendiri yang boleh dibatalkan dari layanan mandiri.
+            var existing = await _realizationService.GetRealizationByIdAsync(id, cancellationToken);
+            if (existing == null || existing.WorkforceProfileId != ownProfileId.Value)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Klaim realisasi lembur tidak ditemukan."));
+            }
+
             var actorUserId = GetCurrentUserId();
             var result = await _realizationService.CancelRealizationAsync(id, command, actorUserId, cancellationToken);
 
@@ -102,6 +125,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     ? ApiResponse<bool>.Ok(result.Data, result.Message)
                     : ApiResponse<bool>.Fail(result.StatusCode, result.Message));
         }
+
+        private IActionResult ProfileNotLinked() =>
+            StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(StatusCodes.Status403Forbidden, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
 
         private Guid GetCurrentUserId()
         {

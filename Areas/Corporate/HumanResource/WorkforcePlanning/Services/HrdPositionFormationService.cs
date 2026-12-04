@@ -80,11 +80,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 baseQuery = baseQuery.Where(f => f.PositionId == query.PositionId.Value);
             }
 
+            if (query.SourceDocumentId.HasValue && query.SourceDocumentId.Value != Guid.Empty)
+            {
+                baseQuery = baseQuery.Where(f => f.SourceDocumentId == query.SourceDocumentId.Value);
+            }
+
+            if (query.SourceType.HasValue)
+            {
+                baseQuery = baseQuery.Where(f => f.SourceType == query.SourceType.Value);
+            }
+
             // Kriteria 1 (AT-HRD-D1-07 / FORMATION_CARRIES_FORWARD):
-            // Formasi berlaku jika EffectiveStartDate <= targetDate dan (EffectiveEndDate == null || EffectiveEndDate >= targetDate).
-            baseQuery = baseQuery.Where(f =>
-                f.EffectiveStartDate <= targetDate &&
-                (f.EffectiveEndDate == null || f.EffectiveEndDate >= targetDate));
+            // Default memfilter formasi aktif pada targetDate; parameter opsional mengizinkan pembacaan formasi terjadwal atau riwayat dokumen sumber.
+            if (query.ScheduledOnly)
+            {
+                baseQuery = baseQuery.Where(f =>
+                    f.EffectiveStartDate > targetDate &&
+                    (f.EffectiveEndDate == null || f.EffectiveEndDate >= f.EffectiveStartDate));
+            }
+            else if (query.IncludeScheduled)
+            {
+                baseQuery = baseQuery.Where(f => f.EffectiveEndDate == null || f.EffectiveEndDate >= targetDate);
+            }
+            else if (!(query.SourceDocumentId.HasValue && query.SourceDocumentId.Value != Guid.Empty && !query.Date.HasValue))
+            {
+                baseQuery = baseQuery.Where(f =>
+                    f.EffectiveStartDate <= targetDate &&
+                    (f.EffectiveEndDate == null || f.EffectiveEndDate >= targetDate));
+            }
 
             var totalData = await baseQuery.CountAsync(cancellationToken);
 
@@ -97,6 +120,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 .Include(f => f.Position)
                 .OrderBy(f => f.OrganizationUnit != null ? f.OrganizationUnit.UnitName : string.Empty)
                 .ThenBy(f => f.Position != null ? f.Position.PositionName : string.Empty)
+                .ThenByDescending(f => f.EffectiveStartDate)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
@@ -108,7 +132,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     .ToDictionaryAsync(u => u.Id, u => !string.IsNullOrWhiteSpace(u.DisplayName) ? u.DisplayName : u.UserName ?? string.Empty, cancellationToken)
                 : new Dictionary<Guid, string>();
 
-            var items = formations.Select(f => MapToResponse(f, approvers)).ToList();
+            var items = formations.Select(f => MapToResponse(f, approvers, targetDate)).ToList();
 
             var pagedResult = new PagedResult<PositionFormationResponse>
             {
@@ -173,9 +197,55 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     .ToDictionaryAsync(u => u.Id, u => !string.IsNullOrWhiteSpace(u.DisplayName) ? u.DisplayName : u.UserName ?? string.Empty, cancellationToken)
                 : new Dictionary<Guid, string>();
 
-            var responses = formations.Select(f => MapToResponse(f, approvers)).ToList();
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var responses = formations.Select(f => MapToResponse(f, approvers, today)).ToList();
 
             return WorkforcePlanningResult<List<PositionFormationResponse>>.Ok(responses, "Riwayat formasi berhasil diambil.");
+        }
+
+        public async Task<WorkforcePlanningResult<PositionFormationResponse>> GetFormationByIdAsync(
+            Guid id,
+            Guid currentUserId,
+            CancellationToken cancellationToken = default)
+        {
+            if (id == Guid.Empty)
+            {
+                return WorkforcePlanningResult<PositionFormationResponse>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Data tidak ditemukan.");
+            }
+
+            var formation = await _dbContext.HrdPositionFormations
+                .AsNoTracking()
+                .Include(f => f.HospitalSite)
+                .Include(f => f.OrganizationUnit)
+                .Include(f => f.Position)
+                .FirstOrDefaultAsync(f => f.Id == id && !f.IsDelete, cancellationToken);
+
+            if (formation == null)
+            {
+                return WorkforcePlanningResult<PositionFormationResponse>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Data tidak ditemukan.");
+            }
+
+            // Batas cakupan Kepala Unit (VR-WFP-38)
+            var scopedUnitIds = await GetScopedOrganizationUnitIdsAsync(currentUserId, cancellationToken);
+            if (scopedUnitIds != null && !scopedUnitIds.Contains(formation.OrganizationUnitId))
+            {
+                return WorkforcePlanningResult<PositionFormationResponse>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Data tidak ditemukan.");
+            }
+
+            var approvers = formation.ApprovedByUserId != Guid.Empty
+                ? await _dbContext.Users.AsNoTracking()
+                    .Where(u => u.Id == formation.ApprovedByUserId)
+                    .ToDictionaryAsync(u => u.Id, u => !string.IsNullOrWhiteSpace(u.DisplayName) ? u.DisplayName : u.UserName ?? string.Empty, cancellationToken)
+                : new Dictionary<Guid, string>();
+
+            var response = MapToResponse(formation, approvers, DateOnly.FromDateTime(DateTime.UtcNow));
+            return WorkforcePlanningResult<PositionFormationResponse>.Ok(response, "Detail formasi berhasil diambil.");
         }
 
         public async Task<HrdPositionFormation?> GetEffectiveFormationForPositionAsync(
@@ -194,7 +264,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                             !f.IsDelete &&
                             f.EffectiveStartDate <= date &&
                             (f.EffectiveEndDate == null || f.EffectiveEndDate >= date))
-                .OrderByDescending(f => f.VersionNumber)
+                .OrderByDescending(f => f.EffectiveStartDate)
+                .ThenByDescending(f => f.VersionNumber)
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
@@ -368,8 +439,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
         private static PositionFormationResponse MapToResponse(
             HrdPositionFormation f,
-            IReadOnlyDictionary<Guid, string> approvers)
+            IReadOnlyDictionary<Guid, string> approvers,
+            DateOnly referenceDate)
         {
+            var effectiveStatus = f.EffectiveStartDate > referenceDate
+                ? "Scheduled"
+                : (f.EffectiveEndDate.HasValue && f.EffectiveEndDate.Value < referenceDate
+                    ? "Superseded"
+                    : "Active");
+
             return new PositionFormationResponse
             {
                 Id = f.Id,
@@ -391,7 +469,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 ApprovedByUserId = f.ApprovedByUserId,
                 ApprovedByUserName = approvers.GetValueOrDefault(f.ApprovedByUserId),
                 ApprovedAt = f.ApprovedAt,
-                PreviousFormationId = f.PreviousFormationId
+                PreviousFormationId = f.PreviousFormationId,
+                EffectiveStatus = effectiveStatus,
+                ReferenceDate = referenceDate
             };
         }
     }

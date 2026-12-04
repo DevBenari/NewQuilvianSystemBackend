@@ -208,6 +208,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             return ToActionResult(result);
         }
 
+        /// <summary>
+        /// Mengambil pilihan referensi Grade Gaji terbatas (tanpa nominal gaji) untuk penyusunan baris rencana tahunan.
+        /// </summary>
+        [HttpGet("salary-grade-options")]
+        [AccessAction("Read", "Read Manpower Plan Salary Grade Options", AccessType = AccessTypes.Read, SortOrder = 11)]
+        [AccessPermission("WorkforceManpowerPlan", "Read")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<ManpowerPlanSalaryGradeOptionResponse>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetSalaryGradeOptions(
+            [FromQuery] bool onlyActive = true,
+            [FromQuery] string? search = null,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 25,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _service.GetSalaryGradeOptionsAsync(onlyActive, search, pageNumber, pageSize, cancellationToken);
+            return ToActionResult(result);
+        }
+
         private IActionResult ToActionResult<T>(WorkforcePlanningResult<T> result)
         {
             return result.Success

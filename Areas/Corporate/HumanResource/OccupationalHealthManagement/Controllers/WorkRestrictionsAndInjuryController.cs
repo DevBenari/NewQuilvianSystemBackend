@@ -10,12 +10,14 @@ using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Services.Features;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Controllers
 {
     /// <summary>
     /// REST API Controller untuk Pembatasan Tugas Medis (Work Restriction), Return-to-Work & Klaim Kecelakaan Kerja BPJS JKK (Kontrak API v23 - Tag 29.5)
     /// </summary>
+    [HrDomainExceptionFilter] // PLAN-REPAIR-018 M2: galat bisnis → 404/400/403, bukan 500
     [ApiController]
     [Route("api/v1/hrd/occupational-health")]
     [Authorize]

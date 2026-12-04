@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using WfNumberSeries = QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Constants.WorkflowNumberSeries;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -32,6 +33,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly WorkflowReferenceLifecycleService _workflowReferenceLifecycleService;
+        private readonly QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services.NumberSeriesAllocator? _numberAllocator;
 
         public WorkflowService(
             ApplicationDbContext dbContext,
@@ -39,12 +41,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
             UserManager<ApplicationUser> userManager,
             IHttpContextAccessor httpContextAccessor,
             WorkflowReferenceLifecycleService workflowReferenceLifecycleService)
+            : this(dbContext, humanResourceContextService, userManager, httpContextAccessor, workflowReferenceLifecycleService, null)
+        {
+        }
+
+        /// <summary>
+        /// Konstruktor yang dipilih DI aplikasi (parameter terbanyak yang dapat dipenuhi): menerima alokator nomor
+        /// bersama untuk nomor permohonan berurutan (PLAN-REPAIR-021 M5). Konstruktor 5 parameter dipertahankan
+        /// untuk uji yang membangun service secara manual.
+        /// </summary>
+        public WorkflowService(
+            ApplicationDbContext dbContext,
+            HumanResourceContextService humanResourceContextService,
+            UserManager<ApplicationUser> userManager,
+            IHttpContextAccessor httpContextAccessor,
+            WorkflowReferenceLifecycleService workflowReferenceLifecycleService,
+            QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services.NumberSeriesAllocator? numberAllocator)
         {
             _dbContext = dbContext;
             _humanResourceContextService = humanResourceContextService;
             _userManager = userManager;
             _httpContextAccessor = httpContextAccessor;
             _workflowReferenceLifecycleService = workflowReferenceLifecycleService;
+            _numberAllocator = numberAllocator;
         }
 
         public WorkflowFilterMetadataResponse GetFilterMetadata()
@@ -529,6 +548,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                 .ThenBy(x => x.IsFallback)
                 .ToListAsync(cancellationToken);
 
+            // PLAN-REPAIR-021 M5: nomor diterbitkan sebelum transaksi bisnis (alokator memakai koneksinya sendiri).
+            var requestNumber = await AllocateRequestNumberAsync(actorContext.UserId, cancellationToken);
+
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);
@@ -551,7 +573,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                     CostCenterId = actorContext.CostCenterId,
                     ReferenceType = normalizedReferenceType,
                     ReferenceId = request.ReferenceId,
-                    RequestNumber = BuildRequestNumber(),
+                    RequestNumber = requestNumber,
                     WorkflowStatus = WorkflowValueConstants.WorkflowStatus.Draft,
                     CurrentStepOrder = 1,
                     TotalSteps = Math.Max(workflowSteps.Count, 1),
@@ -3163,6 +3185,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                         x.OnRejectStepCode
                     })
             });
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-021 M5: nomor permohonan tampil di layar (mis. kolom "No. Persetujuan" Batch Formasi Awal).
+        /// Bentuk lama <c>WF-{yyyyMMddHHmmss}-{GUID 32 karakter}</c> tidak terbaca pengguna rumah sakit; kini
+        /// <c>WF-{yyyyMMdd}-{urut 4 digit}</c> dari deret harian bersama <c>WorkflowNumberSeries.InstanceKey</c>
+        /// (deret yang sama dengan Workflow V2, sehingga tidak pernah bentrok). Tanpa alokator — hanya pada uji
+        /// yang membangun service secara manual — bentuk lama tetap dipakai.
+        /// </summary>
+        private async Task<string> AllocateRequestNumberAsync(Guid actorUserId, CancellationToken cancellationToken)
+        {
+            if (_numberAllocator == null)
+            {
+                return BuildRequestNumber();
+            }
+
+            return await _numberAllocator.AllocateAsync(
+                new QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services.NumberAllocationRequest(
+                    SequenceKey: WfNumberSeries.InstanceKey,
+                    Prefix: WfNumberSeries.InstancePrefix,
+                    ResetPolicy: WfNumberSeries.InstanceResetPolicy,
+                    SequenceDigits: WfNumberSeries.InstanceDigits,
+                    ActorUserId: actorUserId == Guid.Empty ? WfNumberSeries.SystemFallbackUserId : actorUserId,
+                    Instant: DateTimeOffset.UtcNow),
+                cancellationToken);
         }
 
         private static string BuildRequestNumber()

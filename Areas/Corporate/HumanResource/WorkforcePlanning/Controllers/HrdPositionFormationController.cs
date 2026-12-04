@@ -75,6 +75,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         }
 
         /// <summary>
+        /// Mengambil detail satu versi formasi jabatan berdasarkan ID (termasuk yang berstatus Scheduled/terjadwal di masa depan).
+        /// </summary>
+        [HttpGet("{id:guid}")]
+        [AccessAction("Read", "Read Workforce Position Formation Detail", AccessType = AccessTypes.Read, SortOrder = 3)]
+        [AccessPermission("WorkforcePositionFormation", "Read")]
+        [ProducesResponseType(typeof(ApiResponse<PositionFormationResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetById(
+            [FromRoute] Guid id,
+            CancellationToken cancellationToken)
+        {
+            var result = await _service.GetFormationByIdAsync(id, GetCurrentUserId(), cancellationToken);
+            return ToActionResult(result);
+        }
+
+        /// <summary>
         /// Penolakan mutlak atas pengubahan formasi langsung (VR-WFP-10 / AT-HRD-D1-06 / BE-HRD-032 kriteria 3).
         /// Formasi tidak dapat diubah langsung lewat endpoint mana pun.
         /// </summary>

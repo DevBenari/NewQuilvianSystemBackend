@@ -241,4 +241,51 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 25;
     }
+
+    /// <summary>
+    /// Hasil pratinjau impor berkas Excel (.xlsx) batch formasi awal (tanpa menulis ke database).
+    /// </summary>
+    public sealed class InitialFormationBatchImportPreviewResponse
+    {
+        public string FileName { get; set; } = string.Empty;
+        public Guid? HospitalSiteId { get; set; }
+        public int TotalDataRows { get; set; }
+        public int ValidRowCount { get; set; }
+        public int InvalidRowCount { get; set; }
+        public int SkippedSampleRowCount { get; set; }
+        public bool CanImportValidRows => ValidRowCount > 0;
+        public List<InitialFormationBatchImportRowPreviewResponse> Rows { get; set; } = new();
+        public List<InitialFormationBatchImportRowErrorResponse> Errors { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Satu baris hasil pratinjau impor Excel yang berhasil dipetakan ke master Unit dan Jabatan.
+    /// </summary>
+    public sealed class InitialFormationBatchImportRowPreviewResponse
+    {
+        public int ExcelRowNumber { get; set; }
+        public Guid OrganizationUnitId { get; set; }
+        public string? OrganizationUnitCode { get; set; }
+        public string? OrganizationUnitName { get; set; }
+        public Guid PositionId { get; set; }
+        public string? PositionCode { get; set; }
+        public string? PositionName { get; set; }
+        public decimal FormationQuantity { get; set; }
+        public DateOnly EffectiveStartDate { get; set; }
+        public bool IsValid { get; set; }
+        public string? ValidationMessage { get; set; }
+    }
+
+    /// <summary>
+    /// Rincian kesalahan pada satu baris Excel saat pratinjau impor batch formasi awal.
+    /// </summary>
+    public sealed class InitialFormationBatchImportRowErrorResponse
+    {
+        public int ExcelRowNumber { get; set; }
+        public string? RawOrganizationUnit { get; set; }
+        public string? RawPosition { get; set; }
+        public string? RawFormationQuantity { get; set; }
+        public string? RawEffectiveStartDate { get; set; }
+        public string Message { get; set; } = string.Empty;
+    }
 }

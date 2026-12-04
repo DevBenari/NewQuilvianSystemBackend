@@ -8,6 +8,8 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Enums.HumanResource;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Services
 {
@@ -146,6 +148,68 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 Status = engagement.Status,
                 CaseLogs = new List<FppeCaseLogResponseDto>()
             };
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-018 A1: daftar penugasan FPPE untuk layar Pemantauan Proctoring dan Sidang Pleno (terbaru di atas).
+        /// </summary>
+        public async Task<PagedResult<FppeEngagementListItemDto>> GetEngagementsAsync(FppeEngagementListQuery query, CancellationToken cancellationToken = default)
+        {
+            var (page, size) = HrCrossEmployeeLookup.NormalizePage(query.PageNumber, query.PageSize);
+            var pattern = HrCrossEmployeeLookup.LikePattern(query.Search);
+            var status = string.IsNullOrWhiteSpace(query.Status) ? null : query.Status.Trim();
+
+            var rows =
+                from e in _context.HrdFppeEngagements.AsNoTracking()
+                where !e.IsDelete
+                join s in _context.Set<MstWorkforceProfile>().AsNoTracking() on e.WorkforceProfileId equals s.Id into sj
+                from s in sj.DefaultIfEmpty()
+                join p in _context.Set<MstWorkforceProfile>().AsNoTracking() on e.AssignedProctorWorkforceId equals p.Id into pj
+                from p in pj.DefaultIfEmpty()
+                select new
+                {
+                    e,
+                    StaffName = s != null ? s.DisplayName : null,
+                    StaffCode = s != null ? s.ProfileCode : null,
+                    Department = s != null && s.PrimaryDepartment != null ? s.PrimaryDepartment.DepartmentName : null,
+                    ProctorName = p != null ? p.DisplayName : null,
+                    HasConclusion = _context.HrdFppeEvaluationConclusions.Any(c => c.FppeEngagementId == e.Id),
+                };
+
+            if (status != null) rows = rows.Where(x => x.e.Status == status);
+            if (query.ReadyForPlenary == true) rows = rows.Where(x => !x.HasConclusion && x.e.CompletedCaseCount >= x.e.TargetCaseCount);
+            if (pattern != null)
+            {
+                rows = rows.Where(x => EF.Functions.ILike(x.e.EngagementNumber, pattern)
+                    || (x.StaffName != null && EF.Functions.ILike(x.StaffName, pattern))
+                    || (x.StaffCode != null && EF.Functions.ILike(x.StaffCode, pattern)));
+            }
+
+            var total = await rows.CountAsync(cancellationToken);
+            var items = await rows
+                .OrderByDescending(x => x.e.StartDate)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(x => new FppeEngagementListItemDto
+                {
+                    Id = x.e.Id,
+                    EngagementNumber = x.e.EngagementNumber,
+                    WorkforceProfileId = x.e.WorkforceProfileId,
+                    StaffName = x.StaffName ?? "Profil tidak ditemukan",
+                    StaffCode = x.StaffCode,
+                    StaffDepartment = x.Department,
+                    TriggerSource = x.e.TriggerSource,
+                    ProctorName = x.ProctorName ?? "-",
+                    StartDate = x.e.StartDate,
+                    TargetEndDate = x.e.TargetEndDate,
+                    TargetCaseCount = x.e.TargetCaseCount,
+                    CompletedCaseCount = x.e.CompletedCaseCount,
+                    Status = x.e.Status,
+                    HasConclusion = x.HasConclusion,
+                })
+                .ToListAsync(cancellationToken);
+
+            return HrCrossEmployeeLookup.ToPaged(items, total, page, size);
         }
 
         public async Task<FppeEngagementResponseDto?> GetEngagementByIdAsync(Guid id, CancellationToken cancellationToken = default)

@@ -58,6 +58,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default);
 
+        Task<WorkforcePlanningResult<PagedResult<ManpowerPlanSalaryGradeOptionResponse>>> GetSalaryGradeOptionsAsync(
+            bool onlyActive = true,
+            string? search = null,
+            int pageNumber = 1,
+            int pageSize = 25,
+            CancellationToken cancellationToken = default);
+
         ManpowerPlanFilterMetadataResponse GetFilterMetadata();
     }
 }

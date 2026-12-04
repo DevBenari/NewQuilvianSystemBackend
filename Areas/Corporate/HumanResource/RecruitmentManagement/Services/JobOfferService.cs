@@ -75,6 +75,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     ApplicationNumber = o.Application != null ? o.Application.ApplicationNumber : string.Empty,
                     CandidateName = o.Application != null && o.Application.Candidate != null ? o.Application.Candidate.FullName : string.Empty,
                     OfferedPositionTitle = o.OfferedPositionTitle,
+                    // PLAN-REPAIR-012 M2: tanpa ini daftar menampilkan tanggal masuk "01 Jan 1" (DateOnly bawaan)
+                    // dan ContractEndDate ikut dihitung dari tahun 1.
+                    ProposedJoinDate = o.ProposedJoinDate,
                     ContractTypeId = o.ContractTypeId,
                     ContractTypeName = o.ContractType != null ? o.ContractType.ContractTypeName : string.Empty,
                     ContractDurationMonths = o.ContractDurationMonths,

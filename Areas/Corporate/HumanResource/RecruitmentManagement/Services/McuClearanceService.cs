@@ -248,6 +248,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     $"Rujukan MCU pra-kerja hanya dapat diterbitkan setelah kandidat menyetujui penawaran bersyarat (ConditionalAccepted). Status penawaran saat ini: '{offer.Status}' (VR-REC-17, HRD-DEC-078).");
             }
 
+            // PLAN-REPAIR-012 M8: rencana pemeriksaan tidak boleh sebelum hari rujukan diterbitkan (WIB).
+            if (request.ScheduledCheckDate.HasValue)
+            {
+                var todayJakarta = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, RecruitmentJourneyPolicy.JakartaTimeZone).Date;
+                var scheduled = request.ScheduledCheckDate.Value;
+                var scheduledJakarta = scheduled.Kind == DateTimeKind.Utc
+                    ? TimeZoneInfo.ConvertTimeFromUtc(scheduled, RecruitmentJourneyPolicy.JakartaTimeZone).Date
+                    : scheduled.Date;
+                if (scheduledJakarta < todayJakarta)
+                {
+                    return RecruitmentResult<McuClearanceResponse>.Unprocessable(
+                        "Rencana tanggal pemeriksaan tidak boleh sebelum hari ini.");
+                }
+            }
+
             var existingCheck = await _dbContext.HrdPreEmploymentMedicalChecks
                 .FirstOrDefaultAsync(m => m.OfferId == request.OfferId && !m.IsDelete, cancellationToken);
 

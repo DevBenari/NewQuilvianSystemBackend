@@ -68,8 +68,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var normalizedStatus = (context.WorkflowStatus ?? string.Empty).Trim();
 
+            if (string.Equals(normalizedStatus, "Draft", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedStatus, "Submitted", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedStatus, "InProgress", StringComparison.OrdinalIgnoreCase))
+            {
+                return WorkforcePlanningApplyResult.Success(
+                    previousStatus: previousStatus,
+                    currentStatus: previousStatus,
+                    statusChanged: false);
+            }
+
             if (string.Equals(normalizedStatus, "Approved", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(normalizedStatus, "FinalApproved", StringComparison.OrdinalIgnoreCase))
+                string.Equals(normalizedStatus, "FinalApproved", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalizedStatus, "Completed", StringComparison.OrdinalIgnoreCase))
             {
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
                 var now = DateTime.UtcNow;
@@ -142,7 +153,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     currentStatus: standard.StandardStatus.ToString(),
                     statusChanged: true);
             }
-            else if (string.Equals(normalizedStatus, "Returned", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(normalizedStatus, "Returned", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(normalizedStatus, "ReturnedForRevision", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(normalizedStatus, "RevisionRequested", StringComparison.OrdinalIgnoreCase))
             {
                 standard.StandardStatus = StaffingStandardStatus.Returned;
                 standard.RowVersion = Guid.NewGuid();

@@ -59,6 +59,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             var doctor = await _context.Set<MstDoctor>()
                 .FirstOrDefaultAsync(d => d.WorkforceProfileId == workforceProfileId, cancellationToken);
+            // PLAN-REPAIR-018 M4: profil yang tidak ada tidak boleh diberi rapor karangan ("Dokter Terkait").
+            if (staffProfile == null && doctor == null)
+            {
+                throw new KeyNotFoundException("Profil tenaga kerja dokter tidak ditemukan. Pilih dokter dari daftar.");
+            }
 
             var doctorName = doctor?.FullName ?? staffProfile?.DisplayName ?? "Dokter Terkait";
             var doctorCode = doctor?.DoctorCode ?? staffProfile?.ProfileCode ?? "-";
@@ -267,6 +272,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             var doctor = await _context.Set<MstDoctor>()
                 .FirstOrDefaultAsync(d => d.WorkforceProfileId == request.WorkforceProfileId, cancellationToken);
+            // PLAN-REPAIR-018 M4: putusan untuk profil yang tidak ada sebelumnya tersimpan dengan nama "Dokter Target".
+            if (staffProfile == null && doctor == null)
+            {
+                throw new KeyNotFoundException("Profil tenaga kerja dokter tidak ditemukan. Putusan tidak dapat disahkan.");
+            }
 
             var doctorName = doctor?.FullName ?? staffProfile?.DisplayName ?? "Dokter Target";
             var doctorCode = doctor?.DoctorCode ?? staffProfile?.ProfileCode ?? "-";

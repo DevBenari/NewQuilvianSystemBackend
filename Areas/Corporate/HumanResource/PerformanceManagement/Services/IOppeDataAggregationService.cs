@@ -26,6 +26,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
         // 5. Composite Score & Lifecycle Finalization
         Task<OppeStaffEvaluationDto> GetStaffEvaluationByIdAsync(Guid staffEvaluationId, CancellationToken cancellationToken = default);
+
+        /// <summary>PLAN-REPAIR-018 A2: daftar rapor OPPE terpaginasi per periode.</summary>
+        Task<QuilvianSystemBackend.Responses.PagedResult<OppeStaffEvaluationListItemDto>> GetStaffEvaluationsAsync(OppeStaffEvaluationListQuery query, CancellationToken cancellationToken = default);
         Task<OppeStaffEvaluationDto> FinalizeStaffEvaluationAsync(Guid staffEvaluationId, FinalizeOppeStaffEvaluationDto request, CancellationToken cancellationToken = default);
         Task<OppeStaffEvaluationDto> AcknowledgeStaffEvaluationAsync(Guid staffEvaluationId, AcknowledgeOppeStaffEvaluationDto request, CancellationToken cancellationToken = default);
     }

@@ -37,6 +37,70 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             _numberAllocator = numberAllocator;
         }
 
+        // PLAN-REPAIR-016 M4: enrollment yang dibaca hak berobat & penyesuaian saldo. Dulu FirstOrDefault tanpa saring
+        // status/urutan, sehingga bisa membaca enrollment Dibatalkan. Urutan: paket berobat RS lebih dulu, lalu
+        // Aktif > Disetujui > Diajukan > Draf, lalu yang terbaru. Dibatalkan/Berakhir diabaikan.
+        private static readonly string[] EnrollmentStatusPriority =
+        {
+            EmployeeBenefitEnrollmentStatuses.Active,
+            EmployeeBenefitEnrollmentStatuses.Approved,
+            EmployeeBenefitEnrollmentStatuses.Submitted,
+            EmployeeBenefitEnrollmentStatuses.Draft,
+        };
+
+        private async Task<TrxEmployeeBenefitEnrollment?> FindCurrentEnrollmentAsync(
+            Guid workforceProfileId, bool asTracking, CancellationToken cancellationToken)
+        {
+            IQueryable<TrxEmployeeBenefitEnrollment> query = _dbContext.TrxEmployeeBenefitEnrollments
+                .Include(x => x.BenefitPlan)
+                .Where(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete
+                    && EmployeeBenefitEnrollmentStatuses.Open.Contains(x.EnrollmentStatus));
+            if (!asTracking) query = query.AsNoTracking();
+
+            var candidates = await query.ToListAsync(cancellationToken);
+            return candidates
+                .OrderBy(x => x.BenefitPlan != null && x.BenefitPlan.BenefitCategory == "InHouse_HospitalCare" ? 0 : 1)
+                .ThenBy(x => Array.IndexOf(EnrollmentStatusPriority, x.EnrollmentStatus))
+                .ThenByDescending(x => x.EffectiveStartDate ?? DateTime.MinValue)
+                .ThenByDescending(x => x.CreateDateTime)
+                .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Kelas kamar dari aturan kelayakan golongan paket. Golongan pegawai belum tercatat di profil, sehingga kelas hanya
+        /// ditampilkan bila seluruh aturan aktif paket menunjuk satu kelas yang sama; selain itu null (layar: "Mengikuti aturan golongan").
+        /// </summary>
+        private async Task<string?> ResolveRoomClassAsync(Guid? benefitPlanId, CancellationToken cancellationToken)
+        {
+            if (!benefitPlanId.HasValue) return null;
+            var classes = await _dbContext.HrdBenefitGradeEligibilities.AsNoTracking()
+                .Where(x => x.BenefitPlanId == benefitPlanId.Value && !x.IsDelete && x.IsActive && x.InpatientRoomClass != null && x.InpatientRoomClass != "")
+                .Select(x => x.InpatientRoomClass)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            return classes.Count == 1 ? classes[0] : null;
+        }
+
+        private static string EnrollmentStatusLabel(string? status) => status switch
+        {
+            EmployeeBenefitEnrollmentStatuses.Draft => "Draf (belum diajukan)",
+            EmployeeBenefitEnrollmentStatuses.Submitted => "Diajukan, menunggu persetujuan",
+            EmployeeBenefitEnrollmentStatuses.Approved => "Disetujui, belum mulai berlaku",
+            EmployeeBenefitEnrollmentStatuses.Active => "Aktif",
+            EmployeeBenefitEnrollmentStatuses.Cancelled => "Dibatalkan",
+            EmployeeBenefitEnrollmentStatuses.Expired => "Berakhir",
+            _ => status ?? "-",
+        };
+
+        private static string DependentStatusLabel(string? status) => status switch
+        {
+            "Submitted" or "Requested" or "Draft" => "menunggu verifikasi HR",
+            "Rejected" => "ditolak HR",
+            "Verified" => "terverifikasi",
+            "Ended" => "sudah diakhiri",
+            _ => status ?? "-",
+        };
+
         public async Task<InHouseCoverageInquiryDto> InquireCoverageAsync(
             InHouseCoverageInquiryQuery query, CancellationToken cancellationToken)
         {
@@ -51,8 +115,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
 
                 if (dependent != null)
                 {
+                    // PLAN-REPAIR-016 M4: nama paket, diskon, dan kelas kamar mengikuti enrollment induk (dulu nilai tetap
+                    // "Subsidi Berobat Keluarga RS Quilvian" / Kelas 1 / 30% / plafon 10 jt bila kosong).
+                    var parentPlanId = dependent.EmployeeBenefitEnrollment?.BenefitPlanId;
+                    var parentPlan = parentPlanId.HasValue
+                        ? await _dbContext.MstBenefitPlans.AsNoTracking().FirstOrDefaultAsync(x => x.Id == parentPlanId.Value, cancellationToken)
+                        : null;
                     var isDepVerified = dependent.VerificationStatus == "Verified";
-                    var depLimit = dependent.CoverageLimitAmount > 0 ? dependent.CoverageLimitAmount : 10000000m;
+                    var depLimit = dependent.CoverageLimitAmount;
                     var depUsed = dependent.UsedAmount;
                     var depRemaining = dependent.RemainingAmount;
                     var usageRatio = depLimit > 0 ? (depUsed / depLimit) : 0m;
@@ -65,9 +135,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                         EmployeeCode = dependent.WorkforceProfile?.ProfileCode ?? "-",
                         PatientName = dependent.DependentName,
                         PatientType = dependent.RelationshipType,
-                        BenefitPlanName = "Subsidi Berobat Keluarga RS Quilvian",
-                        InpatientRoomClass = "Kelas 1",
-                        HospitalDiscountPercentage = 30.00m,
+                        BenefitPlanName = parentPlan?.BenefitPlanName,
+                        InpatientRoomClass = await ResolveRoomClassAsync(parentPlan?.Id, cancellationToken),
+                        HospitalDiscountPercentage = parentPlan?.HospitalDiscountPercentage ?? 0m,
                         AnnualQuotaLimit = depLimit,
                         UsedAmount = depUsed,
                         RemainingBalance = depRemaining,
@@ -76,8 +146,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                             ? $"PERINGATAN: Sisa kuota tanggungan telah terpakai {(usageRatio * 100):N1}%. Harap waspadai potensi ekses biaya."
                             : null,
                         IneligibilityReason = !isDepVerified
-                            ? $"Status berkas tanggungan masih '{dependent.VerificationStatus}' (belum diverifikasi HR)."
-                            : (depRemaining <= 0 ? "Plafon subsidi tahunan telah habis." : null)
+                            ? $"Berkas tanggungan {DependentStatusLabel(dependent.VerificationStatus)}."
+                            : (depRemaining <= 0 ? "Plafon tanggungan tahun ini sudah habis." : null)
                     };
                 }
             }
@@ -112,23 +182,40 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 {
                     IsEligible = false,
                     PatientName = "Tidak Terdaftar",
+                    BenefitPlanName = null,
+                    InpatientRoomClass = null,
+                    HospitalDiscountPercentage = 0m,
                     IneligibilityReason = "Identitas pasien nakes/keluarga tidak ditemukan dalam basis data SDM."
                 };
             }
 
-            // Cek enrollment aktif staf
-            var enrollment = await _dbContext.TrxEmployeeBenefitEnrollments.AsNoTracking()
-                .Include(x => x.BenefitPlan)
-                .FirstOrDefaultAsync(x => x.WorkforceProfileId == workforce.Id && !x.IsDelete, cancellationToken);
+            // PLAN-REPAIR-016 M4: tanpa enrollment terbuka tidak ada plafon, paket, diskon, atau kelas kamar (dulu Rp15.000.000,
+            // "Subsidi Berobat Internal RS Quilvian", 30%, "Kelas 1" tetap sehingga pegawai yang belum terdaftar tampak punya plafon).
+            var enrollment = await FindCurrentEnrollmentAsync(workforce.Id, asTracking: false, cancellationToken);
+            if (enrollment == null)
+            {
+                return new InHouseCoverageInquiryDto
+                {
+                    IsEligible = false,
+                    WorkforceProfileId = workforce.Id,
+                    EmployeeCode = workforce.ProfileCode,
+                    PatientName = workforce.DisplayName,
+                    PatientType = "Employee",
+                    BenefitPlanName = null,
+                    InpatientRoomClass = null,
+                    HospitalDiscountPercentage = 0m,
+                    IneligibilityReason = "Pegawai belum terdaftar pada paket berobat RS."
+                };
+            }
 
-            var planName = enrollment?.BenefitPlan?.BenefitPlanName ?? "Subsidi Berobat Internal RS Quilvian";
-            var discount = enrollment?.BenefitPlan?.HospitalDiscountPercentage ?? 30.00m;
-            var limit = enrollment?.CoverageLimitAmount ?? 15000000m;
-            var used = enrollment?.UsedAmount ?? 0m;
-            var remaining = enrollment?.RemainingAmount ?? (limit - used);
+            var planName = enrollment.BenefitPlan?.BenefitPlanName;
+            var discount = enrollment.BenefitPlan?.HospitalDiscountPercentage ?? 0m;
+            var limit = enrollment.CoverageLimitAmount;
+            var used = enrollment.UsedAmount;
+            var remaining = enrollment.RemainingAmount;
             var ratio = limit > 0 ? (used / limit) : 0m;
 
-            var isEligible = enrollment != null && enrollment.EnrollmentStatus == "Active" && remaining > 0;
+            var isEligible = enrollment.EnrollmentStatus == EmployeeBenefitEnrollmentStatuses.Active && remaining > 0;
 
             return new InHouseCoverageInquiryDto
             {
@@ -139,18 +226,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 PatientName = workforce.DisplayName,
                 PatientType = "Employee",
                 BenefitPlanName = planName,
-                InpatientRoomClass = "Kelas 1",
+                InpatientRoomClass = await ResolveRoomClassAsync(enrollment.BenefitPlanId, cancellationToken),
                 HospitalDiscountPercentage = discount,
                 AnnualQuotaLimit = limit,
                 UsedAmount = used,
                 RemainingBalance = remaining,
                 IsNearExhaustion = ratio >= 0.80m,
                 WarningMessage = ratio >= 0.80m
-                    ? $"PERINGATAN (BEN-W2): Saldo plafon nakes terpakai {(ratio * 100):N1}% (> 80%). Waspadai ekses biaya."
+                    ? $"Saldo plafon sudah terpakai {(ratio * 100):N1}% (lebih dari 80%). Waspadai biaya di luar plafon."
                     : null,
-                IneligibilityReason = enrollment == null
-                    ? "Pegawai belum terdaftar pada paket subsidi berobat RS."
-                    : (enrollment.EnrollmentStatus != "Active" ? $"Status kepesertaan '{enrollment.EnrollmentStatus}' (Masa Percobaan / Non-Aktif)." : null)
+                IneligibilityReason = enrollment.EnrollmentStatus != EmployeeBenefitEnrollmentStatuses.Active
+                    ? $"Kepesertaan berstatus {EnrollmentStatusLabel(enrollment.EnrollmentStatus)}."
+                    : (remaining <= 0 ? "Plafon tahun ini sudah habis." : null)
             };
         }
 
@@ -287,79 +374,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             }).ToList();
         }
 
-        public async Task<BenefitBalanceMovementDto> AdjustLedgerBalanceAsync(
+        /// <summary>
+        /// PLAN-REPAIR-016 M11 (keputusan pengguna K4, 2 Des 2026): penyesuaian saldo manual dinonaktifkan. Buku besar
+        /// <c>HrdBenefitBalanceMovement</c> hanya menerima pemakaian (USE) dan pengembalian (RETURN) yang terkait tagihan
+        /// (CHECK CK_HrdBenefitBalanceMovement_*), sehingga baris "ManualAdjustment" dulu selalu gagal disimpan (HTTP 500).
+        /// Kini ditolak dengan alasan jelas (HTTP 400). Koreksi saldo dilakukan lewat pembatalan/retur tagihan di Billing.
+        /// </summary>
+        public Task<BenefitBalanceMovementDto> AdjustLedgerBalanceAsync(
             AdjustBalanceManualRequestDto request, Guid actorUserId, CancellationToken cancellationToken)
         {
-            var enrollment = await _dbContext.TrxEmployeeBenefitEnrollments
-                .FirstOrDefaultAsync(x => x.WorkforceProfileId == request.WorkforceProfileId && !x.IsDelete, cancellationToken);
-
-            if (enrollment == null)
-            {
-                throw new KeyNotFoundException("Enrollment subsidi berobat nakes tidak ditemukan.");
-            }
-
-            var balanceBefore = enrollment.RemainingAmount;
-            var balanceAfter = balanceBefore + request.AdjustmentAmount;
-
-            if (balanceAfter < 0m)
-            {
-                throw new InvalidOperationException($"Penyesuaian saldo ditolak. Saldo akhir tidak boleh bernilai negatif (Rp {balanceAfter:N0}).");
-            }
-
-            enrollment.RemainingAmount = balanceAfter;
-            enrollment.UpdateDateTime = DateTime.UtcNow;
-            enrollment.UpdateBy = actorUserId;
-
-            // Referensi koreksi: pakai nomor dari pemohon bila ada, selain itu nomor urut harian dari provider
-            // bersama (QBE-CODE-003), bukan angka acak. Bentuk: ADJ-20261110-0001
-            var referenceNumber = !string.IsNullOrWhiteSpace(request.ReferenceNumber)
-                ? request.ReferenceNumber
-                : await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
-                    SequenceKey: BenefitNumberSeries.LedgerAdjustmentKey,
-                    Prefix: BenefitNumberSeries.LedgerAdjustmentPrefix,
-                    ResetPolicy: BenefitNumberSeries.LedgerAdjustmentResetPolicy,
-                    SequenceDigits: BenefitNumberSeries.LedgerAdjustmentDigits,
-                    ActorUserId: actorUserId == Guid.Empty ? BenefitNumberSeries.SystemFallbackUserId : actorUserId,
-                    Instant: DateTimeOffset.UtcNow), cancellationToken);
-
-            var movement = new HrdBenefitBalanceMovement
-            {
-                Id = Guid.NewGuid(),
-                EmployeeBenefitEnrollmentId = enrollment.Id,
-                WorkforceProfileId = request.WorkforceProfileId,
-                BenefitPersonKind = "EMPLOYEE",
-                MovementType = "ManualAdjustment",
-                Amount = request.AdjustmentAmount,
-                BalanceBefore = balanceBefore,
-                BalanceAfter = balanceAfter,
-                ReferenceNumber = referenceNumber,
-                Description = $"Penyesuaian manual oleh HR: {request.Reason}",
-                ReasonText = request.Reason,
-                OccurredAt = DateTimeOffset.UtcNow,
-                ActorUserId = actorUserId,
-                CreateDateTime = DateTime.UtcNow,
-                CreateBy = actorUserId
-            };
-
-            _dbContext.HrdBenefitBalanceMovements.Add(movement);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
             _logger.LogInformation(
-                "[AUDIT-BEN-07] Penyesuaian saldo manual untuk nakes '{WorkforceProfileId}' sebesar Rp {Amount:N0} oleh user '{UserId}'. Alasan: {Reason}",
-                request.WorkforceProfileId, request.AdjustmentAmount, actorUserId, request.Reason);
-
-            return new BenefitBalanceMovementDto
-            {
-                Id = movement.Id,
-                WorkforceProfileId = request.WorkforceProfileId,
-                MovementType = movement.MovementType,
-                Amount = movement.Amount,
-                BalanceBefore = movement.BalanceBefore,
-                BalanceAfter = movement.BalanceAfter,
-                ReferenceNumber = movement.ReferenceNumber,
-                Description = movement.Description,
-                OccurredAt = movement.OccurredAt
-            };
+                "Penyesuaian saldo manual ditolak (fitur dinonaktifkan) untuk profil '{WorkforceProfileId}' oleh user '{UserId}'.",
+                request.WorkforceProfileId, actorUserId);
+            throw new InvalidOperationException(
+                "Penyesuaian saldo manual tidak tersedia. Buku besar plafon hanya mencatat pemakaian dari kasir dan pengembalian saat tagihan dibatalkan; koreksi saldo dilakukan lewat pembatalan atau retur tagihan di Billing.");
         }
     }
 }

@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelopment
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelopment.Controllers
 {
@@ -56,6 +57,57 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-023: kelas yang sedang membuka pendaftaran, untuk layar "Daftar Pelatihan" pegawai. Sebelumnya layar
+        /// memakai GET learning/sessions (TrainingSession : Read, hak Bagian Diklat) sehingga pegawai yang berhak mendaftar
+        /// tidak pernah melihat kelas. Isinya data jadwal/tempat/kuota saja, tanpa data peserta.
+        /// </summary>
+        [HttpGet("open-sessions")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(ApiResponse<List<TrainingSessionDto>>), 200)]
+        public async Task<IActionResult> GetOpenSessions(
+            [FromServices] ITrainingSessionService sessionService,
+            CancellationToken cancellationToken)
+        {
+            var sessions = await sessionService.GetSessionsAsync(null, "RegistrationOpen", null, null, cancellationToken);
+            return Ok(ApiResponse<List<TrainingSessionDto>>.Ok(sessions, "Daftar kelas yang membuka pendaftaran berhasil dimuat."));
+        }
+
+        /// <summary>PLANNING sisa S1: pendaftaran pelatihan milik pegawai yang login.</summary>
+        [HttpGet("mine")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(ApiResponse<List<TrainingEnrollmentDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMyEnrollments(CancellationToken cancellationToken)
+        {
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+            {
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            }
+            var enrollments = await _enrollmentService.GetEnrollmentsAsync(null, staffId.Value, null, cancellationToken);
+            return Ok(ApiResponse<List<TrainingEnrollmentDto>>.Ok(enrollments, "Daftar pendaftaran pelatihan Anda berhasil dimuat."));
+        }
+
+        /// <summary>PLANNING sisa S1: pendaftaran bawahan langsung yang menunggu persetujuan atasan.</summary>
+        [HttpGet("team")]
+        [AccessAction("Approve", "Menyetujui Pendaftaran Pelatihan", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("TrainingEnrollment", "Approve")]
+        [ProducesResponseType(typeof(ApiResponse<List<TrainingEnrollmentDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetTeamPendingEnrollments(CancellationToken cancellationToken)
+        {
+            var managerId = User.GetWorkforceProfileId();
+            if (managerId == null)
+            {
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            }
+            var enrollments = await _enrollmentService.GetTeamPendingEnrollmentsAsync(managerId.Value, cancellationToken);
+            return Ok(ApiResponse<List<TrainingEnrollmentDto>>.Ok(enrollments, "Daftar pendaftaran bawahan berhasil dimuat."));
+        }
+
         [HttpGet("{id}")]
         [AccessAction("Read", "Melihat Pendaftaran Pelatihan", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("TrainingEnrollment", "Read")]
@@ -98,6 +150,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             try
             {
+                // PLANNING sisa S1: pegawai hanya bisa mendaftarkan dirinya sendiri (sebelumnya WorkforceProfileId dari body).
+                var staffId = User.GetWorkforceProfileId();
+                if (staffId == null)
+                {
+                    return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+                }
+                request.WorkforceProfileId = staffId.Value;
                 var currentUser = ResolveActorName();
                 var created = await _enrollmentService.SubmitEssEnrollmentAsync(request, currentUser, cancellationToken);
 
@@ -142,7 +201,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             try
             {
                 var currentUser = ResolveActorName();
-                var updated = await _enrollmentService.ProcessApprovalWorkflowAsync(id, request, currentUser, cancellationToken);
+                var updated = await _enrollmentService.ProcessApprovalWorkflowAsync(id, request, currentUser, cancellationToken, User.GetWorkforceProfileId());
 
                 return Ok(ApiResponse<TrainingEnrollmentDto>.Ok(updated, $"Persetujuan pendaftaran tahap {request.Stage} berhasil diproses dengan status {updated.RequestStatus}."));
             }
@@ -153,6 +212,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             catch (InvalidOperationException ex)
             {
                 return StatusCode(422, ApiResponse<string>.Fail(422, ex.Message));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, ApiResponse<string>.Fail(403, ex.Message));
             }
             catch (Exception ex)
             {
