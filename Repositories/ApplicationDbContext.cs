@@ -939,6 +939,9 @@ namespace QuilvianSystemBackend.Repositories
         // Migration AddFinanceMedicalServicePayable dibuat tangan, belum dijalankan.
         public DbSet<FinMedicalServicePayable> FinMedicalServicePayables { get; set; }
         public DbSet<FinMedicalServicePayableItem> FinMedicalServicePayableItems { get; set; }
+        // BE-FIN-148, FIN-DES-145: buku mutasi utang jasa tenaga medis (memenuhi FIN-DES-091).
+        // Migration AddFinMedicalServicePayableMovementAndTaxDeductionDetail milik BE-FIN-149, belum dibuat.
+        public DbSet<FinMedicalServicePayableMovement> FinMedicalServicePayableMovements { get; set; }
         // BE-FIN-029, FIN-DES-037, FIN-DEC-045/051: PO, Tanda Terima Barang, Tukar Faktur, dan
         // Purchasing Invoice — awal siklus Purchasing/AP. Migration AddPurchasingApRumpun
         // (BE-FIN-031) belum dibuat/dijalankan.

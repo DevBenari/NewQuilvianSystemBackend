@@ -59,17 +59,17 @@ BE-MDF-001 🟡 ─> BE-MDF-002 🟡 ─┬─> BE-MDF-005 🟡 ─> BE-MDF-003 
                                 │                                   │
                                 │                                   └─> BE-MDF-006 🟡
                                 │
-                                └─> BE-MDF-007 🟡 ─> BE-MDF-018
+                                └─> BE-MDF-007 🟡 ─> BE-MDF-018 🟡
 ```
 
 **Blok 1b — migration perhitungan dan penyerahan**
 
 ```text
-BE-MDF-003 🟡 [1a] ─┬─> BE-MDF-008 🟡 ─┬─> BE-MDF-019
+BE-MDF-003 🟡 [1a] ─┬─> BE-MDF-008 🟡 ─┬─> BE-MDF-019 ✅
                     │                  │
 BE-MDF-007 🟡 [1a] ─┘                  │
                                        │
-BE-MDF-018 [1a] ───────────────────────┘
+BE-MDF-018 🟡 [1a] ────────────────────┘
 ```
 
 **Blok 2a — perhitungan dan integrasi Billing**
@@ -90,10 +90,10 @@ BE-MDF-006 🟡 [1a] ─┘                                   ├─────
 
 ```text
 BE-MDF-011 🟡 [2a] ─> BE-MDF-012 🟡 ─> BE-MDF-013 🟡 ─┬─> BE-MDF-017 🟡
-                                                │
-                                                └─┬─> BE-MDF-014 🟡
-                                                  │
-BE-MDF-019 [1b] ──────────────────────────────────┘
+                                                      │
+                                                      └─┬─> BE-MDF-014 🟡
+                                                        │
+BE-MDF-019 ✅ [1b] ─────────────────────────────────────┘
 ```
 
 `[1a]`, `[1b]`, `[2a]` = sambungan ke node yang digambar pada blok tersebut. `[BKC]` = task backend pada
@@ -106,9 +106,9 @@ Jumlah pasangan prasyarat→task: **24**, sama dengan isi kolom `Dependency` pad
 | 1 | — | `BE-MDF-001` |
 | 2 | `BE-MDF-001` | `BE-MDF-002` |
 | 3 | `BE-MDF-002` | `BE-MDF-005`, `BE-MDF-007` — boleh paralel |
-| 4 | `BE-MDF-005` / `BE-MDF-007` | `BE-MDF-003`, `BE-MDF-018` — boleh paralel |
+| 4 | `BE-MDF-005` / `BE-MDF-007` | `BE-MDF-003`, `BE-MDF-018` 🟡 — boleh paralel |
 | 5 | `BE-MDF-003`, `BE-MDF-007` | `BE-MDF-004`, `BE-MDF-006`, `BE-MDF-008` — boleh paralel |
-| 6 | `BE-MDF-008`, `BE-MDF-006`, `BE-MDF-018` | `BE-MDF-009`, `BE-MDF-019` — boleh paralel |
+| 6 | `BE-MDF-008`, `BE-MDF-006`, `BE-MDF-018` | `BE-MDF-009`, `BE-MDF-019` ✅ — boleh paralel |
 | 7 | `BE-MDF-009` | `BE-MDF-010` |
 | 8 | `BE-MDF-010`; `BE-BKC-089` ✅ dan `BE-BKC-090` ✅ [BKC] | `BE-MDF-011`, `BE-MDF-015`, `BE-MDF-016` — boleh paralel. Verifikasi proses bisnis `BE-MDF-015` menunggu `BE-BKC-091` dan eksekusi migration `{OTORISASI-MIG-3}`; bukti ujung-ke-ujung `BE-MDF-016` menunggu `BE-BKC-092`. Keduanya bukti, bukan syarat mulai |
 | 9 | `BE-MDF-011` | `BE-MDF-012` |
@@ -154,10 +154,10 @@ ke gelombang teknis 8.
 | 🟡 `BE-MDF-002` | Entity dan configuration daftar peran | `MDF-DES-003`, `011`, `MF-DEC-016` | `MDF-VAL-1.0` §1 | `OprTeamRole` (`MF-CAP-002`) | `MstMedicalFeeRole` + configuration | `BE-MDF-001` | `RoleCode` unik; satu `OprTeamRole` dipetakan paling banyak satu peran | `T-01`..`T-06` | Backend Owner | Prefix `Mst` untuk data induk |
 | 🟡 `BE-MDF-005` | Entity kesepakatan tarif dan baris tarif | `MDF-DES-008`..`010`, `MF-DEC-004`, `012` | `MDF-VAL-1.0` §2–3 | `WfpContractHistory` (`MF-CAP-009`), `MstTariff` | `MdfSharingAgreement`, `MdfSharingRule` + configuration | `BE-MDF-002` | FK `Restrict` ke kontrak HR; persentase 0..100 sebagai check constraint | `T-07`..`T-13` | Backend Owner | Menunjuk kontrak HR, **tidak menyalin** |
 | 🟡 `BE-MDF-007` | Entity periode, hasil jasa, rincian, koreksi, daftar belum terhitung | `MDF-DES-010`, `012`, `013`, `014` | `MDF-VAL-1.0` §4–6 | — | `MdfFeePeriod`, `MdfServiceFee`, `MdfServiceFeeDetail`, `MdfServiceFeeAdjustment`, `MdfUnresolvedService` + configuration | `BE-MDF-002` | `FinalAmount = GrossAmount + AdjustmentAmount` sebagai check constraint; satu penerima satu hasil per periode | `T-26`, `T-30` | Backend Owner | `SharingRuleId` wajib — setiap rupiah tertelusur |
-| `BE-MDF-018` | Entity penyerahan ke Finance | `MDF-DES-018` | `MDF-VAL-1.0` §7 | Pola `BilArHandoff` | `MdfFinanceHandoff` + configuration | `BE-MDF-007` | `ServiceFeeId` dan `HandoffKey` masing-masing unik | `T-73`, `T-76` | Backend Owner | Empat kolom disalin dari hasil jasa agar Finance tidak perlu join |
+| 🟡 `BE-MDF-018` | Entity penyerahan ke Finance | `MDF-DES-018` | `MDF-VAL-1.0` §7 | Pola `BilArHandoff` | `MdfFinanceHandoff` + configuration | `BE-MDF-007` | `ServiceFeeId` dan `HandoffKey` masing-masing unik | `T-73`, `T-76` | Backend Owner | Empat kolom disalin dari hasil jasa agar Finance tidak perlu join |
 | 🟡 `BE-MDF-003` | Migration `AddMedicalFeeMasterData` | `MDF-DES-001` | — | — | 3 tabel, aditif | `BE-MDF-005` | `Up()` membuat 3 tabel; `Down()` bersih | Migration dijalankan di lingkungan pengembangan | **Otorisasi terpisah wajib** (`AGENTS.md`) | Nol tabel modul lain tersentuh |
 | 🟡 `BE-MDF-008` | Migration `AddMedicalFeeCalculation` | `MDF-DES-001` | — | — | 5 tabel, aditif | `BE-MDF-007`, `BE-MDF-003` | Urutan setelah migration 1 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
-| `BE-MDF-019` | Migration `AddMedicalFeeFinanceHandoff` | `MDF-DES-001` | — | — | 1 tabel, aditif | `BE-MDF-018`, `BE-MDF-008` | Urutan setelah migration 2 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
+| ✅ `BE-MDF-019` | Migration `AddMedicalFeeFinanceHandoff` | `MDF-DES-001` | — | — | 1 tabel, aditif | `BE-MDF-018`, `BE-MDF-008` | Urutan setelah migration 2 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
 | 🟡 `BE-MDF-004` | API daftar peran | `MF-DEC-016` | `MDF-API-1.0` §2, `MDF-PERM-1.0` | `ApiResponse<T>`, `[AccessPermission]` | `MedicalFeeRoleService`, `MedicalFeeRolesController` | `BE-MDF-003` | Peran terpakai dinonaktifkan, bukan dihapus | `T-05`, `T-06` | Backend Owner | Route `api/v1/health-services/medical-fee-management/...` |
 | 🟡 `BE-MDF-006` | Layanan kesepakatan tarif berversi | `MDF-DES-009`, `MF-DEC-004` | `MDF-STATE-1.0` §1, `MDF-API-1.0` §3 | — | `MedicalFeeSharingService`, `MedicalFeeSharingAgreementsController` | `BE-MDF-003` | Mengubah tarif membuat baris baru; hasil periode lalu tidak bergeser; jumlah peran ≤ 100% | `T-14`..`T-19` | Backend Owner | Baris lama tidak pernah diubah |
 | 🟡 `BE-MDF-009` | Adapter sumber layanan | `MDF-DES-011`, `MF-DEC-003`, `015` | `MDF-INTEGRATION-1.0` §2 | `OprTeamMember`, `TrxPatientProcedure`, `LabOrder` (`MF-CAP-002`, `005`, `006`) | `MedicalFeeServiceSourceAdapter` — kamar operasi (tim penuh), klinis dan laboratorium (pelaksana tunggal) | `BE-MDF-008`, `BE-MDF-006` | Operasi bertim tiga orang → tiga rincian; radiologi diabaikan sepenuhnya | `T-25`, `T-38`, `T-39` | Backend Owner. **Bagian tim di luar kamar operasi tertahan `MF-CQ-07`** | Perbedaan antar sumber terisolasi di satu berkas |

@@ -1514,7 +1514,7 @@ tanda = belum disentuh. `[BE]` = task roadmap backend Finance (cermin baca-saja)
 ## Grafik Urutan Dependency
 
 ```text
-BE-FIN-150 [BE] ─> FE-FIN-108
+BE-FIN-150 [BE] ─> FE-FIN-108 🟡
 
 BE-FIN-153 [BE] ─> FE-FIN-109 ─┐
                                │
@@ -1532,8 +1532,8 @@ BE-FIN-155 [BE] ─────────────────────�
 
 | Gelombang | Boleh mulai setelah | Task |
 |---:|---|---|
-| 1 | `BE-FIN-150` [BE] | `FE-FIN-108` |
-| 1 | `BE-FIN-153` [BE] | `FE-FIN-109` — paralel dengan `FE-FIN-108` |
+| 1 | `BE-FIN-150` [BE] | `FE-FIN-108` 🟡 |
+| 1 | `BE-FIN-153` [BE] | `FE-FIN-109` — paralel dengan `FE-FIN-108` 🟡 |
 | 2 | `FE-FIN-109`, `BE-FIN-154` [BE] | `FE-FIN-110` |
 | 3 | `FE-FIN-110`, `BE-FIN-155` [BE] | `FE-FIN-111` |
 
@@ -1546,7 +1546,13 @@ DPP × tarif untuk isian potongan). Rupa tetap `DEV_DISCRETION`. Layar tidak men
 
 | Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
 |---|---|---|---|---|---|---|---|---|---|
-| `FE-FIN-108` | Petugas AP melihat dan menerima utang jasa medis | `FR-FIN-285`..`287` | `FIN-API-1.14` Medical Service Payable; layar 28.2 Daftar dan Detail | `DataTable`, `Hero`, `AccessDeniedGate`, pola daftar utang supplier (`/finance/payable`) | Route `/finance/medical-service-payables` dan `[slug]`, view, hook, service, butir menu **Utang Jasa Medis** di Transaksi A/P **Baru**; `menu-items.jsx` **Diperbarui** | `BE-FIN-150` [BE] | (1) Butir menu dijaga `FinanceMedicalServicePayable : Read`. (2) Tombol Ambil Penyerahan menampilkan jumlah menunggu, dijaga `Intake`, tidak dapat ditekan dua kali, hasil diterima/gagal tampil. (3) Detail memuat item, buku mutasi, pembayaran. (4) Keadaan kosong dan gagal sesuai skema | Manual, lint | Kriteria terbukti |
+| 🟡 `FE-FIN-108` | Petugas AP melihat dan menerima utang jasa medis | `FR-FIN-285`..`287` | `FIN-API-1.14` Medical Service Payable; layar 28.2 Daftar dan Detail | `DataTable`, `Hero`, `AccessDeniedGate`, pola daftar utang supplier (`/finance/payable`) | Route `/finance/medical-service-payables` dan `[slug]`, view, hook, service, butir menu **Utang Jasa Medis** di Transaksi A/P **Baru**; `menu-items.jsx` **Diperbarui** | `BE-FIN-150` [BE] | (1) Butir menu dijaga `FinanceMedicalServicePayable : Read`. (2) Tombol Ambil Penyerahan menampilkan jumlah menunggu, dijaga `Intake`, tidak dapat ditekan dua kali, hasil diterima/gagal tampil. (3) Detail memuat item, buku mutasi, pembayaran. (4) Keadaan kosong dan gagal sesuai skema | Manual, lint | Kriteria terbukti |
 | `FE-FIN-109` | Potongan pajak supplier diisi dengan DPP dan tarif, nilainya otomatis | `FR-FIN-293` | Layar 28.2 form potongan supplier | Form potongan di `/finance/payment-ap` | Form potongan, util tampilan DPP × tarif **Diperbarui/Baru** | `BE-FIN-153` [BE] | (1) Pilihan PPh 23 dan PPh 4(2). (2) Jenis pajak menampilkan isian DPP dan Tarif; nilai terisi otomatis dan tidak dapat diketik. (3) Pesan 400 backend tampil apa adanya | Manual, lint, test unit util bila ditulis | Kriteria terbukti |
 | `FE-FIN-110` | Petugas membayar jasa tenaga medis dengan PPh 21 terhitung sistem | `FR-FIN-289`..`291` | `FIN-API-1.14` Payment + pratinjau; layar 28.2 form Jasa Tenaga Medis | Form pembayaran A/P | Form pembayaran (jenis, pilih penerima, pilih utang + nominal, baris PPh 21 baca-saja, rincian), service pratinjau **Diperbarui/Baru** | `FE-FIN-109`, `BE-FIN-154` [BE] | (1) Jenis Jasa Tenaga Medis. (2) Hanya utang milik penerima terpilih; nominal ≤ sisa. (3) Pratinjau dipanggil sesudah nominal berhenti berubah; nilai resmi dari respons simpan. (4) Baris PPh 21 tidak dapat diubah/dihapus. (5) 422 data NPWP → pesan dan Simpan nonaktif. (6) Contoh `JM-UAT-04` tampil benar | Manual dengan data uji, lint | `JM-UAT-04`..`06` lulus di layar |
 | `FE-FIN-111` | Supervisor dapat mengoreksi potongan pajak setelah dibayar | `FR-FIN-294` | `FIN-API-1.14` `correction`; layar 28.2 modal koreksi | Detail pembayaran yang ada; modal dasar | Modal Koreksi Potongan Pajak, tampilan baris dikoreksi/pembalik/pengganti **Baru/Diperbarui** | `FE-FIN-110`, `BE-FIN-155` [BE] | (1) Tombol hanya pada pembayaran `PAID`, baris pajak, dijaga `FinancePayment : CorrectTax`. (2) Hitung Ulang untuk baris sistem; DPP dan tarif untuk baris ketik. (3) Alasan 10–500 karakter. (4) Selisih tampil sebagai kelebihan atau kekurangan potong dengan arahan koreksi utang. (5) 409 → pesan + muat ulang. (6) Baris lama tetap tampil bertanda dikoreksi | Manual, lint | `JM-UAT-09`, `10` lulus di layar |
+
+## Register Status REV-25
+
+| Task | Status |
+|---|---|
+| 🟡 `FE-FIN-108` | **Status 🟡 (4 Desember 2026):** source selesai di frontend `yasmina` (`2b5553df0` + working tree) — route `/finance/medical-service-payables` dan `[slug]`, view daftar/detail, dua hook, service, konstanta, utils, butir menu **Utang Jasa Medis** (grup Invoice & Pengakuan Utang, dijaga `FinanceMedicalServicePayable : Read`). Tombol Ambil Penyerahan: jumlah menunggu, dijaga `Intake`, penjaga klik ganda, hasil diterima/ditolak/dilewati/kendala. Detail: rincian jasa, buku mutasi, pembayaran. Nama tersamar kecuali `ReadPayeeIdentity`; filter dokter hanya bagi pemegang hak itu. Validasi: test unit baru 14/14 lulus; suite penuh 6.161 test (6.007 lulus, 154 gagal yang sudah ada — pembanding test menu HEAD vs task identik); ESLint 0 error, 3 warning `set-state-in-effect` (pola yang ada). **Belum terpenuhi:** uji manual di layar (butuh `BE-FIN-150` ter-build dan `BE-FIN-149` diterapkan), `npm run build` (dilarang otomatis). [laporan](../task/report/frontend/FE-FIN-108.md) |
