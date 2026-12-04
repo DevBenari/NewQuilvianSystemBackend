@@ -764,6 +764,9 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstPatientClass> MstPatientClasses { get; set; }
         public DbSet<MstTariffCategory> MstTariffCategories { get; set; }
         public DbSet<MstTariff> MstTariffs { get; set; }
+
+        /// <summary>Master komponen pembentuk Unit Cost (menu "Master Unit Cost"); kode UC-RSMMC dari NumberSeriesAllocator.</summary>
+        public DbSet<MstUnitCostComponent> MstUnitCostComponents { get; set; }
         public DbSet<MstRoom> MstRooms { get; set; }
         public DbSet<MstBed> MstBeds { get; set; }
 
