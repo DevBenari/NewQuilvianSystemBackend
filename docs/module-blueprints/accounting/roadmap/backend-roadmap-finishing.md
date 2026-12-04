@@ -69,7 +69,7 @@ flowchart LR
     BEACCFIN00301["✅ BE-ACC-FIN-003-01<br/>Tabel alokasi, pengaturan, jenis jurnal JA"]:::selesai
     BEACCFIN00302["✅ BE-ACC-FIN-003-02<br/>Syarat 11, perlakuan JA, periode, asal buku besar"]:::selesai
     BEACCFIN00303["✅ BE-ACC-FIN-003-03<br/>Simulasi, jurnal alokasi, Alokasi Ulang, peringatan"]:::selesai
-    BEACCFIN00304["BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::belum
+    BEACCFIN00304["✅ BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::selesai
 
     BEACCFIN00501 --> BEACCFIN00801
     BEACCFIN00501 --> BEACCFIN00802
@@ -105,7 +105,7 @@ flowchart LR
 | 5 | `BE-ACC-FIN-001-03` / `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04` / `BE-ACC-FIN-002-01` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`); ✅ `BE-ACC-FIN-008-05` (`FIN-8`); ✅ `BE-ACC-FIN-002-02` (`FIN-10`); ✅ `BE-ACC-FIN-003-01` (`FIN-11`) |
 | 6 | `BE-ACC-FIN-003-01` dan `BE-ACC-FIN-002-02` | ✅ `BE-ACC-FIN-003-02` (`FIN-11`) |
 | 7 | `BE-ACC-FIN-003-02` | ✅ `BE-ACC-FIN-003-03` (`FIN-11`) |
-| 8 | `BE-ACC-FIN-003-03` | `BE-ACC-FIN-003-04` (`FIN-11`) |
+| 8 | `BE-ACC-FIN-003-03` | ✅ `BE-ACC-FIN-003-04` (`FIN-11`) |
 | — | ⛔ menunggu `OQ-218-1` dan `BE-ACC-FIN-008-06` | `BE-ACC-FIN-008-07` |
 
 Jumlah panah: 23. Jumlah entri kolom `Dependency` pada ringkasan task: 23.
@@ -296,7 +296,7 @@ otomatis **bukan** bagian roadmap ini. Sesudah `003-01`..`04` dan `FE-ACC-FIN-00
 | ✅ `BE-ACC-FIN-003-01` | Tujuh tabel alokasi berdiri (migration Rizki); klasifikasi unit, peta akun pendapatan, aturan alokasi, dan akun alokasi dapat dikelola lewat 12 endpoint dengan log lama → baru; jenis `JA` terisi lewat seeder | `FR-FIN-101`..`104`, `109`, `116`; `ACC-DEC-236`..`244`, `249`, `252`, `255`, `256` | `ACC-API-0.24` (12 endpoint pengaturan); `VAL-ALC-01`..`15`; `ACC-PERMISSION-0.15`; kamus data bagian 27 | `BudgetController`/`AccBudgetService` (controller, Resource, `Program.cs`), `AccBudget*Configuration`, `AccountingLegalEntityGuard`, pola log COA, `AccountingMasterDataSeeder` | Lihat kartu | `BE-ACC-FIN-002-01` | AC-1..AC-9 | Diff migration + snapshot; skrip API `F111`..`F116`, `F125` (seed), `F130` | Migration menyapu model lain; seeder dilewati bila master jenis jurnal memuat kode lain; Rizki | Kartu |
 | ✅ `BE-ACC-FIN-003-02` | Akun alokasi hanya dapat dipakai `JA`, `JT`, dan pembalikan penuhnya; jenis `JA` hanya dari Alokasi Biaya; `JA` tidak dapat disunting/diajukan ulang tetapi Ditolak-nya dapat dihapus; periode `SoftClosed` menerima `JA`; buku besar menandai asal Alokasi Biaya | `FR-FIN-107`, `109`, `110`, `111`, `118`; `ACC-DEC-245`, `246`, `247`, `254`, `255` | `ACC-API-0.24` (perilaku baru endpoint lama); `VAL-ALC-27`..`30` | `PeriksaSembilanSyaratAsync`, pola `AlasanControlAccountAsync`/`MencerminkanJurnalAsalAsync`, `CariKejadianSumberAsync`, `TindakanTersedia`, aturan periode, `Movement.cs` | Lihat kartu | `BE-ACC-FIN-003-01`, `BE-ACC-FIN-002-02` | AC-1..AC-9 | Skrip API `F123`..`F125`; regresi jalur jurnal; `SOURCE VERIFIED` `F135` | Jalur pengesahan setiap jurnal; Rizki | Kartu |
 | ✅ `BE-ACC-FIN-003-03` | Simulasi alokasi satu periode; satu `JA` Menunggu Persetujuan per periode dengan jejak angka; riwayat dengan status turunan; Alokasi Ulang lewat `JB`; dua peringatan daftar periksa | `FR-FIN-105`..`108`, `112`, `116`, `119`; `ACC-DEC-243`, `244`, `246`..`248`, `251`, `255` | `ACC-API-0.24` (5 endpoint proses); `VAL-ALC-15`..`26`, `32`..`34`; `ACC-STATE-0.9` bagian 8 | `CreateAsync` + `SubmitAsync` + `ReverseAsync`, pola kunci advisory, pola `BarisTanpaTutupTahunAsync`, `AccPeriodClosingService#Butir` | Lihat kartu | `BE-ACC-FIN-003-02` | AC-1..AC-9 | Skrip API `F116` (akhir), `F117`..`F122`, `F126`; `SOURCE VERIFIED` `F119` (`Closed`), `F135` | `JA`/`JB` Sah permanen (izin); pembulatan; Rizki | Kartu |
-| `BE-ACC-FIN-003-04` | Laba rugi per unit berkelompok dengan pendapatan teratribusi lewat peta, beban langsung, alokasi, laba sebelum/sesudah; rincian per akun; CSV; log | `FR-FIN-113`..`115`; `ACC-DEC-240`, `250`..`253`, `255` | `ACC-API-0.24` (3 endpoint laporan); `VAL-ALC-16`, `31` | `SiapkanPeriodeLaporanAsync`, `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SusunBagian`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-003-03` | AC-1..AC-6 | Skrip API `F127`..`F129`; pembanding Laba Rugi | Kecocokan total dengan Laba Rugi; Rizki | Kartu |
+| ✅ `BE-ACC-FIN-003-04` | Laba rugi per unit berkelompok dengan pendapatan teratribusi lewat peta, beban langsung, alokasi, laba sebelum/sesudah; rincian per akun; CSV; log | `FR-FIN-113`..`115`; `ACC-DEC-240`, `250`..`253`, `255` | `ACC-API-0.24` (3 endpoint laporan); `VAL-ALC-16`, `31` | `SiapkanPeriodeLaporanAsync`, `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SusunBagian`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-003-03` | AC-1..AC-6 | Skrip API `F127`..`F129`; pembanding Laba Rugi | Kecocokan total dengan Laba Rugi; Rizki | Kartu |
 | ⛔ `BE-ACC-FIN-008-07` | Transaksi pajak dari modul sumber dan rekonsiliasi dengan buku besar (Cakupan B) | ACC-FIN-008 (PRD); `ACC-DEC-160`, `218`..`223` | Belum dirancang — kontrak sumber sisi Accounting `ACC-DEC-218`..`221`, menunggu ratifikasi `evidence/20` | — | Belum dirancang | `BE-ACC-FIN-008-06`, `OQ-218-1` | — | — | Yasmin, owner Payroll, owner Billing, pemilik jasa dokter (`C-01`); Rizki | — |
 
 ---
@@ -2131,9 +2131,9 @@ roadmap dan traceability diperbarui. QBE preflight dan kesesuaian engineering di
 
 ---
 
-## `BE-ACC-FIN-003-04` — Laporan Laba Rugi per Unit dan CSV
+## ✅ `BE-ACC-FIN-003-04` — Laporan Laba Rugi per Unit dan CSV
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** `FE-ACC-FIN-003-03`.
+**Status:** ✅ SELESAI, 4 Desember 2026. Lima berkas kartu; QBE Strict 5/5 `PASS`; build Rizki (DLL 10:31:25); uji API 15/15 `PASS` (`F127`..`F130`, AC-1..AC-6). Delta: pesan periode mengikuti `VAL-ALC-16`, field tambahan `legalEntityName`, bunyi catatan `Stale`/`ReversalInProgress` dilengkapi. Data permanen atas izin: JU/2031/01/00019..00022 (pendapatan) Sah. Belum di-commit. Bukti: [laporan](../task/report/backend/BE-ACC-FIN-003-04.md). **Gelombang pengiriman:** `FIN-11`. **Pasangan frontend:** `FE-ACC-FIN-003-03`.
 **Prasyarat:** `BE-ACC-FIN-003-03` — `KeadaanAlokasiPeriodeAsync` dan jurnal `JA` Sah untuk membuktikan kolom Alokasi.
 
 | Field | Isi |
