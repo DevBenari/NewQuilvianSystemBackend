@@ -24,9 +24,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Menghitung estimasi biaya internal tanpa penyamaran untuk kebutuhan persistensi sistem.
+        /// </summary>
+        Task<CostEstimationResult> CalculateInternalEstimatedCostAsync(
+            Guid? salaryGradeId,
+            decimal workloadPortion,
+            int months,
+            DateOnly asOfDate,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Memeriksa apakah pengguna memiliki hak akses melihat kolom biaya (WorkforcePlanningCost : Read).
         /// </summary>
         bool HasCostReadPermission(ClaimsPrincipal? user);
+
+        /// <summary>
+        /// Memeriksa hak akses melihat kolom biaya termasuk dari matriks Akses Role (WorkforcePlanningCost : Read).
+        /// </summary>
+        Task<bool> HasCostReadPermissionAsync(ClaimsPrincipal? user, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Menerapkan aturan penyamaran biaya secara terpusat pada angka biaya yang akan dikembalikan (kriteria 3).

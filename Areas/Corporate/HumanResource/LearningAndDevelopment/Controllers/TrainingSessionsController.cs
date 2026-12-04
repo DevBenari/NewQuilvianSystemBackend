@@ -183,6 +183,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             {
                 return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
+            catch (InvalidOperationException ex)
+            {
+                // PLAN-REPAIR / PLANNING sisa S7: status sesi dijaga urutannya.
+                return StatusCode(409, ApiResponse<string>.Fail(409, ex.Message));
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Gagal membuka pendaftaran sesi {SessionId}", id);
@@ -208,6 +213,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             {
                 return NotFound(ApiResponse<string>.Fail(404, ex.Message));
             }
+            catch (InvalidOperationException ex)
+            {
+                // PLAN-REPAIR / PLANNING sisa S7: status sesi dijaga urutannya.
+                return StatusCode(409, ApiResponse<string>.Fail(409, ex.Message));
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Gagal menutup pendaftaran sesi {SessionId}", id);
@@ -232,6 +242,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                // PLAN-REPAIR / PLANNING sisa S7: status sesi dijaga urutannya.
+                return StatusCode(409, ApiResponse<string>.Fail(409, ex.Message));
             }
             catch (Exception ex)
             {

@@ -99,7 +99,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             if (contractType != null && contractType.RequiresEndDate && offer.ContractDurationMonths.HasValue)
             {
                 endDate = startDate.AddMonths(offer.ContractDurationMonths.Value);
-                seriesStartDate = startDate;
+                // PLAN-REPAIR-019: kolom FixedTermSeriesStartDate bertipe timestamptz sehingga wajib DateTimeKind.Utc.
+                seriesStartDate = offer.ProposedJoinDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             }
 
             DateTime? probationEndDate = null;
@@ -1205,7 +1206,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 ContractNumber = contractNumber,
                 StartDate = startDateTime,
                 EndDate = endDateTime,
-                FixedTermSeriesStartDate = decisionType == ContractDecisionType.ConvertToPermanent ? null : (parent.FixedTermSeriesStartDate ?? parent.StartDate),
+                FixedTermSeriesStartDate = decisionType == ContractDecisionType.ConvertToPermanent
+                    ? null
+                    : WfpContractHistoryWriteService.EnsureUtcCalendarDate(parent.FixedTermSeriesStartDate ?? parent.StartDate),
                 ProbationEndDate = null, // Conversion / Renewal tanpa masa percobaan baru
                 IsCurrent = false,
                 Description = $"Kontrak lanjutan ({historyType}) dari kontrak {parent.ContractNumber}",

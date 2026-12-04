@@ -83,6 +83,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// Menginput catatan observasi monitoring mingguan (Minggu 1 s.d. 8) oleh mentor dan atasan (VR-PRF-09, VR-PRF-15)
         /// </summary>
+        [HttpGet("pip/{id:guid}/weekly-logs")]
+        [AccessAction("ViewPip", "Melihat Daftar PIP Aktif", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("PerformancePipAndCareer", "ViewPip")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<PipWeeklyLogDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        public async Task<IActionResult> GetPipWeeklyLogs([FromRoute] Guid id, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _pipService.GetWeeklyLogsAsync(id, cancellationToken);
+                return Ok(ApiResponse<List<PipWeeklyLogDto>>.Ok(result, "Riwayat logbook mingguan PIP berhasil diambil."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
+        }
+
         [HttpPost("pip/{id}/weekly-logs")]
         [AccessAction("ManagePip", "Mengelola Program PIP", AccessType = AccessTypes.Update, SortOrder = 2)]
         [AccessPermission("PerformancePipAndCareer", "ManagePip")]
@@ -203,6 +222,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// Daftar pengajuan jenjang karier klinis seluruh pegawai. Filter: search, status, pageNumber, pageSize (MSL-14, DEC-FER-05 opsi A, 18 Nov 2026).
         /// </summary>
+        [HttpGet("clinical-ladder/my-applications")]
+        [AccessAction("ApplyClinicalCareer", "Mengajukan Jenjang Karier Klinis", AccessType = AccessTypes.Create, SortOrder = 3)]
+        [AccessPermission("PerformancePipAndCareer", "ApplyClinicalCareer")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<CareerLadderApplicationListItemDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMyCareerLadderApplications(
+            [FromQuery] PerformanceListQuery query,
+            [FromServices] IPerformanceListQueryService listService,
+            CancellationToken cancellationToken = default)
+        {
+            // PLANNING sisa S3: pegawai memantau pengajuannya sendiri sesudah halaman ditutup.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            var result = await listService.GetCareerLadderApplicationsAsync(query, cancellationToken, staffId.Value);
+            return Ok(ApiResponse<PagedResult<CareerLadderApplicationListItemDto>>.Ok(result, "Daftar pengajuan Anda berhasil diambil."));
+        }
+
         [HttpGet("clinical-ladder/applications")]
         [AccessAction("ManageClinicalCareer", "Melihat Daftar Pengajuan Jenjang Klinis", AccessType = AccessTypes.Read, SortOrder = 20)]
         [AccessPermission("PerformancePipAndCareer", "ManageClinicalCareer")]

@@ -55,7 +55,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
             var scopedUnitIds = await GetScopedOrganizationUnitIdsAsync(userId, cancellationToken);
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var dbQuery = _dbContext.HrdHeadcountRequests
                 .AsNoTracking()
@@ -207,7 +207,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
             var scopedUnitIds = await GetScopedOrganizationUnitIdsAsync(userId, cancellationToken);
-            var isCostVisible = _costService.HasCostReadPermission(user);
+            var isCostVisible = await _costService.HasCostReadPermissionAsync(user, cancellationToken);
 
             var entity = await _dbContext.HrdHeadcountRequests
                 .AsNoTracking()
@@ -356,7 +356,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 requestNumber = await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
                     SequenceKey: WorkforcePlanningValueConstants.NumberSeriesKeys.HeadcountRequest,
-                    Prefix: "REQ-",
+                    // PLAN-REPAIR-011 M3: NumberSeriesAllocator sudah menyisipkan "-" sesudah awalan; awalan berakhiran "-" menghasilkan "REQ--000001".
+                    Prefix: "REQ",
                     ResetPolicy: NumberSeriesResetPolicies.Never,
                     SequenceDigits: 6,
                     ActorUserId: userId,
@@ -369,12 +370,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var totalFte = request.Seats.Sum(s => s.SeatFte);
 
-            var costResult = await _costService.CalculateEstimatedCostAsync(
+            var costResult = await _costService.CalculateInternalEstimatedCostAsync(
                 request.SalaryGradeId,
                 totalFte,
                 12,
                 request.RequiredStartDate,
-                user,
                 cancellationToken);
 
             var entity = new HrdHeadcountRequest
@@ -464,41 +464,54 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             var totalFte = request.Seats.Sum(s => s.SeatFte);
 
-            var costResult = await _costService.CalculateEstimatedCostAsync(
+            var costResult = await _costService.CalculateInternalEstimatedCostAsync(
                 request.SalaryGradeId,
                 totalFte,
                 12,
                 request.RequiredStartDate,
-                user,
                 cancellationToken);
 
-            entity.SalaryGradeId = request.SalaryGradeId;
-            entity.RequestType = request.RequestType;
-            entity.RequiredStartDate = request.RequiredStartDate;
-            entity.TemporaryEndDate = request.TemporaryEndDate;
-            entity.TemporaryReasonWorkforceProfileId = request.TemporaryReasonWorkforceProfileId;
-            entity.Justification = request.Justification;
-            entity.RequestedQuantity = totalFte;
-            entity.ExternalSeatCount = request.ExternalSeatCount;
-            entity.InternalSeatCount = request.InternalSeatCount;
-            entity.EstimatedMonthlyRate = costResult.MidpointSalary;
-            entity.EstimatedCost = costResult.EstimatedCost;
-            entity.CostStatus = costResult.RateStatus == CostRateStatus.Available
-                ? CostCalculationStatus.Calculated
-                : CostCalculationStatus.RateUnavailable;
-            entity.UpdateDateTime = DateTime.UtcNow;
-            entity.UpdateBy = userId;
-            entity.RowVersion = Guid.NewGuid();
+            var now = DateTime.UtcNow;
+            var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
+            await using var transaction = ownTransaction
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
 
-            foreach (var existingSeat in entity.Seats)
+            try
             {
-                existingSeat.IsDelete = true;
-            }
+                entity.SalaryGradeId = request.SalaryGradeId;
+                entity.RequestType = request.RequestType;
+                entity.RequiredStartDate = request.RequiredStartDate;
+                entity.TemporaryEndDate = request.TemporaryEndDate;
+                entity.TemporaryReasonWorkforceProfileId = request.TemporaryReasonWorkforceProfileId;
+                entity.Justification = request.Justification;
+                entity.RequestedQuantity = totalFte;
+                entity.ExternalSeatCount = request.ExternalSeatCount;
+                entity.InternalSeatCount = request.InternalSeatCount;
+                entity.EstimatedMonthlyRate = costResult.MidpointSalary;
+                entity.EstimatedCost = costResult.EstimatedCost;
+                entity.CostStatus = costResult.RateStatus == CostRateStatus.Available
+                    ? CostCalculationStatus.Calculated
+                    : CostCalculationStatus.RateUnavailable;
+                entity.UpdateDateTime = now;
+                entity.UpdateBy = userId;
+                entity.RowVersion = Guid.NewGuid();
 
-            int seatNum = 1;
-            foreach (var seat in request.Seats)
-            {
-                entity.Seats.Add(new HrdHeadcountRequestSeat
+                // PLAN-REPAIR-015 M2: kursi draf lama dihapus permanen dan disimpan lebih dulu. Index unik
+                // (HeadcountRequestId, SeatNumber) tidak menyaring IsDelete, sedangkan kursi baru selalu bernomor mulai 1.
+                // Kursi baru dirujuk serah-terima rekrutmen / perubahan rencana pemenuhan hanya sesudah disetujui.
+                if (entity.Seats.Count > 0)
+                {
+                    _dbContext.HrdHeadcountRequestSeats.RemoveRange(entity.Seats);
+                    entity.Seats.Clear();
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Kursi baru didaftarkan lewat DbSet.AddRange (EntityState.Added -> INSERT). Bila hanya ditambahkan ke
+                // koleksi induk yang dilacak dengan Id terisi, EF menganggapnya baris lama (UPDATE 0 baris -> 409).
+                var seatNum = 1;
+                var newSeats = request.Seats.Select(seat => new HrdHeadcountRequestSeat
                 {
                     Id = Guid.NewGuid(),
                     HeadcountRequestId = entity.Id,
@@ -507,12 +520,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     FulfilmentSource = seat.FulfilmentSource,
                     SeatStatus = HeadcountSeatStatus.Open,
                     ReplacedWorkforceProfileId = seat.ReplacedWorkforceProfileId,
-                    CreateDateTime = DateTime.UtcNow,
+                    CreateDateTime = now,
                     CreateBy = userId
-                });
-            }
+                }).ToList();
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+                if (newSeats.Count > 0)
+                {
+                    _dbContext.HrdHeadcountRequestSeats.AddRange(newSeats);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+            }
+            catch
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
+
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
 
             return await GetByIdAsync(entity.Id, user, cancellationToken);
         }
@@ -821,7 +853,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
 
-            if (!_costService.HasCostReadPermission(user))
+            if (!await _costService.HasCostReadPermissionAsync(user, cancellationToken))
             {
                 return WorkforcePlanningResult<HeadcountRequestResponse>.Fail("Hanya peninjau Keuangan (Finance) yang berwenang mengoreksi estimasi biaya.", 403);
             }
@@ -985,7 +1017,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             {
                 cancellationNumber = await _numberSeriesAllocator.AllocateAsync(new NumberAllocationRequest(
                     SequenceKey: WorkforcePlanningValueConstants.NumberSeriesKeys.HeadcountCancellation,
-                    Prefix: "CAN-",
+                    Prefix: "CAN",
                     ResetPolicy: NumberSeriesResetPolicies.Never,
                     SequenceDigits: 6,
                     ActorUserId: userId,

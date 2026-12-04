@@ -115,7 +115,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [AccessAction("ManageCalibration", "Mengelola Sidang Kalibrasi", AccessType = AccessTypes.Update, SortOrder = 2)]
         [AccessPermission("PerformanceCalibration", "ManageCalibration")]
         [Authorize]
-        [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<int>), 200)]
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> FinalizeSession(
             [FromRoute] Guid id,
@@ -124,13 +124,48 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _calibrationService.FinalizeSessionAsync(id, dto, Guid.Empty, cancellationToken);
-                return Ok(ApiResponse<bool>.Ok(result, "Sidang pleno kalibrasi disahkan; nilai resmi dirilis serentak ke portal ESS."));
+                var released = await _calibrationService.FinalizeSessionAsync(id, dto, Guid.Empty, cancellationToken);
+                var message = dto.ReleaseImmediatelyToEss
+                    ? $"Sesi kalibrasi disahkan; {released} hasil penilaian dirilis ke pegawai."
+                    : "Sesi kalibrasi disahkan; hasil penilaian belum dirilis ke pegawai.";
+                return Ok(ApiResponse<int>.Ok(released, message));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
                 return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
             }
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M2: daftar sesi kalibrasi per siklus agar sesi dapat difinalisasi kapan saja.
+        /// </summary>
+        [HttpGet("calibration/sessions")]
+        [AccessAction("ViewCalibration", "Melihat Kurva Kalibrasi", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("PerformanceCalibration", "ViewCalibration")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<CalibrationSessionDto>>), 200)]
+        public async Task<IActionResult> GetCalibrationSessions(
+            [FromQuery] Guid? cycleId = null,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _calibrationService.GetSessionsAsync(cycleId, cancellationToken);
+            return Ok(ApiResponse<List<CalibrationSessionDto>>.Ok(result, "Daftar sesi kalibrasi berhasil diambil."));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M4: seluruh lembar penilaian pada satu siklus untuk komite kalibrasi.
+        /// </summary>
+        [HttpGet("calibration/appraisals")]
+        [AccessAction("ViewCalibration", "Melihat Kurva Kalibrasi", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("PerformanceCalibration", "ViewCalibration")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<PerformanceAppraisalDto>>), 200)]
+        public async Task<IActionResult> GetCycleAppraisals(
+            [FromQuery] Guid cycleId,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _calibrationService.GetCycleAppraisalsAsync(cycleId, cancellationToken);
+            return Ok(ApiResponse<List<PerformanceAppraisalDto>>.Ok(result, "Daftar lembar penilaian siklus berhasil diambil."));
         }
         #endregion
 
@@ -145,14 +180,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<AppraisalDisputeDto>), 201)]
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> SubmitDispute(
-            [FromQuery] Guid? staffId = null,
             [FromBody] SubmitAppraisalDisputeRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-023: pemohon = pegawai akun login (sama dengan disputes/mine). Sebelumnya staffId dibaca dari
+            // query; layar tidak mengirimnya sehingga setiap sanggahan ditolak, dan query itu bisa dipakai mengajukan
+            // sanggahan atas nama pegawai lain.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
             try
             {
-                var sId = staffId ?? Guid.Empty;
-                var result = await _disputeService.SubmitDisputeAsync(dto, sId, cancellationToken);
+                var result = await _disputeService.SubmitDisputeAsync(dto, staffId.Value, cancellationToken);
                 return StatusCode(201, ApiResponse<AppraisalDisputeDto>.Ok(result, "Permohonan sanggah banding nilai resmi berhasil diregistrasi."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -192,6 +231,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// Daftar sanggahan nilai kinerja seluruh pegawai. Filter: search, status, pageNumber, pageSize (MSL-14, DEC-FER-05 opsi A, 18 Nov 2026).
         /// </summary>
+        [HttpGet("disputes/mine")]
+        [AccessAction("SubmitDispute", "Mengajukan Sanggahan Nilai", AccessType = AccessTypes.Create, SortOrder = 5)]
+        [AccessPermission("PerformanceCalibration", "SubmitDispute")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<AppraisalDisputeListItemDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMyDisputes(
+            [FromQuery] PerformanceListQuery query,
+            [FromServices] IPerformanceListQueryService listService,
+            CancellationToken cancellationToken = default)
+        {
+            // PLANNING sisa S3: pegawai memantau sanggahannya sendiri sesudah halaman ditutup.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            var result = await listService.GetDisputesAsync(query, cancellationToken, staffId.Value);
+            return Ok(ApiResponse<PagedResult<AppraisalDisputeListItemDto>>.Ok(result, "Daftar sanggahan Anda berhasil diambil."));
+        }
+
         [HttpGet("disputes")]
         [AccessAction("ManageDispute", "Melihat Daftar Sanggahan Seluruh Pegawai", AccessType = AccessTypes.Read, SortOrder = 20)]
         [AccessPermission("PerformanceCalibration", "ManageDispute")]

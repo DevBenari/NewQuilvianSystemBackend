@@ -21,12 +21,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
 
+            // PLAN-REPAIR-018 M3: pegawai wajib ada. Sebelumnya SP untuk ID pegawai yang tidak ada ikut tersimpan.
+            var employeeExists = await _uow.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken);
+            if (!employeeExists)
+            {
+                throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih pegawai kembali.");
+            }
+
+            var hasInvestigation = request.InvestigationId.HasValue && request.InvestigationId.Value != Guid.Empty;
+
+            // PLAN-REPAIR-018 M3: SP tanpa BAP hanya sah dengan persetujuan Direktur (aturan yang sama dengan layar).
+            if (!hasInvestigation && !request.IsDirectorApprovedBypass)
+            {
+                throw new InvalidOperationException("SP tanpa Berita Acara Pemeriksaan (BAP) hanya dapat diterbitkan dengan persetujuan Direktur. Pilih insiden dan BAP-nya, atau tandai persetujuan Direktur.");
+            }
+
             // Jika ada investigationId, validasi Just Culture classification
-            if (request.InvestigationId.HasValue && request.InvestigationId.Value != Guid.Empty)
+            if (hasInvestigation)
             {
                 var investigation = await _uow.InvestigationRecords
                     .Include(x => x.IncidentReport)
-                    .FirstOrDefaultAsync(x => x.InvestigationId == request.InvestigationId.Value, cancellationToken);
+                    .FirstOrDefaultAsync(x => x.InvestigationId == request.InvestigationId!.Value, cancellationToken);
+
+                // PLAN-REPAIR-018 M3: BAP wajib ada dan milik pegawai yang sama (sebelumnya BAP acak baru gagal di FK).
+                if (investigation == null)
+                {
+                    throw new KeyNotFoundException("BAP yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih insiden dan BAP kembali.");
+                }
+
+                if (investigation.IncidentReport != null && investigation.IncidentReport.EmployeeId != request.EmployeeId)
+                {
+                    throw new InvalidOperationException("BAP yang dipilih milik pegawai lain. Pilih BAP dari insiden pegawai yang akan diberi SP.");
+                }
 
                 // VR-EMP-03: Dilarang menerbitkan sanksi SP jika just_culture_classification == "HumanError"
                 if (investigation?.IncidentReport != null &&
@@ -82,7 +108,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
                 ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
-            var sanctionNumber = $"{request.SanctionLevel}/HRD/{DateTime.UtcNow:MM/yyyy}/{EmployeeRelationNumberSeries.TrailingSequence(allocatedSanction)}";
+            // PLAN-REPAIR-018 A6: Teguran Lisan bernomor "TL/HRD/…" (sebelumnya "VerbalWarning/HRD/…"); SP 1–3 tetap "SP1/HRD/…".
+            var numberPrefix = string.Equals(request.SanctionLevel, "VerbalWarning", StringComparison.OrdinalIgnoreCase) ? "TL" : request.SanctionLevel.Trim();
+            var sanctionNumber = $"{numberPrefix}/HRD/{DateTime.UtcNow:MM/yyyy}/{EmployeeRelationNumberSeries.TrailingSequence(allocatedSanction)}";
 
             var entity = new HrdDisciplinarySanction
             {

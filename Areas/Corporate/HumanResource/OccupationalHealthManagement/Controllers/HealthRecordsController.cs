@@ -17,6 +17,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     /// <summary>
     /// REST API Controller untuk Rekam Medis K3RS & Privasi Data Medis Pegawai (Kontrak API v23 - Tag 29.1)
     /// </summary>
+    [HrDomainExceptionFilter] // PLAN-REPAIR-018 M2: galat bisnis → 404/400/403, bukan 500
     [ApiController]
     [Route("api/v1/hrd/occupational-health")]
     [Authorize]
@@ -119,8 +120,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         {
             // Remediasi kelompok G nomor 3: identitas pegawai diturunkan dari klaim employee_id pada token, bukan dari query.
             var empId = User.ResolveEmployeeId();
-            var result = await _healthRecordService.GetMyHealthProfileAsync(empId, cancellationToken);
-            return Ok(ApiResponse<MyHealthProfileDto>.Ok(result, "Profil kesehatan mandiri berhasil diambil."));
+            try
+            {
+                var result = await _healthRecordService.GetMyHealthProfileAsync(empId, cancellationToken);
+                return Ok(ApiResponse<MyHealthProfileDto>.Ok(result, "Profil kesehatan mandiri berhasil diambil."));
+            }
+            catch (KeyNotFoundException)
+            {
+                // PLAN-REPAIR-018 M2: akun tanpa data pegawai (mis. admin) sebelumnya mendapat 500.
+                return NotFound(ApiResponse<object>.Fail(404, "Akun Anda belum terhubung dengan data pegawai, sehingga profil kesehatan belum dapat ditampilkan."));
+            }
         }
 
         /// <summary>

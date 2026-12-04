@@ -97,7 +97,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                     RequiresPassingResult = request.RequiresPassingResult,
                     MinimumPassingScore = request.MinimumPassingScore,
                     Description = request.Description,
-                    IsActive = true,
+                    IsActive = request.IsActive ?? true,
                     CreateDateTime = DateTime.UtcNow
                 };
                 _context.MstMandatoryTrainingRules.Add(existing);
@@ -112,6 +112,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 existing.RequiresPassingResult = request.RequiresPassingResult;
                 existing.MinimumPassingScore = request.MinimumPassingScore;
                 existing.Description = request.Description;
+                if (request.IsActive.HasValue) existing.IsActive = request.IsActive.Value;
                 existing.UpdateDateTime = DateTime.UtcNow;
             }
 

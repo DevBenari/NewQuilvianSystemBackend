@@ -16,7 +16,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         [Required, MaxLength(50)]
         public string DutyCategory { get; set; } = string.Empty;
 
-        [Required, MaxLength(100)]
+        /// <summary>
+        /// Nomor surat perintah tugas. Kosong = dibuat otomatis berurutan oleh sistem (PLAN-REPAIR-012 M17).
+        /// </summary>
+        [MaxLength(100)]
         public string AssignmentOrderNumber { get; set; } = string.Empty;
 
         [Required]

@@ -23,6 +23,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
 
+            // PLAN-REPAIR-018 M12: pegawai wajib ada; sebelumnya ID yang tidak ada baru ditolak FK basis data (409 umum).
+            var employeeExists = await _uow.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken);
+            if (!employeeExists)
+            {
+                throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih pegawai kembali.");
+            }
+
             // Cegah inisiasi ganda untuk pegawai yang memiliki terminasi aktif
             var existingActive = await _uow.Separations
                 .AsNoTracking()

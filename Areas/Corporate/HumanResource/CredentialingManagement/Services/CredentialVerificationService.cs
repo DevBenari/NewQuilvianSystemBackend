@@ -278,6 +278,49 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             return MapToDto(license, license.WorkforceProfile);
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-018 A3: daftar STR/SIP seluruh tenaga kesehatan. Urutan: yang paling cepat habis di atas,
+        /// STR seumur hidup di bawah.
+        /// </summary>
+        public async Task<QuilvianSystemBackend.Responses.PagedResult<ProfessionalLicenseDto>> GetLicensesAsync(
+            ProfessionalLicenseListQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var (page, size) = QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.NormalizePage(query.PageNumber, query.PageSize);
+            var pattern = QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.LikePattern(query.Search);
+            var licenseType = string.IsNullOrWhiteSpace(query.LicenseType) ? null : query.LicenseType.Trim().ToUpperInvariant();
+            var today = DateTime.UtcNow.Date;
+            var in90Days = today.AddDays(90);
+
+            var rows = _context.WfpCredentialLicenses
+                .AsNoTracking()
+                .Include(l => l.WorkforceProfile)
+                    .ThenInclude(p => p!.PrimaryPosition)
+                .Where(l => !l.IsDelete);
+
+            if (licenseType != null) rows = rows.Where(l => l.LicenseType.ToUpper() == licenseType);
+            if (string.Equals(query.PsvStatus, "Verified", StringComparison.OrdinalIgnoreCase)) rows = rows.Where(l => l.IsPsvVerified);
+            if (string.Equals(query.PsvStatus, "Unverified", StringComparison.OrdinalIgnoreCase)) rows = rows.Where(l => !l.IsPsvVerified);
+            if (string.Equals(query.ExpiryStatus, "Expired", StringComparison.OrdinalIgnoreCase)) rows = rows.Where(l => !l.IsLifetimeStr && l.ExpiredDate < today);
+            if (string.Equals(query.ExpiryStatus, "Within90Days", StringComparison.OrdinalIgnoreCase)) rows = rows.Where(l => !l.IsLifetimeStr && l.ExpiredDate >= today && l.ExpiredDate <= in90Days);
+            if (pattern != null)
+            {
+                rows = rows.Where(l => EF.Functions.ILike(l.LicenseNumber, pattern)
+                    || (l.WorkforceProfile != null && (EF.Functions.ILike(l.WorkforceProfile.DisplayName, pattern) || EF.Functions.ILike(l.WorkforceProfile.ProfileCode, pattern))));
+            }
+
+            var total = await rows.CountAsync(cancellationToken);
+            var licenses = await rows
+                .OrderBy(l => l.IsLifetimeStr)
+                .ThenBy(l => l.ExpiredDate)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .ToListAsync(cancellationToken);
+
+            return QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.ToPaged(
+                licenses.Select(l => MapToDto(l, l.WorkforceProfile)).ToList(), total, page, size);
+        }
+
         public async Task<List<ProfessionalLicenseDto>> GetLicensesByEmployeeAsync(
             Guid workforceProfileId,
             CancellationToken cancellationToken = default)

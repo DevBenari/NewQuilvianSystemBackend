@@ -45,6 +45,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         public DateOnly PeriodEndDate { get; set; }
         public decimal WorkloadValue { get; set; }
         public string SourceNote { get; set; } = string.Empty;
+        public string? WorkloadUnit { get; set; }
+        public bool IsWorkloadUnitVerified { get; set; }
+        public string WorkloadUnitStatus { get; set; } = "Unverified";
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }

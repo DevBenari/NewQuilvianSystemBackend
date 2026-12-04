@@ -35,6 +35,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
     public sealed class UpdateManpowerPlanRequest
     {
+        public DateOnly? ReferenceDate { get; set; }
         public string? Justification { get; set; }
         public List<ManpowerPlanLineRequest> Lines { get; set; } = new();
     }
@@ -145,5 +146,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
     {
         public List<string> Statuses { get; set; } = new();
         public List<string> PlanKinds { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Opsi referensi terbatas Grade Gaji untuk Rencana Tahunan — tidak memuat nominal gaji sensitif.
+    /// </summary>
+    public sealed class ManpowerPlanSalaryGradeOptionResponse
+    {
+        public Guid Id { get; set; }
+        public string SalaryGradeCode { get; set; } = string.Empty;
+        public string SalaryGradeName { get; set; } = string.Empty;
+        public int GradeLevel { get; set; }
     }
 }

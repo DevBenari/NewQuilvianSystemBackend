@@ -41,6 +41,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public Guid IncidentReportId { get; set; }
         public string IncidentNumber { get; set; } = string.Empty;
         public Guid EmployeeId { get; set; }
+        /// <summary>PLAN-REPAIR-018 A4: nama & NIP pegawai (sebelumnya daftar Pelanggaran tidak bisa menampilkan siapa pegawainya).</summary>
+        public string EmployeeName { get; set; } = string.Empty;
+        public string? EmployeeCode { get; set; }
         public DateTime IncidentDate { get; set; }
         public string Location { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;

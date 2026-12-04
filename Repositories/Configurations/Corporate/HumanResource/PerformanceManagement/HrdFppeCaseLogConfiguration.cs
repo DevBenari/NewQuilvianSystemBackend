@@ -32,7 +32,9 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.HumanResou
             builder.Property(x => x.ProctorVerifiedAt).HasColumnType("timestamp with time zone");
 
             builder.HasOne(x => x.FppeEngagement)
-                .WithMany()
+                // PLAN-REPAIR-018 M1: pasangkan dengan koleksi CaseLogs; .WithMany() kosong membuat relasi kedua
+                // berkolom bayangan HrdFppeEngagementId yang tidak ada di DB (GET penugasan FPPE selalu 500).
+                .WithMany(e => e.CaseLogs)
                 .HasForeignKey(x => x.FppeEngagementId)
                 .OnDelete(DeleteBehavior.Restrict);
 
