@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Repositories.Configurations.HealthServices;
 using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
@@ -18,7 +20,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     /// <para>
     /// Kode <c>UC-RSMMC-00001</c> diterbitkan oleh <see cref="NumberSeriesAllocator"/> (QBE-CODE-002/003/006):
     /// atomik di bawah advisory lock, tanpa Count/Max+1, dan nomor yang terbit lalu batal disimpan hangus
-    /// (tidak dipakai ulang). Index unik pada kode adalah penjaga terakhir (QBE-CODE-005).
+    /// (tidak dipakai ulang). Index unik pada kode adalah penjaga terakhir (QBE-CODE-005); index unik pada nama
+    /// menutup celah dua simpan bersamaan dengan nama yang sama.
     /// </para>
     /// <para>
     /// Semua kueri baca memakai <c>AsNoTracking</c> dan proyeksi kolom; nama pembuat/pengubah dibaca
@@ -287,10 +290,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             }
             catch (DbUpdateException ex) when (!MasterDataSchemaGuard.IsMissingSchema(ex))
             {
-                // Nomor sudah terbit dan kini hangus (tidak dipakai ulang). Satu-satunya index unik ada pada kode,
-                // jadi cabang ini praktis hanya tercapai bila deret nomor pernah diubah di luar alokator.
-                // Keunikan nama dijaga oleh pengecekan aplikasi di atas (tanpa index unik), sama dengan Kategori Tarif.
+                // Nomor sudah terbit dan kini hangus (tidak dipakai ulang). Penyebab yang paling mungkin: komponen lain
+                // dengan nama yang sama tersimpan bersamaan setelah lolos cek nama di atas → index unik nama menolak.
                 _dbContext.Entry(entity).State = EntityState.Detached;
+                if (IsUniqueViolation(ex, MstUnitCostComponentConfiguration.NameUniqueIndexName))
+                    return Failed(UnitCostComponentOutcome.DuplicateName, DuplicateNameMessage(name!));
+
                 return Failed(UnitCostComponentOutcome.Conflict,
                     "Komponen Unit Cost gagal disimpan karena bentrok dengan data lain. Muat ulang lalu coba lagi.");
             }
@@ -335,6 +340,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             }
             catch (DbUpdateException ex) when (!MasterDataSchemaGuard.IsMissingSchema(ex))
             {
+                if (IsUniqueViolation(ex, MstUnitCostComponentConfiguration.NameUniqueIndexName))
+                    return Failed(UnitCostComponentOutcome.DuplicateName, DuplicateNameMessage(name!));
+
                 return Failed(UnitCostComponentOutcome.Conflict,
                     "Komponen Unit Cost gagal diubah karena bentrok dengan data lain. Muat ulang lalu coba lagi.");
             }
@@ -378,7 +386,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
         /// <summary>
         /// Nama unik tanpa membedakan huruf besar/kecil di antara data yang belum dihapus, aktif maupun
-        /// nonaktif — sama dengan aturan nama pada Kategori Tarif.
+        /// nonaktif — sama dengan aturan nama pada Kategori Tarif. Index unik nama di database (perbandingan
+        /// persis) adalah penjaga terakhir untuk simpan bersamaan; pengecekan ini yang menolak beda huruf saja.
         /// </summary>
         private Task<bool> NameIsUsedAsync(string name, Guid? excludeId, CancellationToken cancellationToken)
         {
@@ -503,6 +512,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             return null;
         }
+
+        /// <summary>Pelanggaran index unik tertentu (PostgreSQL 23505 dengan nama index yang cocok).</summary>
+        private static bool IsUniqueViolation(DbUpdateException exception, string indexName)
+            => exception.InnerException is PostgresException postgres
+               && postgres.SqlState == PostgresErrorCodes.UniqueViolation
+               && string.Equals(postgres.ConstraintName, indexName, StringComparison.Ordinal);
 
         private static string DuplicateNameMessage(string name)
             => $"Nama komponen Unit Cost \"{name}\" sudah dipakai komponen lain.";
