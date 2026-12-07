@@ -3,8 +3,8 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `2` · `draft` · 12 November 2026; rev 2 17 November 2026 |
-| Kontrak | set `1.0` (`approved`) |
+| Revisi roadmap | `3` · `draft` · 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (`BE-PBJ-016`, `FE-PBJ-012`) |
+| Kontrak | set `1.0` (`approved`); rev 3: `PBJ-PP-API` 1.6, `PBJ-PP-TEST` 1.5 (`approved` 2026-12-07) |
 | SHA | BE `100c011d`, FE `763d665b` |
 | Hash masukan | `../blueprint-manifest.md` |
 
@@ -42,6 +42,7 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | Revisi RKB: tiga tahap persetujuan, visibilitas bertahap, Edit/Hapus Pengadaan (screenshot task 2026-11-30) | `PBJ-DEC-098`, `100`, `101`, `102` | API 1.5; STATE 1.1; VAL-045; PERM 1.4 | `BE-PBJ-013` | `FE-PBJ-010` | `AT-PP-67`..`71`, `75`..`77` `PASS` 30 November 2026; laporan [BE-PBJ-013](../task/report/backend/BE-PBJ-013.md) ✅, [FE-PBJ-010](../task/report/frontend/FE-PBJ-010.md) ✅ |
 | Revisi RKB: lampiran tertutup sampai final; penyetuju berbasis matriks per unit dan jabatan | `PBJ-DEC-103`, `104` | PERM 1.5; TEST 1.4 | `BE-PBJ-015` ✅ | — (tanpa perubahan layar) | `AT-PP-79`, `80` `PASS` 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-015.md)) |
 | Revisi RKB: koreksi Keuangan berjejak audit | `PBJ-DEC-099` | API 1.5 `finance-corrections`; VAL-046..049; PERM 1.4 | `BE-PBJ-014` | `FE-PBJ-011` | `AT-PP-72`..`74`, `78` `PASS` 30 November 2026; laporan [BE-PBJ-014](../task/report/backend/BE-PBJ-014.md) ✅, [FE-PBJ-011](../task/report/frontend/FE-PBJ-011.md) ✅ |
+| Rencana Kebutuhan Tahunan per bagian dan per baris: dua tab, status turunan per barang lintas versi, layar anak rincian bagian | `PBJ-DEC-145`, `146`, `147`; `PBJ-AC-046`..`048` | API 1.6 (`units`, `lines`, `lines/summary`); TEST 1.5; arsitektur BE/FE "Amendment 7 Desember 2026" | `BE-PBJ-016` | `FE-PBJ-012` | `AT-PP-81`..`86` `PASS` 7 Desember 2026 (`AT-PP-86`: uji layar Playwright 9/9, diulang sesudah pengerjaan ulang tabel); laporan [BE-PBJ-016](../task/report/backend/BE-PBJ-016.md) ✅, [FE-PBJ-012](../task/report/frontend/FE-PBJ-012.md) 🟡 (menunggu `npm run build` atas pengerjaan ulang) |
 
 ## 2. Keputusan → task
 
@@ -64,6 +65,8 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | `PBJ-DEC-033` | `BE-PBJ-002`, `003`, `007`, `009`, `010`, `011` |
 | `PBJ-DEC-055` | `BE-PBJ-012` |
 | `PBJ-FE-004`, `PBJ-DEC-056`, `057`, `058` | `FE-PBJ-009` |
+| `PBJ-DEC-145` | `FE-PBJ-012` (isi layar), `BE-PBJ-016` (data ringkasan) |
+| `PBJ-DEC-146`, `147` | `BE-PBJ-016`, `FE-PBJ-012` |
 
 ## 3. Gap traceability
 

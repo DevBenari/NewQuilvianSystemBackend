@@ -560,3 +560,40 @@ Konfigurasi lampiran di `appsettings` (pola `HumanResource:WorkflowAttachment:*`
 | Kolom nilai awal pada `PrcNeedPlanLine` | Butuh migration; nilai awal terbaca dari riwayat `FINANCE_CORRECT` |
 | Mengubah `Wfl` agar memakai departemen dokumen untuk `DepartmentHead` | Di luar ownership; diganti penolakan `PBJ-VAL-045` |
 | Physical delete rencana | `PBJ-DEC-100`: Hapus = Batalkan (soft) |
+
+## Amendment 7 Desember 2026 — rincian per bagian dan per baris (`PBJ-DEC-145`..`147`) · `approved` (Pengguna sesi, 2026-12-07)
+
+**Tabel kepemilikan data:** tidak ada tabel baru dan tidak ada kolom baru. Data dibaca dari `PrcNeedPlan`,
+`PrcNeedPlanLine`, `MstProcurementItem` → `MstProcurementType.IsGoods`, `MstProcurementFundSource`, riwayat
+`FINANCE_CORRECT` di `PrcDocumentHistory`, langkah `TrxWorkflowStepInstance` (milik `Wfl`, hanya dibaca), dan
+pemakaian baris dari `ProcurementPlanQuotaService` (PR dan rencana paket). Semua milik `perencanaan-permintaan`
+kecuali langkah `Wfl`.
+
+| Class | Status | Lokasi file | Peran |
+| --- | --- | --- | --- |
+| `ProcurementNeedPlanBreakdownService` | Baru | `Areas/Corporate/ProcurementManagement/Planning/Services/` | `GetUnitsAsync`, `GetLinesAsync`, `GetLinesSummaryAsync`. Mengambil versi yang boleh dibaca lewat `ProcurementNeedPlanService`, mengelompokkan per bagian × tahun, menurunkan status setiap `LineKey` (`PBJ-DEC-146`), menghitung progres dari `ProcurementPlanQuotaService.GetUsageAsync`, dan mengambil catatan pembahasan dari riwayat koreksi. Baca saja; tidak membuka transaksi |
+| `ProcurementNeedPlanService` | Diperbarui | `.../Planning/Services/` | Method internal baru `ResolvePlanViewAsync(user)` yang mengembalikan pembaca dan kueri `Visible` + `ApplyView(plan)` tanpa mengubah aturannya, serta `ReadCorrectionNotesAsync(planIds)` (alasan koreksi terakhir per `LineKey`). Perilaku endpoint lama tidak berubah |
+| `NeedPlansController` | Diperbarui | `.../Planning/Controllers/` | `GET units`, `GET lines`, `GET lines/summary`; `[AccessPermission("ProcurementNeedPlan", "Read")]` dengan `[AccessAction]` Read yang sudah ada |
+| `NeedPlanBreakdownDtos` | Baru | `.../Planning/DTOs/` | `NeedPlanBreakdownQuery` (PagedQuery), `NeedPlanUnitSummaryItem`, `NeedPlanBreakdownLineItem`, `NeedPlanBreakdownSummaryResponse` (Response) |
+| `NeedPlanBreakdownStatuses` | Baru | Konstanta di `NeedPlanBreakdownDtos` atau `Common/Constants/` | `APPROVED_FULL`, `APPROVED_ADJUSTED`, `PENDING`, `NOT_APPROVED`, `REMOVED_IN_REVISION`; kelompok `APPROVED`, `PENDING`, `HISTORY`; progres `NOT_STARTED`, `PARTIAL`, `COMPLETED`; label Bahasa Indonesia |
+| `ProcurementManagementServiceCollectionExtensions` | Diperbarui | `Areas/Corporate/ProcurementManagement/` | Registrasi `ProcurementNeedPlanBreakdownService` |
+
+**Cara hitung.** (1) Ambil versi kelompok yang boleh dibaca (cakupan `view=plan`), tanpa `CANCELLED`. (2) Ambil
+baris versi `APPROVED`, `SUPERSEDED`, `REJECTED`, dan `PENDING_APPROVAL` yang sudah lewat Kepala Departemen. (3) Per
+`LineKey` pilih sumber: versi berlaku `APPROVED` → `APPROVED_*`; selain itu versi `PENDING_APPROVAL` → `PENDING`;
+selain itu versi terakhir yang memuatnya → `NOT_APPROVED` (`REJECTED`) atau `REMOVED_IN_REVISION` (`SUPERSEDED`).
+(4) Saring, hitung, urutkan, lalu potong halaman di memori. Volume per tahun = jumlah baris rencana seluruh unit
+(ratusan sampai ribuan), sehingga satu kueri baris dan satu kueri pemakaian per permintaan cukup; diukur ulang di
+`verify-module-readiness` bila volume naik.
+
+**Status model dan migration:** tidak ada model yang berubah; tidak ada migration; tidak ada izin baru.
+**Data master awal:** tidak ada.
+
+**Yang sengaja tidak dibuat:**
+
+| Yang ditolak | Alasan |
+| --- | --- |
+| Kolom keputusan per baris (Ditunda/Tidak disetujui) di `PrcNeedPlanLine` | `PBJ-DEC-146`: status diturunkan dari data; Keuangan tetap mengoreksi, bukan menolak baris |
+| Menambah field ringkasan ke `GET /need-plans` | Satu baris ringkasan = bagian × tahun, bukan dokumen; daftar dokumen dan konsumennya tetap |
+| Tabel atau view ringkasan tersimpan | Status bergantung pada langkah `Wfl` dan pemakaian PR saat itu; disimpan akan basi |
+| Merangkai rincian di frontend dari `GET /{id}` per rencana | `PBJ-DEC-147`: satu request per rencana dan paginasi tidak akurat |

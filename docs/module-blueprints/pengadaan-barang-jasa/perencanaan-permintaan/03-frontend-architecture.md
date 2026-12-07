@@ -250,3 +250,73 @@ menyembunyikan tombol yang tidak berhak (`PBJ-FE-003`), dan backend tetap menjad
 
 Keadaan kosong: "Belum ada pengajuan rencana kebutuhan pada saringan ini." Keadaan gagal: "Data gagal dimuat." beserta
 "Coba lagi". Angka yang ditutup server tampil "Tertutup", tidak pernah "Rp 0".
+
+## Amendment 7 Desember 2026 — Rencana Kebutuhan Tahunan per bagian dan per baris (`PBJ-DEC-145`..`147`) · `approved` (Pengguna sesi, 2026-12-07)
+
+Mengganti baris "Rencana Kebutuhan Tahunan (halaman utama)" pada amandemen 30 November 2026. Rincian rencana, Review
+Keuangan, dan submenu Pengajuan tidak berubah; Edit/Hapus/Buat Revisi tetap di Rincian rencana.
+
+### Kebutuhan layar dan peta butir menu
+
+| Layar | Route | Jalan masuk | Sumber data | Butir hak akses |
+| --- | --- | --- | --- | --- |
+| Rencana Kebutuhan Tahunan (tab Ringkasan Per Bagian, tab Seluruh Rincian Kebutuhan) | `/corporate/procurement/planning/need-plans` (tab di query `?tab=`) | Menu 2 "Rencana Kebutuhan Tahunan" (butir menu sudah ada, tidak berubah) | `GET need-plans/units`; `GET need-plans/lines`; `GET need-plans/lines/summary`; opsi bagian dari `useScopedDepartmentFilter` | `ProcurementNeedPlan : Read` |
+| Rincian Kebutuhan Bagian (layar anak) | `/corporate/procurement/planning/need-plans/units/{departmentId}?fiscalYear=` | Aksi "Lihat Rincian" di tab Ringkasan Per Bagian | `GET need-plans/lines` dan `lines/summary` dengan `departmentId`, `fiscalYear`; `GET need-plans/units` untuk nama bagian dan `latestPlanId` | `ProcurementNeedPlan : Read`; Buka Dokumen ke Rincian rencana (`Read`) |
+
+Route rincian bagian dan cara menyimpan tab di URL adalah `DEV_DISCRETION` (`PBJ-FE-002`); keterjangkauan wajib:
+layar anak hanya dicapai dari "Lihat Rincian" dan punya tombol Kembali ke tab asal.
+
+### Skema — tab Ringkasan Per Bagian
+
+```text
+┌ Hero: Rencana Pengadaan · Rencana Kebutuhan Tahunan (tanpa tombol) ─────────────────────────┐
+├ Tab: [Ringkasan Per Bagian] [Seluruh Rincian Kebutuhan] ────────────────────────────────────┤
+├ Filter: Tahun Anggaran · Bulan kebutuhan · Bagian · Status · Cari bagian · Baris · ↻ ───────┤
+├ Tabel ──────────────────────────────────────────────────────────────────────────────────────┤
+│ No │ Tanggal dibuat │ Departemen/Bagian │ Item Barang │ Item Jasa │ Total Disetujui │ Status │ Aksi │
+│ 1  │ 12 Nov 2026    │ IGD (2027)        │ 5           │ 2         │ Rp157.000.000   │ 4/7 disetujui · 1 menunggu persetujuan · 2 histori │ Lihat Rincian │
+├ Paginasi ───────────────────────────────────────────────────────────────────────────────────┤
+```
+
+| Wilayah | Isi | Endpoint | Hak akses | Kosong / gagal |
+| --- | --- | --- | --- | --- |
+| Filter | Tahun Anggaran (bawaan kosong = semua tahun), Bulan kebutuhan, Bagian, Status (Disetujui/Menunggu/Histori), cari nama bagian, jumlah baris, ↻ atur ulang | — | — | — |
+| Tabel | Satu baris per `NeedPlanUnitSummaryItem`; Status ringkas dari `approvedCount`/`totalItemCount`, `pendingCount`, `historyCount`; kelompok tanpa baris terhitung menampilkan `latestStatusLabel`; Total Disetujui "Tertutup" bila `null` | `GET need-plans/units` | `Read` | "Belum ada rencana kebutuhan pada saringan ini." / "Data gagal dimuat." + Coba lagi |
+| Aksi | Hanya "Lihat Rincian" | — | `Read` | — |
+
+### Skema — tab Seluruh Rincian Kebutuhan
+
+```text
+├ Filter: Tahun Anggaran · Bulan kebutuhan · Bagian · Kebutuhan (Semua/Barang/Jasa) · Status · Cari barang · Baris · ↻ ┤
+├ Keterangan: a disetujui · b menunggu · c histori sesuai filter ──────────────────────────────┤
+│ No │ Tanggal dibuat │ Barang/Jasa (nama, RKT-…/01, Barang) │ Departemen/Bagian │ Qty Disetujui │ Total Disetujui │ Status │ Progres Pengadaan │ Bulan/Anggaran │
+├ Total anggaran sesuai filter daftar: Rp… ─────────────────────────────────────────────────┤
+```
+
+| Wilayah | Isi | Endpoint | Hak akses | Kosong / gagal |
+| --- | --- | --- | --- | --- |
+| Keterangan dan baris total | Hitungan dan `approvedTotal` seluruh baris yang lolos saringan, bukan halaman saja | `GET need-plans/lines/summary` | `Read` | Total "Tertutup" bila `null` |
+| Tabel | Satu baris per `NeedPlanBreakdownLineItem`; Qty/Total "—" bila `null` pada baris bukan disetujui; lencana status `lineStatusLabel`; Progres "—" bila `null`; Bulan/Anggaran = nama bulan + `fundSourceName` | `GET need-plans/lines` | `Read` | "Belum ada rincian kebutuhan pada saringan ini." / "Data gagal dimuat." + Coba lagi |
+
+### Skema — Rincian Kebutuhan Bagian (layar anak)
+
+```text
+┌ Hero: Rincian Kebutuhan · {nama bagian}                        [Buka Dokumen] [Kembali] ┐
+├ Filter: Tahun Anggaran · Bulan kebutuhan · Bagian · Kebutuhan · Status · Cari · Baris · ↻ ┤
+├ Keterangan: a disetujui · b menunggu · c histori sesuai filter. Klik nama barang/jasa untuk melihat catatan pembahasan. ┤
+│ No │ Barang/Jasa │ Qty Disetujui │ Total Disetujui │ Status Pengajuan │ Progres Pengadaan │ Bulan/Anggaran │
+├ Total anggaran sesuai filter daftar ──────────────────────────────────────────────────────┤
+├ Panel rincian (setelah nama diklik): Qty disetujui · Total disetujui · Status pengajuan · Progres pengadaan; Catatan pembahasan; keterangan status [Tutup rincian] ┤
+```
+
+| Wilayah | Isi | Endpoint | Hak akses | Kosong / gagal |
+| --- | --- | --- | --- | --- |
+| Hero | Judul nama bagian; Buka Dokumen membuka `need-plans/{latestPlanId}` (tidak tampil bila `latestPlanId` kosong); Kembali ke tab Ringkasan dengan saringan sebelumnya | `GET need-plans/units` | `Read` | Bagian tidak ditemukan → "Rencana bagian ini tidak ditemukan atau di luar cakupan Anda." + Kembali |
+| Filter | Sama dengan tab rincian; Bagian terisi bagian ini, mengganti Bagian memperbarui judul hero dan URL | — | — | — |
+| Tabel dan total | Seperti tangkapan layar pengguna 7 Desember 2026 | `GET need-plans/lines`, `lines/summary` | `Read` | "Belum ada rincian kebutuhan pada saringan ini." |
+| Panel rincian | `discussionNote` ("Catatan pembahasan: …"; "-" bila kosong) dan kalimat bantu per kelompok status | dari baris terpilih | `Read` | — |
+
+**Keadaan:** muat menampilkan rangka tabel; ganti tab membatalkan request lama; muat ulang (↻) mengatur ulang
+saringan; angka `null` tampil "—" (bukan disetujui) atau "Tertutup" (ringkasan tertutup), tidak pernah "Rp 0".
+**Kewenangan UI:** isi kolom, saringan, aksi, dan hero diputuskan pengguna (`PBJ-DEC-145`); warna lencana, jarak,
+dan komponen mengikuti design token dan base component (`PBJ-FE-002`, `DEV_DISCRETION`).

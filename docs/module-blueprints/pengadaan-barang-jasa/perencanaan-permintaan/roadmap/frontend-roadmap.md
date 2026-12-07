@@ -3,10 +3,10 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `2` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`) |
-| Tanggal | 12 November 2026; rev 2 17 November 2026 |
-| Kontrak | set `1.0` (`PBJ-PP-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md` |
-| Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE, `approved`), `PBJ-DEC-032` (grup Pengaturan, `approved`), `PBJ-FE-002` (rupa: `DEV_DISCRETION`), `PBJ-FE-003` (invariant), `PBJ-FE-004` (standar layar daftar, `approved` 17 November 2026) |
+| Revisi roadmap | `3` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`); rev 3 menambah `FE-PBJ-012` (`PBJ-DEC-145`..`147`) |
+| Tanggal | 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (FE `9e5b174e2`, BE `6f50daea`) |
+| Kontrak | set `1.0` (`PBJ-PP-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md`; rev 3: `PBJ-PP-API` 1.6 dan bagian "Amendment 7 Desember 2026" `03-frontend-architecture.md` (approved 2026-12-07) |
+| Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE, `approved`), `PBJ-DEC-032` (grup Pengaturan, `approved`), `PBJ-FE-002` (rupa: `DEV_DISCRETION`), `PBJ-FE-003` (invariant), `PBJ-FE-004` (standar layar daftar, `approved` 17 November 2026), `PBJ-DEC-145` (isi layar Rencana Kebutuhan Tahunan, `approved` 7 Desember 2026) |
 | SHA | FE `763d665b` (branch `sukmagpV2`), BE `100c011d` |
 | Repository target | `V2QuilvianSystemFrontendDev` |
 
@@ -29,9 +29,10 @@ respons nyata berbeda dari kontrak, kontrak yang direvisi, bukan frontend yang m
 
 ## Grafik Urutan Dependency
 
-Empat blok karena jumlah node (21 > 15). `FE-PBJ-001` dan `FE-PBJ-002` pada blok 2, `FE-PBJ-005`, `007`, `008`
+Empat blok karena jumlah node (24 > 15). `FE-PBJ-001` dan `FE-PBJ-002` pada blok 2, `FE-PBJ-005`, `007`, `008`
 pada blok 3, serta `FE-PBJ-006` pada blok 4 (revisi Rencana Kebutuhan Tahunan, `PBJ-DEC-098`..`102`) adalah node
-yang sama dengan blok sebelumnya (sambungan).
+yang sama dengan blok sebelumnya (sambungan). `FE-PBJ-012` (dua tab dan rincian per bagian, `PBJ-DEC-145`..`147`)
+ada di blok 4.
 
 ```text
 BE-PBJ-003 [BE] ✅ ─> FE-PBJ-001 ✅ ─────┐
@@ -68,17 +69,19 @@ BE-PBJ-012 [BE] ✅ ─┴───┴───┴─> FE-PBJ-009 ✅
 ```
 
 ```text
-FE-PBJ-006 ✅ ──────────────┐
-                           │
-BE-PBJ-013 [BE] ✅ ─────────┴─> FE-PBJ-010 ✅ ──┬─> FE-PBJ-011 ✅
-                                              │
-                         BE-PBJ-014 [BE] ✅ ───┘
+FE-PBJ-006 ✅ ──────────────┐                 BE-PBJ-014 [BE] ✅ ─┐
+                            │                                     │
+BE-PBJ-013 [BE] ✅ ─────────┴─> FE-PBJ-010 ✅ ─┬──────────────────┴─> FE-PBJ-011 ✅
+                                               │
+                                               └──────────────────┬─> FE-PBJ-012 🟡
+                                                                  │
+                                              BE-PBJ-016 [BE] ✅ ─┘
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. Status backend per 17 November 2026: `BE-PBJ-001`..`012`
-✅; `BE-PBJ-013`, `014` ✅ per 30 November 2026. Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
+✅; `BE-PBJ-013`, `014` ✅ per 30 November 2026; `BE-PBJ-016` ✅ per 7 Desember 2026. Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
 
-Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **26**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -93,6 +96,7 @@ Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
 | 5 | `FE-PBJ-005`, `FE-PBJ-007`, `FE-PBJ-008`, `BE-PBJ-012` | `FE-PBJ-009` ✅ — 17 November 2026 |
 | 3 | `FE-PBJ-006`, `BE-PBJ-013` | `FE-PBJ-010` ✅ — 30 November 2026 |
 | 4 | `FE-PBJ-010`, `BE-PBJ-014` | `FE-PBJ-011` ✅ — 30 November 2026 |
+| 4 | `FE-PBJ-010`, `BE-PBJ-016` | `FE-PBJ-012` 🟡 — 7 Desember 2026 |
 
 Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingga task backend-nya ✅. Per
 16 November 2026 seluruh prasyarat `[BE]` frontend sudah ✅.
@@ -112,6 +116,7 @@ Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingg
 | `FE-PBJ-009` | Baris filter standar satu baris dan hero tanpa tombol di semua layar daftar Pengadaan | `-02`, `-03`, `-05`, `-06`, `-09`, `-11`, `-13`..`-19` | API 1.4 "Saringan tanggal daftar"; `PBJ-FE-004`; FE §4.7 | `DataFilter`, `FilterDatePicker`, `FilterSelect`, `BaseButton`; rujukan `administrator/master-data/supplier` | `FE-PBJ-005`, `FE-PBJ-007`, `FE-PBJ-008`, `BE-PBJ-012` | ✅ 17 November 2026 ([laporan](../task/report/frontend/FE-PBJ-009.md)) |
 | `FE-PBJ-010` | Submenu Pengajuan Rencana Kebutuhan Tahunan (tab Pengajuan dan Riwayat Pengajuan), halaman utama bertahap dengan Edit/Hapus Pengadaan, detail dengan tahap dan angka tertutup, perbaikan izin Batal | Pengajuan RKB, Rencana Kebutuhan Tahunan, detail rencana | API 1.5 §Need Plan; `ProcurementNeedPlan : Read/Create/Update` | `PlanDocumentListView`, `NeedPlanDetailView`, pola Riwayat PR | `FE-PBJ-006`, `BE-PBJ-013` | ✅ 30 November 2026 ([laporan](../task/report/frontend/FE-PBJ-010.md)) |
 | `FE-PBJ-011` | Halaman Review Keuangan: nilai awal vs koreksi, isian per baris, riwayat koreksi | Review Keuangan (layar anak detail rencana) | API 1.5 `finance-corrections`; `ProcurementNeedPlan : FinanceCorrect` | `DataTable`, `BaseInputField`, `ConfirmModal`, `ToastStack` | `FE-PBJ-010`, `BE-PBJ-014` | ✅ 30 November 2026 ([laporan](../task/report/frontend/FE-PBJ-011.md)) |
+| `FE-PBJ-012` | Rencana Kebutuhan Tahunan dua tab (Ringkasan Per Bagian, Seluruh Rincian Kebutuhan) dan layar anak Rincian Kebutuhan Bagian | Rencana Kebutuhan Tahunan (`-01`), Rincian Kebutuhan Bagian (layar anak) | API 1.6 `units`, `lines`, `lines/summary`; `ProcurementNeedPlan : Read` | base component daftar Pengadaan, `useScopedDepartmentFilter`, `FISCAL_YEAR_OPTIONS`, `MONTH_OPTIONS` | `FE-PBJ-010`, `BE-PBJ-016` | 🟡 7 Desember 2026 — menunggu `npm run build` atas pengerjaan ulang ([laporan](../task/report/frontend/FE-PBJ-012.md)) |
 
 ## Kartu task
 
@@ -232,3 +237,19 @@ Ketentuan bersama untuk semua kartu:
 | Verifikasi | Inspeksi statis; lint/build/uji layar tidak dijalankan |
 | DoD | Kriteria + laporan `task/report/frontend/FE-PBJ-011.md` |
 | **Status** | ✅ **SELESAI 30 November 2026.** ESLint 0 error; build pengguna berhasil; uji layar Playwright P4 `PASS`. Laporan: [laporan](../task/report/frontend/FE-PBJ-011.md) |
+
+### 🟡 `FE-PBJ-012` — Rencana Kebutuhan Tahunan per bagian dan per baris
+
+| Aspek | Isi |
+| --- | --- |
+| Outcome | Rencana Kebutuhan Tahunan tampil dalam tab **Ringkasan Per Bagian** dan **Seluruh Rincian Kebutuhan**, dan "Lihat Rincian" membuka layar anak **Rincian Kebutuhan Bagian**, sesuai tangkapan layar pengguna 7 Desember 2026 |
+| Jejak | `PBJ-DEC-145`..`147`; `PBJ-AC-046`; `PBJ-PP-API` 1.6; `03-frontend-architecture.md` bagian "Amendment 7 Desember 2026" |
+| Layar dan route | `/corporate/procurement/planning/need-plans` (tab di `?tab=`), butir menu 2 yang sudah ada; layar anak `/corporate/procurement/planning/need-plans/units/{departmentId}?fiscalYear=`, hanya dari "Lihat Rincian". Bentuk route dan penyimpanan tab `DEV_DISCRETION` (`PBJ-FE-002`) |
+| Cakupan | `need-plan-service.js` menambah pemanggil `units`, `lines`, `lines/summary` (endpoint di `PROCUREMENT_ENDPOINTS`). Halaman utama: dua tab dengan kolom `PBJ-DEC-145`; status ringkas "n/m disetujui · x menunggu persetujuan · y histori"; Aksi hanya "Lihat Rincian". Baris filter: Tahun Anggaran (bawaan kosong = semua tahun), Bulan kebutuhan, Bagian, Kebutuhan (tab rincian saja), Status (Disetujui/Menunggu/Histori), pencarian, jumlah baris, ↻; tanpa Tanggal awal/akhir/Periode (pengecualian `PBJ-FE-004` untuk layar ini). Layar anak: hero nama bagian dengan Buka Dokumen (`need-plans/{latestPlanId}`) dan Kembali, filter yang sama, keterangan hitungan, tabel, baris total sesuai saringan, panel catatan pembahasan. Keadaan memuat, kosong, gagal + Coba lagi; angka `null` tampil "—" atau "Tertutup", tidak pernah "Rp 0" |
+| Di luar cakupan | Rincian rencana, Review Keuangan, submenu Pengajuan dan Riwayat Pengajuan (tidak berubah; Edit/Hapus/Buat Revisi tetap di Rincian rencana); butir menu baru |
+| Reuse | Dikunci lewat gerbang keputusan base component saat eksekusi: `Hero`, `DataFilter`, `FilterSelect`, `DataTable`, `Pagination`, pola tab daftar Pengadaan yang sudah ada, `useScopedDepartmentFilter`, `FISCAL_YEAR_OPTIONS`, `MONTH_OPTIONS`, design token |
+| Acceptance criteria | `AT-PP-86`: kolom dan saringan per tab (Kebutuhan hanya di tab rincian); status ringkas; hero bernama bagian dengan Kembali dan Buka Dokumen; panel catatan pembahasan; baris total sesuai saringan; Edit/Hapus tidak ada di baris daftar dan tetap ada di Rincian rencana; layar anak terjangkau dari "Lihat Rincian" |
+| Verifikasi | Gerbang keputusan base component; ESLint; build oleh pengguna; uji layar Playwright dengan aktor non-SuperAdmin (kedua tab, saringan gabungan, paginasi, ↻, Lihat Rincian, panel, Buka Dokumen, Kembali) |
+| Risiko / pemilik | `PlanDocumentListView` dipakai bersama varian Pengajuan dan Riwayat Pengajuan; perubahan dibatasi pada halaman ini agar varian lain tetap. Pemilik: builder frontend |
+| DoD | Kriteria terbukti; laporan `task/report/frontend/FE-PBJ-012.md` (di repository backend); tanda status roadmap dan `requirement-traceability.md` |
+| **Status** | 🟡 **SEBAGIAN 7 Desember 2026.** Putaran 1: ESLint 14 berkas 0/0, build pengguna berhasil (artefak 12:36), uji layar 9/9 `PASS` (`AT-PP-86`). Pengerjaan ulang tabel sesuai gambar pengguna (laporan bagian 10): ESLint 16 berkas 0/0, uji layar ulang 9/9 `PASS` dengan fixture run 3 (sudah dibersihkan), `UI GATE` 4 `EXTEND` opsional + 1 `COMPOSE`, tanpa `NEW`. **Belum terpenuhi:** `npm run build` pengguna atas pengerjaan ulang. Teks tebal di sel tabel menunggu keputusan pengguna (bertentangan dengan kontrak tabel global, bagian 10.4). Unit test repository: 161 kegagalan lama di modul lain (`UNRELATED EXISTING ISSUE`). Laporan: [laporan](../task/report/frontend/FE-PBJ-012.md) |

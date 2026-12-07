@@ -896,6 +896,50 @@ public sealed class ProcurementNeedPlanService
         }
     }
 
+    // ------------------------------------------------------------------ rincian per bagian (BE-PBJ-016)
+
+    /// <summary>
+    /// Rencana halaman utama (<c>view=plan</c>) beserta aturan angka pembaca, untuk
+    /// <see cref="ProcurementNeedPlanBreakdownService"/> (PBJ-DEC-147). Cakupan unit dan visibilitas bertahap
+    /// (PBJ-DEC-101/102) memakai predikat yang sama dengan <c>GET /need-plans?view=plan</c>, tanpa diubah.
+    /// </summary>
+    internal async Task<NeedPlanPlanView> ResolvePlanViewAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var reader = await ResolveReaderAsync(user, cancellationToken);
+        return new NeedPlanPlanView(ApplyView(Visible(reader), reader, NeedPlanListViews.Plan), reader.CanSeeValues);
+    }
+
+    /// <summary>
+    /// Alasan koreksi Keuangan terakhir per <c>LineKey</c> untuk setiap rencana ("catatan pembahasan", PBJ-DEC-147).
+    /// Baris yang punya entri berarti dikoreksi Keuangan pada versi itu ("Disetujui dengan penyesuaian", PBJ-DEC-146).
+    /// </summary>
+    /// <remarks>Contoh: dua koreksi pada baris Printer ("Harga e-katalog", lalu "Jumlah disesuaikan stok") → catatan "Jumlah disesuaikan stok".</remarks>
+    internal async Task<IReadOnlyDictionary<Guid, Dictionary<Guid, string>>> ReadCorrectionNotesAsync(
+        IReadOnlyCollection<Guid> planIds, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, Dictionary<Guid, string>>();
+        if (planIds.Count == 0) return result;
+
+        var ids = planIds.Distinct().ToList();
+        var rows = await _dbContext.PrcDocumentHistories.AsNoTracking()
+            .Where(x => x.DocumentType == ProcurementDocumentTypes.NeedPlan && ids.Contains(x.DocumentId) && !x.IsDelete &&
+                        x.ActionCode == ProcurementDocumentHistoryActions.FinanceCorrect && x.SnapshotJson != null)
+            .OrderBy(x => x.OccurredAt).ThenBy(x => x.CreateDateTime)
+            .Select(x => new { x.DocumentId, x.SnapshotJson })
+            .ToListAsync(cancellationToken);
+
+        foreach (var row in rows)
+        {
+            var snapshot = JsonSerializer.Deserialize<FinanceCorrectionSnapshot>(row.SnapshotJson!, SnapshotJsonOptions);
+            if (snapshot?.Lines == null) continue;
+            if (!result.TryGetValue(row.DocumentId, out var notes))
+                result[row.DocumentId] = notes = new Dictionary<Guid, string>();
+            // Urut waktu naik, sehingga koreksi terakhir menimpa yang lebih awal.
+            foreach (var line in snapshot.Lines) notes[line.LineKey] = line.Reason;
+        }
+        return result;
+    }
+
     // ------------------------------------------------------------------ hasil approval
 
     /// <summary>

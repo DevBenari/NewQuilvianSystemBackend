@@ -31,11 +31,16 @@ public sealed class NeedPlansController : ControllerBase
     private const string Resource = ProcurementPermissions.NeedPlanResource;
     private readonly ProcurementNeedPlanService _service;
     private readonly ProcurementApprovalTimelineService _approvalTimeline;
+    private readonly ProcurementNeedPlanBreakdownService _breakdown;
 
-    public NeedPlansController(ProcurementNeedPlanService service, ProcurementApprovalTimelineService approvalTimeline)
+    public NeedPlansController(
+        ProcurementNeedPlanService service,
+        ProcurementApprovalTimelineService approvalTimeline,
+        ProcurementNeedPlanBreakdownService breakdown)
     {
         _service = service;
         _approvalTimeline = approvalTimeline;
+        _breakdown = breakdown;
     }
 
     [HttpGet("filters/metadata")]
@@ -58,6 +63,39 @@ public sealed class NeedPlansController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanResponse>>), StatusCodes.Status200OK)]
     public Task<IActionResult> Get([FromQuery] NeedPlanQuery request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.GetPagedAsync(User, request, cancellationToken), "Daftar rencana berhasil diambil.");
+
+    /// <summary>
+    /// Ringkasan per bagian × tahun anggaran untuk tab Ringkasan Per Bagian (BE-PBJ-016; PBJ-DEC-145, PBJ-DEC-147).
+    /// Cakupan sama dengan <c>GET /?view=plan</c>.
+    /// </summary>
+    [HttpGet("units")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanUnitSummaryItem>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetUnits([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetUnitsAsync(User, request, cancellationToken), "Ringkasan rencana per bagian berhasil diambil.");
+
+    /// <summary>
+    /// Rincian satu baris per barang/jasa lintas versi dengan status turunan dan progres pengadaan
+    /// (BE-PBJ-016; PBJ-DEC-146, PBJ-DEC-147).
+    /// </summary>
+    [HttpGet("lines")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanBreakdownLineItem>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetLines([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetLinesAsync(User, request, cancellationToken), "Rincian kebutuhan berhasil diambil.");
+
+    /// <summary>Hitungan status dan total disetujui seluruh baris yang lolos saringan (BE-PBJ-016).</summary>
+    [HttpGet("lines/summary")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<NeedPlanBreakdownSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetLinesSummary([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetLinesSummaryAsync(User, request, cancellationToken), "Ringkasan rincian kebutuhan berhasil diambil.");
 
     [HttpGet("{id:guid}")]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]

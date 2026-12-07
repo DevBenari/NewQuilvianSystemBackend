@@ -60,6 +60,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             // dan penerap status Wfl PBJ_NEED_PLAN.
             services.AddScoped<ProcurementPlanQuotaService>();
             services.AddScoped<ProcurementNeedPlanService>();
+            // BE-PBJ-016: ringkasan per bagian dan rincian per baris rencana (baca saja, PBJ-DEC-147).
+            services.AddScoped<ProcurementNeedPlanBreakdownService>();
             services.AddScoped<IProcurementDocumentAccessProvider, NeedPlanAttachmentAccessProvider>();
             services.AddScoped<IProcurementWorkflowStatusApplier, NeedPlanWorkflowStatusApplier>();
 
