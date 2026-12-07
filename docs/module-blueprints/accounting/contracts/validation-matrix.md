@@ -631,3 +631,60 @@ menjaga proses alokasi; `27`..`30` menjaga jalur jurnal dan master lain; `31` me
 | Kelengkapan peta seluruh akun Pendapatan | Akun tak terpeta tampil "Belum teratribusi" (`ACC-DEC-239` butir 3) |
 | Kelengkapan klasifikasi seluruh unit | Peringatan saja (`ACC-DEC-251`) |
 | Persetujuan orang kedua atas aturan dan angka | `ACC-DEC-249` butir 6 |
+
+
+## 14. Transaksi dan Rekonsiliasi Pajak *(`ACC-VALIDATION-0.20`, **`approved`** Rizki 7 Desember 2026, `GATE-DESAIN-1207`)*
+
+Dasar: `ACC-DEC-218`..`221`, `258`, `262`, `265`, `269`..`273`; kontrak `ACC-API-0.25`, `ACC-XMOD-0.8` bagian 14;
+`02-backend-architecture.md` bagian 33. Cakupan B **tidak menulis** apa pun, sehingga tidak ada `409`. `01`..`07` menolak
+permintaan; `08`..`10` bukan galat — permintaan tetap `200` dan keadaannya tampil di layar; `11` dari filter hak.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-TXR-01` | Penjaga badan hukum yang ada | Lima endpoint baru | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-TXR-02` | Kode periode berbentuk `YYYY-MM` dan periode badan hukum ada (bunyi sama dengan `VAL-ALC-16`) | Lima endpoint baru | `400`/`404` | "Kode periode harus berbentuk YYYY-MM." / "Periode akuntansi {kode} tidak ditemukan." | `2027-13` → `400`; `2099-01` → `404` |
+| `VAL-TXR-03` | `taxType` bila dikirim 1–9 | `/transactions`, `/journal-lines`, unduhan transaksi | `400` | "Jenis pajak tidak dikenali." | `taxType=10` → ditolak |
+| `VAL-TXR-04` | `taxType` wajib pada daftar baris jurnal | `/journal-lines` | `400` | "Jenis pajak wajib dipilih." | Tanpa `taxType` → ditolak |
+| `VAL-TXR-05` | `sourceModule` bila dikirim: `Finance`, `Payroll`, atau `Billing` (tanpa membedakan huruf besar) | `/transactions`, unduhan transaksi | `400` | "Modul sumber tidak dikenali. Pilih Finance, Payroll, atau Billing." | `sourceModule=Farmasi` → ditolak |
+| `VAL-TXR-06` | `pageNumber` ≥ 1; `pageSize` 1–100 | `/transactions` | `400` | "Nomor halaman harus 1 atau lebih." / "Ukuran halaman harus 1 sampai 100." | `pageSize=500` → ditolak |
+| `VAL-TXR-07` | Unduhan paling banyak 50.000 baris | Dua unduhan | `422` | "Transaksi pajak terlalu banyak untuk diunduh sekaligus ({n} baris). Persempit saringan." | — |
+| `VAL-TXR-08` | Sumber yang tidak terdaftar, menyatakan tidak tersedia, melempar galat, atau melewati 30 detik **tidak** menggagalkan permintaan | Lima endpoint baru | `200` | "Modul {nama} belum menyediakan antarmuka transaksi pajak." / alasan dari modul / "Data dari modul {nama} gagal dibaca." / "Modul {nama} tidak menjawab dalam 30 detik." | Payroll belum terdaftar → ringkasan tetap `200`, PPh 21 "Sumber belum lengkap" |
+| `VAL-TXR-09` | Baris sumber yang tidak sah tampil tetapi **tidak dihitung**: jenis di luar 1–9, arah di luar 1–3, kombinasi jenis × arah tidak dikenal, nilai negatif, `RowId` kosong atau ganda, `CorrectsRowId` kosong pada pembalik/pengganti, tanggal pembukuan di luar bulan, isian kosong tanpa alasan | Ringkasan dan daftar | `200` | Di baris: "Kombinasi jenis dan arah tidak dikenal." / "Nilai pajak negatif." / "Pengenal baris ganda." / "Baris koreksi tanpa rujukan baris asal." / "Di luar bulan yang diminta." / "Isian {butir} kosong tanpa alasan." Di catatan: "{n} baris dari modul {nama} tidak dihitung." | PPh 21 berarah "dibayar sendiri" → tidak dihitung |
+| `VAL-TXR-10` | NPWP/NIK dengan lebih dari empat digit tampak, atau nama orang yang belum tersamar, disamarkan ulang Accounting | Ringkasan dan daftar | `200` | Catatan: "Penyamaran data dari modul {nama} diperbaiki Accounting." | NPWP lima belas digit utuh → hanya empat digit terakhir tampak |
+| `VAL-TXR-11` | Tanpa `GeneralLedger : ReadTaxTransaction` | Lima endpoint baru | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | LOKET → ditolak |
+
+## 15. Persetujuan Bertingkat Jurnal *(`ACC-VALIDATION-0.21`, **`approved`** Rizki 7 Desember 2026, `GATE-DESAIN-1207B`)*
+
+Dasar: `ACC-DEC-277`..`296`; kontrak `ACC-API-0.26`; `02-backend-architecture.md` bagian 34. Aturan jurnal lama
+(syarat 1–11, bagian 1, 12, 13) dan aturan tolak lama **tetap berlaku** dan tidak diulang. Aturan `01`..`08` menolak
+permintaan matriks ambang; `09`..`10` bukan galat; `11`..`17` menolak Setujui/Tolak; `18` dari filter hak.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-APR-01` | Penjaga badan hukum yang ada | Sembilan endpoint ambang | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-APR-02` | `legalEntityId` wajib dan sama dengan badan hukum aktif | `GET` daftar/ringkasan/pilihan, `POST` | `400` | "Badan hukum wajib dipilih." / "Badan hukum tidak ditemukan." | Tanpa `legalEntityId` → ditolak |
+| `VAL-APR-03` | Jenis jurnal wajib, ada, belum dihapus; saat **menambah** harus aktif | `POST` | `400`/`409` | "Jenis jurnal tidak ditemukan." / "Jenis jurnal {kode} nonaktif dan tidak dapat diberi ambang baru." | Jenis nonaktif → `409` |
+| `VAL-APR-04` | Nominal mulai wajib, ≥ 0, paling banyak 2 desimal, ≤ 9.999.999.999.999.999,99 | `POST`, `PUT` | `400` | "Nominal mulai harus 0 atau lebih, paling banyak dua angka desimal." | `-1` → ditolak |
+| `VAL-APR-05` | Jumlah tingkat 1, 2, atau 3 (`ACC-DEC-278`) | `POST`, `PUT` | `400` | "Jumlah tingkat persetujuan harus 1, 2, atau 3." | `4` → ditolak |
+| `VAL-APR-06` | Keterangan ≤ 500 karakter sesudah dipangkas | `POST`, `PUT` | `400` | "Keterangan paling banyak 500 karakter." | 501 karakter → ditolak |
+| `VAL-APR-07` | Tidak boleh ada dua ambang belum dihapus dengan badan hukum × jenis × nominal mulai yang sama, aktif maupun nonaktif (`ACC-DEC-281` butir 3) | `POST`, `PUT` | `409` | "Ambang mulai Rp {nominal} untuk jenis {kode} sudah ada. Ubah atau aktifkan ambang itu." | JU Rp 10.000.000 kedua → ditolak |
+| `VAL-APR-08` | Di antara ambang aktif badan hukum × jenis yang sama, ambang yang lebih tinggi tidak boleh meminta tingkat lebih sedikit (`ACC-DEC-295`) | `POST`/`PUT` yang hasilnya aktif; `PATCH status` mengaktifkan | `409` | "Ambang mulai Rp {nominal} meminta {n} tingkat, lebih sedikit dari ambang mulai Rp {nominal lain} ({m} tingkat). Ambang yang lebih tinggi tidak boleh meminta tingkat lebih sedikit." | JU 0 → 3 aktif; tambah JU 100 jt → 1 → ditolak |
+| `VAL-APR-09` | Ambang tidak ada atau sudah dihapus | `GET`/`PUT`/`PATCH`/`DELETE` `{id}` | `404` | "Aturan persetujuan jurnal tidak ditemukan." | Id acak → ditolak |
+| `VAL-APR-10` | Saringan "Menunggu tindakan saya" tanpa satu pun hak tingkat **bukan** galat | `GET /journals?awaitingMyAction=true` | `200` | Daftar kosong; layar: "Tidak ada jurnal yang menunggu persetujuan Anda." | Staf tanpa hak setuju → `200`, kosong |
+| `VAL-APR-11` | Setujui/Tolak hanya pada status yang sah (aturan lama tetap) | Enam endpoint Setujui/Tolak | `409` | Pesan lama ("tidak sedang menunggu persetujuan", "Jurnal yang ditolak harus diperbaiki …") | — |
+| `VAL-APR-12` | Tingkat alamat harus sama dengan tingkat berjalan dan tidak melebihi jumlah tingkat (`ACC-DEC-291`) | Enam endpoint Setujui/Tolak, status Menunggu Persetujuan | `409` | "Jurnal sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." / "Jurnal belum sampai di tingkat {t}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." / "Jurnal ini hanya membutuhkan {n} tingkat persetujuan." | Klik tingkat 1 tiba sesudah tingkat 1 disetujui → ditolak |
+| `VAL-APR-13` | Pembuat jurnal tidak boleh menyetujui di tingkat mana pun (`ACC-DEC-016`, lama) | Tiga endpoint Setujui | `403` | "Anda tidak dapat menyetujui jurnal yang Anda buat sendiri." | Staf A memegang tingkat 2 → ditolak di tingkat 2 |
+| `VAL-APR-14` | Satu orang satu tingkat per putaran (`ACC-DEC-279`) | Tiga endpoint Setujui | `403` | "Anda sudah menyetujui jurnal ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." | Manajer setuju tingkat 1 lalu tingkat 2 → ditolak |
+| `VAL-APR-15` | Jurnal Disetujui (semua tingkat lewat) hanya dapat ditolak lewat Tolak tingkat 1 (`ACC-DEC-286` butir 2) | `/approve/level-2|3`, `/reject/level-2|3` | `409` | "Jurnal sudah disetujui di semua tingkat. Muat ulang halaman." | Tolak tingkat 3 sesudah tingkat 3 setuju → ditolak |
+| `VAL-APR-16` | Alasan tolak wajib 1–500 (lama, kini juga di tingkat 2/3) | Tiga endpoint Tolak | `400` | "Alasan penolakan wajib diisi." | Alasan kosong di tingkat 2 → ditolak |
+| `VAL-APR-17` | Tabrakan index unik riwayat (dua permintaan lolos bersamaan di luar kunci) | Endpoint Setujui | `409` | "Jurnal baru saja diubah pengguna lain. Muat ulang halaman." | — |
+| `VAL-APR-18` | Tanpa hak tingkat yang diminta alamat | `/approve/level-2|3`, `/reject/level-2|3`; sembilan endpoint ambang | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | Supervisor (tingkat 1 saja) memanggil `/approve/level-2` → ditolak |
+
+**Bukan galat (`200`), tetapi pesan berubah:**
+
+| Keadaan | Pesan |
+|---|---|
+| Ajukan atau buat pembalik dengan lebih dari satu tingkat | "Jurnal berhasil diajukan dan membutuhkan {n} tingkat persetujuan." / "Jurnal pembalik {nomor} berhasil dibuat dan menunggu {n} tingkat persetujuan." |
+| Setuju bukan tingkat terakhir | "Jurnal disetujui di tingkat {k} dari {n}. Menunggu persetujuan tingkat {k+1}." |
+| Setuju tingkat terakhir dari lebih dari satu tingkat | "Jurnal disetujui di tingkat {n} dari {n} dan siap disahkan." |
+| Jurnal satu tingkat | Pesan lama tidak berubah |

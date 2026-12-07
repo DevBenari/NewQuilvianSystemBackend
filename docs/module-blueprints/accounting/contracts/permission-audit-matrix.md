@@ -614,3 +614,101 @@ diubah.
 5. **Unit biaya dibaca tanpa hak HR.** Daftar unit di layar Alokasi Biaya datang dari `GET /cost-allocation/
    cost-centers` (hak `CostAllocation : Read`), bukan dari endpoint unit biaya HR, sehingga pengguna Accounting tidak
    perlu hak master data HR.
+
+
+## `ACC-PERMISSION-0.16` — Transaksi dan Rekonsiliasi Pajak *(**`approved`** Rizki 7 Desember 2026, `GATE-DESAIN-1207`)*
+
+Dasar: `ACC-DEC-269`, `272`; kontrak `ACC-API-0.25`; `02-backend-architecture.md` bagian 33.8–33.9. **Satu aksi baru
+`ReadTaxTransaction`** pada Resource `GeneralLedger` yang ada (modul akses `ACCOUNTING_GENERAL_LEDGER`), tanpa controller
+dan modul akses baru. Muncul di Akses Role di bawah General Ledger dari `[AccessAction]`; belum ada peran yang memegangnya
+sampai admin mencentang. Rekap Akun Pajak tetap `GeneralLedger : Read`.
+
+### Hak akses per endpoint
+
+| Endpoint | Resource | Action (`[AccessAction]` arg 1) | `AccessType` | Atribut | Dicatat? |
+|---|---|---|---|---|---|
+| `GET /general-ledger/tax-reconciliation` | `GeneralLedger` | `ReadTaxTransaction` | `Read` | `[AccessPermission("GeneralLedger", "ReadTaxTransaction")]` | **Ya** — `FinancialStatement.TaxReconciliation` |
+| `GET /general-ledger/tax-reconciliation/transactions` | `GeneralLedger` | `ReadTaxTransaction` | `Read` | sama | **Ya** — `FinancialStatement.TaxReconciliation` |
+| `GET /general-ledger/tax-reconciliation/journal-lines` | `GeneralLedger` | `ReadTaxTransaction` | `Read` | sama | **Ya** — `FinancialStatement.TaxReconciliation` |
+| `GET /general-ledger/tax-reconciliation/export`, `/transactions/export` | `GeneralLedger` | `ReadTaxTransaction` | `Read` | sama | **Ya** — `GeneralLedger.Export` |
+
+`[AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "...", AccessType = AccessTypes.Read,
+SortOrder = 2)]`. Argumen pertama `[AccessPermission]` sama dengan `ControllerName = "GeneralLedger"`; argumen kedua sama
+dengan argumen pertama `[AccessAction]`. Kepemilikan data tetap dijaga backend lewat penjaga badan hukum.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.TaxReconciliation` | Membaca ringkasan, daftar transaksi, daftar baris jurnal | Badan hukum, bulan, saringan (jenis, modul, hanya tanpa jurnal, halaman), jumlah baris, sumber yang tidak tersedia | Rupiah, nama pihak, NPWP/NIK, nomor bukti potong, NTPN |
+| `GeneralLedger.Export` | Unduh CSV | Badan hukum, bulan, nama berkas, jumlah baris | Sama |
+| `FinancialStatement.TaxSource` | Sumber gagal, melempar galat, melewati batas waktu, terdaftar ganda, atau penyamarannya diperbaiki | Nama modul, jenis kejadian, jumlah baris terdampak | Isi baris |
+
+Membaca laporan ini **dicatat** — berbeda dengan GET master — karena aksinya dipisah untuk alasan privasi (DPP per orang,
+`ACC-DEC-269`). Isi wajib di teks pesan karena `LoggerService` tidak menyimpan objek muatan; kunci muatan tidak memakai
+`Id`/`Name`.
+
+## `ACC-PERMISSION-0.17` — Persetujuan Bertingkat Jurnal *(**`approved`** Rizki 7 Desember 2026, `GATE-DESAIN-1207B`)*
+
+Dasar: `ACC-DEC-277`, `278`, `286`, `288`, `296` butir 1; kontrak `ACC-API-0.26`; `02-backend-architecture.md` bagian
+34.11–34.12. Pemetaan endpoint ke hak tinggal di kolom `Hak akses` `ACC-API-0.26`; bagian ini hanya memuat yang tidak
+dapat diturunkan dari daftar itu.
+
+### Hak baru
+
+| Resource | Action | Modul akses | Kegunaan |
+|---|---|---|---|
+| `Journal` | `ApproveLevel2` (**baru**) | `ACCOUNTING_JOURNAL` | Menyetujui dan menolak jurnal di tingkat 2 |
+| `Journal` | `ApproveLevel3` (**baru**) | `ACCOUNTING_JOURNAL` | Menyetujui dan menolak jurnal di tingkat 3 |
+| `JournalApprovalRule` (**Resource baru**) | `Read`, `Create`, `Update`, `Delete` | `ACCOUNTING_MASTER_DATA` | Melihat dan mengatur ambang persetujuan |
+
+`Journal : Approve` yang sudah ada **menjadi hak tingkat 1** — nama, label, dan artinya bagi jurnal satu tingkat tidak
+berubah. Pengecualian turunan pencatatan: tidak ada — konvensi "GET tidak dicatat, selain GET dicatat" berlaku penuh.
+
+### Peta peran ke hak (usulan bawaan; pemberian = wewenang admin Akses Role)
+
+| Peran (`ACC-DEC-031`, `055`) | `Approve` (tk 1) | `ApproveLevel2` | `ApproveLevel3` | `JournalApprovalRule` |
+|---|:---:|:---:|:---:|---|
+| Accounting Approver (supervisor akuntansi) | ✓ | | | — |
+| Accounting Manager | ✓ | ✓ | | — |
+| Accounting Director (pimpinan keuangan) | | | ✓ | — |
+| Accounting Administrator | | | | `Read`, `Create`, `Update`, `Delete` |
+| Auditor | | | | `Read` |
+| Accounting Staff, Viewer | | | | — |
+
+Accounting Director kini memegang dua hak: `AccountingPeriod : Approve` (lama) dan `Journal : ApproveLevel3`; untuk
+membuka layar jurnal ia juga memerlukan `Journal : Read` dan `LegalEntity : Read`. Akibat peta di atas: Manager yang
+memegang tingkat 1 dan 2 hanya dapat menyetujui **satu** di antaranya pada jurnal yang sama (`ACC-DEC-279`); jurnal tiga
+tingkat butuh sekurang-kurangnya tiga orang berbeda selain pembuatnya.
+
+### Kewenangan yang tidak dapat dijaga mesin hak akses
+
+1. **Urutan tingkat** — filter hak hanya tahu "boleh tingkat 2"; bahwa jurnal sedang di tingkat 2 dijaga service
+   (`409`, `VAL-APR-12`).
+2. **Satu orang satu tingkat dan larangan pembuat** — dijaga service + index unik riwayat (`403`, `VAL-APR-13`, `14`).
+   SuperAdmin lolos filter semua hak, tetapi **tidak** lolos kedua aturan ini.
+3. **Jumlah tingkat** — ditentukan ambang yang diatur pemegang `JournalApprovalRule`, bukan hak penyetuju. Risiko yang
+   diterima: Administrator dapat melonggarkan ambang; pengamannya pemisahan peran (Administrator tidak memegang hak
+   transaksi) dan log nilai lama → baru (`ACC-DEC-288`, `294`).
+4. **Jurnal tertahan tanpa pemegang hak** — bila tingkat N tidak dipegang siapa pun, jurnal menunggu sampai hak
+   diberikan atau jurnal ditolak (`ACC-DEC-279` butir 5). Langkah operasional: hak tingkat diberikan **sebelum** ambang
+   diisi (`02-backend-architecture.md` bagian 34.15).
+5. Layar membaca hak lewat `usePermission` untuk tombol master ambang dan lewat `availableActions` untuk tombol
+   jurnal; penolakan sesungguhnya tetap dari backend.
+
+### Audit
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `Journal.Approve`, `Journal.Reject` (lama) | Ke-enam endpoint Setujui/Tolak, berhasil atau ditolak | Nomor jurnal, tingkat k dari N, alasan tolak; penolakan: pesan galat | Nominal jurnal |
+| `JournalApprovalRule.Create` / `Update` / `UpdateStatus` / `Delete` (**baru**) | Setiap perubahan ambang, berhasil atau ditolak | Kode jenis, badan hukum, nominal mulai, jumlah tingkat, aktif — lama → baru | — |
+
+Data bisnis yang tahan lama: riwayat `AccJournalApproval` (kini dengan putaran dan tingkat) dan potret
+`AccJournalApprovalRound`; keduanya tidak pernah diubah atau dihapus. Isi wajib log di teks pesan karena
+`LoggerService` tidak menyimpan objek muatan.
+
+### Kolom sensitif
+
+Tidak ada kolom baru yang sensitif: tidak ada data pasien atau pegawai. `BasisAmount` dan `StartAmount` adalah data
+keuangan internal; `BasisAmount` tidak ditulis ke log (sama dengan nominal jurnal hari ini), `StartAmount` ditulis
+karena ambang adalah kebijakan, bukan transaksi.

@@ -406,3 +406,70 @@ untuk periode itu. Riwayat alokasi menampilkan seluruh alokasi, termasuk yang ti
 `JA` dan `JB` dapat lahir dan disahkan: `Open` dan `SoftClosed` menerima `JA` (`ACC-DEC-245`); `PendingClosingApproval`
 dan `Closed` menolak semua jurnal, sehingga alokasi yang masih Diajukan atau Disetujui tertahan sampai periode kembali
 terbuka. Membuka kembali periode dari `Closed` ke `SoftClosed` tidak mengubah alokasi yang tercatat.
+
+## 9. Jenjang persetujuan jurnal — keadaan di dalam `PendingApproval` *(`ACC-STATE-0.10`, Amendment ACC-FIN-004, 7 Desember 2026, **`approved`**, `GATE-DESAIN-1207B`)*
+
+Dasar: `ACC-DEC-279`, `284`..`287`, `291`, `296`. **Nilai `JournalStatus` tidak bertambah** (`ACC-DEC-284`). Jenjang
+adalah keadaan di dalam status `PendingApproval`, dibaca dari `AccJournal.CurrentApprovalLevel` dan baris putaran
+berjalan (`AccJournalApprovalRound.RequiredApprovalLevels` = N). Setiap masuk `PendingApproval` membuka **putaran** baru.
+
+```mermaid
+stateDiagram-v2
+    state "PendingApproval tingkat 1" as Tingkat1
+    state "PendingApproval tingkat 2" as Tingkat2
+    state "PendingApproval tingkat 3" as Tingkat3
+    [*] --> Draft
+    Draft --> Tingkat1: Ajukan (putaran baru, N dinilai)
+    Rejected --> Tingkat1: Ajukan ulang (putaran baru, N dinilai ulang)
+    Tingkat1 --> Tingkat2: Setujui tingkat 1 (N >= 2)
+    Tingkat2 --> Tingkat3: Setujui tingkat 2 (N = 3)
+    Tingkat1 --> Approved: Setujui tingkat 1 (N = 1)
+    Tingkat2 --> Approved: Setujui tingkat 2 (N = 2)
+    Tingkat3 --> Approved: Setujui tingkat 3 (N = 3)
+    Tingkat1 --> Rejected: Tolak tingkat 1
+    Tingkat2 --> Rejected: Tolak tingkat 2
+    Tingkat3 --> Rejected: Tolak tingkat 3
+    Approved --> Rejected: Tolak (Journal Approve)
+    Approved --> Posted: Sahkan
+```
+
+### 9.1 Perpindahan yang sah
+
+| Dari | Tindakan | Ke | Siapa yang boleh | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| `Draft` / `Rejected` | Ajukan | `PendingApproval`, tingkat 1 dari N | `Journal : Submit` | Syarat lama; N = ambang aktif terbesar yang ≤ total debit, atau 1 | Syarat lama |
+| — (pembalikan) | Balik | Jurnal koreksi `PendingApproval`, tingkat 1 dari N, putaran 1 | `Journal : Reverse` | Syarat lama | Syarat lama |
+| `PendingApproval` tingkat k < N | Setujui tingkat k | `PendingApproval` tingkat k+1 | Pemegang hak tingkat k | Bukan pembuat; belum menyetujui tingkat lain pada putaran ini; alamat = tingkat k | `403` / `409` |
+| `PendingApproval` tingkat N | Setujui tingkat N | `Approved` | Pemegang hak tingkat N | Sama | `403` / `409` |
+| `PendingApproval` tingkat k | Tolak tingkat k | `Rejected` | Pemegang hak tingkat k | Alasan wajib; alamat = tingkat k | `400` / `409` |
+| `Approved` | Tolak | `Rejected` | `Journal : Approve` | Alasan wajib; lewat Tolak tingkat 1 | `400` / `409` |
+| `Approved` | Sahkan | `Posted` | `Journal : Post` | Syarat lama, diperiksa ulang | Syarat lama |
+
+Hak tingkat: 1 = `Journal : Approve`, 2 = `Journal : ApproveLevel2`, 3 = `Journal : ApproveLevel3`.
+
+### 9.2 Perpindahan yang TIDAK sah
+
+| Percobaan | Kenapa ditolak | Kode | Pesan bagi pengguna |
+|---|---|---|---|
+| Setujui/Tolak tingkat yang bukan tingkat berjalan | Penyetuju melihat keadaan lama (`ACC-DEC-291`) | `409` | "Jurnal sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." |
+| Setujui tingkat di atas N | Jurnal tidak membutuhkannya | `409` | "Jurnal ini hanya membutuhkan {n} tingkat persetujuan." |
+| Orang yang sama menyetujui dua tingkat pada satu putaran | `ACC-DEC-279` | `403` | "Anda sudah menyetujui jurnal ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." |
+| Pembuat menyetujui di tingkat mana pun | `ACC-DEC-016` | `403` | Pesan lama |
+| Persetujuan tingkat tinggi menggantikan tingkat bawah | Tidak ada lompatan (`ACC-DEC-279` butir 3) | `409` | "Jurnal belum sampai di tingkat {t} …" |
+| Tolak tingkat 2/3 pada jurnal `Approved` | `ACC-DEC-286` butir 2 | `409` | "Jurnal sudah disetujui di semua tingkat. Muat ulang halaman." |
+| `Rejected` → lanjut dari tingkat terakhir | Tolak = putaran berakhir (`ACC-DEC-285`) | — | Tidak ada jalannya; Ajukan ulang membuka putaran baru dari tingkat 1 |
+| Pemegang hak tingkat lain menolak | `ACC-DEC-286` butir 1 | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." (alamat tingkat yang tidak dipegang) |
+
+### 9.3 Invariant
+
+1. Per jurnal per putaran: paling banyak satu persetujuan per tingkat, dan satu orang paling banyak satu persetujuan
+   (index unik bersaring pada riwayat + kunci per jurnal).
+2. N dan ambang yang dipakai **dibekukan** pada baris putaran; perubahan ambang tidak mengubah putaran yang berjalan
+   (`ACC-DEC-287`).
+3. `Approved` hanya tercapai sesudah tepat N persetujuan pada putaran berjalan, masing-masing dari orang berbeda dan
+   bukan pembuat.
+4. Jurnal tanpa putaran (`ApprovalRound = 0`, sudah menunggu atau disetujui saat rilis) = 1 tingkat; tidak pernah
+   dinilai ulang.
+5. Jurnal kejadian `LangsungSahkan` tidak pernah punya putaran (`Draft` → `Posted`, bagian 1, `ACC-DEC-283`).
+6. Ambang (`AccJournalApprovalRule`) tidak punya status alur: hanya aktif/nonaktif/dihapus-tanda, dan perubahannya
+   berlaku untuk pengajuan berikutnya saja (`ACC-DEC-294`).
