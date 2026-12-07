@@ -139,3 +139,19 @@ izin, penyorotan menu). **Uji dengan dua akun asli: `NOT FEASIBLE`**, karena izi
 | Interupsi | `NONE` |
 | Status Git | `M` `menu-items.jsx`, `crm-membership-menu.test.mjs`, `store.jsx` (`FE-CRM-010`); berkas baru `FE-CRM-010`/`012`. Tidak di-commit |
 | Langkah berikutnya | `FE-CRM-013`/`FE-CRM-014` (layar siap dengan API tiruan), atau `BE-CRM-030` setelah butir F `CRM-DECREQ-002` terkirim |
+
+## Pembaruan 2026-12-04 — uji dengan akun asli (sesudah `BE-CRM-035`)
+
+Frontend `next dev` di `http://localhost:3000` (`.env.local` → backend lokal `https://localhost:7184`, devYoga, build berisi `BE-CRM-031` s.d. `041`). Login lewat layar dengan akun asli; penjaga tulis Playwright memblokir setiap permintaan API selain `GET` dan login (tercatat: nol diblokir). Skrip `scratchpad\uatfe035.mjs`, tangkapan layar `scratchpad\uatfe035\`, hasil 16 dari 16 lulus.
+
+| Skenario | Akun | Hasil |
+| --- | --- | --- |
+| `UAT-19`/`AT-53`: grup CRM | `gilang.mahendra` (`ReadFeeRecap` saja) | Grup CRM berisi satu menu "Rekap Iuran Membership", tersorot (`aria-current=page`) di halaman rekap |
+| `UAT-20`: buka Daftar Membership lewat alamat | `gilang.mahendra` | "Ups! Akses Ditolak" |
+| `AT-52`: buka halaman rekap lewat alamat | dr. Bima (tanpa izin membership) | "Ups! Akses Ditolak", tanpa tombol Unduh; grup CRM tidak tampil sama sekali |
+| Urutan menu petugas | `citra.amelia` (petugas CRM + rekap) | "Daftar Membership", lalu "Rekap Iuran Membership" |
+
+| Kriteria | Status baru |
+| --- | --- |
+| `UAT-19`, `UAT-20` dengan akun asli | **Terpenuhi** |
+| DoD: kriteria terbukti dengan akun asli | **Terpenuhi** |

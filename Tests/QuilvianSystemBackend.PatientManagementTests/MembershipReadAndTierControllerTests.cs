@@ -220,7 +220,9 @@ public class MembershipReadAndTierControllerTests : IDisposable
         var resolver = new PatientMembershipStatusResolver(konteks, config, jam);
         var service = new PatientMembershipService(
             konteks, new NumberSeriesAllocator(new PabrikKonteks(_dbNomor)), resolver, Logger(), _portTagihan, config, jam);
-        return WithUser(new PatientMembershipController(konteks, Logger(), resolver, service, _portTagihan));
+        return WithUser(new PatientMembershipController(
+            konteks, Logger(), resolver, service, _portTagihan,
+            new PatientMembershipFeeRecapService(konteks, _portTagihan, resolver, Logger(), config, jam)));
     }
 
     private sealed class PabrikKonteks(TestDatabase db) : Microsoft.EntityFrameworkCore.IDbContextFactory<ApplicationDbContext>
