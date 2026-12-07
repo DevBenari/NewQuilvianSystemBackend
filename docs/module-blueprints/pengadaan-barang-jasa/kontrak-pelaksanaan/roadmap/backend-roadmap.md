@@ -64,19 +64,19 @@ BE-PBJ-KP-002 ✅ ──────┐
                        │
 BE-PBJ-KP-003 ✅ ──────┴─┐
                          │
-BE-PBJ-PS-017 ✅ [PS] ───┴─> BE-PBJ-KP-004 ✅ ─> BE-PBJ-KP-005 ─> BE-PBJ-KP-006
+BE-PBJ-PS-017 ✅ [PS] ───┴─> BE-PBJ-KP-004 ✅ ─> BE-PBJ-KP-005 ✅ ─> BE-PBJ-KP-006 ✅
 ```
 
 Blok 3 — monitoring, pemeriksaan, NCR, addendum, penyelesaian dan pemutusan:
 
 ```text
-BE-PBJ-KP-006 ─┬─> BE-PBJ-KP-007
-               │
-               └─> BE-PBJ-KP-008 ─┬─> BE-PBJ-KP-009 ───────┐
-                                  │                        │
-                                  └─────┐                  │
-                                        │                  │
-BE-PBJ-PS-017 ✅ [PS] ──────────────────┴─> BE-PBJ-KP-010 ─┴─> BE-PBJ-KP-011
+BE-PBJ-KP-006 ✅ ─┬─> BE-PBJ-KP-007 ✅
+                  │
+                  └─> BE-PBJ-KP-008 ✅ ─┬─> BE-PBJ-KP-009 ────┐
+                                        │                     │
+                                        └──┐                  │
+                                           │                  │
+BE-PBJ-PS-017 ✅ [PS] ─────────────────────┴─> BE-PBJ-KP-010 ─┴─> BE-PBJ-KP-011
 ```
 
 `[PS]` = task backend pada roadmap `pemilihan-penyedia` (`../../pemilihan-penyedia/roadmap/backend-roadmap.md`), cermin
@@ -89,10 +89,10 @@ Jumlah pasangan prasyarat → task: **14** (blok 1: 2, blok 2: 5, blok 3: 7), sa
 | 1 | — | `BE-PBJ-KP-001` ✅ |
 | 2 | `BE-PBJ-KP-001` ✅ | `BE-PBJ-KP-002` ✅, `BE-PBJ-KP-003` ✅ — boleh paralel |
 | 3 | `BE-PBJ-KP-002` ✅, `BE-PBJ-KP-003` ✅, `BE-PBJ-PS-017` ✅ [PS] | `BE-PBJ-KP-004` ✅ — menunggu `BE-PBJ-PS-017` ✅ di roadmap `pemilihan-penyedia` |
-| 4 | `BE-PBJ-KP-004` ✅ | `BE-PBJ-KP-005` |
-| 5 | `BE-PBJ-KP-005` | `BE-PBJ-KP-006` |
-| 6 | `BE-PBJ-KP-006` | `BE-PBJ-KP-007`, `BE-PBJ-KP-008` — boleh paralel |
-| 7 | `BE-PBJ-KP-008` (dan `BE-PBJ-PS-017` [PS] untuk `010`) | `BE-PBJ-KP-009`, `BE-PBJ-KP-010` — boleh paralel |
+| 4 | `BE-PBJ-KP-004` ✅ | `BE-PBJ-KP-005` ✅ |
+| 5 | `BE-PBJ-KP-005` ✅ | `BE-PBJ-KP-006` ✅ |
+| 6 | `BE-PBJ-KP-006` ✅ | `BE-PBJ-KP-007` ✅, `BE-PBJ-KP-008` ✅ — boleh paralel |
+| 7 | `BE-PBJ-KP-008` ✅ (dan `BE-PBJ-PS-017` [PS] untuk `010`) | `BE-PBJ-KP-009`, `BE-PBJ-KP-010` — boleh paralel |
 | 8 | `BE-PBJ-KP-009`, `BE-PBJ-KP-010` | `BE-PBJ-KP-011` |
 
 `BE-PBJ-PS-017` boleh dikerjakan paralel dengan gelombang 1–2 roadmap ini karena prasyaratnya di `pemilihan-penyedia` sudah ✅.
@@ -123,10 +123,10 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | `BE-PBJ-KP-002` ✅ | Aturan SPK/Kontrak dapat dikelola dan diresolusi | `PBJ-DEC-112`; FR-KP-001, 002; `UAT-KP-01` | API §Procurement Contract Type Rule (9 endpoint); VAL §2; `PBJ-VAL-071` | Pola master `ProcurementMethods*` (`BE-PBJ-PS-002`) | 1 controller × 9 endpoint; service CRUD + resolusi aturan | `BE-PBJ-KP-001` | `UAT-KP-01` (API); tumpang tindih ditolak; resolusi metode khusus menang atas umum | API manual | — | Kriteria + laporan | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 4 berkas; build pengguna `PASS`; uji runtime 12/12 `PASS` (`UAT-KP-01`, 409 tumpang tindih umum dan per metode, 422 validasi, 403 tanpa izin, hapus lunak). Dikecualikan dengan alasan: bukti runtime resolusi aturan (tanpa endpoint; review kode, bukti di `BE-PBJ-KP-004`). ([laporan](../task/report/backend/BE-PBJ-KP-002.md)) |
 | `BE-PBJ-KP-003` ✅ | Skema 14 tabel `Contract` berdiri | `PBJ-DEC-111`, `113`, `122`, `128`, `129`, `132`..`135`, `141` | Kamus data §Contract; arsitektur §3, §6, §7 urutan 2 | `IdentityModel`, `RowVersion` pola Pengadaan | 14 model + konfigurasi, index unik parsial, CHECK, migration `AddProcurementContract`, DI | `BE-PBJ-KP-001` | `AT-KP-61`, `62` | QBE, build, skema DB, uji batasan (rollback) | Migration besar; FK ke tabel `pemilihan-penyedia` tanpa mengubahnya | Kriteria + laporan | ✅ **SELESAI 4 Desember 2026.** 14 tabel `Contract` (27 index, 33 CHECK, 28 FK); QBE Strict `PASS` 33 berkas; build pengguna `PASS`; migration `AddProcurementContract` diterapkan pemilik; `AT-KP-62` skema 0 selisih; uji batasan rollback 4/4 `PASS` (kontrak hidup ganda, addendum berjalan ganda, GR ganda, CHECK tanggal/progres/kuantitas/alasan); aplikasi start dengan model baru. ([laporan](../task/report/backend/BE-PBJ-KP-003.md)) |
 | `BE-PBJ-KP-004` ✅ | Kontrak draf dicatat dari paket `ORDERED`; nilai tertutup tanpa izin harga | `PBJ-DEC-111`, `112`, `115`, `122`, `128`, `129`, `131`, `132`; FR-KP-010..012, 060; `PBJ-AC-038`, `045` | API §Procurement Contract (baca, buat, ubah draf); VAL-160..166; STATE §1; INT §2 | `GetOrderedAsync`, `ListOrderedAsync` (`BE-PBJ-PS-017`), resolusi aturan (`002`), `ProcurementDataScopeService`, `PrcDocumentHistory` | `ProcurementContractsController` bagian draf dan baca, `ProcurementContractService` | `BE-PBJ-KP-002`, `BE-PBJ-KP-003`, `BE-PBJ-PS-017` | `AT-KP-01`..`05`, `50` (kontrak, termin), `51`; hapus aturan terpakai `PBJ-VAL-071` | API, DB; respons mentah | Kebocoran nilai lewat DTO | Kriteria + laporan | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 8 berkas; build pengguna `PASS`; uji runtime 19/19 `PASS` (`AT-KP-01`..`05`, `50` kontrak dan termin, `51`, hapus aturan terpakai `PBJ-VAL-071`, resolusi aturan `BE-PBJ-KP-002`); data uji dibersihkan (hapus lunak). Dikecualikan dengan alasan: `PBJ-VAL-160`, pembuatan serentak, dan kontrak jasa hanya review kode (endpoint ajukan baru di `BE-PBJ-KP-006`; fixture barang saja). ([laporan](../task/report/backend/BE-PBJ-KP-004.md)) |
-| `BE-PBJ-KP-005` | Arsip kontrak aman; dokumen kontrak dikenali `Common` | `PBJ-DEC-012`, `128`, `131`; FR-KP-062; `PBJ-CAP-038` | API §Perubahan sub-modul lain; PERM §4, §6 | `ProcurementAttachmentService`, `IProcurementDocumentAccessProvider`, `IProcurementAttachmentCategoryPolicy` | `ProcurementContractAccessProvider` (7 jenis dokumen), kategori arsip, kategori bernilai tertutup harga | `BE-PBJ-KP-004` | Kriteria kartu (1)–(4) — coverage gap, tanpa `AT-KP` | API manual | **Menyentuh `Common`**; regresi lampiran PR, paket, RFQ | Kriteria + regresi + laporan | Belum dikerjakan |
-| `BE-PBJ-KP-006` | Kontrak disetujui lewat `PBJ-KTR` dan bernomor | `PBJ-DEC-007`, `038`, `097`, `130`; FR-KP-013; `NFR-KP-004` | API `submit`, `withdraw`, `approval`, `workflow/synchronize`; STATE §1; VAL-091, 160; arsitektur §8, §9 | `ProcurementApprovalGateway`, `ProcurementWorkflowLifecycleHandler`, `NumberSeriesAllocator`, `ProcurementApprovalTimelineService` | `ProcurementContractApprovalService` bagian kontrak, penerap `PBJ_CONTRACT`, nomor `KTR`/`SPK`, cabang linimasa | `BE-PBJ-KP-005` | `AT-KP-06`, `07`, `08`; `Idempotency-Key` | API, DB; matriks `Wfl` uji | **Menyentuh `Common`** (linimasa); matriks uji wajib dicabut | Kriteria + regresi + laporan | Belum dikerjakan |
-| `BE-PBJ-KP-007` | Tahap, keterlambatan, jadwal, progres, kendala, termin terpantau | `PBJ-DEC-114`, `118`, `119`, `136`; FR-KP-020..022 | API `stages`, `reschedule`, `progress`, `issues`, `schedule-changes`, `terms`; VAL-167, 177 | `ProcurementDataScopeService` | `ProcurementContractMonitoringService` + aksi monitoring di controller kontrak | `BE-PBJ-KP-006` | `AT-KP-10`, `11` (API), `13`; tanda jatuh tempo ≤ 3 hari | API, DB | Hitungan terlambat memakai tanggal WIB | Kriteria + laporan | Belum dikerjakan |
-| `BE-PBJ-KP-008` | Pemeriksaan, BAST, NCR awal dalam satu simpan; termin bersyarat terpenuhi; tampilan baca PO/GR | `PBJ-DEC-013`, `113`, `118`, `120`, `122`, `125`, `129`, `134`, `135`, `138`; FR-KP-030..032, 061; `PBJ-AC-042`, `043` | API §Procurement Inspection, §Procurement BAST, `purchasing-references`; VAL-171..175, 177, 178 | `NumberSeriesAllocator`, QuestPDF (pola `BE-PBJ-PS-009`) | `ProcurementInspectionsController`, `ProcurementBastsController`, `ProcurementInspectionService`, dokumen BAST | `BE-PBJ-KP-006` | `AT-KP-12`, `20`..`24`, `26`, `27`, `52` (API) | API, DB; pemeriksa ≠ pencatat | Pembatalan wajib mengembalikan syarat termin | Kriteria + laporan | Belum dikerjakan |
+| `BE-PBJ-KP-005` ✅ | Arsip kontrak aman; dokumen kontrak dikenali `Common` | `PBJ-DEC-012`, `128`, `131`; FR-KP-062; `PBJ-CAP-038` | API §Perubahan sub-modul lain; PERM §4, §6 | `ProcurementAttachmentService`, `IProcurementDocumentAccessProvider`, `IProcurementAttachmentCategoryPolicy` | `ProcurementContractAccessProvider` (7 jenis dokumen), kategori arsip, kategori bernilai tertutup harga | `BE-PBJ-KP-004` | Kriteria kartu (1)–(4) — coverage gap, tanpa `AT-KP` | API manual | **Menyentuh `Common`**; regresi lampiran PR, paket, RFQ | Kriteria + regresi + laporan | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 3 berkas; build pengguna `PASS`; uji runtime 9/9 `PASS` (kriteria (1)–(4): unggah dan lihat arsip, kategori bernilai tertutup tanpa `ReadPrice` di daftar/unduh/respons mentah, luar cakupan 404, regresi lampiran PR/rencana paket/paket/RFQ; enam jenis dokumen kontrak lain fail-closed); data uji dibersihkan (hapus lunak). Dikecualikan dengan alasan: jendela unggah addendum/pemeriksaan/NCR dan arsip terkunci saat menunggu persetujuan/final hanya review kode (endpoint pembuatnya di `BE-PBJ-KP-006`, `008`..`010`). ([laporan](../task/report/backend/BE-PBJ-KP-005.md)) |
+| `BE-PBJ-KP-006` ✅ | Kontrak disetujui lewat `PBJ-KTR` dan bernomor | `PBJ-DEC-007`, `038`, `097`, `130`; FR-KP-013; `NFR-KP-004` | API `submit`, `withdraw`, `approval`, `workflow/synchronize`; STATE §1; VAL-091, 160; arsitektur §8, §9 | `ProcurementApprovalGateway`, `ProcurementWorkflowLifecycleHandler`, `NumberSeriesAllocator`, `ProcurementApprovalTimelineService` | `ProcurementContractApprovalService` bagian kontrak, penerap `PBJ_CONTRACT`, nomor `KTR`/`SPK`, cabang linimasa | `BE-PBJ-KP-005` | `AT-KP-06`, `07`, `08`; `Idempotency-Key` | API, DB; matriks `Wfl` uji | **Menyentuh `Common`** (linimasa); matriks uji wajib dicabut | Kriteria + regresi + laporan | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 6 berkas; build pengguna `PASS`; uji runtime 15/15 `PASS` (`AT-KP-06`, `07` API — disetujui SPK/Kontrak, dikembalikan, ditolak lalu kontrak baru —, `08`, `Idempotency-Key` tanpa instance kedua, tarik, sinkron ulang, regresi linimasa paket/penetapan/pagu); matriks `Wfl` uji `PBJ-KTR` dicabut; data uji dibersihkan. Bagian layar `AT-KP-07` milik `FE-PBJ-KP-003`. ([laporan](../task/report/backend/BE-PBJ-KP-006.md)) |
+| `BE-PBJ-KP-007` ✅ | Tahap, keterlambatan, jadwal, progres, kendala, termin terpantau | `PBJ-DEC-114`, `118`, `119`, `136`; FR-KP-020..022 | API `stages`, `reschedule`, `progress`, `issues`, `schedule-changes`, `terms`; VAL-167, 177 | `ProcurementDataScopeService` | `ProcurementContractMonitoringService` + aksi monitoring di controller kontrak | `BE-PBJ-KP-006` | `AT-KP-10`, `11` (API), `13`; tanda jatuh tempo ≤ 3 hari | API, DB | Hitungan terlambat memakai tanggal WIB | Kriteria + laporan | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 8 berkas; build pengguna `PASS`; uji runtime 18/18 `PASS` (`AT-KP-10`, `11` API, `13`, tanda jatuh tempo ≤ 3 hari, kendala tanpa mengubah status/versi kontrak, geser jadwal ditolak 403/404/409/400/422 `177`/`164`, progres jasa, nilai tertutup tanpa `ReadPrice`); aksi akses baru `ProcurementContract : Monitor`; data uji dibersihkan; definisi `Wfl` kembali nonaktif. Dikecualikan dengan alasan: cabang tahap diserahterimakan (terlambat sesudah BAST, kunci 409) dan kontrak `TERMINATED` hanya review kode (butuh `BE-PBJ-KP-008`, `011`). Bagian layar milik `FE-PBJ-KP-004`. ([laporan](../task/report/backend/BE-PBJ-KP-007.md)) |
+| `BE-PBJ-KP-008` ✅ | Pemeriksaan, BAST, NCR awal dalam satu simpan; termin bersyarat terpenuhi; tampilan baca PO/GR | `PBJ-DEC-013`, `113`, `118`, `120`, `122`, `125`, `129`, `134`, `135`, `138`; FR-KP-030..032, 061; `PBJ-AC-042`, `043` | API §Procurement Inspection, §Procurement BAST, `purchasing-references`; VAL-171..175, 177, 178 | `NumberSeriesAllocator`, QuestPDF (pola `BE-PBJ-PS-009`) | `ProcurementInspectionsController`, `ProcurementBastsController`, `ProcurementInspectionService`, dokumen BAST | `BE-PBJ-KP-006` | `AT-KP-12`, `20`..`24`, `26`, `27`, `52` (API) | API, DB; pemeriksa ≠ pencatat | Pembatalan wajib mengembalikan syarat termin | Kriteria + laporan | ✅ **SELESAI 7 Desember 2026.** QBE Strict `PASS` 12 berkas; build pengguna `PASS`; uji runtime 27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang cabang tahap diserahterimakan `BE-PBJ-KP-007` — terlambat sesudah BAST, status "Sebagian", kunci 409; syarat tanggal termin; pemeriksa ≠ pencatat; run tercatat 26/27 karena satu asersi skrip salah, dibuktikan ulang lewat API dan DB); data uji dibersihkan; definisi `Wfl` kembali nonaktif. Dikecualikan dengan alasan: simpan serentak, catat/batal pada kontrak bukan `ACTIVE`, dan batal sesudah NCR ditutup hanya review kode (butuh `BE-PBJ-KP-009`, `011`). Bagian layar `AT-KP-20`, `52` milik `FE-PBJ-KP-005`. ([laporan](../task/report/backend/BE-PBJ-KP-008.md)) |
 | `BE-PBJ-KP-009` | NCR susulan dan penutupan NCR | `PBJ-DEC-044`, `120`, `134`, `138`; FR-KP-033 | API §Procurement Non Conformance; VAL-160, 179 | — | `ProcurementNonConformancesController`, `ProcurementNonConformanceService` | `BE-PBJ-KP-008` | `AT-KP-25`; lanjutan `AT-KP-26` | API, DB | — | Kriteria + laporan | Belum dikerjakan |
 | `BE-PBJ-KP-010` | Addendum disetujui dan diterapkan; komitmen ikut nilai kontrak | `PBJ-DEC-116`, `117`, `133`, `137`; FR-KP-040..042; `PBJ-AC-039`, `040` | API §Procurement Contract Addendum; STATE addendum; VAL-166, 168..170; INT §2 | `PreviewCommitmentReallocationAsync`, `ReallocateCommitmentAsync` (`BE-PBJ-PS-017`), gateway `Wfl` | `ProcurementContractAddendaController`, `ProcurementContractAddendumService`, penerap `PBJ_CONTRACT_ADDENDUM`, kondisi `PBJ_OVER_BUDGET` | `BE-PBJ-KP-008`, `BE-PBJ-PS-017` | `AT-KP-30`..`35`, `50` (addendum) | API, DB (Σ komitmen); matriks `Wfl` uji | Realokasi atomik bersama penerapan; **menyentuh `Common`** (linimasa) | Kriteria + laporan | Belum dikerjakan |
 | `BE-PBJ-KP-011` | Kontrak diselesaikan atau diputus; status akhir tidak dibuka ulang | `PBJ-DEC-120`, `121`, `126`, `127`, `132`; FR-KP-050, 051; `PBJ-AC-041`, `044` | API `complete`, `terminate`; STATE §1; VAL-168, 176, 177; arsitektur §8 | `ReallocateCommitmentAsync`, gateway `Wfl` | Aksi selesai dan putus, penerap `PBJ_CONTRACT_COMPLETION`, `PBJ_CONTRACT_TERMINATION` | `BE-PBJ-KP-009`, `BE-PBJ-KP-010` | `AT-KP-40`..`44` | API, DB; matriks `Wfl` uji | Komitmen = nilai ber-BAST; **menyentuh `Common`** (linimasa) | Kriteria + laporan | Belum dikerjakan |
@@ -199,7 +199,7 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | DoD | Kriteria + laporan |
 | **Status** | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 8 berkas; build pengguna `PASS`; uji runtime 19/19 `PASS` (`AT-KP-01`..`05`, `50` kontrak dan termin, `51`, hapus aturan terpakai `PBJ-VAL-071`, resolusi aturan `BE-PBJ-KP-002`); data uji dibersihkan (hapus lunak). Dikecualikan dengan alasan: `PBJ-VAL-160`, pembuatan serentak, dan kontrak jasa hanya review kode (endpoint ajukan baru di `BE-PBJ-KP-006`; fixture barang saja). Laporan: ([laporan](../task/report/backend/BE-PBJ-KP-004.md)) |
 
-### `BE-PBJ-KP-005` — Arsip kontrak dan penyedia akses
+### ✅ `BE-PBJ-KP-005` — Arsip kontrak dan penyedia akses
 
 | Aspek | Isi |
 | --- | --- |
@@ -213,9 +213,9 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | Verifikasi | Uji API manual |
 | Risiko / pemilik | **Menyentuh `Common` milik `perencanaan-permintaan`**: pendaftaran penyedia akses baru tidak boleh mengubah perilaku jenis dokumen lain. Pemilik: builder backend |
 | DoD | Kriteria + regresi + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 3 berkas; build pengguna `PASS`; uji runtime 9/9 `PASS` (kriteria (1)–(4): unggah dan lihat arsip, kategori bernilai tertutup tanpa `ReadPrice` di daftar/unduh/respons mentah, luar cakupan 404, regresi lampiran PR/rencana paket/paket/RFQ; enam jenis dokumen kontrak lain fail-closed); data uji dibersihkan (hapus lunak). Dikecualikan dengan alasan: jendela unggah addendum/pemeriksaan/NCR dan arsip terkunci saat menunggu persetujuan/final hanya review kode (endpoint pembuatnya di `BE-PBJ-KP-006`, `008`..`010`). Laporan: ([laporan](../task/report/backend/BE-PBJ-KP-005.md)) |
 
-### `BE-PBJ-KP-006` — Persetujuan kontrak
+### ✅ `BE-PBJ-KP-006` — Persetujuan kontrak
 
 | Aspek | Isi |
 | --- | --- |
@@ -229,9 +229,9 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | Verifikasi | Uji API dan DB; matriks `Wfl` uji `PBJ-KTR` dipasang lalu dicabut |
 | Risiko / pemilik | **Menyentuh `Common`** (linimasa): regresi linimasa paket dan penetapan. Matriks uji wajib dicabut. Pemilik: builder backend |
 | DoD | Kriteria + regresi + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 6 berkas; build pengguna `PASS`; uji runtime 15/15 `PASS` (`AT-KP-06`, `07` API — disetujui SPK/Kontrak, dikembalikan, ditolak lalu kontrak baru —, `08`, `Idempotency-Key` tanpa instance kedua, tarik, sinkron ulang, regresi linimasa paket/penetapan/pagu); matriks `Wfl` uji `PBJ-KTR` dicabut; data uji dibersihkan. Bagian layar `AT-KP-07` milik `FE-PBJ-KP-003`. Laporan: ([laporan](../task/report/backend/BE-PBJ-KP-006.md)) |
 
-### `BE-PBJ-KP-007` — Monitoring dan termin
+### ✅ `BE-PBJ-KP-007` — Monitoring dan termin
 
 | Aspek | Isi |
 | --- | --- |
@@ -245,9 +245,9 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | Verifikasi | Uji API dan DB |
 | Risiko / pemilik | Batas hari memakai tanggal WIB (`NFR-KP-002`). Pemilik: builder backend |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 4 Desember 2026.** QBE Strict `PASS` 8 berkas; build pengguna `PASS`; uji runtime 18/18 `PASS` (`AT-KP-10`, `11` API, `13`, tanda jatuh tempo ≤ 3 hari, kendala tanpa mengubah status/versi kontrak, geser jadwal ditolak 403/404/409/400/422 `177`/`164`, progres jasa, nilai tertutup tanpa `ReadPrice`); aksi akses baru `ProcurementContract : Monitor`; data uji dibersihkan; definisi `Wfl` kembali nonaktif. Dikecualikan dengan alasan: cabang tahap diserahterimakan (terlambat sesudah BAST, kunci 409) dan kontrak `TERMINATED` hanya review kode (butuh `BE-PBJ-KP-008`, `011`). Bagian layar milik `FE-PBJ-KP-004`. Laporan: ([laporan](../task/report/backend/BE-PBJ-KP-007.md)) |
 
-### `BE-PBJ-KP-008` — Pemeriksaan dan BAST
+### ✅ `BE-PBJ-KP-008` — Pemeriksaan dan BAST
 
 | Aspek | Isi |
 | --- | --- |
@@ -261,7 +261,7 @@ menunggu penutupan NCR (`009`) dan realokasi komitmen yang dipakai bersama adden
 | Verifikasi | Uji API dan DB; aktor pemeriksa terpisah dari pencatat kontrak |
 | Risiko / pemilik | Pembatalan wajib mengembalikan syarat termin dan sisa kuantitas. Pemilik: builder backend |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 7 Desember 2026.** QBE Strict `PASS` 12 berkas; build pengguna `PASS`; uji runtime 27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang cabang tahap diserahterimakan `BE-PBJ-KP-007` — terlambat sesudah BAST, status "Sebagian", kunci 409; syarat tanggal termin; pemeriksa ≠ pencatat; run tercatat 26/27 karena satu asersi skrip salah, dibuktikan ulang lewat API dan DB); data uji dibersihkan; definisi `Wfl` kembali nonaktif. Dikecualikan dengan alasan: simpan serentak, catat/batal pada kontrak bukan `ACTIVE`, dan batal sesudah NCR ditutup hanya review kode (butuh `BE-PBJ-KP-009`, `011`). Bagian layar `AT-KP-20`, `52` milik `FE-PBJ-KP-005`. Laporan: ([laporan](../task/report/backend/BE-PBJ-KP-008.md)) |
 
 ### `BE-PBJ-KP-009` — NCR susulan dan penutupan
 

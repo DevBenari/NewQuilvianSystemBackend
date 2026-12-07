@@ -99,6 +99,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// <summary>Koreksi jumlah/harga satuan rencana kebutuhan oleh penyetuju Keuangan (PBJ-DEC-099).</summary>
         public const string FinanceCorrectAction = "FinanceCorrect";
 
+        // Kontrak dan pelaksanaan (PBJ-KP-PERM 1.0 bagian 2).
+        /// <summary>
+        /// Memantau kontrak berjalan: menggeser tanggal janji tahap, mencatat progres jasa, dan mencatat atau menyelesaikan
+        /// kendala (BE-PBJ-KP-007; PBJ-DEC-119, 136).
+        /// </summary>
+        public const string MonitorAction = "Monitor";
+
         public const string PurchaseRequestResource = "ProcurementRequest";
         public const string PurchaseRequestVerificationResource = "ProcurementRequestVerification";
         public const string NeedPlanResource = "ProcurementNeedPlan";

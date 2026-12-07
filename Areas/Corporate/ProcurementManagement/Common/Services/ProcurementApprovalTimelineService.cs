@@ -112,6 +112,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
                 // Amandemen BE-PBJ-PS-013 (2 Desember 2026): penetapan penyedia; setiap pengajuan ulang memakai instance terakhir.
                 ProcurementDocumentTypes.PackageAward => _dbContext.PrcPackageAwards.AsNoTracking()
                     .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // BE-PBJ-KP-006: persetujuan SPK/kontrak PBJ-KTR; setiap pengajuan ulang memakai instance terakhir.
+                ProcurementDocumentTypes.Contract => _dbContext.PrcContracts.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
                 _ => Task.FromResult<Guid?>(null)
             };
     }

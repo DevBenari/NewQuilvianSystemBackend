@@ -26,6 +26,10 @@ public sealed class ProcurementContractBadRequestException(string message) : Exc
 
 /// <summary>
 /// Kewenangan yang melekat pada data menolak (403). Contoh: pengguna tanpa <c>ProcurementContract : ReadPrice</c> mengisi
-/// nilai termin (PBJ-KP-VAL 1.0 bagian 2, pola <c>BE-PBJ-PS-007</c> D-3).
+/// nilai termin (PBJ-KP-VAL 1.0 bagian 2, pola <c>BE-PBJ-PS-007</c> D-3) — tanpa kode; pencatat kontrak mencatat pemeriksaan
+/// kontraknya sendiri → <c>PBJ-VAL-171</c> (PBJ-DEC-122).
 /// </summary>
-public sealed class ProcurementContractForbiddenException(string message) : Exception(message);
+public sealed class ProcurementContractForbiddenException(string message, string? code = null) : Exception(message)
+{
+    public string? Code { get; } = code;
+}

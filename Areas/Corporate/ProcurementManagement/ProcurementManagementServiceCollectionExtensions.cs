@@ -145,6 +145,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             // ProcurementContract : ReadPrice.
             services.AddScoped<ProcurementContractService>();
 
+            // BE-PBJ-KP-005 — arsip kontrak: penyedia akses tujuh jenis dokumen kontrak (cakupan unit kontrak + izin resource
+            // masing-masing) dan kategori lampiran tetap; kategori bernilai tertutup tanpa ProcurementContract : ReadPrice.
+            services.AddScoped<ProcurementContractAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, ContractAttachmentAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, ContractAddendumAttachmentAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, ContractCompletionAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, ContractTerminationAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, InspectionAttachmentAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, BastAccessProvider>();
+            services.AddScoped<IProcurementDocumentAccessProvider, NonConformanceAttachmentAccessProvider>();
+            services.AddScoped<IProcurementAttachmentCategoryPolicy, ProcurementContractAttachmentCategoryPolicy>();
+
+            // BE-PBJ-KP-006 — persetujuan SPK/kontrak lewat Wfl PBJ-KTR: ajukan (nomor KTR/SPK saat pertama), tarik, sinkron ulang;
+            // penerap status PBJ_CONTRACT (ACTIVE, RETURNED, REJECTED, DRAFT saat ditarik).
+            services.AddScoped<ProcurementContractApprovalService>();
+            // BE-PBJ-KP-007: status tahap dan keterlambatan dihitung (dipakai detail kontrak dan monitoring), monitoring lintas
+            // kontrak, geser jadwal, progres jasa, kendala, termin.
+            services.AddScoped<ProcurementContractStageTracker>();
+            services.AddScoped<ProcurementContractMonitoringService>();
+            // BE-PBJ-KP-008: pemeriksaan + BAST + NCR awal dalam satu simpan, hitung ulang syarat termin, dokumen BAST PDF, tampilan
+            // baca PO/GR.
+            services.AddScoped<ProcurementBastDocumentService>();
+            services.AddScoped<ProcurementInspectionService>();
+            services.AddScoped<IProcurementWorkflowStatusApplier, ContractWorkflowStatusApplier>();
+
             return services;
         }
     }

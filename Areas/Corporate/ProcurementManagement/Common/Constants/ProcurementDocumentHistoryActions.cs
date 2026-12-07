@@ -86,5 +86,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// PBJ-DEC-099). Cuplikan menyimpan nilai sebelum–sesudah dan alasan per baris; riwayat hanya ditambah.
         /// </summary>
         public const string FinanceCorrect = "FINANCE_CORRECT";
+
+        /// <summary>
+        /// Tanggal janji tahap kontrak digeser manual di dalam masa kontrak (BE-PBJ-KP-007; PBJ-DEC-119). Alasan riwayat =
+        /// alasan geser; cuplikan memuat nomor tahap, tanggal lama, dan tanggal baru.
+        /// </summary>
+        public const string Reschedule = "RESCHEDULE";
+
+        /// <summary>Persen progres tahap jasa dicatat (BE-PBJ-KP-007; PBJ-DEC-136). Alasan riwayat = catatan progres.</summary>
+        public const string Progress = "PROGRESS";
+
+        /// <summary>Kendala pelaksanaan dicatat, diubah, atau diselesaikan; status kontrak tidak berubah (PBJ-DEC-136).</summary>
+        public const string Issue = "ISSUE";
+
+        /// <summary>
+        /// Pemeriksaan kiriman/tahap jasa dicatat beserta BAST dan NCR awalnya (BE-PBJ-KP-008; PBJ-DEC-134). Cuplikan memuat nomor
+        /// GR, kuantitas, nomor BAST, dan nomor NCR; dibatalkan memakai <see cref="Cancel"/> dengan alasan.
+        /// </summary>
+        public const string Inspect = "INSPECT";
+
+        /// <summary>NCR dicatat (awal bersama pemeriksaan atau susulan); cuplikan memuat tingkat dan tindak lanjut (PBJ-DEC-120).</summary>
+        public const string NonConformanceOpen = "NCR_OPEN";
     }
 }

@@ -172,7 +172,7 @@ penetapan Rp 28.975.000; paket `P_AWD` berhenti di `AWARDED`. Approval uji lewat
 
 | Butir | Alasan | Bukti pengganti |
 | --- | --- | --- |
-| `PBJ-VAL-160` (ubah kontrak bukan `DRAFT`/`RETURNED`) | Belum ada endpoint ajukan (`BE-PBJ-KP-006`); mengubah status lewat SQL tidak diizinkan | Pemeriksaan kode: `UpdateAsync` menolak status di luar `DRAFT`/`RETURNED` sebelum memeriksa versi. Diuji ulang oleh `BE-PBJ-KP-006` |
+| `PBJ-VAL-160` (ubah kontrak bukan `DRAFT`/`RETURNED`) | Belum ada endpoint ajukan (`BE-PBJ-KP-006`); mengubah status lewat SQL tidak diizinkan | Pemeriksaan kode: `UpdateAsync` menolak status di luar `DRAFT`/`RETURNED` sebelum memeriksa versi. **Terbukti runtime di `BE-PBJ-KP-006`** 4 Desember 2026: ubah kontrak `PENDING_APPROVAL` dan `REJECTED` → 409 `PBJ-VAL-160` (`K6-02`, `AT-KP-07b`) |
 | Dua pembuatan bersamaan (index unik parsial) | Uji serentak tidak dijalankan | Pemeriksaan kode: pelanggaran `IX_PrcContract_LivePerPackage` dipetakan ke 409 `162` |
 | Kontrak jasa (`IsGoods = false`) | Fixture hanya barang `STOCK` | Pemeriksaan kode `ValidateDraft` cabang jasa |
 

@@ -32,9 +32,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
 
         // Kontrak dan pelaksanaan (BE-PBJ-KP-001; kamus data kontrak-pelaksanaan bagian 6). Contoh: SPK-000004 tercatat sebagai
         // PBJ_CONTRACT, addendumnya ADD-000001 sebagai PBJ_CONTRACT_ADDENDUM, pemeriksaan PMR-000010 sebagai PBJ_INSPECTION.
-        // Hanya Contract yang masuk Known (BE-PBJ-KP-004), karena riwayat kontrak draf dicatat sejak dibuat. Lampirannya tetap
-        // fail-closed: tanpa IProcurementDocumentAccessProvider untuk PBJ_CONTRACT, ProcurementAttachmentService menjawab 404
-        // sampai penyedia aksesnya terdaftar (BE-PBJ-KP-005). Jenis lain menyusul task yang memakainya.
+        // Contract masuk Known sejak BE-PBJ-KP-004 (riwayat kontrak draf); enam jenis lain sejak BE-PBJ-KP-005, bersama penyedia
+        // aksesnya (ProcurementContractAccessProvider) dan aturan kategori arsip. Lampiran hanya diterima PBJ_CONTRACT,
+        // PBJ_CONTRACT_ADDENDUM, PBJ_INSPECTION, dan PBJ_NCR; penyelesaian, pemutusan, dan BAST hanya membuka linimasa/riwayat.
         public const string Contract = "PBJ_CONTRACT";
         public const string ContractAddendum = "PBJ_CONTRACT_ADDENDUM";
         public const string ContractTermination = "PBJ_CONTRACT_TERMINATION";
@@ -57,7 +57,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
             Package,
             Rfq,
             PackageAward,
-            Contract
+            Contract,
+            ContractAddendum,
+            ContractTermination,
+            ContractCompletion,
+            Inspection,
+            Bast,
+            NonConformance
         };
 
         /// <summary>Jenis dokumen yang dikenal sub-modul ini. Jenis lain ditolak (fail-closed).</summary>

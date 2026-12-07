@@ -93,6 +93,7 @@ public sealed class ProcurementContractService
     private readonly ProcurementDocumentHistoryWriter _historyWriter;
     private readonly ProcurementPackageService _packageService;
     private readonly ProcurementContractTypeRuleService _ruleService;
+    private readonly ProcurementContractStageTracker _stageTracker;
     private readonly LoggerService _loggerService;
 
     public ProcurementContractService(
@@ -102,6 +103,7 @@ public sealed class ProcurementContractService
         ProcurementDocumentHistoryWriter historyWriter,
         ProcurementPackageService packageService,
         ProcurementContractTypeRuleService ruleService,
+        ProcurementContractStageTracker stageTracker,
         LoggerService loggerService)
     {
         _dbContext = dbContext;
@@ -110,6 +112,7 @@ public sealed class ProcurementContractService
         _historyWriter = historyWriter;
         _packageService = packageService;
         _ruleService = ruleService;
+        _stageTracker = stageTracker;
         _loggerService = loggerService;
     }
 
@@ -139,7 +142,13 @@ public sealed class ProcurementContractService
                 new() { Value = "startDate", Label = "Tanggal mulai" },
                 new() { Value = "endDate", Label = "Tanggal akhir" },
                 new() { Value = "currentValue", Label = "Nilai kontrak" }
-            ]
+            ],
+            DeliveryStatusOptions = ProcurementContractStageTracker.DeliveryStatusLabels
+                .Select(x => new ContractOptionValue { Value = x.Key, Label = x.Value }).ToList(),
+            InspectionTypeOptions = ContractMonitoringLabels.InspectionTypeOptions(),
+            TermStatusOptions = ContractMonitoringLabels.TermStatusOptions(),
+            IssueStatusOptions = ContractMonitoringLabels.IssueStatusOptions(),
+            ScheduleChangeSourceOptions = ContractMonitoringLabels.ScheduleChangeSourceOptions()
         };
     }
 
@@ -507,6 +516,56 @@ public sealed class ProcurementContractService
         return await BuildResponseAsync(contract.Id, canViewPrice, cancellationToken);
     }
 
+    /// <summary>
+    /// Validasi ulang draf saat diajukan (BE-PBJ-KP-006; PBJ-KP-STATE 1.0 bagian 1; PBJ-DEC-012, 128, 129). Dipanggil
+    /// <see cref="ProcurementContractApprovalService"/> sesudah status dan versi data diperiksa, sebelum <c>Wfl</c>.
+    /// </summary>
+    /// <remarks>
+    /// Urutan: data minimum yang kosong (400, sekaligus disebut semua) → tanggal tanda tangan kosong (422 <c>PBJ-VAL-164</c>) →
+    /// jadwal belum ada (422 <c>PBJ-VAL-165</c>) → aturan yang sama dengan buat/ubah, ditambah termin wajib ada (422
+    /// <c>PBJ-VAL-166</c>). Contoh: SPK draf 15 kursi roda Rp 41.250.000 tanpa termin → "Jumlah termin Rp 0 harus sama dengan
+    /// nilai Rp 41.250.000.".
+    /// </remarks>
+    public async Task ValidateForSubmissionAsync(PrcContract contract, bool canViewPrice, CancellationToken cancellationToken)
+    {
+        var missing = new List<string>();
+        if (contract.DocumentNumber == null) missing.Add("nomor dokumen fisik");
+        if (contract.HospitalSignatoryName == null) missing.Add("nama penanda tangan rumah sakit");
+        if (contract.HospitalSignatoryPosition == null) missing.Add("jabatan penanda tangan rumah sakit");
+        if (contract.VendorSignatoryName == null) missing.Add("nama penanda tangan penyedia");
+        if (contract.VendorSignatoryPosition == null) missing.Add("jabatan penanda tangan penyedia");
+        if (contract.TermsSummary == null) missing.Add("ringkasan ketentuan");
+        if (missing.Count > 0)
+            throw new ProcurementContractBadRequestException($"Lengkapi data kontrak sebelum mengajukan: {string.Join(", ", missing)}.");
+        if (!contract.SignedDate.HasValue)
+            throw InvalidDates("tanggal tanda tangan belum diisi");
+
+        var items = await _dbContext.PrcContractItems.AsNoTracking()
+            .Where(x => x.ContractId == contract.Id && !x.IsDelete).ToListAsync(cancellationToken);
+        var itemIds = items.Select(x => x.ItemId).Distinct().ToList();
+        var itemNames = await _dbContext.MstProcurementItems.AsNoTracking()
+            .Where(x => itemIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.ItemName, cancellationToken);
+        var lines = items.ToDictionary(
+            x => x.PackageItemId,
+            x => new ContractLine(x.Id, itemNames.TryGetValue(x.ItemId, out var name) ? name : string.Empty, x.CurrentQuantity));
+        var stageRows = await _dbContext.PrcContractStages.AsNoTracking()
+            .Where(x => x.ContractId == contract.Id && !x.IsDelete).ToListAsync(cancellationToken);
+        var stageIds = stageRows.Select(x => x.Id).ToList();
+        var stageItemRows = await _dbContext.PrcContractStageItems.AsNoTracking()
+            .Where(x => stageIds.Contains(x.StageId) && !x.IsDelete).ToListAsync(cancellationToken);
+        var termRows = await _dbContext.PrcContractTerms.AsNoTracking()
+            .Where(x => x.ContractId == contract.Id && !x.IsDelete).ToListAsync(cancellationToken);
+
+        var stages = FromEntities(stageRows, stageItemRows, items);
+        var isGoods = await IsGoodsAsync(contract.ProcurementTypeCode, cancellationToken);
+        if (stages.Count == 0)
+            throw ScheduleMismatch(isGoods ? "belum ada tahap pengiriman" : "belum ada tahap pekerjaan");
+
+        ValidateDraft(isGoods, contract.CurrentValue, contract.StartDate, contract.EndDate, lines, stages, FromEntities(termRows),
+            canViewPrice, requireTerms: true);
+    }
+
     // ------------------------------------------------------------------ validasi
 
     /// <summary>Termin dan nilai tahap adalah nilai uang: tanpa <c>ReadPrice</c> tidak boleh diisi (403, PBJ-DEC-131).</summary>
@@ -605,7 +664,8 @@ public sealed class ProcurementContractService
         IReadOnlyDictionary<Guid, ContractLine> lines,
         IReadOnlyList<DraftStage> stages,
         IReadOnlyList<DraftTerm> terms,
-        bool canViewPrice)
+        bool canViewPrice,
+        bool requireTerms = false)
     {
         if (startDate > endDate)
             throw InvalidDates($"tanggal mulai {FormatDate(startDate)} sesudah tanggal akhir {FormatDate(endDate)}");
@@ -620,7 +680,8 @@ public sealed class ProcurementContractService
             else ValidateServiceSchedule(contractValue, stages, canViewPrice);
         }
 
-        if (terms.Count > 0)
+        // Saat diajukan termin wajib ada: Σ termin = nilai kontrak (PBJ-DEC-012), sehingga tanpa termin jumlahnya Rp 0.
+        if (terms.Count > 0 || requireTerms)
         {
             var termTotal = terms.Sum(x => x.Amount);
             if (termTotal != contractValue)
@@ -868,7 +929,11 @@ public sealed class ProcurementContractService
         _dbContext.PrcContracts.AsNoTracking()
             .Where(x => !x.IsDelete && x.Status != ProcurementStatuses.Contract.Rejected);
 
-    private async Task<IQueryable<PrcContract>> ScopedAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    /// <summary>
+    /// Kontrak yang tidak dihapus dalam cakupan unit pengguna (dipakai juga <see cref="ProcurementContractMonitoringService"/> untuk
+    /// daftar lintas kontrak).
+    /// </summary>
+    public async Task<IQueryable<PrcContract>> ScopedAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var scope = await _scopeService.ResolveAsync(user, Resource, cancellationToken);
         var query = _dbContext.PrcContracts.AsNoTracking().Where(x => !x.IsDelete);
@@ -880,13 +945,18 @@ public sealed class ProcurementContractService
             .Any(u => u.ContractId == x.Id && !u.IsDelete && departmentIds.Contains(u.DepartmentId)));
     }
 
+    /// <summary>Kontrak ada, tidak dihapus, dan dalam cakupan unit pengguna (dipakai juga <see cref="ProcurementContractApprovalService"/>).</summary>
+    public async Task<bool> IsInScopeAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken) =>
+        await (await ScopedAsync(user, cancellationToken)).AnyAsync(x => x.Id == id, cancellationToken);
+
     private async Task EnsureInScopeAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
     {
-        if (!await (await ScopedAsync(user, cancellationToken)).AnyAsync(x => x.Id == id, cancellationToken))
+        if (!await IsInScopeAsync(user, id, cancellationToken))
             throw new KeyNotFoundException(NotFoundMessage);
     }
 
-    private Task<bool> CanViewPriceAsync(ClaimsPrincipal user) =>
+    /// <summary>Pemegang <c>ProcurementContract : ReadPrice</c> (PBJ-DEC-131); rincian nilai uang pada pesan hanya untuk mereka.</summary>
+    public Task<bool> CanViewPriceAsync(ClaimsPrincipal user) =>
         _accessPermissionService.HasAccessAsync(user, Resource, ProcurementPermissions.ReadPriceAction);
 
     /// <summary>Jenis pengadaan barang atau jasa (<c>MstProcurementType.IsGoods</c>); jenis yang tidak dikenal dianggap barang.</summary>
@@ -1034,7 +1104,8 @@ public sealed class ProcurementContractService
                 PromisedDate = x.PromisedDate,
                 Description = x.Description,
                 StageValue = x.StageValue,
-                ProgressPercent = x.ProgressPercent
+                ProgressPercent = x.ProgressPercent,
+                ProgressUpdatedAt = x.ProgressUpdatedAt
             })
             .ToListAsync(cancellationToken);
         var stageIds = stages.Select(x => x.Id).ToList();
@@ -1057,6 +1128,13 @@ public sealed class ProcurementContractService
             stage.Items = stageItems.Where(x => x.StageId == stage.Id).Select(x => x.Item).OrderBy(x => x.ItemName).ToList();
         response.Stages = stages;
 
+        // Status serah terima dan keterlambatan dihitung, tidak disimpan (BE-PBJ-KP-007; PBJ-DEC-119).
+        var tracking = await _stageTracker.TrackAsync([id], cancellationToken);
+        foreach (var item in response.Items)
+            item.AcceptedQuantity = tracking.AcceptedByContractItem.GetValueOrDefault(item.Id);
+        foreach (var stage in response.Stages)
+            ContractMonitoringLabels.ApplyTracking(stage, tracking.Stages.GetValueOrDefault(stage.Id));
+
         response.Terms = await _dbContext.PrcContractTerms.AsNoTracking()
             .Where(x => x.ContractId == id && !x.IsDelete)
             .OrderBy(x => x.TermNo)
@@ -1072,6 +1150,40 @@ public sealed class ProcurementContractService
                 ConditionMetAt = x.ConditionMetAt
             })
             .ToListAsync(cancellationToken);
+        var today = ProcurementContractStageTracker.Today();
+        foreach (var term in response.Terms)
+        {
+            // Syarat tanggal yang sudah lewat dibaca Syarat terpenuhi walau belum disimpan (BE-PBJ-KP-008; PBJ-DEC-135).
+            term.Status = ContractMonitoringLabels.EffectiveTermStatus(term.Status, term.ConditionType, term.PlannedDate, response.Status, today);
+            ContractMonitoringLabels.ApplyTermLabels(term);
+        }
+
+        response.Issues = await _dbContext.PrcContractIssues.AsNoTracking()
+            .Where(x => x.ContractId == id && !x.IsDelete)
+            .OrderByDescending(x => x.IssueDate).ThenByDescending(x => x.CreateDateTime)
+            .Select(ContractMonitoringLabels.IssueProjection(_dbContext))
+            .ToListAsync(cancellationToken);
+        foreach (var issue in response.Issues) issue.StatusLabel = ContractMonitoringLabels.IssueStatusLabelOf(issue.Status);
+
+        // Pemeriksaan, BAST, dan NCR kontrak ini (BE-PBJ-KP-008); tidak memuat nilai uang.
+        response.Inspections = await _dbContext.PrcInspections.AsNoTracking()
+            .Where(x => x.ContractId == id && !x.IsDelete)
+            .OrderByDescending(x => x.InspectedAt).ThenByDescending(x => x.InspectionNumber)
+            .Select(ProcurementInspectionReadModel.ListProjection(_dbContext))
+            .ToListAsync(cancellationToken);
+        foreach (var inspection in response.Inspections) ProcurementInspectionReadModel.ApplyLabels(inspection);
+        response.Basts = await _dbContext.PrcBasts.AsNoTracking()
+            .Where(x => x.ContractId == id && !x.IsDelete)
+            .OrderBy(x => x.BastSequence)
+            .Select(ProcurementInspectionReadModel.BastSummaryProjection(_dbContext))
+            .ToListAsync(cancellationToken);
+        foreach (var bast in response.Basts) bast.StatusLabel = ProcurementInspectionReadModel.StatusLabelOf(bast.Status);
+        response.NonConformances = await _dbContext.PrcNonConformances.AsNoTracking()
+            .Where(x => x.ContractId == id && !x.IsDelete)
+            .OrderBy(x => x.NcrNumber)
+            .Select(ProcurementInspectionReadModel.NonConformanceProjection())
+            .ToListAsync(cancellationToken);
+        foreach (var ncr in response.NonConformances) ProcurementInspectionReadModel.ApplyLabels(ncr);
 
         response.CanViewPrice = canViewPrice;
         if (!canViewPrice)

@@ -46,25 +46,25 @@ BE-PBJ-KP-002 ✅ [BE] ─> FE-PBJ-KP-001 ─┐
                                         │
 BE-PBJ-KP-004 ✅ [BE] ──────────────────┴─> FE-PBJ-KP-002 ─┐
                                                            │
-BE-PBJ-KP-006 [BE] ────────────────────────────────────────┴─> FE-PBJ-KP-003
+BE-PBJ-KP-006 ✅ [BE] ─────────────────────────────────────┴─> FE-PBJ-KP-003
 ```
 
 Blok 2 — monitoring dan termin:
 
 ```text
-FE-PBJ-KP-003 ──────┐
-                    │
-BE-PBJ-KP-007 [BE] ─┴─> FE-PBJ-KP-004
+FE-PBJ-KP-003 ─────────┐
+                       │
+BE-PBJ-KP-007 ✅ [BE] ─┴─> FE-PBJ-KP-004
 ```
 
 Blok 3 — pemeriksaan, BAST, tampilan baca PO/GR, ketidaksesuaian:
 
 ```text
-FE-PBJ-KP-003 ──────┐
-                    │
-BE-PBJ-KP-008 [BE] ─┴─> FE-PBJ-KP-005 ─┐
-                                       │
-BE-PBJ-KP-009 [BE] ────────────────────┴─> FE-PBJ-KP-006
+FE-PBJ-KP-003 ─────────┐
+                       │
+BE-PBJ-KP-008 ✅ [BE] ─┴─> FE-PBJ-KP-005 ─┐
+                                          │
+BE-PBJ-KP-009 [BE] ───────────────────────┴─> FE-PBJ-KP-006
 ```
 
 Blok 4 — addendum:
@@ -96,9 +96,9 @@ Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 2, blok 3: 4, blo
 | ---: | --- | --- |
 | 1 | `BE-PBJ-KP-002` ✅ | `FE-PBJ-KP-001` |
 | 2 | `FE-PBJ-KP-001`, `BE-PBJ-KP-004` ✅ | `FE-PBJ-KP-002` |
-| 3 | `FE-PBJ-KP-002`, `BE-PBJ-KP-006` | `FE-PBJ-KP-003` |
-| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` | `FE-PBJ-KP-004` |
-| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-008` | `FE-PBJ-KP-005` |
+| 3 | `FE-PBJ-KP-002`, `BE-PBJ-KP-006` ✅ | `FE-PBJ-KP-003` |
+| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` ✅ | `FE-PBJ-KP-004` |
+| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-008` ✅ | `FE-PBJ-KP-005` |
 | 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-010` | `FE-PBJ-KP-007` |
 | 5 | `FE-PBJ-KP-005`, `BE-PBJ-KP-009` | `FE-PBJ-KP-006` |
 | 6 | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` | `FE-PBJ-KP-008` |

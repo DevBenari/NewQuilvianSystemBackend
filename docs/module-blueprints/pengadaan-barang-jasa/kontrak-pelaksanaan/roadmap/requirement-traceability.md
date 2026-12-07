@@ -12,7 +12,7 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (4 Desember 2026):** 4 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
+**Status task (7 Desember 2026):** 8 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -27,7 +27,29 @@ task di roadmap `pemilihan-penyedia`.
 - `BE-PBJ-KP-004` ✅ — kontrak draf: delapan endpoint baca dan draf, salinan paket `ORDERED`, `PBJ-VAL-160`..`166`, cakupan
   unit, nilai tertutup, penanda `ReadAllUnits`/`ReadPrice`, hapus aturan terpakai `PBJ-VAL-071`; QBE Strict `PASS` 8 berkas;
   build pengguna `PASS`; uji runtime 19/19 `PASS` (`AT-KP-01`..`05`, `50` kontrak dan termin, `51`, `PBJ-VAL-071`), 4 Desember
-  2026. `PBJ-VAL-160` baru review kode (diuji ulang di `BE-PBJ-KP-006`). Laporan [BE-PBJ-KP-004](../task/report/backend/BE-PBJ-KP-004.md).
+  2026. `PBJ-VAL-160` terbukti runtime di `BE-PBJ-KP-006` (`K6-02`, `AT-KP-07b`). Laporan [BE-PBJ-KP-004](../task/report/backend/BE-PBJ-KP-004.md).
+- `BE-PBJ-KP-005` ✅ — arsip kontrak: penyedia akses tujuh jenis dokumen kontrak, kategori tetap, kategori bernilai tertutup tanpa
+  `ReadPrice`; QBE Strict `PASS` 3 berkas; build pengguna `PASS`; uji runtime 9/9 `PASS` (kriteria (1)–(4)), 4 Desember 2026.
+  Jendela unggah addendum/pemeriksaan/NCR baru review kode; arsip kontrak `ACTIVE` terbuka dan `REJECTED` terkunci terbukti
+  runtime di `BE-PBJ-KP-006` (`K6-07`). Laporan [BE-PBJ-KP-005](../task/report/backend/BE-PBJ-KP-005.md).
+- `BE-PBJ-KP-006` ✅ — persetujuan kontrak `PBJ-KTR`: ajukan (validasi ulang draf, nomor `SPK`/`KTR` saat pertama,
+  `Idempotency-Key`), tarik, linimasa, sinkron ulang, penerap `PBJ_CONTRACT`, cabang linimasa `Common`; QBE Strict `PASS`
+  6 berkas; build pengguna `PASS`; uji runtime 15/15 `PASS` (`AT-KP-06`, `07` API, `08`, idempoten, regresi linimasa), matriks
+  `Wfl` uji dicabut, 4 Desember 2026. Laporan [BE-PBJ-KP-006](../task/report/backend/BE-PBJ-KP-006.md).
+- `BE-PBJ-KP-007` ✅ — monitoring dan termin: empat daftar lintas kontrak (`stages`, `schedule-changes`, `issues`, `terms`),
+  geser jadwal beralasan dengan jejak `MANUAL`, progres jasa, kendala Terbuka/Selesai, status kirim dan keterlambatan dihitung
+  (tanggal WIB), aksi akses `ProcurementContract : Monitor`; QBE Strict `PASS` 8 berkas; build pengguna `PASS`; uji runtime
+  18/18 `PASS` (`AT-KP-10`, `11` API, `13`, jatuh tempo ≤ 3 hari, kendala tanpa mengubah status kontrak), 4 Desember 2026.
+  Cabang tahap diserahterimakan (terlambat sesudah BAST, status "Sebagian", kunci 409) terbukti runtime di `BE-PBJ-KP-008`
+  (`K7R-01`, `K7R-02`, `K8-04`, `K8-08`); D-7 (syarat tanggal termin) ditutup di sana.
+  Laporan [BE-PBJ-KP-007](../task/report/backend/BE-PBJ-KP-007.md).
+- `BE-PBJ-KP-008` ✅ — pemeriksaan dan BAST: satu simpan pemeriksaan + BAST + NCR awal, pemeriksa ≠ pencatat (`PBJ-VAL-171`),
+  nomor GR wajib dan unik per paket (`172`, `173`), kuantitas ≤ sisa dan tahap jasa sekali ber-BAST (`174`), seluruhnya ditolak
+  wajib NCR kritis (`175`), batal beralasan hanya bila NCR ditutup (`177`, `178`), termin `BAST_COUNT`/`DATE` dihitung ulang dan
+  dibaca efektif, dokumen BAST PDF, `purchasing-references` PO/GR; QBE Strict `PASS` 12 berkas; build pengguna `PASS`; uji runtime
+  27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang `BE-PBJ-KP-007`), 7 Desember 2026. Simpan serentak, kontrak
+  bukan `ACTIVE`, dan batal sesudah NCR ditutup baru review kode (`BE-PBJ-KP-009`, `011`).
+  Laporan [BE-PBJ-KP-008](../task/report/backend/BE-PBJ-KP-008.md).
 
 ## 1. Functional requirement → task
 
@@ -126,12 +148,12 @@ Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan p
 
 | Gap | Keterangan | Tindakan |
 | --- | --- | --- |
-| FR-KP-062 tanpa `AT-KP` | Matriks uji tidak punya baris lampiran arsip | Kriteria (1)–(4) kartu `BE-PBJ-KP-005` menjadi bukti; bila pemilik ingin baris uji tetap, tambahkan `AT-KP` lewat amandemen `PBJ-KP-TEST` |
+| FR-KP-062 tanpa `AT-KP` | Matriks uji tidak punya baris lampiran arsip | Kriteria (1)–(4) kartu `BE-PBJ-KP-005` menjadi bukti — terbukti runtime 4 Desember 2026, `K5-01`..`K5-07` 9/9 `PASS` ([laporan](../task/report/backend/BE-PBJ-KP-005.md) bagian 5.2); bila pemilik ingin baris uji tetap, tambahkan `AT-KP` lewat amandemen `PBJ-KP-TEST` |
 | `NFR-KP-001` nilai tidak masuk log | Tanpa `AT-KP` | Diperiksa pada review diff setiap task backend |
 | `NFR-KP-003` saringan standar | Tanpa `AT-KP` (setara `AT-PS-65` di `pemilihan-penyedia`) | Kriteria baris filter di setiap task frontend yang membuat layar daftar |
-| `NFR-KP-004` aksi idempoten | Tanpa `AT-KP` | Kriteria `Idempotency-Key` di `BE-PBJ-KP-006`; versi data di setiap aksi status |
+| `NFR-KP-004` aksi idempoten | Tanpa `AT-KP` | Kriteria `Idempotency-Key` di `BE-PBJ-KP-006` — terbukti runtime 4 Desember 2026 (`K6-02`: kunci sama → instance sama, 1 instance); versi data di setiap aksi status |
 | `NFR-KP-005` daftar ≤ 2 detik untuk 1.000 kontrak | Tanpa task dan tanpa `AT-KP`; dev tidak punya 1.000 kontrak | Diukur pada `verify-module-readiness` dengan data uji yang memadai |
-| Tanda jatuh tempo ≤ 3 hari (`PBJ-DEC-136`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-007` dan `FE-PBJ-KP-004` |
+| Tanda jatuh tempo ≤ 3 hari (`PBJ-DEC-136`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-007` dan `FE-PBJ-KP-004` — bagian API terbukti runtime 4 Desember 2026 (`AT-KP-11a`: janji 2 hari lagi → `isDueSoon`; `K7-03`: saringan `dueSoonOnly`; [laporan](../task/report/backend/BE-PBJ-KP-007.md) bagian 5.2); bagian layar menunggu `FE-PBJ-KP-004` |
 | Status pelaksanaan di Detail Paket (`PBJ-DEC-132`) | Tanpa `AT-KP` | Kriteria (5) `FE-PBJ-KP-003` |
 | Hapus aturan terpakai (`PBJ-VAL-071`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-004` |
 | `PBJ-OQ-042`, `PBJ-OQ-019` | Nilai aturan SPK/Kontrak dan penyetuju dari SOP | Seeder memakai nilai contoh dan definisi tidak aktif; uji memakai matriks `Wfl` uji dev; pemakaian nyata menunggu SOP |
