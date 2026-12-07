@@ -35,7 +35,7 @@ source_commits:
 > izin mulai bekerja** untuk backend.
 >
 > Dua pengecualian yang tetap berlaku: ~~`BE-08` menunggu bukti pada salinan data nyata~~ (**dijalankan di
-> devYoga 2 November 2026**), dan `BE-09` menunggu SOP rekam medis. Keduanya bukan soal pengesahan.
+> devYoga 2 November 2026**), dan ~~`BE-09` menunggu SOP rekam medis~~ (**isi awal ditetapkan pemilik modul dan dipasang di devYoga 3 Desember 2026**). Keduanya bukan soal pengesahan.
 >
 > **Pembaruan 27 Agustus 2026 (`RM-DEC-028`).** Yoga Aji Pratama ditetapkan pula sebagai pemilik
 > frontend dan pemilik API, sehingga kontrak API naik menjadi `approved` dan **gerbang paralel
@@ -97,25 +97,25 @@ menjadi `SELESAI` setelah pengisian data lama dijalankan di devYoga.
 | B1 | `BE-04`, `BE-05`, `BE-06` | **`SELESAI`** 26 Agustus 2026 | Tanda tangan, penetapan berhalangan, addendum — 3 controller, 17 uji lulus. Dirilis bersamaan sesuai aturan urutan |
 | B1 | `BE-07` | **`SELESAI`** 26 Agustus 2026 | Penguncian saat kunjungan selesai, dipasang di **tiga** jalur, 4 uji lulus |
 | B1 | `BE-08` | **`SELESAI`** 2 November 2026 | Alat dan panduannya selesai 26 Agustus 2026, 11 uji lulus. **Dijalankan di devYoga 2 November 2026** lewat kode service aslinya: penelaahan → percobaan → satu potongan sungguhan → penelaahan ulang. 10 CPPT lama kini `LockedUnsigned` (`BackfillEncounterClosed`), nol tersisa. Pemberitahuan unit rekam medis dan penelaahan ulang produksi dipindah menjadi **syarat pemasangan produksi** (keputusan pemilik modul). Lihat `BE-08-panduan-pengisian-data-lama.md` bagian 0b |
-| B2 | `BE-09` | **`SELESAI` sebagian** 26 Agustus 2026 | Model, configuration, dan migration selesai. Butir (1) — DTO, controller, dan keenam endpoint api-contract bagian 7 — **ditutup `BE-20` 31 Agustus 2026**. Sisa satu butir **non-kode**: isi awal master keperluan akses menunggu SOP rekam medis; tidak ada seeder di source, isinya diisi lewat layar `FE-06` |
+| B2 | `BE-09` | **`SELESAI`** 3 Desember 2026 | lima keperluan akses dipasang di devYoga 2026-12-03 lewat API atas penetapan pemilik modul (pengganti SOP yang belum ada): `CROSS_UNIT` Konsultasi lintas unit, `EMERGENCY` Penanganan gawat darurat, `COMPLETENESS_REVIEW` Penelusuran kelengkapan berkas, `OFFICIAL_REQUEST` Permintaan resmi pasien atau keluarga, `OTHER` Lainnya (teks bebas wajib); seluruhnya ditelaah (`RequiresReview`). Semula `SELESAI` sebagian 26 Agustus 2026: Model, configuration, dan migration selesai. Butir (1) — DTO, controller, dan keenam endpoint api-contract bagian 7 — **ditutup `BE-20` 31 Agustus 2026**. Sisa satu butir **non-kode**: isi awal master keperluan akses menunggu SOP rekam medis; tidak ada seeder di source, isinya diisi lewat layar `FE-06` |
 | B2 | `BE-10`, `BE-11` | **`SELESAI`** 26 Agustus 2026 | Tabel jejak akses, service kewenangan pasien, 12 uji lulus |
 | B2 | `BE-12` | **`SELESAI`** 26 Agustus 2026 | Tinjauan akses, 4 endpoint, 6 uji lulus |
 | B3 | `BE-13` | **`SELESAI`** 26 Agustus 2026 | Service penggabungan riwayat 13 sumber, 10 uji lulus |
 | B3 | `BE-14` | **`SELESAI`** 27 Agustus 2026 | Endpoint berkas rekam medis, 4 endpoint, 11 uji lulus |
-| B3 | `BE-15` | **`SELESAI` sebagian** 27 Agustus 2026 | Endpoint catatan pribadi, izin terpisah, 9 uji lulus. **Pemberitahuan ke penulis CPPT belum dijalankan** — lihat `BE-15-pemberitahuan-penulis-cppt.md` |
+| B3 | `BE-15` | **`SELESAI`** 3 Desember 2026 | Endpoint catatan pribadi, izin terpisah, 9 uji lulus (27 Agustus 2026). Pemberitahuan ke penulis CPPT: penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin; bukti di `BE-15-pemberitahuan-penulis-cppt.md` |
 | B3 | `BE-16` | **`SELESAI`** 27 Agustus 2026 | Pengaman pasien bernomor ganda, 4 pintu masuk dijaga, 7 uji lulus |
 | B4 | `BE-17` | **`SELESAI`** 27 Agustus 2026 | 14 jalur gagal seluruhnya punya uji dan lulus |
 | B4 | `BE-18` | **`SELESAI`** 27 Agustus 2026 | Swagger dan catatan rilis, 3 uji lulus. Catatan rilis disetujui pemilik API pada hari yang sama (`RM-DEC-028`) |
 | B5 | `BE-19` | **`SELESAI`** 31 Agustus 2026 | Penanda kunjungan aktif pada endpoint pencarian pasien, 12 uji lulus |
 | B5 | `BE-20` | **`SELESAI`** 31 Agustus 2026 | `MedicalRecordAccessPurposeController`, 6 endpoint, 9 uji lulus |
 
-**Denominator: 21 task. Sembilan belas `SELESAI`, dua `SELESAI` sebagian, nol `SIAP DIJALANKAN`,
-nol `SIAP`, nol `TERTAHAN APPROVAL`** (per 2 November 2026; sebelumnya delapan belas `SELESAI` dan satu
-`SIAP DIJALANKAN`, yaitu `BE-08`). Kedua `SELESAI` sebagian (`BE-09`, `BE-15`) kodenya sudah
-lengkap; sisanya isi master dari SOP dan pemberitahuan penulis CPPT.
+**Denominator: 21 task. Dua puluh satu `SELESAI`, nol `SELESAI` sebagian, nol `SIAP DIJALANKAN`,
+nol `SIAP`, nol `TERTAHAN APPROVAL`** (per 3 Desember 2026, `BE-09` lalu `BE-15` naik; per 2 November 2026 sembilan belas `SELESAI` dan dua sebagian; sebelumnya delapan belas `SELESAI` dan satu
+`SIAP DIJALANKAN`, yaitu `BE-08`). Kedua bekas `SELESAI` sebagian (`BE-09`, `BE-15`) kodenya sudah
+lengkap sejak Agustus; sisa non-kodenya — isi master keperluan akses dan pemberitahuan penulis CPPT — dijalankan 3 Desember 2026.
 
-**SELURUH PEKERJAAN KODE BACKEND SELESAI.** Tidak ada lagi task yang menunggu ditulis. Yang
-tersisa seluruhnya bukan pekerjaan kode — lihat tabel di bawah.
+**SELURUH TASK BACKEND SELESAI**, termasuk butir non-kode. Yang tersisa hanya syarat pemasangan
+produksi (lihat tabel di bawah).
 
 ### Milestone B5 — dua task yang ditambahkan setelah frontend berjalan
 
@@ -152,20 +152,20 @@ nomornya menyusul `BE-18` yang semula penutup roadmap.
 | **DoD** | Terpenuhi |
 
 Milestone B0, B1, dan B2 tuntas — kecuali dua hal yang bukan pekerjaan kode: isi awal master
-keperluan akses (`BE-09`, menunggu SOP) dan ~~penjalanan pengisian data lama (`BE-08`)~~ — dijalankan di
+keperluan akses (~~`BE-09`, menunggu SOP~~ — dipasang di devYoga 3 Desember 2026) dan ~~penjalanan pengisian data lama (`BE-08`)~~ — dijalankan di
 devYoga 2 November 2026.
 
 **Milestone B3 tuntas.** Seluruh kode `BE-13` sampai `BE-16` selesai dan terbukti uji; yang
 tersisa pada `BE-15` bukan pekerjaan kode, melainkan pemberitahuan kepada penulis CPPT yang
-diwajibkan `RM-DEC-022`.
+diwajibkan `RM-DEC-022` — dijalankan pemilik modul 3 Desember 2026.
 
-**Tiga butir yang bukan pekerjaan kode dan menahan penyelesaian penuh:**
+**Tiga butir yang bukan pekerjaan kode** (seluruhnya tertutup di devYoga per 3 Desember 2026):
 
 | Butir | Task | Menunggu | Akibat bila dilewati |
 |---|---|---|---|
-| Isi awal master keperluan akses | `BE-09` | SOP rekam medis rumah sakit | **Seluruh** pembukaan rekam medis pasien di luar rawatan ditolak. **Sudah terjadi sekarang** — tabelnya ada sejak 27 Agustus 2026, isinya nol |
+| ~~Isi awal master keperluan akses~~ | `BE-09` | **Selesai di devYoga** 3 Desember 2026 — lima keperluan akses dipasang di devYoga 2026-12-03 lewat API atas penetapan pemilik modul (pengganti SOP yang belum ada): `CROSS_UNIT` Konsultasi lintas unit, `EMERGENCY` Penanganan gawat darurat, `COMPLETENESS_REVIEW` Penelusuran kelengkapan berkas, `OFFICIAL_REQUEST` Permintaan resmi pasien atau keluarga, `OTHER` Lainnya (teks bebas wajib); seluruhnya ditelaah (`RequiresReview`). Di produksi: pasang isi yang sama lewat layar `FE-06`, lalu cocokkan dengan SOP rekam medis bila sudah terbit | **Seluruh** pembukaan rekam medis pasien di luar rawatan ditolak |
 | ~~Penjalanan pengisian data lama~~ | `BE-08` | **Selesai di devYoga** 2 November 2026; di produksi menjadi syarat pemasangan (penelaahan ulang + pemberitahuan unit rekam medis) | Catatan lama tidak punya baris keutuhan |
-| Pemberitahuan penulis CPPT | `BE-15` | Pemilik modul menjalankan penyampaian | Penulis CPPT tidak tahu catatan pribadinya dapat dibuka lewat jalur sah |
+| ~~Pemberitahuan penulis CPPT~~ | `BE-15` | **Selesai** 3 Desember 2026 — penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin | Penulis CPPT tidak tahu catatan pribadinya dapat dibuka lewat jalur sah |
 
 Butir keempat — persetujuan catatan rilis — **tertutup 27 Agustus 2026** lewat `RM-DEC-028`.
 
@@ -458,8 +458,8 @@ kepada siapa pun.
 
 **Yang belum selesai, dan bukan pekerjaan kode.** DoD `BE-15` menuntut dua hal: endpoint berjalan
 **dan** penulis CPPT sudah diberi tahu bahwa kolom itu ternyata dapat dibuka lewat jalur sah.
-Butir kedua belum dijalankan. Bahan siap pakainya ada pada
-`BE-15-pemberitahuan-penulis-cppt.md`, tetapi penyampaiannya adalah pekerjaan pemilik modul.
+Butir kedua **dijalankan pemilik modul 3 Desember 2026** (penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin). Bukti ada pada
+`BE-15-pemberitahuan-penulis-cppt.md` bagian 6.
 
 ### Hasil `BE-14`
 
@@ -1127,7 +1127,7 @@ dan seluruh pertimbangan pada panduan kembali berlaku penuh.
 | Field | Isi |
 |---|---|
 | **Task ID** | `BE-09` |
-| **Status** | **`SELESAI` sebagian** — dikoreksi 27 Agustus 2026 terhadap source. **Dua bagian scope belum dikerjakan, bukan satu.** Rinciannya pada baris Risk/blocker |
+| **Status** | **`SELESAI`** 3 Desember 2026 — kode ditutup `BE-20` (31 Agustus 2026); lima keperluan akses dipasang di devYoga 2026-12-03 lewat API atas penetapan pemilik modul (pengganti SOP yang belum ada): `CROSS_UNIT` Konsultasi lintas unit, `EMERGENCY` Penanganan gawat darurat, `COMPLETENESS_REVIEW` Penelusuran kelengkapan berkas, `OFFICIAL_REQUEST` Permintaan resmi pasien atau keluarga, `OTHER` Lainnya (teks bebas wajib); seluruhnya ditelaah (`RequiresReview`); `/options` kini 5 baris aktif, kode ganda `CROSS_UNIT` ditolak `409`. Catatan semula (27 Agustus 2026): **`SELESAI` sebagian** — **Dua bagian scope belum dikerjakan, bukan satu.** Rinciannya pada baris Risk/blocker |
 | **Outcome** | Petugas punya daftar keperluan akses yang dapat dipilih, bukan kotak teks kosong yang jawabannya tidak dapat dibandingkan |
 | **Trace** | Arsitektur bagian 9; api-contract bagian 7; arsitektur frontend bagian 11.5 |
 | **Reuse** | Pola master data yang sudah ada, misalnya `MstBillingItemCategory` |
@@ -1227,7 +1227,7 @@ dan seluruh pertimbangan pada panduan kembali berlaku penuh.
 | Field | Isi |
 |---|---|
 | **Task ID** | `BE-15` |
-| **Status** | **`SELESAI` sebagian** — kode selesai 27 Agustus 2026, ketiga acceptance criteria terbukti uji. **DoD belum penuh:** pemberitahuan ke penulis CPPT belum dijalankan. Lihat bagian 2 "Hasil `BE-15`" dan `BE-15-pemberitahuan-penulis-cppt.md` |
+| **Status** | **`SELESAI`** 3 Desember 2026 — kode selesai 27 Agustus 2026, ketiga acceptance criteria terbukti uji; DoD penuh sesudah penyampaian 3 Desember 2026 lewat rapat/sosialisasi kepada seluruh penulis CPPT (penanggung jawab pemilik modul); izin `ReadPrivateNote` diputuskan belum diberikan ke jabatan mana pun — hanya superadmin. Lihat bagian 2 "Hasil `BE-15`" dan `BE-15-pemberitahuan-penulis-cppt.md` |
 | **Outcome** | Catatan pribadi klinisi tidak terlihat pada pemakaian sehari-hari, tetapi tetap dapat dibuka secara sah bila benar diperlukan |
 | **Trace** | `RM-DEC-022`; api-contract bagian 2; validation matrix bagian 4 |
 | **Reuse** | `BE-11` |
@@ -1336,7 +1336,7 @@ Tiga hal yang mengikat urutan di atas:
 | Jumlah data lama tidak diketahui | Lama dan dampak `BE-08` tidak dapat diperkirakan | **Dev tertutup** 2 November 2026 (10 CPPT, selesai dalam milidetik). Produksi: penelaahan ulang wajib saat pemasangan | Clinical governance |
 | Bagian tahun baru lupa dibuat pada tabel jejak | Pembacaan rekam medis berhenti pada 1 Januari, karena gagal mencatat jejak berarti gagal membaca | Penjadwalan otomatis dan pemantauan, bukan pengingat manusia | Security/privacy, `OPEN` |
 | `RM-DEC-017` menyentuh luar modul | Bila ditolak, `BE-11` berubah | Penerapan sudah dibatasi di dalam service modul | Security/privacy, `OPEN` |
-| SOP rekam medis belum ada | Isi awal master keperluan akses tidak dapat ditetapkan | Permintaan SOP ke unit rekam medis | Product/domain, `OPEN` |
+| SOP rekam medis belum ada | Isi awal master keperluan akses tidak dapat ditetapkan | **Ditutup sementara 3 Desember 2026:** pemilik modul menetapkan lima keperluan; isinya dicocokkan ulang begitu SOP terbit | Product/domain, `MITIGATED` |
 
 ---
 

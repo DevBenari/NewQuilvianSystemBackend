@@ -69,6 +69,13 @@ public sealed class AmbulanceTariffOptionResponse
     /// konteks kunjungan; tanpa kunjungan sah pun terisi berstatus ESTIMATE agar UI tidak menebak penanggung.
     /// </summary>
     public AmbulancePricingResponse? Pricing { get; set; }
+
+    /// <summary>
+    /// Petunjuk apakah biaya ini kemungkinan ditanggung penanggung asuransi kunjungan (aturan tanggungan + kontrak + pengaturan
+    /// kategori). Hanya terisi bila endpoint dipanggil dengan kunjungan berpenanggung Asuransi; null untuk Tunai/Penjamin
+    /// Perusahaan atau tanpa kunjungan. Informasi saja: nilai tanggungan tetap dihitung Billing pada invoice.
+    /// </summary>
+    public AmbulanceCoverageHintResponse? CoverageHint { get; set; }
 }
 
 /// <summary>Kode status/alasan resolusi harga ambulans. Kode program, tidak diterjemahkan.</summary>

@@ -274,7 +274,9 @@ public class MembershipRegisterTests : IDisposable
     private PatientMembershipController Controller(ApplicationDbContext konteks)
     {
         var resolver = new PatientMembershipStatusResolver(konteks, new ConfigurationBuilder().Build(), new JamTetap(Sekarang));
-        var controller = new PatientMembershipController(konteks, Logger(), resolver, Service(konteks), _portTagihan);
+        var controller = new PatientMembershipController(
+            konteks, Logger(), resolver, Service(konteks), _portTagihan,
+            new PatientMembershipFeeRecapService(konteks, _portTagihan, resolver, Logger(), new ConfigurationBuilder().Build(), new JamTetap(Sekarang)));
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

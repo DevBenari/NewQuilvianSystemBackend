@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models;
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Services
@@ -21,6 +22,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             _employeeEmploymentRecordService = employeeEmploymentRecordService;
         }
 
+        /// <summary>
+        /// Menormalisasi tanggal kalender ke <see cref="DateTimeKind.Utc"/> tanpa menggeser hari,
+        /// karena kolom <c>FixedTermSeriesStartDate</c> bertipe PostgreSQL <c>timestamp with time zone</c>
+        /// sedangkan konsumen kontrak membacanya sebagai tanggal kalender (<see cref="DateOnly.FromDateTime"/>).
+        /// </summary>
+        internal static DateTime? EnsureUtcCalendarDate(DateTime? value)
+        {
+            if (!value.HasValue) return null;
+            var dt = value.Value;
+            return dt.Kind switch
+            {
+                DateTimeKind.Utc => dt,
+                DateTimeKind.Local => dt.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+            };
+        }
+
+        private static void NormalizeTimestampFields(WfpContractHistory contract)
+        {
+            contract.FixedTermSeriesStartDate = EnsureUtcCalendarDate(contract.FixedTermSeriesStartDate);
+            if (contract.TerminatedAt.HasValue)
+            {
+                contract.TerminatedAt = AppDateTimeHelper.ToUtc(contract.TerminatedAt.Value);
+            }
+            if (contract.SignedRecordedAt.HasValue)
+            {
+                contract.SignedRecordedAt = AppDateTimeHelper.ToUtc(contract.SignedRecordedAt.Value);
+            }
+        }
+
         public async Task<WfpContractHistory> CreateInitialContractAsync(
             WfpContractHistory contract,
             Guid userId,
@@ -33,6 +64,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             contract.RowVersion = Guid.NewGuid();
             contract.CreateDateTime = DateTime.UtcNow;
             contract.CreateBy = userId;
+            NormalizeTimestampFields(contract);
 
             await _dbContext.WfpContractHistories.AddAsync(contract, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -60,6 +92,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             contract.RowVersion = Guid.NewGuid();
             contract.CreateDateTime = DateTime.UtcNow;
             contract.CreateBy = userId;
+            NormalizeTimestampFields(contract);
 
             await _dbContext.WfpContractHistories.AddAsync(contract, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -84,6 +117,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             contract.RowVersion = Guid.NewGuid();
             contract.CreateDateTime = DateTime.UtcNow;
             contract.CreateBy = userId;
+            NormalizeTimestampFields(contract);
 
             await _dbContext.WfpContractHistories.AddAsync(contract, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);

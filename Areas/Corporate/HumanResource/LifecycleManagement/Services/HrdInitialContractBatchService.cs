@@ -494,7 +494,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                         ContractStatus = "Signed",
                         StartDate = row.StartDate.ToDateTime(TimeOnly.MinValue),
                         EndDate = row.EndDate?.ToDateTime(TimeOnly.MinValue),
-                        FixedTermSeriesStartDate = row.FixedTermSeriesStartDate?.ToDateTime(TimeOnly.MinValue),
+                        // PLAN-REPAIR-019: kolom FixedTermSeriesStartDate bertipe timestamptz sehingga wajib DateTimeKind.Utc.
+                        FixedTermSeriesStartDate = row.FixedTermSeriesStartDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
                         SignedDate = row.StartDate.ToDateTime(TimeOnly.MinValue),
                         IsCurrent = true,
                         ProbationEndDate = null,

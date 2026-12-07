@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Models;
+using QuilvianSystemBackend.Repositories;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Services
 {
@@ -14,10 +16,137 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public class PerformanceCalibrationService : IPerformanceCalibrationService
     {
         private readonly IPerformanceUnitOfWork _uow;
+        private readonly ApplicationDbContext _context;
 
-        public PerformanceCalibrationService(IPerformanceUnitOfWork uow)
+        // PLAN-REPAIR-014 M3: hanya lembar yang sudah selesai ditinjau yang boleh dikalibrasi dan dirilis.
+        private static readonly string[] ReviewedStatuses = { "SECOND_LINE_APPROVED", "CALIBRATED" };
+
+        public PerformanceCalibrationService(IPerformanceUnitOfWork uow, ApplicationDbContext context)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+        }
+
+        /// <summary>PLAN-REPAIR-014 M2: daftar sesi kalibrasi per siklus (sebelumnya hanya tersimpan di layar).</summary>
+        public async Task<List<CalibrationSessionDto>> GetSessionsAsync(Guid? cycleId, CancellationToken cancellationToken = default)
+        {
+            var query = _uow.PerformanceCalibrationSessions.AsNoTracking();
+            if (cycleId.HasValue && cycleId.Value != Guid.Empty)
+            {
+                query = query.Where(x => x.PerformanceCycleId == cycleId.Value);
+            }
+
+            return await query
+                .OrderByDescending(x => x.SessionDate)
+                .ThenByDescending(x => x.CreateDateTime)
+                .Select(x => new CalibrationSessionDto
+                {
+                    Id = x.Id,
+                    PerformanceCycleId = x.PerformanceCycleId,
+                    SessionCode = x.SessionCode,
+                    SessionDate = x.SessionDate,
+                    CommitteeChairpersonId = x.CommitteeChairpersonId,
+                    Status = x.Status,
+                    MinutesOfMeeting = x.MinutesOfMeeting
+                })
+                .ToListAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-014 M4: seluruh lembar penilaian dalam satu siklus untuk komite kalibrasi
+        /// (sebelumnya layar memakai daftar bawahan langsung pengguna).
+        /// </summary>
+        public async Task<List<PerformanceAppraisalDto>> GetCycleAppraisalsAsync(Guid cycleId, CancellationToken cancellationToken = default)
+        {
+            var cycleName = await _uow.PerformanceCycles
+                .Where(x => x.Id == cycleId)
+                .Select(x => x.CycleName)
+                .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+
+            var appraisals = await _uow.PerformanceAppraisals
+                .AsNoTracking()
+                .Where(x => x.PerformanceCycleId == cycleId)
+                .ToListAsync(cancellationToken);
+
+            var profileIds = appraisals.Select(x => x.WorkforceProfileId).Distinct().ToList();
+            var profiles = await _context.MstWorkforceProfiles
+                .AsNoTracking()
+                .Where(x => profileIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.DisplayName, x.PrimaryDepartmentId })
+                .ToListAsync(cancellationToken);
+            var departmentIds = profiles.Where(x => x.PrimaryDepartmentId.HasValue).Select(x => x.PrimaryDepartmentId!.Value).Distinct().ToList();
+            var departments = await _context.MstDepartments
+                .AsNoTracking()
+                .Where(x => departmentIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.DepartmentName, cancellationToken);
+            var profileById = profiles.ToDictionary(x => x.Id);
+            var withoutSecondLine = await FindAppraisalsWithoutSecondLineAsync(appraisals, cancellationToken);
+
+            return appraisals
+                .Select(app =>
+                {
+                    profileById.TryGetValue(app.WorkforceProfileId, out var profile);
+                    var unitName = profile?.PrimaryDepartmentId is Guid departmentId && departments.TryGetValue(departmentId, out var name) ? name : string.Empty;
+                    return new PerformanceAppraisalDto
+                    {
+                        Id = app.Id,
+                        PerformanceCycleId = app.PerformanceCycleId,
+                        CycleName = cycleName,
+                        WorkforceProfileId = app.WorkforceProfileId,
+                        StaffName = string.IsNullOrWhiteSpace(profile?.DisplayName) ? "Pegawai" : profile!.DisplayName,
+                        UnitName = unitName,
+                        Status = app.Status,
+                        SelfScoreQuantitative = app.SelfScoreQuantitative,
+                        SelfScoreBehavioral = app.SelfScoreBehavioral,
+                        SelfOverallScore = app.SelfOverallScore,
+                        ManagerScoreQuantitative = app.ManagerScoreQuantitative,
+                        ManagerScoreBehavioral = app.ManagerScoreBehavioral,
+                        ManagerOverallScore = app.ManagerOverallScore,
+                        CalibratedScore = app.CalibratedScore,
+                        FinalScore = app.FinalScore,
+                        FinalGrade = app.FinalGrade,
+                        HasDispute = app.HasDispute,
+                        ManagerFeedbackNotes = app.ManagerFeedbackNotes,
+                        SecondLineReviewNotes = app.SecondLineReviewNotes,
+                        EmployeeAcknowledgmentNotes = app.EmployeeAcknowledgmentNotes,
+                        IsReadyForCalibration = IsReadyForCalibration(app, withoutSecondLine)
+                    };
+                })
+                .OrderBy(x => x.UnitName)
+                .ThenBy(x => x.StaffName)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Lembar siap dikalibrasi/dirilis: sudah disetujui atasan kedua, sudah dikalibrasi, atau sudah dinilai atasan
+        /// langsung sementara pegawai tidak punya atasan kedua (mis. kepala bidang yang langsung di bawah direktur).
+        /// </summary>
+        private static bool IsReadyForCalibration(HrdPerformanceAppraisal app, HashSet<Guid> withoutSecondLine) =>
+            ReviewedStatuses.Contains(app.Status) || (app.Status == "MANAGER_REVIEWED" && withoutSecondLine.Contains(app.Id));
+
+        private async Task<HashSet<Guid>> FindAppraisalsWithoutSecondLineAsync(IReadOnlyCollection<HrdPerformanceAppraisal> appraisals, CancellationToken cancellationToken)
+        {
+            var candidates = appraisals.Where(x => x.Status == "MANAGER_REVIEWED" && x.SecondLineManagerId == null).ToList();
+            if (candidates.Count == 0) return new HashSet<Guid>();
+
+            var today = DateTime.UtcNow.Date;
+            var firstLineIds = candidates.Where(x => x.FirstLineManagerId != Guid.Empty).Select(x => x.FirstLineManagerId).Distinct().ToList();
+            var managersWithManager = await _context.WfpManagerAssignments
+                .AsNoTracking()
+                .Where(x => firstLineIds.Contains(x.WorkforceProfileId) &&
+                            x.IsActive &&
+                            !x.IsDelete &&
+                            x.EffectiveStartDate <= today &&
+                            (x.EffectiveEndDate == null || x.EffectiveEndDate >= today))
+                .Select(x => x.WorkforceProfileId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            var hasSecondLine = managersWithManager.ToHashSet();
+
+            return candidates
+                .Where(x => x.FirstLineManagerId == Guid.Empty || !hasSecondLine.Contains(x.FirstLineManagerId))
+                .Select(x => x.Id)
+                .ToHashSet();
         }
 
         public async Task<CalibrationDistributionMatrixDto> GetDistributionMatrixAsync(Guid cycleId, CancellationToken cancellationToken = default)
@@ -108,6 +237,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             if (appraisal == null)
                 throw new KeyNotFoundException($"Lembar evaluasi kinerja ID {dto.AppraisalId} tidak ditemukan.");
 
+            if (dto.CalibratedScore < 0m || dto.CalibratedScore > 100m)
+            {
+                throw new ArgumentException("Skor kalibrasi harus 0 sampai 100.");
+            }
+
+            // PLAN-REPAIR-014 M3: lembar yang belum selesai ditinjau atasan tidak boleh dikalibrasi.
+            var withoutSecondLine = await FindAppraisalsWithoutSecondLineAsync(new[] { appraisal }, cancellationToken);
+            if (!IsReadyForCalibration(appraisal, withoutSecondLine))
+            {
+                throw new InvalidOperationException("Skor hanya dapat dikalibrasi setelah penilaian atasan langsung dan atasan berikutnya selesai.");
+            }
+
             appraisal.CalibratedScore = dto.CalibratedScore;
             appraisal.FinalScore = dto.CalibratedScore;
             appraisal.FinalGrade = DetermineGrade(dto.CalibratedScore);
@@ -121,23 +262,42 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return true;
         }
 
-        public async Task<bool> FinalizeSessionAsync(Guid sessionId, FinalizeCalibrationSessionRequestDto dto, Guid finalizedBy, CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Mengesahkan sesi kalibrasi dan (bila diminta) merilis hasil ke pegawai. Mengembalikan jumlah lembar yang dirilis.
+        /// PLAN-REPAIR-014 M3: hanya lembar yang sudah selesai ditinjau yang dirilis (sebelumnya seluruh lembar siklus,
+        /// termasuk draf berskor 0 yang lalu otomatis mendapat PIP). Sesi yang sudah difinalisasi boleh dipanggil lagi
+        /// hanya untuk merilis hasil yang tertunda.
+        /// </summary>
+        public async Task<int> FinalizeSessionAsync(Guid sessionId, FinalizeCalibrationSessionRequestDto dto, Guid finalizedBy, CancellationToken cancellationToken = default)
         {
             var session = await _uow.PerformanceCalibrationSessions.FirstOrDefaultAsync(x => x.Id == sessionId, cancellationToken);
             if (session == null)
                 throw new KeyNotFoundException($"Sesi kalibrasi ID {sessionId} tidak ditemukan.");
 
-            session.Status = "FINALIZED";
-            session.MinutesOfMeeting = dto.MinutesOfMeeting ?? session.MinutesOfMeeting;
-            session.UpdateBy = finalizedBy;
-            session.UpdateDateTime = DateTime.UtcNow;
-            _uow.Update(session);
+            var alreadyFinalized = session.Status == "FINALIZED";
+            if (alreadyFinalized && !dto.ReleaseImmediatelyToEss)
+            {
+                throw new InvalidOperationException("Sesi kalibrasi ini sudah difinalisasi.");
+            }
 
+            if (!alreadyFinalized)
+            {
+                session.Status = "FINALIZED";
+                session.MinutesOfMeeting = dto.MinutesOfMeeting ?? session.MinutesOfMeeting;
+                session.UpdateBy = finalizedBy;
+                session.UpdateDateTime = DateTime.UtcNow;
+                _uow.Update(session);
+            }
+
+            var releasedCount = 0;
             if (dto.ReleaseImmediatelyToEss)
             {
-                var appraisals = await _uow.PerformanceAppraisals
+                var cycleAppraisals = await _uow.PerformanceAppraisals
                     .Where(x => x.PerformanceCycleId == session.PerformanceCycleId)
                     .ToListAsync(cancellationToken);
+                var withoutSecondLine = await FindAppraisalsWithoutSecondLineAsync(cycleAppraisals, cancellationToken);
+                var appraisals = cycleAppraisals.Where(x => IsReadyForCalibration(x, withoutSecondLine)).ToList();
+                releasedCount = appraisals.Count;
 
                 foreach (var app in appraisals)
                 {
@@ -179,7 +339,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
 
             await _uow.SaveChangesAsync(cancellationToken);
-            return true;
+            return releasedCount;
         }
 
         private static string DetermineGrade(decimal score)

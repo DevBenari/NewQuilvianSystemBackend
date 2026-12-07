@@ -33,3 +33,29 @@
 
 Semua pembandingan tanggal memakai tanggal kalender WIB (`INV-11`). Contoh `VAL-07`: tanggal
 akhir 12 Okt 2027, jendela 30 hari, sehingga perpanjangan diterima mulai 12 Sep 2027 00.00 WIB.
+
+---
+
+# Revisi `v2` — Rekap Iuran dan Sisi CRM Tagihan Iuran (2026-12-03)
+
+| Field | Nilai |
+|---|---|
+| Contract version | `v2`, status **`approved`** (`v1` tetap berlaku) |
+| Owner | Yoga Aji Pratama. `approved_by` Yoga Aji Pratama / `approved_at` 2026-12-03 (`CRM-DEC-053`) |
+| Masukan | `CRM-DEC-036` s.d. `053`, `S6-G-03`, `S6-G-04`, `02-backend-architecture.md` revisi 1b |
+
+| ID | Aturan | Berlaku pada | Kondisi gagal | Pesan bagi pengguna | Kode |
+|---|---|---|---|---|---|
+| `VAL-23` | Jenis pendaftaran rekap hanya Baru, Perpanjangan, Upgrade, atau Semua (`CRM-DEC-036`) | `GET /admin/fee-recap`, `/export` | Nilai lain, termasuk `LegacyImport` | "Jenis pendaftaran tidak dikenal. Pilih Baru, Perpanjangan, Upgrade, atau Semua." | 400 |
+| `VAL-24` | Tanggal awal tidak boleh setelah tanggal akhir | Rekap dan unduhan | `startDate` > `endDate` | "Tanggal awal harus sebelum atau sama dengan tanggal akhir." | 400 |
+| `VAL-25` | Rentang unduhan paling lama `FeeRecapExportMaxDays` (bawaan 366 hari) (`S6-G-03`) | `GET /admin/fee-recap/export` | Rentang lebih panjang | "Rentang unduhan paling lama 12 bulan. Persempit tanggal lalu unduh lagi." | 400 |
+| `VAL-26` | Kata kunci pencarian 3–100 karakter | Rekap dan unduhan | Kurang dari 3 atau lebih dari 100 | "Ketik minimal 3 karakter nomor membership, nomor tagihan, No. RM, atau nama pasien." | 400 |
+| `VAL-27` | Batal ditolak bila tagihan sudah Lunas tetapi membership masih Menunggu Pembayaran (aktivasi tertunda) | `POST /admin/{id}/cancel`, batal otomatis (dilewati) | Status tagihan Lunas | "Iuran sudah lunas dan aktivasi sedang disinkronkan. Pembatalan tidak dapat diteruskan." | 409 |
+| `VAL-28` | Batal berdana sebagian **diizinkan**. Dana tetap di tagihan Billing dan tercatat Perlu Refund (`CRM-DEC-046`, `CRM-ASM-001`). Menggantikan penolakan 409 lama untuk keadaan ini | `POST /admin/{id}/cancel`, batal otomatis | — | "Membership dibatalkan. Dana Rp 1.000.000 yang sudah diterima tercatat Perlu Refund di Kasir." | 200 |
+| `VAL-29` | Kabar pembalikan yang sama diproses paling banyak sekali (`INV-13`) | `ApplyFeePaymentReversedAsync` | Riwayat `FEE_PAYMENT_REVERSED` dengan tender yang sama sudah ada | Dianggap berhasil tanpa perubahan (`AlreadyApplied`) | — |
+| `VAL-30` | Membership hanya turun bila tagihan **saat diperiksa ulang** tidak lagi Lunas (`INV-13`) | `ApplyFeePaymentReversedAsync` | Tagihan masih Lunas | Tanpa perubahan (`ChargeStillPaid`) | — |
+| `VAL-31` | Pembalikan tidak boleh menghasilkan dua Menunggu Pembayaran atau dua Terjadwal (`INV-03`). Pendaftaran turunan dari membership Aktif yang dibalik dibatalkan lebih dulu (`CRM-DEC-051`) | `ApplyFeePaymentReversedAsync` | Perpanjangan Terjadwal dibalik saat ada Menunggu lain yang bukan turunannya | Tanpa perubahan (`NeedsReview`), dicatat log peringatan (`DSN-CRM-05`) | — |
+| `VAL-32` | Identitas pasien di rekap hanya nama dan No. RM (`S6-G-04`) | Rekap, rincian, unduhan | — | — | — |
+
+Contoh `VAL-25`: unduh 1 Jan–31 Des 2026 (365 hari) diterima. Unduh 1 Des 2025–31 Des 2026
+(396 hari) ditolak 400.

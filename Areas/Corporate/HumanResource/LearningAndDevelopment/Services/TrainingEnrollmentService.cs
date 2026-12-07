@@ -156,11 +156,55 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             return MapToDto(entity);
         }
 
+        /// <summary>
+        /// PLANNING_PENGEMBANGAN_KINERJA_SISA_GO_LIVE S1: pendaftaran bawahan langsung (penugasan atasan aktif)
+        /// yang menunggu persetujuan atasan.
+        /// </summary>
+        public async Task<List<TrainingEnrollmentDto>> GetTeamPendingEnrollmentsAsync(Guid managerProfileId, CancellationToken cancellationToken = default)
+        {
+            var today = DateTime.UtcNow.Date;
+            var reportIds = await _context.WfpManagerAssignments
+                .AsNoTracking()
+                .Where(x => x.ManagerWorkforceProfileId == managerProfileId &&
+                            x.IsActive &&
+                            !x.IsDelete &&
+                            x.EffectiveStartDate <= today &&
+                            (x.EffectiveEndDate == null || x.EffectiveEndDate >= today))
+                .Select(x => x.WorkforceProfileId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            if (reportIds.Count == 0) return new List<TrainingEnrollmentDto>();
+
+            var enrollments = await _context.TrxTrainingEnrollmentRequests
+                .AsNoTracking()
+                .Include(r => r.TrainingPlan)
+                .Include(r => r.TrainingSession)
+                .Include(r => r.WorkforceProfile)
+                .Where(r => !r.IsDelete && r.RequestStatus == "PendingSupervisor" && reportIds.Contains(r.WorkforceProfileId))
+                .OrderBy(r => r.RequestDate)
+                .ToListAsync(cancellationToken);
+            return enrollments.Select(MapToDto).ToList();
+        }
+
+        private async Task<bool> IsActiveManagerAsync(Guid workforceProfileId, Guid managerProfileId, CancellationToken cancellationToken)
+        {
+            var today = DateTime.UtcNow.Date;
+            return await _context.WfpManagerAssignments
+                .AsNoTracking()
+                .AnyAsync(x => x.WorkforceProfileId == workforceProfileId &&
+                               x.ManagerWorkforceProfileId == managerProfileId &&
+                               x.IsActive &&
+                               !x.IsDelete &&
+                               x.EffectiveStartDate <= today &&
+                               (x.EffectiveEndDate == null || x.EffectiveEndDate >= today), cancellationToken);
+        }
+
         public async Task<TrainingEnrollmentDto> ProcessApprovalWorkflowAsync(
             Guid id,
             ProcessEnrollmentApprovalDto request,
             string reviewerUser,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Guid? reviewerProfileId = null)
         {
             var enrollment = await _context.TrxTrainingEnrollmentRequests
                 .Include(r => r.TrainingPlan)
@@ -178,6 +222,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 if (enrollment.RequestStatus != "PendingSupervisor")
                 {
                     throw new InvalidOperationException($"Pendaftaran ini tidak berada pada tahap approval atasan (Status: {enrollment.RequestStatus}).");
+                }
+
+                // PLANNING sisa S1: tahap atasan hanya oleh atasan langsung aktif pegawai.
+                if (!reviewerProfileId.HasValue || !await IsActiveManagerAsync(enrollment.WorkforceProfileId, reviewerProfileId.Value, cancellationToken))
+                {
+                    throw new UnauthorizedAccessException("Tahap persetujuan atasan hanya dapat diproses oleh atasan langsung pegawai.");
                 }
 
                 if (request.Action == "Approved")

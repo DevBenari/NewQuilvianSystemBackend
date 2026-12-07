@@ -30,17 +30,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         public string? ApprovedByUserName { get; set; }
         public DateTime ApprovedAt { get; set; }
         public Guid? PreviousFormationId { get; set; }
+        public string EffectiveStatus { get; set; } = "Active";
+        public DateOnly? ReferenceDate { get; set; }
     }
 
     /// <summary>
-    /// Query DTO untuk pencarian formasi jabatan yang berlaku pada suatu tanggal.
+    /// Query DTO untuk pencarian formasi jabatan yang berlaku pada suatu tanggal atau berdasarkan sumber/jadwal.
     /// </summary>
     public sealed class PositionFormationPagedQuery
     {
         public Guid? HospitalSiteId { get; set; }
         public Guid? OrganizationUnitId { get; set; }
         public Guid? PositionId { get; set; }
+        public Guid? SourceDocumentId { get; set; }
+        public PositionFormationSourceType? SourceType { get; set; }
         public DateOnly? Date { get; set; }
+        public bool IncludeScheduled { get; set; } = false;
+        public bool ScheduledOnly { get; set; } = false;
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 25;
     }

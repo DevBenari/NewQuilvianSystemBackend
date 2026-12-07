@@ -10,12 +10,14 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthMana
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Controllers
 {
     /// <summary>
     /// REST API Controller untuk Tanggap Darurat Tertusuk Jarum Cito & Pajanan Okupasional (Kontrak API v23 - Tag 29.3)
     /// </summary>
+    [HrDomainExceptionFilter] // PLAN-REPAIR-018 M2: galat bisnis → 404/400/403, bukan 500
     [ApiController]
     [Route("api/v1/hrd/occupational-health")]
     [Authorize]
@@ -64,9 +66,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         [ProducesResponseType(typeof(ApiResponse<NeedleStickReceiptDto>), 201)]
         public async Task<IActionResult> ReportNeedleStickCito([FromBody] ReportNeedleStickCitoRequestDto request, CancellationToken cancellationToken = default)
         {
-            var userId = GetCurrentUserId();
-            var result = await _needleStickService.ReportCitoAsync(userId, request, cancellationToken);
-            return StatusCode(201, ApiResponse<NeedleStickReceiptDto>.Ok(result, "Laporan cito tertusuk jarum berhasil diterima. Notifikasi darurat dikirim ke tim K3RS & PPI."));
+            // PLAN-REPAIR-018 M10: sebelumnya ID akun (NameIdentifier) dikirim sebagai ID pegawai, sehingga pencarian
+            // MstEmployee selalu gagal dan laporan CITO tidak pernah tersimpan. Pelapor = pegawai milik akun login.
+            GetCurrentUserId(); // memastikan token sah (403 bila tidak)
+            var employeeId = User.ResolveEmployeeId();
+            try
+            {
+                var result = await _needleStickService.ReportCitoAsync(employeeId, request, cancellationToken);
+                return StatusCode(201, ApiResponse<NeedleStickReceiptDto>.Ok(result, "Laporan cito tertusuk jarum berhasil diterima. Notifikasi darurat dikirim ke tim K3RS & PPI."));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(ApiResponse<object>.Fail(404, "Akun Anda belum terhubung dengan data pegawai, sehingga laporan tertusuk jarum tidak dapat dicatat atas nama Anda. Hubungi bagian SDM."));
+            }
         }
 
         /// <summary>

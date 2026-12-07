@@ -95,6 +95,7 @@ using QuilvianSystemBackend.Seeders;
 using QuilvianSystemBackend.Services.Language;
 using QuilvianSystemBackend.Services.Logging;
 using QuilvianSystemBackend.Services.Notification;
+using QuilvianSystemBackend.Services.Realtime;
 using QuilvianSystemBackend.Services.Security;
 using QuilvianSystemBackend.Services.System;
 using QuilvianSystemBackend.Shared.HumanResource.Services;
@@ -257,7 +258,12 @@ try
     builder.Configuration["Jwt:ExpireMinutes"] = AuthExpireMinutes.ToString();
 
     // Add services to the container.
-    builder.Services.AddControllers()
+    builder.Services.AddControllers(options =>
+        {
+            // Sinyal realtime perubahan data Billing/Finance/Payroll: terbit hanya setelah aksi tulis sukses (2xx), tanpa
+            // mengubah aksi maupun responsnya. Lihat BusinessRealtimePublishFilter.
+            options.Filters.Add<QuilvianSystemBackend.Filters.BusinessRealtimePublishFilter>();
+        })
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.Converters.Add(new QuilvianSystemBackend.Helpers.FlexibleNullableTimeSpanConverter());
@@ -387,7 +393,8 @@ try
 
                     if (!string.IsNullOrWhiteSpace(accessToken) &&
                         (requestPath.StartsWithSegments("/hubs/queues") ||
-                         requestPath.StartsWithSegments("/hubs/notifications")))
+                         requestPath.StartsWithSegments("/hubs/notifications") ||
+                         requestPath.StartsWithSegments(BusinessRealtimeHubDefaults.RoutePath)))
                     {
                         context.Token = accessToken;
                     }
@@ -505,6 +512,9 @@ try
     builder.Services.AddScoped<OrganizationAuthorizationProjectionService>();
     builder.Services.AddScoped<QueueVoiceService>();
     builder.Services.AddScoped<QueueRealtimeService>();
+    // Sinyal perubahan data bisnis (Kasir/Finance/Payroll) lewat BusinessRealtimeHub. Registry dibangun sekali dari controller.
+    builder.Services.AddSingleton<BusinessRealtimeRegistry>();
+    builder.Services.AddSingleton<IBusinessRealtimePublisher, BusinessRealtimePublisher>();
     builder.Services.AddScoped<LabOrderService>();
     builder.Services.AddScoped<LabOrderNumberService>();
     builder.Services.AddScoped<LabSpecimenService>();
@@ -586,6 +596,8 @@ try
     // crm-membership: konfirmasi pelunasan iuran dari Billing (satu-satunya pintu aktivasi setelah bayar).
     builder.Services.AddScoped<PatientMembershipFeeLinkService>();
     builder.Services.AddScoped<PatientMembershipService>();
+    // crm-membership BE-CRM-031 — Rekap Iuran Membership (baca saja, INV-15).
+    builder.Services.AddScoped<PatientMembershipFeeRecapService>();
     // rawat-jalan Amendment RP (BE-RJP-005) — konfigurasi Reservasi Pasien Prioritas.
     builder.Services.Configure<PriorityReservationOptions>(
         builder.Configuration.GetSection(PriorityReservationOptions.SectionName));
@@ -1032,6 +1044,7 @@ try
     // Master Data Farmasi & Lokasi Persediaan (requirement analis 2026-12-01).
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
+    builder.Services.AddScoped<CategoryTypeService>();
     builder.Services.AddScoped<ManufacturerService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
@@ -1840,9 +1853,11 @@ try
     builder.Services.AddScoped<BillingInvoiceService>();
 
     builder.Services.AddScoped<BillingAmbulancePriceResolver>();
+    builder.Services.AddScoped<BillingAmbulanceCoverageHintService>();
     builder.Services.AddScoped<BillingAmbulanceChargeService>();
 
     builder.Services.AddScoped<BillingAmbulanceTariffService>();
+    builder.Services.AddScoped<BillingAmbulanceCoverageSettingService>();
 
     builder.Services.AddScoped<BillingInsuranceInvoiceDocumentService>();
 
@@ -2558,6 +2573,28 @@ try
 
         logger.LogInformation(
             "Seeder master kriteria telaah resep selesai.");
+    }
+
+    static async Task SeedCategoryTypesAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var systemUserId = await dbContext.Users
+            .AsNoTracking()
+            .Where(x =>
+                x.NormalizedUserName == "SUPERADMIN" ||
+                x.NormalizedEmail == "SUPERADMIN@ADMIN.COM")
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (systemUserId == Guid.Empty)
+            throw new InvalidOperationException("Seeder tipe kategori logistik membutuhkan akun SuperAdmin.");
+
+        await QuilvianSystemBackend.Areas.HealthServices.MasterData.Seeders.CategoryTypeSeeder.SeedAsync(
+            dbContext, systemUserId, cancellationToken);
     }
 
     static async Task SeedDrugStorageLocationsAsync(
@@ -3378,6 +3415,13 @@ try
                 () => SeedPrescriptionReviewCriteriaAsync(app.Services));
         }
 
+        if (builder.Configuration.GetValue<bool>("Seeders:RunCategoryTypeSeed"))
+        {
+            await RunStartupSeederAsync(
+                "CategoryTypeSeeder",
+                () => SeedCategoryTypesAsync(app.Services));
+        }
+
         var runDrugStorageLocationSeed =
             builder.Configuration.GetValue<bool>(
                 "Seeders:RunDrugStorageLocationSeed");
@@ -3535,6 +3579,7 @@ try
         app.MapControllers();
         app.MapHub<QueueHub>("/hubs/queues");
         app.MapHub<HrNotificationHub>(HrNotificationHub.RoutePath);
+        app.MapHub<BusinessRealtimeHub>(BusinessRealtimeHubDefaults.RoutePath);
     }
 
     app.Run();

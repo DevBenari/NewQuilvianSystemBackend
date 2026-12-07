@@ -356,7 +356,7 @@ Early Leave Permission adalah bagian attendance/permission flow (`S-B1`), bukan 
 | **QBE Impact** | `NEW CODE` untuk enam tabel `Hrd*`, sembilan controller, dan service baru; `TOUCHED LEGACY` untuk service penjadwalan dan kehadiran yang diperbaiki |
 | **Migration Risk** | Rendah — seluruhnya penambahan; nilai bawaan sama dengan perilaku sekarang |
 | **Acceptance Criteria** | `AT-HRD-PK-01` s.d. `AT-HRD-PK-46`; `UAT-PK-01` s.d. `UAT-PK-15` |
-| **Release Status** | **`PLANNED`** — desain dan kontrak `v26` disetujui pengguna 12 November 2026; gelombang `MVP-66` s.d. `MVP-68`, `Verifikasi`, `POST-MVP` |
+| **Release Status** | **`DONE`** (3 Desember 2026) — seluruh task `BE-HRD-334` s.d. `BE-HRD-358` dan `FE-HRD-306` s.d. `FE-HRD-324` ✅; verifikasi browser MVP `FE-HRD-316` (ulang lewat `FE-HRD-417`) dan `POST-MVP` `FE-HRD-323` lulus. Terbuka di luar task: pemberian hak akses ke jabatan oleh Admin Sistem, serta tindak lanjut backend tanpa kartu (CORS `Content-Disposition`, daftar unit per cakupan Kepala Bidang, `IncompletePunch` di metadata, `filters/metadata` mesin di kontrak). Desain dan kontrak `v26` disetujui pengguna 12 November 2026; gelombang `MVP-66` s.d. `MVP-68`, `Verifikasi`, `POST-MVP` |
 
 ### Amandemen `A52-B` — pembuka task tertahan Penjadwalan & Kehadiran (revisi `25`, 24 November 2026)
 
@@ -372,7 +372,7 @@ Early Leave Permission adalah bagian attendance/permission flow (`S-B1`), bukan 
 | **QBE Impact** | `NEW CODE` untuk tiga controller dan satu query service; `TOUCHED LEGACY` untuk lima service yang diperluas |
 | **Migration Risk** | Tidak ada |
 | **Acceptance Criteria** | `AT-HRD-PK-47` s.d. `AT-HRD-PK-57`; `UAT-PK-16` s.d. `UAT-PK-23` (+ ulang `UAT-PK-03`, `UAT-PK-09`) |
-| **Release Status** | **`PLANNED`** — kontrak `v31` disetujui pengguna 24 November 2026; gelombang `MVP-77` s.d. `MVP-79`, `Verifikasi` |
+| **Release Status** | **`DONE`** (3 Desember 2026) — seluruh 7 task backend dan 10 task frontend ✅ beserta tindak lanjut `BE-HRD-471`, `FE-HRD-423`; `UAT-PK-16` s.d. `-23` dan ulang `UAT-PK-03`/`-09` lulus (`FE-HRD-417`); 58 entri menu tampil sejak `FE-HRD-322`. Terbuka di luar task: pemberian hak akses oleh Admin Sistem (DoD). Kontrak `v31` disetujui pengguna 24 November 2026; gelombang `MVP-77` s.d. `MVP-79`, `Verifikasi` |
 
 ### `S-B5` — Payroll sisi HR
 

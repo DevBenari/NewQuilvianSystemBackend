@@ -72,7 +72,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
             if (!createResult.Success || createResult.Data == null)
             {
-                return createResult;
+                return TranslateWorkflowStartFailure(createResult);
             }
 
             if (!request.AutoSubmit)
@@ -104,7 +104,40 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     cancellationToken);
             }
 
-            return submitResult;
+            return TranslateWorkflowStartFailure(submitResult);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-021 M2: pesan bersama WorkflowService ("Workflow definition belum memiliki step aktif.",
+        /// "Akun login belum terhubung dengan workforce profile.") tampil apa adanya di layar Perencanaan SDM.
+        /// Teks bersama itu tidak diubah karena dicocokkan modul lain (mis. ProcurementApprovalGateway);
+        /// di sini diganti kalimat yang bisa ditindaklanjuti pengguna rumah sakit.
+        /// </summary>
+        public const string MissingApprovalStepMessage =
+            "Langkah penyetuju untuk alur persetujuan ini belum diatur. Minta admin SDM melengkapinya di menu Master Data › Langkah Workflow.";
+
+        public const string RequesterWithoutEmployeeMessage =
+            "Akun Anda belum terhubung dengan data pegawai sehingga tidak dapat mengajukan persetujuan. Ajukan dengan akun pegawai SDM atau minta admin menautkan akun Anda ke data pegawai.";
+
+        public static WorkflowServiceResult<WorkflowInstanceDetailResponse> TranslateWorkflowStartFailure(
+            WorkflowServiceResult<WorkflowInstanceDetailResponse> result)
+        {
+            if (result.Success || string.IsNullOrWhiteSpace(result.Message))
+            {
+                return result;
+            }
+
+            if (result.Message.IndexOf("belum memiliki step aktif", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return WorkflowServiceResult<WorkflowInstanceDetailResponse>.Fail(result.StatusCode, MissingApprovalStepMessage);
+            }
+
+            if (result.Message.IndexOf("belum terhubung dengan workforce profile", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return WorkflowServiceResult<WorkflowInstanceDetailResponse>.Fail(result.StatusCode, RequesterWithoutEmployeeMessage);
+            }
+
+            return result;
         }
 
         private async Task CleanupOrphanDraftWorkflowAsync(

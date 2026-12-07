@@ -32,6 +32,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public bool IsVaccine { get; set; }
         public bool IsConsumable { get; set; }
         public int SortOrder { get; set; }
+        public Guid? CategoryTypeId { get; set; }
+        public string? CategoryTypeCode { get; set; }
+        public string? CategoryTypeName { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreateDateTime { get; set; }
         public Guid? CreateBy { get; set; }
@@ -62,6 +65,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public bool IsVaccine { get; set; }
         public bool IsConsumable { get; set; }
         public int SortOrder { get; set; }
+        public Guid? CategoryTypeId { get; set; }
+        public string? CategoryTypeCode { get; set; }
+        public string? CategoryTypeName { get; set; }
     }
 
     public class DrugCategoryOptionPagedResponse
@@ -176,6 +182,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public bool IsConsumable { get; set; } = false;
 
         public int SortOrder { get; set; } = 0;
+
+        /// <summary>Tipe kategori logistik (Obat/Medis/Umum). Opsional; bila diisi harus tipe yang aktif.</summary>
+        public Guid? CategoryTypeId { get; set; }
 
         [MaxLength(250)]
         public string? Description { get; set; }
