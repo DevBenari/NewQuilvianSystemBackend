@@ -110,7 +110,7 @@ active_dependency_ids:
   - HRD-DEP-005
   - HRD-DEP-006
   - HRD-DEP-007
-active_roadmap_revision: 26
+active_roadmap_revision: 27
 approvals:
   - scope: Amandemen Menu Organisasi (ISSUE-HRD-008 / PLAN-REPAIR-HRD-008)
     approved_by: "Pengguna — pemilik teknis dan produk (HRD-DEC-015)"
