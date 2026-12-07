@@ -165,7 +165,11 @@ tanpa pencocokan nama peran, entri dijaga izin yang benar, dan perilaku penyarin
 tersembunyi; `Update` saja → tersembunyi; `Read` → tampil; keadaan tidak diketahui →
 tersembunyi). 7/7 lulus; kontrol negatif (izin dicabut dari menu) tertangkap; lint bersih. Uji
 lama yang melarang kata `permission` di blok menu diganti, karena larangan itu ditulis untuk
-mencegah tambalan nama peran sebelum mekanisme izin ada. Belum diuji di peramban dengan akun asli.
+mencegah tambalan nama peran sebelum mekanisme izin ada. **Uji peramban 7 Desember 2026** (FE dev
+3000 → backend lokal 7184, devYoga, layar 1920×1080, pencarian sidebar): SuperAdmin —
+`/v1/auth/permissions` memuat `MedicalRecordAccessLog : Read`, tautan `Tinjauan Akses` tampil (1);
+`gilang.mahendra` (non-superadmin) — izin itu tidak ada, `Tinjauan Akses` tidak tampil (0, "Menu
+tidak ditemukan"). Kontrol: `Daftar Rekam Medis` tampil pada kedua akun (1/1).
 Arsitektur frontend bagian 10.5 masih menyebut "belum ditegakkan" — artefak terkunci hash, jadi
 penyegarannya menunggu pass blueprint.
 
