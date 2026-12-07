@@ -16,7 +16,7 @@
 | Commit frontend saat dikerjakan | `9e5b174e2` (branch `sukmagpV2`, belum di-commit) |
 | Commit backend saat dikerjakan | `6f50daea` (branch `sukmagp`; kode `BE-PBJ-016` di working tree) |
 | Tanggal | 7 Desember 2026 |
-| Status | 🟡 Sebagian — putaran 1 lulus (bagian 9). Pengerjaan ulang tabel sesuai gambar pengguna (bagian 10) lulus ESLint dan uji layar 9/9; `npm run build` atas pengerjaan ulang belum dijalankan pengguna |
+| Status | ✅ Selesai — putaran 1 (bagian 9) dan pengerjaan ulang tabel sesuai gambar pengguna (bagian 10): ESLint bersih, uji layar 9/9 lulus, build pengguna berhasil (14:32). Commit pengguna: frontend `2419b256c`, backend `687ddce4` |
 
 ## 1. Keadaan yang ditemukan di awal
 
@@ -173,7 +173,7 @@ GET /api/v1/corporate/procurement-management/need-plans/units?pageNumber=1&pageS
 | Berkas di luar task | `package-lock.json` dan `yarn.lock` sudah berubah sebelum task ini (10:10). Tidak disentuh |
 | Risiko tersisa | Pilihan Bagian di layar anak dibatasi 100 kelompok terbaru. Bagian yang sedang dibuka selalu tersedia |
 | Data uji | Fixture `BE-PBJ-016` run 1 (`20261207113817`) dan run 2 (`20261207113910`) dihapus lunak 7 Desember 2026 sesudah uji layar; rincian di laporan [BE-PBJ-016](../backend/BE-PBJ-016.md) bagian 7 |
-| Langkah berikutnya | `npm run build` oleh pengguna atas pengerjaan ulang, lalu tanda status naik ke ✅. Keputusan pengguna soal teks tebal di sel tabel (bagian 10.4). Commit oleh pengguna. `BE-PBJ-KP-009` menunggu "lanjutkan" baru |
+| Langkah berikutnya | Teks tebal di sel tabel: kontrak tabel global dipertahankan (pilihan 1 bagian 10.4, rekomendasi; pengguna belum memilih lain). Bila pengguna memilih pilihan 2, dikerjakan sebagai perubahan `globals.css` tersendiri. `BE-PBJ-KP-009` menunggu "lanjutkan" baru |
 
 ## 9. Uji layar Playwright 7 Desember 2026
 
@@ -277,7 +277,7 @@ Pilihan untuk pengguna:
 | --- | --- | --- |
 | `npx eslint` 16 berkas JS/JSX (14 berkas putaran 1 + `data-table.jsx`, `status-badge.jsx`) | 0 error, 0 warning | `PASS` |
 | Grep anti-regresi pada diff `src/style` dan base component | Warna literal baru 0; `style={{` di berkas `need-plan-*` 0 | `PASS` |
-| `npm run build` | Belum dijalankan pengguna sesudah pengerjaan ulang. Build 12:36 hanya memuat putaran 1 | `NOT RUN` |
+| `npm run build` | Dijalankan pengguna sesudah pengerjaan ulang, tidak dijalankan agent. Artefak `.next/BUILD_ID` 7 Desember 2026 14:32 lebih baru dari berkas terakhir yang diubah (14:19) | `PASS` (build pengguna) |
 | `MANUAL TEST` Playwright (`fe012b_pw.cjs`) | 9/9 `PASS` (bagian 10.6) | `PASS` |
 | Gaya terhitung di peramban | Latar sel Qty = Total ≠ Barang/Jasa; kepala kolom Qty berlatar; 0 lencana di kolom progres; penyesuaian `region-status-warning`, menunggu `region-status-neutral`; `<tfoot>` ada di dalam tabel; panel di dalam kartu tabel dengan 4 kotak | `PASS` |
 | Tangkapan layar dibanding gambar | `fe012b-table-panel.png`, `fe012b-lines-tab.png`: susunan sama; selisih hanya teks tebal (10.4), huruf besar judul kolom, dan kapital awal kata lencana (kontrak global) | Ditinjau |

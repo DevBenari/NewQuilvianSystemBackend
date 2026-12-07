@@ -50,6 +50,10 @@ task di roadmap `pemilihan-penyedia`.
   27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang `BE-PBJ-KP-007`), 7 Desember 2026. Simpan serentak, kontrak
   bukan `ACTIVE`, dan batal sesudah NCR ditutup baru review kode (`BE-PBJ-KP-009`, `011`).
   Laporan [BE-PBJ-KP-008](../task/report/backend/BE-PBJ-KP-008.md).
+- `BE-PBJ-KP-009` 🟡 — NCR susulan dan penutupan: menu 9 Ketidaksesuaian (metadata, daftar, detail, riwayat), NCR susulan hanya
+  dari pemeriksaan `RECORDED` (409 `PBJ-VAL-160`), tutup wajib catatan tindak lanjut (422 `PBJ-VAL-179`), riwayat `NCR_OPEN`/
+  `NCR_CLOSE`; QBE Strict `PASS` 6 berkas, 7 Desember 2026. Belum: build pengguna dan uji runtime `AT-KP-25`, `AT-KP-26`.
+  Laporan [BE-PBJ-KP-009](../task/report/backend/BE-PBJ-KP-009.md).
 
 ## 1. Functional requirement → task
 

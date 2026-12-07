@@ -170,6 +170,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             // baca PO/GR.
             services.AddScoped<ProcurementBastDocumentService>();
             services.AddScoped<ProcurementInspectionService>();
+            // BE-PBJ-KP-009: NCR susulan dari pemeriksaan berlaku, tutup NCR dengan catatan tindak lanjut, daftar menu 9.
+            services.AddScoped<ProcurementNonConformanceService>();
             services.AddScoped<IProcurementWorkflowStatusApplier, ContractWorkflowStatusApplier>();
 
             return services;

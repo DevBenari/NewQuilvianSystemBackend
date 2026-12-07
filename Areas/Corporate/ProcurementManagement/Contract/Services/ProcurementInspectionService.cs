@@ -1136,6 +1136,19 @@ public static class ProcurementInspectionReadModel
 
     public static List<ContractOptionValue> FollowUpTypeOptions() => Options(FollowUpTypeLabels);
 
+    /// <summary>Opsi status NCR <c>OPEN</c> "Terbuka" / <c>CLOSED</c> "Ditutup" (menu Ketidaksesuaian, BE-PBJ-KP-009).</summary>
+    public static List<ContractOptionValue> NonConformanceStatusOptions() => Options(NonConformanceStatusLabels);
+
+    public static bool IsSeverity(string? value) => value != null && SeverityLabels.ContainsKey(value);
+
+    public static bool IsFollowUpType(string? value) => value != null && FollowUpTypeLabels.ContainsKey(value);
+
+    public static string SeverityLabelOf(string? severity) => LabelOf(SeverityLabels, severity);
+
+    public static string FollowUpTypeLabelOf(string? followUpType) => LabelOf(FollowUpTypeLabels, followUpType);
+
+    public static string NonConformanceStatusLabelOf(string? status) => LabelOf(NonConformanceStatusLabels, status);
+
     /// <summary>Proyeksi baris daftar pemeriksaan (tanpa label; label diisi <see cref="ApplyLabels(InspectionListItem)"/>).</summary>
     public static Expression<Func<PrcInspection, InspectionListItem>> ListProjection(ApplicationDbContext dbContext) =>
         x => new InspectionListItem

@@ -107,5 +107,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
 
         /// <summary>NCR dicatat (awal bersama pemeriksaan atau susulan); cuplikan memuat tingkat dan tindak lanjut (PBJ-DEC-120).</summary>
         public const string NonConformanceOpen = "NCR_OPEN";
+
+        /// <summary>
+        /// NCR ditutup setelah tindak lanjut terverifikasi (BE-PBJ-KP-009; PBJ-DEC-120). Catatan tindak lanjut disimpan sebagai
+        /// catatan riwayat; cuplikan memuat tingkat, tindak lanjut, dan nomor pemeriksaan.
+        /// </summary>
+        public const string NonConformanceClose = "NCR_CLOSE";
     }
 }
