@@ -1045,6 +1045,11 @@ try
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
     builder.Services.AddScoped<CategoryTypeService>();
+    // Barang medis & barang umum: tabel terpisah dari obat (permintaan analis 2026-12-04).
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItem>>();
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItem>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItemCategory>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItemCategory>>();
     builder.Services.AddScoped<ManufacturerService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
