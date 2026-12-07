@@ -8,7 +8,7 @@
 
 ## Ringkasan
 
-Halaman termuat, tetapi layar menyatakan lokasi absensi belum tersedia dan aksi absensi belum dapat dilakukan. Attendance Location aktif harus dipetakan ke penempatan pegawai sebelum go-live.
+Halaman termuat, tetapi layar menyatakan lokasi absensi belum tersedia dan aksi absensi belum dapat dilakukan. Attendance Location aktif harus dipetakan ke penempatan pegawai sebelum go-live. Pada observasi runtime 7 Desember 2026, job Attendance Scheduler juga gagal berulang karena `HumanResource:AttendanceScheduler:SystemActorUserId` belum dikonfigurasi; ini merupakan blocker P0 terpisah dari validasi UI.
 
 Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan selesai, memeriksa konten, toast, galat JavaScript, serta respons 4xx/5xx. Request baca memakai API nyata. Request POST/PUT/PATCH/DELETE non-autentikasi diblokir atau dimock agar database developer tidak dipenuhi data uji; karena itu keberhasilan persistensi nyata belum menjadi bukti pada laporan ini.
 
@@ -17,6 +17,7 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 | Prioritas | Skenario | Hasil | Bukti |
 |---|---|---|---|
 | P0 | Menu tampil sesuai izin dan rute dapat dibuka tanpa crash/HTTP 500 | PASS | `M02-Attendance.png` |
+| P0 | Job otomatis Attendance Scheduler dapat berjalan | FAIL | `ssp-1207-nonadmin-audit/backend-attendance-scheduler-error.txt` |
 | P1 | Akun bukan Super Admin dan tidak menerima 401/403 saat menu yang terlihat dibuka | PASS | PANEL-01/PANEL-02 |
 | P2–P3 | Validasi atau keadaan dataset | PASS/TERBATAS | Tidak dilakukan check-in agar tidak membuat presensi nyata. |
 | P4 | Tampilan desktop dan keterbacaan | PASS/TERBATAS | Screenshot desktop tidak menunjukkan pecah layout atau elemen keluar viewport. |

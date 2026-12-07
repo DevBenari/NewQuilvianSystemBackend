@@ -4,7 +4,7 @@
 
 **BELUM SIAP GO-LIVE PENUH untuk digunakan client.**
 
-UI dan hak akses dasar stabil, tetapi masih ada satu defect P1 pada navigasi Cuti Saya dan dua prasyarat data operasional yang membuat fungsi utama Presensi serta Cuti tidak dapat dipakai. Setelah perbaikan/konfigurasi, wajib dilakukan regression test dan uji persistensi nyata pada UAT.
+UI dan hak akses dasar stabil, tetapi runtime backend memiliki kegagalan job Attendance Scheduler, masih ada satu defect P1 pada navigasi Cuti Saya, dan dua prasyarat data operasional membuat fungsi utama Presensi serta Cuti tidak dapat dipakai. Setelah perbaikan/konfigurasi, wajib dilakukan regression test dan uji persistensi nyata pada UAT.
 
 ## Lingkungan dan identitas
 
@@ -33,6 +33,7 @@ UI dan hak akses dasar stabil, tetapi masih ada satu defect P1 pada navigasi Cut
 
 | ID | Prioritas | Temuan | Dampak | Tindakan |
 |---|---|---|---|---|
+| ESS-P0-000 | P0 | Job Attendance Scheduler berulang kali gagal: `HumanResource:AttendanceScheduler:SystemActorUserId belum dikonfigurasi` | Otomasi presensi tidak dapat dijalankan secara andal | Konfigurasi aktor sistem, jalankan ulang job, dan buktikan status sukses di UAT |
 | ESS-P1-001 | P1 | Dari `?form=baru`, klik Cuti Saya tetap mempertahankan query dan layar Ajukan Cuti | Pengguna terjebak di form baru | Perbaiki navigasi agar query dihapus; regression ulang |
 | ESS-P1-002 | P1 | Presensi Saya menyatakan Attendance Location belum tersedia | Pegawai tidak dapat check-in/check-out | Aktifkan dan petakan lokasi absensi ke penempatan pegawai |
 | ESS-P1-003 | P1 | Endpoint saldo/jenis cuti nyata mengembalikan 0 pilihan | Ajukan Cuti Baru tidak dapat diselesaikan | Siapkan saldo dan jenis cuti untuk populasi client |
@@ -40,21 +41,31 @@ UI dan hak akses dasar stabil, tetapi masih ada satu defect P1 pada navigasi Cut
 | ESS-P2-005 | P2 | Tidak ada kelas pelatihan terbuka | Pendaftaran pelatihan belum dapat dibuktikan | Siapkan sesi UAT terbuka |
 | ESS-P4-006 | P4 | Footer mobile menutupi sebagian konten bawah meski tidak ada overflow | Tombol/konten bawah kurang nyaman | Tambahkan ruang bawah atau ubah perilaku footer pada layar sempit |
 
-## Menu tersembunyi sesuai izin
+## Menu di luar cakupan akun Novi
 
-Klaim COB, Dasbor Pelatihan, Kredensialing, Rapor OPPE, Peer Review, dan Portofolio SKP tidak tampil untuk akun Novi. Ini dinilai PASS karena konsisten dengan izin server, bukan kekurangan navigasi.
+Klaim COB, Dasbor Pelatihan, Kredensialing, Rapor OPPE, Peer Review, dan Portofolio SKP tidak tampil untuk akun Novi. Penyembunyian menu konsisten dengan izin/feature flag, tetapi **bukan bukti bahwa alur menu tersebut siap go-live**.
+
+Audit lanjutan 7 Desember 2026 menemukan:
+
+- akun Dewi Anggraeni valid sebagai non–Super Admin (`isSuperAdmin=false`, `unrestrictedAccess=false`), tetapi tidak memiliki lima menu Pelatihan/Praktik Klinis;
+- fixture berprofil Mira Safitri dapat melihat lima menu tersebut, tetapi respons izin server menandainya `isSuperAdmin=true` dan `unrestrictedAccess=true`; seluruh hasil dari fixture itu dibatalkan dan tidak dipakai sebagai bukti sesuai instruksi pemilik;
+- Klaim COB tidak diekspos panel karena feature flag BPJS/COB tidak aktif.
+
+Dengan demikian, sign-off laporan ini mencakup **25 menu yang benar-benar terlihat pada akun pegawai Novi**. Lima menu Pelatihan/Praktik Klinis dan satu menu COB tetap **BELUM TERVERIFIKASI dengan akun non–Super Admin yang berhak**. Tidak dilakukan perubahan role, akun, atau permission database untuk memaksakan cakupan.
 
 ## Bukti
 
 - Screenshot dan hasil JSON: `C:\\Users\\Admin\\Documents\\Quilvian\\Qulvian\\QuilvianSystemFrontendDev\\test-with-agy\\screenshots\\ssp-1204-golive`
 - Regresi Cuti: `C:\\Users\\Admin\\Documents\\Quilvian\\Qulvian\\QuilvianSystemFrontendDev\\test-with-agy\\screenshots\\ssp-1204-golive\\04-regresi-cuti-novi\\CUTI-REG-01.png`
 - Responsif: `C:\\Users\\Admin\\Documents\\Quilvian\\Qulvian\\QuilvianSystemFrontendDev\\test-with-agy\\screenshots\\ssp-1204-golive\\diag-mobile\\diag.png`
+- Log Attendance Scheduler: `C:\\Users\\Admin\\Documents\\Quilvian\\Qulvian\\QuilvianSystemFrontendDev\\test-with-agy\\screenshots\\ssp-1207-nonadmin-audit\\backend-attendance-scheduler-error.txt`
 
 ## Syarat sign-off ulang
 
-1. Tutup ESS-P1-001 sampai ESS-P1-003.
+1. Tutup ESS-P0-000 dan ESS-P1-001 sampai ESS-P1-003.
 2. Siapkan data UAT untuk appraisal dan pelatihan.
 3. Jalankan ulang seluruh 25 menu memakai akun pegawai non-admin.
-4. Izinkan transaksi UAT yang dapat dibatalkan untuk membuktikan create → persist → tampil di riwayat → cancel/resolve.
-5. Pastikan tidak ada 5xx/403/404 tak tertangani dan verifikasi ulang mobile.
+4. Sediakan akun klinis non–Super Admin yang sah untuk menguji Dasbor Pelatihan, Kredensialing, Rapor OPPE, Peer Review, dan Portofolio SKP; aktifkan COB hanya bila memang masuk scope rilis.
+5. Izinkan transaksi UAT yang dapat dibatalkan untuk membuktikan create → persist → tampil di riwayat → cancel/resolve.
+6. Pastikan tidak ada 5xx/403/404 tak tertangani dan verifikasi ulang mobile.
 
