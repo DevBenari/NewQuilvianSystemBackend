@@ -159,22 +159,49 @@ public sealed class FinanceSubledgerBalanceCalculator
             Segments = new List<SubledgerSegmentPositionItem>()
         };
 
-        // 6. Kelompok UTANG-JASA-MEDIS (FIN-DES-091, FIN-DEC-122)
-        // Belum ada buku mutasi dan penulis saldo, bernilai 0.00m
+        // 6. Kelompok UTANG-JASA-MEDIS (BE-FIN-151, FIN-DES-091, FIN-DES-145, FIN-DEC-122)
+        // Murni dari buku mutasi FinMedicalServicePayableMovement bertanggal <= asOfDate (nol baca OutstandingAmount).
+        // Saldo awal cutover kelompok ini wajib 0 (FIN-VAL-181), jadi posisi = jumlah perubahan saldo seluruh mutasi.
+        // Berbeda dengan utang supplier, Amount mutasi jasa medis SELALU positif dan arahnya dari jenis mutasi
+        // (PENYESUAIAN bisa dua arah), sehingga perubahan dihitung sebagai BalanceAfter - BalanceBefore — dijamin sama
+        // dengan +/-Amount oleh CK_FinMedicalServicePayableMovement_Balance. Agregasi per jenis penerima dikerjakan di SQL
+        // (index IX_FinMedicalServicePayableMovement_BusinessDate), bukan dengan memuat seluruh baris ke memori.
+        var medicalServiceNetByPayeeType = await _dbContext.FinMedicalServicePayableMovements
+            .AsNoTracking()
+            .Where(x => !x.IsDelete && x.BusinessDate <= asOfDate)
+            .GroupBy(x => x.MedicalServicePayable!.PayeeType)
+            .Select(g => new
+            {
+                PayeeType = g.Key,
+                Increase = g.Sum(x => x.BalanceAfter > x.BalanceBefore ? x.BalanceAfter - x.BalanceBefore : 0m),
+                Decrease = g.Sum(x => x.BalanceAfter < x.BalanceBefore ? x.BalanceBefore - x.BalanceAfter : 0m)
+            })
+            .ToListAsync(cancellationToken);
+
+        decimal MedicalServiceNet(string payeeType)
+        {
+            var row = medicalServiceNetByPayeeType.FirstOrDefault(x => x.PayeeType == payeeType);
+            return row is null ? 0.00m : row.Increase - row.Decrease;
+        }
+
+        var totalJasaMedisIncrease = medicalServiceNetByPayeeType.Sum(x => x.Increase);
+        var totalJasaMedisDecrease = medicalServiceNetByPayeeType.Sum(x => x.Decrease);
+        var totalJasaMedisMovement = totalJasaMedisIncrease - totalJasaMedisDecrease;
+
         var utangJasaMedisGroup = new SubledgerGroupPositionItem
         {
             BalanceGroup = FinSubledgerBalanceGroups.UtangJasaMedis,
             GroupName = "Utang Jasa Medis",
             OpeningAmount = 0.00m,
-            TotalIn = 0.00m,
-            TotalOut = 0.00m,
-            TotalMovementAmount = 0.00m,
-            CalculatedPosition = 0.00m,
+            TotalIn = totalJasaMedisIncrease,
+            TotalOut = totalJasaMedisDecrease,
+            TotalMovementAmount = totalJasaMedisMovement,
+            CalculatedPosition = totalJasaMedisMovement,
             Segments = new List<SubledgerSegmentPositionItem>
             {
-                new() { SegmentKey = FinMedicalServicePayeeTypes.Doctor, SegmentName = "Dokter", Amount = 0.00m },
-                new() { SegmentKey = FinMedicalServicePayeeTypes.Nurse, SegmentName = "Perawat", Amount = 0.00m },
-                new() { SegmentKey = FinMedicalServicePayeeTypes.OtherPractitioner, SegmentName = "Tenaga Medis Lainnya", Amount = 0.00m }
+                new() { SegmentKey = FinMedicalServicePayeeTypes.Doctor, SegmentName = "Dokter", Amount = MedicalServiceNet(FinMedicalServicePayeeTypes.Doctor) },
+                new() { SegmentKey = FinMedicalServicePayeeTypes.Nurse, SegmentName = "Perawat", Amount = MedicalServiceNet(FinMedicalServicePayeeTypes.Nurse) },
+                new() { SegmentKey = FinMedicalServicePayeeTypes.OtherPractitioner, SegmentName = "Tenaga Medis Lainnya", Amount = MedicalServiceNet(FinMedicalServicePayeeTypes.OtherPractitioner) }
             }
         };
 

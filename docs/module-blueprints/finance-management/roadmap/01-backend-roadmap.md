@@ -2492,3 +2492,137 @@ terbatas pada penelusuran kode, sehingga `BE-FIN-145` paling jauh 🟡 sampai mi
 | Penyesuaian `PurchasingInvoiceAllocationPlanner` dan gerbang Tukar Faktur | Slice multi-GR (`FIN-DEC-267`, `269`); Tukar Faktur PO BLM tidak mungkin sebelum integrasi |
 | Backfill kondisi barang untuk GR lama | Dicabut putaran 2 (`FIN-DEC-277`) |
 | Tabel pemetaan produk dan satuan | `FIN-DEC-274`, `276` |
+
+---
+
+# AMENDMENT ROADMAP REV-25 — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP (Blueprint Revisi 24)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-25
+blueprint_revision: 24          # approved 2026-12-03 oleh Yasmin (blueprint-manifest.md, Revisi 24)
+roadmap_status: approved untuk dikerjakan; BE-FIN-148 sebagian (🟡 4 Desember 2026 — source selesai, build lulus dilaporkan pemilik 7 Desember 2026); BE-FIN-149 sebagian (🟡 4 Desember 2026 — berkas migration dibuat, build lulus, diterapkan ke database uji pemilik 7 Desember 2026; X.T16 belum); BE-FIN-150 sebagian (🟡 4 Desember 2026 — source selesai, build lulus, UAT belum); BE-FIN-151 sebagian (🟡 4 Desember 2026 — source selesai, build lulus, angka data uji belum dibandingkan); BE-FIN-152 sebagian (🟡 4 Desember 2026 — pratinjau PPh 21 lewat mesin Payroll, build lulus); BE-FIN-153 sebagian (🟡 4 Desember 2026 — potongan pajak ketik ber-DPP/tarif, build lulus); BE-FIN-154 sebagian (🟡 4 Desember 2026 — pembayaran utang jasa medis dengan PPh 21 sistem, build lulus); BE-FIN-155 sebagian (🟡 4 Desember 2026 — koreksi potongan pajak, kejadian ditahan FIN-OQ-151, build lulus)
+contract_versions: [FIN-API-1.14, "FIN-STATE/FIN-VAL/FIN-PERM/FIN-INTEGRATION/FIN-TEST bagian X (Revisi 24)"]
+decisions: [FIN-DEC-296, FIN-DEC-297, FIN-DEC-300, FIN-DEC-304, MF-DEC-019, MF-DEC-020]
+design: [FIN-DES-143..150]
+requirements: [FR-FIN-285..294]
+epic: EPIC FIN-27
+release_wave: MVP-J3 (BE-FIN-148..151), MVP-J4 (BE-FIN-152..155) — medical-fee/04-prd-to-mvp.md bagian 9.6
+source_sha_backend: 7bca159b (branch Yasmina; working tree memuat dokumen desain slice ini yang belum di-commit)
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_backend: BE-FIN-148..BE-FIN-155
+tanggal: 3 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat berupa keputusan atau
+gerbang belum terpenuhi; tanpa tanda = belum disentuh. `[MDF]` = task roadmap backend Medical Fee (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+BE-MDF-020 [MDF] ──────────────────┐
+                                   │
+BE-FIN-148 🟡 ─┬───────────────────┴─> BE-FIN-150 🟡 ─┬─> BE-FIN-151 🟡
+               │                                      │
+               │                                      └─────────────┐
+               │                                                    │
+               ├─> BE-FIN-152 🟡 ───────────────────────────────────┤
+               │                                                    │
+               ├─> BE-FIN-153 🟡 ───────────────────────────────────┴─> BE-FIN-154 🟡 ─> BE-FIN-155 🟡
+               │
+               └───────────────────┐
+                                   │
+{WEWENANG-MIGRATION ⛔} ───────────┴─> BE-FIN-149 🟡
+```
+
+`{WEWENANG-MIGRATION ⛔}` = izin eksplisit pemilik membangkitkan dan menerapkan migration
+`AddFinMedicalServicePayableMovementAndTaxDeductionDetail` (larangan otomatis).
+
+**Pemeriksaan konsistensi.** **11** pasangan prasyarat→task: `148→150`, `BE-MDF-020→150`, `150→151`, `148→152`,
+`148→153`, `150→154`, `152→154`, `153→154`, `154→155`, `148→149`, `{WEWENANG}→149` — sama dengan kolom `Dependency`.
+Setiap task muncul tepat satu kali. Bebas siklus.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | — | `BE-FIN-148` 🟡 |
+| 2 | `BE-FIN-148` 🟡, `BE-MDF-020` [MDF] | `BE-FIN-150` 🟡, `BE-FIN-152` 🟡, `BE-FIN-153` 🟡 — boleh paralel (berkas berbeda; `BE-FIN-153` sendirian di `FinancePaymentService.cs`) |
+| 3 | `BE-FIN-150` 🟡 | `BE-FIN-151` 🟡 |
+| 4 | `BE-FIN-150` 🟡, `BE-FIN-152` 🟡, `BE-FIN-153` 🟡 | `BE-FIN-154` 🟡 |
+| 5 | `BE-FIN-154` 🟡 | `BE-FIN-155` 🟡 |
+| ⛔ | `BE-FIN-148` 🟡, `{WEWENANG-MIGRATION}` | `BE-FIN-149` 🟡 |
+
+**Aturan rilis.**
+- `MVP-J3` (`148`..`151`) tidak dirilis sebelum `BE-FIN-149` diterapkan **dan** migration Medical Fee `BE-MDF-021` diterapkan.
+- Saklar `Finance:MedicalServicePayableIntake:Enabled` dinyalakan **hanya sesudah** pengalihan Medical Fee (`BE-MDF-024`) dijalankan di lingkungan itu (`MDF-DES-026`).
+- `MVP-J4` (`152`..`155`) go-live menunggu cara hitung bukan pegawai di Kebijakan PPh (`FIN-OQ-152`); kodenya mendukung kedua cara, jadi pekerjaan tidak tertahan.
+- Pengiriman kejadian koreksi (`BE-FIN-155`) ditahan worker sampai `FIN-OQ-151`; penulisan baris outbox tidak tertahan.
+
+## Backend Governance Preflight
+
+Setiap handoff ke `build-module-backend` **wajib** menyelesaikan QBE preflight dan kesesuaian engineering **pada waktu
+eksekusi** dari `AGENTS.md` backend, `BACKEND_ENGINEERING_CONTRACT.md`, dan `MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: Area
+`Corporate`, Module `FinanceManagement`, Submodule `Payable` dan `AccountingIntegration`, prefix `Fin`, applicability
+`NEW CODE` (tabel mutasi, service intake/pajak/koreksi, controller) dan `TOUCHED LEGACY` (`FinPaymentDeduction`,
+`FinancePaymentService`, `FinanceSubledgerSnapshotService`), branch `Yasmina`. Pemanggilan `PayrollTaxPolicyEngine`
+(Payroll) dan `MedicalFeeHandoffService` (Medical Fee) adalah panggilan in-process lintas modul yang sudah disetujui di
+kontrak integrasi bagian X; builder tidak boleh menyalin tarif atau menulis tabel modul lain.
+
+**Bukti verifikasi backend** (`rules/backend/TEST_POLICY.md`): QBE preflight/conformance, review diff dan scope, `dotnet
+restore` + `dotnet build` project aplikasi, verifikasi kontrak terhadap `FIN-API-1.14` dan bagian X kontrak lain,
+verifikasi proses bisnis dengan contoh berangka (`04-prd-to-mvp.md` §108, `testing/acceptance-test-matrix.md` X), dan
+verifikasi runtime/SQL pada database uji bila tersedia. **Tidak ada** task penulisan test otomatis. `dotnet build` dan
+migration hanya atas instruksi eksplisit pemilik; sampai itu dilakukan, task paling jauh 🟡.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `BE-FIN-148` | Utang jasa medis punya buku mutasi; potongan pembayaran dapat menyimpan rincian pajak dan pembalik | `FR-FIN-288`, `293`, `294`; `FIN-DES-145`, `148` | Kamus data X.1, X.2; `FIN-VAL-322`, `326`, `330` | Pola `FinSupplierPayableMovement` dan konfigurasinya | `FinMedicalServicePayableMovement.cs` + konfigurasi **Baru**; `FinPaymentDeduction.cs` + konfigurasi, `ApplicationDbContext.cs` **Diperbarui** | — | (1) Kolom, tipe, null, check sesuai kamus data. (2) FK `Restrict`; unique parsial `ReversalOfDeductionId`. (3) Konstanta `PPH23`, `PPH4_2`. (4) Tanpa perubahan perilaku | QBE, review diff, build | Rendah | Kriteria 1–4 terbukti |
+| 🟡 `BE-FIN-149` | Skema database cocok dengan model | `FIN-DES-145`, `148` | `02-backend-architecture.md` X.5 | Pola migration | Migration **Baru**; snapshot **Diperbarui** | `BE-FIN-148`, `{WEWENANG-MIGRATION}` | (1) Satu migration. (2) Check jenis potongan bertambah tanpa menolak baris lama. (3) `Down` bersih. (4) Diterapkan ke database uji | Build migration, `X.T16` | Sedang — urutan rilis / pemilik | Diterapkan |
+| 🟡 `BE-FIN-150` | Penyerahan jasa bukan pegawai menjadi utang Finance dan dapat dilihat | `FR-FIN-285`..`287`; `FIN-DES-143`, `144`, `150` | `FIN-API-1.14` Medical Service Payable; `FIN-VAL-327`..`329`; permission X | `MedicalFeeHandoffService.AcknowledgeAsync`/`FailAsync`, `FinanceAccountingOutboxService`, pola hosted service Finance, pola nomor utang | `FinanceMedicalServicePayableIntakeService.cs`, `...IntakeWorker.cs`, `FinanceMedicalServicePayableService.cs`, `FinanceMedicalServicePayablesController.cs`, DTO **Baru**; `Program.cs`, `appsettings*.json` (saklar `false`), registry resource `FinanceMedicalServicePayable` **Diperbarui** | `BE-FIN-148`, `BE-MDF-020` [MDF] | (1) Per penyerahan `Created`: utang + item + mutasi `PENGAKUAN` + outbox `PENGAKUAN-HUTANG-DOKTER` + ACK dalam satu transaksi. (2) `Withdrawn` tidak pernah dibaca. (3) Ulang → nol utang baru. (4) Tidak sah → `FailAsync` beralasan. (5) Worker mati secara bawaan; `POST intake` tetap berjalan. (6) Daftar/detail/intake-status sesuai kontrak dan hak akses | `JM-UAT-01`..`03`, `X.T1`..`X.T4`, build | Tinggi bila saklar menyala sebelum pengalihan / pemilik | UAT lulus pada data uji |
+| 🟡 `BE-FIN-151` | Saldo utang jasa medis yang dikirim ke Accounting adalah posisi per tanggal dari buku mutasi | `FR-FIN-288`; `FIN-DES-091`, `145`; `FIN-DEC-122` | Integrasi X | `FinanceSubledgerSnapshotService` (pola utang supplier) | `FinanceSubledgerSnapshotService.cs` **Diperbarui** | `BE-FIN-150` | (1) Kelompok `UTANG-JASA-MEDIS` dari mutasi per tanggal. (2) Saldo nol saat belum ada utang (perilaku lama terjaga) | Review diff, pembandingan angka data uji | Sedang | Angka cocok |
+| 🟡 `BE-FIN-152` | PPh 21 bukan pegawai dihitung lewat mesin Payroll, dapat dipratinjau | `FR-FIN-290`, `291`; `MF-DEC-020`; `FIN-DES-147` | `FIN-API-1.14` `medical-service-tax-preview`; `FIN-VAL-319`, `320` | `PayrollTaxPolicyEngine`, pemilih kebijakan PPh aktif Payroll, `PrlTax` | `FinanceMedicalServiceTaxService.cs` **Baru**; `FinancePaymentsController.cs` (pratinjau), DTO **Diperbarui** | `BE-FIN-148` | (1) DPP = 50% bruto dari kebijakan, tarif dari tabel kebijakan, versi dikembalikan. (2) Cara kumulatif memakai potongan PPh 21 sistem Finance tahun berjalan pada pembayaran `PAID`. (3) Tanpa `PrlTax` → 422 `FIN_PAYEE_TAX_PROFILE_MISSING`. (4) Kebijakan tanpa formula → 422. (5) Tidak menyimpan apa pun | `X.T6`..`X.T8`, build | Sedang — `FIN-OQ-152` / PIC Pajak | Kriteria terbukti |
+| 🟡 `BE-FIN-153` | Potongan pajak yang diketik petugas selalu ber-DPP dan bertarif | `FR-FIN-293`; `FIN-DEC-296`; `FIN-DES-148` | `FIN-VAL-321`, `322` | Validasi potongan di `FinancePaymentService` | `FinancePaymentService.cs`, DTO potongan **Diperbarui** | `BE-FIN-148` | (1) `PPH23`, `PPH4_2` diterima. (2) Baris pajak ketik wajib DPP dan tarif; nilai = DPP × tarif dibulatkan; selisih → 400. (3) Klien mengirim baris `isSystemCalculated` → 400 | `JM-UAT-07`, `08`, `X.T9`, `X.T12`, build | Rendah | UAT lulus |
+| 🟡 `BE-FIN-154` | Utang jasa medis dapat dibayar dengan potongan PPh 21 dihitung sistem | `FR-FIN-289`..`292`; `FIN-DEC-300`, `304`; `FIN-DES-146`, `147` | `FIN-API-1.14` Payment; `FIN-STATE` X; `FIN-VAL-317`, `318` | `FinancePaymentService` (pola alokasi dan `MarkPaid` supplier), `FinanceMedicalServiceTaxService` | `FinancePaymentService.cs` **Diperbarui** (cabang `MEDICAL_SERVICE` menggantikan penolakan baris 123 dan 293) | `BE-FIN-150`, `BE-FIN-152`, `BE-FIN-153` | (1) Alokasi hanya milik penerima, ≤ sisa, sebagian boleh. (2) Satu baris PPh 21 sistem dihitung ulang saat simpan/ajukan, dibekukan saat disetujui. (3) Potongan lain tidak mengurangi DPP. (4) `PAID`: utang, status, mutasi `PEMBAYARAN-DOKUMEN`, outbox `PEMBAYARAN-HUTANG-DOKTER`, masa pajak. (5) Contoh `JM-UAT-04`: PPh 21 Rp 300.000, transfer Rp 10.700.000, sisa Rp 8.000.000 | `JM-UAT-04`..`06`, `X.T5`, `X.T10`, `X.T11`, `X.T15`, build | Tinggi — uang keluar / pemilik Finance | UAT lulus pada data uji |
+| 🟡 `BE-FIN-155` | Potongan pajak yang keliru setelah dibayar dapat dikoreksi tanpa mengubah catatan lama | `FR-FIN-294`; `FIN-DEC-297`; `FIN-DES-149` | `FIN-API-1.14` `correction`; `FIN-VAL-323`..`326`; permission `FinancePayment:CorrectTax` | `FinanceMedicalServiceTaxService` (mode hitung ulang), pola pembalik `FinReceiptDeduction` | `FinancePaymentTaxCorrectionService.cs` **Baru**; `FinancePaymentsController.cs`, DTO, registry action **Diperbarui** | `BE-FIN-154` | (1) Hanya `PAID` dan baris pajak. (2) Pembalik + pengganti bermasa asal dan beralasan. (3) Transfer bersih dan sisa utang tidak berubah; `differenceAmount` dikembalikan. (4) Koreksi kedua 409. (5) Baris outbox koreksi ditulis, pengiriman ditahan (`FIN-OQ-151`). (6) Audit tanpa nama penerima | `JM-UAT-09`, `10`, `X.T13`, `X.T14`, build | Sedang | UAT lulus |
+
+## Register Status REV-25
+
+| Task | Status |
+|---|---|
+| 🟡 `BE-FIN-148` | **Status 🟡 (4 Desember 2026):** source selesai — 2 berkas baru (`FinMedicalServicePayableMovement` + konfigurasi), 3 berkas diperbarui (`FinPaymentDeduction` + konfigurasi, `ApplicationDbContext`; +79/−2 baris). Kriteria 1–4 terpenuhi menurut review terhadap kamus data X.1/X.2. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). **Belum terpenuhi:** penerapan migration. Migration `BE-FIN-149` sudah dibuat tetapi belum diterapkan — **jangan jalankan build ini ke database bersama sebelum `BE-FIN-149` diterapkan**, karena memuat potongan pembayaran akan gagal (kolom belum ada). Delta: dua check tambahan pada buku mutasi (rumus saldo, rujukan pembayaran). [laporan](../task/report/backend/BE-FIN-148.md) |
+| 🟡 `BE-FIN-149` | **Status 🟡 (4 Desember 2026):** migration `20261204090000_AddFinMedicalServicePayableMovementAndTaxDeductionDetail` + Designer dibuat, snapshot diperbarui (+201/−1, hanya blok Finance Payable). Berkas ditulis manual atas perintah pemilik; `{WEWENANG-MIGRATION}` baru terpenuhi untuk **pembuatan**, belum untuk **penerapan**. Kriteria 1–3 terpenuhi menurut review (Designer = snapshot, diperiksa identik). `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). Kriteria 4 terpenuhi: Migration `BE-FIN-149` diterapkan oleh pemilik (7 Desember 2026, `dotnet ef database update --no-build --configuration Release`: "Applying migration … Done."). **Belum terpenuhi:** `X.T16` — semuanya oleh pemilik. Catatan: 4 nama constraint/index > 63 karakter dipotong PostgreSQL tanpa bentrok (ada preseden). **Amandemen 4 Desember 2026:** ditambah 3 index partial daftar utang jasa medis (`RecognizedAt_Id`, `PeriodCode_RecognizedAt`, `PayeeReferenceId_RecognizedAt`) untuk `BE-FIN-150`; snapshot kini +213/−1, Designer diperiksa ulang identik. [laporan](../task/report/backend/BE-FIN-149.md) |
+| 🟡 `BE-FIN-150` | **Status 🟡 (4 Desember 2026):** source selesai — 7 berkas baru (intake service, worker, opsi, service baca, controller, DTO, penanda hak akses; 1.134 baris) dan 5 berkas diperbarui (penulis mutasi di `FinanceSubledgerMovementService`, index daftar di `FinMedicalServicePayableConfiguration`, registrasi DI, `Program.cs`, `appsettings.json`; +114/−1). Kriteria 1–6 terpenuhi menurut review; saklar `Finance:MedicalServicePayableIntake:Enabled = false`. Keputusan pemilik 4 Desember 2026 diterapkan: nama penerima tersamar kecuali berhak `FinanceMedicalServicePayable : ReadPayeeIdentity`; tanggal pengakuan = akhir periode jasa (`AccountingDate` kejadian dan `BusinessDate` mutasi); periode akuntansi tertutup mengikuti prosedur Accounting yang ada (Finance tidak menggeser tanggal). Query GET dioptimalkan untuk data besar (proyeksi kolom, `ILIKE` ber-escape, 3 index partial di migration `BE-FIN-149`). `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). Migration `BE-FIN-149` diterapkan oleh pemilik (7 Desember 2026, `dotnet ef database update --no-build --configuration Release`: "Applying migration … Done."). **Belum terpenuhi:** UAT `JM-UAT-01`..`03` / `X.T1`..`X.T4` pada data uji. Kontrak X belum memuat `ReadPayeeIdentity` dan aturan tanggal (perlu pembaruan blueprint). [laporan](../task/report/backend/BE-FIN-150.md) |
+| 🟡 `BE-FIN-151` | **Status 🟡 (4 Desember 2026):** source selesai — `FinanceSubledgerBalanceCalculator` (+36/−9) menghitung kelompok `UTANG-JASA-MEDIS` dari `FinMedicalServicePayableMovement` bertanggal ≤ tanggal posisi (Σ `BalanceAfter − BalanceBefore`, per jenis penerima, agregasi SQL), dan `FinanceSubledgerSnapshotService` (+16/−3) mengirim posisi itu — kelompok maupun per segmen — menggantikan 0,00 tetap. Kriteria 1–2 terpenuhi menurut review (tanpa mutasi tetap 0,00). Delta: kalkulator ikut diubah (sumber angka tunggal snapshot dan endpoint posisi). `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). **Belum terpenuhi:** pembandingan angka pada data uji. [laporan](../task/report/backend/BE-FIN-151.md) |
+| 🟡 `BE-FIN-152` | **Status 🟡 (4 Desember 2026):** source selesai — `FinanceMedicalServiceTaxService` baru (305 baris: pratinjau + inti hitung untuk `BE-FIN-154`), endpoint `POST /payments/medical-service-tax-preview` (`FinancePayment:Create`), DTO pratinjau, registrasi DI (+98/−1). Mesin `PayrollTaxPolicyEngine` + Kebijakan PPh disahkan via `PayrollStatutoryPolicyResolver`; DPP = bruto × dasar pengenaan kebijakan; kumulatif dari potongan PPh 21 sistem pada pembayaran `PAID` atas orang yang sama; tanpa `PrlTax` → 422 `FIN_PAYEE_TAX_PROFILE_MISSING`; kebijakan tanpa formula/tidak ada → 422 `FIN_TAX_POLICY_INCOMPLETE`; tidak menyimpan apa pun. Kriteria 1–5 terpenuhi menurut review; penelusuran angka `X.T6` (Rp 300.000) dan `X.T7` (Rp 1.500.000) cocok. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). **Belum terpenuhi:** `X.T6`..`X.T8` pada data uji. Go-live menunggu `FIN-OQ-152`. [laporan](../task/report/backend/BE-FIN-152.md) |
+| 🟡 `BE-FIN-153` | **Status 🟡 (4 Desember 2026):** source selesai — `FinancePaymentService` (+133/−60): satu `BuildDeduction` untuk susun dan ubah draft; `PPH23`/`PPH4_2` diterima; baris pajak ketik wajib DPP > 0 dan tarif 0–100, nilai = DPP × tarif dibulatkan rupiah (nilai 0 diisi server, beda → 400); `isSystemCalculated` dari klien → 400; masa pajak diisi saat `PAID` dari tanggal bayar. DTO request/response potongan dan pemetaan controller diperbarui. Kriteria 1–3 terpenuhi menurut review dan penelusuran angka. **Perubahan perilaku:** `PPH21` ketik tanpa DPP/tarif kini ditolak — layar harus menyusul (`FE-FIN-109`). `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). **Belum terpenuhi:** UAT `JM-UAT-07`/`08`, `X.T9`/`X.T12` pada data uji. [laporan](../task/report/backend/BE-FIN-153.md) |
+| 🟡 `BE-FIN-154` | **Status 🟡 (4 Desember 2026):** source selesai — `FinancePaymentService`: cabang `MEDICAL_SERVICE` menggantikan dua penolakan lama (alokasi milik penerima, ≤ sisa, sebagian boleh); satu baris PPh 21 `IsSystemCalculated` dari `FinanceMedicalServiceTaxService` atas jumlah alokasi (potongan lain tidak mengurangi DPP), dihitung ulang saat simpan/ajukan/setujui lalu dibekukan; `PPH21` ketik ditolak; lunas: utang/status/mutasi `PEMBAYARAN-DOKUMEN`/kejadian `PEMBAYARAN-HUTANG-DOKTER`/masa pajak. `MedicalServiceTaxException` → 422 berkode di semua aksi. Kriteria 1–5 terpenuhi menurut review; penelusuran `JM-UAT-04` (PPh 21 Rp 300.000, transfer Rp 10.700.000, sisa Rp 8.000.000) cocok. Delta: `TaxPolicyVersion` 50 → 100 di migration `BE-FIN-149` yang belum diterapkan. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). Migration `BE-FIN-149` diterapkan oleh pemilik (7 Desember 2026, `dotnet ef database update --no-build --configuration Release`: "Applying migration … Done."). **Belum terpenuhi:** UAT `JM-UAT-04`..`06`, `X.T5`/`X.T10`/`X.T11`/`X.T15`. [laporan](../task/report/backend/BE-FIN-154.md) |
+| 🟡 `BE-FIN-155` | **Status 🟡 (4 Desember 2026):** source selesai — `FinancePaymentTaxCorrectionService` baru dan endpoint `POST /payments/{id}/tax-deductions/{deductionId}/correction` (`FinancePayment:CorrectTax`, action baru). Hanya `PAID` dan baris pajak; pembalik (`IsReversal`, menunjuk asli) + pengganti (`RECALCULATE` mesin pajak untuk baris sistem, `MANUAL` DPP × tarif untuk baris ketik), bermasa asal dan beralasan 10–500; transfer bersih dan sisa utang tetap; `differenceAmount` dikembalikan; koreksi kedua 409 (service + unique DB); kejadian kode sementara `KOREKSI-POTONGAN-PAJAK` ditulis berstatus `HELD` (`FIN-OQ-151`); audit tanpa nama penerima. Kriteria 1–6 terpenuhi menurut review; penelusuran contoh kontrak cocok. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error; 6 warning NU1902/NU1903 `SixLabors.ImageSharp`, di luar task). **Belum terpenuhi:** UAT `JM-UAT-09`/`10`, `X.T13`/`X.T14`. [laporan](../task/report/backend/BE-FIN-155.md) |
+
+## Traceability REV-25
+
+| Requirement | Decision | Desain | Kontrak | Task backend | Task frontend | Bukti | Status |
+|---|---|---|---|---|---|---|---|
+| `FR-FIN-285` | `FIN-DEC-300` | `FIN-DES-143` | `FIN-VAL-327`, `328` | 🟡 `BE-FIN-150` ([laporan](../task/report/backend/BE-FIN-150.md)) | 🟡 `FE-FIN-108` ([laporan](../task/report/frontend/FE-FIN-108.md)) | `JM-UAT-01`..`03` | 🟡 Intake ada di source (4 Desember 2026); build, migration `BE-FIN-149`, dan UAT belum; layar `FE-FIN-108` ada di source (4 Desember 2026), uji manual belum |
+| `FR-FIN-286` | `FIN-DEC-300` | `FIN-DES-144` | API X | 🟡 `BE-FIN-150` ([laporan](../task/report/backend/BE-FIN-150.md)) | 🟡 `FE-FIN-108` ([laporan](../task/report/frontend/FE-FIN-108.md)) | `X.T1` | 🟡 Worker (mati secara bawaan) dan `POST /intake` ada di source (4 Desember 2026); `X.T1` belum; layar `FE-FIN-108` ada di source (4 Desember 2026), uji manual belum |
+| `FR-FIN-287` | `FIN-DEC-300` | `FIN-DES-150` | API X | 🟡 `BE-FIN-150` ([laporan](../task/report/backend/BE-FIN-150.md)) | 🟡 `FE-FIN-108` ([laporan](../task/report/frontend/FE-FIN-108.md)) | Verifikasi kontrak | 🟡 4 endpoint, resource `FinanceMedicalServicePayable`, dan penanda `ReadPayeeIdentity` ada (4 Desember 2026; nama tersamar kecuali berhak); UAT belum; layar `FE-FIN-108` ada di source (4 Desember 2026), uji manual belum |
+| `FR-FIN-288` | `FIN-DEC-122` | `FIN-DES-091`, `145` | `FIN-VAL-329`, `330` | 🟡 `BE-FIN-148` ([laporan](../task/report/backend/BE-FIN-148.md)), 🟡 `149` ([laporan](../task/report/backend/BE-FIN-149.md)), 🟡 `151` ([laporan](../task/report/backend/BE-FIN-151.md)) | — | `X.T15` | 🟡 Model, berkas migration, penulis `PENGAKUAN` (`BE-FIN-150`), dan saldo `UTANG-JASA-MEDIS` dari mutasi (`BE-FIN-151`), dan mutasi `PEMBAYARAN-DOKUMEN` (`BE-FIN-154`) ada di source (4 Desember 2026); build, penerapan migration, dan `X.T15` belum |
+| `FR-FIN-289` | `FIN-DEC-304` | `FIN-DES-146` | `FIN-VAL-317`, `318` | 🟡 `BE-FIN-154` ([laporan](../task/report/backend/BE-FIN-154.md)) | `FE-FIN-110` | `JM-UAT-04`, `06` | 🟡 Alokasi jasa medis (milik penerima, ≤ sisa, sebagian) ada di source (4 Desember 2026); build dan UAT belum |
+| `FR-FIN-290` | `MF-DEC-020` | `FIN-DES-147` | API X pratinjau | 🟡 `BE-FIN-152` ([laporan](../task/report/backend/BE-FIN-152.md)), 🟡 `154` ([laporan](../task/report/backend/BE-FIN-154.md)) | `FE-FIN-110` | `X.T6`, `X.T7`, `X.T10` | 🟡 Hitung lewat mesin Payroll dan pratinjau ada di source (4 Desember 2026; penelusuran `X.T6` Rp 300.000 dan `X.T7` cocok); penyimpanan dan pembekuan baris PPh 21 sistem ada (`BE-FIN-154`); build dan uji data belum |
+| `FR-FIN-291` | `MF-DEC-020` | `FIN-DES-147` | `FIN-VAL-319` | 🟡 `BE-FIN-152` ([laporan](../task/report/backend/BE-FIN-152.md)) | `FE-FIN-110` | `JM-UAT-05` | 🟡 422 `FIN_PAYEE_TAX_PROFILE_MISSING` ada di pratinjau (4 Desember 2026); penolakan draft `JM-UAT-05` ada di source (`BE-FIN-154`); UAT belum |
+| `FR-FIN-292` | `FIN-DEC-300` | `FIN-DES-146` | State X | 🟡 `BE-FIN-154` ([laporan](../task/report/backend/BE-FIN-154.md)) | — | `X.T11` | 🟡 Lunas: utang, status, mutasi `PEMBAYARAN-DOKUMEN`, kejadian `PEMBAYARAN-HUTANG-DOKTER`, masa pajak ada di source (4 Desember 2026); `X.T11` belum |
+| `FR-FIN-293` | `FIN-DEC-296` | `FIN-DES-148` | `FIN-VAL-321`, `322` | 🟡 `BE-FIN-148` ([laporan](../task/report/backend/BE-FIN-148.md)), 🟡 `153` ([laporan](../task/report/backend/BE-FIN-153.md)) | `FE-FIN-109` | `JM-UAT-07`, `08` | 🟡 Model dan validasi ada di source (4 Desember 2026): baris pajak ketik wajib DPP+tarif, nilai = DPP × tarif (penelusuran `JM-UAT-07` Rp 1.000.000, `JM-UAT-08` 400); build dan UAT data uji belum |
+| `FR-FIN-294` | `FIN-DEC-297` | `FIN-DES-149` | `FIN-VAL-323`..`326` | 🟡 `BE-FIN-148` ([laporan](../task/report/backend/BE-FIN-148.md)), 🟡 `155` ([laporan](../task/report/backend/BE-FIN-155.md)) | `FE-FIN-111` | `JM-UAT-09`, `10` | 🟡 Koreksi pembalik + pengganti ada di source (4 Desember 2026; penelusuran contoh Rp 450.000 → Rp 375.000, selisih Rp 75.000); kejadian ditahan `FIN-OQ-151`; build dan UAT belum |
+
+**Gap traceability.** Tidak ada requirement tanpa task. Bukti backend dipetakan ke verifikasi, bukan test otomatis.
+
+## Yang Sengaja TIDAK Dibuat
+
+| Hal | Alasan |
+|---|---|
+| Task penulisan test otomatis backend | `TEST_POLICY.md` |
+| Penanda tahap 1/2 otomatis | `FIN-DEC-304`, `POST-MVP` |
+| PPh 23 untuk penerima jasa medis berbadan | Medical Fee belum punya jenis penerima badan |
+| Register setoran pajak dan antarmuka pajak Accounting | Slice tersendiri (`FIN-DEC-295`, `FIN-DEC-294`) |

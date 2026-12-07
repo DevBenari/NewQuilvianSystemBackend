@@ -82,6 +82,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid? ApprovedBy { get; set; }
         public int DetailCount { get; set; }
         public int AdjustmentCount { get; set; }
+
+        /// <summary>
+        /// Jalur bayar yang ditetapkan saat periode disetujui: FINANCE_AP, PAYROLL, atau HELD (MDF-API-1.2, MDF-DES-027).
+        /// Null untuk hasil jasa yang belum disetujui atau data lama sebelum pemilahan jalur.
+        /// </summary>
+        public string? PaymentRoute { get; set; }
+
+        /// <summary>"Dibayar Finance", "Dibayar bersama gaji", atau "Ditahan"; null bila jalur belum ada.</summary>
+        public string? PaymentRouteLabel { get; set; }
+
+        /// <summary>Alasan jalur, contoh: "Pegawai per 31 Okt 2027; dibayar bersama gaji".</summary>
+        public string? PaymentRouteReason { get; set; }
+
+        /// <summary>Nomor payroll run yang memuat jasa ini, dibaca dari klaim Payroll (baca-saja); null bila belum diambil Payroll.</summary>
+        public string? PayrollRunNumber { get; set; }
+
         public Guid RowVersion { get; set; }
     }
 

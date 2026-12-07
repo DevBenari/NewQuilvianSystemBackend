@@ -170,3 +170,22 @@ oleh layar Tarif Lembur Payroll (PRL-DEC-42).
 | `PayrollTaxContributionRowResponse` | Response | `employeeNumber`, `employeeName`, `costCenterName`, `taxAmount`, `insuranceEmployeeAmount`, `source` (`TETAPAN_PROFIL`), `policyVersion` |
 
 Seluruh nominal pada respons di atas sensitif (lihat `data/data-dictionary.md`).
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+### Corporate / Payroll Management / Payroll Runs
+
+| Method | Path | Perubahan | Hak akses | Keadaan |
+|---|---|---|---|---|
+| `POST` | `/api/v1/corporate/payroll-management/payroll-runs/{id}/calculate` | Mengambil otomatis jasa tenaga medis pegawai sebelum menghitung. Respons ditambah `medicalFeeAutoClaim` { `claimedCount`, `claimedAmount`, `pendingWhilePathDisabledCount` }. Kode baru `422` bila komponen jasa medis tidak memenuhi syarat | `PayrollRun:Calculate` — tidak berubah | Diperbarui |
+
+### Penerimaan Jasa Medis (controller `PayrollMedicalFeeIntakeController`)
+
+| Method | Perubahan | Hak akses | Keadaan |
+|---|---|---|---|
+| `GET` daftar kandidat | `pathState` bertambah `HELD_NO_PAYROLL_PROFILE`, `FINANCE_AP_ROUTE`; `taxNote` dihapus dari respons | `PayrollMedicalFeeIntake:Read` | Diperbarui |
+| `POST` klaim | Menolak jalur `FINANCE_AP`; menerima penyerahan `Withdrawn` | `PayrollMedicalFeeIntake:Claim` | Diperbarui |

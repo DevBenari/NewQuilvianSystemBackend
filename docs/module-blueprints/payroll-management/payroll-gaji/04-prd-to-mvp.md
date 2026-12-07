@@ -410,3 +410,29 @@ Matriks lengkap, termasuk UAT-02b, 03, 05, 10, 15, 15b, dan 20, ada di
 | Pengesahan HRD atas metode tunjangan (PRL-DEC-13) dan rekap lembur baca-saja (PRL-DEC-42) | HRD | Menunggu pengesahan sebelum produksi | Tidak |
 | Sidebar ditata ulang ke 13 menu (DEC-PRL-017) | Pemilik | Butir baru ditambahkan ke kelompok yang ada | Tidak |
 | Persetujuan pemilik atas blueprint ini | Yasmin | — | **Terjawab** — disetujui Yasmin 2026-11-12 |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+Batas MVP dan urutan gelombang seluruh slice: `medical-fee/04-prd-to-mvp.md` bagian 9. Bagian Payroll = gelombang `MVP-J2`.
+
+| FR | Requirement yang dapat diuji | Disposisi |
+|---|---|---|
+| `FR-PGJ-062` | Hitung run mengambil otomatis semua kandidat `PAY-DES-002` dan membuat satu input `MFI-<nomor jasa>` per hasil jasa | `EXTEND` (`PayrollMedicalFeeIntakeService`) |
+| `FR-PGJ-063` | PPh 21 slip dihitung atas gaji + jasa pada masa yang sama | `EXISTING / REUSE` (mesin pajak run) |
+| `FR-PGJ-064` | Kandidat ada tetapi komponen `MEDICAL_SERVICE_FEE` tidak memenuhi syarat → perhitungan ditolak dengan pesan | `MISSING / NEW` |
+| `FR-PGJ-065` | Jasa berjalur `FINANCE_AP` tidak pernah terambil atau terklaim | `EXTEND` |
+| `FR-PGJ-066` | Jasa `HELD` terambil begitu profil payroll penerimanya aktif | `MISSING / NEW` |
+
+| UAT | Skenario | Hasil |
+|---|---|---|
+| `UAT-23` | Run November dihitung; jasa Oktober dr. Sari Rp 25.000.000 (`PAYROLL`) | Satu input jasa; PPh 21 atas Rp 40.000.000 |
+| `UAT-24` | Hitung ulang run yang sama | Tidak ada input jasa kedua |
+| `UAT-25` **Gagal** | Komponen `MEDICAL_SERVICE_FEE` bertanda tidak kena pajak | Hitung ditolak; pesan menyebut komponen |
+| `UAT-26` **Gagal** | Jasa dr. Budi (`FINANCE_AP`) diklaim manual | Ditolak; pesan "dibayar lewat Finance" |
+| `UAT-27` | Run dibatalkan lalu run baru dihitung | Jasa terambil di run baru |
+
+Definition of Done tambahan: `UAT-23`..`UAT-27` lulus; saklar menyala di lingkungan uji; komponen terverifikasi kena pajak.

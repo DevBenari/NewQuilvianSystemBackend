@@ -7725,3 +7725,170 @@ sebelum slice integrasi.
 | Alokasi invoice untuk baris BLM memakai `ReceivedQuantity` yang dibulatkan 2 desimal | `ReceivedQuantity` BLM berisi jumlah **sah**, jadi barang rusak tidak tertagih. Selisih pembulatan untuk satuan pecahan (contoh 1 PCS dari BOX isi 12 = 0,083 BOX) ditangani di slice multi-GR dengan satuan dasar. Tukar Faktur PO BLM tidak mungkin terjadi sebelum integrasi |
 | `BaseUomCode` dibandingkan sebagai teks | Dibandingkan setelah dipangkas dan diseragamkan huruf besar; BLM sebaiknya mengirim `MeasurementCode`, bukan nama (`FIN-OQ-141`) |
 | Panjang kolom kategori/alasan batal BLM belum diketahui | Panjang usulan adalah asumsi; dicek saat kontrak diterima |
+
+---
+
+## X. Amandemen 3 Desember 2026 (Revisi 24) — Utang dan pembayaran jasa tenaga medis bukan pegawai, potongan pajak ber-DPP
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — menunggu persetujuan pemilik |
+| Keputusan | `FIN-DEC-296`, `FIN-DEC-297`, `FIN-DEC-300`, `FIN-DEC-304`, `MF-DEC-019`, `MF-DEC-020` |
+| Desain | `FIN-DES-143`..`FIN-DES-150` |
+| Desain induk slice | `medical-fee/02-backend-architecture.md` bagian 11 (tabel kepemilikan data lintas modul, urutan migration) |
+| Alur | `medical-fee/flowcharts/jalur-bayar-jasa-tenaga-medis.md` (lintas modul) dan `flowcharts/06-alur-pembayaran-jasa-tenaga-medis.md` (di dalam Finance) |
+| Menutup | Kewajiban `FIN-DES-091`; `BE-FIN-021` mendapat penulis |
+| Dampak skema | 1 tabel baru (`FinMedicalServicePayableMovement`), 1 tabel diperbarui (`FinPaymentDeduction`). Migration `AddFinMedicalServicePayableMovementAndTaxDeductionDetail` (NOT GENERATED) |
+| Dampak runtime | 1 hosted service baru, **mati secara bawaan** |
+| Dampak hak akses | Resource baru `FinanceMedicalServicePayable` (`Read`, `Intake`); action baru `FinancePayment:CorrectTax` |
+
+### X.1 Keputusan desain
+
+| ID | Keputusan |
+|---|---|
+| `FIN-DES-143` | **Intake penyerahan jasa medis.** `FinanceMedicalServicePayableIntakeService` membaca `MdfFinanceHandoff` berstatus `Created` (**hanya** `Created`; `Withdrawn` tidak pernah dibaca). Per penyerahan, dalam satu transaksi: membuat `FinMedicalServicePayable` (`OUTSTANDING`, nilai = `GrossAmount`), satu `FinMedicalServicePayableItem`, mutasi `PENGAKUAN`, baris outbox `PENGAKUAN-HUTANG-DOKTER`, lalu memanggil `MedicalFeeHandoffService.AcknowledgeAsync` dengan `HandoffKey`. Data tidak sah (penerima tidak ditemukan, nilai ≤ 0) → `FailAsync` dengan alasan. Idempoten lewat unique `SourceMedicalServiceFeeId`: bila utang sudah ada, hanya ACK. Pemetaan jenis penerima: `Doctor` → `DOCTOR`, `Workforce` → `OTHER_PRACTITIONER` |
+| `FIN-DES-144` | **Pemicu intake.** Hosted service `FinanceMedicalServicePayableIntakeWorker` (selang 15 menit, `Finance:MedicalServicePayableIntake:Enabled = false` secara bawaan) **dan** tombol **Ambil Penyerahan** untuk petugas. Saklar baru boleh dinyalakan sesudah Medical Fee menjalankan pengalihan penyerahan lama (`MDF-DES-026`) |
+| `FIN-DES-145` | **Buku mutasi `FinMedicalServicePayableMovement`** (memenuhi `FIN-DES-091`), bentuk sama dengan `FinSupplierPayableMovement`. Setiap perubahan `OutstandingAmount` menulis satu mutasi di transaksi yang sama: `PENGAKUAN`, `PEMBAYARAN-DOKUMEN`, `PENYESUAIAN`. Snapshot saldo kelompok `UTANG-JASA-MEDIS` (`FIN-DEC-122`) dihitung dari mutasi sebagai posisi per tanggal, tidak lagi dari jumlah tabel |
+| `FIN-DES-146` | **Pembayaran `MEDICAL_SERVICE`.** Alokasi hanya ke utang jasa medis milik penerima pembayaran itu, nominal ≤ sisa utang, utang berstatus `OUTSTANDING`/`PARTIAL`; pembayaran sebagian diperbolehkan (`FIN-DEC-304`). Saat `PAID`: `PaidAmount`/`OutstandingAmount`/status utang diperbarui, mutasi `PEMBAYARAN-DOKUMEN` ditulis, dan kejadian `PEMBAYARAN-HUTANG-DOKTER` (kode yang sudah ada) dibentuk dengan pola yang sama seperti pembayaran supplier, termasuk porsi potongannya |
+| `FIN-DES-147` | **PPh 21 bukan pegawai dihitung sistem, tidak diketik.** `FinanceMedicalServiceTaxService` memanggil `PayrollTaxPolicyEngine` milik Payroll (PPh 21, kategori bukan pegawai) dengan versi Kebijakan PPh yang berlaku pada tanggal hitung, status NPWP penerima dari `PrlTax` (tidak ada → ditolak), dan — bila kebijakan memakai cara kumulatif — data tahun berjalan dari potongan PPh 21 sistem Finance atas penerima yang sama pada pembayaran `PAID`. Hasilnya **satu** baris potongan `PPH21` bertanda `IsSystemCalculated`, dihitung ulang setiap draft disimpan dan saat diajukan, lalu **dibekukan saat disetujui** beserta versi kebijakannya. Potongan lain (kasbon, KSO, iuran) tetap diketik petugas dan **tidak** mengurangi DPP (`MF-DEC-020`) |
+| `FIN-DES-148` | **Kolom pajak pada `FinPaymentDeduction`.** Jenis baru `PPH23`, `PPH4_2`. Setiap baris pajak menyimpan bruto, DPP, tarif efektif, versi kebijakan, rincian hitung, masa pajak (diisi saat `PAID` dari tanggal bayar). Baris pajak yang diketik petugas (supplier: `PPH23`, `PPH4_2`, `PPH21`) wajib DPP dan tarif, dengan nilai = DPP × tarif (dibulatkan ke rupiah) |
+| `FIN-DES-149` | **Koreksi Potongan Pajak (`FIN-DEC-297`).** Hanya pembayaran `PAID`, hanya baris jenis pajak, satu kali per baris. Membuat baris pembalik (nilai sama, `ReversalOfDeductionId` ke baris asli) dan baris pengganti (dihitung ulang sistem dari data terkini, atau diketik untuk baris yang memang diketik), keduanya bermasa pajak transaksi asal dan beralasan. **Tidak** mengubah transfer bersih maupun sisa utang: selisih uang diselesaikan petugas lewat koreksi utang yang sudah ada. Baris outbox koreksi ditulis, pengirimannya ditahan sampai `FIN-OQ-151` |
+| `FIN-DES-150` | **Hak akses dan menu.** Resource `FinanceMedicalServicePayable` (`Read`, `Intake`), action `FinancePayment:CorrectTax`. Butir menu **Utang Jasa Medis** di Keuangan › Transaksi A/P — mengubah keadaan "Jasa Medis di luar scope Finance" pada keputusan menu 1 Oktober 2026, karena `FIN-DEC-300` membuka pembayarannya |
+
+**Contoh pembayaran:** utang dr. Budi Juli 2027 Rp 20.000.000. Tanggal 5 Agustus petugas membayar
+Rp 12.000.000 dengan potongan kasbon Rp 1.000.000. Sistem menghitung PPh 21: DPP 50% × Rp 12.000.000 =
+Rp 6.000.000; dengan tarif lapisan pertama 5%, PPh 21 Rp 300.000. Transfer bersih = Rp 12.000.000 − Rp 300.000
+− Rp 1.000.000 = Rp 10.700.000. Sisa utang Rp 8.000.000 (potongan tidak mengurangi sisa utang).
+
+**Risiko yang harus diputuskan sebelum `MVP-J4`:** dengan cara hitung **per pembayaran**, memecah satu hak
+jasa menjadi dua pembayaran membuat tarif progresif dimulai dari lapisan terbawah dua kali, sehingga pajaknya
+lebih kecil. Cara **kumulatif** mencegahnya, tetapi membutuhkan data tahun berjalan yang lengkap. Pilihan cara
+hitung ada di Kebijakan PPh (`FIN-OQ-152`).
+
+### X.2 Class diagram
+
+```mermaid
+classDiagram
+    class FinMedicalServicePayable {
+        +Guid Id
+        +string PayableNumber
+        +Guid SourceMedicalServiceFeeId
+        +decimal OriginalAmount
+        +decimal OutstandingAmount
+        +decimal PaidAmount
+        +string Status
+    }
+    class FinMedicalServicePayableMovement {
+        +Guid Id
+        +Guid MedicalServicePayableId
+        +string MovementType
+        +decimal Amount
+        +decimal BalanceBefore
+        +decimal BalanceAfter
+        +DateOnly BusinessDate
+        +Guid? PaymentId
+    }
+    class FinPayment {
+        +Guid Id
+        +string PaymentType
+        +string Status
+        +decimal NetTransferAmount
+    }
+    class FinPaymentAllocation {
+        +Guid? MedicalServicePayableId
+        +decimal Amount
+    }
+    class FinPaymentDeduction {
+        +string DeductionType
+        +decimal Amount
+        +decimal? TaxableGrossAmount
+        +decimal? TaxBaseAmount
+        +decimal? TaxRatePercent
+        +string? TaxPolicyVersion
+        +bool IsSystemCalculated
+        +bool IsReversal
+        +Guid? ReversalOfDeductionId
+        +int? TaxPeriodYear
+        +int? TaxPeriodMonth
+    }
+    class FinanceMedicalServicePayableIntakeService
+    class FinanceMedicalServiceTaxService
+    class FinancePaymentService
+    class FinancePaymentTaxCorrectionService
+    FinMedicalServicePayable "1" --> "*" FinMedicalServicePayableMovement
+    FinMedicalServicePayable "1" --> "*" FinPaymentAllocation
+    FinPayment "1" --> "*" FinPaymentAllocation
+    FinPayment "1" --> "*" FinPaymentDeduction
+    FinPaymentDeduction "0..1" --> "0..1" FinPaymentDeduction : membalik
+    FinanceMedicalServicePayableIntakeService ..> FinMedicalServicePayable
+    FinancePaymentService ..> FinanceMedicalServiceTaxService
+    FinanceMedicalServiceTaxService ..> PayrollTaxPolicyEngine
+```
+
+### X.3 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi |
+|---|---|---|---|---|---|
+| `FinMedicalServicePayableMovement` | Baru | `Areas/Corporate/FinanceManagement/Payable/Models/FinMedicalServicePayableMovement.cs` | Buku mutasi utang jasa medis | — | — |
+| `FinPaymentDeduction` | Diperbarui | `.../Payable/Models/FinPaymentDeduction.cs` | Kolom pajak dan pembalik; konstanta jenis `PPH23`, `PPH4_2` | — | — |
+| `FinanceMedicalServicePayableIntakeService` | Baru | `.../Payable/Services/FinanceMedicalServicePayableIntakeService.cs` | `FIN-DES-143` | Worker, controller | Ya — satu per penyerahan |
+| `FinanceMedicalServicePayableIntakeWorker` | Baru | `.../Payable/Services/FinanceMedicalServicePayableIntakeWorker.cs` | Hosted service berselang; mati secara bawaan | `Program.cs` blok `runBackgroundJobs` | Lewat service intake |
+| `FinanceMedicalServicePayableService` | Baru | `.../Payable/Services/FinanceMedicalServicePayableService.cs` | Daftar, detail, mutasi, ringkasan penyerahan menunggu | Controller | Tidak (baca) |
+| `FinanceMedicalServiceTaxService` | Baru | `.../Payable/Services/FinanceMedicalServiceTaxService.cs` | `FIN-DES-147`; juga pratinjau tanpa simpan | `FinancePaymentService`, controller pembayaran | Tidak (baca) |
+| `FinancePaymentService` | Diperbarui | `.../Payable/Services/FinancePaymentService.cs` | Alokasi `MEDICAL_SERVICE`; potongan pajak sistem; validasi baris pajak ketik; pembekuan saat disetujui; pembaruan utang + mutasi + kejadian saat `PAID` | Controller pembayaran | Ya (yang sudah ada) |
+| `FinancePaymentTaxCorrectionService` | Baru | `.../Payable/Services/FinancePaymentTaxCorrectionService.cs` | `FIN-DES-149` | Controller pembayaran | Ya |
+| `FinanceMedicalServicePayablesController` | Baru | `.../Payable/Controllers/FinanceMedicalServicePayablesController.cs` | Endpoint utang jasa medis | — | — |
+| `FinancePaymentsController` | Diperbarui | `.../Payable/Controllers/FinancePaymentsController.cs` | Pratinjau pajak jasa medis; koreksi potongan | — | — |
+| `FinanceSubledgerSnapshotService` | Diperbarui | `.../AccountingIntegration/Services/FinanceSubledgerSnapshotService.cs` | `UTANG-JASA-MEDIS` dari mutasi (posisi per tanggal) | — | Yang sudah ada |
+| DTO | Diperbarui/Baru | `.../Payable/Dtos/` | Lihat kontrak API bagian X | — | — |
+| `FinMedicalServicePayableMovementConfiguration`, `FinPaymentDeductionConfiguration` | Baru / Diperbarui | Folder konfigurasi EF Finance yang sudah ada | FK `Restrict`, index, check | — | — |
+
+### X.4 Arsitektur folder
+
+```text
+Areas/Corporate/FinanceManagement/Payable/
+├── Controllers/
+│   ├── FinanceMedicalServicePayablesController.cs   Baru
+│   └── FinancePaymentsController.cs                 Diperbarui
+├── Dtos/  (DTO utang jasa medis, pratinjau pajak, koreksi)   Baru / Diperbarui
+├── Models/
+│   ├── FinMedicalServicePayableMovement.cs          Baru
+│   └── FinPaymentDeduction.cs                       Diperbarui
+└── Services/
+    ├── FinanceMedicalServicePayableIntakeService.cs Baru
+    ├── FinanceMedicalServicePayableIntakeWorker.cs  Baru
+    ├── FinanceMedicalServicePayableService.cs       Baru
+    ├── FinanceMedicalServiceTaxService.cs           Baru
+    ├── FinancePaymentService.cs                     Diperbarui
+    └── FinancePaymentTaxCorrectionService.cs        Baru
+```
+
+### X.5 Status model dan migration
+
+| Tabel | Status | Kolom berubah |
+|---|---|---|
+| `FinMedicalServicePayableMovement` | Baru | Seluruh kolom — `data/data-dictionary.md` bagian X |
+| `FinPaymentDeduction` | Diperbarui | `TaxableGrossAmount`, `TaxBaseAmount`, `TaxRatePercent`, `TaxPolicyVersion`, `TaxCalculationJson`, `IsSystemCalculated`, `IsReversal`, `ReversalOfDeductionId`, `TaxPeriodYear`, `TaxPeriodMonth`, `CorrectionReason`; check jenis ditambah `PPH23`, `PPH4_2` |
+| `FinMedicalServicePayable`, `FinMedicalServicePayableItem` | Sudah ada | Tidak ada kolom baru; mendapat penulis |
+
+Migration `AddFinMedicalServicePayableMovementAndTaxDeductionDetail`: urutan ke-4 slice (`medical-fee/02-backend-architecture.md` 11.8). Tanpa henti layanan (tabel baru, kolom nullable, dua kolom boolean ber-bawaan `false`). Data lama: nol baris buku mutasi (utang jasa medis kosong); potongan lama bernilai pajak null. Mundur: `Down` menghapus tabel dan kolom.
+
+### X.6 Data master dan konfigurasi awal
+
+| Hal | Isi | Jalur |
+|---|---|---|
+| `Finance:MedicalServicePayableIntake:Enabled` | `false` saat rilis; `true` sesudah pengalihan Medical Fee | `appsettings` per lingkungan |
+| `Finance:MedicalServicePayableIntake:IntervalMinutes` | `15` | `appsettings` |
+| Kebijakan PPh aktif | Formula bukan pegawai terisi (`NonEmployeeBasisPercent = 50`, cara hitung) | Payroll › Kebijakan › PPh |
+| Data pajak penerima (`PrlTax`) | Status NPWP setiap dokter mitra | HR/Payroll › Data Penggajian, tab Pajak |
+| Hak akses | `FinanceMedicalServicePayable:Read/Intake`, `FinancePayment:CorrectTax` ke peran Finance | Administrator › Akses Role |
+
+### X.7 Yang sengaja tidak dibuat
+
+| Dipertimbangkan | Alasan ditolak |
+|---|---|
+| Mesin PPh 21 di Finance | Melanggar "tidak ada mesin pajak kedua"; `PayrollTaxPolicyEngine` sudah menghitung bukan pegawai |
+| Petugas mengetik PPh 21 jasa medis | Rawan salah dan tidak tertelusur; sistem menghitung, koreksi lewat `FIN-DES-149` |
+| Koreksi potongan yang otomatis membuat utang tambahan | Menggerakkan uang diam-diam; selisih diputuskan petugas lewat koreksi utang |
+| Penanda tahap 1/2 | `FIN-DEC-304`, `POST-MVP` |
+| PPh 23 untuk penerima jasa medis berbadan | Medical Fee belum punya jenis penerima badan |

@@ -214,3 +214,25 @@ ujung-ke-ujung tetap milik Billing (`BIL-AT-231`..`248`); uji di bawah menjaga s
 
 Sembilan puluh uji untuk delapan puluh sembilan aturan. Yang berlebih adalah T-16 dan T-61 —
 keduanya menguji bahwa aturan berlaku **ke arah yang benar**, bukan sekadar menolak sesuatu.
+
+---
+
+## 14. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+`last_changed_in`: `MDF-TEST-1.2` · status `draft`.
+
+| ID | Aturan | Skenario | Hasil |
+|---|---|---|---|
+| T-108 | `MDF-DES-024` | Pegawai (status aktif, tipe berhak digaji) dengan profil payroll aktif | `PAYROLL`, tanpa penyerahan |
+| T-109 | `MDF-DES-024` | Pegawai tanpa profil payroll | `HELD`, alasan profil payroll |
+| T-110 | `MDF-DES-024` | Status kepegawaian `IsActiveEmployment = false` | `FINANCE_AP`, penyerahan `Created` |
+| T-111 | `MDF-DES-024` | Riwayat HR: pegawai per `PeriodEnd`, mitra hari ini | `PAYROLL` |
+| T-112 | 9.4 | Penerima tidak ditemukan | `HELD`; tidak ada penyerahan |
+| T-113 | 9.2 | Persetujuan periode dengan 3 jalur sekaligus | Satu transaksi; seluruh hasil jasa berjalur; ringkasan jalur benar |
+| T-114 | 9.6 | Pengalihan: `Created` milik pegawai | `Withdrawn`; hasil jasa `Approved` + jalur baru |
+| T-115 | 9.6 | Pengalihan: sudah ada utang Finance | `Dilewati`; status tidak berubah |
+| T-116 | 9.5 | Alasan < 10 karakter | `400` |
+| T-117 | `FR-MDF-J04` | `dryRun = true` | Tidak ada baris tersimpan, tidak ada audit |
+| T-118 | 9.8 | Kirim ulang penyerahan `Withdrawn` | `422` |
+| T-119 | 9.7 | `Withdrawn` tanpa `WithdrawReason` di database | Ditolak check constraint |
+| T-120 | Invariant 2 | Pengalihan dan intake Finance pada penyerahan yang sama hampir bersamaan | Tepat satu berhasil; yang lain gagal konkurensi dan tidak meninggalkan perubahan |

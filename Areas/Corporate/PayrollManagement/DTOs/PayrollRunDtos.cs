@@ -768,6 +768,13 @@ public sealed class PayrollRunDetailResponse : PayrollRunListItemResponse
     /// <summary>Sumber kompensasi yang berubah sesudah perhitungan terakhir (teks siap tampil); kosong bila NeedsRecalculation false. Aditif.</summary>
     public List<string> RecalculationReasons { get; set; } = new();
 
+    /// <summary>
+    /// Jasa tenaga medis pegawai yang diambil otomatis PADA PERHITUNGAN INI (PAY-DES-001, PAY-BE-26): jumlah, nilai, dan kandidat yang
+    /// menunggu karena saklar jalur Payroll mati. Hanya terisi pada respons POST calculate; null pada GET detail. Jasa yang sudah masuk run
+    /// tetap terlihat sebagai input variabel, dan peringatan saklar mati juga tersimpan pada peringatan run. Nominal sensitif. Aditif.
+    /// </summary>
+    public PayrollMedicalFeeAutoClaimResponse? MedicalFeeAutoClaim { get; set; }
+
     public string? Notes { get; set; }
     public DateTime PeriodStartDate { get; set; }
     public DateTime PeriodEndDate { get; set; }

@@ -68,14 +68,17 @@ public sealed class PayrollPolicyOptions
     public bool AllowPartialFinanceHandoff { get; set; } = false;
 
     /// <summary>
-    /// NEEDS CONFIRMATION (jalur honor dokter). Bila false, jasa medis HANYA dibayar lewat Finance AP (perilaku Medical Fee saat ini)
-    /// dan intake Payroll menolak klaim sumber. Aktifkan hanya setelah pemilik kebijakan menetapkan jalur PAYROLL.
+    /// Jalur PAYROLL jasa tenaga medis pegawai (PRL-DEC-51, disetujui 3 Desember 2026). Bila true, perhitungan run mengambil otomatis jasa
+    /// berjalur PAYROLL/HELD milik penerima run, dan klaim manual diizinkan. Bila false (pemutus darurat, PAY-DES-004), tidak ada yang
+    /// diambil; jasa pegawai menunggu dan run memberi peringatan jumlahnya. Bawaan false: dinyalakan per lingkungan lewat konfigurasi
+    /// Payroll:Policy:MedicalFeePayrollPathEnabled SESUDAH migration jalur Medical Fee diterapkan, Alihkan Jasa Pegawai ke Payroll dijalankan,
+    /// dan komponen <see cref="MedicalFeeComponentCode"/> aktif serta kena pajak (urutan MDF-DES-026, PAY-BE-27).
     /// </summary>
     public bool MedicalFeePayrollPathEnabled { get; set; } = false;
 
     /// <summary>
-    /// Kode komponen penggajian (Data Induk &gt; Komponen Penggajian, tipe Earning) yang dipakai untuk jasa medis yang dibayar lewat
-    /// slip. Wajib ada dan aktif sebelum jalur PAYROLL dipakai.
+    /// Kode komponen penggajian (Data Induk &gt; Komponen Penggajian) untuk jasa medis yang dibayar lewat slip. Wajib ada, aktif, bertipe
+    /// Earning, dan kena pajak (IsTaxable) sebelum jalur PAYROLL dipakai; bila tidak, perhitungan run yang punya kandidat ditolak 422.
     /// </summary>
     public string MedicalFeeComponentCode { get; set; } = "MEDICAL_SERVICE_FEE";
 

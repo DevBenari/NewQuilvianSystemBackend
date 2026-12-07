@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
@@ -17,15 +18,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     /// </summary>
     public class MedicalFeePeriodService
     {
+        // Status klaim Payroll yang tidak lagi aktif; sama dengan PayrollMedicalFeeIntakeService (dipakai untuk nomor run, MDF-DES-027).
+        private const string PayrollClaimCancelledStatus = "Cancelled";
+        private const string PayrollClaimRejectedStatus = "Rejected";
+
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<MedicalFeePeriodService> _logger;
+        private readonly MedicalFeePaymentRouteResolver _paymentRouteResolver;
 
         public MedicalFeePeriodService(
             ApplicationDbContext dbContext,
-            ILogger<MedicalFeePeriodService> logger)
+            ILogger<MedicalFeePeriodService> logger,
+            MedicalFeePaymentRouteResolver paymentRouteResolver)
         {
             _dbContext = dbContext;
             _logger = logger;
+            _paymentRouteResolver = paymentRouteResolver;
         }
 
         // =====================================================================
@@ -198,6 +206,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 .GroupBy(u => u.Reason)
                 .ToDictionary(g => g.Key, g => g.Count());
 
+            var paymentRouteSummary = BuildPaymentRouteSummary(serviceFees);
+
             return new FeePeriodDetailResponse
             {
                 Id = period.Id,
@@ -220,8 +230,29 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 FinalTotal = finalTotal,
                 UnresolvedCount = unresolvedList.Count,
                 UnresolvedByReason = unresolvedByReason,
+                PaymentRouteSummary = paymentRouteSummary,
                 RowVersion = period.RowVersion
             };
+        }
+
+        /// <summary>
+        /// Ringkasan jumlah dan nilai akhir hasil jasa per jalur bayar (MDF-API-1.2). Hasil jasa tanpa jalur (belum disetujui)
+        /// tidak dihitung. Urutan tetap: Dibayar Finance, Dibayar bersama gaji, Ditahan.
+        /// </summary>
+        private static List<FeePeriodPaymentRouteSummaryResponse> BuildPaymentRouteSummary(IEnumerable<MdfServiceFee> serviceFees)
+        {
+            return serviceFees
+                .Where(sf => !string.IsNullOrEmpty(sf.PaymentRoute))
+                .GroupBy(sf => sf.PaymentRoute!)
+                .Select(g => new FeePeriodPaymentRouteSummaryResponse
+                {
+                    Route = g.Key,
+                    RouteLabel = MdfPaymentRoutes.Labels.TryGetValue(g.Key, out var label) ? label : g.Key,
+                    Count = g.Count(),
+                    Amount = g.Sum(sf => sf.FinalAmount)
+                })
+                .OrderBy(s => s.Route == MdfPaymentRoutes.FinanceAp ? 0 : s.Route == MdfPaymentRoutes.Payroll ? 1 : 2)
+                .ToList();
         }
 
         // =====================================================================
@@ -503,6 +534,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         /// <summary>
         /// Menyetujui periode kalkulasi: Verified -> Approved (MDF-DES-017, MDF-STATE-1.0 §1).
         /// Menerapkan kontrol Maker-Checker: ApprovedBy wajib berbeda dari VerifiedBy.
+        /// Menetapkan jalur bayar setiap hasil jasa per tanggal akhir periode (MDF-DES-022, MDF-STATE-1.2 §7.1):
+        /// FINANCE_AP → penyerahan Created + HandedOff (perilaku lama); PAYROLL/HELD → tetap Approved tanpa penyerahan
+        /// (MDF-DES-023). Seluruhnya dalam satu transaksi; hasil jasa yang gagal mendapat jalur membatalkan persetujuan (MDF-VAL-1.2 9.2).
         /// </summary>
         public async Task<FeePeriodDetailResponse> ApprovePeriodAsync(
             Guid id,
@@ -544,11 +578,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     .Where(sf => sf.PeriodId == id && !sf.IsDelete)
                     .ToListAsync(ct);
 
+                // MDF-DES-022/024: jalur bayar ditetapkan sekali, dari data HR per tanggal akhir periode (bukan per hari ini).
+                var routes = await _paymentRouteResolver.ResolveAsync(fees, period.PeriodEnd, ct);
+
                 foreach (var sf in fees)
                 {
                     if (sf.VerifiedBy.HasValue && sf.VerifiedBy.Value == userId)
                     {
                         throw new InvalidOperationException($"Penyetuju (ApprovedBy) tidak boleh sama dengan pemverifikasi (VerifiedBy) pada hasil jasa penerima '{sf.FeeNumber}' — pelanggaran aturan Maker-Checker (MDF-DES-017, T-59).");
+                    }
+
+                    // MDF-VAL-1.2 9.2: setiap hasil jasa yang disetujui wajib berjalur dan beralasan; bila tidak, seluruh persetujuan batal.
+                    if (!routes.TryGetValue(sf.Id, out var route)
+                        || !MdfPaymentRoutes.IsKnown(route.PaymentRoute)
+                        || string.IsNullOrWhiteSpace(route.Reason))
+                    {
+                        throw new MedicalFeePaymentRouteException(
+                            $"Jalur bayar hasil jasa '{sf.FeeNumber}' gagal ditentukan. Persetujuan periode dibatalkan seluruhnya; hubungi tim IT.");
                     }
 
                     sf.Status = MdfServiceFeeStatuses.Approved;
@@ -557,6 +603,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     sf.RowVersion = Guid.NewGuid();
                     sf.UpdateBy = userId;
                     sf.UpdateDateTime = now;
+                    route.ApplyTo(sf, now);
+
+                    // MDF-DES-023, MDF-VAL-1.2 9.3: hanya jalur FINANCE_AP yang diserahkan ke Finance.
+                    // PAYROLL dan HELD tetap Approved tanpa baris penyerahan; Payroll mengambilnya sendiri (PRL-DEC-53).
+                    if (route.PaymentRoute != MdfPaymentRoutes.FinanceAp)
+                    {
+                        continue;
+                    }
 
                     // MDF-DES-018, T-71, T-78, MDF-STATE-1.0 §1 & §2:
                     // Penyerahan ke Finance dibuat di transaksi yang sama persis dengan persetujuan periode.
@@ -593,8 +647,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 await _dbContext.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
 
-                _logger.LogInformation("Periode kalkulasi '{PeriodCode}' (ID: {PeriodId}) disetujui oleh user '{UserId}'.",
-                    period.PeriodCode, period.Id, userId);
+                _logger.LogInformation(
+                    "Periode kalkulasi '{PeriodCode}' (ID: {PeriodId}) disetujui oleh user '{UserId}'. Jalur: FINANCE_AP {FinanceApCount}, PAYROLL {PayrollCount}, HELD {HeldCount}.",
+                    period.PeriodCode, period.Id, userId,
+                    fees.Count(f => f.PaymentRoute == MdfPaymentRoutes.FinanceAp),
+                    fees.Count(f => f.PaymentRoute == MdfPaymentRoutes.Payroll),
+                    fees.Count(f => f.PaymentRoute == MdfPaymentRoutes.Held));
 
                 return await GetByIdAsync(id, ct);
             }
@@ -802,11 +860,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     ApprovedBy = sf.ApprovedBy,
                     DetailCount = _dbContext.MdfServiceFeeDetails.Count(d => d.ServiceFeeId == sf.Id && !d.IsDelete),
                     AdjustmentCount = _dbContext.MdfServiceFeeAdjustments.Count(a => a.ServiceFeeId == sf.Id && !a.IsDelete),
+                    PaymentRoute = sf.PaymentRoute,
+                    PaymentRouteReason = sf.PaymentRouteReason,
                     RowVersion = sf.RowVersion
                 })
                 .ToListAsync(ct);
 
             await EnrichPayeeNamesAsync(items, ct);
+            await EnrichPaymentRoutesAsync(items, ct);
 
             return new PagedResult<ServiceFeeHeaderResponse>
             {
@@ -864,11 +925,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 ApprovedBy = sf.ApprovedBy,
                 DetailCount = await _dbContext.MdfServiceFeeDetails.CountAsync(d => d.ServiceFeeId == sf.Id && !d.IsDelete, ct),
                 AdjustmentCount = await _dbContext.MdfServiceFeeAdjustments.CountAsync(a => a.ServiceFeeId == sf.Id && !a.IsDelete, ct),
+                PaymentRoute = sf.PaymentRoute,
+                PaymentRouteReason = sf.PaymentRouteReason,
                 RowVersion = sf.RowVersion
             };
 
             var list = new List<ServiceFeeHeaderResponse> { response };
             await EnrichPayeeNamesAsync(list, ct);
+            await EnrichPaymentRoutesAsync(list, ct);
             return response;
         }
 
@@ -1152,6 +1216,51 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 {
                     item.PayeeName = "-";
                 }
+            }
+        }
+
+        /// <summary>
+        /// Melengkapi label jalur bayar dan nomor payroll run yang memuat setiap hasil jasa (MDF-DES-027).
+        /// Nomor run dibaca dari klaim Payroll (PrlPayrollVariableInput, SourceType = MdfServiceFee) secara baca-saja, dengan
+        /// syarat klaim aktif yang sama persis dengan PayrollMedicalFeeIntakeService: tidak dihapus, bukan Cancelled/Rejected.
+        /// </summary>
+        private async Task EnrichPaymentRoutesAsync(List<ServiceFeeHeaderResponse> items, CancellationToken ct)
+        {
+            if (items == null || items.Count == 0)
+                return;
+
+            var feeIds = items.Select(i => i.Id).Distinct().ToList();
+            var claims = await _dbContext.PrlPayrollVariableInputs
+                .AsNoTracking()
+                .Where(x => !x.IsDelete
+                    && x.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                    && x.SourceId != null
+                    && feeIds.Contains(x.SourceId.Value)
+                    && x.InputStatus != PayrollClaimCancelledStatus
+                    && x.InputStatus != PayrollClaimRejectedStatus
+                    && x.PayrollRunEmployee != null
+                    && x.PayrollRunEmployee.PayrollRun != null)
+                .Select(x => new
+                {
+                    ServiceFeeId = x.SourceId!.Value,
+                    x.CreateDateTime,
+                    RunNumber = x.PayrollRunEmployee!.PayrollRun!.RunNumber
+                })
+                .ToListAsync(ct);
+
+            // Indeks unik Payroll menjaga satu klaim aktif per hasil jasa; bila tetap ada lebih dari satu, pakai yang terbaru.
+            var runNumbers = claims
+                .GroupBy(c => c.ServiceFeeId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.CreateDateTime).First().RunNumber);
+
+            foreach (var item in items)
+            {
+                item.PaymentRouteLabel = item.PaymentRoute is not null && MdfPaymentRoutes.Labels.TryGetValue(item.PaymentRoute, out var label)
+                    ? label
+                    : null;
+                item.PayrollRunNumber = runNumbers.TryGetValue(item.Id, out var runNumber) && !string.IsNullOrWhiteSpace(runNumber)
+                    ? runNumber
+                    : null;
             }
         }
     }
