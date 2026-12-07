@@ -600,6 +600,8 @@ try
     // crm-membership: konfirmasi pelunasan iuran dari Billing (satu-satunya pintu aktivasi setelah bayar).
     builder.Services.AddScoped<PatientMembershipFeeLinkService>();
     builder.Services.AddScoped<PatientMembershipService>();
+    // crm-membership BE-CRM-031 — Rekap Iuran Membership (baca saja, INV-15).
+    builder.Services.AddScoped<PatientMembershipFeeRecapService>();
     // rawat-jalan Amendment RP (BE-RJP-005) — konfigurasi Reservasi Pasien Prioritas.
     builder.Services.Configure<PriorityReservationOptions>(
         builder.Configuration.GetSection(PriorityReservationOptions.SectionName));
@@ -1047,6 +1049,11 @@ try
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
     builder.Services.AddScoped<CategoryTypeService>();
+    // Barang medis & barang umum: tabel terpisah dari obat (permintaan analis 2026-12-04).
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItem>>();
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItem>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItemCategory>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItemCategory>>();
     builder.Services.AddScoped<ManufacturerService>();
     // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
     builder.Services.AddScoped<UnitCostTariffService>();

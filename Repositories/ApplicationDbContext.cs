@@ -1058,6 +1058,10 @@ namespace QuilvianSystemBackend.Repositories
         // migrasi oleh pihak berwenang (rencana: docs/module-blueprints/logistik/master-inventory-finishing).
         public DbSet<MstGeneric> MstGenerics { get; set; }
         public DbSet<MstCategoryType> MstCategoryTypes { get; set; }
+        public DbSet<MstMedicalItem> MstMedicalItems { get; set; }
+        public DbSet<MstGeneralItem> MstGeneralItems { get; set; }
+        public DbSet<MstMedicalItemCategory> MstMedicalItemCategories { get; set; }
+        public DbSet<MstGeneralItemCategory> MstGeneralItemCategories { get; set; }
         public DbSet<MstManufacturer> MstManufacturers { get; set; }
         public DbSet<MstDosageForm> MstDosageForms { get; set; }
         public DbSet<MstCompoundingInstruction> MstCompoundingInstructions { get; set; }

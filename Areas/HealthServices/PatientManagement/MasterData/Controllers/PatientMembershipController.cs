@@ -43,19 +43,43 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
         private readonly PatientMembershipStatusResolver _statusResolver;
         private readonly PatientMembershipService _membershipService;
         private readonly IMembershipFeeChargePort _feeChargePort;
+        private readonly PatientMembershipFeeRecapService _feeRecapService;
 
         public PatientMembershipController(
             ApplicationDbContext dbContext,
             LoggerService loggerService,
             PatientMembershipStatusResolver statusResolver,
             PatientMembershipService membershipService,
-            IMembershipFeeChargePort feeChargePort)
+            IMembershipFeeChargePort feeChargePort,
+            PatientMembershipFeeRecapService feeRecapService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
             _statusResolver = statusResolver;
             _membershipService = membershipService;
             _feeChargePort = feeChargePort;
+            _feeRecapService = feeRecapService;
+        }
+
+        // crm-membership BE-CRM-031: pilihan filter Rekap Iuran Membership (CRM-DEC-036, 038).
+        [HttpGet("admin/fee-recap/filters/metadata")]
+        [ProducesResponseType(typeof(ApiResponse<PatientMembershipFeeRecapMetadataResponse>), StatusCodes.Status200OK)]
+        [AccessAction(
+            "ReadFeeRecap",
+            "Read Membership Fee Recap",
+            Description = "Melihat dan mengunduh rekap iuran membership",
+            AccessType = AccessTypes.Read,
+            SortOrder = 7
+        )]
+        [AccessPermission("PatientMembership", "ReadFeeRecap")]
+        public async Task<IActionResult> GetFeeRecapFilterMetadata(CancellationToken cancellationToken = default)
+        {
+            var result = await _feeRecapService.GetMetadataAsync(cancellationToken);
+
+            return Ok(ApiResponse<PatientMembershipFeeRecapMetadataResponse>.Ok(
+                result,
+                "Metadata filter rekap iuran membership berhasil diambil."
+            ));
         }
 
         [HttpGet("filters/metadata")]
@@ -572,6 +596,97 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
             }
 
             return Ok(ApiResponse<PatientActiveMembershipResponse>.Ok(data, "Status member pasien berhasil diambil."));
+        }
+
+        // crm-membership BE-CRM-031: rekap satu baris per pendaftaran beriuran, dengan total seluruh baris yang cocok filter.
+        [HttpGet("admin/fee-recap")]
+        [ProducesResponseType(typeof(ApiResponse<PatientMembershipFeeRecapPageResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction(
+            "ReadFeeRecap",
+            "Read Membership Fee Recap",
+            Description = "Melihat dan mengunduh rekap iuran membership",
+            AccessType = AccessTypes.Read,
+            SortOrder = 7
+        )]
+        [AccessPermission("PatientMembership", "ReadFeeRecap")]
+        public async Task<IActionResult> GetFeeRecap(
+            [FromQuery] PatientMembershipFeeRecapQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _feeRecapService.GetRecapAsync(query, cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                return StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message!));
+            }
+
+            return Ok(ApiResponse<PatientMembershipFeeRecapPageResponse>.Ok(
+                result.Data!,
+                "Rekap iuran membership berhasil diambil."
+            ));
+        }
+
+        // crm-membership BE-CRM-031: rincian pembayaran satu pendaftaran, tanpa data kasir (CRM-DEC-048).
+        [HttpGet("admin/fee-recap/{membershipId:guid}/payments")]
+        [ProducesResponseType(typeof(ApiResponse<List<PatientMembershipFeePaymentResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction(
+            "ReadFeeRecap",
+            "Read Membership Fee Recap",
+            Description = "Melihat dan mengunduh rekap iuran membership",
+            AccessType = AccessTypes.Read,
+            SortOrder = 7
+        )]
+        [AccessPermission("PatientMembership", "ReadFeeRecap")]
+        public async Task<IActionResult> GetFeeRecapPayments(
+            Guid membershipId,
+            CancellationToken cancellationToken = default)
+        {
+            var data = await _feeRecapService.GetPaymentsAsync(membershipId, cancellationToken);
+
+            if (data == null)
+            {
+                return NotFound(ApiResponse<object>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Membership tidak ditemukan atau bukan pendaftaran beriuran."));
+            }
+
+            return Ok(ApiResponse<List<PatientMembershipFeePaymentResponse>>.Ok(
+                data,
+                "Rincian pembayaran iuran membership berhasil diambil."
+            ));
+        }
+
+        // crm-membership BE-CRM-032: unduh Excel rekap sesuai filter aktif (tanpa paging), tercatat di audit.
+        [HttpGet("admin/fee-recap/export")]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, PatientMembershipFeeRecapWorkbook.ContentType)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+        [AccessAction(
+            "ReadFeeRecap",
+            "Read Membership Fee Recap",
+            Description = "Melihat dan mengunduh rekap iuran membership",
+            AccessType = AccessTypes.Read,
+            SortOrder = 7
+        )]
+        [AccessPermission("PatientMembership", "ReadFeeRecap")]
+        public async Task<IActionResult> ExportFeeRecap(
+            [FromQuery] PatientMembershipFeeRecapQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var actorName =
+                User.FindFirstValue("username") ??
+                User.FindFirstValue(ClaimTypes.Name) ??
+                User.Identity?.Name;
+            var result = await _feeRecapService.ExportAsync(query, GetCurrentUserId(), actorName, cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                return StatusCode(result.StatusCode, ApiResponse<object>.Fail(result.StatusCode, result.Message!));
+            }
+
+            return File(result.Data!.Content, PatientMembershipFeeRecapWorkbook.ContentType, result.Data.FileName);
         }
 
         // Gagal: kode dan pesan dari service. Berhasil: detail membership yang terdampak.
