@@ -41,3 +41,15 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **TIDAK SIAP OPERASIONAL (P1 data)** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — penyebab 0 pilihan cuti
+
+Penelusuran `LeaveRequestService.GetBalanceOptionsAsync` dan pembacaan baca-saja DB `QuilvianNewDevHamzah` memastikan ini **bukan defect source**: pilihan berasal dari `WfpLeaveBalance` milik pegawai ditambah jenis cuti tanpa potong saldo yang punya kebijakan. Di DB dev saat ini:
+
+| Data | Isi |
+|---|---|
+| `MstLeaveType` | 1 baris placeholder `LEG_DEFAULT` "Legacy Leave Default" |
+| `MstLeavePolicy` | 0 baris |
+| `WfpLeaveBalance` | 0 baris untuk **seluruh** pegawai |
+
+Akibatnya tidak ada pegawai mana pun yang dapat mengajukan cuti. Langkah Bagian SDM (keputusan `K-03`, tidak boleh dikarang agent): isi jenis cuti (mis. Cuti Tahunan, Sakit, Melahirkan), kebijakan + periode hak 2026, lalu jalankan alokasi/akrual saldo resmi; setelah itu ulangi submit nyata → riwayat → batal. Status menu tetap **TIDAK SIAP OPERASIONAL (P1 data)**. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 10.
+

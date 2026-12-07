@@ -41,3 +41,7 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **LULUS TERBATAS** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — footer ponsel (ESS-P4-006)
+
+Pengukuran 375×812 sebelum perbaikan: footer `position: fixed` setinggi 118 px (±15 % layar). Pada posisi gulir paling bawah konten terakhir sudah tidak tertutup (ruang aman 136 px), tetapi selama digulir footer menimpa kartu dan tombol. Perbaikan frontend: pada lebar ≤767,98 px footer ikut alur halaman di bawah konten dan ruang aman turun ke 16 px; desktop/tablet tetap memakai footer melayang. Hasil uji ulang ada di `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 10.
+

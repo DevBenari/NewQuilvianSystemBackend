@@ -15,17 +15,17 @@ basis_source_frontend: "f96b101df257380831ec5a5dc2b06dfbe5761ad1 (QuilvianDevV2)
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-024-01` | `ISS-HRD-024-01` | Fail-fast konfigurasi scheduler dan isi aktor sistem lingkungan | BE + konfigurasi | 1 | `BE-HRD-474` | 🟡 SEBAGIAN — source dapat dikerjakan; konfigurasi menunggu K-01 | — |
-| `FIX-HRD-024-02` | `ISS-HRD-024-02` | Bersihkan query saat membuka Cuti Saya | FE | 1 | `FE-HRD-424` | BELUM DIKERJAKAN | — |
-| `FIX-HRD-024-03` | `ISS-HRD-024-03` | Siapkan dan petakan Attendance Location | Data aplikasi | 1 | — | ⛔ TERBLOKIR — menunggu K-02 | — |
+| `FIX-HRD-024-01` | `ISS-HRD-024-01` | Fail-fast konfigurasi scheduler dan isi aktor sistem lingkungan | BE + konfigurasi | 1 | `BE-HRD-474` | 🟡 SEBAGIAN — source + build ✅ (7 Des, belum commit); runtime & nilai K-01 menunggu | §10 M3 |
+| `FIX-HRD-024-02` | `ISS-HRD-024-02` | Bersihkan query saat membuka Cuti Saya | FE | 1 | `FE-HRD-424` | ✅ SELESAI — commit `c774051c1`, uji live 9/9 | §10 M1 |
+| `FIX-HRD-024-03` | `ISS-HRD-024-03` | Siapkan dan petakan Attendance Location | BE + data penempatan | 1 | — | 🟡 SEBAGIAN — akar kode diperbaiki (7 Des, belum commit); 24 pegawai menunggu data penempatan/unit | §10 M2 |
 | `FIX-HRD-024-04` | `ISS-HRD-024-04` | Siapkan tipe, entitlement, dan saldo cuti | Data aplikasi | 1 | — | ⛔ TERBLOKIR — menunggu K-03 | — |
 | `FIX-HRD-024-05` | `ISS-HRD-024-05` | Buka siklus appraisal UAT | Data aplikasi | 2 | — | ⛔ TERBLOKIR — menunggu K-04 | — |
 | `FIX-HRD-024-06` | `ISS-HRD-024-06` | Buka sesi pelatihan UAT | Data aplikasi | 2 | — | ⛔ TERBLOKIR — menunggu K-05 | — |
-| `FIX-HRD-024-07` | `ISS-HRD-024-07` | Ubah footer ponsel menjadi non-overlay | FE | 3 | `FE-HRD-425` | BELUM DIKERJAKAN | — |
+| `FIX-HRD-024-07` | `ISS-HRD-024-07` | Ubah footer ponsel menjadi non-overlay | FE | 3 | `FE-HRD-425` | ✅ SELESAI source (7 Des, belum commit) — uji live 11/11 | §10 M4 |
 | `FIX-HRD-024-08` | `ISS-HRD-024-08` | Sediakan akun klinis non-admin berdasarkan jabatan sah dan uji lima menu | Hak akses + testing | 1 | — | ⛔ TERBLOKIR — menunggu K-06 | — |
 | `FIX-HRD-024-09` | `ISS-HRD-024-09` | Putuskan scope COB; repair keamanan sebelum aktivasi | BE + FE + produk | 2 | — | ⛔ TERBLOKIR — menunggu K-07 | — |
 
-**Ringkasan: 0 dari 9 perbaikan selesai; 1 sebagian; 5 menunggu keputusan kebijakan/data; 3 dapat mulai dari source.**
+**Ringkasan (diperbarui 7 Desember 2026, putaran 2): 2 dari 9 perbaikan selesai (`FIX-02`, `FIX-07`); 2 sebagian (`FIX-01`, `FIX-03` — source selesai, sisa konfigurasi/data); 5 menunggu keputusan kebijakan/data (`FIX-04`–`06`, `08`, `09`).**
 
 ## 2. Solusi terpilih per temuan
 
@@ -290,4 +290,69 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-07 | Rencana dibuat; perbaikan source disetujui oleh instruksi pengguna, keputusan data/kebijakan tetap ditahan agar tidak dikarang | `diagnose-module-issue` |
+| 2026-12-07 | Putaran 2: verifikasi `FIX-02`, implementasi source `FIX-01`, `FIX-03` (akar kode baru), `FIX-07`; uji ulang di bagian 10 | Claude — `quilvian-plan-repair` |
+
+## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
+
+Pemicu: instruksi pengguna 7 Desember 2026 "baca semua dokumen `layanan-mandiri-sdm`, bila ada masalah perbaiki langsung". Tidak ada commit, migration, maupun penulisan database; pembacaan DB dev hanya `SELECT` dalam sesi read-only.
+
+### 10.1 Register putaran 2
+
+| No | Masalah (yang terlihat) | Prioritas | Perbaikan | Status |
+| --- | --- | :---: | --- | :---: |
+| M1 (`FIX-02`) | Dari `?form=baru`, **Cuti Saya** tetap di formulir | P1 | Sudah diperbaiki commit `c774051c1` (`resolveProfileMenuNavigation` → `router.replace`); putaran ini hanya uji ulang | ✅ |
+| M2 (`FIX-03`) | Presensi Saya: "Lokasi absensi belum tersedia" | P1 | Rumah sakit penempatan diturunkan dari unit/departemen di layanan presensi mandiri + pesan peringatan yang menyebut data penempatan | ✅ source · ⏳ data 24 pegawai |
+| M3 (`FIX-01`) | Attendance Scheduler gagal berulang (aktor sistem kosong) | P0 | Worker memvalidasi aktor; tanpa aktor valid tidak membuat/mengambil job otomatis, log kritis sekali | ✅ source · ⏳ nilai K-01 |
+| M4 (`FIX-07`) | Footer ponsel melayang menutupi konten | P4 | ≤767,98 px footer ikut alur halaman; ruang aman turun ke 16 px | ✅ |
+| M5 (`FIX-04`–`06`) | Cuti 0 pilihan, appraisal 404, kelas pelatihan kosong | P1–P2 | Tetap data/kebijakan (K-03–K-05); bukti DB dicatat di 10.2 | ⛔ |
+
+### 10.2 Rincian
+
+**M1 — Navigasi Cuti Saya.** Skrip regresi asli (`ssp-1204-04-regresi-cuti.mjs`, disalin sebagai `ess-1207-01-regresi-cuti.mjs`) dan diagnosis `ess-1207-diag-cuti*.mjs` dijalankan terhadap dev server pengguna `:3000` yang sudah memuat `c774051c1`. Riwayat URL menunjukkan `replaceState /self-services/human-resource/leave` lalu judul **Cuti Saya**.
+
+**M2 — Lokasi presensi (akar kode).**
+
+- **Bukti (baca-saja DB dev):** `MstAttendanceLocation` berisi satu lokasi aktif `ATT-MMC-001` (RS `SITE-MMC-001`, unit kosong, mobile, radius 100 m). Penempatan utama Novi `48c50d87…` berisi `HospitalSiteId`, `OrganizationUnitId`, `WorkLocationId` = null. Dari 79 penempatan aktif, 69 tanpa rumah sakit; dari 69 itu, 40 departemennya hanya punya unit di satu rumah sakit, 29 departemennya belum dipetakan ke unit mana pun.
+- **Penyebab:** `AttendanceSelfServiceCaptureService.BuildAllowedLocationQuery` hanya membaca `context.HospitalSiteId`; penempatan dari `EmployeeController` (create `:1165`, sinkron update `:2275`) diisi departemen + jabatan saja, sehingga cabang `Where(x => false)` dipakai. Sudah ada di HEAD.
+- **Contoh di rumah sakit:** perawat Instalasi Rawat Inap berdiri di lobi RS (di dalam radius 100 m) tetapi tombol **Absen Masuk** tidak pernah aktif.
+- **Perbaikan:** `ResolveEffectiveHospitalSiteIdAsync` — rumah sakit penempatan → rumah sakit unit penempatan → rumah sakit unit-unit aktif departemen bila tunggal. Dipakai oleh status presensi dan validasi saat absen (otorisasi lokasi tetap sama ketatnya). Konteks bersama `HumanResourceContextService` sengaja tidak diubah karena dipakai routing workflow/kebijakan cuti. Bila penempatan benar-benar kosong, peringatan kini berbunyi "Penempatan organisasi Anda belum mencantumkan rumah sakit atau unit kerja … Hubungi Bagian SDM".
+- **Efek (query baca-saja yang meniru logika baru, per pegawai):** dari 63 pegawai berpenempatan aktif, yang bisa absen mandiri naik dari **10 menjadi 39**; Novi (penempatan `48c50d87…`, Departemen Keperawatan → unit hanya di `SITE-MMC-001`) termasuk.
+- **Sisa data:** 24 pegawai yang penempatannya tanpa rumah sakit/unit dan departemennya belum punya unit tetap tidak mendapat lokasi (kini dengan pesan yang menyuruh menghubungi Bagian SDM); Bagian SDM melengkapi lewat **Struktur Organisasi** (unit ↔ departemen) atau data penempatan pegawai. Alternatif yang ditolak: memakai RS utama (`IsMainSite`) untuk semua penempatan kosong — mengarang tempat tugas pegawai Head Office/Diagnostic Centre.
+- **Berkas:** `Areas/Corporate/HumanResource/AttendanceManagement/Services/AttendanceSelfServiceCaptureService.cs`.
+
+**M3 — Attendance Scheduler fail-fast.**
+
+- **Bukti:** `HrdAttendanceSchedulerJob` berisi 129 job sistem (`TriggeredByUserId` null) berstatus `Failed`, retry sampai 4, terakhir 7 Des 04.14 UTC; semua kunci `SystemActorUserId` di `appsettings.json` bernilai null dan DB tidak memiliki akun service/sistem.
+- **Penyebab:** worker tetap membuat job otomatis dan meng-claim-nya walau aktor kosong; `ExecuteClaimedJobAsync` lalu melempar exception yang sama setiap siklus.
+- **Perbaikan:** `AttendanceSchedulerService.ResolveSystemActorAsync` (GUID valid + akun `AspNetUsers` aktif); `ClaimNextJobAsync(workerId, includeSystemJobs)` hanya mengambil job manual bila aktor tidak valid; `AttendanceSchedulerHostedService` melewati pembuatan job harian/recheck dan penutupan periode otomatis, serta mencatat `LogCritical` satu kali setiap status aktor berubah. Kontrak API dan bentuk konfigurasi tidak berubah; job manual tetap atas nama pemicunya.
+- **Sisa:** nilai akun service (K-01) diisi per lingkungan; setelah terisi, job `Failed` lama dapat di-**Retry** dari layar scheduler.
+- **Berkas:** `AttendanceSchedulerService.cs`, `AttendanceSchedulerHostedService.cs`.
+
+**M4 — Footer ponsel.**
+
+- **Bukti:** diagnosis `ess-1207-diag-footer.mjs` 375×812: footer `position: fixed`, tinggi 118 px (±15 % layar); pada posisi gulir paling bawah konten terakhir sudah tidak tertutup (ruang aman 136 px), tetapi selama digulir footer menimpa kartu/tombol.
+- **Perbaikan:** media `max-width: 767.98px` di `footer.css` menjadikan footer `position: relative` dengan margin bawah + safe-area; `footer.jsx` menurunkan `--app-footer-safe-space` menjadi 16 px bila footer tidak `fixed`. Desktop/tablet ≥768 px tidak berubah.
+- **Temuan saat uji ulang (diperbaiki di putaran yang sama):** footer di alur halaman 11 px lebih sempit (329 vs 340 px di 375 px) sehingga "Quilvian System" terpotong "Quilvian Syst…". `.app-footer-brand` di media ponsel kini `flex-wrap: wrap` — nama produk utuh dan "All Rights Reserved" pindah ke baris kedua bila sempit (juga di 360 px).
+- **Berkas:** `src/style/components/features/footer.css`, `src/components/features/footers/footer.jsx` (QuilvianSystemFrontendDev).
+
+**M5 — Data operasional (tidak diubah).** Baca-saja DB dev: `MstLeaveType` hanya `LEG_DEFAULT`, `MstLeavePolicy` 0 baris, `WfpLeaveBalance` 0 baris untuk seluruh pegawai — Ajukan Cuti memang tidak mungkin dipakai siapa pun sampai Bagian SDM mengisi jenis cuti, kebijakan, periode hak, lalu menjalankan alokasi/akrual saldo. Appraisal dan pelatihan menunggu siklus/sesi UAT (K-04, K-05).
+
+### 10.3 Uji ulang
+
+Lingkungan: dev server frontend pengguna `:3000` (hot reload, memuat perubahan working tree) + backend pengguna `:7184` (build lama `bin/Debug`, **belum** memuat perubahan backend putaran ini), akun Novi Ariyanti (non–Super Admin), Chrome headed lewat CDP 9360. Skrip: `QuilvianSystemFrontendDev/test-with-agy/scripts/ess-1207-*.mjs`; screenshot `test-with-agy/screenshots/ess-1207/`.
+
+| No | Pemeriksaan | Diharapkan | Hasil nyata |
+| ---: | --- | --- | --- |
+| 1 | CUTI-REG-01 (skrip asli, slowMo 450 ms) ×2 + diagnosis riwayat URL + 6 klik cepat | Kembali ke `/leave` tanpa query, judul **Cuti Saya** | **PASS 9/9** |
+| 2 | Footer 360×780, 375×812, 390×844 pada Beranda, Cuti Saya, Presensi Saya (gulir bertahap) | Footer tidak `fixed`, 0 tumpang-tindih, terlihat di akhir halaman, tanpa gulir samping, nama produk tidak terpotong | **PASS 9/9** (`FOOT-01`–`09`; ruang aman 16 px) |
+| 3 | Footer desktop 1440×900 + ubah lebar 1440 → 375 tanpa muat ulang | Desktop tetap `fixed`, konten akhir di atas footer; ponsel berpindah ke alur halaman | **PASS 2/2** (`FOOT-10`, `FOOT-11`; ruang aman desktop 90 px) |
+| 4 | ESLint `footer.jsx` + pemeriksa CSS proyek | Tanpa temuan baru | **PASS** — 0 error; 1 peringatan lama `react-hooks/set-state-in-effect` di baris `setMounted(true)` yang tidak diubah; CSS 0 temuan |
+| 5 | Unit test frontend penuh dibanding HEAD (`baseline-unit-test.ps1`) | Tidak ada regresi | **PASS** — sekarang 6168 test, 168 gagal; HEAD 231 gagal. Dua "calon regresi" di-*skip* pada salinan HEAD karena membaca folder backend (finalisasi billing, `EnableBpjsInPayroll`) — berkas yang tidak disentuh putaran ini |
+| 6 | `npm run build` frontend di samping dev server | exit 0 | **PASS** — `Compiled successfully in 78s`, 1009/1009 halaman statis, standalone siap |
+| 7 | `dotnet build` backend ke folder scratch (`%TEMP%\qbe-ess-1207a`) | 0 error | **PASS** — 0 error (2 peringatan lama di `DrugStorageLocationController`, `McuBookingService`) |
+| 8 | QBE conformance `-Mode Strict` untuk 3 berkas backend | 0 pelanggaran | **PASS** — VIOLATION 0, REVIEW 0 |
+| 9 | Efek logika lokasi (query baca-saja yang meniru `ResolveEffectiveHospitalSiteIdAsync` + `BuildAllowedLocationQuery`) | Novi mendapat `ATT-MMC-001` | **PASS** — pegawai yang dapat lokasi 10 → 39 dari 63; Novi termasuk |
+| 10 | Runtime backend: `capture-status` Novi berisi lokasi; log scheduler satu kali `Critical` tanpa job gagal baru | — | **BELUM DIJALANKAN** — butuh backend pengguna di `:7184` dijalankan ulang dari build yang memuat perubahan (menunggu izin pengguna) |
+
+**Status dokumen:** putaran 2 selesai untuk source frontend dan backend; verifikasi runtime backend (no. 10) dan pekerjaan data (K-01, K-03–K-05, penempatan 24 pegawai) masih terbuka.
 

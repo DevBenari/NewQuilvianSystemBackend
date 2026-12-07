@@ -69,3 +69,21 @@ Dengan demikian, sign-off laporan ini mencakup **25 menu yang benar-benar terlih
 5. Izinkan transaksi UAT yang dapat dibatalkan untuk membuktikan create → persist → tampil di riwayat → cancel/resolve.
 6. Pastikan tidak ada 5xx/403/404 tak tertangani dan verifikasi ulang mobile.
 
+## Pembaruan 7 Desember 2026 — status perbaikan
+
+Rincian, bukti, dan angka uji ulang: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 10. Tidak ada commit, migration, atau penulisan database.
+
+| ID | Status 7 Des | Keterangan |
+|---|---|---|
+| ESS-P0-000 | Source diperbaiki; nilai lingkungan menunggu | Worker tidak lagi membuat/mengambil job otomatis tanpa aktor sistem valid (satu log kritis, job manual tetap jalan). Akun service per lingkungan = keputusan `K-01`; 129 job `Failed` lama dapat di-Retry setelah aktor diisi. |
+| ESS-P1-001 | **Selesai** | Diperbaiki commit frontend `c774051c1`; regresi CUTI-REG-01 dan uji klik cepat lulus 9/9. |
+| ESS-P1-002 | Source diperbaiki; sebagian data menunggu | Akar sebenarnya: penempatan pegawai tanpa rumah sakit (69 dari 79 penempatan aktif), bukan lokasi absensi yang belum ada. Backend kini menurunkan rumah sakit dari unit/departemen: pegawai yang dapat absen mandiri naik dari 10 menjadi 39 dari 63 (termasuk Novi); 24 pegawai yang departemennya belum dipetakan ke unit perlu dilengkapi Bagian SDM. |
+| ESS-P1-003 | Data — menunggu `K-03` | DB dev: 0 kebijakan cuti, 0 saldo untuk seluruh pegawai, jenis cuti hanya `LEG_DEFAULT`. |
+| ESS-P2-004 | Data — menunggu `K-04` | Siklus appraisal UAT. |
+| ESS-P2-005 | Data — menunggu `K-05` | Sesi pelatihan UAT. |
+| ESS-P4-006 | **Selesai (frontend)** | ≤767,98 px footer ikut alur halaman, tidak melayang; desktop tidak berubah. |
+
+Koreksi dokumen pada putaran ini: endpoint di laporan Cuti Saya (sebelumnya tercantum `attendance/capture-status`) dan prioritas laporan Daftar Pelatihan, Evaluasi Kinerja, Sanggah Nilai diselaraskan ke **P2 data** sesuai tabel temuan di atas.
+
+Keputusan eksekutif tetap **BELUM SIAP GO-LIVE PENUH** sampai data cuti/appraisal/pelatihan disiapkan, akun service scheduler diisi, dan backend yang memuat perbaikan dijalankan ulang untuk uji UAT.
+

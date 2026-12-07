@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.C
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.AttendanceAndSchedule.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Shared.HumanResource.DTOs;
 using QuilvianSystemBackend.Shared.HumanResource.Services;
@@ -64,7 +65,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 nowUtc,
                 cancellationToken);
 
-            var locations = await GetAllowedLocationsAsync(context, bypass.IsActive, cancellationToken);
+            var hospitalSiteId = await ResolveEffectiveHospitalSiteIdAsync(context, cancellationToken);
+            var locations = await GetAllowedLocationsAsync(context, hospitalSiteId, bypass.IsActive, cancellationToken);
             var localNow = ConvertUtcToLocal(nowUtc);
             var localDate = DateOnly.FromDateTime(localNow);
 
@@ -90,8 +92,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             if (locations.Count == 0)
             {
+                // Penempatan tanpa rumah sakit, unit, dan lokasi kerja tidak dapat dicocokkan ke lokasi
+                // absensi mana pun; pesan ini memberi tahu pegawai bahwa data penempatannya yang perlu
+                // dilengkapi, bukan lokasi absensinya.
                 warnings.Add(
-                    "Belum ada Attendance Location aktif yang mengizinkan attendance self-service untuk penempatan employee saat ini.");
+                    !hospitalSiteId.HasValue &&
+                    !context.OrganizationUnitId.HasValue &&
+                    !context.WorkLocationId.HasValue
+                        ? "Penempatan organisasi Anda belum mencantumkan rumah sakit atau unit kerja, sehingga lokasi absensi belum dapat ditentukan. Hubungi Bagian SDM untuk melengkapi data penempatan."
+                        : "Belum ada Attendance Location aktif yang mengizinkan attendance self-service untuk penempatan employee saat ini.");
             }
 
             if (openPunchState.IsCheckedIn &&
@@ -344,6 +353,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             var locationResult = await ResolveAndValidateLocationAsync(
                 context,
+                await ResolveEffectiveHospitalSiteIdAsync(context, cancellationToken),
                 request,
                 bypass,
                 cancellationToken);
@@ -550,12 +560,70 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
         }
 
+        /// <summary>
+        /// Rumah sakit tempat pegawai bertugas untuk keperluan lokasi absensi. Penempatan yang dibuat dari
+        /// Master Data Pegawai hanya berisi departemen dan jabatan (tanpa rumah sakit, unit, atau lokasi kerja),
+        /// sehingga lokasi absensi tingkat rumah sakit tidak pernah cocok dan pegawai tidak dapat absen.
+        /// Urutan sumber: rumah sakit pada penempatan → rumah sakit unit organisasi penempatan → rumah sakit
+        /// unit-unit aktif milik departemen penempatan, hanya bila semuanya berada di satu rumah sakit.
+        /// Konteks bersama (<see cref="HumanResourceUserContextDto"/>) sengaja tidak diubah karena juga dipakai
+        /// routing workflow dan kebijakan cuti (PLAN-REPAIR-024).
+        /// </summary>
+        private async Task<Guid?> ResolveEffectiveHospitalSiteIdAsync(
+            HumanResourceUserContextDto context,
+            CancellationToken cancellationToken)
+        {
+            if (context.HospitalSiteId.HasValue)
+            {
+                return context.HospitalSiteId;
+            }
+
+            if (context.OrganizationUnitId.HasValue)
+            {
+                var organizationUnitId = context.OrganizationUnitId.Value;
+                var siteFromUnit = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .Where(x => x.Id == organizationUnitId && !x.IsDelete)
+                    .Select(x => x.HospitalSiteId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (siteFromUnit.HasValue)
+                {
+                    return siteFromUnit;
+                }
+            }
+
+            if (context.DepartmentId.HasValue)
+            {
+                var departmentId = context.DepartmentId.Value;
+                var departmentSites = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.DepartmentId == departmentId &&
+                        x.IsActive &&
+                        !x.IsDelete &&
+                        x.HospitalSiteId.HasValue)
+                    .Select(x => x.HospitalSiteId!.Value)
+                    .Distinct()
+                    .Take(2)
+                    .ToListAsync(cancellationToken);
+
+                if (departmentSites.Count == 1)
+                {
+                    return departmentSites[0];
+                }
+            }
+
+            return null;
+        }
+
         private async Task<List<AttendanceSelfServiceLocationResponse>> GetAllowedLocationsAsync(
             HumanResourceUserContextDto context,
+            Guid? hospitalSiteId,
             bool isBypassActive,
             CancellationToken cancellationToken)
         {
-            return await BuildAllowedLocationQuery(context)
+            return await BuildAllowedLocationQuery(context, hospitalSiteId)
                 .OrderByDescending(x =>
                     context.WorkLocationId.HasValue &&
                     x.WorkLocationId == context.WorkLocationId.Value)
@@ -577,7 +645,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         }
 
         private IQueryable<MstAttendanceLocation> BuildAllowedLocationQuery(
-            HumanResourceUserContextDto context)
+            HumanResourceUserContextDto context,
+            Guid? effectiveHospitalSiteId)
         {
             var query = _dbContext.Set<MstAttendanceLocation>()
                 .AsNoTracking()
@@ -596,12 +665,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 query = query.Where(x =>
                     x.WorkLocationId == workLocationId ||
                     (!x.WorkLocationId.HasValue &&
-                     context.HospitalSiteId.HasValue &&
-                     x.HospitalSiteId == context.HospitalSiteId.Value));
+                     effectiveHospitalSiteId.HasValue &&
+                     x.HospitalSiteId == effectiveHospitalSiteId.Value));
             }
-            else if (context.HospitalSiteId.HasValue)
+            else if (effectiveHospitalSiteId.HasValue)
             {
-                var hospitalSiteId = context.HospitalSiteId.Value;
+                var hospitalSiteId = effectiveHospitalSiteId.Value;
                 query = query.Where(x => x.HospitalSiteId == hospitalSiteId);
             }
             else if (context.OrganizationUnitId.HasValue)
@@ -628,13 +697,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         private async Task<AttendanceRawLogServiceResult<LocationValidationResult>> ResolveAndValidateLocationAsync(
             HumanResourceUserContextDto context,
+            Guid? effectiveHospitalSiteId,
             AttendanceSelfServiceCaptureRequest request,
             GeolocationBypassState bypass,
             CancellationToken cancellationToken)
         {
             // Attendance location authorization (organization/hospital/work-location
             // scope) always applies, bypass or not.
-            var location = await BuildAllowedLocationQuery(context)
+            var location = await BuildAllowedLocationQuery(context, effectiveHospitalSiteId)
                 .FirstOrDefaultAsync(
                     x => x.Id == request.AttendanceLocationId,
                     cancellationToken);

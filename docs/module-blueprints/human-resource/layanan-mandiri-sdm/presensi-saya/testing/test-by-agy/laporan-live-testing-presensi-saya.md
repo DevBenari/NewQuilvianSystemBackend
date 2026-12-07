@@ -43,3 +43,11 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **TIDAK SIAP OPERASIONAL (P1 konfigurasi)** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — akar penyebab dan perbaikan
+
+**Lokasi absensi (ESS-P1-002).** Lokasi resmi sebenarnya sudah ada (`ATT-MMC-001`, RS `SITE-MMC-001`, radius 100 m). Yang kosong adalah penempatan utama Novi: tanpa rumah sakit, unit, dan lokasi kerja — pola yang sama pada 69 dari 79 penempatan aktif karena Master Data Pegawai membuat penempatan hanya dengan departemen + jabatan. Backend kini menurunkan rumah sakit dari unit penempatan atau dari unit-unit departemen bila semuanya di satu rumah sakit (`AttendanceSelfServiceCaptureService.ResolveEffectiveHospitalSiteIdAsync`). Untuk Novi: Departemen Keperawatan → unit Departemen Keperawatan / Instalasi Rawat Inap / ICU, semuanya di `SITE-MMC-001` → lokasi `ATT-MMC-001` tersedia. Menurut query baca-saja yang meniru logika baru, pegawai yang dapat absen mandiri naik dari 10 menjadi 39 dari 63 pegawai berpenempatan aktif. Sisa 24 pegawai yang tidak dapat diturunkan (departemen belum dipetakan ke unit) kini mendapat pesan "Penempatan organisasi Anda belum mencantumkan rumah sakit atau unit kerja … Hubungi Bagian SDM".
+
+**Attendance Scheduler (ESS-P0-000).** Worker tidak lagi membuat dan mengambil job otomatis selama `SystemActorUserId` kosong/tidak menunjuk akun aktif; satu log kritis dicatat dan job manual tetap berjalan. Nilai akun service per lingkungan tetap keputusan `K-01`.
+
+Bukti dan hasil uji ulang: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 10. Status menu tetap **TIDAK SIAP OPERASIONAL** sampai backend yang memuat perbaikan dijalankan dan check-in di dalam radius dibuktikan pada UAT.
+

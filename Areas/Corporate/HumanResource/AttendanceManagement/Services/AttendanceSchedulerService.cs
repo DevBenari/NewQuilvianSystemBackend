@@ -569,8 +569,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             return created;
         }
 
+        /// <summary>
+        /// Aktor sistem untuk pekerjaan otomatis (job tanpa <c>TriggeredByUserId</c>). Bernilai null bila
+        /// <c>HumanResource:AttendanceScheduler:SystemActorUserId</c> kosong, bukan GUID, atau tidak menunjuk akun
+        /// aktif. Worker memakai hasil ini untuk berhenti membuat dan mengambil job otomatis — bukan membuatnya lalu
+        /// gagal berulang setiap siklus dengan exception yang sama (PLAN-REPAIR-024, ESS-P0-000).
+        /// </summary>
+        public async Task<Guid?> ResolveSystemActorAsync(CancellationToken cancellationToken = default)
+        {
+            var actorUserId = ParseSystemActorUserId();
+            if (actorUserId == Guid.Empty)
+            {
+                return null;
+            }
+
+            var isActiveUser = await _dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == actorUserId && x.IsActive, cancellationToken);
+
+            return isActiveUser ? actorUserId : null;
+        }
+
+        /// <param name="workerInstanceId">Identitas worker yang mengambil job.</param>
+        /// <param name="includeSystemJobs">
+        /// False bila aktor sistem belum valid: hanya job manual (punya <c>TriggeredByUserId</c>) yang diambil,
+        /// job otomatis dibiarkan menunggu sampai konfigurasi aktor diperbaiki.
+        /// </param>
+        /// <param name="cancellationToken">Token pembatalan.</param>
         public async Task<HrdAttendanceSchedulerJob?> ClaimNextJobAsync(
             string workerInstanceId,
+            bool includeSystemJobs = true,
             CancellationToken cancellationToken = default)
         {
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
@@ -579,11 +607,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     "SELECT * FROM \"HrdAttendanceSchedulerJob\" " +
                     "WHERE \"IsDelete\" = false AND \"IsActive\" = true " +
                     "AND (\"JobStatus\" = {0} OR \"JobStatus\" = {1}) " +
+                    "AND ({2} OR \"TriggeredByUserId\" IS NOT NULL) " +
                     "AND \"AvailableAt\" <= CURRENT_TIMESTAMP " +
                     "ORDER BY \"Priority\" ASC, \"AvailableAt\" ASC, \"CreateDateTime\" ASC " +
                     "FOR UPDATE SKIP LOCKED LIMIT 1",
                     AttendanceValueConstants.AttendanceSchedulerJobStatus.Pending,
-                    AttendanceValueConstants.AttendanceSchedulerJobStatus.RetryScheduled)
+                    AttendanceValueConstants.AttendanceSchedulerJobStatus.RetryScheduled,
+                    includeSystemJobs)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (job == null)

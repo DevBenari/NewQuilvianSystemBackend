@@ -110,6 +110,8 @@ Pengujian langsung dengan akun pegawai Novi Ariyanti yang bukan Super Admin berh
 
 **Rekomendasi.** Admin HR mengaktifkan lokasi resmi, koordinat/radius yang disetujui, izin self-service, dan pemetaan site/unit/departemen melalui endpoint aplikasi.
 
+> **Koreksi 7 Desember 2026 (penelusuran lanjutan, baca-saja DB `QuilvianNewDevHamzah`).** Lokasi absensi resmi **sudah ada**: `ATT-MMC-001` "Area Absensi Metropolitan Medical Centre Hospital" (aktif, mobile, radius 100 m, tingkat rumah sakit `SITE-MMC-001`, tanpa unit). Yang kosong adalah **penempatan pegawai**: penempatan utama Novi (`WfpOrganizationAssignment` primary) tidak berisi rumah sakit, unit, maupun lokasi kerja, sehingga `BuildAllowedLocationQuery` jatuh ke cabang `Where(x => false)`. Pola ini bukan kasus tunggal: 69 dari 79 penempatan aktif tidak berisi rumah sakit, karena `EmployeeController` (alur Master Data Pegawai) membuat penempatan utama hanya dengan departemen + jabatan. Jadi temuan ini **sebagian defect source** (lokasi tingkat rumah sakit tidak pernah cocok untuk penempatan tanpa site) dan sebagian data penempatan. Perbaikan source dan sisa pekerjaan data dicatat pada `PLAN-REPAIR-024` bagian 10; keputusan `K-02` tidak lagi menahan perbaikan untuk RS utama.
+
 ### ISS-HRD-024-04 — Hak dan jenis cuti belum tersedia
 
 | | |
@@ -273,4 +275,5 @@ Masalah utama bukan satu komponen tunggal, melainkan perbedaan antara **source s
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-07 | Issue dibuat dari live browser testing 4 dan 7 Desember 2026 | `diagnose-module-issue` |
+| 2026-12-07 | Koreksi akar penyebab `ISS-HRD-024-03` (penempatan tanpa rumah sakit, bukan lokasi absensi yang belum ada) | Claude — `quilvian-plan-repair` |
 
