@@ -113350,9 +113350,71 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("DeleteDateTime")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Description")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UnitCostComponentName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal>("UnitCostComponentRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("UnitCostTariffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitCostTariffId", "IsActive");
+
+                    b.HasIndex("UnitCostTariffId", "UnitCostComponentName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MstUnitCostComponent_UnitCostTariffId_UnitCostComponentName")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("MstUnitCostComponent", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MstUnitCostComponent_UnitCostComponentRate_NonNegative", "\"UnitCostComponentRate\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -113363,15 +113425,17 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<bool>("IsDelete")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("UnitCostComponentCode")
+                    b.Property<Guid>("ProcedureId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnitCostAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("UnitCostTariffCode")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
-
-                    b.Property<string>("UnitCostComponentName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
 
                     b.Property<Guid>("UpdateBy")
                         .HasColumnType("uuid");
@@ -113383,18 +113447,21 @@ namespace QuilvianSystemBackend.Migrations
 
                     b.HasIndex("CreateDateTime");
 
-                    b.HasIndex("UnitCostComponentCode")
-                        .IsUnique()
-                        .HasDatabaseName("IX_MstUnitCostComponent_UnitCostComponentCode");
+                    b.HasIndex("IsActive");
 
-                    b.HasIndex("UnitCostComponentName")
+                    b.HasIndex("ProcedureId")
                         .IsUnique()
-                        .HasDatabaseName("IX_MstUnitCostComponent_UnitCostComponentName")
+                        .HasDatabaseName("IX_MstUnitCostTariff_ProcedureId")
                         .HasFilter("\"IsDelete\" = false");
 
-                    b.HasIndex("IsActive", "UnitCostComponentName");
+                    b.HasIndex("UnitCostTariffCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MstUnitCostTariff_UnitCostTariffCode");
 
-                    b.ToTable("MstUnitCostComponent", "public");
+                    b.ToTable("MstUnitCostTariff", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MstUnitCostTariff_UnitCostAmount_NonNegative", "\"UnitCostAmount\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuBookingImport", b =>
@@ -161647,6 +161714,28 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("TariffCategory");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostComponent", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", "UnitCostTariff")
+                        .WithMany("Components")
+                        .HasForeignKey("UnitCostTariffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UnitCostTariff");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstProcedure", "Procedure")
+                        .WithMany()
+                        .HasForeignKey("ProcedureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Procedure");
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuBookingImport", b =>
                 {
                     b.HasOne("QuilvianSystemBackend.Areas.Administrator.MasterData.Models.MstCompanyGuarantor", "CompanyGuarantor")
@@ -168314,6 +168403,11 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("Agreements");
 
                     b.Navigation("Doctors");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.Navigation("Components");
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuDailySchedule", b =>

@@ -180,3 +180,38 @@ Uji manual: `NOT FEASIBLE` (alasan di atas).
 | Temuan di luar task | Berkas `PAY-FE-15` (layar Tunjangan Transportasi per pegawai: `payroll-transport-allowance-*`, route `[id]/transport-allowance`) sempat masuk commit `ff46d5db1`, lalu **dihapus** pada commit `7eb6be1cf` ("feat(tests): add unit tests for payroll opening tax balance…"). Tidak disentuh; perlu dipastikan pemilik apakah penghapusan itu disengaja |
 | Status Git | ` M src/utils/menu-sidebar/menu-items.jsx`; `?? src/app/finance/medical-service-payables/`; `?? src/components/view/finance/payable/medical-service/`; `?? src/lib/constants/finance/payable/medical-service-payable-constants.jsx`; `?? src/lib/hooks/finance/payable/use-medical-service-payable-detail.jsx`; `?? src/lib/hooks/finance/payable/use-medical-service-payable-list.jsx`; `?? src/lib/services/finance/medical-service-payable-service.js`; `?? src/utils/finance/payable/medical-service-payable-utils.jsx`; `?? tests/unit/finance-medical-service-payable.test.mjs`. Tidak ada yang di-stage atau di-commit |
 | Langkah berikutnya | Pemilik: build backend, terapkan `BE-FIN-149`, jalankan langkah uji manual bagian 6. Task frontend berikutnya `FE-FIN-109` (potongan pajak ber-DPP di form pembayaran) |
+
+## 9. Perbaikan 7 Desember 2026 — lencana status
+
+Saat `FE-FIN-111` dikerjakan, pemeriksa CSS (`check-css-usage.mjs`) menandai tiga pemakaian `StatusBadge variant=…` pada berkas task ini
+(`PROP-TIDAK-SAH`: `variant` diteruskan ke Bootstrap sebagai `bg-<variant>`, sedangkan warna lencana ditentukan oleh `status`). Temuan yang sama muncul pada
+versi HEAD, jadi bukan akibat task lain. Pemeriksa itu belum dijalankan saat task ini selesai.
+
+| Berkas | Perbaikan |
+| --- | --- |
+| `src/lib/constants/finance/payable/medical-service-payable-constants.jsx` | `MEDICAL_SERVICE_PAYABLE_STATUS_TONE` menjadi `MEDICAL_SERVICE_PAYABLE_STATUS_BADGE` dan `MEDICAL_SERVICE_INTAKE_OUTCOME_TONE` menjadi `MEDICAL_SERVICE_INTAKE_OUTCOME_BADGE`, bernilai kunci `StatusBadge` yang sah |
+| `src/components/view/finance/payable/medical-service/medical-service-payable-table-columns.jsx` | Dua `StatusBadge` (status utang dan hasil Ambil Penyerahan) memakai `status`; cadangan `"inactive"` |
+| `src/components/view/finance/payable/medical-service/medical-service-payable-detail-view.jsx` | `StatusBadge` status utang memakai `status` |
+| `tests/unit/finance-medical-service-payable.test.mjs` | Test lama memakai nama baru; test baru memastikan setiap nilai adalah kunci yang sah dan tidak ada `StatusBadge` yang memakai `variant` |
+
+| Status | Sebelum (`variant`) | Sesudah (`status`) |
+| --- | --- | --- |
+| Belum Dibayar (`OUTSTANDING`) | `warning` | `warning` |
+| Dibayar Sebagian (`PARTIAL`) | `info` | `info` |
+| Lunas (`PAID`) | `success` | `active` |
+| Dibatalkan (`CANCELLED`) | `secondary` | `inactive` |
+| Diterima (`ACCEPTED`) | `success` | `active` |
+| Ditolak (`FAILED`) | `danger` | `danger` |
+| Dilewati (`SKIPPED`) | `secondary` | `inactive` |
+| Kendala Teknis (`ERROR`) | `warning` | `warning` |
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `check-css-usage.mjs` pada detail view dan table-columns | 0 temuan (sebelumnya 3) |
+| `finance-medical-service-payable.test.mjs` | 15/15 |
+| `tests/unit/finance-*.test.mjs` dan `direct-payment-threshold-workflow.test.mjs` | 217/217 |
+| `npx eslint` pada berkas yang diubah | 0 error, 0 warning |
+| `npm run build` | Dilaporkan lulus oleh pemilik (7 Desember 2026, `npm start` Ready di `localhost:3000`) |
+| Tampilan di peramban | `NOT RUN` — dijalankan pemilik; status task tetap 🟡 |
+
+Warna lencana belum dilihat di peramban; cek bersama uji manual layar daftar dan detail (`Lunas` kini memakai warna `active`, `Dibatalkan` memakai `inactive`).

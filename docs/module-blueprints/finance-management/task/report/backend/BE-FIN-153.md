@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148`..`152` dan dokumen `BE-MDF-018`/`019` yang belum di-commit) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — source selesai; kriteria 1–3 terpenuhi menurut review dan penelusuran angka. **Belum:** `dotnet build`, UAT `JM-UAT-07`/`08` dan `X.T9`/`X.T12` pada data uji (butuh `BE-FIN-149` diterapkan) |
+| Status | 🟡 — source selesai; kriteria 1–3 terpenuhi menurut review dan penelusuran angka. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). **Belum:** UAT `JM-UAT-07`/`08` dan `X.T9`/`X.T12` pada data uji (butuh `BE-FIN-149` diterapkan) |
 
 ## Backend Governance Preflight
 
@@ -97,7 +97,7 @@ membulatkan nilai diam-diam sesudah pemeriksaan "nilai = DPP × tarif" lolos.
 | Review diff dan scope | 3 berkas; tidak menyentuh alokasi, persetujuan, atau penolakan jenis `MEDICAL_SERVICE` (milik `BE-FIN-154`) |
 | Pemakai lain jenis potongan pembayaran | Hanya `FinancePaymentService` dan `FinanceMedicalServiceTaxService`. Kejadian `PEMBAYARAN-HUTANG-SUPPLIER` mengirim total utang tanpa memecah potongan, jadi jenis baru tidak mengubah bentuk kejadian |
 | Penelusuran angka | `PASS` — bagian 1 |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | UAT `JM-UAT-07`/`08`, `X.T9`/`X.T12` | **NOT RUN** |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

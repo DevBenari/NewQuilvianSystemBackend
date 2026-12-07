@@ -5,21 +5,23 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
 {
     /// <summary>
-    /// Master komponen pembentuk Unit Cost tindakan dan layanan rumah sakit (menu "Master Unit Cost").
+    /// Child mapping Tindakan/Pelayanan ke Unit Cost: satu baris = satu komponen Unit Cost milik satu
+    /// Tarif UC (<see cref="MstUnitCostTariff"/>), lengkap dengan tarif komponennya dan statusnya.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Hanya identitas komponen: kode, nama, deskripsi, dan status aktif. Nominal, formula, alokasi,
-    /// pemetaan ke tarif, billing, maupun jurnal <b>bukan</b> bagian entity ini.
+    /// Satu Tarif UC dapat memiliki lebih dari satu komponen. Nama komponen unik di dalam satu Tarif UC (bukan lagi
+    /// unik global), karena komponen yang sama, misalnya "Jasa Dokter", dipakai di banyak Tarif UC.
     /// </para>
     /// <para>
-    /// Berbeda dari <c>AstUnitCostCenter</c> (pusat biaya unit di modul Aset): komponen di sini adalah
-    /// unsur pembentuk biaya, bukan unit organisasi penanggung biaya.
+    /// <see cref="IsActive"/> = nonaktif membuat tarif komponen ini tidak ikut dijumlahkan ke
+    /// <see cref="MstUnitCostTariff.UnitCostAmount"/>; backend menghitung ulang tarif parent dalam transaksi yang
+    /// sama. Komponen satuan tidak dihapus dari form ubah (yang tidak berlaku dinonaktifkan); komponen hanya ikut
+    /// terhapus-lunak bersama Tarif UC induknya (<c>IsDelete</c>).
     /// </para>
     /// <para>
-    /// <see cref="UnitCostComponentCode"/> diterbitkan sistem lewat <c>NumberSeriesAllocator</c>
-    /// (format <c>UC-RSMMC-00001</c>), tidak pernah dari klien, tidak pernah berubah, dan tidak pernah
-    /// dipakai ulang. Kolom audit Create*/Update* diwarisi dari <see cref="IdentityModel"/>.
+    /// Berbeda dari <c>AstUnitCostCenter</c> (pusat biaya unit di modul Aset). Kolom audit Create*/Update* diwarisi
+    /// dari <see cref="IdentityModel"/>.
     /// </para>
     /// </remarks>
     [Table("MstUnitCostComponent", Schema = "public")]
@@ -27,15 +29,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
-        [Required, MaxLength(50)]
-        public string UnitCostComponentCode { get; set; } = string.Empty;
+        /// <summary>Tarif UC (parent) pemilik komponen ini.</summary>
+        public Guid UnitCostTariffId { get; set; }
 
+        /// <summary>Komponen Unit Cost (nama komponen).</summary>
         [Required, MaxLength(150)]
         public string UnitCostComponentName { get; set; } = string.Empty;
 
-        [MaxLength(250)]
-        public string? Description { get; set; }
+        /// <summary>Tarif Komponen Unit Cost (rupiah, dua desimal, tidak negatif).</summary>
+        [Column(TypeName = "numeric(18,2)")]
+        public decimal UnitCostComponentRate { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        public MstUnitCostTariff? UnitCostTariff { get; set; }
     }
 }

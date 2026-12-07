@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat dokumen Medical Fee `BE-MDF-018`/`019` yang belum di-commit; tidak disentuh) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — source selesai dan kriteria 1–4 terpenuhi menurut review. **`dotnet build` belum dijalankan** (dilarang dijalankan otomatis oleh pemilik). Migration milik `BE-FIN-149` |
+| Status | 🟡 — source selesai dan kriteria 1–4 terpenuhi menurut review. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). Migration milik `BE-FIN-149` |
 
 ## Backend Governance Preflight
 
@@ -116,13 +116,13 @@ Konfigurasi ditemukan otomatis lewat `ApplyConfigurationsFromAssembly` (`Applica
 | QBE preflight | Lulus (bagian Preflight) |
 | Review diff dan scope | 3 berkas diubah (+79/−2 baris), 2 berkas baru; semuanya di daftar cakupan kartu. Tidak ada perubahan pada service, controller, DTO, `Program.cs`, atau migration |
 | Pemeriksaan nama | Tidak ada nama `CK_`/`IX_`/`FK_` yang sama dengan constraint yang sudah ada |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang dijalankan otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | Migration | **NOT GENERATED** — milik `BE-FIN-149` (`AddFinMedicalServicePayableMovementAndTaxDeductionDetail`), perlu izin `{WEWENANG-MIGRATION}` |
 | Database | Tidak disentuh |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`
 
-**Langkah pemilik untuk menaikkan ke ✅:** jalankan `dotnet build`. Hasil yang diharapkan: `0 Error(s)`, tanpa peringatan baru di folder `FinanceManagement`.
+**Langkah pemilik untuk menaikkan ke ✅:** `dotnet build` sudah lulus (7 Desember 2026, 0 error, tanpa peringatan baru di folder `FinanceManagement`); sisanya penerapan migration `BE-FIN-149` dan uji data.
 
 ## 7. Risiko
 
@@ -139,4 +139,4 @@ Konfigurasi ditemukan otomatis lewat `ApplyConfigurationsFromAssembly` (`Applica
 | Interupsi | `NONE` |
 | Status Git | Tidak ada yang di-stage atau di-commit |
 | Penandaan | Roadmap REV-25: YAML status, grafik (garis diratakan ulang), tabel gelombang, tabel task, register status, traceability `FR-FIN-288`, `293`, `294` |
-| Langkah berikutnya | Pemilik: `dotnet build`. Lalu `BE-FIN-149` (butuh izin migration), dan `BE-FIN-150`/`152`/`153` yang kini boleh mulai dari sisi source |
+| Langkah berikutnya | Pemilik: build sudah lulus. Lalu `BE-FIN-149` (butuh izin migration), dan `BE-FIN-150`/`152`/`153` yang kini boleh mulai dari sisi source |

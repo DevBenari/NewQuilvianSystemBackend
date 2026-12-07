@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148`..`151` dan dokumen `BE-MDF-018`/`019` yang belum di-commit) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — source selesai; kriteria 1–5 terpenuhi menurut review dan penelusuran angka. **Belum:** `dotnet build`, uji `X.T6`..`X.T8` pada data uji (butuh Kebijakan PPh disahkan yang memuat formula bukan pegawai dan `BE-FIN-149` diterapkan). Go-live `MVP-J4` tetap menunggu `FIN-OQ-152` |
+| Status | 🟡 — source selesai; kriteria 1–5 terpenuhi menurut review dan penelusuran angka. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). **Belum:** uji `X.T6`..`X.T8` pada data uji (butuh Kebijakan PPh disahkan yang memuat formula bukan pegawai dan `BE-FIN-149` diterapkan). Go-live `MVP-J4` tetap menunggu `FIN-OQ-152` |
 
 ## Backend Governance Preflight
 
@@ -134,7 +134,7 @@ Grup `[Tags("Corporate / Finance Management / Payment")]`, base URL `/api/v1/cor
 | Penelusuran angka dengan logika mesin (`Progressive`, pembulatan rupiah, tambahan tanpa NPWP) | `PASS` — bagian 1 (skrip Python di luar repo) |
 | Bentrok nama tipe antara namespace Payroll dan Finance yang diimpor | 0 bentrok |
 | Kecocokan atribut akses | Cocok dengan aksi `Create` yang ada |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | `X.T6`..`X.T8` pada data uji | **NOT RUN** |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

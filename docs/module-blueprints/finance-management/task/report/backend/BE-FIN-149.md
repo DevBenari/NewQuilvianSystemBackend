@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148` dan dokumen `BE-MDF-018`/`019` yang belum di-commit; tidak disentuh) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — berkas migration, Designer, dan snapshot selesai; kriteria 1–3 terpenuhi menurut review. **Belum:** kriteria 4 (diterapkan ke database uji), `dotnet build`, dan uji mundur `X.T16`. Ketiganya dikerjakan pemilik |
+| Status | 🟡 — berkas migration, Designer, dan snapshot selesai; kriteria 1–3 terpenuhi menurut review. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). Kriteria 4 terpenuhi: migration diterapkan ke database uji pemilik (7 Desember 2026). **Belum:** uji mundur `X.T16` dan pemeriksaan migration kosong (`Probe`), dikerjakan pemilik |
 
 ## Backend Governance Preflight
 
@@ -93,8 +93,8 @@ kolom, lalu pasang kembali check jenis tujuh nilai.
 | Urutan isi snapshot mengikuti cara EF | `PASS` menurut review — properti urut abjad ordinal (Id di depan), index urut jumlah kolom lalu nama (dibuktikan pada blok `MdfFinanceHandoff`), check urut nama, FK urut nama kolom | Pembandingan dengan blok yang dihasilkan EF |
 | Urutan migration | `PASS` — `20261204090000` > `20261203090000` (terbaru) | Daftar `Migrations/` |
 | Panjang nama | 4 nama melewati 63 karakter: dua FK tabel mutasi (84 dan 76), FK pembalik (64), dan index (`MedicalServicePayableId`, `OccurredAt`) (70). PostgreSQL memotongnya dengan `NOTICE`, dan setelah dipotong tidak ada yang bentrok dengan nama lain di snapshot. Preseden yang sudah diterapkan: `FK_FinSupplierPayableMovement_FinSupplierPayable_SupplierPayableId` (66) | Skrip pemeriksa |
-| `dotnet build` | **NOT RUN** — larangan task | — |
-| `dotnet ef database update` | **NOT RUN** — wewenang tidak diberikan | — |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi | Pernyataan pemilik |
+| `dotnet ef database update` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet ef database update --no-build --configuration Release` → "Applying migration '20261204090000_AddFinMedicalServicePayableMovementAndTaxDeductionDetail'. Done." Pada eksekusi yang sama ikut diterapkan migration berikutnya `20261204234216_AddMstUnitCostComponentAndPharmacyMasterData` (bukan bagian task ini) | Pernyataan pemilik |
 | `X.T16` (mundur di database uji) | **NOT RUN** | — |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

@@ -1048,8 +1048,8 @@ try
     builder.Services.AddScoped<GenericService>();
     builder.Services.AddScoped<CategoryTypeService>();
     builder.Services.AddScoped<ManufacturerService>();
-    // Master Unit Cost (komponen pembentuk Unit Cost). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
-    builder.Services.AddScoped<UnitCostComponentService>();
+    // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
+    builder.Services.AddScoped<UnitCostTariffService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();
