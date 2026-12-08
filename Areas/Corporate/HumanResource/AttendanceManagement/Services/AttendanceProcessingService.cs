@@ -886,6 +886,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         private static bool IsShiftStillRunning(AttendanceScheduleResolutionResponse schedule, DateTime nowUtc) =>
             !schedule.ScheduledEndAt.HasValue || NormalizeUtc(nowUtc) < NormalizeUtc(schedule.ScheduledEndAt.Value);
 
+        // PLAN-REPAIR-026 T1: absen pulang masih diterima sampai jam selesai + ScanWindowAfterMinutes (HRD-DEC-211; jendela
+        // yang sama dengan BuildCaptureWindow dan LateCheckOutMinutes resolver). Tanpa jadwal atau jam selesai tidak ada
+        // jendela, jadi satu tap tetap "Belum Lengkap" seperti sebelumnya.
+        private static bool IsCheckOutWindowOpen(AttendanceScheduleResolutionResponse schedule, AttendanceRuleSetting ruleSetting, DateTime nowUtc) =>
+            schedule.IsResolved &&
+            schedule.ScheduledEndAt.HasValue &&
+            NormalizeUtc(nowUtc) < NormalizeUtc(schedule.ScheduledEndAt.Value.AddMinutes(ruleSetting.ScanWindowAfterMinutes));
+
         private async Task<List<ExceptionDraft>> BuildOutsideScanWindowExceptionsAsync(
             Guid workforceProfileId,
             DateOnly workDate,
@@ -1222,10 +1230,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             daily.IsAbsent = false;
             daily.IsLate = daily.LateMinutes > 0;
             daily.IsEarlyLeave = daily.EarlyLeaveMinutes > 0;
+            // PLAN-REPAIR-026 T1: sudah absen masuk dan jendela absen pulang belum tertutup → absen pulang belum jatuh
+            // tempo, jadi rekap tetap Hadir/Terlambat, bukan "Belum Lengkap". Dulu pegawai yang baru absen masuk langsung
+            // melihat banner koreksi untuk hari itu sampai absen pulang. Bila jendela tertutup tanpa absen pulang, sapuan
+            // penjadwal (EnsureProvisionalStatusRecheckJobsAsync) menghitung ulang rekap ini menjadi "Belum Lengkap".
+            punch.IsAwaitingCheckOut =
+                punch.FirstCheckIn != null &&
+                punch.LastCheckOut == null &&
+                IsCheckOutWindowOpen(schedule, ruleSetting, processedAtUtc);
             // PLAN-REPAIR-026 M1: tanpa jadwal dan tanpa tap tidak ada punch yang "diharapkan", jadi bukan punch belum
             // lengkap. Dulu baris ini bernilai true sehingga hari tanpa jadwal & tanpa tap jatuh ke IncompletePunch
             // ("Hanya tercatat 1 tap") dan memicu banner koreksi palsu di Presensi Saya.
             daily.HasMissingPunch =
+                !punch.IsAwaitingCheckOut &&
                 (daily.IsPresent || schedule.IsResolved) &&
                 ((policy.RequireCheckIn && punch.FirstCheckIn == null) ||
                  (policy.RequireCheckOut && punch.LastCheckOut == null));
@@ -1237,6 +1254,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             // HRD-DEC-210: hari libur hanya membebaskan pegawai berjadwal tetap. Pegawai roster pada hari libur
             // tetap diharapkan hadir sesuai roster.
             var isFixedScheduleHoliday = IsFixedScheduleHoliday(schedule);
+
+            // Alasan "Belum Lengkap" hanya diisi cabang IncompletePunch di bawah; dikosongkan dulu agar rekap yang kini
+            // lengkap (misalnya absen pulang dari mesin yang tertunda) tidak membawa alasan lama (PLAN-REPAIR-026 T1).
+            daily.IncompletePunchReason = null;
 
             if (schedule.IsRestDay && !daily.IsPresent)
             {
@@ -1348,7 +1369,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 });
             }
 
-            if (policy.RequireCheckOut && punch.LastCheckOut == null && expectsPunch)
+            // Selama jendela absen pulang masih terbuka, absen pulang belum terlambat (PLAN-REPAIR-026 T1).
+            if (policy.RequireCheckOut && punch.LastCheckOut == null && expectsPunch && !punch.IsAwaitingCheckOut)
             {
                 result.Add(new ExceptionDraft
                 {
@@ -2076,6 +2098,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 parts.Add($"Dispensasi terlambat {punch.DispensedLateMinutes} menit");
             if (punch.DispensedEarlyLeaveMinutes > 0)
                 parts.Add($"Dispensasi pulang cepat {punch.DispensedEarlyLeaveMinutes} menit");
+            if (punch.IsAwaitingCheckOut)
+                parts.Add("Menunggu absen pulang");
             if (!schedule.IsResolved)
                 parts.Add("Schedule belum terselesaikan");
             if (schedule.HasBlockingConflict)
@@ -2340,6 +2364,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             /// <summary>Menit pulang cepat yang dibebaskan dispensasi Approved.</summary>
             public int DispensedEarlyLeaveMinutes { get; set; }
+
+            /// <summary>
+            /// Sudah absen masuk, belum absen pulang, dan jendela absen pulang masih terbuka: absen pulang belum jatuh tempo
+            /// (PLAN-REPAIR-026 T1). Diisi ApplyPunchResult.
+            /// </summary>
+            public bool IsAwaitingCheckOut { get; set; }
         }
 
         private sealed class BreakPair

@@ -497,7 +497,9 @@ Sumber data: SKB 3 Menteri (Menag, Menaker, MenPANRB) — 2026: No. 1497/2025, 2
 
 ### 13.3 Sisa
 
-- Keputusan **cuti bersama** (diliburkan & memotong cuti tahunan, atau tidak dipakai) — belum diisi.
+- Keputusan **cuti bersama** (diliburkan & memotong cuti tahunan, atau tidak dipakai) — diputuskan 8 Des 2026 di
+  [PLAN-REPAIR-026](plan-repair-026-rekap-presensi-palsu-dan-jadwal-trial.md) §6 M8: tidak diterapkan otomatis; pegawai
+  mengajukan Cuti Tahunan. Temuan J1 (jadwal tetap tanpa libur mingguan) diperbaiki di §6 M7 dokumen yang sama.
 - Kalender 2028 dan seterusnya dibuat Bagian SDM setiap SKB terbit.
 - Roster pegawai shift (Kepala Ruangan) tetap terbuka dari §12.4. Temuan `ScheduleChangeService` ±1109 (jam lokal dianggap UTC) ditutup di §14.
 

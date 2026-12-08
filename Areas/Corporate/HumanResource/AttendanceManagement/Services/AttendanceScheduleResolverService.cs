@@ -404,7 +404,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             response.PrimaryAssignmentType = selected.AssignmentType;
             response.PrimaryAssignmentStatus = "Effective";
             response.PrimaryAssignmentSource = "WorkScheduleAssignment";
-            response.IsRestDay = string.Equals(selected.WorkSchedule.ScheduleType, "Off", StringComparison.OrdinalIgnoreCase);
+            // PLAN-REPAIR-026 T2: jadwal tetap permanen = pola jam kantor Senin–Jumat (HRD-ASM-68; keputusan Jadwal Saya butir 6
+            // "misalnya Senin–Jumat 08.00–16.00"). Dulu setiap hari dianggap hari kerja, sehingga Minggu menjadi "Tidak Ada
+            // Scan" dan cuti tidak mengecualikan akhir pekan. Pegawai yang harus masuk akhir pekan memakai roster (diutamakan
+            // resolver) atau Jadwal Sementara (IsTemporary), yang tetap berlaku pada setiap tanggal dalam rentangnya.
+            response.IsRestDay =
+                string.Equals(selected.WorkSchedule.ScheduleType, "Off", StringComparison.OrdinalIgnoreCase) ||
+                (!selected.IsTemporary && IsFixedScheduleWeeklyOff(workDate));
             response.IsOvernight = selected.WorkSchedule.IsOvernight || selected.WorkSchedule.WorkEndTime <= selected.WorkSchedule.WorkStartTime;
 
             if (response.IsRestDay)
@@ -427,6 +433,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 response.ScheduledEndAt.Value,
                 0);
         }
+
+        // Libur mingguan jadwal tetap permanen: Sabtu dan Minggu (PLAN-REPAIR-026 T2).
+        private static bool IsFixedScheduleWeeklyOff(DateOnly workDate) =>
+            workDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
         private async Task ResolveCalendarAndHolidayAsync(
             AttendanceScheduleResolutionResponse response,

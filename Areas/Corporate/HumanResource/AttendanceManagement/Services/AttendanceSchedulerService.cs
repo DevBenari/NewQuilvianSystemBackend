@@ -810,9 +810,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         /// <summary>
         /// Status sementara dihitung ulang tanpa campur tangan petugas (HRD-DEC-207 butir 1–4, state matrix 30.6):
-        /// "Belum Hadir" yang jam selesai shiftnya sudah lewat, dan "Tidak Ada Scan"/"Belum Lengkap" yang menerima scan
-        /// baru di dalam jendela scan (misalnya data mesin yang tertunda). Satu job per rekap per versi pemrosesan,
-        /// sehingga sapuan berikutnya tidak menggandakan job.
+        /// "Belum Hadir" yang jam selesai shiftnya sudah lewat, "Hadir"/"Terlambat" tanpa absen pulang yang jendela absen
+        /// pulangnya sudah tertutup (PLAN-REPAIR-026 T1: menjadi "Belum Lengkap"), dan "Tidak Ada Scan"/"Belum Lengkap" yang
+        /// menerima scan baru di dalam jendela scan (misalnya data mesin yang tertunda). Satu job per rekap per versi
+        /// pemrosesan, sehingga sapuan berikutnya tidak menggandakan job.
         /// </summary>
         public async Task<int> EnsureProvisionalStatusRecheckJobsAsync(
             DateTime utcNow,
@@ -833,6 +834,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             var notYetPresent = AttendanceValueConstants.AttendanceStatus.NotYetPresent;
             var noScan = AttendanceValueConstants.AttendanceStatus.NoScan;
             var incompletePunch = AttendanceValueConstants.AttendanceStatus.IncompletePunch;
+            var present = AttendanceValueConstants.AttendanceStatus.Present;
+            var late = AttendanceValueConstants.AttendanceStatus.Late;
+            // Jendela absen pulang tertutup bila jam selesai + ScanWindowAfterMinutes sudah lewat (sama dengan pemrosesan).
+            var checkOutWindowClosedBefore = utcNow.AddMinutes(-after);
             var matched = AttendanceValueConstants.RawLogProcessingStatus.Matched;
             var processed = AttendanceValueConstants.RawLogProcessingStatus.Processed;
             var closed = AttendanceValueConstants.AttendancePeriodStatus.Closed;
@@ -850,6 +855,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     !_dbContext.Set<HrdAttendancePeriod>().Any(p =>
                         !p.IsDelete && p.PeriodStatus == closed && p.StartDate <= d.AttendanceDate && p.EndDate >= d.AttendanceDate) &&
                     ((d.AttendanceStatus == notYetPresent && d.ScheduledCheckOutAt <= utcNow) ||
+                     ((d.AttendanceStatus == present || d.AttendanceStatus == late) &&
+                      d.FirstCheckInAt != null &&
+                      d.LastCheckOutAt == null &&
+                      d.ScheduledCheckOutAt <= checkOutWindowClosedBefore) ||
                      ((d.AttendanceStatus == noScan || d.AttendanceStatus == incompletePunch) &&
                       _dbContext.Set<HrdAttendanceRawLog>().Any(l =>
                           l.WorkforceProfileId == d.WorkforceProfileId &&
