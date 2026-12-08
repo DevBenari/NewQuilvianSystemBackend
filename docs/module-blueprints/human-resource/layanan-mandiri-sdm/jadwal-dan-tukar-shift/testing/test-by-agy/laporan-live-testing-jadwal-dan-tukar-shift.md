@@ -42,3 +42,6 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **LULUS TERBATAS** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 8 Desember 2026 — putaran 4
+
+Sebelumnya tidak ada satu pun roster terbit (DB dev 0 periode roster) karena fitur **Terapkan Pola** selalu gagal HTTP 500 (jam dinas ditulis tanpa zona waktu UTC). Bug diperbaiki dan 7 roster "Jadwal Kantor · 14 Des 2026–31 Jan 2027" untuk 27 pegawai non-shift diterbitkan. Akun Yudha: Jadwal Saya 14–20 Des menampilkan Senin–Jumat "Jam Kantor 08.00–17.00" dan Sabtu–Minggu libur (PASS). Tukar shift nyata belum diuji. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 12.

@@ -25,7 +25,7 @@ basis_source_frontend: "f96b101df257380831ec5a5dc2b06dfbe5761ad1 (QuilvianDevV2)
 | `FIX-HRD-024-08` | `ISS-HRD-024-08` | Sediakan akun klinis non-admin berdasarkan jabatan sah dan uji lima menu | Hak akses + testing | 1 | — | ⛔ TERBLOKIR — menunggu K-06 | — |
 | `FIX-HRD-024-09` | `ISS-HRD-024-09` | Putuskan scope COB; repair keamanan sebelum aktivasi | BE + FE + produk | 2 | — | ⛔ TERBLOKIR — menunggu K-07 | — |
 
-**Ringkasan (diperbarui 7 Desember 2026, putaran 3): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Prasyarat baru di luar register: roster dinas/jadwal tetap pegawai (§11.4).**
+**Ringkasan (diperbarui 8 Desember 2026, putaran 4): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Jadwal default 27 pegawai non-shift sudah terbit (§12); roster 36 pegawai shift tetap tugas Kepala Ruangan.**
 
 ## 2. Solusi terpilih per temuan
 
@@ -292,6 +292,7 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | 2026-12-07 | Rencana dibuat; perbaikan source disetujui oleh instruksi pengguna, keputusan data/kebijakan tetap ditahan agar tidak dikarang | `diagnose-module-issue` |
 | 2026-12-07 | Putaran 2: verifikasi `FIX-02`, implementasi source `FIX-01`, `FIX-03` (akar kode baru), `FIX-07`; uji ulang di bagian 10 | Claude — `quilvian-plan-repair` |
 | 2026-12-07 | Putaran 3: keputusan K-01–K-05 diambil pengguna (opsi rekomendasi); fitur Buka Periode Hak Cuti, akun sistem penjadwal, perbaikan simpan siklus kinerja, pengaman akrual AnnualGrant; data cuti/unit/siklus/pelatihan diisi lewat API; uji ulang di bagian 11 | Claude — `quilvian-plan-repair` |
+| 2026-12-08 | Putaran 4: jadwal default non-shift lewat alur roster resmi (7 periode departemen, terbit); bug Terapkan Pola (DateTime Kind=Unspecified) diperbaiki; uji ulang di bagian 12 | Claude — `quilvian-plan-repair` |
 
 ## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
 
@@ -416,3 +417,49 @@ Lingkungan: backend `:7184` dari `%TEMP%\qbe-ess-1207c` (memuat seluruh perubaha
 - **129 job presensi `Failed`** lama dapat di-Retry dari layar scheduler setelah jadwal tersedia.
 - **Data UAT** (siklus `PK-2026-UAT`, kelas BHD UAT) ditutup/dibatalkan setelah UAT.
 - `FIX-08` (akun klinis non-admin) dan `FIX-09` (COB) tetap menunggu K-06/K-07.
+
+## 12. Putaran 4 — Jadwal default pegawai non-shift (8 Desember 2026)
+
+Pemicu: persetujuan pengguna 8 Desember 2026 atas rekomendasi §11.4 ("iya silahkan tolong dibuatkan jadwal default"). Data dibuat lewat API aplikasi (superadmin); backend `:7184` dijalankan agen dari `%TEMP%\qbe-ess-1208a`.
+
+### 12.1 Register putaran 4
+
+| No | Masalah | Penyebab | Perbaikan | Status |
+| --- | --- | --- | --- | :---: |
+| J1 | Jadwal tetap (`WfpWorkScheduleAssignment`) tidak bisa dipakai untuk pegawai kantor | Resolver jadwal dan kalender kerja **tidak mengenal hari libur mingguan**; hari libur hanya dari roster (`DayOff`) atau jadwal bertipe `Off`. Jadwal tetap 08.00–17.00 akan menjadikan Sabtu–Minggu hari kerja (cuti terhitung, presensi alpa) | Tidak dipakai. Jadwal default dibuat lewat **alur roster resmi**: grup shift → shift → pola → periode roster → terapkan pola → validasi → terbit | ✅ |
+| J2 | "Terapkan Pola" roster selalu HTTP 500 | **Bug**: `RosterPeriodService.ApplyShiftPatternAsync` menulis `ScheduledStartAt/EndAt` ber-`DateTimeKind.Unspecified` ke kolom timestamptz (Npgsql: "only UTC is supported"); jalur lain di service yang sama sudah memakai `AppDateTimeHelper.ToUtc` | Bungkus jam dinas dengan `AppDateTimeHelper.ToUtc` (jam lokal Asia/Jakarta → UTC) | ✅ |
+| J3 | Validasi menolak terbit: 35 konflik B3 "tidak memiliki penempatan aktif di Departemen …" | Periode bertaut unit, sedangkan penempatan pegawai hanya berisi departemen; B3 (`CheckPlacement`) memeriksa unit penempatan bila periode bertaut unit | Periode roster per **departemen tanpa unit** (B3 sengaja tidak memeriksa periode tanpa unit). Periode TI pertama `ROST-202612-0001` (bertaut unit) tertinggal berstatus Draf — draf tidak bisa ditutup/dihapus lewat API dan diabaikan resolver | ✅ |
+
+### 12.2 Data yang dibuat
+
+| Data | Nilai |
+| --- | --- |
+| Grup shift | "Kantor (Non-Shift)" (tidak rotasi) |
+| Shift | `SFT-RSMMC-00001` "Jam Kantor 08.00–17.00": istirahat 60 menit, dibayar 480 menit, di bawah "Jadwal Default RSMMC" |
+| Pola | "Jam Kantor Senin–Jumat", siklus 7 hari: hari 1–5 = Jam Kantor, hari 6–7 = `SHF-OFF` "Hari Libur / Lepas Jaga"; diterapkan mulai Senin |
+| Periode roster (terbit) | `ROST-202612-0002`…`0008`, "Jadwal Kantor {departemen} · 14 Des 2026–31 Jan 2027" untuk Teknologi Informasi (1), Rekam Medis (2), Pendaftaran (3), Logistik dan Gudang (1), Human Resource (16), Finance (3), Direksi (1) = **27 pegawai** |
+| Tidak disentuh | Keperawatan (24), Medis (6), Penunjang Medis (4), Farmasi (2) — pegawai shift; roster diterbitkan Kepala Ruangan |
+
+Mulai Senin 14 Des 2026 dipilih agar hari yang sudah lewat tidak tiba-tiba diproses sebagai alpa. Lanjutan Februari 2027 dst. dibuat Bagian SDM lewat **Salin Periode Sebelumnya** pada menu roster.
+
+### 12.3 Uji ulang
+
+| No | Pemeriksaan | Hasil nyata |
+| ---: | --- | --- |
+| 1 | Terapkan pola + validasi + terbit 7 periode | **PASS** — 0 konflik blocking/peringatan, 7/7 terbit |
+| 2 | Akun Yudha Hermawan (HR, non–Super Admin): Jadwal Saya 14–20 Des | **PASS** — Senin–Jumat "Jam Kantor 08.00–17.00", Sabtu–Minggu "Hari Libur / Lepas Jaga" |
+| 3 | Kalkulasi Cuti Tahunan 14–18 Des (Senin–Jumat) | **PASS** — 5 hari, tanpa galat |
+| 4 | Kalkulasi Cuti Tahunan 18–21 Des (Jumat–Senin) | **PASS** — 2 hari, 2 hari libur mingguan dikecualikan |
+| 5 | Presensi Saya Yudha | **PASS** — 1 lokasi, tanpa peringatan |
+| 6 | `dotnet build` scratch `qbe-ess-1208a` | **PASS** — 0 error (2 peringatan XML-doc lama di baris 573) |
+| 7 | QBE `-Mode Strict` `RosterPeriodService.cs` | **PASS** — 0 temuan |
+| 8 | Log backend sejak start | **PASS** — 0 `[ERR]` |
+
+Uji browser tidak dijalankan pada putaran ini karena dev server frontend `:3000` sedang mati; bukti berasal dari API.
+
+### 12.4 Sisa
+
+- **Hari libur nasional belum diisi**: Kalender Kerja Utama MMC Hospital 2026 berisi 0 hari libur, dan kalender 2027 belum ada. Akibatnya 25 Des 2026 dan 1 Jan 2027 terjadwal sebagai hari kerja kantor. Bagian SDM perlu mengisi libur nasional/cuti bersama (SKB 3 Menteri) dan membuat kalender 2027; cuti otomatis mengecualikan hari libur setelah terisi.
+- Roster pegawai shift (Keperawatan, Medis, Penunjang Medis, Farmasi) — diterbitkan Kepala Ruangan; Novi belum bisa menghitung hari cuti sampai rosternya terbit.
+- `ScheduleChangeService` (baris ±1109–1113) menandai jam dinas sebagai UTC tanpa konversi zona (selisih 7 jam) — temuan baru, belum diubah.
+- Draf `ROST-202612-0001` dapat diabaikan.

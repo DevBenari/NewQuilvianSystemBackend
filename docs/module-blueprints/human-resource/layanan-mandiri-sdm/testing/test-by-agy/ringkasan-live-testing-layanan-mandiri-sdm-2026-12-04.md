@@ -101,3 +101,7 @@ Atas izin pengguna, data diisi **lewat API aplikasi** (superadmin) dan backend `
 | ESS-P4-006 | Ditutup | Perubahan footer ponsel sudah di-commit pengguna (`fe07422a9`); pengembangan ponsel lanjutan dihentikan atas arahan pengguna. |
 
 Uji ulang akun Novi: API 6/7 PASS (gagal hanya kalkulasi hari cuti karena roster), browser 5/5 PASS. Keputusan eksekutif: **siap UAT lanjutan**; go-live penuh menunggu roster dinas/jadwal pegawai, hak akses `LeaveEntitlementPeriod : Create` untuk Bagian SDM, akun klinis non-admin (K-06), dan keputusan COB (K-07).
+
+## Pembaruan 8 Desember 2026 — putaran 4 (jadwal default non-shift)
+
+Atas persetujuan pengguna, jadwal default **Senin–Jumat 08.00–17.00, Sabtu–Minggu libur** diterbitkan lewat alur roster resmi untuk 27 pegawai non-shift (Human Resource, Pendaftaran, Finance, Rekam Medis, Teknologi Informasi, Logistik dan Gudang, Direksi), berlaku 14 Des 2026–31 Jan 2027. Bug "Terapkan Pola" roster (HTTP 500) ikut diperbaiki. Uji akun Yudha (HR): jadwal tampil, Cuti Tahunan Senin–Jumat = 5 hari dan Jumat–Senin = 2 hari (akhir pekan tidak dihitung), presensi siap — 5/5 PASS. Sisa: roster pegawai shift oleh Kepala Ruangan, dan **hari libur nasional belum diisi** di Kalender Kerja (25 Des & 1 Jan masih hari kerja). Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 12.
