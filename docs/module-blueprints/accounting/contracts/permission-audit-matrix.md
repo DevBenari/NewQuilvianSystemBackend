@@ -712,3 +712,66 @@ Data bisnis yang tahan lama: riwayat `AccJournalApproval` (kini dengan putaran d
 Tidak ada kolom baru yang sensitif: tidak ada data pasien atau pegawai. `BasisAmount` dan `StartAmount` adalah data
 keuangan internal; `BasisAmount` tidak ditulis ke log (sama dengan nominal jurnal hari ini), `StartAmount` ditulis
 karena ambang adalah kebijakan, bukan transaksi.
+
+## `ACC-PERMISSION-0.18` — Persetujuan Bertingkat Anggaran dan Tutup Periode *(**`approved`** Rizki 8 Desember 2026, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-301`, `303`, `305`, `306`; kontrak `ACC-API-0.27`; `02-backend-architecture.md` bagian 35.11–35.12.
+Pemetaan endpoint ke hak tinggal di kolom `Hak akses` `ACC-API-0.27`; bagian ini hanya memuat yang tidak dapat diturunkan
+dari daftar itu.
+
+### Hak baru dan perubahan label
+
+| Resource | Action | Modul akses | Kegunaan |
+|---|---|---|---|
+| `Budget` | `ApproveLevel2` (**baru**) | `ACCOUNTING_BUDGET` | Menyetujui dan menolak anggaran di tingkat 2 |
+| `Budget` | `ApproveLevel3` (**baru**) | `ACCOUNTING_BUDGET` | Menyetujui dan menolak anggaran di tingkat 3 |
+| `AccountingPeriod` | `ApproveLevel2` (**baru**) | `ACCOUNTING_PERIOD` | Menyetujui dan menolak penutupan periode di tingkat 2 |
+| `AccountingPeriod` | `ApproveLevel3` (**baru**) | `ACCOUNTING_PERIOD` | Menyetujui dan menolak penutupan periode di tingkat 3 |
+| `JournalApprovalRule` | `Read`, `Update` (lama) | `ACCOUNTING_MASTER_DATA` | Kini juga melihat dan mengubah jumlah tingkat anggaran dan penutupan. Label tampilan di Akses Role: "Journal Approval Rule" → "Approval Rule"; kunci Resource tidak berubah, hak yang sudah diberikan tetap berlaku |
+
+`Budget : Approve` dan `AccountingPeriod : Approve` yang sudah ada **menjadi hak tingkat 1** — nama dan artinya bagi
+pengajuan satu tingkat tidak berubah. Pengecualian turunan pencatatan: tidak ada.
+
+### Peta peran ke hak (usulan bawaan; pemberian = wewenang admin Akses Role)
+
+| Peran / jabatan contoh | `Budget : Approve` | `Budget : ApproveLevel2` | `Budget : ApproveLevel3` | `AccountingPeriod : Approve` | `AccountingPeriod : ApproveLevel2` | `AccountingPeriod : ApproveLevel3` |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Supervisor anggaran / Accounting Manager | ✓ | | | | | |
+| Manajer Keuangan | | ✓ | | | | |
+| Direktur Utama / Direksi | | | ✓ | | | ✓ |
+| Accounting Director (pimpinan keuangan, `ACC-DEC-055`) | | | | ✓ | | |
+| Direktur Keuangan | | | | | ✓ | |
+| Accounting Administrator | | | | | | |
+
+Accounting Administrator memegang `JournalApprovalRule : Read/Update` dan tidak memegang hak setuju di atas. Hak
+`Journal : ApproveLevel2/3` **tidak** memberi hak tingkat anggaran maupun penutupan (`ACC-DEC-301` butir 3).
+
+### Kewenangan yang tidak dapat dijaga mesin hak akses
+
+1. **Urutan tingkat** — filter hanya tahu "boleh tingkat 2"; bahwa anggaran/periode sedang di tingkat 2 dijaga service
+   (`409`, `VAL-APR-21`, `27`).
+2. **Satu orang satu tingkat dan larangan pengaju** — dijaga service + index unik riwayat (`403`, `VAL-APR-22`, `23`,
+   `28`, `30`). SuperAdmin lolos filter, tetapi **tidak** lolos aturan ini.
+3. **Jumlah tingkat** — ditentukan pemegang `JournalApprovalRule : Update`. Risiko yang diterima: Administrator dapat
+   menurunkan jumlah tingkat; pengamannya pemisahan peran dan log lama → baru (`ACC-DEC-303`).
+4. **Pengajuan tertahan tanpa pemegang hak** — bila tingkat N tidak dipegang siapa pun, anggaran menunggu dan periode
+   tetap menolak jurnal sampai hak diberikan atau ada yang menolak. Langkah operasional: hak tingkat diberikan **sebelum**
+   pengaturan diisi (`02-backend-architecture.md` bagian 35.15).
+5. Layar Penutupan Periode tidak lagi menyalakan tombol Setujui/Tolak dari `usePermission` dan perbandingan pengaju di
+   peramban; ia membaca `availableActions` backend. Tombol pengaturan di halaman Aturan Persetujuan memakai
+   `usePermission("JournalApprovalRule", "Update")`.
+
+### Audit
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `Budget.Submit`, `Withdraw`, `Approve`, `Reject` (lama) | Seluruh endpoint alur anggaran, berhasil atau ditolak | Tahun, versi, tingkat k dari N, alasan tolak | Angka anggaran |
+| `AccountingPeriod.SubmitClosing`, `ApproveClosing`, `RejectClosing` (lama) | Seluruh endpoint alur penutupan | Nama periode, tingkat k dari N, alasan tolak | — |
+| `JournalApprovalRule.UpdateProcessLevel` (**baru**) | `PUT process-levels` | Proses, badan hukum, jumlah tingkat lama → baru | — |
+
+Data bisnis yang tahan lama: riwayat `AccBudgetApproval` dan `AccPeriodClosingApproval` (kini dengan putaran dan tingkat)
+serta potret `AccBudgetApprovalRound` dan `AccPeriodClosingApprovalRound`; tidak pernah diubah atau dihapus.
+
+### Kolom sensitif
+
+Tidak ada kolom baru yang sensitif. Jumlah tingkat adalah kebijakan internal, bukan data pasien atau pegawai.

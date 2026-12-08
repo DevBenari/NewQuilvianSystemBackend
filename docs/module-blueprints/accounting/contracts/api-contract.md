@@ -2988,3 +2988,176 @@ baru.
 **`JournalApprovalRuleDeleteResponse`** — `id`, `journalTypeCode`, `startAmount`, `isDelete` (`true`).
 
 Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 15.
+
+## `ACC-API-0.27` — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.27` — status **`approved`** (`GATE-DESAIN-1208`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 8 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@30` (pass 8 Desember 2026), `02-backend-architecture.md` bagian 35 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `a1e6a093` |
+| Traceability | `ACC-DEC-297`..`306`; PRD `ACC-FIN-PRD-001` ACC-FIN-028; `04-prd-to-mvp.md` bagian 40 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Empat endpoint baru di grup Budget, empat di grup Accounting Period, dua di grup Journal Approval Rule. Request lama tidak berubah; response lama **bertambah** isian (aditif); enum `JournalApprovalRoundOutcome` bertambah nilai `4`. **Perilaku baru pada endpoint lama:** `POST /budgets/{id}/approve`, `/reject`, `POST /periods/{id}/approve-closing`, `/reject-closing` menjadi endpoint **tingkat 1** — pada pengajuan yang sedang di tingkat 2/3 menjawab `409`. Selama pengaturan kosong, seluruh perilaku dan pesan sama dengan `ACC-API-0.26` |
+
+### `[Tags("Corporate / Accounting / Budget")]` — persetujuan bertingkat anggaran
+
+Base URL: `api/v1/corporate/accounting/budgets` — controller anggaran yang ada. `{id}` = Id versi anggaran.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `POST` | `/{id}/submit` | Sudah ada — **perilaku bertambah** | Ajukan membuka putaran dan membekukan jumlah tingkat | `Budget : Update` | — | `ApiResponse<BudgetDetailResponse>` — `200`; pesan menyebut jumlah tingkat bila > 1 |
+| `POST` | `/{id}/withdraw` | Sudah ada — **perilaku bertambah** | Tarik di tingkat mana pun; mengakhiri putaran | `Budget : Update` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve` | Sudah ada — **perilaku bertambah** | Menyetujui di **tingkat 1** | `Budget : Approve` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject` | Sudah ada — **perilaku bertambah** | Menolak di **tingkat 1** | `Budget : Approve` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-2` | **Baru** — Rencana (belum tersedia) | Menyetujui di tingkat 2 | `Budget : ApproveLevel2` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-2` | **Baru** — Rencana (belum tersedia) | Menolak di tingkat 2 | `Budget : ApproveLevel2` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-3` | **Baru** — Rencana (belum tersedia) | Menyetujui di tingkat 3 | `Budget : ApproveLevel3` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-3` | **Baru** — Rencana (belum tersedia) | Menolak di tingkat 3 | `Budget : ApproveLevel3` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `GET` | `/` | Sudah ada — **response bertambah** | Daftar versi anggaran | `Budget : Read` | `BudgetPagedQuery` (lama) | `ApiResponse<PagedResult<BudgetListResponse>>` (+2 isian) |
+| `GET` | `/{id}` | Sudah ada — **response bertambah** | Rincian versi beserta `approvalProgress` | `Budget : Read` | — | `ApiResponse<BudgetDetailResponse>` (+`approvalProgress`) |
+
+**Kode status Setujui/Tolak anggaran:**
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil | "Anggaran 2027 versi 2 disetujui di tingkat 1 dari 3. Menunggu persetujuan tingkat 2." |
+| `400` | Alasan tolak kosong atau > 500 (lama) | "Alasan penolakan wajib diisi, paling banyak 500 karakter." |
+| `403` | Tanpa hak tingkat (filter); pengaju menyetujui/menolak (lama); sudah menyetujui tingkat lain pada putaran ini | "Anda sudah menyetujui anggaran ini di tingkat 1. Setiap tingkat harus disetujui orang yang berbeda." |
+| `404` | Anggaran tidak ada | Pesan lama |
+| `409` | Status bukan Diajukan (lama); tingkat alamat ≠ tingkat berjalan; tingkat melebihi jumlah tingkat; sudah disetujui semua tingkat (alamat 2/3); bentrok bersamaan | "Anggaran sudah berpindah ke tingkat 2 dari 3. Muat ulang halaman." |
+
+### `[Tags("Corporate / Accounting / Accounting Period")]` — persetujuan bertingkat penutupan
+
+Base URL: `api/v1/corporate/accounting/periods` — controller periode yang ada. `{id}` = Id periode.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `POST` | `/{id}/submit-closing` | Sudah ada — **perilaku bertambah** | Ajukan penutupan membuka putaran; kini di bawah kunci per periode | `AccountingPeriod : Close` | `SubmitPeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/approve-closing` | Sudah ada — **perilaku bertambah** | Menyetujui penutupan di **tingkat 1** | `AccountingPeriod : Approve` | `ApprovePeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/reject-closing` | Sudah ada — **perilaku bertambah** | Menolak penutupan di **tingkat 1** | `AccountingPeriod : Approve` | `RejectPeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/approve-closing/level-2` | **Baru** — Rencana (belum tersedia) | Menyetujui penutupan di tingkat 2 | `AccountingPeriod : ApproveLevel2` | `ApprovePeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/reject-closing/level-2` | **Baru** — Rencana (belum tersedia) | Menolak penutupan di tingkat 2 | `AccountingPeriod : ApproveLevel2` | `RejectPeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/approve-closing/level-3` | **Baru** — Rencana (belum tersedia) | Menyetujui penutupan di tingkat 3 | `AccountingPeriod : ApproveLevel3` | `ApprovePeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/reject-closing/level-3` | **Baru** — Rencana (belum tersedia) | Menolak penutupan di tingkat 3 | `AccountingPeriod : ApproveLevel3` | `RejectPeriodClosingRequest` (lama) | Sama |
+| `GET` | `/{id}/closing-checklist` | Sudah ada — **response bertambah** | Daftar periksa beserta `approvalProgress` dan `availableActions` | `AccountingPeriod : Read` | — | `ApiResponse<PeriodClosingChecklistResponse>` (+2 isian) |
+| `GET` | `/{id}/closing-history` | Sudah ada — **response bertambah** | Riwayat penutupan dengan putaran, tingkat, dan nama pelaku | `AccountingPeriod : Read` | — | `ApiResponse<List<PeriodClosingApprovalResponse>>` (+3 isian) |
+| `GET` | `/` | Sudah ada — **response bertambah** | Daftar periode | `AccountingPeriod : Read` | Lama | `AccountingPeriodResponse` +2 isian |
+
+**Kode status Setujui/Tolak penutupan:** `200` berhasil ("Penutupan periode Januari 2027 disetujui di tingkat 1 dari 2.
+Menunggu persetujuan tingkat 2."); `400` alasan tolak kosong (lama); `403` tanpa hak tingkat, pengaju menyetujui (lama),
+sudah menyetujui tingkat lain pada putaran ini; `404` periode tidak ada; `409` tidak sedang menunggu (lama), tingkat
+alamat ≠ tingkat berjalan, tingkat melebihi jumlah tingkat, bentrok bersamaan.
+
+**Alamat sebagai tingkat yang dilihat (pola `ACC-DEC-296` butir 2).** Frontend memilih alamat dari
+`approvalProgress.currentLevel`: `1` → `approve`/`reject` (`approve-closing`/`reject-closing`); `2` → `…/level-2`; `3` →
+`…/level-3`. Alamat yang tingkatnya bukan tingkat berjalan dijawab `409` dengan tingkat terkini.
+
+### `[Tags("Corporate / Accounting / Master Data / Journal Approval Rule")]` — jumlah tingkat per proses
+
+Base URL: `api/v1/corporate/accounting/master-data/journal-approval-rules` — controller yang ada; Tag dan rute tidak
+berubah, label Resource di Akses Role menjadi "Approval Rule".
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/process-levels?legalEntityId=` | **Baru** — Rencana (belum tersedia) | Jumlah tingkat Anggaran dan Penutupan Periode badan hukum (selalu dua baris) | `JournalApprovalRule : Read` | — | `ApiResponse<List<ApprovalProcessLevelResponse>>` |
+| `PUT` | `/process-levels` | **Baru** — Rencana (belum tersedia) | Mengubah jumlah tingkat satu proses (tambah bila belum ada) | `JournalApprovalRule : Update` | `UpdateApprovalProcessLevelRequest` | `ApiResponse<ApprovalProcessLevelResponse>` — `200` |
+
+**Kode status grup ini:** `200` berhasil; `400` badan hukum kosong, proses tidak dikenal, jumlah tingkat di luar 1–3
+(`VAL-APR-02`, `19`, `20`); `403` tanpa hak; `409` bentrok bersamaan (`VAL-APR-32`).
+
+### Enum
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `ApprovalLevelProcess` (**baru**) | `1` `Budget` (Anggaran), `2` `PeriodClosing` (Penutupan Periode) | Tidak ada — wajib diisi |
+| `JournalApprovalRoundOutcome` (**bertambah**) | `1` `InProgress`, `2` `Approved`, `3` `Rejected`, **`4` `Withdrawn` (Ditarik)** — `4` hanya muncul pada anggaran | Tidak ada — dihitung |
+| `JournalApprovalLevelState` | Tidak berubah; kini juga dipakai jejak anggaran dan penutupan | — |
+
+Dikirim sebagai angka dengan pasangan `...Name` berlabel Indonesia. `BudgetStatus` dan `AccountingPeriodStatus` tidak
+bertambah nilai.
+
+### Request
+
+**`UpdateApprovalProcessLevelRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum aktif (`VAL-APR-02`) | Id RS Quilvian |
+| `process` | `ApprovalLevelProcess` | Ya | `1` atau `2` (`VAL-APR-19`) | `1` |
+| `requiredApprovalLevels` | `int` | Ya | 1, 2, atau 3 (`VAL-APR-20`) | `3` |
+
+`RejectBudgetRequest`, `SubmitPeriodClosingRequest`, `ApprovePeriodClosingRequest`, `RejectPeriodClosingRequest` tidak
+berubah dan dipakai juga oleh endpoint tingkat 2/3.
+
+### Response
+
+**`BudgetListResponse`** dan **`AccountingPeriodResponse`** — isian baru:
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentApprovalLevel` (anggaran) / `currentClosingApprovalLevel` (periode) | `int?` | Tingkat yang menunggu; hanya pada Diajukan / Menunggu Persetujuan Penutupan (`1` tanpa putaran) |
+| `requiredApprovalLevels` (anggaran) / `requiredClosingApprovalLevels` (periode) | `int?` | Jumlah tingkat putaran berjalan. Layar: "Tingkat {current} dari {required}" |
+
+**`BudgetDetailResponse.approvalProgress`** (`BudgetApprovalProgressResponse`) dan
+**`PeriodClosingChecklistResponse.approvalProgress`** (`PeriodClosingApprovalProgressResponse`) — bentuk sama:
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentRound` | `int` | `0` = belum pernah diajukan sejak fitur ini |
+| `currentLevel` | `int?` | Tingkat yang menunggu; dipakai frontend memilih alamat |
+| `requiredLevels` | `int?` | `1` bila menunggu/selesai tanpa putaran; `null` bila belum pernah diajukan |
+| `hasSnapshot` | `bool` | `false` = tanpa potret, tampil 1 tingkat |
+| `rounds[]` | Putaran, terbaru di atas | `roundNumber`, `requiredLevels`, `submittedBy`, `submittedByName`, `submittedAt`, `outcome`, `outcomeName`, `rejectedLevel`, `rejectedBy`, `rejectedByName`, `rejectedAt`, `rejectionReason`, `withdrawnAt` (anggaran saja), `levels[]` |
+| `rounds[].levels[]` | Tingkat 1..N | `level`, `state`, `stateName`, `actionBy`, `actionByName`, `actionAt`, `reason` (anggaran) / `note` (penutupan). Tingkat `Waiting` tidak menyebut calon penyetuju |
+
+**`PeriodClosingChecklistResponse.availableActions`** — `string[]`: `submit`, `approve`, `reject` (bagian 35.10 backend).
+`canSubmitClosing` lama tetap dikirim.
+
+**`PeriodClosingApprovalResponse`** — isian baru `approvalRound` (`int`), `approvalLevel` (`int?`), `actionByName`
+(`string?`). **`BudgetApprovalResponse`** — isian baru `approvalRound`, `approvalLevel`.
+
+**`ApprovalProcessLevelResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `process`, `processName` | `ApprovalLevelProcess`, `string` | "Anggaran" / "Penutupan Periode" |
+| `requiredApprovalLevels` | `int` | `1` bila belum diatur |
+| `isConfigured` | `bool` | `false` = belum pernah diatur (perilaku lama) |
+| `updatedByName`, `updatedAt` | `string?`, `date-time?` | Pengubah terakhir; kosong bila belum diatur |
+
+**Contoh `approvalProgress` anggaran** — Anggaran 2027 versi 2, putaran 2 sesudah putaran 1 ditarik:
+
+```json
+{
+  "currentRound": 2,
+  "currentLevel": 2,
+  "requiredLevels": 3,
+  "hasSnapshot": true,
+  "rounds": [
+    {
+      "roundNumber": 2, "requiredLevels": 3, "submittedByName": "Staf Anggaran E",
+      "submittedAt": "2026-12-10T02:00:00Z", "outcome": 1, "outcomeName": "Berjalan",
+      "levels": [
+        { "level": 1, "state": 1, "stateName": "Disetujui", "actionByName": "Supervisor F", "actionAt": "2026-12-10T03:00:00Z" },
+        { "level": 2, "state": 2, "stateName": "Menunggu" },
+        { "level": 3, "state": 4, "stateName": "Belum sampai" }
+      ]
+    },
+    {
+      "roundNumber": 1, "requiredLevels": 3, "submittedByName": "Staf Anggaran E",
+      "submittedAt": "2026-12-09T02:00:00Z", "outcome": 4, "outcomeName": "Ditarik",
+      "withdrawnAt": "2026-12-09T08:00:00Z",
+      "levels": [
+        { "level": 1, "state": 1, "stateName": "Disetujui", "actionByName": "Supervisor F" },
+        { "level": 2, "state": 1, "stateName": "Disetujui", "actionByName": "Manajer Keuangan G" },
+        { "level": 3, "state": 4, "stateName": "Belum sampai" }
+      ]
+    }
+  ]
+}
+```
+
+Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 16.

@@ -2016,3 +2016,105 @@ Skenario `F156`..`F177` dirinci di `testing/acceptance-test-matrix.md` bagian 13
 | `OQ-296-1` | Pengesahan turunan desain `ACC-DEC-296` (alamat per tingkat sebagai jawaban `OQ-286-1`/`OQ-291-1`, tabel putaran, kunci per jurnal, sembilan endpoint ambang dan arti nonaktif, satu baris `AddScoped`) | **Tertutup** — disahkan `GATE-DESAIN-1207B` | Rizki |
 | Izin migration `AddJournalApprovalLevels` | Ditanyakan saat `plan-module-delivery` | **Tertutup** — diizinkan 7 Desember 2026; dibuat Rizki sendiri | Rizki |
 | Izin data uji | Ambang uji, tiga akun penyetuju uji, jurnal uji `Posted` | Tidak — ditanyakan saat uji | Rizki |
+
+## 40. Amendment ACC-FIN-028 — Persetujuan Bertingkat Anggaran dan Tutup Periode *(8 Desember 2026, **`approved`** Rizki, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-297`..`305` (approved Rizki 8 Desember 2026), turunan `306` (disahkan `GATE-DESAIN-1208`); `02-backend-architecture.md`
+bagian 35; `03-frontend-architecture.md` bagian 25; kontrak `ACC-API-0.27`, `ACC-STATE-0.11`, `ACC-VALIDATION-0.22`,
+`ACC-PERMISSION-0.18`; `erd/data-dictionary.md` bagian 30; `flowcharts/16-persetujuan-bertingkat-anggaran-dan-tutup-periode.md`;
+`testing/acceptance-test-matrix.md` bagian 14.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan sebagai berkas `evidence` tersendiri. Kebutuhan ini dipetakan di
+peta kemampuan finishing (ACC-FIN-028, `Extend`, bergantung pada 004 yang sudah selesai); `ACC-DEC-293` sudah menetapkan
+pola yang diwarisi; seluruh keputusan bisnis yang tersisa dijawab `grill-me` 8 Desember 2026 (`297`..`305`). Kendali
+internal pembukuan atas anggaran dan penutupan periode milik Accounting sendiri, tanpa dampak tagihan pasien maupun
+keselamatan klinis. Arsitektur domain: `DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama. Tidak ada blocker lintas
+modul.
+
+### 40.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Admin Akses Role memberi hak tingkat 2/3 anggaran dan penutupan; Administrator Akuntansi membuka Master Data → Aturan Persetujuan dan mengisi jumlah tingkat Anggaran dan Penutupan Periode |
+| **Titik akhir** | Anggaran dan penutupan yang diajukan membawa potret jumlah tingkat; penyetuju tiap tingkat menyetujui atau menolak berurutan dengan orang berbeda per tingkat; anggaran Disetujui (versi lama Digantikan) dan periode Tutup Sementara hanya sesudah tingkat terakhir; rincian anggaran dan layar penutupan menampilkan jejak per putaran |
+| **Bukan bagian amendment** | Persetujuan atas Tutup Permanen, Buka Kembali, kunci grup akun; saringan "Menunggu tindakan saya" untuk anggaran/periode; kotak masuk, notifikasi, eskalasi, delegasi; tingkat ke-4; persetujuan Finance; mesin Workflow HR |
+
+### 40.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-APR-5` | Jumlah tingkat (1–3) per badan hukum untuk Anggaran dan Penutupan Periode, diatur Administrator di halaman Aturan Persetujuan, berlaku untuk pengajuan berikutnya | `ACC-FIN-028` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md); `ACC-DEC-299`, `300`, `303` |
+| `MH-APR-6` | Jenjang berurutan pada anggaran: orang berbeda per tingkat, pengaju dilarang, Tarik kapan saja, versi lama digantikan di tingkat terakhir | `ACC-DEC-301`, `302`, `305` |
+| `MH-APR-7` | Jenjang berurutan pada penutupan periode: periode tetap beku sampai tingkat terakhir, Tolak membuka kembali, aman dari klik bersamaan | `ACC-DEC-300`, `301`, `305` |
+| `MH-APR-8` | Keterangan tingkat di daftar dan jejak per putaran di rincian; tombol dari tindakan tersedia backend | `ACC-DEC-304` |
+
+### 40.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Persetujuan atas Tutup Permanen, Buka Kembali, kunci grup akun | `ACC-DEC-297` butir b — perubahan aturan tersendiri | Hak `AccountingPeriod : Close`/`Reopen` dan alasan wajib yang sudah berjalan |
+| Saringan "Menunggu tindakan saya" untuk anggaran/periode | `ACC-DEC-304` butir 3 | Keterangan "Tingkat k dari N" di daftar yang pendek |
+| Kotak masuk, notifikasi, eskalasi, delegasi | `ACC-DEC-297` butir f | Keterangan tingkat di daftar |
+| Riwayat pengaturan di layar | Pola `ACC-DEC-294` | Log nilai lama → baru |
+
+### 40.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-142` | E-FIN-15 Persetujuan bertingkat anggaran dan tutup periode | Pengaturan `AccApprovalLevelSetting` per badan hukum × proses; `GET`/`PUT process-levels` di bawah `JournalApprovalRule`; tanpa pengaturan = 1; log lama → baru | `MISSING / NEW` | `299`, `300`, `303`, `306` |
+| `FR-FIN-143` | E-FIN-15 | Ajukan anggaran membuka putaran `AccBudgetApprovalRound` dengan N dibekukan; anggaran tanpa putaran = 1 tingkat | `EXTEND` (`SubmitAsync`) | `299`, `305` |
+| `FR-FIN-144` | E-FIN-15 | Setujui/Tolak anggaran per tingkat lewat alamat tingkat; hak `Budget : ApproveLevel2/3`; status tetap Diajukan; versi lama digantikan di tingkat N; `409` bila tingkat berpindah | `EXTEND` (`ApproveAsync`, `RejectAsync`, `BudgetController`) | `301`, `305`, `306` |
+| `FR-FIN-145` | E-FIN-15 | Larangan pengaju di semua tingkat (setuju dan tolak), satu orang satu tingkat per putaran, dua index unik riwayat | `EXTEND` | `190`, `305` |
+| `FR-FIN-146` | E-FIN-15 | Tarik kapan saja selama Diajukan mengakhiri putaran (hasil Ditarik) | `EXTEND` (`WithdrawAsync`) | `302` |
+| `FR-FIN-147` | E-FIN-15 | Ajukan Penutupan membuka putaran `AccPeriodClosingApprovalRound`; penghalang dihitung saat Ajukan saja | `EXTEND` (`SubmitClosingAsync`) | `300`, `305` |
+| `FR-FIN-148` | E-FIN-15 | Setujui/Tolak penutupan per tingkat; hak `AccountingPeriod : ApproveLevel2/3`; tetap `PendingClosingApproval` sampai tingkat N; Tolak → Terbuka | `EXTEND` (`ApproveClosingAsync`, `RejectClosingAsync`, controller) | `301`, `305`, `306` |
+| `FR-FIN-149` | E-FIN-15 | Larangan pengaju, satu orang satu tingkat; transaksi + kunci per periode pada Ajukan/Setujui/Tolak Penutupan; dua index unik riwayat | `MISSING / NEW` (kunci) + `EXTEND` | `305`, `306` |
+| `FR-FIN-150` | E-FIN-15 | Respons: keterangan tingkat di daftar anggaran dan periode; `approvalProgress` anggaran dan penutupan; `availableActions` penutupan; riwayat penutupan dengan nama, putaran, tingkat | `EXTEND` | `304`, `306` |
+| `FR-FIN-151` | E-FIN-15 | `FE-A1`: bagian jenjang + dialog `FE-A1b`; label menu dan judul "Aturan Persetujuan" | `EXTEND` (`journal-approval-rule-view.jsx`, `menu-items.jsx`) | `303` |
+| `FR-FIN-152` | E-FIN-15 | Layar Anggaran: keterangan tingkat, jejak, tombol per tingkat, `409` → Muat Ulang | `EXTEND` (`budget-view.jsx`, `budget-detail-view.jsx`) | `304` |
+| `FR-FIN-153` | E-FIN-15 | Layar Periode dan Penutupan: keterangan tingkat, tombol dari `availableActions`, jejak, riwayat bernama, `409` → Muat Ulang | `EXTEND` (`accounting-period-view.jsx`, `period-closing-view.jsx`) | `304` |
+| `FR-FIN-154` | E-FIN-15 | Komponen jejak putaran dan konstanta keadaan tingkat menjadi milik bersama dan dipakai Rincian Jurnal tanpa perubahan tampilan | `EXTEND` (pindah dari `journal-detail-view.jsx`) | `306` |
+
+Nol epic berstatus `OPEN DECISION`.
+
+### 40.5 Skenario UAT
+
+Skenario `F178`..`F197` dirinci di `testing/acceptance-test-matrix.md` bagian 14.
+
+| Kelompok | Jalur berhasil | Jalur gagal / kosong |
+|---|---|---|
+| Pengaturan jumlah tingkat | `F178`, `F179` | `F180` |
+| Anggaran bertingkat | `F181`, `F182`, `F185`, `F186` | `F183`, `F184`, `F187` |
+| Penutupan bertingkat | `F189`, `F190` | `F191`, `F192` |
+| Tampilan dan respons | `F188`, `F193`, `F194`, `F195`, `F196` | `F195` (`409`), `F196` (`409`) |
+| Regresi | `F197` | — |
+
+### 40.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | Endpoint berdiri persis `ACC-API-0.27`: delapan endpoint tingkat 2/3, dua endpoint pengaturan, isian baru daftar, rincian, daftar periksa, dan riwayat | Swagger, JSON |
+| 2 | Tiga tabel baru, empat tabel diperbarui, empat index unik persis `erd/data-dictionary.md` bagian 30; migration `AddBudgetAndPeriodClosingApprovalLevels` hanya berisi itu | Diff migration, dibuat Rizki |
+| 3 | `Program.cs` tidak berubah; nol `DbSet` baru | Diff |
+| 4 | `F181`, `F189`, `F197`: tanpa pengaturan, perilaku dan pesan sama dengan sebelum amendment | JSON |
+| 5 | `F182`..`F187`, `F190`..`F192`: urutan, orang berbeda, tolak, tarik, dan klik bersamaan sesuai `ACC-STATE-0.11` | JSON |
+| 6 | Hak `Budget : ApproveLevel2/3`, `AccountingPeriod : ApproveLevel2/3` muncul di Akses Role; label "Approval Rule"; hak lama tetap berlaku; tanpa hak → `403` | Tangkapan Akses Role, JSON |
+| 7 | Log pengaturan memuat nilai lama → baru di teks pesan; log alur memuat tingkat | Kutipan log |
+| 8 | Layar `FE-A1`, Anggaran, Periode, Penutupan sesuai bagian 25; Rincian Jurnal tampil sama | Tangkapan |
+| 9 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 10 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+| 11 | Langkah operasional bagian 35.15 tercatat sebagai catatan rilis, bukan kartu | Laporan task |
+
+### 40.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-14` | Backend: model, konfigurasi, migration (Rizki) → pengaturan → anggaran bertingkat → penutupan bertingkat → frontend: bagian `FE-A1` + komponen jejak bersama → layar Anggaran → layar Periode dan Penutupan. Pembagian kartu ditetapkan `plan-module-delivery`, berpasangan BE → FE | Gerbang desain amendment ini; izin migration Rizki |
+
+### 40.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `OQ-306-1` | Pengesahan turunan desain `ACC-DEC-306` beserta artefak bertanda `draft` (manifest revisi 28) | **Tertutup** — disahkan `GATE-DESAIN-1208`, 8 Desember 2026 | Rizki |
+| Izin migration `AddBudgetAndPeriodClosingApprovalLevels` | Ditanyakan saat `plan-module-delivery` | **Tertutup** — diizinkan 8 Desember 2026 ("Izinkan, saya buat sendiri"); dibuat Rizki sendiri | Rizki |
+| Izin data uji | Pengaturan uji, akun penyetuju uji, anggaran dan periode tahun uji | Tidak — ditanyakan saat uji | Rizki |

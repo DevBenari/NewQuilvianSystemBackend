@@ -1286,3 +1286,151 @@ CREATE UNIQUE INDEX ON public."AccJournalApproval" ("JournalId", "ApprovalRound"
 ```
 
 Kolom `IdentityModel` pada kedua tabel baru tidak ditulis ulang di DDL di atas.
+
+## 30. Amendment ACC-FIN-028 Persetujuan bertingkat anggaran dan tutup periode — tiga tabel `Baru`, empat tabel `Diperbarui` *(8 Desember 2026, **`approved`**, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-297`..`306`; `02-backend-architecture.md` bagian 35. Pemilik: Accounting — pengaturan di folder
+`JournalManagement` (dikelola lewat rute Master Data), putaran dan kolom anggaran di `Budget`, putaran dan kolom periode di
+`AccountingPeriod`. Migration: `AddBudgetAndPeriodClosingApprovalLevels` (dibuat Rizki sendiri). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada tabel baru dan tidak diulang. Tidak ada kolom sensitif:
+tidak ada data pasien atau pegawai.
+
+### 30.1 `AccApprovalLevelSetting` — jumlah tingkat per badan hukum × proses (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Badan hukum aktif (`VAL-APR-02`) | FK `MstLegalEntity`; kolom pertama unique | `Restrict` | Tidak | — |
+| `ApprovalProcess` | `integer` | Ya | — | `1` Anggaran, `2` Penutupan Periode (`VAL-APR-19`) | Unique `(LegalEntityId, ApprovalProcess)` bersaring `"IsDelete" = false` | — | Tidak | Enum `ApprovalLevelProcess` |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 (`VAL-APR-20`) | — | — | Tidak | Berlaku untuk pengajuan berikutnya (`ACC-DEC-303` butir 4) |
+
+**Contoh isi (RS Quilvian):** `(RS Quilvian, 1, 3)` dan `(RS Quilvian, 2, 2)`. Badan hukum tanpa baris = 1 tingkat untuk
+kedua proses. Tidak ada endpoint hapus; kembali ke perilaku lama dengan mengisi 1.
+
+### 30.2 `AccBudgetApprovalRound` — putaran pengajuan anggaran (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `BudgetId` | `uuid` | Ya | — | — | FK `AccBudget`; unique `(BudgetId, RoundNumber)` | `Restrict` | Tidak | — |
+| `RoundNumber` | `integer` | Ya | — | ≥ 1; = `AccBudget.ApprovalRound` sesudah naik | Bagian unique | — | Tidak | — |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 | — | — | Tidak | N putaran ini, dibekukan saat diajukan (`ACC-DEC-305` butir 5) |
+| `SubmittedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `SubmittedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+
+Baris **tidak pernah** diubah maupun dihapus. Hasil putaran (berjalan, disetujui, ditolak, ditarik) dihitung dari riwayat.
+
+### 30.3 `AccPeriodClosingApprovalRound` — putaran pengajuan penutupan (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | — | FK `AccAccountingPeriod`; unique `(AccountingPeriodId, RoundNumber)` | `Restrict` | Tidak | — |
+| `RoundNumber` | `integer` | Ya | — | ≥ 1; = `AccAccountingPeriod.ClosingApprovalRound` sesudah naik | Bagian unique | — | Tidak | — |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 | — | — | Tidak | N putaran ini, dibekukan |
+| `SubmittedBy` | `uuid` | Ya | — | Pengguna login (pengaju penutupan) | — | — | Tidak | — |
+| `SubmittedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+
+### 30.4 `AccBudget` — `Diperbarui` (dua kolom)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | ≥ 0; naik 1 setiap Ajukan | — | — | Tidak | `0` = belum pernah diajukan sejak fitur ini (termasuk anggaran lama dan versi revisi baru) |
+| `CurrentApprovalLevel` | `integer` | Tidak | `NULL` | 1–3; terisi hanya saat `Submitted` dengan putaran > 0 | — | — | Tidak | `NULL` pada `Submitted` = tanpa putaran, dianggap tingkat 1 dari 1 |
+
+Kolom kunci lain (`Sudah ada`, rujukan `Budget/Models/AccBudget.cs`): `BudgetStatus`, `LegalEntityId`, `FiscalYear`,
+`VersionNo`, `SubmittedBy` (larangan pengaju), `ApprovedBy`/`ApprovedAt` (diisi penyetuju tingkat terakhir).
+
+### 30.5 `AccBudgetApproval` — `Diperbarui` (dua kolom, dua index)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | = `AccBudget.ApprovalRound` saat tindakan | Bagian dua unique bersaring | — | Tidak | `0` = riwayat sebelum fitur atau anggaran tanpa putaran |
+| `ApprovalLevel` | `integer` | Tidak | `NULL` | 1–3 | Bagian unique pertama | — | Tidak | Terisi pada `Approved` dan `Rejected`; `NULL` pada `Submitted` dan `Withdrawn` |
+
+| Index baru | Saringan | Menjamin |
+|---|---|---|
+| Unique `(BudgetId, ApprovalRound, ApprovalLevel)` | `"ApprovalAction" = 3 AND "ApprovalRound" > 0` | Satu persetujuan per tingkat per putaran |
+| Unique `(BudgetId, ApprovalRound, ActionBy)` | Sama | Satu orang satu tingkat per putaran |
+
+Kolom kunci lain (`Sudah ada`): `BudgetId`, `ApprovalAction` (`3` = `Approved`), `ActionBy`, `ActionAt`, `Reason`.
+
+### 30.6 `AccAccountingPeriod` — `Diperbarui` (dua kolom)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ClosingApprovalRound` | `integer` | Ya | `0` | ≥ 0; naik 1 setiap Ajukan Penutupan | — | — | Tidak | `0` = belum pernah diajukan sejak fitur ini |
+| `CurrentClosingApprovalLevel` | `integer` | Tidak | `NULL` | 1–3; terisi hanya saat `PendingClosingApproval` dengan putaran > 0 | — | — | Tidak | `NULL` pada `PendingClosingApproval` = tanpa putaran, 1 tingkat |
+
+Kolom kunci lain (`Sudah ada`, rujukan `AccountingPeriod/Models/AccAccountingPeriod.cs`): `PeriodStatus`,
+`ClosingSubmittedBy`/`ClosingSubmittedAt` (larangan pengaju; dikosongkan saat ditolak), `ClosedBy`/`ClosedAt` (diisi
+penyetuju tingkat terakhir), `LastReasonNote`.
+
+### 30.7 `AccPeriodClosingApproval` — `Diperbarui` (dua kolom, dua index)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | = `AccAccountingPeriod.ClosingApprovalRound` saat tindakan | Bagian dua unique bersaring | — | Tidak | `0` = riwayat sebelum fitur |
+| `ApprovalLevel` | `integer` | Tidak | `NULL` | 1–3 | Bagian unique pertama | — | Tidak | Terisi pada `Approved` dan `Rejected`; `NULL` pada `Submitted` |
+
+| Index baru | Saringan | Menjamin |
+|---|---|---|
+| Unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` | `"Action" = 2 AND "ApprovalRound" > 0` | Satu persetujuan per tingkat per putaran |
+| Unique `(AccountingPeriodId, ApprovalRound, ActionBy)` | Sama | Satu orang satu tingkat per putaran |
+
+Kolom kunci lain (`Sudah ada`): `AccountingPeriodId`, `ActionSequence` (unique lama per periode), `Action` (`2` =
+`Approved`), `ActionBy`, `ActionAt`, `ActionNote`.
+
+### 30.8 Skema DDL
+
+> Dokumentasi bentuk, diturunkan dari rencana konfigurasi EF Core, **bukan** skrip yang dijalankan. Migration dibuat Rizki
+> dengan `dotnet ef migrations add AddBudgetAndPeriodClosingApprovalLevels`. Kolom `IdentityModel` diringkas.
+
+```sql
+CREATE TABLE public."AccApprovalLevelSetting" (
+    "Id" uuid PRIMARY KEY,
+    "LegalEntityId" uuid NOT NULL REFERENCES public."MstLegalEntity" ("Id") ON DELETE RESTRICT,
+    "ApprovalProcess" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccApprovalLevelSetting" ("LegalEntityId", "ApprovalProcess") WHERE "IsDelete" = false;
+
+CREATE TABLE public."AccBudgetApprovalRound" (
+    "Id" uuid PRIMARY KEY,
+    "BudgetId" uuid NOT NULL REFERENCES public."AccBudget" ("Id") ON DELETE RESTRICT,
+    "RoundNumber" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "SubmittedBy" uuid NOT NULL,
+    "SubmittedAt" timestamp with time zone NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccBudgetApprovalRound" ("BudgetId", "RoundNumber");
+
+CREATE TABLE public."AccPeriodClosingApprovalRound" (
+    "Id" uuid PRIMARY KEY,
+    "AccountingPeriodId" uuid NOT NULL REFERENCES public."AccAccountingPeriod" ("Id") ON DELETE RESTRICT,
+    "RoundNumber" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "SubmittedBy" uuid NOT NULL,
+    "SubmittedAt" timestamp with time zone NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApprovalRound" ("AccountingPeriodId", "RoundNumber");
+
+ALTER TABLE public."AccBudget" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "CurrentApprovalLevel" integer NULL;
+ALTER TABLE public."AccBudgetApproval" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "ApprovalLevel" integer NULL;
+CREATE UNIQUE INDEX ON public."AccBudgetApproval" ("BudgetId", "ApprovalRound", "ApprovalLevel")
+    WHERE "ApprovalAction" = 3 AND "ApprovalRound" > 0;
+CREATE UNIQUE INDEX ON public."AccBudgetApproval" ("BudgetId", "ApprovalRound", "ActionBy")
+    WHERE "ApprovalAction" = 3 AND "ApprovalRound" > 0;
+
+ALTER TABLE public."AccAccountingPeriod" ADD "ClosingApprovalRound" integer NOT NULL DEFAULT 0,
+    ADD "CurrentClosingApprovalLevel" integer NULL;
+ALTER TABLE public."AccPeriodClosingApproval" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "ApprovalLevel" integer NULL;
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", "ApprovalRound", "ApprovalLevel")
+    WHERE "Action" = 2 AND "ApprovalRound" > 0;
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", "ApprovalRound", "ActionBy")
+    WHERE "Action" = 2 AND "ApprovalRound" > 0;
+```

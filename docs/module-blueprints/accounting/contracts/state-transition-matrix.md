@@ -473,3 +473,99 @@ Hak tingkat: 1 = `Journal : Approve`, 2 = `Journal : ApproveLevel2`, 3 = `Journa
 5. Jurnal kejadian `LangsungSahkan` tidak pernah punya putaran (`Draft` → `Posted`, bagian 1, `ACC-DEC-283`).
 6. Ambang (`AccJournalApprovalRule`) tidak punya status alur: hanya aktif/nonaktif/dihapus-tanda, dan perubahannya
    berlaku untuk pengajuan berikutnya saja (`ACC-DEC-294`).
+
+## 10. Jenjang persetujuan anggaran dan penutupan periode — keadaan di dalam `Submitted` dan `PendingClosingApproval` *(`ACC-STATE-0.11`, Amendment ACC-FIN-028, 8 Desember 2026, **`approved`**, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-299`..`306`; pola bagian 9. **Nilai `BudgetStatus` dan `AccountingPeriodStatus` tidak bertambah**
+(`ACC-DEC-305` butir 1). Jenjang adalah keadaan di dalam status menunggu, dibaca dari `CurrentApprovalLevel` /
+`CurrentClosingApprovalLevel` dan baris putaran berjalan (N). Setiap Ajukan membuka **putaran** baru dengan N dari
+pengaturan badan hukum × proses (belum diatur = 1). Status lain dan perpindahannya tetap seperti bagian 6 (anggaran) dan
+bagian 2 kedua (periode).
+
+### 10.1 Anggaran
+
+```mermaid
+stateDiagram-v2
+    state "Diajukan tingkat 1" as A1
+    state "Diajukan tingkat 2" as A2
+    state "Diajukan tingkat 3" as A3
+    Draft --> A1: Ajukan (putaran baru, N dibaca)
+    Rejected --> A1: Ajukan ulang (putaran baru)
+    A1 --> A2: Setujui tingkat 1 (N >= 2)
+    A2 --> A3: Setujui tingkat 2 (N = 3)
+    A1 --> Approved: Setujui tingkat 1 (N = 1)
+    A2 --> Approved: Setujui tingkat 2 (N = 2)
+    A3 --> Approved: Setujui tingkat 3 (N = 3)
+    A1 --> Rejected: Tolak tingkat 1
+    A2 --> Rejected: Tolak tingkat 2
+    A3 --> Rejected: Tolak tingkat 3
+    A1 --> Draft: Tarik (pengaju)
+    A2 --> Draft: Tarik (pengaju)
+    A3 --> Draft: Tarik (pengaju)
+    Approved --> Superseded: versi lain disetujui di tingkat terakhirnya
+```
+
+| Dari | Tindakan | Ke | Siapa yang boleh | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| `Draft` / `Rejected` | Ajukan | `Submitted`, tingkat 1 dari N | `Budget : Update` | Syarat lama (baris ada, bulan terkunci) | Syarat lama |
+| `Submitted` tingkat k < N | Setujui tingkat k | `Submitted` tingkat k+1 | Pemegang hak tingkat k | Bukan pengaju; belum menyetujui tingkat lain pada putaran ini; alamat = tingkat k | `403` / `409` |
+| `Submitted` tingkat N | Setujui tingkat N | `Approved`; versi Disetujui lama → `Superseded` | Pemegang hak tingkat N | Sama | `403` / `409` |
+| `Submitted` tingkat k | Tolak tingkat k | `Rejected` | Pemegang hak tingkat k | Bukan pengaju (lama); alasan 1–500; alamat = tingkat k | `400` / `403` / `409` |
+| `Submitted` tingkat mana pun | Tarik | `Draft` | Pengaju (`Budget : Update`) | Putaran berakhir sebagai Ditarik | `403` / `409` lama |
+
+Hak tingkat: 1 = `Budget : Approve`, 2 = `Budget : ApproveLevel2`, 3 = `Budget : ApproveLevel3`.
+
+### 10.2 Penutupan periode
+
+```mermaid
+stateDiagram-v2
+    state "PendingClosingApproval tingkat 1" as P1
+    state "PendingClosingApproval tingkat 2" as P2
+    state "PendingClosingApproval tingkat 3" as P3
+    Open --> P1: Ajukan Penutupan (penghalang bersih, putaran baru)
+    P1 --> P2: Setujui tingkat 1 (N >= 2)
+    P2 --> P3: Setujui tingkat 2 (N = 3)
+    P1 --> SoftClosed: Setujui tingkat 1 (N = 1)
+    P2 --> SoftClosed: Setujui tingkat 2 (N = 2)
+    P3 --> SoftClosed: Setujui tingkat 3 (N = 3)
+    P1 --> Open: Tolak tingkat 1
+    P2 --> Open: Tolak tingkat 2
+    P3 --> Open: Tolak tingkat 3
+```
+
+| Dari | Tindakan | Ke | Siapa yang boleh | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| `Open` | Ajukan Penutupan | `PendingClosingApproval`, tingkat 1 dari N | `AccountingPeriod : Close` | Penghalang lama bersih (dihitung di sini saja) | `409` lama |
+| `PendingClosingApproval` tingkat k < N | Setujui tingkat k | `PendingClosingApproval` tingkat k+1 | Pemegang hak tingkat k | Bukan pengaju; belum menyetujui tingkat lain pada putaran ini; alamat = tingkat k | `403` / `409` |
+| `PendingClosingApproval` tingkat N | Setujui tingkat N | `SoftClosed` | Pemegang hak tingkat N | Sama | `403` / `409` |
+| `PendingClosingApproval` tingkat k | Tolak tingkat k | `Open` (pengaju dikosongkan) | Pemegang hak tingkat k | Alasan wajib; alamat = tingkat k | `400` / `409` |
+
+Hak tingkat: 1 = `AccountingPeriod : Approve`, 2 = `AccountingPeriod : ApproveLevel2`, 3 =
+`AccountingPeriod : ApproveLevel3`. Selama `PendingClosingApproval` di tingkat mana pun, periode tetap menolak semua jurnal
+(bagian 2 kedua; `ACC-DEC-300` butir 2).
+
+### 10.3 Perpindahan yang TIDAK sah
+
+| Percobaan | Kenapa ditolak | Kode | Pesan bagi pengguna |
+|---|---|---|---|
+| Setujui/Tolak tingkat yang bukan tingkat berjalan | Penyetuju melihat keadaan lama | `409` | "Anggaran sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." / "Penutupan periode {nama} sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." |
+| Setujui tingkat di atas N | Tidak dibutuhkan | `409` | "Anggaran ini hanya membutuhkan {n} tingkat persetujuan." / "Penutupan periode {nama} hanya membutuhkan {n} tingkat persetujuan." |
+| Orang yang sama menyetujui dua tingkat pada satu putaran | `ACC-DEC-305` butir 2 | `403` | "Anda sudah menyetujui anggaran ini di tingkat {j}. …" / "Anda sudah menyetujui penutupan periode ini di tingkat {j}. …" |
+| Pengaju menyetujui di tingkat mana pun | `ACC-DEC-190`, `052` | `403` | Pesan lama |
+| Pengaju anggaran menolak anggarannya sendiri | Aturan lama (`ACC-DEC-305` butir 3) | `403` | "Anggaran tidak dapat ditolak oleh pengajunya sendiri." |
+| Setujui/Tolak anggaran lewat tingkat 2/3 sesudah Disetujui | Semua tingkat sudah lewat | `409` | "Anggaran {tahun} versi {v} sudah disetujui di semua tingkat. Muat ulang halaman." |
+| Tutup Sementara diperoleh tanpa tingkat N | Tidak ada jalan pintas; `close` dari `Open` tetap ditolak (lama) | `409` | Pesan lama "masih terbuka dan tidak dapat ditutup langsung …" |
+| Lanjut dari tingkat terakhir sesudah Tolak atau Tarik | Putaran berakhir | — | Tidak ada jalannya; Ajukan ulang membuka putaran baru dari tingkat 1 |
+
+### 10.4 Invariant
+
+1. Per anggaran/periode per putaran: paling banyak satu persetujuan per tingkat, dan satu orang paling banyak satu
+   persetujuan (index unik bersaring + kunci yang ada untuk anggaran, kunci per periode baru untuk penutupan).
+2. N dibekukan pada baris putaran; perubahan pengaturan tidak mengubah putaran berjalan (`ACC-DEC-303` butir 4).
+3. `Approved` (anggaran) dan `SoftClosed` (dari pengajuan) hanya tercapai sesudah tepat N persetujuan pada putaran
+   berjalan, masing-masing dari orang berbeda dan bukan pengaju.
+4. Versi Disetujui lama hanya menjadi `Superseded` pada persetujuan tingkat terakhir versi baru; selama versi baru
+   menunggu di tingkat mana pun, versi lama tetap berlaku.
+5. Anggaran/periode tanpa putaran (`…Round = 0`, sudah menunggu saat rilis) = 1 tingkat; tidak pernah dinilai ulang.
+6. Penghalang penutupan dinilai saat Ajukan saja (`ACC-DEC-305` butir 7).
+7. Pengaturan (`AccApprovalLevelSetting`) tidak punya status alur; perubahannya berlaku untuk pengajuan berikutnya saja.

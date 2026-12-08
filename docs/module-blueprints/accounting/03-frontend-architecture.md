@@ -2563,3 +2563,159 @@ komponen task FE beserta buktinya.
 | Riwayat perubahan ambang di layar | `ACC-DEC-294` butir 3 — dibaca dari log |
 | Persetujuan anggaran dan tutup periode | ACC-FIN-028 |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 25. Amendment 8 Desember 2026 — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028) — **approved** Rizki (`GATE-DESAIN-1208`)
+
+Dasar: `ACC-DEC-297`..`305` (approved Rizki 8 Desember 2026), turunan `306` (disahkan `GATE-DESAIN-1208`); kontrak `ACC-API-0.27`; backend
+`02-backend-architecture.md` bagian 35; pola bagian 24. Source acuan: `RizkiV2` `098647754`.
+
+### 25.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Jumlah tingkat, tingkat berjalan, larangan pengaju, dan satu orang satu tingkat **dihitung backend**. Tombol Setujui/Tolak anggaran dan penutupan mengikuti `availableActions`; alamat dipilih dari `approvalProgress.currentLevel`. Layar Penutupan Periode **berhenti** menebak hak (`usePermission`) dan pengaju (perbandingan `actionBy`) di peramban. Nama calon penyetuju tidak ditampilkan. Penolakan `403`/`409` backend tampil apa adanya |
+| Brief produk yang disetujui | `ACC-DEC-303` (dua isian di halaman Aturan Persetujuan yang ada, label menu "Aturan Persetujuan", rute tetap), `304` (keterangan "Tingkat k dari N" di daftar, jejak per tingkat per putaran di rincian anggaran dan riwayat penutupan, tanpa saringan baru, tombol tanpa hak tampil mati), `302` (putaran yang ditarik tampil sebagai riwayat) |
+| Konvensi proyek | Halaman `FE-A1` dan slice `accounting-journal-approval-rule-slice.jsx` yang ada; thunk aksi anggaran `createBudgetActionThunk` (`accounting-budget-slice.jsx`) dan thunk penutupan (`accounting-period-closing-slice.jsx`); peta alamat per tingkat pola `JOURNAL_APPROVAL_LEVEL_PATHS`; `409` → pesan + Muat Ulang pola `use-journal-detail.jsx`; komponen jejak `ApprovalRoundTrail` di `journal-detail-view.jsx` **dipindah ke `shared/` dan dipakai ulang**, bukan disalin. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Bentuk bagian pengaturan di `FE-A1` (kartu atau tabel dua baris), ubah lewat dialog atau isian langsung, letak jejak di rincian anggaran (bagian sendiri atau di dalam bagian Riwayat), letak jejak di layar penutupan (tab Riwayat atau panel samping), bentuk keterangan tingkat di daftar, ikon |
+
+### 25.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| **Aturan Persetujuan** (sebelumnya "Aturan Persetujuan Jurnal") | 2 | Accounting → Master Data | `/corporate/accounting/journal-approval-rules` | `FE-A1` | `JournalApprovalRule : Read` | Diperbarui — label saja; letak dan rute tetap (`ACC-DEC-303` butir 2) |
+| Anggaran | 1 | Accounting | `/corporate/accounting/budgets` | Daftar Anggaran | `Budget : Read` | Sudah ada; keterangan tingkat bertambah |
+| Periode Akuntansi | 2 | Accounting → Master Data | `/corporate/accounting/periods` | Daftar Periode | `AccountingPeriod : Read` | Sudah ada; keterangan tingkat bertambah |
+
+**Layar anak:** dialog Ubah Jumlah Tingkat (`FE-A1b`) — jalan masuk dari tombol Ubah di bagian pengaturan `FE-A1`.
+Rincian Anggaran (`/budgets/[slug]`) tetap layar anak Daftar Anggaran; Penutupan Periode (`/periods/[slug]/closing`) tetap
+layar anak Daftar Periode. Tidak ada butir menu baru.
+
+### 25.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| `FE-A1` | Aturan Persetujuan | `/corporate/accounting/journal-approval-rules` | Diperbarui | Judul "Aturan Persetujuan"; + bagian "Jenjang Anggaran dan Penutupan Periode" |
+| `FE-A1b` | Ubah Jumlah Tingkat | Dialog `FE-A1` | **Baru** | — |
+| — | Daftar Anggaran | `/corporate/accounting/budgets` | Diperbarui | + keterangan "Tingkat k dari N" pada baris Diajukan |
+| — | Rincian Anggaran | `/corporate/accounting/budgets/[slug]` | Diperbarui | + jejak persetujuan per putaran; tombol Setujui/Tolak memanggil alamat tingkat berjalan dan berlabel tingkat; `409` → pesan + Muat Ulang |
+| — | Daftar Periode | `/corporate/accounting/periods` | Diperbarui | + keterangan "Tingkat k dari N" pada baris Menunggu Persetujuan Penutupan |
+| — | Penutupan Periode | `/corporate/accounting/periods/[slug]/closing` | Diperbarui | Tombol Ajukan/Setujui/Tolak dari `availableActions`; label tingkat; jejak per putaran; riwayat menampilkan nama pelaku, putaran, tingkat; `409` → pesan + Muat Ulang |
+| — | Rincian Jurnal | `/corporate/accounting/journals/[slug]` | Diperbarui (teknis) | Memakai komponen jejak bersama; tampilan dan perilaku **tidak** berubah |
+
+### 25.4 Skema `FE-A1` — bagian baru
+
+```text
++- Aturan Persetujuan --------------------------------------------- FE-A1 -+
+| [Hero: judul, deskripsi, badan hukum]                         [+ Tambah] |
++-------------------------------------------------------------------------+
+| Jenjang Anggaran dan Penutupan Periode                                   |
+|  Anggaran            3 tingkat   diubah Admin X, 08 Des 14.10   [Ubah]   |
+|  Penutupan Periode   1 tingkat   belum diatur                   [Ubah]   |
+|  i Berlaku untuk pengajuan berikutnya; yang sedang menunggu tidak berubah|
++-------------------------------------------------------------------------+
+| (bagian ambang jurnal yang ada: ringkasan, saringan, tabel)              |
++-------------------------------------------------------------------------+
+
+Dialog FE-A1b
++---------------------------------------------+
+| Ubah jumlah tingkat — Anggaran              |
+| Jumlah tingkat*  ( )1 ( )2 (o)3             |
+| i Pengajuan yang sedang menunggu tidak      |
+|   berubah.                                  |
+|                       [Batal] [Simpan]      |
++---------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Bagian jenjang | Dua baris: nama proses, jumlah tingkat, "belum diatur" bila `isConfigured = false`, pengubah terakhir | `GET …/process-levels?legalEntityId=` | `JournalApprovalRule : Read` (403 → `AccessDeniedGate` halaman yang ada) | Gagal: "Pengaturan jenjang gagal dimuat." + Muat Ulang; bagian ambang tetap dimuat |
+| Tombol Ubah | Membuka `FE-A1b` | `PUT …/process-levels` | `JournalApprovalRule : Update` — tanpa hak: tidak tampil (pola tombol master yang ada) | — |
+| Dialog `FE-A1b` | Pilihan 1–3, catatan berlaku-untuk-pengajuan-berikutnya | — | — | `400`/`409` tampil di dialog; berhasil: toast `message` backend, bagian dimuat ulang |
+
+### 25.5 Skema Anggaran dan Penutupan Periode (bagian yang berubah)
+
+```text
+Daftar Anggaran / Daftar Periode
++-------------------------------------------------------------------------+
+| 2027 | v2 | Diajukan                   |  Jan 2027 | Menunggu Persetujuan |
+|      |    | Tingkat 2 dari 3           |           | Penutupan            |
+|      |    |                            |           | Tingkat 1 dari 2     |
++-------------------------------------------------------------------------+
+
+Rincian Anggaran — bagian Persetujuan  /  Penutupan Periode — tab Riwayat
++-------------------------------------------------------------------------+
+| Putaran 2 · 3 tingkat · diajukan Staf Anggaran E, 10 Des 09.00          |
+| Tingkat 1  Disetujui   Supervisor F        10 Des 10.00                 |
+| Tingkat 2  Menunggu    (pemegang hak tingkat 2)                         |
+| Tingkat 3  Belum sampai                                                 |
+| [Putaran sebelumnya v]  Putaran 1 · Ditarik 09 Des 15.00                |
++-------------------------------------------------------------------------+
+|                              [Tolak] [Setujui Tingkat 2]                |
++-------------------------------------------------------------------------+
+! 409: "Anggaran sudah berpindah ke tingkat 3 dari 3. Muat ulang halaman."
+       [Muat Ulang]
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Keterangan tingkat di daftar | "Tingkat {current} dari {required}" di bawah status, hanya pada Diajukan / Menunggu Persetujuan Penutupan | `BudgetListResponse`, `AccountingPeriodResponse` | — | Isian kosong: tidak tampil |
+| Jejak putaran | Komponen jejak bersama: jumlah tingkat, pengaju, waktu, tiap tingkat (`stateName`, nama, waktu, alasan/catatan); tingkat menunggu: "(pemegang hak tingkat k)" | `approvalProgress.rounds[0]` (rincian anggaran / daftar periksa penutupan) | `Budget : Read` / `AccountingPeriod : Read` | `hasSnapshot = false`: "Diajukan sebelum persetujuan bertingkat berlaku — 1 tingkat." Belum pernah diajukan: bagian tidak tampil |
+| Putaran sebelumnya | Terlipat, terbaru di atas; hasil Ditolak (tingkat, alasan) atau Ditarik (waktu) | `rounds[1..]` | — | Tidak tampil bila hanya satu putaran |
+| Tombol Setujui/Tolak (anggaran) | Label menyebut tingkat bila N > 1 ("Setujui Tingkat 2"); alamat dari `currentLevel`; tampil mati bila tak ada di `availableActions` | `POST /budgets/{id}/approve[/level-k]`, `/reject[/level-k]` | Backend | `409`: pesan backend + Muat Ulang; `403`: pesan backend |
+| Tombol Ajukan/Setujui/Tolak (penutupan) | Sama; "Setujui Penutupan Tingkat 2"; Ajukan mengikuti `submit` | `POST /periods/{id}/submit-closing`, `/approve-closing[/level-k]`, `/reject-closing[/level-k]` | Backend (`availableActions`) | Sama |
+| Riwayat penutupan (tabel lama) | Kolom pelaku menampilkan `actionByName` (bukan Id); keterangan "Putaran r · Tingkat t" bila ada | `GET /periods/{id}/closing-history` | — | Tidak berubah |
+
+### 25.6 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Accounting Administrator | `JournalApprovalRule : Read/Update` | Mengubah jumlah tingkat Anggaran dan Penutupan Periode; tidak menyetujui |
+| Staf anggaran | `Budget : Update` | Ajukan dan Tarik di tingkat mana pun; tidak ada tombol Setujui/Tolak pada anggaran yang ia ajukan |
+| Penyetuju anggaran tingkat 1/2/3 | `Budget : Approve` / `ApproveLevel2` / `ApproveLevel3` | Setujui/Tolak tingkatnya saja; satu tingkat per putaran |
+| Accounting Manager | `AccountingPeriod : Close` | Ajukan penutupan; tidak menyetujui penutupan yang ia ajukan |
+| Accounting Director / Direktur Keuangan / Direksi | `AccountingPeriod : Approve` / `ApproveLevel2` / `ApproveLevel3` | Setujui/Tolak penutupan di tingkatnya |
+| Auditor | `JournalApprovalRule : Read`, `Budget : Read`, `AccountingPeriod : Read` | Melihat pengaturan dan jejak |
+
+### 25.7 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux — pengaturan | `accounting-journal-approval-rule-slice.jsx` + thunk `getApprovalProcessLevels`, `updateApprovalProcessLevel` |
+| Redux — anggaran | `accounting-budget-slice.jsx`: `createBudgetActionThunk` mendapat opsi tingkat untuk `approve`/`reject` saja (pola `levelled` jurnal); peta alamat per tingkat di `budget-constants.jsx` |
+| Redux — penutupan | `accounting-period-closing-slice.jsx`: `approvePeriodClosing`/`rejectPeriodClosing` menerima `level`; peta alamat di `period-closing-constants.jsx` |
+| Konstanta bersama | Label keadaan tingkat dan hasil putaran (termasuk `4` Ditarik) dipindah ke satu berkas konstanta Accounting bersama dan dipakai jurnal, anggaran, penutupan; `journal-constants.jsx` mengimpornya, bukan menyalin |
+| Komponen bersama | `ApprovalRoundTrail` (+ ikon tingkat) dipindah dari `journal-detail-view.jsx` ke `components/view/corporate/accounting/shared/`; potret khusus jurnal (jenis, total, ambang) diberikan pemanggil, bukan di dalam komponen. Rincian Jurnal diuji regresi |
+| Hook | `use-journal-approval-rule.jsx` (+ bagian jenjang dan dialog); `use-budget-detail.jsx` (alamat tingkat, `409` → `staleMessage` + `reloadAfterConflict`); `use-period-closing.jsx` (`availableActions`, tingkat, `409`) |
+| Duplikat kirim | Tombol mati selama permintaan; backend tetap menolak klik bersamaan `409` |
+| Basi | `409` menampilkan pesan backend sekali dan tombol Muat Ulang; tanpa toast kembar, tanpa pengulangan otomatis |
+| Aksesibilitas | Keadaan tingkat berupa teks; lipatan putaran lama memakai `aria-expanded` |
+
+### 25.8 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (label) |
+| `src/lib/constants/corporate/accounting/journal-approval-rule/journal-approval-rule-constants.jsx` | Diperbarui (judul, alamat `process-levels`, bunyi) |
+| `src/lib/state/slice/corporate/accounting/accounting-journal-approval-rule-slice.jsx` | Diperbarui (+2 thunk) |
+| `src/lib/hooks/corporate/accounting/journal-approval-rule/use-journal-approval-rule.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/journal-approval-rule/journal-approval-rule-view.jsx` | Diperbarui (+bagian, +dialog) |
+| `src/lib/constants/corporate/accounting/budget/budget-constants.jsx`, `accounting-budget-slice.jsx`, `use-budget-detail.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/budget/budget-view.jsx`, `detail/budget-detail-view.jsx` | Diperbarui |
+| `src/lib/constants/corporate/accounting/accounting-period/period-closing-constants.jsx`, `accounting-period-closing-slice.jsx`, `use-period-closing.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/accounting-period/accounting-period-view.jsx`, `closing/period-closing-view.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/shared/approval-round-trail.jsx` (+ CSS module) | **Baru** — dipindah dari rincian jurnal |
+| Berkas konstanta bersama keadaan tingkat (`src/lib/constants/corporate/accounting/`) | **Baru** — dipindah dari `journal-constants.jsx` |
+| `src/components/view/corporate/accounting/journal/detail/journal-detail-view.jsx`, `journal-constants.jsx` | Diperbarui (impor komponen dan konstanta bersama) |
+
+Pemilihan komponen — `REUSE`/`EXTEND`/baru — diputuskan di gerbang komponen task FE beserta buktinya.
+
+### 25.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Saringan "Menunggu tindakan saya" di Anggaran dan Periode | `ACC-DEC-304` butir 3 |
+| Menghitung jumlah tingkat, tingkat berjalan, atau siapa boleh menyetujui di peramban | Bagian 25.1 |
+| Nama calon penyetuju | `ACC-DEC-304` butir 2 |
+| Riwayat perubahan pengaturan di layar | Pola `ACC-DEC-294` — dibaca dari log |
+| Tombol Tutup Permanen dan Buka Kembali | Tidak berubah (`ACC-DEC-297` butir b) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

@@ -1,23 +1,23 @@
-# Roadmap Delivery Frontend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA, ACC-FIN-003 Alokasi Biaya, ACC-FIN-004 Persetujuan Bertingkat)
+# Roadmap Delivery Frontend — Accounting Finishing (ACC-FIN-005, ACC-FIN-008, ACC-FIN-001 Master COA, ACC-FIN-013 Anggaran, ACC-FIN-002 Kunci Grup COA, ACC-FIN-003 Alokasi Biaya, ACC-FIN-004 Persetujuan Bertingkat, ACC-FIN-028 Persetujuan Bertingkat Anggaran dan Tutup Periode)
 
 ## Metadata
 
 ```yaml
 blueprint_id: ACC-BP-001
-blueprint_revision: 27
-blueprint_status: approved              # FIN-0/FIN-1: GATE-DESAIN-1124; ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026); ACC-FIN-003 alokasi biaya: GATE-DESAIN-1203B (3 Des 2026); 008-07 pajak Cakupan B: GATE-DESAIN-1207 (7 Des 2026); ACC-FIN-004 persetujuan bertingkat: GATE-DESAIN-1207B (7 Des 2026)
-roadmap_revision: 10                    # 10 = 7 Des 2026 (ACC-FIN-004 persetujuan bertingkat jurnal, FIN-13); 9 = 7 Des 2026 (008-07 Cakupan B transaksi dan rekonsiliasi pajak, FIN-12, kartu ⛔ OQ-266-1); 8 = 3 Des 2026 (ACC-FIN-003 alokasi biaya, FIN-11); 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
-roadmap_status: APPROVED                # revisi 10 atas perintah Rizki 7 Des 2026 ("saya setujui desain ACC-FIN-004, lanjut plan-module-delivery"); revisi 9 atas perintah Rizki 7 Des 2026 ("lanjut plan-module-delivery 008-07"; desain GATE-DESAIN-1207); revisi 8 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-003, lanjut plan-module-delivery"; izin migration AddCostAllocation diberikan); revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
+blueprint_revision: 28
+blueprint_status: approved              # ACC-FIN-028 persetujuan bertingkat anggaran dan tutup periode: GATE-DESAIN-1208 (8 Des 2026); FIN-0/FIN-1: GATE-DESAIN-1124; ACC-FIN-001: GATE-DESAIN-1125 (25 Nov 2026); 008-04 rasio: GATE-DESAIN-1126 (26 Nov 2026); ACC-FIN-013 anggaran: GATE-DESAIN-1201 (1 Des 2026); 008-05 target pendapatan: GATE-DESAIN-1202 (2 Des 2026); 008-06 pajak Cakupan A: GATE-DESAIN-1202B (2 Des 2026); ACC-FIN-002 kunci grup COA: GATE-DESAIN-1203 (3 Des 2026); ACC-FIN-003 alokasi biaya: GATE-DESAIN-1203B (3 Des 2026); 008-07 pajak Cakupan B: GATE-DESAIN-1207 (7 Des 2026); ACC-FIN-004 persetujuan bertingkat: GATE-DESAIN-1207B (7 Des 2026)
+roadmap_revision: 11                    # 11 = 8 Des 2026 (ACC-FIN-028 persetujuan bertingkat anggaran dan tutup periode, FIN-14); 10 = 7 Des 2026 (ACC-FIN-004 persetujuan bertingkat jurnal, FIN-13); 9 = 7 Des 2026 (008-07 Cakupan B transaksi dan rekonsiliasi pajak, FIN-12, kartu ⛔ OQ-266-1); 8 = 3 Des 2026 (ACC-FIN-003 alokasi biaya, FIN-11); 7 = 3 Des 2026 (ACC-FIN-002 kunci grup COA, FIN-10); 6 = 2 Des 2026 (008-06 Cakupan A rekap akun pajak, FIN-9; 008-07 Cakupan B ⛔); 5 = 2 Des 2026 (008-05 target pendapatan, FIN-8); 1 = 24 Nov 2026 (FIN-0, FIN-1); 2 = 25 Nov 2026 (+ FIN-2..FIN-4 Master COA); 3 = 26 Nov 2026 (008-04 rasio, FIN-5); 4 = 1 Des 2026 (+ ACC-FIN-013 anggaran, FIN-6, FIN-7)
+roadmap_status: APPROVED                # revisi 11 atas perintah Rizki 8 Des 2026 ("saya setujui desain ACC-FIN-028, lanjut plan-module-delivery"); revisi 10 atas perintah Rizki 7 Des 2026 ("saya setujui desain ACC-FIN-004, lanjut plan-module-delivery"); revisi 9 atas perintah Rizki 7 Des 2026 ("lanjut plan-module-delivery 008-07"; desain GATE-DESAIN-1207); revisi 8 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-003, lanjut plan-module-delivery"; izin migration AddCostAllocation diberikan); revisi 7 atas perintah Rizki 3 Des 2026 ("saya setujui desain ACC-FIN-002, lanjut plan-module-delivery"; izin migration AddAccountGroupLock diberikan); revisi 6 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-06, lanjut plan-module-delivery"; izin migration AddChartOfAccountTaxType diberikan); revisi 5 atas perintah Rizki 2 Des 2026 ("saya setujui desain 008-05, lanjut plan-module-delivery"); revisi 4 atas perintah Rizki 1 Des 2026 ("saya setujui desain anggaran, lanjut plan-module-delivery ACC-FIN-013"); revisi 3 atas "SAYA SETUJU" 26 Nov 2026
 approved_by: [Rizki]
-approved_at: 2026-12-07
-source_backend: cced136b                # revisi 10 dan 9: rizkiG sesudah merge integration 7 Des 2026; revisi 8: cf0882ac, rizkiG sesudah FIN-10 (b6f76063 + cf0882ac, belum push); revisi 7 pada 19e6bec3, rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
-source_frontend: e98987fda              # revisi 10 dan 9: RizkiV2 sesudah FIN-11 (sudah push); revisi 8: 40272c45c, RizkiV2 sesudah FIN-10 (belum push); revisi 7 pada de1874450, RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
-decision_revision: 29                   # 00-interview-decisions.md, ACC-DEC-141..296
-contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-API-0.24, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-VALIDATION-0.19, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-PERMISSION-0.15, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-STATE-0.9 bagian 8, ACC-TEST bagian 4, 5, 6, 7, 8, 9, 10, dan 11, ACC-API-0.25, ACC-VALIDATION-0.20, ACC-PERMISSION-0.16, ACC-API-0.26, ACC-PERMISSION-0.17]
-design_inputs: [03-frontend-architecture.md bagian 15, 16, 17, 18, 19, 20, 21, dan 22, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, 36, dan 37, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md, flowcharts/13-alokasi-biaya.md, 03-frontend-architecture.md bagian 23, 04-prd-to-mvp.md bagian 38, flowcharts/14-transaksi-dan-rekonsiliasi-pajak.md, 03-frontend-architecture.md bagian 24, 04-prd-to-mvp.md bagian 39, flowcharts/15-persetujuan-bertingkat-jurnal.md]
+approved_at: 2026-12-08
+source_backend: a1e6a093                # revisi 11: rizkiG sesudah FIN-13 di-commit (belum push); revisi 10 dan 9: cced136b, rizkiG sesudah merge integration 7 Des 2026; revisi 8: cf0882ac, rizkiG sesudah FIN-10 (b6f76063 + cf0882ac, belum push); revisi 7 pada 19e6bec3, rizkiG sesudah merge integration 3 Des 2026 (sudah push); revisi 6 pada 1d99e57e; revisi 5 pada 9bf16814; revisi 4 pada 97ff725b; revisi 3 pada 26229ec7
+source_frontend: 098647754              # revisi 11: RizkiV2 sesudah FIN-13 di-commit (91e5e8e43 + 098647754, belum push); revisi 10 dan 9: e98987fda, RizkiV2 sesudah FIN-11 (sudah push); revisi 8: 40272c45c, RizkiV2 sesudah FIN-10 (belum push); revisi 7 pada de1874450, RizkiV2 sesudah FIN-9 (008-06, sama dengan origin 3 Des 2026); revisi 6 pada f9d02ae54; revisi 5 pada 48ca312a4; revisi 4 pada 58d24a802; revisi 3 pada 64ba2c07e
+decision_revision: 30                   # 00-interview-decisions.md, ACC-DEC-141..306
+contracts: [ACC-API-0.17, ACC-API-0.18, ACC-API-0.19, ACC-API-0.20, ACC-API-0.21, ACC-API-0.22, ACC-API-0.23, ACC-API-0.24, ACC-VALIDATION-0.12, ACC-VALIDATION-0.13, ACC-VALIDATION-0.14, ACC-VALIDATION-0.15, ACC-VALIDATION-0.16, ACC-VALIDATION-0.17, ACC-VALIDATION-0.18, ACC-VALIDATION-0.19, ACC-PERMISSION-0.8, ACC-PERMISSION-0.9, ACC-PERMISSION-0.10, ACC-PERMISSION-0.11, ACC-PERMISSION-0.12, ACC-PERMISSION-0.13, ACC-PERMISSION-0.14, ACC-PERMISSION-0.15, ACC-STATE-0.7 bagian 6, ACC-STATE-0.8 bagian 7, ACC-STATE-0.9 bagian 8, ACC-TEST bagian 4, 5, 6, 7, 8, 9, 10, dan 11, ACC-API-0.25, ACC-VALIDATION-0.20, ACC-PERMISSION-0.16, ACC-API-0.26, ACC-PERMISSION-0.17, ACC-API-0.27, ACC-PERMISSION-0.18]
+design_inputs: [03-frontend-architecture.md bagian 15, 16, 17, 18, 19, 20, 21, dan 22, 04-prd-to-mvp.md bagian 30, 31, 32, 33, 34, 35, 36, dan 37, flowcharts/06-laporan-keuangan.md, flowcharts/07-master-coa.md, flowcharts/08-rasio-keuangan.md, flowcharts/09-anggaran.md, flowcharts/10-target-pendapatan.md, flowcharts/11-rekap-akun-pajak.md, flowcharts/12-kunci-grup-coa.md, flowcharts/13-alokasi-biaya.md, 03-frontend-architecture.md bagian 23, 04-prd-to-mvp.md bagian 38, flowcharts/14-transaksi-dan-rekonsiliasi-pajak.md, 03-frontend-architecture.md bagian 24, 04-prd-to-mvp.md bagian 39, flowcharts/15-persetujuan-bertingkat-jurnal.md, 03-frontend-architecture.md bagian 25, 04-prd-to-mvp.md bagian 40, flowcharts/16-persetujuan-bertingkat-anggaran-dan-tutup-periode.md]
 backend_roadmap: backend-roadmap-finishing.md
 clickup_refs: [z8m132yv7x Transaksi, z8m132yv84 Laporan Keuangan]
-scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10, FIN-11, FIN-12, FIN-13]
+scope_waves: [FIN-0, FIN-1, FIN-2, FIN-3, FIN-4, FIN-5, FIN-6, FIN-7, FIN-8, FIN-9, FIN-10, FIN-11, FIN-12, FIN-13, FIN-14]
 task_namespace: FE-ACC-FIN-<nomor kebutuhan PRD>-<urut>
 branch: RizkiV2
 ```
@@ -68,6 +68,9 @@ flowchart LR
         BEACCFIN00304["✅ BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::luar
         BEACCFIN00401["✅ BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::luar
         BEACCFIN00402["✅ BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::luar
+        BEACCFIN02801["BE-ACC-FIN-028-01<br/>Skema jenjang anggaran/penutupan dan pengaturan"]:::luar
+        BEACCFIN02802["BE-ACC-FIN-028-02<br/>Jenjang anggaran: putaran, tingkat, tarik"]:::luar
+        BEACCFIN02803["BE-ACC-FIN-028-03<br/>Jenjang penutupan: putaran, tingkat, kunci"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai
@@ -91,6 +94,9 @@ flowchart LR
     FEACCFIN00303["✅ FE-ACC-FIN-003-03<br/>Layar Laba Rugi per Unit dan rincian unit"]:::selesai
     FEACCFIN00401["✅ FE-ACC-FIN-004-01<br/>Menu dan layar Aturan Persetujuan Jurnal"]:::selesai
     FEACCFIN00402["✅ FE-ACC-FIN-004-02<br/>Bertingkat di Daftar dan Rincian Jurnal"]:::selesai
+    FEACCFIN02801["FE-ACC-FIN-028-01<br/>Bagian jenjang di Aturan Persetujuan"]:::belum
+    FEACCFIN02802["FE-ACC-FIN-028-02<br/>Anggaran bertingkat dan jejak bersama"]:::belum
+    FEACCFIN02803["FE-ACC-FIN-028-03<br/>Periode dan Penutupan bertingkat"]:::belum
 
     BEACCFIN00501 --> FEACCFIN00501
     BEACCFIN00801 --> FEACCFIN00801
@@ -134,12 +140,21 @@ flowchart LR
     BEACCFIN00401 --> FEACCFIN00401
     BEACCFIN00402 --> FEACCFIN00402
     FEACCFIN00401 --> FEACCFIN00402
+    BEACCFIN02801 --> FEACCFIN02801
+    FEACCFIN00401 --> FEACCFIN02801
+    BEACCFIN02802 --> FEACCFIN02802
+    FEACCFIN00402 --> FEACCFIN02802
+    FEACCFIN01304 --> FEACCFIN02802
+    FEACCFIN02801 --> FEACCFIN02802
+    BEACCFIN02803 --> FEACCFIN02803
+    FEACCFIN02802 --> FEACCFIN02803
+    FEACCFIN00302 --> FEACCFIN02803
 ```
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
 | 1 | Backend pasangannya | ✅ `FE-ACC-FIN-005-01` (`FIN-0`); ✅ `FE-ACC-FIN-001-01` (`FIN-2`, sesudah `BE-ACC-FIN-001-01`); ✅ `FE-ACC-FIN-002-01` (`FIN-10`, sesudah `BE-ACC-FIN-002-01` dan `BE-ACC-FIN-002-02`); ✅ `FE-ACC-FIN-004-01` (`FIN-13`, sesudah `BE-ACC-FIN-004-01`) |
-| 2 | `FE-ACC-FIN-005-01` / `FE-ACC-FIN-001-01` / `FE-ACC-FIN-004-01`; backend pasangannya | ✅ `FE-ACC-FIN-008-01` (`FIN-0`), ✅ `FE-ACC-FIN-008-02` (`FIN-1`); ✅ `FE-ACC-FIN-001-02` (`FIN-3`, sesudah `BE-ACC-FIN-001-02`); `FE-ACC-FIN-004-02` (`FIN-13`, sesudah `BE-ACC-FIN-004-02`) |
+| 2 | `FE-ACC-FIN-005-01` / `FE-ACC-FIN-001-01` / `FE-ACC-FIN-004-01`; backend pasangannya | ✅ `FE-ACC-FIN-008-01` (`FIN-0`), ✅ `FE-ACC-FIN-008-02` (`FIN-1`); ✅ `FE-ACC-FIN-001-02` (`FIN-3`, sesudah `BE-ACC-FIN-001-02`); ✅ `FE-ACC-FIN-004-02` (`FIN-13`, sesudah `BE-ACC-FIN-004-02`); `FE-ACC-FIN-028-01` (`FIN-14`, sesudah `BE-ACC-FIN-028-01`) |
 | 3 | `FE-ACC-FIN-008-02`; backend `008-03` | ✅ `FE-ACC-FIN-008-03` (`FIN-1`) |
 | 4 | `FE-ACC-FIN-001-02`, `FE-ACC-FIN-008-03`; backend `001-03` | ✅ `FE-ACC-FIN-001-03` (`FIN-4`) |
 | 5 | `FE-ACC-FIN-001-03`; backend `008-04` | ✅ `FE-ACC-FIN-008-04` (`FIN-5`) |
@@ -147,10 +162,11 @@ flowchart LR
 | 7 | `FE-ACC-FIN-013-01`; backend `013-02` / `008-05` | ✅ `FE-ACC-FIN-013-02` (`FIN-6`); ✅ `FE-ACC-FIN-008-05` (`FIN-8`) |
 | 8 | `FE-ACC-FIN-013-02`; backend `013-03` / `FE-ACC-FIN-001-02` dan `FE-ACC-FIN-008-05`; backend `008-06` | ✅ `FE-ACC-FIN-013-03` (`FIN-7`); ✅ `FE-ACC-FIN-008-06` (`FIN-9`, sesudah `BE-ACC-FIN-008-06`) |
 | 9 | `FE-ACC-FIN-013-03`; backend `013-04` / `FE-ACC-FIN-008-06`; backend `003-01` | ✅ `FE-ACC-FIN-013-04` (`FIN-7`); ✅ `FE-ACC-FIN-003-01` (`FIN-11`) |
-| 10 | `FE-ACC-FIN-003-01`; backend `003-03` / `FE-ACC-FIN-003-01` dan `FE-ACC-FIN-008-02`; backend `003-04` | ✅ `FE-ACC-FIN-003-02` (`FIN-11`); ✅ `FE-ACC-FIN-003-03` (`FIN-11`) |
+| 10 | `FE-ACC-FIN-003-01`; backend `003-03` / `FE-ACC-FIN-003-01` dan `FE-ACC-FIN-008-02`; backend `003-04` / `FE-ACC-FIN-013-04`, `FE-ACC-FIN-004-02`, `FE-ACC-FIN-028-01`; backend `028-02` | ✅ `FE-ACC-FIN-003-02` (`FIN-11`); ✅ `FE-ACC-FIN-003-03` (`FIN-11`); `FE-ACC-FIN-028-02` (`FIN-14`) |
+| 11 | `FE-ACC-FIN-028-02`, `FE-ACC-FIN-003-02`; backend `028-03` | `FE-ACC-FIN-028-03` (`FIN-14`) |
 | — | ⛔ menunggu `BE-ACC-FIN-008-07` (blocker `OQ-266-1`); prasyarat frontend ✅ `FE-ACC-FIN-008-06` | `FE-ACC-FIN-008-07` (`FIN-12`) |
 
-Jumlah panah: 42. Jumlah entri kolom `Dependency` pada ringkasan task: 42. Node backend di
+Jumlah panah: 51. Jumlah entri kolom `Dependency` pada ringkasan task: 51. Node backend di
 subgraph adalah cermin baca-saja; tandanya disalin dari `backend-roadmap-finishing.md`.
 
 **Perubahan revisi 2.** + `FE-ACC-FIN-001-01`..`03` beserta tiga cermin backend.
@@ -207,6 +223,16 @@ Jurnal; bagian Persetujuan, tombol per tingkat, dan `409` di Rincian Jurnal), ge
 `BE-ACC-FIN-004-01`: jangkar letak menunya Jenis Jurnal, yang bukan task finishing. `004-02` menunggu `BE-ACC-FIN-004-02` dan
 `FE-004-01` (ambang uji dibuat dari layar sebelum uji layar jurnal). Cermin backend `004-01`, `004-02` ditambah. Panah 39 + 3 = 42.
 
+**Perubahan revisi 11 (8 Desember 2026).** Desain ACC-FIN-028 disetujui (`GATE-DESAIN-1208`). + `FE-ACC-FIN-028-01` (bagian jenjang dan
+dialog `FE-A1b` di halaman Aturan Persetujuan; label menu dan judul), `FE-ACC-FIN-028-02` (keterangan, jejak, tombol per tingkat, dan
+`409` di layar Anggaran; komponen jejak putaran dipindah ke `shared/` dan dipakai Rincian Jurnal), dan `FE-ACC-FIN-028-03`
+(keterangan di Daftar Periode; tombol dari `availableActions`, jejak, dan riwayat bernama di Penutupan Periode), gelombang `FIN-14`.
+`028-01` menunggu `BE-ACC-FIN-028-01` dan `FE-ACC-FIN-004-01` (halaman, slice, dan hook yang sama). `028-02` menunggu
+`BE-ACC-FIN-028-02`, `FE-ACC-FIN-004-02` (sumber komponen jejak), `FE-ACC-FIN-013-04` (rincian anggaran yang sama), dan `FE-028-01`
+(pengaturan uji dibuat dari layar). `028-03` menunggu `BE-ACC-FIN-028-03`, `FE-028-02` (komponen dan konstanta jejak bersama), dan
+`FE-ACC-FIN-003-02` (`period-closing-view.jsx` yang sama). Cermin backend `028-01`..`03` ditambah. Panah 42 + 9 = 51. Tanda ✅
+`004-02` yang tertinggal di tabel gelombang ikut dibetulkan.
+
 ## Baca ini lebih dahulu
 
 ### Catatan yang mengikat setiap task frontend
@@ -252,6 +278,9 @@ Jurnal; bagian Persetujuan, tombol per tingkat, dan `409` di Rincian Jurnal), ge
 | ⛔ `FE-ACC-FIN-008-07` | Butir menu Transaksi & Rekonsiliasi Pajak sesudah Rekap Akun Pajak; layar berisi ketersediaan sumber, sebelas baris pembanding, setoran masa, daftar transaksi bersaring berhalaman, daftar jurnal tanpa sumber; unduh dua CSV; cetak | `FR-FIN-121`, `123`..`129`; `ACC-DEC-218`, `221`, `258`, `269`..`272` | `ACC-API-0.25` (5 endpoint); `ACC-PERMISSION-0.16` | `tax-account-summary-view.jsx`, `unit-income-statement-view.jsx`, `DataTable`, `StatusBadge`, slice GL | Kartu | `BE-ACC-FIN-008-07`, `FE-ACC-FIN-008-06` | AC-1..AC-7 | `F153`, `F154`, `F141`, `F143`, `F136` dari layar; `F144`..`F152` bergantung sumber | Tabel lebar; `OQ-266-1` (lewat backend); Rizki | Kartu |
 | ✅ `FE-ACC-FIN-004-01` | Butir menu Aturan Persetujuan Jurnal sesudah Jenis Jurnal; layar ambang dengan ringkasan, saringan, rentang dari respons, tambah/ubah/aktifkan/nonaktifkan/hapus menurut hak | `FR-FIN-140`, `130`, `131`; `ACC-DEC-288`, `290`, `294`, `295`, `296` | `ACC-API-0.26` (grup Journal Approval Rule) | Rute dan view `journal-types/`, `use-journal-type(-editor).jsx`, `DataTable`, `StatusBadge`, `ConfirmModal`, `AccessDeniedGate`, `BaseEditorView`, `SummaryGrid`, `usePermission`, `menu-items.jsx` | Kartu | `BE-ACC-FIN-004-01` | AC-1..AC-8 | Layar `F156`..`F161`, `F175` | `menu-items.jsx` dan `store.jsx` bersama; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-004-02` | Daftar Jurnal bersaring "Menunggu tindakan saya" dan berketerangan tingkat; Rincian Jurnal menampilkan potret dan jejak per putaran, tombol per tingkat, `409` → Muat Ulang | `FR-FIN-141`, `138`, `139`; `ACC-DEC-284`, `286`, `289`, `291`, `292` | `ACC-API-0.26` (grup Journal) | `journal-view.jsx`, `use-journal.jsx`, `journal-detail-view.jsx`, `use-journal-detail.jsx`, `createJournalActionThunk`, `journal-constants.jsx`, `ConfirmModal` beralasan | Kartu | `BE-ACC-FIN-004-02`, `FE-ACC-FIN-004-01` | AC-1..AC-8 | Layar empat akun `F162`..`F174`, `F176` | Rincian jurnal ±900 baris; akun uji berhak; Rizki | Kartu |
+| `FE-ACC-FIN-028-01` | Halaman Aturan Persetujuan berlabel baru dan memuat bagian jenjang Anggaran/Penutupan Periode; jumlah tingkat diubah lewat dialog menurut hak | `FR-FIN-151`, `142`; `ACC-DEC-303`, `306` | `ACC-API-0.27` (`GET`/`PUT process-levels`) | `journal-approval-rule-view.jsx`, `use-journal-approval-rule.jsx`, slice dan konstanta ambang, `ConfirmModal`/dialog, `usePermission`, `menu-items.jsx` | Kartu | `BE-ACC-FIN-028-01`, `FE-ACC-FIN-004-01` | AC-1..AC-7 | Layar `F178`..`F180`, `F194` | `menu-items.jsx` bersama; pengaturan uji memengaruhi orang lain; Rizki | Kartu |
+| `FE-ACC-FIN-028-02` | Daftar Anggaran berketerangan tingkat; Rincian Anggaran menampilkan jejak per putaran (termasuk Ditarik), tombol per tingkat, `409` → Muat Ulang; komponen jejak menjadi milik bersama dan Rincian Jurnal tetap sama | `FR-FIN-152`, `154`; `ACC-DEC-302`, `304`, `306` | `ACC-API-0.27` (grup Budget) | `ApprovalRoundTrail` (dipindah dari `journal-detail-view.jsx`), `budget-view.jsx`, `budget-detail-view.jsx`, `use-budget-detail.jsx` (`availableActions`), `createBudgetActionThunk`, pola `409` `use-journal-detail.jsx` | Kartu | `BE-ACC-FIN-028-02`, `FE-ACC-FIN-004-02`, `FE-ACC-FIN-013-04`, `FE-ACC-FIN-028-01` | AC-1..AC-7 | Layar `F182`..`F188`, `F195`, `F197` (Rincian Jurnal) | Memindah komponen dari rincian jurnal (regresi); akun uji berhak; Rizki | Kartu |
+| `FE-ACC-FIN-028-03` | Daftar Periode berketerangan tingkat; layar Penutupan Periode menyalakan tombol dari `availableActions`, berlabel tingkat, menampilkan jejak dan riwayat bernama, `409` → Muat Ulang | `FR-FIN-153`; `ACC-DEC-304`, `306` | `ACC-API-0.27` (grup Accounting Period) | `period-closing-view.jsx`, `use-period-closing.jsx`, `accounting-period-closing-slice.jsx`, `accounting-period-view.jsx`, komponen jejak bersama dari `028-02` | Kartu | `BE-ACC-FIN-028-03`, `FE-ACC-FIN-028-02`, `FE-ACC-FIN-003-02` | AC-1..AC-7 | Layar `F189`..`F193`, `F196`, `F197` (periode) | Mengganti logika tombol lama (`usePermission` + tebakan pengaju); periode uji; Rizki | Kartu |
 
 ---
 
@@ -1580,11 +1609,187 @@ traceability diperbarui.
 
 ---
 
+## Persetujuan bertingkat anggaran dan tutup periode ACC-FIN-028 — catatan bersama ketiga task frontend
+
+Desain: `03-frontend-architecture.md` bagian 25 (`GATE-DESAIN-1208`, 8 Desember 2026). Keputusan `ACC-DEC-297`..`306`. Kontrak
+`ACC-API-0.27`. Uji layar dilakukan sekali sesudah backend pasangannya selesai. Data uji (pengaturan uji, akun penyetuju uji,
+anggaran dan periode tahun uji 2031) memakai izin yang sama dengan `BE-ACC-FIN-028-*`; uji layar `028-02` dan `028-03` butuh login
+bergantian sebagai pengaju dan penyetuju tiap tingkat.
+
+---
+
+## `FE-ACC-FIN-028-01` — Bagian jenjang Anggaran dan Penutupan Periode di halaman Aturan Persetujuan
+
+**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-01` (`GET`/`PUT process-levels`) dan `FE-ACC-FIN-004-01` ✅
+(halaman `FE-A1`, slice, hook, dan konstanta yang diperluas).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-151`; tampilan `FR-FIN-142` (`04-prd-to-mvp.md` bagian 40) |
+| Decision | `ACC-DEC-303`, `306` butir 2 (`GATE-DESAIN-1208`) |
+| Kontrak | `ACC-API-0.27` grup `Corporate / Accounting / Master Data / Journal Approval Rule` (`GET`/`PUT process-levels`) |
+| Desain | `03-frontend-architecture.md` bagian 25.1–25.4, 25.6–25.8 |
+
+**Implementasi yang sudah ada.** `journal-approval-rule-view.jsx`, `use-journal-approval-rule.jsx`,
+`accounting-journal-approval-rule-slice.jsx` (thunk ber-`requestId`), `journal-approval-rule-constants.jsx`; `usePermission`;
+`ConfirmModal` dan pola dialog yang ada; `InformationAlert`; `ToastStack`; `menu-items.jsx`.
+
+**Cakupan.**
+
+1. `journal-approval-rule-constants.jsx`: judul "Aturan Persetujuan", alamat `process-levels`, label proses, bunyi bagian dan dialog
+   (catatan "berlaku untuk pengajuan berikutnya", "belum diatur").
+2. Slice: thunk `getApprovalProcessLevels`, `updateApprovalProcessLevel` (pola `requestId`, keadaan muat/galat terpisah dari tabel
+   ambang).
+3. Hook: muat bagian jenjang untuk badan hukum aktif; buka/tutup dialog; simpan; `usePermission("JournalApprovalRule", "Update")`.
+4. View: bagian "Jenjang Anggaran dan Penutupan Periode" di atas atau di bawah tabel ambang (`DEV_DISCRETION`) dan dialog `FE-A1b`
+   (pilihan 1–3); judul hero berganti.
+5. `menu-items.jsx`: label "Aturan Persetujuan Jurnal" → "Aturan Persetujuan"; letak dan rute tetap.
+6. Gerbang komponen untuk bagian jenjang dan dialog: `REUSE`/`EXTEND`/baru dengan opsi dan rekomendasi.
+
+**Berkas terdampak.** Lihat `03-frontend-architecture.md` bagian 25.8 (baris menu dan Aturan Persetujuan).
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Label menu dan judul halaman "Aturan Persetujuan"; letak sesudah Jenis Jurnal dan rute `/corporate/accounting/journal-approval-rules` tetap (`F194`) |
+| AC-2 | Bagian jenjang menampilkan dua proses dari respons; yang belum diatur bertuliskan "1 tingkat, belum diatur"; pengubah terakhir tampil (`F178`, `F179` dari layar) |
+| AC-3 | Ubah lewat dialog 1–3 → toast pesan backend, bagian dimuat ulang; `400`/`409` tampil di dialog (`F179`, `F180` dari layar) |
+| AC-4 | Administrator melihat Ubah; Auditor (`Read` saja) tanpa Ubah; tanpa `Read` → `AccessDeniedGate` (`F194`) |
+| AC-5 | Tabel ambang jurnal tidak berubah; bagian jenjang yang gagal dimuat tidak menghentikan tabel ambang |
+| AC-6 | Tombol Simpan mati selama permintaan; respons basi dibuang (`requestId`) |
+| AC-7 | `npm run lint` nol galat pada berkas tersentuh; rute terkompilasi `200` di server Rizki |
+
+**Skenario regresi.** Tambah/Ubah/Status/Hapus ambang jurnal dan urutan butir menu Accounting lain tidak berubah.
+
+**Bukti.** Lint; uji layar Playwright terhadap server Rizki (Administrator, Auditor, tanpa hak); laporan
+`task/report/frontend/FE-ACC-FIN-028-01.md`.
+
+**Risiko.** `menu-items.jsx` berkas bersama — label saja; pengaturan uji memengaruhi pengajuan orang lain (kembalikan ke 1).
+
+**DoD.** AC-1..AC-7 terbukti; laporan; roadmap dan traceability diperbarui.
+
+---
+
+## `FE-ACC-FIN-028-02` — Anggaran bertingkat di Daftar dan Rincian Anggaran, dan komponen jejak bersama
+
+**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-02` (alamat tingkat, `approvalProgress`, dua kolom daftar),
+`FE-ACC-FIN-004-02` ✅ (komponen `ApprovalRoundTrail` dan konstanta keadaan yang dipindah), `FE-ACC-FIN-013-04` ✅ (rincian anggaran
+yang sama), dan `FE-ACC-FIN-028-01` (pengaturan uji Anggaran 3 tingkat dibuat dari layar).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-152`, `154`; tampilan `FR-FIN-150` bagian anggaran (`04-prd-to-mvp.md` bagian 40) |
+| Decision | `ACC-DEC-302`, `304`, `306` butir 5, 6 (`GATE-DESAIN-1208`) |
+| Kontrak | `ACC-API-0.27` grup `Corporate / Accounting / Budget` (alamat `approve`/`reject` per tingkat, isian daftar, `approvalProgress`) |
+| Desain | `03-frontend-architecture.md` bagian 25.3, 25.5–25.8 |
+
+**Implementasi yang sudah ada.** `ApprovalRoundTrail` + `ApprovalLevelIcon` di `journal-detail-view.jsx` dan konstanta keadaan
+tingkat/hasil putaran di `journal-constants.jsx` (`FE-ACC-FIN-004-02`); `budget-view.jsx`, `budget-detail-view.jsx`,
+`use-budget-detail.jsx` (`availableActions`, urutan tombol alur, `ConfirmModal` beralasan), `accounting-budget-slice.jsx`
+(`createBudgetActionThunk`), `budget-constants.jsx`; pola `409` → `staleMessage` + `reloadAfterConflict` di `use-journal-detail.jsx`.
+
+**Cakupan.**
+
+1. Pindahkan `ApprovalRoundTrail` (+ ikon tingkat) ke `src/components/view/corporate/accounting/shared/approval-round-trail.jsx`
+   beserta CSS module-nya; potret khusus jurnal (jenis, total, ambang) diberikan pemanggil. Konstanta keadaan tingkat dan hasil
+   putaran — termasuk `4` Ditarik — pindah ke satu berkas konstanta Accounting bersama; `journal-detail-view.jsx` dan
+   `journal-constants.jsx` mengimpornya. **Tampilan Rincian Jurnal tidak berubah.**
+2. `budget-constants.jsx`: peta alamat per tingkat (`1` → `approve`/`reject`, `2` → `approve/level-2`/`reject/level-2`, `3` →
+   `approve/level-3`/`reject/level-3`), label tombol "Setujui Tingkat k", bunyi.
+3. `accounting-budget-slice.jsx`: `createBudgetActionThunk` menerima tingkat untuk `approve`/`reject` saja.
+4. `use-budget-detail.jsx`: meneruskan `approvalProgress.currentLevel`; `409` → pesan backend sekali + Muat Ulang, tanpa toast kembar.
+5. `budget-view.jsx`: keterangan "Tingkat {current} dari {required}" di bawah status pada baris Diajukan.
+6. `budget-detail-view.jsx`: jejak putaran berjalan dan putaran sebelumnya (Ditolak/Ditarik) terlipat (`DEV_DISCRETION`: bagian
+   sendiri atau di dalam Riwayat); tombol tanpa hak tampil mati (keputusan AC-4 `004-02`).
+7. Gerbang komponen untuk pemindahan jejak: `REUSE`/`EXTEND` dengan opsi dan rekomendasi.
+
+**Berkas terdampak.** Lihat `03-frontend-architecture.md` bagian 25.8 (baris anggaran, komponen dan konstanta bersama, rincian jurnal).
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Daftar Anggaran menampilkan "Tingkat k dari N" dari respons hanya pada baris Diajukan (`F195`) |
+| AC-2 | Rincian menampilkan jejak sesuai `approvalProgress`; putaran Ditolak/Ditarik terbaca; `hasSnapshot = false` → bunyi "1 tingkat" (`F188`, `F195`) |
+| AC-3 | Tombol Setujui/Tolak memanggil alamat tingkat berjalan dan berlabel tingkat bila N > 1; pengaju dan orang yang sudah menyetujui tingkat lain melihat Setujui mati (`F183`, `F195` dari layar) |
+| AC-4 | Tolak di tingkat 2/3 memakai dialog beralasan yang ada; Tarik tetap tersedia bagi pengaju di tingkat mana pun (`F184`, `F185` dari layar) |
+| AC-5 | Layar basi → pesan backend `409` sekali + Muat Ulang; sesudahnya tombol mengikuti keadaan baru (`F187`, `F195`) |
+| AC-6 | Rincian Jurnal bertingkat tampil dan beraksi sama dengan sebelum pemindahan komponen (bagian jurnal `F197`) |
+| AC-7 | `npm run lint` nol galat; rute `/budgets`, `/budgets/[slug]`, `/journals/[slug]` terkompilasi `200` di server Rizki |
+
+**Skenario regresi.** Buat, Ubah Baris, CSV, Ajukan, Tarik, Revisi, Hapus anggaran; rincian jurnal bertingkat (`004-02`).
+
+**Bukti.** Lint; uji layar Playwright dengan login bergantian (pengaju, penyetuju tingkat 1/2/3) terhadap server Rizki; tangkapan
+Rincian Jurnal sebelum/sesudah; laporan `task/report/frontend/FE-ACC-FIN-028-02.md`.
+
+**Risiko.** Memindah komponen dari `journal-detail-view.jsx` (±1.100 baris) menyentuh layar yang baru selesai — perubahan impor saja,
+diuji regresi; akun uji berhak (izin dari `BE-ACC-FIN-028-02`); versi Disetujui uji menggantikan versi berlaku tahun uji.
+
+**DoD.** AC-1..AC-7 terbukti; laporan; roadmap dan traceability diperbarui.
+
+---
+
+## `FE-ACC-FIN-028-03` — Periode dan Penutupan Periode bertingkat
+
+**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-03` (alamat tingkat, `approvalProgress` dan `availableActions` di
+daftar periksa, riwayat bernama, dua kolom daftar), `FE-ACC-FIN-028-02` (komponen dan konstanta jejak bersama), dan
+`FE-ACC-FIN-003-02` ✅ (`period-closing-view.jsx` dengan peringatan alokasi yang sama).
+
+| Field | Isi |
+|---|---|
+| Requirement | `FR-FIN-153`; tampilan `FR-FIN-150` bagian penutupan (`04-prd-to-mvp.md` bagian 40) |
+| Decision | `ACC-DEC-304`, `306` butir 5 (`GATE-DESAIN-1208`) |
+| Kontrak | `ACC-API-0.27` grup `Corporate / Accounting / Accounting Period` (alamat `approve-closing`/`reject-closing` per tingkat, daftar periksa, riwayat, isian daftar) |
+| Desain | `03-frontend-architecture.md` bagian 25.3, 25.5–25.8 |
+
+**Implementasi yang sudah ada.** `period-closing-view.jsx` (tombol Ajukan/Setujui/Tolak dari `usePermission` + `isSelfApproval`,
+dialog catatan/alasan, tab Riwayat), `use-period-closing.jsx`, `accounting-period-closing-slice.jsx` (`approvePeriodClosing`,
+`rejectPeriodClosing`), `period-closing-constants.jsx`, `accounting-period-view.jsx`; komponen jejak bersama dari `028-02`.
+
+**Cakupan.**
+
+1. `period-closing-constants.jsx`: peta alamat per tingkat, label "Setujui Penutupan Tingkat k", bunyi.
+2. `accounting-period-closing-slice.jsx`: `approvePeriodClosing`/`rejectPeriodClosing` menerima tingkat.
+3. `use-period-closing.jsx`: membaca `availableActions` dan `approvalProgress` dari daftar periksa; **keputusan tombol Ajukan/Setujui/
+   Tolak tidak lagi** dari `usePermission` dan perbandingan pengaju; `409` → pesan backend sekali + Muat Ulang.
+4. `period-closing-view.jsx`: tombol menurut `availableActions` (mati bila tidak tersedia); jejak putaran (`DEV_DISCRETION`: tab
+   Riwayat atau panel); tabel riwayat menampilkan `actionByName` dan "Putaran r · Tingkat t".
+5. `accounting-period-view.jsx`: keterangan "Tingkat k dari N" pada baris Menunggu Persetujuan Penutupan.
+6. Gerbang komponen: `REUSE` komponen jejak bersama; selain itu `REUSE`/`EXTEND` dengan opsi dan rekomendasi.
+
+**Berkas terdampak.** Lihat `03-frontend-architecture.md` bagian 25.8 (baris periode dan penutupan).
+
+**Acceptance criteria.**
+
+| # | Kriteria |
+|---|---|
+| AC-1 | Daftar Periode menampilkan "Tingkat k dari N" dari respons hanya pada periode Menunggu Persetujuan Penutupan (`F196`) |
+| AC-2 | Tombol Ajukan/Setujui/Tolak mengikuti `availableActions`; tidak ada lagi keputusan tombol dari `usePermission` atau perbandingan pengaju di peramban (`F196`) |
+| AC-3 | Tombol memanggil alamat tingkat berjalan dan berlabel tingkat bila N > 1 (`F190`, `F196` dari layar) |
+| AC-4 | Jejak putaran dan riwayat bernama (bukan Id) sesuai respons (`F193`, `F196`) |
+| AC-5 | Layar basi → pesan backend `409` + Muat Ulang (`F192`, `F196`) |
+| AC-6 | Tutup Permanen, Buka Kembali, butir Kunci Grup Akun, dan peringatan alokasi di daftar periksa tidak berubah (`F197`) |
+| AC-7 | `npm run lint` nol galat; rute `/periods` dan `/periods/[slug]/closing` terkompilasi `200` di server Rizki |
+
+**Skenario regresi.** Penutupan satu tingkat; daftar periksa dengan penghalang; Buka Kembali; Tutup Permanen; halaman Kunci Grup
+Akun.
+
+**Bukti.** Lint; uji layar Playwright dengan login bergantian (pengaju, penyetuju tingkat 1/2) terhadap server Rizki; laporan
+`task/report/frontend/FE-ACC-FIN-028-03.md`.
+
+**Risiko.** Logika tombol lama diganti; periode uji Tutup Sementara menolak jurnal operasional (periode tahun uji 2031); akun uji
+berhak (izin dari `BE-ACC-FIN-028-03`).
+
+**DoD.** AC-1..AC-7 terbukti; laporan; roadmap dan traceability diperbarui.
+
+---
+
 ## Sisa cakupan ACC-FIN-008
 
 Seluruh task ACC-FIN-008 kini berkartu; status ACC-FIN-008 mengikuti catatan di roadmap backend.
 
 ## Keputusan terbuka yang tidak memblokir
 
-`OQ-173-1` (neraca terkelompok) dan `U-01` (ClickUp) — keduanya tidak memblokir task di atas. `OQ-239-1` (bagan akun memisah pendapatan per layanan) tidak memblokir `FE-ACC-FIN-003-*`: tanpa itu laporan per unit tetap benar dengan baris "Belum teratribusi". Izin data uji `003-*` ditanyakan saat uji `BE-ACC-FIN-003-01`. `C-05`
+`OQ-173-1` (neraca terkelompok) dan `U-01` (ClickUp) — keduanya tidak memblokir task di atas. `OQ-239-1` (bagan akun memisah pendapatan per layanan) tidak memblokir `FE-ACC-FIN-003-*`: tanpa itu laporan per unit tetap benar dengan baris "Belum teratribusi". Izin data uji `003-*` ditanyakan saat uji `BE-ACC-FIN-003-01`. Izin data uji `028-*` (pengaturan uji, akun penyetuju uji, anggaran dan periode tahun uji 2031) ditanyakan saat uji `BE-ACC-FIN-028-01`..`03` dan dipakai ulang untuk uji layar. `C-05`
 tertutup oleh `ACC-DEC-166`; layar laporan tetap membaca susunan apa adanya dari respons.

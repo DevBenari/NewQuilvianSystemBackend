@@ -688,3 +688,38 @@ permintaan matriks ambang; `09`..`10` bukan galat; `11`..`17` menolak Setujui/To
 | Setuju bukan tingkat terakhir | "Jurnal disetujui di tingkat {k} dari {n}. Menunggu persetujuan tingkat {k+1}." |
 | Setuju tingkat terakhir dari lebih dari satu tingkat | "Jurnal disetujui di tingkat {n} dari {n} dan siap disahkan." |
 | Jurnal satu tingkat | Pesan lama tidak berubah |
+
+## 16. Persetujuan Bertingkat Anggaran dan Tutup Periode *(`ACC-VALIDATION-0.22`, **`approved`** Rizki 8 Desember 2026, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-299`..`306`; kontrak `ACC-API-0.27`; `02-backend-architecture.md` bagian 35. Aturan anggaran lama
+(`ACC-VALIDATION` anggaran) dan aturan penutupan lama **tetap berlaku** dan tidak diulang. `VAL-APR-01`/`02` (penjaga dan
+badan hukum) berlaku juga untuk endpoint pengaturan. Aturan `19`, `20`, `32` menolak pengaturan; `21`..`26` menolak
+Setujui/Tolak anggaran; `27`..`30` menolak Setujui/Tolak penutupan; `31` dari filter hak.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-APR-19` | Proses wajib dan dikenal | `PUT process-levels` | `400` | "Proses persetujuan tidak dikenal." | `process: 9` → ditolak |
+| `VAL-APR-20` | Jumlah tingkat 1, 2, atau 3 | `PUT process-levels` | `400` | "Jumlah tingkat persetujuan harus 1, 2, atau 3." | `4` → ditolak |
+| `VAL-APR-21` | Tingkat alamat harus sama dengan tingkat berjalan dan tidak melebihi jumlah tingkat (anggaran) | Enam endpoint Setujui/Tolak anggaran, status Diajukan | `409` | "Anggaran sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." / "Anggaran belum sampai di tingkat {t}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." / "Anggaran ini hanya membutuhkan {n} tingkat persetujuan." | Klik tingkat 1 dari layar lama sesudah tingkat 1 disetujui → ditolak |
+| `VAL-APR-22` | Pengaju tidak boleh menyetujui (tingkat mana pun) maupun menolak (lama) | Enam endpoint Setujui/Tolak anggaran | `403` | "Anggaran tidak dapat disetujui oleh pengajunya sendiri." / "Anggaran tidak dapat ditolak oleh pengajunya sendiri." | Staf E memegang tingkat 2 → ditolak di tingkat 2 |
+| `VAL-APR-23` | Satu orang satu tingkat per putaran (anggaran) | Tiga endpoint Setujui anggaran | `403` | "Anda sudah menyetujui anggaran ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." | F setuju tingkat 1 lalu tingkat 2 → ditolak |
+| `VAL-APR-24` | Tabrakan index unik riwayat anggaran | Endpoint Setujui anggaran | `409` | "Anggaran {tahun} baru saja berubah oleh pengguna lain. Muat ulang." (lama) | — |
+| `VAL-APR-25` | Alasan tolak wajib 1–500 (lama, kini juga di tingkat 2/3) | Tiga endpoint Tolak anggaran | `400` | "Alasan penolakan wajib diisi, paling banyak 500 karakter." | Alasan kosong di tingkat 3 → ditolak |
+| `VAL-APR-26` | Anggaran Disetujui tidak dapat disetujui/ditolak lewat tingkat 2/3 | `/approve/level-2|3`, `/reject/level-2|3` | `409` | "Anggaran {tahun} versi {v} sudah disetujui di semua tingkat. Muat ulang halaman." | Setujui tingkat 3 dua kali → kedua ditolak |
+| `VAL-APR-27` | Tingkat alamat harus sama dengan tingkat berjalan dan tidak melebihi jumlah tingkat (penutupan) | Enam endpoint Setujui/Tolak penutupan, status Menunggu Persetujuan Penutupan | `409` | "Penutupan periode {nama} sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman." / "… belum sampai di tingkat {t}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." / "Penutupan periode {nama} hanya membutuhkan {n} tingkat persetujuan." | Tingkat 2 dipanggil saat menunggu tingkat 1 → ditolak |
+| `VAL-APR-28` | Satu orang satu tingkat per putaran (penutupan) | Tiga endpoint Setujui penutupan | `403` | "Anda sudah menyetujui penutupan periode ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." | Direktur K setuju tingkat 1 lalu tingkat 2 → ditolak |
+| `VAL-APR-29` | Tabrakan index unik riwayat penutupan | Endpoint Setujui penutupan | `409` | "Penutupan periode {nama} baru saja diubah pengguna lain. Muat ulang halaman." | — |
+| `VAL-APR-30` | Pengaju penutupan tidak boleh menyetujui di tingkat mana pun (lama); alasan tolak wajib (lama) | Enam endpoint Setujui/Tolak penutupan | `403` / `400` | "Penutupan tidak dapat disetujui oleh orang yang mengajukannya." / "Alasan penolakan wajib diisi." | — |
+| `VAL-APR-31` | Tanpa hak tingkat yang diminta alamat, atau tanpa hak pengaturan | Delapan endpoint tingkat 2/3; `GET`/`PUT process-levels` | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | Pemegang `Journal : ApproveLevel2` saja memanggil `/budgets/{id}/approve/level-2` → ditolak |
+| `VAL-APR-32` | Tabrakan unique pengaturan (dua admin bersamaan) | `PUT process-levels` | `409` | "Pengaturan baru saja diubah pengguna lain. Muat ulang halaman." | — |
+
+**Bukan galat (`200`), tetapi pesan berubah:**
+
+| Keadaan | Pesan |
+|---|---|
+| Ajukan anggaran / penutupan dengan lebih dari satu tingkat | "Anggaran {tahun} versi {v} diajukan dan membutuhkan {n} tingkat persetujuan." / "Penutupan periode {nama} berhasil diajukan dan membutuhkan {n} tingkat persetujuan." |
+| Setuju bukan tingkat terakhir | "Anggaran {tahun} versi {v} disetujui di tingkat {k} dari {n}. Menunggu persetujuan tingkat {k+1}." / "Penutupan periode {nama} disetujui di tingkat {k} dari {n}. Menunggu persetujuan tingkat {k+1}." |
+| Setuju tingkat terakhir dari lebih dari satu tingkat | "Anggaran {tahun} versi {v} disetujui di tingkat {n} dari {n}." (+ "; versi {x} digantikan.") / "Penutupan periode {nama} disetujui di tingkat {n} dari {n}; periode menjadi tutup sementara." |
+| Tolak dengan lebih dari satu tingkat | "Anggaran {tahun} versi {v} ditolak di tingkat {k} dari {n}: {alasan}" / "Penutupan periode {nama} ditolak di tingkat {k} dari {n}; periode kembali terbuka." |
+| Pengaturan diubah / sama | "Jumlah tingkat persetujuan {proses} diubah dari {lama} menjadi {baru} tingkat." / "Jumlah tingkat persetujuan {proses} tetap {n} tingkat." |
+| Satu tingkat | Pesan lama tidak berubah |

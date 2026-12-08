@@ -5819,3 +5819,600 @@ tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
 | Ambang uji pada jenis jurnal yang jarang dipakai, dihapus (tanda) sesudah uji | Ambang JU asli memengaruhi pengajuan orang lain selama uji | Rizki |
 | Jurnal JU uji yang diajukan, disetujui bertingkat, lalu ditolak atau disahkan | Riwayat persetujuan dan putaran permanen (tidak dapat dihapus lewat API); jurnal yang disahkan permanen | Rizki; jalur sah `Posted` dapat berstatus `SOURCE VERIFIED` bila izin tidak diberikan |
 | Klik bersamaan | Dua permintaan paralel dari skrip | Tanpa izin khusus (jurnal uji yang sama) |
+
+## 35. Amendment 8 Desember 2026 — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028) — **approved** Rizki (`GATE-DESAIN-1208`)
+
+Dasar: `ACC-DEC-297`..`305` (approved Rizki 8 Desember 2026, `grill-me`), turunan teknis `ACC-DEC-306` (disahkan
+`GATE-DESAIN-1208`, 8 Desember 2026). Pola yang diwarisi: bagian 34 (ACC-FIN-004, `ACC-DEC-293` butir 2). Source acuan: `rizkiG` `a1e6a093`,
+`RizkiV2` `098647754`. Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan atas anggaran dan penutupan
+periode milik Accounting sendiri; tidak melintasi bounded context, tidak menyentuh tagihan, klaim, maupun keselamatan
+klinis. Mesin Workflow HR tidak dipakai (`ACC-DEC-276`); modul lain tidak berubah apa pun.
+
+**Ringkasnya:** satu tabel pengaturan baru `AccApprovalLevelSetting` (badan hukum × proses → jumlah tingkat 1–3) yang
+dikelola lewat dua endpoint baru di `JournalApprovalRuleController` (Resource `JournalApprovalRule` yang sudah ada). Di
+sisi anggaran: tabel baru `AccBudgetApprovalRound` (potret per putaran), dua kolom baru di `AccBudget` dan di
+`AccBudgetApproval`, empat endpoint tingkat 2/3 dengan hak baru `Budget : ApproveLevel2`/`ApproveLevel3`. Di sisi
+penutupan periode: tabel baru `AccPeriodClosingApprovalRound`, dua kolom baru di `AccAccountingPeriod` dan di
+`AccPeriodClosingApproval`, empat endpoint tingkat 2/3 dengan hak baru `AccountingPeriod : ApproveLevel2`/`ApproveLevel3`,
+kunci per periode, dan tindakan tersedia yang kini dihitung backend. Satu migration
+`AddBudgetAndPeriodClosingApprovalLevels`, dibuat Rizki sendiri. **Nilai `BudgetStatus` dan `AccountingPeriodStatus`
+tidak bertambah**; **nol baris `Program.cs`**.
+
+**Contoh ujung ke ujung.** Administrator Akuntansi membuka Master Data → Aturan Persetujuan dan mengisi untuk RS
+Quilvian: Anggaran 3 tingkat, Penutupan Periode 2 tingkat. Admin Akses Role memberi `Budget : ApproveLevel2` ke Keuangan ×
+Manajer Keuangan, `Budget : ApproveLevel3` ke Direksi × Direktur Utama, dan `AccountingPeriod : ApproveLevel2` ke Keuangan ×
+Direktur Keuangan. Staf Anggaran E mengajukan Anggaran 2027 versi 2 → "Anggaran 2027 versi 2 diajukan dan membutuhkan 3
+tingkat persetujuan." Supervisor F (`Budget : Approve`) menyetujui → "… disetujui di tingkat 1 dari 3. Menunggu persetujuan
+tingkat 2." Manajer Keuangan G dan Direktur Utama H menyusul; pada tingkat 3 versi 2 menjadi Disetujui dan versi 1 menjadi
+Digantikan. Di akhir Januari 2027, Manajer Akuntansi J mengajukan penutupan Januari → "… membutuhkan 2 tingkat
+persetujuan." Accounting Director K menyetujui tingkat 1; Januari **tetap** Menunggu Persetujuan Penutupan dan tetap
+menolak jurnal. Direktur Keuangan L menyetujui tingkat 2 → Januari menjadi Tutup Sementara. Bila L menolak dengan alasan
+"rekonsiliasi kas kecil belum dilampirkan", Januari kembali Terbuka; J memperbaiki dan mengajukan ulang, putaran 2 dimulai
+dari tingkat 1.
+
+### 35.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Jumlah tingkat per badan hukum × proses | Accounting — `JournalManagement` (rute dan menu di Master Data, Resource `JournalApprovalRule`) | **Baru**: `AccApprovalLevelSetting` | — |
+| Ambang persetujuan jurnal | Accounting — `JournalManagement` | Tidak disentuh (`ACC-DEC-293` butir 1: tanpa kolom proses) | Tidak |
+| Anggaran | Accounting — `Budget` | **Diperbarui**: `AccBudget` + `ApprovalRound`, `CurrentApprovalLevel` | Tidak |
+| Putaran pengajuan anggaran | Accounting — `Budget` | **Baru**: `AccBudgetApprovalRound` | — |
+| Riwayat tindakan anggaran | Accounting — `Budget` | **Diperbarui**: `AccBudgetApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | **Diperbarui**: `AccAccountingPeriod` + `ClosingApprovalRound`, `CurrentClosingApprovalLevel` | Tidak |
+| Putaran pengajuan penutupan | Accounting — `AccountingPeriod` | **Baru**: `AccPeriodClosingApprovalRound` | — |
+| Riwayat penutupan periode | Accounting — `AccountingPeriod` | **Diperbarui**: `AccPeriodClosingApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
+| Kosakata jejak tingkat | Accounting — `JournalManagement/Enums` | **Dipakai ulang**: `JournalApprovalLevelState`; `JournalApprovalRoundOutcome` **Diperbarui** + nilai `Withdrawn` | Tidak |
+| Hak akses (Akses Role) | Platform Security | Dua aksi baru pada Resource `Budget`, dua pada `AccountingPeriod`; label tampilan Resource `JournalApprovalRule` | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku (pola `AmbilNamaAktorAsync`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum; FK pengaturan | Tidak |
+| Mesin Workflow HR | HR — `Wfl` | **Tidak dipakai** (`ACC-DEC-276`) | Tidak |
+
+**Mengapa satu tabel pengaturan dengan kolom proses, bukan kolom di tabel ambang jurnal.** `ACC-DEC-293` butir 1 mengunci
+matriks jurnal tanpa kolom proses dan dengan jenis jurnal wajib. Anggaran dan penutupan tidak punya jenis maupun nominal
+(`ACC-DEC-299`, `300`), sehingga bentuknya cukup satu angka per badan hukum × proses. Satu tabel untuk dua proses
+menghindari dua tabel berisi satu kolom yang sama, dan diletakkan di `JournalManagement` karena controller, layanan, dan
+Resource yang mengelolanya ada di sana (`ACC-DEC-303`).
+
+**Mengapa putaran menjadi tabel sendiri per proses.** Alasan bagian 34.1 berlaku sama: riwayat adalah daftar tindakan,
+potret adalah keadaan satu putaran (jumlah tingkat yang dibekukan, pengaju, waktu), dan putaran lama tetap harus
+menunjukkan "3 tingkat, ditolak di tingkat 2" walau pengaturan sudah berubah. Index unik `(induk, RoundNumber)` menjadi
+jaring pengajuan ganda.
+
+### 35.2 Class diagram — pengaturan jumlah tingkat
+
+```mermaid
+classDiagram
+    class JournalApprovalRuleController {
+        <<Diperbarui>>
+        +GetProcessLevels(legalEntityId)
+        +UpdateProcessLevel(request)
+    }
+    class AccJournalApprovalRuleService {
+        <<Diperbarui>>
+        +GetProcessLevelsAsync(legalEntityId)
+        +UpdateProcessLevelAsync(request, actor)
+        +TentukanJumlahTingkatProsesAsync(db, legalEntityId, proses)$
+        -KunciPengaturanAsync(legalEntityId, proses)
+    }
+    class AccApprovalLevelSetting {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +ApprovalProcess ApprovalLevelProcess
+        +RequiredApprovalLevels int
+    }
+    class ApprovalLevelProcess {
+        <<Baru, enum>>
+        Budget = 1
+        PeriodClosing = 2
+    }
+    class MstLegalEntity {
+        <<Sudah ada, HR Master Data>>
+    }
+    JournalApprovalRuleController --> AccJournalApprovalRuleService
+    AccJournalApprovalRuleService --> AccApprovalLevelSetting
+    AccApprovalLevelSetting --> MstLegalEntity
+    AccApprovalLevelSetting --> ApprovalLevelProcess
+```
+
+### 35.3 Class diagram — jenjang anggaran
+
+```mermaid
+classDiagram
+    class BudgetController {
+        <<Diperbarui>>
+        +Approve(id)
+        +Reject(id, request)
+        +ApproveLevel2(id)
+        +RejectLevel2(id, request)
+        +ApproveLevel3(id)
+        +RejectLevel3(id, request)
+        -AmbilIzinAsync()
+    }
+    class AccBudgetService {
+        <<Diperbarui, partial>>
+        +GetPagedAsync(query)
+        +SubmitAsync(id, actor, izin)
+        +WithdrawAsync(id, actor, izin)
+        +ApproveAsync(id, tingkat, actor, izin)
+        +RejectAsync(id, tingkat, request, actor, izin)
+        -MulaiPutaranAsync(anggaran, actor, sekarang)
+        -SusunKemajuanPersetujuan(...)
+        -TindakanTersedia(...)
+    }
+    class AccBudget {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +CurrentApprovalLevel int?
+    }
+    class AccBudgetApprovalRound {
+        <<Baru>>
+        +Id Guid
+        +BudgetId Guid
+        +RoundNumber int
+        +RequiredApprovalLevels int
+        +SubmittedBy Guid
+        +SubmittedAt DateTime
+    }
+    class AccBudgetApproval {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +ApprovalLevel int?
+    }
+    class AccJournalApprovalRuleService {
+        <<Diperbarui>>
+        +TentukanJumlahTingkatProsesAsync(...)$
+    }
+    BudgetController --> AccBudgetService
+    AccBudgetService --> AccBudget
+    AccBudgetService --> AccBudgetApprovalRound
+    AccBudgetService --> AccBudgetApproval
+    AccBudgetService ..> AccJournalApprovalRuleService : baca jumlah tingkat, tanpa injeksi
+    AccBudgetApprovalRound --> AccBudget
+    AccBudgetApproval --> AccBudget
+```
+
+### 35.4 Class diagram — jenjang penutupan periode
+
+```mermaid
+classDiagram
+    class AccountingPeriodController {
+        <<Diperbarui>>
+        +GetChecklist(id)
+        +GetClosingHistory(id)
+        +ApproveClosing(id, request)
+        +RejectClosing(id, request)
+        +ApproveClosingLevel2(id, request)
+        +RejectClosingLevel2(id, request)
+        +ApproveClosingLevel3(id, request)
+        +RejectClosingLevel3(id, request)
+        -AmbilIzinPenutupanAsync()
+    }
+    class AccPeriodClosingService {
+        <<Diperbarui>>
+        +GetChecklistAsync(id, izin)
+        +GetClosingHistoryAsync(id)
+        +SubmitClosingAsync(id, request, actor)
+        +ApproveClosingAsync(id, tingkat, request, actor)
+        +RejectClosingAsync(id, tingkat, request, actor)
+        -JalankanBerkunciAsync(id, kerja)
+        -MulaiPutaranAsync(periode, actor, sekarang)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui>>
+        +GetPagedAsync(query)
+    }
+    class AccAccountingPeriod {
+        <<Diperbarui>>
+        +ClosingApprovalRound int
+        +CurrentClosingApprovalLevel int?
+    }
+    class AccPeriodClosingApprovalRound {
+        <<Baru>>
+        +Id Guid
+        +AccountingPeriodId Guid
+        +RoundNumber int
+        +RequiredApprovalLevels int
+        +SubmittedBy Guid
+        +SubmittedAt DateTime
+    }
+    class AccPeriodClosingApproval {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +ApprovalLevel int?
+    }
+    AccountingPeriodController --> AccPeriodClosingService
+    AccountingPeriodController --> AccAccountingPeriodService
+    AccPeriodClosingService --> AccAccountingPeriod
+    AccPeriodClosingService --> AccPeriodClosingApprovalRound
+    AccPeriodClosingService --> AccPeriodClosingApproval
+    AccPeriodClosingService ..> AccJournalApprovalRuleService : baca jumlah tingkat, tanpa injeksi
+    AccPeriodClosingApprovalRound --> AccAccountingPeriod
+    AccPeriodClosingApproval --> AccAccountingPeriod
+```
+
+`AccYearEndClosingService`, `AccCostAllocationService`, dan `AccAccountingEventService` **tidak** disunting: ketiganya
+membaca `AccountingPeriodStatus`, dan nilai status tidak bertambah. Periode yang menunggu di tingkat mana pun tetap
+`PendingClosingApproval`, sehingga tetap menolak jurnal, menahan tutup tahun, dan menggeser kejadian ke periode terbuka
+berikutnya (`ACC-DEC-300` butir 2, `305` butir 7).
+
+### 35.5 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccApprovalLevelSetting` | Baru | `JournalManagement/Models/AccApprovalLevelSetting.cs` | Satu pengaturan: badan hukum × proses → jumlah tingkat (1–3) | — | — |
+| `AccApprovalLevelSettingConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccApprovalLevelSettingConfiguration.cs` | Tabel, FK `Restrict`, unique bersaring `(LegalEntityId, ApprovalProcess)` — pola `AccJournalApprovalRuleConfiguration` | — | — |
+| `ApprovalLevelProcess` | Baru, enum | `JournalManagement/Enums/ApprovalLevelProcess.cs` | `1` `Budget` (Anggaran), `2` `PeriodClosing` (Penutupan Periode) | — | — |
+| `JournalApprovalRoundOutcome` | Diperbarui, enum | `JournalManagement/Enums/JournalApprovalRoundOutcome.cs` | + `4` `Withdrawn` (Ditarik) — hanya dihasilkan anggaran (`ACC-DEC-302`); jurnal tidak pernah menghasilkannya | — | — |
+| `JournalApprovalLevelState` | Sudah ada, dipakai ulang | `JournalManagement/Enums/JournalApprovalLevelState.cs` | Keadaan tiap tingkat pada jejak anggaran dan penutupan | — | — |
+| `AccJournalApprovalRuleService` | Diperbarui | `JournalManagement/Services/AccJournalApprovalRuleService.cs` | + `GetProcessLevelsAsync`, `UpdateProcessLevelAsync` (bagian 35.7); + `public static TentukanJumlahTingkatProsesAsync` | `JournalApprovalRuleController`; static: `AccBudgetService`, `AccPeriodClosingService` | Ubah pengaturan membuka transaksi + kunci advisory per badan hukum × proses |
+| `JournalApprovalRuleController` | Diperbarui | `JournalManagement/Controllers/JournalApprovalRuleController.cs` | + `GET process-levels`, `PUT process-levels`; `displayName` `AccessController` "Journal Approval Rule" → "Approval Rule"; `ControllerName`, rute, dan Tag tidak berubah | — | — |
+| `JournalApprovalRuleDtos` | Diperbarui | `JournalManagement/DTOs/JournalApprovalRuleDtos.cs` | + `UpdateApprovalProcessLevelRequest`, `ApprovalProcessLevelResponse` | — | — |
+| `AccBudget` | Diperbarui | `Budget/Models/AccBudget.cs` | + `ApprovalRound` (int, bawaan 0), + `CurrentApprovalLevel` (int?) | — | — |
+| `AccBudgetConfiguration` | Diperbarui | `Repositories/.../Budget/AccBudgetConfiguration.cs` | + `ApprovalRound` `HasDefaultValue(0)` | — | — |
+| `AccBudgetApprovalRound` | Baru | `Budget/Models/AccBudgetApprovalRound.cs` | Potret satu putaran: jumlah tingkat, pengaju, waktu. Tidak pernah diubah maupun dihapus | — | — |
+| `AccBudgetApprovalRoundConfiguration` | Baru | `Repositories/.../Budget/AccBudgetApprovalRoundConfiguration.cs` | Unique `(BudgetId, RoundNumber)`, FK `Restrict` | — | — |
+| `AccBudgetApproval` | Diperbarui | `Budget/Models/AccBudgetApproval.cs` | + `ApprovalRound` (int, bawaan 0), + `ApprovalLevel` (int?) | — | — |
+| `AccBudgetApprovalConfiguration` | Diperbarui | `Repositories/.../Budget/AccBudgetApprovalConfiguration.cs` | + `HasDefaultValue(0)`; + dua unique bersaring (bagian 35.8) | — | — |
+| `BudgetDtos` | Diperbarui | `Budget/DTOs/BudgetDtos.cs` | `BudgetListResponse` + `CurrentApprovalLevel`, `RequiredApprovalLevels`; `BudgetDetailResponse` + `ApprovalProgress`; `BudgetApprovalResponse` + `ApprovalRound`, `ApprovalLevel`; baru `BudgetApprovalProgressResponse`, `BudgetApprovalRoundResponse`, `BudgetApprovalLevelResponse`; `BudgetActorPermissions` + `CanApproveLevel2`, `CanApproveLevel3` | — | — |
+| `AccBudgetService` (partial) | Diperbarui | `Budget/Services/AccBudgetService.cs`, `.Workflow.cs` | `.Workflow`: Ajukan membuka putaran; Setujui/Tolak menerima `tingkat`; Tarik mengakhiri putaran; `Catat` + putaran/tingkat. Utama: `GetPagedAsync` dua kolom, `SusunRincianAsync` + kemajuan, `TindakanTersedia` per tingkat | `BudgetController` | Seluruh aksi sudah berjalan di `JalankanBerkunciAsync` (transaksi + kunci per badan hukum × tahun buku) — tidak berubah |
+| `BudgetController` | Diperbarui | `Budget/Controllers/BudgetController.cs` | + empat action tingkat 2/3; `Approve`/`Reject` lama meneruskan `tingkat = 1`; `AmbilIzinAsync` + dua hak | — | — |
+| `AccAccountingPeriod` | Diperbarui | `AccountingPeriod/Models/AccAccountingPeriod.cs` | + `ClosingApprovalRound` (int, bawaan 0), + `CurrentClosingApprovalLevel` (int?) | — | — |
+| `AccAccountingPeriodConfiguration` | Diperbarui | `Repositories/.../AccountingPeriod/AccAccountingPeriodConfiguration.cs` | + `ClosingApprovalRound` `HasDefaultValue(0)` | — | — |
+| `AccPeriodClosingApprovalRound` | Baru | `AccountingPeriod/Models/AccPeriodClosingApprovalRound.cs` | Potret satu putaran penutupan: jumlah tingkat, pengaju, waktu | — | — |
+| `AccPeriodClosingApprovalRoundConfiguration` | Baru | `Repositories/.../AccountingPeriod/AccPeriodClosingApprovalRoundConfiguration.cs` | Unique `(AccountingPeriodId, RoundNumber)`, FK `Restrict` | — | — |
+| `AccPeriodClosingApproval` | Diperbarui | `AccountingPeriod/Models/AccPeriodClosingApproval.cs` | + `ApprovalRound` (int, bawaan 0), + `ApprovalLevel` (int?) | — | — |
+| `AccPeriodClosingApprovalConfiguration` | Diperbarui | `Repositories/.../AccountingPeriod/AccPeriodClosingApprovalConfiguration.cs` | + `HasDefaultValue(0)`; + dua unique bersaring (bagian 35.9) | — | — |
+| `PeriodClosingDtos` | Diperbarui | `AccountingPeriod/DTOs/PeriodClosingDtos.cs` | `PeriodClosingChecklistResponse` + `ApprovalProgress`, `AvailableActions`; `PeriodClosingApprovalResponse` + `ApprovalRound`, `ApprovalLevel`, `ActionByName`; baru `PeriodClosingApprovalProgressResponse`, `PeriodClosingApprovalRoundResponse`, `PeriodClosingApprovalLevelResponse`, `PeriodClosingActorPermissions` | — | — |
+| `AccountingPeriodDtos` | Diperbarui | `AccountingPeriod/DTOs/AccountingPeriodDtos.cs` | `AccountingPeriodResponse` + `CurrentClosingApprovalLevel`, `RequiredClosingApprovalLevels` | — | — |
+| `AccPeriodClosingService` | Diperbarui | `AccountingPeriod/Services/AccPeriodClosingService.cs` | Ajukan/Setujui/Tolak Penutupan dibungkus transaksi + kunci per periode; Ajukan membuka putaran; Setujui/Tolak menerima `tingkat`; daftar periksa + kemajuan dan tindakan tersedia; riwayat + nama, putaran, tingkat | `AccountingPeriodController` | **Baru**: ketiga transisi membuka transaksi (hari ini satu `SaveChanges` tanpa transaksi) |
+| `AccAccountingPeriodService` | Diperbarui | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | Daftar periode mengisi dua kolom tingkat untuk periode yang menunggu | `AccountingPeriodController` | Tidak berubah |
+| `AccountingPeriodController` | Diperbarui | `AccountingPeriod/Controllers/AccountingPeriodController.cs` | + empat action tingkat 2/3; `ApproveClosing`/`RejectClosing` lama meneruskan `tingkat = 1`; `GetChecklist` meneruskan izin; `AmbilIzinPenutupanAsync` baru | — | — |
+| `Program.cs` | **Tidak berubah** | — | Seluruh layanan yang diubah sudah terdaftar; tidak ada layanan baru | — | — |
+
+### 35.6 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/
+├── JournalManagement/
+│   ├── Controllers/JournalApprovalRuleController.cs     Diperbarui (+2 endpoint, displayName)
+│   ├── DTOs/JournalApprovalRuleDtos.cs                  Diperbarui (+2 DTO)
+│   ├── Enums/
+│   │   ├── ApprovalLevelProcess.cs                      Baru
+│   │   ├── JournalApprovalLevelState.cs                 Sudah ada (dipakai ulang)
+│   │   └── JournalApprovalRoundOutcome.cs               Diperbarui (+Withdrawn)
+│   ├── Models/AccApprovalLevelSetting.cs                Baru
+│   └── Services/AccJournalApprovalRuleService.cs        Diperbarui
+├── Budget/
+│   ├── Controllers/BudgetController.cs                  Diperbarui (+4 action, izin)
+│   ├── DTOs/BudgetDtos.cs                               Diperbarui
+│   ├── Models/
+│   │   ├── AccBudget.cs                                 Diperbarui (+2 kolom)
+│   │   ├── AccBudgetApproval.cs                         Diperbarui (+2 kolom)
+│   │   └── AccBudgetApprovalRound.cs                    Baru
+│   └── Services/
+│       ├── AccBudgetService.cs                          Diperbarui (daftar, rincian, tindakan)
+│       └── AccBudgetService.Workflow.cs                 Diperbarui (putaran, tingkat)
+└── AccountingPeriod/
+    ├── Controllers/AccountingPeriodController.cs        Diperbarui (+4 action, izin)
+    ├── DTOs/
+    │   ├── AccountingPeriodDtos.cs                      Diperbarui (+2 isian)
+    │   └── PeriodClosingDtos.cs                         Diperbarui
+    ├── Models/
+    │   ├── AccAccountingPeriod.cs                       Diperbarui (+2 kolom)
+    │   ├── AccPeriodClosingApproval.cs                  Diperbarui (+2 kolom)
+    │   └── AccPeriodClosingApprovalRound.cs             Baru
+    └── Services/
+        ├── AccAccountingPeriodService.cs                Diperbarui (daftar)
+        └── AccPeriodClosingService.cs                   Diperbarui (kunci, putaran, tingkat)
+
+Repositories/Configurations/Corporate/AccountingManagement/
+├── JournalManagement/AccApprovalLevelSettingConfiguration.cs          Baru
+├── Budget/
+│   ├── AccBudgetConfiguration.cs                        Diperbarui
+│   ├── AccBudgetApprovalConfiguration.cs                Diperbarui
+│   └── AccBudgetApprovalRoundConfiguration.cs           Baru
+└── AccountingPeriod/
+    ├── AccAccountingPeriodConfiguration.cs              Diperbarui
+    ├── AccPeriodClosingApprovalConfiguration.cs         Diperbarui
+    └── AccPeriodClosingApprovalRoundConfiguration.cs    Baru
+
+Migrations/
+└── {timestamp}_AddBudgetAndPeriodClosingApprovalLevels.cs   Baru — dibuat Rizki sendiri
+```
+
+Tidak ada folder `MasterData/` baru (pelajaran `QBE-MOD-002`, bagian 34.5); tidak ada `DbSet` baru — tabel dibaca lewat
+`_db.Set<T>()`, pola `AccBudget`. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki); komentar lama yang menjadi
+basi (misalnya `<remarks>` "prinsip empat mata" di `ApproveClosingAsync`) **tidak** disunting.
+
+### 35.7 Pengaturan jumlah tingkat (`ACC-DEC-299`, `300`, `303`)
+
+**`TentukanJumlahTingkatProsesAsync(db, legalEntityId, proses, ct)`** — `public static` di `AccJournalApprovalRuleService`,
+satu query `AsNoTracking` pada unique `(LegalEntityId, ApprovalProcess)`. Ada baris belum dihapus → `RequiredApprovalLevels`;
+tidak ada → `1`.
+
+**`GetProcessLevelsAsync(legalEntityId)`** — penjaga badan hukum; mengembalikan **selalu dua** baris (Anggaran, Penutupan
+Periode) urut nilai enum. Baris tanpa pengaturan: `RequiredApprovalLevels = 1`, `IsConfigured = false`, pengubah kosong.
+
+**`UpdateProcessLevelAsync(request, actor)`** — menambah atau mengubah (tanpa endpoint hapus; kembali ke perilaku lama =
+isi `1`):
+
+1. Penjaga badan hukum; `legalEntityId` wajib dan sama dengan badan hukum aktif (`VAL-APR-02`).
+2. `process` harus `1` atau `2` (`VAL-APR-19`); `requiredApprovalLevels` 1–3 (`VAL-APR-20`).
+3. Transaksi + `pg_advisory_xact_lock(hashtext('ACC_TINGKAT_PROSES_{LegalEntityId:N}_{process}'))`, hanya pada Npgsql.
+4. Baris ada → nilai sama: tidak menulis, `200` "Jumlah tingkat persetujuan {proses} tetap {n} tingkat."; nilai beda:
+   ubah, `UpdateBy`/`UpdateDateTime`. Baris tidak ada → tambah.
+5. Pesan berhasil: "Jumlah tingkat persetujuan {proses} diubah dari {lama} menjadi {baru} tingkat." (`lama` = 1 bila
+   sebelumnya belum diatur). Berlaku untuk pengajuan berikutnya; anggaran dan penutupan yang menunggu dilindungi
+   putarannya (`ACC-DEC-303` butir 4).
+6. `23505` pada unique (dua admin menambah bersamaan di luar kunci) → `409` "Pengaturan baru saja diubah pengguna lain. Muat
+   ulang halaman." (`VAL-APR-32`)
+
+**Contoh:** RS Quilvian belum diatur → `GET` mengembalikan Anggaran 1 (belum diatur) dan Penutupan Periode 1 (belum
+diatur). Admin `PUT {process: 1, requiredApprovalLevels: 3}` → "Jumlah tingkat persetujuan Anggaran diubah dari 1 menjadi 3
+tingkat."
+
+### 35.8 Anggaran — Ajukan, Setujui, Tolak, Tarik per tingkat (`ACC-DEC-299`, `301`, `302`, `305`)
+
+Seluruh aksi tetap lewat `JalankanAksiAsync` → `JalankanBerkunciAsync` (transaksi + `ACC_ANGGARAN_{badan hukum}_{tahun}`),
+sehingga **tidak** perlu kunci baru: dua tindakan pada versi anggaran yang sama selalu berurutan. Endpoint menentukan
+`tingkat`: `/approve`, `/reject` = 1; `/approve/level-2`, `/reject/level-2` = 2; `/approve/level-3`, `/reject/level-3` = 3.
+
+**`SubmitAsync`** — sesudah syarat lama (baris ada, bulan terkunci) lolos, `MulaiPutaranAsync`:
+
+1. `n = TentukanJumlahTingkatProsesAsync(_db, anggaran.LegalEntityId, Budget)`.
+2. `anggaran.ApprovalRound += 1`; `anggaran.CurrentApprovalLevel = 1`.
+3. Tambah `AccBudgetApprovalRound` (`RoundNumber`, `RequiredApprovalLevels = n`, `SubmittedBy`, `SubmittedAt`).
+4. Riwayat `Submitted` dengan `ApprovalRound` = putaran baru, `ApprovalLevel = null`.
+5. Pesan: `n = 1` → lama; `n > 1` → "Anggaran {tahun} versi {v} diajukan dan membutuhkan {n} tingkat persetujuan."
+
+**`ApproveAsync(id, tingkat, actor, izin)`**
+
+1. `Approved`: `tingkat = 1` → `409` lama "… baru saja disetujui oleh pengguna lain. Muat ulang."; `tingkat ≥ 2` → `409`
+   "Anggaran {tahun} versi {v} sudah disetujui di semua tingkat. Muat ulang halaman." (`VAL-APR-26`).
+2. Bukan `Submitted` → `409` lama.
+3. `k = CurrentApprovalLevel ?? 1`; `n = putaran?.RequiredApprovalLevels ?? 1` (anggaran tanpa putaran = 1 tingkat).
+4. `tingkat > n` → `409` "Anggaran ini hanya membutuhkan {n} tingkat persetujuan."; `tingkat < k` → `409` "Anggaran sudah
+   berpindah ke tingkat {k} dari {n}. Muat ulang halaman."; `tingkat > k` → `409` "Anggaran belum sampai di tingkat {t};
+   saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." (`VAL-APR-21`).
+5. Pengaju (`SubmittedBy == actor`) → `403` lama (`VAL-APR-22`).
+6. `ApprovalRound > 0` dan ada riwayat `Approved` oleh `actor` pada putaran itu → `403` "Anda sudah menyetujui anggaran
+   ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." (`VAL-APR-23`).
+7. Riwayat `Approved` (`ApprovalRound`, `ApprovalLevel = tingkat`).
+8. `tingkat == n` → langkah lama: versi Disetujui sebelumnya menjadi `Superseded`; `BudgetStatus = Approved`,
+   `ApprovedBy`/`ApprovedAt` = pelaku/sekarang; `CurrentApprovalLevel = null`. Selain itu → `CurrentApprovalLevel = tingkat
+   + 1`, status tetap `Submitted`, versi lama **tidak** disentuh.
+9. Pesan: `n = 1` → lama; `tingkat < n` → "Anggaran {tahun} versi {v} disetujui di tingkat {t} dari {n}. Menunggu
+   persetujuan tingkat {t+1}."; `tingkat == n > 1` → "Anggaran {tahun} versi {v} disetujui di tingkat {n} dari {n}." +
+   "; versi {x} digantikan." bila ada.
+10. `23505` pada index unik riwayat → pesan bentrok lama "Anggaran {tahun} baru saja berubah oleh pengguna lain. Muat
+    ulang." (`VAL-APR-24`, sudah ditangani `JalankanBerkunciAsync`).
+
+**`RejectAsync(id, tingkat, request, actor, izin)`** — urutan pemeriksaan lama dipertahankan: status (`Submitted`, `409`
+lama) → langkah 3–4 di atas (`409`) → pengaju (`403` lama) → alasan 1–500 (`400` lama). Lalu `BudgetStatus = Rejected`,
+`RejectedBy`/`RejectedAt`/`RejectionReason`, `CurrentApprovalLevel = null`, riwayat `Rejected` (`ApprovalLevel = tingkat`).
+Larangan satu orang satu tingkat **tidak** diperiksa pada Tolak (pola `ACC-DEC-286` butir 3). Pesan: `n = 1` → lama;
+`n > 1` → "Anggaran {tahun} versi {v} ditolak di tingkat {t} dari {n}: {alasan}".
+
+**`WithdrawAsync`** — syarat lama (status `Submitted`, hanya pengaju) berlaku di tingkat mana pun (`ACC-DEC-302`).
+`CurrentApprovalLevel = null`; riwayat `Withdrawn` (`ApprovalRound` berjalan, `ApprovalLevel = null`); status `Draft`;
+pesan lama. Persetujuan tingkat yang sudah ada tetap di riwayat dan tidak berlaku untuk putaran berikutnya.
+
+**`ReviseAsync`, `DeleteAsync`, CSV** — tidak berubah. Versi revisi baru lahir dengan `ApprovalRound = 0` dan memulai
+putaran 1 saat diajukan.
+
+**Jaring kedua di database** (`AccBudgetApproval`, bersaring `"ApprovalAction" = 3 AND "ApprovalRound" > 0`):
+
+| Index | Menjamin |
+|---|---|
+| Unique `(BudgetId, ApprovalRound, ApprovalLevel)` | Satu persetujuan per tingkat per putaran |
+| Unique `(BudgetId, ApprovalRound, ActionBy)` | Satu orang satu tingkat per putaran (`ACC-DEC-305` butir 2) |
+
+**Anggaran tanpa putaran** (`ApprovalRound = 0`, sudah Diajukan saat rilis): Setujui lewat `/approve` menulis riwayat
+`ApprovalRound = 0`, `ApprovalLevel = 1` lalu langsung Disetujui; endpoint tingkat 2/3 → `409` "hanya membutuhkan 1
+tingkat"; Tarik dan Tolak seperti hari ini.
+
+### 35.9 Penutupan periode — Ajukan, Setujui, Tolak per tingkat (`ACC-DEC-300`, `301`, `305`)
+
+**`JalankanBerkunciAsync(id, kerja)`** — baru, private: buka transaksi bila belum ada,
+`pg_advisory_xact_lock(hashtext('ACC_PERIODE_' || id))` (Npgsql saja) **sebelum** periode dibaca, jalankan, commit bila
+berhasil, rollback bila gagal; `23505` → `409` "Penutupan periode {nama} baru saja diubah pengguna lain. Muat ulang
+halaman." (`VAL-APR-29`). Dipakai `SubmitClosingAsync`, `ApproveClosingAsync`, `RejectClosingAsync`. `CatatTindakanAsync`
+(nomor `ActionSequence` = maks + 1) kini selalu di dalam kunci, sehingga dua tindakan bersamaan tidak berebut nomor.
+
+**`SubmitClosingAsync`** — penghalang lama dihitung ulang seperti hari ini; lalu `MulaiPutaranAsync`:
+`n = TentukanJumlahTingkatProsesAsync(_db, periode.LegalEntityId, PeriodClosing)`; `ClosingApprovalRound += 1`;
+`CurrentClosingApprovalLevel = 1`; tambah `AccPeriodClosingApprovalRound`; riwayat `Submitted` (putaran baru, tingkat
+kosong). Pesan: `n = 1` → lama; `n > 1` → "Penutupan periode {nama} berhasil diajukan dan membutuhkan {n} tingkat
+persetujuan."
+
+**`ApproveClosingAsync(id, tingkat, request, actor)`**
+
+1. Bukan `PendingClosingApproval` → `409` lama "Periode {nama} tidak sedang menunggu persetujuan penutupan." (termasuk
+   periode yang baru saja menjadi Tutup Sementara oleh tingkat terakhir).
+2. `k = CurrentClosingApprovalLevel ?? 1`; `n = putaran?.RequiredApprovalLevels ?? 1`.
+3. `tingkat > n` → `409` "Penutupan periode {nama} hanya membutuhkan {n} tingkat persetujuan."; `tingkat < k` → `409`
+   "Penutupan periode {nama} sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman."; `tingkat > k` → `409`
+   "Penutupan periode {nama} belum sampai di tingkat {t}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman."
+   (`VAL-APR-27`).
+4. Pengaju (`ClosingSubmittedBy == actor`) → `403` lama "Penutupan tidak dapat disetujui oleh orang yang mengajukannya." (`VAL-APR-30`)
+5. `ClosingApprovalRound > 0` dan ada riwayat `Approved` oleh `actor` pada putaran itu → `403` "Anda sudah menyetujui
+   penutupan periode ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." (`VAL-APR-28`).
+6. Riwayat `Approved` (`ApprovalRound`, `ApprovalLevel = tingkat`, `ActionNote` = catatan opsional lama).
+7. `tingkat == n` → `SoftClosed`, `ClosedBy`/`ClosedAt` = pelaku/sekarang, `CurrentClosingApprovalLevel = null`. Selain
+   itu → `CurrentClosingApprovalLevel = tingkat + 1`; status tetap `PendingClosingApproval`.
+8. Pesan: `n = 1` → lama; `tingkat < n` → "Penutupan periode {nama} disetujui di tingkat {t} dari {n}. Menunggu
+   persetujuan tingkat {t+1}."; `tingkat == n > 1` → "Penutupan periode {nama} disetujui di tingkat {n} dari {n};
+   periode menjadi tutup sementara."
+9. Penghalang **tidak** dihitung ulang di tingkat mana pun (`ACC-DEC-305` butir 7).
+
+**`RejectClosingAsync(id, tingkat, request, actor)`** — alasan diperiksa paling awal seperti hari ini (`400` lama); lalu
+kunci; status (`409` lama); langkah 2–3 di atas (`409`). Pengaju **tidak** diperiksa (aturan lama, `ACC-DEC-305` butir 3).
+Riwayat `Rejected` (`ApprovalLevel = tingkat`); `Open`; `ClosingSubmittedBy`/`ClosingSubmittedAt` dikosongkan;
+`CurrentClosingApprovalLevel = null`; `LastReasonNote = alasan`. Pesan: `n = 1` → lama; `n > 1` → "Penutupan periode
+{nama} ditolak di tingkat {t} dari {n}; periode kembali terbuka."
+
+**Jaring kedua di database** (`AccPeriodClosingApproval`, bersaring `"Action" = 2 AND "ApprovalRound" > 0`):
+
+| Index | Menjamin |
+|---|---|
+| Unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` | Satu persetujuan per tingkat per putaran |
+| Unique `(AccountingPeriodId, ApprovalRound, ActionBy)` | Satu orang satu tingkat per putaran |
+
+**Periode tanpa putaran** (`ClosingApprovalRound = 0`, sudah menunggu saat rilis) = 1 tingkat, perilaku sama dengan
+anggaran tanpa putaran. `CloseAsync` (Tutup Permanen) dan `ReopenAsync` tidak berubah (`ACC-DEC-297` butir b).
+
+| Urutan kejadian | Hasil |
+|---|---|
+| K (tingkat 1) dan K2 (tingkat 1) menekan Setujui bersamaan | Yang kedua menunggu kunci, lalu membaca tingkat 2 → `409` "sudah berpindah ke tingkat 2" |
+| L menekan Setujui tingkat 2 dan M menekan Tolak tingkat 2 bersamaan | Yang kedua membaca keadaan sesudah yang pertama → `409` |
+| J mengajukan penutupan dua kali dari dua tab | Yang kedua membaca `PendingClosingApproval` → `409` lama; unique `(AccountingPeriodId, RoundNumber)` jaring kedua |
+
+### 35.10 Tindakan tersedia, daftar, dan kemajuan (`ACC-DEC-304`)
+
+**Izin aktor.** `BudgetActorPermissions` + `CanApproveLevel2`, `CanApproveLevel3` (dinilai `AmbilIzinAsync` dengan
+`HasAccessAsync(User, "Budget", "ApproveLevel2"/"ApproveLevel3")`). `PeriodClosingActorPermissions` baru: `CanClose`,
+`CanApprove`, `CanApproveLevel2`, `CanApproveLevel3`, `ActorUserId` — dinilai `AmbilIzinPenutupanAsync` dan diteruskan ke
+`GetChecklistAsync`. Pembantu `BolehTingkat(k)`: 1 → `CanApprove`; 2 → `CanApproveLevel2`; 3 → `CanApproveLevel3`.
+
+| Proses | Kondisi | Tindakan |
+|---|---|---|
+| Anggaran `Submitted` | `BolehTingkat(k)`, bukan pengaju, belum menyetujui tingkat lain pada putaran berjalan | `approve` |
+| Anggaran `Submitted` | `BolehTingkat(k)`, bukan pengaju | `reject` |
+| Anggaran — tindakan lain | Tidak berubah (`update`, `lines`, `submit`, `withdraw`, `revise`, `delete`, `export`) | — |
+| Periode `Open` | `CanSubmitClosing` dan `CanClose` | `submit` |
+| Periode `PendingClosingApproval` | `BolehTingkat(k)`, bukan pengaju, belum menyetujui tingkat lain pada putaran berjalan | `approve` |
+| Periode `PendingClosingApproval` | `BolehTingkat(k)` | `reject` |
+
+Nama tindakan tidak menyebut tingkat; frontend memilih alamat dari `approvalProgress.currentLevel` (pola bagian 34.9).
+Layar Penutupan Periode **berhenti** menebak hak dan pengaju di peramban (`usePermission` + pembandingan `actionBy` hari
+ini); keputusan pindah ke `availableActions`.
+
+**Daftar.** `BudgetListResponse.CurrentApprovalLevel` dan `RequiredApprovalLevels` terisi hanya pada `Submitted`;
+`AccountingPeriodResponse.CurrentClosingApprovalLevel` dan `RequiredClosingApprovalLevels` hanya pada
+`PendingClosingApproval` (`?? 1` tanpa putaran). Jumlah tingkat dibaca dari baris putaran berjalan dalam satu query
+tambahan per halaman.
+
+**Kemajuan.** `BudgetDetailResponse.ApprovalProgress` dan `PeriodClosingChecklistResponse.ApprovalProgress` berbentuk sama:
+
+| Isian | Isi |
+|---|---|
+| `CurrentRound` | `ApprovalRound` / `ClosingApprovalRound` |
+| `CurrentLevel` | Tingkat yang menunggu; hanya saat menunggu (`?? 1`) |
+| `RequiredLevels` | Jumlah tingkat putaran berjalan; `1` bila menunggu/disetujui tanpa putaran; `null` bila belum pernah diajukan |
+| `HasSnapshot` | `false` bila menunggu atau selesai tanpa putaran |
+| `Rounds` | Seluruh putaran, terbaru di atas: nomor, jumlah tingkat, pengaju (nama), waktu, `Outcome`, penolakan (tingkat, pelaku, waktu, alasan), `WithdrawnAt` (anggaran), `Levels` 1..N |
+| `Levels[]` | `Level`, `State` (`JournalApprovalLevelState`), pelaku (nama), waktu, alasan/catatan — tanpa nama calon penyetuju |
+
+`Outcome` dihitung: riwayat `Rejected` → `Rejected`; riwayat `Withdrawn` (anggaran) → `Withdrawn`; seluruh tingkat
+`Approved` → `Approved`; selebihnya `InProgress`. `State` dihitung seperti bagian 34.9. Riwayat penutupan
+(`GET closing-history`) kini membawa `ApprovalRound`, `ApprovalLevel`, dan `ActionByName`; riwayat anggaran membawa
+`ApprovalRound`, `ApprovalLevel`.
+
+### 35.11 Hak akses (`ACC-DEC-301`, `303`)
+
+| Endpoint | Hak | `AccessAction` |
+|---|---|---|
+| `POST budgets/{id}/approve`, `/reject` (lama, kini tingkat 1) | `Budget : Approve` | Tidak berubah |
+| `POST budgets/{id}/approve/level-2`, `/reject/level-2` | `Budget : ApproveLevel2` | `("ApproveLevel2", "Approve Budget Level 2", Description = "Menyetujui anggaran di tingkat 2" / "Menolak anggaran di tingkat 2 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 6)` |
+| `POST budgets/{id}/approve/level-3`, `/reject/level-3` | `Budget : ApproveLevel3` | `("ApproveLevel3", "Approve Budget Level 3", …, SortOrder = 7)` |
+| `POST periods/{id}/approve-closing`, `/reject-closing` (lama, kini tingkat 1) | `AccountingPeriod : Approve` | Tidak berubah |
+| `POST periods/{id}/approve-closing/level-2`, `/reject-closing/level-2` | `AccountingPeriod : ApproveLevel2` | `("ApproveLevel2", "Approve Accounting Period Closing Level 2", Description = "Menyetujui penutupan periode di tingkat 2" / "Menolak penutupan periode di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 6)` |
+| `POST periods/{id}/approve-closing/level-3`, `/reject-closing/level-3` | `AccountingPeriod : ApproveLevel3` | `("ApproveLevel3", "Approve Accounting Period Closing Level 3", …, SortOrder = 7)` |
+| `GET master-data/journal-approval-rules/process-levels` | `JournalApprovalRule : Read` | `("Read", "Read Journal Approval Rule", …, SortOrder = 1)` — aksi yang ada |
+| `PUT master-data/journal-approval-rules/process-levels` | `JournalApprovalRule : Update` | `("Update", "Update Journal Approval Rule", Description = "Mengubah jumlah tingkat persetujuan anggaran atau penutupan periode", …, SortOrder = 3)` |
+
+Nilai `SortOrder` 6 dan 7 adalah nilai berikutnya sesudah aksi terakhir masing-masing controller (Budget: Delete 5;
+AccountingPeriod: Approve 5). `displayName` `JournalApprovalRuleController` menjadi "Approval Rule": kunci Resource di
+registry adalah `ModuleCode|ResourceName` dan pemeriksaan hak memakai `ControllerName`, sehingga hak yang sudah diberikan
+tidak terputus (`PermissionRegistryDescriptor.RegisterAction`, `AccessPermissionService`). Tidak ada `SysAccessPolicy` yang
+dibuat otomatis.
+
+### 35.12 Pencatatan audit
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `Budget.Approve`, `Budget.Reject` (lama) | Keenam endpoint Setujui/Tolak anggaran | Pesan hasil yang memuat tingkat ("… disetujui di tingkat 2 dari 3 …"); penolakan: pesan galat | Angka anggaran — tidak berubah dari hari ini |
+| `Budget.Submit`, `Budget.Withdraw` (lama) | Ajukan, Tarik | Pesan hasil, kini menyebut jumlah tingkat bila > 1 | — |
+| `AccountingPeriod.SubmitClosing`, `ApproveClosing`, `RejectClosing` (lama) | Ajukan dan keenam endpoint Setujui/Tolak penutupan | Pesan hasil yang memuat tingkat; alasan tolak | — |
+| `JournalApprovalRule.UpdateProcessLevel` (**baru**) | `PUT process-levels`, berhasil atau ditolak | "Jumlah tingkat persetujuan {proses} {badan hukum} diubah dari {lama} menjadi {baru} tingkat." / "… tetap {n} tingkat." | — |
+| `GET` pengaturan, daftar, rincian, daftar periksa, riwayat | **Tidak dicatat** — konvensi GET | — | — |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan (`ACC-DEC-303` butir 5). Riwayat
+(`AccBudgetApproval`, `AccPeriodClosingApproval`) dan potret putaran adalah data bisnis yang tidak pernah diubah atau
+dihapus; pengaturan tidak punya tabel riwayat — riwayat perubahannya dibaca dari log.
+
+### 35.13 Status model dan migration
+
+| Tabel | Status | Kolom | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccApprovalLevelSetting` | **Baru** | `Id`, `LegalEntityId`, `ApprovalProcess` int, `RequiredApprovalLevels` int + `IdentityModel` | Unique `(LegalEntityId, ApprovalProcess)` bersaring `"IsDelete" = false` | FK badan hukum `Restrict` | `AddBudgetAndPeriodClosingApprovalLevels` |
+| `AccBudgetApprovalRound` | **Baru** | `Id`, `BudgetId`, `RoundNumber` int, `RequiredApprovalLevels` int, `SubmittedBy`, `SubmittedAt` + `IdentityModel` | Unique `(BudgetId, RoundNumber)` | FK anggaran `Restrict` | Sama |
+| `AccPeriodClosingApprovalRound` | **Baru** | `Id`, `AccountingPeriodId`, `RoundNumber` int, `RequiredApprovalLevels` int, `SubmittedBy`, `SubmittedAt` + `IdentityModel` | Unique `(AccountingPeriodId, RoundNumber)` | FK periode `Restrict` | Sama |
+| `AccBudget` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `CurrentApprovalLevel` int NULL | Tidak ada index baru | Tidak berubah | Sama |
+| `AccBudgetApproval` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `ApprovalLevel` int NULL | + unique `(BudgetId, ApprovalRound, ApprovalLevel)` dan unique `(BudgetId, ApprovalRound, ActionBy)`, bersaring `"ApprovalAction" = 3 AND "ApprovalRound" > 0` | Tidak berubah (`Cascade` lama) | Sama |
+| `AccAccountingPeriod` | **Diperbarui** | + `ClosingApprovalRound` int NOT NULL bawaan `0`; + `CurrentClosingApprovalLevel` int NULL | Tidak ada index baru | Tidak berubah | Sama |
+| `AccPeriodClosingApproval` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `ApprovalLevel` int NULL | + unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` dan unique `(AccountingPeriodId, ApprovalRound, ActionBy)`, bersaring `"Action" = 2 AND "ApprovalRound" > 0` | Tidak berubah | Sama |
+| `AccJournalApprovalRule`, `AccJournal*`, `AccBudgetLine` | Sudah ada | Tidak berubah | Tidak berubah | Tidak berubah | — |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 30.
+
+### 35.14 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddBudgetAndPeriodClosingApprovalLevels` |
+| Isi `Up` | Tiga `CreateTable` (`AccApprovalLevelSetting`, `AccBudgetApprovalRound`, `AccPeriodClosingApprovalRound`) beserta FK dan index; delapan `AddColumn` (dua per tabel diperbarui; empat berbawaan 0); empat `CreateIndex` unik bersaring pada dua tabel riwayat |
+| Isi `Down` | Buang empat index, delapan kolom, lalu tiga tabel |
+| Urutan | Sesudah `AddJournalApprovalLevels`; tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Kolom baru berbawaan konstanta; tabel baru kosong; aplikasi lama tidak membaca kolom baru |
+| Pengisian data lama | **Tidak ada** (`ACC-DEC-305` butir 5). Seluruh anggaran dan periode lama `…Round = 0` = tanpa potret = 1 tingkat; riwayat lama `ApprovalRound = 0` tidak terjaring index unik. Riwayat `AccPeriodClosingApproval` lama yang sudah berisi beberapa putaran (`ActionSequence`) tetap tampil sebagai riwayat datar, tanpa jejak tingkat |
+| Langkah mundur | `Down` membuang tabel dan kolom; pengaturan dan potret hilang, anggaran, periode, dan saldo tidak terpengaruh. **Sebelum mundur**, pastikan tidak ada anggaran Diajukan atau periode Menunggu Persetujuan Penutupan dengan tingkat berjalan ≥ 2 — kode lama akan menuntaskannya dalam satu langkah. Kode aplikasi dikembalikan bersama |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin ditanyakan saat `plan-module-delivery`. Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November, 1 dan 7 Desember 2026). Migration yang terbentuk harus hanya berisi isi `Up` di atas |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan |
+
+### 35.15 Data master awal
+
+Tidak ada. Tabel pengaturan mulai kosong = anggaran dan penutupan 1 tingkat = perilaku hari ini (`ACC-DEC-299` butir 2,
+`300` butir 1). Langkah operasional sesudah rilis, **bukan** kartu kode:
+
+1. Admin Akses Role memberi `Budget : ApproveLevel2`/`ApproveLevel3` dan `AccountingPeriod : ApproveLevel2`/`ApproveLevel3`
+   ke Departemen × Jabatan yang ditetapkan pimpinan keuangan. Pemegang hak tingkat juga perlu `Budget : Read` atau
+   `AccountingPeriod : Read` dan `LegalEntity : Read` untuk membuka layarnya.
+2. Administrator Akuntansi mengisi jumlah tingkat **sesudah** langkah 1, supaya tidak ada pengajuan yang tertahan tanpa
+   pemegang hak.
+
+### 35.16 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Kolom proses di `AccJournalApprovalRule`; ambang nominal untuk anggaran | `ACC-DEC-293` butir 1, `299` |
+| Pembedaan versi awal/revisi atau bulan biasa/akhir tahun | `ACC-DEC-299`, `300` |
+| Memakai ulang `Journal : ApproveLevel2/3` untuk anggaran/penutupan | `ACC-DEC-301` butir 3 |
+| Resource, menu, atau halaman baru untuk pengaturan | `ACC-DEC-303` |
+| Endpoint hapus pengaturan | Kembali ke perilaku lama cukup dengan mengisi 1; baris pengaturan tidak dirujuk potret |
+| Status anggaran/periode baru per tingkat | `ACC-DEC-305` butir 1 |
+| Isian `level` di badan Setujui/Tolak | Pola `ACC-DEC-296` butir 2: alamat endpoint = tingkat yang dilihat |
+| Kunci baru untuk anggaran | Kunci per badan hukum × tahun buku yang ada sudah membuat aksi pada satu versi berurutan |
+| Menghitung ulang penghalang penutupan saat Setujui | `ACC-DEC-305` butir 7 |
+| Enum hasil/keadaan terpisah per proses | Kosakata jejak sama; `JournalApprovalRoundOutcome` + `Withdrawn` dipakai ketiga proses |
+| Saringan "Menunggu tindakan saya" untuk anggaran/periode | `ACC-DEC-304` butir 3 |
+| Persetujuan atas Tutup Permanen, Buka Kembali, kunci grup | `ACC-DEC-297` butir b |
+| Riwayat pengaturan berversi, persetujuan perubahan pengaturan | Pola `ACC-DEC-294` (`303` butir 4) |
+| Membenahi komentar basi atau tampilan Guid lama di luar yang dibutuhkan | Kesepakatan kerja Rizki; `ActionByName` riwayat penutupan ditambahkan karena jejak `ACC-DEC-304` butir 2 membutuhkan nama |
+| `DbSet` baru, baris `Program.cs` | Bagian 35.6 |
+
+### 35.17 Pengujian developer
+
+Skenario `F178`..`F197` di `testing/acceptance-test-matrix.md` bagian 14, lewat API dan layar terhadap DB dev, tanpa SQL
+tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
+
+| Kebutuhan | Mengapa | Izin |
+|---|---|---|
+| Tiga akun penyetuju berbeda selain pengaju, untuk anggaran dan untuk penutupan | Satu orang satu tingkat; pengaju dilarang. Akun Tk2/Tk3 jurnal yang ada dapat diberi hak `Budget`/`AccountingPeriod` tingkat yang sesuai | Rizki — `POST` role-access menimpa **seluruh** policy pasangan Departemen × Jabatan; pakai pasangan khusus uji |
+| Pengaturan uji (Anggaran 3, Penutupan 2) dikembalikan ke 1 sesudah uji | Memengaruhi pengajuan orang lain selama uji | Rizki |
+| Versi anggaran uji yang diajukan, disetujui bertingkat, lalu ditolak/ditarik atau disetujui | Riwayat dan putaran permanen; versi Disetujui menggantikan versi berlaku tahun itu | Rizki; pakai tahun buku uji (mis. 2031) bila ada |
+| Periode uji yang ditutup bertingkat | Periode Tutup Sementara menolak jurnal operasional; membuka kembali tercatat permanen | Rizki; pakai periode tahun uji 2031 |
+| Klik bersamaan | Dua permintaan paralel dari skrip | Tanpa izin khusus |
