@@ -102,6 +102,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
         public async Task<AccountingServiceResult<PagedResult<JournalListResponse>>> GetPagedAsync(
             JournalPagedQuery query,
+            Guid actorUserId,
+            JournalActorPermissions? izin = null,
             CancellationToken ct = default)
         {
             var penjaga = await AccountingLegalEntityGuard
@@ -143,6 +145,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                               || x.Description.ToLower().Contains(cari));
             }
 
+            if (query.AwaitingMyAction == true)
+            {
+                var hak = izin ?? JournalActorPermissions.Kosong;
+                var tingkatDipegang = new[] { 1, 2, 3 }.Where(hak.BolehTingkat).ToList();
+
+                if (actorUserId == Guid.Empty || tingkatDipegang.Count == 0)
+                {
+                    q = q.Where(x => false);
+                }
+                else
+                {
+                    q = q.Where(x => x.JournalStatus == JournalStatus.PendingApproval
+                                     && x.CreateBy != actorUserId
+                                     && tingkatDipegang.Contains(x.CurrentApprovalLevel ?? 1)
+                                     && !(x.ApprovalRound > 0
+                                          && x.Approvals.Any(a => !a.IsDelete
+                                                                  && a.ApprovalAction == JournalApprovalAction.Approved
+                                                                  && a.ApprovalRound == x.ApprovalRound
+                                                                  && a.ActionBy == actorUserId)));
+                }
+            }
+
             var menurun = !string.Equals(query.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
             q = (query.SortBy?.ToLowerInvariant()) switch
@@ -169,7 +193,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     Description = x.Description,
                     JournalStatus = x.JournalStatus,
                     TotalDebit = x.TotalDebit,
-                    TotalCredit = x.TotalCredit
+                    TotalCredit = x.TotalCredit,
+                    CurrentApprovalLevel = x.JournalStatus == JournalStatus.PendingApproval
+                        ? (int?)(x.CurrentApprovalLevel ?? 1)
+                        : (int?)null,
+                    RequiredApprovalLevels = x.JournalStatus == JournalStatus.PendingApproval
+                        ? (int?)(_db.Set<AccJournalApprovalRound>()
+                               .Where(r => r.JournalId == x.Id && !r.IsDelete && r.RoundNumber == x.ApprovalRound)
+                               .Select(r => (int?)r.RequiredApprovalLevels)
+                               .FirstOrDefault() ?? 1)
+                        : (int?)null
                 })
                 .ToListAsync(ct);
 
@@ -634,6 +667,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<JournalDetailResponse>(_db, ct);
             if (penjaga is not null) return penjaga;
 
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await KunciJurnalAsync(id, ct);
+
             var jurnal = await MuatLengkapAsync(id, lacak: true, ct);
             if (jurnal is null) return TidakDitemukan<JournalDetailResponse>();
 
@@ -667,11 +706,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             jurnal.UpdateDateTime = sekarang;
             jurnal.UpdateBy = actorUserId;
 
+            var jumlahTingkat = await MulaiPutaranAsync(jurnal, actorUserId, sekarang, ct);
+
             CatatRiwayat(jurnal, JournalApprovalAction.Submitted, actorUserId, null, sekarang);
 
             await _db.SaveChangesAsync(ct);
 
-            return await MuatDanPetakanAsync(jurnal.Id, "Jurnal berhasil diajukan.", actorUserId, izin, ct);
+            if (transaksi is not null) await transaksi.CommitAsync(ct);
+
+            return await MuatDanPetakanAsync(
+                jurnal.Id,
+                jumlahTingkat > 1
+                    ? $"Jurnal berhasil diajukan dan membutuhkan {jumlahTingkat} tingkat persetujuan."
+                    : "Jurnal berhasil diajukan.",
+                actorUserId, izin, ct);
         }
 
         /// <summary>
@@ -685,12 +733,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         /// </remarks>
         public async Task<AccountingServiceResult<JournalDetailResponse>> ApproveAsync(
             Guid id,
+            int tingkat,
             Guid actorUserId,
             JournalActorPermissions? izin = null,
             CancellationToken ct = default)
         {
             var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<JournalDetailResponse>(_db, ct);
             if (penjaga is not null) return penjaga;
+
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await KunciJurnalAsync(id, ct);
 
             var jurnal = await MuatLengkapAsync(id, lacak: true, ct);
             if (jurnal is null) return TidakDitemukan<JournalDetailResponse>();
@@ -702,6 +757,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     "Jurnal yang ditolak harus diperbaiki dan diajukan kembali.");
             }
 
+            if (jurnal.JournalStatus == JournalStatus.Approved && tingkat >= 2)
+            {
+                return AccountingServiceResult<JournalDetailResponse>.Fail(
+                    StatusCodes.Status409Conflict, PesanSudahDisetujuiSemuaTingkat);
+            }
+
             if (jurnal.JournalStatus != JournalStatus.PendingApproval)
             {
                 return AccountingServiceResult<JournalDetailResponse>.Fail(
@@ -709,22 +770,64 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     $"Jurnal {jurnal.JournalNumber} tidak sedang menunggu persetujuan.");
             }
 
+            var jumlahTingkat = await JumlahTingkatPutaranBerjalanAsync(jurnal, ct);
+
+            var salahTingkat = PeriksaTingkat<JournalDetailResponse>(jurnal, tingkat, jumlahTingkat);
+            if (salahTingkat is not null) return salahTingkat;
+
             var sendiri = PeriksaBukanJurnalSendiri<JournalDetailResponse>(jurnal, actorUserId);
             if (sendiri is not null) return sendiri;
 
+            if (jurnal.ApprovalRound > 0)
+            {
+                var disetujuiSebelumnya = await _db.Set<AccJournalApproval>()
+                    .AsNoTracking()
+                    .Where(x => x.JournalId == jurnal.Id
+                                && !x.IsDelete
+                                && x.ApprovalAction == JournalApprovalAction.Approved
+                                && x.ApprovalRound == jurnal.ApprovalRound
+                                && x.ActionBy == actorUserId)
+                    .Select(x => new { x.ApprovalLevel })
+                    .FirstOrDefaultAsync(ct);
+
+                if (disetujuiSebelumnya is not null)
+                {
+                    return AccountingServiceResult<JournalDetailResponse>.Fail(
+                        StatusCodes.Status403Forbidden,
+                        $"Anda sudah menyetujui jurnal ini di tingkat {disetujuiSebelumnya.ApprovalLevel ?? 1}. "
+                        + "Setiap tingkat harus disetujui orang yang berbeda.");
+                }
+            }
+
             var sekarang = DateTime.UtcNow;
 
-            jurnal.JournalStatus = JournalStatus.Approved;
-            jurnal.ApprovedBy = actorUserId;
-            jurnal.ApprovedAt = sekarang;
+            CatatRiwayat(jurnal, JournalApprovalAction.Approved, actorUserId, null, sekarang, tingkat);
+
+            if (tingkat == jumlahTingkat)
+            {
+                jurnal.JournalStatus = JournalStatus.Approved;
+                jurnal.ApprovedBy = actorUserId;
+                jurnal.ApprovedAt = sekarang;
+                jurnal.CurrentApprovalLevel = null;
+            }
+            else
+            {
+                jurnal.CurrentApprovalLevel = tingkat + 1;
+            }
+
             jurnal.UpdateDateTime = sekarang;
             jurnal.UpdateBy = actorUserId;
 
-            CatatRiwayat(jurnal, JournalApprovalAction.Approved, actorUserId, null, sekarang);
+            var tabrakan = await SimpanPersetujuanAsync<JournalDetailResponse>(transaksi, ct);
+            if (tabrakan is not null) return tabrakan;
 
-            await _db.SaveChangesAsync(ct);
+            var pesan = jumlahTingkat == 1
+                ? "Jurnal berhasil disetujui."
+                : tingkat < jumlahTingkat
+                    ? $"Jurnal disetujui di tingkat {tingkat} dari {jumlahTingkat}. Menunggu persetujuan tingkat {tingkat + 1}."
+                    : $"Jurnal disetujui di tingkat {jumlahTingkat} dari {jumlahTingkat} dan siap disahkan.";
 
-            return await MuatDanPetakanAsync(jurnal.Id, "Jurnal berhasil disetujui.", actorUserId, izin, ct);
+            return await MuatDanPetakanAsync(jurnal.Id, pesan, actorUserId, izin, ct);
         }
 
         /// <summary>
@@ -737,6 +840,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         /// </remarks>
         public async Task<AccountingServiceResult<JournalDetailResponse>> RejectAsync(
             Guid id,
+            int tingkat,
             RejectJournalRequest request,
             Guid actorUserId,
             JournalActorPermissions? izin = null,
@@ -744,6 +848,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         {
             var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<JournalDetailResponse>(_db, ct);
             if (penjaga is not null) return penjaga;
+
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await KunciJurnalAsync(id, ct);
 
             var jurnal = await MuatLengkapAsync(id, lacak: true, ct);
             if (jurnal is null) return TidakDitemukan<JournalDetailResponse>();
@@ -753,6 +863,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 return AccountingServiceResult<JournalDetailResponse>.Fail(
                     StatusCodes.Status409Conflict,
                     $"Jurnal {jurnal.JournalNumber} tidak dalam keadaan yang dapat ditolak.");
+            }
+
+            int? tingkatDitolak = null;
+            var jumlahTingkat = 1;
+
+            if (jurnal.JournalStatus == JournalStatus.Approved)
+            {
+                if (tingkat >= 2)
+                {
+                    return AccountingServiceResult<JournalDetailResponse>.Fail(
+                        StatusCodes.Status409Conflict, PesanSudahDisetujuiSemuaTingkat);
+                }
+            }
+            else
+            {
+                jumlahTingkat = await JumlahTingkatPutaranBerjalanAsync(jurnal, ct);
+
+                var salahTingkat = PeriksaTingkat<JournalDetailResponse>(jurnal, tingkat, jumlahTingkat);
+                if (salahTingkat is not null) return salahTingkat;
+
+                tingkatDitolak = tingkat;
             }
 
             var alasan = request.Reason?.Trim() ?? string.Empty;
@@ -766,16 +897,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
             var sekarang = DateTime.UtcNow;
 
+            CatatRiwayat(jurnal, JournalApprovalAction.Rejected, actorUserId, alasan, sekarang, tingkatDitolak);
+
             jurnal.JournalStatus = JournalStatus.Rejected;
             jurnal.RejectionReason = alasan;
+            jurnal.CurrentApprovalLevel = null;
             jurnal.UpdateDateTime = sekarang;
             jurnal.UpdateBy = actorUserId;
 
-            CatatRiwayat(jurnal, JournalApprovalAction.Rejected, actorUserId, alasan, sekarang);
-
             await _db.SaveChangesAsync(ct);
 
-            return await MuatDanPetakanAsync(jurnal.Id, "Jurnal ditolak.", actorUserId, izin, ct);
+            if (transaksi is not null) await transaksi.CommitAsync(ct);
+
+            return await MuatDanPetakanAsync(
+                jurnal.Id,
+                tingkatDitolak is not null && jumlahTingkat > 1
+                    ? $"Jurnal ditolak di tingkat {tingkatDitolak} dari {jumlahTingkat}."
+                    : "Jurnal ditolak.",
+                actorUserId, izin, ct);
         }
 
         /// <summary>
@@ -796,6 +935,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<JournalDetailResponse>(_db, ct);
             if (penjaga is not null) return penjaga;
 
+            await using var transaksi = _db.Database.CurrentTransaction is null
+                ? await _db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            await KunciJurnalAsync(id, ct);
+
             var jurnal = await MuatLengkapAsync(id, lacak: true, ct);
             if (jurnal is null) return TidakDitemukan<JournalDetailResponse>();
 
@@ -813,10 +958,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 return AccountingServiceResult<JournalDetailResponse>.Fail(
                     StatusCodes.Status409Conflict, status);
             }
-
-            await using var transaksi = _db.Database.CurrentTransaction is null
-                ? await _db.Database.BeginTransactionAsync(ct)
-                : null;
 
             await AccAccountingPeriodService.KunciGrupBersamaAsync(_db, jurnal.LegalEntityId, ct);
 
@@ -1190,6 +1331,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
                 _db.Set<AccJournal>().Add(koreksiJurnal);
 
+                var jumlahTingkat = await MulaiPutaranAsync(koreksiJurnal, actorUserId, sekarang, ct);
+
                 // Riwayat ditulis pada jurnal ASAL — di situlah pertanyaan audit "kapan jurnal ini
                 // dibalik dan oleh siapa" akan dicari — sekaligus pada jurnal koreksi sebagai
                 // pengajuannya.
@@ -1200,11 +1343,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
                 if (transaksi is not null) await transaksi.CommitAsync(ct);
 
+                var sebutanKoreksi = koreksi == JournalCorrectionType.FullReversal
+                    ? "Jurnal pembalik"
+                    : "Jurnal penyesuaian";
+
                 return await MuatDanPetakanAsync(
                     koreksiJurnal.Id,
-                    koreksi == JournalCorrectionType.FullReversal
-                        ? $"Jurnal pembalik {nomor} berhasil dibuat dan menunggu persetujuan."
-                        : $"Jurnal penyesuaian {nomor} berhasil dibuat dan menunggu persetujuan.",
+                    jumlahTingkat > 1
+                        ? $"{sebutanKoreksi} {nomor} berhasil dibuat dan menunggu {jumlahTingkat} tingkat persetujuan."
+                        : $"{sebutanKoreksi} {nomor} berhasil dibuat dan menunggu persetujuan.",
                     actorUserId, izin, ct);
             }
             catch (DbUpdateException ex) when (MelanggarIndexPembalikTunggal(ex))
@@ -1494,7 +1641,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             JournalApprovalAction aksi,
             Guid actorUserId,
             string? alasan,
-            DateTime sekarang)
+            DateTime sekarang,
+            int? tingkat = null)
         {
             _db.Set<AccJournalApproval>().Add(new AccJournalApproval
             {
@@ -1504,9 +1652,126 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 ActionBy = actorUserId,
                 ActionAt = sekarang,
                 Reason = alasan,
+                ApprovalRound = jurnal.ApprovalRound,
+                ApprovalLevel = tingkat,
                 CreateDateTime = sekarang,
                 CreateBy = actorUserId
             });
+        }
+
+        private const string PesanSudahDisetujuiSemuaTingkat =
+            "Jurnal sudah disetujui di semua tingkat. Muat ulang halaman.";
+
+        private const string PesanJurnalBaruSajaDiubah =
+            "Jurnal baru saja diubah pengguna lain. Muat ulang halaman.";
+
+        private static readonly string[] NamaIndexRiwayatPersetujuan =
+        {
+            "IX_AccJournalApproval_JournalId_ApprovalRound_ApprovalLevel",
+            "IX_AccJournalApproval_JournalId_ApprovalRound_ActionBy"
+        };
+
+        private async Task KunciJurnalAsync(Guid id, CancellationToken ct)
+        {
+            if (!_db.Database.IsNpgsql()) return;
+
+            await _db.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(hashtext({0}));",
+                [$"ACC_JURNAL_{id:N}"],
+                ct);
+        }
+
+        private async Task<int> MulaiPutaranAsync(
+            AccJournal jurnal,
+            Guid actorUserId,
+            DateTime sekarang,
+            CancellationToken ct)
+        {
+            var (jumlahTingkat, nominalMulai) = await AccJournalApprovalRuleService.TentukanJenjangAsync(
+                _db, jurnal.LegalEntityId, jurnal.JournalTypeId, jurnal.TotalDebit, ct);
+
+            jurnal.ApprovalRound += 1;
+            jurnal.CurrentApprovalLevel = 1;
+
+            _db.Set<AccJournalApprovalRound>().Add(new AccJournalApprovalRound
+            {
+                Id = Guid.NewGuid(),
+                JournalId = jurnal.Id,
+                RoundNumber = jurnal.ApprovalRound,
+                JournalTypeId = jurnal.JournalTypeId,
+                BasisAmount = jurnal.TotalDebit,
+                RuleStartAmount = nominalMulai,
+                RequiredApprovalLevels = jumlahTingkat,
+                SubmittedBy = actorUserId,
+                SubmittedAt = sekarang,
+                CreateDateTime = sekarang,
+                CreateBy = actorUserId
+            });
+
+            return jumlahTingkat;
+        }
+
+        private async Task<int> JumlahTingkatPutaranBerjalanAsync(AccJournal jurnal, CancellationToken ct)
+        {
+            if (jurnal.ApprovalRound <= 0) return 1;
+
+            var jumlah = await _db.Set<AccJournalApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.JournalId == jurnal.Id && !x.IsDelete && x.RoundNumber == jurnal.ApprovalRound)
+                .Select(x => (int?)x.RequiredApprovalLevels)
+                .FirstOrDefaultAsync(ct);
+
+            return jumlah ?? 1;
+        }
+
+        private static AccountingServiceResult<T>? PeriksaTingkat<T>(
+            AccJournal jurnal,
+            int tingkat,
+            int jumlahTingkat)
+        {
+            var berjalan = jurnal.CurrentApprovalLevel ?? 1;
+
+            string? pesan = null;
+
+            if (tingkat > jumlahTingkat)
+                pesan = $"Jurnal ini hanya membutuhkan {jumlahTingkat} tingkat persetujuan.";
+            else if (tingkat < berjalan)
+                pesan = $"Jurnal sudah berpindah ke tingkat {berjalan} dari {jumlahTingkat}. Muat ulang halaman.";
+            else if (tingkat > berjalan)
+                pesan = $"Jurnal belum sampai di tingkat {tingkat}; saat ini menunggu tingkat {berjalan} dari {jumlahTingkat}. Muat ulang halaman.";
+
+            return pesan is null
+                ? null
+                : AccountingServiceResult<T>.Fail(StatusCodes.Status409Conflict, pesan);
+        }
+
+        private async Task<AccountingServiceResult<T>?> SimpanPersetujuanAsync<T>(
+            Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaksi,
+            CancellationToken ct)
+        {
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+
+                if (transaksi is not null) await transaksi.CommitAsync(ct);
+
+                return null;
+            }
+            catch (DbUpdateException ex) when (MelanggarIndexRiwayatPersetujuan(ex))
+            {
+                if (transaksi is not null) await transaksi.RollbackAsync(ct);
+
+                return AccountingServiceResult<T>.Fail(StatusCodes.Status409Conflict, PesanJurnalBaruSajaDiubah);
+            }
+        }
+
+        private static bool MelanggarIndexRiwayatPersetujuan(DbUpdateException exception)
+        {
+            var postgresException = exception.InnerException as PostgresException;
+
+            return postgresException?.SqlState == PostgresErrorCodes.UniqueViolation
+                   && postgresException.ConstraintName is { } nama
+                   && NamaIndexRiwayatPersetujuan.Contains(nama, StringComparer.Ordinal);
         }
 
         private async Task<AccountingServiceResult<JournalDetailResponse>> MuatDanPetakanAsync(
@@ -2193,7 +2458,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     ApprovalAction = x.ApprovalAction,
                     ActionBy = x.ActionBy,
                     ActionAt = x.ActionAt,
-                    Reason = x.Reason
+                    Reason = x.Reason,
+                    ApprovalRound = x.ApprovalRound,
+                    ApprovalLevel = x.ApprovalLevel
+                })
+                .ToListAsync(ct);
+
+            var putaran = await _db.Set<AccJournalApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.JournalId == jurnal.Id && !x.IsDelete)
+                .OrderByDescending(x => x.RoundNumber)
+                .Select(x => new JournalApprovalRoundResponse
+                {
+                    RoundNumber = x.RoundNumber,
+                    JournalTypeId = x.JournalTypeId,
+                    JournalTypeCode = x.JournalType != null ? x.JournalType.JournalTypeCode : string.Empty,
+                    JournalTypeName = x.JournalType != null ? x.JournalType.JournalTypeName : string.Empty,
+                    BasisAmount = x.BasisAmount,
+                    RuleStartAmount = x.RuleStartAmount,
+                    RequiredLevels = x.RequiredApprovalLevels,
+                    SubmittedBy = x.SubmittedBy,
+                    SubmittedAt = x.SubmittedAt
                 })
                 .ToListAsync(ct);
 
@@ -2204,13 +2489,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 riwayat.Select(x => (Guid?)x.ActionBy)
                     .Append(jurnal.SubmittedBy)
                     .Append(jurnal.ApprovedBy)
-                    .Append(jurnal.PostedBy),
+                    .Append(jurnal.PostedBy)
+                    .Concat(putaran.Select(x => (Guid?)x.SubmittedBy)),
                 ct);
 
             foreach (var baris in riwayat)
             {
                 baris.ActionByName = NamaAktor(namaAktor, baris.ActionBy);
             }
+
+            var kemajuan = SusunKemajuanPersetujuan(jurnal, putaran, riwayat, namaAktor);
+
+            var sudahMenyetujuiPutaranIni = jurnal.ApprovalRound > 0
+                && riwayat.Any(x => x.ApprovalAction == JournalApprovalAction.Approved
+                                    && x.ApprovalRound == jurnal.ApprovalRound
+                                    && x.ActionBy == actorUserId);
 
             return new JournalDetailResponse
             {
@@ -2264,15 +2557,126 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     })
                     .ToList(),
                 Approvals = riwayat,
+                ApprovalProgress = kemajuan,
                 AvailableActions = TindakanTersedia(
                     jurnal,
                     actorUserId,
                     izin ?? JournalActorPermissions.Kosong,
                     sudahDibalik,
                     sumber is not null,
-                    JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode))
+                    JenisJurnalAlokasi(jurnal.JournalType?.JournalTypeCode),
+                    sudahMenyetujuiPutaranIni)
             };
         }
+
+        private static JournalApprovalProgressResponse SusunKemajuanPersetujuan(
+            AccJournal jurnal,
+            List<JournalApprovalRoundResponse> putaran,
+            List<JournalApprovalResponse> riwayat,
+            IReadOnlyDictionary<Guid, string?> namaAktor)
+        {
+            var menunggu = jurnal.JournalStatus == JournalStatus.PendingApproval;
+            int? tingkatBerjalan = menunggu ? jurnal.CurrentApprovalLevel ?? 1 : null;
+
+            var putaranBerjalan = jurnal.ApprovalRound > 0
+                ? putaran.FirstOrDefault(x => x.RoundNumber == jurnal.ApprovalRound)
+                : null;
+
+            foreach (var p in putaran)
+            {
+                var riwayatPutaran = riwayat.Where(x => x.ApprovalRound == p.RoundNumber).ToList();
+                var penolakan = riwayatPutaran.LastOrDefault(x => x.ApprovalAction == JournalApprovalAction.Rejected);
+                var masihMenunggu = menunggu && p.RoundNumber == jurnal.ApprovalRound;
+
+                p.SubmittedByName = NamaAktor(namaAktor, p.SubmittedBy);
+
+                p.Levels = Enumerable.Range(1, Math.Max(p.RequiredLevels, 1))
+                    .Select(tingkat =>
+                    {
+                        var setuju = riwayatPutaran.FirstOrDefault(x =>
+                            x.ApprovalAction == JournalApprovalAction.Approved && x.ApprovalLevel == tingkat);
+
+                        if (setuju is not null)
+                        {
+                            return KeadaanTingkat(tingkat, JournalApprovalLevelState.Approved, setuju);
+                        }
+
+                        if (penolakan is not null && penolakan.ApprovalLevel == tingkat)
+                        {
+                            return KeadaanTingkat(tingkat, JournalApprovalLevelState.Rejected, penolakan);
+                        }
+
+                        return KeadaanTingkat(
+                            tingkat,
+                            masihMenunggu && tingkat == tingkatBerjalan
+                                ? JournalApprovalLevelState.Waiting
+                                : JournalApprovalLevelState.NotReached,
+                            null);
+                    })
+                    .ToList();
+
+                p.Outcome = penolakan is not null
+                    ? JournalApprovalRoundOutcome.Rejected
+                    : p.Levels.All(x => x.State == JournalApprovalLevelState.Approved)
+                        ? JournalApprovalRoundOutcome.Approved
+                        : JournalApprovalRoundOutcome.InProgress;
+                p.OutcomeName = NamaHasilPutaran(p.Outcome);
+
+                if (penolakan is not null)
+                {
+                    p.RejectedLevel = penolakan.ApprovalLevel;
+                    p.RejectedBy = penolakan.ActionBy;
+                    p.RejectedByName = penolakan.ActionByName;
+                    p.RejectedAt = penolakan.ActionAt;
+                    p.RejectionReason = penolakan.Reason;
+                }
+            }
+
+            int? jumlahTingkat = putaranBerjalan is not null
+                ? putaranBerjalan.RequiredLevels
+                : jurnal.JournalStatus is JournalStatus.PendingApproval or JournalStatus.Approved
+                    ? (int?)1
+                    : null;
+
+            return new JournalApprovalProgressResponse
+            {
+                CurrentRound = jurnal.ApprovalRound,
+                CurrentLevel = tingkatBerjalan,
+                RequiredLevels = jumlahTingkat,
+                HasSnapshot = putaranBerjalan is not null,
+                Rounds = putaran
+            };
+        }
+
+        private static JournalApprovalLevelResponse KeadaanTingkat(
+            int tingkat,
+            JournalApprovalLevelState keadaan,
+            JournalApprovalResponse? tindakan)
+            => new()
+            {
+                Level = tingkat,
+                State = keadaan,
+                StateName = NamaKeadaanTingkat(keadaan),
+                ActionBy = tindakan?.ActionBy,
+                ActionByName = tindakan?.ActionByName,
+                ActionAt = tindakan?.ActionAt,
+                Reason = tindakan?.Reason
+            };
+
+        private static string NamaKeadaanTingkat(JournalApprovalLevelState keadaan) => keadaan switch
+        {
+            JournalApprovalLevelState.Approved => "Disetujui",
+            JournalApprovalLevelState.Waiting => "Menunggu",
+            JournalApprovalLevelState.Rejected => "Ditolak",
+            _ => "Belum sampai"
+        };
+
+        private static string NamaHasilPutaran(JournalApprovalRoundOutcome hasil) => hasil switch
+        {
+            JournalApprovalRoundOutcome.Approved => "Disetujui",
+            JournalApprovalRoundOutcome.Rejected => "Ditolak",
+            _ => "Berjalan"
+        };
 
         /// <summary>
         /// Acceptance (6) `BE-ACC-011` — status, hak akses, dan aturan pembuat-bukan-penyetuju
@@ -2293,10 +2697,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             JournalActorPermissions izin,
             bool sudahDibalik,
             bool hasilKejadian,
-            bool jurnalAlokasi)
+            bool jurnalAlokasi,
+            bool sudahMenyetujuiPutaranIni)
         {
             var tindakan = new List<string>();
             var pembuatnyaSendiri = jurnal.CreateBy == actorUserId;
+            var bolehTingkatBerjalan = izin.BolehTingkat(jurnal.CurrentApprovalLevel ?? 1);
 
             switch (jurnal.JournalStatus)
             {
@@ -2313,8 +2719,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                     break;
 
                 case JournalStatus.PendingApproval:
-                    if (izin.CanApprove && !pembuatnyaSendiri) tindakan.Add("approve");
-                    if (izin.CanApprove) tindakan.Add("reject");
+                    if (bolehTingkatBerjalan && !pembuatnyaSendiri && !sudahMenyetujuiPutaranIni) tindakan.Add("approve");
+                    if (bolehTingkatBerjalan) tindakan.Add("reject");
                     break;
 
                 case JournalStatus.Approved:
