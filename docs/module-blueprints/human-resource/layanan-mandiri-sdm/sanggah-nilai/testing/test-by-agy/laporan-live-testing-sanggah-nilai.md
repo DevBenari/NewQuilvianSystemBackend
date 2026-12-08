@@ -42,3 +42,6 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **BERSYARAT (P2 data)** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — putaran 3
+
+Siklus kinerja `PK-2026-UAT` kini berjalan sehingga `my-appraisal` tidak lagi 404. Sanggahan tetap baru bisa diajukan setelah nilai dikalibrasi dan diumumkan (tahap kalibrasi), jadi status menu tetap **BERSYARAT (P2 data)** sampai siklus mencapai hasil akhir. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 11.

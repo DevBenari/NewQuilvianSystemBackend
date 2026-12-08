@@ -53,3 +53,6 @@ Penelusuran `LeaveRequestService.GetBalanceOptionsAsync` dan pembacaan baca-saja
 
 Akibatnya tidak ada pegawai mana pun yang dapat mengajukan cuti. Langkah Bagian SDM (keputusan `K-03`, tidak boleh dikarang agent): isi jenis cuti (mis. Cuti Tahunan, Sakit, Melahirkan), kebijakan + periode hak 2026, lalu jalankan alokasi/akrual saldo resmi; setelah itu ulangi submit nyata → riwayat → batal. Status menu tetap **TIDAK SIAP OPERASIONAL (P1 data)**. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 10.
 
+## Pembaruan 7 Desember 2026 — putaran 3
+
+Penyebab 0 pilihan ternyata **dua**: data kosong *dan* fitur yang hilang — aplikasi tidak pernah punya cara membuat periode hak cuti dan saldo awal. Fitur *Buka Periode Hak Cuti* (`POST .../leave/entitlement-periods/open`) dibuat, 8 jenis cuti standar UU diisi, dan periode 2026 dibuka. Uji ulang akun Novi: dropdown Jenis Cuti berisi 8 pilihan, Cuti Tahunan saldo 12 hari (PASS). Kalkulasi hari untuk 14–15 Des masih ditolak "Jadwal tanggal … belum dapat diselesaikan" karena Novi belum punya roster dinas Desember — prasyarat operasional berikutnya. Status menu: **LULUS TERBATAS (menunggu roster)**. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 11.

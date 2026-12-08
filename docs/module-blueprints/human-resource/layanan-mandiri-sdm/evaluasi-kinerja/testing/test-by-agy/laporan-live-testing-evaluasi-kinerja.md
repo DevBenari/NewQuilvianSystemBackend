@@ -41,3 +41,6 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **BERSYARAT (P2 data)** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — putaran 3
+
+Penyebab "belum ada siklus" ternyata juga **bug**: membuat siklus kinerja selalu gagal HTTP 500 karena keterangan teks ditulis ke kolom JSON (`HrdPerformanceCycle.Description`). Setelah diperbaiki, siklus `PK-2026-UAT` "Penilaian Kinerja 2026 (UAT)" dibuat dan dipindah ke Penilaian Berjalan. Akun Novi: `my-appraisal` HTTP 200 dengan 12 indikator dan layar menampilkan lembar penilaian (PASS). Status menu: **LULUS TERBATAS** — kirim evaluasi mandiri belum diuji nyata. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 11.

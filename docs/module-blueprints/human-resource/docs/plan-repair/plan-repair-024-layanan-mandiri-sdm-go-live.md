@@ -15,17 +15,17 @@ basis_source_frontend: "f96b101df257380831ec5a5dc2b06dfbe5761ad1 (QuilvianDevV2)
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-024-01` | `ISS-HRD-024-01` | Fail-fast konfigurasi scheduler dan isi aktor sistem lingkungan | BE + konfigurasi | 1 | `BE-HRD-474` | 🟡 SEBAGIAN — source + build ✅ (7 Des, belum commit); runtime & nilai K-01 menunggu | §10 M3 |
+| `FIX-HRD-024-01` | `ISS-HRD-024-01` | Fail-fast konfigurasi scheduler dan isi aktor sistem lingkungan | BE + konfigurasi | 1 | `BE-HRD-474` | ✅ SELESAI — fail-fast (putaran 2) + akun sistem `sistem.penjadwal` & konfigurasi (putaran 3); job harian 6 Des berhasil diproses ulang | §10 M3, §11 R4 |
 | `FIX-HRD-024-02` | `ISS-HRD-024-02` | Bersihkan query saat membuka Cuti Saya | FE | 1 | `FE-HRD-424` | ✅ SELESAI — commit `c774051c1`, uji live 9/9 | §10 M1 |
-| `FIX-HRD-024-03` | `ISS-HRD-024-03` | Siapkan dan petakan Attendance Location | BE + data penempatan | 1 | — | 🟡 SEBAGIAN — akar kode diperbaiki (7 Des, belum commit); 24 pegawai menunggu data penempatan/unit | §10 M2 |
-| `FIX-HRD-024-04` | `ISS-HRD-024-04` | Siapkan tipe, entitlement, dan saldo cuti | Data aplikasi | 1 | — | ⛔ TERBLOKIR — menunggu K-03 | — |
-| `FIX-HRD-024-05` | `ISS-HRD-024-05` | Buka siklus appraisal UAT | Data aplikasi | 2 | — | ⛔ TERBLOKIR — menunggu K-04 | — |
-| `FIX-HRD-024-06` | `ISS-HRD-024-06` | Buka sesi pelatihan UAT | Data aplikasi | 2 | — | ⛔ TERBLOKIR — menunggu K-05 | — |
-| `FIX-HRD-024-07` | `ISS-HRD-024-07` | Ubah footer ponsel menjadi non-overlay | FE | 3 | `FE-HRD-425` | ✅ SELESAI source (7 Des, belum commit) — uji live 11/11 | §10 M4 |
+| `FIX-HRD-024-03` | `ISS-HRD-024-03` | Siapkan dan petakan Attendance Location | BE + data penempatan | 1 | — | ✅ SELESAI — kode (putaran 2) + 7 unit organisasi di RS utama (putaran 3); 63/63 pegawai mendapat lokasi | §10 M2, §11 R5 |
+| `FIX-HRD-024-04` | `ISS-HRD-024-04` | Siapkan tipe, entitlement, dan saldo cuti | BE + data aplikasi | 1 | — | ✅ SELESAI — fitur Buka Periode Hak Cuti + 8 jenis cuti standar UU + periode 2026 (11 pegawai × 12 hari); ⚠ hitung hari menunggu roster dinas | §11 R1–R2 |
+| `FIX-HRD-024-05` | `ISS-HRD-024-05` | Buka siklus appraisal UAT | BE + data aplikasi | 2 | — | ✅ SELESAI — bug simpan siklus diperbaiki + siklus `PK-2026-UAT` Penilaian Berjalan | §11 R3 |
+| `FIX-HRD-024-06` | `ISS-HRD-024-06` | Buka sesi pelatihan UAT | Data aplikasi | 2 | — | ✅ SELESAI — kelas `Kelas BHD Desember 2026 (UAT)` pendaftaran dibuka | §11 R6 |
+| `FIX-HRD-024-07` | `ISS-HRD-024-07` | Ubah footer ponsel menjadi non-overlay | FE | 3 | `FE-HRD-425` | ✅ SELESAI — di-commit pengguna `fe07422a9`; pengembangan ponsel lanjutan dihentikan atas arahan pengguna 7 Des | §10 M4 |
 | `FIX-HRD-024-08` | `ISS-HRD-024-08` | Sediakan akun klinis non-admin berdasarkan jabatan sah dan uji lima menu | Hak akses + testing | 1 | — | ⛔ TERBLOKIR — menunggu K-06 | — |
 | `FIX-HRD-024-09` | `ISS-HRD-024-09` | Putuskan scope COB; repair keamanan sebelum aktivasi | BE + FE + produk | 2 | — | ⛔ TERBLOKIR — menunggu K-07 | — |
 
-**Ringkasan (diperbarui 7 Desember 2026, putaran 2): 2 dari 9 perbaikan selesai (`FIX-02`, `FIX-07`); 2 sebagian (`FIX-01`, `FIX-03` — source selesai, sisa konfigurasi/data); 5 menunggu keputusan kebijakan/data (`FIX-04`–`06`, `08`, `09`).**
+**Ringkasan (diperbarui 7 Desember 2026, putaran 3): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Prasyarat baru di luar register: roster dinas/jadwal tetap pegawai (§11.4).**
 
 ## 2. Solusi terpilih per temuan
 
@@ -291,6 +291,7 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | --- | --- | --- |
 | 2026-12-07 | Rencana dibuat; perbaikan source disetujui oleh instruksi pengguna, keputusan data/kebijakan tetap ditahan agar tidak dikarang | `diagnose-module-issue` |
 | 2026-12-07 | Putaran 2: verifikasi `FIX-02`, implementasi source `FIX-01`, `FIX-03` (akar kode baru), `FIX-07`; uji ulang di bagian 10 | Claude — `quilvian-plan-repair` |
+| 2026-12-07 | Putaran 3: keputusan K-01–K-05 diambil pengguna (opsi rekomendasi); fitur Buka Periode Hak Cuti, akun sistem penjadwal, perbaikan simpan siklus kinerja, pengaman akrual AnnualGrant; data cuti/unit/siklus/pelatihan diisi lewat API; uji ulang di bagian 11 | Claude — `quilvian-plan-repair` |
 
 ## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
 
@@ -352,7 +353,66 @@ Lingkungan: dev server frontend pengguna `:3000` (hot reload, memuat perubahan w
 | 7 | `dotnet build` backend ke folder scratch (`%TEMP%\qbe-ess-1207a`) | 0 error | **PASS** — 0 error (2 peringatan lama di `DrugStorageLocationController`, `McuBookingService`) |
 | 8 | QBE conformance `-Mode Strict` untuk 3 berkas backend | 0 pelanggaran | **PASS** — VIOLATION 0, REVIEW 0 |
 | 9 | Efek logika lokasi (query baca-saja yang meniru `ResolveEffectiveHospitalSiteIdAsync` + `BuildAllowedLocationQuery`) | Novi mendapat `ATT-MMC-001` | **PASS** — pegawai yang dapat lokasi 10 → 39 dari 63; Novi termasuk |
-| 10 | Runtime backend: `capture-status` Novi berisi lokasi; log scheduler satu kali `Critical` tanpa job gagal baru | — | **BELUM DIJALANKAN** — butuh backend pengguna di `:7184` dijalankan ulang dari build yang memuat perubahan (menunggu izin pengguna) |
+| 10 | Runtime backend: `capture-status` Novi berisi lokasi; log scheduler satu kali `Critical` tanpa job gagal baru | — | **PASS (putaran 3)** — lihat §11.3 no. 1 dan 9 |
 
 **Status dokumen:** putaran 2 selesai untuk source frontend dan backend; verifikasi runtime backend (no. 10) dan pekerjaan data (K-01, K-03–K-05, penempatan 24 pegawai) masih terbuka.
 
+## 11. Putaran 3 — Data operasional, fitur Buka Periode Hak Cuti, dan uji ulang (7 Desember 2026)
+
+Pemicu: instruksi pengguna 7 Desember 2026 "perbaiki semua ini" untuk empat sisa (cuti, appraisal + pelatihan, akun sistem scheduler, 24 pegawai tanpa unit) serta arahan untuk **tidak** mengubah tampilan ponsel lagi. Keputusan yang diambil pengguna lewat dialog (semua opsi rekomendasi): **K-03** jenis cuti standar UU Ketenagakerjaan; **K-01** akun sistem khusus; **K-02/penempatan** buat 7 unit di RS utama; izin menulis DB dev `QuilvianNewDevHamzah` **lewat API aplikasi** sebagai superadmin dan menjalankan ulang backend `:7184`. Tidak ada commit, migration, atau SQL tulis langsung.
+
+### 11.1 Register putaran 3
+
+| No | Masalah | Penyebab | Perbaikan | Status |
+| --- | --- | --- | --- | :---: |
+| R1 | Saldo cuti tidak pernah terbentuk untuk siapa pun | **Fitur hilang**: tidak ada kode yang membuat `TrxLeaveEntitlementPeriod`, `TrxLeaveEntitlement`, atau saldo awal `WfpLeaveBalance`; akrual/carry-forward/penyesuaian hanya mengubah saldo yang sudah ada (konstanta `TransactionType.Entitlement`/`PostingBatchType.Entitlement` ada tetapi tak terpakai). Blueprint `flows/03-leave.md` menganggap periode "sudah ada" | `POST /api/v1/corporate/human-resource/leave/entitlement-periods/open` (`LeaveEntitlementOpeningService`): periode per jenis cuti + hak + saldo + buku besar `Entitlement`, idempoten, `isDryRun` | ✅ |
+| R1b | Saldo AnnualGrant akan bertambah dua kali tiap 31 Des | Scheduler/prosesor akrual tidak mengecualikan `AnnualGrant`; `AccrualAmountDays = 0` jatuh ke `AnnualEntitlementDays / 1` | `LeaveAccrualPolicyResolverService` menolak `AnnualGrant`/`Manual` (`ENTITLEMENT_NOT_ACCRUED`); `LeaveAccrualSchedulerService` tidak membuat run untuk keduanya | ✅ |
+| R2 | Jenis/kebijakan cuti kosong | Data | 8 jenis cuti + 8 kebijakan + 1 kebijakan hak (12 hari, min. 12 bulan kerja) lewat API; periode 2026 dibuka | ✅ |
+| R3 | Siklus kinerja tidak pernah bisa dibuat (HTTP 500) | **Bug**: `HrdPerformanceCycle.Description` alias teks mentah ke kolom jsonb `CycleConfigurationJson` → PostgreSQL 22P02 "invalid input syntax for type json" | Alias menyimpan `{"description": "..."}` dan mempertahankan kunci lain; siklus `PK-2026-UAT` dibuat dan dipindah DRAFT → GOAL_SETTING → ACTIVE_ASSESSMENT | ✅ |
+| R4 | Scheduler presensi tanpa aktor | Konsep akun sistem belum ada | `SystemSchedulerAccountSeeder` (ID tetap `5ce0a771-0000-4000-8000-000000000001`, `UserType.SystemUser`, tanpa sandi, terkunci) + `appsettings.json` `HumanResource:AttendanceScheduler:SystemActorUserId` | ✅ |
+| R5 | 24 pegawai tanpa lokasi absensi | 7 departemen belum punya unit organisasi | Unit `ORG-RSMMC-00007`…`00013` (Departemen HR, Penunjang Medis, Pendaftaran, Farmasi, Rekam Medis, TI, Logistik dan Gudang) di `SITE-MMC-001`, level 2, tanpa induk | ✅ |
+| R6 | Tidak ada kelas pelatihan terbuka | Data | Rencana "Pelatihan Bantuan Hidup Dasar (BHD) 2026" (estimasi UAT Rp1.000.000 — validasi VR-TRN-13 mewajibkan > 0) + sesi "Kelas BHD Desember 2026 (UAT)" 21 Des 08.00–16.00 WIB, kapasitas 30, status RegistrationOpen | ✅ |
+| R7 | Kalkulasi hari cuti gagal "Jadwal tanggal … belum dapat diselesaikan" | **Prasyarat baru**: tidak ada pegawai dengan roster dinas Desember; hanya 1 pegawai punya jadwal tetap. `WorkingDays` dan `ScheduledWorkDays` sama-sama butuh jadwal terselesaikan; resolver tidak memakai "Jadwal Default RSMMC" sebagai cadangan | Tidak diubah (menyangkut jadwal dinas & status presensi seluruh pegawai) — lihat §11.4 | ⛔ keputusan |
+
+### 11.2 Nilai data yang diisi (dapat diubah Bagian SDM lewat master data)
+
+| Jenis cuti (kode) | Kategori | Potong saldo | Aturan kebijakan |
+| --- | --- | :---: | --- |
+| Cuti Tahunan (`LVT-RSMMC-00001`) | Annual | Ya | Min. 12 bulan kerja; hak 12 hari/tahun kalender, prorata saat masuk, pembulatan ½ hari; hari kerja terjadwal |
+| Cuti Sakit (`…00002`) | Sick | Tidak | Surat dokter wajib sejak hari pertama; boleh diajukan mundur 7 hari |
+| Cuti Melahirkan (`…00003`) | Maternity | Tidak | Maks. 90 hari kalender; lampiran wajib |
+| Cuti Menikah (`…00004`) | Marriage | Tidak | Maks. 3 hari kerja |
+| Cuti Menikahkan, Mengkhitankan, atau Membaptiskan Anak (`…00005`) | Special | Tidak | Maks. 2 hari kerja |
+| Cuti Pendampingan Istri Melahirkan atau Keguguran (`…00006`) | Paternity | Tidak | Maks. 2 hari; mundur 7 hari |
+| Cuti Duka Keluarga Inti (`…00007`) | Bereavement | Tidak | Maks. 2 hari; mundur 7 hari |
+| Cuti Duka Anggota Keluarga Serumah (`…00008`) | Bereavement | Tidak | Maks. 1 hari; mundur 7 hari |
+
+Dasar: UU 13/2003 jo. UU 6/2023 Pasal 79, 82, 93 ayat (4); UU 4/2024 (pendampingan istri). Buka periode 2026: **11 pegawai × 12 hari = 132 hari**; 43 pegawai dilewati karena masa kerja < 12 bulan per 7 Des 2026 (jalankan ulang endpoint setelah syarat terpenuhi — idempoten). ID semua data tercatat di `QuilvianSystemFrontendDev/test-with-agy/scripts/ess-1207-data.json`.
+
+### 11.3 Uji ulang
+
+Lingkungan: backend `:7184` dari `%TEMP%\qbe-ess-1207c` (memuat seluruh perubahan putaran 2–3, dijalankan agen atas izin pengguna), frontend dev `:3000` pengguna, akun Novi Ariyanti (non–Super Admin). Skrip `test-with-agy/scripts/ess-1207-1*.mjs`.
+
+| No | Pemeriksaan | Hasil nyata |
+| ---: | --- | --- |
+| 1 | Startup: seeder akun sistem + scheduler | **PASS** — "[Seeder] Akun sistem penjadwal dibuat."; "Attendance scheduler: SystemActorUserId valid"; 0 error scheduler sejak start |
+| 2 | Buka periode 2026: pratinjau → posting → posting ulang | **PASS** — 11 diberi (132 hari) / 43 dilewati `MINIMUM_SERVICE`; ulang: 0 diberi, 11 "sudah ada" (idempoten) |
+| 3 | API Novi `NOVI-00` bukan Super Admin | **PASS** |
+| 4 | API `PRES-01` capture-status | **PASS** — 1 lokasi "Area Absensi Metropolitan Medical Centre Hospital", `canCheckIn=true`, tanpa peringatan |
+| 5 | API `CUTI-01` pilihan cuti + `CUTI-03` ringkasan saldo | **PASS** — 8 pilihan; Cuti Tahunan saldo 12 hari |
+| 6 | API `CUTI-02` kalkulasi Cuti Tahunan 14–15 Des | **FAIL (prasyarat R7)** — "Jadwal tanggal … belum dapat diselesaikan" karena Novi tidak punya roster Desember |
+| 7 | API `KIN-01` my-appraisal | **PASS** — siklus "Penilaian Kinerja 2026 (UAT)", 12 indikator |
+| 8 | API `PEL-01` open-sessions | **PASS** — 1 kelas |
+| 9 | Retry satu job presensi otomatis yang gagal sebelum perbaikan (`ATT-AUTO-DAILY-20261206`) | **PASS** — `CompletedWithErrors` dengan processing run, tanpa galat aktor (galat per pegawai = jadwal belum ada, R7) |
+| 10 | Browser Chrome headed akun Novi: Presensi, Cuti Saya, Ajukan Cuti (dropdown), Daftar Pelatihan, Evaluasi Kinerja | **PASS 5/5** |
+| 11 | Cakupan lokasi absensi (query baca-saja meniru logika baru) | **PASS** — 63/63 pegawai berpenempatan aktif |
+| 12 | `dotnet build` (scratch) | **PASS** — 0 error, 0 peringatan di berkas yang diubah |
+| 13 | QBE `-Mode Strict` 9 berkas backend | **PASS** — 0 temuan |
+
+### 11.4 Sisa yang perlu keputusan
+
+- **Roster dinas / jadwal kerja (R7).** Tanpa jadwal, cuti hari kerja tidak bisa dihitung dan status presensi harian tidak dapat ditentukan. Rekomendasi sekelas RS MMC: pegawai nonshift (HR, TI, Logistik, Rekam Medis, Pendaftaran, dll.) diberi jadwal tetap "Jadwal Default RSMMC" (08.00–17.00) lewat penugasan jadwal; pegawai shift (perawat, IGD) memakai roster yang diterbitkan Kepala Ruangan. Belum dikerjakan karena menyangkut data jadwal seluruh pegawai.
+- **Hak akses `LeaveEntitlementPeriod : Create`** baru muncul di registri izin; berikan ke jabatan Kepala Bagian SDM/Staf Adm. Kepegawaian agar tombol/endpoint dapat dipakai selain superadmin. Layar frontend untuk Buka Periode Hak Cuti belum dibuat (saat ini lewat API).
+- **129 job presensi `Failed`** lama dapat di-Retry dari layar scheduler setelah jadwal tersedia.
+- **Data UAT** (siklus `PK-2026-UAT`, kelas BHD UAT) ditutup/dibatalkan setelah UAT.
+- `FIX-08` (akun klinis non-admin) dan `FIX-09` (COB) tetap menunggu K-06/K-07.

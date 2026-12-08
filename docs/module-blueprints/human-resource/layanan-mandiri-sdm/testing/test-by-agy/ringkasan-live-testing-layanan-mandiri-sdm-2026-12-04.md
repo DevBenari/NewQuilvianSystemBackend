@@ -87,3 +87,17 @@ Koreksi dokumen pada putaran ini: endpoint di laporan Cuti Saya (sebelumnya terc
 
 Keputusan eksekutif tetap **BELUM SIAP GO-LIVE PENUH** sampai data cuti/appraisal/pelatihan disiapkan, akun service scheduler diisi, dan backend yang memuat perbaikan dijalankan ulang untuk uji UAT.
 
+## Pembaruan 7 Desember 2026 — putaran 3 (data operasional & perbaikan sistem)
+
+Atas izin pengguna, data diisi **lewat API aplikasi** (superadmin) dan backend `:7184` dijalankan ulang dari build terbaru. Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 11.
+
+| ID | Status putaran 3 | Keterangan |
+|---|---|---|
+| ESS-P0-000 | **Selesai** | Akun sistem `sistem.penjadwal` dibuat otomatis saat startup dan dipakai scheduler presensi; job harian 6 Des yang dulu gagal kini selesai diproses. |
+| ESS-P1-002 | **Selesai** | 7 unit organisasi dibuat di RS utama; lokasi absensi tersedia untuk 63/63 pegawai berpenempatan aktif. |
+| ESS-P1-003 | **Selesai, dengan prasyarat jadwal** | Fitur baru *Buka Periode Hak Cuti* + 8 jenis cuti standar UU; periode 2026 dibuka (11 pegawai × 12 hari; 43 lainnya belum 12 bulan kerja). Pilihan cuti & saldo tampil; **hitung hari cuti masih menunggu roster dinas/jadwal tetap pegawai** (belum ada roster Desember untuk siapa pun). |
+| ESS-P2-004 | **Selesai** | Bug: siklus kinerja tidak pernah bisa disimpan (keterangan teks ditulis ke kolom JSON). Diperbaiki; siklus `PK-2026-UAT` berjalan, lembar penilaian tampil. |
+| ESS-P2-005 | **Selesai** | Kelas "Kelas BHD Desember 2026 (UAT)" membuka pendaftaran. |
+| ESS-P4-006 | Ditutup | Perubahan footer ponsel sudah di-commit pengguna (`fe07422a9`); pengembangan ponsel lanjutan dihentikan atas arahan pengguna. |
+
+Uji ulang akun Novi: API 6/7 PASS (gagal hanya kalkulasi hari cuti karena roster), browser 5/5 PASS. Keputusan eksekutif: **siap UAT lanjutan**; go-live penuh menunggu roster dinas/jadwal pegawai, hak akses `LeaveEntitlementPeriod : Create` untuk Bagian SDM, akun klinis non-admin (K-06), dan keputusan COB (K-07).

@@ -1501,6 +1501,8 @@ try
 
     builder.Services.AddScoped<LeaveBalanceLedgerService>();
     builder.Services.AddScoped<LeaveEntitlementBalanceQueryService>();
+    // PLAN-REPAIR-024 putaran 3: buka periode hak cuti tahunan (periode, hak, saldo awal, buku besar).
+    builder.Services.AddScoped<LeaveEntitlementOpeningService>();
     builder.Services.AddScoped<LeaveAdjustmentPostingService>();
     builder.Services.AddScoped<LeaveAdjustmentWorkflowLifecycleService>();
     builder.Services.AddScoped<LeaveAdjustmentService>();
@@ -3196,6 +3198,8 @@ try
         // BE-HRD-239 (10 Nov 2026): 5 aturan pelatihan wajib STARKES KPS 8 dipindah dari daftar in-memory service ke data awal database.
         await RunStartupSeederAsync("MandatoryTrainingRuleSeeder", () => MandatoryTrainingRuleSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("SuperAdminSeeder", () => SuperAdminSeeder.SeedAsync(app.Services));
+        // PLAN-REPAIR-024 putaran 3: aktor job otomatis (HumanResource:AttendanceScheduler:SystemActorUserId).
+        await RunStartupSeederAsync("SystemSchedulerAccountSeeder", () => SystemSchedulerAccountSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("FinanceApprovalRoleSeeder", () => FinanceApprovalRoleSeeder.SeedAsync(app.Services));
         // Konsolidasi kode modul Farmasi WAJIB mendahului AccessMenuSeeder. Seeder registry
         // mengenali baris dari pasangan (ModuleId, ControllerName); kalau perpindahan modulnya

@@ -42,3 +42,6 @@ Pengujian menavigasi menu dari panel kanan **Layanan Saya**, menunggu pemuatan s
 
 Status **BERSYARAT (P2 data)** berlaku untuk source dan dataset yang diuji pada 4 Desember 2026. Sebelum sign-off produksi, selesaikan catatan P1/data pada ringkasan induk dan ulangi alur submit nyata pada environment UAT yang memang disiapkan untuk transaksi uji.
 
+## Pembaruan 7 Desember 2026 — putaran 3
+
+Rencana "Pelatihan Bantuan Hidup Dasar (BHD) 2026" dan sesi "Kelas BHD Desember 2026 (UAT)" (21 Des 08.00–16.00 WIB, kapasitas 30) dibuat lewat API dengan status Pendaftaran Dibuka. Akun Novi: `open-sessions` berisi 1 kelas dan layar Daftar Pelatihan menampilkannya (PASS). Status menu: **LULUS TERBATAS** — pendaftaran nyata belum dikirim. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 11.

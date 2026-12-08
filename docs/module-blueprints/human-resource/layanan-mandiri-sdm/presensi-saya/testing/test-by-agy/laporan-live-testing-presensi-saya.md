@@ -51,3 +51,6 @@ Status **TIDAK SIAP OPERASIONAL (P1 konfigurasi)** berlaku untuk source dan data
 
 Bukti dan hasil uji ulang: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 10. Status menu tetap **TIDAK SIAP OPERASIONAL** sampai backend yang memuat perbaikan dijalankan dan check-in di dalam radius dibuktikan pada UAT.
 
+## Pembaruan 7 Desember 2026 — putaran 3 (runtime)
+
+Backend dengan perbaikan dijalankan ulang. Akun Novi: `capture-status` berisi lokasi "Area Absensi Metropolitan Medical Centre Hospital", tombol absen aktif, tanpa peringatan; layar Presensi Saya menampilkan lokasi (PASS). 7 unit organisasi dibuat untuk departemen yang belum punya unit sehingga 63/63 pegawai berpenempatan aktif mendapat lokasi. Scheduler presensi memakai akun sistem `sistem.penjadwal`; job harian 6 Des yang dulu gagal kini selesai diproses. Status menu: **LULUS TERBATAS** — check-in nyata di dalam radius belum dilakukan, dan status harian masih menunggu roster/jadwal pegawai. Rincian: `docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md` bagian 11.
