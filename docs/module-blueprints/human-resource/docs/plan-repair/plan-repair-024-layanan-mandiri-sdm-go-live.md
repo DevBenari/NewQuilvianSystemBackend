@@ -295,6 +295,7 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | 2026-12-08 | Putaran 4: jadwal default non-shift lewat alur roster resmi (7 periode departemen, terbit); bug Terapkan Pola (DateTime Kind=Unspecified) diperbaiki; uji ulang di bagian 12 | Claude — `quilvian-plan-repair` |
 | 2026-12-08 | Putaran 5: libur nasional 2026 (17) & 2027 (18) diisi lewat API + kalender 2027; resolver memakai kalender default untuk jadwal tanpa rumah sakit; uji ulang di bagian 13 | Claude — `quilvian-plan-repair` |
 | 2026-12-08 | Putaran 6: jam dinas hasil Perubahan Jadwal tidak lagi meleset 7 jam (`ScheduleChangeService` memakai `AppDateTimeHelper.ToUtc`); uji unit baru + uji ulang di bagian 14 | Claude — `quilvian-plan-repair` |
+| 2026-12-08 | Putaran 6 lanjutan: uji ujung-ke-ujung Perubahan Shift akun Yudha di DB dev (izin pengguna) — workflow `SCHEDULE_CHANGE_REQUEST` dibuat, API 10/10 + browser 2/2 PASS; temuan T1–T5 di §14.4 | Claude — `quilvian-testing` |
 
 ## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
 
@@ -524,4 +525,37 @@ Penelusuran pola serupa: dari seluruh penulisan `ScheduledStartAt`/`ScheduledEnd
 | 5 | Backend `:7184` dijalankan ulang dari `%TEMP%\qbe-ess-1208c`; regresi API Yudha (`ess-1208-21-uji-yudha.mjs`) | **PASS 8/8** |
 | 6 | Log backend `[ERR]` | **PASS** — 0 |
 
-Uji ujung-ke-ujung di DB dev (ajukan → setujui → terapkan perubahan shift) tidak dijalankan karena akan mengubah roster pegawai nyata; menunggu izin pengguna.
+Uji ujung-ke-ujung di DB dev dijalankan sesudah izin pengguna ("iya silahkan uji perubahan shift dengan akun yudha") — §14.3.
+
+### 14.3 Uji ujung-ke-ujung Perubahan Shift di DB dev (akun Yudha)
+
+Skenario: Yudha (Staf Adm. Kepegawaian, roster default non-shift) mengajukan masuk **Sabtu 9 Jan 2027** (Hari Libur → Jam Kantor 08.00–17.00); Hartini (atasan langsung, Kepala Bagian SDM) menyetujui dari Kotak Persetujuan; perubahan otomatis diterapkan ke roster. Skrip: `QuilvianSystemFrontendDev/test-with-agy/scripts/ess-1208-40-perubahan-shift-yudha.mjs` (API, idempoten) dan `ess-1208-41-browser-perubahan-shift.mjs` (browser, baca-saja).
+
+Prasyarat yang ternyata belum ada: definisi workflow `SCHEDULE_CHANGE_REQUEST` (tanpa definisi ini **setiap** pengajuan Perubahan Shift dari pegawai gagal saat dikirim). Dibuat lewat API master workflow sebagai superadmin dengan pola yang sama seperti `BUSINESS_TRAVEL_REQUEST`: "Persetujuan Perubahan Jadwal", aktif, default, satu tahap `HRD-SCH-01` "Atasan langsung pemohon" (`RequesterManager`, eskalasi 48 jam). Admin dapat menambah tahap lewat Master Workflow.
+
+| No | Pemeriksaan | Hasil |
+| --- | --- | --- |
+| PRE-01 | Definisi workflow `SCHEDULE_CHANGE_REQUEST` + tahap atasan langsung | **PASS** — dibuat (`0ee0749a-3ca9-46eb-a72f-d779771989e5`) |
+| PSJ-01 | Jadwal Saya 9 Jan 2027 sebelum pengajuan | **PASS** — Hari Libur / Lepas Jaga |
+| PSJ-02 | Pilihan shift | **PASS** — 5 shift termasuk Jam Kantor 08:00–17:00 |
+| PSJ-03/04 | Validasi pratinjau lalu simpan draf | **PASS** — valid, draf `SCH-20261208072730-4303…` |
+| PSJ-05 | Kirim → workflow dibuat | **PASS** — status UnderReview, workflow InProgress |
+| PSJ-06 | Kotak Persetujuan Hartini | **PASS** — 1 butir "Persetujuan Perubahan Jadwal" atas nama Yudha |
+| PSJ-07 | Hartini menyetujui (`/v1/hrd/workflow/approvals/{stepInstanceId}/approve`, jalur yang dipakai layar) | **PASS** — workflow Completed |
+| PSJ-08 | Penerapan otomatis | **PASS** — status Applied, `isAppliedToRoster=true` |
+| PSJ-09 | API Jadwal Saya 9 Jan 2027 | **PASS** — Jam Kantor, `2027-01-09T01:00:00Z`–`10:00:00Z` (= 08.00–17.00 WIB; kode lama akan menyimpan 15.00–24.00 WIB) |
+| DB | Baris `TrxShiftAssignment` (kueri baca-saja) | **PASS** — 08.00–17.00 WIB, 480 menit kerja, istirahat 60, `AssignmentSource=ScheduleChange`, `IsManualOverride=true` |
+| UI-PSJ-01 | Browser Yudha — Perubahan Jadwal | **PASS** — "Ganti Shift · 09 Jan 2027 · Hari Libur / Lepas Jaga → Jam Kantor 08.00–17.00 · Sudah Masuk Jadwal" |
+| UI-PSJ-02 | Browser Yudha — Jadwal Saya Januari 2027 | **PASS** — Sabtu 9 Jan "Jam Kantor 08.00–17.00"; Sabtu 2 Jan tetap Hari Libur |
+
+Data uji yang tertinggal di DB dev (sah sebagai contoh UAT): definisi workflow di atas; pengajuan `SCH-20261208072730-4303615e4aa54dda9f0751bb3da223d` (Applied); roster Yudha 9 Jan 2027 kini Jam Kantor. ID dicatat di `ess-1207-data.json` (`created.workflowScheduleChange`, `created.scheduleChange`).
+
+### 14.4 Temuan baru dari uji ujung-ke-ujung (belum diperbaiki — menunggu keputusan pengguna)
+
+| No | Temuan | Bukti | Dampak |
+| --- | --- | --- | --- |
+| T1 | Definisi workflow **Tukar Shift** `SHIFT_SWAP_REQUEST` juga belum ada di DB dev | Kueri `MstWorkflowDefinition` (19 definisi, tanpa `SHIFT_SWAP_REQUEST`); `ShiftSwapWorkflowIntegrationService.cs:165-176` | Pengajuan Tukar Shift dari pegawai gagal saat dikirim |
+| T2 | Baru **13 dari 63** pegawai punya atasan langsung yang berhak menyetujui (`WfpManagerAssignment`) | Kueri baca-saja; `WorkflowService.cs:2156-2207` | Pengajuan pegawai lain tidak menemukan penyetuju |
+| T3 | Roster default pegawai non-shift (putaran 4) menjadwalkan **Jam Kantor pada libur nasional** (25 Des, 1 Jan, 5 Jan) | Jadwal Saya Yudha 1 & 5 Jan 2027 = Dinas Jam Kantor + tanda libur; `HRD-DEC-210` butir 3 (roster tetap berlaku pada hari libur) dan `HRD-DEC-097` (roster hanya untuk unit bergiliran) | Hitung cuti sudah benar (libur dikecualikan), tetapi presensi menganggap pegawai kantor wajib masuk pada hari libur → potensi alpa palsu |
+| T4 | Jadwal Saya memberi label **"Dinas"** pada hari ber-shift "Hari Libur / Lepas Jaga" | API `dayStatus=Scheduled` untuk shift libur; `MyScheduleSelfService.cs:145-149` tidak memeriksa shift libur | Pegawai melihat "Dinas" pada hari liburnya |
+| T5 | Nomor pengajuan Perubahan Jadwal tidak terbaca: `SCH-yyyyMMddHHmmss-<guid 32 huruf>` (50 karakter) | `ScheduleChangeService.cs:1176-1178`; modul lain memakai `NumberSeriesAllocator` | Sulit dirujuk di Kotak Persetujuan dan percakapan |
