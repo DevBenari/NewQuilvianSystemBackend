@@ -293,3 +293,62 @@ tidak pernah dibuat manual.
 | `GET /sharing-rules/resolve` — penarikan persentase `DoctorShare` oleh Billing | **Tidak dibuat** *(`MDF-API-1.1`, locked 27 Oktober 2026)*. Billing bertanya lewat port in-process `IBillingDoctorShareResolver` yang diimplementasikan Medical Fee (`MDF-DES-019`; `integration-contract.md` §4, `MDF-INTEGRATION-1.1`). Endpoint HTTP sebagai jalur kedua akan menyimpang dari port dan membuka data penghasilan ke permukaan baru |
 | Endpoint apa pun untuk radiologi | Ditunda `MF-DEC-015` |
 | Endpoint potongan pajak atau kasbon | Milik Finance (`MF-DEC-005`) |
+
+---
+
+## 10. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+`last_changed_in`: `MDF-API-1.2` · status `draft` · keputusan `MF-DEC-019`..`021`, desain `MDF-DES-022`..`027`.
+Base URL: `/api/v1/health-services/medical-fee-management`.
+
+### Health Services / Medical Fee Management / Finance Handoffs
+
+| Method | Path | Kegunaan | Hak akses | Keadaan |
+|---|---|---|---|---|
+| `POST` | `/finance-handoffs/employee-reroute` | Menarik penyerahan lama milik pegawai yang belum menjadi utang Finance, lalu mengembalikan hasil jasanya ke jalur Payroll atau ditahan | `[AccessPermission("MedicalFeeHandoff", "Manage")]` | **Rencana (belum tersedia)** |
+| `GET` | `/finance-handoffs`, `/finance-handoffs/{id}`, `/finance-handoffs/metadata` | Sudah ada; respons ditambah status `Withdrawn` beserta `withdrawnAt`, `withdrawReason` | `MedicalFeeHandoff:View` | Diperbarui |
+
+**Request `employee-reroute`**
+
+| Field | Tipe | Wajib | Aturan |
+|---|---|---|---|
+| `dryRun` | boolean | Ya | `true` = hanya menilai dan menampilkan hasil, tidak menyimpan apa pun |
+| `reason` | string | Ya | 10–500 karakter; disimpan sebagai `WithdrawReason` setiap penyerahan yang ditarik |
+
+**Response `200`**
+
+| Field | Isi |
+|---|---|
+| `evaluatedCount` | Jumlah penyerahan `Created`/`Failed` yang dinilai |
+| `withdrawnCount`, `toPayrollCount`, `heldCount` | Yang ditarik, dan pembagiannya ke jalur Payroll atau ditahan |
+| `nonEmployeeCount` | Milik bukan pegawai; tetap diserahkan ke Finance |
+| `skippedCount` | Dilewati karena sudah menjadi utang Finance atau berubah di tengah proses |
+| `items[]` | `handoffId`, `feeNumber`, `periodCode`, `payeeLabel` (inisial saja), `route`, `reason`, `outcome` (`Ditarik`, `Tetap ke Finance`, `Dilewati`) |
+
+Kode status: `200` berhasil (termasuk bila sebagian baris dilewati), `400` alasan tidak valid
+(`MDF_REROUTE_REASON_REQUIRED`), `403` tanpa hak akses.
+
+**Contoh:** `dryRun = true` menilai 42 penyerahan lama: 15 milik pegawai (12 ke Payroll, 3 ditahan karena
+profil payroll belum aktif), 27 milik bukan pegawai, 0 dilewati. Petugas memeriksa daftarnya, lalu
+mengirim ulang dengan `dryRun = false`.
+
+### Health Services / Medical Fee Management / Fee Periods
+
+| Method | Path | Perubahan | Hak akses | Keadaan |
+|---|---|---|---|---|
+| `POST` | `/fee-periods/{id}/approval` | Menetapkan jalur per hasil jasa; penyerahan hanya untuk jalur Finance. Respons ditambah `paymentRouteSummary[]`: `route`, `routeLabel`, `count`, `amount` | `MedicalFeePeriods:Approve` | Diperbarui |
+| `GET` | `/fee-periods/{id}` | Respons ditambah `paymentRouteSummary[]` | `MedicalFeePeriods:Read` | Diperbarui |
+
+### Hasil jasa dan Jasa Saya
+
+Endpoint daftar dan detail hasil jasa (`MedicalFeeServiceFeesController`) serta Jasa Saya **sudah ada**;
+responsnya ditambah `paymentRoute`, `paymentRouteLabel` ("Dibayar bersama gaji", "Dibayar Finance",
+"Ditahan"), `paymentRouteReason`, dan `payrollRunNumber` (nomor run yang memuat jasa itu, null bila belum).
+Hak akses tidak berubah. Keadaan: Diperbarui.
+
+### Kode kesalahan baru
+
+| Kode | HTTP | Arti bagi petugas |
+|---|---|---|
+| `MDF_REROUTE_REASON_REQUIRED` | 400 | Alasan pengalihan wajib diisi, minimal 10 karakter |
+| `MDF_HANDOFF_NOT_WITHDRAWABLE` | — (hasil per baris `Dilewati`) | Penyerahan sudah diterima Finance menjadi utang, jadi tidak dapat ditarik |

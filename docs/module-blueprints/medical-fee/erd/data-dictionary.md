@@ -302,3 +302,43 @@ handoff tanpa menyentuh tabel Medical Fee mana pun.
 `MdfSharingRule`, `MdfServiceFeeDetail`, dan `MdfUnresolvedService` sengaja **tanpa**
 `RowVersion`: ketiganya baris anak yang tidak pernah diubah sendirian — selalu lewat aggregate
 root-nya atau lewat perhitungan ulang seluruh periode.
+
+---
+
+## 11. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+Status `draft`. Kolom warisan `IdentityModel` tidak diulang.
+
+### 11.1 `MdfServiceFee` — Diperbarui (pemilik: Medical Fee)
+
+| Kolom | Tipe | Null | Bawaan | Kunci / index | Aturan | Sensitif |
+|---|---|---|---|---|---|---|
+| `PaymentRoute` | `varchar(20)` | Ya | null | `IX_MdfServiceFee_Status_PaymentRoute` (`Status`, `PaymentRoute`) | Check `IN ('FINANCE_AP','PAYROLL','HELD')` atau null; diisi saat persetujuan periode | Tidak |
+| `PaymentRouteReason` | `varchar(300)` | Ya | null | — | Kalimat untuk petugas, tanpa nama orang. Contoh: "Pegawai per 31 Okt 2027; profil payroll belum aktif" | Tidak |
+| `PaymentRouteDeterminedAt` | `timestamptz` | Ya | null | — | UTC | Tidak |
+| `EmploymentStatusIdAtPeriodEnd` | `uuid` | Ya | null | Tanpa FK | Salinan `MstEmploymentStatus.Id` per `PeriodEnd` | Ya |
+| `EmploymentTypeIdAtPeriodEnd` | `uuid` | Ya | null | Tanpa FK | Salinan `MstEmploymentType.Id` per `PeriodEnd` | Ya |
+
+Backfill migration: `Status = 'HandedOff'` → `PaymentRoute = 'FINANCE_AP'`, alasan "Diserahkan sebelum pemilahan jalur (data lama)".
+
+### 11.2 `MdfFinanceHandoff` — Diperbarui (pemilik: Medical Fee)
+
+| Kolom | Tipe | Null | Bawaan | Aturan | Sensitif |
+|---|---|---|---|---|---|
+| `Status` | (sudah ada) | — | — | Nilai baru `Withdrawn` | Tidak |
+| `WithdrawnAt` | `timestamptz` | Ya | null | Check: wajib bila `Status = 'Withdrawn'` | Tidak |
+| `WithdrawnBy` | `uuid` | Ya | null | Check: wajib bila `Status = 'Withdrawn'`; id pengguna | Tidak |
+| `WithdrawReason` | `varchar(500)` | Ya | null | Check: wajib bila `Status = 'Withdrawn'`; minimal 10 karakter ditegakkan service | Tidak |
+
+`ServiceFeeId` tetap unik; perilaku hapus tetap `Restrict`; `RowVersion` yang sudah ada menjaga balapan dengan intake Finance.
+
+### 11.3 Tabel lintas modul yang dibaca (Sudah ada)
+
+| Tabel | Pemilik | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `MstDoctor`, `MstEmployee` | HR | `Id`, `WorkforceProfileId`, `EmploymentStatusId`, `EmploymentTypeId` | `Areas/Corporate/HumanResource/MasterData/Workforce/Models/` |
+| `WfpEmploymentHistory` | HR | `WorkforceProfileId`, `EffectiveDate`, `NewEmploymentStatusId`, `NewEmploymentTypeId` | `.../Workforce/Models/WfpEmploymentHistory.cs` |
+| `MstEmploymentStatus` | HR | `IsActiveEmployment` | `.../Workforce/Models/MstEmploymentStatus.cs` |
+| `MstEmploymentType` | HR | `IsPayrollEligible` | `.../Workforce/Models/MstEmploymentType.cs` |
+| `PrlPayroll` | Payroll | `WorkforceProfileId`, `IsActive`, `IsPayrollEligible`, `PayrollStatus` | `Areas/Corporate/PayrollManagement/Models/` |
+| `FinMedicalServicePayable` | Finance | `SourceMedicalServiceFeeId` (hanya untuk memastikan penyerahan belum menjadi utang sebelum ditarik) | `Areas/Corporate/FinanceManagement/Payable/Models/FinMedicalServicePayable.cs` |

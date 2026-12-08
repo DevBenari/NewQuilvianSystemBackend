@@ -10,7 +10,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         /// <summary>Filter berdasarkan kode periode (contoh: '2026-10').</summary>
         public string? PeriodCode { get; set; }
 
-        /// <summary>Filter berdasarkan status: Created, Acknowledged, Failed.</summary>
+        /// <summary>Filter berdasarkan status: Created, Acknowledged, Failed, Withdrawn.</summary>
         public string? Status { get; set; }
 
         /// <summary>Filter jenis penerima: Doctor atau Workforce.</summary>
@@ -57,6 +57,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public DateTime CreatedAt { get; set; }
         public DateTime? AcknowledgedAt { get; set; }
         public string? FailureReason { get; set; }
+
+        /// <summary>Waktu penarikan; terisi hanya bila Status = Withdrawn (MDF-API-1.2, MDF-DES-025).</summary>
+        public DateTime? WithdrawnAt { get; set; }
+
+        /// <summary>Alasan penarikan yang ditulis petugas saat "Alihkan Jasa Pegawai ke Payroll".</summary>
+        public string? WithdrawReason { get; set; }
+
         public Guid RowVersion { get; set; }
     }
 
@@ -80,6 +87,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid? CausationId { get; set; }
         public DateTime? AcknowledgedAt { get; set; }
         public string? FailureReason { get; set; }
+
+        /// <summary>Waktu penarikan; terisi hanya bila Status = Withdrawn (MDF-API-1.2, MDF-DES-025).</summary>
+        public DateTime? WithdrawnAt { get; set; }
+
+        /// <summary>Alasan penarikan yang ditulis petugas saat "Alihkan Jasa Pegawai ke Payroll".</summary>
+        public string? WithdrawReason { get; set; }
+
         public Guid RowVersion { get; set; }
         public DateTime CreateDateTime { get; set; }
         public Guid CreateBy { get; set; }
@@ -127,6 +141,73 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     {
         /// <summary>Token kontrol konkurensi optimistik.</summary>
         public Guid? ExpectedRowVersion { get; set; }
+    }
+
+    /// <summary>
+    /// Permintaan "Alihkan Jasa Pegawai ke Payroll" (MDF-API-1.2 employee-reroute, MDF-DES-025).
+    /// Jalankan dulu dengan DryRun = true untuk melihat hasilnya, lalu ulangi dengan DryRun = false.
+    /// </summary>
+    public class EmployeeRerouteRequest
+    {
+        /// <summary>true = hanya menilai dan menampilkan hasil, tidak menyimpan apa pun dan tidak menulis audit.</summary>
+        [Required]
+        public bool? DryRun { get; set; }
+
+        /// <summary>Alasan penarikan, 10–500 karakter; disimpan sebagai WithdrawReason setiap penyerahan yang ditarik (MDF-VAL-1.2 9.5).</summary>
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>Hasil "Alihkan Jasa Pegawai ke Payroll". Pada mode uji, angka dan baris menunjukkan apa yang AKAN terjadi.</summary>
+    public class EmployeeRerouteResponse
+    {
+        public bool DryRun { get; set; }
+
+        /// <summary>
+        /// Jumlah baris yang dinilai dan dilaporkan: penyerahan Created/Failed, ditambah penyerahan lama yang sudah
+        /// diterima Finance (Acknowledged) milik pegawai, yang selalu "Dilewati".
+        /// </summary>
+        public int EvaluatedCount { get; set; }
+
+        /// <summary>Jumlah yang ditarik (atau akan ditarik pada mode uji) = ToPayrollCount + HeldCount.</summary>
+        public int WithdrawnCount { get; set; }
+        public int ToPayrollCount { get; set; }
+        public int HeldCount { get; set; }
+
+        /// <summary>Milik bukan pegawai; tetap diserahkan ke Finance.</summary>
+        public int NonEmployeeCount { get; set; }
+
+        /// <summary>Dilewati karena sudah menjadi utang Finance atau berubah di tengah proses.</summary>
+        public int SkippedCount { get; set; }
+
+        public List<EmployeeRerouteItemResponse> Items { get; set; } = new();
+    }
+
+    /// <summary>Satu baris hasil pengalihan. Nama penerima hanya ditampilkan sebagai inisial.</summary>
+    public class EmployeeRerouteItemResponse
+    {
+        public Guid HandoffId { get; set; }
+        public string FeeNumber { get; set; } = string.Empty;
+        public string PeriodCode { get; set; } = string.Empty;
+
+        /// <summary>Jenis penerima beserta inisial, misalnya "Dokter S.W.".</summary>
+        public string PayeeLabel { get; set; } = string.Empty;
+
+        /// <summary>Jalur hasil penilaian: FINANCE_AP, PAYROLL, atau HELD.</summary>
+        public string Route { get; set; } = string.Empty;
+
+        /// <summary>Alasan jalur, atau alasan baris dilewati.</summary>
+        public string Reason { get; set; } = string.Empty;
+
+        /// <summary>Ditarik, Tetap ke Finance, atau Dilewati (EmployeeRerouteOutcomes).</summary>
+        public string Outcome { get; set; } = string.Empty;
+    }
+
+    /// <summary>Nilai Outcome pada hasil pengalihan (MDF-API-1.2).</summary>
+    public static class EmployeeRerouteOutcomes
+    {
+        public const string Withdrawn = "Ditarik";
+        public const string StaysWithFinance = "Tetap ke Finance";
+        public const string Skipped = "Dilewati";
     }
 
     /// <summary>

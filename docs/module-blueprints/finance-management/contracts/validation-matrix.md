@@ -1008,3 +1008,27 @@ input_revision: 00-interview-decisions.md (FIN-DEC-258..278); 02-backend-archite
 
 Penomoran: `FIN-VAL-300`..`316` baru pada revisi ini. Putaran 2 mengganti isi `305`, `306`, `311` (versi putaran 1 tidak
 pernah disetujui) dan menambah `315`, `316`.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| ID | Aturan | Lapis | Kode / pesan |
+|---|---|---|---|
+| `FIN-VAL-317` | Alokasi `MEDICAL_SERVICE` hanya ke utang milik penerima pembayaran | SVC | 422 "Utang jasa medis ini bukan milik penerima pembayaran." |
+| `FIN-VAL-318` | Nominal alokasi ≤ sisa utang; utang berstatus `OUTSTANDING`/`PARTIAL` | SVC | 422 |
+| `FIN-VAL-319` | Data pajak (`PrlTax`) penerima wajib ada untuk PPh 21 sistem | SVC | 422 `FIN_PAYEE_TAX_PROFILE_MISSING` "Data NPWP penerima belum dicatat di Data Penggajian (tab Pajak)." |
+| `FIN-VAL-320` | Kebijakan PPh aktif wajib memuat formula bukan pegawai | SVC | 422 `FIN_TAX_POLICY_INCOMPLETE` (pesan mesin apa adanya) |
+| `FIN-VAL-321` | Klien tidak boleh mengirim atau mengubah baris `IsSystemCalculated` | SVC | 400 |
+| `FIN-VAL-322` | Baris pajak ketik wajib DPP > 0 dan tarif 0–100; nilai = DPP × tarif / 100 dibulatkan ke rupiah | SVC | 400 "Nilai potongan pajak harus sama dengan DPP × tarif." |
+| `FIN-VAL-323` | Koreksi hanya untuk pembayaran `PAID` dan baris jenis pajak | SVC | 422 |
+| `FIN-VAL-324` | Satu baris dikoreksi paling banyak sekali | SVC + DB (unique parsial) | 409 |
+| `FIN-VAL-325` | Alasan koreksi 10–500 karakter | SVC | 400 |
+| `FIN-VAL-326` | `IsReversal` ⇒ `ReversalOfDeductionId` terisi | DB (check) | — |
+| `FIN-VAL-327` | Intake hanya penyerahan `Created` | SVC | — |
+| `FIN-VAL-328` | Satu hasil jasa satu utang | DB (unique `SourceMedicalServiceFeeId`, sudah ada) | — |
+| `FIN-VAL-329` | Setiap perubahan `OutstandingAmount` utang jasa medis menulis satu mutasi di transaksi yang sama | SVC | — |
+| `FIN-VAL-330` | Mutasi: `Amount > 0`, saldo tidak negatif | DB (check) | — |

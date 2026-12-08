@@ -57,3 +57,18 @@ next_step: "plan-module-delivery untuk EPIC PGJ-01 s.d. PGJ-07"
 
 Perubahan isi setelah approval ini membuat revision atau contract version baru dan memicu
 impact scan kedua repository.
+
+---
+
+## Amandemen `draft` (3 Desember 2026): Jasa tenaga medis pegawai masuk run otomatis
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — sub-modul tetap `approved` untuk isi sebelumnya |
+| Keputusan / desain | `PRL-DEC-51`, `PRL-DEC-53` / `PAY-DES-001`..`004` |
+| Bagian | `02` §12, `03`, `04` (`FR-PGJ-062`..`066`, `UAT-23`..`27`), kontrak api/validation/integration, `data`, `flowcharts/penghasilan-variabel.md`, `testing` |
+| Skema | Nol perubahan; saklar `MedicalFeePayrollPathEnabled` dinyalakan; komponen `MEDICAL_SERVICE_FEE` kena pajak |
+| Desain induk | `medical-fee/02-backend-architecture.md` §11 |
+| `approved_by` / `approved_at` | null |
+
+**Persetujuan (3 Desember 2026):** desain slice jalur jasa tenaga medis — `MDF-DES-022`..`027`, `PAY-DES-001`..`004`, `FIN-DES-143`..`150`, termasuk butir menu baru **Utang Jasa Medis** (`FIN-DES-150`) — **APPROVED** oleh Yasmin lewat jawaban eksplisit "saya setujui desainnya, lanjut plan-module-delivery". Status bagian amandemen berubah dari `draft` menjadi `approved`; `approved_by: Yasmin`, `approved_at: 2026-12-03`. Persetujuan ini **tidak** memberi wewenang membangkitkan atau menjalankan migration maupun build. `FIN-OQ-151`, `FIN-OQ-152`, `MF-OQ-014` tetap terbuka dan tidak memblokir desain.

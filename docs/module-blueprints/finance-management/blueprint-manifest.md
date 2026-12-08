@@ -2159,3 +2159,22 @@ sejarah.
 | Pemilik Accounting menjawab `FIN-OQ-103` | Tetap `TERBUKA` (`FIN-OQ-103`), tidak memblokir desain Finance; pelunasan internal Finance tetap beroperasi mandiri |
 | Pemilik Administrator menjawab `FIN-OQ-102` | Tetap `TERBUKA` (`FIN-OQ-102`), menahan pengisian master seeder penjamin RS; tidak memblokir desain Finance |
 
+
+---
+
+## Revisi 24 — `draft` (3 Desember 2026): Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+| Field | Nilai |
+|---|---|
+| `revision` | `24` — **`draft`**. Revisi 23 tetap berlaku sampai revisi 24 disetujui |
+| Keputusan | `FIN-DEC-296`, `297`, `300`, `304`; slice lintas modul bersama `MF-BP-001` revisi 3 |
+| Desain | `FIN-DES-143`..`150` |
+| Kontrak yang bergerak | `FIN-API-1.14` dan bagian X pada state, validation (`FIN-VAL-317`..`330`), permission, integration — `draft` |
+| Bagian | `02` §X, `03` §28, `04` §106..110 (EPIC FIN-27, `FR-FIN-285`..`294`), `data` §X, `testing` §X, `flowcharts/06-alur-pembayaran-jasa-tenaga-medis.md` |
+| Migration | `AddFinMedicalServicePayableMovementAndTaxDeductionDetail` — NOT GENERATED, NOT RUN |
+| Runtime | `FinanceMedicalServicePayableIntakeWorker`, mati secara bawaan |
+| Pertanyaan terbuka | `FIN-OQ-151` (Accounting), `FIN-OQ-152` (PIC Pajak) — keduanya tidak memblokir desain |
+| `backend_commit_sha` / `frontend_commit_sha` | `7bca159b` / `d9baae9bd` |
+| `approved_by` / `approved_at` | null |
+
+**Persetujuan (3 Desember 2026):** desain slice jalur jasa tenaga medis — `MDF-DES-022`..`027`, `PAY-DES-001`..`004`, `FIN-DES-143`..`150`, termasuk butir menu baru **Utang Jasa Medis** (`FIN-DES-150`) — **APPROVED** oleh Yasmin lewat jawaban eksplisit "saya setujui desainnya, lanjut plan-module-delivery". Status bagian amandemen berubah dari `draft` menjadi `approved`; `approved_by: Yasmin`, `approved_at: 2026-12-03`. Persetujuan ini **tidak** memberi wewenang membangkitkan atau menjalankan migration maupun build. `FIN-OQ-151`, `FIN-OQ-152`, `MF-OQ-014` tetap terbuka dan tidak memblokir desain.

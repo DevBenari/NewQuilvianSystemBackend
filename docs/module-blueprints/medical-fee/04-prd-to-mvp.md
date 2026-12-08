@@ -214,3 +214,79 @@ adalah kegagalan, bukan kelebihan — jawabannya bisa membatalkan bentuk yang di
 | Kesepakatan tarif ±220 orang belum terisi saat modul aktif | Seluruh layanan jatuh ke `RULE_MISSING` | Pengisian dijadikan pekerjaan terjadwal, bukan efek samping MVP-1 |
 | Daftar belum terhitung terlalu panjang di bulan pertama | Periode tidak dapat ditutup | Pengesampingan bercatatan tersedia, dan justru untuk inilah ia ada |
 | Clinical dan Laboratory tidak menambahkan pencatatan tim | Jasa kelompok itu tetap dihitung sebagai pelaksana tunggal | Perilaku pelaksana tunggal sudah dirancang dan berjalan tanpa `MF-CQ-07` |
+
+---
+
+## 9. Amandemen Revisi 3 (3 Desember 2026) — PRD → MVP slice "Jalur bayar jasa tenaga medis"
+
+Status `draft`. Bagian ini memuat **batas MVP dan urutan pengiriman seluruh slice** (tiga modul). Epic
+Payroll dan Finance beserta requirement-nya ditulis di blueprint masing-masing dan dirujuk di sini.
+
+### 9.1 Batas MVP
+
+| | Isi |
+|---|---|
+| **Titik mulai** | Periode jasa berstatus terverifikasi dan disetujui |
+| **Titik akhir** | Jasa pegawai tercantum di slip gaji yang disahkan dengan PPh 21 dihitung bersama gaji; jasa bukan pegawai dibayar Finance dengan potongan PPh 21 bukan pegawai yang tercatat DPP, tarif, dan versi kebijakannya |
+| **Bukan bagian MVP** | Penanda tahap 1/2 otomatis (`FIN-DEC-304`), penerima berbadan, perlakuan mantan pegawai (`MF-OQ-014`), antarmuka pajak Accounting, register setoran pajak |
+
+### 9.2 Kemampuan `MUST HAVE`
+
+| Kemampuan | Keputusan | Modul |
+|---|---|---|
+| Penentuan jalur bayar saat persetujuan periode | `MF-DEC-019`, `MF-DEC-021` | Medical Fee |
+| Penarikan penyerahan lama milik pegawai | `MF-DEC-019` (`MDF-DES-025`) | Medical Fee |
+| Penarikan otomatis jasa pegawai ke run, PPh 21 bersama gaji | `PRL-DEC-51`, `PRL-DEC-53` | Payroll — `payroll-gaji/04-prd-to-mvp.md` bagian Amandemen |
+| Penerimaan penyerahan menjadi utang + buku mutasi | `FIN-DEC-300`, `FIN-DES-091` | Finance — `04-prd-to-mvp.md` bagian 106 |
+| Pembayaran utang jasa medis dengan PPh 21 bukan pegawai | `FIN-DEC-300`, `MF-DEC-020`, `FIN-DEC-304` | Finance |
+| Potongan pajak ber-DPP/tarif, PPh 23/PPh 4(2), koreksi pembalik | `FIN-DEC-296`, `FIN-DEC-297` | Finance |
+
+### 9.3 Epic `MDF-EPIC-J` — Jalur bayar di Medical Fee
+
+| FR | Requirement yang dapat diuji | Disposisi |
+|---|---|---|
+| `FR-MDF-J01` | Persetujuan periode menetapkan `PaymentRoute`, alasan, dan salinan status kepegawaian untuk **setiap** hasil jasa menurut `MDF-DES-024` | `EXTEND` (`MedicalFeePeriodService.ApproveAsync`) |
+| `FR-MDF-J02` | Penyerahan ke Finance hanya dibuat untuk jalur `FINANCE_AP` | `EXTEND` |
+| `FR-MDF-J03` | Penerima tidak ditemukan di HR dijalur `HELD`, tidak pernah ke Finance | `MISSING / NEW` |
+| `FR-MDF-J04` | Alihkan Jasa Pegawai ke Payroll: mode periksa dan mode jalan; hanya `Created`/`Failed` tanpa utang Finance; aman diulang | `MISSING / NEW` |
+| `FR-MDF-J05` | Ringkasan jalur pada periode, kolom jalur pada hasil jasa dan Jasa Saya, nomor run bila sudah masuk Payroll | `EXTEND` |
+
+### 9.4 UAT
+
+| ID | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| `MDF-UAT-J1` | Periode Oktober 2027 berisi dr. Sari (pegawai, profil aktif), dr. Dodi (pegawai, tanpa profil), dr. Budi (mitra) — disetujui | Sari `PAYROLL`, Dodi `HELD`, Budi `FINANCE_AP`; hanya Budi punya penyerahan |
+| `MDF-UAT-J2` | Perawat Rina berstatus mitra hari ini, tetapi riwayat HR menunjukkan pegawai sampai 31 Oktober lalu keluar 15 November; periode Oktober disetujui 20 November | Jalur `PAYROLL` (status per `PeriodEnd`, bukan per hari persetujuan) |
+| `MDF-UAT-J3` *(gagal)* | Penerima dokter yang profil HR-nya terhapus | Jalur `HELD`, alasan "Penerima tidak ditemukan di HR"; tidak ada penyerahan |
+| `MDF-UAT-J4` | 42 penyerahan lama; Periksa Dulu lalu Jalankan | Angka sama pada kedua langkah; 15 ditarik; ulangi Jalankan → 0 ditarik (aman diulang) |
+| `MDF-UAT-J5` *(gagal)* | Satu penyerahan lama milik pegawai sudah diterima Finance sebagai utang | Baris itu "Dilewati"; penyerahan tetap `Acknowledged` |
+| `MDF-UAT-J6` *(gagal)* | Jalankan pengalihan dengan alasan 5 karakter | `400 MDF_REROUTE_REASON_REQUIRED`; tidak ada yang berubah |
+
+### 9.5 Definition of Done slice (bagian Medical Fee)
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | `MDF-UAT-J1`..`J6` lulus di lingkungan uji | Laporan task + tangkapan layar |
+| 2 | Migration `AddMdfServiceFeePaymentRoute` dibuat dan dijalankan pemilik; backfill `HandedOff` terisi | Hasil kueri baca-saja jumlah baris per jalur |
+| 3 | Flag HR `IsActiveEmployment`/`IsPayrollEligible` sudah diperiksa pemilik sebelum migration | Daftar status/tipe beserta flag, ditandatangani pemilik di laporan |
+| 4 | Pengalihan dijalankan **sebelum** intake Finance dinyalakan | Audit `MedicalFee.Handoff.Withdrawn` lebih awal dari utang Finance pertama |
+| 5 | Tidak ada hasil jasa berjalur `PAYROLL`/`HELD` yang punya penyerahan non-`Withdrawn` | Kueri baca-saja = 0 baris |
+
+### 9.6 Urutan pengiriman seluruh slice
+
+| Gelombang | Isi | Modul | Syarat masuk |
+|---|---|---|---|
+| `MVP-J1` | Jalur bayar + pengalihan penyerahan lama | Medical Fee | Persetujuan desain ini; flag HR diperiksa |
+| `MVP-J2` | Penarikan otomatis jasa pegawai ke run; saklar jalur Payroll menyala; komponen `MEDICAL_SERVICE_FEE` kena pajak | Payroll | `MVP-J1` selesai |
+| `MVP-J3` | Intake penyerahan → utang jasa medis + buku mutasi; layar Utang Jasa Medis | Finance | `MVP-J1` dan pengalihan **sudah dijalankan** |
+| `MVP-J4` | Pembayaran utang jasa medis + PPh 21 bukan pegawai; kolom pajak potongan; PPh 23/PPh 4(2); Koreksi Potongan Pajak | Finance | `MVP-J3`; versi Kebijakan PPh memuat formula bukan pegawai |
+| `POST-MVP` | Penanda tahap otomatis; penerima berbadan; mantan pegawai; kode kejadian koreksi potongan bila Accounting meminta terpisah | Semua | Keputusan masing-masing |
+
+`MVP-J2` dan `MVP-J3` boleh berjalan paralel setelah `MVP-J1`.
+
+### 9.7 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `MF-OQ-014` | Jasa pegawai yang tertahan lalu pegawainya keluar sebelum profil payroll dibuat: dibayar lewat jalur apa dan dengan perlakuan pajak apa? | Yasmin (Medical Fee, PIC Pajak) | Tidak — kasus tetap tertahan dan terlihat |
+| `FIN-OQ-151` | Apakah koreksi potongan pajak setelah dibayar membutuhkan kode kejadian akuntansi tersendiri, atau cukup kejadian penyesuaian yang sudah ada? | Accounting (Rizki) | Hanya pengiriman kejadian koreksi oleh worker (`MVP-J4`) |

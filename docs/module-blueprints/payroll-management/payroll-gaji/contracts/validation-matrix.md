@@ -90,3 +90,16 @@ Bukan penolakan permintaan, melainkan galat dan peringatan per pegawai pada hasi
 | 403 | Pengguna tidak punya hak untuk tindakan ini; minta admin mengatur di Akses Role |
 | 404 | Data tidak ditemukan atau sudah dihapus |
 | 409 | Data berbenturan dengan keadaan terbaru (diubah petugas lain, status sudah berubah, atau ada data ganda); petugas memuat ulang |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+| # | Aturan | Lapis | Kode / pesan |
+|---|---|---|---|
+| J.1 | Kandidat ada, komponen `MEDICAL_SERVICE_FEE` tidak aktif / bukan `Earning` / tidak kena pajak | SVC | `422` "Komponen jasa tenaga medis (MEDICAL_SERVICE_FEE) harus aktif, bertipe penghasilan, dan kena pajak sebelum run dihitung." |
+| J.2 | Klaim manual atas jalur `FINANCE_AP` | SVC | Baris ditolak: "Jasa ini dibayar lewat Finance." |
+| J.3 | Klaim atas jasa yang punya penyerahan non-`Withdrawn` | SVC | Baris ditolak (perilaku lama) |
+| J.4 | Satu hasil jasa satu klaim aktif | DB | Indeks unik yang sudah ada |

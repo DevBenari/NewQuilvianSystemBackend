@@ -18,6 +18,8 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
                 table.HasCheckConstraint("CK_MdfServiceFee_Total", "\"FinalAmount\" = \"GrossAmount\" + \"AdjustmentAmount\"");
                 table.HasCheckConstraint("CK_MdfServiceFee_Gross", "\"GrossAmount\" >= 0");
                 table.HasCheckConstraint("CK_MdfServiceFee_Maker", "\"VerifiedBy\" IS NULL OR \"ApprovedBy\" IS NULL OR \"VerifiedBy\" <> \"ApprovedBy\"");
+                // Jalur bayar (MDF-VAL-1.2 9.1, MDF-DES-022): kosong sebelum disetujui, selain itu salah satu dari tiga nilai.
+                table.HasCheckConstraint("CK_MdfServiceFee_PaymentRoute", "\"PaymentRoute\" IS NULL OR \"PaymentRoute\" IN ('FINANCE_AP','PAYROLL','HELD')");
             });
 
             builder.HasKey(x => x.Id);
@@ -31,6 +33,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.FinalAmount).HasPrecision(18, 2).IsRequired().HasDefaultValue(0m);
             builder.Property(x => x.Status).HasMaxLength(30).IsRequired().HasDefaultValue(MdfServiceFeeStatuses.Calculated);
             builder.Property(x => x.CalculatedAt).IsRequired();
+            builder.Property(x => x.PaymentRoute).HasMaxLength(20).IsRequired(false);
+            builder.Property(x => x.PaymentRouteReason).HasMaxLength(300).IsRequired(false);
+            builder.Property(x => x.PaymentRouteDeterminedAt).IsRequired(false);
+            builder.Property(x => x.EmploymentStatusIdAtPeriodEnd).IsRequired(false);
+            builder.Property(x => x.EmploymentTypeIdAtPeriodEnd).IsRequired(false);
             builder.Property(x => x.RowVersion).IsConcurrencyToken();
 
             // FeeNumber unik di antara baris aktif
@@ -46,6 +53,10 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             // Index pencarian penerima dan status
             builder.HasIndex(x => new { x.PayeeType, x.PayeeReferenceId, x.Status });
             builder.HasIndex(x => new { x.PeriodId, x.Status });
+
+            // Penarikan otomatis jasa pegawai ke Payroll Run membaca Approved + PAYROLL/HELD (PAY-DES-002, MDF-DES-022)
+            builder.HasIndex(x => new { x.Status, x.PaymentRoute })
+                .HasDatabaseName("IX_MdfServiceFee_Status_PaymentRoute");
 
             // Relasi ke MdfFeePeriod (Restrict)
             builder.HasOne(x => x.Period)

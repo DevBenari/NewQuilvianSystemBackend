@@ -65,5 +65,19 @@ public sealed class FinMedicalServicePayableConfiguration : IEntityTypeConfigura
 
         entity.HasIndex(x => x.OutstandingAmount)
             .HasDatabaseName("IX_FinMedicalServicePayable_Outstanding");
+
+        // BE-FIN-150 (daftar utang jasa medis untuk data besar): urutan bawaan RecognizedAt turun + Id, serta filter
+        // periode dan penerima, dilayani index partial tanpa memindai seluruh tabel. Dibuat migration BE-FIN-149.
+        entity.HasIndex(x => new { x.RecognizedAt, x.Id })
+            .HasFilter("\"IsDelete\" = false")
+            .HasDatabaseName("IX_FinMedicalServicePayable_RecognizedAt_Id");
+
+        entity.HasIndex(x => new { x.PeriodCode, x.RecognizedAt })
+            .HasFilter("\"IsDelete\" = false")
+            .HasDatabaseName("IX_FinMedicalServicePayable_PeriodCode_RecognizedAt");
+
+        entity.HasIndex(x => new { x.PayeeReferenceId, x.RecognizedAt })
+            .HasFilter("\"IsDelete\" = false")
+            .HasDatabaseName("IX_FinMedicalServicePayable_PayeeReferenceId_RecognizedAt");
     }
 }
