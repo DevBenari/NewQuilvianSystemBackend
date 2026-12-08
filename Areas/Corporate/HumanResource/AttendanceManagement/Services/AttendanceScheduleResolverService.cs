@@ -587,7 +587,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     !x.IsCancel &&
                     x.StartDate < nextDate &&
                     x.EndDate >= date &&
-                    (x.HospitalSiteId == hospitalSiteId || x.HospitalSiteId == null))
+                    // Jadwal tanpa rumah sakit (mis. shift hasil Terapkan Pola roster) dulu hanya cocok dengan
+                    // kalender tanpa rumah sakit, sehingga kalender RS dan hari liburnya tidak pernah terbaca.
+                    // Kini jadwal semacam itu memakai kalender default (urutan di bawah) — PLAN-REPAIR-024 putaran 5.
+                    (!hospitalSiteId.HasValue || x.HospitalSiteId == hospitalSiteId || x.HospitalSiteId == null))
                 .ToListAsync(cancellationToken);
 
             var calendar = calendars

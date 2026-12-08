@@ -25,7 +25,7 @@ basis_source_frontend: "f96b101df257380831ec5a5dc2b06dfbe5761ad1 (QuilvianDevV2)
 | `FIX-HRD-024-08` | `ISS-HRD-024-08` | Sediakan akun klinis non-admin berdasarkan jabatan sah dan uji lima menu | Hak akses + testing | 1 | — | ⛔ TERBLOKIR — menunggu K-06 | — |
 | `FIX-HRD-024-09` | `ISS-HRD-024-09` | Putuskan scope COB; repair keamanan sebelum aktivasi | BE + FE + produk | 2 | — | ⛔ TERBLOKIR — menunggu K-07 | — |
 
-**Ringkasan (diperbarui 8 Desember 2026, putaran 4): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Jadwal default 27 pegawai non-shift sudah terbit (§12); roster 36 pegawai shift tetap tugas Kepala Ruangan.**
+**Ringkasan (diperbarui 8 Desember 2026, putaran 4): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Jadwal default 27 pegawai non-shift sudah terbit (§12); libur nasional 2026–2027 terisi dan terbaca jadwal roster (§13); roster 36 pegawai shift tetap tugas Kepala Ruangan.**
 
 ## 2. Solusi terpilih per temuan
 
@@ -293,6 +293,7 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | 2026-12-07 | Putaran 2: verifikasi `FIX-02`, implementasi source `FIX-01`, `FIX-03` (akar kode baru), `FIX-07`; uji ulang di bagian 10 | Claude — `quilvian-plan-repair` |
 | 2026-12-07 | Putaran 3: keputusan K-01–K-05 diambil pengguna (opsi rekomendasi); fitur Buka Periode Hak Cuti, akun sistem penjadwal, perbaikan simpan siklus kinerja, pengaman akrual AnnualGrant; data cuti/unit/siklus/pelatihan diisi lewat API; uji ulang di bagian 11 | Claude — `quilvian-plan-repair` |
 | 2026-12-08 | Putaran 4: jadwal default non-shift lewat alur roster resmi (7 periode departemen, terbit); bug Terapkan Pola (DateTime Kind=Unspecified) diperbaiki; uji ulang di bagian 12 | Claude — `quilvian-plan-repair` |
+| 2026-12-08 | Putaran 5: libur nasional 2026 (17) & 2027 (18) diisi lewat API + kalender 2027; resolver memakai kalender default untuk jadwal tanpa rumah sakit; uji ulang di bagian 13 | Claude — `quilvian-plan-repair` |
 
 ## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
 
@@ -459,7 +460,41 @@ Uji browser tidak dijalankan pada putaran ini karena dev server frontend `:3000`
 
 ### 12.4 Sisa
 
-- **Hari libur nasional belum diisi**: Kalender Kerja Utama MMC Hospital 2026 berisi 0 hari libur, dan kalender 2027 belum ada. Akibatnya 25 Des 2026 dan 1 Jan 2027 terjadwal sebagai hari kerja kantor. Bagian SDM perlu mengisi libur nasional/cuti bersama (SKB 3 Menteri) dan membuat kalender 2027; cuti otomatis mengecualikan hari libur setelah terisi.
+- ~~Hari libur nasional belum diisi~~ — selesai di putaran 5 (§13).
 - Roster pegawai shift (Keperawatan, Medis, Penunjang Medis, Farmasi) — diterbitkan Kepala Ruangan; Novi belum bisa menghitung hari cuti sampai rosternya terbit.
 - `ScheduleChangeService` (baris ±1109–1113) menandai jam dinas sebagai UTC tanpa konversi zona (selisih 7 jam) — temuan baru, belum diubah.
 - Draf `ROST-202612-0001` dapat diabaikan.
+
+## 13. Putaran 5 — Hari libur nasional di Kalender Kerja (8 Desember 2026)
+
+Pemicu: permintaan pengguna 8 Desember 2026 "tolong isi juga hari libur nasional di kalender kerja" dan agar agen sendiri menyalakan frontend `:3000` (`next dev`) dan backend `:7184` (`%TEMP%\qbe-ess-1208b`) untuk pengujian.
+
+### 13.1 Register putaran 5
+
+| No | Masalah | Penyebab | Perbaikan | Status |
+| --- | --- | --- | --- | :---: |
+| H1 | Kalender Kerja 2026 berisi 0 hari libur; kalender 2027 belum ada | Data | Kalender "Kalender Kerja Utama MMC Hospital 2027" (`WCL-RSMMC-00001`, RS utama, default, Asia/Jakarta) + libur nasional kode `LN-YYYYMMDD`: 17 tanggal 2026 di `WCL-RSMMC-00002` dan 18 tanggal 2027 | ✅ |
+| H2 | Libur sudah terisi tetapi cuti 24–28 Des tetap 3 hari dan 25 Des tidak tertandai libur | **Bug**: `AttendanceScheduleResolverService.ResolveTimeZoneForSiteAsync` hanya memakai kalender yang rumah sakitnya cocok atau kalender tanpa rumah sakit; shift hasil Terapkan Pola tidak membawa `HospitalSiteId`, sehingga kalender RS (dan liburnya) tidak pernah terbaca | Jadwal tanpa rumah sakit kini memilih kalender default (urutan: RS cocok → default → tahun sama → mulai terbaru) | ✅ |
+
+Sumber data: SKB 3 Menteri (Menag, Menaker, MenPANRB) — 2026: No. 1497/2025, 2/2025, 5/2025; 2027: No. 1205/2026, 3/2026, 2/2026 — dibaca dari setneg.go.id dan diverifikasi ulang secara independen oleh sesi fork (35/35 tanggal & nama cocok). Isra Mikraj 2027 memang dua kali (5 Jan & 26 Des). **Cuti bersama (8 hari/tahun) sengaja tidak diisi**: bagi RS swasta bersifat pilihan dan umumnya memotong cuti tahunan — menunggu keputusan pengguna. Kalender 2026 berakhir 2027-01-01 (tumpang-tindih satu hari dengan 2027) — aman karena resolver mengutamakan kalender dengan tahun yang sama. Skrip: `QuilvianSystemFrontendDev/test-with-agy/scripts/ess-1208-30-libur-nasional.mjs` (idempoten).
+
+### 13.2 Uji ulang
+
+| No | Pemeriksaan | Sebelum perbaikan resolver | Sesudah (`qbe-ess-1208b`) |
+| ---: | --- | --- | --- |
+| 1 | Isi libur + jalan ulang | 17 + 18 ditambahkan; ulang 0 (idempoten) | — |
+| 2 | API Yudha `CUTI-13` Cuti Tahunan 24–28 Des | 3 hari, libur dikecualikan 0 — **FAIL** | **PASS** — 2 hari, libur 1 + libur mingguan 2 |
+| 3 | API Yudha `CUTI-14` 31 Des 2026 – 4 Jan 2027 | 3 hari — **FAIL** | **PASS** — 2 hari (Tahun Baru 2027 dari kalender 2027) |
+| 4 | API Yudha `JDW-02` Jadwal Saya 25 Des | `isHoliday=false` — **FAIL** | **PASS** — "Kelahiran Yesus Kristus (Natal)" |
+| 5 | API Yudha lainnya (`YUD-00`, `JDW-01`, `CUTI-11/12`, `PRES-11`) | PASS | **PASS** (total 8/8) |
+| 6 | Browser Yudha: Ajukan Cuti Cuti Tahunan 24–28 Des | — | **PASS** — Durasi 2 Hari, Hari Libur Dikecualikan 3 Hari |
+| 7 | Browser Yudha: Jadwal & Tukar Shift | — | **PASS** — "Jam Kantor" tampil |
+| 8 | Regresi browser Novi (Presensi, Cuti Saya, Ajukan Cuti, Daftar Pelatihan, Evaluasi Kinerja) | — | **PASS 5/5** |
+| 9 | `dotnet build` + QBE Strict `AttendanceScheduleResolverService.cs` | — | **PASS** — 0 error, 0 temuan |
+| 10 | Log backend `[ERR]` | — | **PASS** — 0 |
+
+### 13.3 Sisa
+
+- Keputusan **cuti bersama** (diliburkan & memotong cuti tahunan, atau tidak dipakai) — belum diisi.
+- Kalender 2028 dan seterusnya dibuat Bagian SDM setiap SKB terbit.
+- Roster pegawai shift (Kepala Ruangan) dan temuan `ScheduleChangeService` ±1109 (jam lokal dianggap UTC) tetap terbuka dari §12.4.

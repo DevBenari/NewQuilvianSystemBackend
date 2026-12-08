@@ -105,3 +105,7 @@ Uji ulang akun Novi: API 6/7 PASS (gagal hanya kalkulasi hari cuti karena roster
 ## Pembaruan 8 Desember 2026 — putaran 4 (jadwal default non-shift)
 
 Atas persetujuan pengguna, jadwal default **Senin–Jumat 08.00–17.00, Sabtu–Minggu libur** diterbitkan lewat alur roster resmi untuk 27 pegawai non-shift (Human Resource, Pendaftaran, Finance, Rekam Medis, Teknologi Informasi, Logistik dan Gudang, Direksi), berlaku 14 Des 2026–31 Jan 2027. Bug "Terapkan Pola" roster (HTTP 500) ikut diperbaiki. Uji akun Yudha (HR): jadwal tampil, Cuti Tahunan Senin–Jumat = 5 hari dan Jumat–Senin = 2 hari (akhir pekan tidak dihitung), presensi siap — 5/5 PASS. Sisa: roster pegawai shift oleh Kepala Ruangan, dan **hari libur nasional belum diisi** di Kalender Kerja (25 Des & 1 Jan masih hari kerja). Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 12.
+
+## Pembaruan 8 Desember 2026 — putaran 5 (libur nasional)
+
+Libur nasional 2026 (17 hari) dan 2027 (18 hari) sesuai SKB 3 Menteri diisi di Kalender Kerja (kalender 2027 dibuat). Bug resolver yang membuat jadwal roster tidak membaca kalender RS diperbaiki. Uji akun Yudha: cuti 24–28 Des = 2 hari dan 31 Des–4 Jan = 2 hari (libur nasional + akhir pekan dikecualikan), 25 Des tertandai Natal — API 8/8 dan browser 2/2 PASS; regresi Novi 5/5 PASS. Cuti bersama belum diisi (menunggu keputusan). Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 13.

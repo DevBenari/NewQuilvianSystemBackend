@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.C
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Services;
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -1106,11 +1107,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
             Guid actorUserId,
             DateTime now)
         {
-            var start = DateTime.SpecifyKind(shiftDate.ToDateTime(shift.StartTime), DateTimeKind.Utc);
+            // Jam master shift adalah jam dinding WIB. Dulu jam itu dicap langsung sebagai UTC sehingga jam dinas
+            // hasil Perubahan Jadwal tersimpan 7 jam lebih lambat (08.00 tampil 15.00). Kini dikonversi seperti
+            // jalur roster (RosterPeriodService) — PLAN-REPAIR-024 putaran 6.
+            var start = AppDateTimeHelper.ToUtc(shiftDate.ToDateTime(shift.StartTime));
             var endDate = shift.IsOvernight || shift.EndTime <= shift.StartTime
                 ? shiftDate.AddDays(1)
                 : shiftDate;
-            var end = DateTime.SpecifyKind(endDate.ToDateTime(shift.EndTime), DateTimeKind.Utc);
+            var end = AppDateTimeHelper.ToUtc(endDate.ToDateTime(shift.EndTime));
 
             assignment.WorkScheduleId = shift.WorkScheduleId;
             assignment.ShiftId = shift.Id;
