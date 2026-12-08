@@ -171,3 +171,11 @@ Uji manual: `REQUIRED` — dijalankan pemilik setelah build.
 | Interupsi | `NONE` |
 | Status Git | Task ini: `M` `PayrollRunService.cs` (bersama `PAY-BE-20`), `PayrollRunsController.cs` (bersama `PAY-BE-21`), `PayrollRunDtos.cs`; ditambah laporan dan penandaan roadmap. Perubahan `PAY-BE-14`–`22` yang belum di-commit masih ada. Tidak ada yang di-stage atau di-commit |
 | Langkah berikutnya | Pemilik: build seluruh perubahan `PAY-BE-14`–`23` dan langkah uji tiap laporan. Ini task backend terakhir di roadmap; berikutnya task frontend `PAY-FE-14`–`20` |
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+
+Status task ini **tetap 🟡**. Bagian di atas yang menyebut `dotnet build` `NOT RUN` atau "kode belum dikompilasi" mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini; butir yang masih belum terpenuhi dicatat pada baris Status task ini di `roadmap/backend-roadmap.md`.

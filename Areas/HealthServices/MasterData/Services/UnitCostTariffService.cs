@@ -291,6 +291,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (normalized.Error != null)
                 return Failed(UnitCostTariffOutcome.Invalid, normalized.Error);
 
+            if (normalized.Items.Any(x => x.Deleted))
+                return Failed(UnitCostTariffOutcome.Invalid, "Komponen pada Tarif UC baru tidak dapat berstatus dihapus.");
+
             if (!await ProcedureExistsAsync(procedureId, cancellationToken))
                 return Failed(UnitCostTariffOutcome.Invalid, "Tindakan/Pelayanan yang dipilih tidak ditemukan.");
 
@@ -363,8 +366,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
         /// <summary>
         /// Ubah tindakan/pelayanan, status, dan komponen. Komponen ber-<c>Id</c> diubah, tanpa <c>Id</c> ditambahkan,
-        /// dan yang tidak dikirim tidak tersentuh (tidak ada hapus). Kode, ID, dan Create* tidak tersentuh. Tarif Unit
-        /// Cost dihitung ulang dari seluruh komponen yang aktif sesudah perubahan.
+        /// ber-<c>Id</c> dengan <c>IsDeleted</c> dihapus-lunak, dan yang tidak dikirim tidak tersentuh. Kode, ID, dan
+        /// Create* tidak tersentuh. Tarif Unit Cost dihitung ulang dari seluruh komponen yang tersisa dan aktif, jadi
+        /// menghapus (atau menonaktifkan) komponen mengurangi tarif sebesar tarif komponen itu.
         /// </summary>
         public async Task<UnitCostTariffResult> UpdateAsync(
             Guid id,
@@ -400,9 +404,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             var existingComponents = tariff.Components.Where(x => !x.IsDelete && !x.IsCancel).ToList();
             var now = DateTime.UtcNow;
             var addedComponents = new List<MstUnitCostComponent>();
+            var removedComponents = new List<MstUnitCostComponent>();
 
             foreach (var item in normalized.Items)
             {
+                if (item.Deleted)
+                {
+                    var removed = existingComponents.FirstOrDefault(x => x.Id == item.Id!.Value);
+                    if (removed == null)
+                        return Failed(UnitCostTariffOutcome.Invalid, "Komponen Unit Cost yang dihapus tidak ditemukan pada Tarif UC ini.");
+
+                    removedComponents.Add(removed);
+                    continue;
+                }
+
                 if (item.Id.HasValue)
                 {
                     var component = existingComponents.FirstOrDefault(x => x.Id == item.Id.Value);
@@ -435,7 +450,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 }
             }
 
-            var finalComponents = existingComponents.Concat(addedComponents).ToList();
+            // Komponen yang tersisa sesudah penghapusan; hanya ini yang dihitung dan dicek keunikan namanya.
+            var finalComponents = existingComponents
+                .Where(x => !removedComponents.Contains(x))
+                .Concat(addedComponents)
+                .ToList();
 
             if (finalComponents.Count == 0)
                 return Failed(UnitCostTariffOutcome.Invalid, "Tarif UC minimal memiliki satu komponen Unit Cost.");
@@ -452,8 +471,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 return Failed(UnitCostTariffOutcome.DuplicateComponent,
                     DuplicateComponentMessage(duplicateName.First().UnitCostComponentName));
 
-            foreach (var added in addedComponents)
-                _dbContext.Set<MstUnitCostComponent>().Add(added);
+            foreach (var removed in removedComponents)
+            {
+                removed.IsDelete = true;
+                removed.DeleteDateTime = now;
+                removed.DeleteBy = actorUserId;
+                removed.UpdateDateTime = now;
+                removed.UpdateBy = actorUserId;
+            }
 
             tariff.ProcedureId = procedureId;
             if (request.IsActive.HasValue)
@@ -464,7 +489,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             try
             {
-                await _dbContext.SaveChangesAsync(cancellationToken);
+                if (removedComponents.Count > 0 && addedComponents.Count > 0)
+                {
+                    // Penghapusan disimpan lebih dulu, baru komponen baru: index unik nama (terfilter IsDelete = false) dibaca per
+                    // perintah, sehingga nama komponen yang dihapus dapat langsung dipakai komponen baru pada simpan yang sama.
+                    // Keduanya dalam satu transaksi: gagal di tahap mana pun membatalkan semuanya.
+                    await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+
+                    foreach (var added in addedComponents)
+                        _dbContext.Set<MstUnitCostComponent>().Add(added);
+
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+                else
+                {
+                    foreach (var added in addedComponents)
+                        _dbContext.Set<MstUnitCostComponent>().Add(added);
+
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
             }
             catch (DbUpdateException ex) when (!MasterDataSchemaGuard.IsMissingSchema(ex))
             {
@@ -596,6 +641,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
         /// <summary>
         /// Komponen dari permintaan: dipangkas, divalidasi (nama, tarif tidak negatif dan paling banyak dua desimal), dan
         /// dicek tidak ada nama kembar (tanpa membedakan huruf besar/kecil) maupun Id kembar dalam satu permintaan.
+        /// Komponen yang ditandai dihapus wajib membawa <c>Id</c>; nama dan tarifnya tidak diperiksa dan tidak ikut dicek kembar.
         /// </summary>
         private static NormalizedComponents NormalizeComponents(
             List<UnitCostTariffComponentRequest>? requested,
@@ -613,6 +659,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             foreach (var component in requested)
             {
+                if (component?.IsDeleted == true)
+                {
+                    if (!component.Id.HasValue || component.Id.Value == Guid.Empty)
+                        return NormalizedComponents.Fail("Komponen yang dihapus harus menyertakan id komponen yang sudah tersimpan.");
+
+                    items.Add(new NormalizedComponent(component.Id, string.Empty, 0m, false, true));
+                    continue;
+                }
+
                 var name = NormalizeText(component?.UnitCostComponentName);
                 if (string.IsNullOrWhiteSpace(name))
                     return NormalizedComponents.Fail("Komponen Unit Cost wajib diisi dan tidak boleh hanya spasi.");
@@ -633,10 +688,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 if (decimal.Round(rate.Value, 2) != rate.Value)
                     return NormalizedComponents.Fail($"Tarif komponen \"{name}\" paling banyak dua angka desimal.");
 
-                items.Add(new NormalizedComponent(component.Id == Guid.Empty ? null : component.Id, name, rate.Value, component.IsActive));
+                items.Add(new NormalizedComponent(component.Id == Guid.Empty ? null : component.Id, name, rate.Value, component.IsActive, false));
             }
 
             var duplicateName = items
+                .Where(x => !x.Deleted)
                 .GroupBy(x => x.Name.ToLowerInvariant())
                 .FirstOrDefault(g => g.Count() > 1);
             if (duplicateName != null)
@@ -867,7 +923,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             public DateTime? UpdateDateTime { get; set; }
         }
 
-        private sealed record NormalizedComponent(Guid? Id, string Name, decimal Rate, bool IsActive);
+        private sealed record NormalizedComponent(Guid? Id, string Name, decimal Rate, bool IsActive, bool Deleted);
 
         private sealed record NormalizedComponents(List<NormalizedComponent> Items, string? Error)
         {
