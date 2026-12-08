@@ -20,6 +20,15 @@ Approval            : Planning redesign lengkap disetujui user
 
 ---
 
+## MODE EKSEKUSI — LANGSUNG IMPLEMENTASI (WAJIB)
+
+- Planning sudah disetujui. Langsung lakukan implementasi pada source code frontend di worktree yang sah, tanpa menjalankan Skills, workflow Skills, atau sub-agent berbasis Skills. Gunakan dokumen ini sebagai instruksi implementasi mandiri.
+- Jangan mengulang tahap planning, membuat prompter baru, atau meminta persetujuan ulang untuk scope yang sudah disetujui. Pemeriksaan source code dan kontrak API tetap wajib sebagai bagian dari implementasi langsung, bukan sebagai tahap approval terpisah.
+- Kerjakan seluruh task frontend yang didukung source dan kontrak existing. Jika ada blocker nyata, dokumentasikan dan lanjutkan bagian independen yang aman. Jangan mengubah backend, melakukan backend build/test/migration, atau mengabaikan aturan keamanan workspace.
+- Setelah coding, lakukan verifikasi frontend sesuai bagian 11 dan laporkan hasil aktual. Jangan berhenti hanya pada rekomendasi atau contoh kode.
+
+---
+
 ## 1. ROLE DAN TUJUAN TASK
 
 Bertindak sebagai Senior Frontend Engineer dan UI/UX Engineer untuk sistem informasi rumah sakit Quilvian V2. Implementasikan redesign halaman **Beranda Layanan Saya** agar menjadi dashboard personal pegawai yang modern, profesional, menarik, informatif, ringkas, responsif, dan mudah digunakan.
@@ -44,7 +53,7 @@ Jangan mengembalikan akses cepat ke area atas atau menggunakan kumpulan card ver
 
 Sebelum coding:
 
-- Baca instruksi engineering yang berlaku dalam repository/workspace (misalnya AGENTS.md dan skill/rules project yang tersedia). Ikuti arsitektur, convention, dan base component Quilvian.
+- Baca source code terkait langsung dan ikuti arsitektur, convention, serta base component Quilvian. Jangan memanggil, menjalankan, atau mendelegasikan task melalui Skills maupun sub-agent berbasis Skills.
 - Periksa branch, HEAD SHA, dan status worktree aktual. Bandingkan dengan snapshot di atas jika terdapat perubahan terbaru. Pertahankan perubahan existing yang tidak terkait task ini.
 - Telusuri route, view, component, CSS, state, permission, API client, DTO, dan service terkait. Jangan melakukan perubahan hanya berdasarkan screenshot atau mockup.
 - Backend merupakan referensi kontrak data. Jangan melakukan perubahan backend dalam task ini. Jika kontrak nyata tidak mendukung suatu visualisasi, laporkan dan gunakan representasi aman yang tersedia.
@@ -514,4 +523,4 @@ Jangan menyatakan task selesai sempurna apabila ada AC yang belum terverifikasi.
 
 Halaman Beranda Layanan Saya terlihat seperti dashboard ESS profesional: identitas personal, KPI ringkas, status kerja hari ini, grafik dengan data aktual, riwayat permohonan yang mudah dipahami, dan akses layanan terorganisasi dalam **Compact Accordion di bagian paling bawah**. Pegawai dapat melakukan navigasi dengan cepat tanpa harus melihat seluruh daftar menu secara terus-menerus. Desain, keamanan dan proses bisnis Quilvian V2 tetap konsisten.
 
-**Mulai implementasi frontend sesuai urutan task di atas. Jangan mendesain ulang planning yang telah disetujui tanpa alasan teknis yang dibuktikan dan dilaporkan.**
+**Mulai sekarang: baca source code secara langsung, edit file frontend, dan selesaikan implementasi sesuai urutan task di atas tanpa menggunakan Skills atau meminta approval ulang. Jangan berhenti pada planning atau rekomendasi. Jangan mendesain ulang planning yang telah disetujui tanpa alasan teknis yang dibuktikan dan dilaporkan.**
