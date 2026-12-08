@@ -1222,9 +1222,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             daily.IsAbsent = false;
             daily.IsLate = daily.LateMinutes > 0;
             daily.IsEarlyLeave = daily.EarlyLeaveMinutes > 0;
+            // PLAN-REPAIR-026 M1: tanpa jadwal dan tanpa tap tidak ada punch yang "diharapkan", jadi bukan punch belum
+            // lengkap. Dulu baris ini bernilai true sehingga hari tanpa jadwal & tanpa tap jatuh ke IncompletePunch
+            // ("Hanya tercatat 1 tap") dan memicu banner koreksi palsu di Presensi Saya.
             daily.HasMissingPunch =
-                (policy.RequireCheckIn && punch.FirstCheckIn == null) ||
-                (policy.RequireCheckOut && punch.LastCheckOut == null);
+                (daily.IsPresent || schedule.IsResolved) &&
+                ((policy.RequireCheckIn && punch.FirstCheckIn == null) ||
+                 (policy.RequireCheckOut && punch.LastCheckOut == null));
             daily.IsBusinessTrip = schedule.AdditionalAssignments.Any(x =>
                 string.Equals(x.AssignmentType, "BusinessTrip", StringComparison.OrdinalIgnoreCase));
             daily.IsRemoteAttendance = schedule.AdditionalAssignments.Any(x =>
@@ -1264,8 +1268,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             {
                 daily.AttendanceStatus = AttendanceValueConstants.AttendanceStatus.OnDuty;
             }
-            else if (daily.HasMissingPunch)
+            else if (daily.HasMissingPunch && daily.IsPresent)
             {
+                // Belum Lengkap = ada tap tetapi pasangannya tidak ada (HRD-DEC-106). Tanpa tap sama sekali dan tanpa
+                // jadwal, status tetap Unprocessed (cabang terakhir) sampai jadwal tersedia (PLAN-REPAIR-026 M1).
                 daily.AttendanceStatus = AttendanceValueConstants.AttendanceStatus.IncompletePunch;
                 daily.IncompletePunchReason = "Hanya tercatat 1 tap (tap masuk/keluar tidak lengkap per HRD-DEC-106)";
             }

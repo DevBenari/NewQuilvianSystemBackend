@@ -238,4 +238,35 @@ public sealed class AttendanceStatusTests : IDisposable
         Assert.True(dSari.IsHoliday);   // tanda libur tetap tercatat
         Assert.Equal(S.NoScan, dSari.AttendanceStatus);
     }
+
+    // PLAN-REPAIR-026 M1: tanpa jadwal & tanpa tap → Unprocessed, bukan IncompletePunch ("Hanya tercatat 1 tap").
+    // Dengan 1 tap tanpa jadwal → tetap IncompletePunch (pasangannya memang tidak ada).
+    [Fact]
+    public async Task Tanpa_jadwal_dan_tanpa_tap_bukan_rekap_belum_lengkap()
+    {
+        var kemarin = TanggalWib(DateTime.UtcNow.AddDays(-1));
+        var dodi = Pegawai("DodiTanpaJadwal");
+        var dKosong = await ProsesTanpaJadwal(dodi, kemarin);
+        Assert.Equal(AttendanceValueConstants.ScheduleSource.Unresolved, dKosong.ScheduleSource);
+        Assert.Equal(S.Unprocessed, dKosong.AttendanceStatus);
+        Assert.False(dKosong.HasMissingPunch);
+        Assert.Null(dKosong.IncompletePunchReason);
+
+        var eka = Pegawai("EkaTanpaJadwal");
+        Scan(eka, Wib(kemarin, 16, 3));
+        var dSatuTap = await ProsesTanpaJadwal(eka, kemarin);
+        Assert.Equal(S.IncompletePunch, dSatuTap.AttendanceStatus);
+        Assert.True(dSatuTap.HasMissingPunch);
+    }
+
+    // Jadwal yang tidak terselesaikan membuat ProcessingStatus=Error (Success=false), jadi tidak lewat Proses().
+    private async Task<HrdAttendanceDaily> ProsesTanpaJadwal(Guid pegawai, DateOnly tanggal)
+    {
+        var ctx = _db.CreateContext();
+        var setelan = new AttendanceSettingService(ctx, NullLogger<AttendanceSettingService>.Instance);
+        var svc = new AttendanceProcessingService(ctx, new AttendanceScheduleResolverService(ctx, setelan), setelan);
+        await svc.ProcessSingleAsync(new ProcessAttendanceSingleRequest { WorkforceProfileId = pegawai, WorkDate = tanggal, ForceReprocess = true }, _aktor);
+        using var baca = _db.CreateContext();
+        return baca.HrdAttendanceDailies.AsNoTracking().Single(d => d.WorkforceProfileId == pegawai && d.AttendanceDate == tanggal);
+    }
 }
