@@ -113489,6 +113489,9 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<Guid?>("ProcedureId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("ProfitPercentage")
+                        .HasColumnType("numeric(7,2)");
+
                     b.Property<Guid?>("ServiceUnitId")
                         .HasColumnType("uuid");
 
@@ -113550,7 +113553,10 @@ namespace QuilvianSystemBackend.Migrations
 
                     b.HasIndex("TariffCategoryId", "PatientClassId", "IsActive", "IsDelete");
 
-                    b.ToTable("MstTariff", "public");
+                    b.ToTable("MstTariff", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MstTariff_ProfitPercentage_NonNegative", "\"ProfitPercentage\" IS NULL OR \"ProfitPercentage\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstTariffCategory", b =>

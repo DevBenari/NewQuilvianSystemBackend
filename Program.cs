@@ -1057,6 +1057,8 @@ try
     builder.Services.AddScoped<ManufacturerService>();
     // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
     builder.Services.AddScoped<UnitCostTariffService>();
+    // Harga tarif tindakan terhadap Unit Cost: Unit Cost + persentase keuntungan = tarif minimum (dipakai TariffController).
+    builder.Services.AddScoped<TariffPricingService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();

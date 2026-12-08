@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Servi
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
+using QuilvianSystemBackend.Areas.HealthServices.MasterData.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
@@ -42,15 +43,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         private readonly ApplicationDbContext _dbContext;
         private readonly LoggerService _loggerService;
         private readonly BillingAmbulanceTariffService _ambulanceTariffService;
+        private readonly TariffPricingService _pricingService;
 
         public TariffController(
             ApplicationDbContext dbContext,
             LoggerService loggerService,
-            BillingAmbulanceTariffService ambulanceTariffService)
+            BillingAmbulanceTariffService ambulanceTariffService,
+            TariffPricingService pricingService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
             _ambulanceTariffService = ambulanceTariffService;
+            _pricingService = pricingService;
         }
 
         // Tarif Ambulans: enam slot tarif tetap (AMB-*) pada kategori AMBULANCE. Kode AMB-* tidak dapat dibuat lewat
@@ -314,13 +318,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             var actorNames = await GetActorNameMapAsync(entities.Select(x => x.CreateBy));
             var now = DateTime.UtcNow;
 
+            var items = entities.Select(x => MapResponse(x, actorNames, now)).ToList();
+
+            // Penanda status Unit Cost per baris: satu kueri untuk seluruh halaman, tanpa mengubah data tarif.
+            await _pricingService.ApplyListIndicatorsAsync(items);
+
             var result = new ResponseTariffPagedResult
             {
                 PageNumber = pageNumber,
                 PageSize = pageSize,
                 TotalData = totalData,
                 TotalPage = (int)Math.Ceiling(totalData / (double)pageSize),
-                Items = entities.Select(x => MapResponse(x, actorNames, now)).ToList()
+                Items = items
             };
 
             return Ok(ApiResponse<ResponseTariffPagedResult>.Ok(
@@ -418,9 +427,55 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             var actorNames = await GetActorNameMapAsync(new[] { entity.CreateBy, entity.UpdateBy });
             var result = MapDetailResponse(entity, actorNames, DateTime.UtcNow);
 
+            // Perhitungan tersimpan dibandingkan dengan Unit Cost saat ini; tidak mengubah data tarif.
+            result.Pricing = await _pricingService.DescribeAsync(entity);
+            if (result.Pricing != null)
+            {
+                result.UnitCostMappingStatus = result.Pricing.MappingStatus;
+                result.UnitCostAmount = result.Pricing.UnitCostAmount;
+                result.MinimumTariff = result.Pricing.MinimumTariff;
+                result.PricingReviewStatus = result.Pricing.ReviewStatus;
+            }
+            else
+            {
+                result.PricingReviewStatus = TariffPricingReviewStatuses.NotApplicable;
+            }
+
             return Ok(ApiResponse<TariffDetailResponse>.Ok(
                 result,
                 "Detail tariff berhasil diambil."
+            ));
+        }
+
+        /// <summary>
+        /// Pratinjau baca-saja untuk form tarif: status mapping Unit Cost tindakan, Tarif Unit Cost, nominal keuntungan,
+        /// tarif minimum, dan apakah harga usulan di bawah minimum. Tidak menyimpan apa pun. Angka dihitung backend dengan
+        /// aturan yang sama dengan penyimpanan (<see cref="TariffPricingService"/>).
+        /// </summary>
+        [HttpGet("pricing-preview")]
+        [ProducesResponseType(typeof(ApiResponse<TariffPricingResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("Read", "Read Tariff Pricing Preview", Description = "Melihat pratinjau harga tarif tindakan terhadap Unit Cost", AccessType = AccessTypes.Read, SortOrder = 11)]
+        [AccessPermission("Tariff", "Read")]
+        public async Task<IActionResult> GetPricingPreview(
+            [FromQuery] Guid procedureId,
+            [FromQuery] decimal? profitPercentage,
+            [FromQuery] decimal? normalPrice,
+            CancellationToken cancellationToken)
+        {
+            if (procedureId == Guid.Empty)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Tindakan wajib dipilih untuk melihat pratinjau harga."
+                ));
+            }
+
+            var result = await _pricingService.PreviewAsync(procedureId, profitPercentage, normalPrice, cancellationToken);
+
+            return Ok(ApiResponse<TariffPricingResponse>.Ok(
+                result,
+                "Pratinjau harga tarif berhasil diambil."
             ));
         }
 
@@ -444,6 +499,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             var actorUserId = GetCurrentUserId();
 
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            // Aturan harga minimum terhadap Unit Cost, di dalam transaksi yang sama dengan penyimpanan: baris Tarif UC
+            // dikunci FOR SHARE sehingga perubahan Unit Cost tidak menyelip di antara pemeriksaan dan penyimpanan.
+            var createProcedureId = NormalizeNullableGuid(request.ProcedureId);
+            var (createPricing, createViolation) = await _pricingService.CheckAsync(
+                createProcedureId,
+                request.ProfitPercentage,
+                request.NormalPrice,
+                enforceMinimum: true,
+                lockMapping: true);
+
+            if (createViolation != null)
+            {
+                await transaction.RollbackAsync();
+                return await PricingRejectedAsync("Tariff.CreateTariff", createViolation, createPricing);
+            }
 
             var entity = new MstTariff
             {
@@ -472,6 +543,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsNeedDoctor = request.IsNeedDoctor,
                 IsNeedApproval = request.IsNeedApproval,
                 NormalPrice = request.NormalPrice,
+                // Harga normal tetap isian pengguna; persentase hanya dicatat untuk tarif tindakan.
+                ProfitPercentage = createProcedureId.HasValue ? request.ProfitPercentage : null,
                 EffectiveStartDate = request.EffectiveStartDate,
                 EffectiveEndDate = request.EffectiveEndDate,
                 IsTaxable = request.IsTaxable,
@@ -534,12 +607,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
 
+            // Aturan harga minimum terhadap Unit Cost untuk keadaan tarif SESUDAH perubahan (termasuk bila tindakan diganti),
+            // di dalam transaksi yang sama dengan penyimpanan; baris Tarif UC dikunci FOR SHARE. Tarif yang akan nonaktif
+            // tidak sedang dipakai, jadi hanya bentuk persentasenya yang diperiksa. Persentase kosong pada permintaan berarti
+            // nilai tersimpan dipertahankan (klien lama aman); tarif tanpa tindakan tidak menyimpan persentase.
+            var updateProcedureId = NormalizeNullableGuid(request.ProcedureId);
+            var effectivePercentage = updateProcedureId.HasValue
+                ? request.ProfitPercentage ?? entity.ProfitPercentage
+                : null;
+
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            var (updatePricing, updateViolation) = await _pricingService.CheckAsync(
+                updateProcedureId,
+                updateProcedureId.HasValue ? effectivePercentage : request.ProfitPercentage,
+                request.NormalPrice,
+                enforceMinimum: request.IsActive,
+                lockMapping: true);
+
+            if (updateViolation != null)
+            {
+                await transaction.RollbackAsync();
+                return await PricingRejectedAsync("Tariff.UpdateTariff", updateViolation, updatePricing);
+            }
+
             entity.TariffName = request.TariffName.Trim();
             entity.TariffCategoryId = request.TariffCategoryId;
             entity.ServiceUnitId = NormalizeNullableGuid(request.ServiceUnitId);
             entity.ClinicId = NormalizeNullableGuid(request.ClinicId);
             entity.PatientClassId = NormalizeNullableGuid(request.PatientClassId);
-            entity.ProcedureId = NormalizeNullableGuid(request.ProcedureId);
+            entity.ProcedureId = updateProcedureId;
+            entity.ProfitPercentage = effectivePercentage;
             entity.DrugId = NormalizeNullableGuid(request.DrugId);
             // BE-RWI-172 / RWI-DEC-193: klien lama yang tidak mengirim empat isian baru tidak
             // boleh mengubah nilainya; isian kosong berarti nilai lama dipertahankan.
@@ -572,6 +670,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.UpdateBy = actorUserId;
 
             await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var response = new TariffUpdateResponse
             {
@@ -589,6 +688,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ClinicId = entity.ClinicId,
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
+                ProfitPercentage = entity.ProfitPercentage,
                 IsActive = entity.IsActive
             };
 
@@ -616,11 +716,32 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ));
             }
 
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            // Mengaktifkan kembali tarif nonaktif = harganya kembali dipakai, jadi aturan harga minimum terhadap Unit Cost
+            // berlaku (Unit Cost bisa saja naik selama tarif nonaktif). Menonaktifkan tidak pernah diblokir.
+            if (request.IsActive && !entity.IsActive)
+            {
+                var (statusPricing, statusViolation) = await _pricingService.CheckAsync(
+                    entity.ProcedureId,
+                    entity.ProfitPercentage,
+                    entity.NormalPrice,
+                    enforceMinimum: true,
+                    lockMapping: true);
+
+                if (statusViolation != null)
+                {
+                    await transaction.RollbackAsync();
+                    return await PricingRejectedAsync("Tariff.UpdateTariffStatus", statusViolation, statusPricing);
+                }
+            }
+
             entity.IsActive = request.IsActive;
             entity.UpdateDateTime = DateTime.UtcNow;
             entity.UpdateBy = GetCurrentUserId();
 
             await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var response = new TariffUpdateResponse
             {
@@ -638,6 +759,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ClinicId = entity.ClinicId,
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
+                ProfitPercentage = entity.ProfitPercentage,
                 IsActive = entity.IsActive
             };
 
@@ -1012,6 +1134,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             return (true, null);
         }
 
+        /// <summary>
+        /// Respons 400 terstruktur saat harga tarif ditolak aturan Unit Cost: pesan Indonesia di <c>message</c>, dan di
+        /// <c>errors</c> kode galat, isian yang salah, Unit Cost, persentase, tarif minimum, serta harga usulan.
+        /// </summary>
+        private async Task<IActionResult> PricingRejectedAsync(
+            string action,
+            TariffPricingViolation violation,
+            TariffPricingResponse? evaluation)
+        {
+            var error = TariffPricingService.ToErrorResponse(violation, evaluation);
+
+            await _loggerService.WarningAsync(
+                LogCategory,
+                action,
+                "Harga tariff ditolak oleh aturan Unit Cost.",
+                error
+            );
+
+            return BadRequest(ApiResponse<object>.Fail(
+                StatusCodes.Status400BadRequest,
+                violation.Message,
+                error
+            ));
+        }
+
         private async Task<string> GenerateTariffCodeAsync()
         {
             var existingCodes = await _dbContext.Set<MstTariff>()
@@ -1209,6 +1356,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 new() { Name = "externalClassCode", Label = "Kode kelas eksternal", Section = "Integration", InputType = "text", MaxLength = 50, SortOrder = 10 },
                 new() { Name = "providerName", Label = "Provider", Section = "Integration", InputType = "text", MaxLength = 100, SortOrder = 11 },
                 new() { Name = "normalPrice", Label = "Harga normal", Section = "Price", InputType = "number", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", Example = "150000", SortOrder = 12 },
+                new() { Name = "profitPercentage", Label = "Persentase keuntungan (%)", Section = "Price", InputType = "number", Description = "Markup di atas Unit Cost (bukan margin). Wajib bila tindakan memiliki Tarif UC aktif: harga normal minimal Unit Cost + Unit Cost x persentase / 100. Kosongkan untuk tarif non-tindakan atau tindakan tanpa mapping Unit Cost.", Example = "25", SortOrder = 34 },
                 new() { Name = "memberPrice", Label = "Harga member", Section = "Price", InputType = "number", SortOrder = 13 },
                 new() { Name = "insurancePrice", Label = "Harga insurance", Section = "Price", InputType = "number", SortOrder = 14 },
                 new() { Name = "companyPrice", Label = "Harga company", Section = "Price", InputType = "number", SortOrder = 15 },
@@ -1305,6 +1453,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsNeedDoctor = entity.IsNeedDoctor,
                 IsNeedApproval = entity.IsNeedApproval,
                 NormalPrice = entity.NormalPrice,
+                ProfitPercentage = entity.ProfitPercentage,
                 EffectiveStartDate = entity.EffectiveStartDate,
                 EffectiveEndDate = entity.EffectiveEndDate,
                 IsTaxable = entity.IsTaxable,
@@ -1370,6 +1519,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             response.IsNeedDoctor = baseResponse.IsNeedDoctor;
             response.IsNeedApproval = baseResponse.IsNeedApproval;
             response.NormalPrice = baseResponse.NormalPrice;
+            response.ProfitPercentage = baseResponse.ProfitPercentage;
             response.EffectiveStartDate = baseResponse.EffectiveStartDate;
             response.EffectiveEndDate = baseResponse.EffectiveEndDate;
             response.IsTaxable = baseResponse.IsTaxable;
@@ -1428,6 +1578,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ClinicId = entity.ClinicId,
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
+                ProfitPercentage = entity.ProfitPercentage,
                 IsActive = entity.IsActive
             };
         }
