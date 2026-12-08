@@ -109,3 +109,7 @@ Atas persetujuan pengguna, jadwal default **Senin–Jumat 08.00–17.00, Sabtu�
 ## Pembaruan 8 Desember 2026 — putaran 5 (libur nasional)
 
 Libur nasional 2026 (17 hari) dan 2027 (18 hari) sesuai SKB 3 Menteri diisi di Kalender Kerja (kalender 2027 dibuat). Bug resolver yang membuat jadwal roster tidak membaca kalender RS diperbaiki. Uji akun Yudha: cuti 24–28 Des = 2 hari dan 31 Des–4 Jan = 2 hari (libur nasional + akhir pekan dikecualikan), 25 Des tertandai Natal — API 8/8 dan browser 2/2 PASS; regresi Novi 5/5 PASS. Cuti bersama belum diisi (menunggu keputusan). Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 13.
+
+## Pembaruan 8 Desember 2026 — putaran 6 (jam dinas Perubahan Jadwal)
+
+Jam dinas hasil pengajuan Perubahan Shift yang diterapkan tidak lagi meleset 7 jam (dulu shift 08.00 tersimpan sebagai 15.00 WIB). Jalur roster sudah benar sejak awal; hanya penerapan Perubahan Jadwal yang keliru, dan belum ada data DB dev yang terdampak. Uji unit baru + 44/44 uji penjadwalan PASS, QBE PASS, regresi API Yudha 8/8 PASS. Rincian: [`PLAN-REPAIR-024`](../../../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md) bagian 14.

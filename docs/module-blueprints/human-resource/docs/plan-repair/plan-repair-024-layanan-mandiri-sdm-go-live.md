@@ -25,7 +25,7 @@ basis_source_frontend: "f96b101df257380831ec5a5dc2b06dfbe5761ad1 (QuilvianDevV2)
 | `FIX-HRD-024-08` | `ISS-HRD-024-08` | Sediakan akun klinis non-admin berdasarkan jabatan sah dan uji lima menu | Hak akses + testing | 1 | — | ⛔ TERBLOKIR — menunggu K-06 | — |
 | `FIX-HRD-024-09` | `ISS-HRD-024-09` | Putuskan scope COB; repair keamanan sebelum aktivasi | BE + FE + produk | 2 | — | ⛔ TERBLOKIR — menunggu K-07 | — |
 
-**Ringkasan (diperbarui 8 Desember 2026, putaran 4): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Jadwal default 27 pegawai non-shift sudah terbit (§12); libur nasional 2026–2027 terisi dan terbaca jadwal roster (§13); roster 36 pegawai shift tetap tugas Kepala Ruangan.**
+**Ringkasan (diperbarui 8 Desember 2026, putaran 4): 7 dari 9 perbaikan selesai (`FIX-01`–`07`); 2 menunggu keputusan pemilik (`FIX-08` akun klinis, `FIX-09` COB). Jadwal default 27 pegawai non-shift sudah terbit (§12); libur nasional 2026–2027 terisi dan terbaca jadwal roster (§13); jam dinas hasil Perubahan Jadwal tidak lagi meleset 7 jam (§14); roster 36 pegawai shift tetap tugas Kepala Ruangan.**
 
 ## 2. Solusi terpilih per temuan
 
@@ -294,6 +294,7 @@ Tidak ada perubahan desain untuk `FIX-HRD-024-02` dan `FIX-HRD-024-07`; keduanya
 | 2026-12-07 | Putaran 3: keputusan K-01–K-05 diambil pengguna (opsi rekomendasi); fitur Buka Periode Hak Cuti, akun sistem penjadwal, perbaikan simpan siklus kinerja, pengaman akrual AnnualGrant; data cuti/unit/siklus/pelatihan diisi lewat API; uji ulang di bagian 11 | Claude — `quilvian-plan-repair` |
 | 2026-12-08 | Putaran 4: jadwal default non-shift lewat alur roster resmi (7 periode departemen, terbit); bug Terapkan Pola (DateTime Kind=Unspecified) diperbaiki; uji ulang di bagian 12 | Claude — `quilvian-plan-repair` |
 | 2026-12-08 | Putaran 5: libur nasional 2026 (17) & 2027 (18) diisi lewat API + kalender 2027; resolver memakai kalender default untuk jadwal tanpa rumah sakit; uji ulang di bagian 13 | Claude — `quilvian-plan-repair` |
+| 2026-12-08 | Putaran 6: jam dinas hasil Perubahan Jadwal tidak lagi meleset 7 jam (`ScheduleChangeService` memakai `AppDateTimeHelper.ToUtc`); uji unit baru + uji ulang di bagian 14 | Claude — `quilvian-plan-repair` |
 
 ## 10. Putaran 2 — Implementasi dan uji ulang 7 Desember 2026
 
@@ -462,7 +463,7 @@ Uji browser tidak dijalankan pada putaran ini karena dev server frontend `:3000`
 
 - ~~Hari libur nasional belum diisi~~ — selesai di putaran 5 (§13).
 - Roster pegawai shift (Keperawatan, Medis, Penunjang Medis, Farmasi) — diterbitkan Kepala Ruangan; Novi belum bisa menghitung hari cuti sampai rosternya terbit.
-- `ScheduleChangeService` (baris ±1109–1113) menandai jam dinas sebagai UTC tanpa konversi zona (selisih 7 jam) — temuan baru, belum diubah.
+- `ScheduleChangeService` (baris ±1109–1113) menandai jam dinas sebagai UTC tanpa konversi zona (selisih 7 jam) — temuan baru; **diperbaiki di putaran 6 (§14)**.
 - Draf `ROST-202612-0001` dapat diabaikan.
 
 ## 13. Putaran 5 — Hari libur nasional di Kalender Kerja (8 Desember 2026)
@@ -497,4 +498,30 @@ Sumber data: SKB 3 Menteri (Menag, Menaker, MenPANRB) — 2026: No. 1497/2025, 2
 
 - Keputusan **cuti bersama** (diliburkan & memotong cuti tahunan, atau tidak dipakai) — belum diisi.
 - Kalender 2028 dan seterusnya dibuat Bagian SDM setiap SKB terbit.
-- Roster pegawai shift (Kepala Ruangan) dan temuan `ScheduleChangeService` ±1109 (jam lokal dianggap UTC) tetap terbuka dari §12.4.
+- Roster pegawai shift (Kepala Ruangan) tetap terbuka dari §12.4. Temuan `ScheduleChangeService` ±1109 (jam lokal dianggap UTC) ditutup di §14.
+
+## 14. Putaran 6 — Jam dinas hasil Perubahan Jadwal meleset 7 jam (8 Desember 2026)
+
+Pemicu: permintaan pengguna 8 Desember 2026 "tolong perbaiki juga jam dinas yang meleset 7 jam" (temuan §12.4).
+
+### 14.1 Register putaran 6
+
+| No | Masalah | Penyebab | Perbaikan | Status |
+| --- | --- | --- | --- | :---: |
+| J1 | Pengajuan Perubahan Shift yang diterapkan (manual "Terapkan" HR maupun otomatis dari workflow) menyimpan jam dinas 7 jam lebih lambat — shift 08.00–17.00 WIB tersimpan `08:00Z–17:00Z` sehingga tampil 15.00–24.00 WIB dan presensi/telat dihitung terhadap jam yang salah | **Bug**: `ScheduleChangeService.ApplyShiftToAssignment` (±baris 1109–1113) mencap jam master shift (jam dinding WIB) langsung sebagai UTC dengan `DateTime.SpecifyKind(..., DateTimeKind.Utc)`; jalur lain (`RosterPeriodService` Terapkan Pola/isi sel/salin, `ShiftReplacementService`) sudah memakai `AppDateTimeHelper.ToUtc` | Jam mulai/selesai kini dikonversi `AppDateTimeHelper.ToUtc` (Asia/Jakarta → UTC), sama dengan jalur roster; aturan shift lintas hari tidak berubah | ✅ |
+
+Penelusuran pola serupa: dari seluruh penulisan `ScheduledStartAt`/`ScheduledEndAt` di `Areas/`, hanya dua baris ini yang mencap jam shift sebagai UTC. Data DB dev: **0** baris `TrxShiftAssignment` ber-`AssignmentSource = 'ScheduleChange'` dan 0 pengajuan perubahan jadwal (kueri baca-saja), sehingga tidak ada data lama yang perlu dikoreksi.
+
+### 14.2 Uji ulang
+
+| No | Pemeriksaan | Hasil |
+| ---: | --- | --- |
+| 1 | `dotnet build` backend ke `%TEMP%\qbe-ess-1208c` | **PASS** — 0 error |
+| 2 | Uji unit baru `ScheduleChangeScopeTests.Terapkan_perubahan_shift_menyimpan_jam_dinas_WIB_sebagai_UTC` — Terapkan Perubahan Shift ke Malam 21.00–07.00 pada 20 Nov → `2026-11-20T14:00Z` s/d `2026-11-21T00:00Z`, 600 menit | **PASS** (kode lama akan menyimpan `21:00Z`/`07:00Z`) |
+| 3 | Uji unit Perubahan Shift/Tukar Dinas/Pengganti/Roster (filter `ScheduleChange`, `ShiftSwap`, `ShiftReplacement`, `Roster`) | **PASS 44/44** |
+| 3a | Seluruh suite uji HR (586 uji, tanpa `WorkforcePayrollData*Tests.cs` yang tidak terkompilasi di HEAD) | 578 PASS, 8 FAIL **di luar cakupan** — `OfficialDutySelfServiceTests` 5 (validasi/ajukan Surat Tugas mandiri; service berubah lewat merge 3 Des sesudah uji ditulis 27 Nov), `WorkflowGenericEndpointGuardTests` 2, `WorkflowEscalationAndBulkFlagSchemaTests` 1 (mencari root repo dari folder DLL `%TEMP%` — lingkungan). Tidak satu pun merujuk `ScheduleChangeService` atau resolver jadwal |
+| 4 | QBE Strict `ScheduleChangeService.cs` dan `ScheduleChangeScopeTests.cs` | **PASS** — 0 temuan |
+| 5 | Backend `:7184` dijalankan ulang dari `%TEMP%\qbe-ess-1208c`; regresi API Yudha (`ess-1208-21-uji-yudha.mjs`) | **PASS 8/8** |
+| 6 | Log backend `[ERR]` | **PASS** — 0 |
+
+Uji ujung-ke-ujung di DB dev (ajukan → setujui → terapkan perubahan shift) tidak dijalankan karena akan mengubah roster pegawai nyata; menunggu izin pengguna.
