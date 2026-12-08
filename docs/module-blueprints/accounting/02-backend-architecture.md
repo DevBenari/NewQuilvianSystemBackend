@@ -5303,8 +5303,8 @@ turunan teknis `ACC-DEC-296` (disahkan `GATE-DESAIN-1207B`, 7 Desember 2026). So
 melintasi bounded context, tidak menyentuh tagihan, klaim, maupun keselamatan klinis. Mesin Workflow HR (`Wfl`) **tidak**
 dipakai (`ACC-DEC-276`); modul sumber kejadian tidak berubah apa pun.
 
-**Ringkasnya:** satu folder master baru `MasterData/JournalApprovalRule/` berisi tabel ambang `AccJournalApprovalRule`,
-controller baru `JournalApprovalRuleController` (Resource baru `JournalApprovalRule`: `Read`, `Create`, `Update`,
+**Ringkasnya:** folder `JournalManagement/` menerima tabel ambang `AccJournalApprovalRule` (bukan folder `MasterData/`,
+lihat bagian 34.5), controller baru `JournalApprovalRuleController` (Resource baru `JournalApprovalRule`: `Read`, `Create`, `Update`,
 `Delete`; sembilan endpoint baseline master), dan layanan baru `AccJournalApprovalRuleService` (satu baris `AddScoped`
 di blok Accounting `Program.cs`). Di sisi jurnal: tabel baru `AccJournalApprovalRound` (satu baris per putaran pengajuan
 = potret aturan), dua kolom baru di `AccJournal` (`ApprovalRound`, `CurrentApprovalLevel`), dua kolom baru di
@@ -5330,7 +5330,7 @@ dari tingkat 1 dengan aturan saat itu.
 
 | Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
 |---|---|---|---|
-| Ambang persetujuan per jenis jurnal | Accounting — `MasterData/JournalApprovalRule` | **Baru**: `AccJournalApprovalRule` | — |
+| Ambang persetujuan per jenis jurnal | Accounting — `JournalManagement` (menu dan rute di Master Data) | **Baru**: `AccJournalApprovalRule` | — |
 | Putaran pengajuan beserta potret aturannya | Accounting — `JournalManagement` | **Baru**: `AccJournalApprovalRound` | — |
 | Jurnal | Accounting — `JournalManagement` | **Diperbarui**: `AccJournal` + `ApprovalRound`, `CurrentApprovalLevel` | Tidak |
 | Riwayat tindakan jurnal | Accounting — `JournalManagement` | **Diperbarui**: `AccJournalApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
@@ -5476,11 +5476,11 @@ tanpa perubahan di sana (`ACC-DEC-283`). `AccAccountingEventService` juga tidak 
 
 | Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
 |---|---|---|---|---|---|
-| `AccJournalApprovalRule` | Baru | `MasterData/JournalApprovalRule/Models/AccJournalApprovalRule.cs` | Satu ambang: badan hukum × jenis jurnal × nominal mulai → jumlah tingkat (1–3), keterangan, aktif | — | — |
-| `AccJournalApprovalRuleConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/MasterData/AccJournalApprovalRuleConfiguration.cs` | Tabel, `HasPrecision(18, 2)`, FK `Restrict`, unique bersaring (bagian 34.13) — pola `AccJournalTypeConfiguration` | — | — |
-| `AccJournalApprovalRuleService` | Baru | `MasterData/JournalApprovalRule/Services/AccJournalApprovalRuleService.cs` | Sembilan layanan master (bagian 34.10) dan `public static TentukanJenjangAsync` (bagian 34.6). Satu baris `AddScoped` di blok Accounting `Program.cs` | `JournalApprovalRuleController`; static: `AccJournalService` | Tambah, ubah, status, hapus membuka transaksi + kunci advisory per badan hukum × jenis; baca tidak |
-| `JournalApprovalRuleController` | Baru | `MasterData/JournalApprovalRule/Controllers/JournalApprovalRuleController.cs` | Sembilan endpoint, `[AccessController(moduleCode: "ACCOUNTING_MASTER_DATA", ..., ControllerName = "JournalApprovalRule")]`, log selain GET | — | — |
-| `JournalApprovalRuleDtos` (berkas) | Baru | `MasterData/JournalApprovalRule/DTOs/JournalApprovalRuleDtos.cs` | `JournalApprovalRuleQuery`, `CreateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleStatusRequest`, `JournalApprovalRuleResponse`, `JournalApprovalRuleOptionResponse`, `JournalApprovalRuleSummaryResponse`, `JournalApprovalRuleDefaultFilterResponse`, `JournalApprovalRuleFilterMetadataResponse`, `JournalApprovalRuleDeleteResponse` — bentuk di `ACC-API-0.26` | — | — |
+| `AccJournalApprovalRule` | Baru | `JournalManagement/Models/AccJournalApprovalRule.cs` | Satu ambang: badan hukum × jenis jurnal × nominal mulai → jumlah tingkat (1–3), keterangan, aktif | — | — |
+| `AccJournalApprovalRuleConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRuleConfiguration.cs` | Tabel, `HasPrecision(18, 2)`, FK `Restrict`, unique bersaring (bagian 34.13) — pola `AccJournalTypeConfiguration` | — | — |
+| `AccJournalApprovalRuleService` | Baru | `JournalManagement/Services/AccJournalApprovalRuleService.cs` | Sembilan layanan master (bagian 34.10) dan `public static TentukanJenjangAsync` (bagian 34.6). Satu baris `AddScoped` di blok Accounting `Program.cs` | `JournalApprovalRuleController`; static: `AccJournalService` | Tambah, ubah, status, hapus membuka transaksi + kunci advisory per badan hukum × jenis; baca tidak |
+| `JournalApprovalRuleController` | Baru | `JournalManagement/Controllers/JournalApprovalRuleController.cs` | Sembilan endpoint, `[AccessController(moduleCode: "ACCOUNTING_MASTER_DATA", ..., ControllerName = "JournalApprovalRule")]`, log selain GET | — | — |
+| `JournalApprovalRuleDtos` (berkas) | Baru | `JournalManagement/DTOs/JournalApprovalRuleDtos.cs` | `JournalApprovalRuleQuery`, `CreateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleStatusRequest`, `JournalApprovalRuleResponse`, `JournalApprovalRuleOptionResponse`, `JournalApprovalRuleSummaryResponse`, `JournalApprovalRuleDefaultFilterResponse`, `JournalApprovalRuleFilterMetadataResponse`, `JournalApprovalRuleDeleteResponse` — bentuk di `ACC-API-0.26` | — | — |
 | `AccJournalApprovalRound` | Baru | `JournalManagement/Models/AccJournalApprovalRound.cs` | Satu putaran pengajuan = potret: jenis jurnal saat diajukan, total debit, nominal mulai ambang atau kosong, jumlah tingkat, pengaju, waktu. Tidak pernah diubah maupun dihapus | — | — |
 | `AccJournalApprovalRoundConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRoundConfiguration.cs` | Unique `(JournalId, RoundNumber)`, FK `Restrict` — pola `AccJournalApprovalConfiguration` | — | — |
 | `AccJournal` | Diperbarui | `JournalManagement/Models/AccJournal.cs` | + `ApprovalRound` (int, bawaan 0), + `CurrentApprovalLevel` (int?) | — | — |
@@ -5501,20 +5501,12 @@ Satu baris `AddScoped` di blok Accounting adalah pengecualian yang sudah disetuj
 ### 34.5 Arsitektur folder
 
 ```text
-Areas/Corporate/AccountingManagement/MasterData/JournalApprovalRule/
-├── Controllers/
-│   └── JournalApprovalRuleController.cs                 Baru
-├── DTOs/
-│   └── JournalApprovalRuleDtos.cs                       Baru
-├── Models/
-│   └── AccJournalApprovalRule.cs                        Baru
-└── Services/
-    └── AccJournalApprovalRuleService.cs                 Baru
-
 Areas/Corporate/AccountingManagement/JournalManagement/
 ├── Controllers/
+│   ├── JournalApprovalRuleController.cs                 Baru (004-01)
 │   └── JournalController.cs                             Diperbarui (+4 action, izin, saringan)
 ├── DTOs/
+│   ├── JournalApprovalRuleDtos.cs                       Baru (004-01)
 │   └── JournalDtos.cs                                   Diperbarui
 ├── Enums/
 │   ├── JournalApprovalLevelState.cs                     Baru
@@ -5522,17 +5514,18 @@ Areas/Corporate/AccountingManagement/JournalManagement/
 ├── Models/
 │   ├── AccJournal.cs                                    Diperbarui (+2 kolom)
 │   ├── AccJournalApproval.cs                            Diperbarui (+2 kolom)
-│   └── AccJournalApprovalRound.cs                       Baru
+│   ├── AccJournalApprovalRound.cs                       Baru
+│   └── AccJournalApprovalRule.cs                        Baru (004-01)
 └── Services/
+    ├── AccJournalApprovalRuleService.cs                 Baru (004-01)
     └── AccJournalService.cs                             Diperbarui
 
 Repositories/Configurations/Corporate/AccountingManagement/
-├── JournalManagement/
-│   ├── AccJournalConfiguration.cs                       Diperbarui
-│   ├── AccJournalApprovalConfiguration.cs               Diperbarui
-│   └── AccJournalApprovalRoundConfiguration.cs          Baru
-└── MasterData/
-    └── AccJournalApprovalRuleConfiguration.cs           Baru
+└── JournalManagement/
+    ├── AccJournalConfiguration.cs                       Diperbarui
+    ├── AccJournalApprovalConfiguration.cs               Diperbarui
+    ├── AccJournalApprovalRoundConfiguration.cs          Baru
+    └── AccJournalApprovalRuleConfiguration.cs           Baru (004-01)
 
 Program.cs                                               Diperbarui (+1 baris AddScoped)
 
@@ -5540,7 +5533,12 @@ Migrations/
 └── {timestamp}_AddJournalApprovalLevels.cs              Baru — dibuat Rizki sendiri
 ```
 
-Tidak ada penyimpangan pola folder. `DbSet` tidak ditambahkan; tabel baru dibaca lewat `_db.Set<T>()` dan didaftarkan
+**Mengapa ambang di `JournalManagement/`, bukan `MasterData/JournalApprovalRule/`.** Rancangan awal menaruh ambang di
+folder master. Saat `BE-ACC-FIN-004-01` dikerjakan, QBE Strict menolaknya dengan `QBE-MOD-002`. Penyebabnya, registry
+kepemilikan memetakan folder bernama `MasterData` ke prefix `Mst`, sehingga entitas `Acc*` di sana dianggap salah
+pemilik. Atas izin Rizki (7 Desember 2026) seluruh berkas ambang dipindah ke `JournalManagement/`. Rute
+(`master-data/journal-approval-rules`), Tag, modul akses `ACCOUNTING_MASTER_DATA`, Resource `JournalApprovalRule`, dan
+letak menu di frontend **tidak berubah**. `DbSet` tidak ditambahkan; tabel baru dibaca lewat `_db.Set<T>()` dan didaftarkan
 konfigurasi (`ApplyConfigurationsFromAssembly`), pola `AccBudget` dan `AccAccountGroupLock`. Baris baru ditulis tanpa
 komentar (kesepakatan kerja Rizki).
 

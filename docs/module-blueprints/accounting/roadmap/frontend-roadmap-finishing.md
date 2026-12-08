@@ -66,8 +66,8 @@ flowchart LR
         BEACCFIN00301["✅ BE-ACC-FIN-003-01<br/>Tabel alokasi, pengaturan, jenis jurnal JA"]:::luar
         BEACCFIN00303["✅ BE-ACC-FIN-003-03<br/>Simulasi, jurnal alokasi, Alokasi Ulang, peringatan"]:::luar
         BEACCFIN00304["✅ BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::luar
-        BEACCFIN00401["BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::luar
-        BEACCFIN00402["BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::luar
+        BEACCFIN00401["✅ BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::luar
+        BEACCFIN00402["✅ BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai
@@ -89,8 +89,8 @@ flowchart LR
     FEACCFIN00301["✅ FE-ACC-FIN-003-01<br/>Menu Alokasi Biaya, pengaturan, layar aturan"]:::selesai
     FEACCFIN00302["✅ FE-ACC-FIN-003-02<br/>Proses alokasi, riwayat, rincian alokasi"]:::selesai
     FEACCFIN00303["✅ FE-ACC-FIN-003-03<br/>Layar Laba Rugi per Unit dan rincian unit"]:::selesai
-    FEACCFIN00401["FE-ACC-FIN-004-01<br/>Menu dan layar Aturan Persetujuan Jurnal"]:::belum
-    FEACCFIN00402["FE-ACC-FIN-004-02<br/>Bertingkat di Daftar dan Rincian Jurnal"]:::belum
+    FEACCFIN00401["✅ FE-ACC-FIN-004-01<br/>Menu dan layar Aturan Persetujuan Jurnal"]:::selesai
+    FEACCFIN00402["✅ FE-ACC-FIN-004-02<br/>Bertingkat di Daftar dan Rincian Jurnal"]:::selesai
 
     BEACCFIN00501 --> FEACCFIN00501
     BEACCFIN00801 --> FEACCFIN00801
@@ -138,7 +138,7 @@ flowchart LR
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| 1 | Backend pasangannya | ✅ `FE-ACC-FIN-005-01` (`FIN-0`); ✅ `FE-ACC-FIN-001-01` (`FIN-2`, sesudah `BE-ACC-FIN-001-01`); ✅ `FE-ACC-FIN-002-01` (`FIN-10`, sesudah `BE-ACC-FIN-002-01` dan `BE-ACC-FIN-002-02`); `FE-ACC-FIN-004-01` (`FIN-13`, sesudah `BE-ACC-FIN-004-01`) |
+| 1 | Backend pasangannya | ✅ `FE-ACC-FIN-005-01` (`FIN-0`); ✅ `FE-ACC-FIN-001-01` (`FIN-2`, sesudah `BE-ACC-FIN-001-01`); ✅ `FE-ACC-FIN-002-01` (`FIN-10`, sesudah `BE-ACC-FIN-002-01` dan `BE-ACC-FIN-002-02`); ✅ `FE-ACC-FIN-004-01` (`FIN-13`, sesudah `BE-ACC-FIN-004-01`) |
 | 2 | `FE-ACC-FIN-005-01` / `FE-ACC-FIN-001-01` / `FE-ACC-FIN-004-01`; backend pasangannya | ✅ `FE-ACC-FIN-008-01` (`FIN-0`), ✅ `FE-ACC-FIN-008-02` (`FIN-1`); ✅ `FE-ACC-FIN-001-02` (`FIN-3`, sesudah `BE-ACC-FIN-001-02`); `FE-ACC-FIN-004-02` (`FIN-13`, sesudah `BE-ACC-FIN-004-02`) |
 | 3 | `FE-ACC-FIN-008-02`; backend `008-03` | ✅ `FE-ACC-FIN-008-03` (`FIN-1`) |
 | 4 | `FE-ACC-FIN-001-02`, `FE-ACC-FIN-008-03`; backend `001-03` | ✅ `FE-ACC-FIN-001-03` (`FIN-4`) |
@@ -250,8 +250,8 @@ Jurnal; bagian Persetujuan, tombol per tingkat, dan `409` di Rincian Jurnal), ge
 | ✅ `FE-ACC-FIN-003-02` | Wilayah Proses (simulasi, Buat Jurnal Alokasi, Alokasi Ulang beralasan) dan Riwayat; rincian alokasi; penolakan jurnal, peringatan penutupan, dan asal buku besar terbaca di layar yang ada | `FR-FIN-105`..`108`, `110`, `112`, `116`..`118`; `ACC-DEC-246`..`248`, `251`, `255` | `ACC-API-0.24` (5 endpoint proses) | Halaman dan slice `003-01`, `ConfirmModal showReason`, `journal-detail-view.jsx`, `period-closing-view.jsx`, `general-ledger-view.jsx` | Kartu | `BE-ACC-FIN-003-03`, `FE-ACC-FIN-003-01` | AC-1..AC-8 | Layar `F117`..`F123`, `F126`, `F131`..`F133` | `JA`/`JB` Sah permanen (izin); Rizki | Kartu |
 | ✅ `FE-ACC-FIN-003-03` | Butir menu Laba Rugi per Unit sesudah Laba Rugi; ringkasan berkelompok lima kolom dengan catatan; rincian per akun sebelum/sesudah alokasi; unduh CSV; cetak | `FR-FIN-113`..`115`, `117`; `ACC-DEC-250`, `251`, `253`, `255` | `ACC-API-0.24` (3 endpoint laporan) | `income-statement-view.jsx`, `tax-account-summary-view.jsx`, `FinancialStatementTable`, `formatStatementAmount`, `InformationAlert` | Kartu | `BE-ACC-FIN-003-04`, `FE-ACC-FIN-003-01`, `FE-ACC-FIN-008-02` | AC-1..AC-6 | Layar `F127`..`F129`, `F134` | Tabel lima kolom saat cetak; Rizki | Kartu |
 | ⛔ `FE-ACC-FIN-008-07` | Butir menu Transaksi & Rekonsiliasi Pajak sesudah Rekap Akun Pajak; layar berisi ketersediaan sumber, sebelas baris pembanding, setoran masa, daftar transaksi bersaring berhalaman, daftar jurnal tanpa sumber; unduh dua CSV; cetak | `FR-FIN-121`, `123`..`129`; `ACC-DEC-218`, `221`, `258`, `269`..`272` | `ACC-API-0.25` (5 endpoint); `ACC-PERMISSION-0.16` | `tax-account-summary-view.jsx`, `unit-income-statement-view.jsx`, `DataTable`, `StatusBadge`, slice GL | Kartu | `BE-ACC-FIN-008-07`, `FE-ACC-FIN-008-06` | AC-1..AC-7 | `F153`, `F154`, `F141`, `F143`, `F136` dari layar; `F144`..`F152` bergantung sumber | Tabel lebar; `OQ-266-1` (lewat backend); Rizki | Kartu |
-| `FE-ACC-FIN-004-01` | Butir menu Aturan Persetujuan Jurnal sesudah Jenis Jurnal; layar ambang dengan ringkasan, saringan, rentang dari respons, tambah/ubah/aktifkan/nonaktifkan/hapus menurut hak | `FR-FIN-140`, `130`, `131`; `ACC-DEC-288`, `290`, `294`, `295`, `296` | `ACC-API-0.26` (grup Journal Approval Rule) | Rute dan view `journal-types/`, `use-journal-type(-editor).jsx`, `DataTable`, `StatusBadge`, `ConfirmModal`, `AccessDeniedGate`, `BaseEditorView`, `SummaryGrid`, `usePermission`, `menu-items.jsx` | Kartu | `BE-ACC-FIN-004-01` | AC-1..AC-8 | Layar `F156`..`F161`, `F175` | `menu-items.jsx` dan `store.jsx` bersama; Rizki | Kartu |
-| `FE-ACC-FIN-004-02` | Daftar Jurnal bersaring "Menunggu tindakan saya" dan berketerangan tingkat; Rincian Jurnal menampilkan potret dan jejak per putaran, tombol per tingkat, `409` → Muat Ulang | `FR-FIN-141`, `138`, `139`; `ACC-DEC-284`, `286`, `289`, `291`, `292` | `ACC-API-0.26` (grup Journal) | `journal-view.jsx`, `use-journal.jsx`, `journal-detail-view.jsx`, `use-journal-detail.jsx`, `createJournalActionThunk`, `journal-constants.jsx`, `ConfirmModal` beralasan | Kartu | `BE-ACC-FIN-004-02`, `FE-ACC-FIN-004-01` | AC-1..AC-8 | Layar empat akun `F162`..`F174`, `F176` | Rincian jurnal ±900 baris; akun uji berhak; Rizki | Kartu |
+| ✅ `FE-ACC-FIN-004-01` | Butir menu Aturan Persetujuan Jurnal sesudah Jenis Jurnal; layar ambang dengan ringkasan, saringan, rentang dari respons, tambah/ubah/aktifkan/nonaktifkan/hapus menurut hak | `FR-FIN-140`, `130`, `131`; `ACC-DEC-288`, `290`, `294`, `295`, `296` | `ACC-API-0.26` (grup Journal Approval Rule) | Rute dan view `journal-types/`, `use-journal-type(-editor).jsx`, `DataTable`, `StatusBadge`, `ConfirmModal`, `AccessDeniedGate`, `BaseEditorView`, `SummaryGrid`, `usePermission`, `menu-items.jsx` | Kartu | `BE-ACC-FIN-004-01` | AC-1..AC-8 | Layar `F156`..`F161`, `F175` | `menu-items.jsx` dan `store.jsx` bersama; Rizki | Kartu |
+| ✅ `FE-ACC-FIN-004-02` | Daftar Jurnal bersaring "Menunggu tindakan saya" dan berketerangan tingkat; Rincian Jurnal menampilkan potret dan jejak per putaran, tombol per tingkat, `409` → Muat Ulang | `FR-FIN-141`, `138`, `139`; `ACC-DEC-284`, `286`, `289`, `291`, `292` | `ACC-API-0.26` (grup Journal) | `journal-view.jsx`, `use-journal.jsx`, `journal-detail-view.jsx`, `use-journal-detail.jsx`, `createJournalActionThunk`, `journal-constants.jsx`, `ConfirmModal` beralasan | Kartu | `BE-ACC-FIN-004-02`, `FE-ACC-FIN-004-01` | AC-1..AC-8 | Layar empat akun `F162`..`F174`, `F176` | Rincian jurnal ±900 baris; akun uji berhak; Rizki | Kartu |
 
 ---
 
@@ -1456,9 +1456,9 @@ tiga penyetuju.
 
 ---
 
-## `FE-ACC-FIN-004-01` — Menu dan layar Aturan Persetujuan Jurnal
+## ✅ `FE-ACC-FIN-004-01` — Menu dan layar Aturan Persetujuan Jurnal
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-13`. **Prasyarat:** `BE-ACC-FIN-004-01` (sembilan endpoint ambang).
+**Status:** ✅ SELESAI, 8 Desember 2026. Menu, layar `FE-A1` dan form halaman `FE-A1a` (tambah, ubah bertoken), slice delapan thunk ber-`requestId`, hook, konstanta; `npx eslint` berkas tersentuh 0 galat 0 peringatan; rute `200`; uji layar 22/22 `PASS` (L1–L16, AC-1..AC-8); hak penyetuju sementara dipulihkan, ambang uji dihapus. `UI GATE` REUSE 12 COMPOSE 2 NEW 0; isian nominal memakai tampilan berdesimal sendiri karena `currencyIdr` bersama membulatkan (perbaikan bersama menunggu keputusan Rizki). Belum ada peran yang memegang `JournalApprovalRule`. `npm run build` oleh Rizki. Belum di-commit. Bukti: [laporan](../task/report/frontend/FE-ACC-FIN-004-01.md). **Gelombang pengiriman:** `FIN-13`. **Prasyarat:** `BE-ACC-FIN-004-01` ✅ (sembilan endpoint ambang).
 Jangkar letak menu adalah butir Jenis Jurnal yang sudah ada (bukan task finishing).
 
 | Field | Isi |
@@ -1520,10 +1520,10 @@ laporan `task/report/frontend/FE-ACC-FIN-004-01.md`.
 
 ---
 
-## `FE-ACC-FIN-004-02` — Persetujuan bertingkat di Daftar dan Rincian Jurnal
+## ✅ `FE-ACC-FIN-004-02` — Persetujuan bertingkat di Daftar dan Rincian Jurnal
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-13`. **Prasyarat:** `BE-ACC-FIN-004-02` (alamat tingkat,
-`approvalProgress`, saringan) dan `FE-ACC-FIN-004-01` (ambang uji dibuat dari layar sebelum uji layar jurnal).
+**Status:** ✅ SELESAI, 8 Desember 2026. Saringan "Menunggu tindakan saya" dan keterangan "Tingkat k dari N" di Daftar Jurnal; potret dan jejak per putaran, putaran lama terlipat, tombol dan dialog per tingkat, `409` → Muat Ulang di Rincian Jurnal; slice memilih alamat dari peta per tingkat. `npx eslint` berkas tersentuh 0 galat 0 peringatan; `npm run lint` penuh exit 0 (0 galat); rute `200`; uji layar tiga putaran, 16 skenario akhir `PASS` (L1–L14, AC-1..AC-8; L6 dan L8 putaran 1 dinilai ulang; jurnal lama beraksi lewat simulasi `route.fulfill`). `UI GATE` REUSE 6 COMPOSE 5 NEW 0. Tombol Setujui tanpa hak tampil mati, bukan hilang (pola rincian yang ada; diputuskan Rizki 8 Desember 2026). Regresi Buat/Ubah/Ajukan/Sahkan/Balik tidak diuji layar (thunk tidak berubah). Ambang uji tidak dibuat dari layar `004-01`, karena jurnal ber-potret dari uji backend sudah cukup. Empat jurnal uji `BE-ACC-FIN-004-02` berubah permanen di DB dev; izin tidak diubah. `npm run build` oleh Rizki. Belum di-commit. Bukti: [laporan](../task/report/frontend/FE-ACC-FIN-004-02.md). **Gelombang pengiriman:** `FIN-13`. **Prasyarat:** `BE-ACC-FIN-004-02` ✅ (alamat tingkat,
+`approvalProgress`, saringan) dan `FE-ACC-FIN-004-01` ✅ (ambang uji dibuat dari layar sebelum uji layar jurnal).
 
 | Field | Isi |
 |---|---|

@@ -70,8 +70,8 @@ flowchart LR
     BEACCFIN00302["✅ BE-ACC-FIN-003-02<br/>Syarat 11, perlakuan JA, periode, asal buku besar"]:::selesai
     BEACCFIN00303["✅ BE-ACC-FIN-003-03<br/>Simulasi, jurnal alokasi, Alokasi Ulang, peringatan"]:::selesai
     BEACCFIN00304["✅ BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::selesai
-    BEACCFIN00401["BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::belum
-    BEACCFIN00402["BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::belum
+    BEACCFIN00401["✅ BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::selesai
+    BEACCFIN00402["✅ BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::selesai
 
     BEACCFIN00501 --> BEACCFIN00801
     BEACCFIN00501 --> BEACCFIN00802
@@ -108,7 +108,7 @@ flowchart LR
 | 3 | `BE-ACC-FIN-008-02` / `BE-ACC-FIN-013-02` / `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-02` | ✅ `BE-ACC-FIN-008-03` (`FIN-1`); ✅ `BE-ACC-FIN-013-03` (`FIN-7`); ✅ `BE-ACC-FIN-008-06` (`FIN-9`) |
 | 4 | `BE-ACC-FIN-001-02` dan `BE-ACC-FIN-008-03` / `BE-ACC-FIN-013-03` / `BE-ACC-FIN-008-06` | ✅ `BE-ACC-FIN-001-03` (`FIN-4`); ✅ `BE-ACC-FIN-013-04` (`FIN-7`); ✅ `BE-ACC-FIN-002-01` (`FIN-10`) |
 | 5 | `BE-ACC-FIN-001-03` / `BE-ACC-FIN-008-02` dan `BE-ACC-FIN-013-04` / `BE-ACC-FIN-002-01` | ✅ `BE-ACC-FIN-008-04` (`FIN-5`); ✅ `BE-ACC-FIN-008-05` (`FIN-8`); ✅ `BE-ACC-FIN-002-02` (`FIN-10`); ✅ `BE-ACC-FIN-003-01` (`FIN-11`) |
-| 6 | `BE-ACC-FIN-003-01` dan `BE-ACC-FIN-002-02` / `BE-ACC-FIN-003-01` | ✅ `BE-ACC-FIN-003-02` (`FIN-11`); `BE-ACC-FIN-004-01` (`FIN-13`) |
+| 6 | `BE-ACC-FIN-003-01` dan `BE-ACC-FIN-002-02` / `BE-ACC-FIN-003-01` | ✅ `BE-ACC-FIN-003-02` (`FIN-11`); ✅ `BE-ACC-FIN-004-01` (`FIN-13`) |
 | 7 | `BE-ACC-FIN-003-02` / `BE-ACC-FIN-004-01` dan `BE-ACC-FIN-003-02` | ✅ `BE-ACC-FIN-003-03` (`FIN-11`); `BE-ACC-FIN-004-02` (`FIN-13`) |
 | 8 | `BE-ACC-FIN-003-03` | ✅ `BE-ACC-FIN-003-04` (`FIN-11`) |
 | — | ⛔ menunggu `OQ-266-1` (prasyarat teknis ✅ `BE-ACC-FIN-008-06`) | `BE-ACC-FIN-008-07` (`FIN-12`) |
@@ -253,7 +253,7 @@ menyunting `SubmitAsync`, `ReverseAsync`, dan `TindakanTersedia` yang sama. Pana
 
 | Boleh, hanya untuk persetujuan bertingkat | Tetap tidak boleh |
 |---|---|
-| Folder baru `Areas/Corporate/AccountingManagement/MasterData/JournalApprovalRule/`; **dua tabel baru** `AccJournalApprovalRule`, `AccJournalApprovalRound`; **dua kolom** di `AccJournal` dan **dua kolom + dua index unik** di `AccJournalApproval` (`BE-ACC-FIN-004-01` saja) | Menjalankan `dotnet ef migrations add AddJournalApprovalLevels` atau `database update` — **Rizki sendiri**; `DbSet` di `ApplicationDbContext`; mengubah nilai `JournalStatus` atau `JournalApprovalAction` |
+| Berkas ambang baru di folder `Areas/Corporate/AccountingManagement/JournalManagement/` (bukan `MasterData/` — `QBE-MOD-002`, izin Rizki 7 Des 2026); **dua tabel baru** `AccJournalApprovalRule`, `AccJournalApprovalRound`; **dua kolom** di `AccJournal` dan **dua kolom + dua index unik** di `AccJournalApproval` (`BE-ACC-FIN-004-01` saja) | Menjalankan `dotnet ef migrations add AddJournalApprovalLevels` atau `database update` — **Rizki sendiri**; `DbSet` di `ApplicationDbContext`; mengubah nilai `JournalStatus` atau `JournalApprovalAction` |
 | **Satu controller baru** `JournalApprovalRuleController` (modul akses `ACCOUNTING_MASTER_DATA` yang ada, Resource baru `JournalApprovalRule`: `Read`/`Create`/`Update`/`Delete`) | Resource atau aksi lain; `AccessExplicitPermission` |
 | **Tepat satu baris** `builder.Services.AddScoped<…AccJournalApprovalRuleService>();` di blok CORPORATE - ACCOUNTING `Program.cs`, sesudah `AccCostAllocationService` | Baris `Program.cs` lain, seeder, atau logika startup; mengisi ambang otomatis |
 | `BE-ACC-FIN-004-02`: `AccJournalService` (`SubmitAsync`, `ApproveAsync`, `RejectAsync`, `PostAsync`, `ReverseAsync`, `GetPagedAsync`, `CatatRiwayat`, pemetaan rincian, `TindakanTersedia`), `JournalController` (empat action dengan aksi `ApproveLevel2`/`ApproveLevel3`, izin, saringan), `JournalDtos`, dua enum baru | `AccAccountingEventService` (termasuk `SahkanDariKejadianAsync`), `AccCostAllocationService`, `AccRecurringJournalService`, `AccYearEndClosingService`, `AccPeriodClosingService`, `PeriksaSembilanSyaratAsync`, `RequiresApproval` jenis jurnal, mesin Workflow HR (`Wfl`) |
@@ -347,8 +347,8 @@ dan `FE-ACC-FIN-004-01`, `004-02` selesai, ACC-FIN-004 berstatus selesai (develo
 | ✅ `BE-ACC-FIN-003-03` | Simulasi alokasi satu periode; satu `JA` Menunggu Persetujuan per periode dengan jejak angka; riwayat dengan status turunan; Alokasi Ulang lewat `JB`; dua peringatan daftar periksa | `FR-FIN-105`..`108`, `112`, `116`, `119`; `ACC-DEC-243`, `244`, `246`..`248`, `251`, `255` | `ACC-API-0.24` (5 endpoint proses); `VAL-ALC-15`..`26`, `32`..`34`; `ACC-STATE-0.9` bagian 8 | `CreateAsync` + `SubmitAsync` + `ReverseAsync`, pola kunci advisory, pola `BarisTanpaTutupTahunAsync`, `AccPeriodClosingService#Butir` | Lihat kartu | `BE-ACC-FIN-003-02` | AC-1..AC-9 | Skrip API `F116` (akhir), `F117`..`F122`, `F126`; `SOURCE VERIFIED` `F119` (`Closed`), `F135` | `JA`/`JB` Sah permanen (izin); pembulatan; Rizki | Kartu |
 | ✅ `BE-ACC-FIN-003-04` | Laba rugi per unit berkelompok dengan pendapatan teratribusi lewat peta, beban langsung, alokasi, laba sebelum/sesudah; rincian per akun; CSV; log | `FR-FIN-113`..`115`; `ACC-DEC-240`, `250`..`253`, `255` | `ACC-API-0.24` (3 endpoint laporan); `VAL-ALC-16`, `31` | `SiapkanPeriodeLaporanAsync`, `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SusunBagian`, `AccLedgerCsv` | Lihat kartu | `BE-ACC-FIN-003-03` | AC-1..AC-6 | Skrip API `F127`..`F129`; pembanding Laba Rugi | Kecocokan total dengan Laba Rugi; Rizki | Kartu |
 | ⛔ `BE-ACC-FIN-008-07` | Transaksi pajak dari Finance, Payroll, Billing terbaca lewat kontrak antarmuka milik Accounting tanpa salinan; sebelas baris rekonsiliasi jenis × sisi dengan buku besar; dua daftar telusur; status setor dari setoran Finance; hak terpisah; CSV; log tanpa rupiah dan nama | `FR-FIN-120`..`129`; `ACC-DEC-160`, `218`..`221`, `258`, `262`, `265`, `266`, `268`..`273` | `ACC-API-0.25` (5 endpoint); `VAL-TXR-01`..`11`; `ACC-PERMISSION-0.16`; `ACC-XMOD-0.8` bagian 14 | `BarisDisahkan`, `SiapkanPeriodeLaporanAsync`, `MuatAkunLaporanAsync`, `AccLedgerCsv`, index unik `AccAccountingEvent`, pola `IEncounterContinuationProbe` | Lihat kartu | `BE-ACC-FIN-008-06`, `OQ-266-1` | AC-1..AC-9 | `F136`..`F143`, `F155`; `F144`..`F152` bergantung sumber | Performa baca ulang sumber; Rizki; antarmuka sumber Yasmin | Kartu |
-| `BE-ACC-FIN-004-01` | Skema persetujuan bertingkat berdiri (migration Rizki); ambang per jenis jurnal × badan hukum dapat dikelola lewat sembilan endpoint dengan urutan tingkat yang tidak turun dan log lama → baru | `FR-FIN-130`, `131`; skema `133`; `ACC-DEC-276`, `278`, `281`, `288`, `294`, `295`, `296` | `ACC-API-0.26` (grup Journal Approval Rule); `VAL-APR-01`..`09`; `ACC-PERMISSION-0.17`; kamus data bagian 29 | `JournalTypeController`, `PettyCashCategoriesController` (baseline), `BudgetController` (`Program.cs`), aturan `CostAllocationController`, pola kunci advisory | Lihat kartu | `BE-ACC-FIN-003-01` | AC-1..AC-8 | Diff migration + snapshot; skrip API `F156`..`F161`; regresi jurnal | Migration menyapu model lain; `Program.cs` bersama; Rizki | Kartu |
-| `BE-ACC-FIN-004-02` | Jurnal yang diajukan membawa potret N tingkat; Setujui/Tolak berurutan per tingkat lewat alamat tingkat dengan orang berbeda; klik basi `409`; saringan "Menunggu tindakan saya"; rincian jejak per putaran | `FR-FIN-132`..`139`; `ACC-DEC-016`, `277`..`287`, `289`, `291`, `292`, `296` | `ACC-API-0.26` (grup Journal); `ACC-STATE-0.10` bagian 9; `VAL-APR-10`..`18`; `ACC-PERMISSION-0.17` | `SubmitAsync`/`ApproveAsync`/`RejectAsync`/`PostAsync`/`ReverseAsync`, `TindakanTersedia`, `AmbilIzinAsync`, `AmbilNamaAktorAsync`, `TentukanJenjangAsync` | Lihat kartu | `BE-ACC-FIN-004-01`, `BE-ACC-FIN-003-02` | AC-1..AC-12 | Skrip API tiga penyetuju `F162`..`F174`, `F177` | Jalur persetujuan setiap jurnal; akun uji role-access; riwayat permanen; Rizki | Kartu |
+| ✅ `BE-ACC-FIN-004-01` | Skema persetujuan bertingkat berdiri (migration Rizki); ambang per jenis jurnal × badan hukum dapat dikelola lewat sembilan endpoint dengan urutan tingkat yang tidak turun dan log lama → baru | `FR-FIN-130`, `131`; skema `133`; `ACC-DEC-276`, `278`, `281`, `288`, `294`, `295`, `296` | `ACC-API-0.26` (grup Journal Approval Rule); `VAL-APR-01`..`09`; `ACC-PERMISSION-0.17`; kamus data bagian 29 | `JournalTypeController`, `PettyCashCategoriesController` (baseline), `BudgetController` (`Program.cs`), aturan `CostAllocationController`, pola kunci advisory | Lihat kartu | `BE-ACC-FIN-003-01` | AC-1..AC-8 | Diff migration + snapshot; skrip API `F156`..`F161`; regresi jurnal | Migration menyapu model lain; `Program.cs` bersama; Rizki | Kartu |
+| ✅ `BE-ACC-FIN-004-02` | Jurnal yang diajukan membawa potret N tingkat; Setujui/Tolak berurutan per tingkat lewat alamat tingkat dengan orang berbeda; klik basi `409`; saringan "Menunggu tindakan saya"; rincian jejak per putaran | `FR-FIN-132`..`139`; `ACC-DEC-016`, `277`..`287`, `289`, `291`, `292`, `296` | `ACC-API-0.26` (grup Journal); `ACC-STATE-0.10` bagian 9; `VAL-APR-10`..`18`; `ACC-PERMISSION-0.17` | `SubmitAsync`/`ApproveAsync`/`RejectAsync`/`PostAsync`/`ReverseAsync`, `TindakanTersedia`, `AmbilIzinAsync`, `AmbilNamaAktorAsync`, `TentukanJenjangAsync` | Lihat kartu | `BE-ACC-FIN-004-01`, `BE-ACC-FIN-003-02` | AC-1..AC-12 | Skrip API tiga penyetuju `F162`..`F174`, `F177` | Jalur persetujuan setiap jurnal; akun uji role-access; riwayat permanen; Rizki | Kartu |
 
 ---
 
@@ -2362,9 +2362,9 @@ uji ditolak atau dihapus bila tidak perlu `Posted`.
 
 ---
 
-## `BE-ACC-FIN-004-01` — Skema persetujuan bertingkat dan master ambang
+## ✅ `BE-ACC-FIN-004-01` — Skema persetujuan bertingkat dan master ambang
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-13`. **Pasangan frontend:** `FE-ACC-FIN-004-01`.
+**Status:** ✅ SELESAI, 8 Desember 2026. Migration `20261207080958_AddJournalApprovalLevels` diterapkan Rizki (farmasi ikut, operasi HR dipangkas — `evidence/23`); `has-pending-model-changes` bersih; QBE Strict `GitRange` 15 berkas `PASS`; build Rizki (DLL 7 Des 15:50:34); uji API 8/8 `PASS` dua putaran (sebelum dan sesudah pindah folder) + log 10/10 syarat; `VAL-APR-03` jenis nonaktif `SOURCE VERIFIED`; AC-8 jalur tulis `SOURCE VERIFIED` (runtime di `F177`, `004-02`). Delta: berkas di `JournalManagement/`, bukan `MasterData/JournalApprovalRule/` (`QBE-MOD-002`, izin Rizki); metadata standar master data penuh (17 class DTO); saringan tingkat dan tanggal; `createByName`/`updateByName`. Kode di-commit `c737b805` (sudah push); laporan dan penandaan ini belum di-commit. Bukti: [laporan](../task/report/backend/BE-ACC-FIN-004-01.md). **Gelombang pengiriman:** `FIN-13`. **Pasangan frontend:** `FE-ACC-FIN-004-01`.
 **Prasyarat:** `BE-ACC-FIN-003-01` ✅ — migration terakhir (`AddCostAllocation`) dan snapshot yang menjadi dasar
 `AddJournalApprovalLevels`.
 
@@ -2383,8 +2383,8 @@ kunci advisory `AccJournalService#AlokasikanNomorJurnalAsync`; `AccJournalApprov
 
 **Cakupan.** Dikerjakan berurutan; langkah 5 adalah titik berhenti.
 
-1. Model `AccJournalApprovalRule` (`MasterData/JournalApprovalRule/Models/`) dan konfigurasinya
-   (`Repositories/Configurations/Corporate/AccountingManagement/MasterData/AccJournalApprovalRuleConfiguration.cs`): `HasPrecision(18, 2)`,
+1. Model `AccJournalApprovalRule` (`JournalManagement/Models/`) dan konfigurasinya
+   (`Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRuleConfiguration.cs`): `HasPrecision(18, 2)`,
    FK `Restrict`, unique `(LegalEntityId, JournalTypeId, StartAmount)` bersaring `"IsDelete" = false`, index `JournalTypeId`,
    `IsActive` bawaan `true`. **Tanpa `DbSet`.**
 2. Model `AccJournalApprovalRound` (`JournalManagement/Models/`) dan konfigurasinya (`.../JournalManagement/AccJournalApprovalRoundConfiguration.cs`):
@@ -2398,30 +2398,30 @@ kunci advisory `AccJournalService#AlokasikanNomorJurnalAsync`; `AccJournalApprov
    `dotnet ef migrations add AddJournalApprovalLevels --no-build` → agent memeriksa berkas migration secara baca-saja (`Up`
    hanya dua `CreateTable`, empat `AddColumn` — dua berbawaan `0` — dan index bagian 34.13; `Down` kebalikannya; snapshot
    bertambah dua entitas dan empat properti, nol entitas hilang) → `dotnet ef database update --no-build` → backend nyala.
-6. `MasterData/JournalApprovalRule/DTOs/JournalApprovalRuleDtos.cs`: sepuluh class bentuk `ACC-API-0.26`.
-7. `AccJournalApprovalRuleService` (`MasterData/JournalApprovalRule/Services/`): sembilan layanan bagian 34.10; `public static
+6. `JournalManagement/DTOs/JournalApprovalRuleDtos.cs`: sepuluh class bentuk `ACC-API-0.26`.
+7. `AccJournalApprovalRuleService` (`JournalManagement/Services/`): sembilan layanan bagian 34.10; `public static
    TentukanJenjangAsync(db, legalEntityId, journalTypeId, totalDebit, ct)` (bagian 34.6 — **belum dipanggil** di task ini);
    `PeriksaUrutanAsync`; `KunciAmbangAsync` (`ACC_AMBANG_{LegalEntityId}_{JournalTypeId}`, hanya Npgsql); tangkap `23505`
    kembar → `409`; pembentuk teks log lama → baru.
-8. `JournalApprovalRuleController` (`MasterData/JournalApprovalRule/Controllers/`): rute
+8. `JournalApprovalRuleController` (`JournalManagement/Controllers/`): rute
    `api/v1/corporate/accounting/master-data/journal-approval-rules`, `[Tags("Corporate / Accounting / Master Data / Journal
    Approval Rule")]`, `[AccessController(moduleCode: "ACCOUNTING_MASTER_DATA", …, ControllerName = "JournalApprovalRule")]`,
    sembilan action dengan `[AccessAction]`/`[AccessPermission]` bagian 34.11; log `JournalApprovalRule.Create`/`Update`/
    `UpdateStatus`/`Delete` lewat pola `CatatAsync`, isi di teks pesan; GET tidak dicatat.
-9. `Program.cs`: **tepat satu baris** `builder.Services.AddScoped<…MasterData.JournalApprovalRule.Services.AccJournalApprovalRuleService>();`
+9. `Program.cs`: **tepat satu baris** `builder.Services.AddScoped<…JournalManagement.Services.AccJournalApprovalRuleService>();`
    di blok CORPORATE - ACCOUNTING, sesudah baris `AccCostAllocationService`.
 
 **Berkas terdampak.**
 
 | Berkas | Status |
 |---|---|
-| `MasterData/JournalApprovalRule/Models/AccJournalApprovalRule.cs` | Baru |
-| `MasterData/JournalApprovalRule/DTOs/JournalApprovalRuleDtos.cs` | Baru |
-| `MasterData/JournalApprovalRule/Services/AccJournalApprovalRuleService.cs` | Baru |
-| `MasterData/JournalApprovalRule/Controllers/JournalApprovalRuleController.cs` | Baru |
+| `JournalManagement/Models/AccJournalApprovalRule.cs` | Baru |
+| `JournalManagement/DTOs/JournalApprovalRuleDtos.cs` | Baru |
+| `JournalManagement/Services/AccJournalApprovalRuleService.cs` | Baru |
+| `JournalManagement/Controllers/JournalApprovalRuleController.cs` | Baru |
 | `JournalManagement/Models/AccJournalApprovalRound.cs` | Baru |
 | `JournalManagement/Models/AccJournal.cs`, `AccJournalApproval.cs` | Diperbarui — dua kolom masing-masing |
-| `Repositories/Configurations/Corporate/AccountingManagement/MasterData/AccJournalApprovalRuleConfiguration.cs` | Baru |
+| `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRuleConfiguration.cs` | Baru |
 | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRoundConfiguration.cs` | Baru |
 | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalConfiguration.cs`, `AccJournalApprovalConfiguration.cs` | Diperbarui |
 | `Program.cs` | Diperbarui — satu baris |
@@ -2484,9 +2484,9 @@ diselesaikan saat eksekusi dari `AGENTS.md` backend dan dokumen engineering cano
 
 ---
 
-## `BE-ACC-FIN-004-02` — Jenjang pada jurnal: putaran, Setujui/Tolak per tingkat, kunci, saringan, dan rincian
+## ✅ `BE-ACC-FIN-004-02` — Jenjang pada jurnal: putaran, Setujui/Tolak per tingkat, kunci, saringan, dan rincian
 
-**Status:** belum dikerjakan. **Gelombang pengiriman:** `FIN-13`. **Pasangan frontend:** `FE-ACC-FIN-004-02`.
+**Status:** ✅ SELESAI, 8 Desember 2026. Build Rizki (DLL 8 Des 10:12:38), tanpa migration; uji API 14/14 `PASS` (`F162`..`F174`: SuperAdmin, pembuat, penyetuju Tk2/Tk3 baru, dua Setujui paralel) + log 13/13 syarat; QBE Strict `WorkingTree` 5 berkas `PASS`; Akses Role memuat "Approve Journal Level 2/3". `SOURCE VERIFIED` dengan rujukan baris: AC-12 urutan kunci dan tabrakan index, AC-9 JA dan `LangsungSahkan`, Balik tanpa ambang, regresi `F177` (kode tidak disentuh). Delta: alasan tolak diperiksa sesudah status (perilaku lama), pesan "Jurnal ditolak di tingkat {t} dari {n}.", `RejectJournalRequest.Reason` nullable supaya `VAL-APR-16` sampai ke klien. Hak tingkat belum dipegang peran produksi. Belum di-commit. Bukti: [laporan](../task/report/backend/BE-ACC-FIN-004-02.md). **Gelombang pengiriman:** `FIN-13`. **Pasangan frontend:** `FE-ACC-FIN-004-02`.
 **Prasyarat:** `BE-ACC-FIN-004-01` (kolom, tabel putaran, `TentukanJenjangAsync`) dan `BE-ACC-FIN-003-02` ✅ (`SubmitAsync`,
 `ReverseAsync`, `TindakanTersedia` yang sama sudah disunting di sana).
 

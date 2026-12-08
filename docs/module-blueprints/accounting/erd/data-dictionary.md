@@ -1177,8 +1177,8 @@ Rekap Akun Pajak.
 
 ## 29. Amendment ACC-FIN-004 Persetujuan bertingkat jurnal — dua tabel `Baru`, dua tabel `Diperbarui` *(7 Desember 2026, **`approved`**, `GATE-DESAIN-1207B`)*
 
-Dasar: `ACC-DEC-276`..`296`; `02-backend-architecture.md` bagian 34. Pemilik: Accounting — `MasterData/JournalApprovalRule`
-(ambang) dan `JournalManagement` (putaran, kolom jurnal, kolom riwayat). Migration: `AddJournalApprovalLevels` (dibuat
+Dasar: `ACC-DEC-276`..`296`; `02-backend-architecture.md` bagian 34. Pemilik: Accounting — seluruhnya di folder `JournalManagement`
+(ambang, putaran, kolom jurnal, kolom riwayat); ambang dikelola lewat rute Master Data. Migration: `AddJournalApprovalLevels` (dibuat
 Rizki sendiri). Kolom warisan `IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`,
 `DeleteDateTime`, `DeleteBy`, `CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada tabel baru dan tidak
 diulang. Tidak ada kolom sensitif: tidak ada data pasien atau pegawai.
