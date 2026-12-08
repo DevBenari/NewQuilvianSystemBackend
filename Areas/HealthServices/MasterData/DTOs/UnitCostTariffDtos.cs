@@ -11,6 +11,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     /// <remarks>
     /// Nama dan tarif tidak lagi ditandai <c>[Required]</c> di sini karena komponen yang dihapus tidak perlu membawanya;
     /// kewajiban nama dan tarif untuk komponen yang ditambah/diubah diperiksa service dengan pesan yang sama.
+    /// Kode Komponen UC TIDAK diterima dari klien: sistem menerbitkannya untuk komponen baru dan tidak pernah mengubahnya.
     /// </remarks>
     public class UnitCostTariffComponentRequest
     {
@@ -18,6 +19,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
         [MaxLength(150, ErrorMessage = "Komponen Unit Cost terlalu panjang. Batasnya 150 karakter.")]
         public string UnitCostComponentName { get; set; } = string.Empty;
+
+        /// <summary>Deskripsi opsional. Pada ubah, isi yang dikirim menggantikan deskripsi lama (kosong = dikosongkan).</summary>
+        [MaxLength(500, ErrorMessage = "Deskripsi komponen terlalu panjang. Batasnya 500 karakter.")]
+        public string? Description { get; set; }
 
         public decimal? UnitCostComponentRate { get; set; }
 
@@ -97,7 +102,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     {
         public Guid Id { get; set; }
         public Guid UnitCostTariffId { get; set; }
+
+        /// <summary>Kode Komponen UC (format UCC-RSMMC-00001), diterbitkan sistem.</summary>
+        public string UnitCostComponentCode { get; set; } = string.Empty;
+
         public string UnitCostComponentName { get; set; } = string.Empty;
+        public string? Description { get; set; }
         public decimal UnitCostComponentRate { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreateDateTime { get; set; }

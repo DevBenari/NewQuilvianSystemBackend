@@ -43,12 +43,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
         private const string NumberPrefix = "UC-RSMMC";
         private const int SequenceDigits = 5;
 
+        // Kode Komponen UC (child) memakai deret sendiri; deret di atas dipakai Kode Tarif UC (parent).
+        private const string ComponentSequenceKey = "MST_UNIT_COST_COMPONENT_ITEM";
+        private const string ComponentNumberPrefix = "UCC-RSMMC";
+
         private const int DefaultPageSize = 25;
         private const int MaxPageSize = 100;
         private const int DefaultOptionLimit = 100;
         private const int MaxOptionLimit = 500;
 
         private const int NameMaxLength = 150;
+        private const int DescriptionMaxLength = 500;
         private const int MaxComponentsPerTariff = 50;
         private const decimal MaxRate = 9_999_999_999_999.99m;
 
@@ -235,7 +240,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 {
                     Id = x.Id,
                     UnitCostTariffId = x.UnitCostTariffId,
+                    UnitCostComponentCode = x.UnitCostComponentCode,
                     UnitCostComponentName = x.UnitCostComponentName,
+                    Description = x.Description,
                     UnitCostComponentRate = x.UnitCostComponentRate,
                     IsActive = x.IsActive,
                     CreateDateTime = x.CreateDateTime,
@@ -333,11 +340,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             foreach (var item in normalized.Items)
             {
+                var componentCode = await AllocateComponentCodeAsync(actorUserId, cancellationToken);
+                if (componentCode.Error != null)
+                    return Failed(UnitCostTariffOutcome.CodeAllocationFailed, componentCode.Error);
+
                 tariff.Components.Add(new MstUnitCostComponent
                 {
                     Id = Guid.NewGuid(),
                     UnitCostTariffId = tariff.Id,
+                    UnitCostComponentCode = componentCode.Code!,
                     UnitCostComponentName = item.Name,
+                    Description = item.Description,
                     UnitCostComponentRate = item.Rate,
                     IsActive = item.IsActive,
                     CreateDateTime = now,
@@ -425,10 +438,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                         return Failed(UnitCostTariffOutcome.Invalid, "Komponen Unit Cost tidak ditemukan pada Tarif UC ini.");
 
                     if (component.UnitCostComponentName != item.Name ||
+                        component.Description != item.Description ||
                         component.UnitCostComponentRate != item.Rate ||
                         component.IsActive != item.IsActive)
                     {
                         component.UnitCostComponentName = item.Name;
+                        component.Description = item.Description;
                         component.UnitCostComponentRate = item.Rate;
                         component.IsActive = item.IsActive;
                         component.UpdateDateTime = now;
@@ -442,6 +457,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                         Id = Guid.NewGuid(),
                         UnitCostTariffId = tariff.Id,
                         UnitCostComponentName = item.Name,
+                        Description = item.Description,
                         UnitCostComponentRate = item.Rate,
                         IsActive = item.IsActive,
                         CreateDateTime = now,
@@ -470,6 +486,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (duplicateName != null)
                 return Failed(UnitCostTariffOutcome.DuplicateComponent,
                     DuplicateComponentMessage(duplicateName.First().UnitCostComponentName));
+
+            // Kode komponen baru diterbitkan SETELAH seluruh validasi lolos supaya nomor tidak hangus karena permintaan yang ditolak.
+            foreach (var added in addedComponents)
+            {
+                var componentCode = await AllocateComponentCodeAsync(actorUserId, cancellationToken);
+                if (componentCode.Error != null)
+                    return Failed(UnitCostTariffOutcome.CodeAllocationFailed, componentCode.Error);
+
+                added.UnitCostComponentCode = componentCode.Code!;
+            }
 
             foreach (var removed in removedComponents)
             {
@@ -608,6 +634,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
         // ---------------------------------------------------------------- bantu
 
+        /// <summary>Terbitkan Kode Komponen UC berikutnya (UCC-RSMMC-00001). Galat dikembalikan sebagai teks, bukan dilempar.</summary>
+        private async Task<(string? Code, string? Error)> AllocateComponentCodeAsync(
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var code = await _numberSeriesAllocator.AllocateAsync(
+                    new NumberAllocationRequest(
+                        SequenceKey: ComponentSequenceKey,
+                        Prefix: ComponentNumberPrefix,
+                        ResetPolicy: NumberSeriesResetPolicies.Never,
+                        SequenceDigits: SequenceDigits,
+                        ActorUserId: actorUserId,
+                        Instant: DateTimeOffset.UtcNow),
+                    cancellationToken);
+
+                return (code, null);
+            }
+            catch (NumberSeriesAllocationException ex)
+            {
+                return (null, $"Kode Komponen UC gagal diterbitkan: {ex.Message}");
+            }
+        }
+
         private IQueryable<MstUnitCostTariff> BaseQuery()
             => _dbContext.Set<MstUnitCostTariff>().AsNoTracking().Where(x => !x.IsDelete && !x.IsCancel);
 
@@ -664,7 +715,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                     if (!component.Id.HasValue || component.Id.Value == Guid.Empty)
                         return NormalizedComponents.Fail("Komponen yang dihapus harus menyertakan id komponen yang sudah tersimpan.");
 
-                    items.Add(new NormalizedComponent(component.Id, string.Empty, 0m, false, true));
+                    items.Add(new NormalizedComponent(component.Id, string.Empty, null, 0m, false, true));
                     continue;
                 }
 
@@ -675,7 +726,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 if (name.Length > NameMaxLength)
                     return NormalizedComponents.Fail($"Komponen Unit Cost terlalu panjang. Batasnya {NameMaxLength} karakter.");
 
-                var rate = component!.UnitCostComponentRate;
+                var description = NormalizeText(component!.Description);
+                if (description != null && description.Length > DescriptionMaxLength)
+                    return NormalizedComponents.Fail(
+                        $"Deskripsi komponen {name} terlalu panjang. Batasnya {DescriptionMaxLength} karakter.");
+
+                var rate = component.UnitCostComponentRate;
                 if (!rate.HasValue)
                     return NormalizedComponents.Fail($"Tarif komponen \"{name}\" wajib diisi.");
 
@@ -688,7 +744,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 if (decimal.Round(rate.Value, 2) != rate.Value)
                     return NormalizedComponents.Fail($"Tarif komponen \"{name}\" paling banyak dua angka desimal.");
 
-                items.Add(new NormalizedComponent(component.Id == Guid.Empty ? null : component.Id, name, rate.Value, component.IsActive, false));
+                items.Add(new NormalizedComponent(component.Id == Guid.Empty ? null : component.Id, name, description, rate.Value, component.IsActive, false));
             }
 
             var duplicateName = items
@@ -812,6 +868,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 return Failed(UnitCostTariffOutcome.DuplicateProcedure,
                     "Tindakan/Pelayanan ini sudah memiliki Tarif UC. Muat ulang lalu buka Tarif UC yang ada.");
 
+            if (IsUniqueViolation(exception, MstUnitCostComponentConfiguration.CodeUniqueIndexName))
+                return Failed(UnitCostTariffOutcome.Conflict,
+                    "Kode Komponen UC bentrok dengan data lain. Muat ulang lalu coba lagi.");
+
             if (IsUniqueViolation(exception, MstUnitCostComponentConfiguration.NameUniqueIndexName))
                 return Failed(UnitCostTariffOutcome.DuplicateComponent,
                     "Ada komponen Unit Cost dengan nama yang sama dalam Tarif UC ini. Muat ulang lalu coba lagi.");
@@ -901,9 +961,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             new() { Name = "unitCostAmount", Label = "Tarif Unit Cost", Section = "Tarif UC", InputType = "readonly", RequiredType = "Calculated", Description = "Dihitung otomatis: jumlah tarif komponen Unit Cost yang aktif. Komponen yang dinonaktifkan mengurangi tarif.", SortOrder = 3 },
             new() { Name = "isActive", Label = "Status Aktif", Section = "Tarif UC", InputType = "switch", Description = isUpdate ? "Nonaktif tidak menghapus data." : "Bawaan aktif.", SortOrder = 4 },
             new() { Name = "components[].id", Label = "ID Komponen", Section = "Komponen", InputType = "hidden", Description = "Diisi untuk komponen yang sudah ada saat ubah; kosong untuk komponen baru.", SortOrder = 5 },
-            new() { Name = "components[].unitCostComponentName", Label = "Komponen Unit Cost", Section = "Komponen", InputType = "text", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", MaxLength = NameMaxLength, Description = "Nama unik di dalam satu Tarif UC.", SortOrder = 6 },
-            new() { Name = "components[].unitCostComponentRate", Label = "Tarif Komponen Unit Cost", Section = "Komponen", InputType = "currency", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", Description = "Rupiah, tidak negatif, paling banyak dua desimal.", SortOrder = 7 },
-            new() { Name = "components[].isActive", Label = "Status Aktif Komponen", Section = "Komponen", InputType = "switch", Description = "Nonaktif membuat tarif komponen tidak ikut dijumlahkan ke Tarif Unit Cost.", SortOrder = 8 }
+            new() { Name = "components[].unitCostComponentCode", Label = "Kode Komponen UC", Section = "Komponen", InputType = "readonly", RequiredType = "AutoGenerated", MaxLength = 50, Description = "Dibuat otomatis oleh sistem dengan format UCC-RSMMC-00001 dan tidak dapat diubah.", Example = "UCC-RSMMC-00001", SortOrder = 6 },
+            new() { Name = "components[].unitCostComponentName", Label = "Komponen Unit Cost", Section = "Komponen", InputType = "text", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", MaxLength = NameMaxLength, Description = "Nama unik di dalam satu Tarif UC.", SortOrder = 7 },
+            new() { Name = "components[].description", Label = "Deskripsi", Section = "Komponen", InputType = "textarea", RequiredType = "Optional", MaxLength = DescriptionMaxLength, Description = "Opsional. Penjelasan singkat komponen.", SortOrder = 8 },
+            new() { Name = "components[].unitCostComponentRate", Label = "Tarif Komponen Unit Cost", Section = "Komponen", InputType = "currency", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", Description = "Rupiah, tidak negatif, paling banyak dua desimal.", SortOrder = 9 },
+            new() { Name = "components[].isActive", Label = "Status Aktif Komponen", Section = "Komponen", InputType = "switch", Description = "Nonaktif membuat tarif komponen tidak ikut dijumlahkan ke Tarif Unit Cost.", SortOrder = 10 }
         };
 
         private sealed class TariffRow
@@ -923,7 +985,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             public DateTime? UpdateDateTime { get; set; }
         }
 
-        private sealed record NormalizedComponent(Guid? Id, string Name, decimal Rate, bool IsActive, bool Deleted);
+        private sealed record NormalizedComponent(Guid? Id, string Name, string? Description, decimal Rate, bool IsActive, bool Deleted);
 
         private sealed record NormalizedComponents(List<NormalizedComponent> Items, string? Error)
         {
