@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `laboratorium` |
-| Revision | `11` — impact scan 2026-11-27 atas BE `4d2c0162..cce1dbf5` / FE `004524f4c..11b3aaece`, terbatas pada permukaan amendment pass putaran 34 (pengiriman hasil ke pasien, `BE-LAB-41`). Sebelumnya `10` — impact scan 2026-11-25 atas BE `4d3e4f98..4d2c0162` / FE `7fb1e1d3e..004524f4c`, terbatas pada permukaan amendment pass putaran 32 (reschedule pemeriksaan Lab, BR-157). Sebelumnya `9` — impact scan 2026-10-20 atas BE `f4e79c4e..4d3e4f98` / FE `f6f23352e..7fb1e1d3e`, terbatas pada permukaan amendment pass putaran 30 (Menu Laporan v2, BR-142..BR-152). Sebelumnya `8` — impact scan 2026-10-08 atas kedua rentang snapshot manifest (BE `4a94628a..f4e79c4e`, FE `696a906a6..f6f23352e`), berfokus pada alur Lab putaran 26 dan titik sentuh Billing/Rawat Inap; `LAB-CONFLICT-018` dibuka. Sebelumnya `7` — impact scan terbatas 2026-10-07 atas sembilan butir bahan audit amendment pass putaran 22 (aksi alur kerja dan menu daftar pasien lab). Sebelumnya `6` |
+| Revision | `12` — impact scan 2026-12-08 atas BE `cce1dbf5..1a112875` / FE `11b3aaece..583d7e3a1`, terbatas pada permukaan amendment pass putaran 37 (pendaftaran pasien baru dari Penerimaan Sampling/Specimen, `LAB-DEC-299`..`306`). Sebelumnya `11` — impact scan 2026-11-27 atas BE `4d2c0162..cce1dbf5` / FE `004524f4c..11b3aaece`, terbatas pada permukaan amendment pass putaran 34 (pengiriman hasil ke pasien, `BE-LAB-41`). Sebelumnya `10` — impact scan 2026-11-25 atas BE `4d3e4f98..4d2c0162` / FE `7fb1e1d3e..004524f4c`, terbatas pada permukaan amendment pass putaran 32 (reschedule pemeriksaan Lab, BR-157). Sebelumnya `9` — impact scan 2026-10-20 atas BE `f4e79c4e..4d3e4f98` / FE `f6f23352e..7fb1e1d3e`, terbatas pada permukaan amendment pass putaran 30 (Menu Laporan v2, BR-142..BR-152). Sebelumnya `8` — impact scan 2026-10-08 atas kedua rentang snapshot manifest (BE `4a94628a..f4e79c4e`, FE `696a906a6..f6f23352e`), berfokus pada alur Lab putaran 26 dan titik sentuh Billing/Rawat Inap; `LAB-CONFLICT-018` dibuka. Sebelumnya `7` — impact scan terbatas 2026-10-07 atas sembilan butir bahan audit amendment pass putaran 22 (aksi alur kerja dan menu daftar pasien lab). Sebelumnya `6` |
 | Status | `draft` — **peta revision 1-2 `STALE`; sebagian revision 3 dan 4 juga `STALE`**, lihat Impact Scan Revision 5 bagian A |
 | Jenis audit | Revision 1: audit penuh. Revision 2: *impact scan* terbatas. Revision 3: *impact scan* terbatas atas kemampuan yang terdampak `LAB-DEC-037`..`LAB-DEC-045`. Revision 4: *impact scan* terbatas atas permukaan yang disentuh `LAB-DEC-095`..`LAB-DEC-110`. **Revision 5: *impact scan* terbatas atas permukaan yang disentuh `LAB-DEC-133`..`LAB-DEC-145` serta `LAB-FE-015`/`LAB-FE-016`**. Revision 6: dokumen klinis pasien dan kunjungan MCU. **Revision 7: *impact scan* terbatas atas `LAB-DEC-188`..`LAB-DEC-192`, `LAB-FE-030`/`LAB-FE-031`, ditambah sembilan kueri baca-saja ke basis data pengembangan** |
 | Sifat audit | **Read-only.** Tidak ada satu baris source aplikasi yang diubah |
@@ -49,6 +49,100 @@
 > bagaimana". Setiap baris membawa bukti berupa lokasi berkas dan nama simbol pada commit
 > tertentu, supaya siapa pun bisa memeriksa ulang. Dokumen ini **tidak** merancang arsitektur
 > dan **tidak** memberi izin menulis kode.
+
+---
+
+## Impact Scan Revision 12 — 2026-12-08
+
+**Pemicu.** Amendment pass putaran 37 (`00-interview-decisions.md` revision 148, `LAB-DEC-299`..`LAB-DEC-306`, `BR-158`,
+`LAB-FE-037`, `LAB-COORD-024`) menambah **jalan pintas pendaftaran pasien baru dari menu Penerimaan Sampling/Specimen**
+di atas peta revision 11 yang basi: BE `cce1dbf5` → `HEAD` `1a112875` (185 commit), FE `11b3aaece` → `HEAD` `583d7e3a1`
+(161 commit). Pemilik modul memilih impact scan sebelum desain (langkah berikutnya putaran 37).
+
+*Jalan pintas* di sini berarti: petugas mencari pasien di Penerimaan, tidak menemukannya, menekan **Daftarkan Pasien
+Baru**, melengkapi data di halaman Tambah Pasien milik Manajemen Pasien, lalu kembali ke Penerimaan dengan pasien baru
+terpilih. Contoh: pencarian *Rina Kartika*, NIK `3174055203900002` kosong → Tambah Pasien terbuka berisi nama, NIK, dan
+tanggal lahir → Simpan → kembali ke Penerimaan, Rina terpilih dengan No. RM barunya.
+
+**Batas audit.**
+
+| Rentang | Yang dipindai | Cara |
+|---|---|---|
+| BE `cce1dbf5..1a112875` | `PatientController.cs`, layanan pasien `MasterData`, `LabPatientRegistrationController`/`Service`: **nol perubahan** dalam rentang ini. Perubahan Lab lain di rentang (dokumen hasil pasien, reschedule) di luar permukaan putaran 37. Dibaca pada `HEAD`: aksi buat pasien (`POST /patients`, `POST /patients/admin`), validasi identitas ganda, alokasi No. RM, kebijakan `KioskRead` (`Program.cs`), penegakan `AccessPermission` | `git diff --stat`, baca kode |
+| FE `11b3aaece..583d7e3a1` | Layar dan hook Penerimaan, pencarian pasien, editor Tambah Pasien, utilitas isian awal: **nol perubahan** dalam rentang ini. Dibaca pada `HEAD`: `usePermission`/`permission-slice`, `master-data-patient-slice`, `use-master-data-patient-editor`, `patient-prefill-utils`, `use-lab-specimen-reception`, `use-lab-reception-patient-lookup`, `use-lab-patient-registration-form`, konsumen `/patients/admin` | Baca kode; **nol layar dijalankan untuk scan ini** (tangkapan layar putaran 37 sebagai pendukung) |
+| Basis data | Tidak ada kueri baru; fakta izin `F37-4` diambil dari kueri baca-saja putaran 37 (2026-12-08) | — |
+
+**Masukan.** `00-interview-decisions.md` revision 148 (sha256 `tr -d '\r'` = `626c2066…8b25fd4a`; berkas mentah CRLF =
+`e0b85631…7d291d224`). Kontrak `LAB-*-v1` tidak dibaca ulang — putaran 37 tidak menyentuh kontrak backend Laboratorium.
+
+**Tidak diaudit:** perilaku berjalan dengan akun non-superadmin (tidak ada sandi akun pemegang `Patient : Create` di
+sesi ini); aturan internal formulir Tambah Pasien di luar penolakan identitas ganda.
+
+> ### Kesimpulan pendek
+>
+> **Hampir seluruh bahan sudah ada. Satu pertentangan menahan `LAB-DEC-301`: halaman Tambah Pasien tidak memakai izin
+> `Patient : Create`.**
+>
+> 1. **Pertentangan izin (`CAP-P37-03`).** Tambah Pasien mengirim ke `POST …/patients`, yang dijaga kebijakan `KioskRead`:
+>    hanya **SuperAdmin, Administrator, dan akun kiosk** yang lolos. Izin `Patient : Create` hanya menjaga
+>    `POST …/patients/admin` — jalur yang dipakai Rawat Inap dan IGD, **bukan** halaman Tambah Pasien. Akibatnya,
+>    petugas Lab yang kelak diberi `Patient : Create` tetap ditolak `403` saat menyimpan, sedangkan tombol
+>    `LAB-DEC-301` akan aktif baginya. Hal yang sama sudah berlaku hari ini bagi Dokter Umum dan petugas check-in MCU.
+> 2. **Pemilihan otomatis hampir tersedia (`CAP-P37-07`).** Penerimaan **sudah** membaca `patientId` dan
+>    `medicalRecordNumber` dari alamat halaman (jalur Daftar Pasien OTC) lalu memilih pasien yang cocok. Respons simpan
+>    pasien sudah memuat `Id` dan `MedicalRecordNumber`. Yang kurang hanya alamat kembali dari Tambah Pasien
+>    (`LAB-COORD-024`).
+> 3. **Izin di layar wajib memakai keputusan ketat (`CAP-P37-01`).** `usePermission` menjawab *boleh* selama daftar izin
+>    belum termuat; pemakaian apa adanya membuat tombol sempat aktif bagi yang tidak berhak.
+> 4. **Penolakan pasien ganda hanya lewat nomor identitas (`CAP-P37-08`)**: `409` *"Nomor identitas sudah digunakan oleh
+>    patient lain."* Tidak ada pencocokan nama + tanggal lahir.
+
+### A. Kemampuan yang disentuh putaran 37
+
+| ID | Kebutuhan | Pemilik | Bukti (`repo/path#symbol@SHA`) | Status | Gap/adapter | Risiko |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CAP-P37-01` | Layar tahu apakah pengguna memegang `Patient : Create` (`LAB-DEC-301`, bahan trace a) | Platform (FE auth) | `QuilvianSystemFrontendDev/src/lib/state/slice/auth/permission-slice.jsx#selectPermissionDecision`, `#resolvePermissionDecision` (keputusan ketat: `allowed`/`denied`/`unknown`; `unknown` selama memuat atau gagal); `src/lib/hooks/auth/use-permission.jsx#useEffectivePermissions().decide`; sumber `GET /v1/auth/permissions`@583d7e3a1 | `Ready to reuse` | Pakai keputusan ketat dan perlakukan `unknown` sebagai **nonaktif**. **Jangan** `usePermission` apa adanya: `#selectHasPermission` menjawab `true` selama daftar belum termuat (sengaja, untuk aksi non-peka) | Tombol sempat aktif bagi yang tidak berhak bila salah memilih hook |
+| `CAP-P37-02` | Pasangan `Patient : Create` terdaftar dan dapat diberikan per jabatan | Administrator (registri), Manajemen Pasien | `PatientController.cs#CreatePatientForAdmin:818-827` `[AccessPermission("Patient","Create")]`; `#CreateNewbornPatient` `[AccessAction("Create")]`; kueri baca-saja 2026-12-08: dipegang Medis / Dokter Umum (`F37-4`)@1a112875 | `Ready to reuse` | Pemberian ke jabatan penerimaan Lab = keputusan admin/RS (di luar putaran) | — |
+| `CAP-P37-03` | Halaman Tambah Pasien menyimpan atas nama pemegang `Patient : Create` | Manajemen Pasien | FE `src/lib/state/slice/health-services/patient-management/master-data/master-data-patient-slice.jsx#createPatient:99-100` → `POST /v1/health-services/patient-management/master-data/patients`; BE `PatientController.cs#CreatePatient:494-509` `[HttpPost]`+`[HttpPost("kiosk")]`+`[Authorize(Policy = KioskReadPolicy)]`, **tanpa** `[AccessPermission]`; `Program.cs:2063-2083` `KioskRead` = peran `SuperAdmin`/`Administrator`/`Kiosk` atau klaim kiosk; `[AccessAction]` hanya metadata registri (`Services/Security/PermissionRegistryDescriptor.cs`), penegak izin = `Filters/AccessPermissionFilter.cs`. Pembanding: Rawat Inap `inpatient-admission-patient.service.js:28` dan IGD `emergency-registration.service.js:25` memakai `…/patients/admin`@1a112875/583d7e3a1 | `Conflict` | Tambah Pasien perlu memakai `POST …/patients/admin` (dijaga `Patient : Create`) bagi pengguna staf. Perubahan milik Manajemen Pasien — bahan `Q-P37-01` | **Tinggi:** tanpa ini tombol aktif `LAB-DEC-301` berakhir `403` bagi setiap petugas non-admin; ikut memengaruhi check-in MCU (`FE-MCU-009`) |
+| `CAP-P37-04` | Isian awal nama, NIK + jenis identitas *KTP*, tanggal lahir lewat token (`LAB-DEC-303`) | Manajemen Pasien (pola) | `src/utils/health-services/patient-management/master-data/patient/patient-prefill-utils.js#storePatientPrefill`, `#takePatientPrefill` (`PATIENT_PREFILL_FIELDS`, `sessionStorage`, sekali baca, TTL 30 menit, tanggal `YYYY-MM-DD`, `returnTo` path internal); `KTP` = nilai bawaan formulir pasien (`patient-constants.jsx:42`); pemakai `use-mcu-walk-in.jsx:193-195`@583d7e3a1 | `Ready to reuse` | Lab memetakan filter ke `fullName`, `identityNumber`, `identityType`, `birthDate` | Token tidak terbawa ke tab lain (per tab) — sudah tercatat `BR-158` |
+| `CAP-P37-05` | Kembali ke Penerimaan sesudah Simpan/Batal, membawa pasien baru (`LAB-DEC-304`, `LAB-COORD-024`) | Manajemen Pasien | `use-master-data-patient-editor.jsx#handleCancel:126-137` (Batal → `returnTo`), `#handleSubmit:150-157` (Simpan → `router.push(returnTo)` **tanpa** ID; ID dan slug baru tersedia di `item`)@583d7e3a1 | `Extend` | Tambahkan data pasien baru ke alamat kembali, opsional (MCU tak terganggu). Bentuk yang langsung cocok dengan `CAP-P37-07`: `patientId` + `medicalRecordNumber` | No. RM masuk alamat halaman — lihat `Q-P37-02` |
+| `CAP-P37-06` | No. RM dan ID pasien terbit saat Simpan (bahan trace c) | Manajemen Pasien | `PatientController.cs#CreatePatient:548-573` `_identifierAllocationService.AllocateAsync()` di dalam transaksi; respons `:704-720` memuat `Id`, `PatientCode`, `MedicalRecordNumber`@1a112875 | `Ready to reuse` | — | Di Staging tanpa guard sah → `503` `PATIENT_RESERVATION_GUARD_CONFIG_INVALID` (bukan urusan Lab) |
+| `CAP-P37-07` | Penerimaan memilih pasien dari parameter alamat (`LAB-DEC-304`) | Laboratorium (FE) | `use-lab-specimen-reception.jsx:99-110` membaca `patientId`, `patientName`, `medicalRecordNumber`, `encounterId` dari alamat; `use-lab-reception-patient-lookup.jsx:107-132` mencari No. RM sekali lalu memilih yang `patientId`-nya cocok; mode kiosk hanya bila ada `encounterId` (`lab-specimen-reception-view.jsx:145`)@583d7e3a1 | `Reuse with adapter` | Jalur ini **memerlukan No. RM**; `patientId` saja tidak memicu apa pun. Tanpa `encounterId` layar tetap mode non-kiosk (benar untuk putaran 37). Perlu penanda pesan *Pasien belum dipilih — cari kembali* bila pencocokan gagal | Pencarian No. RM gagal diam-diam (`catch` kosong) — pesan `LAB-DEC-304` harus ditambahkan |
+| `CAP-P37-08` | Tambah Pasien menolak pasien ganda (bahan trace b) | Manajemen Pasien | `PatientController.cs#ValidateRequestAsync:2607-2627` — nomor identitas sama (tanpa melihat jenis identitas, abaikan huruf besar-kecil, kecuali data terhapus) → `409` `PATIENT_IDENTITY_ALREADY_EXISTS` *"Nomor identitas sudah digunakan oleh patient lain."*; FE `use-master-data-patient-editor.jsx:157` toast *Gagal menyimpan* + pesan itu, tetap di halaman@1a112875/583d7e3a1 | `Ready to reuse` | — | Tanpa NIK (bayi, WNA tanpa paspor) atau ejaan nama berbeda → tidak ada penolakan; sesuai `BR-158` jalur tidak normal |
+| `CAP-P37-09` | Konfirmasi sebelum isian hilang (`LAB-DEC-302`, bahan trace d) | Laboratorium (FE) | Isian yang terhitung: `use-lab-patient-registration-form.jsx#EMPTY_FORM:39-49` (`paymentMethodId`, `patientInsuranceId`, `referralNumber`, `referralInstitutionId`, `referralDoctorId`, `notes` = *Diagnosa Awal*); `use-lab-specimen-reception.jsx:161-188` (`discipline` = *Kategori Lab*, `selection.rows` = pemeriksaan, `citoIds`, `materialForm` — `lab-reception-rules.js#EMPTY_MATERIAL_FORM:24-31`: jenis, volume, satuan, *Tanggal Sampling*, keterangan specimen —, `receptionNote` = *Keterangan*); komponen `ConfirmModal` V2@583d7e3a1 | `Reuse with adapter` | Fungsi "ada isian" membandingkan ruas di atas dengan nilai kosongnya. **Tidak** dihitung: filter pencarian, `patientType` bawaan, `paymentType` bawaan Tunai, `serviceUnitId` (diisi sistem) | Ruas baru kelak lupa ditambahkan ke fungsi itu |
+| `CAP-P37-10` | Tombol *Daftarkan Pasien Baru* dan teks peringatan `LAB-DEC-306` | Laboratorium (FE) | `lab-specimen-reception-view.jsx:372-377` — peringatan tanpa tombol, teks lama *"belum dapat didaftarkan dari form ini"*; `notFound` dari `use-lab-reception-patient-lookup.jsx:55`@583d7e3a1 | `Extend` | Tambah tombol + teks baru di blok yang sama; hanya non-kiosk | — |
+| `CAP-P37-11` | Cari ulang manual dengan NIK selama `LAB-COORD-024` belum ada (`LAB-DEC-305`) | Laboratorium (FE) | Catatan layar Penerimaan: No. RM/NIK langsung memilih pasien yang cocok (`F37-6`)@583d7e3a1 | `Ready to reuse` | — | — |
+| `CAP-P37-12` | Laboratorium tidak menulis data pasien (`AC-45`, `AC-383`) | Laboratorium | `rg` atas layanan/hook/view/slice Lab FE: nol `patients` tulis, nol `createPatient`; BE `Areas/HealthServices/LaboratoryManagement`: nol `Add`/`Update` `MstPatient`@1a112875/583d7e3a1 | `Ready to reuse` | Pertahankan — tombol hanya navigasi | — |
+
+**Fakta tambahan (bukan kebutuhan putaran 37).** Jalur Daftar Pasien OTC membawa **nama pasien** di alamat halaman
+(`patientName`, `use-lab-specimen-reception.jsx:104`), berbeda dengan pola `FE-MCU-009` yang sengaja menjauhkan data
+pribadi dari alamat halaman. Dicatat untuk pemilik modul; tidak diubah putaran ini.
+
+### B. Ketidakcocokan dengan decision log
+
+| Butir | Yang tertulis | Yang ada di source | Akibat |
+|---|---|---|---|
+| `LAB-DEC-301`, `BR-158` aturan 2, `AC-378` | Tombol aktif bagi pemegang `Patient : Create` | Tambah Pasien menyimpan lewat `KioskRead` — `Patient : Create` tidak berpengaruh (`CAP-P37-03`) | Pemegang izin tetap ditolak `403`; `Q-P37-01` |
+| `F37-4` | *"tombol yang dibuka analis hari ini akan berakhir dengan penolakan `403`"* — dikaitkan dengan ketiadaan `Patient : Create` | Penolakan terjadi **untuk semua non-admin**, termasuk Dokter Umum yang memegang izin itu | Fakta `F37-4` perlu dipertajam pada pass berikutnya; arah keputusan tidak berubah |
+| `LAB-DEC-304`, `LAB-COORD-024` | Manajemen Pasien mengembalikan **ID** pasien baru | Jalur pilih-otomatis Penerimaan yang sudah ada memerlukan **No. RM** (`CAP-P37-07`) | Isi alamat kembali = `patientId` + `medicalRecordNumber`, atau Lab menambah pencarian per ID — `Q-P37-02` |
+
+### C. Pertanyaan penutup untuk `/grill-me` (closure)
+
+| ID | Pertanyaan | Mengapa tidak dapat dijawab source | Memblokir |
+|---|---|---|---|
+| `Q-P37-01` | `CAP-P37-03`: (1) ajukan ke pemegang Manajemen Pasien agar Tambah Pasien memakai `POST …/patients/admin` bagi pengguna staf — digabung ke `LAB-COORD-024` atau butir koordinasi tersendiri —, dan selama belum ada, tombol **aktif hanya bagi pengguna yang lolos penjaga simpan yang sebenarnya**; (2) biarkan `LAB-DEC-301` apa adanya dan terima `403` bagi non-admin; (3) lainnya | Perubahan milik modul lain; sikap tombol keputusan pemilik modul | **`DESIGN`** (syarat aktif tombol) |
+| `Q-P37-02` | Isi alamat kembali `LAB-COORD-024`: `patientId` + `medicalRecordNumber` (cocok dengan jalur pilih-otomatis yang ada; No. RM tampil di alamat halaman), atau `patientId` saja dengan Lab menambah pembacaan per ID (nol data identitas di alamat), atau lewat `sessionStorage` seperti isian awal? | Keputusan privasi dan pembagian kerja; source menyediakan ketiganya | `DESIGN` |
+
+### D. Unknown
+
+| ID | Hal | Pemilik | Memblokir |
+|---|---|---|---|
+| `UNK-P37-01` | Bukti berjalan bahwa pemegang `Patient : Create` non-admin ditolak `403` di Tambah Pasien — dibuktikan dari kode, belum dijalankan (tidak ada sandi akun Dokter Umum di sesi ini) | Yoga Aji Pratama (sandi akun uji) | Tidak bagi desain; dianjurkan sebelum `Q-P37-01` diputus |
+
+**Pemicu impact scan berikutnya:** perubahan `PatientController` (aksi buat pasien, kebijakan `KioskRead`, validasi
+identitas), `master-data-patient-slice#createPatient`, `use-master-data-patient-editor` (alamat kembali),
+`patient-prefill-utils`; perubahan `permission-slice`/`usePermission`; perubahan jalur prefill Penerimaan
+(`use-lab-specimen-reception`, `use-lab-reception-patient-lookup`).
 
 ---
 
@@ -1895,6 +1989,7 @@ Bila dipertahankan, `BR-25` perlu diperiksa ulang — memilih metode pembayaran 
 
 | Revision | Tanggal | Perubahan | Status |
 |---:|---|---|---|
+| 12 | 2026-12-08 | *Impact scan* terbatas atas permukaan putaran 37 (jalan pintas *Daftarkan Pasien Baru* dari Penerimaan ke Tambah Pasien, `LAB-DEC-299`..`306`, `BR-158`), BE `1a112875` / FE `583d7e3a1`; berkas inti tidak berubah sejak revision 11; nol kueri baru. `CAP-P37-01`..`CAP-P37-12`: 7 `Ready to reuse`, 2 `Reuse with adapter`, 2 `Extend`, 1 `Conflict`. **Pertentangan:** halaman Tambah Pasien menyimpan lewat `POST …/patients` berkebijakan `KioskRead` (SuperAdmin/Administrator/kiosk), bukan `Patient : Create` — tombol aktif `LAB-DEC-301` akan berakhir `403` bagi petugas non-admin. Jalur pilih-otomatis Penerimaan sudah ada tetapi memerlukan No. RM. Dua pertanyaan penutup (`Q-P37-01`, `Q-P37-02`), satu unknown | `draft` |
 | 11 | 2026-11-27 | *Impact scan* terbatas atas permukaan putaran 34 (pengiriman hasil ke pasien, `LAB-DEC-278`..`288`), BE `cce1dbf5` / FE `11b3aaece`, ditambah 4 kueri baca-saja devYoga. `CAP-P34-01`..`CAP-P34-18`: 3 `Ready to reuse`, 7 `Reuse with adapter`, 3 `Extend`, 4 `Missing`, 1 `Conflict`. **Pola PDF terkunci (Payroll) dan dokumen ber-QR + verifikasi publik (SDM) sudah ada**; yang belum ada milik Lab: dokumen final berversi, templat lembar hasil, log pengiriman, persetujuan Profesor. **Pertentangan:** `LAB-DEC-285` tanpa pemicu karena koreksi sesudah rilis belum ada (`LAB-COORD-018`). Pertanyaan penutup `Q-P34-01`..`04`; `UNK-P34-01` lisensi QuestPDF | `draft` |
 | 10 | 2026-11-25 | *Impact scan* terbatas atas permukaan putaran 32 (reschedule pemeriksaan Lab, BR-157), BE `4d2c0162` / FE `004524f4c`, ditambah 2 kueri baca-saja devYoga. `CAP-P32-01`..`CAP-P32-15`: 3 `Ready to reuse`, 5 `Reuse with adapter`, 2 `Extend`, 2 `Missing`, 3 `Conflict`. **Pertentangan baru:** jendela status `LAB-DEC-255` (`Accepted` = sesudah sampel layak; `Confirmed` pra-sampel tertolak), CITO permintaan tak dapat dicabut (`LAB-DEC-262`), penanda MCU tidak menangkap komponen di luar paket (`LAB-DEC-265`); Lab tanpa `AvailableActions`. Bahan trace (a)–(d) terjawab; `LAB-COORD-022` menyempit. Q-P32-01..06 untuk closure. Temuan di luar scope: `CreateAsync` tanpa `VAL-67` | `draft` |
 | 9 | 2026-10-20 | *Impact scan* terbatas atas permukaan putaran 30 (BR-142..BR-152), BE `4d3e4f98` / FE `7fb1e1d3e`, ditambah 18 kueri baca-saja devYoga. `CAP-P30-01`..`CAP-P30-17`. **F30-18 terbukti** (kode dan data). **Pertentangan baru:** Beranda mengecualikan pemeriksaan gugur, BR-152 butir 8 menghitungnya (`CAP-P30-07`, F30-20 keliru). BR-148 butir 5 menunjuk layar yang tidak ada (`CAP-P30-04`). Kategori ada di `ProcedureCategoryName` (15 nilai). Kelompok penyakit yang tersedia = DTD 528 kelompok. Empat pertanyaan penutup Q-P30-01..04 | `draft` |
