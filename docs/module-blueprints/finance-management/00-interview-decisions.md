@@ -3763,3 +3763,98 @@ Pertanyaan terbuka modul lain yang lahir di pass ini: `BKC-OQ-152` (Billing), `D
 |---|---|---|---|
 | `FIN-OQ-151` | Apakah koreksi potongan pajak setelah dibayar (`FIN-DES-149`) membutuhkan kode kejadian akuntansi tersendiri, atau cukup kejadian penyesuaian yang sudah ada? Lahir dari desain Revisi 24 | Accounting (Rizki) | Pengiriman kejadian koreksi oleh worker saja |
 | `FIN-OQ-152` | Cara hitung PPh 21 bukan pegawai pada Kebijakan PPh: per pembayaran atau kumulatif tahun berjalan. Per pembayaran membuat pembayaran yang dipecah (`FIN-DEC-304`) terpotong lebih kecil; kumulatif butuh data tahun berjalan sebelum sistem berjalan | Yasmin (PIC Pajak) | Go-live `MVP-J4` saja; desain berlaku untuk keduanya |
+
+
+## Pass `/grill-me` (Amendment) — Jawaban surat Accounting nomor 22, permintaan 2–5, 9 Desember 2026
+
+| Field | Nilai |
+|---|---|
+| Blueprint | `FIN-BP-001`. Revisi **tidak dinaikkan**: pass ini menjawab surat lintas modul; kontrak, desain, dan source belum disentuh |
+| Mode | Amendment pass |
+| Masukan | `accounting/evidence/22-balasan-accounting-atas-ratifikasi-kontrak-pajak.md` bagian 6 permintaan 2–5 (Rizki, owner Accounting, 7 Desember 2026); dasar `ACC-DEC-259`..`264`; pertanyaan terbuka surat 26 bagian 4.2 |
+| Pemilik keputusan | Yasmin — owner Finance, Payroll, Medical Fee, dan Billing/Kasir; butir pajak milik **PIC Pajak** (`FIN-DEC-301`) |
+| Source yang dibaca | Backend `680acc36` (branch `Yasmina`). Hanya dibaca |
+| Audit kemampuan | `/trace-existing-capabilities` tidak dijalankan ulang; fakta dibaca langsung dari source untuk butir yang ditanyakan |
+| Bentuk blueprint | Tidak relevan: pass ini menjawab surat, bukan merancang modul baru |
+
+### Batas scope
+
+| Di dalam scope | Di luar scope |
+|---|---|
+| Identitas tagihan Billing pada `PPN-KELUARAN-PENJUALAN` (permintaan 2) | Aturan posting dan bagan akun (G2), milik Accounting |
+| Tanggapan atas kode potongan pembayaran dan perubahan nilai `PEMBAYARAN-HUTANG-*` (permintaan 3) | Potongan bukan pajak: kasbon, KSO, iuran, utang pasien, sitting fee (`OQ-263-1`, dibahas saat merancang jasa dokter ACC-FIN-009) |
+| Nama final kode dan saat terbit PPh 4(2) sewa perorangan (permintaan 4) | Coretax, e-Bupot, SPT |
+| Struktur task antarmuka di roadmap Finance, Payroll, Billing (permintaan 5) | Menulis kartu roadmap (milik `plan-module-delivery`) |
+| Pertanyaan terbuka surat 26 bagian 4.2: status setor PPN, saat terbit PPh 4(2) arah 3 | |
+
+### Fakta source yang dipakai
+
+| ID | Fakta | Bukti |
+|---|---|---|
+| `F-PJK-10` | `PEMBAYARAN-HUTANG-SUPPLIER`/`-DOKTER` dikirim senilai `TotalAmount − DepositAppliedAmount`, **sebelum** potongan apa pun. Komentar `BE-FIN-154` menyatakan nilai jasa medis "termasuk porsi potongannya" sebagai pilihan sengaja | `Payable/Services/FinancePaymentService.cs` baris 753–770 |
+| `F-PJK-11` | Kunci kejadian pembayaran: `SourceTransactionId = PaymentNumber`. `EventTypeCode` dibatasi 50 karakter; nama usulan Accounting paling panjang 42 karakter | `FinancePaymentService.cs`; `FinAccountingEventOutbox.cs` |
+| `F-PJK-12` | Roadmap Finance menaruh "Register setoran pajak dan antarmuka pajak Accounting" sebagai slice tersendiri, **belum ada kartu task** | `roadmap/01-backend-roadmap.md` baris 2628 |
+| `F-PJK-13` | Ketiga model serah terima Billing (`BilArHandoff`, `BilApHandoff`, `BilCollectionHandoff`) belum punya ruas nilai PPN; ketiganya membawa `InvoiceId` dan `HandoffKey` | `Areas/HealthServices/BillingManagement/Billing/Models/` |
+| `F-PJK-14` | `FinPaymentDeduction` sudah memuat PPh 21/23/4(2), DPP, tarif, dan baris pembalik (`BE-FIN-148`..`155` 🟡); `FinReceiptDeduction` belum memuat DPP, tarif, maupun `PPH4_2` | Model terkait |
+
+### Keputusan
+
+| ID | Jenis | Rumusan | Pemilik | Status | Disetujui | Dasar / Tautan |
+|---|---|---|---|---|---|---|
+| `FIN-DEC-305` | Decision | **PPh 4(2) final atas sewa penyewa perorangan diakui saat uang sewa diterima.** (1) Pada tanggal penerimaan, kejadian `PENGAKUAN-PPH42-SEWA-PERORANGAN` (Beban PPh Final / Utang PPh 4(2)) terbit; baris arah `3` di antarmuka pajak memakai tanggal itu sebagai `BookingDate` dan bulannya sebagai `TaxPeriodCode`. (2) Aturannya **sama** dengan penyewa badan usaha, yang memotong saat membayar: seluruh PPh 4(2) sewa lahir di tanggal penerimaan. (3) Tagihan sewa yang tidak pernah dibayar tidak menimbulkan pajak, sehingga tidak ada jalur pembalik untuk piutang tak tertagih; pembalik (`PEMBALIKAN-PENGAKUAN-PPH42-SEWA-PERORANGAN`) hanya mengikuti pembalikan penerimaannya. (4) **PPN sewa tidak berubah:** tetap diakui saat tagihan terbit (`FIN-DEC-303`). (5) Ini **posisi sementara** sampai konsultan pajak mengonfirmasi ketentuan saat terutang PPh final atas persewaan tanah/bangunan (`FIN-OQ-153`). **Contoh:** Pak Dodi, pedagang lapak perorangan, ditagih sewa Agustus 2027 Rp 2.000.000 pada 1 Agustus dan membayar 12 September. PPh 4(2) Rp 200.000 diakui 12 September, masuk masa **September**, dan disetor paling lambat bulan berikutnya; bila ia tidak pernah membayar, tidak ada pajak yang diakui | Yasmin selaku PIC Pajak | `approved` | Yasmin, 9 Desember 2026 | Pertanyaan 1, pilihan A (jawaban "A"). Menjawab surat 22 permintaan 4 (saat terbit) dan surat 26 bagian 4.2 butir 2. Mengisi `ACC-DEC-264` |
+| `FIN-DEC-306` | Decision | **Status setor PPN tidak diturunkan per baris pada rilis pertama.** (1) Setoran PPN dikompensasi (PPN Keluaran dikurangi PPN Masukan), sehingga aturan `FIN-DEC-295` (setoran dibandingkan total pajak jenis itu) tidak dipakai untuk PPN: PPN Keluaran akan selalu tampak "Disetor sebagian" padahal lunas, dan PPN Masukan tidak pernah disetor RS. (2) Baris PPN Keluaran dan PPN Masukan di antarmuka pajak mengirim `DepositStatus`, `DepositDate`, dan `Ntpn` kosong dengan alasan **"status setor PPN tidak diturunkan per baris (setoran dikompensasi)"** (bunyi baru di luar bagian A.6 Lampiran, diperbolehkan Lampiran). (3) Register setoran mencatat PPN sebagai **satu jenis "PPN"**; pada `IAccTaxDepositSource` setoran itu dikirim dengan `TaxType = 8` (**Assumption**: PPN Keluaran sebagai pos utang bersih). (4) Layar Catat Setoran Pajak untuk jenis PPN menampilkan pembanding informasi: PPN Keluaran, PPN Masukan, dan selisihnya. Petugas membandingkannya sendiri; Accounting membandingkan setoran PPN dengan selisih itu di layarnya. (5) Tidak ada perubahan kontrak: nilai `DepositStatus` tetap `1`..`3`. Bila PIC Pajak kelak menginginkan status per masa dari kewajiban bersih, itu menjadi amandemen kontrak tiga pemilik modul beserta aturan kompensasi antarmasa. **Contoh:** masa Agustus 2027, PPN Keluaran Rp 40.000.000 (sewa tenant dan parkir Rp 30.000.000, obat Rp 10.000.000), PPN Masukan Rp 25.000.000; Dodi mencatat satu setoran PPN Rp 15.000.000 dengan NTPN pada 10 September. Layar menampilkan 40.000.000 − 25.000.000 = 15.000.000 sebagai pembanding; baris PPN di antarmuka tidak membawa status setor, dan setorannya terlihat lengkap di daftar setoran | Yasmin selaku PIC Pajak | `approved` | Yasmin, 9 Desember 2026 | Pertanyaan 2, pilihan A (jawaban "A"). Menutup surat 26 bagian 4.2 butir 1 dan mengubah bunyi alasan pada catatan C4 surat 26 |
+| `FIN-DEC-307` | Decision | **Nilai `PEMBAYARAN-HUTANG-*` diturunkan menjadi sesudah potongan pajak; potongan pajak dikirim lewat empat kode baru; potongan bukan pajak menunggu.** (1) Nilai kejadian `PEMBAYARAN-HUTANG-SUPPLIER` dan `PEMBAYARAN-HUTANG-DOKTER` = `TotalAmount` − potongan pajak berarah `DEDUCTION` (`PPH21`, `PPH23`, `PPH4_2`) − `DepositAppliedAmount`; dilewati bila nol, seperti sekarang. Potongan bukan pajak (`KASBON`, `PATIENT_DEBT`, `KSO`, `IURAN`, `OTHER`) dan tambahan (`SITTING_FEE`) **belum memengaruhi** nilai ini; perlakuannya menunggu desain jasa dokter (`OQ-263-1`). (2) Empat kode potongan diterima dengan nama usulan Accounting (surat 22 bagian 4.1): `POTONGAN-PPH23-HUTANG-SUPPLIER`, `POTONGAN-PPH42-HUTANG-SUPPLIER`, `POTONGAN-PPH21-HUTANG-DOKTER`, `POTONGAN-PPH23-HUTANG-DOKTER`, beserta pembalik `PEMBALIKAN-POTONGAN-{jenis pajak}-HUTANG-{SUPPLIER|DOKTER}` bernilai positif. (3) **Satu kejadian per kode per pembayaran**: dua potongan sejenis digabung; `SourceTransactionId` = nomor pembayaran; kejadian dibuat dalam transaksi yang sama dengan perubahan status `PAID`. (4) Koreksi potongan pajak setelah `PAID` memakai kode pembalik itu, **menjawab `FIN-OQ-151`**. (5) Pembayaran yang sudah `PAID` sebelum perubahan berlaku **tidak disusun ulang**; bila ada yang terdampak, penyesuaiannya manual oleh Accounting (`FIN-OQ-154`). (6) Ini membalik pilihan sengaja `BE-FIN-154` ("termasuk porsi potongannya") **hanya untuk porsi pajak**. (7) Selisih antara kredit Bank dan uang yang ditransfer akibat potongan bukan pajak tetap ada sampai kodenya dirancang. **Contoh:** jasa dr. Budi (bukan pegawai) Rp 20.000.000, PPh 21 Rp 500.000 (DPP Rp 10.000.000 × 5%), kasbon Rp 1.000.000, transfer Rp 18.500.000. Kejadian: `PEMBAYARAN-HUTANG-DOKTER` Rp 19.500.000 dan `POTONGAN-PPH21-HUTANG-DOKTER` Rp 500.000; kasbon belum punya kejadian, sehingga selisih Bank Rp 1.000.000 (hari ini Rp 1.500.000) tetap tampak sampai kode kasbon dirancang | Yasmin | `approved` | Yasmin, 9 Desember 2026 | Pertanyaan 3, pilihan A (jawaban "A"). Menjawab surat 22 permintaan 3 dan sebagian permintaan 4 (nama kode potongan). Mengisi `ACC-DEC-263`; menutup `FIN-OQ-151` |
+| `FIN-DEC-308` | Decision | **Kode potongan kelima `POTONGAN-PPH21-HUTANG-SUPPLIER`; kombinasi jenis pajak × jenis pembayaran dibatasi pada enam yang punya kode.** (1) Kombinasi yang diterima: pembayaran **supplier** — `PPH21` (diketik, wajib DPP dan tarif sesuai `BE-FIN-153`; untuk jasa perorangan non-medis, misalnya honor narasumber), `PPH23`, `PPH4_2`; pembayaran **jasa medis** — `PPH21` (dihitung sistem, tidak diketik, `BE-FIN-154`), `PPH23`. (2) `PPH4_2` pada pembayaran jasa medis **ditolak** (400, pesan berbahasa Indonesia), karena sewa dan jasa konstruksi bukan jasa medis. (3) Kode kelima beserta pembaliknya (`POTONGAN-PPH21-HUTANG-SUPPLIER`, `PEMBALIKAN-POTONGAN-PPH21-HUTANG-SUPPLIER`, 41 karakter) diusulkan kepada Accounting untuk diratifikasi; polanya sama dengan empat kode `FIN-DEC-307` (Dr Utang Supplier / Cr Utang PPh 21). (4) Baris PPh 21 Finance di antarmuka pajak mencakup penerima perorangan non-pegawai, sesuai `FIN-DEC-302` ("Finance untuk bukan pegawai"); tabel A.7 Lampiran tidak berubah karena kuncinya jenis × arah. (5) PPh 26 tetap dibangun saat kejadian pertamanya muncul (`FIN-DEC-302`). **Contoh:** Bu Sari, narasumber pelatihan perawat (perorangan), dibayar honor Rp 3.000.000 lewat utang supplier; Dodi mengetik PPh 21 Rp 150.000 (DPP Rp 3.000.000 × 5%). Kejadian: `PEMBAYARAN-HUTANG-SUPPLIER` Rp 2.850.000 dan `POTONGAN-PPH21-HUTANG-SUPPLIER` Rp 150.000. Mengetik PPh 4(2) pada pembayaran jasa medis ditolak | Yasmin | `approved` | Yasmin, 9 Desember 2026 | Pertanyaan 3b, pilihan B (jawaban "B"). Celah ditemukan dari `FinancePaymentService.ValidateDeductionType` yang menerima ketiga jenis pajak pada semua jenis pembayaran. Memperluas `FIN-DEC-307` butir 2 |
+| `FIN-DEC-309` | Decision | **Struktur task antarmuka pajak: Finance dipecah dua, Payroll dan Billing masing-masing satu.** (1) **Finance-1, antarmuka baca transaksi pajak** (`IAccTaxTransactionSource`): hanya membaca, **tanpa migration**. (2) **Finance-2, register setoran pajak**: tabel baru, migration (dibuat pemilik), layar Catat Setoran Pajak, sumber setoran (`IAccTaxDepositSource`), dan baris jenis PPh 25/29 serta Pajak Lainnya; boleh dikerjakan kapan pun migration siap, tidak menunggu dan tidak ditunggu Finance-1. (3) **Payroll-1**: antarmuka baca PPh 21 dan PPh 26 dari Payroll Run yang sudah disahkan (`PRL-DEC-49`), tanpa migration. **Billing-1**: antarmuka baca PPN Keluaran dari tagihan final kunjungan non-rawat inap (`BKC-DEC-179`..`181`); tautan jurnalnya menunggu desain jalur PPN (`BKC-OQ-152`), barisnya sendiri dapat dibaca dari tagihan. (4) **Urutan:** Finance-1, lalu Payroll-1, lalu Billing-1. Prasyarat ketiganya: berkas interface dan enum Lampiran A sudah masuk ke source Accounting. (5) Ini mengubah **satu bagian** `FIN-DEC-295` ("slice yang sama" menjadi dua task); isi lainnya utuh. (6) **Slice kejadian pajak Finance** (kode potongan pembayaran dan pembaliknya, kode setoran, `PPN-KELUARAN-PENJUALAN`, `POTONGAN-PPH42-PIUTANG`, `PENGAKUAN-PPH42-SEWA-PERORANGAN`, perubahan nilai `PEMBAYARAN-HUTANG-*`, serta kolom DPP/tarif/`PPH4_2` pada potongan penerimaan) adalah **slice terpisah** di luar keempat task ini, dijadwalkan sesudah Accounting meratifikasi kode dan menyusun aturan posting (G2). Kartu roadmap ditulis `plan-module-delivery`. **Contoh:** setelah berkas interface Accounting masuk ke source, Finance-1 selesai lebih dulu; Rizki melihat tiga potongan PPh 23 penjamin Rp 1.200.000 masa Agustus 2027 dengan status setor kosong beralasan, tanpa menunggu tabel setoran | Yasmin | `approved` | Yasmin, 9 Desember 2026 | Pertanyaan 4, pilihan A (jawaban "A"). Menjawab surat 22 permintaan 5. Sebagian mengubah `FIN-DEC-295`; mengisi `F-PJK-12` |
+
+### Pertanyaan terbuka
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `FIN-OQ-153` | Konfirmasi konsultan pajak atas ketentuan saat terutang PPh final persewaan tanah/bangunan (diterima atau ditagih) bagi pemilik perorangan yang menyetor sendiri. Peraturannya tidak diketahui pasti oleh agent; nomor aturannya perlu dicek | Yasmin (PIC Pajak) | Tidak memblokir; `FIN-DEC-305` dipakai sampai ada konfirmasi. Bila berbeda, `FIN-DEC-305` di-supersede |
+| `FIN-OQ-154` | Apakah sudah ada pembayaran berstatus `PAID` yang memiliki potongan `PPH21`, `PPH23`, atau `PPH4_2` sebelum `FIN-DEC-307` berlaku? Dicek lewat SQL baca-saja atas `FinPayment` dan `FinPaymentDeduction`; hasilnya menentukan perlu tidaknya penyesuaian manual Accounting | Yasmin (Finance) | Tidak memblokir; menentukan catatan cutover |
+
+### Default yang ditetapkan tanpa ditanyakan
+
+| ID | Asumsi | Dasar | Dapat dikoreksi |
+|---|---|---|---|
+| `A-FIN-PJK-06` | Seluruh nama kode usulan surat 22 dipakai **apa adanya**: delapan kode setoran `PEMBAYARAN-PAJAK-{jenis}`, empat kode potongan pembayaran (ditambah kode kelima `FIN-DEC-308`), `PENGAKUAN-PPH42-SEWA-PERORANGAN`, dan pembalik masing-masing | Paling panjang 42 karakter, di bawah batas 50 kolom `EventTypeCode`; preseden `FIN-DEC-066` (Finance berhak mengusulkan nama final, tidak ada keberatan) | Ya |
+| `A-FIN-PJK-07` | `SourceTransactionId` kode `PPN-KELUARAN-PENJUALAN` adalah **`InvoiceId` tagihan Billing** (teks), `SourceVersion` = siklus finalisasi (pola penutupan shift kasir), pembalik memakai pengenal yang sama. Ruas nilai PPN pada serah terima tetap menunggu desain `BKC-OQ-152` | Ketiga serah terima Billing (`BilArHandoff`, `BilApHandoff`, `BilCollectionHandoff`) membawa `InvoiceId`; pola `FinanceBillingIntakeService` | Ya |
+| `A-FIN-PJK-08` | Register setoran memakai **delapan jenis** mengikuti kode setoran: PPh 21, PPh 23, PPh 4(2), PPh 26, PPh 25, PPh 29, PPN, Pajak Lainnya. Pada antarmuka setoran, PPh 25 dan 29 dipetakan ke `TaxType = 6`, PPN ke `TaxType = 8` | `ACC-DEC-259` (kode setoran dipisah per jenis karena aturan posting memilih akun dari kode); `FIN-DEC-306` | Ya |
+| `A-FIN-PJK-09` | Perubahan nilai `PEMBAYARAN-HUTANG-*` (`FIN-DEC-307`) berlaku **bersama** slice kejadian pajak dan tidak lebih dulu dari kode potongan yang diratifikasi | Nilai yang turun tanpa kejadian potongan membuat Utang Supplier atau Dokter menggantung di buku besar (`F-PJK-10`) | Ya |
+
+### Pertanyaan terbuka (lanjutan)
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `FIN-OQ-155` | Ratifikasi Accounting atas kode kelima `POTONGAN-PPH21-HUTANG-SUPPLIER` beserta pembaliknya (`FIN-DEC-308`), dan konfirmasi nama final seluruh kode (`A-FIN-PJK-06`) | Accounting (Rizki) | Pengiriman kejadian oleh worker, bukan pencatatan potongan |
+| `FIN-OQ-156` | Jadwal slice kejadian pajak Finance (`FIN-DEC-309` butir 6): menunggu ratifikasi kode dan aturan posting (G2) | Yasmin dan Accounting | `IMPLEMENTATION` slice kejadian; tidak memblokir Finance-1, Finance-2, Payroll-1, Billing-1 |
+
+### Pembaruan status Open Question
+
+| ID | Status baru | Dasar |
+|---|---|---|
+| `FIN-OQ-145` | **Terjawab:** kode setoran diratifikasi dan dipisah per jenis pajak | `ACC-DEC-259`, surat 22 bagian 3.2 |
+| `FIN-OQ-147` | **Terjawab:** baris koreksi dihitung di bulan jurnal koreksinya; pembalik tidak dijumlah ke pembanding | `ACC-DEC-262`, `273`, surat 22 bagian 3.5 |
+| `FIN-OQ-148` | **Terjawab:** `PPN-KELUARAN-PENJUALAN` dan pembaliknya diratifikasi | `ACC-DEC-260`, surat 22 bagian 3.3 |
+| `FIN-OQ-149` | **Terjawab:** nama badan usaha tampil utuh | `ACC-DEC-258`, surat 22 bagian 3.1 |
+| `FIN-OQ-150` | **Terjawab:** `POTONGAN-PPH42-PIUTANG` dan pembaliknya diratifikasi | `ACC-DEC-261`, surat 22 bagian 3.4 |
+| `FIN-OQ-151` | **Terjawab:** koreksi potongan pajak setelah `PAID` memakai kode pembalik tersendiri | `FIN-DEC-307` butir 4 |
+
+### Kriteria penerimaan yang sudah dapat diuji
+
+| ID | Dari | Skenario | Hasil yang diharapkan |
+|---|---|---|---|
+| `AC-PJK-13` | `FIN-DEC-305` | Sewa Agustus 2027 penyewa perorangan Rp 2.000.000 ditagih 1 Agustus, dibayar 12 September | PPh 4(2) Rp 200.000 diakui 12 September, baris masuk masa September. Bila tidak pernah dibayar, tidak ada baris dan tidak ada pajak |
+| `AC-PJK-14` | `FIN-DEC-306` | Masa Agustus 2027: PPN Keluaran Rp 40.000.000, PPN Masukan Rp 25.000.000, satu setoran PPN Rp 15.000.000 | Layar setoran menampilkan pembanding 40.000.000 − 25.000.000 = 15.000.000. Baris PPN di antarmuka berstatus setor kosong dengan alasan "status setor PPN tidak diturunkan per baris (setoran dikompensasi)"; setoran muncul di daftar setoran dengan `TaxType = 8` |
+| `AC-PJK-15` | `FIN-DEC-307` | Jasa dr. Budi Rp 20.000.000, PPh 21 Rp 500.000, kasbon Rp 1.000.000, status `PAID` | Dua kejadian dalam satu transaksi: `PEMBAYARAN-HUTANG-DOKTER` Rp 19.500.000 dan `POTONGAN-PPH21-HUTANG-DOKTER` Rp 500.000. Kasbon tidak mengubah nilai kejadian |
+| `AC-PJK-16` | `FIN-DEC-308` | (a) PPh 21 diketik pada pembayaran supplier tanpa DPP; (b) PPh 4(2) diketik pada pembayaran jasa medis | (a) ditolak 400 karena DPP dan tarif wajib; dengan DPP dan tarif diterima dan menerbitkan `POTONGAN-PPH21-HUTANG-SUPPLIER`; (b) ditolak 400 |
+
+### Langkah berikutnya
+
+| Langkah | Pelaku |
+|---|---|
+| Surat 27 menjawab permintaan 2–5; perbaikan surat 26 bagian 3 (C4) dan 4.2 | Finance |
+| Tulis kartu roadmap Finance-1, Finance-2, Payroll-1, Billing-1 lewat `plan-module-delivery` | Finance, Payroll, Billing |
+| Konfirmasi konsultan pajak (`FIN-OQ-153`) dan pengecekan SQL baca-saja (`FIN-OQ-154`) | Yasmin |
+| Ratifikasi kode kelima dan nama final (`FIN-OQ-155`) | Accounting |
