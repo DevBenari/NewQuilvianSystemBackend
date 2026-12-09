@@ -17662,6 +17662,128 @@ namespace QuilvianSystemBackend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Models.FinTaxDeposit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DepositDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DepositNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("DepositTaxType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("IsCancel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Ntpn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceBankAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("TaxPeriodMonth")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("TaxPeriodYear")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepositDate")
+                        .HasDatabaseName("IX_FinTaxDeposit_DepositDate");
+
+                    b.HasIndex("DepositNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinTaxDeposit_Number");
+
+                    b.HasIndex("SourceBankAccountId")
+                        .HasDatabaseName("IX_FinTaxDeposit_SourceBankAccountId");
+
+                    b.HasIndex("LegalEntityId", "TaxPeriodYear", "TaxPeriodMonth", "DepositTaxType")
+                        .HasDatabaseName("IX_FinTaxDeposit_Period");
+
+                    b.HasIndex("LegalEntityId", "DepositTaxType", "TaxPeriodYear", "TaxPeriodMonth", "Ntpn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinTaxDeposit_ActiveNtpn")
+                        .HasFilter("\"IsCancel\" = false AND \"IsDelete\" = false");
+
+                    b.ToTable("FinTaxDeposit", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinTaxDeposit_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_FinTaxDeposit_CancelReason", "\"IsCancel\" = false OR \"CancelReason\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_FinTaxDeposit_DepositTaxType", "\"DepositTaxType\" IN ('PPH21','PPH23','PPH4_2','PPH26','PPH25','PPH29','PPN','OTHER')");
+
+                            t.HasCheckConstraint("CK_FinTaxDeposit_TaxPeriodMonth", "\"TaxPeriodMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_FinTaxDeposit_TaxPeriodYear", "\"TaxPeriodYear\" BETWEEN 2000 AND 2100");
+                        });
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models.HrdAttendance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -139225,6 +139347,25 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("Receivable");
 
                     b.Navigation("WriteOff");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Models.FinTaxDeposit", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models.MstLegalEntity", "LegalEntity")
+                        .WithMany()
+                        .HasForeignKey("LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.MasterData.Models.MstBankAccount", "SourceBankAccount")
+                        .WithMany()
+                        .HasForeignKey("SourceBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LegalEntity");
+
+                    b.Navigation("SourceBankAccount");
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models.HrdAttendance", b =>
