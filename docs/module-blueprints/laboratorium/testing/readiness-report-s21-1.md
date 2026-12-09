@@ -36,18 +36,18 @@ hilang.
 ## Pembaruan sesudah audit (2026-12-08, hari yang sama)
 
 Verdict di atas tetap berlaku. Pembaruan ini hanya mencatat langkah yang sudah diambil sejak
-audit. **Terakhir diperiksa ulang 2026-12-08**, sesudah pembukuan decision log rev 151 dan traceability
-rev 191.
+audit. **Terakhir diperiksa ulang 2026-12-08**, sesudah decision log rev 152 (closure pass putaran 39,
+tidak menyentuh `S21-1`), traceability rev 192, dan manifest rev 147.
 
 | Butir audit | Keadaan sekarang |
 | --- | --- |
-| `B1` — `LAB-COORD-024` belum diajukan | **Berkas permintaan sudah disusun dan dibukukan**: `LAB-REQ-026` (`approval-requests/2026-12-08-permintaan-tambah-pasien-jalur-izin-dan-alamat-kembali.md`), decision log rev 150, manifest rev 136 (`approval_requests_open`). **Pengiriman ke pemegang Manajemen Pasien lewat Rivenjxv belum tercatat, dan jawabannya belum ada.** `B1` belum tertutup sampai ada jawaban. Per pemeriksaan ulang: **jawaban belum ada**. Status penahannya kini tercatat di decision log rev 151 (baris `LAB-COORD-024` dan catatan Fact *Status pelaksanaan `MVP-18`*) dan di manifest `active_blockers` |
+| `B1` — `LAB-COORD-024` belum diajukan | **Berkas permintaan sudah disusun dan dibukukan**: `LAB-REQ-026` (`approval-requests/2026-12-08-permintaan-tambah-pasien-jalur-izin-dan-alamat-kembali.md`), decision log rev 150, manifest rev 136 (`approval_requests_open`). **Pengiriman ke pemegang Manajemen Pasien lewat Rivenjxv belum tercatat, dan jawabannya belum ada.** `B1` belum tertutup sampai ada jawaban. Per pemeriksaan ulang: **jawaban belum ada**. Status penahannya tercatat sejak decision log rev 151, tetap di rev 152 (baris `LAB-COORD-024` dan catatan Fact *Status pelaksanaan `MVP-18`*) dan di manifest `active_blockers` |
 | Pembukuan status `T-S21` di matriks uji | **Ditutup.** `testing/acceptance-test-matrix.md` rev 24: delapan Lulus (`T-S21-01`, `02`, `04`, `06`, `07`, `09`, `10`; `T-S21-05` dengan alamat kembali tiruan), `T-S21-03` Lulus sebagian, `T-S21-08` Belum. Hash baru dibukukan di traceability rev 186 dan dicatat di manifest rev 136 |
 | `B2` — `FE-EXT-01` | **Belum berubah: `BLOCKED`, belum dikerjakan, belum berlaporan.** Kini dihitung di ringkasan task `roadmap/frontend-roadmap.md` (rev 103: 66 task, 2 `BLOCKED` — `FE-EXT-01`, `FE-EXT-02`). `roadmap/backend-roadmap.md` rev 140 menegaskan bahwa bila `LAB-REQ-026` disetujui, `FE-EXT-01` dan `FE-EXT-02` **tidak membutuhkan perubahan backend** — satu-satunya penahannya persetujuan |
 | `B3` — pemegang `Patient : Create` | **Tidak berubah.** Jabatan pemegangnya di devYoga dan produksi belum diketahui; langkah rilis `MVP-18c` no. 2 (Role Access) belum dimulai |
 | `B4` — `T-S21-08` | **Tidak berubah.** 0 dari 3 peran; menunggu `B2` dan `B3` |
-| Pemeriksaan ulang bukti | **Tidak ada bukti basi.** Kesembilan hash masukan *Traceability `MVP-18`* sama dengan berkasnya (traceability rev 190–191). Hash decision log berganti ke `af539205…` karena pembukuan rev 151 tanpa keputusan baru, dan sudah dibukukan; kedua kontrak tidak berubah sejak dikunci. Source tidak bergeser: BE `1a112875`, FE `583d7e3a1` + working tree 9 berkas yang sama, belum di-commit |
-| Dokumen status | Saling cocok: decision log rev 151, manifest rev 145, `frontend-roadmap.md` rev 103, `backend-roadmap.md` rev 140, `traceability.md` rev 191 (tabel *Status gelombang*: `MVP-18a` `BLOCKED`, `MVP-18b` selesai pada kode, `MVP-18c` belum dimulai) |
+| Pemeriksaan ulang bukti | **Tidak ada bukti basi.** Kesembilan hash masukan *Traceability `MVP-18`* sama dengan berkasnya (traceability rev 190–192). Hash decision log berganti ke `8554ea1b…` karena rev 152 (closure pass putaran 39, penahan go-live `MVP-9d`/`MVP-10c`, `LAB-DEC-310`..`317`; tidak menyentuh `S21-1`), dan sudah dibukukan di traceability rev 192; sebelumnya `af539205…` (rev 151, nol keputusan baru); kedua kontrak tidak berubah sejak dikunci. Source tidak bergeser: BE `1a112875`, FE `583d7e3a1` + working tree 9 berkas yang sama, belum di-commit |
+| Dokumen status | Saling cocok: decision log rev 152, manifest rev 147, `frontend-roadmap.md` rev 103, `backend-roadmap.md` rev 141, `traceability.md` rev 192 (tabel *Status gelombang*: `MVP-18a` `BLOCKED`, `MVP-18b` selesai pada kode, `MVP-18c` belum dimulai) |
 
 ---
 

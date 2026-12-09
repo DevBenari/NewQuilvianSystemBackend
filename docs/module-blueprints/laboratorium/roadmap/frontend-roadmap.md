@@ -172,7 +172,7 @@ Galat lain yang teramati **di luar Lab**: Beranda utama `/` memanggil `patient-e
 - **Unit Layanan pada Penerimaan Sampling** bagi Analis (`service-units/options` `403`) masih menunggu keputusan: beri izin baca unit layanan, atau backend menentukan unit Lab.
 - **`MVP-18` (`S21-1`) belum dapat dirilis** — laporan kesiapan
   [`testing/readiness-report-s21-1.md`](../testing/readiness-report-s21-1.md) `NOT_READY` (2026-12-08; diperiksa ulang hari
-  yang sama sesudah decision log rev 151 dan traceability rev 191 — verdict tetap, nol bukti basi). Yang ditunggu,
+  yang sama sesudah decision log rev 152, traceability rev 192, dan manifest rev 147 — verdict tetap, nol bukti basi). Yang ditunggu,
   berurutan: (1) jawaban pemegang Manajemen Pasien atas `LAB-REQ-026`; (2) `FE-EXT-01`, lalu `FE-EXT-02`;
   (3) langkah rilis `MVP-18c` — Role Access `Patient : Create` dan uji akun nyata `T-S21-08`. Status pelaksanaan ini juga
   dicatat sebagai **Fact** di `00-interview-decisions.md` revision 151 (sub-bagian sesudah Closure Pass Putaran 38).
@@ -2823,7 +2823,7 @@ plan-module-delivery"*. `LAB-API-v1`, `LAB-VAL-v1`, `LAB-STATE-v1` tidak berubah
 |---|---|
 | Nomor task | `FE-EXT-01`, `FE-EXT-02` (Manajemen Pasien, dependency eksternal); `FE-LAB-63`, `FE-LAB-64` (Laboratorium) |
 | Gelombang | `MVP-18a` (`FE-EXT-01`, `FE-EXT-02`), `MVP-18b` (`FE-LAB-63`, `FE-LAB-64`), langkah rilis `MVP-18c` (di bawah) |
-| Kerja sejajar | **Diizinkan untuk pengembangan** — `INT-11` `approved` dan terkunci hash-nya (`traceability.md` *Traceability `MVP-18`*; diperiksa ulang 2026-12-08 pada traceability rev 189, kesembilan hash masukan sama; diperiksa sekali lagi pada traceability rev 190 sesudah hash `00-interview-decisions.md` revision 151 disegarkan — kesembilannya sama, kedua kontrak tidak berubah sejak dikunci); `FE-LAB-64` diuji dengan alamat kembali tiruan. **Penggabungan ke cabang rilis tidak sejajar** (`F21-4`): `FE-LAB-63` dan `FE-LAB-64` **sesudah** `FE-EXT-01` |
+| Kerja sejajar | **Diizinkan untuk pengembangan** — `INT-11` `approved` dan terkunci hash-nya (`traceability.md` *Traceability `MVP-18`*; diperiksa ulang 2026-12-08 pada traceability rev 189, kesembilan hash masukan sama; diperiksa sekali lagi pada traceability rev 190 sesudah hash `00-interview-decisions.md` revision 151 disegarkan — kesembilannya sama, kedua kontrak tidak berubah sejak dikunci; lalu pada traceability rev 192 sesudah hash revision 152 disegarkan (closure pass putaran 39, tidak menyentuh `S21-1`) — delapan masukan lain, termasuk kedua kontrak, tidak berubah); `FE-LAB-64` diuji dengan alamat kembali tiruan. **Penggabungan ke cabang rilis tidak sejajar** (`F21-4`): `FE-LAB-63` dan `FE-LAB-64` **sesudah** `FE-EXT-01` |
 | `DEV_DISCRETION` (`LAB-FE-037`) | Posisi tombol di dalam peringatan, warna, ikon, judul dan susunan dialog konfirmasi, nama penanda kembali di alamat, bentuk keterangan saat izin `unknown`, nama fungsi aturan dan berkas komponen |
 | **Bukan** `DEV_DISCRETION` | Teks peringatan, label tombol, keterangan nonaktif, isi dialog konfirmasi, dan *Pasien belum dipilih — cari kembali* **persis** `LAB-DEC-301`/`302`/`304`/`306`; keputusan izin **ketat** (`decide`, bukan `usePermission`); nama/NIK/tanggal lahir tidak pernah masuk alamat; pemilihan **hanya** bila ID sama; jalur kiosk tidak disentuh (`F21-6`); Laboratorium tidak menyunting berkas Manajemen Pasien di luar `FE-EXT-*` |
 

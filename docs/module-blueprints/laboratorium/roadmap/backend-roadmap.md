@@ -204,7 +204,7 @@ Pekerjaan berikut sudah ada di kode tetapi tidak punya nomor `BE-LAB-*` maupun l
   `MVP-18c` ada di `frontend-roadmap.md` *Gelombang `MVP-18`*.
 - **`MVP-18` (`S21-1`) belum dapat dirilis**, walau backend tidak berubah — laporan kesiapan
   [`testing/readiness-report-s21-1.md`](../testing/readiness-report-s21-1.md) `NOT_READY` (2026-12-08; diperiksa ulang hari
-  yang sama sesudah decision log rev 151 dan traceability rev 191 — verdict tetap, nol bukti basi). Sisi backend yang
+  yang sama sesudah decision log rev 152, traceability rev 192, dan manifest rev 147 — verdict tetap, nol bukti basi). Sisi backend yang
   ikut menentukan rilis: (1) jabatan mana yang memegang `Patient : Create` di devYoga dan produksi — tidak ada seeder yang
   memberikannya, diberikan lewat Role Access (langkah rilis `MVP-18c` no. 2); (2) bukti `403` `POST …/patients/admin` dengan
   akun nyata (`T-S21-08`). Keduanya menunggu `FE-EXT-01`, yang menunggu jawaban pemegang Manajemen Pasien atas
