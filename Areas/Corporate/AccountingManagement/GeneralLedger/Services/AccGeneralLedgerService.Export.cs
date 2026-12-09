@@ -512,6 +512,100 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             };
         }
 
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildUnitIncomeStatementCsvAsync(
+            UnitIncomeStatementQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetUnitIncomeStatementAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Laba Rugi per Unit"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", data.LegalEntityName),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Rentang",
+                    $"{AccLedgerCsv.Tanggal(data.PeriodStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala("Keadaan Alokasi", data.AllocationStateName),
+                AccLedgerCsv.BarisKepala(
+                    "Keterangan",
+                    "Pendapatan per unit memakai peta akun pendapatan; beban memakai unit di baris jurnal. "
+                    + "Kolom Alokasi berasal dari jurnal alokasi yang disahkan.")
+            };
+
+            foreach (var catatan in data.Notices)
+                kepala.Add(AccLedgerCsv.BarisKepala("Catatan", catatan));
+
+            kepala.Add(AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh()));
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Kelompok"),
+                AccLedgerCsv.Teks("Kode Unit"),
+                AccLedgerCsv.Teks("Nama Unit"),
+                AccLedgerCsv.Teks("Pendapatan"),
+                AccLedgerCsv.Teks("Beban Langsung"),
+                AccLedgerCsv.Teks("Laba Sebelum Alokasi"),
+                AccLedgerCsv.Teks("Alokasi"),
+                AccLedgerCsv.Teks("Laba Sesudah Alokasi")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var grup in data.Groups)
+            {
+                foreach (var b in grup.Rows)
+                    isi.Add(BarisLabaRugiUnit(grup.GroupName, b.CostCenterCode, b.CostCenterName, b));
+
+                isi.Add(BarisLabaRugiUnit(grup.GroupName, null, $"Subtotal {grup.GroupName}", grup.Subtotal));
+            }
+
+            if (data.Groups.Count == 0)
+            {
+                isi.Add(new List<string> { AccLedgerCsv.Teks("Tidak ada pendapatan maupun beban pada periode ini.") });
+            }
+
+            isi.Add(BarisLabaRugiUnit(string.Empty, null, "Total", data.Total));
+
+            var jumlahBaris = data.Groups.Sum(x => x.Rows.Count);
+            var namaBerkas = $"laba-rugi-per-unit-{SegmenNamaBerkas(data.PeriodCode)}.csv";
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = namaBerkas,
+                RowCount = jumlahBaris
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Laba rugi per unit {data.PeriodName} badan hukum {data.LegalEntityName} diunduh: {jumlahBaris} baris unit, berkas {namaBerkas}.");
+        }
+
+        private static IReadOnlyList<string> BarisLabaRugiUnit(
+            string kelompok,
+            string? kode,
+            string nama,
+            UnitIncomeStatementAmountsResponse nilai)
+        {
+            return new List<string>
+            {
+                string.IsNullOrEmpty(kelompok) ? string.Empty : AccLedgerCsv.Teks(kelompok),
+                string.IsNullOrEmpty(kode) ? string.Empty : AccLedgerCsv.Teks(kode),
+                AccLedgerCsv.Teks(nama),
+                AccLedgerCsv.Angka(nilai.Revenue),
+                AccLedgerCsv.Angka(nilai.DirectExpense),
+                AccLedgerCsv.Angka(nilai.ProfitBeforeAllocation),
+                AccLedgerCsv.Angka(nilai.Allocation),
+                AccLedgerCsv.Angka(nilai.ProfitAfterAllocation)
+            };
+        }
+
         public async Task<AccountingServiceResult<LedgerExportFile>> BuildBalanceSheetCsvAsync(
             BalanceSheetQuery query,
             CancellationToken ct = default)

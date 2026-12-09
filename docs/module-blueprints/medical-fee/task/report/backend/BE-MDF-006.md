@@ -17,7 +17,7 @@
 | Model | Antigravity |
 | Commit backend saat dikerjakan | `548785ac` (branch `Yasmina`) |
 | Tanggal | 26 Oktober 2026 |
-| Status | `SEBAGIAN` — implementasi kode DTO, Service, Controller, dan registrasi DI selesai lengkap dengan pemetaan seluruh acceptance criteria dan invariant bisnis, namun `dotnet build` dan uji runtime `T-07`..`T-19` belum dijalankan atas permintaan pemilik |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — implementasi kode DTO, Service, Controller, dan registrasi DI selesai lengkap dengan pemetaan seluruh acceptance criteria dan invariant bisnis, namun `dotnet build` dan uji runtime `T-07`..`T-19` belum dijalankan atas permintaan pemilik |
 
 ### Backend Governance Preflight
 
@@ -200,3 +200,12 @@ Catatan: Status task ditandai sebagai `🟡 SEBAGIAN` karena implementasi kode t
    - `BE-MDF-007`: Perancangan entity periode, hasil jasa, rincian, koreksi, dan daftar layanan belum terhitung (`MdfFeePeriod`, `MdfServiceFee`, `MdfServiceFeeDetail`, `MdfServiceFeeAdjustment`, `MdfUnresolvedService`).
    - `BE-MDF-018`: Perancangan entity penyerahan ke Finance (`MdfFinanceHandoff`).
    - `BE-MDF-008`: Pembuatan migration gelombang kedua `AddMedicalFeeCalculation`.
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | `T-07`..`T-19`. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi `T-07`..`T-19` tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

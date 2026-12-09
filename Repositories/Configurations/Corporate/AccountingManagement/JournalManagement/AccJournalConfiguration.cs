@@ -75,6 +75,13 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
                 .HasConversion<int>()
                 .IsRequired(false);
 
+            entity.Property(x => x.ApprovalRound)
+                .HasDefaultValue(0)
+                .IsRequired();
+
+            entity.Property(x => x.CurrentApprovalLevel)
+                .IsRequired(false);
+
             entity.Property(x => x.CreateDateTime)
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");

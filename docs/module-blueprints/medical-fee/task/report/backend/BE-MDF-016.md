@@ -16,7 +16,7 @@
 | Target tulis | `NewQuilvianSystemBackend` |
 | Model | Antigravity |
 | Tanggal | 27 Oktober 2026 |
-| Status | `SEBAGIAN` — implementasi port `MedicalFeeDoctorShareResolver` dan engine pencocokan `MedicalFeeSharingRuleMatcher` selesai 100% mematuhi 7 kewajiban teknis dan kriteria penerimaan; `dotnet build` dilewati per instruksi batasan pemilik; verifikasi integrasi ujung-ke-ujung saat kasir membuat tagihan menunggu `BE-BKC-092` pada modul Billing |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — implementasi port `MedicalFeeDoctorShareResolver` dan engine pencocokan `MedicalFeeSharingRuleMatcher` selesai 100% mematuhi 7 kewajiban teknis dan kriteria penerimaan; `dotnet build` dilewati per instruksi batasan pemilik; verifikasi integrasi ujung-ke-ujung saat kasir membuat tagihan menunggu `BE-BKC-092` pada modul Billing |
 
 ### Backend Governance Preflight
 
@@ -220,3 +220,11 @@ Berikut adalah matriks kepatuhan kode terhadap 12 skenario uji penerimaan pada `
 2. **Batasan Kompilasi & Build**: Sesuai instruksi eksplisit pemilik, `dotnet build` dilewati (*NOT RUN*) pada sesi ini.
 3. **Verifikasi Runtime Ujung-ke-Ujung**: Pengujian alur transaksi kasir secara end-to-end dengan modul Billing sesungguhnya menunggu penyelesaian task Billing `BE-BKC-092` dan ketersediaan data transaksi kasir riil di lingkungan pengujian.
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | verifikasi ujung-ke-ujung dari pencatatan tagihan (menunggu `BE-BKC-092`); `T-91`..`T-102` hanya ditelusuri pada source. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi verifikasi ujung-ke-ujung dari pencatatan tagihan (menunggu `BE-BKC-092`); `T-91`..`T-102` hanya ditelusuri pada source tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

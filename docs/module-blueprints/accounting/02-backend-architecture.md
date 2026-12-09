@@ -3569,10 +3569,10 @@ dinonaktifkan atau dikosongkan tandanya sesuai izin.
 |---|---|
 | `F89` (tanpa akun bertanda — keadaan DB dev sekarang, diuji **sebelum** akun uji ditandai), `F90` (periode), `F91` (hak), penolakan `F82`/`F83`/`F84` atas akun yang ada (permintaan ditolak, tidak menulis) | `F80`, `F81`, `F85`, `F86`, `F87`, `F88`; tanpa izin, `F87`/`F88` berstatus `SOURCE VERIFIED` |
 
-## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **draft**, menunggu gerbang desain Rizki
+## 31. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **approved** Rizki (`GATE-DESAIN-1203`)
 
 Dasar: `ACC-DEC-165` (grup = akun induk), `225`..`234` (approved Rizki 2 Desember 2026, `grill-me`), turunan teknis
-`ACC-DEC-235` (`draft`, disahkan bersama gerbang desain). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
+`ACC-DEC-235` (disahkan `GATE-DESAIN-1203`, 3 Desember 2026). Source acuan: `rizkiG` `2f68ce14`, `RizkiV2` `de1874450`.
 Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan Accounting atas master dan jurnal Accounting
 sendiri; tidak melintasi bounded context, tidak menyentuh billing maupun keselamatan klinis. Modul sumber kejadian
 tidak berubah apa pun (`ACC-DEC-230` butir 5).
@@ -3882,7 +3882,7 @@ jurnal.
 **`GetPendingJournalsAsync(periodId, accountId)`** untuk dialog Kunci: jurnal belum dihapus pada periode itu
 dengan status Draft, Menunggu Persetujuan, Disetujui, **atau Ditolak**, yang punya sekurang-kurangnya satu baris
 pada turunan grup. Jurnal Ditolak ikut dihitung karena juga akan tertolak saat diajukan ulang (`ACC-DEC-235`
-butir 10, `draft`). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
+butir 10). Mengembalikan jumlah per status, total, dan paling banyak lima nomor jurnal sebagai contoh,
 urut tanggal akuntansi. Peringatan **tidak** menghalangi Kunci.
 
 **Contoh:** grup 1-1000 November 2026 → `{ draftCount: 0, pendingApprovalCount: 0, approvedCount: 1,
@@ -3935,7 +3935,7 @@ Rincian kolom: `erd/data-dictionary.md` bagian 26.
 | Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
 | Pengisian data lama | **Tidak ada.** Tabel kosong = tidak ada grup terkunci = perilaku hari ini |
 | Langkah mundur | `Down` membuang kedua tabel; kunci dan riwayat yang sempat dibuat hilang, jurnal dan saldo tidak terpengaruh. Kode aplikasi dikembalikan bersama — DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 10 membaca tabel kunci |
-| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izinnya ditanyakan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin **diberikan** Rizki 3 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery` (`ACC-DEC-225`). Agent berhenti sebelum langkah itu |
 | Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi dua `CreateTable` ini |
 | Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — karena syarat 10 ada di jalur setiap pengesahan jurnal |
 
@@ -3976,3 +3976,2443 @@ pada grup uji yang sudah nonaktif (1-5000 UJI COA Grup), lalu dibuka lagi di akh
 memakai Draft uji yang dihapus sesudahnya; yang butuh jurnal `Posted` baru, jurnal `JT`, atau kejadian modul lain
 berstatus `SOURCE VERIFIED` bila izin tidak diberikan. DB dev tidak punya periode `Closed`, sehingga penolakan
 periode `Closed` dan pindah induk pada kunci periode `Closed` berstatus `SOURCE VERIFIED`.
+
+## 32. Amendment 3 Desember 2026 — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003) — **approved** Rizki (`GATE-DESAIN-1203B`)
+
+Dasar: `ACC-DEC-236`..`254` (approved Rizki 3 Desember 2026, `grill-me`), turunan teknis `ACC-DEC-255` dan
+`256` (disahkan `GATE-DESAIN-1203B`, 3 Desember 2026). Source acuan: `rizkiG` `cf0882ac`, `RizkiV2` `40272c45c`. Arsitektur
+domain rumah sakit: `NOT_RUN` — pelaporan manajemen dan pembebanan internal di dalam pembukuan Accounting sendiri;
+tidak mengubah tarif, tagihan, klaim, maupun keselamatan klinis, dan tidak menyentuh modul sumber kejadian
+(`ACC-DEC-236` butir b). `MstCostCenter` milik HR Master Data hanya **dibaca** (`ACC-DEC-236` butir a).
+
+**Ringkasnya:** folder subdomain baru `CostAllocation/` berisi tujuh tabel baru — klasifikasi unit, peta akun
+pendapatan, aturan alokasi beserta tujuannya, pengaturan dua akun alokasi, dan jejak setiap jurnal alokasi —
+satu controller baru `CostAllocationController` (modul akses baru `ACCOUNTING_COST_ALLOCATION`, Resource
+`CostAllocation`: `Read`, `Update`, `Generate`), satu layanan baru `AccCostAllocationService` (satu baris
+`AddScoped` di blok Accounting `Program.cs`, `ACC-DEC-256`), dan satu migration `AddCostAllocation` yang dibuat
+Rizki sendiri. Jenis jurnal baru `JA` diisi lewat seeder jenis jurnal yang ada. Laporan Laba Rugi per Unit menjadi
+berkas `partial` baru `AccGeneralLedgerService.UnitIncomeStatement.cs` dengan tiga endpoint di
+`GeneralLedgerController`. Jalur lama yang disentuh: `AccJournalService` (syarat 11 dan perlakuan `JA`),
+`AccAccountingPeriodService` (aturan periode `JA`), `AccPeriodClosingService` (dua peringatan),
+`AccPostingRuleService` dan `AccRecurringJournalService` (penolakan saat simpan), `AccountingMasterDataSeeder`
+(+`JA`), dan `LedgerSourceKind` (+`CostAllocation`).
+
+**Contoh ujung ke ujung.** November 2026. Pengaturan sudah ada sejak awal bulan: LDR-01 Laundry dan IT-01 IT
+diklasifikasi Unit Penunjang; RI-01 Rawat Inap, IGD-01 IGD, OK-01 Kamar Operasi, dan RAD-01 Radiologi Pusat Laba;
+4-1200 Pendapatan Radiologi dipetakan ke RAD-01; aturan Laundry (satuan "kg cucian": RI-01 1.200, IGD-01 500,
+OK-01 300) dan aturan IT (satuan "perangkat": RI-01 7, IGD-01 5, RAD-01 3); akun alokasi 6-9200 Alokasi Biaya
+Keluar dan 6-9100 Beban Alokasi Masuk. 6 Desember staf akuntansi membuka **Alokasi Biaya**, memilih November 2026,
+dan membaca simulasi: kolam Laundry Rp 20.000.000 (Gaji 12 jt, Listrik 5 jt, Bahan Kimia 3 jt dari jurnal Sah) →
+RI-01 Rp 12.000.000, IGD-01 Rp 5.000.000, OK-01 Rp 3.000.000; kolam IT Rp 30.000.000 → RI-01 Rp 14.000.000,
+IGD-01 Rp 10.000.000, RAD-01 Rp 6.000.000; peringatan "1 unit belum diklasifikasi: HD-01 Hemodialisa, beban
+Rp 8.000.000". Ia menekan **Buat Jurnal Alokasi** → JA/2026/11/00001 lahir **Menunggu Persetujuan** dengan delapan
+baris (dua kredit 6-9200 di LDR-01 dan IT-01, enam debit 6-9100), tanggal akuntansi 30 November 2026; jejak angka
+dasar dan porsinya tersimpan. Accounting Manager menyetujui dan mengesahkannya dari layar Jurnal. Direksi membuka
+**Laba Rugi per Unit** November: Rawat Inap Laba Sebelum Alokasi Rp 120 jt, Alokasi −Rp 26 jt, Laba Sesudah
+Rp 94 jt; Laundry dan IT Sesudah Alokasi Rp 0; total sama dengan Laba Rugi November. 8 Desember masuk `JP`
++Rp 2.000.000 beban Laundry November; daftar periksa November menampilkan peringatan "Alokasi usang — LDR-01
+Laundry: tersimpan Rp 20.000.000, terkini Rp 22.000.000". Staf menekan **Alokasi Ulang** dengan alasan → `JB`
+pembalik JA-00001 lahir Menunggu Persetujuan; sesudah `JB` Sah, JA-00001 berstatus Digantikan dan staf membuat
+JA/2026/11/00002 dari kolam terkini.
+
+### 32.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Unit biaya (pusat biaya) | HR Master Data — `MstCostCenter` | Dibaca: `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`. Tidak ada kolom yang ditambah | **Tidak** — `ACC-DEC-236` butir a |
+| Klasifikasi Pusat Laba / Unit Penunjang | Accounting — `CostAllocation` | **Baru**: `AccCostCenterClassification` | — |
+| Peta akun pendapatan → pusat laba | Accounting — `CostAllocation` | **Baru**: `AccRevenueAccountMapping` | — |
+| Aturan alokasi dan angka dasarnya | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationRule`, `AccCostAllocationRuleTarget` | — |
+| Dua akun alokasi per badan hukum | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationSetting` | Tidak — kolom `AccAccountingConfiguration` sengaja tidak dipakai (bagian 32.8) |
+| Jejak setiap jurnal alokasi | Accounting — `CostAllocation` | **Baru**: `AccCostAllocationRun`, `AccCostAllocationRunLine` | — |
+| Jurnal dan barisnya | Accounting — `JournalManagement` | Jurnal `JA` dibuat lewat `CreateAsync` + `SubmitAsync` yang ada; pembalik lewat `ReverseAsync` yang ada; syarat 11 baru | Tidak |
+| Jenis jurnal | Accounting — `MasterData/JournalType` | + satu baris global `JA` lewat seeder yang ada | Tidak |
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | Dibaca: jenis, induk, penerima transaksi, aktif, control account | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | Dibaca; aturan jenis jurnal per status bertambah `JA`; daftar periksa bertambah dua peringatan | Tidak |
+| Aturan posting, template berulang | Accounting — `MasterData/PostingRule`, `RecurringJournal` | Penolakan baru saat disimpan | Tidak |
+| Kejadian modul lain | Accounting — `AccountingEvent` | Tidak diubah. Unit pada jurnal kejadian tetap disalin dari aturan posting; laporan per unit menutup celahnya lewat peta akun | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum | Tidak |
+
+**Mengapa folder subdomain sendiri.** Kemampuan ini punya Resource hak sendiri (`ACC-DEC-249`), tabelnya tidak
+dimiliki subdomain lain, dan `Budget/` (ACC-FIN-013) sudah menjadi preseden folder subdomain sejajar
+`JournalManagement/`. Prefix `Acc` sudah terdaftar untuk `AccountingManagement`; folder baru di bawahnya tercakup
+baris itu, sama seperti `Budget/`. Tidak ada pendaftaran registry baru.
+
+### 32.2 Class diagram — pengaturan
+
+```mermaid
+classDiagram
+    class CostAllocationController {
+        <<Baru>>
+        +GetCostCenters(legalEntityId)
+        +SetClassification(costCenterId, request)
+        +GetRevenueAccountMappings(legalEntityId)
+        +SetRevenueAccountMapping(accountId, request)
+        +GetRules(legalEntityId)
+        +GetRule(id)
+        +CreateRule(request)
+        +UpdateRule(id, request)
+        +SetRuleStatus(id, request)
+        +DeleteRule(id)
+        +GetSetting(legalEntityId)
+        +SaveSetting(request)
+    }
+    class AccCostAllocationService {
+        <<Baru>>
+        +IdAkunAlokasiAsync(db, legalEntityId)$
+    }
+    class AccCostCenterClassification {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +CostCenterId Guid
+        +Classification CostCenterClassification
+    }
+    class AccRevenueAccountMapping {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountId Guid
+        +CostCenterId Guid
+    }
+    class AccCostAllocationRule {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +SourceCostCenterId Guid
+        +BasisUnitName string
+        +Description string?
+        +IsActive bool
+    }
+    class AccCostAllocationRuleTarget {
+        <<Baru>>
+        +Id Guid
+        +RuleId Guid
+        +TargetCostCenterId Guid
+        +BasisValue decimal
+    }
+    class AccCostAllocationSetting {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AllocationOutAccountId Guid
+        +AllocationInAccountId Guid
+    }
+    class CostCenterClassification {
+        <<Baru, enum>>
+        ProfitCenter = 1
+        SupportUnit = 2
+    }
+    class MstCostCenter {
+        <<Sudah ada, milik HR>>
+    }
+    class AccChartOfAccount {
+        <<Sudah ada>>
+    }
+    CostAllocationController --> AccCostAllocationService
+    AccCostAllocationService --> AccCostCenterClassification
+    AccCostAllocationService --> AccRevenueAccountMapping
+    AccCostAllocationService --> AccCostAllocationRule
+    AccCostAllocationService --> AccCostAllocationSetting
+    AccCostAllocationRule "1" --> "1..*" AccCostAllocationRuleTarget
+    AccCostCenterClassification --> MstCostCenter
+    AccCostCenterClassification --> CostCenterClassification
+    AccRevenueAccountMapping --> AccChartOfAccount
+    AccRevenueAccountMapping --> MstCostCenter
+    AccCostAllocationRule --> MstCostCenter : sumber
+    AccCostAllocationRuleTarget --> MstCostCenter : tujuan
+    AccCostAllocationSetting --> AccChartOfAccount : dua akun
+```
+
+### 32.3 Class diagram — proses dan laporan
+
+```mermaid
+classDiagram
+    class CostAllocationController {
+        <<Baru>>
+        +GetSimulation(legalEntityId, periodCode)
+        +Generate(request)
+        +GetRuns(legalEntityId, fiscalYear)
+        +GetRun(id)
+        +Reallocate(id, request)
+    }
+    class AccCostAllocationService {
+        <<Baru, partial .Run.cs>>
+        +GetSimulationAsync(legalEntityId, periodCode)
+        +GenerateAsync(request, actor)
+        +GetRunsAsync(legalEntityId, fiscalYear)
+        +GetRunAsync(id)
+        +ReallocateAsync(id, request, actor)
+        +HitungKolamAsync(db, legalEntityId, periode, idUnit)$
+        +KeadaanAlokasiPeriodeAsync(db, legalEntityId, periode)$
+    }
+    class AccCostAllocationRun {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +AccountingPeriodId Guid
+        +JournalId Guid
+        +RuleCount int
+        +TotalAmount decimal
+    }
+    class AccCostAllocationRunLine {
+        <<Baru>>
+        +Id Guid
+        +RunId Guid
+        +RuleId Guid
+        +SourceCostCenterId Guid
+        +BasisUnitName string
+        +PoolAmount decimal
+        +TotalBasisValue decimal
+        +TargetCostCenterId Guid
+        +BasisValue decimal
+        +Proportion decimal
+        +Amount decimal
+        +LineOrder int
+    }
+    class AccJournalService {
+        <<Diperbarui>>
+        +CreateAsync(request, actor)
+        +SubmitAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+    }
+    class AccJournal {
+        <<Sudah ada>>
+    }
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetUnitIncomeStatement(query)
+        +GetUnitIncomeStatementDetail(query)
+        +ExportUnitIncomeStatement(query)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial .UnitIncomeStatement.cs>>
+        +GetUnitIncomeStatementAsync(query)
+        +GetUnitIncomeStatementDetailAsync(query)
+        +BuildUnitIncomeStatementCsvAsync(query)
+    }
+    CostAllocationController --> AccCostAllocationService
+    AccCostAllocationService --> AccJournalService : buat JA, balik JA
+    AccCostAllocationService --> AccCostAllocationRun
+    AccCostAllocationRun "1" --> "1..*" AccCostAllocationRunLine
+    AccCostAllocationRun --> AccJournal : JournalId
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService ..> AccCostAllocationService : baca klasifikasi, peta, akun alokasi
+```
+
+### 32.4 Class diagram — penjaga di jalur lain
+
+```mermaid
+classDiagram
+    class AccJournalService {
+        <<Diperbarui>>
+        -PeriksaSembilanSyaratAsync(jurnal)
+        +CreateManualAsync(request, actor)
+        +UpdateAsync(id, request, actor)
+        +SubmitAsync(id, actor)
+        +DeleteAsync(id, actor)
+        +ReverseAsync(id, request, actor)
+        -TindakanTersedia(...)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui>>
+        +AlasanPenolakanJenisJurnal(status, nama, kode)$
+        +JenisJurnalYangDiterima(status)$
+    }
+    class AccPeriodClosingService {
+        <<Diperbarui>>
+        +GetChecklistAsync(periodId)
+    }
+    class AccPostingRuleService {
+        <<Diperbarui>>
+    }
+    class AccRecurringJournalService {
+        <<Diperbarui>>
+    }
+    class AccountingMasterDataSeeder {
+        <<Diperbarui>>
+    }
+    class LedgerSourceKind {
+        <<Diperbarui, enum>>
+        CostAllocation = 6
+    }
+    class AccCostAllocationService {
+        <<Baru>>
+        +IdAkunAlokasiAsync(db, legalEntityId)$
+        +KeadaanAlokasiPeriodeAsync(db, legalEntityId, periode)$
+    }
+    AccJournalService ..> AccCostAllocationService : syarat 11
+    AccPeriodClosingService ..> AccCostAllocationService : dua peringatan
+    AccPostingRuleService ..> AccCostAllocationService : tolak akun alokasi
+```
+
+`AccAccountingEventService` tidak disunting: jurnal kejadian yang menyentuh akun alokasi tertolak syarat 11 di
+`SahkanDariKejadianAsync`, dan kejadian menjadi `Gagal` lewat jalur yang ada. Dalam praktik ini tidak terjadi,
+karena aturan posting sudah menolak akun alokasi saat disimpan (`ACC-DEC-254` butir 3).
+
+### 32.5 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccCostCenterClassification` | Baru | `CostAllocation/Models/AccCostCenterClassification.cs` | Satu peran per unit biaya: Pusat Laba atau Unit Penunjang (`ACC-DEC-238`). Mengosongkan klasifikasi = `IsDelete = true` | — | — |
+| `AccRevenueAccountMapping` | Baru | `CostAllocation/Models/AccRevenueAccountMapping.cs` | Satu akun Pendapatan (grup atau penerima transaksi) → satu Pusat Laba (`ACC-DEC-239`, `255` butir 4) | — | — |
+| `AccCostAllocationRule` | Baru | `CostAllocation/Models/AccCostAllocationRule.cs` | Satu aturan per Unit Penunjang: satuan dasar, keterangan, aktif (`ACC-DEC-242`, `243`) | — | — |
+| `AccCostAllocationRuleTarget` | Baru | `CostAllocation/Models/AccCostAllocationRuleTarget.cs` | Satu Pusat Laba tujuan beserta angka dasarnya | — | — |
+| `AccCostAllocationSetting` | Baru | `CostAllocation/Models/AccCostAllocationSetting.cs` | Dua akun alokasi per badan hukum (`ACC-DEC-244`) | — | — |
+| `AccCostAllocationRun` | Baru | `CostAllocation/Models/AccCostAllocationRun.cs` | Satu baris per jurnal `JA` yang pernah dibuat: badan hukum, periode, jurnal, jumlah aturan, total. Statusnya **diturunkan** dari jurnal (bagian 32.11), tidak disimpan | — | — |
+| `AccCostAllocationRunLine` | Baru | `CostAllocation/Models/AccCostAllocationRunLine.cs` | Jejak angka per aturan × tujuan pada saat `JA` dibuat (`ACC-DEC-242` butir 4) | — | — |
+| `CostCenterClassification` | Baru, enum | `CostAllocation/Enums/CostCenterClassification.cs` | `ProfitCenter = 1` ("Pusat Laba"), `SupportUnit = 2` ("Unit Penunjang"), `[Display(Name = ...)]` | — | — |
+| `CostAllocationRunStatus` | Baru, enum | `CostAllocation/Enums/CostAllocationRunStatus.cs` | Status turunan untuk respons (bagian 32.11) | — | — |
+| `CostAllocationPeriodState` | Baru, enum | `CostAllocation/Enums/CostAllocationPeriodState.cs` | Keadaan alokasi satu periode untuk simulasi dan daftar periksa | — | — |
+| Tujuh `*Configuration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/` | Tabel, FK `Restrict`, unique bersaring, index, presisi desimal (bagian 32.19) — pola `AccBudget*Configuration` | — | — |
+| `AccCostAllocationService` | Baru | `CostAllocation/Services/AccCostAllocationService.cs` | Pengaturan: klasifikasi, peta, aturan, akun alokasi (bagian 32.7–32.8). Static `IdAkunAlokasiAsync`, `PetaEfektifAsync`, `KlasifikasiAsync` | `CostAllocationController`; static: `AccJournalService`, `AccPostingRuleService`, `AccGeneralLedgerService` | Setiap tulis satu `SaveChangesAsync`; ganti tujuan aturan dalam satu transaksi |
+| `AccCostAllocationService` | Baru, `partial` | `CostAllocation/Services/AccCostAllocationService.Run.cs` | Simulasi, Buat Jurnal Alokasi, riwayat, Alokasi Ulang (bagian 32.9–32.11). Static `HitungKolamAsync`, `KeadaanAlokasiPeriodeAsync` | `CostAllocationController`; static: `AccPeriodClosingService` | Buat Jurnal Alokasi membuka transaksi + kunci advisory; Alokasi Ulang memakai transaksi `ReverseAsync` |
+| `CostAllocationController` | Baru | `CostAllocation/Controllers/CostAllocationController.cs` | 17 endpoint (bagian 32.16), log lewat pola `CatatAsync` controller Accounting | — | — |
+| `CostAllocationDtos` (berkas) | Baru | `CostAllocation/DTOs/CostAllocationDtos.cs` | Request/response di `ACC-API-0.24` | — | — |
+| `AccJournalService` | Diperbarui | `JournalManagement/Services/AccJournalService.cs` | Syarat 11 di `PeriksaSembilanSyaratAsync`; pemeriksaan akun alokasi di cabang penyesuaian `ReverseAsync`; `JA` tidak dapat disunting, `JA` Ditolak tidak dapat diajukan ulang tetapi boleh dihapus; jenis `JA` ditolak di `CreateManualAsync`/`UpdateAsync`; `TindakanTersedia` mengenali `JA` (bagian 32.12) | Controller jurnal, `AccCostAllocationService`, `AccAccountingEventService` | Tidak berubah |
+| `AccRecurringJournalService` | Diperbarui | `RecurringJournal/Services/AccRecurringJournalService.cs` | Template berjenis `JA` ditolak saat disimpan (di dua tempat yang sudah memanggil `AlasanControlAccountAsync`, baris 430 dan 1121) | `RecurringJournalController` | Tidak berubah |
+| `AccPostingRuleService` | Diperbarui | `MasterData/PostingRule/Services/AccPostingRuleService.cs` | Baris aturan posting pada akun alokasi ditolak (pemeriksaan baris, sekitar baris 562) | `PostingRuleController` | Tidak berubah |
+| `AccAccountingPeriodService` | Diperbarui | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | `SoftClosed` menerima `JA` (baris 378, bunyi pesan ikut); `JenisJurnalYangDiterima` memuat `JA` untuk `Open` dan `SoftClosed` (baris 406–407) | Jalur jurnal, layar periode | — |
+| `AccPeriodClosingService` | Diperbarui | `AccountingPeriod/Services/AccPeriodClosingService.cs` | Dua butir peringatan `ALLOCATION_NOT_RUN`, `ALLOCATION_STALE` (bagian 32.13) | `AccountingPeriodController` | — |
+| `AccountingMasterDataSeeder` | Diperbarui | `MasterData/Seeders/AccountingMasterDataSeeder.cs` | + `new JournalTypeDefinition("JA", "Jurnal Alokasi", "JA", true, true)` | `POST /master-data/journal-types/seed` | Tidak berubah |
+| `AccGeneralLedgerService` | Diperbarui, `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.UnitIncomeStatement.cs` | Laporan ringkasan dan rincian per unit (bagian 32.14); memakai `BarisTanpaTutupTahunAsync`, `MuatAkunLaporanAsync`, `SiapkanPeriodeLaporanAsync`, `SusunBagian` yang ada di kelas yang sama | `GeneralLedgerController` | Tidak |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildUnitIncomeStatementCsvAsync` (format `AccLedgerCsv`) | `GeneralLedgerController` | Tidak |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Movement.cs` | Asal jurnal `JA` → `LedgerSourceKind.CostAllocation`, label "Alokasi Biaya · {nama periode}" (bagian 32.15) | — | — |
+| `LedgerSourceKind` | Diperbarui, enum | `GeneralLedger/Enums/LedgerSourceKind.cs` | + `CostAllocation = 6` ("Alokasi Biaya"), ditambahkan di belakang | — | — |
+| `UnitIncomeStatementGroupKind` | Baru, enum | `GeneralLedger/Enums/UnitIncomeStatementGroupKind.cs` | `ProfitCenter = 1`, `SupportUnit = 2`, `Unclassified = 3`, `Unattributed = 4` | — | — |
+| `FinancialStatementDtos` (berkas) | Diperbarui | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | + DTO laporan per unit (`ACC-API-0.24`) | — | — |
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + tiga action, hak `GeneralLedger : Read`, log pola laporan | — | — |
+| `Program.cs` | Diperbarui | `Program.cs` blok `CORPORATE - ACCOUNTING`, sesudah baris `AccBudgetService` (±baris 1489) | + `builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services.AccCostAllocationService>();` — satu baris, nama lengkap, tanpa seeder atau logika startup (`ACC-DEC-256`, pola `ACC-DEC-198`) | — | — |
+
+**Mengapa layanan baru, bukan `partial` layanan lain.** Pengaturan, proses, dan jejak alokasi adalah aggregate
+sendiri dengan Resource hak sendiri; menempelkannya ke `AccJournalService` atau `AccGeneralLedgerService` membuat
+kelas yang sudah besar menanggung tanggung jawab yang tidak berhubungan. `AccBudgetService` (ACC-FIN-013) memakai
+jalan yang sama dengan satu baris `Program.cs` yang disetujui (`ACC-DEC-198`). Pemeriksaan yang dipakai layanan
+lain dibuat `public static` dengan `ApplicationDbContext` sebagai parameter, sehingga `AccJournalService`,
+`AccPeriodClosingService`, `AccPostingRuleService`, dan `AccGeneralLedgerService` tidak perlu menyuntikkan layanan
+baru. Tidak ada ketergantungan melingkar: `AccCostAllocationService` menyuntikkan `AccJournalService`, bukan
+sebaliknya.
+
+**Mengapa laporan di `AccGeneralLedgerService`.** Laporan per unit adalah laporan keuangan yang dibaca dengan hak
+`GeneralLedger : Read` (`ACC-DEC-249` butir 5) dan memakai pembantu laba rugi yang ada (pengecualian `JT`, akun
+laporan, periode laporan, susunan bagian). Polanya sama dengan rasio, target pendapatan, dan rekap pajak.
+
+**Mengapa tanpa `DbSet`.** Sama dengan `AccBudget*` dan `AccAccountGroupLock*`: tabel terdaftar lewat konfigurasi
+(`ApplyConfigurationsFromAssembly`) dan dibaca lewat `_db.Set<T>()`.
+
+### 32.6 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/CostAllocation/              Baru
+├── Controllers/
+│   └── CostAllocationController.cs                               Baru
+├── DTOs/
+│   └── CostAllocationDtos.cs                                     Baru
+├── Enums/
+│   ├── CostCenterClassification.cs                               Baru
+│   ├── CostAllocationRunStatus.cs                                Baru
+│   └── CostAllocationPeriodState.cs                              Baru
+├── Models/
+│   ├── AccCostCenterClassification.cs                            Baru
+│   ├── AccRevenueAccountMapping.cs                               Baru
+│   ├── AccCostAllocationRule.cs                                  Baru
+│   ├── AccCostAllocationRuleTarget.cs                            Baru
+│   ├── AccCostAllocationSetting.cs                               Baru
+│   ├── AccCostAllocationRun.cs                                   Baru
+│   └── AccCostAllocationRunLine.cs                               Baru
+└── Services/
+    ├── AccCostAllocationService.cs                               Baru
+    └── AccCostAllocationService.Run.cs                           Baru
+
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/GeneralLedgerController.cs                        Diperbarui (+3 action)
+├── DTOs/FinancialStatementDtos.cs                                Diperbarui
+├── Enums/
+│   ├── LedgerSourceKind.cs                                       Diperbarui (+CostAllocation = 6)
+│   └── UnitIncomeStatementGroupKind.cs                           Baru
+└── Services/
+    ├── AccGeneralLedgerService.UnitIncomeStatement.cs            Baru
+    ├── AccGeneralLedgerService.Export.cs                         Diperbarui
+    └── AccGeneralLedgerService.Movement.cs                       Diperbarui
+
+Areas/Corporate/AccountingManagement/
+├── JournalManagement/Services/AccJournalService.cs               Diperbarui
+├── RecurringJournal/Services/AccRecurringJournalService.cs       Diperbarui
+├── MasterData/PostingRule/Services/AccPostingRuleService.cs      Diperbarui
+├── MasterData/Seeders/AccountingMasterDataSeeder.cs              Diperbarui
+└── AccountingPeriod/Services/
+    ├── AccAccountingPeriodService.cs                             Diperbarui
+    └── AccPeriodClosingService.cs                                Diperbarui
+
+Repositories/Configurations/Corporate/AccountingManagement/CostAllocation/   Baru
+├── AccCostCenterClassificationConfiguration.cs                   Baru
+├── AccRevenueAccountMappingConfiguration.cs                      Baru
+├── AccCostAllocationRuleConfiguration.cs                         Baru
+├── AccCostAllocationRuleTargetConfiguration.cs                   Baru
+├── AccCostAllocationSettingConfiguration.cs                      Baru
+├── AccCostAllocationRunConfiguration.cs                          Baru
+└── AccCostAllocationRunLineConfiguration.cs                      Baru
+
+Migrations/{timestamp}_AddCostAllocation.cs                       Baru — dibuat Rizki sendiri
+Program.cs                                                        Diperbarui — satu baris AddScoped
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 32.7 Klasifikasi unit dan peta akun pendapatan (`ACC-DEC-238`..`240`, `251`, `252`, `255` butir 3–4)
+
+**Daftar unit — `GET /cost-centers`.** Seluruh `MstCostCenter` badan hukum yang belum dihapus, aktif maupun
+nonaktif, urut kode, dengan klasifikasi saat ini (atau kosong) dan tiga hitungan yang menjelaskan mengapa
+klasifikasi mungkin terkunci: menjadi sumber aturan aktif, menjadi tujuan berapa aturan aktif, dan menjadi tujuan
+berapa peta akun.
+
+**Mengubah klasifikasi — `PUT /cost-centers/{costCenterId}/classification`**, badan `{ legalEntityId,
+classification: 1 | 2 | null }`:
+
+1. Penjaga badan hukum; unit tidak ada → `404`; badan hukum unit berbeda dari `legalEntityId` → `409`.
+2. Nilai di luar `1`, `2`, `null` → `400`.
+3. Nilai sama dengan yang tersimpan → `200` tanpa menulis dan tanpa log.
+4. **Penjaga `ACC-DEC-255` butir 3** — ditolak `409` bila unit sedang menjadi sumber aturan **aktif** dan nilai
+   baru bukan Unit Penunjang, atau unit sedang menjadi tujuan aturan aktif atau tujuan peta akun dan nilai baru
+   bukan Pusat Laba. Pesan menyebut aturan atau akun yang menahan.
+5. Belum ada baris → tambah; sudah ada → ubah `Classification`; `null` → tandai `IsDelete`. Simpan.
+6. Log `CostAllocation.Classification`: "Klasifikasi {kode} {nama}: {lama} → {baru}." dengan "Belum diklasifikasi"
+   untuk kosong (`ACC-DEC-252` butir 3).
+
+Unit nonaktif boleh diklasifikasi; status aktif baru diperiksa saat aturan disimpan dan saat alokasi dibuat.
+
+**Daftar peta — `GET /revenue-account-mappings`.** Seluruh akun berjenis Pendapatan badan hukum (grup dan penerima
+transaksi, termasuk nonaktif), urut kode, masing-masing dengan peta langsung (bila ada) dan **peta efektif**:
+peta pada dirinya atau leluhur terdekat (`ACC-DEC-255` butir 4). `inheritedFromAccountCode` terisi bila peta
+efektif berasal dari leluhur.
+
+**Mengubah peta — `PUT /revenue-account-mappings/{accountId}`**, badan `{ legalEntityId, costCenterId | null }`:
+
+1. Akun tidak ada → `404`; badan hukum lain → `409`; jenis bukan Pendapatan → `409`.
+2. `costCenterId` terisi: unit harus ada, milik badan hukum yang sama, aktif, dan berklasifikasi Pusat Laba —
+   selain itu `409`.
+3. Tambah, ubah, atau tandai `IsDelete` (`null`); simpan; log `CostAllocation.RevenueMapping`: "Peta akun {kode}
+   {nama}: {lama} → {baru}."
+
+**Contoh:** peta 4-1200 Pendapatan Radiologi (grup) → RAD-01. Anaknya 4-1201 Pendapatan CT Scan dan 4-1202
+Pendapatan Rontgen ikut terpeta ke RAD-01 tanpa baris sendiri. Peta langsung 4-1202 → RAD-02 menimpa pewarisan
+untuk 4-1202 saja.
+
+**Atribusi di laporan (`ACC-DEC-240`).** Untuk baris jurnal akun Pendapatan: (1) peta efektif ada → pusat laba
+peta, apa pun unit di baris; (2) tanpa peta dan unit di baris berklasifikasi Pusat Laba → unit di baris;
+(3) selain itu → "Belum teratribusi". Unit di baris yang belum diklasifikasi termasuk butir 3: pendapatannya tidak
+ditebak masuk unit mana pun. Beban selalu mengikuti unit di baris (syarat 7 menjamin unitnya ada).
+
+### 32.8 Aturan alokasi dan akun alokasi (`ACC-DEC-241`..`244`, `254`, `255` butir 2, 12)
+
+**Aturan.** `POST /rules` (`CreateCostAllocationRuleRequest`), `PUT /rules/{id}`
+(`UpdateCostAllocationRuleRequest` — sumber tidak dapat diganti; ganti sumber = buat aturan baru), `PATCH
+/rules/{id}/status`, dan `DELETE /rules/{id}` (tandai `IsDelete`). Aturan pemeriksaan (`VAL-ALC-07`..`12`):
+
+| Butir | Aturan |
+|---|---|
+| Sumber | Ada, milik badan hukum, aktif, berklasifikasi Unit Penunjang |
+| Satu aturan per sumber | Unique `SourceCostCenterId` di antara aturan belum dihapus, aktif maupun nonaktif; aturan kedua → `409` |
+| Satuan dasar | Wajib, 1–50 karakter sesudah dipangkas, teks bebas ("kg cucian", "m²", "orang", "persen") |
+| Keterangan | Opsional, ≤ 500 karakter |
+| Tujuan | 1–200 baris; tiap tujuan ada, milik badan hukum, aktif, berklasifikasi Pusat Laba; tidak boleh ganda |
+| Angka dasar | ≥ 0, paling banyak 4 desimal, ≤ 99.999.999.999.999,9999; jumlah seluruh tujuan > 0 |
+| Mengaktifkan kembali | Sumber dan tujuan diperiksa ulang seperti saat disimpan |
+
+`PUT` mengganti **seluruh** tujuan: baris lama ditandai `IsDelete` dan baris baru ditambah dalam satu transaksi, jadi
+riwayat angka tetap terbaca di tabel dan di log. Log `CostAllocation.RuleUpdate` menyebut perubahan angka per tujuan:
+"Aturan LDR-01 Laundry (kg cucian): RI-01 1.200 → 1.400; IGD-01 500 tetap; OK-01 300 → dihapus; RAD-01 baru 200."
+Angka dasar bukan rupiah, sehingga boleh masuk log. Mengubah, menonaktifkan, atau menghapus aturan **tidak**
+mengubah jurnal `JA` yang sudah ada: jejaknya tersimpan di `AccCostAllocationRunLine`.
+
+**Akun alokasi — `GET /settings`, `PUT /settings`.** Disimpan di tabel sendiri `AccCostAllocationSetting`, satu
+baris per badan hukum. Aturan (`VAL-ALC-13`..`15`):
+
+1. Kedua akun ada, milik badan hukum, berjenis Beban, menerima transaksi, aktif, dan berbeda satu sama lain.
+2. Kedua akun bukan control account dan belum dipakai baris jurnal mana pun (status apa pun, belum dihapus), baris
+   aturan posting, maupun baris template berulang — selain itu `409`. Akun alokasi harus akun **khusus** yang baru
+   dibuat, supaya angka "Alokasi" di laporan tidak pernah tercampur transaksi lain.
+3. Sesudah salah satu akun dipakai jurnal `JA` mana pun (termasuk yang Ditolak atau dihapus), pengaturan tidak dapat
+   diubah lagi → `409` (`ACC-DEC-255` butir 12).
+4. Log `CostAllocation.Setting`: "Akun alokasi {nama badan hukum}: Keluar {lama} → {baru}; Masuk {lama} → {baru}."
+
+**Mengapa tabel sendiri, bukan kolom di `AccAccountingConfiguration`.** Baris pengaturan Accounting baru lahir bila
+akun laba ditahan sudah dipilih (`RetainedEarningsAccountId` wajib) dan dijaga hak `AccountingConfiguration :
+Update`, sedangkan `ACC-DEC-249` butir 2 menempatkan akun alokasi di bawah `CostAllocation : Update`. Tabel sendiri
+menjaga kedua kendali itu terpisah. Bunyi `ACC-DEC-244` butir 2 ("pengaturan Accounting") tetap terpenuhi: ini
+pengaturan milik Accounting, di layar Alokasi Biaya.
+
+### 32.9 Simulasi — cara menghitung (`ACC-DEC-241`..`243`, `246` butir 1, `251`, `255` butir 5–6, 14)
+
+`GET /simulation?legalEntityId=&periodCode=` membaca keadaan saat ini dan **tidak menyimpan apa pun**. Urutan:
+
+1. Periode dari kode (pola `SiapkanPeriodeLaporanAsync`: format salah `400`, tidak ada `404`). Simulasi boleh dibaca
+   pada status periode apa pun; `canGenerate` menjawab apakah Buat Jurnal Alokasi boleh dijalankan.
+2. **Kolam per Unit Penunjang** — `HitungKolamAsync(db, legalEntityId, periode, idUnit)`: jumlah (debit − kredit)
+   baris jurnal **Posted** badan hukum itu, bertanggal akuntansi di dalam periode, akun berjenis Beban,
+   `CostCenterId` = unit itu; **di luar** kedua akun alokasi serta jurnal `JT` beserta pembaliknya (pola
+   `BarisTanpaTutupTahunAsync`). Satu query `GROUP BY CostCenterId` untuk seluruh sumber.
+3. Untuk setiap aturan **aktif**, urut kode unit sumber:
+   - **Tidak sah** bila sumber tidak lagi Unit Penunjang atau tidak aktif, atau salah satu tujuan tidak lagi Pusat
+     Laba atau tidak aktif. Alasannya disebut dan aturan tidak dihitung.
+   - **Dilewati** bila kolam ≤ 0: "Kolam biaya LDR-01 Laundry November 2026 Rp 0 — tidak ada yang dialokasikan."
+   - Selain itu: porsi tiap tujuan = angka ÷ jumlah angka, presisi penuh; nominal = kolam × porsi, dibulatkan 2
+     desimal (`MidpointRounding.AwayFromZero`); selisih (kolam − jumlah nominal) ditambahkan ke tujuan dengan porsi
+     terbesar, seri → kode unit terkecil (`ACC-DEC-255` butir 6).
+4. **Unit belum diklasifikasi** yang punya beban Posted di periode itu: daftar unit beserta jumlah bebannya
+   (`ACC-DEC-251` butir 3). Tidak menghalangi.
+5. **Keadaan alokasi periode** — `KeadaanAlokasiPeriodeAsync` (bagian 32.11): belum dijalankan, menunggu
+   pengesahan, berlaku, usang (dengan daftar unit yang kolamnya berubah), atau pembalikan diproses.
+6. `canGenerate = true` hanya bila periode `Open`/`SoftClosed`, akun alokasi sudah diatur, jenis `JA` ada, tidak ada
+   alokasi hidup, nol aturan tidak sah, dan sekurang-kurangnya satu aturan berkolam > 0. Setiap syarat yang gagal
+   masuk `cannotGenerateReasons` dengan bunyi yang sama dengan penolakan `POST /runs`.
+
+**Contoh pembulatan:** kolam IT Rp 10.000.000, tiga tujuan masing-masing angka 1 → porsi 1/3; nominal
+Rp 3.333.333,33 × 3 = Rp 9.999.999,99; selisih Rp 0,01 masuk ke tujuan berkode terkecil (IGD-01) → Rp 3.333.333,34.
+
+### 32.10 Buat Jurnal Alokasi (`ACC-DEC-244`..`246`, `255` butir 7, 8, 10, 11)
+
+`POST /runs`, badan `{ legalEntityId, periodCode }`, hak `CostAllocation : Generate`:
+
+1. Penjaga badan hukum; periode dari kode (`400`/`404`).
+2. Status periode bukan `Open`/`SoftClosed` → `409` (`VAL-ALC-17`).
+3. Pengaturan akun alokasi belum ada → `409`; akun tidak lagi memenuhi bagian 32.8 butir 1 → `409`.
+4. Jenis `JA` tidak ada pada master → `422` "Jenis jurnal JA belum ada pada master jenis jurnal. Jalankan pengisian
+   data master jenis jurnal lebih dahulu." (bunyi sama dengan `ReverseAsync` untuk `JB`/`JP`).
+5. Buka transaksi; ambil kunci advisory eksklusif
+   `pg_advisory_xact_lock(hashtext('ACC_ALOKASI_{LegalEntityId:N}_{AccountingPeriodId:N}'))` (hanya pada Npgsql).
+6. Alokasi hidup sudah ada untuk badan hukum × periode → `409` "Periode {nama} sudah punya jurnal alokasi {nomor}
+   ({status}). Gunakan Alokasi Ulang untuk mengoreksinya." (`VAL-ALC-20`).
+7. Hitung ulang simulasi **di dalam transaksi**. Ada aturan tidak sah → `422` dengan daftar alasannya; semua aturan
+   dilewati → `422` "Tidak ada biaya unit penunjang yang dapat dialokasikan pada periode {nama}."
+8. Susun `CreateJournalRequest`: `JournalTypeId` = `JA`; `AccountingDate` = `EndDate` periode; `DocumentDate` = hari
+   ini (tanggal WIB, `ACC-DEC-136`); `DocumentNumber` kosong; `Description` = "Alokasi biaya {nama periode} — {n}
+   unit penunjang". Baris per aturan, urut kode sumber: satu kredit akun Alokasi Biaya Keluar berunit sumber sebesar
+   kolam ("Alokasi biaya {kode} {nama} ke {k} pusat laba"), lalu satu debit akun Beban Alokasi Masuk per tujuan urut
+   kode ("Alokasi dari {kode sumber} {nama sumber} — {angka}/{jumlah angka} {satuan}").
+9. `_journal.CreateAsync(...)` → Draft; lalu `_journal.SubmitAsync(id, actor)` → **Menunggu Persetujuan**. Ajukan
+   menjalankan seluruh syarat jurnal yang ada — seimbang, akun aktif dan menerima transaksi, unit aktif dan satu badan
+   hukum, syarat 9 periode menerima `JA`, syarat 10 kunci grup, syarat 11 akun alokasi — sehingga `JA` tidak punya
+   jalan pintas. Penolakan apa pun dari kedua panggilan membatalkan seluruh transaksi (tidak ada draft tertinggal)
+   dan diteruskan dengan kode aslinya.
+10. Tambah `AccCostAllocationRun` (`JournalId`, `RuleCount`, `TotalAmount` = jumlah kolam) dan satu
+    `AccCostAllocationRunLine` per aturan × tujuan (urutan = urutan baris debit); simpan; commit.
+11. Log `CostAllocation.Generate`: "Jurnal alokasi {nomor} dibuat untuk periode {nama}: {n} aturan, {m} baris."
+    Tanpa nominal (pola log Accounting).
+12. Respons `201` = rincian alokasi (`CostAllocationRunDetailResponse`), termasuk nomor dan status jurnal.
+
+`SubmitAsync` mengisi `SubmittedBy` dengan pembuat, dan aturan jurnal yang ada melarang pembuat menyetujui
+jurnalnya sendiri (`TindakanTersedia` hanya menawarkan "approve" bila bukan pembuatnya; `ApproveAsync` memanggil
+`PeriksaBukanJurnalSendiri`). Persetujuan dan pengesahan `JA` berjalan di layar Jurnal dengan `Journal : Approve`
+dan `Journal : Post` (`ACC-DEC-249` butir 4).
+
+**Bersamaan (`ACC-DEC-255` butir 10).** Dua permintaan Buat Jurnal Alokasi untuk badan hukum × periode yang sama
+antre di kunci advisory; yang kedua membaca alokasi hidup yang baru tersimpan dan ditolak `409`. Pada penyedia
+selain Npgsql kunci dilewati, pola yang sama dengan nomor jurnal.
+
+### 32.11 Status alokasi dan Alokasi Ulang (`ACC-DEC-246`, `247`, `255` butir 9)
+
+Status sebuah `AccCostAllocationRun` **diturunkan** dari jurnal `JA`-nya dan pembaliknya. Tidak ada kolom status,
+sehingga tidak pernah berselisih dengan jurnal:
+
+| Status (`CostAllocationRunStatus`) | Syarat | Hidup? |
+|---|---|:---:|
+| `1` Diajukan | `JA` Menunggu Persetujuan | Ya |
+| `2` Disetujui | `JA` Disetujui | Ya |
+| `3` Berlaku | `JA` Disahkan, tanpa jurnal pembalik yang belum dihapus | Ya |
+| `4` Pembalikan Diproses | `JA` Disahkan dan ada pembalik (`ReversalOfJournalId` = `JA`) yang belum Disahkan: Draft, Menunggu Persetujuan, Disetujui, atau Ditolak | Ya |
+| `5` Digantikan | `JA` Disahkan dan pembaliknya Disahkan | Tidak |
+| `6` Ditolak | `JA` Ditolak | Tidak |
+| `7` Dihapus | `JA` ditandai `IsDelete` (hanya mungkin dari Ditolak) | Tidak |
+
+"Hidup" = status 1–4. Paling banyak satu alokasi hidup per badan hukum × periode (`ACC-DEC-246` butir 4), dijaga
+langkah 6 bagian 32.10.
+
+**Keadaan alokasi periode (`CostAllocationPeriodState`)** untuk simulasi dan daftar periksa: `NotRun` (tidak ada
+alokasi hidup), `InProgress` (hidup, status 1–2), `Effective` (status 3 dan tidak usang), `Stale` (status 3 tetapi
+usang), `ReversalInProgress` (status 4). **Usang** (`ACC-DEC-248` butir 2, `255` butir 16) berarti ada Unit Penunjang
+yang kolam terkininya berbeda dari `PoolAmount` tersimpan, atau ada aturan aktif berkolam > 0 yang sumbernya tidak
+ada di jejak alokasi itu.
+
+**Alokasi Ulang — `POST /runs/{id}/reallocate`**, badan `{ reason }`, hak `CostAllocation : Generate`:
+
+1. Alasan wajib 1–500 karakter sesudah dipangkas → `400`.
+2. Alokasi tidak ada → `404`; penjaga badan hukum → `400`/`403`.
+3. Status bukan **Berlaku** → `409`. Diajukan/Disetujui: "Jurnal alokasi {nomor} belum disahkan. Tolak jurnal itu di
+   layar Jurnal bila perlu dikoreksi, lalu buat jurnal alokasi baru." Pembalikan Diproses: "Jurnal alokasi {nomor}
+   sedang dibalik dengan {nomor JB} ({status})." Digantikan/Ditolak/Dihapus: "Alokasi ini sudah tidak berlaku."
+4. `_journal.ReverseAsync(JournalId, { CorrectionType = FullReversal, Reason = "Alokasi ulang: {alasan}",
+   AccountingDate = null }, actor)` — tanggal pembalik = tanggal `JA`. `ReverseAsync` yang ada memeriksa periode
+   menerima `JB` (`422`), kunci grup (`422`), dan pembalik ganda (`409`), lalu melahirkan `JB` Menunggu Persetujuan.
+   Hak `Journal : Reverse` tidak dituntut (`ACC-DEC-249` butir 4).
+5. Log `CostAllocation.Reallocate`: "Alokasi ulang {nama periode}: jurnal alokasi {nomor JA} dibalik dengan {nomor
+   JB}. Alasan: {alasan}."
+6. Respons `200` = rincian alokasi dengan status Pembalikan Diproses dan nomor `JB`.
+
+**Langkah kedua** terjadi sendiri: sesudah `JB` disetujui dan disahkan di layar Jurnal, alokasi lama berstatus
+Digantikan, keadaan periode kembali `NotRun`, dan Buat Jurnal Alokasi tersedia lagi dengan kolam dan angka dasar
+terkini. Bila `JB` ditolak, `JA` lama tetap hidup (Pembalikan Diproses) sampai `JB` diperbaiki dan diajukan ulang dari
+layar Jurnal (aturan jurnal Ditolak yang ada). Dengan urutan ini tidak pernah ada dua alokasi berlaku sekaligus.
+
+**Membalik `JA` dari layar Jurnal.** Tombol Balik di rincian jurnal `JA` tetap tersedia bagi pemegang
+`Journal : Reverse`: pembalikan penuh berakibat sama dengan langkah 1 Alokasi Ulang dan terbaca sama di riwayat
+alokasi. Jurnal **penyesuaian** atas `JA` tertolak syarat 11 (bagian 32.12), karena menyentuh akun alokasi tanpa
+mencerminkan `JA` utuh.
+
+### 32.12 Penjaga jurnal — syarat 11 dan jenis `JA` (`ACC-DEC-246` butir 3, `247` butir 4, `254`)
+
+**Syarat 11 — akun alokasi hanya untuk jurnal alokasi.** Di `PeriksaSembilanSyaratAsync`, sesudah syarat 10:
+
+1. `IdAkunAlokasiAsync(db, legalEntityId)` → dua Id akun alokasi badan hukum jurnal; belum diatur → lolos.
+2. Tidak ada baris pada kedua akun → lolos (jalur biasa, satu query kecil).
+3. Lolos bila kode jenis jurnal `JA` atau `JT`; atau bila jurnal adalah pembalikan penuh (`CorrectionType =
+   FullReversal`) atas jurnal berjenis `JA` atau `JT` yang barisnya mencerminkan jurnal asal utuh (pembantu
+   `MencerminkanJurnalAsalAsync` yang ada).
+4. Selain itu `422`: "Baris ke-{n}: akun {kode} {nama} hanya untuk Jurnal Alokasi (JA)." — baris pertama yang terkena.
+
+Karena `PeriksaSembilanSyaratAsync` dipanggil Ajukan, Sahkan, dan sah dari kejadian, syarat 11 berlaku di ketiganya;
+Simpan Draft tetap berhasil (`ACC-DEC-254` butir 1). Cabang **penyesuaian** di `ReverseAsync`, yang melahirkan `JP`
+Menunggu Persetujuan tanpa Ajukan, memanggil pemeriksaan yang sama sesudah `AlasanControlAccountAsync`; cabang
+pembalikan penuh lolos lewat butir 3. **Butir 3 untuk `JT` adalah turunan `ACC-DEC-254` butir 4 (disahkan `GATE-DESAIN-1203B`):** jurnal
+penutup tahun mengelompokkan saldo Pendapatan dan Beban per unit biaya (`AccYearEndClosingService` baris 320–337),
+sehingga ikut menutup saldo kedua akun alokasi.
+
+**Perlakuan jurnal `JA` di `AccJournalService`:**
+
+| Jalur | Perlakuan baru | Kode | Bunyi |
+|---|---|---|---|
+| `UpdateAsync` atas jurnal `JA` | Ditolak (pola jurnal hasil kejadian) | `409` | "Jurnal alokasi {nomor} dibentuk dari layar Alokasi Biaya dan tidak dapat diubah." |
+| `CreateManualAsync`, atau `UpdateAsync` yang memilih jenis `JA` | Ditolak | `422` | "Jenis jurnal JA hanya dibentuk dari layar Alokasi Biaya." |
+| `SubmitAsync` atas `JA` Ditolak | Ditolak | `409` | "Jurnal alokasi yang ditolak tidak dapat diajukan ulang. Buat jurnal alokasi baru dari layar Alokasi Biaya." |
+| `DeleteAsync` atas `JA` Ditolak | **Diizinkan** (pengecualian seperti jurnal kejadian Ditolak) | `200` | "Jurnal alokasi {nomor} dihapus." |
+| `DeleteAsync` atas `JA` status lain | Aturan lama | `409` | Pesan lama |
+| `TindakanTersedia` untuk `JA` | Draft tidak pernah terjadi; Ditolak → hanya `delete` (bila `CanDelete`); Menunggu Persetujuan, Disetujui, Disahkan → aturan lama | — | — |
+
+Template berulang berjenis `JA` ditolak saat disimpan (`422`, bunyi sama dengan baris kedua). Baris aturan posting
+pada akun alokasi ditolak saat disimpan (`409`): "Akun {kode} {nama} adalah akun alokasi biaya dan hanya dipakai
+Jurnal Alokasi (JA)." Jenis jurnal dikenali dari **kodenya** (`JA`) — pola `JT` dan `SA` — dan karena jenis `JA`
+bertanda `IsSystemType`, kode dan awalan nomornya tidak dapat diubah lewat master jenis jurnal.
+
+### 32.13 Periode dan daftar periksa penutupan (`ACC-DEC-245`, `248`)
+
+**Aturan periode.** `AlasanPenolakanJenisJurnal`: `Open` sudah menerima kode apa pun (tidak berubah); `SoftClosed`
+menerima `JP`, `JB`, `JT`, **`JA`**, dengan bunyi penolakan "Periode {nama} sudah ditutup sementara. Hanya jurnal
+penyesuaian, pembalikan, alokasi, dan penutup tahun yang masih dapat disahkan."; `Closed` dan
+`PendingClosingApproval` tetap menolak semuanya. `JenisJurnalYangDiterima`: `Open` → `JU`, `JP`, `JB`, `SA`, `JT`,
+`JA`; `SoftClosed` → `JP`, `JB`, `JT`, `JA`.
+
+Periode menjadi `SoftClosed` sesudah penutupan bulanannya disetujui. Jadi alokasi dapat dijalankan sebelum penutupan
+diajukan (periode `Open`, daftar periksa memberi peringatan bila belum) maupun sesudah penutupan disetujui (periode
+`SoftClosed`), sampai periode ditutup permanen.
+
+**Dua peringatan baru** di daftar `peringatan` milik `GetChecklistAsync`, sesudah `KodeKejadianTertahan`, keduanya
+`menahan: false`:
+
+| Kode | Judul | Dihitung bila | Count | Bunyi |
+|---|---|---|---|---|
+| `ALLOCATION_NOT_RUN` | Alokasi biaya belum dijalankan | Badan hukum periode punya ≥ 1 aturan aktif dan keadaan alokasi periode bukan `Effective`, `Stale`, maupun `ReversalInProgress` (tidak ada `JA` Sah yang hidup) | Jumlah aturan aktif | "Ada {n} aturan alokasi aktif, tetapi periode ini belum punya jurnal alokasi yang disahkan." / "Alokasi biaya periode ini sudah disahkan atau tidak ada aturan alokasi aktif." |
+| `ALLOCATION_STALE` | Alokasi biaya usang | Keadaan `Stale` | Jumlah unit penunjang yang berubah | "Alokasi usang — {kode} {nama}: tersimpan Rp {x}, terkini Rp {y}; …" (paling banyak tiga unit, lalu "dan {k} unit lain") / "Alokasi biaya periode ini sesuai dengan beban terkini." |
+
+`JA` yang masih Menunggu Persetujuan atau Disetujui sudah menahan lewat penghalang `UNPOSTED_JOURNALS` yang ada
+(`ACC-DEC-248` butir 4); tidak ada penghalang baru. Nominal di bunyi peringatan hanya tampil di layar; daftar periksa
+tidak dicatat ke log.
+
+### 32.14 Laporan Laba Rugi per Unit (`ACC-DEC-240`, `250`..`252`, `255` butir 13)
+
+**Ringkasan — `GET /general-ledger/unit-income-statement?legalEntityId=&periodCode=`:**
+
+1. Periode lewat `SiapkanPeriodeLaporanAsync` yang ada (`400`/`404`).
+2. Dasar = `BarisTanpaTutupTahunAsync` (jurnal Posted, tanpa `JT` dan pembaliknya — sama dengan Laba Rugi,
+   `ACC-DEC-142`), akun Pendapatan dan Beban, tanggal di dalam periode, dijumlah per `(AccountId, CostCenterId)`.
+3. Dimuat sekali: akun laporan (`MuatAkunLaporanAsync`), klasifikasi unit, peta efektif akun Pendapatan, kedua akun
+   alokasi (`IdAkunAlokasiAsync`), dan unit biaya badan hukum.
+4. Setiap kelompok baris jurnal masuk ke satu **baris laporan** (`rowKey`):
+
+| Jenis baris jurnal | Baris laporan | Kolom |
+|---|---|---|
+| Akun Pendapatan | Pusat laba menurut atribusi bagian 32.7, atau `UNATTRIBUTED` | Pendapatan (+ kredit − debit) |
+| Akun Beban selain akun alokasi | Unit di baris; tanpa unit (hanya data lama) → `UNATTRIBUTED` | Beban Langsung (+ debit − kredit) |
+| Akun alokasi (Keluar atau Masuk) | Unit di baris | Alokasi (+ kredit − debit): pusat laba bernilai negatif, unit penunjang positif |
+
+5. Per baris: Laba Sebelum Alokasi = Pendapatan − Beban Langsung; Laba Sesudah Alokasi = Laba Sebelum + Alokasi.
+6. Kelompok (`UnitIncomeStatementGroupKind`) menurut klasifikasi **terkini** (`ACC-DEC-252`): Pusat Laba, Unit
+   Penunjang, Belum Diklasifikasi, Belum Teratribusi — masing-masing dengan subtotal; baris urut kode unit. Unit yang
+   nol di kelima kolom disembunyikan; kelompok tanpa baris tidak tampil.
+7. Total = jumlah semua kelompok. Total Laba Sesudah Alokasi = laba bersih Laba Rugi periode yang sama (kolom
+   "Kini"); total Alokasi = 0 selama setiap `JA` seimbang.
+8. `notices`: pendapatan belum teratribusi bila ≠ 0 ("Pendapatan Rp {x} belum teratribusi ke pusat laba. Petakan akun
+   pendapatannya di Alokasi Biaya."); jumlah unit belum diklasifikasi bila ada; keadaan alokasi periode bila bukan
+   `Effective` ("Alokasi biaya periode ini belum disahkan — kolom Alokasi belum terisi." atau "Alokasi biaya periode
+   ini usang …").
+
+**Rincian satu baris — `GET /general-ledger/unit-income-statement/detail?legalEntityId=&periodCode=&rowKey=`.**
+`rowKey` = Id unit biaya atau `UNATTRIBUTED`; selain itu `400`, unit bukan milik badan hukum `404`. Isinya laba rugi
+per akun untuk baris itu dalam hierarki COA: dua bagian (Pendapatan, Beban) dengan subtotal grup, memakai pembantu
+`SusunBagian`/`IndukTampilan` yang ada, dan **dua kolom**: Sebelum Alokasi (tanpa akun alokasi) dan Sesudah Alokasi
+(dengan akun alokasi). Akun alokasi tampil sebagai baris di bagian Beban dengan nilai Sebelum = 0. Pendapatan yang
+diatribusikan lewat peta tampil di pusat laba tujuannya walaupun baris jurnalnya berunit lain.
+
+**CSV — `GET /general-ledger/unit-income-statement/export`.** Format `AccLedgerCsv` yang ada; kolom Kelompok, Kode
+Unit, Nama Unit, Pendapatan, Beban Langsung, Laba Sebelum Alokasi, Alokasi, Laba Sesudah Alokasi; baris subtotal dan
+total; nama berkas `laba-rugi-per-unit-{periodCode}.csv`. Rincian per unit tidak diunduh — dicetak dari layar.
+
+**Hubungan dengan saringan unit biaya Laba Rugi (`ACC-DEC-147`).** Tidak berubah. Saringan itu tetap membaca unit di
+baris jurnal apa adanya; laporan per unit adalah laporan terpisah dengan atribusi peta.
+
+### 32.15 Buku besar — asal jurnal
+
+`LedgerSourceKind.CostAllocation = 6` ditambahkan di belakang. Di `AccGeneralLedgerService.Movement.cs`, sesudah
+cabang `Correction` dan `YearEnd`: kode jenis `JA` → `CostAllocation`, label "Alokasi Biaya · {nama periode
+jurnal}". Pembalik `JA` tetap `Correction` (cabang pertama). Frontend menampilkan label sebagai teks untuk jenis yang
+tidak dikenalnya (`general-ledger-view.jsx` baris 104–120), sehingga label tampil benar tanpa perubahan layar.
+
+### 32.16 Hak akses (`ACC-DEC-249`)
+
+`[AccessController(moduleCode: "ACCOUNTING_COST_ALLOCATION", moduleName: "Accounting Cost Allocation", displayName:
+"Cost Allocation", AreaName = "Corporate", ControllerName = "CostAllocation", Description = "Corporate accounting cost
+and profit center allocation", SortOrder = 1)]`, route `api/v1/corporate/accounting/cost-allocation`,
+`[Tags("Corporate / Accounting / Cost Allocation")]`.
+
+| Endpoint | Hak | `AccessAction` |
+|---|---|---|
+| `GET /cost-centers`, `GET /revenue-account-mappings`, `GET /rules`, `GET /rules/{id}`, `GET /settings`, `GET /simulation`, `GET /runs`, `GET /runs/{id}` | `CostAllocation : Read` | `("Read", "Read Cost Allocation", AccessType = AccessTypes.Read, SortOrder = 1)` |
+| `PUT /cost-centers/{costCenterId}/classification`, `PUT /revenue-account-mappings/{accountId}`, `POST /rules`, `PUT /rules/{id}`, `PATCH /rules/{id}/status`, `DELETE /rules/{id}`, `PUT /settings` | `CostAllocation : Update` | `("Update", "Update Cost Allocation", AccessType = AccessTypes.Update, SortOrder = 2)` |
+| `POST /runs`, `POST /runs/{id}/reallocate` | `CostAllocation : Generate` | `("Generate", "Generate Cost Allocation Journal", AccessType = AccessTypes.Create, SortOrder = 3)` |
+| `GET /general-ledger/unit-income-statement`, `/detail`, `/export` | `GeneralLedger : Read` | Atribut `Read` yang ada di `GeneralLedgerController` |
+
+Membuat dan menghapus aturan memakai `Update`, bukan `Create`/`Delete`, karena `ACC-DEC-249` hanya menetapkan tiga
+aksi. Persetujuan dan pengesahan `JA`/`JB` tetap `Journal : Approve`/`Post` di layar Jurnal. Tanpa hak → `403` dari
+filter. Modul akses baru muncul di Akses Role dari `[AccessController]`; belum ada peran yang memegangnya sampai
+admin mencentang.
+
+### 32.17 Pencatatan audit (`ACC-DEC-252` butir 3, `255` butir 15)
+
+| Aksi logger | Kapan | Isi di teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `CostAllocation.Classification` | `PUT …/classification` berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) | Kode dan nama unit, lama → baru | — |
+| `CostAllocation.RevenueMapping` | `PUT /revenue-account-mappings/{accountId}` | Kode dan nama akun, pusat laba lama → baru | — |
+| `CostAllocation.RuleCreate`, `RuleUpdate`, `RuleStatus`, `RuleDelete` | Tulis aturan | Kode sumber, satuan, angka per tujuan (lama → baru saat ubah), aktif/nonaktif | Rupiah |
+| `CostAllocation.Setting` | `PUT /settings` | Kode dan nama kedua akun, lama → baru | — |
+| `CostAllocation.Generate` | `POST /runs` | Nomor `JA`, periode, jumlah aturan dan baris; saat ditolak, pesan galatnya | Rupiah |
+| `CostAllocation.Reallocate` | `POST /runs/{id}/reallocate` | Nomor `JA`, nomor `JB`, periode, alasan | Rupiah |
+| `FinancialStatement.UnitIncomeStatement` | `GET` ringkasan dan rincian | Badan hukum, periode, baris yang dibuka (rincian) | Rupiah |
+| `GeneralLedger.Export` (yang ada) | `GET …/export` | Badan hukum, periode, nama berkas | Rupiah |
+| GET pengaturan, simulasi, riwayat | **Tidak dicatat** (`ACC-DEC-255` butir 14; pola GET master) | — | — |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan.
+
+### 32.18 Kode status
+
+| Kode | Kapan |
+|---|---|
+| `200` | Baca; ubah klasifikasi, peta, aturan, status aturan, pengaturan; hapus aturan; Alokasi Ulang |
+| `201` | `POST /rules`, `POST /runs` |
+| `400` | Penjaga badan hukum; isian tidak lengkap atau di luar batas (satuan, angka, tujuan ganda, alasan kosong); kode periode salah bentuk; `rowKey` salah bentuk |
+| `403` | Tanpa hak |
+| `404` | Unit, akun, aturan, alokasi, atau periode tidak ditemukan |
+| `409` | Badan hukum berbeda; klasifikasi tertahan aturan/peta; aturan ganda per sumber; sumber bukan Unit Penunjang atau tujuan bukan Pusat Laba; akun alokasi tidak memenuhi syarat atau sudah terpakai; periode bukan `Open`/`SoftClosed`; alokasi hidup sudah ada; Alokasi Ulang atas alokasi yang tidak Berlaku; `JA` disunting atau diajukan ulang |
+| `422` | Jenis `JA` belum ada; aturan tidak sah atau semua dilewati saat Buat Jurnal Alokasi; syarat jurnal 1–11 saat `JA`/`JB` lahir; syarat 11 pada jurnal lain; jenis `JA` dipakai jurnal manual atau template |
+
+### 32.19 Status model dan migration
+
+| Tabel | Status | Kolom utama | Index / unique | Perilaku hapus |
+|---|---|---|---|---|
+| `AccCostCenterClassification` | **Baru** | `Id`, `LegalEntityId`, `CostCenterId`, `Classification` | Unique `CostCenterId` bersaring `"IsDelete" = false`; index `LegalEntityId` | FK badan hukum, unit `Restrict` |
+| `AccRevenueAccountMapping` | **Baru** | `Id`, `LegalEntityId`, `AccountId`, `CostCenterId` | Unique `AccountId` bersaring; index `CostCenterId`; index `LegalEntityId` | FK `Restrict` |
+| `AccCostAllocationRule` | **Baru** | `Id`, `LegalEntityId`, `SourceCostCenterId`, `BasisUnitName`, `Description`, `IsActive` | Unique `SourceCostCenterId` bersaring; index `LegalEntityId` | FK `Restrict` |
+| `AccCostAllocationRuleTarget` | **Baru** | `Id`, `RuleId`, `TargetCostCenterId`, `BasisValue` `numeric(18,4)` | Unique `(RuleId, TargetCostCenterId)` bersaring; index `TargetCostCenterId` | FK aturan, unit `Restrict` |
+| `AccCostAllocationSetting` | **Baru** | `Id`, `LegalEntityId`, `AllocationOutAccountId`, `AllocationInAccountId` | Unique `LegalEntityId` bersaring; index kedua akun | FK `Restrict` |
+| `AccCostAllocationRun` | **Baru** | `Id`, `LegalEntityId`, `AccountingPeriodId`, `JournalId`, `RuleCount`, `TotalAmount` `numeric(18,2)` | Unique `JournalId`; index `(LegalEntityId, AccountingPeriodId)` | FK badan hukum, periode, jurnal `Restrict` |
+| `AccCostAllocationRunLine` | **Baru** | `Id`, `RunId`, `RuleId`, `SourceCostCenterId`, `BasisUnitName`, `PoolAmount` `numeric(18,2)`, `TotalBasisValue` `numeric(22,4)`, `TargetCostCenterId`, `BasisValue` `numeric(18,4)`, `Proportion` `numeric(18,10)`, `Amount` `numeric(18,2)`, `LineOrder` | Index `RunId`; index `RuleId` | FK `Restrict` |
+| `AccJournalType` | Sudah ada | Tidak berubah — `JA` adalah **baris** data | — | — |
+| `AccJournal`, `AccJournalLine`, `AccAccountingPeriod`, `AccChartOfAccount`, `MstCostCenter` | Sudah ada | Tidak berubah | Tidak berubah | — |
+
+Semua tabel baru mewarisi `IdentityModel`. Rincian kolom: `erd/data-dictionary.md` bagian 27.
+
+### 32.20 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddCostAllocation` |
+| Isi `Up` | Tujuh `CreateTable` beserta FK `Restrict`, unique bersaring, dan index bagian 32.19. Tidak ada perubahan pada tabel lama; tidak ada `InsertData` |
+| Isi `Down` | Tujuh `DropTable`, urutan terbalik (baris jejak → jejak → tujuan → aturan → peta, klasifikasi, pengaturan) |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan (`AddAccountGroupLock`); tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Tabel baru kosong; aplikasi lama tidak membacanya |
+| Pengisian data lama | **Tidak ada.** Tanpa pengaturan akun alokasi, syarat 11 lolos untuk semua jurnal — perilaku hari ini |
+| Langkah mundur | `Down` membuang ketujuh tabel. Jurnal `JA` yang sempat dibuat tetap ada di `AccJournal` (tidak dapat dihapus bila sudah Sah) tetapi kehilangan jejak angka dasarnya; kode aplikasi dikembalikan bersama. DLL baru tanpa tabel membuat **setiap** Ajukan/Sahkan gagal `42P01` begitu syarat 11 membaca `AccCostAllocationSetting` |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add AddCostAllocation` dan menerapkannya; izin **diberikan** Rizki 3 Desember 2026 lewat pertanyaan pilihan saat `plan-module-delivery`. Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November, 1 Desember, dan 3 Desember 2026 — tabel farmasi BenariDev02 ikut `AddAccountGroupLock`). Migration yang terbentuk harus hanya berisi ketujuh `CreateTable` ini; selebihnya dilaporkan ke Rizki sebelum diterapkan |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — syarat 11 ada di jalur setiap pengesahan jurnal |
+
+### 32.21 Data master awal
+
+| Data | Isi minimum | Cara |
+|---|---|---|
+| Jenis jurnal `JA` | Satu baris global: kode `JA`, nama "Jurnal Alokasi", awalan nomor `JA`, butuh persetujuan, `IsSystemType = true` | `POST /master-data/journal-types/seed` yang ada, sesudah rilis. **Prasyarat:** seeder melewati seluruh pengisian bila master memuat kode hidup di luar daftarnya (`IsOwnedByAnotherSource`); sebelum menjalankannya, periksa master jenis jurnal DB tujuan hanya berisi `JU`, `JP`, `JB`, `SA`, `JT`. Bila ada kode lain, `JA` dibuat lewat `POST /master-data/journal-types` dengan isian yang sama; `IsSystemType` tidak dapat diisi lewat sana, sehingga kode dan awalannya tidak terkunci — dicatat sebagai keterbatasan dan dilaporkan |
+| Dua akun alokasi | Dua akun Beban penerima transaksi **baru** per badan hukum, mis. 6-9200 Alokasi Biaya Keluar dan 6-9100 Beban Alokasi Masuk | Dibuat petugas lewat Bagan Akun, lalu dipilih di Alokasi Biaya → Akun Alokasi. Tidak diisi otomatis |
+| Klasifikasi, peta, aturan | Kosong | Diisi pemilik proses lewat layar. Tanpa aturan aktif, tidak ada peringatan `ALLOCATION_NOT_RUN` dan tidak ada yang dialokasikan |
+| Hak `CostAllocation` | Belum dipegang peran mana pun | Admin mencentang di Akses Role |
+
+### 32.22 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Kolom di `MstCostCenter` (jenis unit, penanda pusat laba) | `ACC-DEC-236` butir a, `238` butir 2 |
+| Entitas pusat laba atau kelompok unit di atas unit biaya | `ACC-DEC-238` butir 3 |
+| Unit per kejadian, perubahan kontrak kejadian | `ACC-DEC-236` butir b |
+| Metode bertingkat, distribusi ganda, penunjang sebagai tujuan | `ACC-DEC-241` |
+| Angka statistik wajib per periode, tarikan otomatis dari modul lain | `ACC-DEC-242`, `236` butir e |
+| Aturan per akun atau grup beban, nominal tetap, anggaran sebagai kolam | `ACC-DEC-243` |
+| Reklasifikasi per akun asli, akun alokasi per unit penunjang | `ACC-DEC-244` |
+| Jenis `JA` per badan hukum | Master jenis jurnal global (`AccJournalType` tanpa `LegalEntityId`); koreksi atas bunyi `ACC-DEC-245` butir 1 |
+| `JA` lahir Draft, `JA` per aturan, simulasi yang disimpan | `ACC-DEC-246` |
+| `JA` tambahan sebesar selisih | `ACC-DEC-247` |
+| Penghalang penutupan karena alokasi | `ACC-DEC-248` |
+| Aksi `Create`/`Delete`/`Approve` untuk alokasi; persetujuan orang kedua atas aturan | `ACC-DEC-249` |
+| Matriks akun × unit, laba rugi satu unit tanpa ringkasan, mode per unit di halaman Laba Rugi | `ACC-DEC-250`, `253` |
+| Pembanding tahun lalu dan kumulatif di laporan per unit | `ACC-DEC-255` butir 13 |
+| Riwayat klasifikasi/peta berlaku-mulai-periode | `ACC-DEC-252` |
+| Kolom status di `AccCostAllocationRun` | Status diturunkan dari jurnal (bagian 32.11) supaya tidak pernah berselisih |
+| Salinan kode/nama unit di jejak alokasi | Kode unit milik HR jarang berubah; jejak memakai FK dan menampilkan kode terkini, pola riwayat kunci grup |
+| Kolom akun alokasi di `AccAccountingConfiguration` | Bagian 32.8 |
+| Tombol tolak atau hapus `JA` di layar Alokasi Biaya | Tolak dan hapus memakai layar Jurnal yang ada |
+| Unduhan CSV rincian per unit | Rincian dicetak dari layar (bagian 32.14) |
+
+### 32.23 Pengujian developer
+
+Skenario `F111`..`F135` di `testing/acceptance-test-matrix.md` bagian 11, lewat API dan layar terhadap DB dev, tanpa
+SQL tulis dan tanpa automated test (`ACC-DEC-081`). Sebagian besar skenario **menulis data permanen**: akun alokasi
+baru di Bagan Akun, klasifikasi dan aturan (dapat dikosongkan lagi), jurnal `JA` dan `JB` (yang Sah tidak dapat
+dihapus), serta log. Karena itu setiap skenario bertanda "izin" membutuhkan izin Rizki saat uji. Usulan supaya data
+asli tidak terganggu: periode **2031-01** (`Open`) untuk jalur utama, periode 2019/2020 (`SoftClosed`) untuk
+penerimaan `JA` di Tutup Sementara, unit CC-MMC-00001..5 sebagai sumber/tujuan uji, dan dua akun Beban uji baru
+sebagai akun alokasi. Skenario yang membutuhkan `JT`, periode `Closed`, atau permintaan bersamaan berstatus
+`SOURCE VERIFIED`.
+
+
+## 33. Amendment 7 Desember 2026 — Transaksi dan Rekonsiliasi Pajak (ACC-FIN-008-07 Cakupan B) — **approved** Rizki (`GATE-DESAIN-1207`)
+
+Dasar: `ACC-DEC-160` (Accounting pusat konsolidasi dan rekonsiliasi, bukan mesin pajak kedua), `218`..`221` (kontrak
+Cakupan B, kini diratifikasi Finance, Payroll, Billing — `ACC-DEC-268`), `257`..`272` (approved Rizki 7 Desember 2026),
+turunan desain `ACC-DEC-273` (disahkan `GATE-DESAIN-1207` 7 Desember 2026). Masukan lintas modul: `finance-management/evidence/25`.
+Source acuan: `rizkiG` `cced136b`, `RizkiV2` `e98987fda`. Arsitektur domain rumah sakit: `NOT_RUN` — laporan baca
+yang hanya menyatukan data milik modul sumber dan buku besar Accounting; tidak ada penulisan, tidak menyentuh tagihan
+pasien maupun keselamatan klinis.
+
+**Ringkasnya:** dua **kontrak antarmuka** milik Accounting yang diimplementasikan modul sumber — `IAccTaxTransactionSource`
+(Finance, Payroll, Billing) dan `IAccTaxDepositSource` (Finance saja) — beserta DTO dan enum kontraknya; satu berkas
+`partial` baru `AccGeneralLedgerService.TaxReconciliation.cs`; konstruktor `AccGeneralLedgerService` menerima daftar
+implementasi lewat DI; lima endpoint baru di `GeneralLedgerController` yang ada, dijaga aksi baru
+`GeneralLedger : ReadTaxTransaction`; dua CSV di `.Export.cs`. **Nol tabel baru, nol migration, nol baris
+`Program.cs` di sisi Accounting, nol controller baru.** Tidak ada salinan data pajak yang disimpan (`ACC-DEC-218`
+butir 2); setiap pembukaan layar membaca ulang sumber. Implementasi antarmuka di Finance, Payroll, dan Billing — termasuk
+baris pendaftarannya di `Program.cs` — adalah task di roadmap modul masing-masing (`ACC-DEC-265` butir 2).
+
+**Contoh ujung ke ujung.** September 2027 staf pajak membuka "Transaksi & Rekonsiliasi Pajak" dan memilih Agustus 2027.
+Finance sudah mendaftarkan antarmukanya; Payroll dan Billing belum. Ringkasan menampilkan:
+
+| Jenis × sisi | Modul sumber | Sumber | Buku besar | Selisih | Status |
+|---|---|---:|---:|---:|---|
+| PPh 23 — dipotong RS (kredit Utang PPh 23) | Finance | 1.000.000 | 1.000.000 | 0 | Cocok |
+| PPh 23 — atas RS (debit PPh 23 dibayar di muka) | Finance | 1.200.000 | 1.200.000 | 0 | Cocok |
+| PPh 4(2) — dipotong RS + dibayar sendiri (kredit Utang PPh 4(2)) | Finance | 3.200.000 | 3.200.000 | 0 | Cocok |
+| PPh 21 — dipotong RS (kredit Utang PPh 21) | Payroll, Finance | 2.000.000 | 15.000.000 | −13.000.000 | Sumber belum lengkap — Payroll tidak tersedia |
+| PPN Keluaran — dipungut RS (kredit Utang PPN Keluaran) | Billing, Finance | 0 | 33.000 | −33.000 | Sumber belum lengkap — Billing tidak tersedia |
+| PPh 25/29 | Finance | — | — | — | Disetor langsung, tidak direkonsiliasi |
+
+Membuka PPh 21 menampilkan daftar jurnal tanpa sumber: JU/2027/08/00041 kredit 2-2001 Rp 13.000.000 (jurnal manual
+gaji). Status setor PPh 21 jasa medis mitra tampil "Disetor 10 September 2027, NTPN `0A1B2C3D4E5F6G7H`" karena
+diturunkan dari setoran Finance.
+
+### 33.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Transaksi pajak (DPP, tarif, nilai, status, bukti potong, pihak tersamar) | Finance, Payroll, Billing — masing-masing atas transaksinya (`ACC-DEC-268`) | Dibaca lewat `IAccTaxTransactionSource` saat layar dibuka | **Tidak** — tidak disimpan, tidak disalin |
+| Setoran pajak (tanggal, NTPN, nominal, masa) | Finance (`FIN-DEC-295`) | Dibaca lewat `IAccTaxDepositSource` untuk menurunkan status setor | **Tidak** |
+| Bukti potong PPh 21 pegawai | Payroll (impor Coretax, `PRL-DEC-50`) | Ikut baris transaksi Payroll | Tidak |
+| Kontrak antarmuka (interface, DTO, enum) | Accounting | **Baru** — diterbitkan Accounting, diimplementasikan modul sumber | — |
+| Bagan akun dan Jenis Pajak | Accounting — `MasterData/ChartOfAccount` | Dibaca: `TaxType`, `AccountType` untuk sisi buku besar | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: mutasi akun bertanda satu bulan | Tidak |
+| Kejadian akuntansi | Accounting — `AccountingEvent` | Dibaca: tautan baris pajak → jurnal lewat kunci anti-ganda kedua | Tidak |
+| Periode, badan hukum | Accounting, HR Master Data | Dibaca | Tidak |
+| Hasil rekonsiliasi | — | **Tidak disimpan**; dihitung setiap permintaan | — |
+
+**Mengapa Accounting tidak menyimpan cache hasil sumber.** `ACC-DEC-218` butir 2: koreksi di modul sumber harus langsung
+terlihat dan identitas pihak tidak boleh menetap di Accounting. Biayanya: setiap pembukaan ringkasan dan setiap halaman
+daftar membaca ulang sumber (bagian 33.7, risiko performa di bagian 33.16).
+
+### 33.2 Class diagram — kontrak antarmuka sumber
+
+```mermaid
+classDiagram
+    class IAccTaxTransactionSource {
+        <<Baru, interface>>
+        +SourceModule string
+        +SourceName string
+        +GetTaxTransactionsAsync(query, ct) AccTaxSourceResult
+    }
+    class IAccTaxDepositSource {
+        <<Baru, interface>>
+        +GetTaxDepositsAsync(query, ct) AccTaxDepositResult
+    }
+    class AccTaxSourceQuery {
+        <<Baru>>
+        +LegalEntityId Guid
+        +PeriodCode string
+        +StartDate DateTime
+        +EndDate DateTime
+    }
+    class AccTaxSourceResult {
+        <<Baru>>
+        +Available bool
+        +UnavailableReason string?
+        +Rows List~AccTaxTransactionRow~
+    }
+    class AccTaxTransactionRow {
+        <<Baru>>
+        +RowId string
+        +BookingDate DateTime
+        +TaxPeriodCode string
+        +TaxType AccountTaxType
+        +Direction AccTaxDirection
+        +TaxAmount decimal
+        +RowStatus AccTaxRowStatus
+        +PartyKind AccTaxPartyKind
+        +EventSourceModule string?
+    }
+    class AccTaxDepositResult {
+        <<Baru>>
+        +Available bool
+        +Deposits List~AccTaxDepositRow~
+    }
+    class AccTaxDepositRow {
+        <<Baru>>
+        +DepositId string
+        +TaxType AccountTaxType
+        +TaxPeriodCode string
+        +DepositDate DateTime
+        +Ntpn string
+        +Amount decimal
+        +IsCancelled bool
+    }
+    class AccTaxDirection {
+        <<Baru, enum>>
+        WithheldByHospital = 1
+        WithheldFromHospital = 2
+        SelfPaid = 3
+    }
+    class AccTaxRowStatus {
+        <<Baru, enum>>
+        Active = 1
+        Cancelled = 2
+        Reversal = 3
+        Replacement = 4
+    }
+    class AccTaxPartyKind {
+        <<Baru, enum>>
+        Business = 1
+        Person = 2
+        Unknown = 3
+    }
+    IAccTaxTransactionSource ..> AccTaxSourceQuery
+    IAccTaxTransactionSource ..> AccTaxSourceResult
+    AccTaxSourceResult --> AccTaxTransactionRow
+    IAccTaxDepositSource ..> AccTaxSourceQuery
+    IAccTaxDepositSource ..> AccTaxDepositResult
+    AccTaxDepositResult --> AccTaxDepositRow
+    AccTaxTransactionRow --> AccTaxDirection
+    AccTaxTransactionRow --> AccTaxRowStatus
+    AccTaxTransactionRow --> AccTaxPartyKind
+```
+
+Ruas lengkap tiap DTO kontrak, bunyi alasan baku, dan aturan pengisiannya ada di `contracts/cross-module-contract.md`
+bagian 14 (lampiran format). Diagram ini hanya memuat ruas yang dipakai aturan hitung.
+
+### 33.3 Class diagram — laporan
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetTaxReconciliation(query)
+        +GetTaxReconciliationTransactions(query)
+        +GetTaxReconciliationJournalLines(query)
+        +ExportTaxReconciliation(query)
+        +ExportTaxReconciliationTransactions(query)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        -_taxSources IReadOnlyList
+        -_depositSources IReadOnlyList
+        +GetTaxReconciliationAsync(query)
+        +GetTaxReconciliationTransactionsAsync(query)
+        +GetTaxReconciliationJournalLinesAsync(query)
+        +BuildTaxReconciliationCsvAsync(query)
+        +BuildTaxReconciliationTransactionsCsvAsync(query)
+        -BacaSumberPajakAsync(badanHukum, periode)
+        -TautkanJurnalAsync(baris)
+        -TurunkanStatusSetor(baris, setoran)
+    }
+    class TaxReconciliationResponse {
+        <<Baru>>
+        +Sources List
+        +DepositSourceAvailable bool
+        +Rows List~TaxReconciliationRowResponse~
+        +Notices List
+    }
+    class TaxReconciliationRowResponse {
+        <<Baru>>
+        +TaxType AccountTaxType
+        +Side TaxReconciliationSide
+        +SourceAmount decimal
+        +LedgerAmount decimal
+        +Difference decimal
+        +Status TaxReconciliationStatus
+    }
+    class TaxTransactionPagedResponse {
+        <<Baru>>
+        +Items List~TaxTransactionRowResponse~
+        +TotalData int
+    }
+    class TaxReconciliationSide {
+        <<Baru, enum>>
+        LiabilityCredit = 1
+        AssetDebit = 2
+        NotReconciled = 3
+    }
+    class TaxReconciliationStatus {
+        <<Baru, enum>>
+        Matched = 1
+        Mismatched = 2
+        SourceIncomplete = 3
+        NotReconciled = 4
+    }
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService ..> IAccTaxTransactionSource : IEnumerable lewat DI
+    AccGeneralLedgerService ..> IAccTaxDepositSource : IEnumerable lewat DI
+    AccGeneralLedgerService ..> TaxReconciliationResponse
+    TaxReconciliationResponse --> TaxReconciliationRowResponse
+    TaxReconciliationRowResponse --> TaxReconciliationSide
+    TaxReconciliationRowResponse --> TaxReconciliationStatus
+    AccGeneralLedgerService ..> TaxTransactionPagedResponse
+```
+
+### 33.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `IAccTaxTransactionSource` | Baru, interface | `GeneralLedger/Services/IAccTaxTransactionSource.cs` | `SourceModule` (`"Finance"`, `"Payroll"`, `"Billing"`), `SourceName` (label tampil), `GetTaxTransactionsAsync(AccTaxSourceQuery, CancellationToken)` | Diimplementasikan modul sumber; dibaca `AccGeneralLedgerService` | — |
+| `IAccTaxDepositSource` | Baru, interface | `GeneralLedger/Services/IAccTaxDepositSource.cs` | `GetTaxDepositsAsync(AccTaxSourceQuery, CancellationToken)` — setoran ber-NTPN per jenis × masa | Diimplementasikan Finance | — |
+| `AccTaxSourceQuery`, `AccTaxSourceResult`, `AccTaxTransactionRow`, `AccTaxDepositResult`, `AccTaxDepositRow` | Baru | `GeneralLedger/DTOs/TaxSourceContractDtos.cs` | Bentuk kontrak lampiran format (`ACC-XMOD-0.8` bagian 14) | — | — |
+| `AccTaxDirection`, `AccTaxRowStatus`, `AccTaxPartyKind` | Baru, enum | `GeneralLedger/Enums/` (satu berkas per enum) | Nilai pada bagian 33.2; `[Display(Name = ...)]` berbahasa Indonesia | — | — |
+| `TaxSourceAvailability`, `TaxReconciliationSide`, `TaxReconciliationStatus`, `TaxDepositStatus`, `TaxJournalLinkStatus` | Baru, enum | `GeneralLedger/Enums/` | Nilai turunan laporan (bagian 33.7); tidak pernah dikirim modul sumber | — | — |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.cs` | Konstruktor + `IEnumerable<IAccTaxTransactionSource> taxSources`, `IEnumerable<IAccTaxDepositSource> depositSources`, disimpan sebagai `IReadOnlyList` | DI | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.TaxReconciliation.cs` | Penjaga badan hukum → periode (pesan `VAL-ALC-16`) → baca setiap sumber berurutan dengan batas waktu → normalisasi dan penyamaran ulang → tautan jurnal → status setor → ringkasan per jenis × sisi, daftar transaksi berhalaman, daftar baris jurnal tanpa sumber (bagian 33.6–33.7) | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking`; tidak membuka transaksi |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildTaxReconciliationCsvAsync`, `BuildTaxReconciliationTransactionsCsvAsync` lewat `AccLedgerCsv` | `GeneralLedgerController` | Tidak |
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + lima action (bagian 33.8), masing-masing `[AccessAction("ReadTaxTransaction", "Read Tax Transaction", AccessType = AccessTypes.Read, SortOrder = 2)]` + `[AccessPermission("GeneralLedger", "ReadTaxTransaction")]`; log bagian 33.9 | — | — |
+| `TaxReconciliationQuery`, `TaxTransactionQuery`, `TaxReconciliationResponse`, `TaxReconciliationSourceResponse`, `TaxReconciliationRowResponse`, `TaxReconciliationDepositResponse`, `TaxTransactionPagedResponse`, `TaxTransactionRowResponse`, `TaxJournalLineResponse` | Baru | `GeneralLedger/DTOs/TaxReconciliationDtos.cs` | Bentuk di `ACC-API-0.25` (tanpa `[Required]`; isian query nullable — pelajaran `VAL-ALC-09`) | — | — |
+
+**Pengecualian pola "service tanpa interface".** Aturan struktur backend menulis service tanpa interface. Dua interface di
+atas bukan abstraksi atas satu service, melainkan **titik sambung lintas modul** yang diimplementasikan modul lain — pola
+yang sudah ada di source: `IEncounterContinuationProbe` diterbitkan Registration (`RegistrationManagement/Services/`),
+diimplementasikan Lab (`LabEncounterContinuationProbe`), didaftarkan modul pengimplementasi di `Program.cs`, dan
+dibaca konsumen lewat `IEnumerable<IEncounterContinuationProbe>`. Cakupan B memakai pola yang sama persis. Ini bukan
+penyimpangan yang ditiru untuk service biasa.
+
+**Mengapa di `GeneralLedger`, bukan subdomain baru.** Laporan memakai pembantu `private` kelas `partial` ini
+(`BarisDisahkan`, `SiapkanPeriodeLaporanAsync`, `MuatAkunLaporanAsync`, `NamaBadanHukumAsync`), dan bersaudara dengan Rekap
+Akun Pajak (bagian 30). Subdomain baru berarti menyalin pembantu itu.
+
+**Mengapa konstruktor tidak menyentuh `Program.cs`.** `AccGeneralLedgerService` sudah didaftarkan (`Program.cs` baris 1497)
+dan hanya dibuat lewat DI (nol `new AccGeneralLedgerService` di source). Container ASP.NET Core mengembalikan daftar kosong
+untuk `IEnumerable<T>` yang belum punya implementasi, sehingga sebelum modul sumber mendaftar, layanan tetap terbentuk dan
+seluruh sumber tampil "tidak tersedia".
+
+### 33.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                          Diperbarui (+5 action, aksi ReadTaxTransaction)
+├── DTOs/
+│   ├── TaxReconciliationDtos.cs                            Baru (query + respons laporan)
+│   └── TaxSourceContractDtos.cs                            Baru (DTO kontrak sumber, lampiran format)
+├── Enums/
+│   ├── AccTaxDirection.cs                                  Baru
+│   ├── AccTaxRowStatus.cs                                  Baru
+│   ├── AccTaxPartyKind.cs                                  Baru
+│   ├── TaxSourceAvailability.cs                            Baru
+│   ├── TaxReconciliationSide.cs                            Baru
+│   ├── TaxReconciliationStatus.cs                          Baru
+│   ├── TaxDepositStatus.cs                                 Baru
+│   └── TaxJournalLinkStatus.cs                             Baru
+└── Services/
+    ├── IAccTaxTransactionSource.cs                         Baru (kontrak lintas modul)
+    ├── IAccTaxDepositSource.cs                             Baru (kontrak lintas modul)
+    ├── AccGeneralLedgerService.cs                          Diperbarui (konstruktor)
+    ├── AccGeneralLedgerService.Export.cs                   Diperbarui (+2 CSV)
+    └── AccGeneralLedgerService.TaxReconciliation.cs        Baru
+
+Di luar wewenang Accounting — task roadmap modul sumber:
+Areas/Corporate/FinanceManagement/.../FinTaxTransactionSource.cs   Finance (implementasi kedua interface)
+Areas/Corporate/PayrollManagement/.../PrlTaxTransactionSource.cs   Payroll
+Areas/HealthServices/BillingManagement/.../BilTaxTransactionSource.cs  Billing
+Program.cs — satu baris AddScoped<IAccTaxTransactionSource, …> per modul, dan untuk Finance satu baris
+AddScoped<IAccTaxDepositSource, …>; ditulis pemilik modul masing-masing
+```
+
+Nama dan letak berkas implementasi di modul sumber hanya contoh; pemiliknya yang menetapkan. Tidak ada penyimpangan pola
+folder di sisi Accounting. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki).
+
+### 33.6 Membaca sumber (`ACC-DEC-218`, `258`, `262`, `265`)
+
+Setiap permintaan ringkasan, daftar transaksi, daftar baris jurnal, dan CSV menjalankan langkah yang sama:
+
+1. **Sumber yang diharapkan** tetap: Finance, Payroll, Billing (urutan tampil). Implementasi terdaftar dicocokkan lewat
+   `SourceModule` (tanpa membedakan huruf besar). Implementasi dengan `SourceModule` lain diabaikan dan dicatat
+   `WarningAsync` (nama modul saja). Dua implementasi dengan `SourceModule` sama → yang pertama dipakai, yang kedua
+   diabaikan dengan peringatan log.
+2. **Dibaca berurutan**, bukan paralel — implementasi berbagi `ApplicationDbContext` permintaan yang sama. Tiap sumber
+   diberi batas waktu **30 detik** lewat token turunan dari token permintaan.
+3. **Gagal tidak menular.** Sumber belum terdaftar → "Modul {nama} belum menyediakan antarmuka transaksi pajak."; sumber
+   mengembalikan `Available = false` → alasannya ditampilkan apa adanya (dipotong 300 karakter); sumber melempar galat →
+   "Data dari modul {nama} gagal dibaca." dan `ErrorAsync` berisi nama modul dan jenis galat, tanpa isi baris; batas waktu
+   habis → "Modul {nama} tidak menjawab dalam 30 detik." Pembatalan oleh pengguna (token permintaan) tetap membatalkan
+   seluruh permintaan.
+4. **Rentang.** Kueri membawa badan hukum, kode periode, tanggal awal dan akhir bulan. Sumber mengembalikan baris yang
+   **tanggal pembukuannya** (`BookingDate`) jatuh di bulan itu — tanggal transaksi untuk baris asli, tanggal koreksi untuk
+   baris pembalik dan pengganti (`ACC-DEC-262`). Baris dengan `BookingDate` di luar rentang tidak dihitung dan ditandai
+   "di luar bulan yang diminta".
+5. **Pemeriksaan baris** (baris yang gagal tidak dihitung, tetap tampil dengan alasan — `VAL-TXR-09`): `TaxType` 1–9;
+   `Direction` 1–3; kombinasi jenis × arah dikenal (tabel bagian 33.7); `TaxAmount` ≥ 0; `RowId` tidak kosong dan unik
+   per sumber (duplikat kedua ditandai); `CorrectsRowId` wajib untuk `Reversal` dan `Replacement`.
+6. **Penyamaran ulang defensif** (`ACC-DEC-258` butir 5 — penyamaran tetap tugas sumber; Accounting hanya jaring
+   pengaman): `PartyTaxIdMasked` yang memuat lebih dari empat digit tampak diganti `•` kecuali empat digit terakhir;
+   `PartyName` dengan `PartyKind` selain `Business` diterapkan ulang aturan huruf awal + bintang (idempoten terhadap nama
+   yang sudah tersamar). Bila terjadi perbaikan, ringkasan memuat catatan "Penyamaran data dari modul {nama} diperbaiki
+   Accounting." dan `WarningAsync` mencatat nama modul dan jumlah baris, tanpa isi.
+7. **Tautan jurnal** (`ACC-DEC-219` butir 11, `FIN-DEC-298`): baris membawa `EventSourceModule`, `EventSourceTransactionId`,
+   `EventTypeCode`, `EventSourceVersion` — kunci anti-ganda kedua `AccAccountingEvent`. Satu kueri `AccAccountingEvent`
+   (belum dihapus, badan hukum sama) atas seluruh kunci yang dikirim, lalu `AccJournal` yang dirujuk `JournalId`.
+   Keadaan tautan (`TaxJournalLinkStatus`):
+
+| Nilai | Syarat | Bunyi di layar |
+|---|---|---|
+| `1` `Linked` | Kejadian ada, `JournalId` terisi, jurnal `Posted`, belum dihapus, `AccountingDate` di bulan yang diminta | Nomor jurnal bertaut ke rincian jurnal |
+| `2` `JournalInOtherMonth` | Seperti `1`, tetapi tanggal akuntansi jurnal di bulan lain | "Jurnal {nomor} bertanggal {tanggal}, di luar bulan ini." |
+| `3` `JournalNotPosted` | Jurnal ada tetapi belum `Posted` | "Jurnal {nomor} masih {status}." |
+| `4` `EventNotJournaled` | Kejadian ada tanpa jurnal | "Kejadian {nomor} belum dijurnal ({status kejadian})." |
+| `5` `EventNotFound` | Kunci dikirim tetapi kejadian tidak ada | "Kejadian akuntansi tidak ditemukan di Accounting." |
+| `6` `NoEventReference` | Kunci kosong | Alasan dari sumber, mis. "belum ada kejadian akuntansi" |
+
+8. **Status setor** (`ACC-DEC-220`, `FIN-DEC-295`) — bagian 33.7 langkah 4.
+
+### 33.7 Rekonsiliasi — cara menghitung (`ACC-DEC-221`, `262`, `270`, `273`)
+
+**1. Sisi pembanding per jenis × arah.**
+
+| Jenis pajak | Arah yang dikenal | Sisi buku besar | Sumber yang diharapkan |
+|---|---|---|---|
+| PPh 21 | Dipotong RS | Kredit akun Liabilitas bertanda PPh 21 | Payroll, Finance |
+| PPh 23 | Dipotong RS | Kredit Liabilitas bertanda PPh 23 | Finance |
+| PPh 23 | Dipotong pihak lain atas RS | Debit Aset bertanda PPh 23 | Finance |
+| PPh 4(2) | Dipotong RS; dibayar sendiri | Kredit Liabilitas bertanda PPh 4(2) — keduanya satu perbandingan (`ACC-DEC-270` butir 3) | Finance |
+| PPh 4(2) | Dipotong pihak lain atas RS | Debit Aset bertanda PPh 4(2) | Finance |
+| PPh 26 | Dipotong RS | Kredit Liabilitas bertanda PPh 26 | Payroll (Finance bila mengirim, `FIN-DEC-302`) |
+| PPN Masukan | Dipotong/dipungut pihak lain atas RS | Debit Aset bertanda PPN Masukan | Finance |
+| PPN Keluaran | Dipungut RS | Kredit Liabilitas bertanda PPN Keluaran | Billing, Finance |
+| PPh 25/29 | Dibayar sendiri | **Tidak direkonsiliasi** — "Disetor langsung, tidak direkonsiliasi" (`270` butir 4) | Finance |
+| Pajak Lainnya | Dibayar sendiri | **Tidak direkonsiliasi** | Finance |
+| PPh 22 | — (tidak berlaku, `FIN-DEC-302`) | **Tidak direkonsiliasi**; baris jurnal akun bertanda PPh 22 tetap terbaca di daftar jurnal tanpa sumber | — |
+
+Kombinasi lain (mis. PPh 21 dibayar sendiri, PPN Keluaran atas RS) tidak dikenal → baris tidak dihitung, ditandai
+"Kombinasi jenis dan arah tidak dikenal".
+
+**2. Nilai sumber.** Per baris pembanding: jumlah `TaxAmount` baris **`Active` dan `Replacement`** yang lolos pemeriksaan.
+Baris `Cancelled` tidak dihitung (`ACC-DEC-221` butir 5). Baris **`Reversal` tidak dijumlahkan ke sisi pembanding**:
+jurnal pembaliknya jatuh di sisi seberang (debit utang, kredit aset) — sisi yang juga menampung setoran, kompensasi PPN, dan
+pemindahan pajak dibayar di muka ke beban. Nilai pembalik tetap tampil **bertanda negatif** di daftar transaksi, sehingga
+butir 5 "koreksi dihitung dengan nilai bertanda" berlaku pada daftar, bukan pada angka pembanding (`ACC-DEC-273` butir 3;
+menyempurnakan contoh `ACC-DEC-262`).
+
+**3. Nilai buku besar.** Dari `BarisDisahkan` (jurnal `Posted`, sama dengan Rekap Akun Pajak), tanggal akuntansi di bulan
+itu, akun badan hukum yang bertanda jenis itu: sisi kredit = jumlah `CreditAmount` pada akun berjenis Liabilitas; sisi
+debit = jumlah `DebitAmount` pada akun berjenis Aset. Sisi seberang (debit utang, kredit aset) **tidak** dibaca.
+
+**Contoh koreksi.** PPh 23 jasa kalibrasi 5 Agustus 2027 salah ketik Rp 4.000.000 (seharusnya Rp 400.000), dikoreksi
+20 September. Agustus: sumber `Active` Rp 4.000.000; kredit Utang PPh 23 Rp 4.000.000 → cocok. September: sumber
+`Replacement` Rp 400.000 (pembalik −Rp 4.000.000 tampil di daftar tetapi tidak dijumlah); kredit Utang PPh 23 September
+Rp 400.000 (debit pembalik Rp 4.000.000 di sisi seberang) → cocok. Setoran PPh 23 Agustus pada 10 September mendebit Utang
+PPh 23 dan tidak mengganggu perbandingan mana pun.
+
+**4. Status setor per baris** (`TaxDepositStatus`): bila baris mengirim status setor sendiri (Finance, menurut aturannya
+`FIN-DEC-295`), nilai itu yang tampil. Bila kosong, Accounting menurunkannya dari `IAccTaxDepositSource` untuk jenis × masa
+pajak baris itu dengan aturan yang sama: `Deposited` bila jumlah setoran tidak batal ≥ jumlah nilai baris `Active` +
+`Replacement` − `Reversal` jenis × masa itu di seluruh sumber pada bulan yang diminta; `PartiallyDeposited` bila > 0 tetapi
+kurang; `NotDeposited` bila nol. Pengecualian: arah "dipotong pihak lain atas RS" → `DepositedByWithholder` ("Disetor
+pemotong"); **PPN Keluaran** → `SeeMonthlyDeposit` ("Lihat setoran PPN masa ini" — setoran PPN adalah selisih keluaran dan
+masukan, sehingga perbandingan per baris menyesatkan); baris yang masa pajaknya bukan bulan yang diminta (koreksi atas masa
+lalu) → `FollowsOriginalPeriod` ("Mengikuti masa {kode}"); Finance tidak menyediakan antarmuka setoran → `Unavailable`
+("Status setor tidak tersedia"). Status "Disetor" tidak pernah diturunkan dari saldo buku besar (`ACC-DEC-160`, `220`).
+
+**5. Status baris pembanding** (`TaxReconciliationStatus`): `NotReconciled` untuk tiga jenis tak direkonsiliasi;
+`SourceIncomplete` bila salah satu sumber yang diharapkan tidak tersedia (selisih tetap tampil sebagai informasi, tanpa
+vonis); selain itu `Matched` bila selisih = Rp 0, `Mismatched` bila tidak (`ACC-DEC-221` butir 2). Selisih = nilai
+sumber − nilai buku besar. Seluruh sebelas baris pembanding pada tabel langkah 1 selalu tampil, termasuk yang nol, supaya
+"nol" tidak tertukar dengan "tidak dibaca".
+
+**6. Dua daftar telusur** (`ACC-DEC-221` butir 3), per jenis × sisi:
+
+| Daftar | Isi | Urut |
+|---|---|---|
+| (a) Transaksi sumber tanpa jurnal terkait | Baris yang dihitung atau baris pembalik, tidak `Cancelled`, dengan keadaan tautan `2`..`6` | Sumber, tanggal pembukuan, nomor dokumen |
+| (b) Baris jurnal tanpa sumber | Baris buku besar pada sisi pembanding (langkah 3) yang jurnalnya **tidak** dirujuk baris sumber mana pun jenis itu yang bertautan `1`; mis. jurnal manual gaji, jurnal PPh 22 impor | Tanggal akuntansi, nomor jurnal |
+
+Tidak ada jurnal koreksi otomatis (`ACC-DEC-221` butir 4); daftar hanya menunjukkan apa yang perlu ditelusuri.
+
+**7. Catatan ringkasan** (`notices`): sumber tidak tersedia beserta alasannya; antarmuka setoran tidak tersedia; penyamaran
+diperbaiki Accounting; jumlah baris tidak dihitung (`VAL-TXR-09`); "Belum ada akun bertanda Jenis Pajak. Tandai akun pajak
+di Bagan Akun." bila badan hukum belum punya akun bertanda.
+
+### 33.8 Endpoint dan hak akses (`ACC-DEC-269`, `271`, `272`)
+
+Base URL `api/v1/corporate/accounting/general-ledger`, `[Tags("Corporate / Accounting / General Ledger")]`.
+
+| Method | Path | Kegunaan |
+|---|---|---|
+| `GET` | `/tax-reconciliation?legalEntityId=&periodCode=` | Ringkasan: ketersediaan sumber, sebelas baris pembanding, catatan |
+| `GET` | `/tax-reconciliation/transactions?legalEntityId=&periodCode=&taxType=&sourceModule=&onlyUnlinked=&pageNumber=&pageSize=` | Daftar transaksi berhalaman; `onlyUnlinked=true` = daftar (a) |
+| `GET` | `/tax-reconciliation/journal-lines?legalEntityId=&periodCode=&taxType=` | Daftar (b) baris jurnal tanpa sumber satu jenis |
+| `GET` | `/tax-reconciliation/export?legalEntityId=&periodCode=` | CSV ringkasan |
+| `GET` | `/tax-reconciliation/transactions/export?legalEntityId=&periodCode=&taxType=&sourceModule=` | CSV daftar transaksi |
+
+Seluruhnya `[AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = ..., AccessType = AccessTypes.Read,
+SortOrder = 2)]` + `[AccessPermission("GeneralLedger", "ReadTaxTransaction")]`. Argumen pertama `[AccessPermission]` sama
+dengan `ControllerName = "GeneralLedger"` dan argumen kedua sama dengan argumen pertama `[AccessAction]`. Aksi baru muncul di
+Akses Role di bawah General Ledger dengan sendirinya; belum ada peran yang memegangnya sampai admin mencentang. Tanpa hak →
+`403` dari filter ("Anda tidak memiliki akses ke menu atau fitur ini."). Rincian bentuk di `ACC-API-0.25`.
+
+### 33.9 Pencatatan audit
+
+| Aksi logger | Kapan | Isi di teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.TaxReconciliation` | `GET` ringkasan, daftar transaksi, daftar baris jurnal (berhasil `InfoAsync`, ditolak `WarningAsync`) | Badan hukum, bulan, saringan (jenis, modul, hanya tanpa jurnal, halaman), jumlah baris, sumber yang tidak tersedia | Rupiah, nama pihak, NPWP/NIK, nomor bukti potong |
+| `GeneralLedger.Export` (yang ada) | `GET …/export` | Badan hukum, bulan, nama berkas, jumlah baris | Sama |
+| `FinancialStatement.TaxSource` | Sumber gagal, melempar galat, melewati batas waktu, terdaftar ganda, atau penyamarannya diperbaiki (`WarningAsync`/`ErrorAsync`) | Nama modul, jenis kejadian, jumlah baris terdampak | Isi baris |
+
+Isi wajib di teks pesan karena `LoggerService` tidak menyimpan objek muatan; muatan tidak memakai kunci `Id`/`Name`.
+Membaca laporan berisi DPP per orang dicatat — berbeda dengan pola GET master yang tidak dicatat — karena hak terpisahnya
+dibuat untuk alasan privasi (`ACC-DEC-269`).
+
+### 33.10 CSV (`ACC-DEC-272`)
+
+| Berkas | Kolom | Nama berkas |
+|---|---|---|
+| Ringkasan | Jenis Pajak, Sisi, Sumber Diharapkan, Nilai Sumber, Nilai Buku Besar, Selisih, Status; kepala: badan hukum, periode, rentang, ketersediaan tiap sumber, catatan, waktu unduh | `rekonsiliasi-pajak-{periodCode}.csv` |
+| Daftar transaksi | Modul, Tanggal Pembukuan, Masa Pajak, Jenis Dokumen, Nomor Dokumen, Jenis Pajak, Arah, DPP, Tarif, Nilai (bertanda), Status Baris, Merujuk Baris, Status Setor, Tanggal Setor, NTPN, Nomor Bukti Potong, Pihak, NPWP/NIK (tersamar), Jurnal, Keadaan Tautan, Keterangan Kosong | `transaksi-pajak-{periodCode}.csv` |
+
+Format `AccLedgerCsv` yang ada (titik koma, koma desimal, BOM, sel teks berawalan rumus diberi `'`). Isi sama dengan layar,
+sudah tersamar. Batas 50.000 baris (`BatasBarisUnduhan` yang ada); lebih dari itu → `422` dengan saran mempersempit
+saringan, pola unduhan Buku Besar yang ada.
+
+### 33.11 Kode status
+
+| Kode | Kapan |
+|---|---|
+| `200` | Baca dan unduh berhasil — **termasuk** ketika sebagian atau seluruh sumber tidak tersedia |
+| `400` | Penjaga badan hukum; kode periode salah bentuk; `taxType` di luar 1–9; `sourceModule` bukan Finance/Payroll/Billing; `pageNumber` < 1; `pageSize` di luar 1–100; `taxType` kosong pada daftar baris jurnal |
+| `422` | Unduhan melebihi 50.000 baris (pola unduhan Buku Besar) |
+| `403` | Tanpa `GeneralLedger : ReadTaxTransaction` |
+| `404` | Periode tidak ditemukan |
+
+Tidak ada `409`: Cakupan B tidak menulis apa pun. Kegagalan sumber **tidak pernah** menjadi `5xx`.
+
+### 33.12 Status model dan migration
+
+Nol model baru, nol model diperbarui, nol kolom, nol index. **Tidak ada migration.** Enum baru hanya dipakai DTO dan tidak
+dipersistensi.
+
+### 33.13 Rencana migration
+
+Tidak ada. Langkah mundur bila gagal: kembalikan berkas kode; tidak ada skema maupun data yang perlu dipulihkan.
+
+### 33.14 Data master awal dan prasyarat operasional
+
+| Hal | Isi |
+|---|---|
+| Data master baru | Tidak ada |
+| Akun bertanda Jenis Pajak | Prasyarat Cakupan A: PIC Pajak menandai akun utang pajak, pajak dibayar di muka, PPN Masukan, dan PPN Keluaran. Tanpa tanda, sisi buku besar nol dan ringkasan memuat catatan |
+| Akun baru untuk kode `ACC-DEC-260`, `261`, `264` | "PPN Keluaran atas Penjualan" (Pendapatan, bersaldo debit), "PPh 4(2) dibayar di muka" (Aset, bertanda PPh 4(2)), "Beban PPh Final" — dibuat saat aturan posting kode-kode itu disusun (G2), bukan oleh task ini |
+| Hak | Admin mencentang `GeneralLedger : ReadTaxTransaction` pada peran staf pajak/akuntansi |
+| Antarmuka sumber | Task roadmap Finance, Payroll, Billing sesudah lampiran format disetujui (`OQ-266-1`) |
+
+### 33.15 Katalog kode kejadian yang berubah (`ACC-DEC-259`..`261`, `263`, `264`)
+
+Ditulis lengkap di `contracts/cross-module-contract.md` bagian 3a.2e (`ACC-XMOD-0.8`). Ringkas:
+
+| Kode | Keadaan | Jurnal | Keputusan |
+|---|---|---|---|
+| `PEMBAYARAN-PAJAK-{PPH21,PPH23,PPH42,PPH26,PPH25,PPH29,PPN,LAINNYA}` + `PEMBALIKAN-…` | Diratifikasi bentuk; nama final Finance | Debit utang pajak/pajak dibayar di muka/beban pajak lainnya per jenis, kredit Bank | `259` |
+| `PPN-KELUARAN-PENJUALAN` + `PEMBALIKAN-…` | Diratifikasi | Debit PPN Keluaran atas Penjualan, kredit Utang PPN Keluaran | `260` |
+| `POTONGAN-PPH42-PIUTANG` + `PEMBALIKAN-…` | Diratifikasi | Debit PPh 4(2) dibayar di muka, kredit Piutang Sewa | `261` |
+| `POTONGAN-{PPH23,PPH42}-HUTANG-SUPPLIER`, `POTONGAN-{PPH21,PPH23}-HUTANG-DOKTER` + `PEMBALIKAN-…` | **Usulan** Accounting | Debit utang penerima, kredit Utang PPh; `PEMBAYARAN-HUTANG-*` membawa nilai sesudah potongan pajak | `263` |
+| `PENGAKUAN-PPH42-SEWA-PERORANGAN` + `PEMBALIKAN-…` | **Usulan** Accounting | Debit Beban PPh Final, kredit Utang PPh 4(2) | `264` |
+
+Seperti kode lain, ratifikasi bukan aturan posting: kejadian kode-kode ini **Tertahan** sampai aturan posting disusun di
+layar Aturan Posting. Tidak ada perubahan kode Accounting untuk menerimanya — kotak masuk kejadian menerima kode apa pun
+yang terdaftar di katalog jenis kejadian, dan penambahan baris katalog dilakukan lewat layar master yang ada.
+
+### 33.16 Yang sengaja tidak dibuat
+
+| Dipertimbangkan | Ditolak karena |
+|---|---|
+| Tabel salinan transaksi pajak atau cache hasil sumber | `ACC-DEC-218` butir 2; koreksi sumber harus langsung terlihat dan identitas pihak tidak boleh menetap di Accounting |
+| Endpoint HTTP per modul sumber | `ACC-DEC-265` |
+| Membaca tabel Finance/Payroll/Billing langsung | `ACC-DEC-218` butir 4 |
+| Sumber tiruan untuk uji atau "mode demo" | `ACC-DEC-160` — tidak ada data pajak tiruan; jalur baris diuji ulang saat sumber pertama terdaftar (`ACC-DEC-266`) |
+| Jurnal koreksi otomatis atau tombol "sesuaikan" | `ACC-DEC-221` butir 4 |
+| Menghitung ulang DPP, tarif, atau nilai pajak | `ACC-DEC-160` butir 4 |
+| Membandingkan mutasi bersih (kredit − debit) | Setoran, kompensasi PPN, dan pemindahan ke beban jatuh di sisi seberang; mutasi bersih membuat setiap bulan bersetoran tidak cocok (`ACC-DEC-273` butir 3) |
+| Menjalankan sumber paralel | Implementasi berbagi `ApplicationDbContext` permintaan; paralel = galat konkurensi EF |
+| Register setoran di Accounting | `ACC-DEC-220` butir 3 — milik Finance |
+| Nomor faktur pajak keluaran | Tidak dinomori Quilvian (`BKC-DEC-180`) |
+| Coretax, e-Bupot, SPT | `evidence/20` bagian 10 |
+
+**Risiko yang diterima.** Setiap pembukaan ringkasan dan setiap halaman daftar membaca ulang ketiga sumber; Payroll
+±350 baris per bulan, Finance dan Billing ratusan sampai ribuan. Bila waktu tanggap melebihi beberapa detik saat sumber
+sudah terdaftar, pilihan perbaikannya (cache per permintaan pengguna, kueri sumber yang lebih ringan) diputuskan sebagai
+amandemen, bukan diam-diam.
+
+### 33.17 Pengujian developer
+
+Pada saat dibangun belum ada sumber terdaftar (`ACC-DEC-266`). Yang dapat dibuktikan runtime: ketersediaan sumber "belum
+menyediakan antarmuka"; sebelas baris pembanding dengan sisi buku besar dari jurnal `Posted` akun bertanda; `Status`
+`SourceIncomplete`/`NotReconciled`; daftar (b) memuat jurnal akun bertanda; validasi `400`/`404`; `403` tanpa
+`ReadTaxTransaction` dan `200` dengannya; CSV; log tanpa rupiah dan nama. Jalur baris transaksi, tautan jurnal, status
+setor, penyamaran ulang, batas waktu, dan kegagalan satu sumber dibuktikan ulang pada task antarmuka sumber pertama
+(Finance), memakai data Finance yang sungguhan — skenario `F144`..`F152` bertanda "bergantung sumber". Data uji jurnal
+akun bertanda di DB dev ditanyakan saat uji.
+
+## 34. Amendment 7 Desember 2026 — Persetujuan Bertingkat Jurnal (ACC-FIN-004) — **approved** Rizki (`GATE-DESAIN-1207B`)
+
+Dasar: `ACC-DEC-274`..`294` (approved Rizki 7 Desember 2026, `grill-me`), `295` (approved lewat pertanyaan desain),
+turunan teknis `ACC-DEC-296` (disahkan `GATE-DESAIN-1207B`, 7 Desember 2026). Source acuan: `rizkiG` `cced136b`, `RizkiV2`
+`e98987fda`. Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan atas jurnal Accounting sendiri; tidak
+melintasi bounded context, tidak menyentuh tagihan, klaim, maupun keselamatan klinis. Mesin Workflow HR (`Wfl`) **tidak**
+dipakai (`ACC-DEC-276`); modul sumber kejadian tidak berubah apa pun.
+
+**Ringkasnya:** folder `JournalManagement/` menerima tabel ambang `AccJournalApprovalRule` (bukan folder `MasterData/`,
+lihat bagian 34.5), controller baru `JournalApprovalRuleController` (Resource baru `JournalApprovalRule`: `Read`, `Create`, `Update`,
+`Delete`; sembilan endpoint baseline master), dan layanan baru `AccJournalApprovalRuleService` (satu baris `AddScoped`
+di blok Accounting `Program.cs`). Di sisi jurnal: tabel baru `AccJournalApprovalRound` (satu baris per putaran pengajuan
+= potret aturan), dua kolom baru di `AccJournal` (`ApprovalRound`, `CurrentApprovalLevel`), dua kolom baru di
+`AccJournalApproval` (`ApprovalRound`, `ApprovalLevel`) beserta dua index unik bersaring, dan empat endpoint baru di
+`JournalController` untuk tingkat 2 dan 3 dengan dua aksi hak baru `Journal : ApproveLevel2` dan `ApproveLevel3`.
+`AccJournalService` menilai jenjang saat jurnal masuk Menunggu Persetujuan, menegakkan urutan tingkat, satu orang satu
+tingkat, dan kunci per jurnal. Satu migration `AddJournalApprovalLevels` dibuat Rizki sendiri. **Nilai `JournalStatus`
+tidak bertambah** (`ACC-DEC-284`).
+
+**Contoh ujung ke ujung.** Administrator Akuntansi membuka Master Data → Aturan Persetujuan Jurnal dan menambah tiga
+ambang JU untuk RS Quilvian: mulai Rp 0 → 1 tingkat, mulai Rp 10.000.000 → 2 tingkat, mulai Rp 100.000.000 → 3 tingkat.
+Admin Akses Role memberi `Journal : ApproveLevel2` ke Akuntansi × Manajer dan `Journal : ApproveLevel3` ke Keuangan ×
+Direktur. 8 Desember 2026 Staf A membuat JU/2026/12/00031 senilai Rp 120.000.000 dan mengajukannya. Sistem membuka
+putaran 1 dengan potret "JU, total Rp 120.000.000, ambang mulai Rp 100.000.000 → 3 tingkat" dan menjawab "Jurnal berhasil
+diajukan dan membutuhkan 3 tingkat persetujuan." Supervisor B menyaring "Menunggu tindakan saya", membuka jurnal, menekan
+Setujui → "Jurnal disetujui di tingkat 1 dari 3. Menunggu persetujuan tingkat 2." Manajer C (memegang tingkat 1 dan 2)
+menekan Setujui → tingkat 2 tercatat. Direktur D menekan Setujui → "Jurnal disetujui di tingkat 3 dari 3 dan siap
+disahkan."; status menjadi Disetujui. Manajer C mengesahkan seperti biasa. Bila Manajer C tadi menolak di tingkat 2
+dengan alasan "akun beban salah", jurnal kembali Ditolak; Staf A memperbaiki dan mengajukan ulang, putaran 2 dimulai
+dari tingkat 1 dengan aturan saat itu.
+
+### 34.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Ambang persetujuan per jenis jurnal | Accounting — `JournalManagement` (menu dan rute di Master Data) | **Baru**: `AccJournalApprovalRule` | — |
+| Putaran pengajuan beserta potret aturannya | Accounting — `JournalManagement` | **Baru**: `AccJournalApprovalRound` | — |
+| Jurnal | Accounting — `JournalManagement` | **Diperbarui**: `AccJournal` + `ApprovalRound`, `CurrentApprovalLevel` | Tidak |
+| Riwayat tindakan jurnal | Accounting — `JournalManagement` | **Diperbarui**: `AccJournalApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
+| Jenis jurnal | Accounting — `MasterData/JournalType` | Dibaca: kode, nama, status aktif; FK ambang dan potret. `RequiresApproval` tidak disentuh (`ACC-DEC-010`) | Tidak |
+| Hak akses (Akses Role) | Platform Security — `SysActionAccess`, `SysAccessPolicy` | Dua aksi baru pada Resource `Journal`, satu Resource baru `JournalApprovalRule` — terdaftar lewat pemindaian atribut yang ada | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku untuk tampilan (pola `AmbilNamaAktorAsync` yang ada) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum; FK ambang | Tidak |
+| Mesin Workflow HR (`MstWorkflowDefinition`, `TrxWorkflowInstance`) | HR — `Wfl` | **Tidak dipakai** (`ACC-DEC-276`) | Tidak |
+
+**Mengapa potret menjadi tabel sendiri, bukan kolom di riwayat.** Riwayat `AccJournalApproval` adalah daftar tindakan;
+potret adalah keadaan satu putaran (jenis jurnal saat diajukan, total debit, ambang, jumlah tingkat). Menaruh lima kolom
+yang hanya bermakna pada baris "Diajukan" membuat riwayat bercampur makna. Satu baris per putaran juga memberi index unik
+alami `(JournalId, RoundNumber)` yang menolak pengajuan ganda.
+
+**Mengapa folder master sendiri.** Ambang adalah master yang diatur Administrator dan berdiri di menu Master Data
+(`ACC-DEC-290`), dengan Resource sendiri (`ACC-DEC-288`). Pola folder master Accounting (`MasterData/<Nama>/Controllers,
+DTOs, Models, Services`) diikuti. Prefix `Acc` sudah terdaftar; tidak ada pendaftaran registry baru.
+
+### 34.2 Class diagram — matriks ambang
+
+```mermaid
+classDiagram
+    class JournalApprovalRuleController {
+        <<Baru>>
+        +GetFilterMetadata()
+        +GetSummary(legalEntityId)
+        +GetPaged(query)
+        +GetOptions(legalEntityId, journalTypeId, onlyActive)
+        +GetById(id)
+        +Create(request)
+        +Update(id, request)
+        +UpdateStatus(id, request)
+        +Delete(id)
+    }
+    class AccJournalApprovalRuleService {
+        <<Baru>>
+        +GetFilterMetadataAsync()
+        +GetSummaryAsync(legalEntityId)
+        +GetPagedAsync(query)
+        +GetOptionsAsync(legalEntityId, journalTypeId, onlyActive)
+        +GetByIdAsync(id)
+        +CreateAsync(request, actor)
+        +UpdateAsync(id, request, actor)
+        +UpdateStatusAsync(id, request, actor)
+        +DeleteAsync(id, actor)
+        +TentukanJenjangAsync(db, legalEntityId, journalTypeId, totalDebit)$
+        -PeriksaUrutanAsync(rule)
+        -KunciAmbangAsync(legalEntityId, journalTypeId)
+    }
+    class AccJournalApprovalRule {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +JournalTypeId Guid
+        +StartAmount decimal
+        +RequiredApprovalLevels int
+        +Description string?
+        +IsActive bool
+    }
+    class AccJournalType {
+        <<Sudah ada>>
+    }
+    class MstLegalEntity {
+        <<Sudah ada, HR Master Data>>
+    }
+    JournalApprovalRuleController --> AccJournalApprovalRuleService
+    AccJournalApprovalRuleService --> AccJournalApprovalRule
+    AccJournalApprovalRule --> AccJournalType
+    AccJournalApprovalRule --> MstLegalEntity
+```
+
+### 34.3 Class diagram — jenjang pada jurnal
+
+```mermaid
+classDiagram
+    class JournalController {
+        <<Diperbarui>>
+        +GetPaged(query)
+        +Approve(id)
+        +Reject(id, request)
+        +ApproveLevel2(id)
+        +RejectLevel2(id, request)
+        +ApproveLevel3(id)
+        +RejectLevel3(id, request)
+        -AmbilIzinAsync()
+    }
+    class AccJournalService {
+        <<Diperbarui>>
+        +GetPagedAsync(query, actor, izin)
+        +SubmitAsync(id, actor, izin)
+        +ApproveAsync(id, tingkat, actor, izin)
+        +RejectAsync(id, tingkat, request, actor, izin)
+        +PostAsync(id, actor, izin)
+        +ReverseAsync(id, request, actor, izin)
+        -MulaiPutaranAsync(jurnal, actor, sekarang)
+        -KunciJurnalAsync(id)
+        -TindakanTersedia(...)
+    }
+    class AccJournal {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +CurrentApprovalLevel int?
+    }
+    class AccJournalApprovalRound {
+        <<Baru>>
+        +Id Guid
+        +JournalId Guid
+        +RoundNumber int
+        +JournalTypeId Guid
+        +BasisAmount decimal
+        +RuleStartAmount decimal?
+        +RequiredApprovalLevels int
+        +SubmittedBy Guid
+        +SubmittedAt DateTime
+    }
+    class AccJournalApproval {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +ApprovalLevel int?
+    }
+    class AccJournalApprovalRuleService {
+        <<Baru>>
+        +TentukanJenjangAsync(...)$
+    }
+    class AccCostAllocationService {
+        <<Sudah ada, tidak diubah>>
+    }
+    JournalController --> AccJournalService
+    AccJournalService --> AccJournal
+    AccJournalService --> AccJournalApprovalRound
+    AccJournalService --> AccJournalApproval
+    AccJournalService ..> AccJournalApprovalRuleService : nilai ambang, tanpa injeksi
+    AccJournalApprovalRound --> AccJournal
+    AccJournalApproval --> AccJournal
+    AccCostAllocationService --> AccJournalService : SubmitAsync
+```
+
+`AccCostAllocationService` tidak disunting: jurnal `JA` diajukan lewat `SubmitAsync`, sehingga ikut dinilai matriks
+tanpa perubahan di sana (`ACC-DEC-283`). `AccAccountingEventService` juga tidak disunting: `LangsungSahkan` tetap lewat
+`SahkanDariKejadianAsync` tanpa putaran.
+
+### 34.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccJournalApprovalRule` | Baru | `JournalManagement/Models/AccJournalApprovalRule.cs` | Satu ambang: badan hukum × jenis jurnal × nominal mulai → jumlah tingkat (1–3), keterangan, aktif | — | — |
+| `AccJournalApprovalRuleConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRuleConfiguration.cs` | Tabel, `HasPrecision(18, 2)`, FK `Restrict`, unique bersaring (bagian 34.13) — pola `AccJournalTypeConfiguration` | — | — |
+| `AccJournalApprovalRuleService` | Baru | `JournalManagement/Services/AccJournalApprovalRuleService.cs` | Sembilan layanan master (bagian 34.10) dan `public static TentukanJenjangAsync` (bagian 34.6). Satu baris `AddScoped` di blok Accounting `Program.cs` | `JournalApprovalRuleController`; static: `AccJournalService` | Tambah, ubah, status, hapus membuka transaksi + kunci advisory per badan hukum × jenis; baca tidak |
+| `JournalApprovalRuleController` | Baru | `JournalManagement/Controllers/JournalApprovalRuleController.cs` | Sembilan endpoint, `[AccessController(moduleCode: "ACCOUNTING_MASTER_DATA", ..., ControllerName = "JournalApprovalRule")]`, log selain GET | — | — |
+| `JournalApprovalRuleDtos` (berkas) | Baru | `JournalManagement/DTOs/JournalApprovalRuleDtos.cs` | `JournalApprovalRuleQuery`, `CreateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleRequest`, `UpdateJournalApprovalRuleStatusRequest`, `JournalApprovalRuleResponse`, `JournalApprovalRuleOptionResponse`, `JournalApprovalRuleSummaryResponse`, `JournalApprovalRuleDefaultFilterResponse`, `JournalApprovalRuleFilterMetadataResponse`, `JournalApprovalRuleDeleteResponse` — bentuk di `ACC-API-0.26` | — | — |
+| `AccJournalApprovalRound` | Baru | `JournalManagement/Models/AccJournalApprovalRound.cs` | Satu putaran pengajuan = potret: jenis jurnal saat diajukan, total debit, nominal mulai ambang atau kosong, jumlah tingkat, pengaju, waktu. Tidak pernah diubah maupun dihapus | — | — |
+| `AccJournalApprovalRoundConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccJournalApprovalRoundConfiguration.cs` | Unique `(JournalId, RoundNumber)`, FK `Restrict` — pola `AccJournalApprovalConfiguration` | — | — |
+| `AccJournal` | Diperbarui | `JournalManagement/Models/AccJournal.cs` | + `ApprovalRound` (int, bawaan 0), + `CurrentApprovalLevel` (int?) | — | — |
+| `AccJournalConfiguration` | Diperbarui | `.../JournalManagement/AccJournalConfiguration.cs` | + `ApprovalRound` `HasDefaultValue(0)` | — | — |
+| `AccJournalApproval` | Diperbarui | `JournalManagement/Models/AccJournalApproval.cs` | + `ApprovalRound` (int, bawaan 0), + `ApprovalLevel` (int?) | — | — |
+| `AccJournalApprovalConfiguration` | Diperbarui | `.../JournalManagement/AccJournalApprovalConfiguration.cs` | + `HasDefaultValue(0)`; + dua unique bersaring (bagian 34.8) | — | — |
+| `JournalApprovalLevelState`, `JournalApprovalRoundOutcome` | Baru, enum | `JournalManagement/Enums/JournalApprovalLevelState.cs`, `JournalApprovalRoundOutcome.cs` | Keadaan tiap tingkat dan hasil putaran untuk tampilan; **dihitung**, tidak disimpan (bagian 34.9) | — | — |
+| `JournalDtos` | Diperbarui | `JournalManagement/DTOs/JournalDtos.cs` | `JournalPagedQuery` + `AwaitingMyAction`; `JournalListResponse` + `CurrentApprovalLevel`, `RequiredApprovalLevels`; `JournalDetailResponse` + `ApprovalProgress`; `JournalApprovalResponse` + `ApprovalRound`, `ApprovalLevel`; DTO baru `JournalApprovalProgressResponse`, `JournalApprovalRoundResponse`, `JournalApprovalLevelResponse`; `JournalActorPermissions` + `CanApproveLevel2`, `CanApproveLevel3` | — | — |
+| `AccJournalService` | Diperbarui | `JournalManagement/Services/AccJournalService.cs` | `SubmitAsync`, `ReverseAsync`: putaran baru (bagian 34.6). `ApproveAsync`, `RejectAsync`: parameter `tingkat` (bagian 34.7). `SubmitAsync`, `ApproveAsync`, `RejectAsync`, `PostAsync`: kunci per jurnal (bagian 34.8). `GetPagedAsync`: saringan dan dua kolom (bagian 34.9). Pemetaan rincian + `TindakanTersedia` | `JournalController`, `AccCostAllocationService`, `AccAccountingEventService` | Keempat transisi membuka transaksi bila belum ada |
+| `JournalController` | Diperbarui | `JournalManagement/Controllers/JournalController.cs` | + empat action tingkat 2/3 (bagian 34.11); `Approve`/`Reject` lama meneruskan `tingkat = 1`; `GetPaged` menilai hak hanya bila saringan dipakai; `AmbilIzinAsync` + dua hak | — | — |
+| `Program.cs` | Diperbarui | `Program.cs` | + `builder.Services.AddScoped<...AccJournalApprovalRuleService>();` di blok CORPORATE - ACCOUNTING, sesudah baris `AccCostAllocationService` | — | — |
+
+**Mengapa layanan baru, bukan `partial` layanan jenis jurnal.** Ambang punya controller, Resource, dan sembilan
+endpoint sendiri; meletakkannya sebagai `partial` `AccJournalTypeService` akan memisahkan folder model dan layanannya.
+Satu baris `AddScoped` di blok Accounting adalah pengecualian yang sudah disetujui untuk layanan fitur baru
+(`ACC-DEC-198`, `256`). Penilaian ambang tetap `static` supaya `AccJournalService` tidak perlu menyuntikkan layanan lain.
+
+### 34.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/JournalManagement/
+├── Controllers/
+│   ├── JournalApprovalRuleController.cs                 Baru (004-01)
+│   └── JournalController.cs                             Diperbarui (+4 action, izin, saringan)
+├── DTOs/
+│   ├── JournalApprovalRuleDtos.cs                       Baru (004-01)
+│   └── JournalDtos.cs                                   Diperbarui
+├── Enums/
+│   ├── JournalApprovalLevelState.cs                     Baru
+│   └── JournalApprovalRoundOutcome.cs                   Baru
+├── Models/
+│   ├── AccJournal.cs                                    Diperbarui (+2 kolom)
+│   ├── AccJournalApproval.cs                            Diperbarui (+2 kolom)
+│   ├── AccJournalApprovalRound.cs                       Baru
+│   └── AccJournalApprovalRule.cs                        Baru (004-01)
+└── Services/
+    ├── AccJournalApprovalRuleService.cs                 Baru (004-01)
+    └── AccJournalService.cs                             Diperbarui
+
+Repositories/Configurations/Corporate/AccountingManagement/
+└── JournalManagement/
+    ├── AccJournalConfiguration.cs                       Diperbarui
+    ├── AccJournalApprovalConfiguration.cs               Diperbarui
+    ├── AccJournalApprovalRoundConfiguration.cs          Baru
+    └── AccJournalApprovalRuleConfiguration.cs           Baru (004-01)
+
+Program.cs                                               Diperbarui (+1 baris AddScoped)
+
+Migrations/
+└── {timestamp}_AddJournalApprovalLevels.cs              Baru — dibuat Rizki sendiri
+```
+
+**Mengapa ambang di `JournalManagement/`, bukan `MasterData/JournalApprovalRule/`.** Rancangan awal menaruh ambang di
+folder master. Saat `BE-ACC-FIN-004-01` dikerjakan, QBE Strict menolaknya dengan `QBE-MOD-002`. Penyebabnya, registry
+kepemilikan memetakan folder bernama `MasterData` ke prefix `Mst`, sehingga entitas `Acc*` di sana dianggap salah
+pemilik. Atas izin Rizki (7 Desember 2026) seluruh berkas ambang dipindah ke `JournalManagement/`. Rute
+(`master-data/journal-approval-rules`), Tag, modul akses `ACCOUNTING_MASTER_DATA`, Resource `JournalApprovalRule`, dan
+letak menu di frontend **tidak berubah**. `DbSet` tidak ditambahkan; tabel baru dibaca lewat `_db.Set<T>()` dan didaftarkan
+konfigurasi (`ApplyConfigurationsFromAssembly`), pola `AccBudget` dan `AccAccountGroupLock`. Baris baru ditulis tanpa
+komentar (kesepakatan kerja Rizki).
+
+### 34.6 Menilai jenjang saat jurnal masuk Menunggu Persetujuan (`ACC-DEC-280`..`283`, `287`)
+
+**`AccJournalApprovalRuleService.TentukanJenjangAsync(db, legalEntityId, journalTypeId, totalDebit, ct)`** — `static`,
+mengembalikan `(JumlahTingkat, NominalMulai?)`:
+
+1. Cari ambang `AccJournalApprovalRule` yang belum dihapus, **aktif**, dengan badan hukum dan jenis jurnal itu, dan
+   `StartAmount <= totalDebit`; ambil yang `StartAmount`-nya terbesar.
+2. Ada → `(RequiredApprovalLevels, StartAmount)`. Tidak ada → `(1, null)` (`ACC-DEC-282`).
+3. Satu query `AsNoTracking`, memakai unique index `(LegalEntityId, JournalTypeId, StartAmount)`.
+
+**`MulaiPutaranAsync(jurnal, actor, sekarang)`** — private di `AccJournalService`, dipanggil di dalam transaksi yang sama
+dengan perpindahan ke `PendingApproval`:
+
+1. `(n, mulai) = TentukanJenjangAsync(_db, jurnal.LegalEntityId, jurnal.JournalTypeId, jurnal.TotalDebit, ct)`.
+   `TotalDebit` adalah kolom tersimpan yang selalu sama dengan jumlah baris debit (disusun ulang setiap simpan draft
+   dan pembalikan); syarat 1 (`ACC-STATE-0.1` bagian 1.3) memastikan jurnal seimbang sebelum titik ini.
+2. `jurnal.ApprovalRound += 1`; `jurnal.CurrentApprovalLevel = 1`.
+3. Tambah `AccJournalApprovalRound` (`RoundNumber` = putaran baru, `JournalTypeId`, `BasisAmount = TotalDebit`,
+   `RuleStartAmount = mulai`, `RequiredApprovalLevels = n`, `SubmittedBy`, `SubmittedAt`).
+4. Riwayat `Submitted` ditulis dengan `ApprovalRound` = putaran baru, `ApprovalLevel = null`.
+5. Pesan: `n = 1` → pesan lama; `n > 1` → "Jurnal berhasil diajukan dan membutuhkan {n} tingkat persetujuan." (untuk
+   pembalikan: "Jurnal pembalik {nomor} berhasil dibuat dan menunggu {n} tingkat persetujuan.").
+
+**Di mana dipanggil (`ACC-DEC-283` butir 4 — titik penilaian tunggal):**
+
+| Jalur | Tempat | Catatan |
+|---|---|---|
+| Ajukan manual, draft kejadian, template berulang, `JT`, `SA` | `SubmitAsync`, sesudah sembilan syarat dan pemeriksaan control account, sebelum simpan | Ajukan ulang dari `Rejected` = putaran baru (`ACC-DEC-285`) |
+| Jurnal alokasi `JA` | `SubmitAsync` lewat `AccCostAllocationService` | Tidak ada perubahan di layanan alokasi |
+| Pembalik `JB` / penyesuaian `JP` | `ReverseAsync`, sesudah baris koreksi tersusun dan syarat kunci grup lolos, sebelum simpan | Jurnal koreksi lahir dengan `ApprovalRound = 1` |
+| Kejadian `LangsungSahkan` | **Tidak** dipanggil | Draft → `Posted` tanpa putaran (`ACC-DEC-283` butir 3) |
+
+**Contoh:** ambang JU aktif: Rp 0 → 1, Rp 10.000.000 → 2, Rp 100.000.000 → 3. JU Rp 9.999.999 → `(1, 0)`; Rp 10.000.000
+→ `(2, 10.000.000)`; Rp 100.000.000 → `(3, 100.000.000)`. Bila ambang Rp 0 tidak ada, JU Rp 9.999.999 → `(1, null)`.
+
+### 34.7 Setujui dan Tolak per tingkat (`ACC-DEC-277`, `279`, `284`..`286`, `291`, `296` butir 1–2)
+
+Endpoint menentukan `tingkat`: `/approve` dan `/reject` = 1; `/approve/level-2` dan `/reject/level-2` = 2;
+`/approve/level-3` dan `/reject/level-3` = 3. Hak sudah ditegakkan filter sebelum service dipanggil.
+
+**`ApproveAsync(id, tingkat, actor, izin)`**
+
+1. Penjaga badan hukum yang ada.
+2. Buka transaksi bila belum ada; `KunciJurnalAsync(id)` (bagian 34.8); **baru** muat jurnal (lacak) beserta putaran
+   berjalannya.
+3. Tidak ada → `404`. `Rejected` → `409` (pesan lama). Bukan `PendingApproval` → `409` (pesan lama "tidak sedang menunggu
+   persetujuan"), kecuali `Approved` pada `tingkat ≥ 2` → `409` "Jurnal sudah disetujui di semua tingkat. Muat ulang
+   halaman." (`VAL-APR-15`).
+4. `k = jurnal.CurrentApprovalLevel ?? 1`; `n = putaran?.RequiredApprovalLevels ?? 1` (jurnal tanpa putaran = 1 tingkat,
+   `ACC-DEC-287` butir 4).
+5. `tingkat > n` → `409` "Jurnal ini hanya membutuhkan {n} tingkat persetujuan." `tingkat < k` → `409` "Jurnal sudah
+   berpindah ke tingkat {k} dari {n}. Muat ulang halaman." `tingkat > k` → `409` "Jurnal belum sampai di tingkat
+   {tingkat}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." (`VAL-APR-12`).
+6. Pembuat (`CreateBy == actor`) → `403` pesan lama (`ACC-DEC-016`).
+7. `jurnal.ApprovalRound > 0` dan ada riwayat `Approved` pada putaran itu oleh `actor` → `403` "Anda sudah menyetujui
+   jurnal ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." (`ACC-DEC-279`, `VAL-APR-14`).
+8. Tambah riwayat `Approved` (`ApprovalRound = jurnal.ApprovalRound`, `ApprovalLevel = tingkat`).
+9. `tingkat == n` → `JournalStatus = Approved`, `ApprovedBy`/`ApprovedAt` = pelaku/sekarang, `CurrentApprovalLevel =
+   null`. Selain itu → `CurrentApprovalLevel = tingkat + 1`, status tetap `PendingApproval`.
+10. Simpan; commit. `23505` pada index unik riwayat → `409` "Jurnal baru saja diubah pengguna lain. Muat ulang halaman."
+    (`VAL-APR-17`).
+11. Pesan: `n = 1` → "Jurnal berhasil disetujui." (lama); `tingkat < n` → "Jurnal disetujui di tingkat {tingkat} dari
+    {n}. Menunggu persetujuan tingkat {tingkat+1}."; `tingkat == n > 1` → "Jurnal disetujui di tingkat {n} dari {n} dan
+    siap disahkan."
+
+**`RejectAsync(id, tingkat, request, actor, izin)`**
+
+1. Penjaga badan hukum; alasan dipangkas wajib 1–500 (pesan lama, `400`).
+2. Transaksi + kunci per jurnal; muat.
+3. `PendingApproval`: langkah 4–5 `ApproveAsync` berlaku sama (`tingkat` harus sama dengan tingkat berjalan). Riwayat
+   `Rejected` dengan `ApprovalLevel = tingkat`.
+4. `Approved`: hanya lewat `tingkat = 1` (`/reject`, `ACC-DEC-286` butir 2); `tingkat ≥ 2` → `409` `VAL-APR-15`. Riwayat
+   `Rejected` dengan `ApprovalLevel = null` (ditolak sesudah seluruh tingkat setuju).
+5. Status lain → `409` pesan lama.
+6. `JournalStatus = Rejected`, `RejectionReason`, `CurrentApprovalLevel = null`; `ApprovalRound` **tidak** berubah —
+   putaran berikutnya baru dibuka saat diajukan ulang.
+7. Larangan pembuat dan larangan dua tingkat **tidak** diperiksa (`ACC-DEC-286` butir 3).
+
+**Jurnal tanpa putaran** (`ApprovalRound = 0`, sudah menunggu atau disetujui saat rilis): Setujui lewat `/approve`
+menulis riwayat `ApprovalRound = 0`, `ApprovalLevel = 1` lalu langsung `Approved`; endpoint tingkat 2/3 → `409`
+"hanya membutuhkan 1 tingkat". Index unik (bersaring `ApprovalRound > 0`) tidak berlaku pada mereka; kunci per jurnal
+tetap menjaga.
+
+### 34.8 Kunci bersamaan (`ACC-DEC-291`, `296` butir 4)
+
+**`KunciJurnalAsync(id)`** — `pg_advisory_xact_lock(hashtext('ACC_JURNAL_' || id))`, hanya pada Npgsql (pola
+`AlokasikanNomorJurnalAsync` dan `KunciGrupBersamaAsync`). Diambil **sebelum** jurnal dibaca di `SubmitAsync`,
+`ApproveAsync`, `RejectAsync`, dan `PostAsync`; dilepas saat transaksi selesai.
+
+| Urutan kejadian | Hasil |
+|---|---|
+| B dan C (tingkat 1) menekan Setujui bersamaan | Yang kedua menunggu, lalu membaca tingkat 2 → `409` "sudah berpindah ke tingkat 2" — tidak pernah dihitung sebagai tingkat 2 |
+| Setujui tingkat 1 dan Tolak tingkat 1 bersamaan | Yang kedua membaca keadaan sesudah yang pertama → `409` |
+| Tolak jurnal `Approved` dan Sahkan bersamaan | Yang kedua membaca status baru → `409` pesan lama |
+| Ajukan ganda (dua tab) | Yang kedua membaca `PendingApproval` → `409` pesan lama; unique `(JournalId, RoundNumber)` menjadi jaring kedua |
+
+**Jaring kedua di database** (`AccJournalApproval`, bersaring `"ApprovalAction" = 2 AND "ApprovalRound" > 0`):
+
+| Index | Menjamin |
+|---|---|
+| Unique `(JournalId, ApprovalRound, ApprovalLevel)` | Satu persetujuan per tingkat per putaran |
+| Unique `(JournalId, ApprovalRound, ActionBy)` | Satu orang satu tingkat per putaran (`ACC-DEC-279`) |
+
+Dengan `PostAsync` ikut mengambil kunci per jurnal, sisa kecil ACC-FIN-007 (dua Sahkan pada detik yang sama tercatat dua
+kali di riwayat) ikut tertutup. Kunci per jurnal dan kunci grup (`KunciGrupBersamaAsync`) berbeda kunci dan tidak saling
+menunggu; urutannya di `PostAsync`: kunci jurnal dulu, lalu kunci grup.
+
+### 34.9 Tindakan tersedia, saringan, dan rincian (`ACC-DEC-289`, `292`)
+
+**`JournalActorPermissions`** bertambah `CanApproveLevel2`, `CanApproveLevel3`, dinilai `AmbilIzinAsync` lewat
+`HasAccessAsync(User, "Journal", "ApproveLevel2"/"ApproveLevel3")`. Pembantu `BolehTingkat(k)`: `k = 1` → `CanApprove`;
+`2` → `CanApproveLevel2`; `3` → `CanApproveLevel3`.
+
+**`TindakanTersedia`** — nama tindakan tidak berubah (`approve`, `reject`, ...). Frontend memilih alamat dari
+`ApprovalProgress.CurrentLevel`. Hanya kasus `PendingApproval` yang berubah:
+
+| Kondisi | Tindakan |
+|---|---|
+| `BolehTingkat(k)` dan bukan pembuat dan belum menyetujui tingkat lain pada putaran berjalan | `approve` |
+| `BolehTingkat(k)` | `reject` |
+| `Approved` | `post` bila `CanPost`; `reject` bila `CanApprove` — tidak berubah |
+
+**Saringan "Menunggu tindakan saya"** — `JournalPagedQuery.AwaitingMyAction = true`. Controller menilai tiga hak tingkat
+hanya bila saringan ini dipakai. Service menambah syarat: `JournalStatus = PendingApproval`; `(CurrentApprovalLevel ?? 1)`
+termasuk tingkat yang haknya dipegang; `CreateBy ≠ actor`; tidak ada riwayat `Approved` oleh `actor` pada `ApprovalRound`
+jurnal itu (hanya bila `ApprovalRound > 0`). Pengguna tanpa satu pun hak tingkat mendapat daftar kosong (`200`), bukan
+`403`. Saringan lain (tanggal, jenis, cari) tetap berlaku bersama.
+
+**Daftar** — `JournalListResponse.CurrentApprovalLevel` dan `RequiredApprovalLevels` terisi hanya bila status
+`PendingApproval` (`?? 1` untuk jurnal tanpa putaran; `RequiredApprovalLevels` dibaca dari baris putaran berjalan lewat
+subquery). Status lain: keduanya `null`.
+
+**Rincian** — `JournalDetailResponse.ApprovalProgress`:
+
+| Isian | Isi |
+|---|---|
+| `CurrentRound` | `AccJournal.ApprovalRound` |
+| `CurrentLevel` | Tingkat yang menunggu; hanya saat `PendingApproval` (`?? 1`) |
+| `RequiredLevels` | Jumlah tingkat putaran berjalan; `1` bila jurnal `PendingApproval`/`Approved` tanpa putaran; `null` bila belum pernah diajukan |
+| `HasSnapshot` | `false` untuk jurnal yang menunggu atau disetujui tanpa putaran (tampil 1 tingkat tanpa keterangan ambang, `ACC-DEC-292` butir 4) |
+| `Rounds` | Seluruh putaran, terbaru di atas. Per putaran: nomor, jenis jurnal (kode, nama) saat diajukan, `BasisAmount`, `RuleStartAmount`, `RequiredLevels`, pengaju (nama), waktu, `Outcome`, penolakan (tingkat atau kosong, pelaku, waktu, alasan), dan `Levels` 1..N |
+| `Levels[]` | `Level`, `State` (`Approved`/`Waiting`/`Rejected`/`NotReached`), pelaku (nama), waktu, alasan — tanpa nama calon penyetuju (`ACC-DEC-292` butir 2) |
+
+`Outcome` dan `State` **dihitung** dari baris putaran dan riwayat, tidak disimpan. Aturannya: tingkat dengan riwayat
+`Approved` → `Approved`; tingkat dengan riwayat `Rejected` → `Rejected`; tingkat sama dengan `CurrentLevel` pada putaran
+berjalan yang masih menunggu → `Waiting`; selebihnya `NotReached`. Putaran dengan riwayat `Rejected` → `Rejected`;
+putaran yang seluruh tingkatnya `Approved` → `Approved`; selebihnya `InProgress`. Riwayat lama (`Approvals`) tetap
+dikirim seperti sekarang, kini dengan `ApprovalRound` dan `ApprovalLevel`.
+
+### 34.10 Matriks ambang — sembilan endpoint (`ACC-DEC-281`, `288`, `290`, `294`, `295`, `296` butir 5)
+
+| Layanan | Aturan |
+|---|---|
+| `GetFilterMetadataAsync` | Saringan bawaan (`IsActive = null`, `Search = null`, `JournalTypeId = null`, urut `journalTypeCode` naik), ukuran halaman `10/25/50/100`, kolom urut (`journalTypeCode`, `startAmount`, `requiredApprovalLevels`, `updateDateTime`), pilihan tingkat `[1, 2, 3]`, `MaxApprovalLevels = 3` |
+| `GetSummaryAsync(legalEntityId)` | Jumlah ambang, aktif, nonaktif; jumlah jenis jurnal ber-ambang aktif; jumlah jenis jurnal aktif **tanpa** ambang aktif (= 1 tingkat) |
+| `GetPagedAsync(query)` | Ambang belum dihapus pada badan hukum itu; saring jenis, status, cari kode/nama jenis; urutan sekunder selalu `StartAmount` naik. `NextStartAmount` = nominal mulai ambang aktif berikutnya pada jenis yang sama (kosong untuk ambang tertinggi atau ambang nonaktif) |
+| `GetOptionsAsync(legalEntityId, journalTypeId?, onlyActive = true)` | Label "{kode jenis} mulai Rp {nominal} → {n} tingkat" |
+| `GetByIdAsync(id)` | `404` bila tidak ada atau dihapus |
+| `CreateAsync` | Transaksi + `KunciAmbangAsync` (`pg_advisory_xact_lock(hashtext('ACC_AMBANG_{LegalEntityId}_{JournalTypeId}'))`); validasi `VAL-APR-01`..`08`; bila aktif, `PeriksaUrutanAsync`; simpan |
+| `UpdateAsync` | Badan hukum dan jenis jurnal **tidak** dapat diubah (tidak ada di request). Nominal mulai, jumlah tingkat, keterangan, aktif. Kunci yang sama; kembar dan urutan diperiksa terhadap ambang lain |
+| `UpdateStatusAsync` | Mengaktifkan → `PeriksaUrutanAsync`; menonaktifkan tanpa pemeriksaan (`ACC-DEC-295` butir 3) |
+| `DeleteAsync` | Tandai hapus (`IsDelete`, `DeleteBy`, `DeleteDateTime`); tidak pernah ditolak karena "dipakai" — potret menyalin nilai, tidak merujuk baris ambang |
+| `PeriksaUrutanAsync(rule)` | Di antara ambang aktif belum dihapus pada badan hukum × jenis yang sama (selain dirinya): ada ambang dengan nominal mulai **lebih kecil** dan tingkat **lebih banyak**, atau nominal mulai **lebih besar** dan tingkat **lebih sedikit** → `409` `VAL-APR-08` menyebut ambang pertama yang bertentangan |
+
+**Ambang nonaktif** diperlakukan seperti tidak ada oleh `TentukanJenjangAsync` dan oleh pemeriksaan urutan, tetapi
+tetap menghalangi ambang kembar (unique bersaring `IsDelete = false`) — admin mengaktifkan ulang, bukan membuat ganda.
+Seluruh perubahan berlaku untuk pengajuan berikutnya saja (`ACC-DEC-294`); jurnal yang menunggu dilindungi putarannya.
+
+### 34.11 Hak akses (`ACC-DEC-277`, `278`, `286`, `288`)
+
+| Endpoint | Hak | `AccessAction` |
+|---|---|---|
+| `POST journals/{id}/approve`, `/reject` (lama, kini tingkat 1) | `Journal : Approve` | Tidak berubah |
+| `POST journals/{id}/approve/level-2` | `Journal : ApproveLevel2` | `("ApproveLevel2", "Approve Journal Level 2", Description = "Menyetujui jurnal di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 9)` |
+| `POST journals/{id}/reject/level-2` | `Journal : ApproveLevel2` | Sama, Description "Menolak jurnal di tingkat 2 beserta alasannya" |
+| `POST journals/{id}/approve/level-3` | `Journal : ApproveLevel3` | `("ApproveLevel3", "Approve Journal Level 3", Description = "Menyetujui jurnal di tingkat 3", AccessType = AccessTypes.Update, SortOrder = 10)` |
+| `POST journals/{id}/reject/level-3` | `Journal : ApproveLevel3` | Sama, Description "Menolak jurnal di tingkat 3 beserta alasannya" |
+| `GET journals` dengan `awaitingMyAction` | `Journal : Read` (tidak berubah) | Tidak berubah |
+| `GET master-data/journal-approval-rules/filters/metadata`, `/summary`, `/`, `/options`, `/{id}` | `JournalApprovalRule : Read` | `("Read", "Read Journal Approval Rule", AccessType = AccessTypes.Read, SortOrder = 1)` |
+| `POST master-data/journal-approval-rules` | `JournalApprovalRule : Create` | `("Create", "Create Journal Approval Rule", AccessType = AccessTypes.Create, SortOrder = 2)` |
+| `PUT .../{id}`, `PATCH .../{id}/status` | `JournalApprovalRule : Update` | `("Update", "Update Journal Approval Rule", AccessType = AccessTypes.Update, SortOrder = 3)`; Description membedakan ubah dan status |
+| `DELETE .../{id}` | `JournalApprovalRule : Delete` | `("Delete", "Delete Journal Approval Rule", AccessType = AccessTypes.Delete, SortOrder = 4)` |
+
+`[AccessController(moduleCode: "ACCOUNTING_MASTER_DATA", moduleName: "Accounting Master Data", displayName: "Journal
+Approval Rule", AreaName = "Corporate", ControllerName = "JournalApprovalRule", Description = "Corporate accounting
+master data journal approval rule", SortOrder = …)]` — `SortOrder` = nilai berikutnya sesudah controller master
+Accounting terakhir, diperiksa saat build. Tags: `Corporate / Accounting / Master Data / Journal Approval Rule`.
+
+Kedua aksi tingkat ditegakkan endpoint sendiri, sehingga tidak perlu `AccessExplicitPermission` dan tidak ada endpoint
+tanpa `[AccessPermission]` (registry hak tetap fail-closed). Aksi baru terdaftar lewat pemindaian atribut yang ada;
+**tidak** ada `SysAccessPolicy` yang dibuat otomatis — pemberian hak adalah langkah admin Akses Role.
+
+### 34.12 Pencatatan audit (`ACC-DEC-288` butir 3)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `Journal.Approve`, `Journal.Reject` (lama) | Setiap tingkat, berhasil (`InfoAsync`) atau ditolak (`WarningAsync`) — keempat endpoint baru memakai nama aksi yang sama | Pesan hasil yang memuat tingkat ("… disetujui di tingkat 2 dari 3 …"); penolakan: pesan galat | Nominal jurnal — tidak berubah dari log jurnal sekarang |
+| `JournalApprovalRule.Create` (**baru**) | Tambah ambang | "Ambang persetujuan {kode jenis} {badan hukum} mulai Rp {nominal} → {n} tingkat ditambahkan (aktif/nonaktif)." | — |
+| `JournalApprovalRule.Update` (**baru**) | Ubah ambang | "Ambang persetujuan {kode jenis} {badan hukum}: mulai Rp {lama} → Rp {baru}; {n lama} → {n baru} tingkat; aktif {lama} → {baru}." — hanya bagian yang berubah | — |
+| `JournalApprovalRule.UpdateStatus` (**baru**) | Aktifkan/nonaktifkan | "Ambang persetujuan {kode jenis} mulai Rp {nominal} diaktifkan/dinonaktifkan." | — |
+| `JournalApprovalRule.Delete` (**baru**) | Hapus | "Ambang persetujuan {kode jenis} mulai Rp {nominal} → {n} tingkat dihapus." | — |
+| GET ambang, GET jurnal | **Tidak dicatat** — konvensi GET | — | — |
+
+Isi wajib ditulis di **teks pesan** karena `LoggerService` tidak menyimpan objek muatan. Riwayat tindakan jurnal
+(`AccJournalApproval`) dan potret (`AccJournalApprovalRound`) adalah data bisnis untuk layar dan tidak pernah diubah atau
+dihapus; ambang tidak punya tabel riwayat — riwayat perubahannya dibaca dari log (`ACC-DEC-294` butir 3).
+
+### 34.13 Status model dan migration
+
+| Tabel | Status | Kolom | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccJournalApprovalRule` | **Baru** | `Id`, `LegalEntityId`, `JournalTypeId`, `StartAmount` numeric(18,2), `RequiredApprovalLevels` int, `Description` varchar(500)?, `IsActive` bool + `IdentityModel` | Unique `(LegalEntityId, JournalTypeId, StartAmount)` bersaring `"IsDelete" = false`; index `JournalTypeId` | FK badan hukum, jenis jurnal `Restrict` | `AddJournalApprovalLevels` |
+| `AccJournalApprovalRound` | **Baru** | `Id`, `JournalId`, `RoundNumber` int, `JournalTypeId`, `BasisAmount` numeric(18,2), `RuleStartAmount` numeric(18,2)?, `RequiredApprovalLevels` int, `SubmittedBy`, `SubmittedAt` + `IdentityModel` | Unique `(JournalId, RoundNumber)`; index `JournalTypeId` | FK jurnal, jenis jurnal `Restrict` | `AddJournalApprovalLevels` |
+| `AccJournal` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `CurrentApprovalLevel` int NULL | Tidak ada index baru (`JournalStatus` sudah ber-index) | Tidak berubah | `AddJournalApprovalLevels` |
+| `AccJournalApproval` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `ApprovalLevel` int NULL | + unique `(JournalId, ApprovalRound, ApprovalLevel)` dan unique `(JournalId, ApprovalRound, ActionBy)`, keduanya bersaring `"ApprovalAction" = 2 AND "ApprovalRound" > 0` | Tidak berubah | `AddJournalApprovalLevels` |
+| `AccJournalType`, `AccJournalLine`, `AccAccountingEvent` | Sudah ada | Tidak berubah | Tidak berubah | Tidak berubah | — |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 29.
+
+### 34.14 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddJournalApprovalLevels` |
+| Isi `Up` | Dua `CreateTable` (`AccJournalApprovalRule`, `AccJournalApprovalRound`) beserta FK dan index; empat `AddColumn` (`AccJournal.ApprovalRound` bawaan 0, `AccJournal.CurrentApprovalLevel`, `AccJournalApproval.ApprovalRound` bawaan 0, `AccJournalApproval.ApprovalLevel`); dua `CreateIndex` unik bersaring pada `AccJournalApproval` |
+| Isi `Down` | Buang dua index, empat kolom, lalu dua tabel (putaran dulu) |
+| Urutan | Sesudah migration terakhir yang sudah diterapkan (`AddCostAllocation` saat desain); tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Kolom baru berbawaan konstanta (PostgreSQL menambahkannya tanpa menulis ulang tabel); tabel baru kosong; aplikasi lama tidak membaca kolom baru |
+| Pengisian data lama | **Tidak ada** (`ACC-DEC-287` butir 4). Seluruh jurnal lama `ApprovalRound = 0`, `CurrentApprovalLevel = NULL` = jurnal tanpa potret, dianggap 1 tingkat; riwayat lama `ApprovalRound = 0` tidak terjaring index unik |
+| Langkah mundur | `Down` membuang tabel dan kolom; ambang dan potret hilang, jurnal dan saldo tidak terpengaruh. **Sebelum mundur**, pastikan tidak ada jurnal Menunggu Persetujuan dengan tingkat berjalan ≥ 2 — kode lama akan menyetujuinya dalam satu langkah. Kode aplikasi dikembalikan bersama |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin ditanyakan saat `plan-module-delivery`. Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November dan 1 Desember 2026). Migration yang terbentuk harus hanya berisi isi `Up` di atas |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan — Ajukan, Setujui, dan daftar jurnal membaca kolom baru |
+
+### 34.15 Data master awal
+
+Tidak ada. Tabel ambang mulai kosong = setiap jurnal 1 tingkat = perilaku hari ini (`ACC-DEC-282`). Seeder jenis jurnal
+tidak disentuh. Langkah operasional sesudah rilis, **bukan** kartu kode:
+
+1. Admin Akses Role memberi `JournalApprovalRule : Read/Create/Update/Delete` ke Departemen × Jabatan Accounting
+   Administrator, dan `Read` ke Auditor bila diinginkan.
+2. Admin Akses Role memberi `Journal : ApproveLevel2` dan `Journal : ApproveLevel3` ke Departemen × Jabatan yang
+   ditetapkan pimpinan keuangan (usulan: Manajer Akuntansi dan pimpinan keuangan, `ACC-DEC-278` butir 3). Pemegang hak
+   tingkat juga perlu `Journal : Read` dan `LegalEntity : Read` untuk membuka layar jurnal.
+3. Administrator Akuntansi mengisi ambang per jenis jurnal sesuai kebijakan tertulis. Ambang hanya diisi **sesudah**
+   langkah 2, supaya tidak ada jurnal yang tertahan tanpa pemegang hak.
+
+### 34.16 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Menumpang `TrxWorkflowInstance`/`MstWorkflowDefinition`, lifecycle handler | `ACC-DEC-276` |
+| Status jurnal baru per tingkat | `ACC-DEC-284` |
+| Jabatan, Departemen, atau nama orang di matriks | `ACC-DEC-277` butir 3 |
+| Tingkat ke-4 dan seterusnya | `ACC-DEC-278` |
+| Isian `level` di badan Setujui/Tolak; satu endpoint dengan pemeriksaan hak manual; `AccessExplicitPermission` | Endpoint per tingkat membuat filter hak yang ada menegakkan tingkatnya dan alamatnya sekaligus menjadi "tingkat yang dilihat" (`ACC-DEC-296` butir 1–2) |
+| Rujukan potret ke baris ambang (`RuleId`) | Ambang dapat diubah atau dihapus sesudahnya; potret menyalin nilai (`ACC-DEC-287`) |
+| Kolom potret di riwayat `AccJournalApproval` | Bagian 34.1 |
+| Riwayat ambang berversi, masa berlaku, persetujuan perubahan ambang | `ACC-DEC-294` |
+| Kolom "proses" pada matriks untuk anggaran/tutup periode | `ACC-DEC-293` |
+| Kotak masuk, notifikasi, eskalasi, delegasi | `ACC-DEC-276` butir 4, `289` butir 4 |
+| Nama calon penyetuju di rincian jurnal | `ACC-DEC-292` butir 2 |
+| Menilai ulang jurnal yang menunggu saat ambang berubah atau saat rilis | `ACC-DEC-287` |
+| Mengubah `AccCostAllocationService`, `AccAccountingEventService`, `RequiresApproval` jenis jurnal | Bagian 34.3, `ACC-DEC-010` |
+| `DbSet` baru | Bagian 34.5 |
+
+### 34.17 Pengujian developer
+
+Skenario `F156`..`F177` di `testing/acceptance-test-matrix.md` bagian 13, lewat API dan layar terhadap DB dev, tanpa SQL
+tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
+
+| Kebutuhan | Mengapa | Izin |
+|---|---|---|
+| Tiga akun penyetuju berbeda (tingkat 1, tingkat 2, tingkat 3) selain pembuat | Satu orang satu tingkat; pembuat dilarang | Rizki — pemberian hak lewat Akses Role. **Perhatian:** `POST` role-access menimpa **seluruh** policy pasangan Departemen × Jabatan itu; pasangan uji dibuat khusus, bukan pasangan yang dipakai orang |
+| Ambang uji pada jenis jurnal yang jarang dipakai, dihapus (tanda) sesudah uji | Ambang JU asli memengaruhi pengajuan orang lain selama uji | Rizki |
+| Jurnal JU uji yang diajukan, disetujui bertingkat, lalu ditolak atau disahkan | Riwayat persetujuan dan putaran permanen (tidak dapat dihapus lewat API); jurnal yang disahkan permanen | Rizki; jalur sah `Posted` dapat berstatus `SOURCE VERIFIED` bila izin tidak diberikan |
+| Klik bersamaan | Dua permintaan paralel dari skrip | Tanpa izin khusus (jurnal uji yang sama) |
+
+## 35. Amendment 8 Desember 2026 — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028) — **approved** Rizki (`GATE-DESAIN-1208`)
+
+Dasar: `ACC-DEC-297`..`305` (approved Rizki 8 Desember 2026, `grill-me`), turunan teknis `ACC-DEC-306` (disahkan
+`GATE-DESAIN-1208`, 8 Desember 2026). Pola yang diwarisi: bagian 34 (ACC-FIN-004, `ACC-DEC-293` butir 2). Source acuan: `rizkiG` `a1e6a093`,
+`RizkiV2` `098647754`. Arsitektur domain rumah sakit: `NOT_RUN` — kendali internal pembukuan atas anggaran dan penutupan
+periode milik Accounting sendiri; tidak melintasi bounded context, tidak menyentuh tagihan, klaim, maupun keselamatan
+klinis. Mesin Workflow HR tidak dipakai (`ACC-DEC-276`); modul lain tidak berubah apa pun.
+
+**Ringkasnya:** satu tabel pengaturan baru `AccApprovalLevelSetting` (badan hukum × proses → jumlah tingkat 1–3) yang
+dikelola lewat dua endpoint baru di `JournalApprovalRuleController` (Resource `JournalApprovalRule` yang sudah ada). Di
+sisi anggaran: tabel baru `AccBudgetApprovalRound` (potret per putaran), dua kolom baru di `AccBudget` dan di
+`AccBudgetApproval`, empat endpoint tingkat 2/3 dengan hak baru `Budget : ApproveLevel2`/`ApproveLevel3`. Di sisi
+penutupan periode: tabel baru `AccPeriodClosingApprovalRound`, dua kolom baru di `AccAccountingPeriod` dan di
+`AccPeriodClosingApproval`, empat endpoint tingkat 2/3 dengan hak baru `AccountingPeriod : ApproveLevel2`/`ApproveLevel3`,
+kunci per periode, dan tindakan tersedia yang kini dihitung backend. Satu migration
+`AddBudgetAndPeriodClosingApprovalLevels`, dibuat Rizki sendiri. **Nilai `BudgetStatus` dan `AccountingPeriodStatus`
+tidak bertambah**; **nol baris `Program.cs`**.
+
+**Contoh ujung ke ujung.** Administrator Akuntansi membuka Master Data → Aturan Persetujuan dan mengisi untuk RS
+Quilvian: Anggaran 3 tingkat, Penutupan Periode 2 tingkat. Admin Akses Role memberi `Budget : ApproveLevel2` ke Keuangan ×
+Manajer Keuangan, `Budget : ApproveLevel3` ke Direksi × Direktur Utama, dan `AccountingPeriod : ApproveLevel2` ke Keuangan ×
+Direktur Keuangan. Staf Anggaran E mengajukan Anggaran 2027 versi 2 → "Anggaran 2027 versi 2 diajukan dan membutuhkan 3
+tingkat persetujuan." Supervisor F (`Budget : Approve`) menyetujui → "… disetujui di tingkat 1 dari 3. Menunggu persetujuan
+tingkat 2." Manajer Keuangan G dan Direktur Utama H menyusul; pada tingkat 3 versi 2 menjadi Disetujui dan versi 1 menjadi
+Digantikan. Di akhir Januari 2027, Manajer Akuntansi J mengajukan penutupan Januari → "… membutuhkan 2 tingkat
+persetujuan." Accounting Director K menyetujui tingkat 1; Januari **tetap** Menunggu Persetujuan Penutupan dan tetap
+menolak jurnal. Direktur Keuangan L menyetujui tingkat 2 → Januari menjadi Tutup Sementara. Bila L menolak dengan alasan
+"rekonsiliasi kas kecil belum dilampirkan", Januari kembali Terbuka; J memperbaiki dan mengajukan ulang, putaran 2 dimulai
+dari tingkat 1.
+
+### 35.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Jumlah tingkat per badan hukum × proses | Accounting — `JournalManagement` (rute dan menu di Master Data, Resource `JournalApprovalRule`) | **Baru**: `AccApprovalLevelSetting` | — |
+| Ambang persetujuan jurnal | Accounting — `JournalManagement` | Tidak disentuh (`ACC-DEC-293` butir 1: tanpa kolom proses) | Tidak |
+| Anggaran | Accounting — `Budget` | **Diperbarui**: `AccBudget` + `ApprovalRound`, `CurrentApprovalLevel` | Tidak |
+| Putaran pengajuan anggaran | Accounting — `Budget` | **Baru**: `AccBudgetApprovalRound` | — |
+| Riwayat tindakan anggaran | Accounting — `Budget` | **Diperbarui**: `AccBudgetApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
+| Periode akuntansi | Accounting — `AccountingPeriod` | **Diperbarui**: `AccAccountingPeriod` + `ClosingApprovalRound`, `CurrentClosingApprovalLevel` | Tidak |
+| Putaran pengajuan penutupan | Accounting — `AccountingPeriod` | **Baru**: `AccPeriodClosingApprovalRound` | — |
+| Riwayat penutupan periode | Accounting — `AccountingPeriod` | **Diperbarui**: `AccPeriodClosingApproval` + `ApprovalRound`, `ApprovalLevel` | Tidak |
+| Kosakata jejak tingkat | Accounting — `JournalManagement/Enums` | **Dipakai ulang**: `JournalApprovalLevelState`; `JournalApprovalRoundOutcome` **Diperbarui** + nilai `Withdrawn` | Tidak |
+| Hak akses (Akses Role) | Platform Security | Dua aksi baru pada Resource `Budget`, dua pada `AccountingPeriod`; label tampilan Resource `JournalApprovalRule` | Tidak |
+| Pengguna | Platform Identity | Dibaca: nama pelaku (pola `AmbilNamaAktorAsync`) | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum; FK pengaturan | Tidak |
+| Mesin Workflow HR | HR — `Wfl` | **Tidak dipakai** (`ACC-DEC-276`) | Tidak |
+
+**Mengapa satu tabel pengaturan dengan kolom proses, bukan kolom di tabel ambang jurnal.** `ACC-DEC-293` butir 1 mengunci
+matriks jurnal tanpa kolom proses dan dengan jenis jurnal wajib. Anggaran dan penutupan tidak punya jenis maupun nominal
+(`ACC-DEC-299`, `300`), sehingga bentuknya cukup satu angka per badan hukum × proses. Satu tabel untuk dua proses
+menghindari dua tabel berisi satu kolom yang sama, dan diletakkan di `JournalManagement` karena controller, layanan, dan
+Resource yang mengelolanya ada di sana (`ACC-DEC-303`).
+
+**Mengapa putaran menjadi tabel sendiri per proses.** Alasan bagian 34.1 berlaku sama: riwayat adalah daftar tindakan,
+potret adalah keadaan satu putaran (jumlah tingkat yang dibekukan, pengaju, waktu), dan putaran lama tetap harus
+menunjukkan "3 tingkat, ditolak di tingkat 2" walau pengaturan sudah berubah. Index unik `(induk, RoundNumber)` menjadi
+jaring pengajuan ganda.
+
+### 35.2 Class diagram — pengaturan jumlah tingkat
+
+```mermaid
+classDiagram
+    class JournalApprovalRuleController {
+        <<Diperbarui>>
+        +GetProcessLevels(legalEntityId)
+        +UpdateProcessLevel(request)
+    }
+    class AccJournalApprovalRuleService {
+        <<Diperbarui>>
+        +GetProcessLevelsAsync(legalEntityId)
+        +UpdateProcessLevelAsync(request, actor)
+        +TentukanJumlahTingkatProsesAsync(db, legalEntityId, proses)$
+        -KunciPengaturanAsync(legalEntityId, proses)
+    }
+    class AccApprovalLevelSetting {
+        <<Baru>>
+        +Id Guid
+        +LegalEntityId Guid
+        +ApprovalProcess ApprovalLevelProcess
+        +RequiredApprovalLevels int
+    }
+    class ApprovalLevelProcess {
+        <<Baru, enum>>
+        Budget = 1
+        PeriodClosing = 2
+    }
+    class MstLegalEntity {
+        <<Sudah ada, HR Master Data>>
+    }
+    JournalApprovalRuleController --> AccJournalApprovalRuleService
+    AccJournalApprovalRuleService --> AccApprovalLevelSetting
+    AccApprovalLevelSetting --> MstLegalEntity
+    AccApprovalLevelSetting --> ApprovalLevelProcess
+```
+
+### 35.3 Class diagram — jenjang anggaran
+
+```mermaid
+classDiagram
+    class BudgetController {
+        <<Diperbarui>>
+        +Approve(id)
+        +Reject(id, request)
+        +ApproveLevel2(id)
+        +RejectLevel2(id, request)
+        +ApproveLevel3(id)
+        +RejectLevel3(id, request)
+        -AmbilIzinAsync()
+    }
+    class AccBudgetService {
+        <<Diperbarui, partial>>
+        +GetPagedAsync(query)
+        +SubmitAsync(id, actor, izin)
+        +WithdrawAsync(id, actor, izin)
+        +ApproveAsync(id, tingkat, actor, izin)
+        +RejectAsync(id, tingkat, request, actor, izin)
+        -MulaiPutaranAsync(anggaran, actor, sekarang)
+        -SusunKemajuanPersetujuan(...)
+        -TindakanTersedia(...)
+    }
+    class AccBudget {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +CurrentApprovalLevel int?
+    }
+    class AccBudgetApprovalRound {
+        <<Baru>>
+        +Id Guid
+        +BudgetId Guid
+        +RoundNumber int
+        +RequiredApprovalLevels int
+        +SubmittedBy Guid
+        +SubmittedAt DateTime
+    }
+    class AccBudgetApproval {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +ApprovalLevel int?
+    }
+    class AccJournalApprovalRuleService {
+        <<Diperbarui>>
+        +TentukanJumlahTingkatProsesAsync(...)$
+    }
+    BudgetController --> AccBudgetService
+    AccBudgetService --> AccBudget
+    AccBudgetService --> AccBudgetApprovalRound
+    AccBudgetService --> AccBudgetApproval
+    AccBudgetService ..> AccJournalApprovalRuleService : baca jumlah tingkat, tanpa injeksi
+    AccBudgetApprovalRound --> AccBudget
+    AccBudgetApproval --> AccBudget
+```
+
+### 35.4 Class diagram — jenjang penutupan periode
+
+```mermaid
+classDiagram
+    class AccountingPeriodController {
+        <<Diperbarui>>
+        +GetChecklist(id)
+        +GetClosingHistory(id)
+        +ApproveClosing(id, request)
+        +RejectClosing(id, request)
+        +ApproveClosingLevel2(id, request)
+        +RejectClosingLevel2(id, request)
+        +ApproveClosingLevel3(id, request)
+        +RejectClosingLevel3(id, request)
+        -AmbilIzinPenutupanAsync()
+    }
+    class AccPeriodClosingService {
+        <<Diperbarui>>
+        +GetChecklistAsync(id, izin)
+        +GetClosingHistoryAsync(id)
+        +SubmitClosingAsync(id, request, actor)
+        +ApproveClosingAsync(id, tingkat, request, actor)
+        +RejectClosingAsync(id, tingkat, request, actor)
+        -JalankanBerkunciAsync(id, kerja)
+        -MulaiPutaranAsync(periode, actor, sekarang)
+    }
+    class AccAccountingPeriodService {
+        <<Diperbarui>>
+        +GetPagedAsync(query)
+    }
+    class AccAccountingPeriod {
+        <<Diperbarui>>
+        +ClosingApprovalRound int
+        +CurrentClosingApprovalLevel int?
+    }
+    class AccPeriodClosingApprovalRound {
+        <<Baru>>
+        +Id Guid
+        +AccountingPeriodId Guid
+        +RoundNumber int
+        +RequiredApprovalLevels int
+        +SubmittedBy Guid
+        +SubmittedAt DateTime
+    }
+    class AccPeriodClosingApproval {
+        <<Diperbarui>>
+        +ApprovalRound int
+        +ApprovalLevel int?
+    }
+    AccountingPeriodController --> AccPeriodClosingService
+    AccountingPeriodController --> AccAccountingPeriodService
+    AccPeriodClosingService --> AccAccountingPeriod
+    AccPeriodClosingService --> AccPeriodClosingApprovalRound
+    AccPeriodClosingService --> AccPeriodClosingApproval
+    AccPeriodClosingService ..> AccJournalApprovalRuleService : baca jumlah tingkat, tanpa injeksi
+    AccPeriodClosingApprovalRound --> AccAccountingPeriod
+    AccPeriodClosingApproval --> AccAccountingPeriod
+```
+
+`AccYearEndClosingService`, `AccCostAllocationService`, dan `AccAccountingEventService` **tidak** disunting: ketiganya
+membaca `AccountingPeriodStatus`, dan nilai status tidak bertambah. Periode yang menunggu di tingkat mana pun tetap
+`PendingClosingApproval`, sehingga tetap menolak jurnal, menahan tutup tahun, dan menggeser kejadian ke periode terbuka
+berikutnya (`ACC-DEC-300` butir 2, `305` butir 7).
+
+### 35.5 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `AccApprovalLevelSetting` | Baru | `JournalManagement/Models/AccApprovalLevelSetting.cs` | Satu pengaturan: badan hukum × proses → jumlah tingkat (1–3) | — | — |
+| `AccApprovalLevelSettingConfiguration` | Baru | `Repositories/Configurations/Corporate/AccountingManagement/JournalManagement/AccApprovalLevelSettingConfiguration.cs` | Tabel, FK `Restrict`, unique bersaring `(LegalEntityId, ApprovalProcess)` — pola `AccJournalApprovalRuleConfiguration` | — | — |
+| `ApprovalLevelProcess` | Baru, enum | `JournalManagement/Enums/ApprovalLevelProcess.cs` | `1` `Budget` (Anggaran), `2` `PeriodClosing` (Penutupan Periode) | — | — |
+| `JournalApprovalRoundOutcome` | Diperbarui, enum | `JournalManagement/Enums/JournalApprovalRoundOutcome.cs` | + `4` `Withdrawn` (Ditarik) — hanya dihasilkan anggaran (`ACC-DEC-302`); jurnal tidak pernah menghasilkannya | — | — |
+| `JournalApprovalLevelState` | Sudah ada, dipakai ulang | `JournalManagement/Enums/JournalApprovalLevelState.cs` | Keadaan tiap tingkat pada jejak anggaran dan penutupan | — | — |
+| `AccJournalApprovalRuleService` | Diperbarui | `JournalManagement/Services/AccJournalApprovalRuleService.cs` | + `GetProcessLevelsAsync`, `UpdateProcessLevelAsync` (bagian 35.7); + `public static TentukanJumlahTingkatProsesAsync` | `JournalApprovalRuleController`; static: `AccBudgetService`, `AccPeriodClosingService` | Ubah pengaturan membuka transaksi + kunci advisory per badan hukum × proses |
+| `JournalApprovalRuleController` | Diperbarui | `JournalManagement/Controllers/JournalApprovalRuleController.cs` | + `GET process-levels`, `PUT process-levels`; `displayName` `AccessController` "Journal Approval Rule" → "Approval Rule"; `ControllerName`, rute, dan Tag tidak berubah | — | — |
+| `JournalApprovalRuleDtos` | Diperbarui | `JournalManagement/DTOs/JournalApprovalRuleDtos.cs` | + `UpdateApprovalProcessLevelRequest`, `ApprovalProcessLevelResponse` | — | — |
+| `AccBudget` | Diperbarui | `Budget/Models/AccBudget.cs` | + `ApprovalRound` (int, bawaan 0), + `CurrentApprovalLevel` (int?) | — | — |
+| `AccBudgetConfiguration` | Diperbarui | `Repositories/.../Budget/AccBudgetConfiguration.cs` | + `ApprovalRound` `HasDefaultValue(0)` | — | — |
+| `AccBudgetApprovalRound` | Baru | `Budget/Models/AccBudgetApprovalRound.cs` | Potret satu putaran: jumlah tingkat, pengaju, waktu. Tidak pernah diubah maupun dihapus | — | — |
+| `AccBudgetApprovalRoundConfiguration` | Baru | `Repositories/.../Budget/AccBudgetApprovalRoundConfiguration.cs` | Unique `(BudgetId, RoundNumber)`, FK `Restrict` | — | — |
+| `AccBudgetApproval` | Diperbarui | `Budget/Models/AccBudgetApproval.cs` | + `ApprovalRound` (int, bawaan 0), + `ApprovalLevel` (int?) | — | — |
+| `AccBudgetApprovalConfiguration` | Diperbarui | `Repositories/.../Budget/AccBudgetApprovalConfiguration.cs` | + `HasDefaultValue(0)`; + dua unique bersaring (bagian 35.8) | — | — |
+| `BudgetDtos` | Diperbarui | `Budget/DTOs/BudgetDtos.cs` | `BudgetListResponse` + `CurrentApprovalLevel`, `RequiredApprovalLevels`; `BudgetDetailResponse` + `ApprovalProgress`; `BudgetApprovalResponse` + `ApprovalRound`, `ApprovalLevel`; baru `BudgetApprovalProgressResponse`, `BudgetApprovalRoundResponse`, `BudgetApprovalLevelResponse`; `BudgetActorPermissions` + `CanApproveLevel2`, `CanApproveLevel3` | — | — |
+| `AccBudgetService` (partial) | Diperbarui | `Budget/Services/AccBudgetService.cs`, `.Workflow.cs` | `.Workflow`: Ajukan membuka putaran; Setujui/Tolak menerima `tingkat`; Tarik mengakhiri putaran; `Catat` + putaran/tingkat. Utama: `GetPagedAsync` dua kolom, `SusunRincianAsync` + kemajuan, `TindakanTersedia` per tingkat | `BudgetController` | Seluruh aksi sudah berjalan di `JalankanBerkunciAsync` (transaksi + kunci per badan hukum × tahun buku) — tidak berubah |
+| `BudgetController` | Diperbarui | `Budget/Controllers/BudgetController.cs` | + empat action tingkat 2/3; `Approve`/`Reject` lama meneruskan `tingkat = 1`; `AmbilIzinAsync` + dua hak | — | — |
+| `AccAccountingPeriod` | Diperbarui | `AccountingPeriod/Models/AccAccountingPeriod.cs` | + `ClosingApprovalRound` (int, bawaan 0), + `CurrentClosingApprovalLevel` (int?) | — | — |
+| `AccAccountingPeriodConfiguration` | Diperbarui | `Repositories/.../AccountingPeriod/AccAccountingPeriodConfiguration.cs` | + `ClosingApprovalRound` `HasDefaultValue(0)` | — | — |
+| `AccPeriodClosingApprovalRound` | Baru | `AccountingPeriod/Models/AccPeriodClosingApprovalRound.cs` | Potret satu putaran penutupan: jumlah tingkat, pengaju, waktu | — | — |
+| `AccPeriodClosingApprovalRoundConfiguration` | Baru | `Repositories/.../AccountingPeriod/AccPeriodClosingApprovalRoundConfiguration.cs` | Unique `(AccountingPeriodId, RoundNumber)`, FK `Restrict` | — | — |
+| `AccPeriodClosingApproval` | Diperbarui | `AccountingPeriod/Models/AccPeriodClosingApproval.cs` | + `ApprovalRound` (int, bawaan 0), + `ApprovalLevel` (int?) | — | — |
+| `AccPeriodClosingApprovalConfiguration` | Diperbarui | `Repositories/.../AccountingPeriod/AccPeriodClosingApprovalConfiguration.cs` | + `HasDefaultValue(0)`; + dua unique bersaring (bagian 35.9) | — | — |
+| `PeriodClosingDtos` | Diperbarui | `AccountingPeriod/DTOs/PeriodClosingDtos.cs` | `PeriodClosingChecklistResponse` + `ApprovalProgress`, `AvailableActions`; `PeriodClosingApprovalResponse` + `ApprovalRound`, `ApprovalLevel`, `ActionByName`; baru `PeriodClosingApprovalProgressResponse`, `PeriodClosingApprovalRoundResponse`, `PeriodClosingApprovalLevelResponse`, `PeriodClosingActorPermissions` | — | — |
+| `AccountingPeriodDtos` | Diperbarui | `AccountingPeriod/DTOs/AccountingPeriodDtos.cs` | `AccountingPeriodResponse` + `CurrentClosingApprovalLevel`, `RequiredClosingApprovalLevels` | — | — |
+| `AccPeriodClosingService` | Diperbarui | `AccountingPeriod/Services/AccPeriodClosingService.cs` | Ajukan/Setujui/Tolak Penutupan dibungkus transaksi + kunci per periode; Ajukan membuka putaran; Setujui/Tolak menerima `tingkat`; daftar periksa + kemajuan dan tindakan tersedia; riwayat + nama, putaran, tingkat | `AccountingPeriodController` | **Baru**: ketiga transisi membuka transaksi (hari ini satu `SaveChanges` tanpa transaksi) |
+| `AccAccountingPeriodService` | Diperbarui | `AccountingPeriod/Services/AccAccountingPeriodService.cs` | Daftar periode mengisi dua kolom tingkat untuk periode yang menunggu | `AccountingPeriodController` | Tidak berubah |
+| `AccountingPeriodController` | Diperbarui | `AccountingPeriod/Controllers/AccountingPeriodController.cs` | + empat action tingkat 2/3; `ApproveClosing`/`RejectClosing` lama meneruskan `tingkat = 1`; `GetChecklist` meneruskan izin; `AmbilIzinPenutupanAsync` baru | — | — |
+| `Program.cs` | **Tidak berubah** | — | Seluruh layanan yang diubah sudah terdaftar; tidak ada layanan baru | — | — |
+
+### 35.6 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/
+├── JournalManagement/
+│   ├── Controllers/JournalApprovalRuleController.cs     Diperbarui (+2 endpoint, displayName)
+│   ├── DTOs/JournalApprovalRuleDtos.cs                  Diperbarui (+2 DTO)
+│   ├── Enums/
+│   │   ├── ApprovalLevelProcess.cs                      Baru
+│   │   ├── JournalApprovalLevelState.cs                 Sudah ada (dipakai ulang)
+│   │   └── JournalApprovalRoundOutcome.cs               Diperbarui (+Withdrawn)
+│   ├── Models/AccApprovalLevelSetting.cs                Baru
+│   └── Services/AccJournalApprovalRuleService.cs        Diperbarui
+├── Budget/
+│   ├── Controllers/BudgetController.cs                  Diperbarui (+4 action, izin)
+│   ├── DTOs/BudgetDtos.cs                               Diperbarui
+│   ├── Models/
+│   │   ├── AccBudget.cs                                 Diperbarui (+2 kolom)
+│   │   ├── AccBudgetApproval.cs                         Diperbarui (+2 kolom)
+│   │   └── AccBudgetApprovalRound.cs                    Baru
+│   └── Services/
+│       ├── AccBudgetService.cs                          Diperbarui (daftar, rincian, tindakan)
+│       └── AccBudgetService.Workflow.cs                 Diperbarui (putaran, tingkat)
+└── AccountingPeriod/
+    ├── Controllers/AccountingPeriodController.cs        Diperbarui (+4 action, izin)
+    ├── DTOs/
+    │   ├── AccountingPeriodDtos.cs                      Diperbarui (+2 isian)
+    │   └── PeriodClosingDtos.cs                         Diperbarui
+    ├── Models/
+    │   ├── AccAccountingPeriod.cs                       Diperbarui (+2 kolom)
+    │   ├── AccPeriodClosingApproval.cs                  Diperbarui (+2 kolom)
+    │   └── AccPeriodClosingApprovalRound.cs             Baru
+    └── Services/
+        ├── AccAccountingPeriodService.cs                Diperbarui (daftar)
+        └── AccPeriodClosingService.cs                   Diperbarui (kunci, putaran, tingkat)
+
+Repositories/Configurations/Corporate/AccountingManagement/
+├── JournalManagement/AccApprovalLevelSettingConfiguration.cs          Baru
+├── Budget/
+│   ├── AccBudgetConfiguration.cs                        Diperbarui
+│   ├── AccBudgetApprovalConfiguration.cs                Diperbarui
+│   └── AccBudgetApprovalRoundConfiguration.cs           Baru
+└── AccountingPeriod/
+    ├── AccAccountingPeriodConfiguration.cs              Diperbarui
+    ├── AccPeriodClosingApprovalConfiguration.cs         Diperbarui
+    └── AccPeriodClosingApprovalRoundConfiguration.cs    Baru
+
+Migrations/
+└── {timestamp}_AddBudgetAndPeriodClosingApprovalLevels.cs   Baru — dibuat Rizki sendiri
+```
+
+Tidak ada folder `MasterData/` baru (pelajaran `QBE-MOD-002`, bagian 34.5); tidak ada `DbSet` baru — tabel dibaca lewat
+`_db.Set<T>()`, pola `AccBudget`. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki); komentar lama yang menjadi
+basi (misalnya `<remarks>` "prinsip empat mata" di `ApproveClosingAsync`) **tidak** disunting.
+
+### 35.7 Pengaturan jumlah tingkat (`ACC-DEC-299`, `300`, `303`)
+
+**`TentukanJumlahTingkatProsesAsync(db, legalEntityId, proses, ct)`** — `public static` di `AccJournalApprovalRuleService`,
+satu query `AsNoTracking` pada unique `(LegalEntityId, ApprovalProcess)`. Ada baris belum dihapus → `RequiredApprovalLevels`;
+tidak ada → `1`.
+
+**`GetProcessLevelsAsync(legalEntityId)`** — penjaga badan hukum; mengembalikan **selalu dua** baris (Anggaran, Penutupan
+Periode) urut nilai enum. Baris tanpa pengaturan: `RequiredApprovalLevels = 1`, `IsConfigured = false`, pengubah kosong.
+
+**`UpdateProcessLevelAsync(request, actor)`** — menambah atau mengubah (tanpa endpoint hapus; kembali ke perilaku lama =
+isi `1`):
+
+1. Penjaga badan hukum; `legalEntityId` wajib dan sama dengan badan hukum aktif (`VAL-APR-02`).
+2. `process` harus `1` atau `2` (`VAL-APR-19`); `requiredApprovalLevels` 1–3 (`VAL-APR-20`).
+3. Transaksi + `pg_advisory_xact_lock(hashtext('ACC_TINGKAT_PROSES_{LegalEntityId:N}_{process}'))`, hanya pada Npgsql.
+4. Baris ada → nilai sama: tidak menulis, `200` "Jumlah tingkat persetujuan {proses} tetap {n} tingkat."; nilai beda:
+   ubah, `UpdateBy`/`UpdateDateTime`. Baris tidak ada → tambah.
+5. Pesan berhasil: "Jumlah tingkat persetujuan {proses} diubah dari {lama} menjadi {baru} tingkat." (`lama` = 1 bila
+   sebelumnya belum diatur). Berlaku untuk pengajuan berikutnya; anggaran dan penutupan yang menunggu dilindungi
+   putarannya (`ACC-DEC-303` butir 4).
+6. `23505` pada unique (dua admin menambah bersamaan di luar kunci) → `409` "Pengaturan baru saja diubah pengguna lain. Muat
+   ulang halaman." (`VAL-APR-32`)
+
+**Contoh:** RS Quilvian belum diatur → `GET` mengembalikan Anggaran 1 (belum diatur) dan Penutupan Periode 1 (belum
+diatur). Admin `PUT {process: 1, requiredApprovalLevels: 3}` → "Jumlah tingkat persetujuan Anggaran diubah dari 1 menjadi 3
+tingkat."
+
+### 35.8 Anggaran — Ajukan, Setujui, Tolak, Tarik per tingkat (`ACC-DEC-299`, `301`, `302`, `305`)
+
+Seluruh aksi tetap lewat `JalankanAksiAsync` → `JalankanBerkunciAsync` (transaksi + `ACC_ANGGARAN_{badan hukum}_{tahun}`),
+sehingga **tidak** perlu kunci baru: dua tindakan pada versi anggaran yang sama selalu berurutan. Endpoint menentukan
+`tingkat`: `/approve`, `/reject` = 1; `/approve/level-2`, `/reject/level-2` = 2; `/approve/level-3`, `/reject/level-3` = 3.
+
+**`SubmitAsync`** — sesudah syarat lama (baris ada, bulan terkunci) lolos, `MulaiPutaranAsync`:
+
+1. `n = TentukanJumlahTingkatProsesAsync(_db, anggaran.LegalEntityId, Budget)`.
+2. `anggaran.ApprovalRound += 1`; `anggaran.CurrentApprovalLevel = 1`.
+3. Tambah `AccBudgetApprovalRound` (`RoundNumber`, `RequiredApprovalLevels = n`, `SubmittedBy`, `SubmittedAt`).
+4. Riwayat `Submitted` dengan `ApprovalRound` = putaran baru, `ApprovalLevel = null`.
+5. Pesan: `n = 1` → lama; `n > 1` → "Anggaran {tahun} versi {v} diajukan dan membutuhkan {n} tingkat persetujuan."
+
+**`ApproveAsync(id, tingkat, actor, izin)`**
+
+1. `Approved`: `tingkat = 1` → `409` lama "… baru saja disetujui oleh pengguna lain. Muat ulang."; `tingkat ≥ 2` → `409`
+   "Anggaran {tahun} versi {v} sudah disetujui di semua tingkat. Muat ulang halaman." (`VAL-APR-26`).
+2. Bukan `Submitted` → `409` lama.
+3. `k = CurrentApprovalLevel ?? 1`; `n = putaran?.RequiredApprovalLevels ?? 1` (anggaran tanpa putaran = 1 tingkat).
+4. `tingkat > n` → `409` "Anggaran ini hanya membutuhkan {n} tingkat persetujuan."; `tingkat < k` → `409` "Anggaran sudah
+   berpindah ke tingkat {k} dari {n}. Muat ulang halaman."; `tingkat > k` → `409` "Anggaran belum sampai di tingkat {t};
+   saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman." (`VAL-APR-21`).
+5. Pengaju (`SubmittedBy == actor`) → `403` lama (`VAL-APR-22`).
+6. `ApprovalRound > 0` dan ada riwayat `Approved` oleh `actor` pada putaran itu → `403` "Anda sudah menyetujui anggaran
+   ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." (`VAL-APR-23`).
+7. Riwayat `Approved` (`ApprovalRound`, `ApprovalLevel = tingkat`).
+8. `tingkat == n` → langkah lama: versi Disetujui sebelumnya menjadi `Superseded`; `BudgetStatus = Approved`,
+   `ApprovedBy`/`ApprovedAt` = pelaku/sekarang; `CurrentApprovalLevel = null`. Selain itu → `CurrentApprovalLevel = tingkat
+   + 1`, status tetap `Submitted`, versi lama **tidak** disentuh.
+9. Pesan: `n = 1` → lama; `tingkat < n` → "Anggaran {tahun} versi {v} disetujui di tingkat {t} dari {n}. Menunggu
+   persetujuan tingkat {t+1}."; `tingkat == n > 1` → "Anggaran {tahun} versi {v} disetujui di tingkat {n} dari {n}." +
+   "; versi {x} digantikan." bila ada.
+10. `23505` pada index unik riwayat → pesan bentrok lama "Anggaran {tahun} baru saja berubah oleh pengguna lain. Muat
+    ulang." (`VAL-APR-24`, sudah ditangani `JalankanBerkunciAsync`).
+
+**`RejectAsync(id, tingkat, request, actor, izin)`** — urutan pemeriksaan lama dipertahankan: status (`Submitted`, `409`
+lama) → langkah 3–4 di atas (`409`) → pengaju (`403` lama) → alasan 1–500 (`400` lama). Lalu `BudgetStatus = Rejected`,
+`RejectedBy`/`RejectedAt`/`RejectionReason`, `CurrentApprovalLevel = null`, riwayat `Rejected` (`ApprovalLevel = tingkat`).
+Larangan satu orang satu tingkat **tidak** diperiksa pada Tolak (pola `ACC-DEC-286` butir 3). Pesan: `n = 1` → lama;
+`n > 1` → "Anggaran {tahun} versi {v} ditolak di tingkat {t} dari {n}: {alasan}".
+
+**`WithdrawAsync`** — syarat lama (status `Submitted`, hanya pengaju) berlaku di tingkat mana pun (`ACC-DEC-302`).
+`CurrentApprovalLevel = null`; riwayat `Withdrawn` (`ApprovalRound` berjalan, `ApprovalLevel = null`); status `Draft`;
+pesan lama. Persetujuan tingkat yang sudah ada tetap di riwayat dan tidak berlaku untuk putaran berikutnya.
+
+**`ReviseAsync`, `DeleteAsync`, CSV** — tidak berubah. Versi revisi baru lahir dengan `ApprovalRound = 0` dan memulai
+putaran 1 saat diajukan.
+
+**Jaring kedua di database** (`AccBudgetApproval`, bersaring `"ApprovalAction" = 3 AND "ApprovalRound" > 0`):
+
+| Index | Menjamin |
+|---|---|
+| Unique `(BudgetId, ApprovalRound, ApprovalLevel)` | Satu persetujuan per tingkat per putaran |
+| Unique `(BudgetId, ApprovalRound, ActionBy)` | Satu orang satu tingkat per putaran (`ACC-DEC-305` butir 2) |
+
+**Anggaran tanpa putaran** (`ApprovalRound = 0`, sudah Diajukan saat rilis): Setujui lewat `/approve` menulis riwayat
+`ApprovalRound = 0`, `ApprovalLevel = 1` lalu langsung Disetujui; endpoint tingkat 2/3 → `409` "hanya membutuhkan 1
+tingkat"; Tarik dan Tolak seperti hari ini.
+
+### 35.9 Penutupan periode — Ajukan, Setujui, Tolak per tingkat (`ACC-DEC-300`, `301`, `305`)
+
+**`JalankanBerkunciAsync(id, kerja)`** — baru, private: buka transaksi bila belum ada,
+`pg_advisory_xact_lock(hashtext('ACC_PERIODE_' || id))` (Npgsql saja) **sebelum** periode dibaca, jalankan, commit bila
+berhasil, rollback bila gagal; `23505` → `409` "Penutupan periode {nama} baru saja diubah pengguna lain. Muat ulang
+halaman." (`VAL-APR-29`). Dipakai `SubmitClosingAsync`, `ApproveClosingAsync`, `RejectClosingAsync`. `CatatTindakanAsync`
+(nomor `ActionSequence` = maks + 1) kini selalu di dalam kunci, sehingga dua tindakan bersamaan tidak berebut nomor.
+
+**`SubmitClosingAsync`** — penghalang lama dihitung ulang seperti hari ini; lalu `MulaiPutaranAsync`:
+`n = TentukanJumlahTingkatProsesAsync(_db, periode.LegalEntityId, PeriodClosing)`; `ClosingApprovalRound += 1`;
+`CurrentClosingApprovalLevel = 1`; tambah `AccPeriodClosingApprovalRound`; riwayat `Submitted` (putaran baru, tingkat
+kosong). Pesan: `n = 1` → lama; `n > 1` → "Penutupan periode {nama} berhasil diajukan dan membutuhkan {n} tingkat
+persetujuan."
+
+**`ApproveClosingAsync(id, tingkat, request, actor)`**
+
+1. Bukan `PendingClosingApproval` → `409` lama "Periode {nama} tidak sedang menunggu persetujuan penutupan." (termasuk
+   periode yang baru saja menjadi Tutup Sementara oleh tingkat terakhir).
+2. `k = CurrentClosingApprovalLevel ?? 1`; `n = putaran?.RequiredApprovalLevels ?? 1`.
+3. `tingkat > n` → `409` "Penutupan periode {nama} hanya membutuhkan {n} tingkat persetujuan."; `tingkat < k` → `409`
+   "Penutupan periode {nama} sudah berpindah ke tingkat {k} dari {n}. Muat ulang halaman."; `tingkat > k` → `409`
+   "Penutupan periode {nama} belum sampai di tingkat {t}; saat ini menunggu tingkat {k} dari {n}. Muat ulang halaman."
+   (`VAL-APR-27`).
+4. Pengaju (`ClosingSubmittedBy == actor`) → `403` lama "Penutupan tidak dapat disetujui oleh orang yang mengajukannya." (`VAL-APR-30`)
+5. `ClosingApprovalRound > 0` dan ada riwayat `Approved` oleh `actor` pada putaran itu → `403` "Anda sudah menyetujui
+   penutupan periode ini di tingkat {j}. Setiap tingkat harus disetujui orang yang berbeda." (`VAL-APR-28`).
+6. Riwayat `Approved` (`ApprovalRound`, `ApprovalLevel = tingkat`, `ActionNote` = catatan opsional lama).
+7. `tingkat == n` → `SoftClosed`, `ClosedBy`/`ClosedAt` = pelaku/sekarang, `CurrentClosingApprovalLevel = null`. Selain
+   itu → `CurrentClosingApprovalLevel = tingkat + 1`; status tetap `PendingClosingApproval`.
+8. Pesan: `n = 1` → lama; `tingkat < n` → "Penutupan periode {nama} disetujui di tingkat {t} dari {n}. Menunggu
+   persetujuan tingkat {t+1}."; `tingkat == n > 1` → "Penutupan periode {nama} disetujui di tingkat {n} dari {n};
+   periode menjadi tutup sementara."
+9. Penghalang **tidak** dihitung ulang di tingkat mana pun (`ACC-DEC-305` butir 7).
+
+**`RejectClosingAsync(id, tingkat, request, actor)`** — alasan diperiksa paling awal seperti hari ini (`400` lama); lalu
+kunci; status (`409` lama); langkah 2–3 di atas (`409`). Pengaju **tidak** diperiksa (aturan lama, `ACC-DEC-305` butir 3).
+Riwayat `Rejected` (`ApprovalLevel = tingkat`); `Open`; `ClosingSubmittedBy`/`ClosingSubmittedAt` dikosongkan;
+`CurrentClosingApprovalLevel = null`; `LastReasonNote = alasan`. Pesan: `n = 1` → lama; `n > 1` → "Penutupan periode
+{nama} ditolak di tingkat {t} dari {n}; periode kembali terbuka."
+
+**Jaring kedua di database** (`AccPeriodClosingApproval`, bersaring `"Action" = 2 AND "ApprovalRound" > 0`):
+
+| Index | Menjamin |
+|---|---|
+| Unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` | Satu persetujuan per tingkat per putaran |
+| Unique `(AccountingPeriodId, ApprovalRound, ActionBy)` | Satu orang satu tingkat per putaran |
+
+**Periode tanpa putaran** (`ClosingApprovalRound = 0`, sudah menunggu saat rilis) = 1 tingkat, perilaku sama dengan
+anggaran tanpa putaran. `CloseAsync` (Tutup Permanen) dan `ReopenAsync` tidak berubah (`ACC-DEC-297` butir b).
+
+| Urutan kejadian | Hasil |
+|---|---|
+| K (tingkat 1) dan K2 (tingkat 1) menekan Setujui bersamaan | Yang kedua menunggu kunci, lalu membaca tingkat 2 → `409` "sudah berpindah ke tingkat 2" |
+| L menekan Setujui tingkat 2 dan M menekan Tolak tingkat 2 bersamaan | Yang kedua membaca keadaan sesudah yang pertama → `409` |
+| J mengajukan penutupan dua kali dari dua tab | Yang kedua membaca `PendingClosingApproval` → `409` lama; unique `(AccountingPeriodId, RoundNumber)` jaring kedua |
+
+### 35.10 Tindakan tersedia, daftar, dan kemajuan (`ACC-DEC-304`)
+
+**Izin aktor.** `BudgetActorPermissions` + `CanApproveLevel2`, `CanApproveLevel3` (dinilai `AmbilIzinAsync` dengan
+`HasAccessAsync(User, "Budget", "ApproveLevel2"/"ApproveLevel3")`). `PeriodClosingActorPermissions` baru: `CanClose`,
+`CanApprove`, `CanApproveLevel2`, `CanApproveLevel3`, `ActorUserId` — dinilai `AmbilIzinPenutupanAsync` dan diteruskan ke
+`GetChecklistAsync`. Pembantu `BolehTingkat(k)`: 1 → `CanApprove`; 2 → `CanApproveLevel2`; 3 → `CanApproveLevel3`.
+
+| Proses | Kondisi | Tindakan |
+|---|---|---|
+| Anggaran `Submitted` | `BolehTingkat(k)`, bukan pengaju, belum menyetujui tingkat lain pada putaran berjalan | `approve` |
+| Anggaran `Submitted` | `BolehTingkat(k)`, bukan pengaju | `reject` |
+| Anggaran — tindakan lain | Tidak berubah (`update`, `lines`, `submit`, `withdraw`, `revise`, `delete`, `export`) | — |
+| Periode `Open` | `CanSubmitClosing` dan `CanClose` | `submit` |
+| Periode `PendingClosingApproval` | `BolehTingkat(k)`, bukan pengaju, belum menyetujui tingkat lain pada putaran berjalan | `approve` |
+| Periode `PendingClosingApproval` | `BolehTingkat(k)` | `reject` |
+
+Nama tindakan tidak menyebut tingkat; frontend memilih alamat dari `approvalProgress.currentLevel` (pola bagian 34.9).
+Layar Penutupan Periode **berhenti** menebak hak dan pengaju di peramban (`usePermission` + pembandingan `actionBy` hari
+ini); keputusan pindah ke `availableActions`.
+
+**Daftar.** `BudgetListResponse.CurrentApprovalLevel` dan `RequiredApprovalLevels` terisi hanya pada `Submitted`;
+`AccountingPeriodResponse.CurrentClosingApprovalLevel` dan `RequiredClosingApprovalLevels` hanya pada
+`PendingClosingApproval` (`?? 1` tanpa putaran). Jumlah tingkat dibaca dari baris putaran berjalan dalam satu query
+tambahan per halaman.
+
+**Kemajuan.** `BudgetDetailResponse.ApprovalProgress` dan `PeriodClosingChecklistResponse.ApprovalProgress` berbentuk sama:
+
+| Isian | Isi |
+|---|---|
+| `CurrentRound` | `ApprovalRound` / `ClosingApprovalRound` |
+| `CurrentLevel` | Tingkat yang menunggu; hanya saat menunggu (`?? 1`) |
+| `RequiredLevels` | Jumlah tingkat putaran berjalan; `1` bila menunggu/disetujui tanpa putaran; `null` bila belum pernah diajukan |
+| `HasSnapshot` | `false` bila menunggu atau selesai tanpa putaran |
+| `Rounds` | Seluruh putaran, terbaru di atas: nomor, jumlah tingkat, pengaju (nama), waktu, `Outcome`, penolakan (tingkat, pelaku, waktu, alasan), `WithdrawnAt` (anggaran), `Levels` 1..N |
+| `Levels[]` | `Level`, `State` (`JournalApprovalLevelState`), pelaku (nama), waktu, alasan/catatan — tanpa nama calon penyetuju |
+
+`Outcome` dihitung: riwayat `Rejected` → `Rejected`; riwayat `Withdrawn` (anggaran) → `Withdrawn`; seluruh tingkat
+`Approved` → `Approved`; selebihnya `InProgress`. `State` dihitung seperti bagian 34.9. Riwayat penutupan
+(`GET closing-history`) kini membawa `ApprovalRound`, `ApprovalLevel`, dan `ActionByName`; riwayat anggaran membawa
+`ApprovalRound`, `ApprovalLevel`.
+
+### 35.11 Hak akses (`ACC-DEC-301`, `303`)
+
+| Endpoint | Hak | `AccessAction` |
+|---|---|---|
+| `POST budgets/{id}/approve`, `/reject` (lama, kini tingkat 1) | `Budget : Approve` | Tidak berubah |
+| `POST budgets/{id}/approve/level-2`, `/reject/level-2` | `Budget : ApproveLevel2` | `("ApproveLevel2", "Approve Budget Level 2", Description = "Menyetujui anggaran di tingkat 2" / "Menolak anggaran di tingkat 2 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 6)` |
+| `POST budgets/{id}/approve/level-3`, `/reject/level-3` | `Budget : ApproveLevel3` | `("ApproveLevel3", "Approve Budget Level 3", …, SortOrder = 7)` |
+| `POST periods/{id}/approve-closing`, `/reject-closing` (lama, kini tingkat 1) | `AccountingPeriod : Approve` | Tidak berubah |
+| `POST periods/{id}/approve-closing/level-2`, `/reject-closing/level-2` | `AccountingPeriod : ApproveLevel2` | `("ApproveLevel2", "Approve Accounting Period Closing Level 2", Description = "Menyetujui penutupan periode di tingkat 2" / "Menolak penutupan periode di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 6)` |
+| `POST periods/{id}/approve-closing/level-3`, `/reject-closing/level-3` | `AccountingPeriod : ApproveLevel3` | `("ApproveLevel3", "Approve Accounting Period Closing Level 3", …, SortOrder = 7)` |
+| `GET master-data/journal-approval-rules/process-levels` | `JournalApprovalRule : Read` | `("Read", "Read Journal Approval Rule", …, SortOrder = 1)` — aksi yang ada |
+| `PUT master-data/journal-approval-rules/process-levels` | `JournalApprovalRule : Update` | `("Update", "Update Journal Approval Rule", Description = "Mengubah jumlah tingkat persetujuan anggaran atau penutupan periode", …, SortOrder = 3)` |
+
+Nilai `SortOrder` 6 dan 7 adalah nilai berikutnya sesudah aksi terakhir masing-masing controller (Budget: Delete 5;
+AccountingPeriod: Approve 5). `displayName` `JournalApprovalRuleController` menjadi "Approval Rule": kunci Resource di
+registry adalah `ModuleCode|ResourceName` dan pemeriksaan hak memakai `ControllerName`, sehingga hak yang sudah diberikan
+tidak terputus (`PermissionRegistryDescriptor.RegisterAction`, `AccessPermissionService`). Tidak ada `SysAccessPolicy` yang
+dibuat otomatis.
+
+### 35.12 Pencatatan audit
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `Budget.Approve`, `Budget.Reject` (lama) | Keenam endpoint Setujui/Tolak anggaran | Pesan hasil yang memuat tingkat ("… disetujui di tingkat 2 dari 3 …"); penolakan: pesan galat | Angka anggaran — tidak berubah dari hari ini |
+| `Budget.Submit`, `Budget.Withdraw` (lama) | Ajukan, Tarik | Pesan hasil, kini menyebut jumlah tingkat bila > 1 | — |
+| `AccountingPeriod.SubmitClosing`, `ApproveClosing`, `RejectClosing` (lama) | Ajukan dan keenam endpoint Setujui/Tolak penutupan | Pesan hasil yang memuat tingkat; alasan tolak | — |
+| `JournalApprovalRule.UpdateProcessLevel` (**baru**) | `PUT process-levels`, berhasil atau ditolak | "Jumlah tingkat persetujuan {proses} {badan hukum} diubah dari {lama} menjadi {baru} tingkat." / "… tetap {n} tingkat." | — |
+| `GET` pengaturan, daftar, rincian, daftar periksa, riwayat | **Tidak dicatat** — konvensi GET | — | — |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan (`ACC-DEC-303` butir 5). Riwayat
+(`AccBudgetApproval`, `AccPeriodClosingApproval`) dan potret putaran adalah data bisnis yang tidak pernah diubah atau
+dihapus; pengaturan tidak punya tabel riwayat — riwayat perubahannya dibaca dari log.
+
+### 35.13 Status model dan migration
+
+| Tabel | Status | Kolom | Index / unique | Perilaku hapus | Migration |
+|---|---|---|---|---|---|
+| `AccApprovalLevelSetting` | **Baru** | `Id`, `LegalEntityId`, `ApprovalProcess` int, `RequiredApprovalLevels` int + `IdentityModel` | Unique `(LegalEntityId, ApprovalProcess)` bersaring `"IsDelete" = false` | FK badan hukum `Restrict` | `AddBudgetAndPeriodClosingApprovalLevels` |
+| `AccBudgetApprovalRound` | **Baru** | `Id`, `BudgetId`, `RoundNumber` int, `RequiredApprovalLevels` int, `SubmittedBy`, `SubmittedAt` + `IdentityModel` | Unique `(BudgetId, RoundNumber)` | FK anggaran `Restrict` | Sama |
+| `AccPeriodClosingApprovalRound` | **Baru** | `Id`, `AccountingPeriodId`, `RoundNumber` int, `RequiredApprovalLevels` int, `SubmittedBy`, `SubmittedAt` + `IdentityModel` | Unique `(AccountingPeriodId, RoundNumber)` | FK periode `Restrict` | Sama |
+| `AccBudget` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `CurrentApprovalLevel` int NULL | Tidak ada index baru | Tidak berubah | Sama |
+| `AccBudgetApproval` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `ApprovalLevel` int NULL | + unique `(BudgetId, ApprovalRound, ApprovalLevel)` dan unique `(BudgetId, ApprovalRound, ActionBy)`, bersaring `"ApprovalAction" = 3 AND "ApprovalRound" > 0` | Tidak berubah (`Cascade` lama) | Sama |
+| `AccAccountingPeriod` | **Diperbarui** | + `ClosingApprovalRound` int NOT NULL bawaan `0`; + `CurrentClosingApprovalLevel` int NULL | Tidak ada index baru | Tidak berubah | Sama |
+| `AccPeriodClosingApproval` | **Diperbarui** | + `ApprovalRound` int NOT NULL bawaan `0`; + `ApprovalLevel` int NULL | + unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` dan unique `(AccountingPeriodId, ApprovalRound, ActionBy)`, bersaring `"Action" = 2 AND "ApprovalRound" > 0` | Tidak berubah | Sama |
+| `AccJournalApprovalRule`, `AccJournal*`, `AccBudgetLine` | Sudah ada | Tidak berubah | Tidak berubah | Tidak berubah | — |
+
+Rincian kolom: `erd/data-dictionary.md` bagian 30.
+
+### 35.14 Rencana migration
+
+| Butir | Rencana |
+|---|---|
+| Nama | `AddBudgetAndPeriodClosingApprovalLevels` |
+| Isi `Up` | Tiga `CreateTable` (`AccApprovalLevelSetting`, `AccBudgetApprovalRound`, `AccPeriodClosingApprovalRound`) beserta FK dan index; delapan `AddColumn` (dua per tabel diperbarui; empat berbawaan 0); empat `CreateIndex` unik bersaring pada dua tabel riwayat |
+| Isi `Down` | Buang empat index, delapan kolom, lalu tiga tabel |
+| Urutan | Sesudah `AddJournalApprovalLevels`; tidak bergantung pada modul lain |
+| Tanpa downtime? | **Ya.** Kolom baru berbawaan konstanta; tabel baru kosong; aplikasi lama tidak membaca kolom baru |
+| Pengisian data lama | **Tidak ada** (`ACC-DEC-305` butir 5). Seluruh anggaran dan periode lama `…Round = 0` = tanpa potret = 1 tingkat; riwayat lama `ApprovalRound = 0` tidak terjaring index unik. Riwayat `AccPeriodClosingApproval` lama yang sudah berisi beberapa putaran (`ActionSequence`) tetap tampil sebagai riwayat datar, tanpa jejak tingkat |
+| Langkah mundur | `Down` membuang tabel dan kolom; pengaturan dan potret hilang, anggaran, periode, dan saldo tidak terpengaruh. **Sebelum mundur**, pastikan tidak ada anggaran Diajukan atau periode Menunggu Persetujuan Penutupan dengan tingkat berjalan ≥ 2 — kode lama akan menuntaskannya dalam satu langkah. Kode aplikasi dikembalikan bersama |
+| Siapa | **Rizki sendiri** menjalankan `dotnet ef migrations add` dan menerapkannya; izin ditanyakan saat `plan-module-delivery`. Agent berhenti sebelum langkah itu |
+| Pemeriksaan sebelum `migrations add` | Bandingkan model dengan snapshot: model modul lain tanpa migration dapat ikut tersapu (19 November, 1 dan 7 Desember 2026). Migration yang terbentuk harus hanya berisi isi `Up` di atas |
+| Urutan nyala | Migration diterapkan dulu, baru backend baru dinyalakan |
+
+### 35.15 Data master awal
+
+Tidak ada. Tabel pengaturan mulai kosong = anggaran dan penutupan 1 tingkat = perilaku hari ini (`ACC-DEC-299` butir 2,
+`300` butir 1). Langkah operasional sesudah rilis, **bukan** kartu kode:
+
+1. Admin Akses Role memberi `Budget : ApproveLevel2`/`ApproveLevel3` dan `AccountingPeriod : ApproveLevel2`/`ApproveLevel3`
+   ke Departemen × Jabatan yang ditetapkan pimpinan keuangan. Pemegang hak tingkat juga perlu `Budget : Read` atau
+   `AccountingPeriod : Read` dan `LegalEntity : Read` untuk membuka layarnya.
+2. Administrator Akuntansi mengisi jumlah tingkat **sesudah** langkah 1, supaya tidak ada pengajuan yang tertahan tanpa
+   pemegang hak.
+
+### 35.16 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Kolom proses di `AccJournalApprovalRule`; ambang nominal untuk anggaran | `ACC-DEC-293` butir 1, `299` |
+| Pembedaan versi awal/revisi atau bulan biasa/akhir tahun | `ACC-DEC-299`, `300` |
+| Memakai ulang `Journal : ApproveLevel2/3` untuk anggaran/penutupan | `ACC-DEC-301` butir 3 |
+| Resource, menu, atau halaman baru untuk pengaturan | `ACC-DEC-303` |
+| Endpoint hapus pengaturan | Kembali ke perilaku lama cukup dengan mengisi 1; baris pengaturan tidak dirujuk potret |
+| Status anggaran/periode baru per tingkat | `ACC-DEC-305` butir 1 |
+| Isian `level` di badan Setujui/Tolak | Pola `ACC-DEC-296` butir 2: alamat endpoint = tingkat yang dilihat |
+| Kunci baru untuk anggaran | Kunci per badan hukum × tahun buku yang ada sudah membuat aksi pada satu versi berurutan |
+| Menghitung ulang penghalang penutupan saat Setujui | `ACC-DEC-305` butir 7 |
+| Enum hasil/keadaan terpisah per proses | Kosakata jejak sama; `JournalApprovalRoundOutcome` + `Withdrawn` dipakai ketiga proses |
+| Saringan "Menunggu tindakan saya" untuk anggaran/periode | `ACC-DEC-304` butir 3 |
+| Persetujuan atas Tutup Permanen, Buka Kembali, kunci grup | `ACC-DEC-297` butir b |
+| Riwayat pengaturan berversi, persetujuan perubahan pengaturan | Pola `ACC-DEC-294` (`303` butir 4) |
+| Membenahi komentar basi atau tampilan Guid lama di luar yang dibutuhkan | Kesepakatan kerja Rizki; `ActionByName` riwayat penutupan ditambahkan karena jejak `ACC-DEC-304` butir 2 membutuhkan nama |
+| `DbSet` baru, baris `Program.cs` | Bagian 35.6 |
+
+### 35.17 Pengujian developer
+
+Skenario `F178`..`F197` di `testing/acceptance-test-matrix.md` bagian 14, lewat API dan layar terhadap DB dev, tanpa SQL
+tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
+
+| Kebutuhan | Mengapa | Izin |
+|---|---|---|
+| Tiga akun penyetuju berbeda selain pengaju, untuk anggaran dan untuk penutupan | Satu orang satu tingkat; pengaju dilarang. Akun Tk2/Tk3 jurnal yang ada dapat diberi hak `Budget`/`AccountingPeriod` tingkat yang sesuai | Rizki — `POST` role-access menimpa **seluruh** policy pasangan Departemen × Jabatan; pakai pasangan khusus uji |
+| Pengaturan uji (Anggaran 3, Penutupan 2) dikembalikan ke 1 sesudah uji | Memengaruhi pengajuan orang lain selama uji | Rizki |
+| Versi anggaran uji yang diajukan, disetujui bertingkat, lalu ditolak/ditarik atau disetujui | Riwayat dan putaran permanen; versi Disetujui menggantikan versi berlaku tahun itu | Rizki; pakai tahun buku uji (mis. 2031) bila ada |
+| Periode uji yang ditutup bertingkat | Periode Tutup Sementara menolak jurnal operasional; membuka kembali tercatat permanen | Rizki; pakai periode tahun uji 2031 |
+| Klik bersamaan | Dua permintaan paralel dari skrip | Tanpa izin khusus |

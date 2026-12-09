@@ -4,22 +4,33 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 {
     /// <summary>
     /// Satu komponen Unit Cost pada permintaan tambah/ubah Tarif UC. Pada ubah, <see cref="Id"/> terisi untuk komponen
-    /// yang sudah ada dan kosong untuk komponen baru. Komponen yang tidak dikirim pada ubah tidak diubah; tidak ada
-    /// hapus, komponen yang tidak berlaku dinonaktifkan.
+    /// yang sudah ada dan kosong untuk komponen baru. Komponen yang tidak dikirim pada ubah tidak diubah. Menghapus
+    /// komponen dilakukan eksplisit dengan <see cref="IsDeleted"/> = <c>true</c> pada komponen ber-<c>Id</c>: komponen itu
+    /// dihapus-lunak dan Tarif Unit Cost dihitung ulang tanpa komponen itu.
     /// </summary>
+    /// <remarks>
+    /// Nama dan tarif tidak lagi ditandai <c>[Required]</c> di sini karena komponen yang dihapus tidak perlu membawanya;
+    /// kewajiban nama dan tarif untuk komponen yang ditambah/diubah diperiksa service dengan pesan yang sama.
+    /// Kode Komponen UC TIDAK diterima dari klien: sistem menerbitkannya untuk komponen baru dan tidak pernah mengubahnya.
+    /// </remarks>
     public class UnitCostTariffComponentRequest
     {
         public Guid? Id { get; set; }
 
-        [Required(ErrorMessage = "Komponen Unit Cost wajib diisi.")]
         [MaxLength(150, ErrorMessage = "Komponen Unit Cost terlalu panjang. Batasnya 150 karakter.")]
         public string UnitCostComponentName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Tarif komponen Unit Cost wajib diisi.")]
+        /// <summary>Deskripsi opsional. Pada ubah, isi yang dikirim menggantikan deskripsi lama (kosong = dikosongkan).</summary>
+        [MaxLength(500, ErrorMessage = "Deskripsi komponen terlalu panjang. Batasnya 500 karakter.")]
+        public string? Description { get; set; }
+
         public decimal? UnitCostComponentRate { get; set; }
 
         /// <summary>Bawaan aktif. Nonaktif membuat tarif komponen tidak ikut dijumlahkan ke Tarif Unit Cost.</summary>
         public bool IsActive { get; set; } = true;
+
+        /// <summary>Hanya untuk ubah dan hanya bersama <see cref="Id"/>: hapus-lunak komponen ini.</summary>
+        public bool IsDeleted { get; set; }
     }
 
     /// <summary>
@@ -91,7 +102,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     {
         public Guid Id { get; set; }
         public Guid UnitCostTariffId { get; set; }
+
+        /// <summary>Kode Komponen UC (format UCC-RSMMC-00001), diterbitkan sistem.</summary>
+        public string UnitCostComponentCode { get; set; } = string.Empty;
+
         public string UnitCostComponentName { get; set; } = string.Empty;
+        public string? Description { get; set; }
         public decimal UnitCostComponentRate { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreateDateTime { get; set; }

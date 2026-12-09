@@ -205,6 +205,52 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             return ToActionResult(hasil);
         }
 
+        [HttpGet("{id:guid}/account-group-locks")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat kunci grup akun periode", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLocks(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetAccountGroupLocksAsync(id, ct));
+
+        [HttpGet("{id:guid}/account-group-locks/history")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat riwayat kunci grup akun", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLockHistory(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetAccountGroupLockHistoryAsync(id, ct));
+
+        [HttpGet("{id:guid}/account-group-locks/{accountId:guid}/pending-journals")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat jurnal dalam proses pada grup akun", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLockPendingJournals(Guid id, Guid accountId, CancellationToken ct)
+            => ToActionResult(await _service.GetPendingJournalsAsync(id, accountId, ct));
+
+        [HttpPost("{id:guid}/account-group-locks")]
+        [AccessAction("Close", "Close Accounting Period", Description = "Mengunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("AccountingPeriod", "Close")]
+        public async Task<IActionResult> LockAccountGroup(Guid id, [FromBody] LockAccountGroupRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.LockAccountGroupAsync(id, request, actor, ct);
+            await CatatAsync("AccountingPeriod.LockAccountGroup", hasil, new { PeriodId = id, request.AccountId });
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/account-group-locks/{accountId:guid}/unlock")]
+        [AccessAction("Reopen", "Reopen Accounting Period", Description = "Membuka kunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("AccountingPeriod", "Reopen")]
+        public async Task<IActionResult> UnlockAccountGroup(Guid id, Guid accountId, [FromBody] UnlockAccountGroupRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.UnlockAccountGroupAsync(id, accountId, request, actor, ct);
+            await CatatAsync("AccountingPeriod.UnlockAccountGroup", hasil, new { PeriodId = id, AccountId = accountId });
+
+            return ToActionResult(hasil);
+        }
+
         // ------------------------------------------------------------------
         // Pembantu
         // ------------------------------------------------------------------
