@@ -1559,3 +1559,90 @@ DPP × tarif untuk isian potongan). Rupa tetap `DEV_DISCRETION`. Layar tidak men
 | 🟡 `FE-FIN-109` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree). **Delta:** premis "form potongan yang sudah ada" tidak benar — modal `/finance/payment-ap` tidak punya isian potongan (`deductions: null`) dan jalur pembayaran langsung tidak menerima potongan; keputusan pemilik 7 Desember 2026: bagian **Potongan Pajak** ditambahkan ke modal. Pilihan PPh 23 dan PPh 4(2); isian DPP dan Tarif; Nilai Potongan terisi otomatis (DPP × Tarif, perkiraan tampilan) dan tidak dapat diketik; baris dikirim dengan nilai 0 sehingga nilai resmi dari backend; ada baris pajak → draf kanonik (`POST /payments` atau `PUT` bila draf sudah ada) lalu `submit`, tanpa baris → jalur langsung seperti semula; dijaga `FinancePayment : Create` dan `Submit`; pesan 400 backend tampil apa adanya. 1 section, 1 hook, 1 util, 1 CSS Module, 1 test baru (11/11), 1 view dan 1 konstanta diperluas; `eslint` 0 errors (2 warning lama); 15 berkas test Finance 174/174; `check-css-usage` section baru 0 temuan. `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026). **Belum terpenuhi:** uji manual di layar (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-153` ter-build dan `BE-FIN-149` diterapkan). **Catatan untuk task berikutnya:** frontend belum punya layar detail, persetujuan, atau tandai dibayar pembayaran, padahal `FE-FIN-111` menyebut "detail pembayaran yang ada". [laporan](../task/report/frontend/FE-FIN-109.md) |
 | 🟡 `FE-FIN-110` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree `FE-FIN-109`). Tombol **Bayar Jasa Tenaga Medis** di Pembayaran Supplier (dijaga `FinancePayment : Create` dan `Submit`) membuka modal: penerima dipilih dari utang jasa medis yang masih terbuka (bukan master dokter, supaya nama tersamar tidak dapat ditebak dan perawat/tenaga lain ikut terwakili), hanya utang milik penerima terpilih dengan nominal ≤ sisa, Potongan Lain (Kasbon, Utang Pasien, Sitting Fee, KSO, Iuran, Lain-lain), pratinjau PPh 21 `POST /payments/medical-service-tax-preview` sesudah nominal berhenti berubah (600 ms), **Simpan Draf** (`POST` atau `PUT /payments`) lalu angka resmi dari `GET /payments/{id}` dengan baris PPh 21 sistem hanya baca (DPP, tarif, versi), lalu **Ajukan Pembayaran**; `422` data NPWP atau penahan mesin menonaktifkan Simpan; menutup modal membatalkan draf. PPh 21 tidak pernah diketik atau dikirim. 1 modal + 3 komponen, 1 hook, 1 service, 1 util, 1 CSS Module, 1 test baru (15/15), konstanta dan view diperluas; `eslint` 0 errors dan 0 warning pada berkas baru; 17 berkas test Finance dan ambang bayar langsung 206/206; `check-css-usage` berkas baru 0 temuan. **Belum terpenuhi:** uji manual di layar `JM-UAT-04`..`06` (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-154` ter-build dan `BE-FIN-149` diterapkan) dan `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026). Pembayaran yang diajukan belum punya layar setujui dan tandai dibayar di frontend. [laporan](../task/report/frontend/FE-FIN-110.md) |
 | 🟡 `FE-FIN-111` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree `FE-FIN-109` dan `110`). **Delta:** premis "detail pembayaran yang sudah ada" tidak benar — frontend tidak punya halaman daftar atau detail pembayaran; keputusan pemilik 7 Desember 2026: tombol **Koreksi Pajak** ditempatkan di tabel Pembayaran pada Detail Utang Jasa Medis (`FE-FIN-108`), tanpa halaman atau menu baru. Tombol muncul pada pembayaran Lunas (`PAID`) yang bukan alokasi pembalik, dijaga `FinancePayment : Read` dan `CorrectTax`; modal memuat potongan pajak pembayaran itu (`GET /payments/{id}`) dengan status Berlaku/Dikoreksi/Pembalik/Pengganti; **Koreksi** hanya pada baris pajak yang belum dikoreksi: baris sistem → `RECALCULATE` (dihitung ulang backend), baris ketik → `MANUAL` (DPP dan Tarif, nilai otomatis); alasan 10–500 karakter; hasil menampilkan kelebihan atau kekurangan potong dari `differenceAmount` dengan arahan koreksi utang; `409` → pesan backend + muat ulang; baris asli tetap tampil bertanda dikoreksi. 1 modal, 1 kolom, 1 hook, 1 util baru; service, konstanta, tabel pembayaran, dan halaman detail diperluas; 1 test baru (10/10); `eslint` 0 errors dan 0 warning pada berkas baru; 18 berkas test Finance dan ambang bayar langsung 216/216; `check-css-usage` berkas baru 0 temuan. **Belum terpenuhi:** uji manual `JM-UAT-09` dan `10` di layar (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-155` ter-build dan `BE-FIN-149` diterapkan). `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026); backend ter-build dan migration `BE-FIN-149` sudah diterapkan. **Jalur MANUAL belum terjangkau:** baris ketik hanya ada pada pembayaran supplier, yang belum punya layar detail. [laporan](../task/report/frontend/FE-FIN-111.md) |
+
+---
+
+# AMENDMENT ROADMAP REV-26 — Frontend Setoran Pajak (Blueprint Revisi 25)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-26 (diperbarui 9 Desember 2026 setelah Revisi 25 approved)
+blueprint_revision: 25          # approved Yasmin 9 Desember 2026 (blueprint-manifest.md)
+contract_versions: ["FIN-API-1.15 (contracts/api-contract.md bagian Y)", "ACC-XMOD-0.8 (Lampiran A, accounting/contracts/cross-module-contract.md bagian 14)", "Surat Finance 26 dan 27"]
+layar: 03-frontend-architecture.md bagian 29 (29.1 peta menu, 29.2 skema layar dan modal, 29.3 perilaku)
+menu: Finance › Pajak (grup baru, kunci financeTax) › Setoran Pajak (kunci financeTaxDeposit), route /finance/tax-deposits
+hak_akses: FinanceTaxDeposit — Read, Create, Cancel
+design: [FIN-DES-153, FIN-DES-154, FIN-DES-156, FIN-DES-159]
+decisions: [FIN-DEC-295, FIN-DEC-306, FIN-DEC-309]
+acceptance: [AC-PJK-02, AC-PJK-14, SP-UAT-01..SP-UAT-07, SP-UAT-09, SP-UAT-10]
+requirements: [FR-FIN-295, FR-FIN-296, FR-FIN-297, FR-FIN-298, FR-FIN-299, FR-FIN-302]
+epic: EPIC FIN-28
+release_wave: MVP-20 (04-prd-to-mvp.md bagian 115); tanpa tanggal (FIN-DEC-309)
+source_sha_frontend: 0faba1dfa (branch yasmina)
+task_range_frontend: FE-FIN-112
+tanggal: 9 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat belum terpenuhi; tanpa
+tanda = belum disentuh. `[BE]` = task roadmap backend Finance (cermin baca-saja).
+
+**Perubahan 9 Desember 2026 (sesudah Revisi 25 disetujui).** Layar, route, letak menu, dan hak akses kini ditetapkan
+blueprint (`03-frontend-architecture.md` bagian 29, `FIN-DES-159`), dan endpoint-nya ditetapkan `FIN-API-1.15`. Kalimat
+"belum ditetapkan" dan "belum ada" dihapus dari kartu. Task ID, outcome, dan dependency **tidak** berubah.
+
+## Grafik Urutan Dependency
+
+```text
+BE-FIN-159 🟡 [BE] ─┐
+                    │
+BE-FIN-160 🟡 [BE] ─┴─> FE-FIN-112 🟡
+```
+
+**Pemeriksaan konsistensi.** **2** pasangan prasyarat→task: `BE-FIN-159→FE-FIN-112`, `BE-FIN-160→FE-FIN-112` — sama
+dengan kolom `Dependency`. Setiap task frontend muncul tepat satu kali. Bebas siklus. Kedua prasyarat adalah cermin
+baca-saja dari roadmap backend REV-26, tempat gerbang `{ACC-LAMPIRAN-A}` dan `{WEWENANG-MIGRATION}` digambar; gerbang itu
+tidak digambar ulang di sini. Gerbang `{KONTRAK-REGISTER}` sudah terbuka (9 Desember 2026).
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| ⛔ | menunggu `BE-FIN-159` [BE] dan `BE-FIN-160` [BE] | `FE-FIN-112` 🟡 |
+
+Task ini tidak diberi nomor gelombang karena kedua prasyaratnya masih tertahan gerbang di roadmap backend
+(`BE-FIN-159` menunggu migration dan Lampiran A; `BE-FIN-160` menunggu `BE-FIN-156`). **Urutan sesudah gerbang terbuka:**
+tabel setoran, modal Catat, Detail, dan Batalkan dapat dikerjakan setelah `BE-FIN-159` selesai; kartu ringkasan masa,
+lencana status setor, kartu PPN, dan pembanding di modal Catat menunggu `BE-FIN-160`. Karena kontraknya sudah approved
+dan berversi (`FIN-API-1.15`), builder boleh menyiapkan service dan util di atas API tiruan lebih awal; task tetap
+belum selesai sebelum diuji terhadap backend nyata.
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif (dev server dengan
+API uji atau API tiruan) beserta screenshot, `npm run lint` pada berkas yang disentuh, pemeriksa `check-css-usage`,
+`npm run test:unit` untuk suite yang ada, dan `npm run build` atas instruksi pemilik. Test unit disarankan hanya untuk
+util murni baru (pembaca DTO ringkasan masa, format masa pajak, pengelompokan NTPN empat karakter). Rupa tetap
+`DEV_DISCRETION`. **Layar tidak menghitung total, status setor, maupun selisih PPN**; seluruh nilai datang dari backend.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `FE-FIN-112` | Petugas pajak mencatat, membatalkan, dan memantau setoran pajak per jenis dan masa, serta melihat ringkasan masa dan pembanding PPN | `FR-FIN-295`, `296`, `297`, `298`, `299`, `302`; `FIN-DES-153`, `154`, `156`, `159`; `FIN-DEC-295`, `306`; `AC-PJK-02`, `14` | `FIN-API-1.15` (`contracts/api-contract.md` bagian Y: `GET /tax-deposits`, `GET /{id}`, `POST /`, `POST /{id}/cancel`, `GET /period-summary`, `GET /source-bank-account-options`); layar `03-frontend-architecture.md` 29.1–29.3; pesan galat `FIN-VAL-331`..`345` | `DataTable` (hanya `column.render`), `Hero`, `AccessDeniedGate`, `ConfirmModal` (syarat simpan lewat `confirmProps.disabled`), `StatusBadge`, keluarga `BaseFormControl`, `ResourceFilterSelect` (rekening sumber), pola daftar dan modal Finance (`/finance/medical-service-payables`, modal `FE-FIN-110`/`111`) | Route `/finance/tax-deposits`, view, hook, service, modal Catat Setoran Pajak, modal Detail Setoran, modal Batalkan Setoran, kartu ringkasan per jenis, kartu PPN **Baru**; `menu-items.jsx` (grup **Pajak** kunci `financeTax`, butir **Setoran Pajak** kunci `financeTaxDeposit`) **Diperbarui**; registrasi resource `FinanceTaxDeposit` pada pemeriksa akses frontend mengikuti pola yang ada | `BE-FIN-159` [BE], `BE-FIN-160` [BE] | (1) Butir menu Finance › Pajak › Setoran Pajak tampil hanya dengan `FinanceTaxDeposit : Read`; grup Pajak tampil bila ada anak yang boleh dilihat; tombol Catat hanya dengan `Create`, aksi Batalkan hanya dengan `Cancel` (`SP-UAT-09`); tanpa nama peran di kode. (2) Pilih masa bawaan bulan lalu; ringkasan masa per jenis PPh 21, 23, 4(2), 26 menampilkan total, rincian per modul, jumlah disetor, lencana Disetor / Disetor sebagian / Belum disetor, tanggal dan NTPN setoran terakhir — dibaca dari `period-summary` (`SP-UAT-01`, `02`). (3) Status kosong beralasan **tidak** ditampilkan sebagai "Belum disetor": lencana kosong, `totalEmptyReason`/`depositStatusEmptyReason` dan modul yang tidak tersedia tampil (`SP-UAT-06`). (4) Baris PPh 25, PPh 29, Pajak Lainnya hanya jumlah disetor; kosong "Belum ada setoran". (5) Kartu PPN: Keluaran, Masukan, selisih (negatif = lebih bayar), disetor, **tanpa** lencana (`SP-UAT-07`, `AC-PJK-14` 40.000.000 − 25.000.000 = 15.000.000); sumber tak tersedia → "—" dan `emptyReason`. (6) Catatan jendela baca dari `readWindow`. (7) Tabel setoran masa terpilih memuat nomor, jenis, masa, tanggal setor, NTPN, nominal, rekening (nama bank + empat digit), status; saringan jenis, status, cari nomor/NTPN; setoran batal tetap tampil bertanda dan tidak dapat dibatalkan ulang (`SP-UAT-03`). (8) Modal Catat: delapan jenis berlabel, masa bawaan masa terpilih, tanggal setor, NTPN (tampil berkelompok empat, dikirim tanpa spasi), nominal, rekening sumber dari `source-bank-account-options` tanpa menampilkan ID, catatan; tanpa rekening aktif → pesan Y 29.2 dan Simpan nonaktif; pembanding masa jenis yang sama tampil dan tidak menahan simpan; 400 per field, 409/422 di atas form apa adanya (`SP-UAT-04`, `05`); Simpan tidak dapat ditekan dua kali. (9) Modal Batalkan: menampilkan nomor, jenis, masa, nominal, NTPN; alasan 10–500 wajib; mengirim `expectedRowVersion` dari detail; 409 → pesan backend lalu tabel dan ringkasan dimuat ulang (`SP-UAT-10`). (10) Sesudah catat atau batal, tabel dan ringkasan masa dimuat ulang. (11) Keadaan memuat, kosong, gagal, dan tanpa hak akses sesuai pola layar Finance | Manual dengan backend uji atau API tiruan + screenshot setiap layar dan modal; lint; `check-css-usage` 0 temuan; test unit util bila ditulis; build atas instruksi pemilik | `SP-UAT-01`..`07`, `09`, `10` terbukti di layar; laporan task dengan bagian 3.4 lengkap |
+
+## Register Status REV-26
+
+| Task | Status |
+|---|---|
+| 🟡 `FE-FIN-112` | **Status 🟡 (9 Desember 2026):** source selesai di frontend `yasmina` (`0faba1dfa` + working tree) — route `/finance/tax-deposits`, view, empat hook, service, konstanta, util, tiga modal (Catat, Detail, Batalkan), tabel ringkasan masa (dipotong/dipungut dan dibayar sendiri), kartu PPN, butir menu **Pajak › Setoran Pajak** (`FinanceTaxDeposit : Read`). **Validasi:** `eslint` 0 error (2 peringatan `set-state-in-effect`, pola dan jumlah sama dengan hook acuan); test baru **30/30** (`tests/unit/finance-tax-deposit.test.mjs`; alamat, hak akses, kode jenis, dan field request dicocokkan dengan sumber backend); `check-css-usage` 13 berkas **0 temuan**; `UI GATE: PASS — 14 elemen: REUSE 11, COMPOSE 3, EXTEND 0, WRAP 0, NEW 0`; 41 kegagalan test lama pada 66 berkas bermenu identik dengan dan tanpa entri menu baru. **Belum:** (a) `VISUAL CHECK: NOT FEASIBLE` dan `MANUAL TEST: NOT FEASIBLE` — `SP-UAT-01`..`07`, `09`, `10` belum terbukti di layar (panduan M1–M14 di laporan); (b) API register belum pernah dijalankan terhadap backend; (c) kriteria 2 dan 5 baru terbukti pada bentuk "kosong beralasan": total pajak, status setor, dan angka PPN bernilai `null` sampai `BE-FIN-156` dan Lampiran A ada; (d) `npm run build` `NOT RUN`. **Delta:** ringkasan per jenis berupa tabel (bukan kartu); rekening sumber memakai `BaseNativeSelectField`. ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+
+## Yang Sengaja TIDAK Dibuat
+
+| Hal | Alasan |
+|---|---|
+| Jest, `@testing-library`, atau config test baru | `rules/frontend/test-policy.md` |
+| Perhitungan total, status setor, atau selisih PPN di layar | Nilai resmi dari backend (`BE-FIN-160`; 03 bagian 29.3 butir 1) |
+| Ubah atau hapus setoran | `FIN-DES-153`: hanya catat dan batalkan |
+| Pilihan badan hukum di form | `FIN-DES-151`: diisi server |
+| Layar "Lengkapi Nomor Bukti Potong" | Belum masuk empat task (`FIN-DEC-298` butir 2); belum punya kartu |
+| Layar Accounting untuk laporan rekonsiliasi pajak | Milik modul Accounting |
+| Impor setoran dari Coretax atau bank | `POST-MVP` |
+| Warna, ikon, jarak, susunan kartu, modal atau drawer | `DEV_DISCRETION` |

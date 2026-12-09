@@ -310,3 +310,89 @@ hanya atas instruksi pemilik.
 | 🟡 `PAY-BE-25` | Satu aturan kandidat jasa pegawai dipakai klaim otomatis, klaim manual, dan daftar kandidat | `FR-PGJ-062`, `065`, `066`; `PAY-DES-002`, `004` | Kontrak api/validation amandemen (J.2–J.4) | `PayrollMedicalFeeIntakeService` (`ClaimAsync`, `ResolvePayeesAsync`, indeks unik klaim) | `PayrollMedicalFeeIntakeService.cs`, DTO intake **Diperbarui** | `BE-MDF-020` [MDF] | (1) `AutoClaimForRunAsync` membuat satu input `MFI-…` per kandidat `PAY-DES-002`, tanpa membuka transaksi sendiri. (2) Klaim manual menolak `FINANCE_AP` dan menerima penyerahan `Withdrawn`. (3) `pathState` `HELD_NO_PAYROLL_PROFILE`, `FINANCE_AP_ROUTE`. (4) `TaxNote` dihapus | Review diff, penelusuran `UAT-24`, `UAT-26`, build | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** aturan kandidat `PAY-DES-002` satu sumber (`CandidateFeesQuery`/`GetCandidateRejection`) dipakai `AutoClaimForRunAsync` baru, klaim manual, dan daftar kandidat; klaim manual menolak `FINANCE_AP` ("Jasa ini dibayar lewat Finance.") dan menerima `Withdrawn`; `pathState` `HELD_NO_PAYROLL_PROFILE`/`FINANCE_AP_ROUTE`; `TaxNote` dihapus; pemeriksaan komponen kena pajak (J.1) bersama; DTO `PayrollMedicalFeeAutoClaimResponse` untuk `PAY-BE-26`. 2 berkas (layanan +310/−95, DTO +37); kriteria 1–4 terpenuhi menurut penelusuran kode (`UAT-24`, `UAT-26`); QBE Strict `PASS` (2 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); `AutoClaimForRunAsync` belum dipanggil sampai `PAY-BE-26`. Temuan untuk `PAY-BE-26`: `CancelAsync` tidak melepas klaim jasa medis, sehingga `UAT-27` gagal tanpa perbaikan. [Laporan](../task/report/backend/PAY-BE-25.md) |
 | 🟡 `PAY-BE-26` | Hitung run mengambil jasa pegawai otomatis dan menolak bila komponen tidak kena pajak | `FR-PGJ-062`..`064`; `PAY-DES-001`, `003`, `004` | `POST payroll-runs/{id}/calculate` (amandemen); J.1 | `PayrollRunService.CalculateAsync`, mesin pajak run | `PayrollRunService.cs`, DTO detail run **Diperbarui** | `PAY-BE-25` | (1) Penarikan sebelum penghasilan dihitung, dalam transaksi yang sama. (2) Kandidat ada + komponen bermasalah → 422 pesan komponen, tanpa perubahan. (3) `medicalFeeAutoClaim` pada respons. (4) Saklar mati → tanpa penarikan, peringatan berisi jumlah. (5) Hitung ulang tidak menggandakan | `UAT-23`..`UAT-25`, `UAT-27`, build | UAT lulus pada data uji. **Status 🟡 (3 Desember 2026):** `CalculateAsync` memanggil `AutoClaimForRunAsync` sesudah baris karyawan dan angsuran tersimpan, sebelum `CalculateRunAsync`, di transaksi yang sama; peringatan run bila saklar mati; audit hitung membawa jumlah/nilai jasa; respons `POST calculate` membawa `medicalFeeAutoClaim` (hanya pada respons itu). Tambahan untuk `UAT-27`: `CancelAsync` melepas klaim jasa medis run (`ReleaseClaimsOfCancelledRunAsync`). 3 berkas (`PayrollRunService.cs` +38/−4, `PayrollRunDtos.cs` +7, layanan intake +31); kriteria 1–5 terpenuhi menurut penelusuran kode (UAT-23..25, UAT-27); QBE Strict `PASS` (4 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); UAT pada data uji **belum** (perlu `PAY-BE-27`). Terbuka: pembalikan run yang sudah disahkan tidak melepas klaim (NEEDS BUSINESS DECISION). [Laporan](../task/report/backend/PAY-BE-26.md) |
 | 🟡 `PAY-BE-27` | Jalur Payroll aktif di lingkungan dengan komponen yang benar | `PRL-DEC-51`; 12.3 | — | `PayrollPolicyOptions` | `appsettings*.json` **Diperbarui** (`MedicalFeePayrollPathEnabled = true`); SQL aman-ulang komponen `MEDICAL_SERVICE_FEE` di laporan task | `PAY-BE-26`, `BE-MDF-021` [MDF] | (1) Saklar menyala. (2) Komponen aktif, `Earning`, kena pajak (jalur UI dan SQL). (3) Tidak dinyalakan sebelum kolom jalur ada di database | Kueri baca-saja, pemeriksaan konfigurasi | Pemilik mengonfirmasi. **Status 🟡 (3 Desember 2026):** saklar `Payroll:Policy:MedicalFeePayrollPathEnabled = true` di `appsettings.Development.json` (lingkungan uji lokal, tidak dilacak Git); `appsettings.json` dan bawaan kelas sengaja tetap `false` supaya tiap lingkungan dinyalakan sesudah langkah `MDF-DES-026`; keterangan `PayrollPolicyOptions` diperbarui (QBE Strict `PASS`). Kriteria 1 dan 3 terpenuhi untuk lingkungan uji (migration `BE-MDF-021` sudah diterapkan); kriteria 2 **belum**: komponen `MEDICAL_SERVICE_FEE` menunggu pemilik — jalur layar (kode otomatis `PCO-RSMMC-#####` + `MedicalFeeComponentCode`) dan SQL aman-ulang tersedia di laporan; konfirmasi pemilik belum. [Laporan](../task/report/backend/PAY-BE-27.md) |
+
+---
+
+# Amandemen 9 Desember 2026 — Antarmuka baca pajak Payroll untuk Accounting
+
+```yaml
+blueprint_id: PRL-BP-001
+submodule: payroll-gaji
+blueprint_amendment: belum ada — kartu ditulis dari keputusan PRL-DEC-49 dan PRL-DEC-54 (approved Yasmin, 3 dan 9 Desember 2026); kontrak teknis mengikuti Lampiran A
+contract_versions: ["ACC-XMOD-0.8 (accounting/contracts/cross-module-contract.md bagian 14, Lampiran A)", "Surat Finance 26 dan 27 (finance-management/evidence)"]
+decisions: [PRL-DEC-49, PRL-DEC-54, A-PRL-PJK-01, FIN-DEC-309]
+requirements: belum ada FR-PGJ bernomor untuk antarmuka ini; tidak dikarang di sini
+release_wave: tanpa tanggal (PRL-DEC-54; "Payroll-1")
+source_sha_backend: 0fd66f63 (branch Yasmina)
+task_range_backend: PAY-BE-28
+tanggal: 9 Desember 2026
+```
+
+`[FIN]` = task di roadmap backend Finance (`finance-management/roadmap/01-backend-roadmap.md`, REV-26), cermin baca-saja.
+
+## Grafik Urutan Dependency
+
+```text
+{ACC-LAMPIRAN-A ⛔} ──────────────┐
+                                  │
+BE-FIN-156 [FIN] ─────────────────┴─> PAY-BE-28
+```
+
+`{ACC-LAMPIRAN-A ⛔}` = berkas interface dan enum Lampiran A (`IAccTaxTransactionSource`, `TaxSourceContractDtos`, enum
+jenis pajak, arah, status baris, jenis pihak) **sudah masuk ke source Accounting**. Saat kartu ini ditulis,
+`IAccTaxTransactionSource` belum ditemukan di backend. Pemilik: Accounting (Rizki).
+
+**Pemeriksaan konsistensi.** **2** pasangan prasyarat→task: `{ACC-LAMPIRAN-A}→PAY-BE-28`, `BE-FIN-156→PAY-BE-28` — sama
+dengan kolom `Dependency`. Setiap task muncul tepat satu kali. Bebas siklus.
+
+**Sifat dependency `BE-FIN-156`.** Ini **urutan keputusan** (`PRL-DEC-54`, `FIN-DEC-309` butir 4: "sesudah antarmuka
+Finance"), bukan ketergantungan kode: `PAY-BE-28` tidak memanggil, mengimpor, atau berbagi berkas dengan
+`BE-FIN-156`. Alasannya: pola dan bunyi alasan baku Lampiran A pertama kali dibuktikan di sisi Finance, lalu ditiru
+Payroll tanpa menebak ulang. Bila pemilik memutuskan Payroll boleh jalan lebih dulu, baris ini dihapus dari grafik dan
+kolom `Dependency` lewat amandemen berikutnya.
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| ⛔ | menunggu `{ACC-LAMPIRAN-A}` dan `BE-FIN-156` [FIN] | `PAY-BE-28` |
+
+Task ini tidak diberi nomor gelombang karena prasyaratnya belum terpenuhi.
+
+**Backend Governance Preflight.** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari
+`AGENTS.md` backend, `BACKEND_ENGINEERING_CONTRACT.md`, dan `MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: Area `Corporate`,
+Module `PayrollManagement`, prefix `Prl`, applicability `NEW CODE` (kelas sumber dan pembacanya) dan `TOUCHED LEGACY`
+(`Program.cs`, satu `AddScoped`), branch `Yasmina`. Bukti verifikasi mengikuti `TEST_POLICY.md` (tanpa task test
+otomatis); `dotnet build` hanya atas instruksi pemilik. **Tanpa migration** — antarmuka hanya membaca tabel yang sudah ada.
+
+## Tabel task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `PAY-BE-28` | Accounting dapat membaca PPh 21 dan PPh 26 dari Payroll Run yang sudah disahkan, per badan hukum dan masa pajak, tanpa menyentuh tabel Payroll | `PRL-DEC-49`, `54`; `A-PRL-PJK-01`; `FIN-DEC-309` | Lampiran A bagian 14.1–14.7 (`ACC-XMOD-0.8`); surat Finance 26 dan 27 | `PayrollRunStatuses.IsFinalized`; `PrlPayrollRun` (`LegalEntityId`, `TotalTax`, `ApprovedAt`, snapshot periode); `PrlPayrollRunEmployee` (`TotalTax`, `TaxSnapshotJson`) dan hasil pajak snapshot (`PayrollRunTaxResultResponse`: `Article`, `ResultStatus`, `CalculationMode`, `PolicyVersion`); `PrlTax` (NPWP, baca-saja) | `PayrollTaxTransactionSource.cs` (kelas `IAccTaxTransactionSource`, `SourceModule` persis `"Payroll"`), pembaca slip pajak, dan penyamar identitas penerima **Baru**; `Program.cs` (satu `AddScoped<IAccTaxTransactionSource, PayrollTaxTransactionSource>()`) **Diperbarui** | `{ACC-LAMPIRAN-A}`, `BE-FIN-156` [FIN] | (1) Hanya run yang sudah disahkan (`PayrollRunStatuses.IsFinalized`) yang dibaca; run Draft, Calculated, Submitted, dan Cancelled tidak pernah muncul. (2) Run disaring menurut `LegalEntityId` yang diminta; run tanpa badan hukum tidak ikut jawaban badan hukum mana pun. (3) Satu baris per slip per jenis pajak: PPh 21 → `TaxType 1`, PPh 26 → `TaxType 5`, keduanya `Direction 1` (dipotong RS); jenis diambil dari `Article` pada hasil pajak snapshot slip, tidak ditebak dari kewarganegaraan. (4) Hanya slip dengan hasil pajak CALCULATED dan nominal > 0 yang menjadi baris; hasil lain (nol sah, tidak dikonfigurasi, galat) tidak dikirim sebagai baris. (5) Nominal dari snapshot slip yang sudah dibekukan, bukan dihitung ulang; `TaxBase`, `TaxRatePercent` dari snapshot bila tersimpan, bila tidak → kosong beralasan "belum dicatat modul sumber"; jumlah baris per run cocok dengan `TotalTax` run (selisih dilaporkan builder). (6) Tanggal pembukuan = tanggal pengesahan run; masa pajak = masa gaji run (`YYYY-MM`). (7) Bila run sudah `Reversed`, bukan dikirim sebagai baris Aktif; bentuk baris Dibatalkan/Pembalik ditetapkan bersama pemilik sebelum task ✅. (8) Butir kosong beralasan sesuai 14.6: status setor "setoran dicatat Finance"; nomor bukti potong "bukti potong belum dicatat Payroll"; butir 11 (tautan jurnal) "belum ada kejadian akuntansi"; DPP/tarif bila tak ada "belum dicatat modul sumber". (9) Penyamaran dilakukan di Payroll: orang perorangan "B**** S*******" (pegawai tidak pernah dikirim utuh), NPWP hanya empat digit terakhir (`••••••••••••4321`), tanpa NPWP → kosong "identitas pajak pihak belum tercatat". (10) Bulan tanpa run disahkan → `Available = true`, `Rows` kosong; galat tak terduga tidak ditelan menjadi daftar kosong; selesai dalam 30 detik dan menghormati `CancellationToken`; tidak menulis apa pun | Review diff; penelusuran data berangka: Payroll Run Juli 2027 yang disahkan dengan PPh 21 Rp 13.000.000 → baris per slip (contoh `PRL-DEC-49`/`54`); verifikasi kontrak terhadap Lampiran A 14.3–14.7; build | Sedang — (a) perlakuan run `Reversed` dan sumber tanggalnya belum diputuskan; (b) `TaxBase`/tarif belum tentu tersimpan di snapshot lama; (c) `PrlPayrollRun.LegalEntityId` boleh kosong; (d) kejadian akuntansi Payroll belum dijadwalkan (`A-PRL-PJK-01`), sehingga semua baris tampil di daftar "transaksi tanpa jurnal" Accounting sampai slice itu ada — pemilik: Yasmin | Kriteria 1–10 terbukti pada data uji; build lulus atas instruksi pemilik; laporan task ditulis |
+
+## Register status
+
+| Task | Status |
+|---|---|
+| `PAY-BE-28` | Belum dikerjakan. Menunggu `{ACC-LAMPIRAN-A}` (berkas interface belum masuk ke source Accounting; milik Accounting) dan `BE-FIN-156` [FIN] (urutan keputusan `PRL-DEC-54`) |
+
+## Traceability amandemen
+
+| Requirement | Decision | Desain | Kontrak | Task backend | Task frontend | Bukti | Status |
+|---|---|---|---|---|---|---|---|
+| — (belum terdaftar) | `PRL-DEC-49`, `PRL-DEC-54` | — | Lampiran A 14.1–14.7 | `PAY-BE-28` | — (tanpa layar) | Verifikasi kontrak; penelusuran data berangka | Belum dikerjakan |
+
+**Gap traceability.** Requirement `FR-PGJ` dan desain `PAY-DES-*` untuk antarmuka ini belum didaftarkan di blueprint;
+jejak dibuat lewat keputusan. Pendaftarannya milik amandemen blueprint Payroll dan tidak dikarang di sini. Kejadian
+akuntansi Payroll (tautan jurnal) sengaja belum punya kartu (`A-PRL-PJK-01`). Bukti backend dipetakan ke verifikasi,
+bukan test otomatis.
+
+## Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Task penulisan test otomatis backend | `TEST_POLICY.md` |
+| Migration atau tabel baru | Antarmuka hanya membaca (`PRL-DEC-54`) |
+| Kejadian akuntansi Payroll (tautan jurnal) | Belum dijadwalkan (`A-PRL-PJK-01`); butir 11 dikirim kosong beralasan |
+| Pencatatan nomor bukti potong | Menunggu impor Coretax; butir 10 dikirim kosong beralasan |
+| Pencatatan setoran pajak | Dicatat Finance (`BE-FIN-157`..`160`); Payroll tidak menyimpan setoran |
+| Layar atau endpoint HTTP baru | Antarmuka dipanggil Accounting di dalam proses, bukan lewat API |
