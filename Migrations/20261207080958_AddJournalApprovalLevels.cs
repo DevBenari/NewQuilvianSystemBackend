@@ -11,76 +11,6 @@ namespace QuilvianSystemBackend.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<Guid>(
-                name: "CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory",
-                type: "uuid",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "CompoundingEligibility",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(20)",
-                maxLength: 20,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "ItemSize",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(100)",
-                maxLength: 100,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "ItemSpecification",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(500)",
-                maxLength: 500,
-                nullable: true);
-
-            migrationBuilder.AddColumn<int>(
-                name: "MaxUsageCount",
-                schema: "public",
-                table: "MstDrug",
-                type: "integer",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "RepeatedUseProvision",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(500)",
-                maxLength: 500,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "ReuseType",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(20)",
-                maxLength: 20,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "SterilityStatus",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(20)",
-                maxLength: 20,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "UsageType",
-                schema: "public",
-                table: "MstDrug",
-                type: "character varying(20)",
-                maxLength: 20,
-                nullable: true);
-
             migrationBuilder.AddColumn<int>(
                 name: "ApprovalLevel",
                 schema: "public",
@@ -197,37 +127,6 @@ namespace QuilvianSystemBackend.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "MstCategoryType",
-                schema: "public",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    CategoryTypeCode = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    CategoryTypeName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
-                    CreateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    CreateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    UpdateDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    UpdateBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    DeleteDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DeleteBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    CancelDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    CancelBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    IsCancel = table.Column<bool>(type: "boolean", nullable: false),
-                    IsDelete = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MstCategoryType", x => x.Id);
-                });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MstDrugCategory_CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory",
-                column: "CategoryTypeId");
-
             migrationBuilder.CreateIndex(
                 name: "IX_AccJournalApproval_JournalId_ApprovalRound_ActionBy",
                 schema: "public",
@@ -270,40 +169,11 @@ namespace QuilvianSystemBackend.Migrations
                 columns: new[] { "LegalEntityId", "JournalTypeId", "StartAmount" },
                 unique: true,
                 filter: "\"IsDelete\" = false");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MstCategoryType_CategoryTypeCode",
-                schema: "public",
-                table: "MstCategoryType",
-                column: "CategoryTypeCode",
-                unique: true,
-                filter: "\"IsDelete\" = false");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MstCategoryType_IsActive_CategoryTypeName",
-                schema: "public",
-                table: "MstCategoryType",
-                columns: new[] { "IsActive", "CategoryTypeName" });
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_MstDrugCategory_MstCategoryType_CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory",
-                column: "CategoryTypeId",
-                principalSchema: "public",
-                principalTable: "MstCategoryType",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_MstDrugCategory_MstCategoryType_CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory");
-
             migrationBuilder.DropTable(
                 name: "AccJournalApprovalRound",
                 schema: "public");
@@ -311,15 +181,6 @@ namespace QuilvianSystemBackend.Migrations
             migrationBuilder.DropTable(
                 name: "AccJournalApprovalRule",
                 schema: "public");
-
-            migrationBuilder.DropTable(
-                name: "MstCategoryType",
-                schema: "public");
-
-            migrationBuilder.DropIndex(
-                name: "IX_MstDrugCategory_CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory");
 
             migrationBuilder.DropIndex(
                 name: "IX_AccJournalApproval_JournalId_ApprovalRound_ActionBy",
@@ -330,51 +191,6 @@ namespace QuilvianSystemBackend.Migrations
                 name: "IX_AccJournalApproval_JournalId_ApprovalRound_ApprovalLevel",
                 schema: "public",
                 table: "AccJournalApproval");
-
-            migrationBuilder.DropColumn(
-                name: "CategoryTypeId",
-                schema: "public",
-                table: "MstDrugCategory");
-
-            migrationBuilder.DropColumn(
-                name: "CompoundingEligibility",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "ItemSize",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "ItemSpecification",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "MaxUsageCount",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "RepeatedUseProvision",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "ReuseType",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "SterilityStatus",
-                schema: "public",
-                table: "MstDrug");
-
-            migrationBuilder.DropColumn(
-                name: "UsageType",
-                schema: "public",
-                table: "MstDrug");
 
             migrationBuilder.DropColumn(
                 name: "ApprovalLevel",
