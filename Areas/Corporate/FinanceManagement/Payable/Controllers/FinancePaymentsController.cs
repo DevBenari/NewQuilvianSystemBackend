@@ -39,7 +39,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Contro
 public sealed class FinancePaymentsController : ControllerBase
 {
     private readonly FinancePaymentService _service;
-    public FinancePaymentsController(FinancePaymentService service) => _service = service;
+    private readonly FinanceMedicalServiceTaxService _medicalServiceTaxService;
+    private readonly FinancePaymentTaxCorrectionService _taxCorrectionService;
+
+    public FinancePaymentsController(
+        FinancePaymentService service,
+        FinanceMedicalServiceTaxService medicalServiceTaxService,
+        FinancePaymentTaxCorrectionService taxCorrectionService)
+    {
+        _service = service;
+        _medicalServiceTaxService = medicalServiceTaxService;
+        _taxCorrectionService = taxCorrectionService;
+    }
 
     [HttpGet]
     [AccessAction("Read", "Read Payment", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -85,6 +96,36 @@ public sealed class FinancePaymentsController : ControllerBase
                 request.PaymentType, request.PayeeReferenceId, request.BankAccountId, request.PaymentMethod, request.Notes,
                 allocations, deductions, CurrentUserId(), cancellationToken);
             return StatusCode(201, ApiResponse<PaymentResponse>.Ok(MapPayment(payment), "Draft pembayaran berhasil disusun."));
+        }
+        catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
+    }
+
+    /// <summary>
+    /// Pratinjau PPh 21 jasa medis bukan pegawai untuk layar pembayaran (BE-FIN-152, FIN-API-1.14, FIN-DES-147). Dihitung mesin
+    /// pajak Payroll dari Kebijakan PPh yang berlaku; tidak menyimpan apa pun. Hak akses sama dengan menyusun pembayaran.
+    /// </summary>
+    [HttpPost("medical-service-tax-preview")]
+    [AccessAction("Create", "Create Payment", AccessType = AccessTypes.Create, SortOrder = 2)]
+    [AccessPermission("FinancePayment", "Create")]
+    [ProducesResponseType(typeof(ApiResponse<MedicalServiceTaxPreviewResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> PreviewMedicalServiceTax(
+        [FromBody] MedicalServiceTaxPreviewRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _medicalServiceTaxService.PreviewAsync(request, cancellationToken);
+            var message = result.Issues.Count == 0
+                ? "Pratinjau PPh 21 jasa medis berhasil dihitung."
+                : "PPh 21 jasa medis belum dapat dihitung; lihat daftar masalah.";
+            return Ok(ApiResponse<MedicalServiceTaxPreviewResponse>.Ok(result, message));
+        }
+        catch (MedicalServiceTaxException exception)
+        {
+            // FIN-VAL-319/320: kode dikirim di errors.code (pola Fail(422, pesan, new { code })).
+            return UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message, new { code = exception.Code }));
         }
         catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
     }
@@ -221,8 +262,45 @@ public sealed class FinancePaymentsController : ControllerBase
     private static List<PaymentAllocationRequest> MapAllocationRequests(List<PaymentAllocationRequestDto> dtos) =>
         (dtos ?? []).Select(a => new PaymentAllocationRequest(a.PayableType, a.PayableId, a.Amount)).ToList();
 
+    /// <summary>
+    /// Koreksi Potongan Pajak pada pembayaran yang sudah dibayar (BE-FIN-155, FIN-DES-149, FIN-DEC-297). Menambah baris pembalik
+    /// dan pengganti bermasa pajak asal; transfer bersih dan sisa utang tidak berubah. Kode: 200; 400 isian tidak sah; 403; 404;
+    /// 409 sudah dikoreksi atau data berubah; 422 pembayaran belum PAID, baris bukan pajak, atau data pajak penerima tidak ada.
+    /// </summary>
+    [HttpPost("{id:guid}/tax-deductions/{deductionId:guid}/correction")]
+    [AccessAction("CorrectTax", "Correct Payment Tax", AccessType = AccessTypes.Update, SortOrder = 11)]
+    [AccessPermission("FinancePayment", "CorrectTax")]
+    [ProducesResponseType(typeof(ApiResponse<PaymentTaxCorrectionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CorrectTaxDeduction(
+        Guid id, Guid deductionId, [FromBody] PaymentTaxCorrectionRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _taxCorrectionService.CorrectAsync(id, deductionId, request, CurrentUserId(), cancellationToken);
+            var payment = await _service.GetByIdAsync(id, cancellationToken)
+                ?? throw new KeyNotFoundException("Pembayaran tidak ditemukan.");
+            var returnDeposits = await _service.GetReturnDepositsByPaymentIdAsync(id, cancellationToken);
+            var response = new PaymentTaxCorrectionResponse
+            {
+                Payment = Map(payment, returnDeposits),
+                OriginalDeductionId = result.OriginalDeductionId,
+                ReversalDeductionId = result.ReversalDeductionId,
+                ReplacementDeductionId = result.ReplacementDeductionId,
+                DifferenceAmount = result.DifferenceAmount
+            };
+            return Ok(ApiResponse<PaymentTaxCorrectionResponse>.Ok(response, "Koreksi potongan pajak berhasil dicatat."));
+        }
+        catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
+    }
+
     private static List<PaymentDeductionRequest>? MapDeductionRequests(List<PaymentDeductionRequestDto>? dtos) =>
-        dtos is null ? null : dtos.Select(d => new PaymentDeductionRequest(d.DeductionType, d.Direction, d.Amount, d.Reason, d.ReferenceNumber)).ToList();
+        dtos is null ? null : dtos.Select(d => new PaymentDeductionRequest(
+            d.DeductionType, d.Direction, d.Amount, d.Reason, d.ReferenceNumber,
+            d.TaxableGrossAmount, d.TaxBaseAmount, d.TaxRatePercent, d.IsSystemCalculated == true)).ToList();
 
     private static PaymentResponse MapPayment(FinPayment payment) => new()
     {
@@ -296,7 +374,18 @@ public sealed class FinancePaymentsController : ControllerBase
                 Direction = d.Direction,
                 Amount = d.Amount,
                 Reason = d.Reason,
-                ReferenceNumber = d.ReferenceNumber
+                ReferenceNumber = d.ReferenceNumber,
+                TaxableGrossAmount = d.TaxableGrossAmount,
+                TaxBaseAmount = d.TaxBaseAmount,
+                TaxRatePercent = d.TaxRatePercent,
+                TaxPolicyVersion = d.TaxPolicyVersion,
+                IsSystemCalculated = d.IsSystemCalculated,
+                IsReversal = d.IsReversal,
+                ReversalOfDeductionId = d.ReversalOfDeductionId,
+                TaxPeriodYear = d.TaxPeriodYear,
+                TaxPeriodMonth = d.TaxPeriodMonth,
+                CorrectionReason = d.CorrectionReason,
+                IsCorrected = payment.Deductions.Any(r => !r.IsDelete && r.ReversalOfDeductionId == d.Id)
             }).ToList(),
             ReturnDeposits = returnDeposits ?? []
         };
@@ -304,6 +393,9 @@ public sealed class FinancePaymentsController : ControllerBase
 
     private IActionResult Failure(Exception exception) => exception switch
     {
+        // BE-FIN-154 (FIN-VAL-319/320, JM-UAT-05): data pajak penerima/kebijakan PPh tidak ada → 422 berkode errors.code.
+        MedicalServiceTaxException taxException => UnprocessableEntity(
+            ApiResponse<object>.Fail(422, taxException.Message, new { code = taxException.Code })),
         KeyNotFoundException => NotFound(ApiResponse<object>.Fail(404, exception.Message)),
         PaymentForbiddenException => StatusCode(403, ApiResponse<object>.Fail(403, exception.Message)),
         PaymentConflictException or PurchasingConflictException => Conflict(ApiResponse<object>.Fail(409, exception.Message)),
@@ -313,7 +405,8 @@ public sealed class FinancePaymentsController : ControllerBase
     };
 
     private static bool IsHandled(Exception exception) => exception is
-        KeyNotFoundException
+        MedicalServiceTaxException
+        or KeyNotFoundException
         or PaymentForbiddenException
         or PaymentConflictException or PurchasingConflictException
         or PaymentValidationException or PurchasingValidationException

@@ -436,6 +436,10 @@ try
     // BE-FIN-094: pola Configure<T> sama persis dengan LeavePayrollIntegrationOptions (HR).
     builder.Services.Configure<FinanceReceivablePayrollSyncOptions>(
         builder.Configuration.GetSection("Finance:ReceivablePayrollSync"));
+    // BE-FIN-150 (FIN-DES-144): saklar intake utang jasa medis. Didaftarkan di luar blok worker karena
+    // GET /medical-service-payables/intake-status (proses Web) juga membaca nilai Enabled. Bawaan MATI.
+    builder.Services.Configure<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Services.FinanceMedicalServicePayableIntakeOptions>(
+        builder.Configuration.GetSection(QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Services.FinanceMedicalServicePayableIntakeOptions.SectionName));
     // BE-FIN-095: FinanceSubledgerMovementService dibutuhkan FinanceReceivablePayrollSyncService
     // (mutasi POTONGAN-GAJI) — juga belum terdaftar sebelum task ini, temuan yang sama dengan BE-FIN-093 §3.A.
     builder.Services.AddScoped<FinanceSubledgerMovementService>();
@@ -1045,7 +1049,14 @@ try
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
     builder.Services.AddScoped<CategoryTypeService>();
+    // Barang medis & barang umum: tabel terpisah dari obat (permintaan analis 2026-12-04).
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItem>>();
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItem>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItemCategory>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItemCategory>>();
     builder.Services.AddScoped<ManufacturerService>();
+    // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
+    builder.Services.AddScoped<UnitCostTariffService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();
@@ -1931,6 +1942,7 @@ try
     builder.Services.AddScoped<MedicalFeeSharingRuleMatcher>();
     builder.Services.AddScoped<MedicalFeeServiceSourceAdapter>();
     builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
+    builder.Services.AddScoped<MedicalFeePaymentRouteResolver>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
@@ -2020,6 +2032,9 @@ try
         builder.Services.Configure<FinanceEmployeeBenefitArIntakeSchedulerOptions>(
             builder.Configuration.GetSection("Finance:EmployeeBenefitArIntakeScheduler"));
         builder.Services.AddHostedService<FinanceEmployeeBenefitArIntakeSchedulerHostedService>();
+        // BE-FIN-150 (FIN-DES-144): worker intake utang jasa medis. Dibangun MATI (Finance:MedicalServicePayableIntake:Enabled
+        // = false). Nyalakan hanya SESUDAH pengalihan penyerahan lama Medical Fee (MDF-DES-026, BE-MDF-024) di lingkungan itu.
+        builder.Services.AddHostedService<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Services.FinanceMedicalServicePayableIntakeWorker>();
         builder.Services.AddHostedService<LeaveAccrualSchedulerHostedService>();
         builder.Services.AddHostedService<LeaveCarryForwardSchedulerHostedService>();
         builder.Services.AddHostedService<LeaveExecutionSchedulerHostedService>();

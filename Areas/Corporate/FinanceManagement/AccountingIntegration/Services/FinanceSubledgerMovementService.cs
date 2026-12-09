@@ -9,7 +9,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.AccountingInte
 /// <summary>
 /// Layanan terpusat satu-satunya penulis buku mutasi subledger Finance (FIN-DES-079, FIN-DEC-123).
 /// Mencakup mutasi piutang (FinReceivableMovement), utang supplier (FinSupplierPayableMovement),
-/// dan kas (FinCashMovement).
+/// utang jasa tenaga medis (FinMedicalServicePayableMovement, BE-FIN-150), dan kas (FinCashMovement).
 ///
 /// Service ini MUST NOT membuka, commit, atau rollback transaksi sendiri — pemanggil WAJIB
 /// sudah berada di dalam transaksi database aktif dan memegang advisory lock agregatnya.
@@ -203,6 +203,89 @@ public sealed class FinanceSubledgerMovementService
         };
 
         _dbContext.FinSupplierPayableMovements.Add(movement);
+        return Task.FromResult(movement);
+    }
+
+    /// <summary>
+    /// Mencatat satu baris mutasi utang jasa tenaga medis (FinMedicalServicePayableMovement) — BE-FIN-150,
+    /// FIN-DES-145, FIN-VAL-329/330. Berbeda dengan utang supplier, <paramref name="amount"/> SELALU positif dan
+    /// arahnya ditentukan jenis mutasi: PENGAKUAN menambah saldo, PEMBAYARAN-DOKUMEN mengurangi saldo,
+    /// PENYESUAIAN mengikuti <paramref name="increasesBalance"/> (data-dictionary.md X.1).
+    /// Invariant: BalanceAfter MUST sama dengan payable.OutstandingAmount saat ini (pola FIN-VAL-167).
+    /// Pemanggil WAJIB sudah berada di dalam transaksi aktif dan memegang advisory lock utangnya (FIN-VAL-166).
+    /// </summary>
+    public Task<FinMedicalServicePayableMovement> RecordMedicalServicePayableMovementAsync(
+        FinMedicalServicePayable payable,
+        string movementType,
+        decimal amount,
+        decimal balanceBefore,
+        DateTimeOffset occurredAt,
+        Guid actorUserId,
+        Guid correlationId,
+        Guid causationId,
+        bool increasesBalance = false,
+        DateOnly? businessDateOverride = null,
+        Guid? paymentId = null,
+        Guid? paymentAllocationId = null,
+        string? referenceNumber = null,
+        string? notes = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(payable);
+
+        // FIN-VAL-166: Pemanggil wajib sudah berada di dalam transaksi aktif (dan memegang advisory lock)
+        if (_dbContext.Database.CurrentTransaction is null)
+        {
+            throw new FinanceSubledgerException("Perubahan saldo sedang diproses. Coba lagi beberapa saat.", 409);
+        }
+
+        // FIN-VAL-330: nilai mutasi selalu positif
+        if (amount <= 0)
+            throw new ArgumentException("Nilai mutasi utang jasa medis harus lebih dari nol.", nameof(amount));
+
+        var direction = movementType switch
+        {
+            FinMedicalServicePayableMovementTypes.Pengakuan => 1m,
+            FinMedicalServicePayableMovementTypes.PembayaranDokumen => -1m,
+            FinMedicalServicePayableMovementTypes.Penyesuaian => increasesBalance ? 1m : -1m,
+            _ => throw new ArgumentException($"Jenis mutasi utang jasa medis '{movementType}' tidak dikenal.", nameof(movementType))
+        };
+
+        // Kamus data X.1: pembayaran wajib menunjuk pembayaran dan alokasinya
+        if (movementType == FinMedicalServicePayableMovementTypes.PembayaranDokumen && (!paymentId.HasValue || !paymentAllocationId.HasValue))
+            throw new ArgumentException("Mutasi pembayaran utang jasa medis wajib menunjuk pembayaran dan alokasinya.", nameof(paymentId));
+
+        var balanceAfter = balanceBefore + (direction * amount);
+
+        // FIN-VAL-330: saldo tidak negatif
+        if (balanceBefore < 0 || balanceAfter < 0)
+            throw new InvalidOperationException("Saldo buku mutasi utang jasa medis tidak boleh negatif. Hubungi pengelola sistem.");
+
+        // Pola FIN-VAL-167: BalanceAfter baris terakhir harus sama dengan sisa utang agregatnya
+        if (payable.OutstandingAmount != balanceAfter)
+            throw new InvalidOperationException("Saldo buku mutasi tidak cocok dengan sisa utang jasa medis. Hubungi pengelola sistem.");
+
+        var movement = new FinMedicalServicePayableMovement
+        {
+            Id = Guid.NewGuid(),
+            MedicalServicePayableId = payable.Id,
+            MovementType = movementType,
+            Amount = amount,
+            BalanceBefore = balanceBefore,
+            BalanceAfter = balanceAfter,
+            BusinessDate = businessDateOverride ?? FinanceBusinessDate.ToDateOnly(occurredAt),
+            OccurredAt = occurredAt,
+            PaymentId = paymentId,
+            PaymentAllocationId = paymentAllocationId,
+            ReferenceNumber = referenceNumber,
+            Notes = notes,
+            CorrelationId = correlationId,
+            CausationId = causationId,
+            CreateDateTime = DateTime.UtcNow,
+            CreateBy = actorUserId
+        };
+
+        _dbContext.FinMedicalServicePayableMovements.Add(movement);
         return Task.FromResult(movement);
     }
 

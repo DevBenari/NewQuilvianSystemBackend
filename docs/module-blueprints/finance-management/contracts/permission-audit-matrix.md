@@ -1476,3 +1476,20 @@ tidak ditimpa. Konflik mencatat siapa dan kapan menyelesaikan. Snapshot konversi
 
 **Kolom sensitif.** `FinPurchasingInboundMessage.PayloadJson` dan `FinPurchasingExternalCancellation.CancelledBy` dapat
 memuat identitas pegawai BLM; **MUST NOT** masuk custom logger. Tidak ada data pasien.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Resource : Action | Status | Dipakai untuk | Peran yang lazim | Audit |
+|---|---|---|---|---|
+| `FinanceMedicalServicePayable : Read` | **Baru** | Daftar, detail, status intake | Staf AP, Supervisor/Manajer Finance | — |
+| `FinanceMedicalServicePayable : Intake` | **Baru** | Ambil Penyerahan | Staf AP | `FinanceMedicalServicePayable.Intake`: jumlah diterima/gagal, pelaku |
+| `FinancePayment : CorrectTax` | **Baru** | Koreksi Potongan Pajak | Supervisor/Manajer Finance | `FinancePayment.TaxCorrected`: id pembayaran, id baris asli, selisih, alasan, pelaku (tanpa nama penerima) |
+| `FinancePayment : Create/Update/Submit/Approve/MarkPaid` | Sudah ada | Pembayaran `MEDICAL_SERVICE` | Tidak berubah | Tidak berubah |
+
+Resource baru wajib didaftarkan di registry resource dan menu (pola `FIN-DEC-078`/`079`).
+`TaxCalculationJson` dan nominal per penerima tidak ditulis ke custom logger.

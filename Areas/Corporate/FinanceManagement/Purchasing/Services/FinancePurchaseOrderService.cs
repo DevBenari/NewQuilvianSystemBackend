@@ -12,25 +12,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Purchasing.Ser
 
 /// <summary>
 /// Layanan Purchase Order (BE-FIN-032, FIN-DES-037, FIN-DEC-050, 02-backend-architecture.md
-/// §C.1). Pola maker-checker dan struktur method meniru FinancePaymentService (BE-FIN-020)
-/// persis — lihat PurchasingExceptions.cs untuk alasan keluarga exception dipakai bersama
+/// §C.1). Lihat PurchasingExceptions.cs untuk alasan keluarga exception dipakai bersama
 /// dengan FinanceGoodsReceiptService.
+///
+/// TANPA PERSETUJUAN (keputusan pemilik 3 Desember 2026): sumber PO adalah BLM dan persetujuannya terjadi di
+/// BLM, sehingga Quilvian tidak lagi punya alur Ajukan/Setujui/Tolak. PO yang dibuat di Quilvian (jalur
+/// transisi sampai pengolah kiriman BLM dibangun) langsung berstatus APPROVED dan siap menerima barang.
+/// Status DRAFT, PENDING_APPROVAL, dan REJECTED hanya tersisa pada data lama.
 /// </summary>
 public sealed class FinancePurchaseOrderService
 {
     private const string LogCategory = "Corporate.FinanceManagement.Purchasing";
     private readonly ApplicationDbContext _dbContext;
     private readonly LoggerService _loggerService;
-    private readonly FinanceApprovalAuthorizationService _approvalAuthorizationService;
 
     public FinancePurchaseOrderService(
         ApplicationDbContext dbContext,
-        LoggerService loggerService,
-        FinanceApprovalAuthorizationService approvalAuthorizationService)
+        LoggerService loggerService)
     {
         _dbContext = dbContext;
         _loggerService = loggerService;
-        _approvalAuthorizationService = approvalAuthorizationService;
     }
 
     // ------------------------------------------------------------------------------------
@@ -110,7 +111,10 @@ public sealed class FinancePurchaseOrderService
     }
 
     // ------------------------------------------------------------------------------------
-    // 2. Pembuatan Draft PO (FIN-VAL-100, state-transition-matrix.md §B.1)
+    // 2. Pembuatan PO (FIN-VAL-100) — langsung APPROVED, tanpa alur persetujuan di Quilvian.
+    //    ApprovalTier tetap diisi resolver hanya karena kolomnya wajib (NOT NULL + check
+    //    constraint TIER_1/TIER_2/EXTERNAL); nilainya informatif dan tidak dipakai menyetujui apa pun.
+    //    ApprovedAt/ApprovedByUserId sengaja kosong: tidak ada persetujuan yang terjadi di Quilvian.
     // ------------------------------------------------------------------------------------
 
     public async Task<FinPurchaseOrder> CreateAsync(
@@ -136,7 +140,7 @@ public sealed class FinancePurchaseOrderService
             Id = Guid.NewGuid(),
             PONumber = GeneratePoNumber(),
             SupplierId = supplierId,
-            Status = FinPurchaseOrderStatuses.Draft,
+            Status = FinPurchaseOrderStatuses.Approved,
             TotalAmount = totalAmount,
             ApprovalTier = FinanceApprovalTierResolver.Resolve(totalAmount),
             RequestedByUserId = actorUserId,
@@ -158,7 +162,8 @@ public sealed class FinancePurchaseOrderService
     }
 
     // ------------------------------------------------------------------------------------
-    // 3. Perubahan Rincian PO (DRAFT saja) — pola replace-wholesale FinancePaymentService
+    // 3. Perubahan Rincian PO (DRAFT saja) — pola replace-wholesale FinancePaymentService.
+    //    PO baru tidak pernah DRAFT lagi, jadi ini hanya berlaku untuk PO DRAFT dari data lama.
     // ------------------------------------------------------------------------------------
 
     public async Task<FinPurchaseOrder> UpdateAsync(
@@ -207,139 +212,12 @@ public sealed class FinancePurchaseOrderService
     }
 
     // ------------------------------------------------------------------------------------
-    // 4. Pengajuan (DRAFT -> PENDING_APPROVAL) — ApprovalTier dihitung ulang di sini
-    //    persis sesuai state-transition-matrix.md §B.1 ("Ajukan ... ApprovalTier dihitung
-    //    dari TotalAmount"), terlepas dari nilai yang sudah dihitung saat Create/Update.
-    // ------------------------------------------------------------------------------------
-
-    public async Task<FinPurchaseOrder> SubmitAsync(
-        Guid purchaseOrderId,
-        Guid expectedRowVersion,
-        Guid actorUserId,
-        CancellationToken cancellationToken)
-    {
-        var purchaseOrder = await _dbContext.FinPurchaseOrders
-            .SingleOrDefaultAsync(x => x.Id == purchaseOrderId && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException("Purchase Order tidak ditemukan.");
-
-        EnsureCurrent(purchaseOrder.RowVersion, expectedRowVersion);
-
-        if (purchaseOrder.Status != FinPurchaseOrderStatuses.Draft)
-            throw new PurchasingValidationException($"Hanya PO berstatus DRAFT yang dapat diajukan. Status saat ini: {purchaseOrder.Status}.");
-
-        purchaseOrder.ApprovalTier = FinanceApprovalTierResolver.Resolve(purchaseOrder.TotalAmount);
-        purchaseOrder.Status = FinPurchaseOrderStatuses.PendingApproval;
-        purchaseOrder.UpdateDateTime = DateTime.UtcNow;
-        purchaseOrder.UpdateBy = actorUserId;
-        purchaseOrder.RowVersion = Guid.NewGuid();
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw Stale(ex);
-        }
-
-        await AuditAsync("Submit", purchaseOrder.Id, actorUserId);
-        return purchaseOrder;
-    }
-
-    // ------------------------------------------------------------------------------------
-    // 5. Persetujuan (PENDING_APPROVAL -> APPROVED) — FIN-VAL-101 (422, self-approval),
-    //    FIN-VAL-102 (403, jenjang nominal)
-    // ------------------------------------------------------------------------------------
-
-    public async Task<FinPurchaseOrder> ApproveAsync(
-        Guid purchaseOrderId,
-        Guid expectedRowVersion,
-        Guid actorUserId,
-        CancellationToken cancellationToken)
-    {
-        var purchaseOrder = await _dbContext.FinPurchaseOrders
-            .SingleOrDefaultAsync(x => x.Id == purchaseOrderId && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException("Purchase Order tidak ditemukan.");
-
-        EnsureCurrent(purchaseOrder.RowVersion, expectedRowVersion);
-
-        if (purchaseOrder.Status != FinPurchaseOrderStatuses.PendingApproval)
-            throw new PurchasingValidationException($"Hanya PO berstatus PENDING_APPROVAL yang dapat disetujui. Status saat ini: {purchaseOrder.Status}.");
-
-        // FIN-VAL-101: pengaju tidak boleh menyetujui PO permohonannya sendiri.
-        if (actorUserId == purchaseOrder.RequestedByUserId)
-            throw new PurchasingValidationException("Pengaju tidak boleh menyetujui Purchase Order permohonannya sendiri.");
-
-        // FIN-VAL-102: penyetuju harus sesuai jenjang nominal (ambang Rp 50.000.000, FIN-DEC-052).
-        var canApprove = await _approvalAuthorizationService.CanApproveAsync(actorUserId, purchaseOrder.ApprovalTier, cancellationToken);
-        if (!canApprove)
-            throw new PurchasingForbiddenException("Nominal Purchase Order ini memerlukan persetujuan Manajer Finance.");
-
-        purchaseOrder.Status = FinPurchaseOrderStatuses.Approved;
-        purchaseOrder.ApprovedByUserId = actorUserId;
-        purchaseOrder.ApprovedAt = DateTimeOffset.UtcNow;
-        purchaseOrder.UpdateDateTime = DateTime.UtcNow;
-        purchaseOrder.UpdateBy = actorUserId;
-        purchaseOrder.RowVersion = Guid.NewGuid();
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw Stale(ex);
-        }
-
-        await AuditAsync("Approve", purchaseOrder.Id, actorUserId);
-        return purchaseOrder;
-    }
-
-    // ------------------------------------------------------------------------------------
-    // 6. Penolakan (PENDING_APPROVAL -> REJECTED)
-    // ------------------------------------------------------------------------------------
-
-    public async Task<FinPurchaseOrder> RejectAsync(
-        Guid purchaseOrderId,
-        Guid expectedRowVersion,
-        string rejectionReason,
-        Guid actorUserId,
-        CancellationToken cancellationToken)
-    {
-        var purchaseOrder = await _dbContext.FinPurchaseOrders
-            .SingleOrDefaultAsync(x => x.Id == purchaseOrderId && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException("Purchase Order tidak ditemukan.");
-
-        EnsureCurrent(purchaseOrder.RowVersion, expectedRowVersion);
-
-        if (purchaseOrder.Status != FinPurchaseOrderStatuses.PendingApproval)
-            throw new PurchasingValidationException($"Hanya PO berstatus PENDING_APPROVAL yang dapat ditolak. Status saat ini: {purchaseOrder.Status}.");
-
-        var reason = ValidateText(rejectionReason, "Alasan penolakan", maxLength: 500);
-
-        purchaseOrder.Status = FinPurchaseOrderStatuses.Rejected;
-        purchaseOrder.ApprovedByUserId = actorUserId;
-        purchaseOrder.ApprovedAt = DateTimeOffset.UtcNow;
-        purchaseOrder.UpdateDateTime = DateTime.UtcNow;
-        purchaseOrder.UpdateBy = actorUserId;
-        purchaseOrder.RowVersion = Guid.NewGuid();
-        _ = reason; // FinPurchaseOrder tidak punya kolom RejectionReason pada bentuk BE-FIN-029 — dicatat lewat audit log saja (lihat KNOWN ISSUES laporan).
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw Stale(ex);
-        }
-
-        await AuditAsync("Reject", purchaseOrder.Id, actorUserId, new { Reason = reason });
-        return purchaseOrder;
-    }
-
-    // ------------------------------------------------------------------------------------
-    // 7. Pembatalan (DRAFT/PENDING_APPROVAL -> CANCELLED) — FIN-VAL-103
+    // 4. Pembatalan (APPROVED tanpa penerimaan barang -> CANCELLED) — FIN-VAL-103
+    //    Karena PO kini langsung APPROVED, pembatalan PO yang belum menerima barang adalah satu-
+    //    satunya jalan mengoreksi PO yang salah. DRAFT/PENDING_APPROVAL tetap boleh dibatalkan
+    //    supaya data lama dari alur persetujuan yang sudah dihapus tidak tertahan.
+    //    Kunci PO yang sama dengan pencatatan GR dipakai: PO APPROVED dapat menerima barang, sehingga tanpa
+    //    kunci, GR yang dicatat bersamaan dapat menyelinap di antara pemeriksaan "belum ada GR" dan pembatalan.
     // ------------------------------------------------------------------------------------
 
     public async Task<FinPurchaseOrder> CancelAsync(
@@ -348,46 +226,62 @@ public sealed class FinancePurchaseOrderService
         Guid actorUserId,
         CancellationToken cancellationToken)
     {
-        var purchaseOrder = await _dbContext.FinPurchaseOrders
-            .SingleOrDefaultAsync(x => x.Id == purchaseOrderId && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException("Purchase Order tidak ditemukan.");
-
-        EnsureCurrent(purchaseOrder.RowVersion, expectedRowVersion);
-
-        if (purchaseOrder.Status is not (FinPurchaseOrderStatuses.Draft or FinPurchaseOrderStatuses.PendingApproval))
-            throw new PurchasingValidationException($"PO berstatus {purchaseOrder.Status} tidak dapat dibatalkan.");
-
-        // FIN-VAL-103: PO yang sudah ada penerimaan barang tidak boleh dibatalkan. Secara alur
-        // normal GR hanya tercatat setelah APPROVED, sehingga baris ini murni pengaman berlapis
-        // (defense-in-depth) — bukan jalur yang seharusnya pernah tercapai.
-        var hasGoodsReceipt = await _dbContext.FinGoodsReceipts
-            .AnyAsync(x => x.PurchaseOrderId == purchaseOrderId && !x.IsDelete, cancellationToken);
-        if (hasGoodsReceipt)
-            throw new PurchasingValidationException("Purchase Order ini sudah memiliki penerimaan barang dan tidak dapat dibatalkan.");
-
-        purchaseOrder.Status = FinPurchaseOrderStatuses.Cancelled;
-        purchaseOrder.UpdateDateTime = DateTime.UtcNow;
-        purchaseOrder.UpdateBy = actorUserId;
-        purchaseOrder.CancelDateTime = DateTime.UtcNow;
-        purchaseOrder.CancelBy = actorUserId;
-        purchaseOrder.IsCancel = true;
-        purchaseOrder.RowVersion = Guid.NewGuid();
-
+        IDbContextTransaction? transaction = null;
         try
         {
+            transaction = await BeginTransactionAsync(cancellationToken);
+            await AcquireLockAsync($"FIN_PURCHASE_ORDER_{purchaseOrderId}", cancellationToken);
+
+            var purchaseOrder = await _dbContext.FinPurchaseOrders
+                .SingleOrDefaultAsync(x => x.Id == purchaseOrderId && !x.IsDelete, cancellationToken)
+                ?? throw new KeyNotFoundException("Purchase Order tidak ditemukan.");
+
+            EnsureCurrent(purchaseOrder.RowVersion, expectedRowVersion);
+
+            if (purchaseOrder.Status is not (FinPurchaseOrderStatuses.Approved
+                or FinPurchaseOrderStatuses.Draft
+                or FinPurchaseOrderStatuses.PendingApproval))
+                throw new PurchasingValidationException($"PO berstatus {purchaseOrder.Status} tidak dapat dibatalkan.");
+
+            // FIN-VAL-103: PO yang sudah ada penerimaan barang tidak boleh dibatalkan. Kini pengaman UTAMA:
+            // PO APPROVED dapat menerima barang, jadi hanya PO yang belum punya penerimaan apa pun yang dibatalkan.
+            var hasGoodsReceipt = await _dbContext.FinGoodsReceipts
+                .AnyAsync(x => x.PurchaseOrderId == purchaseOrderId && !x.IsDelete, cancellationToken);
+            if (hasGoodsReceipt)
+                throw new PurchasingValidationException("Purchase Order ini sudah memiliki penerimaan barang dan tidak dapat dibatalkan.");
+
+            purchaseOrder.Status = FinPurchaseOrderStatuses.Cancelled;
+            purchaseOrder.UpdateDateTime = DateTime.UtcNow;
+            purchaseOrder.UpdateBy = actorUserId;
+            purchaseOrder.CancelDateTime = DateTime.UtcNow;
+            purchaseOrder.CancelBy = actorUserId;
+            purchaseOrder.IsCancel = true;
+            purchaseOrder.RowVersion = Guid.NewGuid();
+
             await _dbContext.SaveChangesAsync(cancellationToken);
+            await CommitAsync(transaction, cancellationToken);
+
+            await AuditAsync("Cancel", purchaseOrder.Id, actorUserId);
+            return purchaseOrder;
         }
         catch (DbUpdateConcurrencyException ex)
         {
+            await RollbackAsync(transaction);
             throw Stale(ex);
         }
-
-        await AuditAsync("Cancel", purchaseOrder.Id, actorUserId);
-        return purchaseOrder;
+        catch
+        {
+            await RollbackAsync(transaction);
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null) await transaction.DisposeAsync();
+        }
     }
 
     // ------------------------------------------------------------------------------------
-    // 8. Penutupan administratif (FULLY_RECEIVED -> CLOSED) — state-transition-matrix.md §B.1.
+    // 5. Penutupan administratif (FULLY_RECEIVED -> CLOSED) — state-transition-matrix.md §B.1.
     //    Bukan pelunasan: tidak ada pembayaran, saldo utang, atau dokumen lain yang disentuh.
     //    Kunci PO yang sama dengan GR/Tukar Faktur dipakai supaya penerimaan atau Tukar Faktur
     //    baru tidak menyelinap di antara penilaian dan perubahan status.

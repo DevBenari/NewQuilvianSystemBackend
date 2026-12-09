@@ -19,12 +19,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Purchasing.Con
 ///
 /// `GET /` (daftar berpaging) ditambahkan menyusul (penyelesaian `BE-FIN-032`, lihat laporan
 /// task) — gap yang sebelumnya sama seperti `FinancePaymentsController`.
+///
+/// Endpoint Ajukan/Setujui/Tolak (`/submit`, `/approve`, `/reject`) beserta aksi izin `Submit` dan `Approve`
+/// DIHAPUS (keputusan pemilik 3 Desember 2026): persetujuan PO terjadi di BLM, PO yang dibuat di Quilvian
+/// langsung berstatus APPROVED.
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/v1/corporate/finance-management/purchasing/purchase-orders")]
 [AccessController("CORPORATE_FINANCE_MANAGEMENT_PURCHASE_ORDER", "Corporate Finance Management Purchase Order", "Purchase Order",
-    AreaName = "Corporate", ControllerName = "PurchaseOrder", Description = "Purchase Order Finance — pencatatan dan persetujuan berjenjang", SortOrder = 42)]
+    AreaName = "Corporate", ControllerName = "PurchaseOrder", Description = "Purchase Order — pencatatan pesanan pembelian dan penerimaan barang (tanpa persetujuan; PO bersumber BLM)", SortOrder = 42)]
 [Tags("Corporate / Finance Management / Purchasing / Purchase Order")]
 public sealed class FinancePurchaseOrdersController : ControllerBase
 {
@@ -99,7 +103,7 @@ public sealed class FinancePurchaseOrdersController : ControllerBase
         {
             var items = MapItemRequests(request.Items);
             var purchaseOrder = await _service.CreateAsync(request.SupplierId, items, CurrentUserId(), cancellationToken);
-            var response = ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil disusun.");
+            var response = ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil dibuat dan siap menerima barang.");
             await _idempotency.SaveAsync(idempotencyKey, FinPurchasingIdempotencyEntityTypes.PurchaseOrder,
                 FinPurchasingIdempotencyActions.Create, purchaseOrder.Id, 201, response, cancellationToken);
             return StatusCode(201, response);
@@ -117,61 +121,6 @@ public sealed class FinancePurchaseOrdersController : ControllerBase
             var items = MapItemRequests(request.Items);
             var purchaseOrder = await _service.UpdateAsync(id, request.ExpectedRowVersion, items, CurrentUserId(), cancellationToken);
             return Ok(ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil diperbarui."));
-        }
-        catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
-    }
-
-    [HttpPost("{id:guid}/submit")]
-    [AccessAction("Submit", "Submit Purchase Order", AccessType = AccessTypes.Update, SortOrder = 4)]
-    [AccessPermission("FinancePurchaseOrder", "Submit")]
-    public async Task<IActionResult> Submit(
-        [FromHeader(Name = "Idempotency-Key")] Guid idempotencyKey,
-        Guid id, [FromBody] PurchaseOrderRowVersionRequest request, CancellationToken cancellationToken)
-    {
-        var replay = await _idempotency.TryReplayAsync(idempotencyKey, FinPurchasingIdempotencyEntityTypes.PurchaseOrder, FinPurchasingIdempotencyActions.Submit, id, cancellationToken);
-        if (replay is not null) return Replay(replay);
-
-        try
-        {
-            var purchaseOrder = await _service.SubmitAsync(id, request.ExpectedRowVersion, CurrentUserId(), cancellationToken);
-            var response = ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil diajukan.");
-            await _idempotency.SaveAsync(idempotencyKey, FinPurchasingIdempotencyEntityTypes.PurchaseOrder,
-                FinPurchasingIdempotencyActions.Submit, purchaseOrder.Id, 200, response, cancellationToken);
-            return Ok(response);
-        }
-        catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
-    }
-
-    [HttpPost("{id:guid}/approve")]
-    [AccessAction("Approve", "Approve Purchase Order", AccessType = AccessTypes.Update, SortOrder = 5)]
-    [AccessPermission("FinancePurchaseOrder", "Approve")]
-    public async Task<IActionResult> Approve(
-        [FromHeader(Name = "Idempotency-Key")] Guid idempotencyKey,
-        Guid id, [FromBody] PurchaseOrderRowVersionRequest request, CancellationToken cancellationToken)
-    {
-        var replay = await _idempotency.TryReplayAsync(idempotencyKey, FinPurchasingIdempotencyEntityTypes.PurchaseOrder, FinPurchasingIdempotencyActions.Approve, id, cancellationToken);
-        if (replay is not null) return Replay(replay);
-
-        try
-        {
-            var purchaseOrder = await _service.ApproveAsync(id, request.ExpectedRowVersion, CurrentUserId(), cancellationToken);
-            var response = ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil disetujui.");
-            await _idempotency.SaveAsync(idempotencyKey, FinPurchasingIdempotencyEntityTypes.PurchaseOrder,
-                FinPurchasingIdempotencyActions.Approve, purchaseOrder.Id, 200, response, cancellationToken);
-            return Ok(response);
-        }
-        catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
-    }
-
-    [HttpPost("{id:guid}/reject")]
-    [AccessAction("Approve", "Approve Purchase Order", AccessType = AccessTypes.Update, SortOrder = 5)]
-    [AccessPermission("FinancePurchaseOrder", "Approve")]
-    public async Task<IActionResult> Reject(Guid id, [FromBody] RejectPurchaseOrderRequest request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var purchaseOrder = await _service.RejectAsync(id, request.ExpectedRowVersion, request.RejectionReason, CurrentUserId(), cancellationToken);
-            return Ok(ApiResponse<PurchaseOrderResponse>.Ok(Map(purchaseOrder), "Purchase Order berhasil ditolak."));
         }
         catch (Exception exception) when (IsHandled(exception)) { return Failure(exception); }
     }

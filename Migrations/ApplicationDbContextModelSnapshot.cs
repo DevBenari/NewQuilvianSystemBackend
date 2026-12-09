@@ -12136,6 +12136,18 @@ namespace QuilvianSystemBackend.Migrations
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_FinMedicalServicePayable_Status");
 
+                    b.HasIndex("PayeeReferenceId", "RecognizedAt")
+                        .HasDatabaseName("IX_FinMedicalServicePayable_PayeeReferenceId_RecognizedAt")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.HasIndex("PeriodCode", "RecognizedAt")
+                        .HasDatabaseName("IX_FinMedicalServicePayable_PeriodCode_RecognizedAt")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.HasIndex("RecognizedAt", "Id")
+                        .HasDatabaseName("IX_FinMedicalServicePayable_RecognizedAt_Id")
+                        .HasFilter("\"IsDelete\" = false");
+
                     b.HasIndex("PayeeType", "PayeeReferenceId", "PeriodCode")
                         .HasDatabaseName("IX_FinMedicalServicePayable_Payee_Period");
 
@@ -12217,6 +12229,125 @@ namespace QuilvianSystemBackend.Migrations
                         .HasDatabaseName("IX_FinMedicalServicePayableItem_SourceServiceFeeDetailId");
 
                     b.ToTable("FinMedicalServicePayableItem", "public");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinMedicalServicePayableMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("BalanceBefore")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CausationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCancel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("MedicalServicePayableId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PaymentAllocationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessDate")
+                        .HasDatabaseName("IX_FinMedicalServicePayableMovement_BusinessDate");
+
+                    b.HasIndex("CorrelationId")
+                        .HasDatabaseName("IX_FinMedicalServicePayableMovement_CorrelationId");
+
+                    b.HasIndex("PaymentAllocationId")
+                        .HasDatabaseName("IX_FinMedicalServicePayableMovement_PaymentAllocationId");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("IX_FinMedicalServicePayableMovement_PaymentId");
+
+                    b.HasIndex("MedicalServicePayableId", "OccurredAt")
+                        .HasDatabaseName("IX_FinMedicalServicePayableMovement_MedicalServicePayableId_OccurredAt");
+
+                    b.ToTable("FinMedicalServicePayableMovement", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinMedicalServicePayableMovement_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_FinMedicalServicePayableMovement_Balance", "(\"MovementType\" = 'PENGAKUAN' AND \"BalanceAfter\" = \"BalanceBefore\" + \"Amount\") OR (\"MovementType\" = 'PEMBAYARAN-DOKUMEN' AND \"BalanceAfter\" = \"BalanceBefore\" - \"Amount\") OR (\"MovementType\" = 'PENYESUAIAN' AND (\"BalanceAfter\" = \"BalanceBefore\" + \"Amount\" OR \"BalanceAfter\" = \"BalanceBefore\" - \"Amount\"))");
+
+                            t.HasCheckConstraint("CK_FinMedicalServicePayableMovement_BalanceNonNegative", "\"BalanceBefore\" >= 0 AND \"BalanceAfter\" >= 0");
+
+                            t.HasCheckConstraint("CK_FinMedicalServicePayableMovement_PaymentReference", "\"MovementType\" <> 'PEMBAYARAN-DOKUMEN' OR (\"PaymentId\" IS NOT NULL AND \"PaymentAllocationId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FinMedicalServicePayableMovement_Type", "\"MovementType\" IN ('PENGAKUAN','PEMBAYARAN-DOKUMEN','PENYESUAIAN')");
+                        });
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinPayableAdjustment", b =>
@@ -12647,6 +12778,10 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("CancelDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<Guid>("CreateBy")
                         .HasColumnType("uuid");
 
@@ -12683,6 +12818,16 @@ namespace QuilvianSystemBackend.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsReversal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsSystemCalculated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid>("PaymentId")
                         .HasColumnType("uuid");
 
@@ -12694,6 +12839,34 @@ namespace QuilvianSystemBackend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("ReversalOfDeductionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("TaxBaseAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("TaxCalculationJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<short?>("TaxPeriodMonth")
+                        .HasColumnType("smallint");
+
+                    b.Property<int?>("TaxPeriodYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TaxPolicyVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal?>("TaxRatePercent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)");
+
+                    b.Property<decimal?>("TaxableGrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<Guid>("UpdateBy")
                         .HasColumnType("uuid");
 
@@ -12701,6 +12874,11 @@ namespace QuilvianSystemBackend.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReversalOfDeductionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinPaymentDeduction_ReversalOfDeductionId")
+                        .HasFilter("\"ReversalOfDeductionId\" IS NOT NULL");
 
                     b.HasIndex("PaymentId", "DeductionType")
                         .HasDatabaseName("IX_FinPaymentDeduction_Payment_Type");
@@ -12713,7 +12891,11 @@ namespace QuilvianSystemBackend.Migrations
 
                             t.HasCheckConstraint("CK_FinPaymentDeduction_OtherReason", "\"DeductionType\" <> 'OTHER' OR \"Reason\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_FinPaymentDeduction_Type", "\"DeductionType\" IN ('PPH21','KASBON','PATIENT_DEBT','SITTING_FEE','KSO','IURAN','OTHER')");
+                            t.HasCheckConstraint("CK_FinPaymentDeduction_Reversal", "\"IsReversal\" = false OR \"ReversalOfDeductionId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_FinPaymentDeduction_TaxPeriodMonth", "\"TaxPeriodMonth\" IS NULL OR \"TaxPeriodMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_FinPaymentDeduction_Type", "\"DeductionType\" IN ('PPH21','PPH23','PPH4_2','KASBON','PATIENT_DEBT','SITTING_FEE','KSO','IURAN','OTHER')");
                         });
                 });
 
@@ -113968,6 +114150,144 @@ namespace QuilvianSystemBackend.Migrations
                     b.ToTable("MstTariffCategory", "public");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UnitCostComponentName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal>("UnitCostComponentRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("UnitCostTariffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitCostTariffId", "IsActive");
+
+                    b.HasIndex("UnitCostTariffId", "UnitCostComponentName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MstUnitCostComponent_UnitCostTariffId_UnitCostComponentName")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("MstUnitCostComponent", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MstUnitCostComponent_UnitCostComponentRate_NonNegative", "\"UnitCostComponentRate\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ProcedureId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnitCostAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("UnitCostTariffCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreateDateTime");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("ProcedureId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MstUnitCostTariff_ProcedureId")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.HasIndex("UnitCostTariffCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MstUnitCostTariff_UnitCostTariffCode");
+
+                    b.ToTable("MstUnitCostTariff", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MstUnitCostTariff_UnitCostAmount_NonNegative", "\"UnitCostAmount\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuBookingImport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -115854,6 +116174,16 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("UpdateDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("WithdrawReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("WithdrawnBy")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HandoffKey")
@@ -115872,7 +116202,9 @@ namespace QuilvianSystemBackend.Migrations
                         {
                             t.HasCheckConstraint("CK_MdfFinanceHandoff_Amount", "\"GrossAmount\" >= 0");
 
-                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed')");
+                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed','Withdrawn')");
+
+                            t.HasCheckConstraint("CK_MdfFinanceHandoff_Withdrawn", "\"Status\" <> 'Withdrawn' OR (\"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawReason\" IS NOT NULL)");
                         });
                 });
 
@@ -115915,6 +116247,12 @@ namespace QuilvianSystemBackend.Migrations
                     b.Property<DateTime?>("DeleteDateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EmploymentStatusIdAtPeriodEnd")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EmploymentTypeIdAtPeriodEnd")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("FeeNumber")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -115947,6 +116285,17 @@ namespace QuilvianSystemBackend.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasDefaultValue("Doctor");
+
+                    b.Property<string>("PaymentRoute")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("PaymentRouteDeterminedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PaymentRouteReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<Guid>("PeriodId")
                         .HasColumnType("uuid");
@@ -115982,6 +116331,9 @@ namespace QuilvianSystemBackend.Migrations
 
                     b.HasIndex("PeriodId", "Status");
 
+                    b.HasIndex("Status", "PaymentRoute")
+                        .HasDatabaseName("IX_MdfServiceFee_Status_PaymentRoute");
+
                     b.HasIndex("PayeeType", "PayeeReferenceId", "Status");
 
                     b.HasIndex("PeriodId", "PayeeType", "PayeeReferenceId")
@@ -115993,6 +116345,8 @@ namespace QuilvianSystemBackend.Migrations
                             t.HasCheckConstraint("CK_MdfServiceFee_Gross", "\"GrossAmount\" >= 0");
 
                             t.HasCheckConstraint("CK_MdfServiceFee_Maker", "\"VerifiedBy\" IS NULL OR \"ApprovedBy\" IS NULL OR \"VerifiedBy\" <> \"ApprovedBy\"");
+
+                            t.HasCheckConstraint("CK_MdfServiceFee_PaymentRoute", "\"PaymentRoute\" IS NULL OR \"PaymentRoute\" IN ('FINANCE_AP','PAYROLL','HELD')");
 
                             t.HasCheckConstraint("CK_MdfServiceFee_Status", "\"Status\" IN ('Calculated','Verified','Approved','HandedOff')");
 
@@ -137825,6 +138179,30 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("Payable");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinMedicalServicePayableMovement", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinMedicalServicePayable", "MedicalServicePayable")
+                        .WithMany()
+                        .HasForeignKey("MedicalServicePayableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FinMedicalServicePayableMovement_FinMedicalServicePayable_MedicalServicePayableId");
+
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinPaymentAllocation", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentAllocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinMedicalServicePayableMovement_FinPaymentAllocation_PaymentAllocationId");
+
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinPayment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinMedicalServicePayableMovement_FinPayment_PaymentId");
+
+                    b.Navigation("MedicalServicePayable");
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinPayableAdjustment", b =>
                 {
                     b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinMedicalServicePayable", "MedicalServicePayable")
@@ -137892,6 +138270,12 @@ namespace QuilvianSystemBackend.Migrations
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models.FinPaymentDeduction", null)
+                        .WithMany()
+                        .HasForeignKey("ReversalOfDeductionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinPaymentDeduction_FinPaymentDeduction_ReversalOfDeductionId");
 
                     b.Navigation("Payment");
                 });
@@ -162427,6 +162811,28 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("TariffCategory");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostComponent", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", "UnitCostTariff")
+                        .WithMany("Components")
+                        .HasForeignKey("UnitCostTariffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UnitCostTariff");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstProcedure", "Procedure")
+                        .WithMany()
+                        .HasForeignKey("ProcedureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Procedure");
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuBookingImport", b =>
                 {
                     b.HasOne("QuilvianSystemBackend.Areas.Administrator.MasterData.Models.MstCompanyGuarantor", "CompanyGuarantor")
@@ -169104,6 +169510,11 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("Agreements");
 
                     b.Navigation("Doctors");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstUnitCostTariff", b =>
+                {
+                    b.Navigation("Components");
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalCheckupManagement.Models.McuDailySchedule", b =>

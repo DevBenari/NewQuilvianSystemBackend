@@ -2771,3 +2771,58 @@ Rincian di `testing/acceptance-test-matrix.md` bagian W.
    karena `FIN-DEC-265` melarang membuat atau mengubah GR BLM secara lokal. Normalisasi dijalankan penghitung bersama
    yang juga dipakai pengolah kiriman. Mohon dikonfirmasi saat persetujuan.
 4. `requirement-completeness-gate` tidak dijalankan untuk slice ini (alasan di W.13).
+
+---
+
+## 106. Amandemen 3 Desember 2026 (Revisi 24) — EPIC FIN-27 Utang dan pembayaran jasa tenaga medis
+
+Status `draft`. Batas MVP dan urutan gelombang seluruh slice: `medical-fee/04-prd-to-mvp.md` bagian 9.
+Bagian Finance = gelombang `MVP-J3` (intake, utang, layar) dan `MVP-J4` (pembayaran, pajak, koreksi).
+
+## 107. Requirement
+
+| FR | Requirement yang dapat diuji | Disposisi | Gelombang |
+|---|---|---|---|
+| `FR-FIN-285` | Intake mengubah setiap penyerahan `Created` menjadi satu utang + item + mutasi `PENGAKUAN` + kejadian `PENGAKUAN-HUTANG-DOKTER`, lalu ACK; penyerahan tidak sah → `Failed` beralasan | `EXTEND` (`BE-FIN-021`) | `MVP-J3` |
+| `FR-FIN-286` | Hosted service intake mati secara bawaan; tombol Ambil Penyerahan berjalan walau service mati | `MISSING / NEW` | `MVP-J3` |
+| `FR-FIN-287` | Daftar dan detail Utang Jasa Medis beserta buku mutasi | `MISSING / NEW` | `MVP-J3` |
+| `FR-FIN-288` | Saldo `UTANG-JASA-MEDIS` pada snapshot dihitung dari mutasi | `EXTEND` (`FIN-DES-091`) | `MVP-J3` |
+| `FR-FIN-289` | Pembayaran `MEDICAL_SERVICE`: alokasi milik penerima, ≤ sisa, sebagian boleh | `EXTEND` | `MVP-J4` |
+| `FR-FIN-290` | PPh 21 bukan pegawai dihitung sistem lewat mesin Payroll; dibekukan saat disetujui; versi tersimpan | `MISSING / NEW` | `MVP-J4` |
+| `FR-FIN-291` | Tanpa data pajak penerima → draft ditolak 422 | `MISSING / NEW` | `MVP-J4` |
+| `FR-FIN-292` | Saat `PAID`: utang, mutasi `PEMBAYARAN-DOKUMEN`, kejadian `PEMBAYARAN-HUTANG-DOKTER`, masa pajak | `EXTEND` | `MVP-J4` |
+| `FR-FIN-293` | Jenis potongan `PPH23`, `PPH4_2`; baris pajak ketik wajib DPP dan tarif | `EXTEND` | `MVP-J4` |
+| `FR-FIN-294` | Koreksi Potongan Pajak: pembalik + pengganti, sekali per baris, tanpa mengubah transfer dan sisa utang | `MISSING / NEW` | `MVP-J4` |
+
+## 108. UAT
+
+| ID | Skenario | Hasil |
+|---|---|---|
+| `JM-UAT-01` | Dua penyerahan `Created` (dr. Budi Rp 20.000.000, dr. Andi Rp 8.000.000); Ambil Penyerahan | Dua utang `OUTSTANDING`, dua mutasi, dua kejadian, kedua penyerahan `Acknowledged` |
+| `JM-UAT-02` | Ambil Penyerahan diulang | Nol utang baru |
+| `JM-UAT-03` **Gagal** | Penyerahan `Withdrawn` milik dr. Sari | Tidak pernah menjadi utang |
+| `JM-UAT-04` | Bayar Rp 12.000.000 dari utang dr. Budi, kasbon Rp 1.000.000 | PPh 21 Rp 300.000 (DPP Rp 6.000.000, contoh tarif 5%), transfer Rp 10.700.000, sisa Rp 8.000.000 |
+| `JM-UAT-05` **Gagal** | dr. Budi tanpa data pajak | Draft ditolak 422 dengan pesan data NPWP |
+| `JM-UAT-06` **Gagal** | Alokasi utang dr. Andi ke pembayaran dr. Budi | 422 |
+| `JM-UAT-07` | Potongan PPh 23 supplier DPP Rp 50.000.000 tarif 2% | Nilai Rp 1.000.000 terisi otomatis |
+| `JM-UAT-08` **Gagal** | Potongan PPh 23 diketik Rp 900.000 untuk DPP Rp 50.000.000 tarif 2% | 400 |
+| `JM-UAT-09` | Koreksi PPh 21 setelah NPWP diperbaiki | Pembalik Rp 450.000, pengganti Rp 375.000, selisih Rp 75.000; transfer dan sisa utang tidak berubah |
+| `JM-UAT-10` **Gagal** | Koreksi kedua atas baris yang sama | 409 |
+
+## 109. Definition of Done Revisi 24
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | `JM-UAT-01`..`10` lulus | Laporan task, tangkapan layar |
+| 2 | Migration dibuat dan dijalankan pemilik **sesudah** pengalihan Medical Fee | Urutan waktu di audit |
+| 3 | Saklar intake dinyalakan hanya sesudah pengalihan | Konfigurasi lingkungan |
+| 4 | Resource dan action baru terdaftar dan diberikan ke peran Finance | Layar Akses Role |
+| 5 | Kebijakan PPh aktif memuat formula bukan pegawai dan cara hitungnya sudah diputuskan (`FIN-OQ-152`) | Versi kebijakan |
+| 6 | `dotnet build` dan QBE dijalankan atas permintaan pemilik | Laporan task |
+
+## 110. Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `FIN-OQ-151` | Kode kejadian akuntansi untuk koreksi potongan pajak setelah dibayar | Accounting (Rizki) | Pengiriman kejadian koreksi saja |
+| `FIN-OQ-152` | Cara hitung PPh 21 bukan pegawai di Kebijakan PPh: per pembayaran atau kumulatif tahun berjalan; bila kumulatif, sumber data sebelum sistem berjalan | Yasmin (PIC Pajak) | Go-live `MVP-J4` saja; desain berlaku untuk keduanya |

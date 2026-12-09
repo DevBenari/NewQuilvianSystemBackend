@@ -3752,3 +3752,14 @@ Pertanyaan terbuka modul lain yang lahir di pass ini: `BKC-OQ-152` (Billing), `D
 | `AC-PJK-10` | `FIN-DEC-303` | Tagihan sewa lahan parkir Rp 50.000.000 membawa dua komponen (nilai sewa dan PPN); pembayaran penyewa badan dengan potongan PPh 4(2) Rp 5.000.000 tersimpan sebagai potongan penerimaan `PPH4_2`; penyewa perorangan tanpa potongan tidak menghasilkan baris potongan, dan PPh 4(2)-nya muncul sebagai kewajiban "dibayar sendiri" untuk disetor |
 | `AC-PJK-11` | `MF-DEC-020` | Pembayaran jasa dr. Budi Rp 20.000.000 dengan kasbon Rp 1.000.000 menghasilkan potongan PPh 21 ber-DPP Rp 10.000.000 (kasbon tidak mengurangi DPP) dengan tarif dari versi Kebijakan PPh yang berlaku pada tanggal bayar |
 | `AC-PJK-12` | `BKC-DEC-181` | Tagihan rawat jalan final 3 Agustus 2027 yang dibayar asuransi 15 Oktober menghasilkan baris PPN pada masa Agustus, bukan Oktober |
+
+### Pass `/grill-me` dalam `/design-business-module` — keputusan pemblokir slice jalur jasa tenaga medis, 3 Desember 2026
+
+| ID | Jenis | Rumusan | Pemilik | Status | Disetujui | Dasar / Tautan |
+|---|---|---|---|---|---|---|
+| `FIN-DEC-304` | Decision | **Rilis pertama slice jalur jasa tenaga medis: pembayaran dua tahap (`MF-DEC-010`) dijalankan dengan pemilihan petugas; pemilahan tahap otomatis menyusul.** Petugas Finance memilih utang jasa medis dan nominal yang dibayar pada setiap pembayaran (pembayaran sebagian per utang sudah didukung struktur `FinMedicalServicePayable` dan `FinPaymentAllocation`); potongan PPh 21/PPh 23 dihitung atas nominal yang dibayar. Penanda "siap tahap 1 / tahap 2" berdasarkan status pelunasan tagihan asal **tidak** dibangun di rilis ini dan menjadi pekerjaan lanjutan (`POST-MVP`) tanpa mengubah tabel. **Menutup sebagian `FIN-OQ-012`**: pola dua tahap dipertahankan, jalur data status bayar tagihan ditunda. **Contoh:** dr. Budi (mitra) punya utang jasa Juli 2027 Rp 20.000.000; tanggal 5 petugas membayar Rp 12.000.000 (bagian yang tagihannya sudah lunas menurut pemeriksaan petugas) dengan potongan PPh 21 atas Rp 12.000.000; tanggal 10 sisa Rp 8.000.000 dibayar dengan cara yang sama | Yasmin | `approved` | Yasmin, 3 Desember 2026 | Pertanyaan pemblokir 1, pilihan A |
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `FIN-OQ-151` | Apakah koreksi potongan pajak setelah dibayar (`FIN-DES-149`) membutuhkan kode kejadian akuntansi tersendiri, atau cukup kejadian penyesuaian yang sudah ada? Lahir dari desain Revisi 24 | Accounting (Rizki) | Pengiriman kejadian koreksi oleh worker saja |
+| `FIN-OQ-152` | Cara hitung PPh 21 bukan pegawai pada Kebijakan PPh: per pembayaran atau kumulatif tahun berjalan. Per pembayaran membuat pembayaran yang dipecah (`FIN-DEC-304`) terpotong lebih kecil; kumulatif butuh data tahun berjalan sebelum sistem berjalan | Yasmin (PIC Pajak) | Go-live `MVP-J4` saja; desain berlaku untuk keduanya |

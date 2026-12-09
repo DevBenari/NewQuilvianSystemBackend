@@ -59,17 +59,17 @@ BE-MDF-001 🟡 ─> BE-MDF-002 🟡 ─┬─> BE-MDF-005 🟡 ─> BE-MDF-003 
                                 │                                   │
                                 │                                   └─> BE-MDF-006 🟡
                                 │
-                                └─> BE-MDF-007 🟡 ─> BE-MDF-018
+                                └─> BE-MDF-007 🟡 ─> BE-MDF-018 🟡
 ```
 
 **Blok 1b — migration perhitungan dan penyerahan**
 
 ```text
-BE-MDF-003 🟡 [1a] ─┬─> BE-MDF-008 🟡 ─┬─> BE-MDF-019
+BE-MDF-003 🟡 [1a] ─┬─> BE-MDF-008 🟡 ─┬─> BE-MDF-019 ✅
                     │                  │
 BE-MDF-007 🟡 [1a] ─┘                  │
                                        │
-BE-MDF-018 [1a] ───────────────────────┘
+BE-MDF-018 🟡 [1a] ────────────────────┘
 ```
 
 **Blok 2a — perhitungan dan integrasi Billing**
@@ -90,10 +90,10 @@ BE-MDF-006 🟡 [1a] ─┘                                   ├─────
 
 ```text
 BE-MDF-011 🟡 [2a] ─> BE-MDF-012 🟡 ─> BE-MDF-013 🟡 ─┬─> BE-MDF-017 🟡
-                                                │
-                                                └─┬─> BE-MDF-014 🟡
-                                                  │
-BE-MDF-019 [1b] ──────────────────────────────────┘
+                                                      │
+                                                      └─┬─> BE-MDF-014 🟡
+                                                        │
+BE-MDF-019 ✅ [1b] ─────────────────────────────────────┘
 ```
 
 `[1a]`, `[1b]`, `[2a]` = sambungan ke node yang digambar pada blok tersebut. `[BKC]` = task backend pada
@@ -106,9 +106,9 @@ Jumlah pasangan prasyarat→task: **24**, sama dengan isi kolom `Dependency` pad
 | 1 | — | `BE-MDF-001` |
 | 2 | `BE-MDF-001` | `BE-MDF-002` |
 | 3 | `BE-MDF-002` | `BE-MDF-005`, `BE-MDF-007` — boleh paralel |
-| 4 | `BE-MDF-005` / `BE-MDF-007` | `BE-MDF-003`, `BE-MDF-018` — boleh paralel |
+| 4 | `BE-MDF-005` / `BE-MDF-007` | `BE-MDF-003`, `BE-MDF-018` 🟡 — boleh paralel |
 | 5 | `BE-MDF-003`, `BE-MDF-007` | `BE-MDF-004`, `BE-MDF-006`, `BE-MDF-008` — boleh paralel |
-| 6 | `BE-MDF-008`, `BE-MDF-006`, `BE-MDF-018` | `BE-MDF-009`, `BE-MDF-019` — boleh paralel |
+| 6 | `BE-MDF-008`, `BE-MDF-006`, `BE-MDF-018` | `BE-MDF-009`, `BE-MDF-019` ✅ — boleh paralel |
 | 7 | `BE-MDF-009` | `BE-MDF-010` |
 | 8 | `BE-MDF-010`; `BE-BKC-089` ✅ dan `BE-BKC-090` ✅ [BKC] | `BE-MDF-011`, `BE-MDF-015`, `BE-MDF-016` — boleh paralel. Verifikasi proses bisnis `BE-MDF-015` menunggu `BE-BKC-091` dan eksekusi migration `{OTORISASI-MIG-3}`; bukti ujung-ke-ujung `BE-MDF-016` menunggu `BE-BKC-092`. Keduanya bukti, bukan syarat mulai |
 | 9 | `BE-MDF-011` | `BE-MDF-012` |
@@ -154,10 +154,10 @@ ke gelombang teknis 8.
 | 🟡 `BE-MDF-002` | Entity dan configuration daftar peran | `MDF-DES-003`, `011`, `MF-DEC-016` | `MDF-VAL-1.0` §1 | `OprTeamRole` (`MF-CAP-002`) | `MstMedicalFeeRole` + configuration | `BE-MDF-001` | `RoleCode` unik; satu `OprTeamRole` dipetakan paling banyak satu peran | `T-01`..`T-06` | Backend Owner | Prefix `Mst` untuk data induk |
 | 🟡 `BE-MDF-005` | Entity kesepakatan tarif dan baris tarif | `MDF-DES-008`..`010`, `MF-DEC-004`, `012` | `MDF-VAL-1.0` §2–3 | `WfpContractHistory` (`MF-CAP-009`), `MstTariff` | `MdfSharingAgreement`, `MdfSharingRule` + configuration | `BE-MDF-002` | FK `Restrict` ke kontrak HR; persentase 0..100 sebagai check constraint | `T-07`..`T-13` | Backend Owner | Menunjuk kontrak HR, **tidak menyalin** |
 | 🟡 `BE-MDF-007` | Entity periode, hasil jasa, rincian, koreksi, daftar belum terhitung | `MDF-DES-010`, `012`, `013`, `014` | `MDF-VAL-1.0` §4–6 | — | `MdfFeePeriod`, `MdfServiceFee`, `MdfServiceFeeDetail`, `MdfServiceFeeAdjustment`, `MdfUnresolvedService` + configuration | `BE-MDF-002` | `FinalAmount = GrossAmount + AdjustmentAmount` sebagai check constraint; satu penerima satu hasil per periode | `T-26`, `T-30` | Backend Owner | `SharingRuleId` wajib — setiap rupiah tertelusur |
-| `BE-MDF-018` | Entity penyerahan ke Finance | `MDF-DES-018` | `MDF-VAL-1.0` §7 | Pola `BilArHandoff` | `MdfFinanceHandoff` + configuration | `BE-MDF-007` | `ServiceFeeId` dan `HandoffKey` masing-masing unik | `T-73`, `T-76` | Backend Owner | Empat kolom disalin dari hasil jasa agar Finance tidak perlu join |
+| 🟡 `BE-MDF-018` | Entity penyerahan ke Finance | `MDF-DES-018` | `MDF-VAL-1.0` §7 | Pola `BilArHandoff` | `MdfFinanceHandoff` + configuration | `BE-MDF-007` | `ServiceFeeId` dan `HandoffKey` masing-masing unik | `T-73`, `T-76` | Backend Owner | Empat kolom disalin dari hasil jasa agar Finance tidak perlu join |
 | 🟡 `BE-MDF-003` | Migration `AddMedicalFeeMasterData` | `MDF-DES-001` | — | — | 3 tabel, aditif | `BE-MDF-005` | `Up()` membuat 3 tabel; `Down()` bersih | Migration dijalankan di lingkungan pengembangan | **Otorisasi terpisah wajib** (`AGENTS.md`) | Nol tabel modul lain tersentuh |
 | 🟡 `BE-MDF-008` | Migration `AddMedicalFeeCalculation` | `MDF-DES-001` | — | — | 5 tabel, aditif | `BE-MDF-007`, `BE-MDF-003` | Urutan setelah migration 1 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
-| `BE-MDF-019` | Migration `AddMedicalFeeFinanceHandoff` | `MDF-DES-001` | — | — | 1 tabel, aditif | `BE-MDF-018`, `BE-MDF-008` | Urutan setelah migration 2 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
+| ✅ `BE-MDF-019` | Migration `AddMedicalFeeFinanceHandoff` | `MDF-DES-001` | — | — | 1 tabel, aditif | `BE-MDF-018`, `BE-MDF-008` | Urutan setelah migration 2 | Migration dijalankan | **Otorisasi terpisah wajib** | Aditif |
 | 🟡 `BE-MDF-004` | API daftar peran | `MF-DEC-016` | `MDF-API-1.0` §2, `MDF-PERM-1.0` | `ApiResponse<T>`, `[AccessPermission]` | `MedicalFeeRoleService`, `MedicalFeeRolesController` | `BE-MDF-003` | Peran terpakai dinonaktifkan, bukan dihapus | `T-05`, `T-06` | Backend Owner | Route `api/v1/health-services/medical-fee-management/...` |
 | 🟡 `BE-MDF-006` | Layanan kesepakatan tarif berversi | `MDF-DES-009`, `MF-DEC-004` | `MDF-STATE-1.0` §1, `MDF-API-1.0` §3 | — | `MedicalFeeSharingService`, `MedicalFeeSharingAgreementsController` | `BE-MDF-003` | Mengubah tarif membuat baris baru; hasil periode lalu tidak bergeser; jumlah peran ≤ 100% | `T-14`..`T-19` | Backend Owner | Baris lama tidak pernah diubah |
 | 🟡 `BE-MDF-009` | Adapter sumber layanan | `MDF-DES-011`, `MF-DEC-003`, `015` | `MDF-INTEGRATION-1.0` §2 | `OprTeamMember`, `TrxPatientProcedure`, `LabOrder` (`MF-CAP-002`, `005`, `006`) | `MedicalFeeServiceSourceAdapter` — kamar operasi (tim penuh), klinis dan laboratorium (pelaksana tunggal) | `BE-MDF-008`, `BE-MDF-006` | Operasi bertim tiga orang → tiga rincian; radiologi diabaikan sepenuhnya | `T-25`, `T-38`, `T-39` | Backend Owner. **Bagian tim di luar kamar operasi tertahan `MF-CQ-07`** | Perbedaan antar sumber terisolasi di satu berkas |
@@ -300,3 +300,109 @@ Kriteria 17 adalah kriteria **selesai**, bukan kelalaian.
 `BE-MDF-016`". Bunyi itu sudah tidak benar sebelum revisi ini: `BE-MDF-009` menulis pembacaan entri kasir
 berjasa lebih dulu (`integration-contract.md` §5.6, celah G1–G4). Setelah kedua permukaan dikunci, larangan
 itu juga kehilangan dasarnya. Kriteria 15 menyesuaikan jumlah skenario (90 → 107) dan kebijakan test backend.
+
+---
+
+# AMANDEMEN ROADMAP REVISI 6 — Jalur bayar jasa tenaga medis (Blueprint Revisi 3)
+
+```yaml
+blueprint_id: MF-BP-001
+roadmap_revision: 6
+blueprint_revision: 3            # approved 2026-12-03 oleh Yasmin (blueprint-manifest.md, bagian Revisi 3)
+roadmap_status: approved untuk dikerjakan; BE-MDF-020 ✅, BE-MDF-021 ✅, BE-MDF-022 🟡, BE-MDF-023 🟡, BE-MDF-024 🟡, BE-MDF-025 🟡 (3 Desember 2026), task lain belum disentuh
+contract_versions: [MDF-API-1.2, MDF-STATE-1.2, MDF-VAL-1.2, MDF-INTEGRATION-1.2, MDF-TEST-1.2]
+decisions: [MF-DEC-019, MF-DEC-020, MF-DEC-021]
+design: [MDF-DES-022..027]
+requirements: [FR-MDF-J01..J05]
+epic: MDF-EPIC-J
+release_wave: MVP-J1 (medical-fee/04-prd-to-mvp.md bagian 9.6)
+source_sha_backend: 7bca159b (branch Yasmina; working tree memuat dokumen desain slice ini yang belum di-commit)
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_backend: BE-MDF-020..BE-MDF-025
+roadmap_terkait: payroll-management/payroll-gaji/roadmap/backend-roadmap.md (PAY-BE-25..27), finance-management/roadmap/01-backend-roadmap.md (BE-FIN-148..155)
+tanggal: 3 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat berupa keputusan atau
+gerbang belum terpenuhi; tanpa tanda = belum disentuh.
+
+## Grafik Urutan Dependency
+
+```text
+BE-MDF-020 ✅ ─┬─> BE-MDF-022 🟡 ─┬─> BE-MDF-023 🟡
+               │                  │
+               │                  └─> BE-MDF-024 🟡
+               │
+               ├─> BE-MDF-025 🟡
+               │
+               └───────────────────────┐
+                                       │
+{FLAG-HR-DIPERIKSA ⛔} ────────────────┤
+                                       │
+{WEWENANG-MIGRATION} ──────────────────┴─> BE-MDF-021 ✅
+```
+
+`{FLAG-HR-DIPERIKSA ⛔}` = pemilik memeriksa flag `IsActiveEmployment` (status kepegawaian) dan `IsPayrollEligible` (tipe
+kepegawaian) di master HR sebelum migration diterapkan (`02-backend-architecture.md` 11.9).
+`{WEWENANG-MIGRATION}` = izin eksplisit pemilik membangkitkan dan menerapkan migration (larangan otomatis `CLAUDE.md`). **Diberikan 3 Desember 2026** untuk menulis berkas migration; penerapan ke database tetap dilakukan pemilik.
+
+**Pemeriksaan konsistensi.** **7** pasangan prasyarat→task: `020→022`, `022→023`, `022→024`, `020→025`, `020→021`,
+`{FLAG-HR}→021`, `{WEWENANG}→021` — sama dengan kolom `Dependency`. Setiap task muncul tepat satu kali. Bebas siklus.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | — | `BE-MDF-020` ✅ |
+| 2 | `BE-MDF-020` | `BE-MDF-022` 🟡, `BE-MDF-025` 🟡 — boleh paralel |
+| 3 | `BE-MDF-022` | `BE-MDF-023` 🟡, `BE-MDF-024` 🟡 — **berurutan disarankan**: keduanya menyentuh pemanggilan resolver dan DTO periode/penyerahan |
+| ⛔ | `BE-MDF-020`, `{FLAG-HR-DIPERIKSA}` (penerapan ke database), `{WEWENANG-MIGRATION}` (diberikan 3 Desember 2026 untuk berkas; migration diterapkan pemilik hari yang sama) | `BE-MDF-021` ✅ |
+
+**Aturan rilis `MVP-J1` (`MDF-DES-026`).** Gelombang 1–3 boleh dikerjakan di branch kerja, tetapi **tidak boleh dirilis**
+sebelum `BE-MDF-021` diterapkan ke database. Sesudah rilis, tindakan **Alihkan Jasa Pegawai ke Payroll** (`BE-MDF-024`)
+dijalankan sekali — periksa dulu, lalu jalankan — **sebelum** saklar intake Finance (`BE-FIN-150`) dinyalakan.
+
+## Backend Governance Preflight
+
+Setiap handoff ke `build-module-backend` **wajib** menyelesaikan QBE preflight dan kesesuaian engineering **pada waktu
+eksekusi** dari `AGENTS.md` backend, `BACKEND_ENGINEERING_CONTRACT.md`, dan `MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: Area
+`HealthServices`, Module `MedicalFeeManagement`, prefix `Mdf`, applicability `TOUCHED LEGACY` (`MdfServiceFee`,
+`MdfFinanceHandoff`, `MedicalFeePeriodService`, `MedicalFeeHandoffService`) dan `NEW CODE` (`MedicalFeePaymentRouteResolver`),
+branch `Yasmina`. Roadmap ini tidak menggantikan preflight itu.
+
+**Bukti verifikasi backend** (`rules/backend/TEST_POLICY.md`): QBE preflight/conformance, review diff dan scope, `dotnet
+restore` + `dotnet build` project aplikasi, verifikasi kontrak terhadap `MDF-API-1.2`/`MDF-STATE-1.2`/`MDF-VAL-1.2`,
+verifikasi proses bisnis dengan contoh berangka (`testing/acceptance-test-matrix.md` §14, `04-prd-to-mvp.md` §9.4), dan
+verifikasi runtime/SQL pada database uji bila tersedia. **Tidak ada** task penulisan test otomatis. `dotnet build` dan
+migration dijalankan **hanya atas instruksi eksplisit pemilik**; sampai itu dilakukan, task paling jauh berstatus 🟡.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ✅ `BE-MDF-020` | Hasil jasa dapat menyimpan jalur bayar dan salinan status kepegawaian; penyerahan dapat berstatus ditarik | `FR-MDF-J01`, `J04`; `MDF-DES-022`, `025` | Kamus data §11.1–11.2; `MDF-VAL-1.2` 9.1, 9.7 | Model dan konfigurasi `MdfServiceFee`/`MdfFinanceHandoff` | `MdfServiceFee.cs` (+ konstanta `MdfPaymentRoutes`), `MdfFinanceHandoff.cs` (+ `Withdrawn`), dua konfigurasi EF — **Diperbarui** | — | (1) Lima kolom hasil jasa dan tiga kolom penyerahan sesuai tipe, panjang, null kamus data. (2) Check `PaymentRoute` dan check `Withdrawn` ⇒ tiga kolom terisi. (3) Index `IX_MdfServiceFee_Status_PaymentRoute`. (4) Tanpa perubahan perilaku | QBE, review diff, build | Rendah / pemilik Medical Fee | Kriteria 1–4 terbukti; build berhasil atas instruksi pemilik. **Status ✅ (3 Desember 2026):** source selesai, 4 berkas (+76/−1), kriteria 1–4 terpenuhi menurut review diff; QBE Strict `PASS` (4 berkas, 0 pelanggaran); build Release dijalankan pemilik dan berhasil (keluaran build tidak dilampirkan; assembly Release memuat migration `BE-MDF-021`); skema sudah diterapkan lewat `BE-MDF-021`. Database lain tetap harus menerima migration sebelum kode ini jalan. [Laporan](../task/report/backend/BE-MDF-020.md) |
+| ✅ `BE-MDF-021` | Skema database cocok dengan model; hasil jasa lama yang sudah diserahkan berjalur `FINANCE_AP` | `MDF-DES-026`; 11.8 langkah 1 | `02-backend-architecture.md` 11.8 | Pola migration di `Migrations/` | `Migrations/<timestamp>_AddMdfServiceFeePaymentRoute.cs` (+ `.Designer.cs`) **Baru**; snapshot **Diperbarui** | `BE-MDF-020`, `{FLAG-HR-DIPERIKSA}`, `{WEWENANG-MIGRATION}` | (1) Satu migration. (2) Backfill `HandedOff` → `FINANCE_AP` + alasan data lama. (3) `Down` bersih. (4) Diterapkan ke database uji | Build migration, kueri baca-saja jumlah per jalur | Sedang / pemilik — urutan rilis | Migration diterapkan; kueri backfill sesuai. **Status ✅ (3 Desember 2026):** berkas `20261203090000_AddMdfServiceFeePaymentRoute` (+ Designer) ditulis manual atas izin pemilik, snapshot +34/−1 hanya pada dua blok Medical Fee; Designer identik dengan snapshot; QBE Strict `PASS` (3 berkas). Kriteria 1–4 terpenuhi: build Release dan `dotnet ef database update` dijalankan pemilik 3 Desember 2026, migration terterapkan tanpa galat. Kueri cek pengisian jalur dijalankan pemilik: 0 baris (tabel `MdfServiceFee` di database itu kosong) — kolom terbukti ada, tetapi logika pengisian **belum teruji pada data nyata**; kueri wajib diulang sesudah migration diterapkan di staging/produksi. Gerbang `{FLAG-HR-DIPERIKSA}` belum dikonfirmasi (tidak memengaruhi hasil migration ini; menahan pemakaian `BE-MDF-022`). [Laporan](../task/report/backend/BE-MDF-021.md) |
+| 🟡 `BE-MDF-022` | Sistem menentukan pegawai/bukan pegawai dan jalur bayar dari data HR per tanggal akhir periode | `FR-MDF-J01`, `J03`; `MF-DEC-021`; `MDF-DES-024` | 11.3 contoh; `MDF-VAL-1.2` 9.4; `MDF-INTEGRATION-1.2` | Syarat profil payroll dari `PayrollMedicalFeeIntakeService` (disalin persis, satu sumber bila dapat dipakai bersama) | `MedicalFeePaymentRouteResolver.cs` **Baru**; `Program.cs` **Diperbarui** (Scoped) | `BE-MDF-020` | (1) Empat contoh 11.3 menghasilkan jalur dan alasan yang tertulis. (2) Riwayat HR ≤ `PeriodEnd` didahulukan atas data saat ini. (3) Penerima tak ditemukan → `HELD`. (4) Satu kueri per sumber untuk seluruh hasil jasa; `AsNoTracking` | Review diff, penelusuran T-108..T-112, build | Sedang — flag HR salah = jalur salah / pemilik HR | Kriteria terbukti pada data uji. **Status 🟡 (3 Desember 2026):** `MedicalFeePaymentRouteResolver.cs` baru + registrasi Scoped di `Program.cs` (+1 baris); kriteria 1–4 terpenuhi menurut penelusuran kode (contoh Rina mendapat akhiran "; dibayar bersama gaji"); QBE Strict `PASS` (2 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); pembuktian pada data uji **belum** — resolver baru dipanggil di `BE-MDF-023`. Delta: langkah riwayat sesudah `PeriodEnd` dan `HELD` bila status/tipe tidak ditemukan (laporan bagian 3.4). [Laporan](../task/report/backend/BE-MDF-022.md) |
+| 🟡 `BE-MDF-023` | Persetujuan periode menetapkan jalur setiap hasil jasa dan hanya menyerahkan jalur Finance | `FR-MDF-J01`, `J02`; `MDF-DES-022`, `023` | `MDF-API-1.2` Fee Periods; `MDF-STATE-1.2` 7.1; `MDF-VAL-1.2` 9.2, 9.3 | `MedicalFeePeriodService.ApproveAsync` | `MedicalFeePeriodService.cs`, `MedicalFeePeriodDtos.cs` **Diperbarui** | `BE-MDF-022` | (1) `PAYROLL`/`HELD` tetap `Approved` tanpa penyerahan. (2) `FINANCE_AP` → penyerahan + `HandedOff` (perilaku lama). (3) Satu transaksi; gagal = seluruhnya batal. (4) `paymentRouteSummary` pada respons persetujuan dan detail. (5) Audit `MedicalFee.Route.Determined` | Review diff, `MDF-UAT-J1`..`J3`, T-113 | Sedang / pemilik Medical Fee | UAT J1–J3 lulus. **Status 🟡 (3 Desember 2026):** persetujuan memanggil penentu jalur di dalam transaksinya, menyimpan jalur lewat `ApplyTo`, dan membuat penyerahan hanya untuk `FINANCE_AP`; `paymentRouteSummary` di respons persetujuan dan detail; audit `MedicalFee.Route.Determined`; `500` untuk 9.2. 4 berkas (controller +19, DTO +22, service +59/−3, resolver +13); kriteria 1–5 terpenuhi menurut penelusuran kode; QBE Strict `PASS` (4 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); UAT J1–J3 dan T-113 **belum** dijalankan. Catatan untuk `BE-MDF-024`: pasang penjaga jalur pada `CreateHandoffForServiceFeeAsync`. [Laporan](../task/report/backend/BE-MDF-023.md) |
+| 🟡 `BE-MDF-024` | Penyerahan lama milik pegawai dapat ditarik sekali sebelum Finance menerima | `FR-MDF-J04`; `MDF-DES-025` | `MDF-API-1.2` `employee-reroute`; `MDF-STATE-1.2` 7.2; `MDF-VAL-1.2` 9.5, 9.6, 9.8 | `MedicalFeeHandoffService`, resolver | `MedicalFeeHandoffService.cs`, `MedicalFeeHandoffsController.cs`, `MedicalFeeHandoffDtos.cs` **Diperbarui** | `BE-MDF-022` | (1) `dryRun` tidak menyimpan dan tidak mengaudit. (2) Hanya `Created`/`Failed` tanpa utang Finance yang ditarik; sisanya `Dilewati`. (3) Aman diulang. (4) Alasan < 10 karakter → 400. (5) `ResendAsync` menolak `Withdrawn` 422. (6) `[AccessPermission("MedicalFeeHandoff", "Manage")]` | Review diff, `MDF-UAT-J4`..`J6`, T-114..T-120 | Tinggi bila dijalankan sesudah intake Finance menyala / pemilik | UAT J4–J6 lulus. **Status 🟡 (3 Desember 2026):** `POST employee-reroute` (Manage) dengan mode uji; satu transaksi per penyerahan dengan cek ulang status, `RowVersion`, dan utang Finance; audit `MedicalFee.Handoff.Withdrawn` per baris; `ResendAsync` menolak `Withdrawn` dengan pesan khusus; penjaga 9.3 pada `CreateHandoffForServiceFeeAsync`. 3 berkas (controller +51, DTO +64, service ±380); kriteria 1–6 terpenuhi menurut penelusuran kode; QBE Strict `PASS` (3 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); UAT J4–J6 dan T-114..T-120 **belum** dijalankan. Delta: penyerahan lama `Acknowledged` milik pegawai dilaporkan `Dilewati` (mengikuti `MDF-STATE-1.2` §7.2 dan UAT J5). Temuan untuk `PAY-BE-25`: klaim Payroll masih menolak hasil jasa ber-penyerahan `Withdrawn`. [Laporan](../task/report/backend/BE-MDF-024.md) |
+| 🟡 `BE-MDF-025` | Petugas dan penerima melihat jalur bayar setiap hasil jasa | `FR-MDF-J05`; `MDF-DES-027` | `MDF-API-1.2` hasil jasa, Jasa Saya, penyerahan | DTO dan query hasil jasa/penyerahan | `MedicalFeeServiceFeeDtos.cs`, service/query hasil jasa dan Jasa Saya, metadata penyerahan **Diperbarui** | `BE-MDF-020` | (1) `paymentRoute`, `paymentRouteLabel`, `paymentRouteReason`, `payrollRunNumber` (baca-saja dari klaim Payroll). (2) Status `Withdrawn` di daftar, detail, metadata. (3) Hak akses tidak berubah | Review diff, verifikasi kontrak | Rendah | Respons sesuai kontrak. **Status 🟡 (3 Desember 2026):** daftar dan detail hasil jasa (dipakai juga Jasa Saya) memuat `paymentRoute`, `paymentRouteLabel`, `paymentRouteReason`, dan `payrollRunNumber` (satu kueri baca-saja ke klaim Payroll per halaman); daftar dan detail penyerahan memuat `withdrawnAt` dan `withdrawReason`; metadata memuat `Withdrawn`; hak akses tidak berubah. 4 berkas (DTO hasil jasa +16, service periode +56, DTO penyerahan +14, service penyerahan +5/−1); kriteria 1–3 terpenuhi menurut penelusuran kode; QBE Strict `PASS` (4 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); verifikasi kontrak pada aplikasi berjalan (K1–K5) **belum**. Delta: `payrollRunNumber` dibaca untuk semua jalur karena jasa `HELD` dapat diambil Payroll (`PAY-DES-002`). [Laporan](../task/report/backend/BE-MDF-025.md) |
+
+## Traceability Revisi 6
+
+| Requirement | Decision | Desain | Kontrak | Task backend | Task frontend | Bukti | Status |
+|---|---|---|---|---|---|---|---|
+| `FR-MDF-J01` | `MF-DEC-019`, `021` | `MDF-DES-022`, `024` | 9.1, 9.2 | 🟡 `BE-MDF-020` ✅, `021` ✅, `022` 🟡, `023` 🟡 | 🟡 `FE-MDF-007` | `MDF-UAT-J1`, `J2`; T-108..T-111, T-113; [laporan BE-MDF-020](../task/report/backend/BE-MDF-020.md); [laporan BE-MDF-021](../task/report/backend/BE-MDF-021.md); [laporan BE-MDF-022](../task/report/backend/BE-MDF-022.md); [laporan BE-MDF-023](../task/report/backend/BE-MDF-023.md); [laporan FE-MDF-007](../task/report/frontend/FE-MDF-007.md) | 🟡 kolom jalur ada di model dan database (`BE-MDF-020` ✅, `BE-MDF-021` ✅ — migration diterapkan pemilik 3 Desember 2026; kueri cek 0 baris karena tabel kosong, wajib diulang di staging/produksi); penentu jalur lolos build (`BE-MDF-022` 🟡) dan kini dipanggil persetujuan periode yang menyimpan jalur (`BE-MDF-023` 🟡, build lulus); UAT J1–J2 belum dijalankan; layar Detail Periode menampilkan ringkasan dan kolom jalur (`FE-MDF-007` 🟡, belum dilihat di peramban) |
+| `FR-MDF-J02` | `MF-DEC-019` | `MDF-DES-023` | 9.3 | 🟡 `BE-MDF-023` | 🟡 `FE-MDF-007` | `MDF-UAT-J1`; [laporan BE-MDF-023](../task/report/backend/BE-MDF-023.md); [laporan FE-MDF-007](../task/report/frontend/FE-MDF-007.md) | 🟡 penyerahan hanya untuk `FINANCE_AP` di persetujuan periode (build lulus, UAT J1 belum); penjaga pada `CreateHandoffForServiceFeeAsync` dipasang di `BE-MDF-024` 🟡 |
+| `FR-MDF-J03` | `MF-DEC-021` | `MDF-DES-024` | 9.4 | 🟡 `BE-MDF-022` | — | `MDF-UAT-J3`; T-112; [laporan BE-MDF-022](../task/report/backend/BE-MDF-022.md) | 🟡 aturan per tanggal akhir periode dan `HELD` untuk data HR yang tidak ditemukan sudah di resolver (penelusuran T-111, T-112 sesuai); build lulus (pemilik); kini dipanggil persetujuan periode (`BE-MDF-023` 🟡); UAT J3 belum dijalankan |
+| `FR-MDF-J04` | `MF-DEC-019` | `MDF-DES-025`, `026` | 9.5–9.8 | 🟡 `BE-MDF-020` ✅, `024` 🟡 | 🟡 `FE-MDF-008` | `MDF-UAT-J4`..`J6`; T-114..T-120; [laporan BE-MDF-020](../task/report/backend/BE-MDF-020.md); [laporan BE-MDF-024](../task/report/backend/BE-MDF-024.md); [laporan FE-MDF-008](../task/report/frontend/FE-MDF-008.md) | 🟡 status `Withdrawn` dan kolom penarikan ada di model dan database (`BE-MDF-020` ✅); tindakan Alihkan Jasa Pegawai ke Payroll dibangun (`BE-MDF-024` 🟡, build lulus, UAT J4–J6 belum); modal pengalihan dan status "Ditarik" di halaman Penyerahan (`FE-MDF-008` 🟡, build lulus, belum dilihat) |
+| `FR-MDF-J05` | `MF-DEC-019` | `MDF-DES-027` | `MDF-API-1.2` | 🟡 `BE-MDF-025` | 🟡 `FE-MDF-007`, 🟡 `009` | Verifikasi kontrak; [laporan BE-MDF-025](../task/report/backend/BE-MDF-025.md); [laporan FE-MDF-007](../task/report/frontend/FE-MDF-007.md); [laporan FE-MDF-009](../task/report/frontend/FE-MDF-009.md) | 🟡 jalur bayar, nomor run Payroll, dan status `Withdrawn` ada di respons hasil jasa dan penyerahan (build lulus, verifikasi kontrak belum); layar Detail Periode dibangun (`FE-MDF-007` 🟡, belum dilihat di peramban); kolom Cara Dibayar di Jasa Saya (`FE-MDF-009` 🟡, build lulus, belum dilihat) |
+
+**Gap traceability.** Tidak ada requirement tanpa task. Bukti backend dipetakan ke verifikasi, bukan test otomatis.
+
+## Yang Sengaja TIDAK Dibuat
+
+| Hal | Alasan |
+|---|---|
+| Task penulisan test otomatis backend | `TEST_POLICY.md` |
+| Penanganan jasa tertahan milik mantan pegawai | `MF-OQ-014` terbuka, tidak memblokir |
+| Penerima berbadan (klinik, KSO) | Di luar slice (`02-backend-architecture.md` 11.11) |

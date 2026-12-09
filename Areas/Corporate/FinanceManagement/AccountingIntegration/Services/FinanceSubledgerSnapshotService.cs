@@ -124,6 +124,7 @@ public sealed class FinanceSubledgerSnapshotService
             var kasKecilGroup = positionResponse.Groups.FirstOrDefault(x => x.BalanceGroup == FinSubledgerBalanceGroups.KasKecil);
             var piutangGroup = positionResponse.Groups.FirstOrDefault(x => x.BalanceGroup == FinSubledgerBalanceGroups.Piutang);
             var utangSupplierGroup = positionResponse.Groups.FirstOrDefault(x => x.BalanceGroup == FinSubledgerBalanceGroups.UtangSupplier);
+            var utangJasaMedisGroup = positionResponse.Groups.FirstOrDefault(x => x.BalanceGroup == FinSubledgerBalanceGroups.UtangJasaMedis);
 
             foreach (var mapping in activeMappings)
             {
@@ -166,10 +167,22 @@ public sealed class FinanceSubledgerSnapshotService
                 }
                 else if (mapping.BalanceGroup == FinSubledgerBalanceGroups.UtangJasaMedis)
                 {
-                    // FIN-DEC-122: Utang jasa medis dikirim 0.00 selama tabel belum ada penulisnya
-                    amount = 0.00m;
+                    // BE-FIN-151 (FIN-DEC-122, FIN-DES-145): posisi per akhir periode dari buku mutasi utang jasa medis,
+                    // dihitung FinanceSubledgerBalanceCalculator. Belum ada mutasi → 0.00 (sama dengan perilaku lama).
+                    // Pemetaan tanpa segmen memakai posisi kelompok; pemetaan bersegmen (DOCTOR/NURSE/OTHER_PRACTITIONER)
+                    // memakai posisi per jenis penerima — pola yang sama dengan Piutang.
                     category = SubledgerAccountCategories.MedicalServicePayables;
-                    accountName = mapping.SegmentKey != null ? $"Utang Jasa Medis - {mapping.SegmentKey}" : "Utang Jasa Medis";
+                    if (mapping.SegmentKey == null)
+                    {
+                        amount = utangJasaMedisGroup?.CalculatedPosition ?? 0.00m;
+                        accountName = "Utang Jasa Medis";
+                    }
+                    else
+                    {
+                        var segmentItem = utangJasaMedisGroup?.Segments.FirstOrDefault(s => s.SegmentKey == mapping.SegmentKey);
+                        amount = segmentItem?.Amount ?? 0.00m;
+                        accountName = segmentItem != null ? $"Utang Jasa Medis - {segmentItem.SegmentName}" : $"Utang Jasa Medis - {mapping.SegmentKey}";
+                    }
                 }
                 else
                 {

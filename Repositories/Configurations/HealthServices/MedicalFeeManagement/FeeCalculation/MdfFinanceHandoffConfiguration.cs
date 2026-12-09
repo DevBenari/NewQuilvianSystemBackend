@@ -13,7 +13,10 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
         {
             builder.ToTable("MdfFinanceHandoff", "public", table =>
             {
-                table.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed')");
+                table.HasCheckConstraint("CK_MdfFinanceHandoff_Status", "\"Status\" IN ('Created','Acknowledged','Failed','Withdrawn')");
+                // Penarikan wajib lengkap: waktu, pelaku, dan alasan (MDF-VAL-1.2 9.7, MDF-DES-025)
+                table.HasCheckConstraint("CK_MdfFinanceHandoff_Withdrawn",
+                    "\"Status\" <> 'Withdrawn' OR (\"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawReason\" IS NOT NULL)");
                 table.HasCheckConstraint("CK_MdfFinanceHandoff_Amount", "\"GrossAmount\" >= 0");
             });
 
@@ -30,6 +33,9 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.CausationId).IsRequired(false);
             builder.Property(x => x.AcknowledgedAt).IsRequired(false);
             builder.Property(x => x.FailureReason).HasMaxLength(500);
+            builder.Property(x => x.WithdrawnAt).IsRequired(false);
+            builder.Property(x => x.WithdrawnBy).IsRequired(false);
+            builder.Property(x => x.WithdrawReason).HasMaxLength(500).IsRequired(false);
             builder.Property(x => x.RowVersion).IsConcurrencyToken();
 
             // Satu hasil jasa paling banyak satu penyerahan aktif (validation-matrix 7.5, T-73)
