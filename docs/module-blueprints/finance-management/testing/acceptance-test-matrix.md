@@ -1307,3 +1307,26 @@ PO BLM: 1 BOX produk A, `QuantityPerBaseUnit = 12`, `BaseUomCode = PCS`, `BaseQu
 | W.T16 | `FIN-VAL-305`, `306` | Baris GR BLM `DAMAGED` dengan sah > 0; sah > fisik; kolom BLM terisi sebagian; isi per satuan 0 | Ditolak check |
 | W.T17 | `FIN-VAL-308`, `309`, `312`, `313` | `EventId` ganda; `APPLIED` tanpa sasaran; konflik `RESOLVED` tanpa kode; pembatalan keluar tanpa pengguna | Ditolak |
 | W.T18 | Mundur | Langkah mundur migration pada database uji | Skema kembali; data lama utuh |
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis
+
+| ID | Aturan | Skenario | Hasil |
+|---|---|---|---|
+| X.T1 | `FR-FIN-285` | Intake satu penyerahan `Created` | Utang, item, mutasi, outbox, ACK dalam satu transaksi |
+| X.T2 | `FIN-VAL-328` | Intake ulang | Nol utang baru, ACK idempoten |
+| X.T3 | `FIN-VAL-327` | Penyerahan `Withdrawn` | Tidak dibaca |
+| X.T4 | `FR-FIN-285` | Penyerahan bernilai 0 | `Failed` beralasan |
+| X.T5 | `FIN-VAL-317`, `318` | Alokasi utang orang lain / melebihi sisa | 422 |
+| X.T6 | `FR-FIN-290` | Bruto Rp 12.000.000, kebijakan per pembayaran | DPP Rp 6.000.000; PPh 21 sesuai tabel tarif kebijakan; versi tersimpan |
+| X.T7 | `FR-FIN-290` | Kebijakan kumulatif, pembayaran kedua di tahun yang sama | Tarif melanjutkan lapisan dari pembayaran pertama |
+| X.T8 | `FIN-VAL-319` | Penerima tanpa `PrlTax` | 422 |
+| X.T9 | `FIN-VAL-321` | Klien mengirim baris `isSystemCalculated` | 400 |
+| X.T10 | `FR-FIN-290` | Kebijakan berubah antara pengajuan dan persetujuan | Nilai mengikuti versi saat disetujui; sesudahnya tidak berubah |
+| X.T11 | `FR-FIN-292` | Tandai dibayar | Sisa utang, status, mutasi, kejadian, masa pajak benar |
+| X.T12 | `FIN-VAL-322` | Baris PPh 23 ketik tidak sama dengan DPP × tarif | 400 |
+| X.T13 | `FR-FIN-294` | Koreksi `RECALCULATE` | Pembalik + pengganti bermasa asal; transfer dan sisa tetap |
+| X.T14 | `FIN-VAL-324` | Koreksi kedua | 409 (service), ditolak unique parsial (DB) |
+| X.T15 | `FIN-VAL-329` | Setiap jalur yang mengubah sisa utang | Ada tepat satu mutasi |
+| X.T16 | Mundur | `Down` migration di database uji | Skema kembali; data lama utuh |

@@ -10,6 +10,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public const string Created = "Created";
         public const string Acknowledged = "Acknowledged";
         public const string Failed = "Failed";
+
+        /// <summary>
+        /// Ditarik sebelum menjadi utang Finance karena penerimanya pegawai (MDF-DES-025). Status akhir: tidak dapat dikirim
+        /// ulang dan tidak pernah dibaca intake Finance.
+        /// </summary>
+        public const string Withdrawn = "Withdrawn";
     }
 
     /// <summary>
@@ -68,6 +74,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         /// <summary>Alasan penolakan dari Finance jika status Failed (MDF-VAL-1.0 §7.9, T-77).</summary>
         [MaxLength(500)]
         public string? FailureReason { get; set; }
+
+        /// <summary>Waktu (UTC) penyerahan ditarik. Wajib bila Status = Withdrawn (check constraint).</summary>
+        public DateTime? WithdrawnAt { get; set; }
+
+        /// <summary>User ID yang menarik penyerahan. Wajib bila Status = Withdrawn (check constraint).</summary>
+        public Guid? WithdrawnBy { get; set; }
+
+        /// <summary>Alasan penarikan, minimal 10 karakter (service). Wajib bila Status = Withdrawn (check constraint).</summary>
+        [MaxLength(500)]
+        public string? WithdrawReason { get; set; }
 
         /// <summary>Token konkurensi optimistik (MDF-DES-005).</summary>
         public Guid RowVersion { get; set; } = Guid.NewGuid();

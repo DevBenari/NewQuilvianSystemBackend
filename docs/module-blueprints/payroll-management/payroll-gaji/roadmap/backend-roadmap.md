@@ -99,7 +99,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — source, migration `20261112090000_AddSalaryStructureAllowanceAndVariableInputDecision`, Designer, dan snapshot selesai; pemeriksaan statis `PASS` (18/18 kolom entity baru cocok model–snapshot–migration, 5/5 kolom input variabel, snapshot +140/−0, resolver `QBE-MOD-002` → `Mst`). Database update diterapkan pemilik 2026-11-12 (`Done.`, `--no-build` Release — assembly memuat migration ini). Belum terpenuhi: keluaran `dotnet build` dan `has-pending-model-changes`, checker QBE resmi (`NOT RUN`, tanpa `pwsh`). Laporan: [`PAY-BE-14.md`](../task/report/backend/PAY-BE-14.md) |
+| Status | 🟡 2026-11-12 — source, migration `20261112090000_AddSalaryStructureAllowanceAndVariableInputDecision`, Designer, dan snapshot selesai; pemeriksaan statis `PASS` (18/18 kolom entity baru cocok model–snapshot–migration, 5/5 kolom input variabel, snapshot +140/−0, resolver `QBE-MOD-002` → `Mst`). Database update diterapkan pemilik 2026-11-12 (`Done.`, `--no-build` Release — assembly memuat migration ini). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: keluaran `has-pending-model-changes` dan checker QBE resmi (`NOT RUN`, tanpa `pwsh`). Laporan: [`PAY-BE-14.md`](../task/report/backend/PAY-BE-14.md) |
 | Outcome | Tabel `MstSalaryStructureAllowance`, lima kolom keputusan di `PrlPayrollVariableInput`, konstanta dan opsi kebijakan tersedia untuk task lain |
 | Requirement/decision | FR-PGJ-001, 030, 035; PRL-DEC-02, 04, 07; `02-backend-architecture.md` bagian 4.1, 4.4, 7, 8 |
 | Reuse | `IdentityModel`; pola configuration di `Repositories/Configurations/Corporate/...`; registry `Mst` ACTIVE |
@@ -114,7 +114,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollSalaryRangeRuleService` baru, dipanggil `SalaryStructureController` (`POST`, `PUT`) dan `SalaryGradeController` (`PUT`); pemeriksaan statis `PASS` (0 baris baru controller cocok pola `QBE-SVC-001`/`CODE-002/003`/`NAM-001`, 0 pembuatan controller manual, kurung seimbang 4 berkas). Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji API enam langkah, checker QBE resmi. Laporan: [`PAY-BE-15.md`](../task/report/backend/PAY-BE-15.md) |
+| Status | 🟡 2026-11-12 — `PayrollSalaryRangeRuleService` baru, dipanggil `SalaryStructureController` (`POST`, `PUT`) dan `SalaryGradeController` (`PUT`); pemeriksaan statis `PASS` (0 baris baru controller cocok pola `QBE-SVC-001`/`CODE-002/003`/`NAM-001`, 0 pembuatan controller manual, kurung seimbang 4 berkas). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji API enam langkah, checker QBE resmi. Laporan: [`PAY-BE-15.md`](../task/report/backend/PAY-BE-15.md) |
 | Outcome | Struktur dengan batas di luar rentang grade, dan perubahan grade yang membuat struktur aktif keluar batas, ditolak |
 | Requirement/decision | FR-PGJ-010, 011; PRL-DEC-12; `validation-matrix.md` `SR-01`–`SR-04` |
 | Reuse | `SalaryStructureController`, `SalaryGradeController` (legacy, `TOUCHED LEGACY`) |
@@ -129,7 +129,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — service, controller (`SalaryStructureAllowance`, 4 endpoint), dan DTO baru; pemeriksaan statis `PASS` (4/4 endpoint atribut akses konsisten, 0 baris controller cocok pola QBE, 0 bentrok rute, kurung seimbang 4 berkas). Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji API sembilan langkah, checker QBE resmi; pesan `SA-07` berselisih bunyi dengan kontrak. Laporan: [`PAY-BE-16.md`](../task/report/backend/PAY-BE-16.md) |
+| Status | 🟡 2026-11-12 — service, controller (`SalaryStructureAllowance`, 4 endpoint), dan DTO baru; pemeriksaan statis `PASS` (4/4 endpoint atribut akses konsisten, 0 baris controller cocok pola QBE, 0 bentrok rute, kurung seimbang 4 berkas). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji API sembilan langkah, checker QBE resmi; pesan `SA-07` berselisih bunyi dengan kontrak. Laporan: [`PAY-BE-16.md`](../task/report/backend/PAY-BE-16.md) |
 | Outcome | Petugas dapat melihat, menambah, mengubah, menghapus tunjangan tetap per struktur |
 | Requirement/decision | FR-PGJ-001–003; PRL-DEC-02, 13; `api-contract.md` grup Salary Structure Allowance |
 | Reuse | `PayrollVersionToken`; pola controller Payroll V2 (`[AccessController]`, `[AccessAction]`, `[AccessPermission]`) |
@@ -144,7 +144,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung `PAY_STRUCTURE_ALLOWANCE` per baris struktur dengan cadangan profil (`CALC-03`) dan profil diabaikan (`CALC-04`); simulasi tiga contoh kontrak `PASS` (Rp 1.550.000 / Rp 1.025.000 / Rp 1.650.000), kurung seimbang, peringatan terbukti tidak menahan run. Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji proses di DB uji, checker QBE resmi. Laporan: [`PAY-BE-17.md`](../task/report/backend/PAY-BE-17.md) |
+| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung `PAY_STRUCTURE_ALLOWANCE` per baris struktur dengan cadangan profil (`CALC-03`) dan profil diabaikan (`CALC-04`); simulasi tiga contoh kontrak `PASS` (Rp 1.550.000 / Rp 1.025.000 / Rp 1.650.000), kurung seimbang, peringatan terbukti tidak menahan run. `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji proses di DB uji, checker QBE resmi. Laporan: [`PAY-BE-17.md`](../task/report/backend/PAY-BE-17.md) |
 | Outcome | Run menghasilkan satu baris per jenis tunjangan dari struktur, dengan cadangan angka profil selama peralihan |
 | Requirement/decision | FR-PGJ-004–006; PRL-DEC-02, 04; `02-backend-architecture.md` bagian 5.1–5.2 |
 | Reuse | Loop segmen penetapan gaji dan `UpsertComponent` di `PayrollCalculationService` |
@@ -159,7 +159,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung `PAY_TRANSPORT_ALLOWANCE` dari tunjangan transport `FixedMonthly` (batas `MonthlyLimitAmount`, prorata hari berlaku, pajak `IsTaxable`), `CALC-01` untuk tunjangan bulanan beririsan, `CALC-02` untuk metode lain; simulasi 4/4 kriteria dan 4/4 kasus tepi `PASS` (kriteria 1 menghasilkan Rp 266.666,67 menurut pembulatan 2 desimal mesin yang ada), kurung seimbang. Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji proses di DB uji, checker QBE resmi. Laporan: [`PAY-BE-18.md`](../task/report/backend/PAY-BE-18.md) |
+| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung `PAY_TRANSPORT_ALLOWANCE` dari tunjangan transport `FixedMonthly` (batas `MonthlyLimitAmount`, prorata hari berlaku, pajak `IsTaxable`), `CALC-01` untuk tunjangan bulanan beririsan, `CALC-02` untuk metode lain; simulasi 4/4 kriteria dan 4/4 kasus tepi `PASS` (kriteria 1 menghasilkan Rp 266.666,67 menurut pembulatan 2 desimal mesin yang ada), kurung seimbang. `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji proses di DB uji, checker QBE resmi. Laporan: [`PAY-BE-18.md`](../task/report/backend/PAY-BE-18.md) |
 | Outcome | Run menghasilkan baris transport untuk metode bulanan tetap |
 | Requirement/decision | FR-PGJ-022–024; PRL-DEC-46; `02-backend-architecture.md` bagian 5.3 |
 | Reuse | `PrlTransportAllowance`, `PrlTransportAllowancePolicy` |
@@ -174,7 +174,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollVariableInputService`, `PayrollVariableInputsController` (`PayrollVariableInput`, 11 endpoint, 8 action), dan DTO baru; pemeriksaan statis `PASS` (11/11 endpoint atribut akses konsisten, matriks transisi 6 status × 4 aksi 0 selisih, contoh impor 120 baris → 400 `VI-08` tanpa baris tersimpan, kurung seimbang 4 berkas, 0 akses context di controller). Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji API sepuluh langkah, checker QBE resmi. Delta: `VI-01` memakai 400 (kontrak transisi menyebut 409). Risiko sela (input `Submitted` ikut dihitung) ditutup di source oleh `PAY-BE-20` 🟡 pada 2026-11-12. Laporan: [`PAY-BE-19.md`](../task/report/backend/PAY-BE-19.md) |
+| Status | 🟡 2026-11-12 — `PayrollVariableInputService`, `PayrollVariableInputsController` (`PayrollVariableInput`, 11 endpoint, 8 action), dan DTO baru; pemeriksaan statis `PASS` (11/11 endpoint atribut akses konsisten, matriks transisi 6 status × 4 aksi 0 selisih, contoh impor 120 baris → 400 `VI-08` tanpa baris tersimpan, kurung seimbang 4 berkas, 0 akses context di controller). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji API sepuluh langkah, checker QBE resmi. Delta: `VI-01` memakai 400 (kontrak transisi menyebut 409). Risiko sela (input `Submitted` ikut dihitung) ditutup di source oleh `PAY-BE-20` 🟡 pada 2026-11-12. Laporan: [`PAY-BE-19.md`](../task/report/backend/PAY-BE-19.md) |
 | Outcome | Petugas dapat membuat, mengimpor, mengubah, mengajukan, menyetujui, menolak, dan membatalkan insentif, bonus, dan honor tugas tambahan |
 | Requirement/decision | FR-PGJ-030–032, 034, 035; PRL-DEC-07, 31, 38, 43; `api-contract.md` grup Payroll Variable Input; `state-transition-matrix.md` bagian 1 |
 | Reuse | `NumberSeriesAllocator.AllocateAsync` (pola `FinancePayrollDeductionBatchService`); `PayrollVersionToken`; `PayrollRunStatuses.AcceptsInputs` |
@@ -189,7 +189,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung input manual hanya bila `Approved`/`Applied` (sumber otomatis tidak berubah); `PayrollRunService` menolak pengajuan run dengan 409 `VI-10`/`VI-11`, memindah input `Approved` → `Applied` saat disahkan dan belum `Applied` → `Cancelled` ("Run dibatalkan") saat dibatalkan, di transaksi yang sama; simulasi 5/5 kriteria `PASS` (11 kombinasi sumber×status hitung, 2 penjaga, 2 perpindahan), kurung seimbang 2 berkas. Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji proses di DB uji termasuk regresi input otomatis, checker QBE resmi. Laporan: [`PAY-BE-20.md`](../task/report/backend/PAY-BE-20.md) |
+| Status | 🟡 2026-11-12 — `PayrollCalculationService` menghitung input manual hanya bila `Approved`/`Applied` (sumber otomatis tidak berubah); `PayrollRunService` menolak pengajuan run dengan 409 `VI-10`/`VI-11`, memindah input `Approved` → `Applied` saat disahkan dan belum `Applied` → `Cancelled` ("Run dibatalkan") saat dibatalkan, di transaksi yang sama; simulasi 5/5 kriteria `PASS` (11 kombinasi sumber×status hitung, 2 penjaga, 2 perpindahan), kurung seimbang 2 berkas. `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji proses di DB uji termasuk regresi input otomatis, checker QBE resmi. Laporan: [`PAY-BE-20.md`](../task/report/backend/PAY-BE-20.md) |
 | Outcome | Hanya input manual yang disetujui yang dihitung; run tidak dapat diajukan dengan input menunggu atau basi; status input mengikuti run |
 | Requirement/decision | FR-PGJ-033, 036, 037; PRL-DEC-07, 10; `state-transition-matrix.md` bagian 3 |
 | Reuse | `CountableInputStatuses`, aksi submit/approve/cancel run yang ada |
@@ -204,7 +204,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `PayrollSimulationService` dan `POST /simulations` (`PayrollRun : Simulate`) ditulis; run sementara `Simulation` di transaksi yang selalu di-rollback; `SIM-01`–`SIM-03` dan batas `SimulationMaxEmployees`. **Cakupan dipersempit atas keputusan pemilik 2026-11-12:** tanpa impor HR (ketiga service HR membuka transaksi sendiri dan mengunci absensi), tanpa input variabel dan cicilan; kriteria 1 hanya untuk komponen di luar sumber itu. Pemeriksaan statis `PASS` (0 rujukan number series/Finance/impor HR di jalur hitung, 21/21 atribut akses controller run konsisten, kurung seimbang 4 berkas). Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji runtime hitung baris sebelum/sesudah, checker QBE resmi, revisi bagian 5.5 dan kontrak respons (delta `notes`, `employeeNumber`). Laporan: [`PAY-BE-21.md`](../task/report/backend/PAY-BE-21.md) |
+| Status | 🟡 2026-11-12 — `PayrollSimulationService` dan `POST /simulations` (`PayrollRun : Simulate`) ditulis; run sementara `Simulation` di transaksi yang selalu di-rollback; `SIM-01`–`SIM-03` dan batas `SimulationMaxEmployees`. **Cakupan dipersempit atas keputusan pemilik 2026-11-12:** tanpa impor HR (ketiga service HR membuka transaksi sendiri dan mengunci absensi), tanpa input variabel dan cicilan; kriteria 1 hanya untuk komponen di luar sumber itu. Pemeriksaan statis `PASS` (0 rujukan number series/Finance/impor HR di jalur hitung, 21/21 atribut akses controller run konsisten, kurung seimbang 4 berkas). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji runtime hitung baris sebelum/sesudah, checker QBE resmi, revisi bagian 5.5 dan kontrak respons (delta `notes`, `employeeNumber`). Laporan: [`PAY-BE-21.md`](../task/report/backend/PAY-BE-21.md) |
 | Outcome | Petugas melihat hasil hitung percobaan tanpa ada data tersisa |
 | Requirement/decision | FR-PGJ-040–042; PRL-DEC-32; `02-backend-architecture.md` bagian 5.5 |
 | Reuse | `PayrollHrdImportService`, `PayrollCalculationService` |
@@ -219,7 +219,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `GET /reports/expense-summary` dan `GET /reports/tax-contribution` (`PayrollReport : ViewAmount`) ditulis di `PayrollReportService`; hanya run disahkan (`Approved` s.d. `Closed`, tanpa `Reversed`); `RPT-01` pada keduanya. Pemeriksaan `PASS`: simulasi 3 pegawai/2 Cost Center total penghasilan Rp 19.200.000 dan potongan Rp 1.500.000 sama dengan total pegawai run, 4/4 atribut akses controller laporan konsisten, kurung seimbang 3 berkas. Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji API dibandingkan rekap, checker QBE resmi. Delta: respons PPh/BPJS memakai `PagedResult` + `note`/total, baris menambah `runNumber`. Laporan: [`PAY-BE-22.md`](../task/report/backend/PAY-BE-22.md) |
+| Status | 🟡 2026-11-12 — `GET /reports/expense-summary` dan `GET /reports/tax-contribution` (`PayrollReport : ViewAmount`) ditulis di `PayrollReportService`; hanya run disahkan (`Approved` s.d. `Closed`, tanpa `Reversed`); `RPT-01` pada keduanya. Pemeriksaan `PASS`: simulasi 3 pegawai/2 Cost Center total penghasilan Rp 19.200.000 dan potongan Rp 1.500.000 sama dengan total pegawai run, 4/4 atribut akses controller laporan konsisten, kurung seimbang 3 berkas. `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji API dibandingkan rekap, checker QBE resmi. Delta: respons PPh/BPJS memakai `PagedResult` + `note`/total, baris menambah `runNumber`. Laporan: [`PAY-BE-22.md`](../task/report/backend/PAY-BE-22.md) |
 | Outcome | Finance mendapat beban gaji per Cost Center per komponen dan laporan PPh/BPJS tetapan profil |
 | Requirement/decision | FR-PGJ-050–052; PRL-DEC-27, 33, 41 |
 | Reuse | `PayrollReportService` (pengelompokan cost center yang ada) |
@@ -234,7 +234,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-12 — `GET /payroll-runs/{id}/overtime-inputs` (`PayrollRun : Read`) dan `GetOvertimeInputsAsync` ditulis; saringan sama dengan mesin hitung, pencarian nama/nomor, paginasi maks 200, run tanpa lembur → daftar kosong. Pemeriksaan statis `PASS` (22/22 atribut akses controller run konsisten, satu rute `overtime-inputs`, kurung seimbang 3 berkas). Belum terpenuhi: `dotnet build` (`NOT RUN` atas instruksi pemilik), uji API, checker QBE resmi. Temuan: `Read` lebih longgar daripada `ReadEmployeeDetail` pada detail pegawai; menunggu keputusan pemilik. Laporan: [`PAY-BE-23.md`](../task/report/backend/PAY-BE-23.md) |
+| Status | 🟡 2026-11-12 — `GET /payroll-runs/{id}/overtime-inputs` (`PayrollRun : Read`) dan `GetOvertimeInputsAsync` ditulis; saringan sama dengan mesin hitung, pencarian nama/nomor, paginasi maks 200, run tanpa lembur → daftar kosong. Pemeriksaan statis `PASS` (22/22 atribut akses controller run konsisten, satu rute `overtime-inputs`, kurung seimbang 3 berkas). `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini). Belum terpenuhi: uji API, checker QBE resmi. Temuan: `Read` lebih longgar daripada `ReadEmployeeDetail` pada detail pegawai; menunggu keputusan pemilik. Laporan: [`PAY-BE-23.md`](../task/report/backend/PAY-BE-23.md) |
 | Outcome | Petugas melihat lembur terverifikasi yang diimpor ke run |
 | Requirement/decision | FR-PGJ-060; PRL-DEC-42 |
 | Reuse | `PrlPayrollOvertimeInput` |
@@ -249,7 +249,7 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 
 | Field | Isi |
 |---|---|
-| Status | 🟡 2026-11-17 — **direvisi atas perintah pemilik:** impor profil CSV dipensiunkan (`POST /import` = 410 Gone, tanpa menulis data); profil payroll disiapkan otomatis dari data HRD di dalam transaksi buka dan hitung payroll run (hanya membuat yang belum ada, tidak menyentuh profil lama, tidak menyetujui gaji, tidak memverifikasi rekening, tidak mengisi pajak atau iuran); kelengkapan dipisah tiga dimensi (kontrak additive); dua berkas baru dan lima berkas diubah; tanpa migration. Hasil: tinjauan source statis dan 17 uji frontend yang membaca source backend lulus; **`dotnet build` revisi NOT RUN** (kode revisi belum pernah dikompilasi); uji API, checker QBE resmi, dan kontrak (gerbang `G1`) belum; **blocker khusus:** tetapan PPh dan iuran tidak punya sumber sah di HRD dan tidak ada jalur massal setelah impor dihapus. Acceptance criteria 2, 4, 5, dan 6 pada kartu ini memuat desain impor 2026-11-16 dan tidak lagi berlaku (tidak diubah di sini; wewenang roadmap hanya baris status). **Riwayat 2026-11-16:** **didaftarkan setelah source ditulis dan di-commit pemilik** (`dc723f0f`, `feat(payroll): add Payroll Data Readiness functionality`). Tiga berkas baru (controller, service, DTO) dan satu baris `Program.cs`; tanpa entity baru dan tanpa migration. `dotnet build` **berhasil menurut pemilik** (2026-11-16, laporan lisan, tanpa keluaran tersimpan; bukan bukti agen). Pemeriksaan tinjauan source: controller hanya memanggil service, atribut akses `PayrollDataReadiness : Read`/`Import` konsisten, log audit tanpa nominal. Belum terpenuhi: uji API sepuluh langkah, checker QBE resmi (`NOT RUN`), dan **kontrak** — `PGJ-C1` tidak memuat grup ini (gerbang `G1`), sehingga kriteria di bawah disusun dari perilaku source. Laporan: [`PAY-BE-24.md`](../task/report/backend/PAY-BE-24.md) |
+| Status | 🟡 2026-11-17 — **direvisi atas perintah pemilik:** impor profil CSV dipensiunkan (`POST /import` = 410 Gone, tanpa menulis data); profil payroll disiapkan otomatis dari data HRD di dalam transaksi buka dan hitung payroll run (hanya membuat yang belum ada, tidak menyentuh profil lama, tidak menyetujui gaji, tidak memverifikasi rekening, tidak mengisi pajak atau iuran); kelengkapan dipisah tiga dimensi (kontrak additive); dua berkas baru dan lima berkas diubah; tanpa migration. Hasil: tinjauan source statis dan 17 uji frontend yang membaca source backend lulus; `dotnet build` lulus menurut laporan pemilik (8 Desember 2026: *Build succeeded*, 626 warning, 306,6 dtk; keluaran yang ditempel hanya memuat peringatan CS1573 di luar berkas task ini), mencakup kode revisi 2026-11-17; uji API, checker QBE resmi, dan kontrak (gerbang `G1`) belum; **blocker khusus:** tetapan PPh dan iuran tidak punya sumber sah di HRD dan tidak ada jalur massal setelah impor dihapus. Acceptance criteria 2, 4, 5, dan 6 pada kartu ini memuat desain impor 2026-11-16 dan tidak lagi berlaku (tidak diubah di sini; wewenang roadmap hanya baris status). **Riwayat 2026-11-16:** **didaftarkan setelah source ditulis dan di-commit pemilik** (`dc723f0f`, `feat(payroll): add Payroll Data Readiness functionality`). Tiga berkas baru (controller, service, DTO) dan satu baris `Program.cs`; tanpa entity baru dan tanpa migration. `dotnet build` **berhasil menurut pemilik** (2026-11-16, laporan lisan, tanpa keluaran tersimpan; bukan bukti agen). Pemeriksaan tinjauan source: controller hanya memanggil service, atribut akses `PayrollDataReadiness : Read`/`Import` konsisten, log audit tanpa nominal. Belum terpenuhi: uji API sepuluh langkah, checker QBE resmi (`NOT RUN`), dan **kontrak** — `PGJ-C1` tidak memuat grup ini (gerbang `G1`), sehingga kriteria di bawah disusun dari perilaku source. Laporan: [`PAY-BE-24.md`](../task/report/backend/PAY-BE-24.md) |
 | Outcome | Petugas Payroll melihat seluruh pegawai dan dokter aktif beserta kelengkapan profil payroll, penetapan gaji utama, dan rekening, serta membuat profil payroll banyak orang sekaligus dari data HRD |
 | Requirement/decision | Perintah pemilik 2026-11-16: Payroll hanya membaca data HRD, yang ditulis Payroll hanya profil payroll. **FR-PGJ dan PRL-DEC bernomor belum ada** (tidak dikarang); `00-interview-decisions.md` modul Payroll belum memuatnya |
 | Reuse | `PrlPayroll` (Payroll); `WfpSalaryAssignment` dan `WfpBankAccount` (HRD, baca-saja); `MstEmployee`, `MstDoctor`, `MstCostCenter`; `PagedResult`, `PayrollControllerSupport`, `LoggerService` |
@@ -259,3 +259,54 @@ beserta keputusan penahannya ada di `../04-prd-to-mvp.md` bagian 10. Task lama `
 | Verifikasi | QBE; `dotnet build`; uji API manual per kode status (200, 400, 403); tinjauan diff dan cakupan |
 | Risiko/pemilik | Kontrak belum ada; daftar dan ringkasan memuat seluruh populasi ke memori lalu menyaring (sengaja, dipantau bila SDM membesar); admin perlu mencentang hak baru di Akses Role. Pemilik: Yasmin |
 | DoD | Build hijau, QBE bersih, enam kriteria terbukti di DB uji, kontrak amandemen disetujui, laporan ditulis |
+
+---
+
+# Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+```yaml
+blueprint_id: PRL-BP-001
+submodule: payroll-gaji
+blueprint_amendment: approved 2026-12-03 oleh Yasmin (payroll-gaji/blueprint-manifest.md)
+decisions: [PRL-DEC-51, PRL-DEC-53, MF-DEC-019, MF-DEC-021]
+design: [PAY-DES-001..004]
+requirements: [FR-PGJ-062..066]
+release_wave: MVP-J2 (medical-fee/04-prd-to-mvp.md bagian 9.6)
+source_sha_backend: 7bca159b (branch Yasmina)
+task_range_backend: PAY-BE-25..PAY-BE-27
+tanggal: 3 Desember 2026
+```
+
+`[MDF]` = task di roadmap backend Medical Fee (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+BE-MDF-020 [MDF] ─> PAY-BE-25 🟡 ─> PAY-BE-26 🟡 ─┐
+                                                  │
+BE-MDF-021 [MDF] ─────────────────────────────────┴─> PAY-BE-27 🟡
+```
+
+**Pemeriksaan konsistensi.** **4** pasangan: `BE-MDF-020→25`, `25→26`, `26→27`, `BE-MDF-021→27` — sama dengan kolom
+`Dependency`. Setiap task muncul tepat satu kali. Bebas siklus.
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| 1 | `BE-MDF-020` [MDF] | `PAY-BE-25` |
+| 2 | `PAY-BE-25` | `PAY-BE-26` |
+| 3 | `PAY-BE-26`, `BE-MDF-021` [MDF] (kolom jalur ada di database) | `PAY-BE-27` |
+
+`PAY-BE-26` menyentuh `PayrollRunService.cs` yang juga disentuh task Payroll lain; jangan dikerjakan bersamaan oleh dua orang.
+
+**Backend Governance Preflight.** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari
+`AGENTS.md` backend dan dokumen engineering canonical: Area `Corporate`, Module `PayrollManagement`, prefix `Prl`,
+applicability `TOUCHED LEGACY`. Bukti verifikasi mengikuti `TEST_POLICY.md` (tanpa task test otomatis); `dotnet build`
+hanya atas instruksi pemilik.
+
+## Tabel task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `PAY-BE-25` | Satu aturan kandidat jasa pegawai dipakai klaim otomatis, klaim manual, dan daftar kandidat | `FR-PGJ-062`, `065`, `066`; `PAY-DES-002`, `004` | Kontrak api/validation amandemen (J.2–J.4) | `PayrollMedicalFeeIntakeService` (`ClaimAsync`, `ResolvePayeesAsync`, indeks unik klaim) | `PayrollMedicalFeeIntakeService.cs`, DTO intake **Diperbarui** | `BE-MDF-020` [MDF] | (1) `AutoClaimForRunAsync` membuat satu input `MFI-…` per kandidat `PAY-DES-002`, tanpa membuka transaksi sendiri. (2) Klaim manual menolak `FINANCE_AP` dan menerima penyerahan `Withdrawn`. (3) `pathState` `HELD_NO_PAYROLL_PROFILE`, `FINANCE_AP_ROUTE`. (4) `TaxNote` dihapus | Review diff, penelusuran `UAT-24`, `UAT-26`, build | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** aturan kandidat `PAY-DES-002` satu sumber (`CandidateFeesQuery`/`GetCandidateRejection`) dipakai `AutoClaimForRunAsync` baru, klaim manual, dan daftar kandidat; klaim manual menolak `FINANCE_AP` ("Jasa ini dibayar lewat Finance.") dan menerima `Withdrawn`; `pathState` `HELD_NO_PAYROLL_PROFILE`/`FINANCE_AP_ROUTE`; `TaxNote` dihapus; pemeriksaan komponen kena pajak (J.1) bersama; DTO `PayrollMedicalFeeAutoClaimResponse` untuk `PAY-BE-26`. 2 berkas (layanan +310/−95, DTO +37); kriteria 1–4 terpenuhi menurut penelusuran kode (`UAT-24`, `UAT-26`); QBE Strict `PASS` (2 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); `AutoClaimForRunAsync` belum dipanggil sampai `PAY-BE-26`. Temuan untuk `PAY-BE-26`: `CancelAsync` tidak melepas klaim jasa medis, sehingga `UAT-27` gagal tanpa perbaikan. [Laporan](../task/report/backend/PAY-BE-25.md) |
+| 🟡 `PAY-BE-26` | Hitung run mengambil jasa pegawai otomatis dan menolak bila komponen tidak kena pajak | `FR-PGJ-062`..`064`; `PAY-DES-001`, `003`, `004` | `POST payroll-runs/{id}/calculate` (amandemen); J.1 | `PayrollRunService.CalculateAsync`, mesin pajak run | `PayrollRunService.cs`, DTO detail run **Diperbarui** | `PAY-BE-25` | (1) Penarikan sebelum penghasilan dihitung, dalam transaksi yang sama. (2) Kandidat ada + komponen bermasalah → 422 pesan komponen, tanpa perubahan. (3) `medicalFeeAutoClaim` pada respons. (4) Saklar mati → tanpa penarikan, peringatan berisi jumlah. (5) Hitung ulang tidak menggandakan | `UAT-23`..`UAT-25`, `UAT-27`, build | UAT lulus pada data uji. **Status 🟡 (3 Desember 2026):** `CalculateAsync` memanggil `AutoClaimForRunAsync` sesudah baris karyawan dan angsuran tersimpan, sebelum `CalculateRunAsync`, di transaksi yang sama; peringatan run bila saklar mati; audit hitung membawa jumlah/nilai jasa; respons `POST calculate` membawa `medicalFeeAutoClaim` (hanya pada respons itu). Tambahan untuk `UAT-27`: `CancelAsync` melepas klaim jasa medis run (`ReleaseClaimsOfCancelledRunAsync`). 3 berkas (`PayrollRunService.cs` +38/−4, `PayrollRunDtos.cs` +7, layanan intake +31); kriteria 1–5 terpenuhi menurut penelusuran kode (UAT-23..25, UAT-27); QBE Strict `PASS` (4 berkas, 0 pelanggaran); build dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); UAT pada data uji **belum** (perlu `PAY-BE-27`). Terbuka: pembalikan run yang sudah disahkan tidak melepas klaim (NEEDS BUSINESS DECISION). [Laporan](../task/report/backend/PAY-BE-26.md) |
+| 🟡 `PAY-BE-27` | Jalur Payroll aktif di lingkungan dengan komponen yang benar | `PRL-DEC-51`; 12.3 | — | `PayrollPolicyOptions` | `appsettings*.json` **Diperbarui** (`MedicalFeePayrollPathEnabled = true`); SQL aman-ulang komponen `MEDICAL_SERVICE_FEE` di laporan task | `PAY-BE-26`, `BE-MDF-021` [MDF] | (1) Saklar menyala. (2) Komponen aktif, `Earning`, kena pajak (jalur UI dan SQL). (3) Tidak dinyalakan sebelum kolom jalur ada di database | Kueri baca-saja, pemeriksaan konfigurasi | Pemilik mengonfirmasi. **Status 🟡 (3 Desember 2026):** saklar `Payroll:Policy:MedicalFeePayrollPathEnabled = true` di `appsettings.Development.json` (lingkungan uji lokal, tidak dilacak Git); `appsettings.json` dan bawaan kelas sengaja tetap `false` supaya tiap lingkungan dinyalakan sesudah langkah `MDF-DES-026`; keterangan `PayrollPolicyOptions` diperbarui (QBE Strict `PASS`). Kriteria 1 dan 3 terpenuhi untuk lingkungan uji (migration `BE-MDF-021` sudah diterapkan); kriteria 2 **belum**: komponen `MEDICAL_SERVICE_FEE` menunggu pemilik — jalur layar (kode otomatis `PCO-RSMMC-#####` + `MedicalFeeComponentCode`) dan SQL aman-ulang tersedia di laporan; konfirmasi pemilik belum. [Laporan](../task/report/backend/PAY-BE-27.md) |

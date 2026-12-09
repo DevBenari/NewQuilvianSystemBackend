@@ -1097,6 +1097,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.RecurringJo
                 return Tolak(StatusCodes.Status400BadRequest, "Jenis jurnal wajib dipilih.");
             }
 
+            if (AccJournalService.JenisJurnalAlokasi(jenis.JournalTypeCode))
+            {
+                return Tolak(StatusCodes.Status422UnprocessableEntity, AccJournalService.PesanJenisAlokasiManual);
+            }
+
             // Kode template unik dalam satu badan hukum. Penjaga terakhirnya unique index
             // (LegalEntityId, TemplateCode) tersaring IsDelete = false.
             var kembar = await _db.Set<AccRecurringJournalTemplate>()

@@ -48,6 +48,7 @@ public sealed class PayrollRunService
     private readonly PayrollInstallmentDeductionService _deductionService;
     private readonly PayrollCalculationService _calculationService;
     private readonly PayrollProfileProvisioningService _provisioningService;
+    private readonly PayrollMedicalFeeIntakeService _medicalFeeIntakeService;
     private readonly PayrollPolicyOptions _policy;
 
     public PayrollRunService(
@@ -57,6 +58,7 @@ public sealed class PayrollRunService
         PayrollInstallmentDeductionService deductionService,
         PayrollCalculationService calculationService,
         PayrollProfileProvisioningService provisioningService,
+        PayrollMedicalFeeIntakeService medicalFeeIntakeService,
         IOptions<PayrollPolicyOptions> policyOptions)
     {
         _dbContext = dbContext;
@@ -65,6 +67,7 @@ public sealed class PayrollRunService
         _deductionService = deductionService;
         _calculationService = calculationService;
         _provisioningService = provisioningService;
+        _medicalFeeIntakeService = medicalFeeIntakeService;
         _policy = policyOptions.Value;
     }
 
@@ -1258,6 +1261,8 @@ public sealed class PayrollRunService
 
     public async Task<PayrollRunDetailResponse> CalculateAsync(Guid id, string? expectedRowVersion, Guid actorUserId, CancellationToken cancellationToken)
     {
+        PayrollMedicalFeeAutoClaimResponse? medicalFeeAutoClaim = null;
+
         await InTransactionAsync($"HR_PAYROLL_RUN_{id:N}", async () =>
         {
             var run = await LoadRunAsync(id, cancellationToken);
@@ -1283,6 +1288,12 @@ public sealed class PayrollRunService
             var sync = await _syncService.SyncScheduledForRunAsync(run.PayrollPeriod, actorUserId, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
+            // Jasa tenaga medis pegawai (jalur PAYROLL/HELD) diambil otomatis SEBELUM penghasilan dihitung, di transaksi yang sama, supaya
+            // ikut bruto dan PPh 21 pada perhitungan ini (PAY-DES-001, PRL-DEC-51). Komponen jasa medis yang tidak memenuhi syarat menolak
+            // seluruh perhitungan (422, PAY-DES-003). Hitung ulang tidak menggandakan: jasa yang sudah diklaim bukan kandidat lagi.
+            var autoClaim = await _medicalFeeIntakeService.AutoClaimForRunAsync(run, actorUserId, cancellationToken);
+            medicalFeeAutoClaim = autoClaim;
+
             // Gross-to-net per penerima (gaji pokok prorata, tunjangan, lembur, kehadiran, input variabel, pajak/iuran).
             var calculation = await _calculationService.CalculateRunAsync(run, run.PayrollPeriod, actorUserId, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -1292,6 +1303,8 @@ public sealed class PayrollRunService
             if (seed.SkippedNoIdentity > 0)
                 warnings.Add($"{seed.SkippedNoIdentity} profil payroll aktif dilewati karena identitas pegawai/dokter tidak ditemukan.");
             AddProvisioningNotes(warnings, provision);
+            if (autoClaim.PendingWhilePathDisabledCount > 0)
+                warnings.Add($"{autoClaim.PendingWhilePathDisabledCount} jasa tenaga medis pegawai menunggu jalur Payroll: saklar PayrollPolicy:MedicalFeePayrollPathEnabled sedang dimatikan, jadi jasa itu tidak ikut run ini.");
 
             // Potongan cicilan dihitung setelah gaji bruto dan potongan wajib ada. Belum menyentuh Finance.
             var deductions = await _deductionService.CalculateRunAsync(run, actorUserId, cancellationToken);
@@ -1332,12 +1345,24 @@ public sealed class PayrollRunService
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await _loggerService.AuditAsync(LogCategory, "PayrollRun.Calculated",
-                $"Payroll run {run.RunNumber} dihitung: {run.ProcessedEmployeeCount} pegawai, {deductions.TotalInstallmentsProcessed} potongan cicilan direncanakan, {blockers.Count} penahan.",
-                new { run.Id, deductions.TotalDeductedAmount, Blockers = blockers.Count, ActorUserId = actorUserId });
+                $"Payroll run {run.RunNumber} dihitung: {run.ProcessedEmployeeCount} pegawai, {deductions.TotalInstallmentsProcessed} potongan cicilan direncanakan, {autoClaim.ClaimedCount} jasa tenaga medis diambil otomatis, {blockers.Count} penahan.",
+                new
+                {
+                    run.Id,
+                    deductions.TotalDeductedAmount,
+                    Blockers = blockers.Count,
+                    MedicalFeeAutoClaimedCount = autoClaim.ClaimedCount,
+                    MedicalFeeAutoClaimedAmount = autoClaim.ClaimedAmount,
+                    MedicalFeePendingWhilePathDisabled = autoClaim.PendingWhilePathDisabledCount,
+                    ActorUserId = actorUserId
+                });
             return run.Id;
         }, cancellationToken);
 
-        return await GetByIdAsync(id, cancellationToken);
+        // medicalFeeAutoClaim hanya ada pada respons perhitungan ini (FE-PGJ-12); detail run lewat GET tidak membawanya.
+        var detail = await GetByIdAsync(id, cancellationToken);
+        detail.MedicalFeeAutoClaim = medicalFeeAutoClaim;
+        return detail;
     }
 
     // ------------------------------------------------------------------------------------
@@ -1740,6 +1765,11 @@ public sealed class PayrollRunService
                 new[] { PayrollManualInputStatuses.Draft, PayrollManualInputStatuses.Submitted, PayrollManualInputStatuses.Approved },
                 PayrollManualInputStatuses.Cancelled, ManualInputRunCancelledReason, actorUserId, DateTime.UtcNow, cancellationToken);
 
+            // Klaim jasa tenaga medis run ini dilepas di transaksi yang sama, supaya jasanya terambil lagi oleh run berikutnya
+            // (invariant 5, UAT-27). Sebelumnya hanya input manual yang dibatalkan, sehingga jasa medis tertahan di run yang batal.
+            var releasedMedicalFeeClaims = await _medicalFeeIntakeService.ReleaseClaimsOfCancelledRunAsync(
+                run.Id, ManualInputRunCancelledReason, actorUserId, DateTime.UtcNow, cancellationToken);
+
             run.RunStatus = PayrollRunStatuses.Cancelled;
             run.Notes = string.IsNullOrWhiteSpace(run.Notes) ? $"Dibatalkan: {reason.Trim()}" : $"{run.Notes}\nDibatalkan: {reason.Trim()}";
             run.UpdateDateTime = DateTime.UtcNow;
@@ -1748,7 +1778,7 @@ public sealed class PayrollRunService
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await _loggerService.AuditAsync(LogCategory, "PayrollRun.Cancelled", $"Payroll run {run.RunNumber} dibatalkan: {reason.Trim()}",
-                new { run.Id, CancelledManualInputs = cancelledManualInputs, ActorUserId = actorUserId });
+                new { run.Id, CancelledManualInputs = cancelledManualInputs, ReleasedMedicalFeeClaims = releasedMedicalFeeClaims, ActorUserId = actorUserId });
             return run.Id;
         }, cancellationToken);
 

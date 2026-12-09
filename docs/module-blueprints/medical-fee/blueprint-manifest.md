@@ -228,3 +228,24 @@ blocking_questions:
 | HR mengubah `WfpContractHistory` | `MF-DEC-012`, rumpun aturan tarif sharing |
 | `FIN-BP-001` menaikkan revisi yang menyentuh `FinMedicalServicePayable` | `contracts/integration-contract.md` bagian Finance |
 | Salah satu `input_hashes` berubah | Seluruh artefak desain |
+
+---
+
+## Revisi 3 — `draft` (3 Desember 2026): Jalur bayar jasa tenaga medis
+
+| Field | Nilai |
+|---|---|
+| `revision` | `3` — **`draft`**, belum disetujui. Revisi 2 (`approved`) tetap berlaku sampai revisi 3 disetujui |
+| Pemicu | `/design-business-module` atas `MF-DEC-019`..`021`, `PRL-DEC-51`, `PRL-DEC-53`, `FIN-DEC-296`, `297`, `300`, `304` |
+| Desain | `MDF-DES-022`..`027` |
+| Kontrak yang bergerak | `MDF-API-1.2`, `MDF-STATE-1.2`, `MDF-VAL-1.2`, `MDF-INTEGRATION-1.2`, `MDF-TEST-1.2` — seluruhnya `draft` |
+| Bagian | `02` §11, `03` §9, `04` §9 (batas MVP dan urutan gelombang **seluruh slice**), `erd/data-dictionary.md` §11, kontrak (bagian amandemen), `testing` §14 (T-108..T-120), `flowcharts/jalur-bayar-jasa-tenaga-medis.md` (baru — folder `flowcharts/` pertama di blueprint ini) |
+| Blueprint terkait | `FIN-BP-001` revisi 24 (`draft`), `PRL-BP-001` sub-modul `payroll-gaji` (amandemen `draft`) |
+| `backend_commit_sha` / `frontend_commit_sha` | `7bca159b` / `d9baae9bd` |
+| `requirement_readiness` | `NOT_ASSESSED` (alasan di `02` §11) |
+| `domain_architecture_readiness` | `DOMAIN_ARCHITECTURE_NOT_RUN` (alasan di `02` §11) |
+| Migration | `AddMdfServiceFeePaymentRoute` — NOT GENERATED, NOT RUN |
+| Pertanyaan terbuka | `MF-OQ-014` (tidak memblokir) |
+| `approved_by` / `approved_at` | null |
+
+**Persetujuan (3 Desember 2026):** desain slice jalur jasa tenaga medis — `MDF-DES-022`..`027`, `PAY-DES-001`..`004`, `FIN-DES-143`..`150`, termasuk butir menu baru **Utang Jasa Medis** (`FIN-DES-150`) — **APPROVED** oleh Yasmin lewat jawaban eksplisit "saya setujui desainnya, lanjut plan-module-delivery". Status bagian amandemen berubah dari `draft` menjadi `approved`; `approved_by: Yasmin`, `approved_at: 2026-12-03`. Persetujuan ini **tidak** memberi wewenang membangkitkan atau menjalankan migration maupun build. `FIN-OQ-151`, `FIN-OQ-152`, `MF-OQ-014` tetap terbuka dan tidak memblokir desain.

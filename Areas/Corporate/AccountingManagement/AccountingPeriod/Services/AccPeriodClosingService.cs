@@ -5,6 +5,8 @@ using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Enums;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.PostingRule.Models;
@@ -79,6 +81,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
 
         public const string KodeJurnalBelumSeimbang = "UNBALANCED_JOURNALS";
         public const string KodeKejadianTertahan = "HELD_EVENTS";
+        public const string KodeAlokasiBelumDijalankan = "ALLOCATION_NOT_RUN";
+        public const string KodeAlokasiUsang = "ALLOCATION_STALE";
         public const string KodeIntegrasiBelumCocok = "INTEGRATION_MISMATCH";
         public const string KodePenyusutanBelumJalan = "DEPRECIATION_NOT_RUN";
         public const string KodeSaldoAkunSementara = "SUSPENSE_ACCOUNT_BALANCE";
@@ -118,6 +122,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             var kejadianTertahan = await HitungKejadianAsync(_db, periode, AccountingEventStatus.Tertahan, ct);
             var rekonsiliasi = await AccControlAccountReconciliationService
                 .HitungRekonsiliasiSubledgerAsync(_db, periode, ct);
+            var alokasi = await AccCostAllocationService.KeadaanAlokasiPeriodeAsync(_db, periode.LegalEntityId, periode, ct);
 
             var penghalang = new List<PeriodClosingBlockerResponse>
             {
@@ -172,6 +177,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                         : "Tidak ada kejadian keuangan yang tertahan pada periode ini.",
                     kejadianTertahan,
                     menahan: false),
+
+                ButirAlokasiBelumDijalankan(alokasi),
+
+                ButirAlokasiUsang(alokasi),
 
                 ButirBelumTersedia(
                     KodeIntegrasiBelumCocok,
@@ -704,6 +713,50 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 IsBlocking = menahan && jumlah > 0,
                 State = PeriodChecklistItemState.Evaluated
             };
+
+        private static PeriodClosingBlockerResponse ButirAlokasiBelumDijalankan(
+            AccCostAllocationService.KeadaanAlokasiPeriode alokasi)
+        {
+            var jumlah = alokasi.JumlahAturanAktif > 0
+                         && alokasi.Keadaan is not (CostAllocationPeriodState.Effective
+                             or CostAllocationPeriodState.Stale
+                             or CostAllocationPeriodState.ReversalInProgress)
+                ? alokasi.JumlahAturanAktif
+                : 0;
+
+            return Butir(
+                KodeAlokasiBelumDijalankan,
+                "Alokasi biaya belum dijalankan",
+                jumlah > 0
+                    ? $"Ada {jumlah} aturan alokasi aktif, tetapi periode ini belum punya jurnal alokasi yang disahkan."
+                    : "Alokasi biaya periode ini sudah disahkan atau tidak ada aturan alokasi aktif.",
+                jumlah,
+                menahan: false);
+        }
+
+        private static PeriodClosingBlockerResponse ButirAlokasiUsang(
+            AccCostAllocationService.KeadaanAlokasiPeriode alokasi)
+        {
+            var usang = alokasi.Keadaan == CostAllocationPeriodState.Stale
+                ? alokasi.Usang
+                : new List<AccCostAllocationService.UnitUsang>();
+
+            var rincian = string.Join("; ", usang.Take(3).Select(x =>
+                $"{x.Kode} {x.Nama}: tersimpan "
+                + (x.Tersimpan is { } simpan ? AccCostAllocationService.FormatRupiah(simpan) : "belum ada")
+                + $", terkini {AccCostAllocationService.FormatRupiah(x.Terkini)}"));
+
+            var sisa = usang.Count > 3 ? $"; dan {usang.Count - 3} unit lain" : string.Empty;
+
+            return Butir(
+                KodeAlokasiUsang,
+                "Alokasi biaya usang",
+                usang.Count > 0
+                    ? $"Alokasi usang — {rincian}{sisa}."
+                    : "Alokasi biaya periode ini sesuai dengan beban terkini.",
+                usang.Count,
+                menahan: false);
+        }
 
         private static PeriodClosingBlockerResponse ButirRekonsiliasiSubledger(
             SubledgerComparisonReportResponse rekonsiliasi)

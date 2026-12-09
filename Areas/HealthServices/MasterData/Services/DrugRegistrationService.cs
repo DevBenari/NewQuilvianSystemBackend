@@ -266,20 +266,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (!categoryExists)
                 return (false, "Drug category tidak ditemukan atau tidak aktif.");
 
-            // Barang medis/umum bukan obat: tidak dapat diresepkan dan tidak perlu resep, sehingga tidak
-            // muncul di pencarian obat resep/racikan/template (semua jalur itu menyaring IsPrescribable).
+            // Barang medis/umum punya tabel sendiri (MstMedicalItem/MstGeneralItem, permintaan analis
+            // 2026-12-04). Master obat hanya menerima kategori obat.
             var isDrugCategory = await IsDrugCategoryAsync(request.DrugCategoryId, cancellationToken);
             if (!isDrugCategory)
-            {
-                request.IsPrescribable = false;
-                request.IsNeedPrescription = false;
-            }
-            else
-            {
-                // Setiap obat wajib dilacak per batch dan tanggal kedaluwarsa (kartu stok, FEFO).
-                request.IsBatchTracked = true;
-                request.IsExpiryDateTracked = true;
-            }
+                return (false, "Kategori ini untuk barang medis/umum. Simpan lewat master Barang Medis atau Barang Umum.");
+
+            // Setiap obat wajib dilacak per batch dan tanggal kedaluwarsa (kartu stok, FEFO).
+            request.IsBatchTracked = true;
+            request.IsExpiryDateTracked = true;
 
             if (request.IsPrescribable)
             {

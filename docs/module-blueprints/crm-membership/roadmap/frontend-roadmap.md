@@ -176,10 +176,10 @@ Selesai 2026-10-14 (5 uji unit, 4 skenario E2E dengan API tiruan termasuk `UAT-1
 ## Grafik Dependency — Revisi 1b
 
 ```text
-FE-CRM-010 ✅ ─┬─> FE-CRM-011 ⚠ (menu selesai; UAT nyata butuh BE-CRM-031, BE-CRM-035)
-            └─> FE-CRM-012 ⚠ (layar selesai; UAT nyata butuh BE-CRM-031, BE-CRM-032)
-FE-CRM-013 (UAT nyata butuh BE-CRM-030, BE-CRM-033)
-FE-CRM-014 (UAT nyata butuh BE-CRM-041)
+FE-CRM-010 ✅ ─┬─> FE-CRM-011 ✅
+            └─> FE-CRM-012 ⚠ (uji nyata lulus termasuk Perlu Refund; Tidak Sesuai/Pembayaran Dibalik terhalang: Billing belum bisa membalik tender)
+FE-CRM-013 ⚠ (batal berdana di layar lulus dengan data nyata; label Pembayaran Dibalik terhalang hal yang sama)
+FE-CRM-014 ✅ (label selesai; kategori 5 hanya lahir dari pembalikan tender, belum dapat dibuat pada data nyata)
 ```
 
 | Gelombang | Task |
@@ -192,10 +192,10 @@ FE-CRM-014 (UAT nyata butuh BE-CRM-041)
 | Task ID | Outcome | Epic | Dependency | Status |
 |---|---|---|---|---|
 | `FE-CRM-010` ✅ | Lapisan data rekap: thunk metadata, rekap, rincian, unduh | CRM-10 | API `v3` | Selesai 2026-12-03 dengan tiruan API — [laporan](../task/report/frontend/FE-CRM-010.md) |
-| `FE-CRM-011` ⚠ | Menu Rekap Iuran Membership di grup CRM | CRM-10 | 010, 012; nyata: `BE-CRM-031`, `BE-CRM-035` | Menu selesai 2026-12-03 dengan izin tiruan; uji akun asli menunggu backend — [laporan](../task/report/frontend/FE-CRM-011.md) |
-| `FE-CRM-012` ⚠ | Halaman Rekap: filter, kolom, tanda, total, rincian, unduh | CRM-10 | 010; nyata: `BE-CRM-031`, `BE-CRM-032` | Layar selesai 2026-12-03 dengan API tiruan; uji nyata menunggu backend — [laporan](../task/report/frontend/FE-CRM-012.md) |
-| `FE-CRM-013` | Detail membership: peringatan batal berdana dan label "Pembayaran Dibalik" | CRM-11 | nyata: `BE-CRM-030`, `BE-CRM-033` | Belum dimulai |
-| `FE-CRM-014` | Label kategori batal "Induk dibalik" | CRM-12 | nyata: `BE-CRM-041` | Belum dimulai |
+| `FE-CRM-011` ✅ | Menu Rekap Iuran Membership di grup CRM | CRM-10 | 010, 012; nyata: `BE-CRM-031`, `BE-CRM-035` | Selesai 2026-12-04: `UAT-19`, `UAT-20`, `AT-52`, `AT-53` lulus dengan akun asli terhadap backend lokal — [laporan](../task/report/frontend/FE-CRM-011.md) |
+| `FE-CRM-012` ⚠ | Halaman Rekap: filter, kolom, tanda, total, rincian, unduh | CRM-10 | 010; nyata: `BE-CRM-031`, `BE-CRM-032` | Layar selesai 2026-12-03 dengan API tiruan; 2026-12-04 filter, total, kolom, tautan per izin, rincian, unduh, dan tanda "Batal – Perlu Refund" (2 baris, Rp 300.000) lulus dengan akun asli terhadap backend lokal. Tersisa: "Tidak Sesuai" dan "Pembayaran Dibalik" pada data nyata **terhalang**, Billing belum punya jalur pembalikan tender (temuan, tanpa kartu task) — [laporan](../task/report/frontend/FE-CRM-012.md) |
+| `FE-CRM-013` ⚠ | Detail membership: peringatan batal berdana dan label "Pembayaran Dibalik" | CRM-11 | nyata: `BE-CRM-030`, `BE-CRM-033` | Layar selesai 2026-12-04 dengan API tiruan; 2026-12-04 peringatan dana, `UAT-24`, dan batal berdana `MBR-000006` lewat layar lulus dengan akun asli terhadap backend lokal. Tersisa: label "Pembayaran Dibalik" pada data nyata **terhalang**, Billing belum punya jalur pembalikan tender — [laporan](../task/report/frontend/FE-CRM-013.md) |
+| `FE-CRM-014` ✅ | Label kategori batal "Induk dibalik" | CRM-12 | nyata: `BE-CRM-041` | Selesai 2026-12-04 (uji unit + E2E API tiruan) — [laporan](../task/report/frontend/FE-CRM-014.md) |
 
 ## Rincian Task — Revisi 1b
 
@@ -216,7 +216,7 @@ Selesai 2026-12-03 (9 uji unit termasuk kontrol negatif, lint, build lulus). Met
 | Risiko/pemilik | — |
 | DoD | Kriteria terbukti dan laporan task tertulis |
 
-### `FE-CRM-011` ⚠ — Menu Rekap
+### `FE-CRM-011` ✅ — Menu Rekap
 
 Menu selesai 2026-12-03, dikerjakan sesudah `FE-CRM-012` karena uji menu mewajibkan halaman yang ditunjuk sudah ada. Uji unit penyaringan (dengan kontrol negatif) dan 3 skenario E2E izin tiruan lulus: izin rekap saja = grup berisi satu menu, petugas CRM = Daftar lalu Rekap, hanya Rekap tersorot di halaman rekap. Regex uji `FE-CRM-002` yang usang ikut diperbaiki (baseline uji unit 159 → 158). Belum selesai penuh: `UAT-19`/`UAT-20` dengan dua akun asli menunggu `BE-CRM-031` dan `BE-CRM-035`. Laporan: [`task/report/frontend/FE-CRM-011.md`](../task/report/frontend/FE-CRM-011.md).
 
@@ -235,7 +235,7 @@ Menu selesai 2026-12-03, dikerjakan sesudah `FE-CRM-012` karena uji menu mewajib
 
 ### `FE-CRM-012` ⚠ — Halaman Rekap Iuran Membership
 
-Layar selesai 2026-12-03: 10 uji unit pemformat (dengan kontrol negatif), lint, build, dan 11 skenario E2E dengan API tiruan lulus (`UAT-16`, `17`, `18`, `21`, `22` sisi layar; privasi; tautan detail sesuai izin; 390 px). Rute `/health-services/patient-management/membership-fee-recap`. Belum selesai penuh: E2E terhadap backend lokal dengan akun asli menunggu `BE-CRM-031`, `BE-CRM-032`, `BE-CRM-035`. Delta kontrak: nama ruas metadata Tingkat belum dirinci API `v3` (dibaca dari `membershipTierOptions`). Laporan: [`task/report/frontend/FE-CRM-012.md`](../task/report/frontend/FE-CRM-012.md).
+Layar selesai 2026-12-03: 10 uji unit pemformat (dengan kontrol negatif), lint, build, dan 11 skenario E2E dengan API tiruan lulus (`UAT-16`, `17`, `18`, `21`, `22` sisi layar; privasi; tautan detail sesuai izin; 390 px). Rute `/health-services/patient-management/membership-fee-recap`. 2026-12-04 E2E terhadap backend lokal dengan akun asli lulus, termasuk tanda Perlu Refund pada data asli; "Tidak Sesuai" dan "Pembayaran Dibalik" pada data asli terhalang (Billing belum bisa membalik tender). Delta kontrak: nama ruas metadata Tingkat belum dirinci API `v3` (dibaca dari `membershipTierOptions`). Laporan: [`task/report/frontend/FE-CRM-012.md`](../task/report/frontend/FE-CRM-012.md).
 
 | Field | Isi |
 |---|---|
@@ -250,7 +250,9 @@ Layar selesai 2026-12-03: 10 uji unit pemformat (dengan kontrol negatif), lint, 
 | Risiko/pemilik | Data uji tender dibalik butuh alur pembalikan kasir di devYoga (penulisan data butuh izin user per sesi). Pemilik: Yoga |
 | DoD | Kriteria terbukti dan laporan task tertulis |
 
-### `FE-CRM-013` — Batal berdana dan label pembalikan di detail
+### `FE-CRM-013` ⚠ — Batal berdana dan label pembalikan di detail
+
+Layar selesai 2026-12-04: 5 uji unit (dengan kontrol negatif dan uji mutasi), lint, dan 14 skenario E2E detail dengan API tiruan lulus (3 baru: `UAT-24`/`AT-49` sisi layar, kontrol negatif Belum Dibayar + 409, label). Peringatan dana menggantikan keterangan umum Menunggu Pembayaran bila tagihan Dibayar Sebagian. 2026-12-04 uji terhadap backend lokal dengan akun asli lulus: peringatan dana, penolakan tanpa alasan, dan batal berdana `MBR-000006` lewat layar. Label "Pembayaran Dibalik" pada data asli terhalang (Billing belum bisa membalik tender). Jangan dirilis mendahului `BE-CRM-033` (backend lama menjawab 409 setelah peringatan tampil). Temuan di luar cakupan, kini terlihat pada data asli: kotak status tagihan tetap "Dibayar Sebagian — Membership belum aktif sebelum iuran lunas" untuk membership Dibatalkan. Laporan: [`task/report/frontend/FE-CRM-013.md`](../task/report/frontend/FE-CRM-013.md).
 
 | Field | Isi |
 |---|---|
@@ -265,7 +267,9 @@ Layar selesai 2026-12-03: 10 uji unit pemformat (dengan kontrol negatif), lint, 
 | Risiko/pemilik | — |
 | DoD | Kriteria terbukti dan laporan task tertulis |
 
-### `FE-CRM-014` — Label kategori "Induk dibalik"
+### `FE-CRM-014` ✅ — Label kategori "Induk dibalik"
+
+Selesai 2026-12-04: label `5` = "Induk dibalik" ditambahkan, pilihan kategori di dialog batal tidak berubah. Uji unit (dengan kontrol negatif nilai tak dikenal dan uji mutasi) serta E2E API tiruan lulus. `BE-CRM-041` selesai 2026-12-04 (`AT-70` terbukti di harness dengan Rekap sungguhan). Kategori 5 pada data nyata belum dapat dibuat, karena hanya lahir dari pembalikan tender yang belum punya jalur di Billing. Laporan: [`task/report/frontend/FE-CRM-014.md`](../task/report/frontend/FE-CRM-014.md).
 
 | Field | Isi |
 |---|---|

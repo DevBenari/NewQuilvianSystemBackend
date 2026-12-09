@@ -18,6 +18,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Servic
 /// <summary>
 /// Layanan pembayaran keluar dan potongan AP (BE-FIN-020, FIN-DES-015, FIN-DES-026..028, 02-backend-architecture.md §4.22).
 /// Diperluas oleh BE-FIN-036 (FIN-DES-045..047, FIN-DEC-057): pemakaian Deposit Retur sebagai sumber dana.
+/// Diperluas oleh BE-FIN-154 (FIN-DES-146, FIN-DES-147, FIN-DEC-300, FIN-DEC-304): pembayaran MEDICAL_SERVICE — alokasi hanya ke
+/// utang jasa medis milik penerima (boleh sebagian), satu baris PPh 21 dihitung sistem lewat FinanceMedicalServiceTaxService
+/// (dihitung ulang saat disimpan, diajukan, dan disetujui; dibekukan sesudah disetujui), dan saat PAID: utang, mutasi
+/// PEMBAYARAN-DOKUMEN, kejadian PEMBAYARAN-HUTANG-DOKTER.
 /// </summary>
 public sealed class FinancePaymentService
 {
@@ -28,6 +32,7 @@ public sealed class FinancePaymentService
     private readonly FinanceSupplierReturnService _supplierReturnService;
     private readonly FinanceSubledgerMovementService _subledgerMovementService;
     private readonly FinanceApprovalAuthorizationService _approvalAuthorizationService;
+    private readonly FinanceMedicalServiceTaxService _medicalServiceTaxService;
 
     public FinancePaymentService(
         ApplicationDbContext dbContext,
@@ -35,8 +40,10 @@ public sealed class FinancePaymentService
         FinanceAccountingOutboxService accountingOutboxService,
         FinanceSupplierReturnService supplierReturnService,
         FinanceSubledgerMovementService subledgerMovementService,
-        FinanceApprovalAuthorizationService approvalAuthorizationService)
+        FinanceApprovalAuthorizationService approvalAuthorizationService,
+        FinanceMedicalServiceTaxService medicalServiceTaxService)
     {
+        _medicalServiceTaxService = medicalServiceTaxService;
         _dbContext = dbContext;
         _loggerService = loggerService;
         _accountingOutboxService = accountingOutboxService;
@@ -81,6 +88,7 @@ public sealed class FinancePaymentService
 
         // Validasi dan susun baris alokasi
         var allocationEntities = new List<FinPaymentAllocation>(allocations.Count);
+        var medicalServicePayeeTypes = new HashSet<string>();
         decimal totalAmount = 0m;
 
         foreach (var alloc in allocations)
@@ -119,8 +127,11 @@ public sealed class FinancePaymentService
             }
             else
             {
-                // BE-FIN-021 (FinMedicalServicePayable) belum aktif — modul Medical Fee belum ada.
-                throw new PaymentValidationException("Jenis utang MEDICAL_SERVICE belum didukung pada task ini.");
+                // BE-FIN-154 (FIN-DES-146, FIN-VAL-317/318): utang jasa medis milik penerima, nominal ≤ sisa; sebagian boleh.
+                var (allocation, payeeType) = await BuildMedicalServiceAllocationAsync(
+                    normalizedPaymentType, payeeReferenceId, alloc, actorUserId, cancellationToken);
+                medicalServicePayeeTypes.Add(payeeType);
+                allocationEntities.Add(allocation);
             }
 
             totalAmount += alloc.Amount;
@@ -138,38 +149,29 @@ public sealed class FinancePaymentService
         {
             foreach (var ded in deductions)
             {
-                var dedType = ValidateDeductionType(ded.DeductionType);
-                var dedDirection = ValidateDeductionDirection(ded.Direction);
-                if (ded.Amount <= 0)
-                    throw new PaymentBadRequestException("Nilai potongan/tambahan harus lebih dari nol.");
+                // BE-FIN-153: satu jalur validasi untuk susun dan ubah draft (FIN-VAL-321, FIN-VAL-322).
+                var entity = BuildDeduction(ded, actorUserId);
 
-                string? reason = null;
-                if (!string.IsNullOrWhiteSpace(ded.Reason))
-                    reason = ValidateText(ded.Reason, "Alasan", maxLength: 500);
-
-                // CK_FinPaymentDeduction_OtherReason: pos lain-lain wajib menyebut alasan.
-                if (dedType == FinPaymentDeductionTypes.Other && string.IsNullOrWhiteSpace(reason))
-                    throw new PaymentBadRequestException("Alasan wajib diisi untuk jenis potongan/tambahan OTHER.");
-
-                string? refNum = null;
-                if (!string.IsNullOrWhiteSpace(ded.ReferenceNumber))
-                    refNum = ValidateText(ded.ReferenceNumber, "Nomor referensi potongan", maxLength: 100);
-
-                if (dedDirection == FinPaymentDeductionDirections.Deduction)
-                    deductionAmount += ded.Amount;
+                if (entity.Direction == FinPaymentDeductionDirections.Deduction)
+                    deductionAmount += entity.Amount;
                 else
-                    additionAmount += ded.Amount;
+                    additionAmount += entity.Amount;
 
-                deductionEntities.Add(new FinPaymentDeduction
-                {
-                    DeductionType = dedType,
-                    Direction = dedDirection,
-                    Amount = ded.Amount,
-                    Reason = reason,
-                    ReferenceNumber = refNum,
-                    CreateDateTime = DateTime.UtcNow,
-                    CreateBy = actorUserId
-                });
+                deductionEntities.Add(entity);
+            }
+        }
+
+        // BE-FIN-154 (FIN-DES-147, MF-DEC-020): satu baris PPh 21 dihitung sistem dari jumlah alokasi (potongan lain tidak
+        // mengurangi DPP); dihitung ulang setiap draft disimpan.
+        if (normalizedPaymentType == FinPaymentTypes.MedicalService)
+        {
+            EnsureNoTypedPph21(deductionEntities);
+            var taxLine = await BuildMedicalServiceTaxLineAsync(
+                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payeeReferenceId, totalAmount, null, actorUserId, cancellationToken);
+            if (taxLine is not null)
+            {
+                deductionEntities.Add(taxLine);
+                deductionAmount += taxLine.Amount;
             }
         }
 
@@ -257,6 +259,7 @@ public sealed class FinancePaymentService
         _dbContext.FinPaymentDeductions.RemoveRange(payment.Deductions);
 
         decimal totalAmount = 0m;
+        var medicalServicePayeeTypes = new HashSet<string>();
         foreach (var alloc in allocations)
         {
             var allocPayableType = ValidatePayableType(alloc.PayableType);
@@ -290,49 +293,49 @@ public sealed class FinancePaymentService
             }
             else
             {
-                throw new PaymentValidationException("Jenis utang MEDICAL_SERVICE belum didukung pada task ini.");
+                // BE-FIN-154 (FIN-DES-146, FIN-VAL-317/318)
+                var (allocation, payeeType) = await BuildMedicalServiceAllocationAsync(
+                    payment.PaymentType, payment.PayeeReferenceId, alloc, actorUserId, cancellationToken);
+                allocation.PaymentId = payment.Id;
+                medicalServicePayeeTypes.Add(payeeType);
+                payment.Allocations.Add(allocation);
             }
             totalAmount += alloc.Amount;
         }
 
         decimal deductionAmount = 0m;
         decimal additionAmount = 0m;
+        var newDeductions = new List<FinPaymentDeduction>();
         if (deductions is { Count: > 0 })
         {
             foreach (var ded in deductions)
             {
-                var dedType = ValidateDeductionType(ded.DeductionType);
-                var dedDirection = ValidateDeductionDirection(ded.Direction);
-                if (ded.Amount <= 0)
-                    throw new PaymentBadRequestException("Nilai potongan/tambahan harus lebih dari nol.");
+                // BE-FIN-153: satu jalur validasi untuk susun dan ubah draft (FIN-VAL-321, FIN-VAL-322).
+                var entity = BuildDeduction(ded, actorUserId);
+                entity.PaymentId = payment.Id;
+                newDeductions.Add(entity);
 
-                string? reason = null;
-                if (!string.IsNullOrWhiteSpace(ded.Reason))
-                    reason = ValidateText(ded.Reason, "Alasan", maxLength: 500);
-
-                if (dedType == FinPaymentDeductionTypes.Other && string.IsNullOrWhiteSpace(reason))
-                    throw new PaymentBadRequestException("Alasan wajib diisi untuk jenis potongan/tambahan OTHER.");
-
-                string? refNum = null;
-                if (!string.IsNullOrWhiteSpace(ded.ReferenceNumber))
-                    refNum = ValidateText(ded.ReferenceNumber, "Nomor referensi potongan", maxLength: 100);
-
-                if (dedDirection == FinPaymentDeductionDirections.Deduction)
-                    deductionAmount += ded.Amount;
+                if (entity.Direction == FinPaymentDeductionDirections.Deduction)
+                    deductionAmount += entity.Amount;
                 else
-                    additionAmount += ded.Amount;
+                    additionAmount += entity.Amount;
 
-                payment.Deductions.Add(new FinPaymentDeduction
-                {
-                    PaymentId = payment.Id,
-                    DeductionType = dedType,
-                    Direction = dedDirection,
-                    Amount = ded.Amount,
-                    Reason = reason,
-                    ReferenceNumber = refNum,
-                    CreateDateTime = DateTime.UtcNow,
-                    CreateBy = actorUserId
-                });
+                payment.Deductions.Add(entity);
+            }
+        }
+
+        // BE-FIN-154 (FIN-DES-147): PPh 21 sistem dihitung ulang setiap draft disimpan.
+        if (payment.PaymentType == FinPaymentTypes.MedicalService)
+        {
+            EnsureNoTypedPph21(newDeductions);
+            var taxLine = await BuildMedicalServiceTaxLineAsync(
+                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payment.PayeeReferenceId, totalAmount, payment.Id,
+                actorUserId, cancellationToken);
+            if (taxLine is not null)
+            {
+                taxLine.PaymentId = payment.Id;
+                payment.Deductions.Add(taxLine);
+                deductionAmount += taxLine.Amount;
             }
         }
 
@@ -379,6 +382,8 @@ public sealed class FinancePaymentService
         CancellationToken cancellationToken)
     {
         var payment = await _dbContext.FinPayments
+            .Include(x => x.Allocations)
+            .Include(x => x.Deductions)
             .SingleOrDefaultAsync(x => x.Id == paymentId && !x.IsDelete, cancellationToken)
             ?? throw new KeyNotFoundException("Pembayaran tidak ditemukan.");
 
@@ -391,6 +396,9 @@ public sealed class FinancePaymentService
         if (payment.TotalAmount != payment.AllocatedAmount)
             throw new PaymentValidationException(
                 $"Total pembayaran Rp {payment.TotalAmount:N0} tidak sama dengan jumlah utang yang dipilih Rp {payment.AllocatedAmount:N0}.");
+
+        // BE-FIN-154 (FIN-DES-147): PPh 21 sistem dihitung ulang saat diajukan.
+        await RecalculateMedicalServiceTaxAsync(payment, actorUserId, cancellationToken);
 
         // FIN-VAL-091: Nilai transfer harus lebih dari nol bila tidak memakai deposit retur (FIN-VAL-091 diubah BE-FIN-036)
         if (payment.NetTransferAmount == 0m && payment.DepositAppliedAmount == 0m)
@@ -426,6 +434,8 @@ public sealed class FinancePaymentService
         CancellationToken cancellationToken)
     {
         var payment = await _dbContext.FinPayments
+            .Include(x => x.Allocations)
+            .Include(x => x.Deductions)
             .SingleOrDefaultAsync(x => x.Id == paymentId && !x.IsDelete, cancellationToken)
             ?? throw new KeyNotFoundException("Pembayaran tidak ditemukan.");
 
@@ -447,6 +457,13 @@ public sealed class FinancePaymentService
         var canApprove = await _approvalAuthorizationService.CanApproveAsync(actorUserId, approvalTier, cancellationToken);
         if (!canApprove)
             throw new PaymentForbiddenException("Nominal pembayaran ini memerlukan persetujuan tingkat yang lebih tinggi.");
+
+        // BE-FIN-154 (FIN-DES-147, X.T10): PPh 21 sistem dihitung ulang dengan Kebijakan PPh yang berlaku saat disetujui,
+        // lalu DIBEKUKAN — sesudah APPROVED tidak ada jalur yang menghitung ulang (mark-paid memakai nilai ini apa adanya).
+        await RecalculateMedicalServiceTaxAsync(payment, actorUserId, cancellationToken);
+        if (payment.NetTransferAmount == 0m && payment.DepositAppliedAmount == 0m)
+            throw new PaymentValidationException(
+                "Seluruh jasa habis oleh potongan, sehingga tidak ada uang yang perlu ditransfer. Selesaikan lewat koreksi utang, bukan pembayaran.");
 
         payment.Status = FinPaymentStatuses.Approved;
         payment.ApprovedBy = actorUserId;
@@ -632,6 +649,52 @@ public sealed class FinancePaymentService
                         notes: $"Pembayaran dokumen {payment.PaymentNumber} alokasi {alloc.Amount:N0}",
                         cancellationToken: cancellationToken);
                 }
+                else if (alloc.MedicalServicePayableId.HasValue)
+                {
+                    // BE-FIN-154 (FIN-DES-146, FR-FIN-292): sisa utang jasa medis berkurang sebesar alokasi (bukan transfer
+                    // bersih), status PARTIAL/PAID, dan satu mutasi PEMBAYARAN-DOKUMEN di transaksi yang sama (FIN-VAL-329).
+                    await AcquireLockAsync($"FIN_PAYABLE_{alloc.MedicalServicePayableId.Value:N}", cancellationToken);
+                    var medicalPayable = await _dbContext.FinMedicalServicePayables
+                        .SingleOrDefaultAsync(x => x.Id == alloc.MedicalServicePayableId.Value && !x.IsDelete, cancellationToken)
+                        ?? throw new KeyNotFoundException($"Utang jasa medis {alloc.MedicalServicePayableId.Value} tidak ditemukan.");
+
+                    if (medicalPayable.Status is not (FinMedicalServicePayableStatuses.Outstanding or FinMedicalServicePayableStatuses.Partial))
+                        throw new PaymentValidationException(
+                            $"Utang jasa medis {medicalPayable.PayableNumber} berstatus {medicalPayable.Status} sehingga tidak dapat dibayar.");
+
+                    // FIN-VAL-318: diperiksa ulang di dalam kunci — pembayaran lain mungkin sudah lunas lebih dulu.
+                    if (alloc.Amount > medicalPayable.OutstandingAmount)
+                        throw new PaymentValidationException(
+                            $"Nilai alokasi Rp {alloc.Amount:N0} melebihi sisa utang {medicalPayable.PayableNumber} (Rp {medicalPayable.OutstandingAmount:N0}).");
+
+                    var prevMedicalOutstanding = medicalPayable.OutstandingAmount;
+                    medicalPayable.OutstandingAmount -= alloc.Amount;
+                    medicalPayable.PaidAmount += alloc.Amount;
+                    medicalPayable.Status = medicalPayable.OutstandingAmount == 0m
+                        ? FinMedicalServicePayableStatuses.Paid
+                        : FinMedicalServicePayableStatuses.Partial;
+                    medicalPayable.UpdateDateTime = DateTime.UtcNow;
+                    medicalPayable.UpdateBy = actorUserId;
+                    medicalPayable.RowVersion = Guid.NewGuid();
+
+                    // Tanggal bisnis = tanggal disetujui (WIB), pola utang supplier (FIN-DEC-130).
+                    var medicalApprovedAtWibDate = FinanceBusinessDate.ToDateOnly(payment.ApprovedAt ?? DateTimeOffset.UtcNow);
+                    await _subledgerMovementService.RecordMedicalServicePayableMovementAsync(
+                        payable: medicalPayable,
+                        movementType: FinMedicalServicePayableMovementTypes.PembayaranDokumen,
+                        amount: alloc.Amount,
+                        balanceBefore: prevMedicalOutstanding,
+                        occurredAt: DateTimeOffset.UtcNow,
+                        actorUserId: actorUserId,
+                        correlationId: medicalPayable.Id,
+                        causationId: payment.Id,
+                        businessDateOverride: medicalApprovedAtWibDate,
+                        paymentId: payment.Id,
+                        paymentAllocationId: alloc.Id,
+                        referenceNumber: payment.PaymentNumber,
+                        notes: $"Pembayaran jasa medis {payment.PaymentNumber} alokasi {alloc.Amount:N0}",
+                        cancellationToken: cancellationToken);
+                }
             }
 
             // FIN-DES-046: baris pemakaian deposit berstatus RESERVED berubah menjadi APPLIED
@@ -646,6 +709,23 @@ public sealed class FinancePaymentService
             payment.UpdateDateTime = DateTime.UtcNow;
             payment.UpdateBy = actorUserId;
             payment.RowVersion = Guid.NewGuid();
+
+            // BE-FIN-153 (FIN-DES-148): masa pajak setiap baris jenis pajak diisi saat PAID dari tanggal bayar (WIB).
+            // Baris yang sudah bermasa (pembalik/pengganti koreksi menyalin masa baris asli, BE-FIN-155) tidak diubah.
+            var paidWibDate = FinanceBusinessDate.ToDateOnly(payment.PaidAt.Value);
+            var taxLines = await _dbContext.FinPaymentDeductions
+                .Where(d => d.PaymentId == payment.Id && !d.IsDelete && d.TaxPeriodYear == null
+                    && (d.DeductionType == FinPaymentDeductionTypes.Pph21
+                        || d.DeductionType == FinPaymentDeductionTypes.Pph23
+                        || d.DeductionType == FinPaymentDeductionTypes.Pph4_2))
+                .ToListAsync(cancellationToken);
+            foreach (var taxLine in taxLines)
+            {
+                taxLine.TaxPeriodYear = paidWibDate.Year;
+                taxLine.TaxPeriodMonth = (short)paidWibDate.Month;
+                taxLine.UpdateDateTime = DateTime.UtcNow;
+                taxLine.UpdateBy = actorUserId;
+            }
 
             // BE-FIN-062, FIN-DES-081: Mutasi kas keluar PEMBAYARAN-TUNAI-DOKUMEN untuk FinPayment CASH (Sumber 4)
             // PENTING: Nilai mutasi kas adalah NetTransferAmount, BUKAN jumlah alokasi! (FIN-VAL-168)
@@ -672,12 +752,16 @@ public sealed class FinancePaymentService
             var eventOccurredAt = DateTimeOffset.UtcNow;
             var apPaymentAmount = payment.TotalAmount - payment.DepositAppliedAmount;
 
-            // FIN-DES-047, FIN-VAL-131: Stage event PEMBAYARAN-HUTANG-SUPPLIER hanya jika Amount > 0 (dilewati bila nol)
+            // FIN-DES-047, FIN-VAL-131: Stage event PEMBAYARAN-HUTANG-SUPPLIER hanya jika Amount > 0 (dilewati bila nol).
+            // BE-FIN-154 (FIN-DES-146, integrasi X): pembayaran jasa medis memakai PEMBAYARAN-HUTANG-DOKTER (kode yang sudah ada)
+            // dengan pola yang sama — nilai = jumlah alokasi, termasuk porsi potongannya; tanpa identitas penerima.
             if (apPaymentAmount > 0)
             {
                 await _accountingOutboxService.StageEventAsync(new AccountingOutboxEventRequest
                 {
-                    EventTypeCode = FinAccountingEventTypeCodes.PembayaranHutangSupplier,
+                    EventTypeCode = payment.PaymentType == FinPaymentTypes.MedicalService
+                        ? FinAccountingEventTypeCodes.PembayaranHutangDokter
+                        : FinAccountingEventTypeCodes.PembayaranHutangSupplier,
                     SourceTransactionId = payment.PaymentNumber,
                     EventOccurredAt = eventOccurredAt,
                     AccountingDate = FinanceBusinessDate.ToDateOnly(eventOccurredAt),
@@ -1038,6 +1122,177 @@ public sealed class FinancePaymentService
                 $"Utang {payable.PayableNumber} milik supplier lain dan tidak dapat dibayarkan kepada penerima pembayaran ini.");
     }
 
+    // ------------------------------------------------------------------------------------
+    // BE-FIN-154: pembayaran utang jasa medis (FIN-DES-146, FIN-DES-147)
+    // ------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Alokasi ke utang jasa medis: jenis pembayaran harus MEDICAL_SERVICE, utang milik penerima pembayaran (FIN-VAL-317),
+    /// berstatus OUTSTANDING/PARTIAL, nominal ≤ sisa (FIN-VAL-318). Pembayaran sebagian diperbolehkan (FIN-DEC-304).
+    /// Mengembalikan jenis penerima utang untuk perhitungan PPh 21.
+    /// </summary>
+    private async Task<(FinPaymentAllocation Allocation, string PayeeType)> BuildMedicalServiceAllocationAsync(
+        string paymentType, Guid payeeReferenceId, PaymentAllocationRequest alloc, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        if (paymentType != FinPaymentTypes.MedicalService)
+            throw new PaymentBadRequestException("Jenis pembayaran tidak cocok dengan utang yang dipilih.");
+
+        var payable = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+            .Where(x => x.Id == alloc.PayableId && !x.IsDelete)
+            .Select(x => new { x.Id, x.PayableNumber, x.PayeeType, x.PayeeReferenceId, x.OutstandingAmount, x.Status })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new KeyNotFoundException($"Utang jasa medis {alloc.PayableId} tidak ditemukan.");
+
+        if (payable.PayeeReferenceId != payeeReferenceId)
+            throw new PaymentValidationException("Utang jasa medis ini bukan milik penerima pembayaran.");
+
+        if (payable.Status is not (FinMedicalServicePayableStatuses.Outstanding or FinMedicalServicePayableStatuses.Partial))
+            throw new PaymentValidationException(
+                $"Utang {payable.PayableNumber} berstatus {payable.Status} sehingga tidak dapat dibayar.");
+
+        if (alloc.Amount > payable.OutstandingAmount)
+            throw new PaymentValidationException(
+                $"Nilai pembayaran melebihi sisa utang {payable.PayableNumber}. Sisa Rp {payable.OutstandingAmount:N0}.");
+
+        return (new FinPaymentAllocation
+        {
+            PayableType = FinPaymentAllocationPayableTypes.MedicalService,
+            SupplierPayableId = null,
+            MedicalServicePayableId = payable.Id,
+            Amount = alloc.Amount,
+            IsReversal = false,
+            CreateDateTime = DateTime.UtcNow,
+            CreateBy = actorUserId
+        }, payable.PayeeType);
+    }
+
+    /// <summary>Seluruh utang jasa medis dalam satu pembayaran wajib satu jenis penerima (satu orang, satu perhitungan PPh).</summary>
+    private static string SingleMedicalServicePayeeType(IEnumerable<string> payeeTypes)
+    {
+        var distinct = payeeTypes.Distinct().ToList();
+        if (distinct.Count != 1)
+            throw new PaymentBadRequestException("Seluruh utang jasa medis dalam satu pembayaran harus milik penerima yang sama.");
+        return distinct[0];
+    }
+
+    /// <summary>PPh 21 jasa medis dihitung sistem, tidak diketik (FIN-DES-147; "yang sengaja tidak dibuat" X.7).</summary>
+    private static void EnsureNoTypedPph21(IEnumerable<FinPaymentDeduction> typedDeductions)
+    {
+        if (typedDeductions.Any(d => d.DeductionType == FinPaymentDeductionTypes.Pph21))
+            throw new PaymentBadRequestException("PPh 21 jasa medis dihitung sistem dan tidak dapat diketik pada pembayaran jasa medis.");
+    }
+
+    /// <summary>
+    /// Satu baris PPh 21 bertanda IsSystemCalculated dari FinanceMedicalServiceTaxService (tanggal hitung = hari ini WIB).
+    /// Null bila PPh 21 bernilai nol (baris potongan wajib bernilai positif). Data pajak penerima/kebijakan tidak ada →
+    /// MedicalServiceTaxException (422 berkode); penahan lain dari mesin → 422.
+    /// </summary>
+    private async Task<FinPaymentDeduction?> BuildMedicalServiceTaxLineAsync(
+        string payeeType, Guid payeeReferenceId, decimal grossAmount, Guid? paymentId, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var tax = await CalculateMedicalServiceTaxAsync(payeeType, payeeReferenceId, grossAmount, paymentId, cancellationToken);
+        if (tax.TaxAmount!.Value <= 0m) return null;
+
+        var line = new FinPaymentDeduction
+        {
+            DeductionType = FinPaymentDeductionTypes.Pph21,
+            Direction = FinPaymentDeductionDirections.Deduction,
+            Reason = MedicalServiceTaxReason,
+            CreateDateTime = DateTime.UtcNow,
+            CreateBy = actorUserId
+        };
+        ApplyMedicalServiceTax(line, tax);
+        return line;
+    }
+
+    private const string MedicalServiceTaxReason = "PPh 21 jasa medis bukan pegawai (dihitung sistem)";
+
+    private async Task<MedicalServiceTaxResult> CalculateMedicalServiceTaxAsync(
+        string payeeType, Guid payeeReferenceId, decimal grossAmount, Guid? paymentId, CancellationToken cancellationToken)
+    {
+        var tax = await _medicalServiceTaxService.CalculateAsync(
+            payeeType, payeeReferenceId, grossAmount, FinanceBusinessDate.Today(), paymentId, cancellationToken);
+        if (!tax.IsValid)
+            throw new PaymentValidationException("PPh 21 jasa medis belum dapat dihitung: " + string.Join(" ", tax.Issues));
+        return tax;
+    }
+
+    private static void ApplyMedicalServiceTax(FinPaymentDeduction line, MedicalServiceTaxResult tax)
+    {
+        line.Amount = tax.TaxAmount!.Value;
+        line.TaxableGrossAmount = tax.GrossAmount;
+        line.TaxBaseAmount = tax.TaxBaseAmount;
+        line.TaxRatePercent = tax.EffectiveRatePercent;
+        line.TaxPolicyVersion = tax.PolicyVersion;
+        line.TaxCalculationJson = tax.CalculationJson;
+        line.IsSystemCalculated = true;
+    }
+
+    /// <summary>
+    /// Menghitung ulang baris PPh 21 sistem pembayaran jasa medis (saat diajukan dan saat disetujui) dan memperbarui total
+    /// potongan serta transfer bersih. Tidak berbuat apa-apa untuk pembayaran supplier.
+    /// </summary>
+    private async Task RecalculateMedicalServiceTaxAsync(FinPayment payment, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        if (payment.PaymentType != FinPaymentTypes.MedicalService) return;
+
+        var medicalAllocations = payment.Allocations
+            .Where(a => !a.IsDelete && !a.IsReversal && a.MedicalServicePayableId.HasValue)
+            .ToList();
+        if (medicalAllocations.Count == 0)
+            throw new PaymentValidationException("Pembayaran jasa medis tidak memiliki alokasi utang jasa medis.");
+
+        var payableIds = medicalAllocations.Select(a => a.MedicalServicePayableId!.Value).ToList();
+        var payeeTypes = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+            .Where(p => payableIds.Contains(p.Id))
+            .Select(p => p.PayeeType)
+            .ToListAsync(cancellationToken);
+
+        var tax = await CalculateMedicalServiceTaxAsync(
+            SingleMedicalServicePayeeType(payeeTypes), payment.PayeeReferenceId, medicalAllocations.Sum(a => a.Amount), payment.Id,
+            cancellationToken);
+
+        var systemLine = payment.Deductions.FirstOrDefault(d =>
+            !d.IsDelete && d.IsSystemCalculated && !d.IsReversal && d.DeductionType == FinPaymentDeductionTypes.Pph21);
+
+        if (tax.TaxAmount!.Value > 0m)
+        {
+            if (systemLine is null)
+            {
+                systemLine = new FinPaymentDeduction
+                {
+                    PaymentId = payment.Id,
+                    DeductionType = FinPaymentDeductionTypes.Pph21,
+                    Direction = FinPaymentDeductionDirections.Deduction,
+                    Reason = MedicalServiceTaxReason,
+                    CreateDateTime = DateTime.UtcNow,
+                    CreateBy = actorUserId
+                };
+                payment.Deductions.Add(systemLine);
+            }
+            else
+            {
+                systemLine.UpdateDateTime = DateTime.UtcNow;
+                systemLine.UpdateBy = actorUserId;
+            }
+
+            ApplyMedicalServiceTax(systemLine, tax);
+        }
+        else if (systemLine is not null)
+        {
+            payment.Deductions.Remove(systemLine);
+            _dbContext.FinPaymentDeductions.Remove(systemLine);
+        }
+
+        var activeDeductions = payment.Deductions.Where(d => !d.IsDelete).ToList();
+        payment.DeductionAmount = activeDeductions.Where(d => d.Direction == FinPaymentDeductionDirections.Deduction).Sum(d => d.Amount);
+        payment.AdditionAmount = activeDeductions.Where(d => d.Direction == FinPaymentDeductionDirections.Addition).Sum(d => d.Amount);
+        payment.NetTransferAmount = payment.TotalAmount - payment.DeductionAmount + payment.AdditionAmount - payment.DepositAppliedAmount;
+        if (payment.NetTransferAmount < 0)
+            throw new PaymentValidationException(
+                $"Nilai transfer bersih tidak boleh kurang dari nol. Total utang Rp {payment.TotalAmount:N0}, potongan Rp {payment.DeductionAmount:N0}.");
+    }
+
     private static string ValidatePayableType(string? payableType)
     {
         var normalized = (payableType ?? string.Empty).Trim().ToUpperInvariant();
@@ -1049,11 +1304,100 @@ public sealed class FinancePaymentService
     private static string ValidateDeductionType(string? deductionType)
     {
         var normalized = (deductionType ?? string.Empty).Trim().ToUpperInvariant();
-        if (normalized is not (FinPaymentDeductionTypes.Pph21 or FinPaymentDeductionTypes.Kasbon
+        // BE-FIN-153 (FIN-DES-148): PPH23 dan PPH4_2 diterima.
+        if (normalized is not (FinPaymentDeductionTypes.Pph21 or FinPaymentDeductionTypes.Pph23 or FinPaymentDeductionTypes.Pph4_2
+            or FinPaymentDeductionTypes.Kasbon
             or FinPaymentDeductionTypes.PatientDebt or FinPaymentDeductionTypes.SittingFee
             or FinPaymentDeductionTypes.Kso or FinPaymentDeductionTypes.Iuran or FinPaymentDeductionTypes.Other))
             throw new PaymentBadRequestException($"DeductionType '{deductionType}' tidak valid.");
         return normalized;
+    }
+
+    /// <summary>Jenis potongan pajak (FIN-DES-148): baris jenis ini wajib ber-DPP dan bertarif.</summary>
+    internal static bool IsTaxDeductionType(string deductionType) =>
+        deductionType is FinPaymentDeductionTypes.Pph21 or FinPaymentDeductionTypes.Pph23 or FinPaymentDeductionTypes.Pph4_2;
+
+    /// <summary>
+    /// Memvalidasi dan menyusun satu baris potongan/tambahan yang DIKETIK petugas (BE-FIN-153, FIN-DES-148, FIN-DEC-296).
+    /// <list type="bullet">
+    /// <item>FIN-VAL-321: baris bertanda dihitung sistem tidak boleh dikirim klien → 400. Baris PPh 21 sistem hanya dibuat server
+    /// (BE-FIN-154).</item>
+    /// <item>FIN-VAL-322: baris pajak (PPH21, PPH23, PPH4_2) wajib DPP &gt; 0 dan tarif 0–100; nilai = DPP × tarif / 100 dibulatkan
+    /// ke rupiah. Nilai yang dikirim berbeda → 400. Nilai tidak dikirim (0) → diisi hasil hitung (JM-UAT-07).</item>
+    /// <item>DPP, tarif, dan bruto hanya berlaku untuk baris pajak; dikirim pada jenis lain → 400.</item>
+    /// </list>
+    /// Contoh: PPh 23 jasa kebersihan DPP Rp 50.000.000 tarif 2% → nilai Rp 1.000.000; dikirim Rp 900.000 → 400 (JM-UAT-08).
+    /// </summary>
+    /// <remarks>internal (BE-FIN-155): dipakai ulang FinancePaymentTaxCorrectionService untuk baris pengganti mode MANUAL.</remarks>
+    internal static FinPaymentDeduction BuildDeduction(PaymentDeductionRequest ded, Guid actorUserId)
+    {
+        if (ded.IsSystemCalculated)
+            throw new PaymentBadRequestException("Baris potongan yang dihitung sistem tidak dapat dikirim atau diubah dari layar.");
+
+        var dedType = ValidateDeductionType(ded.DeductionType);
+        var dedDirection = ValidateDeductionDirection(ded.Direction);
+
+        string? reason = null;
+        if (!string.IsNullOrWhiteSpace(ded.Reason))
+            reason = ValidateText(ded.Reason, "Alasan", maxLength: 500);
+
+        // CK_FinPaymentDeduction_OtherReason: pos lain-lain wajib menyebut alasan.
+        if (dedType == FinPaymentDeductionTypes.Other && string.IsNullOrWhiteSpace(reason))
+            throw new PaymentBadRequestException("Alasan wajib diisi untuk jenis potongan/tambahan OTHER.");
+
+        string? refNum = null;
+        if (!string.IsNullOrWhiteSpace(ded.ReferenceNumber))
+            refNum = ValidateText(ded.ReferenceNumber, "Nomor referensi potongan", maxLength: 100);
+
+        var amount = ded.Amount;
+        decimal? taxableGross = null, taxBase = null, taxRate = null;
+
+        if (IsTaxDeductionType(dedType))
+        {
+            // FIN-VAL-322
+            if (ded.TaxBaseAmount is not { } baseValue || baseValue <= 0m)
+                throw new PaymentBadRequestException("DPP potongan pajak wajib diisi dan lebih dari nol.");
+            if (decimal.Round(baseValue, 2) != baseValue)
+                throw new PaymentBadRequestException("DPP potongan pajak maksimal dua angka desimal.");
+            if (ded.TaxRatePercent is not { } rateValue || rateValue < 0m || rateValue > 100m)
+                throw new PaymentBadRequestException("Tarif potongan pajak wajib diisi antara 0 sampai 100 persen.");
+            if (decimal.Round(rateValue, 4) != rateValue)
+                throw new PaymentBadRequestException("Tarif potongan pajak maksimal empat angka desimal.");
+            if (ded.TaxableGrossAmount is { } grossValue && (grossValue <= 0m || decimal.Round(grossValue, 2) != grossValue))
+                throw new PaymentBadRequestException("Bruto dasar pajak harus lebih dari nol dengan maksimal dua angka desimal.");
+
+            var expected = Math.Round(baseValue * rateValue / 100m, 0, MidpointRounding.AwayFromZero);
+            if (amount == 0m)
+                amount = expected;
+            else if (amount != expected)
+                throw new PaymentBadRequestException("Nilai potongan pajak harus sama dengan DPP × tarif.");
+
+            taxableGross = ded.TaxableGrossAmount;
+            taxBase = baseValue;
+            taxRate = rateValue;
+        }
+        else if (ded.TaxBaseAmount.HasValue || ded.TaxRatePercent.HasValue || ded.TaxableGrossAmount.HasValue)
+        {
+            throw new PaymentBadRequestException("DPP, tarif, dan bruto dasar pajak hanya berlaku untuk potongan pajak (PPH21, PPH23, PPH4_2).");
+        }
+
+        if (amount <= 0m)
+            throw new PaymentBadRequestException("Nilai potongan/tambahan harus lebih dari nol.");
+
+        return new FinPaymentDeduction
+        {
+            DeductionType = dedType,
+            Direction = dedDirection,
+            Amount = amount,
+            Reason = reason,
+            ReferenceNumber = refNum,
+            TaxableGrossAmount = taxableGross,
+            TaxBaseAmount = taxBase,
+            TaxRatePercent = taxRate,
+            IsSystemCalculated = false,
+            CreateDateTime = DateTime.UtcNow,
+            CreateBy = actorUserId
+        };
     }
 
     private static string ValidateDeductionDirection(string? direction)
@@ -1113,7 +1457,20 @@ public sealed class FinancePaymentService
 
 public sealed record PaymentAllocationRequest(string PayableType, Guid PayableId, decimal Amount);
 
-public sealed record PaymentDeductionRequest(string DeductionType, string Direction, decimal Amount, string? Reason, string? ReferenceNumber);
+/// <summary>
+/// Satu baris potongan/tambahan dari klien. Tiga kolom pajak dan penanda sistem ditambahkan BE-FIN-153 sebagai parameter opsional
+/// di akhir supaya pemanggil lama tetap sah. <paramref name="Amount"/> 0 pada baris pajak berarti "hitung dari DPP × tarif".
+/// </summary>
+public sealed record PaymentDeductionRequest(
+    string DeductionType,
+    string Direction,
+    decimal Amount,
+    string? Reason,
+    string? ReferenceNumber,
+    decimal? TaxableGrossAmount = null,
+    decimal? TaxBaseAmount = null,
+    decimal? TaxRatePercent = null,
+    bool IsSystemCalculated = false);
 
 public sealed class PaymentBadRequestException(string message) : Exception(message);
 public sealed class PaymentValidationException(string message) : Exception(message);

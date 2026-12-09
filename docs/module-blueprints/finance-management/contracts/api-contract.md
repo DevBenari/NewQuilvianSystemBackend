@@ -1783,3 +1783,45 @@ bukan perubahan perilaku, sehingga versi `FIN-API-1.13` tidak dinaikkan.
 `receivedQuantity`, `remainingQuantity` lama tetap ada dan tetap terisi.
 
 Endpoint penerima kiriman BLM, endpoint pemetaan supplier, dan endpoint konflik dirancang di slice integrasi.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+`last_changed_in`: `FIN-API-1.14` · status `draft`.
+
+### Corporate / Finance Management / Medical Service Payable
+
+Base URL `/api/v1/corporate/finance-management/medical-service-payables` — **Rencana (belum tersedia)**.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | Daftar utang jasa medis | `[AccessPermission("FinanceMedicalServicePayable", "Read")]` | `periodCode`, `payeeReferenceId`, `status`, `search`, `pageNumber`, `pageSize` | `PagedResult<MedicalServicePayableListItem>`: nomor, periode, nama penerima tersamar sesuai hak, nilai, dibayar, sisa, status | 200, 403 |
+| `GET` | `/{id}` | Detail: item, mutasi, pembayaran | `FinanceMedicalServicePayable:Read` | — | `MedicalServicePayableDetail` | 200, 403, 404 |
+| `GET` | `/intake-status` | Jumlah penyerahan Medical Fee yang menunggu diterima | `FinanceMedicalServicePayable:Read` | — | `pendingCount`, `pendingAmount`, `workerEnabled`, `lastRunAt` | 200 |
+| `POST` | `/intake` | Ambil Penyerahan sekarang | `[AccessPermission("FinanceMedicalServicePayable", "Intake")]` | `maxCount` (1–500, bawaan 200) | `acceptedCount`, `failedCount`, `skippedCount`, `items[]` (nomor jasa, hasil, alasan) | 200, 403 |
+
+### Corporate / Finance Management / Payment
+
+| Method | Path | Perubahan | Hak akses | Keadaan |
+|---|---|---|---|---|
+| `POST` | `/api/v1/corporate/finance-management/payments` | `paymentType = MEDICAL_SERVICE` diterima; alokasi `payableType = MEDICAL_SERVICE`; baris potongan pajak sistem dibuat server; klien tidak boleh mengirim baris ber-`isSystemCalculated`; baris pajak ketik wajib `taxBaseAmount`, `taxRatePercent` | `FinancePayment:Create` | Diperbarui |
+| `PUT` | `/payments/{id}` | Sama; PPh 21 sistem dihitung ulang | `FinancePayment:Update` | Diperbarui |
+| `POST` | `/payments/{id}/submit`, `/approve` | Dihitung ulang saat diajukan; **dibekukan** saat disetujui | Tidak berubah | Diperbarui |
+| `POST` | `/payments/{id}/mark-paid` | Untuk `MEDICAL_SERVICE`: utang + mutasi + kejadian `PEMBAYARAN-HUTANG-DOKTER`; masa pajak diisi | `FinancePayment:MarkPaid` | Diperbarui |
+| `POST` | `/payments/medical-service-tax-preview` | Menghitung PPh 21 tanpa menyimpan, untuk layar | `[AccessPermission("FinancePayment", "Create")]` | **Rencana (belum tersedia)** |
+| `POST` | `/payments/{id}/tax-deductions/{deductionId}/correction` | Koreksi Potongan Pajak | `[AccessPermission("FinancePayment", "CorrectTax")]` | **Rencana (belum tersedia)** |
+
+**Request pratinjau:** `payeeType`, `payeeReferenceId`, `allocations[]` (`payableId`, `amount`), `calculationDate` (opsional).
+**Response:** `grossAmount`, `taxBaseAmount`, `taxAmount`, `effectiveRatePercent`, `policyVersion`, `method`, `issues[]`.
+Kode: 200; 422 bila data pajak penerima tidak ada (`FIN_PAYEE_TAX_PROFILE_MISSING`) atau kebijakan belum memuat formula bukan pegawai (`FIN_TAX_POLICY_INCOMPLETE`).
+
+**Request koreksi:** `mode` (`RECALCULATE` untuk baris sistem, `MANUAL` untuk baris ketik), `taxBaseAmount`, `taxRatePercent`, `amount` (hanya `MANUAL`), `reason` (10–500), `expectedRowVersion`.
+**Response:** detail pembayaran dengan baris asli (bertanda dikoreksi), pembalik, dan pengganti, ditambah `differenceAmount` (positif = kelebihan potong).
+Kode: 200; 400 isian tidak sah; 403; 404; 409 sudah dikoreksi atau data berubah; 422 pembayaran belum `PAID` atau baris bukan pajak.
+
+**Contoh koreksi:** baris PPh 21 sistem Rp 450.000 dihitung saat dr. Budi tercatat tanpa NPWP; HR memperbaiki status
+NPWP; petugas mengoreksi dengan `RECALCULATE` → pembalik Rp 450.000, pengganti Rp 375.000, `differenceAmount` Rp 75.000.

@@ -1978,3 +1978,80 @@ pencocokan otomatis NPWP ditunda sampai BLM menyediakan field pajak), penyelesai
 buat/ubah/setujui untuk dokumen BLM, dan penempatan menunya (`FIN-OQ-138`, dijawab `FIN-DEC-279`: "Monitoring
 Purchasing" tetap berdiri sendiri, "Monitoring Sinkronisasi" butir terpisah di grup Purchasing, menu Transaksi A/P
 tidak berubah). Bentuk layarnya tetap belum dirancang.
+
+---
+
+## 28. Amandemen 3 Desember 2026 (Revisi 24) — Utang Jasa Medis, pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Kontrak fungsional; rupa tetap `DEV_DISCRETION`. Desain: `02-backend-architecture.md` bagian X.
+
+### 28.1 Peta butir menu
+
+| Butir menu | Tingkat | Induk | Route | Layar | Hak akses penjaga | Keadaan |
+|---|---|---|---|---|---|---|
+| **Utang Jasa Medis** | 3 | Keuangan › Transaksi A/P | `/finance/medical-service-payables` | Daftar utang jasa medis | `FinanceMedicalServicePayable : Read` | **Baru — usulan, ikut persetujuan desain** (`FIN-DES-150`) |
+| (layar anak) | — | Utang Jasa Medis | `/finance/medical-service-payables/[slug]` | Detail utang | `FinanceMedicalServicePayable : Read` | Baru; jalan masuk dari baris daftar |
+| Pembayaran A/P (sudah ada) | — | Keuangan › Transaksi A/P | `/finance/payment-ap` | Form pembayaran: jenis **Jasa Tenaga Medis** | `FinancePayment : Create` | Diperbarui |
+| Detail pembayaran (sudah ada) | — | Pembayaran A/P | Route detail yang sudah ada | Tombol **Koreksi Potongan Pajak** | `FinancePayment : CorrectTax` | Diperbarui |
+
+### 28.2 Skema layar
+
+**Daftar Utang Jasa Medis**
+
+```text
++--------------------------------------------------------------------------+
+| Utang Jasa Medis                         [Ambil Penyerahan (3 menunggu)] |
+| Filter: Periode [____] Penerima [____] Status [____]  Cari [______]      |
++--------------------------------------------------------------------------+
+| No. Utang | Periode | Penerima | Nilai | Dibayar | Sisa | Status | Aksi |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber | Penjaga | Kosong / gagal |
+|---|---|---|---|---|
+| Tombol Ambil Penyerahan | Jumlah menunggu; hasil diterima/gagal setelah ditekan | `GET intake-status`, `POST intake` | `FinanceMedicalServicePayable : Intake` | 0 menunggu: tombol nonaktif dengan teks "Tidak ada penyerahan baru" |
+| Tabel | Utang per hasil jasa | `GET /medical-service-payables` | `Read` | "Belum ada utang jasa medis untuk filter ini" |
+
+**Detail Utang Jasa Medis** — kepala (nomor, periode, penerima, status), tabel item, **buku mutasi**
+(tanggal, jenis, nominal, saldo sesudah, nomor pembayaran), daftar pembayaran yang mengalokasikan.
+Sumber `GET /medical-service-payables/{id}`. Gagal muat: pesan backend + Coba Lagi.
+
+**Form Pembayaran A/P — jenis Jasa Tenaga Medis**
+
+```text
++--------------------------------------------------------------------+
+| Jenis Pembayaran: (o) Supplier  (o) Jasa Tenaga Medis              |
+| Penerima: [pilih dokter/tenaga kesehatan]                          |
+| Utang dipilih: No. | Periode | Sisa | Dibayar sekarang [_____]      |
+| Ringkasan: Bruto Rp 12.000.000                                      |
+|   PPh 21 (dihitung sistem) Rp 300.000  [rincian: DPP, tarif, versi] |
+|   Potongan lain (kasbon, KSO, iuran)  [+ Tambah]                    |
+|   Transfer bersih Rp 10.700.000                                     |
++--------------------------------------------------------------------+
+```
+
+| Wilayah | Sumber | Aturan tampilan | Kosong / gagal |
+|---|---|---|---|
+| Baris PPh 21 | `POST payments/medical-service-tax-preview` saat nominal berubah (ditunda sesaat), lalu nilai resmi dari respons simpan | Hanya baca; tidak dapat dihapus atau diubah | 422 data NPWP: pesan "Data NPWP penerima belum dicatat…" dan tombol Simpan nonaktif |
+| Potongan lain | Isian petugas | Tidak memengaruhi DPP | — |
+
+**Form potongan pajak pada pembayaran supplier** — pilihan PPh 23 dan PPh 4(2) bertambah. Untuk setiap
+jenis pajak: isian **DPP** dan **Tarif (%)**; nilai potongan terisi otomatis = DPP × tarif dan tidak diketik.
+
+**Modal Koreksi Potongan Pajak** (detail pembayaran `PAID`, per baris pajak)
+
+| Wilayah | Isi | Sumber | Kosong / gagal |
+|---|---|---|---|
+| Nilai lama | DPP, tarif, nilai, versi kebijakan | Detail pembayaran | — |
+| Nilai baru | Baris sistem: tombol **Hitung Ulang** (dari data terkini). Baris ketik: DPP dan tarif | Respons koreksi | 409 sudah dikoreksi: pesan + muat ulang |
+| Alasan | Wajib 10–500 karakter | — | — |
+| Selisih | "Kelebihan potong Rp 75.000 — selesaikan lewat koreksi utang" atau "Kekurangan potong …" | `differenceAmount` | — |
+
+### 28.3 Perilaku yang MUST benar
+
+| # | Perilaku |
+|---:|---|
+| 1 | Layar tidak menghitung PPh 21; nilai resmi selalu dari backend |
+| 2 | Tombol simpan, ajukan, koreksi tidak dapat ditekan dua kali |
+| 3 | Rincian hitung pajak hanya tampil bagi pengguna berhak lihat nominal |
+| 4 | Baris yang dikoreksi tetap tampil, bertanda "dikoreksi", bersama pembalik dan penggantinya |
