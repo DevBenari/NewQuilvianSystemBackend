@@ -61,6 +61,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
 
         public decimal NormalPrice { get; set; }
 
+        /// <summary>
+        /// Persentase keuntungan (markup di atas Unit Cost, bukan margin), mis. <c>25</c> berarti 25%. Dipakai hanya untuk
+        /// tarif yang <see cref="ProcedureId"/>-nya memiliki Tarif UC aktif (<see cref="MstUnitCostTariff"/>): harga normal
+        /// harus <c>&gt;= Unit Cost + Unit Cost x persentase / 100</c> (lihat <c>TariffPricingService</c>). <c>null</c> = tarif lama
+        /// yang belum pernah diberi persentase; nilainya tidak pernah diisi otomatis dan tidak mengubah <see cref="NormalPrice"/>.
+        /// </summary>
+        public decimal? ProfitPercentage { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
 

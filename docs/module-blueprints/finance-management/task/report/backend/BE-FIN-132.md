@@ -17,7 +17,7 @@
 | Model | Google Antigravity |
 | Commit backend saat dikerjakan | `ba312826` |
 | Tanggal | 3 November 2026 |
-| Status | 🟡 **Source selesai, kompilasi belum dibuktikan.** `dotnet build` **NOT RUN** atas instruksi pemilik ("tanpa build dotnet manual") |
+| Status | ✅ **SELESAI 8 Desember 2026.** Source selesai 3 November 2026; `dotnet build` lulus menurut laporan pemilik (8 Desember 2026). Belum diuji runtime (tanpa server dan database); tanpa test otomatis sesuai `TEST_POLICY.md`. Rincian pada bagian *Pembaruan 8 Desember 2026* di akhir laporan. |
 
 ## Backend Governance Preflight
 
@@ -166,3 +166,13 @@ flowchart TD
 | **Interupsi** | `NONE` |
 | **Langkah Berikutnya** | 1. Pemilik menjalankan `dotnet build` untuk memvalidasi kompilasi dan mengangkat task ke ✅.<br/>2. Frontend task `FE-FIN-059` dapat mengonsumsi `isEmployeeBenefitGuarantor` dan `employeeBenefitStatus` pada tab Penjamin Perusahaan di Informasi Pasien. |
 
+## Pembaruan 8 Desember 2026 — bukti build dan penandaan ✅
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Acceptance criteria | Terpetakan ke source | Pada 8 Desember 2026 ke-1 simbol yang disebut pada kolom Cakupan roadmap diperiksa ada di source backend. |
+| Test otomatis | `NOT APPLICABLE` | Backend tidak memelihara project test otomatis (`rules/backend/TEST_POLICY.md`). |
+| Verifikasi runtime | `NOT RUN` | Tidak ada server atau database yang dijalankan oleh agent. |
+
+Butir DoD "build lulus" yang pada bagian-bagian di atas dicatat belum terpenuhi (keadaan 3 November 2026) kini terpenuhi, dan tidak ada butir DoD lain yang tersisa. Status roadmap diubah dari 🟡 menjadi ✅. Bagian di atas yang menyebut `dotnet build` `NOT RUN` dipertahankan sebagai riwayat dan digantikan oleh bagian ini.

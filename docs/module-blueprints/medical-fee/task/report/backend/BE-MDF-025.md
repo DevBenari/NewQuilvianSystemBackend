@@ -16,7 +16,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `7bca159b` (branch `Yasmina`) |
 | Tanggal | 3 Desember 2026 |
-| Status | 🟡 **Sebagian** — source selesai, lolos QBE Strict, dan build dijalankan pemilik 3 Desember 2026. Tersisa satu butir DoD: verifikasi kontrak pada respons nyata (K1–K5) belum dilakukan |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: 🟡 **Sebagian** — source selesai, lolos QBE Strict, dan build dijalankan pemilik 3 Desember 2026. Tersisa satu butir DoD: verifikasi kontrak pada respons nyata (K1–K5) belum dilakukan |
 
 ### Backend Governance Preflight
 
@@ -223,3 +223,12 @@ ORDER BY sf."FeeNumber";
 | Interupsi | `NONE` |
 | Status Git | `M` DTO dan service hasil jasa, DTO dan service penyerahan; ditambah perubahan `BE-MDF-020`..`024` dan dokumen blueprint yang belum di-commit. Tidak ada stage, commit, atau push |
 | Langkah berikutnya | (1) Build sudah dijalankan pemilik. (2) Pemilik menjalankan verifikasi kontrak K1–K5 (bagian 5.1); bila sesuai, `BE-MDF-025` dapat naik ke ✅. (3) Frontend `FE-MDF-007`..`009`. (4) Payroll `PAY-BE-25`..`27` |
+
+## Pembaruan 8 Desember 2026 — status
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | verifikasi kontrak pada aplikasi berjalan (`K1`..`K5`). Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi verifikasi kontrak pada aplikasi berjalan (`K1`..`K5`) tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.
