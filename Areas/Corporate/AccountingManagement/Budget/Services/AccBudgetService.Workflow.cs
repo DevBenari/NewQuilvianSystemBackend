@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services
@@ -40,12 +42,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 if (bulanTerkunci is not null) return bulanTerkunci;
 
                 var sekarang = DateTime.UtcNow;
+                var jumlahTingkat = await MulaiPutaranAsync(anggaran, actorUserId, sekarang, ct);
+
                 anggaran.BudgetStatus = BudgetStatus.Submitted;
                 anggaran.SubmittedBy = actorUserId;
                 anggaran.SubmittedAt = sekarang;
-                Catat(anggaran, BudgetApprovalAction.Submitted, actorUserId, null, sekarang);
+                Catat(anggaran, BudgetApprovalAction.Submitted, actorUserId, null, sekarang, null);
 
-                return Berhasil(anggaran, "diajukan.");
+                return Berhasil(
+                    anggaran,
+                    jumlahTingkat > 1
+                        ? $"diajukan dan membutuhkan {jumlahTingkat} tingkat persetujuan."
+                        : "diajukan.");
             }, ct);
 
         public Task<AccountingServiceResult<BudgetDetailResponse>> WithdrawAsync(
@@ -67,23 +75,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
 
                 var sekarang = DateTime.UtcNow;
                 anggaran.BudgetStatus = BudgetStatus.Draft;
-                Catat(anggaran, BudgetApprovalAction.Withdrawn, actorUserId, null, sekarang);
+                anggaran.CurrentApprovalLevel = null;
+                Catat(anggaran, BudgetApprovalAction.Withdrawn, actorUserId, null, sekarang, null);
 
                 return Task.FromResult(Berhasil(anggaran, "ditarik kembali ke Draft."));
             }, ct);
 
         public Task<AccountingServiceResult<BudgetDetailResponse>> ApproveAsync(
             Guid id,
+            int tingkat,
             Guid actorUserId,
             BudgetActorPermissions izin,
             CancellationToken ct = default)
             => JalankanAksiAsync(id, izin, async anggaran =>
             {
                 if (anggaran.BudgetStatus == BudgetStatus.Approved)
-                    return Bentrok($"Anggaran {anggaran.FiscalYear} baru saja disetujui oleh pengguna lain. Muat ulang.");
+                {
+                    return Bentrok(tingkat == 1
+                        ? $"Anggaran {anggaran.FiscalYear} baru saja disetujui oleh pengguna lain. Muat ulang."
+                        : SudahDisetujuiSemuaTingkat(anggaran));
+                }
 
                 if (anggaran.BudgetStatus != BudgetStatus.Submitted)
                     return Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat disetujui.");
+
+                var jumlahTingkat = await JumlahTingkatPutaranAsync(anggaran, ct);
+
+                var tingkatTidakSesuai = PeriksaTingkat(anggaran, tingkat, jumlahTingkat);
+                if (tingkatTidakSesuai is not null) return tingkatTidakSesuai;
 
                 if (anggaran.SubmittedBy == actorUserId)
                 {
@@ -92,7 +111,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                         "Anggaran tidak dapat disetujui oleh pengajunya sendiri.");
                 }
 
+                if (anggaran.ApprovalRound > 0)
+                {
+                    var persetujuanSendiri = await _db.Set<AccBudgetApproval>()
+                        .AsNoTracking()
+                        .Where(x => x.BudgetId == anggaran.Id
+                                    && !x.IsDelete
+                                    && x.ApprovalAction == BudgetApprovalAction.Approved
+                                    && x.ApprovalRound == anggaran.ApprovalRound
+                                    && x.ActionBy == actorUserId)
+                        .Select(x => new { x.ApprovalLevel })
+                        .FirstOrDefaultAsync(ct);
+
+                    if (persetujuanSendiri is not null)
+                    {
+                        return AccountingServiceResult<BudgetDetailResponse>.Fail(
+                            StatusCodes.Status403Forbidden,
+                            $"Anda sudah menyetujui anggaran ini di tingkat {persetujuanSendiri.ApprovalLevel ?? 1}. Setiap tingkat harus disetujui orang yang berbeda.");
+                    }
+                }
+
                 var sekarang = DateTime.UtcNow;
+
+                if (tingkat < jumlahTingkat)
+                {
+                    anggaran.CurrentApprovalLevel = tingkat + 1;
+                    Catat(anggaran, BudgetApprovalAction.Approved, actorUserId, null, sekarang, tingkat);
+
+                    return Berhasil(
+                        anggaran,
+                        $"disetujui di tingkat {tingkat} dari {jumlahTingkat}. Menunggu persetujuan tingkat {tingkat + 1}.");
+                }
 
                 var versiLama = await _db.Set<AccBudget>()
                     .FirstOrDefaultAsync(x => !x.IsDelete
@@ -113,38 +162,52 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 anggaran.BudgetStatus = BudgetStatus.Approved;
                 anggaran.ApprovedBy = actorUserId;
                 anggaran.ApprovedAt = sekarang;
-                Catat(anggaran, BudgetApprovalAction.Approved, actorUserId, null, sekarang);
+                anggaran.CurrentApprovalLevel = null;
+                Catat(anggaran, BudgetApprovalAction.Approved, actorUserId, null, sekarang, tingkat);
+
+                var disetujui = jumlahTingkat > 1
+                    ? $"disetujui di tingkat {jumlahTingkat} dari {jumlahTingkat}"
+                    : "disetujui";
 
                 return Berhasil(
                     anggaran,
-                    versiLama is null ? "disetujui." : $"disetujui; versi {versiLama.VersionNo} digantikan.");
+                    versiLama is null ? $"{disetujui}." : $"{disetujui}; versi {versiLama.VersionNo} digantikan.");
             }, ct);
 
         public Task<AccountingServiceResult<BudgetDetailResponse>> RejectAsync(
             Guid id,
+            int tingkat,
             RejectBudgetRequest request,
             Guid actorUserId,
             BudgetActorPermissions izin,
             CancellationToken ct = default)
-            => JalankanAksiAsync(id, izin, anggaran =>
+            => JalankanAksiAsync(id, izin, async anggaran =>
             {
+                if (anggaran.BudgetStatus == BudgetStatus.Approved && tingkat > 1)
+                    return Bentrok(SudahDisetujuiSemuaTingkat(anggaran));
+
                 if (anggaran.BudgetStatus != BudgetStatus.Submitted)
-                    return Task.FromResult(Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat ditolak."));
+                    return Bentrok($"Anggaran berstatus {LabelStatus(anggaran.BudgetStatus)} tidak dapat ditolak.");
+
+                var jumlahTingkat = await JumlahTingkatPutaranAsync(anggaran, ct);
+
+                var tingkatTidakSesuai = PeriksaTingkat(anggaran, tingkat, jumlahTingkat);
+                if (tingkatTidakSesuai is not null) return tingkatTidakSesuai;
 
                 if (anggaran.SubmittedBy == actorUserId)
                 {
-                    return Task.FromResult(AccountingServiceResult<BudgetDetailResponse>.Fail(
+                    return AccountingServiceResult<BudgetDetailResponse>.Fail(
                         StatusCodes.Status403Forbidden,
-                        "Anggaran tidak dapat ditolak oleh pengajunya sendiri."));
+                        "Anggaran tidak dapat ditolak oleh pengajunya sendiri.");
                 }
 
                 var alasan = request?.Reason?.Trim() ?? string.Empty;
 
                 if (alasan.Length == 0 || alasan.Length > PanjangAlasanMaksimum)
                 {
-                    return Task.FromResult(AccountingServiceResult<BudgetDetailResponse>.Fail(
+                    return AccountingServiceResult<BudgetDetailResponse>.Fail(
                         StatusCodes.Status400BadRequest,
-                        "Alasan penolakan wajib diisi, paling banyak 500 karakter."));
+                        "Alasan penolakan wajib diisi, paling banyak 500 karakter.");
                 }
 
                 var sekarang = DateTime.UtcNow;
@@ -152,9 +215,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 anggaran.RejectedBy = actorUserId;
                 anggaran.RejectedAt = sekarang;
                 anggaran.RejectionReason = alasan;
-                Catat(anggaran, BudgetApprovalAction.Rejected, actorUserId, alasan, sekarang);
+                anggaran.CurrentApprovalLevel = null;
+                Catat(anggaran, BudgetApprovalAction.Rejected, actorUserId, alasan, sekarang, tingkat);
 
-                return Task.FromResult(Berhasil(anggaran, $"ditolak: {alasan}"));
+                return Berhasil(
+                    anggaran,
+                    jumlahTingkat > 1
+                        ? $"ditolak di tingkat {tingkat} dari {jumlahTingkat}: {alasan}"
+                        : $"ditolak: {alasan}");
             }, ct);
 
         private async Task<AccountingServiceResult<BudgetDetailResponse>> JalankanAksiAsync(
@@ -194,7 +262,83 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 ct);
         }
 
-        private void Catat(AccBudget anggaran, BudgetApprovalAction aksi, Guid pelaku, string? alasan, DateTime waktu)
+        private async Task<int> MulaiPutaranAsync(
+            AccBudget anggaran,
+            Guid pelaku,
+            DateTime sekarang,
+            CancellationToken ct)
+        {
+            var jumlahTingkat = await AccJournalApprovalRuleService.TentukanJumlahTingkatProsesAsync(
+                _db,
+                anggaran.LegalEntityId,
+                ApprovalLevelProcess.Budget,
+                ct);
+
+            anggaran.ApprovalRound += 1;
+            anggaran.CurrentApprovalLevel = 1;
+
+            _db.Set<AccBudgetApprovalRound>().Add(new AccBudgetApprovalRound
+            {
+                Id = Guid.NewGuid(),
+                BudgetId = anggaran.Id,
+                RoundNumber = anggaran.ApprovalRound,
+                RequiredApprovalLevels = jumlahTingkat,
+                SubmittedBy = pelaku,
+                SubmittedAt = sekarang,
+                CreateBy = pelaku,
+                CreateDateTime = sekarang
+            });
+
+            return jumlahTingkat;
+        }
+
+        private async Task<int> JumlahTingkatPutaranAsync(AccBudget anggaran, CancellationToken ct)
+        {
+            if (anggaran.ApprovalRound <= 0) return 1;
+
+            var jumlahTingkat = await _db.Set<AccBudgetApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.BudgetId == anggaran.Id
+                            && !x.IsDelete
+                            && x.RoundNumber == anggaran.ApprovalRound)
+                .Select(x => (int?)x.RequiredApprovalLevels)
+                .FirstOrDefaultAsync(ct);
+
+            return jumlahTingkat ?? 1;
+        }
+
+        private static AccountingServiceResult<BudgetDetailResponse>? PeriksaTingkat(
+            AccBudget anggaran,
+            int tingkat,
+            int jumlahTingkat)
+        {
+            var tingkatBerjalan = anggaran.CurrentApprovalLevel ?? 1;
+
+            if (tingkat > jumlahTingkat)
+                return Bentrok($"Anggaran ini hanya membutuhkan {jumlahTingkat} tingkat persetujuan.");
+
+            if (tingkat < tingkatBerjalan)
+                return Bentrok($"Anggaran sudah berpindah ke tingkat {tingkatBerjalan} dari {jumlahTingkat}. Muat ulang halaman.");
+
+            if (tingkat > tingkatBerjalan)
+            {
+                return Bentrok(
+                    $"Anggaran belum sampai di tingkat {tingkat}; saat ini menunggu tingkat {tingkatBerjalan} dari {jumlahTingkat}. Muat ulang halaman.");
+            }
+
+            return null;
+        }
+
+        private static string SudahDisetujuiSemuaTingkat(AccBudget anggaran)
+            => $"Anggaran {anggaran.FiscalYear} versi {anggaran.VersionNo} sudah disetujui di semua tingkat. Muat ulang halaman.";
+
+        private void Catat(
+            AccBudget anggaran,
+            BudgetApprovalAction aksi,
+            Guid pelaku,
+            string? alasan,
+            DateTime waktu,
+            int? tingkat)
         {
             _db.Set<AccBudgetApproval>().Add(new AccBudgetApproval
             {
@@ -204,6 +348,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 ActionBy = pelaku,
                 ActionAt = waktu,
                 Reason = alasan,
+                ApprovalRound = anggaran.ApprovalRound,
+                ApprovalLevel = tingkat,
                 CreateBy = pelaku,
                 CreateDateTime = waktu
             });
