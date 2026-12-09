@@ -16,6 +16,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
     {
         private const string DefaultTimeZoneId = "Asia/Jakarta";
         private const int OpenPunchLookbackHours = 48;
+
+        // PLAN-REPAIR-026 T4: Absen Masuk tanpa jadwal yang dapat diselesaikan dianggap selesai sesudah 24 jam.
+        private const int UnscheduledOpenPunchHours = 24;
         private const decimal DefaultMaxAccuracyMeters = 250m;
 
         private readonly ApplicationDbContext _dbContext;
@@ -122,7 +125,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                         workforceProfileId,
                         openPunchState.LastCheckInAt.Value,
                         nowUtc,
-                        cancellationToken)
+                        cancellationToken,
+                        openPunchState.CheckInResolution)
                     : null;
 
             if (!string.IsNullOrWhiteSpace(checkOutEligibility?.Warning))
@@ -316,9 +320,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             if (eventType == AttendanceValueConstants.RawLogEventType.CheckOut &&
                 !openPunchState.IsCheckedIn)
             {
+                // PLAN-REPAIR-026 T4: Absen Masuk yang jendela absen pulangnya sudah tertutup tidak dapat lagi ditutup
+                // dari sini; tap pulang sekarang akan jatuh ke hari kerja lain.
                 return AttendanceRawLogServiceResult<AttendanceSelfServiceCaptureResponse>.Fail(
                     StatusCodes.Status409Conflict,
-                    "Tidak ditemukan check-in aktif dalam 48 jam terakhir. Absen Pulang tidak dapat dilakukan.");
+                    openPunchState.HasExpiredCheckIn && openPunchState.LastCheckInAt.HasValue
+                        ? $"Batas Absen Pulang untuk Absen Masuk {ConvertUtcToLocal(openPunchState.LastCheckInAt.Value).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} sudah lewat. Rekap hari itu tercatat Belum Lengkap; ajukan Koreksi Presensi bila jam pulang perlu dicatat."
+                        : "Tidak ditemukan Absen Masuk yang masih terbuka. Absen Pulang tidak dapat dilakukan.");
             }
 
             // Absen Pulang memakai helper eligibility yang sama persis dengan
@@ -337,7 +345,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                         workforceProfileId,
                         openPunchState.LastCheckInAt.Value,
                         nowUtc,
-                        cancellationToken)
+                        cancellationToken,
+                        openPunchState.CheckInResolution)
                     : null;
 
                 // LastCheckInAt selalu terisi ketika IsCheckedIn true. Bila entah
@@ -799,12 +808,42 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 (!lastCheckOut.HasValue ||
                  lastCheckIn.Value > lastCheckOut.Value);
 
+            // PLAN-REPAIR-026 T4: Absen Masuk tanpa pasangan hanya "aktif" selama jendela absen pulang hari kerjanya
+            // masih terbuka (LatestCheckOutAt = jam selesai + ScanWindowAfterMinutes, HRD-DEC-211; jendela yang sama
+            // dengan pemrosesan). Dulu tetap aktif selama 48 jam: pegawai yang lupa absen pulang tidak dapat Absen Masuk
+            // keesokan harinya, dan satu-satunya tombol (Absen Pulang) tercatat pada hari yang salah. Sesudah jendela
+            // tertutup, rekap hari itu "Belum Lengkap" (diperbaiki lewat Koreksi Presensi) dan Absen Masuk dibuka lagi.
+            WorkDateResolution? checkInResolution = null;
+            var hasExpiredCheckIn = false;
+            if (isCheckedIn)
+            {
+                checkInResolution = await ResolveWorkDateAsync(
+                    workforceProfileId,
+                    lastCheckIn!.Value,
+                    AttendanceValueConstants.RawLogEventType.CheckIn,
+                    cancellationToken);
+                hasExpiredCheckIn = IsOpenPunchWindowClosed(checkInResolution, lastCheckIn.Value, nowUtc);
+            }
+
             return new OpenPunchState
             {
-                IsCheckedIn = isCheckedIn,
+                IsCheckedIn = isCheckedIn && !hasExpiredCheckIn,
+                HasExpiredCheckIn = hasExpiredCheckIn,
                 LastCheckInAt = lastCheckIn,
-                LastCheckOutAt = lastCheckOut
+                LastCheckOutAt = lastCheckOut,
+                CheckInResolution = checkInResolution
             };
+        }
+
+        private static bool IsOpenPunchWindowClosed(
+            WorkDateResolution resolution,
+            DateTime checkInAtUtc,
+            DateTime nowUtc)
+        {
+            var latestCheckOutAt = resolution.IsResolved ? resolution.Schedule?.LatestCheckOutAt : null;
+            return latestCheckOutAt.HasValue
+                ? nowUtc > EnsureUtc(latestCheckOutAt.Value)
+                : EnsureUtc(checkInAtUtc) < nowUtc.AddHours(-UnscheduledOpenPunchHours);
         }
 
         private static string BuildCheckOutNotEligibleMessage(
@@ -837,9 +876,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             Guid workforceProfileId,
             DateTime checkInAtUtc,
             DateTime nowUtc,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            WorkDateResolution? checkInResolution = null)
         {
-            var resolution = await ResolveWorkDateAsync(
+            var resolution = checkInResolution ?? await ResolveWorkDateAsync(
                 workforceProfileId,
                 checkInAtUtc,
                 AttendanceValueConstants.RawLogEventType.CheckIn,
@@ -1096,6 +1136,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             public bool IsCheckedIn { get; set; }
             public DateTime? LastCheckInAt { get; set; }
             public DateTime? LastCheckOutAt { get; set; }
+
+            // PLAN-REPAIR-026 T4: Absen Masuk terakhir belum berpasangan, tetapi jendela absen pulangnya sudah tertutup.
+            public bool HasExpiredCheckIn { get; set; }
+
+            // Hari kerja Absen Masuk terakhir (bila belum berpasangan), dipakai ulang oleh eligibility Absen Pulang.
+            public WorkDateResolution? CheckInResolution { get; set; }
         }
 
         private sealed class WorkDateResolution

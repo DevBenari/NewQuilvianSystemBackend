@@ -58,6 +58,12 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.DTOs
         public DateTime StartAt { get; set; }
         public DateTime EndAt { get; set; }
         public bool IsNightShift { get; set; }
+
+        /// <summary>
+        /// Shift libur roster (mis. SHF-OFF "Hari Libur / Lepas Jaga"): bukan hari dinas dan tanpa jam kerja
+        /// (PLAN-REPAIR-026 T5). Hari yang hanya berisi shift libur berstatus RestDay/Holiday.
+        /// </summary>
+        public bool IsDayOff { get; set; }
         public Guid? OrganizationUnitId { get; set; }
         public string? OrganizationUnitName { get; set; }
         public string RosterPeriodCode { get; set; } = string.Empty;

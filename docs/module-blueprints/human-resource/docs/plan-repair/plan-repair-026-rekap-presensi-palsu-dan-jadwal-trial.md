@@ -7,7 +7,7 @@
 | Ditemukan saat | Laporan pengguna: layar Absensi Karyawan akun Novi Ariyanti (perawat) |
 | Planning asal | — (lanjutan [PLAN-REPAIR-024](plan-repair-024-layanan-mandiri-sdm-go-live.md) putaran 4: roster non-shift mulai 14 Des) |
 | Repository terdampak | NewQuilvianSystemBackend (kode + data DB dev lewat API & SQL yang disetujui) |
-| Status | Selesai, lulus uji ulang 8 Desember 2026 — putaran 1 (M1–M4), putaran 2 (M6 = T1), putaran 3 (M7 = T2, M8 = keputusan T3) |
+| Status | Selesai, lulus uji ulang 8 Desember 2026 — putaran 1 (M1–M4), putaran 2 (M6 = T1), putaran 3 (M7 = T2, M8 = keputusan T3); diuji ulang 9 Des sesudah commit `6bdb66a5` (bagian 7): tanpa regresi; putaran 4 (M9 = temuan lama T4) selesai & lulus uji 9 Des (bagian 8) |
 | Alur | Laporan → Analisis → Plan & Repair → Implementasi → Testing ulang |
 
 Persetujuan pengguna (8 Des 2026): "boleh, jalankan semua dengan pola A" — perbaiki kode + restart backend :7184,
@@ -28,8 +28,10 @@ hapus-lunak rekap palsu lewat SQL, buat roster lewat API (pegawai shift memakai 
 | M6 | (Putaran 2, temuan T1) Sesudah absen masuk, rekap hari itu langsung "Belum Lengkap" selama dinas berjalan → banner muncul setiap pagi sampai pegawai absen pulang | P1 | Status tetap Hadir/Terlambat selama jendela absen pulang terbuka; sapuan penjadwal menghitung ulang rekap hadir tanpa absen pulang sesudah jendela tertutup | ✅ |
 | M7 | (Putaran 3, temuan T2) Pegawai berjadwal tetap tanpa roster dianggap masuk kerja setiap hari, termasuk Sabtu–Minggu ("Tidak Ada Scan" pada Minggu; cuti tidak mengecualikan akhir pekan) | P1 | Resolver: jadwal tetap permanen libur Sabtu–Minggu; Jadwal Sementara tetap berlaku pada tanggalnya; rekap Minggu 6 Des Dewi dihitung ulang | ✅ |
 | M8 | (Putaran 3, temuan T3) Cuti bersama Natal 2026 belum diputuskan | P2 | Keputusan: tidak diterapkan otomatis (tetap hari kerja); pegawai yang ingin libur mengajukan Cuti Tahunan | ✅ |
+| M9 | (Putaran 4, temuan T4 uji 9 Des) Lupa absen pulang mengunci Absen Masuk keesokan harinya (Absen Masuk aktif 48 jam) | P0 | Absen Masuk tanpa pasangan hanya aktif selama jendela absen pulang hari kerjanya terbuka; tanpa jadwal 24 jam | ✅ |
+| M10 | (Putaran 5, temuan T5) Hari libur roster tampil "Dinas · Hari Libur / Lepas Jaga 00.00–00.00" di Jadwal Saya dan ikut dihitung "Shift Terbit"; "Hari Istirahat" berlencana merah di Monitoring Presensi | P3 | Backend menandai shift libur (`IsDayOff`) → status hari "Libur"; Roster Unit tidak mengirim shift libur; frontend tanpa jam untuk shift libur, tidak dihitung shift terbit, lencana netral | ⏳ |
 
-**Ringkasan: 7 dari 7 butir yang dijalankan selesai (M1–M4 putaran 1, M6 putaran 2 di bagian 5, M7–M8 putaran 3 di bagian 6); M5 sengaja tidak dijalankan dan tidak lagi diperlukan (job 02.15 WIB memproses 8 Des dengan kode baru).**
+**Ringkasan: 8 dari 8 butir yang dijalankan selesai (M1–M4 putaran 1, M6 putaran 2 di bagian 5, M7–M8 putaran 3 di bagian 6, M9 putaran 4 di bagian 8); M5 sengaja tidak dijalankan dan tidak lagi diperlukan (job 02.15 WIB memproses 8 Des dengan kode baru).**
 
 ---
 
@@ -274,5 +276,161 @@ membutuhkan fitur baru.
 
 Backend :7184 kini berjalan dari `%TEMP%\qbe-att-1208f` (tugas latar agen; proses `qbe-att-1208e` dihentikan).
 
-**Status putaran 3: Selesai, lulus uji ulang 8 Desember 2026.** Perubahan kode putaran 2–3 belum di-commit.
+**Status putaran 3: Selesai, lulus uji ulang 8 Desember 2026.** Perubahan kode putaran 2–3 di-commit pengguna sebagai
+`6bdb66a5` (9 Des 2026).
+
+---
+
+## 7. Uji 9 Desember 2026 (sesudah commit `6bdb66a5`)
+
+Permintaan pengguna: "jika sudah di implementasi code lakukan pengujian". Backend :7184 (`%TEMP%\qbe-att-1208f`, isi sama
+dengan `6bdb66a5`) dan frontend :3000 (`next dev`) mati sejak sesi sebelumnya berakhir, lalu dinyalakan agen atas izin
+pengguna. Job harian 02.15 WIB tidak berjalan malam itu, jadi penjadwal langsung mengejar `ATT-AUTO-DAILY-20261208`
+begitu backend hidup. Chrome headed (CDP 9360, profil `ssp-1208`); semua tulis API dari browser diblokir pustaka uji.
+
+### Hasil
+
+| No | Pemeriksaan | Diharapkan | Hasil nyata |
+| ---: | --- | --- | --- |
+| 1 | Pemrosesan otomatis 8 Des (data nyata, kode baru) | Semua pegawai berjadwal terproses; tanpa "Belum Lengkap" 0 tap | 59 rekap `Processed`: 57 `NoScan`, 2 `IncompletePunch` (Mira Safitri masuk 15.01, Novi masuk 16.03, keduanya tanpa absen pulang dan jendela sudah tertutup); "Belum Lengkap" 0 tap Desember = 0 |
+| 2 | Browser C01 — Absensi Karyawan Novi | Tanpa pesan "jadwal … belum dapat diselesaikan" | PASS |
+| 3 | Browser C02 — banner | Hanya 08 Des (tap nyata) | PASS — "Ada 1 hari … 08 Des 2026" |
+| 4 | Browser C03 — Absen Masuk hari ini (Rabu 9 Des) | Tombol Absen Masuk tersedia | **FAIL — masalah lama, lihat T4** |
+| 5 | Browser C04 — Jadwal Saya Novi Desember | 8–31 Des terjadwal; Sabtu & 25 Des libur | PASS (1–7 Des "Tidak Ada Jadwal Terbit", sebelum roster trial) |
+| 6 | Browser C05 — Monitoring Presensi, Dewi | 6/12 libur, 7/12 Tidak Ada Scan | PASS — 6/12 "Hari Istirahat" |
+| 7 | Browser C06–C07 — Monitoring Presensi, filter "Belum Lengkap" | Hanya pegawai yang benar-benar tap | PASS — 2 baris (Novi 16.03, Mira 15.01) |
+| 8 | API resolver Novi 9–14 & 25 Des (`att-1209-02-cek-resolver-novi.mjs`) | Sabtu/Minggu/25 Des `isRestDay` | 7/7 PASS (SHF-OFF `IsDayOff = true`, 1.160 shift) |
+| 9 | API resolver Dewi (`att-1208-51-cek-resolver-dewi.mjs`) | Sabtu–Minggu libur | 8/8 PASS |
+| 10 | Log backend sejak dinyalakan | 0 Error/Fatal | 0 |
+
+Skrip: `QuilvianSystemFrontendDev/test-with-agy/scripts/att-1209-01-uji-presensi.mjs`; screenshot
+`test-with-agy/screenshots/att-1209/01-uji-presensi/`. Percobaan awal C04–C07 sempat FAIL karena skrip (pola tanggal
+`6/12/2026`, "Tidak Ada Jadwal Terbit" tertangkap pola "tidak ada jadwal", filter status belum terpilih) dan sudah
+diperbaiki di skrip.
+
+### Temuan baru
+
+| No | Temuan | Bukti | Dampak | Usulan |
+| --- | --- | --- | --- | --- |
+| T4 | Absen masuk yang tidak dipasangkan dengan absen pulang dianggap "masih aktif" selama 48 jam, sehingga keesokan harinya pegawai tidak bisa Absen Masuk | `AttendanceSelfServiceCaptureService.cs`: `OpenPunchLookbackHours = 48`; `GetOpenPunchStateAsync` hanya membandingkan tap masuk terakhir dengan tap pulang terakhir; `CaptureAsync` menolak CheckIn 409 "masih memiliki check-in aktif"; `ResolveCheckOutEligibilityAsync` membuka Absen Pulang tanpa batas atas. Layar Novi 9 Des 10.00: "Sedang Bekerja, Jam Masuk 16.03", hanya tombol Absen Pulang. Masalah lama (sejak `f5ab2e4e`), bukan akibat PLAN-REPAIR-026 | **P0 untuk trial:** pegawai yang sekali lupa absen pulang terkunci dari Absen Masuk sampai 48 jam. Satu-satunya tombol, Absen Pulang, akan tercatat pada hari berikutnya sebagai rekap baru yang salah | Tap masuk dianggap aktif hanya selama jendela absen pulang hari kerjanya masih terbuka (jam selesai + `ScanWindowAfterMinutes`, aturan yang sama dengan T1/HRD-DEC-211). Sesudah itu tap masuk dianggap selesai (rekapnya "Belum Lengkap", diperbaiki lewat Koreksi Presensi), Absen Masuk dibuka lagi, dan Absen Pulang untuk tap lama ditutup. Tanpa jadwal: tetap batas 24 jam |
+| T5 | Tampilan: hari libur roster di Jadwal Saya berstatus "Dinas" dengan "Hari Libur / Lepas Jaga · 00.00–00.00"; di Monitoring Presensi "Hari Istirahat" memakai lencana merah | Screenshot C04, C05 | Kosmetik; rekap dan perhitungan benar (resolver `isRestDay = true`) | Status "Libur" untuk shift `IsDayOff` dan lencana netral untuk `RestDay` (frontend), terpisah |
+
+### Uji pembanding commit sebelum perubahan
+
+`git archive c6367087` ke `%TEMP%\qbe-base-1209\src`, proyek uji scratch yang sama, hanya 3 kelas uji yang gagal di HEAD
+(20 kasus):
+
+| Kelas uji | HEAD `6bdb66a5` | Pembanding `c6367087` | Kesimpulan |
+| --- | --- | --- | --- |
+| `OfficialDutySelfServiceTests` (5 kasus) | FAIL | FAIL (5 kasus yang sama) | Masalah lama |
+| `WorkflowGenericEndpointGuardTests` (2 kasus) | FAIL | FAIL (2 kasus yang sama) | Masalah lama |
+| `WorkflowEscalationAndBulkFlagSchemaTests.Migration_…` | FAIL "Root repository tidak ditemukan" | PASS bila keluaran build berada di dalam pohon sumber | Lingkungan uji (folder keluaran di `%TEMP%`); folder `Migrations` identik di kedua commit (0 berkas berbeda) |
+
+**Kesimpulan: tidak ada regresi unit test akibat PLAN-REPAIR-026.** Satu-satunya kegagalan aplikasi yang ditemukan
+adalah T4 (masalah lama), yang kemudian diperbaiki di putaran 4 (bagian 8).
+
+---
+
+## 8. Putaran 4 — M9 (temuan T4): lupa absen pulang mengunci Absen Masuk keesokan harinya
+
+Persetujuan pengguna (9 Des 2026): "boleh, perbaiki T4 sampai tuntas".
+
+**Gejala.** Novi absen masuk 8 Des pukul 16.03 dan tidak absen pulang. Pagi 9 Des layar Absensi Karyawan masih
+menampilkan "Sedang Bekerja · Jam Masuk 16.03" dan hanya tombol Absen Pulang. Absen Masuk ditolak 409 ("masih memiliki
+check-in aktif") sampai 10 Des 16.03. Bila ia menekan Absen Pulang, tap itu jatuh ke hari kerja 9 Des sebagai rekap
+baru tanpa absen masuk.
+
+**Penyebab** (masalah lama sejak `f5ab2e4e`, bukan akibat putaran 1–3). `AttendanceSelfServiceCaptureService`:
+
+- `GetOpenPunchStateAsync` menganggap Absen Masuk terakhir "aktif" selama belum ada Absen Pulang sesudahnya, dalam
+  jendela pencarian `OpenPunchLookbackHours = 48`.
+- `ResolveCheckOutEligibilityAsync` membuka Absen Pulang sejak jam pulang tanpa batas atas.
+
+**Perbaikan.**
+
+1. `GetOpenPunchStateAsync`: bila Absen Masuk terakhir belum berpasangan, hari kerjanya ditentukan lewat
+   `ResolveWorkDateAsync` (cara yang sama dengan pemrosesan Absen Masuk). Tap dianggap aktif hanya selama
+   `now <= LatestCheckOutAt`, yaitu jam selesai + `ScanWindowAfterMinutes` (HRD-DEC-211), jendela yang sama dengan
+   `BuildCaptureWindow` dan T1. Tanpa jadwal yang dapat diselesaikan, batasnya 24 jam (`UnscheduledOpenPunchHours`).
+2. Sesudah jendela tertutup: `IsCheckedIn = false` (Absen Masuk terbuka, Absen Pulang tertutup) dan
+   `HasExpiredCheckIn = true`. Rekap hari itu tetap "Belum Lengkap" dan diperbaiki lewat Koreksi Presensi.
+3. Absen Pulang yang ditekan sesudah jendela tertutup ditolak 409 dengan pesan "Batas Absen Pulang untuk Absen Masuk
+   dd/MM/yyyy HH:mm sudah lewat. Rekap hari itu tercatat Belum Lengkap; ajukan Koreksi Presensi bila jam pulang perlu
+   dicatat." Penolakan terjadi sebelum raw log dibuat.
+4. Hasil penentuan hari kerja Absen Masuk dipakai ulang oleh eligibility Absen Pulang, sehingga resolver tidak dipanggil
+   dua kali.
+5. Frontend tidak diubah. `buildAttendanceDaySummary` sudah menyembunyikan jam masuk hari sebelumnya bila
+   `isCheckedIn`/`canCheckOut` false, dan menampilkan "Belum Masuk" serta tombol Absen Masuk.
+
+**Uji unit baru** (`AttendanceSelfServiceOpenPunchTests`):
+
+| Kasus | Harapan |
+| --- | --- |
+| Lupa absen pulang kemarin (shift 07–14, jendela tutup 22.00) | Status: tidak aktif, Absen Masuk terbuka, Absen Pulang tertutup; Absen Pulang ditolak 409 tanpa raw log baru; Absen Masuk berhasil dan menjadi tap aktif |
+| Shift sedang berjalan | Tetap aktif; Absen Masuk kedua ditolak 409 seperti sebelumnya |
+| Sesudah jam selesai, masih dalam jendela | Absen Pulang masih terbuka |
+| Tanpa jadwal | Tap 30 jam lalu tidak aktif; tap 10 jam lalu aktif |
+
+**Contoh di rumah sakit.** Perawat dinas Jam Kantor 08.00–17.00 lupa absen pulang pada Senin:
+
+| Waktu | Sebelum | Sesudah |
+| --- | --- | --- |
+| Senin 17.00–01.00 | Absen Pulang terbuka | Sama (pulang terlambat tetap tercatat untuk Senin) |
+| Selasa 07.50 | Hanya tombol Absen Pulang; Absen Masuk ditolak sampai Rabu sore | Tombol Absen Masuk; rekap Senin "Belum Lengkap" dengan banner untuk diajukan Koreksi Presensi |
+| Selasa 07.50 menekan Absen Pulang lewat API | Tercatat sebagai pulang hari Selasa (rekap salah) | Ditolak dengan pesan batas Absen Pulang sudah lewat |
+
+Batasan yang diterima: pada dua shift berurutan yang jaraknya kurang dari jendela 8 jam (misalnya Pagi 07–14 lalu Malam
+21–07), Absen Masuk Pagi yang lupa ditutup masih aktif saat Malam dimulai. Pegawai menekan Absen Pulang lalu Absen Masuk
+(atau mengajukan koreksi), sama seperti sebelum perbaikan.
+
+### Uji ulang putaran 4 (9 Desember 2026)
+
+| No | Pemeriksaan | Diharapkan | Hasil nyata |
+| ---: | --- | --- | --- |
+| 1 | Build backend ke `%TEMP%\qbe-att-1209b` | 0 error | 0 error, 20,5 menit |
+| 2 | QBE conformance `-Mode Strict` (`AttendanceSelfServiceCaptureService.cs`, berkas uji baru) | 0 temuan | PASS — VIOLATION 0, REVIEW 0 |
+| 3 | Seluruh proyek uji HR (scratch) | Tanpa kegagalan baru | 586/595 PASS. 9 FAIL: 8 masalah lama yang sama dengan bagian 7 (sudah gagal di `c6367087`), dan 1 kasus baru `Tanpa_jadwal_…` yang gagal karena kode uji (kode akun dari 8 huruf pertama nama → bentrok unik `AspNetUsers.UserCode`); kode uji diperbaiki |
+| 4 | Ulang `AttendanceSelfServiceOpenPunchTests` + `AttendanceStatusTests` | PASS | 14/14 PASS |
+| 5 | Backend :7184 di-restart dari `qbe-att-1209b`; API `capture-status` Novi | Absen Masuk terbuka, Absen Pulang tertutup | `canCheckIn = true`, `canCheckOut = false`, `warnings = []`; rekap 8 Des tetap `IncompletePunch` |
+| 6 | Browser `att-1209-01-uji-presensi.mjs` (8 kasus, tulis API diblokir) | Semua PASS | **8/8 PASS**: C03 tombol Absen Masuk tampil & aktif; C03b status "Belum Masuk", Jam Masuk "-" (bukan 16.03 kemarin), tanpa tombol Absen Pulang; C01–C02, C04–C07 tetap PASS |
+| 7 | Log backend sejak restart | 0 Error/Fatal | 0 |
+
+Absen Masuk sungguhan tidak ditekan karena akan menulis data presensi Novi. Jalur Absen Masuk sesudah tap lama kedaluwarsa
+dibuktikan oleh uji unit, yang membuat raw log baru dan menjadikannya tap aktif.
+
+**Status putaran 4: Selesai, lulus uji ulang 9 Desember 2026.** Perubahan belum di-commit:
+`AttendanceSelfServiceCaptureService.cs`, `AttendanceSelfServiceOpenPunchTests.cs` (baru), dan dokumen ini.
+
+---
+
+## 9. Putaran 5 — M10 (temuan T5): tampilan hari libur roster
+
+Persetujuan pengguna (9 Des 2026): "Kerjakan semua ya sampai tuntas dan selesai".
+
+**Gejala** (screenshot uji 9 Des C04 dan C05):
+
+- Jadwal Saya Novi, Sabtu 12 Des: status "Dinas", jadwal "Hari Libur / Lepas Jaga · 00.00–00.00".
+- Kartu "Shift Terbit" Desember menghitung 24, termasuk 8 hari libur.
+- Monitoring Presensi, Dewi 6/12: "Hari Istirahat" memakai lencana merah, warna yang sama dengan masalah.
+
+Perhitungan presensi tidak terdampak, karena resolver sudah membaca `IsDayOff` sebagai `isRestDay`.
+
+**Penyebab.**
+
+- `MyScheduleSelfService` memberi status "Scheduled" (label "Dinas") untuk setiap hari yang berisi shift roster, dan
+  `MyScheduleShiftResponse` tidak membawa `IsDayOff`, sehingga frontend tidak bisa membedakan shift libur.
+- Roster Unit mengirim shift libur sebagai hari dinas, padahal kontraknya "hanya hari dinas; tanggal yang tidak ada =
+  Libur".
+- Frontend `attendance-daily-status-utils.js` memetakan `RestDay` ke nada `inactive`, yang dirender merah.
+
+**Perbaikan.**
+
+| Sisi | Berkas | Perubahan |
+| --- | --- | --- |
+| Backend | `MyScheduleSelfServiceDtos.cs` | `MyScheduleShiftResponse.IsDayOff` |
+| Backend | `MyScheduleSelfService.cs` | Hari yang hanya berisi shift libur → status `RestDay` ("Libur"), atau `Holiday` bila tanggal libur nasional; Roster Unit tidak mengirim shift libur |
+| Frontend | `schedule-employee-view.jsx` | Shift libur ditampilkan tanpa jam |
+| Frontend | `my-schedule-utils.js` | "Shift Terbit" tidak menghitung shift libur |
+| Frontend | `ess-dashboard-utils.js` | Beranda: jam kerja "-" bila jadwal hari ini shift libur |
+| Frontend | `attendance-daily-status-utils.js` | `RestDay` → nada `info`, sama dengan `Holiday` |
 

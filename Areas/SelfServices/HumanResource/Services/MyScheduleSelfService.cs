@@ -142,6 +142,12 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                     day.DayStatus = absence.Status;
                     day.LeaveTypeName = absence.LeaveTypeName;
                 }
+                else if (day.Shifts.Count > 0 && day.FixedSchedule == null && day.Shifts.All(x => x.IsDayOff))
+                {
+                    // PLAN-REPAIR-026 T5: hari yang hanya berisi shift libur roster (SHF-OFF) adalah hari libur, bukan
+                    // "Dinas". Tanggal libur nasional tetap tampil "Hari libur" beserta namanya.
+                    day.DayStatus = day.IsHoliday ? "Holiday" : "RestDay";
+                }
                 else if (day.Shifts.Count > 0 || day.FixedSchedule != null)
                 {
                     // Jadwal tetap pada hari libur: tidak wajib masuk (HRD-DEC-210 butir 2); roster tetap berlaku (butir 3).
@@ -245,7 +251,8 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                             DisplayName = names.GetValueOrDefault(g.Key) ?? string.Empty,
                             IsMe = g.Key == myId,
                             // Hari ketidakhadiran dihilangkan sehingga tampil sama dengan hari libur biasa: tanpa alasan.
-                            Days = g.Where(x => !absent.Contains((g.Key, x.Shift.ShiftDate)))
+                            // Shift libur roster (IsDayOff) juga bukan hari dinas, jadi tidak dikirim (PLAN-REPAIR-026 T5).
+                            Days = g.Where(x => !absent.Contains((g.Key, x.Shift.ShiftDate)) && !x.Shift.IsDayOff)
                                 .OrderBy(x => x.Shift.ShiftDate).ThenBy(x => x.Shift.ScheduledStartAt)
                                 .Select(x => new MyUnitRosterDayResponse
                                 {
@@ -487,6 +494,7 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                 StartAt = row.Shift.ScheduledStartAt,
                 EndAt = row.Shift.ScheduledEndAt,
                 IsNightShift = row.Shift.IsNightShift,
+                IsDayOff = row.Shift.IsDayOff,
                 OrganizationUnitId = row.UnitId,
                 OrganizationUnitName = row.UnitId.HasValue ? unitNames.GetValueOrDefault(row.UnitId.Value) : null,
                 RosterPeriodCode = row.RosterPeriodCode

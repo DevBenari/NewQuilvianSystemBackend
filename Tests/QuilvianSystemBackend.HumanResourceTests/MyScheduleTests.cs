@@ -112,6 +112,15 @@ public sealed class MyScheduleTests : IDisposable
         return new MyScheduleSelfService(ctx, new HumanResourceContextService(ctx, new HttpContextAccessor(), um), new AttendanceScheduleResolverService(ctx, setelan));
     }
 
+    // Shift libur roster (SHF-OFF "Hari Libur / Lepas Jaga"): TrxShiftAssignment.IsDayOff = true.
+    private void Libur(string nama, Guid roster, DateOnly tanggal)
+    {
+        var id = Shift(nama, roster, tanggal, _pagi, 0, 0);
+        using var ctx = _db.CreateContext();
+        ctx.TrxShiftAssignments.Single(x => x.Id == id).IsDayOff = true;
+        ctx.SaveChanges();
+    }
+
     private void CutiBudi(DateOnly tanggal)
     {
         using var ctx = _db.CreateContext();
@@ -301,5 +310,27 @@ public sealed class MyScheduleTests : IDisposable
         Assert.Equal(pesan, (await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "2027-04" }, Sekarang)).Message);
         Assert.Equal("Format bulan harus yyyy-MM.", (await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "Februari" }, Sekarang)).Message);
         Assert.True((await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "2026-11" }, Sekarang)).Success);
+    }
+
+    // PLAN-REPAIR-026 T5: shift libur roster tampil "Libur" (bukan "Dinas") dan tidak dikirim di Roster Unit. 12 Feb 2027 = Jumat.
+    [Fact]
+    public async Task Shift_libur_roster_tampil_Libur_dan_tidak_dikirim_di_roster_unit()
+    {
+        Shift("Rina", _rosterFeb, F(12), _pagi, 7);
+        Libur("Rina", _rosterFeb, F(13));
+
+        var r = await Svc().GetMyScheduleAsync(_p["Rina"].User, new MyScheduleQueryRequest { FromDate = F(12), ToDate = F(13) }, Sekarang);
+        Assert.True(r.Success, r.Message);
+        var jumat = r.Data!.Single(x => x.Date == F(12));
+        Assert.Equal(("Scheduled", "Dinas"), (jumat.DayStatus, jumat.DayStatusLabel));
+        Assert.False(Assert.Single(jumat.Shifts).IsDayOff);
+        var sabtu = r.Data!.Single(x => x.Date == F(13));
+        Assert.Equal(("RestDay", "Libur"), (sabtu.DayStatus, sabtu.DayStatusLabel));
+        Assert.True(Assert.Single(sabtu.Shifts).IsDayOff);
+
+        var unit = await Svc().GetMyUnitRosterAsync(_p["Rina"].User, new MyUnitRosterQueryRequest { Month = "2027-02" }, Sekarang);
+        Assert.True(unit.Success, unit.Message);
+        var saya = unit.Data!.Units.Single().Members.Single(x => x.IsMe);
+        Assert.Equal(new[] { F(12) }, saya.Days.Select(x => x.Date).ToArray());
     }
 }
