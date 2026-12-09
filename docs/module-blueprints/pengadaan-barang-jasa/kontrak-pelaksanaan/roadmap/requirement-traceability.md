@@ -12,7 +12,7 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (9 Desember 2026):** 12 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 1 dari 8. Prasyarat lintas sub-modul
+**Status task (9 Desember 2026):** 13 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 2 dari 8. Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -80,6 +80,12 @@ task di roadmap `pemilihan-penyedia`.
   tindih dari server; konstanta izin dan kode kontrak & pelaksanaan. Uji layar 15/15 `PASS` dengan aktor non-SuperAdmin
   (`UAT-KP-01`, tumpang tindih, `NFR-KP-003`); ESLint dan `lint:errors` exit 0; build pengguna `PASS`, 9 Desember 2026.
   Laporan [FE-PBJ-KP-001](../task/report/frontend/FE-PBJ-KP-001.md).
+- `FE-PBJ-KP-002` ✅ — menu "Pesanan & Kontrak" (SPK, Kontrak, Arsip Kontrak; saringan awal berbeda) dengan daftar `-01` dan
+  baris filter satu baris; `-02` pilih paket siap kontrak, jenis dari aturan (baca saja), data minimum, jadwal tahap (matriks
+  barang atau uraian jasa) dan termin dengan jumlah berjalan; galat server per bagian; tombol "Buat Kontrak" di Detail Paket
+  untuk paket `ORDERED` tanpa kontrak hidup. Uji layar 17/17 `PASS` dengan Tim Pengadaan berizin harga, staf tanpa `ReadPrice`,
+  dan aktor baca saja (`AT-KP-01`, `02`, `05`, `UAT-KP-03`, nilai "—", regresi Detail Paket); ESLint exit 0; build pengguna
+  `PASS`, 9 Desember 2026. Laporan [FE-PBJ-KP-002](../task/report/frontend/FE-PBJ-KP-002.md).
 
 ## 1. Functional requirement → task
 
