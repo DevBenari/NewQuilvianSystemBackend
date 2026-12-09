@@ -2,12 +2,13 @@
 
 | Field | Value |
 |---|---|
-| `contract_version` | `ACC-XMOD-0.7` |
-| `last_changed_in` | `ACC-XMOD-0.7` — 5 Oktober 2026. Sebelumnya `0.6`, 1 Oktober 2026; `0.5`, 30 September 2026; `0.4`, 28 September 2026; `0.3`, 24 September 2026; `0.2`, 15 September 2026 |
+| `contract_version` | `ACC-XMOD-0.8` (approved sisi Accounting `GATE-DESAIN-1207`; lintas modul menunggu Finance, `OQ-266-1`) |
+| `last_changed_in` | `ACC-XMOD-0.8` — 7 Desember 2026. Sebelumnya `0.7`, 5 Oktober 2026; `0.6`, 1 Oktober 2026; `0.5`, 30 September 2026; `0.4`, 28 September 2026; `0.3`, 24 September 2026; `0.2`, 15 September 2026 |
 | Amandemen `0.4` | **`ACC-XMOD-0.4` — approved sisi Accounting, Rizki, 28 September 2026 (`GATE-DESAIN-0928`).** (1) Katalog bagian 3a menjadi **26 kode** (`ACC-DEC-087`, `098`, `100`, `103`, `105`, `106`); (2) empat aturan pesan saldo untuk rekonsiliasi di bagian 8a — titik mulai, akun wajib, arah tanda `Amount`, tanggal cut-off (`ACC-DEC-107`..`110`); (3) bagian 9 dan 10 dimutakhirkan. **Nol perubahan pada kedua belas bidang, tipe, kunci anti-ganda, kode balasan, dan validasi penerimaan.** Butir (2) menunggu kesanggupan Finance (bagian 9), mengikuti preseden `0.3`: diputuskan sisi Accounting, dikonfirmasi Finance per butir |
 | Amandemen `0.5` | **`ACC-XMOD-0.5` — approved sisi Accounting, Rizki, 30 September 2026 (`GATE-DESAIN-0930`).** (1) Gerbang G6 bagian 13 bertambah syarat penegakan shift kasir belum ditutup (`ACC-DEC-124`); (2) bagian 9 bertambah butir shift kasir (OQ-124-1); (3) bagian 4b diselaraskan dengan `api-contract.md` — `EventStatus` `Gagal`/`Diabaikan` dan nomor jurnal yang dapat berganti (`ACC-DEC-116`). **Nol perubahan pada kedua belas bidang, tipe, kunci anti-ganda, kode balasan, dan validasi penerimaan**; pengirim dari `0.4` tetap cocok |
 | Amandemen `0.6` | **`ACC-XMOD-0.6` — 1 Oktober 2026, menuliskan keputusan owner `ACC-DEC-125`..`131` yang sudah `approved`** (preseden `ACC-DEC-074`: penyesuaian atas keputusan owner tidak menunggu gerbang tersendiri). (1) Katalog bagian 3a menjadi **34 kode aktif** ditambah dua kode penanda yang aktif sesudah G6; (2) bagian 3a.3 dan 9 dimutakhirkan dengan jawaban Finance (`finance-management/evidence/15`, `21`) dan lima pertanyaan balik `evidence/16` Accounting; (3) gerbang G6 bagian 13 bertambah keputusan akun debit refund `REFERRED_OUTPATIENT_ADMIN` dan penerimaan nilai nol untuk kode penanda. **Nol perubahan pada kedua belas bidang, tipe, kunci anti-ganda, kode balasan, dan validasi penerimaan** |
 | Amandemen `0.7` | **`ACC-XMOD-0.7` — 5 Oktober 2026, menuliskan keputusan owner `ACC-DEC-132`..`140` yang sudah `approved`** (preseden `ACC-DEC-074`), menjawab `finance-management/evidence/22` dan `evidence/17`; dikirim bersama surat `evidence/18`. (1) Katalog bagian 3a: penanda ketiga `PEMBUKAAN-SHIFT-KASIR` (`ACC-DEC-133`, bagian 3a.2b), dua belas kode piutang sewa usulan Accounting (`ACC-DEC-136`..`140`, bagian 3a.2c), dan pemisahan per metode bayar untuk empat kode yang membawa `PaymentMethodCode` (`ACC-DEC-132`, bagian 3a.2d); (2) bagian 3a.3 dan 9 dimutakhirkan dengan jawaban Finance dan empat permintaan `evidence/18`; (3) bagian 13: G4 **bersyarat**, keadaan gerbang per 5 Oktober 2026, dan daftar periksa saldo periode pertama sesudah cutover (`ACC-DEC-135`); (4) kebersihan dokumen: baris *Implementasi*, bagian 4, dan bagian 10 diselaraskan dengan keadaan terbangun per 5 Oktober 2026, dan bagian 8 menegaskan `SourceTransactionId` pesan saldo unik per akun per periode, mengikuti format yang sudah dipakai Finance. **Nol perubahan pada kedua belas bidang, tipe, kunci anti-ganda, kode balasan, dan validasi penerimaan.** Lima ruas dimensi Finance (`FIN-INTEGRATION-1.7` bagian 5.12.1) diterima sebagai ruas tambahan untuk penelusuran dan **tidak** dibaca aturan posting |
+| Amandemen `0.8` | **`ACC-XMOD-0.8` — 7 Desember 2026, approved sisi Accounting, Rizki (`GATE-DESAIN-1207`)**, menuliskan keputusan owner `ACC-DEC-258`..`265`, `268`..`270` yang sudah `approved` dan turunan `273`, menjawab `finance-management/evidence/25`; dikirim bersama surat `evidence/22`. (1) Bagian 3a.2e: delapan pola kode setoran pajak beserta pembaliknya, `PPN-KELUARAN-PENJUALAN` dan `POTONGAN-PPH42-PIUTANG` beserta pembaliknya diratifikasi; enam kode potongan pembayaran dan dua kode PPh 4(2) sewa perorangan **diusulkan** Accounting; permintaan nilai `PEMBAYARAN-HUTANG-*` sesudah potongan pajak. (2) Bagian 3a.3: potongan PPh 4(2) atas sewa tertutup. (3) **Bagian 14 baru**: lampiran format antarmuka baca transaksi pajak Cakupan B untuk Finance, Payroll, dan Billing — interface, dua belas butir, setoran, aturan perilaku, alasan baku, kombinasi jenis × arah |
 | Klasifikasi artefak | **`CROSS_MODULE_REQUIRED`** |
 | Status | **`approved`** — bentuk batas (bagian 2–7) diratifikasi owner Finance lewat `FIN-DEC-001` atas `0.2` apa adanya; tambahan `0.3` diputuskan sisi Accounting (`ACC-DEC-082`..`090`) dan **menunggu konfirmasi Finance hanya untuk butir yang ditandai** di bagian 9 |
 | Consumer | Accounting (owner: Rizki) |
@@ -374,6 +375,43 @@ anti-ganda memuat `EventTypeCode`.
 | Lima ruas dimensi (`CashierShiftId`, `CashierShiftNumber`, `PaymentMethodCode`, `PaymentMethodAccountId`, `ReversalOfSourceTransactionId`) | Diterima sebagai ruas tambahan dan tampil di pesan asli untuk penelusuran. **Bukan** bagian dari dua belas bidang wajib, dan tidak memengaruhi jurnal |
 | Rekening non-tunai | Satu kode non-tunai berarti satu akun debit. Bila rumah sakit memakai beberapa rekening penampung, cara pemisahannya diputuskan bersama bagan akun (OQ-132-2, G2) |
 
+### 3a.2e Kode pajak — jawaban `finance-management/evidence/25`, 7 Desember 2026 *(`0.8`, approved sisi Accounting `GATE-DESAIN-1207`)*
+
+Keputusan `ACC-DEC-259`..`261`, `263`, `264`. Seperti kode lain, ratifikasi bukan aturan posting: kejadiannya
+**Tertahan** sampai aturan posting disusun di G2. Akun yang disebut adalah arah jurnal; akun persisnya ditetapkan saat
+aturan posting disusun bersama bagan akun.
+
+| Kode | Dipicu oleh | Lawan jurnal | Keadaan | Dasar |
+|---|---|---|---|---|
+| `PEMBAYARAN-PAJAK-PPH21` | Setoran PPh 21 ber-NTPN dicatat Finance | Debit Utang PPh 21, kredit Bank | Diratifikasi bentuk; nama final Finance | `ACC-DEC-259`, `FIN-DEC-295` |
+| `PEMBAYARAN-PAJAK-PPH23` | Setoran PPh 23 | Debit Utang PPh 23, kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-PPH42` | Setoran PPh 4(2) (yang dipotong RS dan yang terutang sendiri atas sewa perorangan) | Debit Utang PPh 4(2), kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-PPH26` | Setoran PPh 26 | Debit Utang PPh 26, kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-PPH25` | Setoran angsuran PPh 25 | Debit PPh 25 dibayar di muka, kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-PPH29` | Setoran PPh 29 | Debit Utang PPh 29, kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-PPN` | Setoran PPN masa (sesudah kompensasi masukan) | Debit Utang PPN, kredit Bank | sama | sama |
+| `PEMBAYARAN-PAJAK-LAINNYA` | Setoran PBB dan pajak daerah | Debit beban pajak lainnya, kredit Bank | sama | sama |
+| `PEMBALIKAN-PEMBAYARAN-PAJAK-{jenis}` | Setoran keliru dibatalkan beralasan | Cermin kode asal, nilai positif | sama | sama |
+| `PPN-KELUARAN-PENJUALAN` | Tagihan Billing final dengan PPN (obat/alkes non-rawat inap), diterbitkan Finance dari serah terima | Debit PPN Keluaran atas Penjualan (pengurang pendapatan), kredit Utang PPN Keluaran | **Diratifikasi** | `ACC-DEC-260`, `FIN-DEC-299`, `BKC-DEC-181` |
+| `PEMBALIKAN-PPN-KELUARAN-PENJUALAN` | Tagihan ber-PPN dibatalkan/dikoreksi | Cermin, tanggal koreksi | **Diratifikasi** | sama |
+| `POTONGAN-PPH42-PIUTANG` | Penyewa badan usaha memotong PPh 4(2) saat membayar sewa tenant/lahan parkir | Debit PPh 4(2) dibayar di muka, kredit Piutang Sewa | **Diratifikasi** | `ACC-DEC-261`, `FIN-DEC-303` |
+| `PEMBALIKAN-POTONGAN-PPH42-PIUTANG` | Pembalikan potongan di atas | Debit Piutang Sewa, kredit PPh 4(2) dibayar di muka | **Diratifikasi** | sama |
+| `POTONGAN-PPH23-HUTANG-SUPPLIER` | RS memotong PPh 23 saat membayar jasa vendor | Debit Utang Supplier, kredit Utang PPh 23 | **Usulan Accounting** | `ACC-DEC-263`, `FIN-DEC-296` |
+| `POTONGAN-PPH42-HUTANG-SUPPLIER` | RS memotong PPh 4(2) saat membayar sewa tanah/bangunan atau jasa konstruksi | Debit Utang Supplier, kredit Utang PPh 4(2) | **Usulan Accounting** | sama |
+| `POTONGAN-PPH21-HUTANG-DOKTER` | RS memotong PPh 21 penerima jasa medis bukan pegawai | Debit Utang Dokter/Jasa Medis, kredit Utang PPh 21 | **Usulan Accounting** | `ACC-DEC-263`, `FIN-DEC-300` |
+| `POTONGAN-PPH23-HUTANG-DOKTER` | RS memotong PPh 23 penerima jasa medis berbadan | Debit Utang Dokter/Jasa Medis, kredit Utang PPh 23 | **Usulan Accounting** | sama |
+| `PEMBALIKAN-POTONGAN-{…}-HUTANG-{…}` | Potongan pada pembayaran `PAID` dikoreksi (`FIN-DEC-297`) | Cermin, nilai positif | **Usulan Accounting** | sama |
+| `PENGAKUAN-PPH42-SEWA-PERORANGAN` | Sewa penyewa perorangan (tidak dipotong penyewa; RS menyetor sendiri); saat terbit menurut PIC Pajak | Debit Beban PPh Final, kredit Utang PPh 4(2) | **Usulan Accounting** | `ACC-DEC-264`, `FIN-DEC-303` |
+| `PEMBALIKAN-PENGAKUAN-PPH42-SEWA-PERORANGAN` | Pembalikan di atas | Cermin, nilai positif | **Usulan Accounting** | sama |
+
+**Satu permintaan perubahan pada kode yang sudah ada (`ACC-DEC-263` butir 2).** `PEMBAYARAN-HUTANG-*` membawa nilai
+**sesudah potongan pajak** (`TotalAmount − DepositAppliedAmount −` potongan pajak), sehingga kredit Bank sama dengan
+transfer, dan Utang penerima lunas sebesar bruto lewat kode potongan. Potongan bukan pajak (kasbon, KSO, iuran, utang
+pasien, sitting fee) di luar permintaan ini (`OQ-263-1`, ACC-FIN-009).
+
+**Contoh.** Jasa kebersihan Rp 50.000.000, PPh 23 2%: `PEMBAYARAN-HUTANG-SUPPLIER-NONTUNAI` Rp 49.000.000 dan
+`POTONGAN-PPH23-HUTANG-SUPPLIER` Rp 1.000.000. Utang PPh 23 Rp 1.000.000 kemudian lunas lewat `PEMBAYARAN-PAJAK-PPH23`.
+
 ### 3a.3 Belum masuk katalog — menunggu Finance
 
 | Kebutuhan | Keadaan | Dasar | Pemilik |
@@ -385,7 +423,7 @@ anti-ganda memuat `EventTypeCode`.
 | Refund kategori `REFERRED_OUTPATIENT_ADMIN` | Akun debit belum ditetapkan; Finance mencatatnya sebagai kegagalan yang terlihat, nol kejadian. `SETTLEMENT` **tertutup** — masuk `PENGAKUAN-KELEBIHAN-BAYAR` (`ACC-DEC-130`) *(`0.6`)* | `ACC-DEC-102`, `129` | Rizki + owner Billing + pemilik proses akuntansi — syarat G6 |
 | Kode per metode bayar *(`0.7`)* | Pola nama diusulkan (bagian 3a.2d); menunggu pilihan bentuk kas kasir dan daftar final dari Finance | `ACC-DEC-132` | Yasmin + owner Billing — G4 (OQ-132-1, `evidence/18` butir 18.1) |
 | Kode piutang sewa *(`0.7`)* | Dua belas kode diusulkan (bagian 3a.2c); menunggu nama final dan saluran pelunasannya | `ACC-DEC-136` | Yasmin (`evidence/18` butir 18.3, 18.4) |
-| Potongan PPh Pasal 4 ayat (2) atas sewa *(`0.7`)* | Hanya bila PIC Pajak mengonfirmasi pemotongan oleh penyewa; tidak membuka ulang `ACC-DEC-128` | `ACC-DEC-139` | PIC Pajak RS + Rizki (OQ-139-1) |
+| ~~Potongan PPh Pasal 4 ayat (2) atas sewa~~ *(`0.7`; **tertutup** `0.8` — `POTONGAN-PPH42-PIUTANG`, bagian 3a.2e, `ACC-DEC-261`)* | Hanya bila PIC Pajak mengonfirmasi pemotongan oleh penyewa; tidak membuka ulang `ACC-DEC-128` | `ACC-DEC-139` | PIC Pajak RS + Rizki (OQ-139-1) |
 
 **`PENERIMAAN-KASIR` dan `PENERIMAAN-PIUTANG` jangan disamakan.** Yang pertama terbit saat belum ada
 piutang, sehingga lawannya ditentukan aturan posting (piutang, uang muka pasien, atau pendapatan).
@@ -710,3 +748,185 @@ pemetaan belum lengkap, Januari ikut menunggu.
 **Kenapa G6 menjadi gerbang.** Top-up deposit Rp 5.000.000 yang terkirim sebagai `PENERIMAAN-KASIR`
 dapat terbukukan sebagai pendapatan, padahal uang itu kewajiban kepada pasien. Buku besar tetap
 seimbang dan tidak ada pesan galat, sehingga kesalahannya baru ketahuan saat pemeriksaan.
+
+
+## 14. Antarmuka baca transaksi pajak — lampiran format Cakupan B *(`0.8`, approved sisi Accounting `GATE-DESAIN-1207`)*
+
+| Field | Nilai |
+|---|---|
+| Keputusan | `ACC-DEC-218`..`221` (diratifikasi Finance `FIN-DEC-294`, Payroll `PRL-DEC-49`, Billing `BKC-DEC-179` — `ACC-DEC-268`), `258`, `262`, `265`, `270`, turunan `273` |
+| Berlaku untuk | Finance, Payroll, Billing — **lebih luas** dari judul berkas ini (Finance → Accounting); ditaruh di sini karena berkas kontrak lintas modul Accounting hanya satu |
+| Status | **Approved sisi Accounting** (`GATE-DESAIN-1207`, 7 Desember 2026); lintas modul menunggu persetujuan Finance atas lampiran ini (`OQ-266-1`). Payroll dan Billing boleh mengusulkan perbedaan sesudahnya sebagai amandemen (`ACC-DEC-266` butir 4) |
+| Dikirim | Bersama surat `evidence/22` (`ACC-DEC-267`) |
+
+### 14.1 Cara kerja
+
+1. Accounting menerbitkan dua interface C# dan bentuk datanya (bagian 14.2–14.5) di folder Accounting:
+   `Areas/Corporate/AccountingManagement/GeneralLedger/Services/IAccTaxTransactionSource.cs`,
+   `IAccTaxDepositSource.cs`, `GeneralLedger/DTOs/TaxSourceContractDtos.cs`, dan enum di `GeneralLedger/Enums/`.
+2. Setiap modul sumber membuat **satu** implementasi `IAccTaxTransactionSource` di foldernya sendiri dan mendaftarkannya di
+   blok modulnya di `Program.cs`: `builder.Services.AddScoped<IAccTaxTransactionSource, {KelasAnda}>();`. Finance
+   juga mengimplementasikan `IAccTaxDepositSource`. Pendaftaran adalah wewenang pemilik modul (preseden
+   `IEncounterContinuationProbe` yang diimplementasikan Lab).
+3. Saat layar Transaksi & Rekonsiliasi Pajak dibuka, Accounting memanggil setiap implementasi **berurutan**, satu kali per
+   permintaan, dengan batas waktu 30 detik per modul. Accounting tidak menyimpan hasilnya.
+4. Modul yang belum mendaftar tampil "Modul {nama} belum menyediakan antarmuka transaksi pajak."; modul yang terdaftar tanpa
+   baris tampil kosong — keduanya berbeda di layar (`ACC-DEC-218` butir 5).
+
+### 14.2 Interface
+
+```csharp
+public interface IAccTaxTransactionSource
+{
+    string SourceModule { get; }
+    string SourceName { get; }
+    Task<AccTaxSourceResult> GetTaxTransactionsAsync(AccTaxSourceQuery query, CancellationToken cancellationToken);
+}
+
+public interface IAccTaxDepositSource
+{
+    Task<AccTaxDepositResult> GetTaxDepositsAsync(AccTaxSourceQuery query, CancellationToken cancellationToken);
+}
+```
+
+| Anggota | Isi |
+|---|---|
+| `SourceModule` | Persis `"Finance"`, `"Payroll"`, atau `"Billing"` — sama dengan ruas `SourceModule` kejadian akuntansi |
+| `SourceName` | Label tampil, mis. "Finance" |
+| `AccTaxSourceQuery` | `LegalEntityId` (`Guid`), `PeriodCode` (`"YYYY-MM"`), `StartDate`, `EndDate` (tanggal pertama dan terakhir bulan, tanpa jam) |
+| `AccTaxSourceResult` | `Available` (`bool`), `UnavailableReason` (`string?`, wajib bila `Available = false`, ≤ 300 karakter), `Rows` (`List<AccTaxTransactionRow>`, tidak `null`; kosong bila tidak ada transaksi) |
+| `AccTaxDepositResult` | `Available`, `UnavailableReason`, `Deposits` (`List<AccTaxDepositRow>`) |
+
+### 14.3 `AccTaxTransactionRow` — dua belas butir `ACC-DEC-219`
+
+Setiap butir yang boleh kosong punya pasangan `…EmptyReason`. Bila nilainya kosong, alasannya **wajib** terisi (bunyi baku
+bagian 14.6); baris dengan nilai dan alasan sama-sama kosong ditandai Accounting "isian kosong tanpa alasan" dan tidak
+dihitung.
+
+| Ruas | Tipe | Wajib | Butir | Aturan |
+|---|---|:---:|:---:|---|
+| `RowId` | `string` (≤ 100) | Ya | — | Pengenal stabil baris di modul sumber, unik per modul. Dipakai `CorrectsRowId` |
+| `BookingDate` | `DateTime` (tanggal WIB, tanpa jam) | Ya | 1 | **Tanggal pembukuan**: tanggal transaksi untuk baris asli; tanggal koreksi untuk baris `Reversal`/`Replacement` (`ACC-DEC-262`). Hanya baris dengan tanggal ini di `StartDate`..`EndDate` yang dikirim |
+| `TaxPeriodCode` | `string` `"YYYY-MM"` | Ya | 1 | Masa pajak; pada baris koreksi = masa pajak transaksi asal |
+| `DocumentType` | `string` (≤ 100) | Ya | 2 | Teks, mis. "Slip gaji", "Pembayaran utang", "Penerimaan piutang", "Tagihan pasien", "Tagihan sewa", "Setoran pajak" |
+| `DocumentNumber` | `string` (≤ 100) | Ya | 2 | Nomor dokumen sumber, mis. `SLIP/2027/07/0153` |
+| `TaxType` | `AccountTaxType` (`int`) | Ya | 3 | `1` PPh 21, `2` PPh 22, `3` PPh 23, `4` PPh 4(2), `5` PPh 26, `6` PPh 25/29, `7` PPN Masukan, `8` PPN Keluaran, `9` Pajak Lainnya |
+| `Direction` | `AccTaxDirection` (`int`) | Ya | 4 | `1` Dipotong/dipungut RS, `2` Dipotong/dipungut pihak lain atas RS (termasuk PPN Masukan), `3` Dibayar sendiri. Kombinasi yang dikenal: bagian 14.7 |
+| `TaxBase` / `TaxBaseEmptyReason` | `decimal?` / `string?` | Salah satu | 5 | DPP rupiah, ≥ 0 |
+| `TaxRatePercent` / `TaxRateEmptyReason` | `decimal?` / `string?` | Salah satu | 6 | Tarif yang **benar-benar dipakai**, dalam persen (`2.5` = 2,5%). Accounting tidak menghitung ulang |
+| `TaxAmount` | `decimal` | Ya | 7 | Selalu ≥ 0; tanda ditentukan `RowStatus` |
+| `RowStatus` | `AccTaxRowStatus` (`int`) | Ya | 8 | `1` Aktif, `2` Dibatalkan (tidak pernah menimbulkan pajak/jurnal; tidak dihitung), `3` Pembalik (dihitung negatif di daftar), `4` Pengganti |
+| `CorrectsRowId` | `string?` | Wajib untuk `3`, `4` | 8 | `RowId` baris asal |
+| `IsCorrected` | `bool` | Ya | 8 | `true` pada baris asal yang sudah dikoreksi (tampil "dikoreksi"); baris asal tetap dihitung |
+| `DepositStatus` / `DepositDate` / `Ntpn` / `DepositEmptyReason` | `int?` / `DateTime?` / `string?` / `string?` | Salah satu | 9 | Finance mengisi menurut `FIN-DEC-295` (`1` Belum disetor, `2` Disetor sebagian, `3` Disetor). Payroll dan Billing mengirim kosong dengan alasan "setoran dicatat Finance"; Accounting menurunkannya dari `IAccTaxDepositSource` |
+| `WithholdingSlipNumber` / `WithholdingSlipEmptyReason` | `string?` / `string?` | Salah satu | 10 | Nomor bukti potong/pungut (Payroll: nomor Coretax hasil impor; Finance atas RS: nomor dari pemotong) |
+| `EventSourceModule` / `EventSourceTransactionId` / `EventTypeCode` / `EventSourceVersion` / `EventEmptyReason` | `string?` ×4 / `string?` | Keempat kunci atau alasan | 11 | Kunci anti-ganda kedua kejadian akuntansi yang menjurnal baris ini (`FIN-DEC-298`). Accounting menautkan ke jurnal sendiri |
+| `PartyKind` | `AccTaxPartyKind` (`int`) | Ya | 12 | `1` Badan usaha, `2` Orang perorangan, `3` Tidak dapat dipastikan |
+| `PartyName` | `string` (≤ 200) | Ya | 12 | Badan usaha: utuh. Orang dan tidak pasti: **tersamar** — huruf awal tiap kata + bintang sepanjang sisa kata ("B**** S*******") (`ACC-DEC-258`) |
+| `PartyTaxIdMasked` / `PartyTaxIdEmptyReason` | `string?` / `string?` | Salah satu | 12 | NPWP/NIK hanya empat digit terakhir tampak: `••••••••••••4321`. Nilai utuh **tidak pernah** dikirim |
+| `Description` | `string?` (≤ 300) | Tidak | — | Keterangan singkat tanpa data pribadi |
+
+### 14.4 `AccTaxDepositRow` — setoran (Finance)
+
+| Ruas | Tipe | Wajib | Aturan |
+|---|---|:---:|---|
+| `DepositId` | `string` (≤ 100) | Ya | Pengenal setoran di Finance |
+| `TaxType` | `AccountTaxType` | Ya | Jenis pajak yang disetor |
+| `TaxPeriodCode` | `string` `"YYYY-MM"` | Ya | Masa yang disetor |
+| `DepositDate` | `DateTime` | Ya | Tanggal setor |
+| `Ntpn` | `string` (≤ 50) | Ya | NTPN; status "Disetor" hanya lahir dari setoran ber-NTPN |
+| `Amount` | `decimal` | Ya | > 0 |
+| `IsCancelled` / `CancelReason` | `bool` / `string?` | Ya / bila batal | Setoran keliru yang dibatalkan; tidak ikut menurunkan status |
+| `EventSourceModule` … `EventSourceVersion` | `string?` ×4 | Tidak | Kunci kejadian `PEMBAYARAN-PAJAK-*` bila sudah ada |
+
+Kueri setoran memakai `AccTaxSourceQuery` yang sama dan mengembalikan setoran untuk **masa pajak** = `PeriodCode`
+(bukan tanggal setor), supaya setoran 10 September untuk masa Agustus terbaca saat laporan Agustus dibuka.
+
+### 14.5 Aturan perilaku implementasi
+
+| # | Aturan |
+|---:|---|
+| 1 | Baca saja: `AsNoTracking`, tanpa menulis, tanpa memicu kejadian akuntansi atau log bisnis |
+| 2 | Disaring `LegalEntityId` dan rentang `BookingDate` (setoran: `TaxPeriodCode`) |
+| 3 | Bulan tanpa transaksi → `Available = true`, `Rows` kosong. `Available = false` hanya bila modul memang tidak dapat menjawab (mis. pengaturan belum lengkap), disertai alasan |
+| 4 | Jangan melempar galat untuk keadaan yang dapat dijelaskan; galat yang tetap terlempar ditangkap Accounting dan modul ditampilkan "gagal dibaca" |
+| 5 | Selesai dalam 30 detik; hormati `CancellationToken` |
+| 6 | Penyamaran dilakukan modul sumber (bagian 14.3 baris `PartyName`, `PartyTaxIdMasked`). Accounting menyamarkan ulang sebagai jaring pengaman dan mencatat peringatan bila menemukan data yang belum tersamar |
+| 7 | **PPN Keluaran Billing:** kejadiannya diterbitkan Finance (`FIN-DEC-299`). Supaya Billing dapat mengisi butir 11, **Finance diminta memakai identitas tagihan Billing yang sama dengan serah terima** sebagai `SourceTransactionId` kode `PPN-KELUARAN-PENJUALAN`, sehingga baris Billing mengirim `EventSourceModule = "Finance"` dan pengenal tagihannya |
+| 8 | **Payroll:** sampai kejadian akuntansi Payroll ada (`A-PRL-PJK-01`), butir 11 dikirim kosong dengan alasan "belum ada kejadian akuntansi" |
+| 9 | Perubahan bentuk yang menambah ruas opsional menaikkan versi minor kontrak ini; perubahan yang mengubah atau menghapus ruas membutuhkan amandemen yang disetujui ketiga pemilik modul |
+
+### 14.6 Bunyi alasan baku untuk butir kosong
+
+| Bunyi | Dipakai untuk |
+|---|---|
+| "belum dicatat modul sumber" | Butir yang memang belum ada di modul |
+| "belum ada kejadian akuntansi" | Butir 11 |
+| "setoran dicatat Finance" | Butir 9 pada baris Payroll dan Billing |
+| "bukti potong belum dicatat Payroll" | Butir 10 Payroll sebelum impor Coretax |
+| "nomor bukti potong dari pemotong belum diterima" | Butir 10 Finance atas RS |
+| "faktur pajak dikelola di luar Quilvian" | Butir 10 PPN Keluaran Billing (`BKC-DEC-180`) |
+| "transaksi tidak memiliki DPP" | Butir 5, mis. setoran PPh 25 |
+| "identitas pajak pihak belum tercatat" | Butir 12 NPWP/NIK |
+
+Modul boleh memakai bunyi lain bila keadaannya berbeda; bunyinya tampil apa adanya.
+
+### 14.7 Kombinasi jenis × arah dan isi yang diharapkan per modul
+
+| Modul | Jenis | Arah | Contoh baris |
+|---|---|---|---|
+| Payroll | PPh 21 | 1 | Slip gaji pegawai (termasuk jasa medis pegawai, `PRL-DEC-51`) |
+| Payroll | PPh 26 | 1 | Slip penerima luar negeri |
+| Finance | PPh 21 | 1 | Pembayaran jasa medis bukan pegawai (`FIN-DEC-300`) |
+| Finance | PPh 23 | 1 | Pembayaran jasa vendor; penerima jasa medis berbadan |
+| Finance | PPh 23 | 2 | Penerimaan piutang dipotong penjamin (`FinReceiptDeduction` `PPH23`) |
+| Finance | PPh 4(2) | 1 | Pembayaran sewa tanah/bangunan, jasa konstruksi |
+| Finance | PPh 4(2) | 2 | Penerimaan sewa dipotong penyewa badan usaha |
+| Finance | PPh 4(2) | 3 | Sewa penyewa perorangan (RS menyetor sendiri) |
+| Finance | PPh 26 | 1 | Hanya bila kejadian pertama sudah dibangun (`FIN-DEC-302`) |
+| Finance | PPh 25/29 | 3 | Setoran angsuran/tahunan (baris = setoran; butir 5 kosong "transaksi tidak memiliki DPP") |
+| Finance | PPN Masukan | 2 | Faktur pembelian ber-PPN |
+| Finance | PPN Keluaran | 1 | Tagihan sewa ber-PPN |
+| Finance | Pajak Lainnya | 3 | Setoran PBB, pajak daerah |
+| Billing | PPN Keluaran | 1 | Tagihan final obat/alkes non-rawat inap (`BKC-DEC-180`) |
+
+PPh 22 tidak dikirim (tidak berlaku, `FIN-DEC-302`). Kombinasi di luar tabel ditampilkan Accounting sebagai "kombinasi
+jenis dan arah tidak dikenal" dan tidak dihitung.
+
+### 14.8 Contoh satu baris (data samaran)
+
+```json
+{
+  "rowId": "FIN-PDED-7f1c",
+  "bookingDate": "2027-08-05",
+  "taxPeriodCode": "2027-08",
+  "documentType": "Pembayaran utang",
+  "documentNumber": "PAY/2027/08/00031",
+  "taxType": 3,
+  "direction": 1,
+  "taxBase": 50000000,
+  "taxBaseEmptyReason": null,
+  "taxRatePercent": 2,
+  "taxRateEmptyReason": null,
+  "taxAmount": 1000000,
+  "rowStatus": 1,
+  "correctsRowId": null,
+  "isCorrected": false,
+  "depositStatus": 3,
+  "depositDate": "2027-09-10",
+  "ntpn": "0A1B2C3D4E5F6G7H",
+  "depositEmptyReason": null,
+  "withholdingSlipNumber": null,
+  "withholdingSlipEmptyReason": "belum dicatat modul sumber",
+  "eventSourceModule": "Finance",
+  "eventSourceTransactionId": "PAY/2027/08/00031",
+  "eventTypeCode": "POTONGAN-PPH23-HUTANG-SUPPLIER",
+  "eventSourceVersion": "1",
+  "eventEmptyReason": null,
+  "partyKind": 1,
+  "partyName": "PT Bersih Sentosa",
+  "partyTaxIdMasked": "••••••••••••4321",
+  "partyTaxIdEmptyReason": null,
+  "description": "Jasa kebersihan Agustus 2027"
+}
+```

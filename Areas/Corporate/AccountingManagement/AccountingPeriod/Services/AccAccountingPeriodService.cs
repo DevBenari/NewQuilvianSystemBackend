@@ -16,7 +16,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
     /// <summary>
     /// Daur hidup periode akuntansi, `ACC-STATE-0.1` bagian 2.
     /// </summary>
-    public class AccAccountingPeriodService
+    public partial class AccAccountingPeriodService
     {
         private readonly ApplicationDbContext _db;
 
@@ -375,10 +375,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 // sebagai draft yang tidak pernah dapat diajukan maupun disahkan, karena syarat
                 // 9 `ACC-STATE-0.1` bagian 1.3 memeriksa aturan yang sama pada pengajuan dan
                 // pengesahan.
-                AccountingPeriodStatus.SoftClosed => kode is "JP" or "JB" or "JT"
+                AccountingPeriodStatus.SoftClosed => kode is "JP" or "JB" or "JT" or "JA"
                     ? null
                     : $"Periode {namaPeriode} sudah ditutup sementara. Hanya jurnal penyesuaian, "
-                      + "pembalikan, dan penutup tahun yang masih dapat disahkan.",
+                      + "pembalikan, alokasi, dan penutup tahun yang masih dapat disahkan.",
 
                 AccountingPeriodStatus.Closed =>
                     $"Periode {namaPeriode} sudah ditutup permanen dan tidak menerima jurnal apa pun.",
@@ -403,8 +403,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 // jurnal JT, periode Open sebenarnya sudah menerimanya — aturannya menjawab
                 // null untuk kode apa pun — tetapi daftar inilah yang dibaca layar, sehingga
                 // layar menyembunyikan jenis yang backend sebenarnya terima.
-                AccountingPeriodStatus.Open => new List<string> { "JU", "JP", "JB", "SA", "JT" },
-                AccountingPeriodStatus.SoftClosed => new List<string> { "JP", "JB", "JT" },
+                AccountingPeriodStatus.Open => new List<string> { "JU", "JP", "JB", "SA", "JT", "JA" },
+                AccountingPeriodStatus.SoftClosed => new List<string> { "JP", "JB", "JT", "JA" },
                 _ => new List<string>()
             };
 
