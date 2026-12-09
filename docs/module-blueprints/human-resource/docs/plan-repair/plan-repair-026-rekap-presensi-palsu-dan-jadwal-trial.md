@@ -7,7 +7,7 @@
 | Ditemukan saat | Laporan pengguna: layar Absensi Karyawan akun Novi Ariyanti (perawat) |
 | Planning asal | — (lanjutan [PLAN-REPAIR-024](plan-repair-024-layanan-mandiri-sdm-go-live.md) putaran 4: roster non-shift mulai 14 Des) |
 | Repository terdampak | NewQuilvianSystemBackend (kode + data DB dev lewat API & SQL yang disetujui) |
-| Status | Selesai, lulus uji ulang 8 Desember 2026 — putaran 1 (M1–M4), putaran 2 (M6 = T1), putaran 3 (M7 = T2, M8 = keputusan T3); diuji ulang 9 Des sesudah commit `6bdb66a5` (bagian 7): tanpa regresi; putaran 4 (M9 = temuan lama T4) selesai & lulus uji 9 Des (bagian 8) |
+| Status | Selesai, lulus uji ulang 9 Desember 2026 — putaran 1 (M1–M4), 2 (M6 = T1), 3 (M7 = T2, M8 = keputusan T3), 4 (M9 = T4), 5 (M10 = T5), 6 (M11 = T6); kode putaran 1–5 di-commit pengguna (backend `c6367087`, `6bdb66a5`, `7e3b6c92`; frontend `25b407385`); putaran 6 belum di-commit |
 | Alur | Laporan → Analisis → Plan & Repair → Implementasi → Testing ulang |
 
 Persetujuan pengguna (8 Des 2026): "boleh, jalankan semua dengan pola A" — perbaiki kode + restart backend :7184,
@@ -29,9 +29,10 @@ hapus-lunak rekap palsu lewat SQL, buat roster lewat API (pegawai shift memakai 
 | M7 | (Putaran 3, temuan T2) Pegawai berjadwal tetap tanpa roster dianggap masuk kerja setiap hari, termasuk Sabtu–Minggu ("Tidak Ada Scan" pada Minggu; cuti tidak mengecualikan akhir pekan) | P1 | Resolver: jadwal tetap permanen libur Sabtu–Minggu; Jadwal Sementara tetap berlaku pada tanggalnya; rekap Minggu 6 Des Dewi dihitung ulang | ✅ |
 | M8 | (Putaran 3, temuan T3) Cuti bersama Natal 2026 belum diputuskan | P2 | Keputusan: tidak diterapkan otomatis (tetap hari kerja); pegawai yang ingin libur mengajukan Cuti Tahunan | ✅ |
 | M9 | (Putaran 4, temuan T4 uji 9 Des) Lupa absen pulang mengunci Absen Masuk keesokan harinya (Absen Masuk aktif 48 jam) | P0 | Absen Masuk tanpa pasangan hanya aktif selama jendela absen pulang hari kerjanya terbuka; tanpa jadwal 24 jam | ✅ |
-| M10 | (Putaran 5, temuan T5) Hari libur roster tampil "Dinas · Hari Libur / Lepas Jaga 00.00–00.00" di Jadwal Saya dan ikut dihitung "Shift Terbit"; "Hari Istirahat" berlencana merah di Monitoring Presensi | P3 | Backend menandai shift libur (`IsDayOff`) → status hari "Libur"; Roster Unit tidak mengirim shift libur; frontend tanpa jam untuk shift libur, tidak dihitung shift terbit, lencana netral | ⏳ |
+| M10 | (Putaran 5, temuan T5) Hari libur roster tampil "Dinas · Hari Libur / Lepas Jaga 00.00–00.00" di Jadwal Saya dan ikut dihitung "Shift Terbit"; "Hari Istirahat" berlencana merah di Monitoring Presensi | P3 | Backend menandai shift libur (`IsDayOff`) → status hari "Libur"; Roster Unit tidak mengirim shift libur; frontend tanpa jam untuk shift libur, tidak dihitung shift terbit, lencana netral | ✅ |
+| M11 | (Putaran 6, temuan T6) Tab Roster Unit kosong untuk semua roster trial (periode per departemen tanpa unit) | P2 | Periode tanpa unit dibaca per departemen sendiri: departemen penempatan utama + departemen yang roster tanpa unitnya memuat shift pegawai | ✅ |
 
-**Ringkasan: 8 dari 8 butir yang dijalankan selesai (M1–M4 putaran 1, M6 putaran 2 di bagian 5, M7–M8 putaran 3 di bagian 6, M9 putaran 4 di bagian 8); M5 sengaja tidak dijalankan dan tidak lagi diperlukan (job 02.15 WIB memproses 8 Des dengan kode baru).**
+**Ringkasan: 10 dari 10 butir yang dijalankan selesai (M1–M4 putaran 1, M6 putaran 2 di bagian 5, M7–M8 putaran 3 di bagian 6, M9 putaran 4 di bagian 8, M10 putaran 5 di bagian 9, M11 putaran 6 di bagian 10); M5 sengaja tidak dijalankan dan tidak lagi diperlukan (job 02.15 WIB memproses 8 Des dengan kode baru).**
 
 ---
 
@@ -433,4 +434,75 @@ Perhitungan presensi tidak terdampak, karena resolver sudah membaca `IsDayOff` s
 | Frontend | `my-schedule-utils.js` | "Shift Terbit" tidak menghitung shift libur |
 | Frontend | `ess-dashboard-utils.js` | Beranda: jam kerja "-" bila jadwal hari ini shift libur |
 | Frontend | `attendance-daily-status-utils.js` | `RestDay` → nada `info`, sama dengan `Holiday` |
+
+Uji baru: backend `MyScheduleTests.Shift_libur_roster_tampil_Libur_dan_tidak_dikirim_di_roster_unit`; frontend satu kasus
+T5 di masing-masing `hr-my-schedule-utils.test.mjs`, `ess-dashboard-utils.test.mjs`, dan
+`hr-attendance-daily-status-utils.test.mjs`.
+
+### Uji ulang putaran 5 (9 Desember 2026)
+
+Kode putaran 4–5 di-commit pengguna di tengah uji: backend `7e3b6c92`, frontend `25b407385`. Sesudahnya pengguna
+menggabungkan `origin/QuilvianIntegrationBackEnd` (`4445a669`); berkas presensi dan Jadwal Saya tidak tersentuh merge.
+
+| No | Pemeriksaan | Diharapkan | Hasil nyata |
+| ---: | --- | --- | --- |
+| 1 | Build backend ke `%TEMP%\qbe-att-1209c` | 0 error | 0 error, 29,6 menit |
+| 2 | QBE `-Mode Strict` (`MyScheduleSelfService.cs`, `MyScheduleSelfServiceDtos.cs`, `MyScheduleTests.cs`) | 0 temuan | PASS |
+| 3 | Seluruh proyek uji HR (scratch) | Tanpa kegagalan baru | 588/596 PASS; 8 FAIL = masalah lama yang sama (bagian 7). `MyScheduleTests` dan `AttendanceSelfServiceOpenPunchTests` 10/10 |
+| 4 | ESLint 4 berkas sumber + 3 berkas uji frontend | 0 error, peringatan tidak bertambah | 0 error, 0 peringatan |
+| 5 | Pemeriksa CSS `schedule-employee-view.jsx` | 0 temuan di baris baru | 1 temuan di baris lama 178 (sudah ada di HEAD baris 177; positif palsu: `note.tone === "change"` adalah perbandingan teks, bukan class) |
+| 6 | Uji unit frontend 3 berkas terkait | PASS | 25/25 |
+| 7 | Seluruh uji unit frontend dibanding HEAD (`baseline-unit-test.ps1`) | Tidak ada yang gagal sekarang tetapi lulus di HEAD | Sekarang 181 gagal / HEAD 249 gagal. 5 "calon regresi" semuanya uji yang membaca source backend PO/tender/BPJS dan berstatus SKIP di salinan HEAD (folder backend tidak ikut) — bukan akibat perubahan ini |
+| 8 | `npm run build` frontend | Compiled successfully | ✓ Compiled successfully (6,0 menit), exit 0, rute Jadwal Saya ada |
+| 9 | Backend :7184 di-restart dari `qbe-att-1209c`; log | 0 Error/Fatal | 0 |
+| 10 | Browser `att-1209-03-uji-t5.mjs` (akun Novi & superadmin, tulis diblokir) | Semua PASS | 5/5: Sabtu 12 Des "Libur · Hari Libur / Lepas Jaga" tanpa jam; 25 Des "Hari Libur" + "Kelahiran Yesus Kristus (Natal)"; Rabu 9 Des tetap "Dinas"; "Shift Terbit" = 17 (sebelumnya 24); tab Roster Unit termuat tanpa galat; lencana "Hari Istirahat" `region-status-info` (biru muda) |
+| 11 | Browser `att-1209-04-lihat-libur.mjs` (screenshot baris 12 & 25 Des) | Terlihat sebagai libur | 2/2 PASS, sudah dilihat |
+| 12 | Lebar ponsel 390 px Jadwal Saya (emulasi perangkat CDP) | Tanpa elemen yang melebarkan halaman | LULUS — offenders 0 (`vw` 390) |
+
+Sel libur di tab Roster Unit tidak dapat diuji dengan data nyata karena tab itu kosong untuk roster trial (lihat T6), jadi
+dibuktikan oleh uji unit backend saja.
+
+**Status putaran 5: Selesai, lulus uji ulang 9 Desember 2026.**
+
+### Temuan baru T6 (butuh keputusan)
+
+| No | Temuan | Bukti | Dampak | Usulan |
+| --- | --- | --- | --- | --- |
+| T6 | Tab Roster Unit kosong untuk semua pegawai roster trial ("Belum ada roster terbit untuk unit Anda") | `MyScheduleSelfService.GetMyUnitRosterAsync` hanya membaca periode roster yang punya `OrganizationUnitId`; roster trial dibuat per departemen tanpa unit karena B3 (PLAN-REPAIR-024 J3) | Pegawai tidak melihat jadwal rekan di layar Jadwal Saya. Tukar shift **tidak** terdampak: daftar rekan diambil dari `ShiftSwapService` yang menerima unit **atau** departemen yang sama | Untuk periode tanpa unit, Roster Unit menampilkan rekan satu departemen dari periode itu (disetujui 9 Des, dikerjakan di putaran 6 / bagian 10) |
+
+---
+
+## 10. Putaran 6 — M11 (temuan T6): Roster Unit untuk roster per departemen
+
+Persetujuan pengguna (9 Des 2026): "boleh, kerjakan T6 sampai tuntas". Keputusan ini memperluas HRD-DEC-209 butir 4–5
+("roster unit sendiri; unit lain tidak dapat dilihat"): bila roster diterbitkan per departemen tanpa unit, "unit sendiri"
+berarti departemen sendiri. Isi yang ditampilkan tetap hanya nama dan kode shift; hari rekan cuti, sakit, dinas luar,
+atau tugas belajar tetap "Libur" tanpa alasan.
+
+**Rencana.**
+
+| Berkas | Perubahan |
+| --- | --- |
+| `MyScheduleSelfService.GetMyUnitRosterAsync` | Selain unit sendiri, baca periode roster terbit **tanpa unit** milik departemen sendiri: departemen penempatan utama, ditambah departemen yang roster tanpa unitnya memuat shift pegawai bulan itu. Satu kelompok per departemen, berjudul "Departemen {nama}". Departemen tanpa roster per departemen bulan itu tidak ditampilkan. Roster berunit tetap mengikuti unit |
+| `MyScheduleSelfServiceDtos.MyUnitRosterUnitResponse` | `OrganizationUnitId` menjadi opsional (kosong untuk kelompok departemen); tambahan `DepartmentId` dan `ScopeType` (`Unit` / `Department`) |
+| Frontend | Tidak diubah. Judul grid memakai `organizationUnitName` ("Roster Departemen Keperawatan"); key grid sudah jatuh ke nama bila ID kosong |
+| `MyScheduleTests` | Kasus baru: rekan satu departemen tampil, departemen lain tidak, shift libur tetap tidak dikirim |
+
+### Uji ulang putaran 6 (9 Desember 2026)
+
+Build ini sudah memuat merge `origin/QuilvianIntegrationBackEnd` (`4445a669`) milik pengguna.
+
+| No | Pemeriksaan | Diharapkan | Hasil nyata |
+| ---: | --- | --- | --- |
+| 1 | Build backend ke `%TEMP%\qbe-att-1209d` | 0 error | 0 error (51 menit; berbagi CPU) |
+| 2 | QBE `-Mode Strict` (3 berkas) | 0 temuan | PASS |
+| 3 | `MyScheduleTests` | PASS | 7/7, termasuk `Roster_per_departemen_tanpa_unit_tampil_untuk_rekan_satu_departemen`. Percobaan pertama gagal kompilasi karena kode uji (nama variabel `departemen` ganda), sudah diperbaiki |
+| 4 | Seluruh proyek uji HR (scratch) | Tanpa kegagalan baru | 589/597 PASS; 8 FAIL = masalah lama yang sama (bagian 7) |
+| 5 | Backend :7184 di-restart dari `qbe-att-1209d`; log startup & sesudahnya | 0 Error/Fatal | 0 |
+| 6 | API Roster Unit Novi Desember (`att-1209-05-uji-t6.mjs`, hanya baca) | Kelompok departemen; anggota = perawat roster trial; tanpa departemen lain; tanpa hari libur | 6/6 PASS: satu kelompok `Department` "Departemen Keperawatan" (`organizationUnitId` kosong, `departmentId` Keperawatan); 18 anggota = 18 perawat roster trial; 0 pegawai departemen lain; Novi `isMe`; tidak ada Sabtu/Minggu/25 Des di daftar hari |
+| 7 | Browser tab Roster Unit (tulis diblokir) | Grid departemen tampil | 2/2 PASS: judul "Roster Departemen Keperawatan", 18+ baris; baris Novi Sabtu 12 Des "Libur", Rabu 9 Des "JA", tanpa sel "HA". Screenshot sudah dilihat: 1–7 Des "Libur" (sebelum roster trial), Senin–Jumat "JA", baris Novi bertanda "Saya" |
+| 8 | Lebar ponsel 390 px dengan tab Roster Unit terbuka (halaman baru + emulasi perangkat CDP) | Tanpa elemen yang melebarkan halaman | LULUS — `vw` 390, offenders 0; grid bergulir di dalam wadahnya. Ketukan Playwright sempat tertahan saat tata letak masih bergeser; sesudah halaman stabil, `elementFromPoint` di tengah tab mengenai tab itu sendiri (kartu filter berakhir di y=527, tab mulai y=543), jadi tidak ada tumpang-tindih |
+
+**Status putaran 6: Selesai, lulus uji ulang 9 Desember 2026.** Perubahan belum di-commit: `MyScheduleSelfService.cs`,
+`MyScheduleSelfServiceDtos.cs`, `MyScheduleTests.cs`, dan dokumen ini.
 
