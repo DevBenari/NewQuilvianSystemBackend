@@ -106,6 +106,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// </summary>
         public const string MonitorAction = "Monitor";
 
+        /// <summary>
+        /// Menyelesaikan kontrak berjalan yang seluruh barang/tahapnya sudah ber-BAST; bila masih ada NCR kritis terbuka, lewat
+        /// persetujuan pengecualian <c>PBJ-KTR-SELESAI</c> (BE-PBJ-KP-011; PBJ-DEC-120, 121).
+        /// </summary>
+        public const string CompleteAction = "Complete";
+
+        /// <summary>Mengajukan pemutusan kontrak berjalan ke <c>PBJ-KTR-PUTUS</c> (BE-PBJ-KP-011; PBJ-DEC-126).</summary>
+        public const string TerminateAction = "Terminate";
+
         public const string PurchaseRequestResource = "ProcurementRequest";
         public const string PurchaseRequestVerificationResource = "ProcurementRequestVerification";
         public const string NeedPlanResource = "ProcurementNeedPlan";

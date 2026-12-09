@@ -231,6 +231,30 @@ public sealed class WithdrawContractRequest
     [MaxLength(500)] public string? Reason { get; set; }
 }
 
+// =====================================================================================
+// BE-PBJ-KP-011 — penyelesaian dan pemutusan (PBJ-KP-API 1.0 complete, terminate).
+// =====================================================================================
+
+/// <summary>
+/// Selesaikan kontrak <c>ACTIVE</c>. Alasan wajib (kosong → 422 <c>PBJ-VAL-177</c>), mis. "Seluruh 15 kursi roda diterima; retur 2 unit
+/// sudah diganti". Tanpa NCR kritis terbuka → langsung <c>COMPLETED</c>; dengan NCR kritis terbuka → <c>PBJ-KTR-SELESAI</c>.
+/// </summary>
+public sealed class CompleteContractRequest
+{
+    [Required] public Guid ExpectedRowVersion { get; set; }
+    [MaxLength(500)] public string? Reason { get; set; }
+}
+
+/// <summary>
+/// Ajukan pemutusan kontrak <c>ACTIVE</c> ke <c>PBJ-KTR-PUTUS</c>. Alasan wajib (kosong → 422 <c>PBJ-VAL-177</c>), mis. "Vendor
+/// tidak sanggup mengirim sisa 10 unit".
+/// </summary>
+public sealed class TerminateContractRequest
+{
+    [Required] public Guid ExpectedRowVersion { get; set; }
+    [MaxLength(500)] public string? Reason { get; set; }
+}
+
 public sealed class ContractUnitResponse
 {
     public Guid DepartmentId { get; set; }
@@ -313,7 +337,7 @@ public sealed class ContractTermResponse
 }
 
 /// <summary>
-/// Detail kontrak. Bagian addendum ditambahkan task yang membuat datanya (<c>BE-PBJ-KP-009</c>/<c>010</c>); kendala dan status tahap
+/// Detail kontrak. Bagian addendum dari <c>BE-PBJ-KP-010</c>; kendala dan status tahap
 /// dari <c>BE-PBJ-KP-007</c>; pemeriksaan, BAST, dan NCR dari <c>BE-PBJ-KP-008</c>.
 /// </summary>
 public sealed class ContractResponse
@@ -354,8 +378,12 @@ public sealed class ContractResponse
     public int SubmissionCount { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
+    /// <summary>Instance <c>Wfl</c> <c>PBJ-KTR-SELESAI</c> terakhir (pengecualian NCR kritis terbuka); linimasa <c>?process=COMPLETION</c>.</summary>
+    public Guid? CompletionWorkflowInstanceId { get; set; }
     public string? CompletionReason { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
+    /// <summary>Instance <c>Wfl</c> <c>PBJ-KTR-PUTUS</c> terakhir; linimasa <c>?process=TERMINATION</c>.</summary>
+    public Guid? TerminationWorkflowInstanceId { get; set; }
     public string? TerminationReason { get; set; }
     public DateTimeOffset? TerminatedAt { get; set; }
     public Guid RecordedByUserId { get; set; }
@@ -372,6 +400,11 @@ public sealed class ContractResponse
     public List<BastSummaryResponse> Basts { get; set; } = new();
     /// <summary>NCR kontrak ini menurut nomor (BE-PBJ-KP-008).</summary>
     public List<NonConformanceSummaryResponse> NonConformances { get; set; } = new();
+    /// <summary>
+    /// Addendum kontrak ini, terbaru dahulu (BE-PBJ-KP-010). Kosong bagi pengguna tanpa <c>ProcurementContractAddendum : Read</c>;
+    /// nilai null tanpa izin harga.
+    /// </summary>
+    public List<AddendumListItem> Addenda { get; set; } = new();
     public bool CanViewPrice { get; set; }
     public Guid RowVersion { get; set; }
     public DateTime CreateDateTime { get; set; }

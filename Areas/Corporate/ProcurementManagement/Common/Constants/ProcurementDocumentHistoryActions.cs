@@ -113,5 +113,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// catatan riwayat; cuplikan memuat tingkat, tindak lanjut, dan nomor pemeriksaan.
         /// </summary>
         public const string NonConformanceClose = "NCR_CLOSE";
+
+        /// <summary>
+        /// Kontrak diselesaikan (BE-PBJ-KP-011; PBJ-DEC-120, 121): langsung <c>COMPLETED</c>, atau <c>COMPLETION_PENDING_APPROVAL</c> bila
+        /// masih ada NCR kritis terbuka. Alasan riwayat = alasan penyelesaian.
+        /// </summary>
+        public const string Complete = "COMPLETE";
+
+        /// <summary>
+        /// Pemutusan kontrak diajukan ke <c>PBJ-KTR-PUTUS</c> (BE-PBJ-KP-011; PBJ-DEC-126). Alasan riwayat = alasan pemutusan; nilai
+        /// ber-BAST hanya tersimpan sebagai komitmen, tidak di cuplikan.
+        /// </summary>
+        public const string Terminate = "TERMINATE";
     }
 }

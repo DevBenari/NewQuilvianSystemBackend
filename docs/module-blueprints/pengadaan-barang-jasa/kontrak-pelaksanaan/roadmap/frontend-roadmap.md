@@ -42,11 +42,11 @@ Lima blok. Node yang muncul lagi di blok berikutnya (`FE-PBJ-KP-003`, `004`, `00
 Blok 1 — Pengaturan, daftar dan buat kontrak, detail dan persetujuan:
 
 ```text
-BE-PBJ-KP-002 ✅ [BE] ─> FE-PBJ-KP-001 ─┐
-                                        │
-BE-PBJ-KP-004 ✅ [BE] ──────────────────┴─> FE-PBJ-KP-002 ─┐
-                                                           │
-BE-PBJ-KP-006 ✅ [BE] ─────────────────────────────────────┴─> FE-PBJ-KP-003
+BE-PBJ-KP-002 ✅ [BE] ─> FE-PBJ-KP-001 ✅ ─┐
+                                           │
+BE-PBJ-KP-004 ✅ [BE] ─────────────────────┴─> FE-PBJ-KP-002 ─┐
+                                                              │
+BE-PBJ-KP-006 ✅ [BE] ────────────────────────────────────────┴─> FE-PBJ-KP-003
 ```
 
 Blok 2 — monitoring dan termin:
@@ -64,15 +64,15 @@ FE-PBJ-KP-003 ─────────┐
                        │
 BE-PBJ-KP-008 ✅ [BE] ─┴─> FE-PBJ-KP-005 ─┐
                                           │
-BE-PBJ-KP-009 [BE] ───────────────────────┴─> FE-PBJ-KP-006
+BE-PBJ-KP-009 ✅ [BE] ────────────────────┴─> FE-PBJ-KP-006
 ```
 
 Blok 4 — addendum:
 
 ```text
-FE-PBJ-KP-003 ──────┐
-                    │
-BE-PBJ-KP-010 [BE] ─┴─> FE-PBJ-KP-007
+FE-PBJ-KP-003 ─────────┐
+                       │
+BE-PBJ-KP-010 ✅ [BE] ─┴─> FE-PBJ-KP-007
 ```
 
 Blok 5 — penyelesaian, pemutusan, keterjangkauan seluruh layar:
@@ -84,7 +84,7 @@ FE-PBJ-KP-006 ──────┴─┐
                       │
 FE-PBJ-KP-007 ────────┴─┐
                         │
-BE-PBJ-KP-011 [BE] ─────┴─> FE-PBJ-KP-008
+BE-PBJ-KP-011 ✅ [BE] ──┴─> FE-PBJ-KP-008
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja.
@@ -94,14 +94,14 @@ Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 2, blok 3: 4, blo
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| 1 | `BE-PBJ-KP-002` ✅ | `FE-PBJ-KP-001` |
-| 2 | `FE-PBJ-KP-001`, `BE-PBJ-KP-004` ✅ | `FE-PBJ-KP-002` |
+| 1 | `BE-PBJ-KP-002` ✅ | `FE-PBJ-KP-001` ✅ |
+| 2 | `FE-PBJ-KP-001` ✅, `BE-PBJ-KP-004` ✅ | `FE-PBJ-KP-002` |
 | 3 | `FE-PBJ-KP-002`, `BE-PBJ-KP-006` ✅ | `FE-PBJ-KP-003` |
 | 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` ✅ | `FE-PBJ-KP-004` |
 | 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-008` ✅ | `FE-PBJ-KP-005` |
-| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-010` | `FE-PBJ-KP-007` |
-| 5 | `FE-PBJ-KP-005`, `BE-PBJ-KP-009` | `FE-PBJ-KP-006` |
-| 6 | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` | `FE-PBJ-KP-008` |
+| 4 | `FE-PBJ-KP-003`, `BE-PBJ-KP-010` ✅ | `FE-PBJ-KP-007` |
+| 5 | `FE-PBJ-KP-005`, `BE-PBJ-KP-009` ✅ | `FE-PBJ-KP-006` |
+| 6 | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` ✅ | `FE-PBJ-KP-008` |
 
 Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampai task backend-nya ✅. Tiga task gelombang 4
 boleh paralel, tetapi `FE-PBJ-KP-007` biasanya mulai paling akhir karena `BE-PBJ-KP-010` berada di gelombang backend 7.
@@ -113,7 +113,7 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 
 | Task ID | Outcome | Layar | Kontrak / izin | Reuse | Dependency | Acceptance criteria | Verifikasi | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `FE-PBJ-KP-001` | Aturan SPK/Kontrak dapat dikelola dari Pengaturan | `-16`; butir Pengaturan | API §Contract Type Rule; `ProcurementContractTypeRule : *` | Pola master `settings/*` (`FE-PBJ-PS-001`), `procurement-list-filter` | `BE-PBJ-KP-002` | `UAT-KP-01` (layar); tumpang tindih; `NFR-KP-003` | Playwright admin + aktor tanpa izin | Belum dikerjakan |
+| `FE-PBJ-KP-001` | Aturan SPK/Kontrak dapat dikelola dari Pengaturan | `-16`; butir Pengaturan | API §Contract Type Rule; `ProcurementContractTypeRule : *` | Pola master `settings/*` (`FE-PBJ-PS-001`), `procurement-list-filter` | `BE-PBJ-KP-002` | `UAT-KP-01` (layar); tumpang tindih; `NFR-KP-003` | Playwright admin + aktor tanpa izin | ✅ SELESAI (9 Desember 2026): kriteria (1)–(5) terbukti, uji layar 15/15 `PASS`, ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-001.md) |
 | `FE-PBJ-KP-002` | Daftar kontrak dan pembuatan kontrak dari paket "Sudah dipesan" | `-01` (SPK, Kontrak, Arsip Kontrak), `-02`; tombol di Detail Paket | API daftar, `filters/metadata`, `summary`, `orderable-packages`, buat; `ProcurementContract : Read, Create` | `DataTable`, `procurement-list-filter`, form baris (`FE-PBJ-PS-002`) | `FE-PBJ-KP-001`, `BE-PBJ-KP-004` | `AT-KP-01`, `02`, `05` (layar); nilai "—" tanpa `ReadPrice`; `NFR-KP-003` | Playwright Tim Pengadaan + aktor tanpa `ReadPrice` | Belum dikerjakan |
 | `FE-PBJ-KP-003` | Detail kontrak, arsip, pengajuan, dan persetujuan | `-03` (tab inti), `-17` (kontrak); Status pelaksanaan di Detail Paket | API detail, ubah, `submit`, `withdraw`, `approval`, `history`, lampiran; `ApprovalInbox : *` | `procurement-document-tabs`, `procurement-attachment-panel`, `procurement-approval-panel`, `procurement-history-panel`, Antrean Persetujuan (`FE-PBJ-PS-003`) | `FE-PBJ-KP-002`, `BE-PBJ-KP-006` | `AT-KP-07`, `08`, `50` (layar); `UAT-KP-02`, `03`, `12`; 409 `PBJ-VAL-091` | Playwright pengaju, penyetuju, unit peminta; matriks `Wfl` uji | Belum dikerjakan |
 | `FE-PBJ-KP-004` | Monitoring pelaksanaan dan termin | `-01` (Monitoring Pesanan), `-08`, `-09`, `-10`, `-04`; tab Jadwal dan Kendala `-03` | API `stages`, `schedule-changes`, `issues`, `terms`, `reschedule`, `progress`; `ProcurementContract : Monitor` | `procurement-list-filter`, `DataTable` | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` | `AT-KP-10`, `11`, `13` (layar); `UAT-KP-04`, `05`; jatuh tempo ≤ 3 hari | Playwright Tim Pengadaan | Belum dikerjakan |
@@ -124,7 +124,7 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 
 ## Kartu task
 
-### `FE-PBJ-KP-001` — Pengaturan Aturan SPK/Kontrak
+### `FE-PBJ-KP-001` ✅ — Pengaturan Aturan SPK/Kontrak
 
 | Aspek | Isi |
 | --- | --- |
@@ -135,7 +135,7 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 | Acceptance criteria | (1) Butir menu tampil hanya bagi pemegang `ProcurementContractTypeRule : Read`. (2) CRUD lengkap dengan baris filter satu baris. (3) Rentang tumpang tindih → pesan dari server menyebut aturan yang bentrok. (4) `UAT-KP-01` di layar: aturan SOP baru aktif, aturan contoh dinonaktifkan. (5) Aturan `IsSample` bertanda "Contoh" |
 | Verifikasi | Playwright aktor admin non-SuperAdmin dan aktor tanpa izin; ESLint; grep anti-regresi |
 | DoD | Kriteria + laporan `task/report/frontend/FE-PBJ-KP-001.md` |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ Selesai — 9 Desember 2026. Kriteria (1)–(5) terbukti di layar dengan aktor non-SuperAdmin `admin`, `ro`, dan tanpa izin (Playwright 15/15 `PASS`, termasuk `UAT-KP-01`); ESLint 6 berkas dan `lint:errors` seluruh repository exit 0; grep anti-regresi 0 temuan; `npm run build` pengguna `PASS` 9 Desember 2026 (`.next/BUILD_ID` 14.28, lebih baru dari seluruh berkas task; rute `settings/contract-type-rules` ada di keluaran build). Tidak ada butir DoD yang dikecualikan. [Laporan](../task/report/frontend/FE-PBJ-KP-001.md) |
 
 ### `FE-PBJ-KP-002` — Daftar dan buat kontrak
 

@@ -16,9 +16,9 @@
 | Wewenang database | Tanpa migration. Uji runtime di `QuilvianNewDevSukma` sesudah build pengguna; fixture lewat API; pembersihan hapus lunak atas izin pemilik 30 November 2026 |
 | Target tulis | `Contract/Controllers/ProcurementNonConformancesController.cs` (baru), `Contract/Services/ProcurementNonConformanceService.cs` (baru), `Contract/DTOs/NonConformanceDtos.cs` (baru), `Contract/Services/ProcurementInspectionService.cs`, `Common/Constants/ProcurementDocumentHistoryActions.cs`, `ProcurementManagementServiceCollectionExtensions.cs` |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
-| Branch / commit | Backend `sukmagp` @ `687ddce4` (belum di-commit) |
-| Tanggal | 7 Desember 2026 (kode, QBE) |
-| Status | 🟡 **SEBAGIAN** 7 Desember 2026. Kode lengkap; QBE Strict `PASS` 6 berkas. Belum terpenuhi: `dotnet build` (dijalankan pengguna) dan uji runtime `AT-KP-25`, `AT-KP-26` (skrip siap, bagian 5.1) |
+| Branch / commit | Backend `sukmagp`; kode awal di-commit pengguna `02e8deff`. Perbaikan cacat run 2 (bagian 5.3) belum di-commit |
+| Tanggal | 7 Desember 2026 (kode, QBE, build pengguna pertama, uji runtime run 1–2, perbaikan, pembersihan); 9 Desember 2026 (build ulang pengguna, run 3, pembersihan) |
+| Status | ✅ **SELESAI** 9 Desember 2026. QBE Strict `PASS` 6 berkas; `dotnet build` dijalankan pengguna (berhasil, dua kali); uji runtime run 3 **16/16 `PASS`** (`AT-KP-25`, `AT-KP-26` API). Run 2 tercatat 14/16; satu cacat versi data pemeriksaan diperbaiki dan terbukti di run 3 (bagian 5.3–5.4). Data uji ketiga run dibersihkan; definisi `Wfl` kembali nonaktif |
 
 ## Backend Governance Preflight
 
@@ -139,11 +139,13 @@ Catatan kosong → 422 `{"errors": {"code": "PBJ-VAL-179"}, "message": "Tuliskan
 
 | Validasi | Hasil |
 | --- | --- |
-| QBE Strict (6 berkas) | `PASS`, 0 temuan |
-| Diagnostik editor | Tidak ada galat atau peringatan pada tiga berkas baru. Ini bukan pengganti build |
-| Build | **Belum.** `dotnet build` dijalankan pengguna. Agent tidak menjalankan build |
-| Uji API | **Belum dijalankan.** Menunggu build pengguna dan backend berjalan di `https://localhost:7184` |
-| Pembersihan | Belum ada data uji yang dibuat |
+| QBE Strict (6 berkas) | `PASS`, 0 temuan — sebelum dan sesudah perbaikan |
+| Build | `dotnet build` dijalankan **pengguna** 7 Desember 2026 (DLL 15:05, kode commit `02e8deff`) dan 9 Desember 2026 sesudah perbaikan (DLL 09:22). Agent tidak menjalankan build |
+| Uji API run 1 (`20261207150944`) | Berhenti sesudah 5 cek (`F-00`..`K9-02` `PASS`): skrip gagal mencetak karakter `→` di konsol cp1252 (`UnicodeEncodeError`). Galat skrip, bukan kode task. Diulang dengan `PYTHONIOENCODING=utf-8` |
+| Uji API run 2 (`20261207151128`) | **14/16 `PASS`**, rincian bagian 5.2. Backend dijalankan agent dengan `dotnet run --no-build` dari build pengguna di `https://localhost:7184`, lalu dihentikan |
+| Uji API run 3 (`20261209092518`) | **16/16 `PASS`** atas build 9 Desember 2026, rincian bagian 5.4. Backend `dotnet run --no-build`, lalu dihentikan |
+| Log backend run 3 | 0 galat dari Pengadaan. Ada 2 galat `InvalidOperationException: HumanResource:AttendanceScheduler:SystemActorUserId belum dikonfigurasi.` dari penjadwal absensi modul HR; konfigurasi lingkungan, tidak terkait task ini |
+| Pembersihan | Hapus lunak `cleanup_kp009.py` (dry run lalu apply) untuk run 1 dan 2: per run 1 paket beserta turunannya, 1 kontrak, 2 pemeriksaan, 2 BAST, NCR (run 1: 1, run 2: 2), PR, pagu, 2 barang katalog, 2 supplier, 79 policy, 7 pegawai/jabatan, 3 unit (kode `-DEL-<run>`), 7 akun dinonaktifkan dan dikunci. Run 3 dibersihkan dengan pola yang sama (2 NCR, 2 pemeriksaan, 2 BAST, 1 kontrak, 79 policy, 7 akun). Sesudahnya 0 NCR, 0 kontrak, 0 unit, 0 akun aktif, 0 matriks `UJI-KP009` hidup; lima definisi `Wfl` kembali `Draft`/nonaktif |
 
 ### 5.1 Rencana uji runtime
 
@@ -175,7 +177,58 @@ I2: tongkat 5 diterima tanpa NCR.
 | `K9-08` | Daftar menu 9 | Saringan, cari, halaman, periode salah 422 `PBJ-VAL-094`, unit lain 0/404 |
 | `K9-09` | Detail kontrak | Memuat kedua NCR |
 
-### 5.2 Yang tidak diuji lewat runtime
+### 5.2 Hasil uji runtime run 2 (7 Desember 2026, `20261207151128`)
+
+| ID | Hasil | Bukti |
+| --- | --- | --- |
+| `F-00` | `PASS` | `ProcurementNonConformance` satu `SysControllerAccess` di `CORPORATE_PROCUREMENT_MANAGEMENT_CONTRACT`; aksi `Read` (Read), `Create` (Create), `Close` (Update) |
+| `F-01`, `F-02` | `PASS` | PKT-000052 `ORDERED`; SPK-000009 `ACTIVE`; PMR-000010 dengan NCR-000004 kritis terbuka; PMR-000011 tanpa NCR |
+| `K9-01` | `PASS` | Kritis/Minor; Retur dan ganti, Perbaikan, Diterima dengan catatan; Terbuka/Ditutup; enam periode |
+| `K9-02` | `PASS` | Enam isian salah → 400; `staf` 403; `lain` 404 "Pemeriksaan tidak ditemukan atau di luar cakupan Anda."; pemeriksaan acak 404; 0 NCR tersimpan |
+| `K9-03` | **`FAIL`** | 201 NCR-000005 Terbuka/Minor/Perbaikan, tongkat, PMR-000011, pencatat `pem`; versi data kontrak berubah, **versi data pemeriksaan tidak berubah** |
+| `K9-04` | `PASS` | Riwayat `NCR_OPEN` (— → `OPEN`) |
+| `K9-05` | **`FAIL`** | Batal PMR-000011 dengan versi lama → 409 `PBJ-VAL-178` "Tutup NCR NCR-000005 lebih dulu.", bukan `PBJ-VAL-090`. Akibat langsung `K9-03`. Data tetap aman karena `178` menolak pembatalan |
+| `AT-KP-26a` | `PASS` | 409 `PBJ-VAL-178` "Tutup NCR NCR-000004 lebih dulu." |
+| `AT-KP-25a` | `PASS` | Catatan `null` dan spasi → 422 `PBJ-VAL-179` "Tuliskan tindak lanjut yang sudah dilakukan."; versi lama 409 `090`; `staf` 403; `lain` 404; 1001 karakter 400; NCR tetap `OPEN` |
+| `AT-KP-25b` | `PASS` | 200 Ditutup; catatan dirapikan; DB `CLOSED`, `ClosedAt` terisi, `ClosedByUserId` = `pem`; riwayat `NCR_OPEN` lalu `NCR_CLOSE` (`OPEN` → `CLOSED`, catatan) |
+| `K9-06` | `PASS` | Tutup lagi → 409 `PBJ-VAL-160` "Tindakan ini tidak dapat dilakukan pada NCR berstatus Ditutup." |
+| `AT-KP-26b` | `PASS` | Sesudah NCR-000004 ditutup, batal PMR-000010 → 200 Dibatalkan |
+| `K9-07` | `PASS` | NCR susulan dari PMR-000010 → 409 `PBJ-VAL-160` "Tindakan ini tidak dapat dilakukan pada pemeriksaan berstatus Dibatalkan." |
+| `K9-08` | `PASS` | 2 NCR terbaru dulu; saringan kritis/terbuka/perbaikan/pemeriksaan masing-masing 1; kontrak + `today` 2; cari nomor dan nama barang 1; halaman 2 dari 2; periode salah 422 `PBJ-VAL-094`; `lain` 0 baris, detail dan riwayat 404; id acak 404 |
+| `K9-09` | `PASS` | Detail kontrak memuat NCR-000004 Ditutup dan NCR-000005 Terbuka |
+
+### 5.3 Cacat `K9-03` dan perbaikannya
+
+**Penyebab.** `CreateAsync` memuat pemeriksaan dengan satu query yang memuat subquery cakupan kontrak
+(`ProcurementContractService.ScopedAsync`, ber-`AsNoTracking`). EF Core menerapkan `AsNoTracking` ke seluruh query, termasuk
+query luar. Pemeriksaan jadi tidak ter-track, sehingga perubahan `RowVersion`, `UpdateBy`, dan `UpdateDateTime` tidak ikut
+tersimpan. Kontrak dimuat dengan query terpisah, sehingga versinya tetap berubah.
+
+**Dampak.** NCR susulan tidak menjaga pembatalan pemeriksaan yang berjalan bersamaan lewat versi data. Pembatalan tetap ditolak
+`PBJ-VAL-178` selama NCR itu masih terbuka, jadi tidak ada data yang rusak pada run 2.
+
+**Perbaikan.** Pemeriksaan dimuat dengan query sendiri (ter-track), lalu cakupan diperiksa terpisah lewat
+`ProcurementContractService.IsInScopeAsync` (pola `ProcurementInspectionService.RecordAsync`). Urutan 404 → 409 tidak berubah.
+QBE Strict ulang `PASS`. Dibuktikan run 3 (bagian 5.4).
+
+### 5.4 Hasil uji runtime run 3 (9 Desember 2026, `20261209092518`)
+
+Skrip dan skenario sama dengan run 2. **16/16 `PASS`.**
+
+| ID | Hasil | Bukti |
+| --- | --- | --- |
+| `F-00`..`F-02` | `PASS` | Resource tiga aksi di modul Contract; PKT-000053 `ORDERED`; SPK-000010 `ACTIVE`; PMR-000012 dengan NCR-000006 kritis; PMR-000013 tanpa NCR |
+| `K9-01`, `K9-02` | `PASS` | Metadata sama dengan run 2; enam isian salah 400, `staf` 403, `lain` 404, pemeriksaan acak 404, 0 NCR tersimpan |
+| `K9-03` | `PASS` | 201 NCR-000007 Terbuka/Minor/Perbaikan; **versi data pemeriksaan dan kontrak berubah**; NCR tampil di detail PMR-000013 |
+| `K9-04` | `PASS` | Riwayat `NCR_OPEN` |
+| `K9-05` | `PASS` | Batal PMR-000013 dengan versi lama → 409 `PBJ-VAL-090` "Data sudah diubah orang lain. Muat ulang lalu ulangi perubahan Anda." |
+| `AT-KP-26a` | `PASS` | 409 `PBJ-VAL-178` "Tutup NCR NCR-000006 lebih dulu." |
+| `AT-KP-25a` | `PASS` | `null`/spasi → 422 `PBJ-VAL-179`; versi lama 409 `090`; `staf` 403; `lain` 404; 1001 karakter 400; tetap `OPEN` |
+| `AT-KP-25b` | `PASS` | 200 Ditutup; DB `CLOSED` dengan catatan, waktu, dan penutup; riwayat `NCR_OPEN` → `NCR_CLOSE` |
+| `K9-06`, `AT-KP-26b`, `K9-07` | `PASS` | Tutup ulang 409 `160`; batal PMR-000012 sesudah NCR ditutup 200 Dibatalkan; NCR susulan dari pemeriksaan batal 409 `160` |
+| `K9-08`, `K9-09` | `PASS` | Daftar, saringan, cari, halaman, periode salah 422 `PBJ-VAL-094`, unit lain 0/404; detail kontrak memuat kedua NCR |
+
+### 5.5 Yang tidak diuji lewat runtime
 
 | Butir | Alasan | Bukti pengganti |
 | --- | --- | --- |
@@ -186,12 +239,13 @@ I2: tongkat 5 diterima tanpa NCR.
 
 | Kriteria | Sumber | Status |
 | --- | --- | --- |
-| `AT-KP-25` tutup tanpa catatan → 422 `PBJ-VAL-179` | `CloseAsync`, `CloseNonConformanceRequest` | Kode ada; runtime belum |
-| `AT-KP-25` tutup dengan catatan → `CLOSED` | `CloseAsync` | Kode ada; runtime belum |
-| `AT-KP-26` pembatalan pemeriksaan diterima sesudah NCR ditutup | `CloseAsync` + `ProcurementInspectionService.CancelAsync` | Kode ada; runtime belum |
-| NCR susulan hanya dari pemeriksaan berlaku | `CreateAsync` | Kode ada; runtime belum |
+| `AT-KP-25` tutup tanpa catatan → 422 `PBJ-VAL-179` | `CloseAsync`, `CloseNonConformanceRequest` | `PASS` run 2 dan 3 (`AT-KP-25a`) |
+| `AT-KP-25` tutup dengan catatan → `CLOSED` | `CloseAsync` | `PASS` run 2 dan 3 (`AT-KP-25b`) |
+| `AT-KP-26` pembatalan pemeriksaan diterima sesudah NCR ditutup | `CloseAsync` + `ProcurementInspectionService.CancelAsync` | `PASS` run 2 dan 3 (`AT-KP-26a`, `AT-KP-26b`) |
+| NCR susulan hanya dari pemeriksaan berlaku | `CreateAsync` | `PASS` run 3 (`K9-03` 201, `K9-07` 409) |
+| NCR susulan menyentuh versi data pemeriksaan | `CreateAsync` | `FAIL` run 2; diperbaiki; `PASS` run 3 (`K9-03`, `K9-05`) |
 | Laporan | Berkas ini | Ada |
-| Build pengguna | — | Belum |
+| Build pengguna | — | Berhasil 7 dan 9 Desember 2026 |
 
 ## 7. Delta terhadap kontrak
 
@@ -205,9 +259,9 @@ I2: tongkat 5 diterima tanpa NCR.
 
 ## 8. Catatan penutup
 
-- Langkah berikutnya: pengguna menjalankan `dotnet build`, lalu menjalankan backend di `https://localhost:7184`. Agent
-  menjalankan `kp009_rt.py`, membersihkan data uji dengan `cleanup_kp009.py` (dry run lalu apply), memperbarui bagian 5 dan 6,
-  lalu menandai task ✅ bila seluruh uji `PASS`.
+- Perbaikan bagian 5.3 (`ProcurementNonConformanceService.cs`) beserta pembaruan laporan dan roadmap belum di-commit; commit
+  dilakukan pengguna.
+- Kontrak final (delta D-1) diuji ulang runtime di `BE-PBJ-KP-011` saat kontrak dapat diselesaikan atau diputus.
 - Task berikut yang terbuka: `BE-PBJ-KP-010` (addendum), lalu `BE-PBJ-KP-011` (penyelesaian dan pemutusan; memakai status NCR
   kritis terbuka dari task ini). Frontend `FE-PBJ-KP-006` menunggu `FE-PBJ-KP-005` dan task ini.
 - Admin perlu mencentang `ProcurementNonConformance` di Akses Role sebelum menu Ketidaksesuaian dipakai.

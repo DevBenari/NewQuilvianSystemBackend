@@ -320,7 +320,13 @@ public sealed class ProcurementContractService
     public async Task<ContractResponse> GetByIdAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
     {
         await EnsureInScopeAsync(user, id, cancellationToken);
-        return await BuildResponseAsync(id, await CanViewPriceAsync(user), cancellationToken);
+        var response = await BuildResponseAsync(id, await CanViewPriceAsync(user), cancellationToken);
+        // Tab Addendum (BE-PBJ-KP-010): hanya bagi pemegang ProcurementContractAddendum : Read, sama dengan menu Perubahan Kontrak.
+        if (await _accessPermissionService.HasAccessAsync(
+                user, ProcurementPermissions.ContractAddendumResource, ProcurementPermissions.ReadAction))
+            response.Addenda = await ProcurementAddendumReadModel.ListForContractAsync(
+                _dbContext, id, response.CanViewPrice, cancellationToken);
+        return response;
     }
 
     public async Task<List<DocumentHistoryResponse>> GetHistoryAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
@@ -584,7 +590,7 @@ public sealed class ProcurementContractService
         return (startDate.Value, endDate.Value);
     }
 
-    private static List<DraftStage> NormalizeStages(IReadOnlyCollection<ContractStageRequest>? stages)
+    internal static List<DraftStage> NormalizeStages(IReadOnlyCollection<ContractStageRequest>? stages)
     {
         var result = new List<DraftStage>();
         foreach (var stage in stages ?? Array.Empty<ContractStageRequest>())
@@ -620,7 +626,7 @@ public sealed class ProcurementContractService
         return result.OrderBy(x => x.StageNo).ToList();
     }
 
-    private static List<DraftTerm> NormalizeTerms(IReadOnlyCollection<ContractTermRequest>? terms)
+    internal static List<DraftTerm> NormalizeTerms(IReadOnlyCollection<ContractTermRequest>? terms)
     {
         var result = new List<DraftTerm>();
         foreach (var term in terms ?? Array.Empty<ContractTermRequest>())
@@ -656,7 +662,7 @@ public sealed class ProcurementContractService
     /// Contoh: kursi roda 15 unit dijadwalkan 10 + 2 → 422 <c>PBJ-VAL-165</c> "Jadwal tidak cocok dengan barang kontrak: Kursi Roda
     /// dijadwalkan 12 dari 15.".
     /// </summary>
-    private static void ValidateDraft(
+    internal static void ValidateDraft(
         bool isGoods,
         decimal contractValue,
         DateOnly startDate,
@@ -737,10 +743,10 @@ public sealed class ProcurementContractService
         }
     }
 
-    private static ProcurementContractValidationException InvalidDates(string detail) =>
+    internal static ProcurementContractValidationException InvalidDates(string detail) =>
         new("PBJ-VAL-164", $"Tanggal kontrak tidak sah: {detail}.");
 
-    private static ProcurementContractValidationException ScheduleMismatch(string detail) =>
+    internal static ProcurementContractValidationException ScheduleMismatch(string detail) =>
         new("PBJ-VAL-165", $"Jadwal tidak cocok dengan barang kontrak: {detail}.");
 
     private async Task EnsureNoLiveContractAsync(Guid packageId, CancellationToken cancellationToken)
@@ -781,7 +787,7 @@ public sealed class ProcurementContractService
     /// ditambah; barang tahap disamakan dengan cara yang sama. Baris tidak pernah dihapus lalu dibuat ulang dengan nomor yang
     /// sama, sehingga index unik parsial nomor tahap dan barang tahap tidak bentrok dalam satu simpan.
     /// </summary>
-    private void ApplyStages(
+    internal void ApplyStages(
         Guid contractId,
         List<PrcContractStage> stageRows,
         List<PrcContractStageItem> stageItemRows,
@@ -855,7 +861,7 @@ public sealed class ProcurementContractService
     }
 
     /// <summary>Menyamakan termin tersimpan dengan isian, memakai nomor termin seperti <see cref="ApplyStages"/>.</summary>
-    private void ApplyTerms(
+    internal void ApplyTerms(
         Guid contractId, List<PrcContractTerm> termRows, IReadOnlyList<DraftTerm> terms, Guid actorUserId, DateTimeOffset now)
     {
         var existing = termRows.Where(x => !x.IsDelete).ToDictionary(x => x.TermNo);
@@ -889,7 +895,7 @@ public sealed class ProcurementContractService
         }
     }
 
-    private static List<DraftStage> FromEntities(
+    internal static List<DraftStage> FromEntities(
         IEnumerable<PrcContractStage> stageRows, IEnumerable<PrcContractStageItem> stageItemRows, IEnumerable<PrcContractItem> items)
     {
         var packageItemByContractItem = items.ToDictionary(x => x.Id, x => x.PackageItemId);
@@ -909,7 +915,7 @@ public sealed class ProcurementContractService
             .ToList();
     }
 
-    private static List<DraftTerm> FromEntities(IEnumerable<PrcContractTerm> termRows) =>
+    internal static List<DraftTerm> FromEntities(IEnumerable<PrcContractTerm> termRows) =>
         termRows
             .Where(x => !x.IsDelete)
             .OrderBy(x => x.TermNo)
@@ -960,7 +966,7 @@ public sealed class ProcurementContractService
         _accessPermissionService.HasAccessAsync(user, Resource, ProcurementPermissions.ReadPriceAction);
 
     /// <summary>Jenis pengadaan barang atau jasa (<c>MstProcurementType.IsGoods</c>); jenis yang tidak dikenal dianggap barang.</summary>
-    private async Task<bool> IsGoodsAsync(string procurementTypeCode, CancellationToken cancellationToken) =>
+    internal async Task<bool> IsGoodsAsync(string procurementTypeCode, CancellationToken cancellationToken) =>
         await _dbContext.MstProcurementTypes.AsNoTracking()
             .Where(x => x.TypeCode == procurementTypeCode && !x.IsDelete)
             .Select(x => (bool?)x.IsGoods)
@@ -1046,8 +1052,10 @@ public sealed class ProcurementContractService
                 SubmissionCount = x.SubmissionCount,
                 SubmittedAt = x.SubmittedAt,
                 ApprovedAt = x.ApprovedAt,
+                CompletionWorkflowInstanceId = x.CompletionWorkflowInstanceId,
                 CompletionReason = x.CompletionReason,
                 CompletedAt = x.CompletedAt,
+                TerminationWorkflowInstanceId = x.TerminationWorkflowInstanceId,
                 TerminationReason = x.TerminationReason,
                 TerminatedAt = x.TerminatedAt,
                 RecordedByUserId = x.RecordedByUserId,
@@ -1217,18 +1225,18 @@ public sealed class ProcurementContractService
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
-    private static string FormatRupiah(decimal value) => "Rp " + value.ToString("#,##0.##", IndonesianCulture);
+    internal static string FormatRupiah(decimal value) => "Rp " + value.ToString("#,##0.##", IndonesianCulture);
 
-    private static string FormatQuantity(decimal value) => value.ToString("#,##0.###", IndonesianCulture);
+    internal static string FormatQuantity(decimal value) => value.ToString("#,##0.###", IndonesianCulture);
 
-    private static string FormatDate(DateOnly value) => value.ToString("d MMMM yyyy", IndonesianCulture);
+    internal static string FormatDate(DateOnly value) => value.ToString("d MMMM yyyy", IndonesianCulture);
 
     /// <summary>Barang kontrak untuk validasi jadwal, dikunci menurut barang paket.</summary>
-    private sealed record ContractLine(Guid ContractItemId, string ItemName, decimal Quantity);
+    internal sealed record ContractLine(Guid ContractItemId, string ItemName, decimal Quantity);
 
-    private sealed record DraftStageItem(Guid PackageItemId, decimal Quantity);
+    internal sealed record DraftStageItem(Guid PackageItemId, decimal Quantity);
 
-    private sealed record DraftStage(int StageNo, DateOnly PromisedDate, string? Description, decimal? StageValue, List<DraftStageItem> Items);
+    internal sealed record DraftStage(int StageNo, DateOnly PromisedDate, string? Description, decimal? StageValue, List<DraftStageItem> Items);
 
-    private sealed record DraftTerm(int TermNo, DateOnly PlannedDate, decimal Amount, string ConditionType, int? ConditionBastCount);
+    internal sealed record DraftTerm(int TermNo, DateOnly PlannedDate, decimal Amount, string ConditionType, int? ConditionBastCount);
 }

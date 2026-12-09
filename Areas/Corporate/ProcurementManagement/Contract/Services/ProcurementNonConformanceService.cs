@@ -144,11 +144,11 @@ public sealed class ProcurementNonConformanceService
         var actorUserId = ProcurementDataScopeService.GetUserId(user);
         var inspectionId = request.InspectionId!.Value;
 
-        // Cakupan (404) → status (409).
-        var contractIds = (await _contractService.ScopedAsync(user, cancellationToken)).Select(c => c.Id);
-        var inspection = await _dbContext.PrcInspections
-                             .FirstOrDefaultAsync(x => x.Id == inspectionId && !x.IsDelete && contractIds.Contains(x.ContractId), cancellationToken)
-                         ?? throw new KeyNotFoundException(InspectionNotFoundMessage);
+        // Cakupan (404) → status (409). Pemeriksaan dimuat lewat query sendiri (ter-track): subquery cakupan kontrak memakai
+        // AsNoTracking, dan EF Core menerapkannya ke seluruh query sehingga perubahan versi data pemeriksaan tidak tersimpan.
+        var inspection = await _dbContext.PrcInspections.FirstOrDefaultAsync(x => x.Id == inspectionId && !x.IsDelete, cancellationToken);
+        if (inspection == null || !await _contractService.IsInScopeAsync(user, inspection.ContractId, cancellationToken))
+            throw new KeyNotFoundException(InspectionNotFoundMessage);
         if (inspection.Status != ProcurementStatuses.Inspection.Recorded)
             throw new ProcurementContractConflictException(
                 "PBJ-VAL-160",

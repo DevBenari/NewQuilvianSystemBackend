@@ -172,7 +172,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement
             services.AddScoped<ProcurementInspectionService>();
             // BE-PBJ-KP-009: NCR susulan dari pemeriksaan berlaku, tutup NCR dengan catatan tindak lanjut, daftar menu 9.
             services.AddScoped<ProcurementNonConformanceService>();
+            // BE-PBJ-KP-010: addendum (draf, ajukan dengan kondisi PBJ_OVER_BUDGET, tarik, sinkron ulang) dan penerap
+            // PBJ_CONTRACT_ADDENDUM (barang, tahap, termin, nilai, tanggal akhir, realokasi komitmen penetapan per unit).
+            services.AddScoped<ProcurementContractAddendumService>();
             services.AddScoped<IProcurementWorkflowStatusApplier, ContractWorkflowStatusApplier>();
+            services.AddScoped<IProcurementWorkflowStatusApplier, ContractAddendumWorkflowStatusApplier>();
+            // BE-PBJ-KP-011: penyelesaian dengan pengecualian PBJ_CONTRACT_COMPLETION (COMPLETED / kembali ACTIVE) dan pemutusan
+            // PBJ_CONTRACT_TERMINATION (TERMINATED + komitmen = nilai ber-BAST / kembali ACTIVE).
+            services.AddScoped<IProcurementWorkflowStatusApplier, ContractCompletionWorkflowStatusApplier>();
+            services.AddScoped<IProcurementWorkflowStatusApplier, ContractTerminationWorkflowStatusApplier>();
 
             return services;
         }

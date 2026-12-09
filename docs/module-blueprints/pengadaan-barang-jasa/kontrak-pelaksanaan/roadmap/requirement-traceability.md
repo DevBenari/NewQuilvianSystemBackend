@@ -12,7 +12,7 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (7 Desember 2026):** 8 dari 19 task selesai (11 backend, 8 frontend). Prasyarat lintas sub-modul
+**Status task (9 Desember 2026):** 12 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 1 dari 8. Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -47,13 +47,39 @@ task di roadmap `pemilihan-penyedia`.
   nomor GR wajib dan unik per paket (`172`, `173`), kuantitas ≤ sisa dan tahap jasa sekali ber-BAST (`174`), seluruhnya ditolak
   wajib NCR kritis (`175`), batal beralasan hanya bila NCR ditutup (`177`, `178`), termin `BAST_COUNT`/`DATE` dihitung ulang dan
   dibaca efektif, dokumen BAST PDF, `purchasing-references` PO/GR; QBE Strict `PASS` 12 berkas; build pengguna `PASS`; uji runtime
-  27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang `BE-PBJ-KP-007`), 7 Desember 2026. Simpan serentak, kontrak
-  bukan `ACTIVE`, dan batal sesudah NCR ditutup baru review kode (`BE-PBJ-KP-009`, `011`).
+  27/27 `PASS` (`AT-KP-12`, `20`..`24`, `26`, `27`, `52` API; uji ulang `BE-PBJ-KP-007`), 7 Desember 2026. Simpan serentak baru review kode;
+  batal sesudah NCR ditutup terbukti di `BE-PBJ-KP-009`; catat/batal pada kontrak final terbukti di `BE-PBJ-KP-011` (`AT-KP-41`, `K11-08`).
   Laporan [BE-PBJ-KP-008](../task/report/backend/BE-PBJ-KP-008.md).
-- `BE-PBJ-KP-009` 🟡 — NCR susulan dan penutupan: menu 9 Ketidaksesuaian (metadata, daftar, detail, riwayat), NCR susulan hanya
-  dari pemeriksaan `RECORDED` (409 `PBJ-VAL-160`), tutup wajib catatan tindak lanjut (422 `PBJ-VAL-179`), riwayat `NCR_OPEN`/
-  `NCR_CLOSE`; QBE Strict `PASS` 6 berkas, 7 Desember 2026. Belum: build pengguna dan uji runtime `AT-KP-25`, `AT-KP-26`.
+- `BE-PBJ-KP-009` ✅ — NCR susulan dan penutupan: menu 9 Ketidaksesuaian (metadata, daftar, detail, riwayat), NCR susulan hanya
+  dari pemeriksaan `RECORDED` (409 `PBJ-VAL-160`) dan menyentuh versi data pemeriksaan/kontrak (409 `PBJ-VAL-090`), tutup wajib
+  catatan tindak lanjut (422 `PBJ-VAL-179`), riwayat `NCR_OPEN`/`NCR_CLOSE`; QBE Strict `PASS` 6 berkas; build pengguna `PASS`;
+  uji runtime run 3 16/16 `PASS` (`AT-KP-25`, `AT-KP-26` API, termasuk batal pemeriksaan sesudah NCR ditutup), 9 Desember 2026.
+  Kontrak final menolak NCR susulan/penutupan terbukti runtime di `BE-PBJ-KP-011` (`K11-08`).
   Laporan [BE-PBJ-KP-009](../task/report/backend/BE-PBJ-KP-009.md).
+- `BE-PBJ-KP-010` ✅ — addendum: menu 7 Perubahan Kontrak (metadata, daftar, detail sekarang vs usulan dengan pratinjau komitmen,
+  riwayat, linimasa), draf hanya dari kontrak `ACTIVE` (409 `PBJ-VAL-160`), satu addendum berjalan (409 `168`), jenis perubahan
+  wajib (422 `169`), kuantitas baru ≥ ber-BAST (422 `170`), tahap/termin memakai aturan form kontrak (`164`..`166`), ajukan ke
+  `PBJ-KTR-ADD` dengan `isOverBudget` → kondisi `PBJ_OVER_BUDGET`, nomor `ADD`, tarik, sinkron ulang; penerap
+  `PBJ_CONTRACT_ADDENDUM` menerapkan barang, tahap (jejak jadwal `ADDENDUM`), termin, nilai, tanggal akhir dan merealokasi komitmen
+  dalam satu transaksi, galat penerapan → `APPLY_FAILED` tetap `PENDING_APPROVAL`; cabang linimasa `Common`; QBE Strict `PASS`
+  7 berkas; build pengguna `PASS`; uji runtime run 2 26/26 `PASS` (`AT-KP-30`..`35`, `AT-KP-50` addendum; Σ komitmen aktif = nilai
+  kontrak), 9 Desember 2026. Pemicu "garis pagu belum ada" `AT-KP-35` tidak dapat terjadi lewat API; mekanismenya dibuktikan dengan
+  pemicu BAST. Kontrak bukan `ACTIVE` saat addendum disetujui tidak dapat terjadi karena penahan `PBJ-VAL-168` (`BE-PBJ-KP-011` `K11-02`).
+  Laporan [BE-PBJ-KP-010](../task/report/backend/BE-PBJ-KP-010.md).
+- `BE-PBJ-KP-011` ✅ — penyelesaian dan pemutusan: `complete` langsung `COMPLETED` bila semua ber-BAST tanpa NCR kritis terbuka,
+  pengecualian lewat `PBJ-KTR-SELESAI` bila ada; `terminate` lewat `PBJ-KTR-PUTUS` (alasan wajib 422 `177`); belum lengkap
+  diterima 422 `176`; addendum berjalan 409 `168`; penerap `PBJ_CONTRACT_COMPLETION`/`PBJ_CONTRACT_TERMINATION` (pemutusan:
+  komitmen = nilai ber-BAST per unit, termin belum terpenuhi `NOT_APPLICABLE`, termin tanggal yang sudah lewat `CONDITION_MET`,
+  satu transaksi; ditolak/dikembalikan/ditarik → `ACTIVE`); tarik dan linimasa `?process=` untuk tiga proses; cabang linimasa
+  `Common`; QBE Strict `PASS` 9 berkas; build pengguna `PASS`; uji runtime run 2 18/18 `PASS` (`AT-KP-40`..`44`, `AT-KP-43b`,
+  kontrak final menolak NCR susulan/penutupan dan batal pemeriksaan), 9 Desember 2026. Run 1 16/16 `PASS`; cacat termin bersyarat
+  tanggal (D-10 `BE-PBJ-KP-008`) ditemukan sesudahnya dan diperbaiki. Kontrak jasa dan `APPLY_FAILED` pemutusan hanya review kode.
+  Laporan [BE-PBJ-KP-011](../task/report/backend/BE-PBJ-KP-011.md).
+- `FE-PBJ-KP-001` ✅ — layar Aturan SPK/Kontrak (`-16`) dan butir menu Pengaturan Pengadaan ber-izin
+  `ProcurementContractTypeRule : Read`; tambah/ubah/ubah status/hapus, baris filter satu baris, tanda "Contoh", pesan tumpang
+  tindih dari server; konstanta izin dan kode kontrak & pelaksanaan. Uji layar 15/15 `PASS` dengan aktor non-SuperAdmin
+  (`UAT-KP-01`, tumpang tindih, `NFR-KP-003`); ESLint dan `lint:errors` exit 0; build pengguna `PASS`, 9 Desember 2026.
+  Laporan [FE-PBJ-KP-001](../task/report/frontend/FE-PBJ-KP-001.md).
 
 ## 1. Functional requirement → task
 

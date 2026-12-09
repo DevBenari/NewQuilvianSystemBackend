@@ -16,7 +16,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.C
 /// daftar (saringan jenis, paket, tahun), paket siap kontrak, buat draf, detail, ubah draf, riwayat; persetujuan (BE-PBJ-KP-006):
 /// ajukan, tarik, linimasa persetujuan, sinkron ulang <c>Wfl</c>; monitoring (BE-PBJ-KP-007): tahap, perubahan jadwal, kendala,
 /// termin lintas kontrak, geser jadwal, progres jasa, catat dan selesaikan kendala; tampilan baca PO/GR (BE-PBJ-KP-008,
-/// <c>purchasing-references</c>). Selesai dan putus (<c>BE-PBJ-KP-011</c>) ditambahkan task-nya.
+/// <c>purchasing-references</c>); selesaikan dan putuskan beserta linimasa per proses (BE-PBJ-KP-011).
 /// </summary>
 /// <remarks>
 /// Transaksi ber-lifecycle, bukan master data: tidak ada <c>GET /options</c>, <c>PATCH /{id}/status</c>, atau
@@ -37,6 +37,8 @@ public sealed class ProcurementContractsController : ControllerBase
     private const string Resource = ProcurementPermissions.ContractResource;
     private const string SubmitDescription = "Mengajukan, menarik, dan menyinkronkan persetujuan SPK/kontrak";
     private const string MonitorDescription = "Menggeser jadwal tahap, mencatat progres jasa, dan mencatat kendala kontrak berjalan";
+    private const string CompleteDescription = "Menyelesaikan kontrak yang seluruh barang/pekerjaannya sudah diserahterimakan";
+    private const string TerminateDescription = "Mengajukan pemutusan kontrak berjalan";
     private readonly ProcurementContractService _service;
     private readonly ProcurementContractApprovalService _approvalService;
     private readonly ProcurementContractMonitoringService _monitoringService;
@@ -173,15 +175,54 @@ public sealed class ProcurementContractsController : ControllerBase
     public Task<IActionResult> Withdraw(Guid id, [FromBody] WithdrawContractRequest request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _approvalService.WithdrawAsync(User, id, request, cancellationToken), "Pengajuan kontrak berhasil ditarik.");
 
-    /// <summary>Langkah dan keputusan persetujuan <c>Wfl</c> kontrak; <c>data</c> kosong bila belum pernah diajukan.</summary>
+    /// <summary>
+    /// Langkah dan keputusan persetujuan <c>Wfl</c>; <c>data</c> kosong bila proses itu belum pernah diajukan. <c>process</c>:
+    /// <c>CONTRACT</c> (bawaan, <c>PBJ-KTR</c>), <c>COMPLETION</c> (pengecualian penyelesaian <c>PBJ-KTR-SELESAI</c>), atau
+    /// <c>TERMINATION</c> (pemutusan <c>PBJ-KTR-PUTUS</c>); nilai lain → 400.
+    /// </summary>
     [HttpGet("{id:guid}/approval")]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Contract", AccessType = AccessTypes.Read, SortOrder = 1)]
     [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
     [ProducesResponseType(typeof(ApiResponse<ProcurementApprovalTimelineResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
-    public Task<IActionResult> GetApproval(Guid id, CancellationToken cancellationToken) =>
-        ExecuteAsync(() => _approvalTimeline.GetAsync(User, ProcurementDocumentTypes.Contract, id, cancellationToken),
+    public Task<IActionResult> GetApproval(Guid id, [FromQuery] string? process, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _approvalTimeline.GetAsync(
+                User, ProcurementContractApprovalService.ApprovalDocumentTypeOf(process), id, cancellationToken),
             "Persetujuan kontrak berhasil diambil.");
+
+    /// <summary>
+    /// Selesaikan kontrak <c>ACTIVE</c> yang seluruh barang/tahapnya sudah ber-BAST (422 <c>PBJ-VAL-176</c> bila belum); alasan wajib
+    /// (422 <c>PBJ-VAL-177</c>); addendum berjalan → 409 <c>PBJ-VAL-168</c>. Tanpa NCR kritis terbuka → langsung <c>COMPLETED</c>;
+    /// dengan NCR kritis terbuka → <c>COMPLETION_PENDING_APPROVAL</c> lewat <c>PBJ-KTR-SELESAI</c> (409 <c>PBJ-VAL-091</c> bila belum
+    /// dikonfigurasi). Status akhir tidak dapat dibuka ulang.
+    /// </summary>
+    [HttpPost("{id:guid}/complete")]
+    [AccessAction(ProcurementPermissions.CompleteAction, "Complete Procurement Contract", Description = CompleteDescription, AccessType = AccessTypes.Update, SortOrder = 6)]
+    [AccessPermission(Resource, ProcurementPermissions.CompleteAction)]
+    [ProducesResponseType(typeof(ApiResponse<ContractResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Complete(Guid id, [FromBody] CompleteContractRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _approvalService.CompleteAsync(User, id, request, cancellationToken), "Penyelesaian kontrak berhasil diproses.");
+
+    /// <summary>
+    /// Ajukan pemutusan kontrak <c>ACTIVE</c> ke <c>PBJ-KTR-PUTUS</c>; alasan wajib (422 <c>PBJ-VAL-177</c>); addendum berjalan → 409
+    /// <c>PBJ-VAL-168</c>. Disetujui → <c>TERMINATED</c>, komitmen = nilai ber-BAST, termin belum terpenuhi tidak berlaku; ditolak,
+    /// dikembalikan, atau ditarik → kembali <c>ACTIVE</c>.
+    /// </summary>
+    [HttpPost("{id:guid}/terminate")]
+    [AccessAction(ProcurementPermissions.TerminateAction, "Terminate Procurement Contract", Description = TerminateDescription, AccessType = AccessTypes.Update, SortOrder = 7)]
+    [AccessPermission(Resource, ProcurementPermissions.TerminateAction)]
+    [ProducesResponseType(typeof(ApiResponse<ContractResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Terminate(Guid id, [FromBody] TerminateContractRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _approvalService.TerminateAsync(User, id, request, cancellationToken), "Pemutusan kontrak berhasil diajukan.");
 
     /// <summary>Sinkron ulang hasil <c>Wfl</c> persetujuan kontrak yang belum diterapkan.</summary>
     [HttpPost("{id:guid}/workflow/synchronize")]
