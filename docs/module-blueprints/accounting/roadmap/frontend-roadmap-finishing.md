@@ -69,8 +69,8 @@ flowchart LR
         BEACCFIN00401["✅ BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::luar
         BEACCFIN00402["✅ BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::luar
         BEACCFIN02801["✅ BE-ACC-FIN-028-01<br/>Skema jenjang anggaran/penutupan dan pengaturan"]:::luar
-        BEACCFIN02802["BE-ACC-FIN-028-02<br/>Jenjang anggaran: putaran, tingkat, tarik"]:::luar
-        BEACCFIN02803["BE-ACC-FIN-028-03<br/>Jenjang penutupan: putaran, tingkat, kunci"]:::luar
+        BEACCFIN02802["✅ BE-ACC-FIN-028-02<br/>Jenjang anggaran: putaran, tingkat, tarik"]:::luar
+        BEACCFIN02803["✅ BE-ACC-FIN-028-03<br/>Jenjang penutupan: putaran, tingkat, kunci"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai
@@ -1734,7 +1734,7 @@ diuji regresi; akun uji berhak (izin dari `BE-ACC-FIN-028-02`); versi Disetujui 
 
 ## `FE-ACC-FIN-028-03` — Periode dan Penutupan Periode bertingkat
 
-**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-03` (alamat tingkat, `approvalProgress` dan `availableActions` di
+**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-03` ✅ (alamat tingkat, `approvalProgress` dan `availableActions` di
 daftar periksa, riwayat bernama, dua kolom daftar), `FE-ACC-FIN-028-02` ✅ (komponen dan konstanta jejak bersama), dan
 `FE-ACC-FIN-003-02` ✅ (`period-closing-view.jsx` dengan peringatan alokasi yang sama).
 
