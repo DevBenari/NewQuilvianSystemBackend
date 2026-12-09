@@ -4,7 +4,7 @@
 |---|---|
 | Contract version | `LAB-PERM-v1` |
 | Revision 19 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **19 — `approved`** 2026-11-27, bagian 21 (`LabPatientResult : Send/Print/Approve`, `LabPatientDeliverySetting : Read/Update`). Sebelumnya: **18 — `approved`** 2026-11-25, bagian 20 (`LabOrder : Reschedule`). Sebelumnya: **revision 17 `approved`** 2026-10-20 bagian 19; **`16` — `approved`** 2026-10-08, bagian 18 (tiga endpoint ringkasan Beranda dijaga `LabOrder : Read`; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`15` — `approved`** 2026-10-08, bagian 17 (dua endpoint alur v1 dipetakan; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`14` — `approved`** 2026-10-07, bagian 16 (daftar dokter pemeriksa dijaga `LabOrder : Confirm`; nol aksi baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-10-07, bagian 15 (`LabOrder : Confirm`) — disetujui Yoga Aji Pratama. Sebelumnya: **`12` — `approved`** 2026-09-28, bagian 14 (`S16a`: resource `LabOperationalReport`) — disetujui Yoga Aji Pratama, termasuk `Export` terpisah dari `Read`. Sebelumnya: **`11` — `approved`** 2026-09-25, bagian 13 (`S4`: `Validate`, `Release`, `Return`, dua data induk alasan). Terakhir `approved`: `10` — **`approved`** 2026-09-24, bagian 12. *Baris ini sempat tertinggal di `7` sejak revision 8; dirapikan 2026-09-24* |
+| Revision | **20 — `approved`** 2026-12-08, bagian 22 (gerbang tampilan `Patient : Create` di Penerimaan; nol aksi baru, `S21-1`). Sebelumnya: **19 — `approved`** 2026-11-27, bagian 21 (`LabPatientResult : Send/Print/Approve`, `LabPatientDeliverySetting : Read/Update`). Sebelumnya: **18 — `approved`** 2026-11-25, bagian 20 (`LabOrder : Reschedule`). Sebelumnya: **revision 17 `approved`** 2026-10-20 bagian 19; **`16` — `approved`** 2026-10-08, bagian 18 (tiga endpoint ringkasan Beranda dijaga `LabOrder : Read`; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`15` — `approved`** 2026-10-08, bagian 17 (dua endpoint alur v1 dipetakan; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`14` — `approved`** 2026-10-07, bagian 16 (daftar dokter pemeriksa dijaga `LabOrder : Confirm`; nol aksi baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-10-07, bagian 15 (`LabOrder : Confirm`) — disetujui Yoga Aji Pratama. Sebelumnya: **`12` — `approved`** 2026-09-28, bagian 14 (`S16a`: resource `LabOperationalReport`) — disetujui Yoga Aji Pratama, termasuk `Export` terpisah dari `Read`. Sebelumnya: **`11` — `approved`** 2026-09-25, bagian 13 (`S4`: `Validate`, `Release`, `Return`, dua data induk alasan). Terakhir `approved`: `10` — **`approved`** 2026-09-24, bagian 12. *Baris ini sempat tertinggal di `7` sejak revision 8; dirapikan 2026-09-24* |
 | Revision 18 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-25** — *"setuju semua sesuai rekomendasi, lanjut plan-module-delivery"* — atas keempat kontrak `S20-1` dan keenam butir `02-backend-architecture.md` 33.10 |
 | Revision 17 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 19: `LabCancellationReport` dan `LabOrderStatisticsReport`, masing-masing `Read`/`Export`; cetak memakai `Export` |
 | Revision 16 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju 11 butir"* atas `LAB-REQ-021`, kesebelas butir |
@@ -1328,3 +1328,42 @@ aksi nonaktif beralasan dan `409` (`VAL-167`).
 | `LabPatientResult : Approve` | `LAB-DEC-182`, `297` | A10.9 | `AC-374` |
 | `LabPatientDeliverySetting : Read/Update` | `LAB-DEC-294`..`296` | A10.9 | `AC-371` |
 | Seeder salin dari `Hold` | 34.10 no. 8 | — | `AC-364` |
+
+## 22. Amandemen revision 20 — Gerbang tampilan *Daftarkan Pasien Baru* (`S21-1`), 2026-12-08
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-PERM-v1` |
+| Revision | **20** |
+| Status | **`approved`** 2026-12-08 bersama `LAB-INT-v1` `r7` |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-08** — *"setujui semua, lanjut plan-module-delivery"* |
+| `input_revision` | decisions rev 149 (`LAB-DEC-301`, `307`, `309`); capability map revision 12 (`CAP-P37-01`, `CAP-P37-03`) |
+
+### 22.1 Kenapa amandemen ini ada
+
+Penerimaan Sampling/Specimen kini **membaca** satu izin milik modul lain — `Patient : Create` (Manajemen Pasien) — untuk
+menentukan keadaan tombol. **Nol aksi baru, nol resource baru, nol perubahan seeder Laboratorium.** Amandemen ini hanya
+membukukan siapa yang menegakkan apa.
+
+### 22.2 Pemetaan
+
+| Titik | String | Ditegakkan oleh | Dicatat logger |
+|---|---|---|---|
+| Tombol *Daftarkan Pasien Baru* | Keputusan ketat `Patient : Create` dari `GET /api/v1/auth/permissions` | **Tampilan saja** — `allowed` aktif; `denied`/`unknown` nonaktif (`F21-5`) | Tidak |
+| Simpan di Tambah Pasien (sesudah butir 1 `LAB-COORD-024`) | `[AccessPermission("Patient", "Create")]` pada `POST …/patients/admin` | Backend Manajemen Pasien (`AccessPermissionFilter`) | Penolakan: `AccessDenied` oleh filter |
+| Cari pasien sesudah kembali | `[AccessPermission("LabPatientRegistration", "Read")]` pada `GET …/lab-patient-registrations/patient-search` | Backend Laboratorium (tidak berubah) | Tidak (konvensi `GET`) |
+
+### 22.3 Pemberian izin
+
+Laboratorium **tidak** memberi atau meminta `Patient : Create` secara otomatis (`BR-158` aturan 2). Pemberiannya kepada
+jabatan penerimaan Lab, dan kepada jabatan Administrator yang hari ini menyimpan lewat jalur kiosk (`F38-3`), adalah
+langkah admin Role Access. POST Role Access menimpa seluruh set izin jabatan — baca dulu, lalu kirim ulang utuh.
+
+### 22.4 Audit
+
+Nol peristiwa audit Laboratorium baru. Pembuatan pasien dicatat Manajemen Pasien seperti sekarang.
+
+| Keputusan | Bagian | AC |
+|---|---|---|
+| `LAB-DEC-301` | 22.2 | `AC-378` |
+| `LAB-DEC-307`, `LAB-DEC-309` | 22.2, 22.3 | `AC-384`, `AC-385` |
