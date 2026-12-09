@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-INT-v1` |
-| Revision | **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
+| Revision | **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
 | `r6` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — dikunci 2026-09-02; **amandemen `r4` disetujui 2026-09-25** (bagian 8); **amandemen `r5` disetujui 2026-09-25** (bagian 9) |
 | Batas penguncian | **Terkunci penuh sejak 2026-09-02.** `LAB-OPEN-021` dijawab: penamaan memakai prefix `Lab`, sehingga tidak ada lagi bagian yang dikecualikan |
@@ -488,3 +488,33 @@ bertahap menunggu `DEC-LAB-020`.
 | Dibaca | `RegPatientEncounters` (`IsFromKiosk`, `IsReferral`, `ReferralNumber`, `EncounterStatus`, `PaymentType`) beserta `MstServiceUnit.ServiceUnitType` dan `MstPatient` |
 | Tulis | **Nol** — `AC-45` |
 | Penutupan kunjungan yang tidak dilanjutkan | Tetap Registrasi (`LAB-DEC-054`); kunjungan yang ditutup tidak tampil |
+
+## 11. Amandemen `r7` — Navigasi Penerimaan ↔ Tambah Pasien (`S21-1`), 2026-12-08
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-INT-v1` |
+| Revision | `r7` |
+| Status | **`approved`** 2026-12-08 sisi Laboratorium; butir sisi Manajemen Pasien tetap menunggu pemegangnya (`LAB-COORD-024`) |
+| Owner | Yoga Aji Pratama (sisi Laboratorium); pemegang Manajemen Pasien (sisi Tambah Pasien) |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-08** — *"setujui semua, lanjut plan-module-delivery"* |
+| `input_revision` | decisions rev 149 (`LAB-DEC-303`, `304`, `307`, `308`; `LAB-COORD-024`); capability map revision 12 (`CAP-P37-03`..`07`) |
+| Compatibility impact | Tambahan murni. Pemakai lain halaman Tambah Pasien (check-in dan walk-in MCU, `FE-MCU-009`) tidak membaca parameter alamat, sehingga tidak terdampak. Nol perubahan backend |
+
+| ID | Arah | Bentuk | Status |
+|---|---|---|---|
+| `INT-11` | Laboratorium (frontend) ↔ Manajemen Pasien (frontend) | Perpindahan halaman dalam satu tab: isian awal lewat token `sessionStorage`, kembali lewat parameter alamat | **Baru** — sinkron, tanpa panggilan antar-backend |
+
+### 11.1 `INT-11` — isi kontrak
+
+| Hal | Isi |
+|---|---|
+| Arah pergi | Penerimaan → `GET /health-services/patient-management/master-data/patients/create?prefill={token}` (route halaman). Token dari `storePatientPrefill`; isi: `values` = `fullName`, `identityNumber`, `identityType` (`KTP` hanya bila NIK 16 digit), `birthDate` (`YYYY-MM-DD`); `returnTo` = path Penerimaan + penanda kembali milik Lab (`F21-2`) |
+| Arah kembali — Simpan | Manajemen Pasien membuka `returnTo` **ditambah** `patientId={Id}` dan `medicalRecordNumber={MedicalRecordNumber}` dari `PatientCreateResponse` (butir 2) |
+| Arah kembali — Batal | `returnTo` apa adanya (perilaku yang ada) |
+| Data pribadi di alamat | **Dilarang:** nama, NIK, tanggal lahir, nomor HP. **Boleh:** token acak, `patientId`, `medicalRecordNumber` (`LAB-DEC-303`, `308`) |
+| Penegak izin | Backend Manajemen Pasien — `POST …/patients/admin` (`Patient : Create`, butir 1). Tombol Lab hanya cermin |
+| Kegagalan | Token kosong/kedaluwarsa → Tambah Pasien kosong, tanpa kembali otomatis. Simpan ditolak (`400`/`403`/`409`) → tetap di Tambah Pasien dengan pesan Manajemen Pasien. Kembali tanpa ID, ID tidak cocok, atau pencarian galat → *Pasien belum dipilih — cari kembali* |
+| Idempotensi / retry | Tidak relevan — tidak ada pesan antar-sistem. Simpan ganda dicegah aturan NIK Manajemen Pasien (`409`) |
+| Timeout / dead-letter / rekonsiliasi | Tidak relevan — tidak ada kerja asinkron |
+| Prasyarat rilis | Butir 1 terpasang (`LAB-DEC-307`); butir 2 boleh menyusul (`LAB-DEC-305`) |

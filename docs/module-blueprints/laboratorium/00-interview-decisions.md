@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `laboratorium` |
-| Revision | `147` |
+| Revision | `152` |
 | Status | `draft` |
-| Pass | `Scope pass` selesai; `Closure pass` selesai (tiga putaran); `Amendment pass` putaran 1 selesai; **putaran 2 selesai** (Penerimaan Sampling/Specimen, 2026-09-14); **putaran 3 selesai** (metode pembayaran, 2026-09-14); **putaran 4 selesai** (pendaftaran lewat kiosk dan pemecahan pesanan per disiplin, 2026-09-15); **putaran 5 selesai sebagian** (Menu Hasil, pencetakan, dan pengiriman hasil ke pasien, 2026-09-16 — sepuluh klarifikasi diadopsi `LAB-DEC-064`..`LAB-DEC-073`; **empat dari tujuh hal yang dibuka ditutup pada hari yang sama**; sisanya `LAB-OPEN-029`, `LAB-OPEN-030`, `LAB-OPEN-032`); **putaran 9 selesai** (halaman Hasil Pemeriksaan Mikrobiologi, 2026-09-21 — enam belas keputusan `LAB-DEC-095`..`LAB-DEC-110`; **enam pertentangan dengan keputusan terkunci diselesaikan seluruhnya ke arah blueprint**; `LAB-OPEN-017` dan `LAB-OPEN-030` ditutup); **putaran 10 selesai** (penutupan closure question impact scan capability map revision 4, 2026-09-21 — `LAB-DEC-111`..`LAB-DEC-113`; `LAB-CONFLICT-010` dan ketiga `LAB-CLOSE-010/011/012` ditutup; `LAB-COORD-014` dibuka dan **tidak memblokir**); **putaran 11 selesai** (bukti cetak tiga disiplin `LAB-EVD-005`, 2026-09-21 — `LAB-DEC-114`..`LAB-DEC-121`; **empat keputusan berumur beberapa jam diperbaiki**; `LAB-OPEN-039` sebagian ditutup; `LAB-OPEN-029` **sengaja tetap terbuka**); **putaran 12 selesai** (cetakan Mikrobiologi varian bakteri `LAB-EVD-006`, 2026-09-21 — `LAB-DEC-122`..`LAB-DEC-128`; **`LAB-DEC-116` yang berumur kurang dari satu jam dikoreksi**; interpretasi `S`/`I`/`R` menjadi terhitung); **putaran 13 selesai** (dataset specimen SNOMED CT `LAB-EVD-007`, 2026-09-21 — `LAB-DEC-129`..`LAB-DEC-132`; **`LAB-OPEN-040` DITUTUP**; `LAB-DEC-098` dikoreksi pada pilihan kolomnya); **putaran 14 selesai** (PRD Hasil Pemeriksaan PK & Mikrobiologi `LAB-EVD-008`, 2026-09-24 — `LAB-DEC-133` menetapkan PRD sebagai bukti untuk direkonsiliasi; `LAB-DEC-134`..`LAB-DEC-145` beserta `LAB-FE-015`/`LAB-FE-016` menutup **keempat belas pertentangan dan keenam butir baru**, nol keputusan terkunci dicabut; 45 koreksi PRD dicatat; `PRD1-CLIN-01` terbuka bagi pihak klinis, `LAB-COORD-015` bagi pemilik keamanan/platform, `PRD1-OPEN-01` tidak memblokir); **closure pass putaran 15 selesai** (closure question capability map revision 5, 2026-09-24 — `LAB-DEC-146`..`LAB-DEC-149` serta `LAB-FE-017` menutup `LAB-CLOSE-013`..`LAB-CLOSE-016` dan `LAB-CONFLICT-012`/`LAB-CONFLICT-013`, nol keputusan terkunci dicabut; `LAB-COORD-016` dibuka); **putaran 16 selesai** (jawaban dr. Bima `LAB-EVD-009`, 2026-09-24 — `LAB-DEC-150` menjawab sebagian `DEC-LAB-011` dan **menggantikan butir 2 `LAB-DEC-022`**; `LAB-DEC-151` menutup `PRD1-CLIN-01`; sisa `DEC-LAB-011` diajukan `LAB-REQ-014`); **putaran 17 selesai** (jawaban tertulis dr. Bima `LAB-EVD-010`, 2026-09-25 — `LAB-DEC-152` menutup sisa `DEC-LAB-011` dan `LAB-OPEN-034`, `LAB-DEC-153` menutup `DEC-LAB-018`; `LAB-OPEN-044` dibuka); **putaran 18 selesai** (keputusan pemilik modul `LAB-EVD-011`, 2026-09-25 — `LAB-DEC-154` menutup `LAB-CONFLICT-014`, `LAB-DEC-155` menjawab sebagian pertanyaan pemakaian sebelum `S6`, `LAB-DEC-156` mengamandemen label BR-88; `LAB-OPEN-045` dibuka); **putaran 19 selesai** (enam penahan gerbang `LAB-RCG-001-r10`, 2026-09-25 — `LAB-DEC-157`..`LAB-DEC-164` menutup `DEC-LAB-023`, `DEC-LAB-024`, `DEC-LAB-026`, `DEC-LAB-027` dan mempersempit `DEC-LAB-022`, `DEC-LAB-025`; `LAB-COORD-018` dibuka; satu pertentangan dengan bukti lapangan diselesaikan ke arah blueprint); **putaran 21 selesai** (keputusan tertulis pemilik modul `LAB-EVD-012`, 2026-10-06 — `LAB-DEC-168`..`LAB-DEC-187` menutup dua belas penahan dan menunda `S16b` ke Phase 2; enam klarifikasi, seluruhnya pilihan yang direkomendasikan; `LAB-SIGN-002` dibuka bagi ratifikasi klinis sebelum go-live); **putaran 22 selesai** (menu dan aksi alur kerja FE v1 pada daftar pasien lab, 2026-10-06 — `LAB-DEC-188`..`LAB-DEC-192` beserta `LAB-FE-030`/`LAB-FE-031`; lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-048`, `LAB-DEC-060`, dan `LAB-DEC-062` diamandemen; nol kontrak backend berubah; `LAB-OPEN-051` dibuka); **putaran 23 selesai** (urutan Terima Sampling dan Konfirmasi mengikuti FE v1, 2026-10-07 — `LAB-DEC-193`..`LAB-DEC-197` beserta BR-138; pencatatan `Q-P22-01`/`02` sebagai `LAB-DEC-198`/`199`; `LAB-FE-032`/`033`; lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-061`, `188`, `189`, `190` diamandemen; `LAB-OPEN-027` dan `LAB-CONFLICT-017` ditutup; `LAB-OPEN-052` dibuka; **menuntut amandemen empat kontrak**); **putaran 24 selesai** (dokter pemeriksa bagi pengonfirmasi dan jawaban detail konfirmasi, 2026-10-07 — dua temuan verifikasi `FE-LAB-50`; `LAB-DEC-200`..`LAB-DEC-203` beserta BR-139; `LAB-FE-034`; `AC-289`..`AC-293`; empat pertanyaan, seluruhnya pilihan yang direkomendasikan; **menuntut amandemen `LAB-API-v1`** dan urutan rilis `MVP-12c`); **putaran 25 selesai** (Beranda Lab mengikuti FE v1, 2026-10-07 — `LAB-DEC-204`..`LAB-DEC-211` beserta BR-140; `LAB-FE-035`; `AC-294`..`AC-301`; sebelas pertanyaan, seluruhnya pilihan yang direkomendasikan; butir *grafik Beranda versi v1* `LAB-DEC-188` diputuskan; **menuntut amandemen `LAB-API-v1`**); **putaran 26 selesai** (alur Lab dari kiosk sampai hasil mengikuti FE v1, 2026-10-08 — mencatat `LAB-EVD-013`; `LAB-DEC-212`..`LAB-DEC-221` beserta BR-141; `LAB-FE-036`; `AC-302`..`AC-313`; batas scope dan tiga pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-191` digantikan; `AC-45` tetap berlaku; **menuntut amandemen `LAB-API-v1`**); **putaran 27 selesai** (lingkup kunci Lunas Proses Pemeriksaan, 2026-10-08 — `LAB-DEC-222`..`LAB-DEC-224`; `AC-314`..`AC-317`; batas scope dan tiga pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-218` diamandemen; `LAB-CONFLICT-018` diselesaikan sisi Laboratorium; `LAB-COORD-020` dibuka; **menuntut amandemen `LAB-API-v1` dan `LAB-VAL-v1`**); **putaran 28 selesai** (CITO dari pemesanan hilang saat wadah direncanakan, 2026-10-09 — `LAB-DEC-225`..`LAB-DEC-228`; `AC-318`..`AC-322`; batas scope dan lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-CONFLICT-019` dibuka dan ditutup; **menuntut amandemen `02-backend-architecture.md` 28.8**); **putaran 29 selesai** (rencana ulang sesudah wadah dibatalkan, temuan T1 `BE-LAB-94`, 2026-10-09 — `LAB-DEC-229`; `AC-323`..`AC-325`; satu pertanyaan, pilihan yang direkomendasikan); **putaran 30 selesai** (katalog Menu Laporan v2 `LAB-EVD-014`, 2026-10-20 — `LAB-DEC-230`..`LAB-DEC-245`; Laporan Pembatalan dan Statistik Pesanan lengkap; `LAB-OPEN-055` dibuka; `LAB-CONFLICT-020`..`024` dibuka dan ditutup; `AC-326`..`AC-335`; `LAB-OPEN-054` dan `LAB-COORD-021` dibuka; batas scope tidak dikonfirmasi eksplisit; berikutnya impact scan); **closure pass putaran 31 selesai** (pertanyaan penutup capability map revision 9 — `LAB-DEC-246`..`LAB-DEC-249`; `LAB-COORD-021` dipersempit; BR-152 butir 8 dan BR-148 butir 5 diamandemen; `AC-336`, `AC-337`); **amendment pass putaran 32 selesai** (reschedule pemeriksaan Laboratorium, 2026-11-25 — `LAB-DEC-251`..`LAB-DEC-269`, BR-157; `AC-338`..`AC-352`; `LAB-COORD-022`/`023` dibuka; batas scope dikonfirmasi; 18 pertanyaan, seluruhnya pilihan yang direkomendasikan; fakta F32-1..F32-12 dibaca pada BE `4d2c0162` / FE `004524f4c`; berikutnya impact scan); **closure pass putaran 33 selesai** (pertanyaan penutup capability map revision 10, Q-P32-01..06, 2026-11-25 — `LAB-DEC-270`..`LAB-DEC-277`; `LAB-DEC-255` superseded; `LAB-COORD-022` ditutup; `LAB-OPEN-056` dibuka; `AC-353`..`AC-356`; berikutnya `/design-business-module`); **amendment pass putaran 34 selesai** (membuka penahan `BE-LAB-41` — pengiriman hasil ke pasien, 2026-11-27 — `LAB-DEC-278`..`LAB-DEC-288`; `LAB-DEC-183` diamandemen; `LAB-CONFLICT-025`..`027` ditutup; `LAB-OPEN-057`, `058` dibuka; `AC-357`..`AC-365`; berikutnya impact scan lalu `/design-business-module`); **closure pass putaran 35 selesai** (pertanyaan penutup capability map revision 11, Q-P34-01..04, 2026-11-27 — `LAB-DEC-289`..`LAB-DEC-292`; `LAB-COORD-015`/`018` diperbarui; `AC-366`..`AC-369`; tanpa blocker desain; berikutnya `/design-business-module`); **closure pass putaran 36 selesai** (menutup `DEC-LAB-035`/`036` dari `LAB-RCG-001-r15`, 2026-11-27 — `LAB-DEC-293`..`LAB-DEC-298`; `LAB-DEC-280` dan `LAB-DEC-180` diamandemen; `LAB-OPEN-057` berganti isi; `AC-370`..`AC-376`; berikutnya `/hospital-domain-architect`) |
+| Pass | `Scope pass` selesai; `Closure pass` selesai (tiga putaran); `Amendment pass` putaran 1 selesai; **putaran 2 selesai** (Penerimaan Sampling/Specimen, 2026-09-14); **putaran 3 selesai** (metode pembayaran, 2026-09-14); **putaran 4 selesai** (pendaftaran lewat kiosk dan pemecahan pesanan per disiplin, 2026-09-15); **putaran 5 selesai sebagian** (Menu Hasil, pencetakan, dan pengiriman hasil ke pasien, 2026-09-16 — sepuluh klarifikasi diadopsi `LAB-DEC-064`..`LAB-DEC-073`; **empat dari tujuh hal yang dibuka ditutup pada hari yang sama**; sisanya `LAB-OPEN-029`, `LAB-OPEN-030`, `LAB-OPEN-032`); **putaran 9 selesai** (halaman Hasil Pemeriksaan Mikrobiologi, 2026-09-21 — enam belas keputusan `LAB-DEC-095`..`LAB-DEC-110`; **enam pertentangan dengan keputusan terkunci diselesaikan seluruhnya ke arah blueprint**; `LAB-OPEN-017` dan `LAB-OPEN-030` ditutup); **putaran 10 selesai** (penutupan closure question impact scan capability map revision 4, 2026-09-21 — `LAB-DEC-111`..`LAB-DEC-113`; `LAB-CONFLICT-010` dan ketiga `LAB-CLOSE-010/011/012` ditutup; `LAB-COORD-014` dibuka dan **tidak memblokir**); **putaran 11 selesai** (bukti cetak tiga disiplin `LAB-EVD-005`, 2026-09-21 — `LAB-DEC-114`..`LAB-DEC-121`; **empat keputusan berumur beberapa jam diperbaiki**; `LAB-OPEN-039` sebagian ditutup; `LAB-OPEN-029` **sengaja tetap terbuka**); **putaran 12 selesai** (cetakan Mikrobiologi varian bakteri `LAB-EVD-006`, 2026-09-21 — `LAB-DEC-122`..`LAB-DEC-128`; **`LAB-DEC-116` yang berumur kurang dari satu jam dikoreksi**; interpretasi `S`/`I`/`R` menjadi terhitung); **putaran 13 selesai** (dataset specimen SNOMED CT `LAB-EVD-007`, 2026-09-21 — `LAB-DEC-129`..`LAB-DEC-132`; **`LAB-OPEN-040` DITUTUP**; `LAB-DEC-098` dikoreksi pada pilihan kolomnya); **putaran 14 selesai** (PRD Hasil Pemeriksaan PK & Mikrobiologi `LAB-EVD-008`, 2026-09-24 — `LAB-DEC-133` menetapkan PRD sebagai bukti untuk direkonsiliasi; `LAB-DEC-134`..`LAB-DEC-145` beserta `LAB-FE-015`/`LAB-FE-016` menutup **keempat belas pertentangan dan keenam butir baru**, nol keputusan terkunci dicabut; 45 koreksi PRD dicatat; `PRD1-CLIN-01` terbuka bagi pihak klinis, `LAB-COORD-015` bagi pemilik keamanan/platform, `PRD1-OPEN-01` tidak memblokir); **closure pass putaran 15 selesai** (closure question capability map revision 5, 2026-09-24 — `LAB-DEC-146`..`LAB-DEC-149` serta `LAB-FE-017` menutup `LAB-CLOSE-013`..`LAB-CLOSE-016` dan `LAB-CONFLICT-012`/`LAB-CONFLICT-013`, nol keputusan terkunci dicabut; `LAB-COORD-016` dibuka); **putaran 16 selesai** (jawaban dr. Bima `LAB-EVD-009`, 2026-09-24 — `LAB-DEC-150` menjawab sebagian `DEC-LAB-011` dan **menggantikan butir 2 `LAB-DEC-022`**; `LAB-DEC-151` menutup `PRD1-CLIN-01`; sisa `DEC-LAB-011` diajukan `LAB-REQ-014`); **putaran 17 selesai** (jawaban tertulis dr. Bima `LAB-EVD-010`, 2026-09-25 — `LAB-DEC-152` menutup sisa `DEC-LAB-011` dan `LAB-OPEN-034`, `LAB-DEC-153` menutup `DEC-LAB-018`; `LAB-OPEN-044` dibuka); **putaran 18 selesai** (keputusan pemilik modul `LAB-EVD-011`, 2026-09-25 — `LAB-DEC-154` menutup `LAB-CONFLICT-014`, `LAB-DEC-155` menjawab sebagian pertanyaan pemakaian sebelum `S6`, `LAB-DEC-156` mengamandemen label BR-88; `LAB-OPEN-045` dibuka); **putaran 19 selesai** (enam penahan gerbang `LAB-RCG-001-r10`, 2026-09-25 — `LAB-DEC-157`..`LAB-DEC-164` menutup `DEC-LAB-023`, `DEC-LAB-024`, `DEC-LAB-026`, `DEC-LAB-027` dan mempersempit `DEC-LAB-022`, `DEC-LAB-025`; `LAB-COORD-018` dibuka; satu pertentangan dengan bukti lapangan diselesaikan ke arah blueprint); **putaran 21 selesai** (keputusan tertulis pemilik modul `LAB-EVD-012`, 2026-10-06 — `LAB-DEC-168`..`LAB-DEC-187` menutup dua belas penahan dan menunda `S16b` ke Phase 2; enam klarifikasi, seluruhnya pilihan yang direkomendasikan; `LAB-SIGN-002` dibuka bagi ratifikasi klinis sebelum go-live); **putaran 22 selesai** (menu dan aksi alur kerja FE v1 pada daftar pasien lab, 2026-10-06 — `LAB-DEC-188`..`LAB-DEC-192` beserta `LAB-FE-030`/`LAB-FE-031`; lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-048`, `LAB-DEC-060`, dan `LAB-DEC-062` diamandemen; nol kontrak backend berubah; `LAB-OPEN-051` dibuka); **putaran 23 selesai** (urutan Terima Sampling dan Konfirmasi mengikuti FE v1, 2026-10-07 — `LAB-DEC-193`..`LAB-DEC-197` beserta BR-138; pencatatan `Q-P22-01`/`02` sebagai `LAB-DEC-198`/`199`; `LAB-FE-032`/`033`; lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-061`, `188`, `189`, `190` diamandemen; `LAB-OPEN-027` dan `LAB-CONFLICT-017` ditutup; `LAB-OPEN-052` dibuka; **menuntut amandemen empat kontrak**); **putaran 24 selesai** (dokter pemeriksa bagi pengonfirmasi dan jawaban detail konfirmasi, 2026-10-07 — dua temuan verifikasi `FE-LAB-50`; `LAB-DEC-200`..`LAB-DEC-203` beserta BR-139; `LAB-FE-034`; `AC-289`..`AC-293`; empat pertanyaan, seluruhnya pilihan yang direkomendasikan; **menuntut amandemen `LAB-API-v1`** dan urutan rilis `MVP-12c`); **putaran 25 selesai** (Beranda Lab mengikuti FE v1, 2026-10-07 — `LAB-DEC-204`..`LAB-DEC-211` beserta BR-140; `LAB-FE-035`; `AC-294`..`AC-301`; sebelas pertanyaan, seluruhnya pilihan yang direkomendasikan; butir *grafik Beranda versi v1* `LAB-DEC-188` diputuskan; **menuntut amandemen `LAB-API-v1`**); **putaran 26 selesai** (alur Lab dari kiosk sampai hasil mengikuti FE v1, 2026-10-08 — mencatat `LAB-EVD-013`; `LAB-DEC-212`..`LAB-DEC-221` beserta BR-141; `LAB-FE-036`; `AC-302`..`AC-313`; batas scope dan tiga pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-191` digantikan; `AC-45` tetap berlaku; **menuntut amandemen `LAB-API-v1`**); **putaran 27 selesai** (lingkup kunci Lunas Proses Pemeriksaan, 2026-10-08 — `LAB-DEC-222`..`LAB-DEC-224`; `AC-314`..`AC-317`; batas scope dan tiga pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-DEC-218` diamandemen; `LAB-CONFLICT-018` diselesaikan sisi Laboratorium; `LAB-COORD-020` dibuka; **menuntut amandemen `LAB-API-v1` dan `LAB-VAL-v1`**); **putaran 28 selesai** (CITO dari pemesanan hilang saat wadah direncanakan, 2026-10-09 — `LAB-DEC-225`..`LAB-DEC-228`; `AC-318`..`AC-322`; batas scope dan lima pertanyaan, seluruhnya pilihan yang direkomendasikan; `LAB-CONFLICT-019` dibuka dan ditutup; **menuntut amandemen `02-backend-architecture.md` 28.8**); **putaran 29 selesai** (rencana ulang sesudah wadah dibatalkan, temuan T1 `BE-LAB-94`, 2026-10-09 — `LAB-DEC-229`; `AC-323`..`AC-325`; satu pertanyaan, pilihan yang direkomendasikan); **putaran 30 selesai** (katalog Menu Laporan v2 `LAB-EVD-014`, 2026-10-20 — `LAB-DEC-230`..`LAB-DEC-245`; Laporan Pembatalan dan Statistik Pesanan lengkap; `LAB-OPEN-055` dibuka; `LAB-CONFLICT-020`..`024` dibuka dan ditutup; `AC-326`..`AC-335`; `LAB-OPEN-054` dan `LAB-COORD-021` dibuka; batas scope tidak dikonfirmasi eksplisit; berikutnya impact scan); **closure pass putaran 31 selesai** (pertanyaan penutup capability map revision 9 — `LAB-DEC-246`..`LAB-DEC-249`; `LAB-COORD-021` dipersempit; BR-152 butir 8 dan BR-148 butir 5 diamandemen; `AC-336`, `AC-337`); **amendment pass putaran 32 selesai** (reschedule pemeriksaan Laboratorium, 2026-11-25 — `LAB-DEC-251`..`LAB-DEC-269`, BR-157; `AC-338`..`AC-352`; `LAB-COORD-022`/`023` dibuka; batas scope dikonfirmasi; 18 pertanyaan, seluruhnya pilihan yang direkomendasikan; fakta F32-1..F32-12 dibaca pada BE `4d2c0162` / FE `004524f4c`; berikutnya impact scan); **closure pass putaran 33 selesai** (pertanyaan penutup capability map revision 10, Q-P32-01..06, 2026-11-25 — `LAB-DEC-270`..`LAB-DEC-277`; `LAB-DEC-255` superseded; `LAB-COORD-022` ditutup; `LAB-OPEN-056` dibuka; `AC-353`..`AC-356`; berikutnya `/design-business-module`); **amendment pass putaran 34 selesai** (membuka penahan `BE-LAB-41` — pengiriman hasil ke pasien, 2026-11-27 — `LAB-DEC-278`..`LAB-DEC-288`; `LAB-DEC-183` diamandemen; `LAB-CONFLICT-025`..`027` ditutup; `LAB-OPEN-057`, `058` dibuka; `AC-357`..`AC-365`; berikutnya impact scan lalu `/design-business-module`); **closure pass putaran 35 selesai** (pertanyaan penutup capability map revision 11, Q-P34-01..04, 2026-11-27 — `LAB-DEC-289`..`LAB-DEC-292`; `LAB-COORD-015`/`018` diperbarui; `AC-366`..`AC-369`; tanpa blocker desain; berikutnya `/design-business-module`); **closure pass putaran 36 selesai** (menutup `DEC-LAB-035`/`036` dari `LAB-RCG-001-r15`, 2026-11-27 — `LAB-DEC-293`..`LAB-DEC-298`; `LAB-DEC-280` dan `LAB-DEC-180` diamandemen; `LAB-OPEN-057` berganti isi; `AC-370`..`AC-376`; berikutnya `/hospital-domain-architect`); **amendment pass putaran 37 selesai** (pendaftaran pasien baru dari Penerimaan Sampling/Specimen, 2026-12-08 — `LAB-DEC-299`..`LAB-DEC-306`; `BR-28` butir 1 diamandemen; `LAB-CONFLICT-028` ditutup; `LAB-COORD-024` dibuka; `AC-377`..`AC-383`; delapan pertanyaan, seluruhnya pilihan yang direkomendasikan; berikutnya impact scan); **closure pass putaran 38 selesai** (pertanyaan penutup capability map revision 12, 2026-12-08 — `LAB-DEC-307`..`LAB-DEC-309`; `LAB-DEC-305` diamandemen, `LAB-DEC-304` diperjelas; `LAB-COORD-024` diperluas menjadi dua butir dan menahan rilis jalan pintas; `AC-384`..`AC-386`; tanpa blocker desain; berikutnya `/design-business-module`); **closure pass putaran 39 selesai** (membuka penahan go-live langkah rilis `MVP-9d`/`MVP-10c`, prasyarat Patologi Anatomi, 2026-12-08 — `LAB-DEC-310`..`LAB-DEC-317`; `BR-159`; `DEC-LAB-017` dan `LAB-OPEN-045` dijawab bersyarat konfirmasi klinis; `LAB-OPEN-044`/`UNK-P14-03` tidak lagi menahan go-live; `LAB-COORD-016` diajukan lewat `LAB-REQ-027`; `LAB-REQ-028` dicatat; `AC-387`..`AC-391`; tanpa blocker desain; naskah kedua permintaan ditulis, belum dikirim) |
 | Product/domain owner | **Yoga Aji Pratama** (`yogaaji452@gmail.com`), ditetapkan 2026-09-01 |
 | Backend SHA | Dipindai pada `466a7127` (298 commit sejak `c87d9c0`). **`HEAD` bergeser ke `9067fa73` pada 2026-09-14 saat sesi berjalan** — diperiksa: source Laboratorium dan seluruh berkas yang menjadi dasar temuan **tidak berubah**, sehingga scan tetap sahih. **Putaran 4 dipindai pada `9067fa73`; `HEAD` kembali bergeser ke `e2152709` pada 2026-09-15 saat sesi berjalan** karena pekerjaan `BE-LAB-20`..`BE-LAB-25` di-commit (`7cd82c26`) lalu di-merge dari `origin/QuilvianIntegrationBackend` — diperiksa: merge itu **tidak menyentuh satu pun berkas Laboratorium** di luar commit tersebut, dan seluruh perubahan `BE-LAB-21`, `BE-LAB-22`, serta `BE-LAB-25` terverifikasi utuh sesudahnya |
 | Frontend SHA | `9cd4cd03f`, dipindai 2026-09-14 (155 commit sejak `688daff90`). **Putaran 14 dibaca pada BE `ddeb5ed8` (branch `yoga`) + FE `72607a087`, 2026-09-24** |
 | Tanggal sesi | 2026-09-01; dilanjutkan 2026-09-14, 2026-09-15, dan seterusnya; putaran 14 dibuka 2026-09-24 |
-| Capability map | **Revision 9** — impact scan 2026-10-20 pada BE `4d3e4f98` / FE `7fb1e1d3e`, **segar**, dipakai closure pass putaran 31. *Sebelumnya:* `01-existing-capability-map.md` **revision 5**, impact scan pada BE `ddeb5ed8` + FE `72607a087`, 2026-09-24 — **segar**, dipakai closure pass putaran 15. *(Sebelumnya revision 4 pada BE `981e002c`, 2026-09-21; semula revision 3 pada BE `466a7127` + FE `9cd4cd03f`, 2026-09-14, yang menutup `LAB-OPEN-022` dan membuka `CONF-02`.)* |
+| Capability map | **Revision 12** — impact scan 2026-12-08 pada BE `1a112875` / FE `583d7e3a1`, **segar**, dipakai closure pass putaran 38. *Sebelumnya:* **Revision 9** — impact scan 2026-10-20 pada BE `4d3e4f98` / FE `7fb1e1d3e`, **segar**, dipakai closure pass putaran 31. *Sebelumnya:* `01-existing-capability-map.md` **revision 5**, impact scan pada BE `ddeb5ed8` + FE `72607a087`, 2026-09-24 — **segar**, dipakai closure pass putaran 15. *(Sebelumnya revision 4 pada BE `981e002c`, 2026-09-21; semula revision 3 pada BE `466a7127` + FE `9cd4cd03f`, 2026-09-14, yang menutup `LAB-OPEN-022` dan membuka `CONF-02`.)* |
 
 > **Catatan penting soal cara membaca dokumen ini.**
 > Dokumen ini adalah catatan wawancara, bukan desain dan bukan izin menulis kode.
@@ -1126,6 +1126,11 @@ Bagaimana tepatnya Laboratorium membuat kunjungan tanpa mengambil alih kepemilik
 ### BR-28 — Laboratorium meminta Registrasi membuat kunjungan (`LAB-DEC-032`)
 
 **Menutup `LAB-OPEN-015`.** Melengkapi BR-24, tidak menggantikannya.
+
+> **Butir 1 diamandemen 2026-12-08 oleh `LAB-DEC-300` (amendment pass putaran 37, `BR-158`).** Butir 1 tetap berlaku
+> untuk pendaftaran kunjungan dan pesanan. Pengecualian sempit: pasien yang **belum terdaftar sama sekali** di rumah sakit
+> boleh dibuat dulu di halaman Tambah Pasien milik Manajemen Pasien, lalu petugas kembali otomatis ke Penerimaan. Butir
+> 2–5 dan `AC-45` tidak berubah: Laboratorium tetap tidak menulis ke tabel pasien maupun kunjungan.
 
 **Bukti yang menentukan.** Modul Registrasi **sudah memiliki** seluruh yang dibutuhkan pada
 `c87d9c0`:
@@ -7044,6 +7049,358 @@ bila **ketiga** syarat ini terpenuhi:
 > `LAB-OPEN-048`. `AC-357` diperbarui, `AC-370`..`AC-376` ditambah. Tidak ada blocker desain tersisa bagi `S17-1`;
 > langkah berikutnya `/hospital-domain-architect`.
 
+## Amendment Pass Putaran 37 — Pendaftaran pasien baru dari menu Penerimaan Sampling/Specimen (2026-12-08)
+
+**Sumber:** permintaan pemilik modul 2026-12-08, sesudah audit fitur Lab yang tampil tetapi belum tersambung. Petugas
+yang mencari pasien di menu *Penerimaan Sampling/Specimen* dan tidak menemukannya saat ini hanya membaca peringatan
+*"Data pasien tidak ditemukan — Pasien baru belum dapat didaftarkan dari form ini. Daftarkan pasien lebih dulu di
+Manajemen Pasien, lalu cari kembali di sini."* Tidak ada tombol. Petugas harus mencari menu Manajemen Pasien di sidebar,
+mengetik ulang identitas pasien, lalu kembali dan mencari lagi. Pemilik modul meminta alur yang lebih lancar **tanpa**
+memindahkan wewenang menyimpan pasien ke Laboratorium.
+
+Dibaca pada backend `1a112875` (branch `yoga`) dan frontend `583d7e3a1` (branch `YogaV2`); izin dibaca baca-saja dari
+database devYoga (`QuilvianNewDevYoga`). Bukti layar: tangkapan Playwright 2026-12-08 atas pencarian nama
+*ZZZ PASIEN TIDAK TERDAFTAR* (backend lokal, superadmin, nol tulis).
+
+**Capability map berpotensi basi.** Revision 11 dipindai pada BE `cce1dbf5` / FE `11b3aaece`; `HEAD` kini `1a112875` /
+`583d7e3a1`. Fakta putaran ini dibaca langsung dari source. Impact scan `/trace-existing-capabilities` dianjurkan
+sebelum desain.
+
+### Batas scope putaran ini (dikonfirmasi pemilik modul 2026-12-08 — `LAB-DEC-299`)
+
+| Di dalam scope | Di luar scope — untuk pemilik lain |
+|---|---|
+| Jalan pintas dari peringatan *Data pasien tidak ditemukan* ke halaman Tambah Pasien | Isi, validasi, dan pencegahan pasien ganda pada formulir Tambah Pasien — Manajemen Pasien |
+| Data apa yang ikut dibawa dari filter Penerimaan sebagai isian awal | Perubahan agar alamat kembali membawa ID pasien baru — Manajemen Pasien; di sini hanya titik sentuhnya (`LAB-COORD-024`) |
+| Kembali ke Penerimaan dan pemilihan otomatis pasien yang baru dibuat | Pemberian izin pada jabatan lewat layar Role Access — admin sistem; di sini hanya sikap Laboratorium |
+| Jalur batal, gagal simpan, isian awal kedaluwarsa, dan isian Penerimaan yang sudah diketik | Formulir pasien di modal atau laci tanpa meninggalkan halaman — tahap 2, tidak dibahas sekarang |
+| Siapa yang melihat atau memakai tombol, dan bunyi peringatannya | Jalur kiosk — pasien kiosk selalu sudah terdaftar |
+
+### Fakta dari source (bukti, bukan keputusan)
+
+| ID | Fakta | Bukti |
+|---|---|---|
+| F37-1 | Pencarian tanpa hasil hanya memunculkan peringatan; **nol tombol** menuju pendaftaran pasien | `lab-specimen-reception-view.jsx` baris 372–377 |
+| F37-2 | **Pola isian awal sudah ada** (`FE-MCU-009`, check-in MCU): halaman Tambah Pasien menerima `?prefill=<token>`. Isinya disimpan di `sessionStorage` tab yang sama — **bukan di alamat halaman** — dibaca sekali lalu dihapus, kedaluwarsa 30 menit. Ruas yang boleh dibawa hanya nama, tanggal lahir, jenis identitas, nomor identitas, dan nomor HP. Alamat kembali hanya boleh path internal | `patient-prefill-utils.js` |
+| F37-3 | Sesudah **Simpan**, Tambah Pasien kembali ke alamat kembali **tanpa membawa ID pasien baru**; sesudah **Batal**, juga kembali ke alamat yang sama | `use-master-data-patient-editor.jsx` baris 127–128 dan 156 |
+| F37-4 | Menyimpan pasien dijaga izin `Patient : Create`. Di devYoga izin itu **hanya dipegang Medis / Dokter Umum** (2 akun). **Analis Laboratorium** (2 akun) memegang `LabPatientRegistration : Create` tetapi **tidak** memegang `Patient : Create` — tombol yang dibuka analis hari ini akan berakhir dengan penolakan `403` | `PatientController.cs` baris 824 dan 852; kueri baca-saja `SysAccessPolicy` 2026-12-08 |
+| F37-5 | Form Penerimaan **tidak menyimpan draf**; pemeriksaan, specimen, dan data rujukan yang sudah diketik hilang bila petugas berpindah halaman | `use-lab-specimen-reception.jsx`, nol `sessionStorage`/`localStorage` |
+| F37-6 | Pencarian dengan No. RM atau NIK **langsung memilih** pasien yang cocok; nama, tanggal lahir, dan jenis kelamin hanya menyaring | Catatan layar Penerimaan; `use-lab-reception-patient-lookup.jsx` |
+| F37-7 | Bagian *Data Pasien* adalah kartu pertama di layar Penerimaan, di atas *Data Pemeriksaan*, *Pemeriksaan Lab*, dan *Informasi Specimen* | Tangkapan layar 2026-12-08 |
+
+### Pertentangan yang ditemukan dan penyelesaiannya
+
+| ID | Pertentangan | Penyelesaian |
+|---|---|---|
+| `LAB-CONFLICT-028` | `BR-28` butir 1 (`LAB-DEC-032`, approved 2026-09-01): *"Petugas lab tidak berpindah aplikasi untuk menerima pasien datang langsung atau pasien rujukan luar."* Alur putaran ini membawa petugas **sementara** ke halaman Tambah Pasien milik Manajemen Pasien | ✅ `LAB-DEC-300` — `BR-28` butir 1 **diamandemen** dengan pengecualian sempit; butir 2–5 dan `AC-45` tidak berubah |
+
+### Pertanyaan dan jawaban
+
+| No. | Pertanyaan | Jawaban pemilik modul | Keputusan |
+|---|---|---|---|
+| Q1 | Batas scope putaran ini | **Setuju** (direkomendasikan) | `LAB-DEC-299` |
+| Q2 | `LAB-CONFLICT-028` — `BR-28` butir 1 melarang berpindah aplikasi | **Amandemen `BR-28`**: butir 1 tetap untuk kunjungan dan pesanan; pasien yang belum terdaftar sama sekali boleh dibuat dulu di Tambah Pasien lalu kembali otomatis (direkomendasikan) | `LAB-DEC-300` |
+| Q3 | Sikap tombol terhadap pengguna tanpa izin `Patient : Create` (hari ini termasuk Analis Laboratorium, `F37-4`) | **Tampil, nonaktif beralasan** (direkomendasikan) | `LAB-DEC-301` |
+| Q4 | Isian Penerimaan yang sudah diketik hilang saat pindah halaman (`F37-5`) | **Konfirmasi sebelum pindah** (direkomendasikan) | `LAB-DEC-302` |
+| Q5 | Isian awal yang dibawa dari filter pencarian | **Nama, NIK (jenis identitas KTP bila 16 digit), tanggal lahir**; jenis kelamin dan No. RM tidak dibawa (direkomendasikan) | `LAB-DEC-303` |
+| Q6 | Cara memilih pasien baru sesudah kembali ke Penerimaan (`F37-3`) | **Pakai ID pasien baru yang dikembalikan Manajemen Pasien**; tanpa ID → *Pasien belum dipilih — cari kembali* (direkomendasikan) | `LAB-DEC-304` |
+| Q7 | Persetujuan perubahan Tambah Pasien (alamat kembali membawa ID pasien baru) dan urutan rilis | **Ajukan `LAB-COORD-024` ke pemegang Manajemen Pasien + rilis bertahap**: tombol, isian awal, konfirmasi, dan kembali dibangun lebih dulu; pemilihan otomatis menyusul sesudah disetujui (direkomendasikan) | `LAB-DEC-305` |
+| Q8 | Bunyi peringatan dan tombol: apa yang dikunci, apa yang `DEV_DISCRETION` | **Kunci isi, bentuk bebas** (direkomendasikan) | `LAB-DEC-306`, `LAB-FE-037` |
+
+### BR-158 — Jalan pintas pendaftaran pasien baru dari Penerimaan (`LAB-DEC-300`..`LAB-DEC-306`)
+
+**Mengamandemen `BR-28` butir 1** (`LAB-DEC-300`). Butir 2–5 `BR-28` dan `AC-45` **tidak berubah**: Laboratorium tetap
+tidak menulis satu baris pun ke tabel pasien maupun kunjungan.
+
+**Tujuan.** Pasien rujukan luar atau datang langsung yang belum pernah terdaftar di rumah sakit dapat diterima di
+Laboratorium tanpa petugas mencari menu lain, mengetik ulang identitas, lalu mencari ulang pasiennya.
+
+**Pelaku.**
+
+| Pelaku | Peran |
+|---|---|
+| Petugas penerimaan Lab **pemegang `Patient : Create`** | Menekan *Daftarkan Pasien Baru*, melengkapi dan menyimpan data pasien di halaman Tambah Pasien |
+| Petugas penerimaan Lab **tanpa `Patient : Create`** (hari ini: Analis Laboratorium, `F37-4`) | Melihat tombol nonaktif beralasan; meminta petugas pendaftaran mendaftarkan pasien |
+| Modul Manajemen Pasien | Pemilik formulir Tambah Pasien, aturan isiannya, pencegahan pasien ganda, dan penyimpanannya |
+| Admin Role Access | Memberikan atau mencabut `Patient : Create` per departemen-posisi — **di luar** putaran ini |
+
+**Pemicu.** Pencarian pasien di menu *Penerimaan Sampling/Specimen* (jalur non-kiosk) tidak menemukan satu pasien pun.
+
+**Prasyarat.** Petugas sudah mengetik sedikitnya satu kriteria pencarian; pencarian sudah dijalankan dan hasilnya kosong.
+
+**Langkah utama.**
+
+1. Petugas mencari pasien dengan nama *Rina Kartika*, NIK `3174055203900002`, tanggal lahir 12-03-1990. Hasilnya kosong.
+2. Layar menampilkan peringatan *"Data pasien tidak ditemukan. Pasien baru didaftarkan di Manajemen Pasien; nama, NIK,
+   dan tanggal lahir yang sudah Anda ketik ikut terbawa, dan Anda kembali ke sini sesudah menyimpan."* beserta tombol
+   **Daftarkan Pasien Baru** (`LAB-DEC-306`).
+3. Petugas pemegang `Patient : Create` menekan tombol. Bila di layar sudah ada isian selain filter pencarian —
+   pemeriksaan, specimen, data rujukan, diagnosa awal, atau keterangan — muncul konfirmasi *"Isian pemeriksaan/specimen
+   yang sudah diketik akan hilang. Lanjutkan?"* (`LAB-DEC-302`). Bila tidak ada, langsung lanjut.
+4. Halaman Tambah Pasien milik Manajemen Pasien terbuka dengan isian awal: nama *Rina Kartika*, jenis identitas *KTP*,
+   NIK `3174055203900002`, tanggal lahir 12-03-1990 (`LAB-DEC-303`). Isian dibawa lewat pola `FE-MCU-009`: alamat
+   halaman hanya memuat token acak; data pribadinya tidak pernah masuk alamat halaman.
+5. Petugas melengkapi ruas lain (jenis kelamin, alamat, nomor HP, dan seterusnya) lalu menekan **Simpan**. Manajemen
+   Pasien menjalankan aturannya sendiri, termasuk penolakan pasien ganda.
+6. Petugas kembali otomatis ke *Penerimaan Sampling/Specimen*:
+   - **Sesudah `LAB-COORD-024` disetujui dan dibangun:** Manajemen Pasien menyertakan ID pasien yang baru dibuat;
+     Penerimaan langsung memilih pasien itu dan ruas identitasnya terisi baca-saja, termasuk No. RM baru (`LAB-DEC-304`).
+   - **Sebelum itu (rilis bertahap, `LAB-DEC-305`):** Penerimaan menampilkan *"Pasien belum dipilih — cari kembali"*;
+     petugas mencari dengan NIK `3174055203900002` dan pasien langsung terpilih (`F37-6`).
+7. Petugas melanjutkan penerimaan seperti biasa: memilih pemeriksaan, mencatat specimen, lalu Simpan — Laboratorium
+   meminta Registrasi membentuk kunjungan (`BR-28` butir 2–5).
+
+**Aturan bisnis.**
+
+1. Tombol hanya ada pada jalur non-kiosk dan hanya sesudah pencarian tanpa hasil.
+2. Tombol **aktif** hanya bagi pemegang `Patient : Create`; selain itu **tampil nonaktif** dengan keterangan *"Anda belum
+   berhak mendaftarkan pasien baru — minta petugas pendaftaran"* (`LAB-DEC-301`). Laboratorium tidak memberi atau
+   meminta izin itu secara otomatis.
+3. Isian awal hanya nama, NIK (jenis identitas *KTP* bila tepat 16 digit), dan tanggal lahir. Jenis kelamin dan No. RM
+   **tidak** dibawa. Pola isian awal milik Manajemen Pasien tidak diubah (`LAB-DEC-303`).
+4. Pemilihan otomatis **hanya** berdasarkan ID pasien yang dikembalikan Manajemen Pasien — tidak menebak dari nama atau
+   NIK (`LAB-DEC-304`). *Tafsir penulis, mengikuti sikap tutup-aman `LAB-DEC-304`:* ID yang tidak sah, tidak
+   ditemukan, atau milik pasien nonaktif diperlakukan sama dengan **tanpa ID** — tidak memilih apa pun dan menampilkan
+   *"Pasien belum dipilih — cari kembali"*.
+5. Laboratorium **tidak** menampilkan formulir pasien sendiri dan **tidak** memanggil endpoint tulis pasien (`AC-45`).
+
+> **Diperjelas closure pass putaran 38 (2026-12-08).** Aturan 2: syarat aktif tetap, tetapi jalan pintas baru dirilis
+> sesudah Tambah Pasien memeriksa `Patient : Create` (`LAB-DEC-307`). Aturan 4 dan langkah 6: ID pasien baru dibawa
+> bersama No. RM; Penerimaan mencari No. RM itu lalu memilih hanya bila ID-nya sama (`LAB-DEC-308`).
+
+**Perubahan status.** Tidak ada status baru pada pesanan, specimen, maupun kunjungan. Satu-satunya data baru — baris
+pasien — dibuat oleh Manajemen Pasien.
+
+**Jalur tidak normal.**
+
+| Keadaan | Yang terjadi |
+|---|---|
+| Pengguna tanpa `Patient : Create` | Tombol tampil nonaktif beralasan; tidak ada perpindahan halaman, nol panggilan tulis |
+| Petugas menekan Batal pada konfirmasi | Tetap di Penerimaan; seluruh isian utuh |
+| Petugas menekan **Batal** di Tambah Pasien | Kembali ke Penerimaan (`F37-3`) tanpa pasien terpilih, pesan *"Pasien belum dipilih — cari kembali"*; nol pasien tersimpan |
+| Simpan ditolak Manajemen Pasien (isian kurang, NIK sudah dipakai pasien lain, hak akses dicabut) | Petugas tetap di Tambah Pasien dengan pesan dari Manajemen Pasien. Bila NIK sudah dipakai, petugas kembali ke Penerimaan dan mencari pasien itu dengan NIK |
+| Isian awal kedaluwarsa (lebih dari 30 menit) atau token tidak sah | Tambah Pasien terbuka **kosong** dan alamat kembali ikut hilang (`F37-2`); sesudah Simpan, petugas berakhir di detail pasien dan kembali ke Penerimaan lewat menu. Tidak ada data yang rusak |
+| Pasien ternyata sudah terdaftar dengan ejaan nama lain | Pencegahan pasien ganda milik Manajemen Pasien; dianjurkan petugas mencari dengan NIK atau No. RM lebih dulu |
+| Halaman Penerimaan dibuka di tab lain | Isian awal tidak terbawa (`sessionStorage` per tab) — petugas mengetik di Tambah Pasien |
+
+**Hasil akhir.** Pasien baru tercatat di data induk pasien oleh Manajemen Pasien. Penerimaan memakai pasien itu untuk
+membentuk kunjungan dan pesanan lewat jalur yang sudah ada. Tidak ada data milik Laboratorium yang berubah karena alur
+ini.
+
+> **Hasil putaran:** `LAB-DEC-299`..`LAB-DEC-306`, seluruhnya pilihan yang direkomendasikan. **`BR-28` butir 1
+> diamandemen** oleh `LAB-DEC-300` (pengecualian sempit untuk pasien yang belum terdaftar); `LAB-DEC-032` butir lain dan
+> `AC-45` tetap. `LAB-CONFLICT-028` ditutup. `LAB-FE-037` dicatat. `LAB-COORD-024` dibuka bagi pemegang Manajemen Pasien
+> dan **hanya** menahan pemilihan otomatis (`LATER SLICE`); bagian lain tidak terblokir. Pemberian `Patient : Create`
+> kepada jabatan penerimaan Lab tetap keputusan terpisah admin/rumah sakit dan **tidak** memblokir pembangunan.
+> `AC-377`..`AC-383` ditambah. **Nol kontrak backend Laboratorium berubah**; yang perlu diamandemen adalah
+> `03-frontend-architecture.md` (layar Penerimaan). Langkah berikutnya: impact scan `/trace-existing-capabilities`,
+> lalu `/design-business-module` untuk amandemen arsitektur frontend.
+
+## Closure Pass Putaran 38 — Pertanyaan penutup capability map revision 12 (2026-12-08)
+
+**Sumber:** [`01-existing-capability-map.md`](01-existing-capability-map.md) revision 12, yaitu impact scan atas putaran 37
+pada BE `1a112875` / FE `583d7e3a1`. Kedua SHA masih sama saat pass ini dibuka. Batas scope **sama dengan
+`LAB-DEC-299`**. Modul Manajemen Pasien hanya disinggung sebatas titik sentuhnya; aturan internalnya tidak dibahas.
+
+**Fakta yang dibawa dari impact scan dan pemeriksaan tambahan.**
+
+| ID | Fakta | Bukti |
+|---|---|---|
+| `F38-1` | Halaman Tambah Pasien menyimpan lewat `POST /v1/health-services/patient-management/master-data/patients`. Jalur itu dijaga kebijakan `KioskRead`: hanya peran SuperAdmin, Administrator, Kiosk, atau pemegang klaim kiosk yang lolos. Izin `Patient : Create` **tidak** diperiksa di jalur itu | `CAP-P37-03` |
+| `F38-2` | Jalur `POST /v1/health-services/patient-management/master-data/patients/admin` dijaga `Patient : Create` dan sudah dipakai pendaftaran IGD serta Rawat Inap | `CAP-P37-03` |
+| `F38-3` | Pemeriksa `Patient : Create` meloloskan SuperAdmin tanpa melihat kebijakan jabatan, kecuali penegakan kebijakan klinis bagi SuperAdmin dinyalakan. Peran Administrator **tidak** mendapat pengecualian: Administrator harus memegang `Patient : Create` lewat kebijakan jabatannya | `Services/Security/AccessPermissionService.cs#HasAccessAsync`@1a112875 |
+| `F38-4` | Penerimaan sudah dapat memilih pasien otomatis dari alamat halaman, tetapi hanya bila No. RM ikut dikirim. Layar mencari No. RM itu sekali, lalu memilih baris yang ID-nya cocok. Bila pencarian galat, galat diabaikan tanpa pesan | `CAP-P37-07` |
+| `F38-5` | Alur kiosk hari ini sudah membawa nama pasien dan No. RM di alamat halaman Penerimaan | `use-lab-specimen-reception.jsx:99-110`@583d7e3a1 |
+
+| Urutan | Pertanyaan | Jawaban pemilik modul | Keputusan |
+|---|---|---|---|
+| Q1 | `Q-P37-01` / `CAP-P37-03` — Tambah Pasien tidak memeriksa `Patient : Create`, sehingga tombol aktif `LAB-DEC-301` berakhir `403` bagi petugas non-admin | **Ajukan + tahan rilis** (direkomendasikan) | `LAB-DEC-307` |
+| Q2 | `Q-P37-02` — data yang dibawa alamat kembali dari Tambah Pasien ke Penerimaan | **ID + No. RM di alamat** (direkomendasikan) | `LAB-DEC-308` |
+| Q3 | `UNK-P37-01` — kapan penolakan `403` dibuktikan dengan akun nyata | **Jadikan syarat rilis** (direkomendasikan) | `LAB-DEC-309` |
+
+### Isi `LAB-COORD-024` sesudah putaran ini
+
+Laboratorium mengirim **satu** permintaan ke pemegang Manajemen Pasien, berisi dua butir:
+
+| Butir | Permintaan | Alasan | Yang ditahan bila belum terpasang |
+|---|---|---|---|
+| 1 | Bagi pengguna staf, halaman Tambah Pasien menyimpan lewat jalur yang memeriksa `Patient : Create` (jalur yang sudah dipakai IGD dan Rawat Inap, `F38-2`), bukan jalur kiosk | Tanpa butir ini, pemegang izin non-admin ditolak `403` saat Simpan (`F38-1`) | **Rilis jalan pintas** — tombol dan teks `LAB-DEC-306` (`LAB-DEC-307`) |
+| 2 | Sesudah Simpan, alamat kembali membawa `patientId` dan `medicalRecordNumber` pasien yang baru dibuat, **tanpa** nama, NIK, atau tanggal lahir. Bila halaman dibuka tanpa `returnTo`, perilakunya tidak berubah | Cocok dengan pilih-otomatis Penerimaan yang sudah ada (`F38-4`) | Hanya pemilihan otomatis (`LAB-DEC-305`, `LAB-DEC-308`) |
+
+**Catatan untuk pemegang Manajemen Pasien.** Ini titik sentuh yang perlu diketahui, bukan keputusan Laboratorium:
+
+- Pengguna berperan Administrator yang hari ini dapat menyimpan lewat jalur kiosk akan membutuhkan `Patient : Create`
+  pada jabatannya sesudah butir 1 (`F38-3`).
+- Check-in MCU (`FE-MCU-009`) memakai halaman Tambah Pasien yang sama, sehingga ikut berpindah jalur. Hari ini petugas
+  check-in non-admin pun ditolak `403`; butir 1 justru membuka jalan itu bagi pemegang izin.
+
+**Contoh alur sesudah kedua butir terpasang.**
+
+1. Gilang (Analis Laboratorium) sudah diberi `Patient : Create` oleh admin Role Access. Ia mencari *Rina Kartika* di
+   Penerimaan dan tidak menemukannya. Tombol *Daftarkan Pasien Baru* tampil aktif.
+2. Tambah Pasien terbuka dengan isian awal (`LAB-DEC-303`). Gilang melengkapi ruas lain lalu menekan Simpan. Jalur
+   simpan memeriksa `Patient : Create` milik jabatan Gilang, lalu pasien tersimpan dan No. RM baru terbit.
+3. Penerimaan terbuka kembali. Alamatnya hanya membawa `patientId` dan `medicalRecordNumber`; nama dan NIK tidak ikut.
+4. Penerimaan mencari No. RM itu dan menemukan satu pasien yang ID-nya sama. Rina langsung terpilih dengan ruas
+   identitas baca-saja.
+
+**Jalur tidak normal tambahan.**
+
+| Keadaan | Yang terjadi |
+|---|---|
+| Butir 1 belum terpasang | Jalan pintas belum dirilis: Penerimaan tetap menampilkan peringatan lama tanpa tombol. *Tafsir penulis atas "tahan rilis":* teks baru `LAB-DEC-306` menjanjikan pendaftaran dari sini, sehingga teks itu ikut ditahan |
+| Butir 1 sudah terpasang, butir 2 belum | Jalan pintas dirilis; sesudah Simpan tampil *Pasien belum dipilih — cari kembali* (rilis bertahap `LAB-DEC-305`) |
+| Pencarian No. RM gagal (jaringan putus atau galat server) | Tidak ada pasien terpilih; tampil *Pasien belum dipilih — cari kembali*. Hari ini galat itu diabaikan diam-diam (`F38-4`) |
+| No. RM ditemukan, tetapi ID-nya berbeda dari `patientId` | Tidak ada pasien terpilih; pesan sama |
+| Alamat hanya memuat salah satu dari `patientId` atau `medicalRecordNumber` | Diperlakukan sebagai tanpa ID; pesan sama |
+| Pengguna menyunting alamat dengan ID dan No. RM milik pasien lain yang cocok | Penerimaan memilih pasien itu. Hasilnya sama dengan mencari pasien itu lewat filter, sehingga tidak memberi akses melebihi pencarian biasa |
+
+> **Hasil putaran:** `LAB-DEC-307`..`LAB-DEC-309`, seluruhnya pilihan yang direkomendasikan. `Q-P37-01`, `Q-P37-02`,
+> dan `UNK-P37-01` ditutup; pertentangan `CAP-P37-03` tertangani lewat butir 1 `LAB-COORD-024`. `LAB-DEC-301` tetap
+> (syarat aktif tidak berubah). `LAB-DEC-304` diperjelas: kunci pencarian No. RM, sedangkan pemilihan tetap persis
+> menurut ID. `LAB-DEC-305` diamandemen: jalan pintas ikut menunggu butir 1. `LAB-COORD-024` diperluas menjadi dua butir
+> dan kini menahan **rilis** jalan pintas, bukan desain. `AC-384`..`AC-386` ditambah. **Tidak ada blocker desain
+> tersisa.** Langkah berikutnya `/design-business-module` untuk amandemen `03-frontend-architecture.md` (layar
+> Penerimaan).
+
+### Status pelaksanaan `MVP-18` — **Fact**, dicatat 2026-12-08 (revision 151)
+
+Bagian ini mencatat **fakta pelaksanaan**, bukan keputusan. Tidak ada keputusan yang berubah. Langkah berikutnya yang
+disebut di *Hasil putaran* di atas (`/design-business-module`) sudah dijalankan: desain dan kedua kontrak `approved`
+2026-12-08 (manifest rev 135), lalu roadmap disusun dan task Laboratorium dikerjakan.
+
+| Bagian | Status | Sumber |
+|---|---|---|
+| `FE-LAB-63`, `FE-LAB-64` (gelombang `MVP-18b`) | **Selesai pada kode** 2026-12-08 — uji dengan API tiruan; belum di-commit; penggabungan ke cabang rilis menunggu `FE-EXT-01` | `task/report/frontend/FE-LAB-63.md`, `FE-LAB-64.md` |
+| `FE-EXT-01`, `FE-EXT-02` (gelombang `MVP-18a`, Manajemen Pasien) | **`BLOCKED`** — belum dikerjakan; menunggu jawaban atas [`LAB-REQ-026`](approval-requests/2026-12-08-permintaan-tambah-pasien-jalur-izin-dan-alamat-kembali.md) butir 1 dan 2 (`LAB-COORD-024`). Bila disetujui, tanpa perubahan backend | `roadmap/frontend-roadmap.md` rev 102 bagian 0 |
+| Langkah rilis `MVP-18c` | **Belum dimulai** — bukti awal `403`, Role Access `Patient : Create`, penggabungan, UAT `T-S21-08` | `roadmap/frontend-roadmap.md` *Gelombang `MVP-18`* |
+| Task backend | **Tidak ada** — `POST …/patients/admin` dan pencarian pasien Lab dipakai apa adanya | `roadmap/backend-roadmap.md` 6ax |
+| Uji `T-S21-01`..`T-S21-10` | Delapan **Lulus** (`T-S21-05` dengan alamat kembali tiruan), `T-S21-03` **Lulus sebagian**, `T-S21-08` **Belum** | `testing/acceptance-test-matrix.md` rev 24 |
+| Kesiapan `S21-1` | **`NOT_READY`** (skor 72) — blocker `B1` `LAB-COORD-024`, `B2` `FE-EXT-01`, `B3` pemegang `Patient : Create`, `B4` `T-S21-08` | [`testing/readiness-report-s21-1.md`](testing/readiness-report-s21-1.md) |
+
+`LAB-DEC-307` tetap berlaku apa adanya: jalan pintas **tidak dirilis** selama butir 1 `LAB-COORD-024` belum terpasang.
+
+## Closure Pass Putaran 39 — Membuka penahan go-live langkah rilis `MVP-9d` dan `MVP-10c` (2026-12-08)
+
+**Sumber:** permintaan pemilik modul 2026-12-08, sesudah pemeriksaan status `BLOCKED` pada kedua langkah rilis
+(`roadmap/backend-roadmap.md` 6ak.10 dan 6al.5). Penahan yang dibahas adalah penahan **go-live** yang dipisahkan dari
+penahan roadmap oleh `LAB-DEC-187`. Capability map revision 12 (BE `1a112875` / FE `583d7e3a1`); kedua SHA masih sama
+saat pass ini dibuka, sehingga impact scan tidak diperlukan.
+
+**Batas scope (`LAB-DEC-310`).** Menutup, atau menetapkan cara menutup, penahan go-live validasi dan rilis hasil
+Laboratorium per disiplin.
+
+| Di dalam scope | Di luar scope — untuk modul atau slice lain |
+|---|---|
+| `LAB-COORD-016` sebatas titik sentuh: persetujuan kode kewenangan dan jalur kode itu masuk katalog produksi | Aturan internal katalog kredensial — milik `human-resource` |
+| Pemegang validasi kedua per disiplin (`LAB-DEC-152`) | Pembangunan `S5` (nilai kritis) dan `S6` (koreksi sesudah rilis) — di luar roadmap |
+| Jabatan calon perilis (`LAB-OPEN-044`, `UNK-P14-03`) | Perancangan dan pembangunan `S4e` (validasi dan rilis Patologi Anatomi) — tetap `POST-MVP` |
+| Prosedur hasil terrilis yang keliru sebelum `S6` (`LAB-OPEN-045`) | Pemberian izin dan penulisan data di produksi — tindakan admin atau DBA, bukan keputusan |
+| Pemakaian `S4` sebelum `S5` (`DEC-LAB-017`) | Daftar nilai kritis per pemeriksaan — `LAB-P0-004` dan `LAB-OPEN-014` tetap terbuka |
+| Urutan go-live Patologi Klinik dan Mikrobiologi, serta siapa yang menyatakan go-live | |
+| **Prasyarat go-live Patologi Anatomi** — ditambahkan pemilik modul saat konfirmasi scope | |
+
+**Fakta yang dibawa.**
+
+| ID | Fakta | Bukti |
+|---|---|---|
+| `F39-1` | Setup dan uji nyata langkah rilis di devYoga lulus 2026-10-06: Patologi Klinik (Hemoglobin `LAB-RSMMC-000001`, dr. Bima) dan Mikrobiologi (BTA `LAB-RSMMC-000014`, dr. Nabila). Itu uji, bukan go-live | `roadmap/backend-roadmap.md` rev 96–98, 6ak.10, 6al.5 |
+| `F39-2` | API katalog kredensial Human Resource **tidak dapat** menetapkan kode secara manual. Di devYoga keempat kode dimasukkan lewat SQL | `roadmap/backend-roadmap.md` rev 96 |
+| `F39-3` | `LabClinicalPrivilegeCodes` memuat empat kode **usulan** (`LAB-VAL-PK`, `LAB-REL-PK`, `LAB-VAL-MB`, `LAB-REL-MB`). `For()` mengembalikan `null` bagi Patologi Anatomi, sehingga setiap validasi dan rilis PA ditolak `NotAppointed` | `Constants/LabClinicalPrivilegeCodes.cs`@1a112875 |
+| `F39-4` | `S4e` belum dirancang dan tercatat `POST-MVP` | `02-backend-architecture.md` (*Yang tidak dirancang*); `04-prd-to-mvp.md` |
+| `F39-5` | Sistem menolak pemvalidasi merilis hasil yang sama **kecuali** ia membawa alasan pengecualian empat mata yang aktif; penandanya tersimpan permanen dan tercetak (`VAL-131`, `VAL-132`; `LAB-DEC-003`, `LAB-DEC-120`). Uji 2026-10-06 Hemoglobin `000001` memakai jalur ini karena pemegang kedua belum ada. Sistem **tidak** memeriksa apakah perilis seorang dokter; yang menentukan adalah siapa yang dicatat memegang kode rilis pada kredensial Human Resource | `LabResultValidationService.cs#ResolveFourEyesExceptionAsync`@1a112875; `FE-LAB-39.md`; resolver `BE-LAB-72`; `LAB-DEC-148` |
+| `F39-6` | Hasil yang sudah dirilis terkunci; pembatalan pemeriksaannya ditolak `VAL-143`. Tanpa `S6` hasil itu tidak dapat diubah maupun ditarik | `LAB-OPEN-045` |
+
+| Urutan | Pertanyaan | Jawaban pemilik modul | Keputusan |
+|---|---|---|---|
+| Q0 | Batas scope | **Tambah Patologi Anatomi** | `LAB-DEC-310` |
+| Q1 | `LAB-COORD-016` — cara kode kewenangan masuk katalog produksi | **Minta HR tetapkan** (direkomendasikan) | `LAB-DEC-311` |
+| Q2 | Kedudukan Patologi Anatomi dalam pembukaan go-live | **Siapkan prasyarat saja** (direkomendasikan) | `LAB-DEC-312` |
+| Q3 | Pemegang validasi kedua dan urutan go-live | **Per disiplin** (direkomendasikan) | `LAB-DEC-313` |
+| Q4 | `LAB-OPEN-044` — perilis selama daftar jabatan belum ada | **Aturan sementara ketat** (direkomendasikan) | `LAB-DEC-314` |
+| Q5 | `LAB-OPEN-045` — hasil terrilis yang keliru sebelum `S6` | **Prosedur manual** (direkomendasikan) | `LAB-DEC-315` |
+| Q6 | `DEC-LAB-017` — `S4` sebelum `S5` | **Boleh, pakai buku manual** (direkomendasikan) | `LAB-DEC-316` |
+| Q7 | Siapa menyatakan go-live | **Yoga + Kepala Instalasi** (direkomendasikan) | `LAB-DEC-317` |
+
+### BR-159 — Gerbang go-live validasi dan rilis per disiplin (`LAB-DEC-311`..`LAB-DEC-317`)
+
+**Aturan:**
+
+1. **Setiap disiplin go-live sendiri-sendiri.** Patologi Klinik tidak menunggu Mikrobiologi, dan keduanya tidak menunggu
+   Patologi Anatomi.
+2. **Daftar periksa per disiplin.** Disiplin baru boleh dipakai sungguhan bila seluruh butir ini terpenuhi:
+
+   | Butir | Syarat | Dasar |
+   |---|---|---|
+   | a | Kode validasi dan rilis disiplin itu ada di katalog Human Resource produksi, **nilainya sama persis** dengan `LabClinicalPrivilegeCodes`, dipasang lewat jalur milik Human Resource atas persetujuan tertulis pemiliknya | `LAB-DEC-311`, `LAB-REQ-027` |
+   | b | Sekurang-kurangnya **dua dokter berbeda** memegang kode validasi disiplin itu pada kredensial Human Resource; namanya ditetapkan dr. Bima | `LAB-DEC-152`, `LAB-DEC-313`, `LAB-REQ-028` |
+   | c | Kode rilis hanya dicatat pada dokter yang juga memegang kode validasi disiplin yang sama, selama daftar `LAB-OPEN-044` belum ada | `LAB-DEC-314` |
+   | d | Prosedur hasil keliru dan buku pelaporan nilai kritis **dikonfirmasi tertulis** oleh `DR-LAB-001` (Patologi Klinik) atau `DR-LAB-002` (Mikrobiologi) | `LAB-DEC-315`, `LAB-DEC-316`, `LAB-REQ-028` |
+   | e | Izin `Validate`, `Release`, `Return`, `LabWorklist : Read`, `LabOrder : Read`, `LabExamination : Read`, dan hak baca kedua daftar alasan diberikan **hanya** kepada jabatan dokter pada butir b. Nol analis di daftar `Validate` | Langkah 4 `MVP-9d` / langkah 3 `MVP-10c`; temuan rev 97 roadmap backend |
+   | f | Satu hasil nyata divalidasi, dirilis, dan baris rekam medisnya diperiksa | Langkah 5 `MVP-9d` / langkah 4 `MVP-10c` |
+
+3. **Go-live dinyatakan** oleh dr. Bima selaku Kepala Instalasi — bagi Mikrobiologi dengan masukan dr. Nabila — sesudah
+   Yoga memeriksa daftar periksa butir 2 dan bukti butir f (`LAB-DEC-317`).
+4. **Patologi Anatomi** tetap `POST-MVP`. Prasyaratnya dicatat sekarang agar tidak diulang: dua kode PA ikut
+   `LAB-REQ-027`, dua Sp.PA ditetapkan lewat `LAB-REQ-028` (rilis PA butuh Sp.PA lain, `LAB-DEC-174` butir 5), dan tanda
+   tangan `DR-LAB-003` atas `LAB-DEC-174` (`LAB-SIGN-002`). Langkah rilis PA baru dapat disusun sesudah `S4e` dirancang
+   dan dibangun (`LAB-DEC-312`).
+
+**Prosedur sementara hasil terrilis yang keliru (`LAB-DEC-315`)** — berlaku sampai `S6` berdiri:
+
+| Urutan | Langkah | Pelaku |
+|---:|---|---|
+| 1 | Menyatakan hasil keliru | Dokter pemegang kode validasi disiplin itu |
+| 2 | Segera memberi tahu dokter pemesan atau DPJP lewat telepon | Dokter yang menyatakan keliru |
+| 3 | Mencatat di **buku kejadian Laboratorium**: waktu, pasien (No. RM), nomor order, pemeriksaan, nilai yang keliru, alasan, siapa memberi tahu siapa dan pukul berapa | Dokter yang menyatakan keliru |
+| 4 | Melaporkannya sebagai insiden keselamatan pasien menurut prosedur rumah sakit | Dokter yang menyatakan keliru, atau Kepala Instalasi |
+| 5 | Pemeriksaan diulang lewat **order baru**; hasil lama tetap tercatat di sistem sampai `S6` ada | Dokter pemesan / Laboratorium |
+
+**Buku pelaporan nilai kritis (`LAB-DEC-316`)** — berlaku sampai `S5` berdiri. Setiap nilai kritis yang dirilis
+dilaporkan lewat telepon kepada DPJP atau perawat ruangan, lalu dicatat dengan lima unsur `LAB-DEC-004`: **pelapor,
+penerima, waktu, sarana, dan bukti baca ulang**. Buku itu sekaligus menjadi daftar pantau: baris tanpa nama penerima
+berarti nilai kritis itu **belum dilaporkan**. Batas nilai kritis memakai batas yang berlaku di Laboratorium saat ini;
+daftar resminya tetap `LAB-P0-004` dan `LAB-OPEN-014`.
+
+**Contoh — Patologi Klinik sesudah go-live:**
+
+> Katalog produksi sudah memuat `LAB-VAL-PK` dan `LAB-REL-PK`. dr. Bima dan dr. Contoh, Sp.PK sama-sama memegang
+> keduanya. Senin pukul 09.10 analis mengisi Kalium 6,4 (kritis). Pukul 09.15 dr. Contoh memvalidasi. dr. Contoh
+> tidak merilisnya sendiri: tanpa alasan pengecualian empat mata sistem menolak, dan rekannya bertugas. dr. Bima merilisnya pukul 09.20.
+>
+> Pukul 09.22 analis menelepon perawat ruangan, perawat membaca ulang "kalium enam koma empat", lalu analis mencatat
+> pelapor, penerima, pukul 09.22, telepon, dan "dibaca ulang" di buku nilai kritis.
+>
+> Pukul 11.00 ketahuan tabungnya milik pasien lain. dr. Contoh menyatakan hasil keliru, menelepon DPJP, menulis
+> kejadian itu di buku kejadian, dan melapor insiden. Pemeriksaan diulang lewat order baru. Hasil lama tetap tercatat
+> di sistem sampai `S6` ada.
+
+**Kedudukan klinis.** `LAB-DEC-313` mempertahankan `LAB-DEC-152` apa adanya. `LAB-DEC-314` **memperketat**
+`LAB-DEC-153` untuk sementara (perilis non-dokter belum diberi kode), sehingga tidak melonggarkan wewenang siapa pun.
+`LAB-DEC-315` dan `LAB-DEC-316` menyentuh keselamatan klinis, sehingga **baru berlaku sesudah konfirmasi tertulis**
+`DR-LAB-001` (Patologi Klinik) dan `DR-LAB-002` (Mikrobiologi). Konfirmasi itu menjadi butir d daftar periksa.
+
+**Jalur tidak normal.**
+
+| Keadaan | Yang terjadi |
+|---|---|
+| Pemilik Human Resource belum menjawab `LAB-REQ-027` | Tidak ada disiplin yang go-live; resolver tetap menolak `NotAppointed` (perilaku benar, `F39-3`) |
+| Pemilik Human Resource meminta nilai kode berbeda | Konstanta `LabClinicalPrivilegeCodes` disunting lewat tinjauan kode — task backend baru; nilainya wajib sama persis sebelum butir a terpenuhi |
+| Patologi Klinik sudah punya dua pemegang, Mikrobiologi baru satu | Patologi Klinik boleh go-live; Mikrobiologi menunggu |
+| Hanya satu dokter berkewenangan bertugas | Hasil yang ia validasi menunggu pemegang lain; bila tidak dapat menunggu, ia merilisnya sendiri dengan alasan pengecualian empat mata yang tercatat permanen dan tercetak (`LAB-DEC-003`, aturan yang sudah ada) |
+| dr. Bima mengirim daftar `LAB-OPEN-044` | Aturan sementara `LAB-DEC-314` gugur; kode rilis boleh dicatat pada jabatan dalam daftar itu |
+| `DR-LAB-002` belum mengonfirmasi prosedur, `DR-LAB-001` sudah | Patologi Klinik boleh go-live; Mikrobiologi menunggu |
+
+**Akibat pada source:** nol. Tidak ada task backend maupun frontend baru; seluruh butir berupa data, izin, dan prosedur.
+Roadmap 6ak.10 dan 6al.5 **belum** disunting di putaran ini; kolom *Menunggu* di sana disegarkan pada pembukuan
+berikutnya.
+
+> **Hasil putaran:** `LAB-DEC-310`..`LAB-DEC-317`, `BR-159`, `AC-387`..`AC-391`. Seluruh jawaban pilihan yang
+> direkomendasikan, kecuali Q0 yang menambah Patologi Anatomi ke scope. `DEC-LAB-017` dan `LAB-OPEN-045` dijawab
+> **bersyarat konfirmasi klinis**; `LAB-OPEN-044` dan `UNK-P14-03` tidak lagi menahan go-live; `LAB-COORD-016` diajukan
+> lewat `LAB-REQ-027`. **Penahan go-live yang tersisa:** jawaban `LAB-REQ-027` (Human Resource) dan `LAB-REQ-028` (nama
+> pemegang kedua serta konfirmasi klinis). Naskah kedua permintaan **ditulis 2026-12-08, belum dikirim**. Tidak ada blocker desain.
+
 ## State dan Transition
 
 Kerangka mengikuti `LAB-INH-001`, `LAB-INH-002`, dan `LAB-INH-003`. Bagian yang ditambahkan
@@ -7134,6 +7491,7 @@ developer (`DEV_DISCRETION`).
 | `LAB-FE-034` | Nilai awal pilihan dokter pemeriksa pada dialog Konfirmasi | Arahan produk | `decided` — Yoga Aji Pratama 2026-10-07, Q3 putaran 24 *Kosong, wajib dipilih* | Dialog dibuka dengan pilihan **kosong**; tidak diisi dokter pemberi instruksi, dokter pendaftaran, maupun pilihan terakhir. Bentuk kotak pilih dan pencarian tetap `DEV_DISCRETION` | BR-139 butir 4; `AC-291` |
 | `LAB-FE-035` | Tata letak Beranda Lab mengikuti susunan v1 dengan komponen dan tema V2 | Arahan produk | `decided` — Yoga Aji Pratama 2026-10-07, putaran 25 (*"sesuaikan dengan tema yang sekarang ada"*) | **Urutan bagian wajib BR-140 butir 1.** Komponen dasar V2 (`Hero`, `SummaryCards`, `DataTable`, panel keadaan) dan token tema V2 dipakai; animasi, warna kartu, ikon, dan jenis grafik `DEV_DISCRETION` dalam tema V2. **Tidak** boleh: meniru gaya CSS v1 apa adanya, membuang rekap status, atau menampilkan data pasien selain BR-140 butir 6 | BR-140; `AC-294`, `AC-300` |
 | `LAB-FE-036` | Susunan halaman Penerimaan Sampling, Daftar Pasien OTC, dialog Terima Sampling, dan menu Hasil dan Riwayat mengikuti v1 dengan komponen dan tema V2 | Arahan produk | `decided` — Yoga Aji Pratama 2026-10-07 (*"pastikan sama proses alur UI dan UX-nya, tetapi … tema tampilan seperti sekarang"*) | **Urutan wilayah dan aksi wajib BR-141.** Komponen dasar V2 (`Hero`, `DataFilter`, `DataTable`, `RowActionMenu`, `ConfirmModal`, `BaseCheckboxCard`). Bentuk visual lain `DEV_DISCRETION`. Yang **tidak** boleh: menetapkan kelayakan di layar Penerimaan; mengunci Batal pada dialog | `LAB-DEC-213`..`LAB-DEC-219` |
+| `LAB-FE-037` | Jalan pintas *Daftarkan Pasien Baru* pada peringatan pencarian tanpa hasil di Penerimaan Sampling/Specimen | Arahan produk + batas wewenang | `decided` — Yoga Aji Pratama 2026-12-08, Q3, Q4, Q8 putaran 37 | **Terkunci:** label tombol dan isi peringatan `LAB-DEC-306`; tombol nonaktif beralasan bagi yang tidak memegang `Patient : Create`; konfirmasi `LAB-DEC-302`. Posisi tombol, warna, ikon, dan bentuk konfirmasi (`ConfirmModal` V2 dianjurkan) `DEV_DISCRETION`. **Tidak boleh:** formulir pasien di layar Lab; membawa data pribadi lewat alamat halaman; memilih pasien dari tebakan nama/NIK | `LAB-DEC-300`..`LAB-DEC-306`; `BR-158` |
 
 Catatan: butir bertanda `DEV_DISCRETION` boleh diputuskan developer. Butir bertanda `decided`
 dengan alasan keselamatan **tidak boleh** dihapus atau diperlemah oleh keputusan tampilan.
@@ -7178,7 +7536,7 @@ dengan alasan keselamatan **tidak boleh** dihapus atau diperlemah oleh keputusan
 | `LAB-DEC-026` | Decision | **Cito dan Duplo melekat pada pemeriksaan terpesan, bukan pesanan.** Satu pesanan boleh memuat pemeriksaan cito dan biasa sekaligus | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-22. Bukti: `LAB-RULE-006`; menutup `REC-CONF-002` |
 | `LAB-DEC-027` | Decision | **Hasil punya empat bentuk**: angka bersatuan, pilihan terbatas, mikrobiologi berstruktur, dan narasi Patologi Anatomi. Menggantikan `LAB-DEC-021` | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-23. Bukti: `LAB-CAP-016`, `LAB-CAP-017`; menutup `REC-CONF-003` |
 | `LAB-DEC-028` | Decision | **Laboratorium memiliki jalur pendaftaran pasien datang langsung dan rujukan luar.** Identitas pasien dan kunjungan tetap milik modul lain | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-24. Bukti: `LAB-CAP-002`; menutup `REC-CONF-004` |
-| `LAB-DEC-032` | Decision | **Layar pendaftaran milik Laboratorium, pembuatan kunjungan tetap milik Registrasi.** Laboratorium memanggil Registrasi lalu menyimpan penunjuk kunjungan yang dikembalikan. `INV-01` tetap utuh | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-28. Bukti: `EncounterRegistrationSource.WalkIn`, `TrxPatientEncounter.IsWalkIn`, `IsReferral@c87d9c0`. Menutup `LAB-OPEN-015` |
+| `LAB-DEC-032` | Decision | *Butir 1 `BR-28` diamandemen 2026-12-08 oleh `LAB-DEC-300` — pasien yang belum terdaftar boleh dibuat dulu di Tambah Pasien milik Manajemen Pasien lalu kembali otomatis; butir lain dan `AC-45` tetap.* **Layar pendaftaran milik Laboratorium, pembuatan kunjungan tetap milik Registrasi.** Laboratorium memanggil Registrasi lalu menyimpan penunjuk kunjungan yang dikembalikan. `INV-01` tetap utuh | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-28. Bukti: `EncounterRegistrationSource.WalkIn`, `TrxPatientEncounter.IsWalkIn`, `IsReferral@c87d9c0`. Menutup `LAB-OPEN-015` |
 | `LAB-DEC-036` | Decision | **Satu kolom penanda disiplin ditambahkan pada `MstProcedure`**, hanya bermakna bila `IsLaboratory` benar. Satu-satunya tambahan Laboratorium pada tabel itu; atribut operasional tetap dilarang. Mengamandemen AC-25 | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-01 | Lihat BR-32. Menutup `DEC-LAB-010` |
 | `LAB-COORD-005` | Open Question | Izin pemilik `master-data` untuk menambah kolom disiplin pada `MstProcedure`, dan pengisian nilainya untuk pemeriksaan lab yang sudah ada | Yoga Aji Pratama + pemilik `master-data` | `closed` | `andryzainhome` dan `sukmagp`, 2026-09-01 lewat `LAB-REQ-001` | Konsekuensi `LAB-DEC-036` |
 | `DEC-LAB-010` | Open Question | Bagaimana disiplin melekat pada jenis pemeriksaan? | Yoga Aji Pratama + pemilik `master-data` | `closed` | Ditutup 2026-09-01 oleh `LAB-DEC-036` | `03-domain-architecture.md#DEC-LAB-010` |
@@ -7420,6 +7778,25 @@ dengan alasan keselamatan **tidak boleh** dihapus atau diperlemah oleh keputusan
 | `LAB-DEC-296` | Decision | **Mengubah setelan aktivasi memakai IZIN TERSENDIRI (aksi baru, nama ditetapkan desain), bawaan hanya Kepala Instalasi Laboratorium.** Pemegang `LabDisciplineSetting : Update` tidak otomatis dapat membuka penyerahan hasil ke pasien | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-11-27 — Q6 *Izin aktivasi tersendiri* closure pass putaran 36 | Izin `LabDisciplineSetting` yang ada |
 | `LAB-DEC-297` | Decision | **Persetujuan kedua order sensitif diberikan pemegang izin penyetuju (ditunjuk Kepala Instalasi lewat Role Access) yang BUKAN perilis pemeriksaan mana pun pada order itu, dan menempel pada SATU VERSI dokumen** — versi koreksi butuh persetujuan baru. Persetujuan dan penolakan beralasan tercatat (siapa, kapan, versi, alasan). Turunan yang belum ditanyakan eksplisit: penolakan **tidak final** — versi yang sama dapat disetujui kemudian oleh penyetuju yang memenuhi syarat, kedua catatan tetap ada | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-11-27 — Q5 *Bukan perilis, per versi* closure pass putaran 36 | `LAB-DEC-182`, `LAB-DEC-289` |
 | `LAB-DEC-298` | Decision | **Versi koreksi atas hasil yang pernah dikirim ditandai *Perlu kirim ulang* yang DIHITUNG dari versi dan log (`LAB-DEC-285`, `289`) — tanpa baris antrean `Pending` selama jalur kirim manual.** Antrean `Pending` hidup bersama gerbang WhatsApp otomatis platform (`LAB-DEC-183`, `283`). **Mengamandemen `LAB-DEC-180`** pada butir antrean; pencabutan versi lama dan token QR-nya tetap. Menutup `DEC-LAB-036` | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-11-27 — Q4 *Penanda turunan* closure pass putaran 36 | `LAB-RCG-001` r15 0J.4; `LAB-DEC-180`, `283` |
+| `LAB-DEC-299` | Decision | **Batas scope amendment pass putaran 37: jalan pintas dari peringatan *Data pasien tidak ditemukan* di menu Penerimaan Sampling/Specimen ke halaman Tambah Pasien milik Manajemen Pasien** — isian awal yang dibawa, kembali dan pemilihan otomatis, jalur batal/gagal/kedaluwarsa, isian Penerimaan yang sudah diketik, siapa yang memakai tombol, dan bunyi peringatannya. Di luar: isi dan aturan formulir Tambah Pasien, perubahan alamat kembali milik Manajemen Pasien (titik sentuh `LAB-COORD-024`), pemberian izin lewat Role Access, formulir pasien di modal/laci (tahap 2), jalur kiosk | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q1 *Setuju* putaran 37 | Putaran 37; `F37-1`..`F37-7` |
+| `LAB-DEC-300` | Decision | **`BR-28` butir 1 DIAMANDEMEN: tetap berlaku untuk pendaftaran kunjungan dan pesanan; pasien yang belum terdaftar sama sekali boleh dibuat dulu di Tambah Pasien milik Manajemen Pasien lalu petugas kembali otomatis ke Penerimaan.** Butir 2–5 `BR-28` dan `AC-45` tidak berubah. **Mengamandemen `LAB-DEC-032`** pada butir 1 saja. Menutup `LAB-CONFLICT-028` | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q2 *Amandemen BR-28* putaran 37 | `BR-28`; `BR-158`; tabel pemilik *Menyimpan pasien baru = registration-management* |
+| `LAB-DEC-301` | Decision | *Ditegaskan closure pass putaran 38 (`LAB-DEC-307`): syarat aktif tetap; jalan pintas baru dirilis sesudah Tambah Pasien memeriksa `Patient : Create` (butir 1 `LAB-COORD-024`).* **Tombol *Daftarkan Pasien Baru* TAMPIL bagi semua pengguna Penerimaan, AKTIF hanya bagi pemegang `Patient : Create`; selain itu nonaktif beralasan *"Anda belum berhak mendaftarkan pasien baru — minta petugas pendaftaran"*.** Laboratorium tidak memberi atau meminta izin itu; pemberian `Patient : Create` kepada jabatan penerimaan Lab tetap keputusan terpisah admin/rumah sakit | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q3 *Tampil, nonaktif beralasan* putaran 37 | `F37-4`; `PatientController.cs` baris 824/852 |
+| `LAB-DEC-302` | Decision | **Bila layar Penerimaan sudah memuat isian selain filter pencarian (pemeriksaan, specimen, data rujukan, diagnosa awal, keterangan), menekan tombol memunculkan konfirmasi *"Isian pemeriksaan/specimen yang sudah diketik akan hilang. Lanjutkan?"*; tanpa isian lain langsung pindah.** Tidak ada draf yang disimpan | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q4 *Konfirmasi sebelum pindah* putaran 37 | `F37-5`, `F37-7` |
+| `LAB-DEC-303` | Decision | **Isian awal yang dibawa: nama, NIK (jenis identitas *KTP* bila tepat 16 digit), dan tanggal lahir dari filter pencarian, lewat pola `FE-MCU-009` (token di alamat halaman, isi di `sessionStorage`).** Jenis kelamin dan No. RM tidak dibawa; pola isian awal milik Manajemen Pasien tidak diubah | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q5 *Nama, NIK, tgl lahir* putaran 37 | `F37-2`; `patient-prefill-utils.js` |
+| `LAB-DEC-304` | Decision | *Diperjelas closure pass putaran 38 (`LAB-DEC-308`): ID dibawa bersama No. RM; Penerimaan mencari No. RM lalu memilih hanya bila ID-nya sama.* **Sesudah kembali, Penerimaan memilih pasien HANYA berdasarkan ID pasien baru yang dikembalikan Manajemen Pasien; tanpa ID tampil *"Pasien belum dipilih — cari kembali"*.** Tidak menebak dari nama atau NIK. *Tafsir penulis:* ID tidak sah/tidak ditemukan/pasien nonaktif diperlakukan sama dengan tanpa ID | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q6 *Pakai ID dari Manajemen Pasien* putaran 37 | `F37-3`; `LAB-COORD-024` |
+| `LAB-DEC-305` | Decision | *Diamandemen closure pass putaran 38 (`LAB-DEC-307`): tombol dan teks `LAB-DEC-306` ikut menunggu butir 1 `LAB-COORD-024` (jalur simpan ber-`Patient : Create`); hanya pemilihan otomatis yang boleh menyusul sesudahnya.* **`LAB-COORD-024` diajukan ke pemegang Manajemen Pasien (lewat Rivenjxv bila pemegangnya belum jelas); rilis bertahap: tombol, isian awal, konfirmasi, dan kembali ke Penerimaan dibangun lebih dulu, pemilihan otomatis menyusul sesudah disetujui.** Tidak ada perubahan pada modul Manajemen Pasien tanpa persetujuan pemegangnya | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q7 *Ajukan + rilis bertahap* putaran 37 | `F37-3`; registry modul tanpa pemegang Manajemen Pasien; git `07af9ca1d`, `e02241204` |
+| `LAB-DEC-306` | Decision | **Isi teks dikunci: label tombol *Daftarkan Pasien Baru*; peringatan *"Data pasien tidak ditemukan. Pasien baru didaftarkan di Manajemen Pasien; nama, NIK, dan tanggal lahir yang sudah Anda ketik ikut terbawa, dan Anda kembali ke sini sesudah menyimpan."*** Kalimat lama *"belum dapat didaftarkan dari form ini"* dicabut. Posisi tombol, warna, dan ikon `DEV_DISCRETION` (`LAB-FE-037`) | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q8 *Kunci isi, bentuk bebas* putaran 37 | `F37-1` |
+| `LAB-DEC-307` | Decision | **Laboratorium mengajukan agar halaman Tambah Pasien bagi pengguna staf menyimpan lewat jalur yang memeriksa `Patient : Create`, digabung sebagai butir 1 `LAB-COORD-024`; jalan pintas *Daftarkan Pasien Baru* (tombol dan teks `LAB-DEC-306`) baru dirilis sesudah butir itu terpasang.** Syarat aktif `LAB-DEC-301` tidak berubah. *Tafsir penulis:* sebelum rilis, Penerimaan tetap menampilkan peringatan lama tanpa tombol | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q1 *Ajukan + tahan rilis* closure pass putaran 38 | `F38-1`..`F38-3`; `CAP-P37-03`; mengamandemen `LAB-DEC-305` |
+| `LAB-DEC-308` | Decision | **Alamat kembali membawa `patientId` dan `medicalRecordNumber` pasien baru, tanpa nama, NIK, atau tanggal lahir (butir 2 `LAB-COORD-024`). Penerimaan memakai pilih-otomatis yang sudah ada: mencari No. RM lalu memilih hanya bila ID-nya sama; selain itu, termasuk galat pencarian, tampil *Pasien belum dipilih — cari kembali*.** Memperjelas `LAB-DEC-304`: kunci pemilihan tetap ID | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q2 *ID + No. RM di alamat* closure pass putaran 38 | `F38-4`, `F38-5`; `CAP-P37-05`, `CAP-P37-07` |
+| `LAB-DEC-309` | Decision | **`UNK-P37-01` ditutup sebagai syarat rilis: bukti nyata penolakan dan penerimaan izin diambil saat uji rilis jalan pintas (`AC-385`), bukan sebelum desain** | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q3 *Jadikan syarat rilis* closure pass putaran 38 | `UNK-P37-01` (capability map revision 12) |
+| `LAB-DEC-310` | Decision | **Batas scope closure pass putaran 39:** menutup, atau menetapkan cara menutup, penahan go-live validasi dan rilis per disiplin — `LAB-COORD-016` sebatas titik sentuh, validator kedua, calon perilis, hasil terrilis keliru sebelum `S6`, `S4` sebelum `S5`, urutan dan pernyataan go-live, **serta prasyarat go-live Patologi Anatomi**. Di luar: aturan internal katalog Human Resource, pembangunan `S5`/`S6`/`S4e`, eksekusi izin dan data produksi, daftar nilai kritis | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q0 *Tambah Patologi Anatomi* closure pass putaran 39 | Lihat bagian Closure Pass Putaran 39 |
+| `LAB-DEC-311` | Decision | **`LAB-COORD-016` ditempuh lewat permintaan tertulis `LAB-REQ-027` kepada pemilik `human-resource`:** setujui enam kode kewenangan (empat yang ada di `LabClinicalPrivilegeCodes` dan dua kode PA usulan) dan pasang lewat **jalur milik Human Resource** (seeder atau skrip HR), karena API katalog tidak dapat menetapkan kode manual (`F39-2`). Laboratorium tetap hanya membaca; konstanta Lab tidak diubah kecuali HR meminta nilai lain | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q1 *Minta HR tetapkan* closure pass putaran 39 | BR-159 butir 2a. `LAB-COORD-016` tetap terbuka sampai dijawab. `AC-387` |
+| `LAB-DEC-312` | Decision | **Patologi Anatomi: `S4e` tetap `POST-MVP`; hanya prasyarat go-live yang dicatat** — dua kode PA ikut `LAB-REQ-027`, dua Sp.PA ditetapkan lewat `LAB-REQ-028`, tanda tangan `DR-LAB-003` atas `LAB-DEC-174` (`LAB-SIGN-002`). Go-live Patologi Klinik dan Mikrobiologi **tidak** menunggu PA | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q2 *Siapkan prasyarat saja* closure pass putaran 39 | BR-159 butir 4. Nol perubahan desain |
+| `LAB-DEC-313` | Decision | **Syarat dua pemegang validasi per disiplin (`LAB-DEC-152`) dipertahankan; go-live PER DISIPLIN.** Nama pemegang kedua Patologi Klinik dan Mikrobiologi — dan dua Sp.PA untuk persiapan PA — diminta tertulis kepada dr. Bima (`LAB-REQ-028`). Disiplin yang lebih dulu lengkap boleh go-live lebih dulu | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q3 *Per disiplin* closure pass putaran 39 | BR-159 butir 1 dan 2b. `AC-388` |
+| `LAB-DEC-314` | Decision | **Aturan perilis sementara:** selama daftar `LAB-OPEN-044` belum ada, kode rilis suatu disiplin **hanya** dicatat pada dokter yang juga memegang kode validasi disiplin yang sama; perilis ≠ pemvalidasi tetap berlaku (`LAB-DEC-120`); merangkap hanya lewat alasan pengecualian empat mata (`LAB-DEC-003`). Menjawab `UNK-P14-03` untuk masa sementara: jabatan yang diberi `Release` = jabatan dokter pemegang kode itu. Gugur saat daftar dr. Bima diterima | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q4 *Aturan sementara ketat* closure pass putaran 39 | BR-159 butir 2c. **Memperketat** `LAB-DEC-153` sementara — tidak melonggarkan wewenang siapa pun. `LAB-OPEN-044` tetap terbuka, tidak lagi menahan go-live. `AC-389` |
+| `LAB-DEC-315` | Decision | **Prosedur sementara hasil terrilis yang keliru sampai `S6` berdiri:** dinyatakan keliru oleh dokter pemegang kode validasi disiplin itu → telepon segera kepada dokter pemesan/DPJP → dicatat di buku kejadian Laboratorium → dilaporkan sebagai insiden keselamatan pasien → pemeriksaan diulang lewat order baru. **Berlaku sesudah konfirmasi tertulis `DR-LAB-001` (PK) dan `DR-LAB-002` (Mikrobiologi)** lewat `LAB-REQ-028`; konfirmasi itu syarat go-live disiplinnya | Yoga Aji Pratama + `DR-LAB-001`/`DR-LAB-002` | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q5 *Prosedur manual* closure pass putaran 39; konfirmasi klinis **belum** | BR-159 butir 2d. Menjawab `LAB-OPEN-045` bersyarat. `AC-390` |
+| `LAB-DEC-316` | Decision | **`S4` boleh dipakai sebelum `S5` berdiri, dengan buku pelaporan nilai kritis manual:** setiap nilai kritis yang dirilis dilaporkan lewat telepon kepada DPJP atau perawat ruangan dan dicatat dengan lima unsur `LAB-DEC-004` (pelapor, penerima, waktu, sarana, baca ulang); buku itu sekaligus daftar pantau (baris tanpa penerima = belum dilaporkan); batas kritis memakai batas yang berlaku di Laboratorium saat ini. **Berlaku sesudah konfirmasi tertulis `DR-LAB-001`/`DR-LAB-002`** (`LAB-REQ-028`) | Yoga Aji Pratama + `DR-LAB-001`/`DR-LAB-002` | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q6 *Boleh, pakai buku manual* closure pass putaran 39; konfirmasi klinis **belum** | BR-159 butir 2d. Menjawab `DEC-LAB-017` bersyarat, termasuk *sejenis* bagi Mikrobiologi. `LAB-P0-004` dan `LAB-OPEN-014` tidak berubah. `AC-390` |
+| `LAB-DEC-317` | Decision | **Go-live per disiplin dinyatakan dr. Bima selaku Kepala Instalasi — bagi Mikrobiologi dengan masukan dr. Nabila — sesudah Yoga memeriksa daftar periksa BR-159 butir 2 dan bukti hasil nyata pertama** (validasi, rilis, baris rekam medis) | Yoga Aji Pratama + Kepala Instalasi | `approved` | Yoga Aji Pratama (pemilik modul), 2026-12-08 — Q7 *Yoga + Kepala Instalasi* closure pass putaran 39 | BR-159 butir 3. `AC-391` |
 | `LAB-DEC-249` | Decision | **Laboratorium MENGUSULKAN `ProcedureCategoryName` sebagai ruas kategori terkendali kepada pemilik Master Data**, dengan isi awal 15 nilai yang sudah ada: nilai bernama disiplin (*Mikrobiologi*, *Patologi Anatomi*) diganti kategori sebenarnya, ejaan mengikuti data, kategori artifact yang belum ada ditambahkan saat prosedurnya ada. Isi final kepala instalasi + pemilik Master Data | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-10-20 — *"A"*, pilihan yang direkomendasikan | Lihat BR-156. F31-4, `CAP-P30-09`. Persetujuan Master Data tetap `LAB-COORD-021` |
 | `LAB-CONFLICT-018` | Conflict | **Kunci Lunas menahan Proses Pemeriksaan pasien rawat inap dan IGD Tunai** — rawat inap tertahan *Belum Lunas* sampai pulang, IGD tertahan *Belum Ditagih* selamanya. Ditemukan capability map revision 8. **Diselesaikan sisi Laboratorium oleh `LAB-DEC-223`/`LAB-DEC-224` 2026-10-08**; penagihan Lab IGD diteruskan `LAB-COORD-020` | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-10-08 | F27-1..F27-3 |
 | `LAB-DEC-149` | Decision | **Hasil Patologi Klinik diisi pada HALAMAN DETAIL PER ORDER**, seluruh pemeriksaan yang tidak batal dalam satu tabel isian — parameter, hasil, satuan, nilai rujukan, penanda `L`/`H`. Final tetap per pemeriksaan; Daftar Kerja tetap sebagai antrean dan membuka halaman ini; dialog modal pengisian hasil dicabut. Menutup `LAB-CLOSE-016` dan `LAB-CONFLICT-013` | Yoga Aji Pratama | `approved` | Yoga Aji Pratama (pemilik modul), 2026-09-24 | Lihat BR-100 dan `LAB-FE-017`. Sejajar halaman Mikrobiologi yang juga per order (`lab-monitoring/microbiology/[slug]` menerima `labOrderId`). Memenuhi PRD `FR-PK-001`. Bukti keadaan lama: capability map revision 5 `CAP-P14-18`. `AC-234`..`AC-237` |
@@ -7854,6 +8231,21 @@ pengujian.
 | AC-374 | `LAB-DEC-297`: perilis salah satu pemeriksaan order mencoba menyetujui → ditolak tanpa tulis; penyetuju lain menyetujui → gerbang terbuka bagi versi itu; penolakan beralasan tercatat dan dapat disusul persetujuan | BR-50; putaran 36 |
 | AC-375 | `LAB-DEC-297`: persetujuan versi 1 tidak berlaku bagi versi 2 (diuji sesudah `S6`) | BR-50; putaran 36 |
 | AC-376 | `LAB-DEC-298`: koreksi atas hasil yang pernah terkirim tidak menyisipkan baris log apa pun; penanda *Perlu kirim ulang* tampil dari versi dan log (diuji sesudah `S6`) | BR-50; putaran 36 |
+| AC-377 | `LAB-DEC-306`: pencarian non-kiosk tanpa hasil → peringatan berbunyi persis teks `LAB-DEC-306` beserta tombol *Daftarkan Pasien Baru*; jalur kiosk dan pencarian yang berhasil tidak menampilkan tombol | BR-158; putaran 37 |
+| AC-378 | `LAB-DEC-301`: pengguna tanpa `Patient : Create` (contoh: akun Analis Laboratorium di devYoga) → tombol tampil nonaktif dengan keterangan *Anda belum berhak mendaftarkan pasien baru — minta petugas pendaftaran*; menekannya tidak memindah halaman dan tidak memicu panggilan apa pun | BR-158; putaran 37 |
+| AC-379 | `LAB-DEC-303`: pemegang izin mencari nama *Rina Kartika*, NIK `3174055203900002`, tanggal lahir 12-03-1990 lalu menekan tombol → Tambah Pasien terbuka berisi ketiganya dengan jenis identitas *KTP*; jenis kelamin dan No. RM kosong; alamat halaman hanya memuat `?prefill=<token>` tanpa nama/NIK/tanggal lahir | BR-158; putaran 37 |
+| AC-380 | `LAB-DEC-302`: ada pemeriksaan terpilih → menekan tombol memunculkan konfirmasi; *Batal* → tetap di Penerimaan dengan isian utuh; *Lanjutkan* → pindah ke Tambah Pasien. Tanpa isian selain filter → langsung pindah tanpa konfirmasi | BR-158; putaran 37 |
+| AC-381 | `LAB-DEC-304`, `305`: Simpan di Tambah Pasien → kembali ke Penerimaan. **Sebelum `LAB-COORD-024`:** tampil *Pasien belum dipilih — cari kembali*, nol pasien terpilih. **Sesudah `LAB-COORD-024`:** pasien yang baru dibuat terpilih persis menurut ID dengan ruas identitas baca-saja dan No. RM barunya | BR-158; putaran 37 |
+| AC-382 | `LAB-DEC-304`: Batal di Tambah Pasien, atau ID kembali yang tidak sah/tidak ditemukan/pasien nonaktif → Penerimaan tidak memilih pasien mana pun dan menampilkan *Pasien belum dipilih — cari kembali* | BR-158; putaran 37 |
+| AC-383 | `LAB-DEC-300`, `AC-45`: source frontend dan backend Laboratorium tidak memuat satu pun panggilan ke endpoint tulis pasien (`POST`/`PUT` `…/patient-management/master-data/patients`) maupun formulir pasien sendiri; pasien hanya dibuat lewat halaman Tambah Pasien | BR-28, BR-158; putaran 37 |
+| AC-384 | `LAB-DEC-307`: selama halaman Tambah Pasien masih menyimpan lewat jalur kiosk, versi yang dirilis tidak menampilkan tombol *Daftarkan Pasien Baru* maupun teks `LAB-DEC-306`; peringatan lama tetap tampil. Catatan rilis jalan pintas memuat bukti bahwa butir 1 `LAB-COORD-024` sudah terpasang | BR-158; putaran 38 |
+| AC-385 | `LAB-DEC-309`, `LAB-DEC-307`: uji rilis memakai akun nyata di devYoga. (a) Akun non-admin pemegang `Patient : Create` (contoh: Dokter Umum): sebelum butir 1, Simpan di Tambah Pasien ditolak `403` (bukti kondisi awal); sesudahnya, Simpan dari jalan pintas berhasil dan No. RM terbit. (b) Akun tanpa `Patient : Create` (contoh: Analis Laboratorium): tombol nonaktif (`AC-378`) dan permintaan simpan langsung ke jalur staf ditolak `403`. (c) SuperAdmin tetap dapat menyimpan | BR-158; putaran 38 |
+| AC-386 | `LAB-DEC-308`: sesudah Simpan, alamat Penerimaan memuat `patientId` dan `medicalRecordNumber` pasien baru dan **tidak** memuat nama, NIK, atau tanggal lahir; pasien yang ID dan No. RM-nya cocok langsung terpilih. Bila `patientId` tidak cocok dengan hasil pencarian No. RM, salah satu parameter hilang, atau pencarian galat (contoh: server menjawab `500`), tidak ada pasien terpilih dan tampil *Pasien belum dipilih — cari kembali* | BR-158; putaran 38 |
+| AC-387 | `LAB-DEC-311`: katalog kredensial Human Resource produksi memuat `LAB-VAL-PK`, `LAB-REL-PK`, `LAB-VAL-MB`, `LAB-REL-MB` yang **sama persis** dengan `LabClinicalPrivilegeCodes`, dipasang lewat jalur milik Human Resource, dan jawaban tertulis `LAB-REQ-027` terlampir. Contoh gagal: kode tersimpan `LAB-VAL-PK ` (berspasi) → validasi tetap ditolak `NotAppointed`, butir belum terpenuhi | BR-159; putaran 39 |
+| AC-388 | `LAB-DEC-313`: sebelum satu disiplin dinyatakan go-live, kredensial Human Resource menunjukkan **dua dokter berbeda** memegang kode validasi aktif disiplin itu pada tanggal go-live. Contoh: PK punya dua pemegang dan Mikrobiologi satu → PK boleh go-live, Mikrobiologi tidak | BR-159; putaran 39 |
+| AC-389 | `LAB-DEC-314`: selama `LAB-OPEN-044` belum dijawab, setiap pemegang kode rilis disiplin X juga memegang kode validasi X; nol pemegang kode rilis yang bukan dokter berkewenangan disiplin itu. Dokter yang memvalidasi suatu hasil lalu merilis hasil yang sama tanpa alasan pengecualian → ditolak; dengan alasan aktif → dirilis berpenanda pengecualian (perilaku yang ada) | BR-159; putaran 39 |
+| AC-390 | `LAB-DEC-315`, `LAB-DEC-316`: sebelum go-live, konfirmasi tertulis `DR-LAB-001` (PK) atau `DR-LAB-002` (Mikrobiologi) atas kedua prosedur terlampir; buku kejadian dan buku pelaporan nilai kritis tersedia di Laboratorium. Uji meja: satu nilai kritis contoh tercatat lengkap lima unsur; satu baris tanpa penerima terbaca sebagai *belum dilaporkan* | BR-159; putaran 39 |
+| AC-391 | `LAB-DEC-317`: pernyataan go-live per disiplin tercatat bersama daftar periksa BR-159 butir 2 yang diperiksa Yoga, bukti hasil nyata pertama (nomor order, waktu validasi dan rilis, baris rekam medis), dan pernyataan dr. Bima (Mikrobiologi: masukan dr. Nabila) | BR-159; putaran 39 |
 
 ---
 
@@ -8045,7 +8437,7 @@ per butir ada pada bagian *Amendment Pass Putaran 14* di atas; di sini hanya yan
 | ~~`LAB-CLOSE-013`~~ | ✅ **Ditutup 2026-09-24 oleh `LAB-DEC-146`** — tindakan atas hasil memakai izin tersendiri | Yoga Aji Pratama | — |
 | ~~`LAB-CLOSE-014`~~ | ✅ **Ditutup 2026-09-24 oleh `LAB-DEC-147`** — hasil Final ditolak bila disimpan ulang; `S4b` diperbaiki sekarang | Yoga Aji Pratama | — |
 | ~~`LAB-CLOSE-015`~~ | ✅ **Ditutup 2026-09-24 oleh `LAB-DEC-148`** — penunjukan disimpan pada kredensial Human Resource; Laboratorium hanya membaca | Yoga Aji Pratama | — |
-| `LAB-COORD-016` | **Kesepakatan dengan pemilik `human-resource`:** (1) enam kode kewenangan Laboratorium — validasi dan rilis untuk tiga disiplin — ditambahkan ke `MstClinicalPrivilegeCatalog`, beserta nama dan formatnya; (2) Laboratorium membaca `WfpClinicalPrivilege` lewat `ApplicationUser.WorkforceProfileId`, sejajar preseden Kamar Operasi, tanpa menulis. Katalog dan kewenangan **sudah punya jalan tulis**, sehingga yang diminta persetujuan, bukan pembangunan | Pemilik `human-resource` | `IMPLEMENTATION` — `S4`/`S4d`/`S4e`. **Tidak** menahan desain |
+| `LAB-COORD-016` | **2026-12-08: ditempuh lewat `LAB-REQ-027`** (`LAB-DEC-311`, closure pass putaran 39) — enam kode, dipasang lewat jalur milik Human Resource; menunggu jawaban pemilik `human-resource`. Isi: **Kesepakatan dengan pemilik `human-resource`:** (1) enam kode kewenangan Laboratorium — validasi dan rilis untuk tiga disiplin — ditambahkan ke `MstClinicalPrivilegeCatalog`, beserta nama dan formatnya; (2) Laboratorium membaca `WfpClinicalPrivilege` lewat `ApplicationUser.WorkforceProfileId`, sejajar preseden Kamar Operasi, tanpa menulis. Katalog dan kewenangan **sudah punya jalan tulis**, sehingga yang diminta persetujuan, bukan pembangunan | Pemilik `human-resource` | `IMPLEMENTATION` — `S4`/`S4d`/`S4e`. **Tidak** menahan desain |
 | ~~`LAB-CLOSE-016`~~ | ✅ **Ditutup 2026-09-24 oleh `LAB-DEC-149`** — halaman detail hasil Patologi Klinik per order; dialog modal Daftar Kerja dicabut | Yoga Aji Pratama | — |
 | ~~`LAB-CONFLICT-013`~~ | ✅ **Ditutup 2026-09-24 oleh `LAB-DEC-149`** | Yoga Aji Pratama | — |
 
@@ -8118,6 +8510,21 @@ bagian 0G.
 | `DEC-LAB-032` | **Bagi pemeriksaan yang dirilis `Sementara` lalu `Definitif`, rilis mana yang dipakai jumlah pemeriksaan dan TAT `S16a` serta keterlambatan cito `S7`?** Keduanya sudah dibangun dan membaca satu waktu rilis. **Usulan baseline:** rilis pertama — hasil resmi pertama (`LAB-DEC-155`) | Yoga Aji Pratama + Kepala Instalasi | **Kontrak `S4d-2`.** Tidak menahan desain; mengubah perilaku `S7`/`S16a` yang berjalan |
 | `DEC-LAB-033` | **Apakah perubahan `Critical Notification SLA` dan aturan kritis Mikrobiologi/PA melewati persetujuan pengusul ≠ penyetuju yang sama dengan batas kritis (`LAB-DEC-175`)?** Memanjangkan SLA sama berbahayanya dengan menaikkan batas. **Usulan baseline:** ya | Yoga Aji Pratama + Kepala Instalasi | **Kontrak `S5`.** Tidak menahan desain |
 | `DEC-LAB-034` | **Sesudah tarik hasil: pemeriksaannya berhenti dan pemeriksaan ulang dipesan baru, atau dibuka kembali? Order yang sudah *Selesai* tetap Selesai? Fakta apa yang diterbitkan untuk Billing, dan siapa menanggung pemeriksaan ulang bila kesalahannya internal?** **Usulan baseline:** pemeriksaan berhenti dan pemeriksaan ulang adalah pemeriksaan baru; order lama tetap Selesai; penarikan tidak menerbitkan fakta tagih baru — alasan koreksi membawa penanda kesalahan internal (pola `LAB-DEC-019`) yang dibaca Billing, dan koreksi uangnya tetap wewenang Billing (`LAB-INH-010`) | Yoga Aji Pratama + `billing-kasir` | **Desain `S6-2`** — tarik hasil. `S6-1` ganti nilai tidak tertahan |
+
+### Dibuka closure pass putaran 39 — 2026-12-08
+
+| ID | Hal yang belum selesai | Pemilik | Memblokir |
+|---|---|---|---|
+| `LAB-REQ-027` | **Permintaan tertulis kepada pemilik `human-resource` (`LAB-COORD-016`, `LAB-DEC-311`):** setujui enam kode kewenangan — `LAB-VAL-PK`, `LAB-REL-PK`, `LAB-VAL-MB`, `LAB-REL-MB`, dan dua kode Patologi Anatomi usulan — dan pasang lewat jalur milik Human Resource, karena API katalog tidak dapat menetapkan kode manual (`F39-2`). **Naskah ditulis 2026-12-08, belum dikirim:** [`approval-requests/2026-12-08-permintaan-kode-kewenangan-lab-di-katalog-hr.md`](approval-requests/2026-12-08-permintaan-kode-kewenangan-lab-di-katalog-hr.md) | Yoga Aji Pratama → pemilik `human-resource` | **Go-live** PK (langkah 2 `MVP-9d`) dan Mikrobiologi (langkah 1 `MVP-10c`) |
+| `LAB-REQ-028` | **Permintaan tertulis kepada dr. Bima (`DR-LAB-001`, Kepala Instalasi), tembusan dr. Nabila (`DR-LAB-002`):** (1) nama pemegang validasi kedua PK dan Mikrobiologi, serta dua Sp.PA untuk persiapan PA (`LAB-DEC-313`); (2) konfirmasi prosedur hasil keliru (`LAB-DEC-315`); (3) konfirmasi buku pelaporan nilai kritis (`LAB-DEC-316`); (4) daftar jabatan calon perilis (`LAB-OPEN-044`, tidak menahan go-live); juga kesediaan dr. Bima menyatakan go-live (`LAB-DEC-317`). **Naskah ditulis 2026-12-08, belum dikirim:** [`approval-requests/2026-12-08-nota-pemegang-kedua-dan-prosedur-sementara.md`](approval-requests/2026-12-08-nota-pemegang-kedua-dan-prosedur-sementara.md) | Yoga Aji Pratama → dr. Bima, dr. Nabila | **Go-live** per disiplin — butir 1–3 |
+
+### Dibuka amendment pass putaran 37 — 2026-12-08
+
+| ID | Hal yang belum selesai | Pemilik | Memblokir |
+|---|---|---|---|
+| `LAB-COORD-024` | **Diajukan 2026-12-08 lewat `LAB-REQ-026`** (`approval-requests/2026-12-08-permintaan-tambah-pasien-jalur-izin-dan-alamat-kembali.md`), ditujukan kepada pemegang Manajemen Pasien dan diteruskan lewat Rivenjxv; jawaban diminta per butir, termasuk siapa yang mengerjakan dan siapa yang memastikan jabatan Administrator memegang `Patient : Create` sebelum butir 1. Status: **menunggu jawaban** (per 2026-12-08). Menahan **rilis** `S21-1`: `FE-EXT-01`/`02` `BLOCKED`, `FE-LAB-63`/`64` selesai pada kode menunggu penggabungan, kesiapan `NOT_READY` (`testing/readiness-report-s21-1.md`, blocker `B1` — tertutup sesudah pemegang Manajemen Pasien menjawab). Rincian: *Status pelaksanaan `MVP-18`* sesudah Closure Pass Putaran 38. *Diperluas closure pass putaran 38 (`LAB-DEC-307`, `LAB-DEC-308`) menjadi dua butir: (1) Tambah Pasien bagi pengguna staf menyimpan lewat jalur yang memeriksa `Patient : Create`; (2) alamat kembali membawa `patientId` dan `medicalRecordNumber`. Rincian dan catatan untuk pemegang Manajemen Pasien: bagian Closure Pass Putaran 38. Isi semula:* **Alamat kembali halaman Tambah Pasien membawa ID pasien yang baru dibuat** (`LAB-DEC-304`, `305`). Hari ini Tambah Pasien kembali ke `returnTo` tanpa ID (`use-master-data-patient-editor.jsx` baris 156). Usulan Laboratorium: tambahan opsional, tanpa mengubah perilaku check-in MCU; cara membawanya (parameter alamat atau `sessionStorage`) diputuskan pemegang Manajemen Pasien. Registry modul belum mencatat pemegang Manajemen Pasien; berkas dibuat Rivenjxv | Pemegang Manajemen Pasien (diajukan lewat Rivenjxv) + Yoga Aji Pratama | **Butir 1: rilis jalan pintas** (`LAB-DEC-307`). **Butir 2: LATER SLICE** — hanya pemilihan otomatis. Desain tidak terblokir. *Semula: LATER SLICE, hanya pemilihan otomatis* |
+| — | **Pemberian `Patient : Create` kepada jabatan penerimaan Lab** (hari ini hanya Medis / Dokter Umum di devYoga, `F37-4`). Tanpa izin itu tombol tampil nonaktif (`LAB-DEC-301`) | Admin Role Access / manajemen rumah sakit | **Tidak memblokir** pembangunan; menentukan siapa yang dapat memakai jalan pintas |
+| — | **Bahan trace (impact scan):** (a) cara layar membaca kepemilikan `Patient : Create` pengguna (penyimpanan izin frontend); (b) apakah Tambah Pasien menolak NIK yang sudah dipakai pasien lain dan apa pesannya; (c) apakah No. RM terbit saat Simpan sehingga langsung dapat dicari; (d) ruas Penerimaan mana yang dihitung *isian selain filter* bagi `LAB-DEC-302` | `/trace-existing-capabilities` | **Selesai** — capability map revision 12 (`CAP-P37-01`..`CAP-P37-12`); pertanyaan penutupnya ditutup closure pass putaran 38. *Semula: DESIGN — bahan amandemen `03-frontend-architecture.md`* |
 
 ### Dibuka gerbang kelengkapan requirement `LAB-RCG-001-r15` — 2026-11-27
 
@@ -8258,13 +8665,13 @@ Seluruhnya **penahan go-live atau dependency penyediaan** — nol yang menahan p
 
 | ID | Hal yang belum selesai | Pemilik | Memblokir |
 |---|---|---|---|
-| `LAB-OPEN-045` | **Prosedur bila hasil yang SUDAH DIRILIS ternyata keliru, selama koreksi `S6` belum berdiri.** Sistem tidak dapat mengubah maupun menarik hasil terrilis — hasil terkunci sesudah rilis, dan pembatalan pemeriksaan ditolak `VAL-143`. Yang perlu ditetapkan: siapa memberi tahu dokter pemesan, dengan cara apa, bagaimana kekeliruan dicatat sampai `S6` ada, dan siapa berwenang menyatakannya keliru. **Contoh:** Kalium 6,4 dirilis pukul 10.00; pukul 11.00 ketahuan tabungnya milik pasien lain — angka itu tetap tercatat resmi di rekam medis pasien yang salah sampai ada prosedur. Sisa pertanyaan `04-prd-to-mvp.md` 21.7 sesudah `LAB-DEC-155` | Yoga Aji Pratama + `DR-LAB-001`; `DR-LAB-002` untuk Mikrobiologi | **Diusulkan** menahan langkah 4 `MVP-9d` dan langkah 3 `MVP-10c` — sama dengan usulan semula atas pertanyaan induknya. **Tidak** menahan pengembangan |
+| ~~`LAB-OPEN-045`~~ | ✅ **Dijawab 2026-12-08 — `LAB-DEC-315`** (closure pass putaran 39), bersyarat konfirmasi tertulis `DR-LAB-001`/`DR-LAB-002` lewat `LAB-REQ-028`. Isi asli: **Prosedur bila hasil yang SUDAH DIRILIS ternyata keliru, selama koreksi `S6` belum berdiri.** Sistem tidak dapat mengubah maupun menarik hasil terrilis — hasil terkunci sesudah rilis, dan pembatalan pemeriksaan ditolak `VAL-143`. Yang perlu ditetapkan: siapa memberi tahu dokter pemesan, dengan cara apa, bagaimana kekeliruan dicatat sampai `S6` ada, dan siapa berwenang menyatakannya keliru. **Contoh:** Kalium 6,4 dirilis pukul 10.00; pukul 11.00 ketahuan tabungnya milik pasien lain — angka itu tetap tercatat resmi di rekam medis pasien yang salah sampai ada prosedur. Sisa pertanyaan `04-prd-to-mvp.md` 21.7 sesudah `LAB-DEC-155` | Yoga Aji Pratama + `DR-LAB-001`; `DR-LAB-002` untuk Mikrobiologi | **Diusulkan** menahan langkah 4 `MVP-9d` dan langkah 3 `MVP-10c` — sama dengan usulan semula atas pertanyaan induknya. **Tidak** menahan pengembangan |
 
 ### Dibuka amendment pass putaran 17 — 2026-09-25
 
 | ID | Hal yang belum selesai | Pemilik | Memblokir |
 |---|---|---|---|
-| `LAB-OPEN-044` | **Isi *aturan laboratorium* tentang kewenangan otorisasi (rilis)** yang dirujuk surat dr. Bima (`LAB-EVD-010` butir 3): jabatan mana yang menjadi **calon perilis**, dan siapa yang **menetapkan** perilis per disiplin. Keputusan bahwa perilis tidak wajib dokter sudah diambil (`LAB-DEC-153`); yang belum ada adalah **daftarnya**. **Contoh kenapa perlu:** admin yang akan memberi aksi rilis tidak tahu apakah *penanggung jawab mutu laboratorium* termasuk; menebaknya berarti memberi kewenangan mengesahkan hasil pasien atas dugaan | dr. Bima Prasetya, Sp.PK | **Langkah rilis `MVP-9d` saja** — pemberian aksi rilis dan pencatatan kode rilis (`UNK-P14-03`). **Tidak** memblokir desain maupun pengembangan |
+| `LAB-OPEN-044` | **2026-12-08: tidak lagi menahan go-live** — aturan sementara `LAB-DEC-314` (kode rilis hanya pada dokter pemegang kode validasi disiplin yang sama) berlaku sampai daftar ini diterima; permintaannya diulang di `LAB-REQ-028`. Isi: **Isi *aturan laboratorium* tentang kewenangan otorisasi (rilis)** yang dirujuk surat dr. Bima (`LAB-EVD-010` butir 3): jabatan mana yang menjadi **calon perilis**, dan siapa yang **menetapkan** perilis per disiplin. Keputusan bahwa perilis tidak wajib dokter sudah diambil (`LAB-DEC-153`); yang belum ada adalah **daftarnya**. **Contoh kenapa perlu:** admin yang akan memberi aksi rilis tidak tahu apakah *penanggung jawab mutu laboratorium* termasuk; menebaknya berarti memberi kewenangan mengesahkan hasil pasien atas dugaan | dr. Bima Prasetya, Sp.PK | **Langkah rilis `MVP-9d` saja** — pemberian aksi rilis dan pencatatan kode rilis (`UNK-P14-03`). **Tidak** memblokir desain maupun pengembangan |
 
 ### Dibuka arsitektur domain `LAB-DA-001` revision 8 — 2026-09-24, diperiksa 2026-09-25
 
@@ -8285,7 +8692,7 @@ bagian 0C.
 
 | ID | Hal yang belum selesai | Pemilik | Memblokir |
 |---|---|---|---|
-| `DEC-LAB-017` | **Bolehkah `S4` dipakai sebelum `S5` pelaporan nilai kritis berdiri**, dan bila boleh, prosedur manual apa yang menggantikan formulir pelaporan serta daftar pantau selama itu? `LAB-DEC-004` — diteken pihak klinis — mengandaikan keduanya ada saat hasil kritis dirilis | Yoga Aji Pratama + `DR-LAB-001` | **Pemakaian nyata `S4`.** Tidak memblokir desainnya |
+| ~~`DEC-LAB-017`~~ | ✅ **Dijawab 2026-12-08 — `LAB-DEC-316`** (closure pass putaran 39): boleh, dengan buku pelaporan nilai kritis manual; bersyarat konfirmasi tertulis `DR-LAB-001`/`DR-LAB-002` lewat `LAB-REQ-028`. Isi asli: **Bolehkah `S4` dipakai sebelum `S5` pelaporan nilai kritis berdiri**, dan bila boleh, prosedur manual apa yang menggantikan formulir pelaporan serta daftar pantau selama itu? `LAB-DEC-004` — diteken pihak klinis — mengandaikan keduanya ada saat hasil kritis dirilis | Yoga Aji Pratama + `DR-LAB-001` | **Pemakaian nyata `S4`.** Tidak memblokir desainnya |
 | ~~`DEC-LAB-018`~~ | ✅ **DITUTUP 2026-09-25** oleh **`LAB-DEC-153`** — perilis **tidak wajib dokter**; pemegang kewenangan otorisasi yang ditetapkan lewat kode rilis di kredensial Human Resource. Jabatan calonnya menunggu `LAB-OPEN-044`, yang menahan **langkah rilis** saja. Isi aslinya: **Siapa pemegang kewenangan rilis (otorisasi) hasil Patologi Klinik, dan apakah wajib dokter?** `LAB-DEC-150` menjawab validasi saja, padahal `LAB-DEC-120` mewajibkan perilis berbeda dari pemvalidasi. Ditambahkan ke `LAB-REQ-014` | dr. Bima Prasetya, Sp.PK | **Pemakaian nyata `S4`.** Tidak memblokir desainnya |
 
 ### Dibuka arsitektur domain `LAB-DA-001` revision 5 — 2026-09-18
@@ -8427,6 +8834,11 @@ pada 2026-09-01. Yang perlu dicatat jujur tentang persetujuan ini:
 
 | Revision | Tanggal | Perubahan | Status |
 |---:|---|---|---|
+| 152 | 2026-12-08 | **Closure pass putaran 39 — membuka penahan go-live langkah rilis `MVP-9d` dan `MVP-10c`.** Delapan pertanyaan; tujuh pilihan yang direkomendasikan, Q0 menambah prasyarat Patologi Anatomi ke scope. `LAB-DEC-310`..`LAB-DEC-317`, `BR-159`, `AC-387`..`AC-391`. `DEC-LAB-017` dan `LAB-OPEN-045` dijawab bersyarat konfirmasi tertulis `DR-LAB-001`/`DR-LAB-002`; `LAB-OPEN-044`/`UNK-P14-03` tidak lagi menahan go-live (aturan perilis sementara `LAB-DEC-314`); `LAB-COORD-016` ditempuh lewat `LAB-REQ-027`; `LAB-REQ-028` dicatat. Naskah kedua permintaan ditulis di `approval-requests/` (belum dikirim). Nol perubahan source; roadmap 6ak.10/6al.5 belum disunting | `draft` |
+| 151 | 2026-12-08 | **Pembukuan — status pelaksanaan `MVP-18` dicatat sebagai Fact.** Sub-bagian *Status pelaksanaan `MVP-18`* ditambahkan sesudah Closure Pass Putaran 38: `FE-LAB-63`/`64` selesai pada kode, `FE-EXT-01`/`02` `BLOCKED` menunggu `LAB-REQ-026`, `MVP-18c` belum dimulai, nol task backend, uji `T-S21` (matriks rev 24), kesiapan `NOT_READY`. Baris `LAB-COORD-024` dilengkapi status penahan rilis. **Koreksi rev 150:** frasa "menutup blocker B1" kurang tepat — pengajuan `LAB-REQ-026` *menindaklanjuti* `B1`; `B1` baru tertutup sesudah pemegang Manajemen Pasien menjawab (sejalan dengan manifest dan laporan kesiapan). Baris 150 dibiarkan apa adanya sebagai jejak. **Nol keputusan baru**, nol perubahan desain atau kontrak | `draft` |
+| 150 | 2026-12-08 | **Pembukuan — `LAB-COORD-024` diajukan lewat `LAB-REQ-026`.** Permintaan persetujuan dua butir (Tambah Pasien menyimpan lewat `POST …/patients/admin` ber-`Patient : Create`; alamat kembali membawa `patientId` + `medicalRecordNumber`) ditujukan kepada pemegang Manajemen Pasien lewat Rivenjxv, menutup blocker B1 laporan kesiapan `S21-1` 2026-12-08. Baris `LAB-COORD-024` dilengkapi status pengajuan. **Nol keputusan baru**, nol perubahan desain atau kontrak | `draft` |
+| 149 | 2026-12-08 | **Closure pass putaran 38 — pertanyaan penutup capability map revision 12.** `LAB-DEC-307`..`LAB-DEC-309`, seluruhnya pilihan yang direkomendasikan: Laboratorium mengajukan agar Tambah Pasien bagi staf menyimpan lewat jalur ber-`Patient : Create` dan menahan rilis jalan pintas sampai itu terpasang; alamat kembali membawa `patientId` + `medicalRecordNumber` tanpa nama/NIK; bukti `403` nyata menjadi syarat rilis. `Q-P37-01`, `Q-P37-02`, `UNK-P37-01` ditutup; `LAB-DEC-305` diamandemen, `LAB-DEC-304` diperjelas, `LAB-DEC-301` ditegaskan; `LAB-COORD-024` diperluas menjadi dua butir; fakta `F38-1`..`F38-5`; `AC-384`..`AC-386`. Tanpa blocker desain | `draft` |
+| 148 | 2026-12-08 | **Amendment pass putaran 37 — pendaftaran pasien baru dari menu Penerimaan Sampling/Specimen.** `LAB-DEC-299`..`LAB-DEC-306`, seluruhnya pilihan yang direkomendasikan: jalan pintas *Daftarkan Pasien Baru* ke Tambah Pasien milik Manajemen Pasien dengan isian awal pola `FE-MCU-009`, kembali otomatis, pemilihan berdasarkan ID pasien baru (menunggu `LAB-COORD-024`), tombol nonaktif beralasan tanpa `Patient : Create`, konfirmasi sebelum isian hilang, teks peringatan dikunci. `BR-28` butir 1 diamandemen (`LAB-DEC-300`, `LAB-DEC-032` diberi catatan); `LAB-CONFLICT-028` ditutup; `BR-158`, `LAB-FE-037`, `AC-377`..`AC-383` ditulis; `LAB-COORD-024` dibuka. Dibaca pada BE `1a112875` / FE `583d7e3a1`; capability map revision 11 berpotensi basi | `draft` |
 | 147 | 2026-11-27 | **Closure pass putaran 36 — menutup `DEC-LAB-035` dan `DEC-LAB-036`.** `LAB-DEC-293`..`LAB-DEC-298`, seluruhnya pilihan yang direkomendasikan: `LAB-DEC-182` berlaku (persetujuan berbasis peran, hasil normal tanpa persetujuan tambahan) dan `LAB-DEC-280` diamandemen pada syarat Profesor; kategori sensitif + penyetuju kedua dirancang sekarang; gerbang dibuka lewat setelan aktivasi per disiplin bawaan nonaktif, berizin tersendiri (bawaan Kepala Instalasi); penyetuju kedua bukan perilis, per versi; penanda *Perlu kirim ulang* turunan menggantikan antrean `Pending` selama jalur manual (`LAB-DEC-180` diamandemen). `LAB-OPEN-057` berganti isi; `AC-357` diperbarui; `AC-370`..`AC-376` | `draft` |
 | 146 | 2026-11-27 | **Dua decision ID baru dari gerbang `LAB-RCG-001-r15`, dicatat tanpa keputusan baru.** `DEC-LAB-035` — `LAB-DEC-182` (persetujuan berbasis peran, hasil normal tanpa persetujuan tambahan) bertentangan dengan `LAB-DEC-280` (syarat Profesor tetap), menahan desain `S17-1b`; `DEC-LAB-036` — `LAB-DEC-180` (antrean `Pending` otomatis) bertentangan dengan `LAB-DEC-285`/`289` (penanda turunan), menahan sambungan `S6-1`. Gerbang yang sama menyatakan `S17-1a` `READY_FOR_DOMAIN_DESIGN` | `draft` |
 | 145 | 2026-11-27 | **Closure pass putaran 35 — pertanyaan penutup capability map revision 11 (`BE-LAB-41`).** Pergeseran `HEAD` ke BE `693941d5` / FE `48680f6de` diperiksa: tidak menyentuh butir putaran ini, peta tetap berlaku. `LAB-DEC-289`..`LAB-DEC-292`, seluruhnya pilihan yang direkomendasikan: model versi dirancang sekarang dengan hanya versi 1 terbit sampai `S6`; salinan WhatsApp bersandi tanggal lahir `HHBBTTTT` (arsip dan cetak tanpa sandi); token QR dicetak sejak versi 1, halaman publik menunggu `LAB-COORD-015`; nomor gagal normalisasi = kosong. `AC-366`..`AC-369`; `AC-363` ditandai menunggu `S6`; `LAB-COORD-015`/`018` diperbarui | `draft` |
