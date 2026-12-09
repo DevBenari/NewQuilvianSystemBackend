@@ -10,12 +10,15 @@ using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.RecurringJourna
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Responses;
+using System.Globalization;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Services
 {
     public partial class AccGeneralLedgerService
     {
         private const string KodeJenisJurnalTutupTahun = "JT";
+
+        private const string KodeJenisJurnalAlokasi = "JA";
 
         private sealed class KonteksMutasi
         {
@@ -366,6 +369,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
                 {
                     respons.SourceKind = LedgerSourceKind.YearEnd;
                     respons.SourceLabel = "Tutup Tahun";
+                }
+                else if (string.Equals(respons.JournalTypeCode, KodeJenisJurnalAlokasi, StringComparison.OrdinalIgnoreCase))
+                {
+                    respons.SourceKind = LedgerSourceKind.CostAllocation;
+                    respons.SourceLabel = $"Alokasi Biaya · {NamaBulan[b.AccountingDate.Month - 1]} "
+                                          + b.AccountingDate.Year.ToString(CultureInfo.InvariantCulture);
                 }
                 else if (kejadian.TryGetValue(b.JournalId, out var asalKejadian))
                 {
