@@ -68,7 +68,7 @@ flowchart LR
         BEACCFIN00304["✅ BE-ACC-FIN-003-04<br/>Laba rugi per unit dan CSV"]:::luar
         BEACCFIN00401["✅ BE-ACC-FIN-004-01<br/>Skema bertingkat dan master ambang"]:::luar
         BEACCFIN00402["✅ BE-ACC-FIN-004-02<br/>Jenjang jurnal: putaran, tingkat, kunci, saringan"]:::luar
-        BEACCFIN02801["BE-ACC-FIN-028-01<br/>Skema jenjang anggaran/penutupan dan pengaturan"]:::luar
+        BEACCFIN02801["✅ BE-ACC-FIN-028-01<br/>Skema jenjang anggaran/penutupan dan pengaturan"]:::luar
         BEACCFIN02802["BE-ACC-FIN-028-02<br/>Jenjang anggaran: putaran, tingkat, tarik"]:::luar
         BEACCFIN02803["BE-ACC-FIN-028-03<br/>Jenjang penutupan: putaran, tingkat, kunci"]:::luar
     end
@@ -1620,7 +1620,7 @@ bergantian sebagai pengaju dan penyetuju tiap tingkat.
 
 ## `FE-ACC-FIN-028-01` — Bagian jenjang Anggaran dan Penutupan Periode di halaman Aturan Persetujuan
 
-**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-01` (`GET`/`PUT process-levels`) dan `FE-ACC-FIN-004-01` ✅
+**Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-01` ✅ (`GET`/`PUT process-levels`) dan `FE-ACC-FIN-004-01` ✅
 (halaman `FE-A1`, slice, hook, dan konstanta yang diperluas).
 
 | Field | Isi |
