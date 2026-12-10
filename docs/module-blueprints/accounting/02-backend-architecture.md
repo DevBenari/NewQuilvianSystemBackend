@@ -4825,6 +4825,12 @@ Membuka PPh 21 menampilkan daftar jurnal tanpa sumber: JU/2027/08/00041 kredit 2
 gaji). Status setor PPh 21 jasa medis mitra tampil "Disetor 10 September 2027, NTPN `0A1B2C3D4E5F6G7H`" karena
 diturunkan dari setoran Finance.
 
+**Amandemen 10 Desember 2026 (`ACC-DEC-307`..`313`, manifest revisi 29).** Finance menyetujui lampiran format
+(`finance-management/evidence/26`; `OQ-266-1` tertutup) dan menjawab permintaan 2–5 (`evidence/27`). Yang berubah di bagian
+ini: langkah 7 bagian 33.6 (satu kunci kejadian dirujuk banyak baris), langkah 4 bagian 33.7 (status setor diselaraskan
+dengan rumus Finance `FIN-DES-156`, termasuk PPN Masukan), bagian 33.14, 33.15, dan risiko bagian 33.16. Bentuk respons,
+enum, endpoint, dan hak **tidak** berubah.
+
 ### 33.1 Kepemilikan data
 
 | Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
@@ -5096,6 +5102,9 @@ Setiap permintaan ringkasan, daftar transaksi, daftar baris jurnal, dan CSV menj
 7. **Tautan jurnal** (`ACC-DEC-219` butir 11, `FIN-DEC-298`): baris membawa `EventSourceModule`, `EventSourceTransactionId`,
    `EventTypeCode`, `EventSourceVersion` — kunci anti-ganda kedua `AccAccountingEvent`. Satu kueri `AccAccountingEvent`
    (belum dihapus, badan hukum sama) atas seluruh kunci yang dikirim, lalu `AccJournal` yang dirujuk `JournalId`.
+   **Satu kunci boleh dirujuk banyak baris** *(10 Desember 2026, `ACC-DEC-307`, catatan Finance C6)*: dua potongan PPh 23
+   pada satu pembayaran dikirim dua baris dengan kunci kejadian yang sama. Kunci dikumpulkan tanpa duplikat untuk kueri,
+   dan hasilnya dipetakan kembali ke setiap baris; tidak ada asumsi satu baris = satu kejadian.
    Keadaan tautan (`TaxJournalLinkStatus`):
 
 | Nilai | Syarat | Bunyi di layar |
@@ -5147,15 +5156,41 @@ debit = jumlah `DebitAmount` pada akun berjenis Aset. Sisi seberang (debit utang
 Rp 400.000 (debit pembalik Rp 4.000.000 di sisi seberang) → cocok. Setoran PPh 23 Agustus pada 10 September mendebit Utang
 PPh 23 dan tidak mengganggu perbandingan mana pun.
 
-**4. Status setor per baris** (`TaxDepositStatus`): bila baris mengirim status setor sendiri (Finance, menurut aturannya
-`FIN-DEC-295`), nilai itu yang tampil. Bila kosong, Accounting menurunkannya dari `IAccTaxDepositSource` untuk jenis × masa
-pajak baris itu dengan aturan yang sama: `Deposited` bila jumlah setoran tidak batal ≥ jumlah nilai baris `Active` +
-`Replacement` − `Reversal` jenis × masa itu di seluruh sumber pada bulan yang diminta; `PartiallyDeposited` bila > 0 tetapi
-kurang; `NotDeposited` bila nol. Pengecualian: arah "dipotong pihak lain atas RS" → `DepositedByWithholder` ("Disetor
-pemotong"); **PPN Keluaran** → `SeeMonthlyDeposit` ("Lihat setoran PPN masa ini" — setoran PPN adalah selisih keluaran dan
-masukan, sehingga perbandingan per baris menyesatkan); baris yang masa pajaknya bukan bulan yang diminta (koreksi atas masa
-lalu) → `FollowsOriginalPeriod` ("Mengikuti masa {kode}"); Finance tidak menyediakan antarmuka setoran → `Unavailable`
-("Status setor tidak tersedia"). Status "Disetor" tidak pernah diturunkan dari saldo buku besar (`ACC-DEC-160`, `220`).
+**4. Status setor per baris** (`TaxDepositStatus`) — *diselaraskan dengan rumus Finance `FIN-DES-156` 10 Desember 2026
+(`ACC-DEC-311`, catatan Finance C4; kontrak `ACC-XMOD-0.9` bagian 14.9)*. Status adalah satu nilai per jenis × masa pajak,
+sama untuk baris Finance (dihitung Finance) dan baris tanpa status (dihitung Accounting). Urutan pemeriksaan:
+
+| # | Keadaan baris | Status |
+|---:|---|---|
+| 1 | Baris mengirim status setor sendiri (Finance; baris setoran PPh 25/29 dan Pajak Lainnya) | Nilai dari sumber, beserta tanggal dan NTPN-nya |
+| 2 | PPN Masukan atau PPN Keluaran | `SeeMonthlyDeposit` ("Lihat setoran PPN masa ini") — setoran PPN adalah selisih keluaran dan masukan (`FIN-DEC-306`). *Sebelum 10 Desember 2026 PPN Masukan mendapat `DepositedByWithholder`* |
+| 3 | Arah "dipotong pihak lain atas RS" | `DepositedByWithholder` ("Disetor pemotong") |
+| 4 | Jenis selain PPh 21, 23, 4(2), 26 | `Unavailable` ("Status setor tidak tersedia") |
+| 5 | Bulan laporan lebih dari dua bulan sesudah masa pajak baris (P) | `FollowsOriginalPeriod` ("Mengikuti masa {kode}") — di luar jendela masa P, sehingga tidak ikut totalnya, sama dengan Finance |
+| 6 | Finance tidak menyediakan antarmuka setoran, atau sumber terdaftar yang tidak tersedia, gagal, atau lambat pada salah satu bulan jendela masa P | `Unavailable` ("Status setor tidak tersedia") |
+| 7 | Selebihnya | Diturunkan untuk masa P, di bawah |
+
+**Penurunan untuk masa P.** Jendela baca = bulan P sampai P+2, dibatasi bulan berjalan WIB (`A-FIN-PJK-10`), karena tanggal
+pembukuan dapat jatuh sesudah masanya (gaji Juli disahkan 2 Agustus). Total masa P = jumlah `TaxAmount` baris jenis itu
+yang bermasa P, berarah 1 atau 3, `Active` dan `Replacement` ditambah, `Reversal` dikurangi, `Cancelled` dan baris yang gagal
+diperiksa (langkah 5 bagian 33.6) diabaikan, dari seluruh sumber **terdaftar** pada setiap bulan jendela. Sumber yang belum
+terdaftar tidak ikut total, sama dengan Finance; baris pembandingnya tetap `SourceIncomplete`. Setoran = setoran tidak
+batal berjenis itu dari `IAccTaxDepositSource` dengan `PeriodCode` = P. Hasil: `Deposited` bila setoran ≥ total (total nol
+dengan setoran = `Deposited`); `PartiallyDeposited` bila ada setoran tetapi kurang; `NotDeposited` bila tanpa setoran.
+Tanggal dan NTPN = setoran tidak batal dengan tanggal setor terbaru.
+
+**Pembacaan bulan tambahan.** Bulan di luar bulan laporan dibaca hanya untuk status setor, paling banyak sekali per sumber
+per bulan dalam satu permintaan, dengan aturan batas waktu dan kegagalan langkah 3 bagian 33.6. Bulan laporan M menuntut
+paling luas bulan M−2 sampai M+2 (dibatasi bulan berjalan), dan hanya bila ada baris yang membutuhkannya. Hasil bacaan
+tambahan **tidak** mengubah angka pembanding, daftar transaksi, daftar jurnal, maupun catatan ketersediaan sumber bulan M.
+
+Status "Disetor" tidak pernah diturunkan dari saldo buku besar (`ACC-DEC-160`, `220`).
+
+**Contoh.** PPh 21 masa Juli 2027: Finance jasa medis Rp 2.000.000 dibukukan 20 Juli; Payroll Rp 13.000.000 disahkan
+2 Agustus (dibukukan Agustus, masa Juli); setoran Rp 15.000.000 pada 10 Agustus. Laporan Agustus yang dibuka 20 September
+membaca Juli–September untuk masa Juli: total Rp 15.000.000, sehingga baris Payroll tampil "Disetor 10 Agustus 2027", sama
+dengan status yang dikirim Finance untuk baris jasa medisnya. Koreksi masa Juli yang dibukukan November tampil "Mengikuti
+masa 2027-07".
 
 **5. Status baris pembanding** (`TaxReconciliationStatus`): `NotReconciled` untuk tiga jenis tak direkonsiliasi;
 `SourceIncomplete` bila salah satu sumber yang diharapkan tidak tersedia (selisih tetap tampil sebagai informasi, tanpa
@@ -5246,7 +5281,7 @@ Tidak ada. Langkah mundur bila gagal: kembalikan berkas kode; tidak ada skema ma
 | Akun bertanda Jenis Pajak | Prasyarat Cakupan A: PIC Pajak menandai akun utang pajak, pajak dibayar di muka, PPN Masukan, dan PPN Keluaran. Tanpa tanda, sisi buku besar nol dan ringkasan memuat catatan |
 | Akun baru untuk kode `ACC-DEC-260`, `261`, `264` | "PPN Keluaran atas Penjualan" (Pendapatan, bersaldo debit), "PPh 4(2) dibayar di muka" (Aset, bertanda PPh 4(2)), "Beban PPh Final" — dibuat saat aturan posting kode-kode itu disusun (G2), bukan oleh task ini |
 | Hak | Admin mencentang `GeneralLedger : ReadTaxTransaction` pada peran staf pajak/akuntansi |
-| Antarmuka sumber | Task roadmap Finance, Payroll, Billing sesudah lampiran format disetujui (`OQ-266-1`) |
+| Antarmuka sumber | Task roadmap Finance, Payroll, Billing sesudah lampiran format disetujui (`OQ-266-1`). *10 Desember 2026:* lampiran disetujui (`evidence/26`); task terjadwal tanpa tanggal — Finance-1 `BE-FIN-156`, Finance-2 `BE-FIN-157`..`160` (register setoran), Payroll-1, Billing-1 (`FIN-DEC-309`). Prasyarat semuanya: berkas interface dan enum bagian 33.2 sudah di source, yaitu butir 1 cakupan `BE-ACC-FIN-008-07` |
 
 ### 33.15 Katalog kode kejadian yang berubah (`ACC-DEC-259`..`261`, `263`, `264`)
 
@@ -5254,11 +5289,12 @@ Ditulis lengkap di `contracts/cross-module-contract.md` bagian 3a.2e (`ACC-XMOD-
 
 | Kode | Keadaan | Jurnal | Keputusan |
 |---|---|---|---|
-| `PEMBAYARAN-PAJAK-{PPH21,PPH23,PPH42,PPH26,PPH25,PPH29,PPN,LAINNYA}` + `PEMBALIKAN-…` | Diratifikasi bentuk; nama final Finance | Debit utang pajak/pajak dibayar di muka/beban pajak lainnya per jenis, kredit Bank | `259` |
+| `PEMBAYARAN-PAJAK-{PPH21,PPH23,PPH42,PPH26,PPH25,PPH29,PPN,LAINNYA}` + `PEMBALIKAN-…` | Diratifikasi; nama final dikonfirmasi 10 Desember 2026 (`309`) | Debit utang pajak/pajak dibayar di muka/beban pajak lainnya per jenis, kredit Bank | `259` |
 | `PPN-KELUARAN-PENJUALAN` + `PEMBALIKAN-…` | Diratifikasi | Debit PPN Keluaran atas Penjualan, kredit Utang PPN Keluaran | `260` |
 | `POTONGAN-PPH42-PIUTANG` + `PEMBALIKAN-…` | Diratifikasi | Debit PPh 4(2) dibayar di muka, kredit Piutang Sewa | `261` |
-| `POTONGAN-{PPH23,PPH42}-HUTANG-SUPPLIER`, `POTONGAN-{PPH21,PPH23}-HUTANG-DOKTER` + `PEMBALIKAN-…` | **Usulan** Accounting | Debit utang penerima, kredit Utang PPh; `PEMBAYARAN-HUTANG-*` membawa nilai sesudah potongan pajak | `263` |
-| `PENGAKUAN-PPH42-SEWA-PERORANGAN` + `PEMBALIKAN-…` | **Usulan** Accounting | Debit Beban PPh Final, kredit Utang PPh 4(2) | `264` |
+| `POTONGAN-{PPH23,PPH42}-HUTANG-SUPPLIER`, `POTONGAN-{PPH21,PPH23}-HUTANG-DOKTER` + `PEMBALIKAN-…` | **Diratifikasi** 10 Desember 2026 (`FIN-DEC-307`) | Debit utang penerima, kredit Utang PPh; `PEMBAYARAN-HUTANG-*` membawa nilai sesudah potongan pajak, berlaku bersama slice kejadian pajak Finance | `263`, `308` |
+| `POTONGAN-PPH21-HUTANG-SUPPLIER` + `PEMBALIKAN-…` | **Diratifikasi** 10 Desember 2026 — usulan Finance (`FIN-DEC-308`) | Debit Utang Supplier, kredit Utang PPh 21 | `308` |
+| `PENGAKUAN-PPH42-SEWA-PERORANGAN` + `PEMBALIKAN-…` | **Diratifikasi** 10 Desember 2026; terbit pada tanggal penerimaan uang sewa (`FIN-DEC-305`, sementara) | Debit Beban PPh Final, kredit Utang PPh 4(2) | `264`, `309` |
 
 Seperti kode lain, ratifikasi bukan aturan posting: kejadian kode-kode ini **Tertahan** sampai aturan posting disusun di
 layar Aturan Posting. Tidak ada perubahan kode Accounting untuk menerimanya — kotak masuk kejadian menerima kode apa pun
@@ -5283,7 +5319,9 @@ yang terdaftar di katalog jenis kejadian, dan penambahan baris katalog dilakukan
 **Risiko yang diterima.** Setiap pembukaan ringkasan dan setiap halaman daftar membaca ulang ketiga sumber; Payroll
 ±350 baris per bulan, Finance dan Billing ratusan sampai ribuan. Bila waktu tanggap melebihi beberapa detik saat sumber
 sudah terdaftar, pilihan perbaikannya (cache per permintaan pengguna, kueri sumber yang lebih ringan) diputuskan sebagai
-amandemen, bukan diam-diam.
+amandemen, bukan diam-diam. *10 Desember 2026 (`ACC-DEC-311`):* status setor membaca bulan jendela tambahan, sehingga satu
+permintaan dapat memanggil setiap sumber sampai lima bulan (M−2 sampai M+2, dibatasi bulan berjalan) bila ada baris yang
+membutuhkannya. Ini harga untuk status yang sama dengan Finance; pengukurannya ikut uji ulang saat sumber pertama terdaftar.
 
 ### 33.17 Pengujian developer
 

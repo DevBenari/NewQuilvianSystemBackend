@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPerio
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
 using QuilvianSystemBackend.Repositories;
@@ -63,6 +64,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
 
             var ringkasan = await HitungRingkasanAsync(anggaran.Select(x => x.Id).ToList(), ct);
 
+            var jumlahTingkatBerjalan = await AmbilJumlahTingkatBerjalanAsync(anggaran, ct);
+
             var namaAktor = await AmbilNamaAktorAsync(
                 anggaran.SelectMany(x => new[] { x.SubmittedBy, x.ApprovedBy }), ct);
 
@@ -71,6 +74,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 {
                     var item = new BudgetListResponse();
                     IsiKepala(item, x, namaAktor);
+                    IsiTingkat(item, x, jumlahTingkatBerjalan.TryGetValue(x.Id, out var n) ? n : null);
                     if (ringkasan.TryGetValue(x.Id, out var r))
                     {
                         item.TotalRevenue = r.Pendapatan;
@@ -372,12 +376,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                 .OrderBy(x => x.ActionAt)
                 .ToListAsync(ct);
 
+            var putaran = await _db.Set<AccBudgetApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.BudgetId == anggaran.Id && !x.IsDelete)
+                .OrderByDescending(x => x.RoundNumber)
+                .ToListAsync(ct);
+
             var namaAktor = await AmbilNamaAktorAsync(
                 riwayat.Select(x => (Guid?)x.ActionBy)
                     .Append(anggaran.SubmittedBy)
                     .Append(anggaran.ApprovedBy)
-                    .Append(anggaran.RejectedBy),
+                    .Append(anggaran.RejectedBy)
+                    .Concat(putaran.Select(x => (Guid?)x.SubmittedBy)),
                 ct);
+
+            var kemajuan = SusunKemajuanPersetujuan(anggaran, putaran, riwayat, namaAktor);
+
+            var sudahMenyetujuiPutaranIni = anggaran.ApprovalRound > 0
+                && izin.ActorUserId != Guid.Empty
+                && riwayat.Any(x => x.ApprovalAction == BudgetApprovalAction.Approved
+                                    && x.ApprovalRound == anggaran.ApprovalRound
+                                    && x.ActionBy == izin.ActorUserId);
 
             var baris = anggaran.Lines
                 .OrderBy(x => x.Account?.AccountCode)
@@ -448,13 +467,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                         ApprovalAction = x.ApprovalAction,
                         ActionByName = NamaAktor(namaAktor, x.ActionBy),
                         ActionAt = x.ActionAt,
-                        Reason = x.Reason
+                        Reason = x.Reason,
+                        ApprovalRound = x.ApprovalRound,
+                        ApprovalLevel = x.ApprovalLevel
                     })
                     .ToList(),
-                AvailableActions = TindakanTersedia(anggaran, izin, dapatDirevisi)
+                ApprovalProgress = kemajuan,
+                AvailableActions = TindakanTersedia(anggaran, izin, dapatDirevisi, sudahMenyetujuiPutaranIni)
             };
 
             IsiKepala(rincian, anggaran, namaAktor);
+            IsiTingkat(rincian, anggaran, kemajuan.RequiredLevels);
             rincian.TotalRevenue = totalBulan.Sum(x => x.Revenue);
             rincian.TotalExpense = totalBulan.Sum(x => x.Expense);
             rincian.LineCount = baris.Count;
@@ -479,20 +502,176 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             tujuan.ApprovedAt = anggaran.ApprovedAt;
         }
 
-        private static List<string> TindakanTersedia(AccBudget anggaran, BudgetActorPermissions izin, bool dapatDirevisi)
+        private static void IsiTingkat(BudgetListResponse tujuan, AccBudget anggaran, int? jumlahTingkatPutaran)
+        {
+            if (anggaran.BudgetStatus != BudgetStatus.Submitted) return;
+
+            tujuan.CurrentApprovalLevel = anggaran.CurrentApprovalLevel ?? 1;
+            tujuan.RequiredApprovalLevels = jumlahTingkatPutaran ?? 1;
+        }
+
+        private async Task<Dictionary<Guid, int>> AmbilJumlahTingkatBerjalanAsync(
+            IReadOnlyCollection<AccBudget> anggaran,
+            CancellationToken ct)
+        {
+            var putaranBerjalan = anggaran
+                .Where(x => x.BudgetStatus == BudgetStatus.Submitted && x.ApprovalRound > 0)
+                .ToDictionary(x => x.Id, x => x.ApprovalRound);
+
+            if (putaranBerjalan.Count == 0) return new Dictionary<Guid, int>();
+
+            var idAnggaran = putaranBerjalan.Keys.ToList();
+
+            var putaran = await _db.Set<AccBudgetApprovalRound>()
+                .AsNoTracking()
+                .Where(x => idAnggaran.Contains(x.BudgetId) && !x.IsDelete)
+                .Select(x => new { x.BudgetId, x.RoundNumber, x.RequiredApprovalLevels })
+                .ToListAsync(ct);
+
+            return putaran
+                .Where(x => putaranBerjalan[x.BudgetId] == x.RoundNumber)
+                .GroupBy(x => x.BudgetId)
+                .ToDictionary(g => g.Key, g => g.First().RequiredApprovalLevels);
+        }
+
+        private static BudgetApprovalProgressResponse SusunKemajuanPersetujuan(
+            AccBudget anggaran,
+            List<AccBudgetApprovalRound> putaran,
+            List<AccBudgetApproval> riwayat,
+            IReadOnlyDictionary<Guid, string?> namaAktor)
+        {
+            var menunggu = anggaran.BudgetStatus == BudgetStatus.Submitted;
+            int? tingkatBerjalan = menunggu ? anggaran.CurrentApprovalLevel ?? 1 : null;
+
+            var putaranBerjalan = anggaran.ApprovalRound > 0
+                ? putaran.FirstOrDefault(x => x.RoundNumber == anggaran.ApprovalRound)
+                : null;
+
+            var daftarPutaran = putaran
+                .Select(p =>
+                {
+                    var riwayatPutaran = riwayat.Where(x => x.ApprovalRound == p.RoundNumber).ToList();
+                    var penolakan = riwayatPutaran.LastOrDefault(x => x.ApprovalAction == BudgetApprovalAction.Rejected);
+                    var penarikan = riwayatPutaran.LastOrDefault(x => x.ApprovalAction == BudgetApprovalAction.Withdrawn);
+                    var masihMenunggu = menunggu && p.RoundNumber == anggaran.ApprovalRound;
+
+                    var tingkat = Enumerable.Range(1, Math.Max(p.RequiredApprovalLevels, 1))
+                        .Select(t =>
+                        {
+                            var setuju = riwayatPutaran.FirstOrDefault(x =>
+                                x.ApprovalAction == BudgetApprovalAction.Approved && x.ApprovalLevel == t);
+
+                            if (setuju is not null)
+                                return KeadaanTingkat(t, JournalApprovalLevelState.Approved, setuju, namaAktor);
+
+                            if (penolakan is not null && penolakan.ApprovalLevel == t)
+                                return KeadaanTingkat(t, JournalApprovalLevelState.Rejected, penolakan, namaAktor);
+
+                            return KeadaanTingkat(
+                                t,
+                                masihMenunggu && t == tingkatBerjalan
+                                    ? JournalApprovalLevelState.Waiting
+                                    : JournalApprovalLevelState.NotReached,
+                                null,
+                                namaAktor);
+                        })
+                        .ToList();
+
+                    var hasil = penolakan is not null
+                        ? JournalApprovalRoundOutcome.Rejected
+                        : penarikan is not null
+                            ? JournalApprovalRoundOutcome.Withdrawn
+                            : tingkat.All(x => x.State == JournalApprovalLevelState.Approved)
+                                ? JournalApprovalRoundOutcome.Approved
+                                : JournalApprovalRoundOutcome.InProgress;
+
+                    return new BudgetApprovalRoundResponse
+                    {
+                        RoundNumber = p.RoundNumber,
+                        RequiredLevels = p.RequiredApprovalLevels,
+                        SubmittedBy = p.SubmittedBy,
+                        SubmittedByName = NamaAktor(namaAktor, p.SubmittedBy),
+                        SubmittedAt = p.SubmittedAt,
+                        Outcome = hasil,
+                        OutcomeName = NamaHasilPutaran(hasil),
+                        RejectedLevel = penolakan?.ApprovalLevel,
+                        RejectedBy = penolakan?.ActionBy,
+                        RejectedByName = NamaAktor(namaAktor, penolakan?.ActionBy),
+                        RejectedAt = penolakan?.ActionAt,
+                        RejectionReason = penolakan?.Reason,
+                        WithdrawnAt = penarikan?.ActionAt,
+                        Levels = tingkat
+                    };
+                })
+                .ToList();
+
+            int? jumlahTingkat = putaranBerjalan is not null
+                ? putaranBerjalan.RequiredApprovalLevels
+                : anggaran.BudgetStatus is BudgetStatus.Submitted or BudgetStatus.Approved or BudgetStatus.Superseded
+                    ? 1
+                    : null;
+
+            return new BudgetApprovalProgressResponse
+            {
+                CurrentRound = anggaran.ApprovalRound,
+                CurrentLevel = tingkatBerjalan,
+                RequiredLevels = jumlahTingkat,
+                HasSnapshot = putaranBerjalan is not null,
+                Rounds = daftarPutaran
+            };
+        }
+
+        private static BudgetApprovalLevelResponse KeadaanTingkat(
+            int tingkat,
+            JournalApprovalLevelState keadaan,
+            AccBudgetApproval? tindakan,
+            IReadOnlyDictionary<Guid, string?> namaAktor)
+            => new()
+            {
+                Level = tingkat,
+                State = keadaan,
+                StateName = NamaKeadaanTingkat(keadaan),
+                ActionBy = tindakan?.ActionBy,
+                ActionByName = NamaAktor(namaAktor, tindakan?.ActionBy),
+                ActionAt = tindakan?.ActionAt,
+                Reason = tindakan?.Reason
+            };
+
+        private static string NamaKeadaanTingkat(JournalApprovalLevelState keadaan) => keadaan switch
+        {
+            JournalApprovalLevelState.Approved => "Disetujui",
+            JournalApprovalLevelState.Waiting => "Menunggu",
+            JournalApprovalLevelState.Rejected => "Ditolak",
+            _ => "Belum sampai"
+        };
+
+        private static string NamaHasilPutaran(JournalApprovalRoundOutcome hasil) => hasil switch
+        {
+            JournalApprovalRoundOutcome.Approved => "Disetujui",
+            JournalApprovalRoundOutcome.Rejected => "Ditolak",
+            JournalApprovalRoundOutcome.Withdrawn => "Ditarik",
+            _ => "Berjalan"
+        };
+
+        private static List<string> TindakanTersedia(
+            AccBudget anggaran,
+            BudgetActorPermissions izin,
+            bool dapatDirevisi,
+            bool sudahMenyetujuiPutaranIni)
         {
             var tindakan = new List<string>();
             var dapatDiubah = DapatDiubah(anggaran.BudgetStatus);
 
             var diajukan = anggaran.BudgetStatus == BudgetStatus.Submitted;
             var pengaju = izin.ActorUserId != Guid.Empty && anggaran.SubmittedBy == izin.ActorUserId;
+            var bolehTingkatBerjalan = izin.BolehTingkat(anggaran.CurrentApprovalLevel ?? 1);
 
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("update");
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("lines");
             if (dapatDiubah && izin.CanUpdate) tindakan.Add("submit");
             if (diajukan && izin.CanUpdate && pengaju) tindakan.Add("withdraw");
-            if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("approve");
-            if (diajukan && izin.CanApprove && !pengaju) tindakan.Add("reject");
+            if (diajukan && bolehTingkatBerjalan && !pengaju && !sudahMenyetujuiPutaranIni) tindakan.Add("approve");
+            if (diajukan && bolehTingkatBerjalan && !pengaju) tindakan.Add("reject");
             if (dapatDirevisi) tindakan.Add("revise");
             if (dapatDiubah && izin.CanDelete) tindakan.Add("delete");
             tindakan.Add("export");

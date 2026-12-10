@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.DTOs;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.JournalType.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
@@ -40,6 +41,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         private const string PesanTidakDitemukan = "Aturan persetujuan jurnal tidak ditemukan.";
 
         private const string PesanStatusWajib = "Status aktif wajib diisi.";
+
+        private const string PesanProsesTidakDikenal = "Proses persetujuan tidak dikenal.";
+
+        private const string PesanPengaturanBentrok = "Pengaturan baru saja diubah pengguna lain. Muat ulang halaman.";
 
         private static readonly CultureInfo BudayaIndonesia = CultureInfo.GetCultureInfo("id-ID");
 
@@ -620,6 +625,220 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
             return ambang is null ? (1, null) : (ambang.RequiredApprovalLevels, ambang.StartAmount);
         }
+
+        public async Task<AccountingServiceResult<List<ApprovalProcessLevelResponse>>> GetProcessLevelsAsync(
+            Guid? legalEntityId,
+            CancellationToken ct = default)
+        {
+            var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<List<ApprovalProcessLevelResponse>>(_db, ct);
+            if (penjaga is not null) return penjaga;
+
+            if (legalEntityId is null || legalEntityId == Guid.Empty)
+                return Gagal<List<ApprovalProcessLevelResponse>>(StatusCodes.Status400BadRequest, PesanBadanHukumWajib);
+
+            var adaBadanHukum = await _db.Set<MstLegalEntity>()
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == legalEntityId.Value && !x.IsDelete && x.IsActive, ct);
+
+            if (!adaBadanHukum)
+                return Gagal<List<ApprovalProcessLevelResponse>>(StatusCodes.Status400BadRequest, PesanBadanHukumTidakDitemukan);
+
+            var data = await SusunTingkatProsesAsync(legalEntityId.Value, ct);
+
+            return AccountingServiceResult<List<ApprovalProcessLevelResponse>>.Ok(
+                data, "Jumlah tingkat persetujuan anggaran dan penutupan periode berhasil diambil.");
+        }
+
+        public async Task<(AccountingServiceResult<ApprovalProcessLevelResponse> Hasil, string PesanLog)> UpdateProcessLevelAsync(
+            UpdateApprovalProcessLevelRequest request,
+            Guid actorUserId,
+            CancellationToken ct = default)
+        {
+            var penjaga = await AccountingLegalEntityGuard.PeriksaAsync<ApprovalProcessLevelResponse>(_db, ct);
+            if (penjaga is not null) return (penjaga, penjaga.Message);
+
+            if (request.LegalEntityId is null || request.LegalEntityId == Guid.Empty)
+                return TolakTingkatProses(StatusCodes.Status400BadRequest, PesanBadanHukumWajib);
+
+            var badanHukum = await _db.Set<MstLegalEntity>()
+                .AsNoTracking()
+                .Where(x => x.Id == request.LegalEntityId.Value && !x.IsDelete && x.IsActive)
+                .Select(x => new { x.Id, x.LegalEntityName })
+                .FirstOrDefaultAsync(ct);
+
+            if (badanHukum is null)
+                return TolakTingkatProses(StatusCodes.Status400BadRequest, PesanBadanHukumTidakDitemukan);
+
+            if (request.Process is null || !Enum.IsDefined(request.Process.Value))
+                return TolakTingkatProses(StatusCodes.Status400BadRequest, PesanProsesTidakDikenal);
+
+            if (request.RequiredApprovalLevels is null || !TingkatSah(request.RequiredApprovalLevels.Value))
+                return TolakTingkatProses(StatusCodes.Status400BadRequest, PesanTingkat);
+
+            var proses = request.Process.Value;
+            var tingkatBaru = request.RequiredApprovalLevels.Value;
+            var namaProses = NamaProses(proses);
+
+            await using var transaksi = await _db.Database.BeginTransactionAsync(ct);
+
+            await KunciPengaturanAsync(badanHukum.Id, proses, ct);
+
+            var pengaturan = await _db.Set<AccApprovalLevelSetting>()
+                .FirstOrDefaultAsync(x => !x.IsDelete
+                    && x.LegalEntityId == badanHukum.Id
+                    && x.ApprovalProcess == proses, ct);
+
+            if (pengaturan is not null && pengaturan.RequiredApprovalLevels == tingkatBaru)
+            {
+                await transaksi.RollbackAsync(ct);
+                var tetap = await SusunTingkatProsesAsync(badanHukum.Id, ct);
+
+                return (AccountingServiceResult<ApprovalProcessLevelResponse>.Ok(
+                        tetap.First(x => x.Process == proses),
+                        $"Jumlah tingkat persetujuan {namaProses} tetap {tingkatBaru} tingkat."),
+                    $"Jumlah tingkat persetujuan {namaProses} {badanHukum.LegalEntityName} tetap {tingkatBaru} tingkat.");
+            }
+
+            var tingkatLama = pengaturan?.RequiredApprovalLevels ?? 1;
+            var sekarang = DateTime.UtcNow;
+
+            if (pengaturan is null)
+            {
+                _db.Set<AccApprovalLevelSetting>().Add(new AccApprovalLevelSetting
+                {
+                    Id = Guid.NewGuid(),
+                    LegalEntityId = badanHukum.Id,
+                    ApprovalProcess = proses,
+                    RequiredApprovalLevels = tingkatBaru,
+                    CreateBy = actorUserId,
+                    CreateDateTime = sekarang
+                });
+            }
+            else
+            {
+                pengaturan.RequiredApprovalLevels = tingkatBaru;
+                pengaturan.UpdateBy = actorUserId;
+                pengaturan.UpdateDateTime = sekarang;
+            }
+
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+                await transaksi.CommitAsync(ct);
+            }
+            catch (DbUpdateException ex) when (PelanggaranUnik(ex))
+            {
+                await transaksi.RollbackAsync(ct);
+                _db.ChangeTracker.Clear();
+                return TolakTingkatProses(StatusCodes.Status409Conflict, PesanPengaturanBentrok);
+            }
+
+            var isi = await SusunTingkatProsesAsync(badanHukum.Id, ct);
+
+            var bagian = tingkatLama == tingkatBaru
+                ? $"tetap {tingkatBaru} tingkat."
+                : $"diubah dari {tingkatLama} menjadi {tingkatBaru} tingkat.";
+
+            return (AccountingServiceResult<ApprovalProcessLevelResponse>.Ok(
+                    isi.First(x => x.Process == proses),
+                    $"Jumlah tingkat persetujuan {namaProses} {bagian}"),
+                $"Jumlah tingkat persetujuan {namaProses} {badanHukum.LegalEntityName} {bagian}");
+        }
+
+        public static async Task<int> TentukanJumlahTingkatProsesAsync(
+            ApplicationDbContext db,
+            Guid legalEntityId,
+            ApprovalLevelProcess proses,
+            CancellationToken ct = default)
+        {
+            var tingkat = await db.Set<AccApprovalLevelSetting>()
+                .AsNoTracking()
+                .Where(x => !x.IsDelete
+                    && x.LegalEntityId == legalEntityId
+                    && x.ApprovalProcess == proses)
+                .Select(x => (int?)x.RequiredApprovalLevels)
+                .FirstOrDefaultAsync(ct);
+
+            return tingkat ?? 1;
+        }
+
+        private async Task<List<ApprovalProcessLevelResponse>> SusunTingkatProsesAsync(
+            Guid legalEntityId,
+            CancellationToken ct)
+        {
+            var baris = await _db.Set<AccApprovalLevelSetting>()
+                .AsNoTracking()
+                .Where(x => !x.IsDelete && x.LegalEntityId == legalEntityId)
+                .Select(x => new
+                {
+                    x.ApprovalProcess,
+                    x.RequiredApprovalLevels,
+                    x.CreateBy,
+                    x.CreateDateTime,
+                    x.UpdateBy,
+                    x.UpdateDateTime
+                })
+                .ToListAsync(ct);
+
+            var nama = await AmbilNamaAktorAsync(
+                baris.SelectMany(x => new Guid?[] { x.CreateBy, x.UpdateBy }), ct);
+
+            return Enum.GetValues<ApprovalLevelProcess>()
+                .OrderBy(x => (int)x)
+                .Select(proses =>
+                {
+                    var pengaturan = baris.FirstOrDefault(x => x.ApprovalProcess == proses);
+
+                    if (pengaturan is null)
+                    {
+                        return new ApprovalProcessLevelResponse
+                        {
+                            LegalEntityId = legalEntityId,
+                            Process = proses,
+                            ProcessName = NamaProses(proses),
+                            RequiredApprovalLevels = 1,
+                            IsConfigured = false
+                        };
+                    }
+
+                    var pernahDiubah = pengaturan.UpdateDateTime.HasValue && pengaturan.UpdateBy != Guid.Empty;
+                    var pengubah = pernahDiubah ? pengaturan.UpdateBy : pengaturan.CreateBy;
+
+                    return new ApprovalProcessLevelResponse
+                    {
+                        LegalEntityId = legalEntityId,
+                        Process = proses,
+                        ProcessName = NamaProses(proses),
+                        RequiredApprovalLevels = pengaturan.RequiredApprovalLevels,
+                        IsConfigured = true,
+                        UpdatedByName = nama.GetValueOrDefault(pengubah),
+                        UpdatedAt = pernahDiubah ? pengaturan.UpdateDateTime : pengaturan.CreateDateTime
+                    };
+                })
+                .ToList();
+        }
+
+        private async Task KunciPengaturanAsync(Guid legalEntityId, ApprovalLevelProcess proses, CancellationToken ct)
+        {
+            if (!_db.Database.IsNpgsql()) return;
+
+            await _db.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(hashtext({0}));",
+                [$"ACC_TINGKAT_PROSES_{legalEntityId:N}_{(int)proses}"],
+                ct);
+        }
+
+        private static (AccountingServiceResult<ApprovalProcessLevelResponse> Hasil, string PesanLog) TolakTingkatProses(
+            int kodeStatus,
+            string pesan)
+            => (Gagal<ApprovalProcessLevelResponse>(kodeStatus, pesan), pesan);
+
+        private static string NamaProses(ApprovalLevelProcess proses) => proses switch
+        {
+            ApprovalLevelProcess.Budget => "Anggaran",
+            ApprovalLevelProcess.PeriodClosing => "Penutupan Periode",
+            _ => proses.ToString()
+        };
 
         private async Task<string?> PeriksaUrutanAsync(
             Guid legalEntityId,

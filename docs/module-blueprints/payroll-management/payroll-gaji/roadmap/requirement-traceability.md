@@ -73,3 +73,20 @@ dan uji proses. Ketiadaan test otomatis backend **bukan** gap.
 | `FR-PGJ-066` | `MF-DEC-021` | `PAY-DES-002` | 🟡 `PAY-BE-25` | 🟡 `FE-PGJ-11` | Test service (testing matrix) / pemeriksaan data uji; [laporan PAY-BE-25](../task/report/backend/PAY-BE-25.md); [laporan FE-PGJ-11](../task/report/frontend/FE-PGJ-11.md) | 🟡 jasa `HELD` terambil begitu penerimanya punya profil payroll aktif dan menjadi penerima run (aturan kandidat syarat 7; build lulus) |
 
 Gap: tidak ada requirement tanpa task.
+
+## Amandemen 9 Desember 2026 — Antarmuka baca pajak Payroll untuk Accounting
+
+| Field | Nilai |
+|---|---|
+| Keputusan | `PRL-DEC-49` (3 Desember 2026), `PRL-DEC-54` (9 Desember 2026); `A-PRL-PJK-01` |
+| Kontrak | Lampiran A bagian 14 (`ACC-XMOD-0.8`) di `accounting/contracts/cross-module-contract.md`; surat Finance 26 dan 27 |
+| Backend baseline SHA | `0fd66f63` (branch `Yasmina`) |
+| Task | `PAY-BE-28` (backend saja; tanpa layar, tanpa migration) |
+
+| Requirement | Decision | Desain | Task backend | Task frontend | Bukti verifikasi | Status |
+|---|---|---|---|---|---|---|
+| — (belum terdaftar) | `PRL-DEC-49`, `PRL-DEC-54` | — | `PAY-BE-28` | — | Verifikasi kontrak terhadap Lampiran A 14.3–14.7; penelusuran data berangka (Payroll Run Juli 2027 disahkan, PPh 21 Rp 13.000.000 per slip) | Belum dikerjakan; tertahan `{ACC-LAMPIRAN-A}` dan urutan keputusan `BE-FIN-156` |
+
+Gap: requirement `FR-PGJ` bernomor dan desain `PAY-DES-*` untuk antarmuka ini belum didaftarkan di blueprint; jejak dibuat lewat
+keputusan dan tidak dikarang di sini. Kejadian akuntansi Payroll (tautan jurnal) sengaja belum punya kartu (`A-PRL-PJK-01`).
+Perlakuan run `Reversed`, sumber tanggal pembalikan, dan slip PPh nol adalah butir keputusan yang terbuka di risiko `PAY-BE-28`.

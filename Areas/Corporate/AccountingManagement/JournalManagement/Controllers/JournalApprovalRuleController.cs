@@ -17,10 +17,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
     [AccessController(
         moduleCode: "ACCOUNTING_MASTER_DATA",
         moduleName: "Accounting Master Data",
-        displayName: "Journal Approval Rule",
+        displayName: "Approval Rule",
         AreaName = "Corporate",
         ControllerName = "JournalApprovalRule",
-        Description = "Corporate accounting master data journal approval rule",
+        Description = "Corporate accounting master data approval rule for journals, budgets, and period closing",
         SortOrder = 6)]
     [Tags("Corporate / Accounting / Master Data / Journal Approval Rule")]
     public class JournalApprovalRuleController : ControllerBase
@@ -135,6 +135,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
             var hasil = await _service.DeleteAsync(id, actor, ct);
 
             await CatatAsync("JournalApprovalRule.Delete", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("process-levels")]
+        [AccessAction("Read", "Read Journal Approval Rule", Description = "Melihat jumlah tingkat persetujuan anggaran dan penutupan periode", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("JournalApprovalRule", "Read")]
+        [ProducesResponseType(typeof(ApiResponse<List<ApprovalProcessLevelResponse>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetProcessLevels([FromQuery] JournalApprovalRuleLegalEntityQuery query, CancellationToken ct)
+            => ToActionResult(await _service.GetProcessLevelsAsync(query.LegalEntityId, ct));
+
+        [HttpPut("process-levels")]
+        [AccessAction("Update", "Update Journal Approval Rule", Description = "Mengubah jumlah tingkat persetujuan anggaran atau penutupan periode", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("JournalApprovalRule", "Update")]
+        [ProducesResponseType(typeof(ApiResponse<ApprovalProcessLevelResponse>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateProcessLevel([FromBody] UpdateApprovalProcessLevelRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var (hasil, pesanLog) = await _service.UpdateProcessLevelAsync(request, actor, ct);
+
+            await CatatAsync("JournalApprovalRule.UpdateProcessLevel", hasil.Success, hasil.StatusCode, pesanLog, request.LegalEntityId);
 
             return ToActionResult(hasil);
         }

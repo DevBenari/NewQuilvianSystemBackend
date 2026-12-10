@@ -76,6 +76,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 .Take(pageSize)
                 .ToListAsync(ct);
 
+            var jumlahTingkatBerjalan = await AmbilJumlahTingkatPenutupanAsync(baris, ct);
+
             return AccountingServiceResult<PagedResult<AccountingPeriodResponse>>.Ok(
                 new PagedResult<AccountingPeriodResponse>
                 {
@@ -83,7 +85,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     PageSize = pageSize,
                     TotalData = total,
                     TotalPage = (int)Math.Ceiling(total / (double)pageSize),
-                    Items = baris.Select(Petakan).ToList()
+                    Items = baris.Select(x => PetakanBertingkat(x, jumlahTingkatBerjalan)).ToList()
                 },
                 "Daftar periode akuntansi berhasil diambil.");
         }
@@ -511,5 +513,43 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             LastReasonNote = x.LastReasonNote,
             AcceptedJournalTypeCodes = JenisJurnalYangDiterima(x.PeriodStatus)
         };
+
+        private static AccountingPeriodResponse PetakanBertingkat(
+            AccAccountingPeriod periode,
+            IReadOnlyDictionary<Guid, int> jumlahTingkatBerjalan)
+        {
+            var hasil = Petakan(periode);
+
+            if (periode.PeriodStatus != AccountingPeriodStatus.PendingClosingApproval) return hasil;
+
+            hasil.CurrentClosingApprovalLevel = periode.CurrentClosingApprovalLevel ?? 1;
+            hasil.RequiredClosingApprovalLevels = jumlahTingkatBerjalan.TryGetValue(periode.Id, out var n) ? n : 1;
+
+            return hasil;
+        }
+
+        private async Task<Dictionary<Guid, int>> AmbilJumlahTingkatPenutupanAsync(
+            IReadOnlyCollection<AccAccountingPeriod> daftar,
+            CancellationToken ct)
+        {
+            var putaranBerjalan = daftar
+                .Where(x => x.PeriodStatus == AccountingPeriodStatus.PendingClosingApproval && x.ClosingApprovalRound > 0)
+                .ToDictionary(x => x.Id, x => x.ClosingApprovalRound);
+
+            if (putaranBerjalan.Count == 0) return new Dictionary<Guid, int>();
+
+            var idPeriode = putaranBerjalan.Keys.ToList();
+
+            var putaran = await _db.Set<AccPeriodClosingApprovalRound>()
+                .AsNoTracking()
+                .Where(x => idPeriode.Contains(x.AccountingPeriodId) && !x.IsDelete)
+                .Select(x => new { x.AccountingPeriodId, x.RoundNumber, x.RequiredApprovalLevels })
+                .ToListAsync(ct);
+
+            return putaran
+                .Where(x => putaranBerjalan[x.AccountingPeriodId] == x.RoundNumber)
+                .GroupBy(x => x.AccountingPeriodId)
+                .ToDictionary(g => g.Key, g => g.First().RequiredApprovalLevels);
+        }
     }
 }

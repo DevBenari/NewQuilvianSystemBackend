@@ -482,6 +482,252 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
         }
 
+        [HttpGet("tax-reconciliation")]
+        [AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "Melihat rekonsiliasi transaksi pajak dengan buku besar", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("GeneralLedger", "ReadTaxTransaction")]
+        public async Task<IActionResult> GetTaxReconciliation([FromQuery] TaxReconciliationQuery query, CancellationToken ct)
+        {
+            var catatan = new List<AccGeneralLedgerService.CatatanSumberPajak>();
+            var hasil = await _service.GetTaxReconciliationAsync(query, catatan, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RekonsiliasiPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.Rows.Count
+            };
+
+            await CatatSumberPajakAsync(catatan, muatan);
+
+            if (hasil.Success)
+            {
+                var data = hasil.Data!;
+
+                await _loggerService.InfoAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Badan hukum {data.LegalEntityName}, bulan {data.PeriodCode}: {data.Rows.Count} baris pembanding, {data.Sources.Sum(x => x.RowCount)} baris transaksi sumber, {data.Deposits.Count} setoran; sumber tidak tersedia: {SebutSumberTidakTersedia(data.Sources, data.DepositSource)}.",
+                    muatan);
+            }
+            else
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Rekonsiliasi pajak badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}.",
+                    muatan);
+            }
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("tax-reconciliation/transactions")]
+        [AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "Melihat daftar transaksi pajak dari modul sumber", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("GeneralLedger", "ReadTaxTransaction")]
+        public async Task<IActionResult> GetTaxReconciliationTransactions([FromQuery] TaxTransactionQuery query, CancellationToken ct)
+        {
+            var catatan = new List<AccGeneralLedgerService.CatatanSumberPajak>();
+            var hasil = await _service.GetTaxReconciliationTransactionsAsync(query, catatan, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "TransaksiPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                query.TaxType,
+                query.SourceModule,
+                query.OnlyUnlinked,
+                query.PageNumber,
+                query.PageSize,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.TotalData
+            };
+
+            await CatatSumberPajakAsync(catatan, muatan);
+
+            var saringan = SebutSaringanPajak(query.TaxType, query.SourceModule);
+
+            if (hasil.Success)
+            {
+                var data = hasil.Data!;
+
+                await _loggerService.InfoAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}; saringan {saringan}, hanya tanpa jurnal {(query.OnlyUnlinked == true ? "ya" : "tidak")}, halaman {data.PageNumber} ukuran {data.PageSize}: {data.Items.Count} baris di halaman dari {data.TotalData}; sumber tidak tersedia: {SebutSumberTidakTersedia(data.Sources, null)}.",
+                    muatan);
+            }
+            else
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Daftar transaksi pajak badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}; saringan {saringan}, halaman {query.PageNumber?.ToString() ?? "bawaan"} ukuran {query.PageSize?.ToString() ?? "bawaan"}.",
+                    muatan);
+            }
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("tax-reconciliation/journal-lines")]
+        [AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "Melihat baris jurnal akun pajak tanpa transaksi sumber", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("GeneralLedger", "ReadTaxTransaction")]
+        public async Task<IActionResult> GetTaxReconciliationJournalLines([FromQuery] TaxJournalLineQuery query, CancellationToken ct)
+        {
+            var catatan = new List<AccGeneralLedgerService.CatatanSumberPajak>();
+            var hasil = await _service.GetTaxReconciliationJournalLinesAsync(query, catatan, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "BarisJurnalPajakTanpaSumber",
+                query.LegalEntityId,
+                query.PeriodCode,
+                query.TaxType,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.Items.Count
+            };
+
+            await CatatSumberPajakAsync(catatan, muatan);
+
+            if (hasil.Success)
+            {
+                await _loggerService.InfoAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}, jenis pajak {query.TaxType}.",
+                    muatan);
+            }
+            else
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "FinancialStatement.TaxReconciliation",
+                    $"{hasil.Message} Baris jurnal pajak tanpa sumber badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}, jenis pajak {query.TaxType?.ToString() ?? "kosong"}.",
+                    muatan);
+            }
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("tax-reconciliation/export")]
+        [AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "Mengunduh rekonsiliasi pajak sebagai CSV", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("GeneralLedger", "ReadTaxTransaction")]
+        public async Task<IActionResult> ExportTaxReconciliation([FromQuery] TaxReconciliationQuery query, CancellationToken ct)
+        {
+            var catatan = new List<AccGeneralLedgerService.CatatanSumberPajak>();
+            var hasil = await _service.BuildTaxReconciliationCsvAsync(query, catatan, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RekonsiliasiPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.RowCount
+            };
+
+            await CatatSumberPajakAsync(catatan, muatan);
+
+            if (!hasil.Success)
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "GeneralLedger.Export",
+                    $"{hasil.Message} Unduhan rekonsiliasi pajak badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}.",
+                    muatan);
+                return ToActionResult(hasil);
+            }
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "GeneralLedger.Export",
+                $"{hasil.Message} Badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}, berkas {hasil.Data!.FileName}.",
+                muatan);
+
+            return File(hasil.Data.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
+        }
+
+        [HttpGet("tax-reconciliation/transactions/export")]
+        [AccessAction("ReadTaxTransaction", "Read Tax Transaction", Description = "Mengunduh daftar transaksi pajak sebagai CSV", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("GeneralLedger", "ReadTaxTransaction")]
+        public async Task<IActionResult> ExportTaxReconciliationTransactions([FromQuery] TaxTransactionQuery query, CancellationToken ct)
+        {
+            var catatan = new List<AccGeneralLedgerService.CatatanSumberPajak>();
+            var hasil = await _service.BuildTaxReconciliationTransactionsCsvAsync(query, catatan, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "TransaksiPajak",
+                query.LegalEntityId,
+                query.PeriodCode,
+                query.TaxType,
+                query.SourceModule,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.RowCount
+            };
+
+            await CatatSumberPajakAsync(catatan, muatan);
+
+            var saringan = SebutSaringanPajak(query.TaxType, query.SourceModule);
+
+            if (!hasil.Success)
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "GeneralLedger.Export",
+                    $"{hasil.Message} Unduhan transaksi pajak badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}; saringan {saringan}.",
+                    muatan);
+                return ToActionResult(hasil);
+            }
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "GeneralLedger.Export",
+                $"{hasil.Message} Badan hukum {query.LegalEntityId}, bulan {query.PeriodCode}; saringan {saringan}; berkas {hasil.Data!.FileName}.",
+                muatan);
+
+            return File(hasil.Data.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
+        }
+
+        private async Task CatatSumberPajakAsync(
+            IEnumerable<AccGeneralLedgerService.CatatanSumberPajak> catatan,
+            object muatan)
+        {
+            foreach (var c in catatan)
+            {
+                if (c.Galat)
+                    await _loggerService.ErrorAsync(LogCategory, "FinancialStatement.TaxSource", c.Pesan, null, muatan);
+                else
+                    await _loggerService.WarningAsync(LogCategory, "FinancialStatement.TaxSource", c.Pesan, muatan);
+            }
+        }
+
+        private static string SebutSaringanPajak(int? taxType, string? sourceModule)
+        {
+            var modul = string.IsNullOrWhiteSpace(sourceModule) ? "semua" : sourceModule.Trim();
+
+            if (modul.Length > 50) modul = modul[..50];
+
+            return $"jenis {taxType?.ToString() ?? "semua"}, modul {modul}";
+        }
+
+        private static string SebutSumberTidakTersedia(
+            IEnumerable<TaxReconciliationSourceResponse> sumber,
+            TaxReconciliationSourceResponse? setoran)
+        {
+            var daftar = sumber
+                .Where(x => x.Availability != TaxSourceAvailability.Available)
+                .Select(x => $"{x.SourceModule} ({x.AvailabilityName})")
+                .ToList();
+
+            if (setoran is not null && setoran.Availability != TaxSourceAvailability.Available)
+                daftar.Add($"setoran {setoran.SourceModule} ({setoran.AvailabilityName})");
+
+            return daftar.Count == 0 ? "tidak ada" : string.Join(", ", daftar);
+        }
+
         [HttpGet("unit-income-statement")]
         [AccessAction("Read", "Read General Ledger", Description = "Melihat laba rugi per unit", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("GeneralLedger", "Read")]

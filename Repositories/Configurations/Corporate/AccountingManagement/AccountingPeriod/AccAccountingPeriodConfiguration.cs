@@ -56,6 +56,13 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
             entity.Property(x => x.LastReasonNote)
                 .HasMaxLength(500);
 
+            entity.Property(x => x.ClosingApprovalRound)
+                .HasDefaultValue(0)
+                .IsRequired();
+
+            entity.Property(x => x.CurrentClosingApprovalLevel)
+                .IsRequired(false);
+
             entity.Property(x => x.CreateDateTime)
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
