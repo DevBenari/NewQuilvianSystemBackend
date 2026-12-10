@@ -2826,3 +2826,70 @@ Bagian Finance = gelombang `MVP-J3` (intake, utang, layar) dan `MVP-J4` (pembaya
 |---|---|---|---|
 | `FIN-OQ-151` | Kode kejadian akuntansi untuk koreksi potongan pajak setelah dibayar | Accounting (Rizki) | Pengiriman kejadian koreksi saja |
 | `FIN-OQ-152` | Cara hitung PPh 21 bukan pegawai di Kebijakan PPh: per pembayaran atau kumulatif tahun berjalan; bila kumulatif, sumber data sebelum sistem berjalan | Yasmin (PIC Pajak) | Go-live `MVP-J4` saja; desain berlaku untuk keduanya |
+
+## 111. Amandemen 9 Desember 2026 (Revisi 25) — EPIC FIN-28 Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y; layar: `03-frontend-architecture.md` bagian 29; alur:
+`flowcharts/07-alur-setoran-pajak.md`.
+
+**Batas MVP.** Mulai: petugas pajak membuka Setoran Pajak untuk satu masa. Selesai: setoran ber-NTPN tercatat, status setor
+jenis × masa terbaca di layar dan di antarmuka Accounting, dan setoran keliru dapat dibatalkan beralasan. **Di luar MVP:**
+kejadian akuntansi kas keluar setoran (`PEMBAYARAN-PAJAK-*`, slice kejadian pajak, `FIN-OQ-156`) — selama itu Accounting
+menjurnal setoran secara manual dari daftar setoran; impor setoran dari Coretax atau bank (`POST-MVP`).
+
+**Kemampuan `MUST HAVE`.** Catat setoran; batalkan setoran; daftar dan detail; ringkasan masa dengan status turunan;
+pembanding PPN; sumber setoran untuk Accounting; baris PPh 25/29 dan Pajak Lainnya pada antarmuka transaksi. Kemampuan asal:
+`FIN-DEC-295` (`01-existing-capability-map.md` belum memuat baris register setoran — kemampuan baru, pencarian source nol
+temuan, lihat `02` bagian Y).
+
+## 112. Requirement
+
+| FR | Requirement yang dapat diuji | Disposisi | Gelombang | Task roadmap |
+|---|---|---|---|---|
+| `FR-FIN-295` | Petugas mencatat setoran: delapan jenis, masa, tanggal setor, NTPN, nominal, rekening bank sumber; nomor `SPJ` dialokasikan; badan hukum diisi server | `MISSING / NEW` | `MVP-20` | `BE-FIN-157`, `158`, `159`; `FE-FIN-112` |
+| `FR-FIN-296` | Setoran dibatalkan dengan alasan; riwayat utuh; koreksi = catat ulang; tidak ada ubah atau hapus | `MISSING / NEW` | `MVP-20` | `BE-FIN-159`; `FE-FIN-112` |
+| `FR-FIN-297` | Daftar dan detail setoran dengan saringan masa, jenis, status, dan pencarian nomor/NTPN | `MISSING / NEW` | `MVP-20` | `BE-FIN-159`; `FE-FIN-112` |
+| `FR-FIN-298` | Ringkasan masa: total pajak per jenis dari seluruh modul dan status setor turunan; kosong beralasan bila modul lain tidak tersedia | `MISSING / NEW` | `MVP-20` | `BE-FIN-160`; `FE-FIN-112` |
+| `FR-FIN-299` | Pembanding PPN per masa (Keluaran, Masukan, selisih, disetor) tanpa status setor | `MISSING / NEW` | `MVP-20` | `BE-FIN-160`; `FE-FIN-112` |
+| `FR-FIN-300` | `IAccTaxDepositSource` mengembalikan setoran per masa pajak, aktif dan batal, dengan pemetaan jenis Lampiran A | `MISSING / NEW` | `MVP-20` | `BE-FIN-159` |
+| `FR-FIN-301` | Antarmuka transaksi Finance memuat baris setoran PPh 25/29 dan Pajak Lainnya (arah 3, pembalik saat batal) dan status setor turunan pada baris Finance | `EXTEND` (`BE-FIN-156`) | `MVP-20` | `BE-FIN-160` |
+| `FR-FIN-302` | Hak akses `FinanceTaxDeposit:Read/Create/Cancel` dan butir menu Finance › Pajak › Setoran Pajak | `MISSING / NEW` | `MVP-20` | `BE-FIN-159`; `FE-FIN-112` |
+
+## 113. UAT
+
+| ID | Skenario | Hasil |
+|---|---|---|
+| `SP-UAT-01` | Dodi mencatat PPh 21 masa Juli 2027 Rp 15.000.000, 10 Agustus 2027, NTPN `0A1B2C3D4E5F6G7H`; total masa Juli Rp 15.000.000 (Payroll 13 jt + Finance 2 jt) | Setoran bernomor; kartu PPh 21 "Disetor 10 Agustus 2027" (`AC-PJK-02`) |
+| `SP-UAT-02` | Setoran yang sama Rp 10.000.000 | "Disetor sebagian" |
+| `SP-UAT-03` | Setoran dibatalkan dengan alasan "nominal salah ketik" | Status "Belum disetor"; setoran lama tampil bertanda batal |
+| `SP-UAT-04` **Gagal** | NTPN yang sama dicatat dua kali untuk PPh 21 masa Juli | 409 |
+| `SP-UAT-05` **Gagal** | Setoran masa September bertanggal 31 Agustus | 400 |
+| `SP-UAT-06` **Gagal** | Payroll belum dapat dibaca | Kartu PPh 21 tanpa lencana, alasan "total pajak masa dari modul lain belum tersedia" |
+| `SP-UAT-07` | Masa Agustus: PPN Keluaran 40 jt, Masukan 25 jt, setoran PPN 15 jt | Kartu PPN selisih Rp 15.000.000, disetor Rp 15.000.000, tanpa status (`AC-PJK-14`) |
+| `SP-UAT-08` | Setoran PPh 25 Agustus Rp 5.000.000 | Accounting menerima baris PPh 25/29 arah 3 dan setoran `TaxType 6` |
+| `SP-UAT-09` **Gagal** | Pengguna tanpa hak Batalkan | Tombol tidak tampil; API 403 |
+| `SP-UAT-10` **Gagal** | Dua petugas membatalkan setoran yang sama hampir bersamaan | Satu berhasil, satu 409 lalu layar dimuat ulang |
+
+## 114. Definition of Done Revisi 25
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | `SP-UAT-01`..`10` lulus | Laporan task, tangkapan layar |
+| 2 | Migration `AddFinTaxDeposit` dibuat dan diterapkan pemilik sebelum build register dijalankan | Laporan `BE-FIN-158` |
+| 3 | Badan hukum utama tepat satu dan ber-NPWP; minimal satu rekening bank aktif | Layar master |
+| 4 | Resource `FinanceTaxDeposit` terdaftar dan diberikan ke peran pajak Finance | Layar Akses Role |
+| 5 | Antarmuka Payroll (`PAY-BE-28`) dan Billing (`BE-BKC-094`) sudah ada sebelum status turunan dianggap lengkap; sebelum itu status kosong beralasan diterima | Laporan task |
+| 6 | `dotnet build` dan QBE dijalankan atas permintaan pemilik | Laporan task |
+
+## 115. Gelombang dan pertanyaan terbuka
+
+**Gelombang.** `MVP-20` = seluruh `FR-FIN-295`..`302`. Urutan di dalam gelombang mengikuti roadmap REV-26: register
+(`157`→`158`→`159`) tidak menunggu `BE-FIN-156`; ringkasan masa, status turunan, dan baris setoran (`160`) menunggu
+`BE-FIN-156`; layar penuh (`FE-FIN-112`) menunggu `159` dan `160`. `POST-MVP`: impor setoran dari Coretax/bank.
+
+| ID | Pertanyaan | Owner | Memblokir |
+|---|---|---|---|
+| `FIN-OQ-157` | Apakah satu NTPN (mis. pembayaran lewat deposit pajak Coretax) boleh mewakili lebih dari satu jenis atau masa? Desain mengizinkannya; anti-ganda hanya per jenis × masa | Yasmin (PIC Pajak) | Tidak — bila jawabannya "tidak boleh", unique index dipersempit lewat revisi kecil |
+| `FIN-OQ-158` | Apakah Accounting bersedia menurunkan status setor untuk **semua** baris (termasuk Finance) dari `IAccTaxDepositSource`, sehingga Finance tidak perlu memanggil modul lain di dalam jawaban antarmukanya? Menyederhanakan `FIN-DES-158` butir 2, tetapi mengubah Lampiran A butir 9 (amandemen tiga pemilik modul) | Accounting (Rizki) | Tidak — desain saat ini tetap berlaku |
+| `FIN-OQ-147` | (sudah ada) Masa baris koreksi antarbulan | Accounting, PIC Pajak | Tidak — jendela baca `A-FIN-PJK-10` dipakai sementara |
+| `FIN-OQ-156` | (sudah ada) Jadwal slice kejadian pajak, termasuk `PEMBAYARAN-PAJAK-*` | Yasmin | Tidak — di luar MVP ini |

@@ -3465,3 +3465,111 @@ atau runner di `Program.cs` (`TEST_POLICY.md` bagian 2).
 | QBE preflight dan kesesuaian engineering | Diselesaikan saat eksekusi task | Dari `AGENTS.md` backend target dan dokumen engineering canonical |
 | Implementasi port `IBillingDoctorShareResolver` | Medical Fee (`BE-MDF-016`) | Di luar roadmap ini |
 | Penegasan `MdfFinanceHandoff` satu-satunya sumber utang jasa (`BKC-DEC-173`) | Pemilik Medical Fee dan Finance | Bukan prasyarat teknis; prasyarat klaim "tidak ada pembayaran ganda" |
+
+---
+
+# Gelombang Revisi 2.4 (amandemen 9 Desember 2026) — Antarmuka Baca PPN Keluaran untuk Accounting
+
+| Field | Nilai |
+| --- | --- |
+| Blueprint | `BIL-CASH-001` revisi `2.4` (tidak dinaikkan). Kartu ini ditulis dari keputusan `approved` `BKC-DEC-179`..`182` (3 dan 9 Desember 2026); kontrak teknis antarmukanya mengikuti Lampiran A |
+| Keputusan bisnis | `BKC-DEC-179`, `180`, `181`, `182`; asumsi `A-BKC-PJK-01`; pertanyaan terbuka `BKC-OQ-152` (hanya bagian ruas PPN pada serah terima, tidak memblokir task ini) |
+| Kriteria penerimaan blueprint | `BKC-AC-127`, `BKC-AC-128` |
+| Contract version berlaku | `ACC-XMOD-0.8` (`accounting/contracts/cross-module-contract.md` bagian 14, Lampiran A); surat Finance 26 dan 27. Kontrak Billing yang sudah ada (`BIL-API-2.1`, `BIL-INTEGRATION-1.9`) **tidak berubah** — antarmuka dipanggil Accounting di dalam proses, bukan endpoint HTTP |
+| Backend baseline SHA | `0fd66f63` (branch `Yasmina`) |
+| Frontend | Tidak ada task frontend |
+| Requirement yang direncanakan | Belum ada `FR-BKC` bernomor untuk antarmuka ini; tidak dikarang di sini (lihat Gap pada `requirement-traceability.md`) |
+| Nomor `MVP` | Belum diberikan; ditetapkan pemilik modul saat jadwal rilis diputuskan |
+| Tidak direncanakan | Kejadian akuntansi PPN Keluaran dan tautan jurnalnya (butir 11 dikirim kosong beralasan) — slice kejadian pajak Finance (`FIN-DEC-299`, `FIN-OQ-156`) dan ruas PPN pada serah terima (`BKC-OQ-152`) |
+
+**Legenda tanda status:** ✅ selesai terbukti · 🟡 source ada, kriteria belum terbukti penuh · ⛔ tertahan gerbang ·
+tanpa tanda = belum disentuh. `[PAY]` = task di roadmap backend Payroll (`payroll-management/payroll-gaji/roadmap/backend-roadmap.md`), cermin baca-saja.
+
+## Konteks Bisnis Rumah Sakit dan Alur Operasional
+
+Rina menebus obat rawat jalan Rp 200.000 pada 3 Agustus 2027; tagihannya final hari itu dengan PPN Rp 22.000 (contoh tarif
+11% dari aturan pajak aktif). Hari ini angka PPN itu hanya terlihat di layar tagihan. Tim pajak yang menyusun rekonsiliasi di
+Accounting harus menyalinnya dari layar satu per satu.
+
+Task ini membuat Billing menyediakan **jendela baca** bagi Accounting: untuk satu masa pajak, Accounting dapat menanyakan
+"tagihan final mana yang mengandung PPN Keluaran, berapa nilainya, dan atas dasar berapa". Billing hanya menjawab; tidak
+menulis apa pun dan tidak membuat kejadian akuntansi. Tagihan rawat inap tidak pernah muncul karena memang dibebaskan PPN
+(`BKC-DEC-076`..`083`). Karena Quilvian tidak menerbitkan faktur pajak (`BKC-DEC-180`), nomor faktur pada tiap baris
+kosong dengan alasan "faktur pajak dikelola di luar Quilvian". Tautan ke jurnal masih kosong sampai Finance membangun
+jalur kejadian PPN Keluaran.
+
+## Grafik Urutan Dependency
+
+```text
+{ACC-LAMPIRAN-A ⛔} ──────────────┐
+                                  │
+PAY-BE-28 [PAY] ──────────────────┴─> BE-BKC-094
+```
+
+`{ACC-LAMPIRAN-A ⛔}` = berkas interface dan enum Lampiran A (`IAccTaxTransactionSource`, `TaxSourceContractDtos`, enum
+jenis pajak, arah, status baris, jenis pihak) **sudah masuk ke source Accounting**. Saat kartu ini ditulis,
+`IAccTaxTransactionSource` belum ditemukan di backend. Pemilik: Accounting (Rizki).
+
+`PAY-BE-28` adalah **urutan keputusan** (`BKC-DEC-182`: "sesudah Finance-1 dan Payroll-1"), bukan ketergantungan kode:
+`BE-BKC-094` tidak memanggil, mengimpor, atau berbagi berkas dengan `PAY-BE-28`. Urutannya sendiri sudah bersambung ke
+`BE-FIN-156` lewat `PAY-BE-28`, jadi `BE-FIN-156` tidak digambar ulang di sini.
+
+Jumlah pasangan prasyarat→task: **2** (`{ACC-LAMPIRAN-A}→BE-BKC-094`, `PAY-BE-28→BE-BKC-094`), sama dengan isi kolom
+`Dependency`. Setiap task muncul tepat satu kali. Bebas siklus.
+
+### Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| ⛔ | menunggu `{ACC-LAMPIRAN-A}` dan `PAY-BE-28` [PAY] | `BE-BKC-094` |
+
+Task ini tidak diberi nomor gelombang karena prasyaratnya belum terpenuhi. Bila pemilik memutuskan Billing boleh jalan lebih
+dulu, baris `PAY-BE-28` dihapus dari grafik dan kolom `Dependency` lewat amandemen berikutnya.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BE-BKC-094` | Accounting dapat membaca PPN Keluaran dari tagihan final kunjungan non-rawat inap, per masa pajak, tanpa menyentuh tabel Billing | `BKC-DEC-179`..`182`; `A-BKC-PJK-01`; `BKC-AC-127`, `128` | Lampiran A bagian 14.1–14.7 (`ACC-XMOD-0.8`); surat Finance 26 dan 27 | `BilInvoice` (`Status`, `ServiceType`, `InvoiceNumber`), `BilFinalizationRecord` (`CalculationVersion`, `FinalizedAt`), `BilCalculationVersion` (`VersionNo`, `TaxAmount`, `BreakdownSnapshot`), `BillingInvoiceStatuses`, `BillingCalculationService.ApplyInvoiceTax` (hanya dibaca hasilnya), `AccountingLegalEntityGuard.AmbilBadanHukumUtamaAsync` | `BillingTaxTransactionSource.cs` (kelas `IAccTaxTransactionSource`, `SourceModule` persis `"Billing"`), pembaca tagihan final berpajak, dan penyamar identitas pasien **Baru**; `Program.cs` atau `BillingManagementServiceCollectionExtensions.cs` (satu `AddScoped<IAccTaxTransactionSource, BillingTaxTransactionSource>()`) **Diperbarui**. Tanpa migration | `{ACC-LAMPIRAN-A}`, `PAY-BE-28` [PAY] | Rincian | Rincian | Sedang; Yasmin (pemilik Billing dan PIC Pajak) bersama Accounting | Rincian |
+
+## Rincian Task
+
+### `BE-BKC-094` — Antarmuka baca PPN Keluaran Billing untuk Accounting
+
+| Field | Isi |
+| --- | --- |
+| Outcome | Untuk satu badan hukum dan satu masa pajak, Accounting menerima daftar baris PPN Keluaran dari tagihan final non-rawat inap, lengkap dengan alasan baku untuk butir yang kosong |
+| Jejak | `BKC-DEC-179`..`182`; `A-BKC-PJK-01`; `BKC-AC-127`, `128`; Lampiran A 14.1–14.7 |
+| Kontrak | `IAccTaxTransactionSource`, `AccTaxSourceQuery`, `AccTaxSourceResult`, `AccTaxTransactionRow` (Lampiran A 14.3–14.4); tabel kombinasi 14.7: PPN Keluaran arah 1 untuk Billing |
+| Kemampuan existing | Hasil hitung PPN sudah ada dan hanya dibaca: `BilCalculationVersion.TaxAmount` per versi kalkulasi; aturan "obat/alkes pada kunjungan non-rawat inap" sudah ditegakkan `ApplyInvoiceTax` (`invoice.ServiceType != Ranap`), sehingga tagihan rawat inap sudah bernilai PPN nol. Rekaman finalisasi menyimpan versi kalkulasi yang dibekukan (`BilFinalizationRecord.CalculationVersion`) dan waktu final (`FinalizedAt`). Badan hukum utama dari `AccountingLegalEntityGuard.AmbilBadanHukumUtamaAsync` |
+| Cakupan | 1. `BillingTaxTransactionSource` mengimplementasikan `IAccTaxTransactionSource` (`SourceName` mudah dipahami, misalnya "Billing — PPN Keluaran").<br/>2. Pembaca tagihan: invoice berstatus `FINAL` atau `CLOSED` yang punya rekaman finalisasi, `ServiceType` bukan rawat inap, nilai PPN versi terbeku > 0, tanggal final (zona Asia/Jakarta) jatuh pada masa yang diminta.<br/>3. Pemetaan baris sesuai 14.3 (lihat kriteria).<br/>4. Penyamaran identitas pasien di Billing.<br/>5. Satu pendaftaran DI. Tanpa endpoint HTTP, tanpa migration, tanpa tulis |
+| Dependency | `{ACC-LAMPIRAN-A}`, `PAY-BE-28` [PAY] |
+| Acceptance criteria | 1. (`BKC-AC-127`) Invoice rawat jalan dengan obat Rp 200.000 dan aturan PPN aktif (contoh tarif 11%) berstatus final pada 3 Agustus 2027 menghasilkan tepat satu baris `TaxType = 8` (PPN Keluaran), `Direction = 1`, `TaxAmount = 22.000`, `TaxPeriodCode = "2027-08"`; invoice rawat inap dengan obat yang sama tidak menghasilkan baris; masa tanpa invoice berPPN → `Available = true`, `Rows` kosong (bukan kegagalan).<br/>2. Hanya invoice `FINAL`/`CLOSED` yang punya rekaman finalisasi; invoice `OPEN` tidak pernah muncul. Nilai diambil dari versi kalkulasi yang dibekukan saat finalisasi (`VersionNo = BilFinalizationRecord.CalculationVersion`), bukan dari versi terbaru yang mungkin berubah sesudahnya.<br/>3. Tanggal pembukuan dan masa pajak = tanggal tagihan final (`BKC-DEC-181` butir 1), tidak menunggu pembayaran, termasuk porsi PPN yang ditanggung asuransi. Contoh `BKC-DEC-181`: obat Rp 300.000 + PPN Rp 33.000 final 3 Agustus 2027, dibayar asuransi 15 Oktober → masuk masa Agustus.<br/>4. (`BKC-AC-128`) Setiap baris mengirim nomor faktur/bukti kosong dengan alasan "faktur pajak dikelola di luar Quilvian"; tidak ada isian baru di layar kasir.<br/>5. `RowId` stabil dan berasal dari identitas tagihan (`InvoiceId`), supaya tautan jurnal dapat diisi kelak tanpa mengubah identitas baris (`A-FIN-PJK-07`, `Assumption`). Butir tautan jurnal kosong beralasan "belum ada kejadian akuntansi"; status setor kosong beralasan "setoran dicatat Finance".<br/>6. Badan hukum: hanya badan hukum utama (`AmbilBadanHukumUtamaAsync`) yang dijawab; permintaan badan hukum lain, atau badan hukum utama tidak tepat satu, → `Available = false` dengan alasan terbaca.<br/>7. DPP dan tarif diambil dari rincian pajak pada snapshot kalkulasi bila tersimpan; bila tidak terbaca → kosong beralasan "belum dicatat modul sumber" (tidak dihitung ulang, tidak menebak).<br/>8. Penyamaran di Billing (`A-BKC-PJK-01`): nama pasien selalu tersamar ("B**** S*******"), nama penjamin atau perusahaan utuh, NPWP/NIK hanya empat digit terakhir (`••••••••••••4321`); tanpa identitas pajak → kosong "identitas pajak pihak belum tercatat".<br/>9. Tidak menulis apa pun; `AsNoTracking`; selesai dalam 30 detik dan menghormati `CancellationToken`; galat tak terduga tidak ditelan menjadi daftar kosong.<br/>10. Jumlah seluruh `TaxAmount` baris untuk satu masa sama dengan jumlah PPN versi terbeku invoice yang masuk kriteria 2 (selisih dilaporkan builder) |
+| Bukti verifikasi | QBE preflight/conformance; review diff dan cakupan; `dotnet restore` + `dotnet build` project aplikasi atas instruksi pemilik; verifikasi kontrak terhadap Lampiran A 14.3–14.7 (bentuk ruas, bunyi alasan baku 14.6); verifikasi proses bisnis dengan contoh berangka di atas pada data uji |
+| Risiko / pemilik | **Sedang.** (a) Billing tidak punya badan hukum per invoice; memakai badan hukum utama selaras `FIN-DEC-294` selama ada satu badan hukum — bila kelak ada lebih dari satu, penentuan badan hukum per tagihan harus diputuskan. (b) Status `SETTLED_BY_WRITE_OFF` dan tagihan yang dibatalkan/dikoreksi sesudah final: apakah menjadi baris Dibatalkan/Pembalik/Pengganti belum diputuskan — jalur void/koreksi Billing yang ada dibaca builder lebih dulu; bila tidak terbaca, dicatat sebagai temuan, **tidak ditebak**. (c) Kejadian akuntansi PPN belum ada (`FIN-OQ-156`), sehingga semua baris tampil di daftar "transaksi tanpa jurnal" Accounting. (d) Rincian DPP/tarif pada snapshot lama belum tentu ada. Pemilik: Yasmin bersama Accounting (Rizki) |
+| Definition of Done | Cakupan 1–5 terpasang; kriteria 1–10 terbukti pada data uji atau dicatat NOT RUN beralasan; build lulus atas instruksi pemilik; tidak ada migration, endpoint, atau perubahan perilaku tagihan; laporan `task/report/backend/BE-BKC-094.md` tersusun |
+
+## Catatan Kebijakan Test
+
+Sesuai `rules/backend/TEST_POLICY.md`, kriteria dan DoD di atas **tidak** menuntut automated test. Verifikasi memakai QBE
+preflight, review diff, build atas instruksi pemilik, verifikasi kontrak, dan verifikasi proses bisnis dengan contoh berangka.
+
+## Backend Governance Preflight
+
+QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend,
+`BACKEND_ENGINEERING_CONTRACT.md`, dan `MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: Area `HealthServices`, Module
+`BillingManagement`, Submodule `Billing`, prefix `Bil`, applicability `NEW CODE` (kelas sumber dan pembacanya) dan
+`TOUCHED LEGACY` (satu baris pendaftaran DI), branch `Yasmin`. Pemakaian `AccountingLegalEntityGuard` (Accounting) dari
+Billing adalah pemanggilan statis lintas modul yang sudah dipakai Finance; builder memastikan tidak melanggar batas modul
+QBE saat preflight.
+
+## Wewenang yang Tetap Terpisah
+
+| Wewenang | Pemilik | Catatan |
+| --- | --- | --- |
+| Menulis source backend | Diminta per task saat handoff ke `build-module-backend` | Approval roadmap bukan otorisasi menulis kode |
+| Migration | — | Task ini **tanpa** migration |
+| Berkas interface Lampiran A di source Accounting | Accounting (Rizki) | `{ACC-LAMPIRAN-A}` — belum ada |
+| Kejadian akuntansi PPN Keluaran (`PPN-KELUARAN-PENJUALAN`) dan tautan jurnalnya | Finance (`FIN-DEC-299`, `FIN-OQ-156`) | Di luar task ini |
+| Ruas nilai PPN pada serah terima Billing → Finance | Yasmin, Billing dan Finance (`BKC-OQ-152`) | Butir desain; tidak memblokir task ini |
+| Penerbitan faktur pajak keluaran | PIC Pajak di Coretax (`BKC-DEC-180`) | Quilvian tidak menomori faktur |

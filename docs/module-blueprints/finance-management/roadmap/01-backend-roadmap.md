@@ -2625,4 +2625,229 @@ migration hanya atas instruksi eksplisit pemilik; sampai itu dilakukan, task pal
 | Task penulisan test otomatis backend | `TEST_POLICY.md` |
 | Penanda tahap 1/2 otomatis | `FIN-DEC-304`, `POST-MVP` |
 | PPh 23 untuk penerima jasa medis berbadan | Medical Fee belum punya jenis penerima badan |
-| Register setoran pajak dan antarmuka pajak Accounting | Slice tersendiri (`FIN-DEC-295`, `FIN-DEC-294`) |
+| Register setoran pajak dan antarmuka pajak Accounting | Slice tersendiri (`FIN-DEC-295`, `FIN-DEC-294`) — kartunya ditulis pada REV-26 (`BE-FIN-156`..`160`, 9 Desember 2026) |
+
+---
+
+# AMENDMENT ROADMAP REV-26 — Antarmuka pajak Finance untuk Accounting dan register setoran pajak (Blueprint Revisi 24 dan 25)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-26 (diperbarui 9 Desember 2026 setelah Revisi 25 approved)
+blueprint_revision: 25          # Revisi 25 approved Yasmin 9 Desember 2026 (blueprint-manifest.md); BE-FIN-156 tetap berdasar Revisi 24 + Lampiran A
+roadmap_status: draft — BE-FIN-157 ✅ dan BE-FIN-158 ✅ (9 Desember 2026: build lulus dan migration AddFinTaxDeposit diterapkan pemilik); BE-FIN-159 🟡 (API register selesai di source, build PASS, FinanceTaxDepositSource ⛔ Lampiran A); BE-FIN-160 🟡 (tahap 1: ringkasan masa sisi setoran; total transaksi, status setor, PPN ⛔ BE-FIN-156/Lampiran A); sisanya belum selesai (lihat grafik dan register status)
+contract_versions: ["ACC-XMOD-0.8 (accounting/contracts/cross-module-contract.md bagian 14, Lampiran A)", "FIN-API-1.15 (contracts/api-contract.md bagian Y)", "Surat Finance 26 dan 27 (finance-management/evidence)"]
+kontrak_revisi_25: [data/data-dictionary.md bagian Y, contracts/api-contract.md bagian Y, contracts/validation-matrix.md bagian Y (FIN-VAL-331..345), contracts/state-transition-matrix.md bagian Y, contracts/permission-audit-matrix.md bagian Y, contracts/integration-contract.md bagian Y, testing/acceptance-test-matrix.md bagian Y (Y.T1..Y.T17), flowcharts/07-alur-setoran-pajak.md]
+design: [FIN-DES-151, FIN-DES-152, FIN-DES-153, FIN-DES-154, FIN-DES-155, FIN-DES-156, FIN-DES-157, FIN-DES-158, FIN-DES-159]
+decisions: [FIN-DEC-294, FIN-DEC-295, FIN-DEC-298, FIN-DEC-302, FIN-DEC-303, FIN-DEC-305, FIN-DEC-306, FIN-DEC-309, A-FIN-PJK-04, A-FIN-PJK-08, A-FIN-PJK-10, A-FIN-PJK-11]
+acceptance: [AC-PJK-01, AC-PJK-02, AC-PJK-05, AC-PJK-07, AC-PJK-14, SP-UAT-01..SP-UAT-10]
+requirements: FR-FIN-295..FR-FIN-302 (04-prd-to-mvp.md bagian 112) untuk register; BE-FIN-156 belum punya FR bernomor (lihat Gap traceability)
+epic: EPIC FIN-28 (register setoran pajak); BE-FIN-156 belum punya EPIC bernomor
+release_wave: MVP-20 (04-prd-to-mvp.md bagian 115) untuk FR-FIN-295..302; tanpa tanggal (FIN-DEC-309)
+open_questions: FIN-OQ-157, FIN-OQ-158 (keduanya tidak memblokir), FIN-OQ-147, FIN-OQ-156 (sudah ada)
+source_sha_backend: 0fd66f63 (branch Yasmina; working tree memuat dokumen slice ini yang belum di-commit)
+source_sha_frontend: 0faba1dfa (branch yasmina)
+task_range_backend: BE-FIN-156..BE-FIN-160
+tanggal: 9 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat berupa keputusan atau
+gerbang belum terpenuhi; tanpa tanda = belum disentuh. Per 9 Desember 2026 `BE-FIN-157` dan `BE-FIN-158` bertanda ✅; status task
+lain ada di register status, dan yang tertahan digambar di belakang gerbang `{...}`.
+
+**Perubahan 9 Desember 2026 (sesudah Revisi 25 disetujui).** Gerbang `{KONTRAK-REGISTER}` **terbuka**: kamus data, API,
+hak akses, matriks validasi, dan matriks status register setoran pajak kini tertulis di blueprint Revisi 25 yang disetujui
+Yasmin. Akibatnya: (1) gerbang itu dihapus dari grafik, `BE-FIN-157` tidak lagi punya prasyarat dan menjadi gelombang 1;
+(2) kolom kontrak, requirement, dan acceptance `BE-FIN-157`..`160` kini menunjuk `FIN-DES-*`, `FIN-VAL-*`, `FR-FIN-*`, dan
+`Y.T*`, bukan lagi "belum ada"; (3) submodul register ditetapkan `Tax` (`FIN-DES-151`), bukan lagi usulan `TaxManagement`;
+(4) endpoint pembanding pajak masa (`GET /period-summary`) dan feed rekening sumber
+(`GET /source-bank-account-options`) masuk kartu; (5) traceability diisi `FR-FIN-295`..`302`. Task ID, outcome, dan
+pembagian lima task **tidak** berubah.
+
+## Latar Belakang dan Pembagian Task
+
+Accounting meminta tiga modul sumber (Finance, Payroll, Billing) menyediakan **antarmuka baca** pajak agar laporan
+rekonsiliasi pajaknya dapat dibuka tanpa Accounting menyentuh tabel modul lain (Lampiran A, `ACC-XMOD-0.8`). Finance
+menjawab dengan **dua** potongan kerja (`FIN-DEC-309`):
+
+| Potongan | Isi | Migration |
+|---|---|---|
+| **Finance-1** = `BE-FIN-156` | Antarmuka baca transaksi pajak Finance (`IAccTaxTransactionSource`) | Tidak |
+| **Finance-2** = `BE-FIN-157`..`160` + `FE-FIN-112` | Register setoran pajak (`FinTaxDeposit`), layar **Setoran Pajak**, sumber setoran (`IAccTaxDepositSource`), ringkasan masa dan status setor turunan, baris PPh 25/29 dan Pajak Lainnya | **Ya** — `AddFinTaxDeposit` (dibuat pemilik) |
+
+Finance-2 dipecah menjadi empat task backend karena empat alasan: (1) model dan konfigurasi register dapat dikerjakan
+dan ditinjau terhadap kamus data tanpa menyentuh database (`BE-FIN-157`); (2) migration hanya boleh dibuat pemilik
+(`BE-FIN-158`); (3) layanan pencatatan, controller, dan `IAccTaxDepositSource` membutuhkan tabel sekaligus berkas
+interface Accounting (`BE-FIN-159`); dan (4) Lampiran A bagian 14.1 butir 2 mengizinkan **satu** implementasi
+`IAccTaxTransactionSource` per modul, sehingga baris setoran dan status turunan harus masuk ke kelas yang dibuat
+`BE-FIN-156`, bersama ringkasan masa yang membaca kelas itu (`BE-FIN-160`).
+
+**Penyesuaian atas `FIN-DEC-309` butir 2** ("tidak menunggu dan tidak ditunggu Finance-1"): register, migration,
+API pencatatan, dan sumber setoran (`157`..`159`) tetap **tidak** menunggu `BE-FIN-156`. Hanya dua hal yang menunggu:
+ringkasan masa, status setor turunan, dan baris setoran (`BE-FIN-160`), serta layar penuh `FE-FIN-112` (kartu
+ringkasan masa dan pembanding PPN). Urutan ini sama dengan `04-prd-to-mvp.md` bagian 115.
+
+**Bukan bagian task ini: slice kejadian pajak Finance** (`FIN-DEC-309` butir 6, `FIN-OQ-156`) — kode potongan dan setoran
+`PEMBAYARAN-PAJAK-*`, `PPN-KELUARAN-PENJUALAN`, `POTONGAN-PPH42-PIUTANG`, `PENGAKUAN-PPH42-SEWA-PERORANGAN`, perubahan nilai
+`PEMBAYARAN-HUTANG-*`, serta kolom DPP, tarif, dan `PPH4_2` pada potongan penerimaan. Akibatnya pada antarmuka Finance:
+butir tautan jurnal (butir 11) selalu kosong beralasan "belum ada kejadian akuntansi", baris PPh 4(2) arah `2`
+(penerimaan sewa dipotong penyewa badan) serta arah `3` (sewa penyewa perorangan, `FIN-DEC-305`) belum dapat dikirim
+karena datanya belum tercatat, dan selama MVP-20 Accounting menjurnal setoran secara manual dari daftar setoran.
+
+## Grafik Urutan Dependency
+
+```text
+{ACC-LAMPIRAN-A ⛔} ─┬─> BE-FIN-156 ──────────────────────────────────────────┐
+                     │                                                        │
+                     └──────────────────────────────────┐                     │
+                                                        │                     │
+BE-FIN-157 ✅ ───────────────────────┐                  │                     │
+                                     │                  │                     │
+{WEWENANG-MIGRATION ✅} ─────────────┴─> BE-FIN-158 ✅ ─┴─> BE-FIN-159 🟡 ────┴─> BE-FIN-160 🟡
+```
+
+Gerbang (node `{...}`, bukan task):
+
+- `{ACC-LAMPIRAN-A ⛔}` = berkas interface dan enum Lampiran A (`IAccTaxTransactionSource`, `IAccTaxDepositSource`,
+  `TaxSourceContractDtos`, enum jenis pajak, arah, status baris, jenis pihak) **sudah masuk ke source Accounting**. Saat
+  kartu ini ditulis, `IAccTaxTransactionSource` belum ditemukan di backend (surat 27 bagian 5). Pemilik: Accounting (Rizki).
+- `{WEWENANG-MIGRATION ✅}` = izin eksplisit pemilik membuat dan menerapkan migration `AddFinTaxDeposit` (larangan
+  otomatis `CLAUDE.md` backend). Persetujuan Revisi 25 **tidak** memberi wewenang ini (`blueprint-manifest.md`, paragraf
+  Persetujuan 9 Desember 2026). Pemilik: Yasmin. **Status 9 Desember 2026:** izin *membuat* berkas diberikan (perintah
+  `BE-FIN-158`, `AGENTS.md` baris 167) dan berkasnya sudah ada (`20261209090000_AddFinTaxDeposit`); *penerapan* ke
+  database dilaporkan selesai oleh pemilik pada hari yang sama — gerbang **terbuka** 9 Desember 2026.
+- ~~`{KONTRAK-REGISTER}`~~ — **terbuka 9 Desember 2026** oleh persetujuan blueprint Revisi 25; tidak digambar lagi.
+
+**Pemeriksaan konsistensi.** **7** pasangan prasyarat→task: `{ACC-LAMPIRAN-A}→156`, `157→158`,
+`{WEWENANG-MIGRATION}→158`, `158→159`, `{ACC-LAMPIRAN-A}→159`, `156→160`, `159→160` — sama dengan kolom `Dependency`
+(`BE-FIN-157` kosong). Setiap task muncul tepat satu kali. Bebas siklus. Dua task yang berpotongan di berkas yang sama,
+`BE-FIN-156` dan `BE-FIN-160` (`FinanceTaxTransactionSource.cs`), sengaja berurutan; `BE-FIN-159` dan `BE-FIN-160`
+(`FinanceTaxDepositsController.cs`, `Program.cs`) juga berurutan.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | Sekarang — kontrak Revisi 25 approved, tanpa prasyarat task | ✅ `BE-FIN-157` |
+| ⛔ | menunggu `{ACC-LAMPIRAN-A}` | `BE-FIN-156` |
+| ⛔ | menunggu `BE-FIN-157` dan `{WEWENANG-MIGRATION}` | ✅ `BE-FIN-158` |
+| ⛔ | menunggu `BE-FIN-158` dan `{ACC-LAMPIRAN-A}` | 🟡 `BE-FIN-159` |
+| ⛔ | menunggu `BE-FIN-156` dan `BE-FIN-159` | 🟡 `BE-FIN-160` |
+
+**Urutan relatif sesudah gerbang terbuka** (informasi, bukan nomor gelombang): `BE-FIN-156` dapat dimulai begitu
+`{ACC-LAMPIRAN-A}` terbuka, sejajar dengan `BE-FIN-158`; lalu `BE-FIN-159`, lalu `BE-FIN-160`. `FE-FIN-112` ada di
+roadmap frontend dan menunggu `BE-FIN-159` dan `BE-FIN-160`.
+
+**Aturan rilis.**
+- `BE-FIN-156` boleh dirilis tanpa Finance-2; selama register belum ada, status setor baris Finance kosong dengan
+  alasan "total pajak masa dari modul lain belum tersedia" (surat 26, catatan C4).
+- `BE-FIN-157` boleh di-merge sebelum migration: entity, konfigurasi, dan `DbSet` tidak dipanggil layanan mana pun,
+  sehingga tidak ada perubahan perilaku runtime. Model EF yang lebih maju dari snapshot baru terlihat saat pemilik
+  membuat migration di `BE-FIN-158`.
+- `BE-FIN-158` (migration) dan `BE-FIN-159` harus dirilis berurutan: layanan pencatatan yang berjalan tanpa tabel
+  menghasilkan 503 (`02-backend-architecture.md` Y.6). Migration diterapkan **sebelum** build yang memuat `BE-FIN-159`
+  dijalankan ke database bersama.
+- Data awal (`02-backend-architecture.md` Y.7) wajib ada sebelum `SP-UAT` dijalankan: tepat satu badan hukum utama
+  ber-NPWP, minimal satu rekening bank aktif, seri nomor `FIN_TAX_DEPOSIT`, dan `FinanceTaxDeposit:Read/Create/Cancel`
+  diberikan lewat Akses Role. Jalur UI dan SQL-nya ditulis builder di laporan task; agent tidak menjalankan DML.
+- Tidak ada saklar konfigurasi: `IAccTaxTransactionSource` dan `IAccTaxDepositSource` hanya dipanggil Accounting;
+  selama Accounting belum memanggilnya, kedua kelas tidak berdampak apa pun pada Finance.
+
+## Backend Governance Preflight
+
+Setiap handoff ke `build-module-backend` **wajib** menyelesaikan QBE preflight dan kesesuaian engineering **pada waktu
+eksekusi** dari `AGENTS.md` backend, `BACKEND_ENGINEERING_CONTRACT.md`, dan `MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: Area
+`Corporate`, Module `FinanceManagement`, prefix `Fin` (registry: `Finance / Fin / ACTIVE`). Submodule menurut
+`02-backend-architecture.md` Y.4–Y.5:
+
+| Task | Submodule | Berkas utama |
+|---|---|---|
+| `BE-FIN-156` | `AccountingIntegration` | `FinanceTaxTransactionSource.cs` |
+| `BE-FIN-157` | `Tax` (baru, `FIN-DES-151`) | `Tax/Models/FinTaxDeposit.cs`, `Repositories/Configurations/Corporate/FinanceManagement/Tax/FinTaxDepositConfiguration.cs` |
+| `BE-FIN-159` | `Tax` dan `AccountingIntegration` | `Tax/Controllers`, `Tax/Dtos`, `Tax/Services` (nomor, register), `Tax/FinanceTaxDepositExplicitPermissions.cs`; `AccountingIntegration/Services/FinanceTaxDepositSource.cs` |
+| `BE-FIN-160` | `Tax` dan `AccountingIntegration` | `Tax/Services/FinanceTaxPeriodSummaryService.cs`; `FinanceTaxTransactionSource.cs` |
+
+Submodul `Tax` ditetapkan blueprint; apakah registry membutuhkan baris submodul baru tetap diperiksa builder saat
+preflight (QBE-MOD-001/003), bukan disimpulkan dari nama folder. Folder DTO memakai ejaan `Dtos` (Y.5). Applicability:
+`NEW CODE` (seluruhnya), dengan `TOUCHED LEGACY` hanya pada `Program.cs` dan `ApplicationDbContext.cs`. Branch `Yasmina`.
+Arketipe endpoint: **transaksi ber-lifecycle** (catat → batal); tanpa `PUT`, `PATCH /status`, `DELETE`, dan `GET /options`
+generik (`contracts/api-contract.md` bagian Y).
+
+Aturan perilaku antarmuka (Lampiran A bagian 14.5) adalah bagian acceptance criteria `BE-FIN-156`, `159`, dan `160`: baca
+saja (`AsNoTracking`), tanpa menulis dan tanpa memicu kejadian akuntansi, saring badan hukum dan rentang tanggal,
+bulan kosong menghasilkan `Available = true` dengan `Rows` kosong, tidak melempar galat untuk keadaan yang dapat
+dijelaskan, selesai dalam 30 detik dan menghormati `CancellationToken`, penyamaran dilakukan modul sumber.
+
+**Bukti verifikasi backend** (`rules/backend/TEST_POLICY.md`): QBE preflight/conformance, review diff dan scope, `dotnet
+restore` + `dotnet build` project aplikasi, verifikasi kontrak terhadap Lampiran A (bentuk interface, ruas, bunyi alasan
+baku 14.6, kombinasi jenis × arah 14.7) dan terhadap `FIN-API-1.15` (route, `[Tags]`, atribut akses, DTO, kode status),
+verifikasi proses bisnis dengan contoh berangka (`AC-PJK-*`, `Y.T*`, `SP-UAT-*`), dan verifikasi runtime pada database uji
+bila tersedia. Kriteria `Y.T*` di `testing/acceptance-test-matrix.md` dibuktikan lewat penelusuran dan runtime, **bukan**
+test otomatis. **Tidak ada** task penulisan test otomatis. `dotnet build` dan migration hanya atas instruksi eksplisit
+pemilik; sampai itu dilakukan, task paling jauh 🟡.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `BE-FIN-156` | Accounting dapat membaca transaksi pajak Finance per masa tanpa menyentuh tabel Finance | `FIN-DEC-294`, `298`, `302`, `303`, `309`; `A-FIN-PJK-04`; `AC-PJK-01`, `05`, `07` (FR bernomor belum ada — Gap) | Lampiran A bagian 14.1–14.7 (`ACC-XMOD-0.8`); surat 26 catatan C1..C7 | `AccountingLegalEntityGuard` (Accounting; sudah dipakai `FinanceAccountingOutboxService`) untuk badan hukum utama; `FinPaymentDeduction`, `FinReceiptDeduction`, `FinPurchasingInvoice`, `FinPayment`, `FinReceipt` (dibaca saja); master supplier `MstSupplier` dan penjamin `MstInsuranceProvider` | `FinanceTaxTransactionSource.cs` **Baru** (kelas `IAccTaxTransactionSource`, `SourceModule` persis `"Finance"`); pembaca per sumber (potongan pembayaran, potongan penerimaan, faktur pembelian) dan penyamar identitas pihak **Baru** — pembaca ini kelak dipakai ulang `FinanceTaxPeriodSummaryService` (`FIN-DES-156` butir 2), jadi dibuat dapat dipanggil terpisah dari kelas antarmuka; `Program.cs` (satu `AddScoped<IAccTaxTransactionSource, FinanceTaxTransactionSource>()`) **Diperbarui** | `{ACC-LAMPIRAN-A}` | (1) Hanya transaksi final yang dikirim: pembayaran `PAID`, penerimaan `RECEIVED`/`ALLOCATED`/`RECONCILED`, faktur pembelian `APPROVED`. Draf, diajukan, ditolak, dan batal tidak dikirim; penerimaan `REVERSED` dikirim sebagai baris pembalik. (2) Hanya badan hukum utama yang dijawab; badan hukum lain → `Available = false` dengan alasan. (3) Kombinasi jenis × arah hanya yang sah di 14.7 dan yang datanya ada: PPh 21 arah 1 (jasa medis bukan pegawai dan honor perorangan non-medis), PPh 23 arah 1, PPh 4(2) arah 1, PPh 23 arah 2 (potongan penerimaan penjamin), PPN Masukan arah 2. (4) Baris koreksi: pembalik (`RowStatus = 3`) dan pengganti (`4`) bertanggal koreksi dengan masa asal, baris asal `IsCorrected = true`, `CorrectsRowId` terisi. (5) DPP dan tarif dari kolom yang tersimpan; bila tarif progresif, tarif efektif tanpa menebak; PPN Masukan tanpa DPP/tarif tersimpan → kosong beralasan "belum dicatat modul sumber". (6) Status setor kosong beralasan: "total pajak masa dari modul lain belum tersedia" (potongan yang RS pungut), "disetor oleh pemotong" (PPh 23 arah 2), "status setor PPN tidak diturunkan per baris (setoran dikompensasi)" (PPN). (7) Butir 10 kosong "nomor bukti potong dari pemotong belum diterima"; butir 11 kosong "belum ada kejadian akuntansi". (8) Penyamaran: orang perorangan dan jenis tak pasti tersamar ("B**** S*******"), badan usaha dan penjamin utuh; NPWP hanya empat digit terakhir; tanpa NPWP → kosong "identitas pajak pihak belum tercatat". (9) Masa tanpa transaksi → `Available = true`, `Rows` kosong; galat tak terduga tidak ditelan menjadi daftar kosong | Review diff; penelusuran `AC-PJK-01`, `05`, `07` dengan data berangka; build | Sedang — selama kejadian pajak belum ada, laporan Accounting menampilkan banyak baris "tanpa jurnal"; baris yang sumbernya belum ada (PPh 4(2) arah 2 dan 3, PPN Keluaran sewa) tidak muncul sama sekali sehingga laporan **tidak lengkap secara jenis** — pemilik: Yasmin dan Accounting (Rizki) | Kriteria 1–9 terbukti pada data uji; laporan task ditulis |
+| ✅ `BE-FIN-157` | Register setoran pajak punya model, konfigurasi, dan tempat di `ApplicationDbContext` sesuai kamus data yang disetujui | `FR-FIN-295` (bagian model); `FIN-DES-151`, `152`, `153`, `154`; `FIN-DEC-295`, `306`; `A-FIN-PJK-08`; `AC-PJK-02` | `data/data-dictionary.md` bagian Y.1 (`FinTaxDeposit`, 13 kolom, 4 index); `FIN-VAL-331`, `332`, `336`, `344` (lapis DB); `02-backend-architecture.md` Y.3–Y.6 | Pola entity Finance (`IdentityModel`, `IEntityTypeConfiguration`); kolom batal `IsCancel`/`CancelDateTime`/`CancelBy` milik `IdentityModel` (tanpa kolom `Status` sendiri, Y.8); konfigurasi Finance yang sudah memakai unique parsial dan token konkurensi | `Tax/Models/FinTaxDeposit.cs` **Baru** (entity + konstanta `FinTaxDepositTypes` delapan kode + pemetaan ke `AccountTaxType` `FIN-DES-152`); `FinTaxDepositConfiguration.cs` **Baru**; `ApplicationDbContext.cs` (`DbSet<FinTaxDeposit> FinTaxDeposits`) **Diperbarui** | — | (1) Kolom, tipe, panjang, null, dan bawaan persis kamus data Y.1: `DepositNumber varchar(30)`, `LegalEntityId`, `DepositTaxType varchar(10)`, `TaxPeriodYear integer`, `TaxPeriodMonth smallint`, `DepositDate date`, `Ntpn varchar(50)`, `Amount numeric(18,2)`, `SourceBankAccountId`, `Notes varchar(500)`, `CancelReason varchar(500)`, `RowVersion uuid` (token konkurensi). (2) Check: jenis `IN` delapan kode (`FIN-VAL-331`), tahun 2000–2100 dan bulan 1–12 (`FIN-VAL-332`), `Amount > 0` (`FIN-VAL-336`), `IsCancel = true` ⇒ `CancelReason IS NOT NULL` (`FIN-VAL-344`). (3) Index `IX_FinTaxDeposit_Period`, `UX_FinTaxDeposit_ActiveNtpn` (unique parsial `WHERE "IsCancel" = false AND "IsDelete" = false`, `FIN-DES-154`), `UX_FinTaxDeposit_Number`, `IX_FinTaxDeposit_DepositDate`. (4) FK ke `MstLegalEntity` dan `MstBankAccount` `Restrict`. (5) Pemetaan jenis: `PPH21`→1, `PPH23`→3, `PPH4_2`→4, `PPH26`→5, `PPH25`/`PPH29`→6, `PPN`→8, `OTHER`→9. (6) Tidak ada service, controller, atau perubahan perilaku runtime | QBE preflight; review diff baris per baris terhadap kamus data Y.1; build atas instruksi pemilik | Rendah — salah ketik panjang kolom atau filter unique parsial baru tertangkap saat migration ditinjau / Yasmin | Kriteria 1–6 terbukti di review diff; laporan task ditulis |
+| ✅ `BE-FIN-158` | Skema database memuat tabel register setoran pajak | `FR-FIN-295`; `FIN-DES-151`; `A-FIN-PJK-08`; DoD Revisi 25 butir 2 | `data/data-dictionary.md` Y.1; `02-backend-architecture.md` Y.6; `Y.T17` | Pola migration Finance (`BE-FIN-149`) | Migration `AddFinTaxDeposit` **Baru** (dibuat pemilik), Designer dan snapshot **Diperbarui** | `BE-FIN-157`, `{WEWENANG-MIGRATION}` | (1) Satu migration menambah tabel `FinTaxDeposit` beserta empat index dan seluruh check Y.1; tidak menyentuh tabel lama. (2) Unique parsial `UX_FinTaxDeposit_ActiveNtpn` terbentuk dengan filter yang sama dengan kamus data. (3) `Down` menghapus tabel tanpa menyentuh tabel lain (`Y.T17`). (4) Diterapkan ke database uji oleh pemilik **sebelum** build yang memuat `BE-FIN-159` dijalankan | Berkas migration ditinjau terhadap Y.1; `dotnet ef database update` oleh pemilik | Sedang — urutan rilis terhadap `BE-FIN-159` (503 bila terbalik) / Yasmin | Berkas ada dan diterapkan oleh pemilik; laporan task mencatat siapa dan kapan |
+| 🟡 `BE-FIN-159` | Petugas Finance dapat mencatat, membatalkan, dan melihat setoran pajak; Accounting dapat membaca setoran per masa | `FR-FIN-295`, `296`, `297`, `300`, `302`; `FIN-DES-151`..`155`, `157`, `159`; `FIN-DEC-295`, `306`; `A-FIN-PJK-06`, `08`, `11`; `AC-PJK-02` | `FIN-API-1.15` (`contracts/api-contract.md` bagian Y: `GET /`, `GET /{id}`, `POST /`, `POST /{id}/cancel`, `GET /source-bank-account-options`); `FIN-VAL-331`..`343`; matriks status, hak akses, dan integrasi bagian Y; Lampiran A 14.4 (`IAccTaxDepositSource`, `AccTaxDepositRow`); `Y.T1`..`Y.T9`, `Y.T14`, `Y.T16` | `AccountingLegalEntityGuard.AmbilBadanHukumUtamaAsync` (badan hukum utama); `NumberSeriesAllocator` dengan pola `FinanceReceivableNumberGenerator`; pola controller/permission Finance (`FinanceMedicalServicePayableExplicitPermissions`); `LoggerService`; `MstBankAccount` (baca aktif) | `FinanceTaxDepositNumberGenerator.cs`, `FinanceTaxDepositService.cs`, `FinanceTaxDepositsController.cs`, `FinanceTaxDepositDtos.cs`, `FinanceTaxDepositExplicitPermissions.cs` **Baru** (submodul `Tax`); `FinanceTaxDepositSource.cs` **Baru** (`AccountingIntegration`); `Program.cs` **Diperbarui** | `BE-FIN-158`, `{ACC-LAMPIRAN-A}` | (1) Route base `/api/v1/corporate/finance-management/tax-deposits`, `[Tags("Corporate / Finance Management / Tax Deposit")]`, lima endpoint dengan kode status persis kontrak; tanpa `PUT`, `PATCH /status`, `DELETE`, `GET /options`. (2) Hak akses: `[AccessController(... ControllerName = "FinanceTaxDeposit")]`, action `Read`, `Create`, `Cancel` (`AccessTypes.Update`), argumen pertama `[AccessPermission]` selalu `FinanceTaxDeposit`; tanpa nama peran di kode (`Y.T16`). (3) Catat: badan hukum diisi server, tidak diterima dari klien; nomor `SPJ` dari allocator kunci `FIN_TAX_DEPOSIT` reset harian empat digit — builder memastikan kunci dibuat otomatis atau perlu didaftarkan (Y.7); NTPN dinormalisasi huruf besar tanpa spasi; validasi `FIN-VAL-331`..`339`, `343` dengan pesan persis matriks (`Y.T1`..`Y.T7`); 201 + `TaxDepositDetail`. (4) NTPN sama boleh untuk jenis atau masa lain (`Y.T3`, `FIN-OQ-157`). (5) Batalkan: alasan 10–500, `expectedRowVersion`, hanya setoran aktif (`FIN-VAL-340`..`342`); mengisi `IsCancel`, `CancelDateTime`, `CancelBy`, `CancelReason`, mengganti `RowVersion`; setoran tetap tampil di daftar `ALL` (`Y.T8`, `Y.T9`). (6) Daftar: saringan `periodCode`, `depositTaxType`, `status` (bawaan `ALL`), `search` nomor/NTPN, paginasi; `sourceBankAccountLabel` = nama bank + empat digit terakhir; detail memuat data batal dan `rowVersion`. (7) `GET /source-bank-account-options`: rekening aktif saja, dijaga `Create`. (8) `FinanceTaxDepositSource.GetTaxDepositsAsync` mengembalikan setoran per **masa pajak** = `PeriodCode` (bukan tanggal setor), aktif dan batal (`IsCancelled`, `CancelReason`), `DepositId` = `Id`, `TaxType` menurut `FIN-DES-152`, kunci kejadian kosong (`Y.T14`); badan hukum lain atau badan hukum utama tidak tepat satu → `Available = false` beralasan; bulan kosong → `Available = true`, daftar kosong; aturan 14.5. (9) Audit catat dan batal lewat `LoggerService` tanpa nomor rekening. (10) Tidak menulis kejadian akuntansi (`PEMBAYARAN-PAJAK-*` adalah slice kejadian pajak) | QBE preflight; review diff; verifikasi kontrak API terhadap `FIN-API-1.15`; penelusuran `Y.T1`..`Y.T9`, `Y.T14`, `Y.T16` serta `SP-UAT-04`, `05`, `09`, `10` pada sisi API; build atas instruksi pemilik | Tinggi bila build dijalankan sebelum migration diterapkan (503); sedang bila seri nomor perlu didaftarkan manual / Yasmin | Kriteria 1–10 terbukti pada data uji; laporan task ditulis |
+| 🟡 `BE-FIN-160` | Petugas melihat ringkasan masa (total per jenis dari seluruh modul, status setor turunan, pembanding PPN); baris Finance membawa status setor; setoran PPh 25/29 dan Pajak Lainnya muncul di antarmuka transaksi | `FR-FIN-298`, `299`, `301`; `FIN-DES-156`, `158`; `FIN-DEC-295`, `306`, `309`; `A-FIN-PJK-10`; `AC-PJK-02`, `14` | `FIN-API-1.15` (`GET /period-summary`, `TaxPeriodSummaryResponse`); `FIN-VAL-345`; Lampiran A 14.3 butir 5 dan 9, 14.7 (PPh 25/29 dan Pajak Lainnya arah 3); surat 26 catatan C4 dan C5; `Y.T10`..`Y.T13`, `Y.T15` | `FinanceTaxTransactionSource` dan pembaca internal Finance (`BE-FIN-156`); `FinTaxDeposit` dan controller (`BE-FIN-159`); seluruh implementasi `IAccTaxTransactionSource` terdaftar di DI | `FinanceTaxPeriodSummaryService.cs` **Baru** (`Tax`); `FinanceTaxTransactionSource.cs` **Diperbarui**; `FinanceTaxDepositsController.cs` (endpoint `GET /period-summary`), DTO ringkasan, `Program.cs` **Diperbarui** | `BE-FIN-156`, `BE-FIN-159` | (1) Total per jenis untuk masa `M` = `TaxAmount` baris `TaxPeriodCode = M` arah 1 dan 3; `RowStatus` 1 dan 4 ditambah, 3 dikurangi, 2 diabaikan. (2) Bagian Finance dari pembaca internal; modul lain lewat implementasi `IAccTaxTransactionSource` **selain** `SourceModule = "Finance"` (tanpa memanggil diri sendiri). (3) Jendela baca `M` sampai `M+2` atau bulan berjalan; `readWindow` dikirim (`Y.T11`, `A-FIN-PJK-10`). (4) Status per jenis PPh 21, 23, 4(2), 26: `NOT_DEPOSITED` / `PARTIALLY_DEPOSITED` / `DEPOSITED` (total nol dengan setoran aktif = `DEPOSITED`); tanggal dan NTPN dari setoran aktif terakhir (`Y.T10`, `AC-PJK-02`). (5) Modul `Available = false`, galat, atau lewat batas waktu → `totalTaxAmount = null`, status kosong "total pajak masa dari modul lain belum tersedia", rincian `sources[]` menyebut modulnya (`Y.T12`). (6) PPh 25, 29, Pajak Lainnya: total kosong "pajak dibayar sendiri; jumlahnya mengikuti setoran", jumlah setoran tetap dikirim. (7) `vat`: PPN Keluaran (jenis 8 arah 1), PPN Masukan (jenis 7 arah 2), selisih (negatif = lebih bayar), setoran PPN aktif; **tanpa** status (`Y.T13`, `AC-PJK-14` 40.000.000 − 25.000.000 = 15.000.000). (8) `periodCode` wajib dan sah (`FIN-VAL-345`); badan hukum utama tidak tepat satu → 409. (9) Baris setoran `PPH25`/`PPH29`/`OTHER` bertanggal setor di bulan kueri → `TaxType` 6/9, arah 3, DPP kosong "transaksi tidak memiliki DPP", status setor 3, butir 10 "dibayar sendiri, tanpa bukti potong", pihak = badan hukum sendiri; batal → baris asal `IsCorrected = true` + baris Pembalik bertanggal batal (WIB) dengan masa asal (`Y.T15`). Setoran jenis lain tidak menjadi baris transaksi. (10) Status setor baris Finance PPh 21, 23, 4(2), 26 arah 1 dan 3 diturunkan menurut kriteria 4–5; arah 2 dan PPN tetap kosong beralasan seperti `BE-FIN-156` kriteria 6. (11) Seluruh pembacaan dalam 30 detik dan menghormati `CancellationToken` | QBE preflight; review diff; verifikasi kontrak `TaxPeriodSummaryResponse`; penelusuran `Y.T10`..`Y.T13`, `Y.T15` serta `SP-UAT-01`..`03`, `06`, `07`, `08` pada sisi API; build atas instruksi pemilik | Sedang — pembacaan seluruh modul dalam batas 30 detik; Payroll (`PAY-BE-28`) dan Billing (`BE-BKC-094`) belum bersumber sehingga status sering kosong beralasan (diterima sampai keduanya ada, DoD Revisi 25 butir 5) / Yasmin | Kriteria 1–11 terbukti pada data uji; laporan task ditulis |
+
+## Register Status REV-26
+
+| Task | Status |
+|---|---|
+| `BE-FIN-156` | Belum dikerjakan. Tertahan `{ACC-LAMPIRAN-A}` — berkas interface Lampiran A belum masuk ke source Accounting (milik Accounting) |
+| ✅ `BE-FIN-157` | **Status ✅ (9 Desember 2026):** `dotnet build` **PASS** dan migration `BE-FIN-158` diterapkan, keduanya dilaporkan pemilik hari itu. Sebelumnya 🟡: source selesai di backend `Yasmina` (`0fd66f63` + working tree): `FinTaxDeposit` + `FinTaxDepositTypes` (delapan kode, label, pemetaan `AccountTaxType` `FIN-DES-152`), `FinTaxDepositConfiguration` (5 check `FIN-VAL-331`/`332`/`336`/`344`, 4 index kontrak termasuk unique parsial `UX_FinTaxDeposit_ActiveNtpn` + 1 index FK, 2 FK `Restrict`, token konkurensi), `DbSet` di `ApplicationDbContext`; baris registry submodule `FinanceManagement / Tax / Pajak` (`Fin`, `ACTIVE`) ditambahkan atas dasar `FIN-DES-151` sebagai prasyarat `QBE-MOD-003`. Kriteria 1–6 terpenuhi menurut review; checker QBE Strict **PASS** (3 berkas, 0 temuan). [laporan](../task/report/backend/BE-FIN-157.md) |
+| ✅ `BE-FIN-158` | **Status ✅ (9 Desember 2026):** `dotnet build` **PASS** dan `dotnet ef database update` dijalankan pemilik (kriteria 4 dan DoD terpenuhi). Sebelumnya 🟡: berkas `Migrations/20261209090000_AddFinTaxDeposit.cs` + Designer + snapshot (+141/−0) ditulis manual atas perintah pemilik (tanpa build). Pemeriksaan silang migration = snapshot = konfigurasi: 23 kolom, 5 check, 5 index, filter unique parsial — semuanya cocok; Designer identik dengan snapshot; checker QBE Strict **PASS** (3 berkas, 0 temuan). Kriteria 1–3 terpenuhi menurut review. Belum dijalankan dan di luar kolom Verifikasi kartu: `Y.T17` (mundur) dan migration `Probe` kosong. [laporan](../task/report/backend/BE-FIN-158.md) |
+| 🟡 `BE-FIN-159` | **Status 🟡 (9 Desember 2026):** API register selesai di source backend `Yasmina` (`0fd66f63` + working tree), `dotnet build` **PASS** (dilaporkan pemilik 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci): `FinanceTaxDepositsController` (lima endpoint, `[Tags]`, `FinanceTaxDeposit : Read/Create/Cancel`), `FinanceTaxDepositService` (catat, batal, daftar, detail, opsi rekening; validasi `FIN-VAL-331`..`343` dengan pesan matriks; anti-ganda NTPN dua lapis; audit tanpa nomor rekening), `FinanceTaxDepositNumberGenerator` (`SPJ`, reset harian), `FinanceTaxDepositDtos`, tiga baris DI. Kriteria 1–7, 9, 10 terpenuhi menurut review; checker QBE Strict **PASS** (7 berkas, 0 temuan). **Kriteria 8 ⛔** — `FinanceTaxDepositSource` menunggu `{ACC-LAMPIRAN-A}` (`IAccTaxDepositSource`/`AccTaxDepositRow` belum ada di source Accounting). `FinanceTaxDepositExplicitPermissions.cs` tidak dibuat (ketiga hak menempel pada endpoint). Belum dijalankan: verifikasi runtime `Y.T1`..`Y.T9`, `Y.T16`. [laporan](../task/report/backend/BE-FIN-159.md) |
+| 🟡 `BE-FIN-160` | **Status 🟡 (9 Desember 2026), dikerjakan bertahap atas keputusan pemilik ("opsi 2"); tahap 1 selesai di source, build PASS:** `GET /period-summary` (`FinanceTaxDepositsController`), `FinanceTaxPeriodSummaryService`, `TaxPeriodSummaryResponse` dan DTO pendamping, pembantu masa `FinanceTaxPeriod`. Terbukti menurut review: kriteria 6 (PPh 25/29/Pajak Lainnya), 8 (`periodCode` 400, 409 badan hukum), sebagian 3 (`readWindow`), 4 (tanggal dan NTPN setoran terakhir), 5 (total `null` + alasan baku), 7 (setoran PPN aktif), 11 (token). Checker QBE Strict **PASS** (9 berkas, 0 temuan). **⛔ Belum:** kriteria 1, 2, 9, 10 dan bagian status setor (4), `sources[]` (5), Keluaran/Masukan/selisih PPN (7) — menunggu `BE-FIN-156` dan `{ACC-LAMPIRAN-A}`. Total pajak per jenis selalu `null` sampai tahap 2. [laporan](../task/report/backend/BE-FIN-160.md) |
+
+## Traceability REV-26
+
+| Requirement | Decision / desain | Kontrak | Task backend | Task frontend | Bukti | Status |
+|---|---|---|---|---|---|---|
+| — (belum terdaftar) | `FIN-DEC-294`; `AC-PJK-01` | Lampiran A 14.1, 14.5 butir 3–4 | `BE-FIN-156` | — | Verifikasi kontrak | Belum dikerjakan |
+| — (belum terdaftar) | `FIN-DEC-298`; `A-FIN-PJK-04`; `AC-PJK-05`, `07` | Lampiran A 14.3 butir 11–12, 14.6 | `BE-FIN-156` | — | Penelusuran data berangka | Belum dikerjakan |
+| — (belum terdaftar) | `FIN-DEC-302`, `303` | Lampiran A 14.7 | `BE-FIN-156` | — | Verifikasi kontrak | Belum dikerjakan (hanya bagian yang datanya sudah ada) |
+| `FR-FIN-295` | `FIN-DES-151`..`155`; `FIN-DEC-295`; `A-FIN-PJK-08`, `11` | Data Y.1; API Y (`POST /`, `GET /source-bank-account-options`); `FIN-VAL-331`..`339`, `343`, `344` | `BE-FIN-157`, `158`, `159` | `FE-FIN-112` | `Y.T1`..`Y.T7`, `Y.T17`; `SP-UAT-01`, `04`, `05`; [laporan `BE-FIN-157`](../task/report/backend/BE-FIN-157.md) | ✅ `BE-FIN-157` model, ✅ `BE-FIN-158` migration diterapkan 9 Desember 2026 ( [laporan](../task/report/backend/BE-FIN-158.md)); 🟡 `159` endpoint catat dan opsi rekening ada di source, runtime NOT RUN, build PASS ( [laporan](../task/report/backend/BE-FIN-159.md)); 🟡 `FE-FIN-112`: modal Catat, daftar, dan menu ada di source (9 Desember 2026), layar dan runtime NOT RUN ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| `FR-FIN-296` | `FIN-DES-153`; `FIN-DEC-295` | API Y (`POST /{id}/cancel`); `FIN-VAL-340`..`342`; matriks status Y | `BE-FIN-159` | `FE-FIN-112` | `Y.T8`, `Y.T9`; `SP-UAT-03`, `10` | 🟡 `BE-FIN-159`: endpoint batal ada di source, runtime NOT RUN, build PASS ( [laporan](../task/report/backend/BE-FIN-159.md)); 🟡 `FE-FIN-112`: modal Batalkan dan setoran batal bertanda ada di source, layar dan runtime NOT RUN ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| `FR-FIN-297` | `FIN-DES-151` | API Y (`GET /`, `GET /{id}`) | `BE-FIN-159` | `FE-FIN-112` | Verifikasi kontrak; `SP-UAT-03` (setoran batal tampil) | 🟡 `BE-FIN-159`: daftar dan detail ada di source, runtime NOT RUN, build PASS ( [laporan](../task/report/backend/BE-FIN-159.md)); 🟡 `FE-FIN-112`: tabel setoran, detail, dan saringan ada di source, layar dan runtime NOT RUN ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| `FR-FIN-298` | `FIN-DES-156`; `A-FIN-PJK-10`; `AC-PJK-02` | API Y (`GET /period-summary`); `FIN-VAL-345` | `BE-FIN-160` | `FE-FIN-112` | `Y.T10`..`Y.T12`; `SP-UAT-01`, `02`, `06` | 🟡 `BE-FIN-160` tahap 1: endpoint, setoran per jenis, `readWindow`, alasan baku ada di source (runtime NOT RUN, build PASS); total dan status setor ⛔ `BE-FIN-156` ( [laporan](../task/report/backend/BE-FIN-160.md)); 🟡 `FE-FIN-112`: tabel ringkasan masa dan alasan kosong ada di source; angka total dan status menunggu `BE-FIN-156` ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| `FR-FIN-299` | `FIN-DES-156` butir 7; `FIN-DEC-306`; `AC-PJK-14` | API Y (`vat`) | `BE-FIN-160` | `FE-FIN-112` | `Y.T13`; `SP-UAT-07` | Belum dikerjakan (hanya `vat.activeDepositAmount` ada di `BE-FIN-160` tahap 1; Keluaran/Masukan/selisih ⛔ Lampiran A); 🟡 `FE-FIN-112`: kartu PPN dan pembanding ada di source; angka menunggu Lampiran A ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| `FR-FIN-300` | `FIN-DES-157`; `A-FIN-PJK-06`, `08` | Lampiran A 14.4; integrasi Y | `BE-FIN-159` | — | `Y.T14`; `SP-UAT-08` (setoran `TaxType 6`) | ⛔ `FinanceTaxDepositSource` menunggu `{ACC-LAMPIRAN-A}` (kriteria 8 `BE-FIN-159`) |
+| `FR-FIN-301` | `FIN-DES-158` | Lampiran A 14.3 butir 5 dan 9, 14.7 | `BE-FIN-160` (memperluas `BE-FIN-156`) | — | `Y.T15`; `SP-UAT-08` (baris arah 3) | Belum dikerjakan |
+| `FR-FIN-302` | `FIN-DES-159` | Hak akses Y (`FinanceTaxDeposit:Read/Create/Cancel`); layar 03 bagian 29.1 | `BE-FIN-159` | `FE-FIN-112` | `Y.T16`; `SP-UAT-09` | 🟡 `BE-FIN-159`: atribut akses di source, runtime NOT RUN, build PASS ( [laporan](../task/report/backend/BE-FIN-159.md)); 🟡 `FE-FIN-112`: menu dan tombol dijaga hak akses ada di source, layar NOT RUN ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+| — (belum terdaftar) | `FIN-DEC-305`; `AC-PJK-13` | Lampiran A 14.7 (PPh 4(2) arah 3) | — | — | — | **Belum punya kartu** — slice kejadian pajak (`FIN-OQ-156`) |
+| — (belum terdaftar) | `FIN-DEC-298` butir 2; `AC-PJK-06` (Lengkapi Nomor Bukti Potong) | — | — | — | — | **Belum punya kartu** — belum masuk empat task |
+| — | `FIN-DEC-309` | — | `BE-FIN-156`..`160` | `FE-FIN-112` | Struktur task | Kartu ditulis 9 Desember 2026; diperbarui 9 Desember 2026 setelah Revisi 25 approved |
+
+**Gap traceability.** (1) **Register setoran tertutup**: `FR-FIN-295`..`302`, `EPIC FIN-28`, dan `FIN-DES-151`..`159` kini
+terdaftar (Revisi 25) dan setiap FR punya task serta bukti verifikasi. (2) **`BE-FIN-156` tetap tanpa FR dan EPIC
+bernomor**: Revisi 25 hanya mendaftarkan register; antarmuka transaksi pajak Finance masih dijejak lewat keputusan dan
+`AC-PJK-*`. Pendaftarannya milik amandemen blueprint berikutnya (pemilik Yasmin); tidak dikarang di sini dan tidak
+menahan `BE-FIN-156`, karena kontraknya (Lampiran A) sudah disetujui Accounting. (3) Dua butir keputusan tidak punya kartu
+(`FIN-DEC-305`, `FIN-DEC-298` butir 2). (4) `FIN-OQ-157` (satu NTPN untuk beberapa jenis) dan `FIN-OQ-158` (Accounting
+menurunkan status semua baris) terbuka tetapi tidak memblokir: desain saat ini berlaku; bila jawabannya mengubah desain,
+`BE-FIN-157` (unique parsial) atau `BE-FIN-160` (kriteria 10) direvisi lewat revisi kecil. Bukti backend dipetakan ke
+verifikasi, bukan test otomatis.
+
+## Yang Sengaja TIDAK Dibuat
+
+| Hal | Alasan |
+|---|---|
+| Task penulisan test otomatis backend | `TEST_POLICY.md`; `Y.T*` dibuktikan lewat penelusuran dan runtime |
+| Slice kejadian pajak Finance (kode potongan dan setoran, `PPN-KELUARAN-PENJUALAN`, `PENGAKUAN-PPH42-SEWA-PERORANGAN`, nilai `PEMBAYARAN-HUTANG-*`, kolom potongan penerimaan) | Slice terpisah; menunggu ratifikasi Accounting dan aturan posting G2 (`FIN-DEC-309` butir 6, `FIN-OQ-155`, `FIN-OQ-156`) |
+| Pengiriman kejadian kas keluar `PEMBAYARAN-PAJAK-*` | Bagian slice kejadian pajak; selama MVP-20 Accounting menjurnal manual dari daftar setoran |
+| Ubah dan hapus setoran; kolom `Status` sendiri | `FIN-DES-153`, Y.8 |
+| Menyimpan status setor turunan | Dihitung saat dibaca (`FIN-DES-156`, Y.8) |
+| Badan hukum dipilih petugas | `FIN-DES-151`; hanya badan hukum utama sampai `ACC-DEP-008` |
+| Layar "Lengkapi Nomor Bukti Potong" | Belum masuk empat task (`FIN-DEC-298` butir 2); belum punya kartu |
+| Status setor PPN per baris dari kewajiban bersih | `FIN-DEC-306`; butuh amandemen kontrak tiga pemilik modul |
+| Impor setoran dari Coretax atau bank | `POST-MVP` (`04-prd-to-mvp.md` bagian 115) |
+| PPh 26 di Finance | Dibangun saat kejadian pertama muncul (`FIN-DEC-302`) |
+| Potongan bukan pajak (kasbon, KSO, iuran, utang pasien, sitting fee) | `OQ-263-1`, dibahas saat merancang jasa dokter |
+| Coretax, e-Bupot, SPT | Di luar cakupan |

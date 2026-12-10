@@ -1032,3 +1032,25 @@ Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`1
 | `FIN-VAL-328` | Satu hasil jasa satu utang | DB (unique `SourceMedicalServiceFeeId`, sudah ada) | — |
 | `FIN-VAL-329` | Setiap perubahan `OutstandingAmount` utang jasa medis menulis satu mutasi di transaksi yang sama | SVC | — |
 | `FIN-VAL-330` | Mutasi: `Amount > 0`, saldo tidak negatif | DB (check) | — |
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+| ID | Aturan | Lapis | Kode / pesan |
+|---|---|---|---|
+| `FIN-VAL-331` | Jenis setoran salah satu dari `PPH21`, `PPH23`, `PPH4_2`, `PPH26`, `PPH25`, `PPH29`, `PPN`, `OTHER` | SVC + DB (check) | 400 "Jenis pajak tidak dikenal." |
+| `FIN-VAL-332` | Masa pajak berbentuk `YYYY-MM`, bulan 1–12, tahun 2000–2100 | SVC + DB (check) | 400 "Masa pajak harus berbentuk tahun-bulan, misalnya 2027-07." |
+| `FIN-VAL-333` | Tanggal setor tidak melewati hari ini (WIB) | SVC | 400 "Tanggal setor tidak boleh melewati hari ini." |
+| `FIN-VAL-334` | Tanggal setor tidak mendahului hari pertama masa pajak | SVC | 400 "Tanggal setor tidak boleh sebelum masa pajak yang disetor." |
+| `FIN-VAL-335` | NTPN 16 karakter huruf/angka setelah spasi dibuang dan huruf dibesarkan | SVC | 400 "NTPN harus 16 karakter huruf atau angka." |
+| `FIN-VAL-336` | Nominal > 0 dan tanpa sen | SVC + DB (check `> 0`) | 400 "Nominal setoran harus lebih dari nol dan tanpa sen." |
+| `FIN-VAL-337` | Rekening bank sumber ada dan aktif | SVC | 422 "Rekening bank sumber tidak ditemukan atau sudah tidak aktif." |
+| `FIN-VAL-338` | Badan hukum utama tepat satu | SVC (`AccountingLegalEntityGuard`) | 409 pesan guard apa adanya |
+| `FIN-VAL-339` | NTPN belum tercatat pada setoran aktif dengan badan hukum, jenis, dan masa yang sama | SVC + DB (unique parsial `UX_FinTaxDeposit_ActiveNtpn`) | 409 "NTPN ini sudah tercatat untuk jenis dan masa pajak yang sama." |
+| `FIN-VAL-340` | Alasan pembatalan 10–500 karakter | SVC | 400 "Alasan pembatalan minimal 10 karakter." |
+| `FIN-VAL-341` | Hanya setoran aktif yang dapat dibatalkan | SVC | 409 "Setoran ini sudah dibatalkan." |
+| `FIN-VAL-342` | `expectedRowVersion` sama dengan versi tersimpan | SVC | 409 "Data setoran sudah berubah. Muat ulang lalu coba lagi." |
+| `FIN-VAL-343` | Catatan paling panjang 500 karakter | SVC | 400 |
+| `FIN-VAL-344` | `IsCancel = true` ⇒ `CancelReason` terisi | DB (check) | — |
+| `FIN-VAL-345` | `periodCode` ringkasan masa wajib dan sah | SVC | 400 seperti `FIN-VAL-332` |
