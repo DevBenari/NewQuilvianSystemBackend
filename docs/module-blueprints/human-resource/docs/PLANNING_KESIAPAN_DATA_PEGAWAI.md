@@ -5,7 +5,7 @@
 | Tanggal | 10 Desember 2026 |
 | Modul | Sumber Daya Manusia — Pengelolaan Tenaga Kerja (Workforce Core) |
 | Repository terdampak | `NewQuilvianSystemBackend` (endpoint baca-saja baru + satu endpoint Buat Akun Login) dan `QuilvianSystemFrontendDev` (layar baru + satu butir menu) |
-| Status | Rencana — keputusan bagian 4 berisi rekomendasi dan menunggu persetujuan |
+| Status | Disetujui dan diimplementasikan 10 Desember 2026 (seluruh rekomendasi bagian 4; lihat bagian 10) |
 | Alur kerja | Analisis → Planning → Implementasi → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
 
 ---
@@ -373,3 +373,54 @@ butuh build baru dan penyalaan ulang backend — minta izin pemilik lebih dulu.
 | Pemeriksaan "TMT asli" otomatis | Sistem tidak bisa membedakan TMT benar dan salah (0 pegawai dengan TMT = tanggal input). Kartu "Masa kerja < 12 bulan" dipakai sebagai petunjuk |
 | Kebijakan iuran BPJS | Layar kebijakan BPJS sudah dipensiunkan (PAY-FE-FIX-007) dan bukan syarat kelengkapan payroll |
 | Pengiriman pengingat otomatis ke pegawai/atasan | Fitur notifikasi terpisah |
+
+---
+
+## 10. Hasil implementasi (10 Desember 2026)
+
+Seluruh keputusan bagian 4 dikerjakan sesuai rekomendasi (Fase 1–3). Tidak ada migration dan tidak ada penulisan database;
+seluruh POST pada uji browser dicegat.
+
+### 10.1 Penyimpangan dari rencana
+
+| Hal | Rencana | Yang dikerjakan | Alasan |
+| --- | --- | --- | --- |
+| Lokasi utils | `src/utils/hr/workforce-data-readiness-utils.js` | `src/utils/hr/workforce-core/workforce-data-readiness-utils.js` | Mengikuti folder saudara (`workforce-payroll-data-utils.js`) |
+| Tautan Lengkapi | Halaman tambah (`/workforce/{key}/create`) bila data belum ada, UUID di alamat | Selalu tab sub-data `/workforce/{key}` di layar Kelola Profil, dengan token rute privat pegawai | [PLAN-REPAIR-029](plan-repair/plan-repair-029-kesiapan-data-pegawai-tautan-lengkapi.md) M1: UUID dialihkan ke ringkasan profil; rute `/create` adalah editor lama tanpa gaya yang tidak dipakai menu mana pun |
+| "Tampilkan data gaji" | Kotak centang | Pilihan di bar penyaring ("Data gaji disembunyikan / Tampilkan data gaji") | Seragam dengan penyaring lain di `DataFilter` |
+| Butir Kontrak | Hijau / kuning ≤ 60 hari / merah | Ditambah kuning "Belum mulai" (kontrak berlaku nanti) dan merah "Berakhir" dengan tanggal akhir | Membedakan "belum ada" dari "sudah habis" untuk SDM |
+| Butir Jadwal | Hijau / kuning < 14 hari / merah | Ditambah kuning "Belum mulai" bila roster terbit baru dimulai sesudah hari ini | Hari ini tanpa jadwal tetapi roster sudah disiapkan |
+| Respons Buat Akun Login | Tidak dirinci | `InitialPassword` tidak dikirim balik (null); pesan menjelaskan format sandi awal | Sandi tidak perlu lewat jaringan; aturan sandi awal sama dengan pembuatan pegawai baru |
+| Uji unit backend | Di proyek uji HR | Berkas `Tests/QuilvianSystemBackend.HumanResourceTests/WorkforceDataReadinessTests.cs`, dijalankan lewat csproj scratch (harness + berkas ini) | Proyek uji HR penuh tidak terkompilasi utuh di mesin ini (jebakan lama) |
+| Server uji | Backend :7184 dinyalakan ulang dengan izin | Backend :7184 dari `%TEMP%\qbe-kdp-1210a` (izin pemilik); frontend :3000 didapati mati lalu dinyalakan agen (`npm run dev`) | Uji browser butuh kedua server |
+
+### 10.2 Hasil pengujian
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Build backend cepat (OutDir scratch) | 0 error (1 mnt 18 dtk) |
+| Uji unit backend `WorkforceDataReadinessTests` | **11/11 PASS** (per butir, daftar/penyaring/halaman, ringkasan + pengaturan sekali isi, data gaji, 404) |
+| ESLint berkas baru/berubah | 0 error, 0 peringatan |
+| Pemeriksa CSS (5 view) | 0 temuan |
+| Unit test FE baru `workforce-data-readiness` + sidebar `HR-13/HR-16` | 10/10 + 16/16 PASS |
+| Unit test FE penuh vs HEAD | 6.355 test: 162 gagal sekarang vs 248 di HEAD; 88 yang gagal di HEAD kini lulus. 2 "calon regresi" bukan dari pekerjaan ini: keduanya `# SKIP` di salinan HEAD (membaca berkas backend) — `billing-single-payment-action` memeriksa kode billing yang sedang diubah sesi lain, `bpjs-feature-deactivation` mencari `EnableBpjsInPayroll` di `appsettings.json` yang tidak disentuh |
+| `npm run build` | Lulus dua kali (71 dtk sebelum, 85 dtk sesudah perbaikan); rute `/hr/workforce-core/data-readiness` terdaftar |
+| Uji browser `kdp-1210-01` (superadmin + pegawai biasa) | **9/9 PASS** sesudah perbaikan: termuat tanpa 5xx; angka ringkasan = SQL DB dev (54 aktif, 43 masa kerja < 12 bln, 41 tanpa atasan berwenang, 8 tanpa akun, 5 tanpa penempatan, 46 tanpa kontrak, 0 saldo cuti belum dibuka); penyaring Atasan; Lengkapi → tab Relasi Atasan; data gaji; Buat Akun Login (payload benar, 409 tampil di jendela); Buka Periode 2027 (pratinjau `isDryRun:true` lalu `false`); pegawai biasa tanpa menu dan ditolak |
+| Uji tambahan | C01 tab Relasi Atasan aktif PASS; D01 detail di 390 px PASS |
+| Ponsel 390 px (`diag-mobile`) | Lulus, tanpa elemen melebar |
+
+Kondisi DB dev saat uji (bahan kerja SDM): 54 pegawai aktif, **2 lengkap / 52 belum lengkap**; pengaturan yang belum ada:
+periode hak cuti 2027, kebijakan lembur, aturan STR/SIP per jabatan (dan, bila data gaji ditampilkan, kebijakan tarif PPh
+serta periode payroll Desember 2026).
+
+### 10.3 Masalah & perbaikan
+
+| No | Masalah | Dokumen | Hasil uji ulang |
+| --- | --- | --- | --- |
+| M1 | Lengkapi mendarat di ringkasan profil, bukan bagian yang dimaksud | [PLAN-REPAIR-029](plan-repair/plan-repair-029-kesiapan-data-pegawai-tautan-lengkapi.md) | A04 (diperketat) + C01 PASS |
+| M2 | Teks "Diperbarui" di Hero tidak terbaca | PLAN-REPAIR-029 | Terlihat di `A01.png` |
+| M3 | Identitas di jendela detail terbungkus/terpusat sempit | PLAN-REPAIR-029 | Sebaris di `A04-detail.png`, D01 PASS |
+
+Masalah lama (tidak diubah): editor data pegawai (`use-wfp-entity-editor.jsx:647-682`) mengalihkan alamat ber-UUID ke
+`/{token}/workforce` sehingga sub-path apa pun hilang — dipakai bersama layar pegawai, dokter, dan pengguna eksternal.
+
