@@ -9,6 +9,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.M
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models;
 using QuilvianSystemBackend.Repositories;
 using System.Data;
+using System.Globalization;
 using System.Text.Json;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Services
@@ -652,9 +653,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 return MapSkipped(existingDaily, workforce, "Attendance sudah dikunci dan tidak dapat diproses ulang.");
             }
 
+            // PLAN-REPAIR-028 M9 (opsi B, disetujui pengguna): rekap yang koreksinya hanya jam masuk/pulang tetap diproses,
+            // dengan jam koreksi menggantikan jam mentah, supaya absen berikutnya (mis. absen pulang sesudah koreksi jam masuk
+            // disetujui siang hari) masuk ke rekap dan status dihitung dengan aturan biasa. Dulu rekap ber-koreksi selalu
+            // dilewati sehingga hari itu terkunci "Belum Lengkap". Koreksi ruas lain (status, jadwal, dll.) tetap dilindungi.
+            CorrectionTimeOverlay? correctionOverlay = null;
             if (existingDaily != null && existingDaily.IsCorrected)
             {
-                return MapSkipped(existingDaily, workforce, "Attendance sudah dikoreksi. Gunakan alur attendance correction agar hasil koreksi tidak tertimpa processor.");
+                correctionOverlay = await LoadCorrectionTimeOverlayAsync(existingDaily.Id, cancellationToken);
+                if (correctionOverlay == null)
+                {
+                    return MapSkipped(existingDaily, workforce, "Attendance sudah dikoreksi. Gunakan alur attendance correction agar hasil koreksi tidak tertimpa processor.");
+                }
             }
 
             if (existingDaily != null &&
@@ -789,6 +799,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     cancellationToken);
 
             var punchResult = BuildPunchResult(rawLogs, schedule, policy);
+            if (correctionOverlay != null)
+            {
+                ApplyCorrectionTimeOverlay(punchResult, correctionOverlay, schedule, policy);
+            }
             var processedAtUtc = DateTime.UtcNow;
             ApplyPunchResult(daily, punchResult, schedule, policy, ruleSetting, processedAtUtc, dispensations);
             if (onStudyAssignment)
@@ -833,7 +847,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             daily.ProcessedAt = DateTime.UtcNow;
             daily.ProcessingVersion = Math.Max(1, daily.ProcessingVersion + (forceReprocess ? 1 : 0));
             daily.ProcessingMessage = BuildProcessingMessage(schedule, punchResult, desiredExceptions) +
-                (onStudyAssignment ? "; Tugas belajar" : string.Empty);
+                (onStudyAssignment ? "; Tugas belajar" : string.Empty) +
+                (correctionOverlay != null ? "; Jam hasil koreksi dipertahankan" : string.Empty);
+            if (correctionOverlay != null)
+            {
+                daily.IsCorrected = true;
+            }
 
             foreach (var rawLog in rawLogs)
             {
@@ -1134,6 +1153,98 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 CheckInCount = checkIns.Count,
                 CheckOutCount = checkOuts.Count
             };
+        }
+
+        private sealed record CorrectionTimeOverlay(DateTime? FirstCheckInAt, DateTime? LastCheckOutAt);
+
+        private static readonly HashSet<string> TimeOnlyCorrectionFields =
+            new(StringComparer.OrdinalIgnoreCase) { "FirstCheckInAt", "LastCheckOutAt" };
+
+        /// <summary>
+        /// PLAN-REPAIR-028 M9: jam masuk/pulang dari koreksi yang sudah diterapkan pada rekap ini (nilai terakhir per ruas).
+        /// Mengembalikan null bila ada koreksi ruas selain jam masuk/pulang — rekap seperti itu tetap tidak disentuh prosesor.
+        /// </summary>
+        private async Task<CorrectionTimeOverlay?> LoadCorrectionTimeOverlayAsync(Guid attendanceDailyId, CancellationToken cancellationToken)
+        {
+            var applied = AttendanceValueConstants.CorrectionRequestStatus.Applied;
+            var details = await _dbContext.Set<HrdAttendanceCorrectionDetail>()
+                .AsNoTracking()
+                .Where(x =>
+                    !x.IsDelete &&
+                    x.IsApplied &&
+                    x.AttendanceCorrectionRequest != null &&
+                    !x.AttendanceCorrectionRequest.IsDelete &&
+                    x.AttendanceCorrectionRequest.AttendanceDailyId == attendanceDailyId &&
+                    x.AttendanceCorrectionRequest.RequestStatus == applied)
+                .Select(x => new { x.FieldName, Value = x.ApprovedValue ?? x.RequestedValue, x.AppliedAt })
+                .ToListAsync(cancellationToken);
+
+            if (details.Count == 0 || details.Any(x => !TimeOnlyCorrectionFields.Contains(x.FieldName)))
+            {
+                return null;
+            }
+
+            DateTime? Latest(string field)
+            {
+                var value = details
+                    .Where(x => string.Equals(x.FieldName, field, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(x => x.AppliedAt)
+                    .Select(x => x.Value)
+                    .FirstOrDefault();
+                return string.IsNullOrWhiteSpace(value)
+                    ? null
+                    : DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal).UtcDateTime;
+            }
+
+            return new CorrectionTimeOverlay(Latest("FirstCheckInAt"), Latest("LastCheckOutAt"));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-028 M9: ganti jam masuk/pulang hasil pasangan log mesin dengan jam hasil koreksi. Objek log pengganti
+        /// tidak dilacak EF (log mesin asli tidak diubah, INV-A52-07); Id-nya mengikuti log asli bila ada, selain itu kosong.
+        /// </summary>
+        private static void ApplyCorrectionTimeOverlay(
+            PunchResult punch,
+            CorrectionTimeOverlay overlay,
+            AttendanceScheduleResolutionResponse schedule,
+            PolicyRuntime policy)
+        {
+            if (overlay.FirstCheckInAt.HasValue)
+            {
+                punch.FirstCheckIn = new HrdAttendanceRawLog
+                {
+                    Id = punch.FirstCheckIn?.Id ?? Guid.Empty,
+                    EventType = AttendanceValueConstants.RawLogEventType.CheckIn,
+                    EventAt = overlay.FirstCheckInAt.Value
+                };
+                punch.CheckInCount = Math.Max(1, punch.CheckInCount);
+            }
+
+            if (overlay.LastCheckOutAt.HasValue)
+            {
+                punch.LastCheckOut = new HrdAttendanceRawLog
+                {
+                    Id = punch.LastCheckOut?.Id ?? Guid.Empty,
+                    EventType = AttendanceValueConstants.RawLogEventType.CheckOut,
+                    EventAt = overlay.LastCheckOutAt.Value
+                };
+                punch.CheckOutCount = Math.Max(1, punch.CheckOutCount);
+            }
+
+            // Absen pulang mentah yang lebih awal dari jam masuk hasil koreksi bukan pasangan yang sah.
+            if (punch.FirstCheckIn != null && punch.LastCheckOut != null && punch.LastCheckOut.EventAt <= punch.FirstCheckIn.EventAt)
+            {
+                punch.LastCheckOut = null;
+            }
+
+            var start = punch.FirstCheckIn?.EventAt ?? (!policy.RequireCheckIn ? schedule.ScheduledStartAt : null);
+            var end = punch.LastCheckOut?.EventAt ?? (!policy.RequireCheckOut ? schedule.ScheduledEndAt : null);
+            punch.EffectiveStartAt = start;
+            punch.EffectiveEndAt = end;
+            var gross = start.HasValue && end.HasValue && end > start
+                ? (int)Math.Floor((end.Value - start.Value).TotalMinutes)
+                : 0;
+            punch.ActualWorkMinutes = Math.Max(0, gross - punch.BreakMinutes);
         }
 
         private static List<BreakPair> BuildBreakPairs(List<HrdAttendanceRawLog> rawLogs)
@@ -1641,8 +1752,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 ScheduledEndAt = schedule.ScheduledEndAt,
                 ActualStartAt = punch.EffectiveStartAt,
                 ActualEndAt = punch.EffectiveEndAt,
-                StartRawLogId = punch.FirstCheckIn?.Id,
-                EndRawLogId = punch.LastCheckOut?.Id,
+                // PLAN-REPAIR-028 M9: jam hasil koreksi tanpa log mesin memakai Id kosong → tidak ditautkan ke log mentah.
+                StartRawLogId = punch.FirstCheckIn != null && punch.FirstCheckIn.Id != Guid.Empty ? punch.FirstCheckIn.Id : null,
+                EndRawLogId = punch.LastCheckOut != null && punch.LastCheckOut.Id != Guid.Empty ? punch.LastCheckOut.Id : null,
                 ScheduledMinutes = daily.ScheduledWorkMinutes,
                 ActualMinutes = daily.ActualWorkMinutes,
                 BreakMinutes = daily.BreakMinutes,

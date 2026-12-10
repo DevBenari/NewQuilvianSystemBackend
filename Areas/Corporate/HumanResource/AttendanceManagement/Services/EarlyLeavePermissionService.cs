@@ -355,7 +355,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
 
             entity.Status = "Approved";
-            entity.ApprovedByWorkforceId = request.ApproverWorkforceProfileId;
+            // PLAN-REPAIR-028 M10 (VR-PK-36): pemutus = profil pegawai akun login; isian approverWorkforceProfileId dari klien diabaikan.
+            entity.ApprovedByWorkforceId = await ResolveActorProfileIdAsync(currentUserId, cancellationToken);
             entity.ApprovedAt = DateTime.UtcNow;
             entity.UpdateBy = currentUserId;
             entity.UpdateDateTime = DateTime.UtcNow;
@@ -363,7 +364,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Permohonan izin pulang cepat {PermissionId} disetujui oleh {ApproverId} dengan waiver penalti presensi.",
-                entity.Id, request.ApproverWorkforceProfileId);
+                entity.Id, entity.ApprovedByWorkforceId);
 
             return await GetByIdAsync(entity.Id, cancellationToken);
         }
@@ -411,7 +412,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             entity.Status = "Rejected";
             entity.RejectionReason = request.RejectionReason.Trim();
-            entity.ApprovedByWorkforceId = request.ApproverWorkforceProfileId;
+            // PLAN-REPAIR-028 M10 (VR-PK-36): pemutus = profil pegawai akun login; isian approverWorkforceProfileId dari klien diabaikan.
+            entity.ApprovedByWorkforceId = await ResolveActorProfileIdAsync(currentUserId, cancellationToken);
             entity.ApprovedAt = DateTime.UtcNow;
             entity.UpdateBy = currentUserId;
             entity.UpdateDateTime = DateTime.UtcNow;
@@ -419,7 +421,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Permohonan izin pulang cepat {PermissionId} ditolak oleh {ApproverId}. Alasan: {Reason}",
-                entity.Id, request.ApproverWorkforceProfileId, request.RejectionReason);
+                entity.Id, entity.ApprovedByWorkforceId, request.RejectionReason);
 
             return await GetByIdAsync(entity.Id, cancellationToken);
         }
@@ -608,6 +610,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             return await _context.Set<MstWorkforceProfile>().AsNoTracking()
                 .AnyAsync(w => w.Id == profileId && w.IsActive && !w.IsDelete, cancellationToken);
         }
+
+        // PLAN-REPAIR-028 M10: profil pegawai akun login (null bila akun tidak terhubung data pegawai, mis. superadmin).
+        private Task<Guid?> ResolveActorProfileIdAsync(Guid currentUserId, CancellationToken cancellationToken) =>
+            _context.Users.AsNoTracking()
+                .Where(u => u.Id == currentUserId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
 
         // VR-PK-36 (prinsip VR-WF-02): profil pegawai pemutus ditentukan dari akun login, bukan dari body request.
         private async Task<bool> IsOwnRequestAsync(Guid currentUserId, Guid ownerWorkforceProfileId, CancellationToken cancellationToken)

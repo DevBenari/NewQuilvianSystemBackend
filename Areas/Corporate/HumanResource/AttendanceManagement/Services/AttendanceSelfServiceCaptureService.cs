@@ -87,7 +87,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     x.Id,
                     x.AttendanceDate,
                     x.AttendanceStatus,
-                    x.ProcessingStatus
+                    x.ProcessingStatus,
+                    x.IsCorrected,
+                    x.FirstCheckInAt,
+                    x.LastCheckOutAt
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -158,6 +161,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     CurrentAttendanceDate = currentDaily?.AttendanceDate,
                     AttendanceStatus = currentDaily?.AttendanceStatus,
                     AttendanceProcessingStatus = currentDaily?.ProcessingStatus,
+                    // PLAN-REPAIR-028 M9: kartu hari ini memakai jam rekap bila rekap sudah dikoreksi.
+                    IsAttendanceCorrected = currentDaily?.IsCorrected ?? false,
+                    AttendanceFirstCheckInAt = currentDaily?.FirstCheckInAt,
+                    AttendanceLastCheckOutAt = currentDaily?.LastCheckOutAt,
                     GpsRequired = !bypass.IsActive,
                     IsGeolocationBypassActive = bypass.IsActive,
                     GeolocationBypassUntil = bypass.Until,
