@@ -96,7 +96,7 @@ flowchart LR
     FEACCFIN00402["✅ FE-ACC-FIN-004-02<br/>Bertingkat di Daftar dan Rincian Jurnal"]:::selesai
     FEACCFIN02801["✅ FE-ACC-FIN-028-01<br/>Bagian jenjang di Aturan Persetujuan"]:::selesai
     FEACCFIN02802["✅ FE-ACC-FIN-028-02<br/>Anggaran bertingkat dan jejak bersama"]:::selesai
-    FEACCFIN02803["FE-ACC-FIN-028-03<br/>Periode dan Penutupan bertingkat"]:::belum
+    FEACCFIN02803["✅ FE-ACC-FIN-028-03<br/>Periode dan Penutupan bertingkat"]:::selesai
 
     BEACCFIN00501 --> FEACCFIN00501
     BEACCFIN00801 --> FEACCFIN00801
@@ -280,7 +280,7 @@ dialog `FE-A1b` di halaman Aturan Persetujuan; label menu dan judul), `FE-ACC-FI
 | ✅ `FE-ACC-FIN-004-02` | Daftar Jurnal bersaring "Menunggu tindakan saya" dan berketerangan tingkat; Rincian Jurnal menampilkan potret dan jejak per putaran, tombol per tingkat, `409` → Muat Ulang | `FR-FIN-141`, `138`, `139`; `ACC-DEC-284`, `286`, `289`, `291`, `292` | `ACC-API-0.26` (grup Journal) | `journal-view.jsx`, `use-journal.jsx`, `journal-detail-view.jsx`, `use-journal-detail.jsx`, `createJournalActionThunk`, `journal-constants.jsx`, `ConfirmModal` beralasan | Kartu | `BE-ACC-FIN-004-02`, `FE-ACC-FIN-004-01` | AC-1..AC-8 | Layar empat akun `F162`..`F174`, `F176` | Rincian jurnal ±900 baris; akun uji berhak; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-028-01` | Halaman Aturan Persetujuan berlabel baru dan memuat bagian jenjang Anggaran/Penutupan Periode; jumlah tingkat diubah lewat dialog menurut hak | `FR-FIN-151`, `142`; `ACC-DEC-303`, `306` | `ACC-API-0.27` (`GET`/`PUT process-levels`) | `journal-approval-rule-view.jsx`, `use-journal-approval-rule.jsx`, slice dan konstanta ambang, `ConfirmModal`/dialog, `usePermission`, `menu-items.jsx` | Kartu | `BE-ACC-FIN-028-01`, `FE-ACC-FIN-004-01` | AC-1..AC-7 | Layar `F178`..`F180`, `F194` | `menu-items.jsx` bersama; pengaturan uji memengaruhi orang lain; Rizki | Kartu |
 | ✅ `FE-ACC-FIN-028-02` | Daftar Anggaran berketerangan tingkat; Rincian Anggaran menampilkan jejak per putaran (termasuk Ditarik), tombol per tingkat, `409` → Muat Ulang; komponen jejak menjadi milik bersama dan Rincian Jurnal tetap sama | `FR-FIN-152`, `154`; `ACC-DEC-302`, `304`, `306` | `ACC-API-0.27` (grup Budget) | `ApprovalRoundTrail` (dipindah dari `journal-detail-view.jsx`), `budget-view.jsx`, `budget-detail-view.jsx`, `use-budget-detail.jsx` (`availableActions`), `createBudgetActionThunk`, pola `409` `use-journal-detail.jsx` | Kartu | `BE-ACC-FIN-028-02`, `FE-ACC-FIN-004-02`, `FE-ACC-FIN-013-04`, `FE-ACC-FIN-028-01` | AC-1..AC-7 | Layar `F182`..`F188`, `F195`, `F197` (Rincian Jurnal) | Memindah komponen dari rincian jurnal (regresi); akun uji berhak; Rizki | Kartu |
-| `FE-ACC-FIN-028-03` | Daftar Periode berketerangan tingkat; layar Penutupan Periode menyalakan tombol dari `availableActions`, berlabel tingkat, menampilkan jejak dan riwayat bernama, `409` → Muat Ulang | `FR-FIN-153`; `ACC-DEC-304`, `306` | `ACC-API-0.27` (grup Accounting Period) | `period-closing-view.jsx`, `use-period-closing.jsx`, `accounting-period-closing-slice.jsx`, `accounting-period-view.jsx`, komponen jejak bersama dari `028-02` | Kartu | `BE-ACC-FIN-028-03`, `FE-ACC-FIN-028-02`, `FE-ACC-FIN-003-02` | AC-1..AC-7 | Layar `F189`..`F193`, `F196`, `F197` (periode) | Mengganti logika tombol lama (`usePermission` + tebakan pengaju); periode uji; Rizki | Kartu |
+| ✅ `FE-ACC-FIN-028-03` | Daftar Periode berketerangan tingkat; layar Penutupan Periode menyalakan tombol dari `availableActions`, berlabel tingkat, menampilkan jejak dan riwayat bernama, `409` → Muat Ulang | `FR-FIN-153`; `ACC-DEC-304`, `306` | `ACC-API-0.27` (grup Accounting Period) | `period-closing-view.jsx`, `use-period-closing.jsx`, `accounting-period-closing-slice.jsx`, `accounting-period-view.jsx`, komponen jejak bersama dari `028-02` | Kartu | `BE-ACC-FIN-028-03`, `FE-ACC-FIN-028-02`, `FE-ACC-FIN-003-02` | AC-1..AC-7 | Layar `F189`..`F193`, `F196`, `F197` (periode) | Mengganti logika tombol lama (`usePermission` + tebakan pengaju); periode uji; Rizki | Kartu |
 
 ---
 
@@ -1732,7 +1732,9 @@ diuji regresi; akun uji berhak (izin dari `BE-ACC-FIN-028-02`); versi Disetujui 
 
 ---
 
-## `FE-ACC-FIN-028-03` — Periode dan Penutupan Periode bertingkat
+## ✅ `FE-ACC-FIN-028-03` — Periode dan Penutupan Periode bertingkat
+
+**Status:** ✅ SELESAI, 10 Desember 2026. Daftar Periode berketerangan "Tingkat k dari N" hanya pada baris Menunggu Persetujuan; tombol Ajukan/Setujui/Tolak di layar Penutupan mengikuti `availableActions` (tanpa `usePermission` dan tebakan pengaju), tampil mati dengan alasan, berlabel "Setujui Penutupan Tingkat k" bila N > 1, dan memanggil alamat tingkat dari `approvalProgress.currentLevel`; jejak putaran (`ApprovalRoundStack` bersama) di tab Riwayat dengan putaran sebelumnya terlipat; riwayat bernama + "Putaran r · Tingkat t"; `409` → pesan backend sekali + Muat Ulang. `npx eslint` 5 berkas JS tersentuh 0 galat 0 peringatan; `npm run lint` penuh 0 galat; rute `200`. Uji layar 14 skenario empat akun: 13 `PASS`, 1 `FAIL` (L02: asersi skrip "Belum sampai" vs lencana "Belum Sampai"), dinilai ulang dari bukti tercatat 14/14 kondisi + tangkapan → `PASS`; regresi satu tingkat, penghalang, Tutup Permanen, Buka Kembali, Kunci Grup Akun `PASS`. `UI GATE` REUSE 7 EXTEND 0 COMPOSE 1 NEW 0. Data akhir: Januari 2026 Terbuka (putaran 9); pengaturan Penutupan 1; izin dipulihkan. Belum: `npm run build` (Rizki) dan commit. Bukti: [laporan](../task/report/frontend/FE-ACC-FIN-028-03.md).
 
 **Gelombang pengiriman:** `FIN-14`. **Prasyarat:** `BE-ACC-FIN-028-03` ✅ (alamat tingkat, `approvalProgress` dan `availableActions` di
 daftar periksa, riwayat bernama, dua kolom daftar), `FE-ACC-FIN-028-02` ✅ (komponen dan konstanta jejak bersama), dan
