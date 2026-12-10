@@ -12,7 +12,7 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (10 Desember 2026):** 14 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 3 dari 8. Prasyarat lintas sub-modul
+**Status task (10 Desember 2026):** 17 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 6 dari 8. Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -94,6 +94,25 @@ task di roadmap `pemilihan-penyedia`.
   `AT-KP-08`, 409 `PBJ-VAL-091`, `AT-KP-50`, `UAT-KP-02`, `UAT-KP-12`, regresi `-17` paket dan penetapan); matriks Wfl uji
   `PBJ-KTR` dipasang lalu dicabut; ESLint 15 berkas exit 0, 9 Desember 2026; build pengguna `PASS`, 10 Desember 2026. Laporan
   [FE-PBJ-KP-003](../task/report/frontend/FE-PBJ-KP-003.md).
+- `FE-PBJ-KP-004` ✅ — menu "Monitoring Pelaksanaan" (Monitoring Pesanan, Jadwal Kirim, Progres Jasa, Keterlambatan, Perubahan
+  Jadwal, Kendala) dan butir Termin Pembayaran di menu 7; daftar `-04`, `-08` (tiga saringan awal), `-09`, `-10` dengan baris
+  saringan satu baris; tab Jadwal `-03` dengan Geser jadwal dan Catat progres, tab Kendala dengan + Kendala dan Selesaikan.
+  Uji layar 20/20 `PASS` dengan Tim Pengadaan dan staf tanpa `Monitor`/`ReadPrice` (`AT-KP-10`, `11`, `13`, `UAT-KP-04`, `05`,
+  tanda jatuh tempo); ESLint exit 0; build pengguna `PASS` 10 Desember 2026 atas versi akhir (termasuk perbaikan warna badge).
+  Laporan [FE-PBJ-KP-004](../task/report/frontend/FE-PBJ-KP-004.md).
+- `FE-PBJ-KP-005` ✅ — menu "Serah Terima Hasil" (Serah Terima Barang `-11`, Pemeriksaan Barang/Jasa dan Serah Terima
+  Pengerjaan `-12`, BAST `-14` daftar, detail, unduh PDF) dan butir Purchase Order (PO) `-07` di menu 7, baris saringan satu baris;
+  `-13` Catat Pemeriksaan (nomor GR, dikirim/diterima/ditolak atau hasil jasa per tahap, BAST, NCR awal wajib bila ada yang
+  ditolak); tab Pemeriksaan & BAST `-03` dengan Batalkan beralasan; tombol Buka di Finance hanya bagi pemegang
+  `FinancePurchaseOrder`/`FinanceGoodsReceipt : Read`. Uji layar 16/16 `PASS` dengan pemeriksa, pencatat kontrak, dan aktor dengan
+  dan tanpa izin Finance (`AT-KP-20`, `21`, `22`, `52`, `UAT-KP-06`, `07`); ESLint 23 berkas exit 0; build pengguna `PASS`
+  10 Desember 2026. Laporan [FE-PBJ-KP-005](../task/report/frontend/FE-PBJ-KP-005.md).
+- `FE-PBJ-KP-006` ✅ — butir Ketidaksesuaian di menu "Serah Terima Hasil": daftar `-15` dengan saringan tingkat, tindak lanjut,
+  dan status pada satu baris, detail NCR dengan Tutup NCR dan riwayat; tab NCR `-03` dengan Catat NCR Susulan (hanya dari
+  pemeriksaan berlaku) dan Tutup (catatan tindak lanjut wajib, galat di isian). Uji layar `PASS` dengan pemeriksa, pembaca, dan
+  aktor tanpa izin NCR (`AT-KP-25`, NCR susulan barang dan jasa, 409 `PBJ-VAL-160` dari pemeriksaan yang dibatalkan); ESLint 13
+  berkas exit 0. Build pengguna `PASS` atas versi akhir
+  (14.24.27), 10 Desember 2026. Laporan [FE-PBJ-KP-006](../task/report/frontend/FE-PBJ-KP-006.md).
 
 ## 1. Functional requirement → task
 
@@ -197,7 +216,7 @@ Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan p
 | `NFR-KP-003` saringan standar | Tanpa `AT-KP` (setara `AT-PS-65` di `pemilihan-penyedia`) | Kriteria baris filter di setiap task frontend yang membuat layar daftar |
 | `NFR-KP-004` aksi idempoten | Tanpa `AT-KP` | Kriteria `Idempotency-Key` di `BE-PBJ-KP-006` — terbukti runtime 4 Desember 2026 (`K6-02`: kunci sama → instance sama, 1 instance); versi data di setiap aksi status |
 | `NFR-KP-005` daftar ≤ 2 detik untuk 1.000 kontrak | Tanpa task dan tanpa `AT-KP`; dev tidak punya 1.000 kontrak | Diukur pada `verify-module-readiness` dengan data uji yang memadai |
-| Tanda jatuh tempo ≤ 3 hari (`PBJ-DEC-136`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-007` dan `FE-PBJ-KP-004` — bagian API terbukti runtime 4 Desember 2026 (`AT-KP-11a`: janji 2 hari lagi → `isDueSoon`; `K7-03`: saringan `dueSoonOnly`; [laporan](../task/report/backend/BE-PBJ-KP-007.md) bagian 5.2); bagian layar menunggu `FE-PBJ-KP-004` |
+| Tanda jatuh tempo ≤ 3 hari (`PBJ-DEC-136`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-007` dan `FE-PBJ-KP-004` — bagian API terbukti runtime 4 Desember 2026 (`AT-KP-11a`: janji 2 hari lagi → `isDueSoon`; `K7-03`: saringan `dueSoonOnly`; [laporan](../task/report/backend/BE-PBJ-KP-007.md) bagian 5.2); bagian layar terbukti 10 Desember 2026 (`P3`, `P4`, `T1`; [laporan](../task/report/frontend/FE-PBJ-KP-004.md) bagian 6) |
 | Status pelaksanaan di Detail Paket (`PBJ-DEC-132`) | Tanpa `AT-KP` | Kriteria (5) `FE-PBJ-KP-003` |
 | Hapus aturan terpakai (`PBJ-VAL-071`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-004` |
 | `PBJ-OQ-042`, `PBJ-OQ-019` | Nilai aturan SPK/Kontrak dan penyetuju dari SOP | Seeder memakai nilai contoh dan definisi tidak aktif; uji memakai matriks `Wfl` uji dev; pemakaian nyata menunggu SOP |
