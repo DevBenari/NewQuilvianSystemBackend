@@ -7,7 +7,7 @@
 | Ditemukan saat | Permintaan pengguna: "lakukan testing semua menu yang ada di layanan mandiri dan lakukan crud, persiapkan data (relasi atasan, untuk approval dan lain-lain)" |
 | Planning asal | — (lanjutan [PLAN-REPAIR-025](plan-repair-025-uji-ulang-panel-layanan-saya.md) yang hanya menguji tampilan, dan [PLAN-REPAIR-027](plan-repair-027-koreksi-presensi-lengkapi-dan-unggah-bukti.md)) |
 | Repository terdampak | NewQuilvianSystemBackend |
-| Status | M1–M8, M10 diperbaiki dan lulus uji ulang live (2 putaran), belum di-commit; M9, M12, M13 menunggu keputusan; M11 data diperbaiki |
+| Status | Selesai — M1–M14 diperbaiki dan lulus uji ulang live (3 putaran). Putaran 1–2 + M9/M12/M13 di-commit pengguna (`0f19a81c`, FE `5d4497820`); M14 belum di-commit. M9 opsi B, M12 opsi B, M13 opsi A disetujui pengguna 9 Des 2026 ("saya ikuti rekomendasi") |
 | Alur | Testing (CRUD nyata di DB dev) → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 Berbeda dengan uji sebelumnya (POST dicegat/tiruan), uji ini **menulis data nyata ke DB dev** lewat API aplikasi dan
@@ -56,11 +56,12 @@ Skrip: `QuilvianSystemFrontendDev/test-with-agy/scripts/lms-1209-01-siapkan-data
 | M6 | Evaluasi Kinerja: "Kirim penilaian mandiri" pertama kali selalu gagal 409 | P1 | Jangan ubah status entitas baru menjadi Modified | ✅ |
 | M7 | Lembur Saya: SPKL dari atasan tidak pernah tampil bagi pegawai | P1 | Saring dengan ID profil pegawai, bukan ID akun | ✅ |
 | M8 | Panggilan Kembali Cuti tidak bisa dibuat (409) | P1 | Simpan ID profil pegawai pemanggil | ✅ |
-| M9 | Koreksi presensi disetujui saat shift berjalan → absen pulang sesudahnya tidak pernah masuk rekap; hari itu terkunci "Belum Lengkap", kartu menampilkan jam mentah | P1 | Butuh keputusan (A/B, bagian 4) | ⛔ keputusan |
+| M9 | Koreksi presensi disetujui saat shift berjalan → absen pulang sesudahnya tidak pernah masuk rekap; hari itu terkunci "Belum Lengkap", kartu menampilkan jam mentah | P1 | Opsi B: prosesor menghitung rekap ber-koreksi jam dengan jam koreksi dipertahankan; koreksi memicu hitung ulang; kartu memakai jam rekap | ✅ |
 | M10 | Izin Pulang Cepat & Dinas Luar mencatat penyetuju dari isian klien (VR-PK-36 dilanggar) | P2 | Penyetuju = profil akun login | ✅ |
 | M11 | Perubahan data yang disetujui lewat tahap bertipe "Approval" macet di "Disetujui", tidak diterapkan, dan memblokir pengajuan berikutnya | P2 | Konfigurasi diperbaiki (tahap Verification); data uji Novi `EPC-RSMMC-20261209-0002` dibatalkan via SQL atas izin pengguna | ✅ data |
-| M12 | Realisasi lembur (darurat CITO maupun dari SPKL) selalu gagal 409 | P1 | Butuh keputusan desain/migrasi — tidak diubah | ⛔ keputusan |
-| M13 | Panggilan kembali yang dibuat di layar SDM tidak pernah muncul di menu pegawai "Panggilan Kembali Cuti" | P1 | Dua model terpisah; butuh keputusan model yang dipakai | ⛔ keputusan |
+| M12 | Realisasi lembur (darurat CITO maupun dari SPKL) selalu gagal 409 | P1 | Opsi B tanpa migrasi: realisasi ditautkan ke permohonan lembur hasil SPKL (dibuat bila belum ada) atau permohonan darurat baru; realisasi ganda ditolak | ✅ |
+| M13 | Panggilan kembali yang dibuat di layar SDM tidak pernah muncul di menu pegawai "Panggilan Kembali Cuti" | P1 | Opsi A tanpa migrasi: tiket SDM yang disetujui diturunkan ke catatan menu pegawai (saat disetujui & saat menu dibuka) | ✅ |
+| M14 | Absen masuk dijawab 500 bila pemrosesan rekap gagal (mis. bentrok transaksi dengan worker), walau log absen sudah tersimpan | P2 | Saat rollback, entri segmen/pengecualian dilepas sebelum rekap | ✅ |
 
 ## 4. Rincian
 
@@ -227,3 +228,40 @@ pembatalan 24 Des (`LCN-20261209093449-C0F24FA7`) tetap `Approved` dan kini dito
 
 **Status:** M1–M8 dan M10 selesai di source dan lulus uji ulang live (belum di-commit). M9, M12, M13 menunggu
 keputusan pengguna. Backend :7184 berjalan dari `%TEMP%\qbe-lms-1209c`.
+
+### Putaran 3 — M9, M12, M13, M14 (10 Des 2026)
+
+Keputusan pengguna 9 Des 2026 malam: "perbaiki semua masalah tersebut … saya ikuti rekomendasi yang anda berikan".
+
+**Perubahan**
+
+| Masalah | Berkas | Isi |
+| --- | --- | --- |
+| M9 | `AttendanceProcessingService.cs` | Rekap `IsCorrected` tidak lagi dilewati bila koreksinya hanya `FirstCheckInAt`/`LastCheckOutAt`: `LoadCorrectionTimeOverlayAsync` membaca jam yang sudah diterapkan, `ApplyCorrectionTimeOverlay` mengganti jam pasangan log mesin (objek pengganti tidak dilacak EF; log asli tidak diubah), lalu aturan biasa menghitung terlambat/pulang cepat/"menunggu absen pulang". Koreksi ruas lain tetap dilindungi (dilewati seperti dulu). Segmen tidak ditautkan ke log bila jam berasal dari koreksi tanpa log |
+| M9 | `AttendanceCorrectionWorkflowLifecycleService.cs` | Sesudah koreksi jam diterapkan → `ProcessSingleAsync(ForceReprocess)` (gagal hitung ulang hanya dicatat; koreksi sudah tersimpan) |
+| M9 | `AttendanceSelfServiceCaptureService.cs`, DTO, FE `use-attendance-capture.jsx` | capture-status menambah `isAttendanceCorrected`, `attendanceFirstCheckInAt`, `attendanceLastCheckOutAt`; kartu hari ini memakai jam rekap bila rekap hari ini dikoreksi |
+| M12 | `OvertimeRealizationService.cs` | `ResolveBackingRequestAsync` dalam transaksi + kunci nomor `OTR-yyyyMMdd-NNNNN` (sama dengan generate SPKL): SPKL → permohonan dari detail SPKL pegawai (dibuat bila belum ada); darurat → permohonan bersumber `Emergency`. Realisasi aktif ganda untuk satu permohonan ditolak 409; versi naik bila realisasi lama ditolak/dibatalkan |
+| M13 | `LeaveRecallEmployeeProjection.cs` (baru), `LeaveRecallWorkflowService.cs`, `LeaveRecallService.cs` | Tiket `TrxLeaveRecallRequest` berstatus `ApprovedByHrManager` diturunkan menjadi `TrxLeaveRecall` bernomor sama, status `Applied` (saldo & shift sudah diproses saat persetujuan SDM), saat persetujuan dan saat pegawai membuka menu (mencakup tiket lama). Idempoten per nomor |
+| M14 | `AttendanceProcessingService.DetachChangedEntries` | Rekap dilepas paling akhir |
+
+**Hasil** (skrip `lms-1209-34-uji-m9-m12-m13.mjs`; backend dari build pengguna `bin\Debug` 11.03 disalin ke `%TEMP%\qbe-lms-1210a`)
+
+| Kasus | Hasil | Keterangan |
+| --- | :---: | --- |
+| RT-M13a panggilan 23 Des (disetujui kemarin) tampil di menu pegawai | PASS | `RCL-20261209-17C5DEF2` Applied, aksi Konfirmasi tersedia |
+| RT-M13b Novi konfirmasi masuk 23 Des | PASS | Tanggal masuk tersimpan, aksi Konfirmasi hilang |
+| RT-M13c panggilan baru cuti 28 Des: Endang → Hartini → menu pegawai → konfirmasi | PASS | `RCL-20261210-97570D96` langsung tampil sesudah disetujui |
+| RT-M12a klaim lembur darurat CITO 9 Des | PASS | `OTR/2026/12/0001` WaitingVerification, tampil di riwayat |
+| RT-M12b SPKL disetujui 2 tahap lalu direalisasi | PASS | WaitingApproval → WaitingHrVerification → ApprovedForWork; realisasi `OTR/2026/12/0002` |
+| RT-M12c realisasi ganda SPKL yang sama | PASS | 409 "Realisasi lembur untuk SPKL ini sudah diajukan…" |
+| RT-M9a hitung ulang rekap 9 Des Novi | PASS | Dulu 07.55–(kosong) Incomplete → kini 07.55–17.00 **Present**, 0 pengecualian, "Jam hasil koreksi dipertahankan" |
+| RT-M9b hari ini: absen 11.08 (terlambat) → koreksi 07.58 disetujui | PASS | Rekap 07.58 Present, terlambat 0 menit, bukan "Belum Lengkap" selama shift; capture-status jam rekap 07.58, jam log 11.08 |
+
+Percobaan pertama RT-M9a/M9b gagal sesaat sesudah backend menyala: konflik serializable `40001` dengan worker latar
+yang memproses rekap yang sama. Absen masuk saat itu dijawab 500 karena `DetachChangedEntries` menutupi galat asli —
+itulah M14. Diulang sesudah worker tenang: lulus.
+
+
+M14 dijalankan dari build cepat `%TEMP%\qbe-lms-1210b` (`--no-restore -p:SkipMigrationMetadata=true -p:RunAnalyzers=false`, 89 detik, 0 error); regresi baca rekap 9–10 Des & daftar panggilan kembali Novi normal.
+
+Uji browser M9 (`lms-1209-36-kartu-presensi.mjs`, Novi, Chrome headed, 1366 px): kartu hari ini **Jam Masuk 07.58 · Jam Pulang - · Status Kehadiran Hadir**, pita "Sedang Bekerja", tanpa 4xx/galat halaman — PASS. Log mesin tetap 11.08. Banner "Rekap presensi belum lengkap" kini hanya memuat 8 Des (draf Novi sendiri); 9 Des tidak lagi muncul karena rekapnya sudah lengkap.

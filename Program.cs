@@ -956,16 +956,13 @@ try
     builder.Services.AddScoped<InpDischargeService>();
     builder.Services.AddScoped<CliWsdObservationService>();
     builder.Services.AddScoped<InpDietOrderAdapter>();
-    builder.Services.AddScoped<MedicalEquipmentService>();
     builder.Services.AddScoped<NosocomialRecordNumberService>();
     builder.Services.AddScoped<CliSurgicalSiteSurveillanceService>();
     builder.Services.AddScoped<CliTransfusionMonitoringService>();
     builder.Services.AddScoped<CliTransfusionReactionDeliveryService>();
     builder.Services.AddScoped<BbkTransfusionReactionNoticeService>();
-    builder.Services.AddScoped<CliEquipmentUsageService>();
     builder.Services.AddHostedService<CliSurgicalSiteSurveillanceWorker>();
     builder.Services.AddHostedService<CliTransfusionReactionNoticeWorker>();
-    builder.Services.AddHostedService<CliEquipmentUsageWorker>();
     builder.Services.AddScoped<InpCensusQueryService>();
 
     // BE-RWI-071 & BE-RWI-072 — Adapter posisi deposit dan tagihan episode dari Billing
@@ -1241,6 +1238,7 @@ try
     builder.Services.AddScoped<IHrdPersonnelActionOrderService, HrdPersonnelActionOrderService>();
     builder.Services.AddScoped<IHrdEmployee360Service, HrdEmployee360Service>();
     builder.Services.AddScoped<IHrdWorkforceDashboardService, HrdWorkforceDashboardService>(); // Paket B BE-HRD-458: Dashboard SDM
+    builder.Services.AddScoped<HrdWorkforceDataReadinessService>(); // PLANNING_KESIAPAN_DATA_PEGAWAI: Kesiapan Data Pegawai
     builder.Services.AddScoped<IHrdInitialPlacementBatchService, HrdInitialPlacementBatchService>();
     // MSL-13 (register-masalah-hr.md, 18 Nov 2026): worker penjadwal SDM hanya berjalan pada Runtime:Role All/Worker.
     // Pada Blue-Green (BLUE/GREEN = Web, satu container Worker) pendaftaran tanpa gerbang membuat setiap worker berjalan tiga kali.

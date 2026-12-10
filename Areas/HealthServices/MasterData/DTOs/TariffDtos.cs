@@ -47,11 +47,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public string? DrugCode { get; set; }
         public string? DrugName { get; set; }
 
-        /// <summary>Jenis alat medis yang ditarifkan (<c>keperawatan</c> kontrak <c>0.6.0</c>).</summary>
-        public Guid? MedicalEquipmentId { get; set; }
-        public string? MedicalEquipmentCode { get; set; }
-        public string? MedicalEquipmentName { get; set; }
-
         /// <summary>Komponen biaya operasi (<c>episode-rawat-inap</c> kontrak <c>0.10.0</c>).</summary>
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public MstSurgeryComponentType SurgeryComponentType { get; set; }
@@ -250,16 +245,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid? DrugId { get; set; }
 
         /// <summary>
-        /// Opsional. Jenis alat medis yang ditarifkan — <c>keperawatan</c> kontrak <c>0.6.0</c> API 8.2.
-        /// </summary>
-        /// <remarks>
-        /// Empat isian baru <c>BE-RWI-172</c> bertipe nullable supaya klien lama yang tidak mengirimnya
-        /// tetap diterima (<c>RWI-DEC-193</c>). Pada pembuatan, isian kosong berarti nilai bawaan;
-        /// pada perubahan, isian kosong berarti nilai lama dipertahankan.
-        /// </remarks>
-        public Guid? MedicalEquipmentId { get; set; }
-
-        /// <summary>
         /// Opsional. Komponen biaya operasi — <c>None</c>, <c>AnesthesiaService</c>, atau
         /// <c>OperatingRoomRent</c> (<c>episode-rawat-inap</c> kontrak <c>0.10.0</c> API 11.9).
         /// </summary>
@@ -333,7 +318,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid TariffCategoryId { get; set; }
         public Guid? ProcedureId { get; set; }
         public Guid? DrugId { get; set; }
-        public Guid? MedicalEquipmentId { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public MstSurgeryComponentType SurgeryComponentType { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]

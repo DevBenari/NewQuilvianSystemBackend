@@ -2342,12 +2342,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         private void DetachChangedEntries()
         {
-            var entries = _dbContext.ChangeTracker.Entries().ToList();
+            // PLAN-REPAIR-028 M14: rekap (induk) dilepas paling akhir. Dulu urutan acak membuat EF memutus relasi wajib
+            // segmen/pengecualian yang masih dilacak ("association ... has been severed"), sehingga galat asli pemrosesan
+            // (mis. konflik serializable 40001) tertutup dan absen pegawai dijawab 500 walau log absennya sudah tersimpan.
+            var entries = _dbContext.ChangeTracker.Entries()
+                .Where(x => x.Entity is not HrdAttendanceProcessingRun)
+                .OrderBy(x => x.Entity is HrdAttendanceDaily ? 1 : 0)
+                .ToList();
             foreach (var entry in entries)
             {
-                if (entry.Entity is HrdAttendanceProcessingRun)
-                    continue;
-                entry.State = EntityState.Detached;
+                if (entry.State != EntityState.Detached)
+                {
+                    entry.State = EntityState.Detached;
+                }
             }
         }
 
