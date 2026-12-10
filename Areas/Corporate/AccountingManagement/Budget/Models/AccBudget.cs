@@ -42,6 +42,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Mode
 
         public DateTime? SupersededAt { get; set; }
 
+        public int ApprovalRound { get; set; }
+
+        public int? CurrentApprovalLevel { get; set; }
+
         public MstLegalEntity? LegalEntity { get; set; }
 
         public AccBudget? SourceBudget { get; set; }

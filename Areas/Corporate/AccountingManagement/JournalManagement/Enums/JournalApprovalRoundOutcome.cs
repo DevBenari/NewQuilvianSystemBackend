@@ -11,6 +11,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         Approved = 2,
 
         [Display(Name = "Ditolak")]
-        Rejected = 3
+        Rejected = 3,
+
+        [Display(Name = "Ditarik")]
+        Withdrawn = 4
     }
 }

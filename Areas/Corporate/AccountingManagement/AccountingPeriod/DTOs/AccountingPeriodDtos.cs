@@ -56,6 +56,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// Disertakan supaya layar tidak perlu menyalin tabel itu sendiri.
         /// </summary>
         public List<string> AcceptedJournalTypeCodes { get; set; } = new();
+
+        public int? CurrentClosingApprovalLevel { get; set; }
+
+        public int? RequiredClosingApprovalLevels { get; set; }
     }
 
     public class GenerateAccountingPeriodRequest
