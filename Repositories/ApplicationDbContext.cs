@@ -1326,6 +1326,29 @@ namespace QuilvianSystemBackend.Repositories
 
         public DbSet<LabFourEyesExceptionReason> LabFourEyesExceptionReasons { get; set; }
 
+        // BE-LAB-113 (S5): AGG-LAB-05 Kejadian Kritis dan nilai keselamatan berpengajuan.
+        public DbSet<LabCriticalEvent> LabCriticalEvents { get; set; }
+
+        public DbSet<LabCriticalEventLevel> LabCriticalEventLevels { get; set; }
+
+        public DbSet<LabCriticalNotificationAttempt> LabCriticalNotificationAttempts { get; set; }
+
+        public DbSet<LabCriticalReadBackReport> LabCriticalReadBackReports { get; set; }
+
+        public DbSet<LabCriticalReadBackAddendum> LabCriticalReadBackAddenda { get; set; }
+
+        public DbSet<LabCriticalEscalation> LabCriticalEscalations { get; set; }
+
+        public DbSet<LabCriticalSlaVersion> LabCriticalSlaVersions { get; set; }
+
+        public DbSet<LabCriticalSlaLevel> LabCriticalSlaLevels { get; set; }
+
+        public DbSet<LabCriticalSlaRecipient> LabCriticalSlaRecipients { get; set; }
+
+        public DbSet<LabPathologyCriticalCondition> LabPathologyCriticalConditions { get; set; }
+
+        public DbSet<LabPathologyReportCriticalCondition> LabPathologyReportCriticalConditions { get; set; }
+
         #endregion
 
         #region HEALTH SERVICE - Radiology Management

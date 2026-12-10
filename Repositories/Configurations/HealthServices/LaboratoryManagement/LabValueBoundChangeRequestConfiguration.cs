@@ -29,6 +29,10 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             // yang sama. Pola yang sama sudah dipakai LabOrder dan LabSpecimen (CAP-17).
             builder.Property(x => x.Version).IsConcurrencyToken();
 
+            // S5 (LAB-DEC-335): kosong = berlaku saat disetujui; AppliedAt = saat nilai disalin.
+            builder.Property(x => x.EffectiveFrom).HasColumnType("timestamp with time zone");
+            builder.Property(x => x.AppliedAt).HasColumnType("timestamp with time zone");
+
             builder.HasIndex(x => x.ValueBoundId);
             builder.HasIndex(x => x.RequestStatus);
 

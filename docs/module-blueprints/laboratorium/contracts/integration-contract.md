@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-INT-v1` |
-| Revision | **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
+| Revision | **`9` — `approved`** 2026-12-10, bagian 13 (`INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `S5`). Sebelumnya: **`8` — `approved`** 2026-12-10, bagian 12 (`INT-08` `PathologyAnatomyResult`, pembaca berkas PA, `S4e`). Sebelumnya: **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
 | `r6` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — dikunci 2026-09-02; **amandemen `r4` disetujui 2026-09-25** (bagian 8); **amandemen `r5` disetujui 2026-09-25** (bagian 9) |
 | Batas penguncian | **Terkunci penuh sejak 2026-09-02.** `LAB-OPEN-021` dijawab: penamaan memakai prefix `Lab`, sehingga tidak ada lagi bagian yang dikecualikan |
@@ -518,3 +518,54 @@ bertahap menunggu `DEC-LAB-020`.
 | Idempotensi / retry | Tidak relevan — tidak ada pesan antar-sistem. Simpan ganda dicegah aturan NIK Manajemen Pasien (`409`) |
 | Timeout / dead-letter / rekonsiliasi | Tidak relevan — tidak ada kerja asinkron |
 | Prasyarat rilis | Butir 1 terpasang (`LAB-DEC-307`); butir 2 boleh menyusul (`LAB-DEC-305`) |
+
+## 12. Amandemen `r8` — Laporan Patologi Anatomi terrilis ke rekam medis (`S4e`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **`r8`** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r52` |
+| `input_revision` | decisions rev 153 (`LAB-DEC-321`); `LAB-DA-001` rev 14 A11.10 |
+
+| ID | Perubahan |
+|---|---|
+| `INT-08` | Jenis dokumen kedua: **`PathologyAnatomyResult`**, satu per laporan PA, `DocumentId` = id laporan, `EncounterId` = kunjungan pesanan, penanda tangan = perilis, waktu = waktu rilis. Pendaftaran **sebelum** kolom rilis diubah; gagal → rilis ditolak `VAL-137` |
+| `INT-RM-10a` (pembaca berkas) | Pembaca Lab mengaku `PathologyAnatomyResult`: daftar dan rincian dari laporan PA **terrilis**; judul *Hasil Patologi Anatomi — {pemeriksaan}*; ringkasan = isian terakhir formulir (maks. 300 karakter); rincian = seluruh isian + pemvalidasi + perilis. Pemeriksaan PA belum dirilis tetap dilaporkan tertunda |
+| Koordinasi | Pengangkatan `RM-DEC-058` dicatat pada blueprint `rekam-medis` (`LAB-COORD-025`) |
+
+## 13. Amandemen `r9` — Pemberitahuan nilai kritis dan DPJP Rawat Inap (`S5`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **`r9`** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r53` |
+| `input_revision` | decisions rev 156 (`LAB-DEC-328`, `337`, `338`; `LAB-OPEN-060`); `LAB-DA-001` rev 15 A12.10 |
+
+### 13.1 `INT-12` — Laboratorium ke pusat pemberitahuan Human Resource (baru)
+
+| Aspek | Isi |
+|---|---|
+| Produsen → konsumen | `BC-LAB` → `BC-HR` |
+| Antarmuka | `IHrdNotificationService.NotifyUserAsync` / `NotifyUsersAsync` (dalam proses, DI). **Bukan** `IUnifiedNotificationGatewayService` (kategori terpaku `WORKFLOW`) |
+| Pemicu | Percobaan *Pending* — ditulis saat kejadian dibuka (penerima utama) atau eskalasi dicatat (penerima tingkat) |
+| Pengirim | `LabCriticalEventWorker` setiap 1 menit, **sesudah** rilis tersimpan (`INV-96`) |
+| `HrdNotificationRequest` | `Title` *Hasil laboratorium kritis*; `Body` *"Ada hasil laboratorium kritis untuk pasien Anda (No. order {nomor}). Mohon segera hubungi Laboratorium."*; `Category` `LAB_CRITICAL`; `Priority` `Critical`; `DeepLinkUrl` 37.10 butir 11; `SourceModule` `Laboratorium`; `ReferenceType` `LabCriticalEvent`; `ReferenceId` id kejadian pertama kelompok; `DedupKey` `LAB-CRIT:{id percobaan pertama}`; `RequestedChannel` dalam aplikasi; `ActorUserId` kosong (sistem) |
+| Isi terlarang | Nama pasien, nama pemeriksaan, nilai, diagnosis (`INV-97`) |
+| Gagal | Percobaan *Failed*, dicoba ulang 1/2/4/8 menit, ke-5 → *GaveUp* (daftar pantau). Kegagalan tidak membatalkan rilis |
+| Idempotensi | `DedupKey` sama pada panggilan ulang |
+| Arah balik | Lab membaca `HrdNotification.IsRead`/`ReadAt` lewat `HrdNotificationId` percobaan — baca saja, bukti komunikasi, tidak menuntaskan (`INV-92`) |
+| Ketergantungan | Pembacaan lonceng: `HrdNotification : ViewOwn` dan lonceng navbar — `LAB-COORD-026`. Sampai itu percobaan tetap *Sent* = *terkirim ke kotak pemberitahuan* (`AC-415`) |
+
+### 13.2 `INT-13` — Laboratorium membaca DPJP Rawat Inap (baru)
+
+| Aspek | Isi |
+|---|---|
+| Hulu | Rawat Inap — `InpEpisode`, `InpDoctorAssignment` |
+| Cara | Baca langsung lewat `ApplicationDbContext`, conformist, pola `InpAdmissionSourceReader:136` |
+| Aturan | Episode pesanan (`LabOrder.InpEpisodeId`) berstatus `Admitted`/`DischargePending`; penugasan `Dpjp`, `EndDateTime` kosong, tidak terhapus, `SequenceNumber` terbaru |
+| Non-rawat inap | Kunjungan (`RegPatientEncounter`) bukan `Completed`/`Cancelled`/`NoShow` → dokter kunjungan (`LAB-OPEN-060`, 37.10 butir 7) |
+| Gagal baca | Penerima DPJP dilewati; dokter pemesan tetap dikabari; tidak menggagalkan rilis |
+| Tulis | Nol |
+
+### 13.3 Yang tidak berubah
+
+`INT-01` Billing (nol fakta tagihan), `INT-08` rekam medis (kejadian **bukan** dokumen klinis), `S17-1` (penyerahan
+tertahan lewat `INV-95`). WhatsApp manual bukan integrasi (tautan `wa.me` di perangkat petugas).

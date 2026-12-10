@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `15` — 2026-11-27: bagian 25 — penyerahan hasil `S17-1`: enam tabel baru (`AGG-LAB-04` + dua setelan), nol kolom pada tabel lama (`draft`). Sebelumnya `14` — 2026-11-25: bagian 24 — penjadwalan ulang `S20-1`: kolom `LabOrder.PlannedDate` (`date`, wajib), tabel baru `LabOrderReschedule`, dua index (`draft`). Sebelumnya `13` — 2026-10-20: bagian 23 — dua laporan `S16b`: nol tabel, nol kolom, satu index usulan `LabTransitionHistory (Action, OccurredAt)`; kolom kunci yang dibaca, `MstPatient` dan `ReasonNote` bertanda sensitif. Sebelumnya `12` — 2026-10-09: putaran 28 (`LAB-CONFLICT-019`) — nol tabel, nol kolom; penjelasan `LabExamination.Urgency`, `UrgencyMarkedAt`, dan `LabOrderedProcedure.Urgency` diperjelas (`02-backend-architecture.md` 29.2). Sebelumnya `11` — bagian 22, 2026-10-08: BR-140 Beranda — nol tabel, nol kolom; kolom `LabOrder`, `LabOrderedProcedure`, `LabExamination` yang dibaca dicatat. Sebelumnya `10` — bagian 21, 2026-10-07: BR-139 — nol tabel, nol kolom; `MstDoctor` dibaca empat kolom. Sebelumnya `9` — bagian 20, 2026-10-07: BR-138 — nol tabel, nol kolom. Sebelumnya `8` — bagian 19, 2026-09-25: `S16a` — nol tabel, nol kolom, satu index `LabSpecimen.DecidedAt`. Sebelumnya `7` — bagian 18, 2026-09-25: `S4d-1` — nol tabel, nol kolom. Sebelumnya `6` — bagian 17, 2026-09-25: `S4` — dua tabel baru, 14 kolom baru pada `LabExamination`. Sebelumnya `5` — bagian 16, 2026-09-24: nol tabel, nol kolom |
+| Revision | `16` — 2026-12-10: bagian 26 — nilai kritis `S5`: sebelas tabel baru, delapan belas kolom pada empat tabel lama (`approved` 2026-12-10). Sebelumnya `15` — 2026-11-27: bagian 25 — penyerahan hasil `S17-1`: enam tabel baru (`AGG-LAB-04` + dua setelan), nol kolom pada tabel lama (`draft`). Sebelumnya `14` — 2026-11-25: bagian 24 — penjadwalan ulang `S20-1`: kolom `LabOrder.PlannedDate` (`date`, wajib), tabel baru `LabOrderReschedule`, dua index (`draft`). Sebelumnya `13` — 2026-10-20: bagian 23 — dua laporan `S16b`: nol tabel, nol kolom, satu index usulan `LabTransitionHistory (Action, OccurredAt)`; kolom kunci yang dibaca, `MstPatient` dan `ReasonNote` bertanda sensitif. Sebelumnya `12` — 2026-10-09: putaran 28 (`LAB-CONFLICT-019`) — nol tabel, nol kolom; penjelasan `LabExamination.Urgency`, `UrgencyMarkedAt`, dan `LabOrderedProcedure.Urgency` diperjelas (`02-backend-architecture.md` 29.2). Sebelumnya `11` — bagian 22, 2026-10-08: BR-140 Beranda — nol tabel, nol kolom; kolom `LabOrder`, `LabOrderedProcedure`, `LabExamination` yang dibaca dicatat. Sebelumnya `10` — bagian 21, 2026-10-07: BR-139 — nol tabel, nol kolom; `MstDoctor` dibaca empat kolom. Sebelumnya `9` — bagian 20, 2026-10-07: BR-138 — nol tabel, nol kolom. Sebelumnya `8` — bagian 19, 2026-09-25: `S16a` — nol tabel, nol kolom, satu index `LabSpecimen.DecidedAt`. Sebelumnya `7` — bagian 18, 2026-09-25: `S4d-1` — nol tabel, nol kolom. Sebelumnya `6` — bagian 17, 2026-09-25: `S4` — dua tabel baru, 14 kolom baru pada `LabExamination`. Sebelumnya `5` — bagian 16, 2026-09-24: nol tabel, nol kolom |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S13b`, `S14`, `S15`. **Revision 3 menambah amandemen Penerimaan Sampling/Specimen** — lihat bagian 12 |
 | Backend SHA | Revision 1-2: `c87d9c0`. **Revision 3: `466a7127`**, diverifikasi tidak berubah pada `9067fa73` |
@@ -1902,3 +1902,292 @@ memakai kolom warisan `IdentityModel`; penandaan ulang = baris baru.
 | `LabDisciplineSetting` | `Discipline`, `ConsultantLabel`, `ConsultantName`, `StandingNote` | Kepala dokumen | `Models/LabDisciplineSetting.cs` |
 | `MstPatient` | `WhatsAppNumber`, `BirthDate`, No. RM, nama | Nomor tujuan, sandi, isi | `PatientManagement/MasterData/Models/MstPatient.cs` |
 | `MstProcedure` | `Id`, kode, nama | Daftar sensitif | Master Data |
+
+## 26. Amandemen 2026-12-10 — Nilai kritis dan pelaporannya (`S5`): sebelas tabel baru, delapan belas kolom pada empat tabel lama
+
+Menurunkan `02-backend-architecture.md` bagian 37 (`approved` 2026-12-10) dan `LAB-DA-001` A12 (`AGG-LAB-05`). Tabel **Baru** dan
+kolom tambahan ditulis lengkap; seluruh tabel mewarisi `IdentityModel` (kepala dokumen); setiap index unik tersaring
+`WHERE "IsDelete" = false`; setiap FK `Restrict`. Contoh di bawah memakai data samaran.
+
+### 26.0 ERD bagian ini
+
+**Diagram 1 — aggregate `AGG-LAB-05` Kejadian Kritis.**
+
+```mermaid
+erDiagram
+    LabOrder ||--o{ LabCriticalEvent : "kejadian per pesanan"
+    LabExamination ||--o| LabCriticalEvent : "sumber PK/MB"
+    LabPathologyReport ||--o| LabCriticalEvent : "sumber PA"
+    LabCriticalSlaVersion |o--o{ LabCriticalEvent : "setelan saat rilis"
+    LabCriticalEvent ||--o{ LabCriticalEventLevel : "salinan tingkat"
+    LabCriticalEvent ||--o{ LabCriticalNotificationAttempt : "percobaan"
+    LabCriticalEvent ||--o| LabCriticalReadBackReport : "laporan baca ulang"
+    LabCriticalReadBackReport ||--o{ LabCriticalReadBackAddendum : "catatan tambahan"
+    LabCriticalEvent ||--o{ LabCriticalEscalation : "eskalasi"
+    LabCriticalEvent {
+        uuid Id PK
+        uuid LabOrderId FK
+        uuid LabExaminationId FK "unik tersaring, nullable"
+        uuid LabPathologyReportId FK "unik tersaring, nullable"
+        int Discipline
+        timestamptz OpenedAt
+        varchar CriticalSummarySnapshot "500, sensitif"
+        uuid SlaVersionId FK "nullable"
+        int Version "token"
+    }
+    LabCriticalEventLevel {
+        uuid Id PK
+        uuid LabCriticalEventId FK
+        int LevelNumber "unik per kejadian"
+        int DelayMinutes
+        timestamptz DueAt
+        text RecipientsSnapshot
+    }
+    LabCriticalNotificationAttempt {
+        uuid Id PK
+        uuid LabCriticalEventId FK
+        int RecipientRole
+        int LevelNumber "nullable"
+        uuid RecipientUserId "nullable"
+        int Channel
+        int Outcome
+        int AttemptCount
+        varchar DedupKey "150, unik tersaring"
+    }
+    LabCriticalReadBackReport {
+        uuid Id PK
+        uuid LabCriticalEventId FK "unik"
+        uuid ReporterUserId FK
+        varchar RecipientNameSnapshot "200"
+        timestamptz ReportedAt
+        int Channel
+        bool ReadBackConfirmed
+        varchar ReadBackText "500, sensitif"
+    }
+    LabCriticalReadBackAddendum {
+        uuid Id PK
+        uuid ReadBackReportId FK
+        varchar Content "1000, sensitif"
+        varchar Reason "500"
+    }
+    LabCriticalEscalation {
+        uuid Id PK
+        uuid LabCriticalEventId FK
+        int LevelNumber "unik per kejadian"
+        timestamptz RecordedAt
+    }
+```
+
+**Diagram 2 — nilai keselamatan berpengajuan.**
+
+```mermaid
+erDiagram
+    LabCriticalSlaVersion ||--|{ LabCriticalSlaLevel : "tingkat"
+    LabCriticalSlaLevel ||--|{ LabCriticalSlaRecipient : "penerima"
+    LabPathologyReport ||--o{ LabPathologyReportCriticalCondition : "kondisi terpilih"
+    LabPathologyCriticalCondition ||--o{ LabPathologyReportCriticalCondition : "dipilih"
+    LabMicrobiologyCriticalRule |o--o{ LabMicrobiologyCriticalRule : "menggantikan"
+    LabValueBound ||--o{ LabValueBoundChangeRequest : "pengajuan"
+    LabValueBound ||--o{ LabValueBoundHistory : "riwayat"
+    LabCriticalSlaVersion {
+        uuid Id PK
+        int Discipline
+        int VersionNumber
+        int RequestStatus
+        int ChangeKind
+        timestamptz EffectiveFrom "nullable"
+        timestamptz EffectiveUntil "nullable"
+    }
+    LabCriticalSlaLevel {
+        uuid Id PK
+        uuid SlaVersionId FK
+        int LevelNumber
+        int DelayMinutes
+    }
+    LabCriticalSlaRecipient {
+        uuid Id PK
+        uuid SlaLevelId FK
+        int RecipientKind
+        uuid DepartmentId "nullable"
+        uuid PositionId "nullable"
+        uuid UserId "nullable"
+    }
+    LabPathologyCriticalCondition {
+        uuid Id PK
+        varchar ConditionCode "30"
+        varchar Name "200"
+        int RequestStatus
+        timestamptz EffectiveUntil "nullable"
+    }
+    LabMicrobiologyCriticalRule {
+        uuid Id PK
+        int RequestStatus "baru"
+        int ChangeKind "baru"
+        uuid SupersedesRuleId FK "baru, nullable"
+        timestamptz EffectiveFrom "baru"
+    }
+    LabValueBoundChangeRequest {
+        uuid Id PK
+        timestamptz EffectiveFrom "baru"
+        timestamptz AppliedAt "baru"
+    }
+    LabValueBoundHistory {
+        uuid Id PK
+        timestamptz EffectiveAt "baru"
+    }
+```
+
+| Entity | Status | Owner |
+|---|---|---|
+| `LabCriticalEvent`, `LabCriticalEventLevel`, `LabCriticalNotificationAttempt`, `LabCriticalReadBackReport`, `LabCriticalReadBackAddendum`, `LabCriticalEscalation` | **New** (Baru) | Laboratorium — `AGG-LAB-05` |
+| `LabCriticalSlaVersion`, `LabCriticalSlaLevel`, `LabCriticalSlaRecipient`, `LabPathologyCriticalCondition`, `LabPathologyReportCriticalCondition` | **New** (Baru) | Laboratorium — nilai keselamatan |
+| `LabExamination`, `LabValueBoundChangeRequest`, `LabValueBoundHistory`, `LabMicrobiologyCriticalRule` | **Extend** (Diperbarui) | Laboratorium |
+| `LabOrder`, `LabPathologyReport`, `LabValueBound`, `LabValueOption`, `LabMicrobiologyIsolate`, `LabIsolateSusceptibility` | Existing — baca | Laboratorium |
+| `HrdNotification` | Existing — tulis lewat service pemilik, baca `IsRead`/`ReadAt` | Human Resource |
+| `InpEpisode`, `InpDoctorAssignment` | Existing — baca | Rawat Inap |
+| `MstDoctor`, `AspNetUsers`, `ApplicationUserOrganization` | Existing — baca | Master / Identitas / HR |
+
+### 26.1 `public.LabCriticalEvent` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | PK | Tidak | — |
+| `LabOrderId` | `uuid` | Ya | — | FK → `LabOrder.Id` | Tidak | Pesanan |
+| `LabExaminationId` | `uuid` | Bila PK/MB | `null` | FK → `LabExamination.Id`; CHECK tepat satu sumber | Tidak | Sumber PK/MB |
+| `LabPathologyReportId` | `uuid` | Bila PA | `null` | FK → `LabPathologyReport.Id` | Tidak | Sumber PA |
+| `Discipline` | `integer` (`LabDiscipline`) | Ya | — | Disalin dari pesanan | Tidak | Penyaring daftar pantau |
+| `OpenedAt` | `timestamptz` | Ya | — | = waktu rilis | Tidak | Awal jam batas waktu |
+| `CriticalSummarySnapshot` | `varchar(500)` | Ya | — | Dibekukan saat rilis | **Ya** — nilai klinis | *"Kalium 7,2 mmol/L — di atas batas kritis 6,5"* |
+| `SlaVersionId` | `uuid` | Tidak | `null` | FK → `LabCriticalSlaVersion.Id`; kosong = *tanpa batas waktu* | Tidak | `INV-91` |
+| `Version` | `integer` | Ya | `0` | Token konkurensi | Tidak | Mengunci laporan vs eskalasi |
+
+| Index | Kolom | Unique | Alasan |
+|---|---|:---:|---|
+| `IX_LabCriticalEvent_LabExaminationId` | `LabExaminationId` | **Ya**, tersaring `IS NOT NULL` | `INV-89` |
+| `IX_LabCriticalEvent_LabPathologyReportId` | `LabPathologyReportId` | **Ya**, tersaring `IS NOT NULL` | `INV-89` |
+| `IX_LabCriticalEvent_LabOrderId` | `LabOrderId` | Tidak | Penjaga order, per pesanan |
+| `IX_LabCriticalEvent_Discipline_OpenedAt` | `Discipline`, `OpenedAt` | Tidak | Daftar pantau |
+| `CK_LabCriticalEvent_OneSource` | `num_nonnulls("LabExaminationId", "LabPathologyReportId") = 1` | — | Satu sumber |
+
+### 26.2 `public.LabCriticalEventLevel` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | — | PK | Tidak | — |
+| `LabCriticalEventId` | `uuid` | Ya | — | FK | Tidak | — |
+| `LevelNumber` | `integer` | Ya | — | 1..5; unik per kejadian | Tidak | — |
+| `DelayMinutes` | `integer` | Ya | — | 1..1440 | Tidak | Menit dari tingkat sebelumnya |
+| `DueAt` | `timestamptz` | Ya | — | `OpenedAt` + jumlah menit 1..*n* | Tidak | Batas waktu tingkat |
+| `RecipientsSnapshot` | `text` (JSON) | Ya | — | `[{kind, departmentId, positionId, userId, name}]` | Tidak | Salinan penerima setelan |
+
+Index: unik `(LabCriticalEventId, LevelNumber)`; `DueAt`.
+
+### 26.3 `public.LabCriticalNotificationAttempt` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | — | PK | Tidak | — |
+| `LabCriticalEventId` | `uuid` | Ya | — | FK | Tidak | — |
+| `RecipientRole` | `integer` (`LabCriticalRecipientRole`) | Ya | — | — | Tidak | Dokter pemesan / DPJP / tingkat / WhatsApp manual |
+| `LevelNumber` | `integer` | Bila tingkat | `null` | — | Tidak | — |
+| `RecipientUserId` | `uuid` | Tidak | `null` | Tanpa FK (`REG-ACTOR-FK`) | Tidak | Akun penerima |
+| `RecipientDoctorId` | `uuid` | Tidak | `null` | FK → `MstDoctor.Id` | Tidak | — |
+| `RecipientNameSnapshot` | `varchar(200)` | Ya | — | — | Tidak | Nama atau nama jabatan |
+| `Channel` | `integer` | Ya | — | `InApp`/`WhatsAppManual` | Tidak | — |
+| `Outcome` | `integer` | Ya | `0` | `Pending`, `Sent`, `NoAccount`, `Failed`, `GaveUp` | Tidak | — |
+| `AttemptCount` | `integer` | Ya | `0` | ≤ 5 | Tidak | — |
+| `LastAttemptAt`, `NextAttemptAt` | `timestamptz` | Tidak | `null` | — | Tidak | Jadwal kirim ulang |
+| `FailureCode` | `varchar(60)` | Tidak | `null` | Kode, tanpa isi pesan | Tidak | — |
+| `HrdNotificationId` | `uuid` | Tidak | `null` | Tanpa FK lintas modul | Tidak | Membaca tanda *dibaca* |
+| `WhatsAppNumberSnapshot` | `varchar(30)` | Tidak | `null` | Hanya saluran WhatsApp | **Ya** — kontak | — |
+| `RecordedByUserId` | `uuid` | Tidak | `null` | Petugas WhatsApp manual | Tidak | — |
+| `Note` | `varchar(200)` | Tidak | `null` | Tanpa data klinis | Tidak | — |
+| `DedupKey` | `varchar(150)` | Bila `InApp` | `null` | `{eventId}:{role}:{level}:{userId}` | Tidak | Satu (kejadian, penerima, tingkat) |
+
+Index: unik tersaring `DedupKey IS NOT NULL`; `(Channel, Outcome, NextAttemptAt)` untuk pekerja.
+
+### 26.4 `public.LabCriticalReadBackReport` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | — | PK | Tidak | — |
+| `LabCriticalEventId` | `uuid` | Ya | — | FK; **unik** (`INV-93`) | Tidak | — |
+| `ReporterUserId` | `uuid` | Ya | — | = akun login | Tidak | Pelapor |
+| `ReporterNameSnapshot` | `varchar(200)` | Ya | — | — | Tidak | — |
+| `ReporterPositionNameSnapshot` | `varchar(200)` | Tidak | `null` | — | Tidak | — |
+| `RecipientDoctorId` | `uuid` | Tidak | `null` | FK → `MstDoctor.Id` | Tidak | Penerima terpilih |
+| `RecipientUserId` | `uuid` | Tidak | `null` | Tanpa FK | Tidak | Penerima pengguna |
+| `RecipientNameSnapshot` | `varchar(200)` | Ya | — | Disalin atau diketik | Tidak | — |
+| `RecipientRoleText` | `varchar(100)` | Ya | — | — | Tidak | *DPJP*, *Perawat ruangan* |
+| `ReportedAt` | `timestamptz` | Ya | — | `VAL-195` | Tidak | Waktu pelaporan |
+| `RecordedAt` | `timestamptz` | Ya | — | Saat simpan | Tidak | = saat tuntas |
+| `Channel` | `integer` (`LabCriticalReportChannel`) | Ya | — | — | Tidak | — |
+| `ChannelNote` | `varchar(200)` | Bila `Other` | `null` | — | Tidak | — |
+| `ReadBackConfirmed` | `boolean` | Ya | — | CHECK `= true` | Tidak | — |
+| `ReadBackText` | `varchar(500)` | Ya | — | — | **Ya** — nilai klinis | *"K 7,2"* |
+| `RecordingBatchId` | `uuid` | Tidak | `null` | Sama untuk laporan sekelompok | Tidak | 37.10 butir 5 |
+
+### 26.5 `public.LabCriticalReadBackAddendum` — Baru
+
+| Kolom | Tipe | Wajib | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|:---:|---|
+| `Id` | `uuid` | Ya | PK | Tidak | — |
+| `ReadBackReportId` | `uuid` | Ya | FK | Tidak | — |
+| `Content` | `varchar(1000)` | Ya | — | **Ya** | *"waktu benar 00.05"* |
+| `Reason` | `varchar(500)` | Ya | — | Tidak | — |
+| `ActorUserId`, `ActorNameSnapshot` | `uuid`, `varchar(200)` | Ya | — | Tidak | — |
+| `RecordedAt` | `timestamptz` | Ya | — | Tidak | — |
+
+### 26.6 `public.LabCriticalEscalation` — Baru
+
+| Kolom | Tipe | Wajib | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|:---:|---|
+| `Id` | `uuid` | Ya | PK | Tidak | — |
+| `LabCriticalEventId` | `uuid` | Ya | FK | Tidak | — |
+| `LevelNumber` | `integer` | Ya | unik `(LabCriticalEventId, LevelNumber)` | Tidak | `INV-94` |
+| `DueAt` | `timestamptz` | Ya | Disalin dari tingkat | Tidak | — |
+| `RecordedAt` | `timestamptz` | Ya | — | Tidak | — |
+| `RecipientsResolvedSnapshot` | `text` (JSON) | Ya | `[{userId, name}]` saat itu | Tidak | — |
+| `RecipientCount` | `integer` | Ya | ≥ 0 | Tidak | 0 = jabatan tanpa pemegang |
+
+### 26.7 Setelan batas waktu — `LabCriticalSlaVersion`, `LabCriticalSlaLevel`, `LabCriticalSlaRecipient` — Baru
+
+| Tabel | Kolom khusus | Index / constraint |
+|---|---|---|
+| `LabCriticalSlaVersion` | `Discipline` `integer`; `VersionNumber` `integer` (berurutan per disiplin) + **pola pengajuan** 26.9 | Unik `(Discipline, VersionNumber)`; unik tersaring `Discipline` `WHERE "RequestStatus" = 1` |
+| `LabCriticalSlaLevel` | `SlaVersionId` FK; `LevelNumber` 1..5; `DelayMinutes` 1..1440 | Unik `(SlaVersionId, LevelNumber)` |
+| `LabCriticalSlaRecipient` | `SlaLevelId` FK; `RecipientKind` (`Position`/`User`); `DepartmentId`, `PositionId`, `UserId` (`uuid`, tanpa FK lintas modul); `NameSnapshot` `varchar(200)` | CHECK kecocokan jenis; unik tersaring `(SlaLevelId, RecipientKind, DepartmentId, PositionId, UserId)` |
+
+### 26.8 Kondisi kritis PA — `LabPathologyCriticalCondition`, `LabPathologyReportCriticalCondition` — Baru
+
+| Tabel | Kolom khusus | Index / constraint |
+|---|---|---|
+| `LabPathologyCriticalCondition` | `ConditionCode` `varchar(30)`; `Name` `varchar(200)`; `Description` `varchar(500)?`; `SupersedesConditionId` FK diri? + **pola pengajuan** 26.9 | Unik tersaring `SupersedesConditionId` `WHERE "RequestStatus" = 1`; index `ConditionCode` |
+| `LabPathologyReportCriticalCondition` | `LabPathologyReportId` FK; `LabPathologyCriticalConditionId` FK (baris versi yang berlaku saat simpan) | Unik tersaring pasangan |
+
+### 26.9 Pola pengajuan bersama (pada `LabCriticalSlaVersion`, `LabPathologyCriticalCondition`, tambahan `LabMicrobiologyCriticalRule`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif |
+|---|---|:---:|---|---|:---:|
+| `RequestStatus` | `integer` (`LabBoundChangeStatus`) | Ya | `1` `Submitted` | — | Tidak |
+| `ChangeKind` | `integer` (`LabSafetyChangeKind`) | Ya | — | `Add`/`Replace`/`Retire` | Tidak |
+| `Supersedes…Id` | `uuid` | Bila `Replace`/`Retire` | `null` | FK diri sendiri; baris berlaku | Tidak |
+| `ProposalReason` | `varchar(500)` | Ya | — | `VAL-31` | Tidak |
+| `ProposedByUserId`, `ProposedAt` | `uuid`, `timestamptz` | Ya | — | — | Tidak |
+| `EffectiveFrom` | `timestamptz` | Tidak | `null` | ≥ sekarang − 1 menit (`VAL-190`) | Tidak |
+| `EffectiveUntil` | `timestamptz` | Tidak | `null` | Diisi saat pengganti/pensiun disetujui | Tidak |
+| `DecidedByUserId`, `DecidedAt` | `uuid`, `timestamptz` | Bila diputus | `null` | ≠ pengusul (`VAL-33`) | Tidak |
+| `DecisionNote` | `varchar(500)` | Tidak | `null` | — | Tidak |
+| `Version` | `integer` | Ya | `0` | Token | Tidak |
+
+### 26.10 Kolom yang ditambahkan pada tabel lama
+
+| Tabel | Kolom | Tipe | Wajib | Bawaan | Sensitif | Arti |
+|---|---|---|:---:|---|:---:|---|
+| `LabExamination` | `IsCritical` | `boolean` | Ya | `false` | Tidak | `LAB-DC-088` |
+| | `CriticalSource` | `integer` (`LabCriticalFlagSource`) | Ya | `0` | Tidak | Dasar penanda |
+| | `CriticalEvaluatedAt` | `timestamptz` | Tidak | `null` | Tidak | Saat simpan yang dinilai |
+| `LabValueBoundChangeRequest` | `EffectiveFrom` | `timestamptz` | Tidak | `null` | Tidak | `LAB-DEC-335` |
+| | `AppliedAt` | `timestamptz` | Tidak | `null` | Tidak | Disalin ke kolom batas |
+| `LabValueBoundHistory` | `EffectiveAt` | `timestamptz` | Tidak | `null` (= `OccurredAt`) | Tidak | Index baru `(ValueBoundId, ChangedField, EffectiveAt)` |
+| `LabMicrobiologyCriticalRule` | 12 kolom 26.9 (`SupersedesRuleId`) | — | — | Data lama 37.6 | Tidak | `IsActive` tidak lagi dibaca penilai |
