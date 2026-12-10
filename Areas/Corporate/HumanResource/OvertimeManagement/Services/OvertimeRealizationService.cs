@@ -128,6 +128,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     StatusCodes.Status400BadRequest, "Durasi aktual kerja lembur harus lebih dari 0 menit.");
             }
 
+            // PLAN-REPAIR-028 M12: realisasi wajib menunjuk WfpOvertimeRequest (FK). Dulu diisi ID SPKL atau Guid.Empty sehingga
+            // setiap klaim (darurat maupun dari SPKL) gagal 409. Permohonan dicari/dibuat dalam transaksi yang sama.
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            var backing = await ResolveBackingRequestAsync(command, plan, profile, actualMinutes, actorUserId, cancellationToken);
+            if (!backing.Success)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return OvertimeRealizationServiceResult<OvertimeRealizationResultDto>.Fail(backing.StatusCode, backing.Message);
+            }
+
             // 5. Generate Nomor Realisasi OTR/YYYY/MM/XXXX
             var now = DateTime.UtcNow;
             var year = now.Year;
@@ -148,7 +158,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
             {
                 Id = Guid.NewGuid(),
                 RealizationNumber = realizationNumber,
-                OvertimeRequestId = command.OvertimePlanId ?? Guid.Empty,
+                OvertimeRequestId = backing.RequestId,
+                RealizationVersion = backing.Version,
                 WorkforceProfileId = command.WorkforceProfileId,
                 OrganizationUnitId = plan?.OrganizationUnitId,
                 DepartmentId = profile.PrimaryDepartmentId,
@@ -177,6 +188,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
 
             await _context.Set<TrxOvertimeRealization>().AddAsync(realization, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             _logger.LogInformation(
                 "Klaim lembur {RealizationNumber} ({Category}) berhasil disimpan untuk pegawai {ProfileId}. Status: {Status}",
@@ -201,6 +213,129 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 resultDto,
                 "Klaim realisasi lembur berhasil disimpan.",
                 StatusCodes.Status201Created);
+        }
+
+        private sealed record BackingRequestResult(bool Success, int StatusCode, string Message, Guid RequestId, int Version);
+
+        private static readonly string[] InactiveRealizationStatuses = { "Cancelled", "Rejected" };
+
+        /// <summary>
+        /// PLAN-REPAIR-028 M12: permohonan lembur (WfpOvertimeRequest) yang menjadi induk realisasi.
+        /// Lembur terencana memakai permohonan hasil SPKL untuk pegawai itu (dibuat bila belum digenerate); lembur darurat CITO
+        /// pasca-dinas membuat permohonan bersumber Emergency. Versi realisasi naik bila realisasi sebelumnya ditolak/dibatalkan.
+        /// </summary>
+        private async Task<BackingRequestResult> ResolveBackingRequestAsync(
+            SubmitOvertimeRealizationCommand command,
+            TrxOvertimePlan? plan,
+            MstWorkforceProfile profile,
+            int actualMinutes,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var now = DateTime.UtcNow;
+            WfpOvertimeRequest? request = null;
+            TrxOvertimePlanDetail? detail = null;
+
+            if (plan != null)
+            {
+                detail = plan.Details.First(d => d.WorkforceProfileId == command.WorkforceProfileId && !d.IsDelete);
+                request = await _context.Set<WfpOvertimeRequest>()
+                    .FirstOrDefaultAsync(x => x.SourceOvertimePlanDetailId == detail.Id && !x.IsDelete, cancellationToken);
+            }
+
+            if (request != null)
+            {
+                var previous = await _context.Set<TrxOvertimeRealization>().AsNoTracking()
+                    .Where(x => x.OvertimeRequestId == request.Id && !x.IsDelete)
+                    .Select(x => new { x.RealizationStatus, x.RealizationVersion })
+                    .ToListAsync(cancellationToken);
+                if (previous.Any(x => !InactiveRealizationStatuses.Contains(x.RealizationStatus)))
+                {
+                    return new BackingRequestResult(false, StatusCodes.Status409Conflict,
+                        "Realisasi lembur untuk SPKL ini sudah diajukan. Batalkan realisasi sebelumnya bila ingin mengajukan ulang.", Guid.Empty, 0);
+                }
+
+                request.OvertimeRequestStatus = "WaitingVerification";
+                request.RealizedAt = now;
+                request.UpdateBy = actorUserId;
+                request.UpdateDateTime = now;
+                return new BackingRequestResult(true, StatusCodes.Status200OK, string.Empty, request.Id,
+                    previous.Count == 0 ? 1 : previous.Max(x => x.RealizationVersion) + 1);
+            }
+
+            var employeeId = await _context.Set<MstEmployee>().AsNoTracking()
+                .Where(x => x.WorkforceProfileId == profile.Id && !x.IsDelete)
+                .Select(x => (Guid?)x.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var workDate = command.WorkDate;
+            var prefix = $"OTR-{workDate:yyyyMMdd}-";
+            await _context.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(hashtext({0}));",
+                new object[] { "OVERTIME_REQUEST_" + workDate.ToString("yyyyMMdd") },
+                cancellationToken);
+            var last = await _context.Set<WfpOvertimeRequest>().IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.RequestNumber.StartsWith(prefix))
+                .OrderByDescending(x => x.RequestNumber)
+                .Select(x => x.RequestNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+            var sequence = (last != null && int.TryParse(last[prefix.Length..], out var parsed) ? parsed : 0) + 1;
+
+            var isPlanned = detail != null;
+            var reason = isPlanned
+                ? plan!.Reason
+                : $"Lembur darurat CITO {command.EmergencyClinicalReferenceNo}: {command.ClinicalActionSummary}".Trim();
+            if (reason.Length > 2000) reason = reason[..2000];
+
+            request = new WfpOvertimeRequest
+            {
+                Id = Guid.NewGuid(),
+                RequestNumber = $"{prefix}{sequence:D5}",
+                WorkforceProfileId = profile.Id,
+                EmployeeId = detail?.EmployeeId ?? employeeId,
+                OrganizationAssignmentId = detail?.OrganizationAssignmentId,
+                HospitalSiteId = detail?.HospitalSiteId,
+                OrganizationUnitId = detail?.OrganizationUnitId ?? plan?.OrganizationUnitId,
+                DepartmentId = detail?.DepartmentId ?? profile.PrimaryDepartmentId,
+                PositionId = detail?.PositionId ?? profile.PrimaryPositionId,
+                CostCenterId = detail?.CostCenterId,
+                OvertimePolicyId = detail?.OvertimePolicyId,
+                SourceOvertimePlanDetailId = detail?.Id,
+                RequestSource = isPlanned ? "ManagerPlanning" : "Emergency",
+                WorkScheduleAssignmentId = detail?.WorkScheduleAssignmentId,
+                RosterPeriodId = detail?.RosterPeriodId,
+                ShiftAssignmentId = detail?.ShiftAssignmentId,
+                WorkScheduleId = detail?.WorkScheduleId,
+                ShiftId = detail?.ShiftId,
+                OvertimeDate = isPlanned ? detail!.OvertimeDate : workDate,
+                PlannedEndDate = isPlanned ? detail!.PlannedEndDate : DateOnly.FromDateTime(command.ActualEndAt),
+                PlannedStartAt = isPlanned ? detail!.PlannedStartAt : command.ActualStartAt,
+                PlannedEndAt = isPlanned ? detail!.PlannedEndAt : command.ActualEndAt,
+                RequestedStartTime = TimeOnly.FromDateTime(isPlanned ? detail!.PlannedStartAt : command.ActualStartAt),
+                RequestedEndTime = TimeOnly.FromDateTime(isPlanned ? detail!.PlannedEndAt : command.ActualEndAt),
+                RequestedMinutes = isPlanned ? detail!.PlannedMinutes : actualMinutes,
+                ApprovedMinutes = isPlanned ? detail!.PlannedMinutes : 0,
+                EstimatedBreakMinutes = detail?.EstimatedBreakMinutes ?? 0,
+                CurrencyCode = "IDR",
+                Reason = string.IsNullOrWhiteSpace(reason) ? "Realisasi lembur" : reason,
+                WorkDescription = isPlanned ? detail!.WorkDescription : command.ClinicalActionSummary,
+                IsUrgent = !isPlanned,
+                IsAfterShift = true,
+                IsPolicyCompliant = detail?.IsPolicyCompliant ?? false,
+                OvertimeRequestStatus = "WaitingVerification",
+                SubmittedAt = now,
+                SubmittedByUserId = actorUserId,
+                ApprovedAt = isPlanned ? plan!.ValidatedAt : null,
+                ApprovedByUserId = isPlanned ? plan!.ValidatedByUserId : null,
+                RealizedAt = now,
+                IsActive = true,
+                CreateDateTime = now,
+                CreateBy = actorUserId,
+                UpdateBy = actorUserId
+            };
+
+            await _context.Set<WfpOvertimeRequest>().AddAsync(request, cancellationToken);
+            return new BackingRequestResult(true, StatusCodes.Status200OK, string.Empty, request.Id, 1);
         }
 
         public async Task<OvertimeRealizationDetailDto?> GetRealizationByIdAsync(

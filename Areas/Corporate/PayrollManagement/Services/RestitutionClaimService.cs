@@ -200,6 +200,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             return claim != null ? MapToResponseDto(claim) : null;
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-028 M2: ID pegawai (MstEmployee) milik akun pemutus. SupervisorId ber-FK ke MstEmployee (dulu diisi ID akun
+        /// → 409); HrReviewerId/FinalApproverId ber-FK ke AspNetUsers sehingga tetap ID akun. ID pegawai juga dipakai untuk
+        /// anti-self-approval (dulu ID akun dibandingkan dengan EmployeeId klaim, selalu berbeda).
+        /// </summary>
+        private async Task<Guid?> ResolveActorEmployeeIdAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            var employeeId = await _dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.EmployeeId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (!employeeId.HasValue || employeeId.Value == Guid.Empty)
+            {
+                return null;
+            }
+
+            var exists = await _dbContext.MstEmployees
+                .AsNoTracking()
+                .AnyAsync(e => e.Id == employeeId.Value && !e.IsDelete, cancellationToken);
+            return exists ? employeeId : null;
+        }
+
         public async Task<RestitutionClaimResponseDto> ApproveBySupervisorAsync(
             Guid claimId,
             SupervisorApprovalRequestDto request,
@@ -211,8 +235,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
 
             if (claim == null) throw new KeyNotFoundException($"Klaim dengan ID {claimId} tidak ditemukan.");
 
+            // PLAN-REPAIR-028 M2: SupervisorId adalah FK ke MstEmployee, bukan ID akun. Dulu diisi ID akun → 409 FK
+            // sehingga tahap atasan tidak pernah bisa disetujui. Anti-self-approval juga kini membandingkan ID pegawai.
+            var supervisorEmployeeId = await ResolveActorEmployeeIdAsync(supervisorUserId, cancellationToken);
+
             // Penegakan mutlak Anti-Self-Approval (DED-B8, VR-DED-08)
-            if (claim.EmployeeId == supervisorUserId || claim.CreateBy == supervisorUserId)
+            if (claim.EmployeeId == supervisorEmployeeId || claim.CreateBy == supervisorUserId)
             {
                 throw new InvalidOperationException("Pelanggaran aturan Anti-Self-Approval: Atasan dilarang keras menyetujui klaim restitusi miliknya sendiri (DED-B8).");
             }
@@ -222,7 +250,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 throw new InvalidOperationException($"Klaim tidak dapat disetujui atasan karena berstatus {claim.ClaimStatus}.");
             }
 
-            claim.SupervisorId = supervisorUserId;
+            claim.SupervisorId = supervisorEmployeeId;
             claim.SupervisorApprovedAt = DateTime.UtcNow;
             claim.ClaimStatus = "SupervisorApproved";
             claim.UpdateDateTime = DateTime.UtcNow;
@@ -245,8 +273,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
 
             if (claim == null) throw new KeyNotFoundException($"Klaim dengan ID {claimId} tidak ditemukan.");
 
+            var hrReviewerEmployeeId = await ResolveActorEmployeeIdAsync(hrReviewerUserId, cancellationToken);
+
             // Penegakan Anti-Self-Approval (DED-B8)
-            if (claim.EmployeeId == hrReviewerUserId || claim.CreateBy == hrReviewerUserId)
+            if (claim.EmployeeId == hrReviewerEmployeeId || claim.CreateBy == hrReviewerUserId)
             {
                 throw new InvalidOperationException("Pelanggaran Anti-Self-Approval: Tim HR dilarang mereview klaim restitusi miliknya sendiri (DED-B8).");
             }
@@ -256,7 +286,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 throw new InvalidOperationException($"Klaim tidak dapat direview HR karena berstatus {claim.ClaimStatus} (harus 'SupervisorApproved').");
             }
 
-            claim.HrReviewerId = hrReviewerUserId;
+            claim.HrReviewerId = hrReviewerUserId; // FK ke AspNetUsers
             claim.HrReviewedAt = DateTime.UtcNow;
             claim.ClaimStatus = "HrReviewed";
             claim.UpdateDateTime = DateTime.UtcNow;
@@ -279,8 +309,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
 
             if (claim == null) throw new KeyNotFoundException($"Klaim dengan ID {claimId} tidak ditemukan.");
 
+            var finalApproverEmployeeId = await ResolveActorEmployeeIdAsync(finalApproverUserId, cancellationToken);
+
             // Penegakan Anti-Self-Approval (DED-B8)
-            if (claim.EmployeeId == finalApproverUserId || claim.CreateBy == finalApproverUserId)
+            if (claim.EmployeeId == finalApproverEmployeeId || claim.CreateBy == finalApproverUserId)
             {
                 throw new InvalidOperationException("Pelanggaran Anti-Self-Approval: Final Approver dilarang menyetujui klaim restitusi miliknya sendiri (DED-B8).");
             }
@@ -298,7 +330,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 throw new InvalidOperationException("Nominal persetujuan final tidak valid atau melebihi sisa plafon tahunan pegawai.");
             }
 
-            claim.FinalApproverId = finalApproverUserId;
+            claim.FinalApproverId = finalApproverUserId; // FK ke AspNetUsers
             claim.FinalApprovedAt = DateTime.UtcNow;
             claim.ApprovedAmount = allowableAmount;
             claim.ClaimStatus = "Approved";

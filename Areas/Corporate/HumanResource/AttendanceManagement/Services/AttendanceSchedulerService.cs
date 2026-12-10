@@ -569,8 +569,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             return created;
         }
 
+        /// <summary>
+        /// Aktor sistem untuk pekerjaan otomatis (job tanpa <c>TriggeredByUserId</c>). Bernilai null bila
+        /// <c>HumanResource:AttendanceScheduler:SystemActorUserId</c> kosong, bukan GUID, atau tidak menunjuk akun
+        /// aktif. Worker memakai hasil ini untuk berhenti membuat dan mengambil job otomatis — bukan membuatnya lalu
+        /// gagal berulang setiap siklus dengan exception yang sama (PLAN-REPAIR-024, ESS-P0-000).
+        /// </summary>
+        public async Task<Guid?> ResolveSystemActorAsync(CancellationToken cancellationToken = default)
+        {
+            var actorUserId = ParseSystemActorUserId();
+            if (actorUserId == Guid.Empty)
+            {
+                return null;
+            }
+
+            var isActiveUser = await _dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == actorUserId && x.IsActive, cancellationToken);
+
+            return isActiveUser ? actorUserId : null;
+        }
+
+        /// <param name="workerInstanceId">Identitas worker yang mengambil job.</param>
+        /// <param name="includeSystemJobs">
+        /// False bila aktor sistem belum valid: hanya job manual (punya <c>TriggeredByUserId</c>) yang diambil,
+        /// job otomatis dibiarkan menunggu sampai konfigurasi aktor diperbaiki.
+        /// </param>
+        /// <param name="cancellationToken">Token pembatalan.</param>
         public async Task<HrdAttendanceSchedulerJob?> ClaimNextJobAsync(
             string workerInstanceId,
+            bool includeSystemJobs = true,
             CancellationToken cancellationToken = default)
         {
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
@@ -579,11 +607,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     "SELECT * FROM \"HrdAttendanceSchedulerJob\" " +
                     "WHERE \"IsDelete\" = false AND \"IsActive\" = true " +
                     "AND (\"JobStatus\" = {0} OR \"JobStatus\" = {1}) " +
+                    "AND ({2} OR \"TriggeredByUserId\" IS NOT NULL) " +
                     "AND \"AvailableAt\" <= CURRENT_TIMESTAMP " +
                     "ORDER BY \"Priority\" ASC, \"AvailableAt\" ASC, \"CreateDateTime\" ASC " +
                     "FOR UPDATE SKIP LOCKED LIMIT 1",
                     AttendanceValueConstants.AttendanceSchedulerJobStatus.Pending,
-                    AttendanceValueConstants.AttendanceSchedulerJobStatus.RetryScheduled)
+                    AttendanceValueConstants.AttendanceSchedulerJobStatus.RetryScheduled,
+                    includeSystemJobs)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (job == null)
@@ -780,9 +810,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         /// <summary>
         /// Status sementara dihitung ulang tanpa campur tangan petugas (HRD-DEC-207 butir 1–4, state matrix 30.6):
-        /// "Belum Hadir" yang jam selesai shiftnya sudah lewat, dan "Tidak Ada Scan"/"Belum Lengkap" yang menerima scan
-        /// baru di dalam jendela scan (misalnya data mesin yang tertunda). Satu job per rekap per versi pemrosesan,
-        /// sehingga sapuan berikutnya tidak menggandakan job.
+        /// "Belum Hadir" yang jam selesai shiftnya sudah lewat, "Hadir"/"Terlambat" tanpa absen pulang yang jendela absen
+        /// pulangnya sudah tertutup (PLAN-REPAIR-026 T1: menjadi "Belum Lengkap"), dan "Tidak Ada Scan"/"Belum Lengkap" yang
+        /// menerima scan baru di dalam jendela scan (misalnya data mesin yang tertunda). Satu job per rekap per versi
+        /// pemrosesan, sehingga sapuan berikutnya tidak menggandakan job.
         /// </summary>
         public async Task<int> EnsureProvisionalStatusRecheckJobsAsync(
             DateTime utcNow,
@@ -803,6 +834,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             var notYetPresent = AttendanceValueConstants.AttendanceStatus.NotYetPresent;
             var noScan = AttendanceValueConstants.AttendanceStatus.NoScan;
             var incompletePunch = AttendanceValueConstants.AttendanceStatus.IncompletePunch;
+            var present = AttendanceValueConstants.AttendanceStatus.Present;
+            var late = AttendanceValueConstants.AttendanceStatus.Late;
+            // Jendela absen pulang tertutup bila jam selesai + ScanWindowAfterMinutes sudah lewat (sama dengan pemrosesan).
+            var checkOutWindowClosedBefore = utcNow.AddMinutes(-after);
             var matched = AttendanceValueConstants.RawLogProcessingStatus.Matched;
             var processed = AttendanceValueConstants.RawLogProcessingStatus.Processed;
             var closed = AttendanceValueConstants.AttendancePeriodStatus.Closed;
@@ -820,6 +855,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     !_dbContext.Set<HrdAttendancePeriod>().Any(p =>
                         !p.IsDelete && p.PeriodStatus == closed && p.StartDate <= d.AttendanceDate && p.EndDate >= d.AttendanceDate) &&
                     ((d.AttendanceStatus == notYetPresent && d.ScheduledCheckOutAt <= utcNow) ||
+                     ((d.AttendanceStatus == present || d.AttendanceStatus == late) &&
+                      d.FirstCheckInAt != null &&
+                      d.LastCheckOutAt == null &&
+                      d.ScheduledCheckOutAt <= checkOutWindowClosedBefore) ||
                      ((d.AttendanceStatus == noScan || d.AttendanceStatus == incompletePunch) &&
                       _dbContext.Set<HrdAttendanceRawLog>().Any(l =>
                           l.WorkforceProfileId == d.WorkforceProfileId &&

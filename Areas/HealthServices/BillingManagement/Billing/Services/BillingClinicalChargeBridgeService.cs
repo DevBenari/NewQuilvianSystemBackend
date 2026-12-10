@@ -40,20 +40,6 @@ public sealed partial class BillingClinicalChargeBridgeService
         _logger = logger;
     }
 
-    public async Task<string> GetEquipmentChargeStateAsync(Guid usageId, CancellationToken cancellationToken)
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var state = await (from fact in db.Set<CliClinicalMilestoneFact>().AsNoTracking()
-            join effect in db.Set<BilProcessingEffect>().AsNoTracking()
-                on new { fact.MilestoneFactId, fact.MilestoneFactVersion } equals new { effect.MilestoneFactId, effect.MilestoneFactVersion }
-            where fact.SourceContext == BillingSourceContract.EquipmentUsageSourceContext && fact.SourceAggregateId == usageId && !fact.IsDelete && !effect.IsDelete
-            orderby fact.MilestoneFactVersion descending
-            select new { effect.InvoiceSyncStatus, effect.InvoiceSyncErrorCode }).FirstOrDefaultAsync(cancellationToken);
-        return state?.InvoiceSyncErrorCode == BillingBridgeCodes.TariffNotFound ? "TARIFF_NOT_FOUND"
-            : state?.InvoiceSyncStatus == BillingInvoiceSyncStatus.Synced ? "RECOGNIZED" : "PENDING";
-    }
-
     /// <summary>
     /// Keadaan penagihan terakhir satu sumber klinis sampai invoice (<c>BE-BKC-FIX-015</c>,
     /// <c>BE-BKC-FIX-017</c>). Membedakan "fakta belum diterima Billing", "menunggu diteruskan",
