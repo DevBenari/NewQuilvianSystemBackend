@@ -217,3 +217,21 @@ restitusi tahap atasan, pendaftaran pelatihan, kontrak Read, masa percobaan Read
 | Kepala Unit TI | Prasetyo |
 
 Sengaja tidak diberi atasan: Direktur Utama (puncak) dan 7 akun uji (UAT PKB ×5, Ranger Merah, Rangga Dua Lima).
+
+### Pembersihan data uji (10 Desember 2026, disetujui pemilik)
+
+Semua dihapus **lunak** (ditandai terhapus; riwayat tetap utuh). Cadangan baris dan SQL pemulihan:
+`QuilvianSystemFrontendDev/test-with-agy/scripts/kdp-1210-cleanup-backup.txt` dan `kdp-1210-cleanup-undo.sql` (di-ignore Git).
+
+| Data | Cara | Jumlah |
+|---|---|---|
+| Pegawai uji UAT PKB (Budi Atasan, Dodi Recruiter, Maya Manajer SDM, Rina Relations, Sari Asesor, Tono Bawahan), Ranger Merah, Rangga Dua Lima | API hapus pegawai (akun nonaktif, penempatan dihapus) | 8 |
+| Pengguna eksternal Ranger Hitam | API hapus pengguna eksternal | 1 |
+| Profil tenaga kerja tanpa data pegawai (seed 30 Jun 2026) + 2 penempatannya | SQL hapus lunak | 14 |
+| Shift roster milik data di atas | SQL, dibatalkan (pola aplikasi `Cancelled`) | 550 |
+| Penugasan roster milik data di atas + draf roster `ROST-202612-0001` (49 shift draf) | SQL hapus lunak | 19 + 1 |
+| Relasi atasan Tono → Budi Atasan | SQL hapus lunak | 1 |
+| Jabatan "UAT Paket B" (izin dikosongkan dulu) | API | 5 |
+
+Dipertahankan: **dr. Ranger Biru** — masih dipakai data klinis (19 kunjungan, 18 antrean, diagnosis, tanda vital, rawat inap,
+3 jadwal praktik). Sesudah pembersihan: 51 pegawai aktif, hanya Direktur Utama yang tanpa atasan langsung.
