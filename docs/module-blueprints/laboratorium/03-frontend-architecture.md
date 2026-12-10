@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `21` — amandemen 2026-12-08: jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), bagian terakhir dokumen (`draft`; butir `F21-1`..`F21-7` **disetujui 2026-12-08**). Sebelumnya `20` — amandemen 2026-11-27: penyerahan hasil kepada pasien (`S17-1`), bagian terakhir dokumen (`draft`); F-1 (a)/F-2 (a) disetujui 2026-11-27. Sebelumnya `19` — amandemen 2026-11-25: penjadwalan ulang pemeriksaan (`S20-1`), bagian terakhir dokumen (`draft`). Sebelumnya `18` — amandemen 2026-10-20: Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), bagian terakhir dokumen. Sebelumnya `17` — pencatatan susulan 2026-10-14: kolom tabel dan halaman hasil mengikuti v1 (`r47`, `r48`; `LAB-REQ-024`, `LAB-REQ-025`), bagian terakhir dokumen. Sebelumnya `16` — amandemen 2026-10-08: Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — amandemen 2026-10-07 (kedua): pemilih dokter pemeriksa memakai daftar Lab (BR-139). Sebelumnya `14` — amandemen 2026-10-07: urutan Konfirmasi v1 (BR-138) dan pencatatan susulan putaran 22 (menu, aksi baris). Sebelumnya `13` — amandemen 2026-09-25 (keempat), laporan operasional `S16a`. Sebelumnya `12` — amandemen 2026-09-25 (ketiga), label keadaan hasil (`LAB-DEC-156`). Sebelumnya `11` — amandemen 2026-09-25 (kedua), validasi dan rilis Mikrobiologi (`S4d-1`). Sebelumnya `10` — amandemen 2026-09-25, validasi dan rilis Patologi Klinik (`S4`). Sebelumnya `9` — amandemen 2026-09-24, halaman Hasil Patologi Klinik per order |
+| Revision | `23` — amandemen 2026-12-10 (kedua): nilai kritis dan pelaporannya (`S5`), bagian terakhir dokumen (butir `F23-1`..`F23-10` **disetujui 2026-12-10**). `22` — amandemen 2026-12-10: validasi dan rilis Patologi Anatomi (`S4e`), bagian terakhir dokumen (butir `F22-1`..`F22-6` **disetujui 2026-12-10**). `21` — amandemen 2026-12-08: jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), bagian terakhir dokumen (`draft`; butir `F21-1`..`F21-7` **disetujui 2026-12-08**). Sebelumnya `20` — amandemen 2026-11-27: penyerahan hasil kepada pasien (`S17-1`), bagian terakhir dokumen (`draft`); F-1 (a)/F-2 (a) disetujui 2026-11-27. Sebelumnya `19` — amandemen 2026-11-25: penjadwalan ulang pemeriksaan (`S20-1`), bagian terakhir dokumen (`draft`). Sebelumnya `18` — amandemen 2026-10-20: Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), bagian terakhir dokumen. Sebelumnya `17` — pencatatan susulan 2026-10-14: kolom tabel dan halaman hasil mengikuti v1 (`r47`, `r48`; `LAB-REQ-024`, `LAB-REQ-025`), bagian terakhir dokumen. Sebelumnya `16` — amandemen 2026-10-08: Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — amandemen 2026-10-07 (kedua): pemilih dokter pemeriksa memakai daftar Lab (BR-139). Sebelumnya `14` — amandemen 2026-10-07: urutan Konfirmasi v1 (BR-138) dan pencatatan susulan putaran 22 (menu, aksi baris). Sebelumnya `13` — amandemen 2026-09-25 (keempat), laporan operasional `S16a`. Sebelumnya `12` — amandemen 2026-09-25 (ketiga), label keadaan hasil (`LAB-DEC-156`). Sebelumnya `11` — amandemen 2026-09-25 (kedua), validasi dan rilis Mikrobiologi (`S4d-1`). Sebelumnya `10` — amandemen 2026-09-25, validasi dan rilis Patologi Klinik (`S4`). Sebelumnya `9` — amandemen 2026-09-24, halaman Hasil Patologi Klinik per order |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S14`, `S15`. **Revision 4 menambah menu Penerimaan Sampling/Specimen** (bagian 10). **Revision 5 menyerap `LAB-DEC-048`**: butir menu Pesanan Laboratorium dicabut, Monitoring dinamai ulang menjadi Pemeriksaan, dan disiplin diturunkan dari pemeriksaan yang dipilih |
 | Frontend SHA | Revision 1-3: `688daff90`. **Revision 4: `9cd4cd03f`** — fakta `F5` dicabut capability map revision 3 |
@@ -2170,3 +2170,204 @@ ikut hilang saat pindah halaman.
 | E2E (Playwright, API tiruan; predikat memuat `/v1/`) | `T-S21-01`..`T-S21-07` (`testing/acceptance-test-matrix.md`): tombol tampil/nonaktif/tidak tampil; konfirmasi; alamat Tambah Pasien hanya berisi token; kembali memilih pasien; kembali tanpa ID, ID beda, dan galat menampilkan pesan; parameter hilang dari alamat; jalur kiosk tidak berubah |
 | Peramban data asli | `T-S21-08` lewat dev 3000 sesudah butir 1 dan 2 terpasang: akun Dokter Umum (berizin), akun Analis (tanpa izin), SuperAdmin — termasuk bukti `403` sebelum butir 1 (`LAB-DEC-309`, `AC-385`). Pasien uji dibuat hanya dengan izin tulis tersendiri |
 | Statis | `T-S21-09`: source Laboratorium (BE dan FE) tidak memuat `POST`/`PUT` ke `…/patient-management/master-data/patients` (`AC-383`) |
+
+## Amandemen 2026-12-10 — Validasi dan rilis Patologi Anatomi (`S4e`)
+
+> **Status: `approved`** 2026-12-10 — butir `F22-1`..`F22-6` disetujui Yoga Aji Pratama bersama kontrak `LAB-API-v1` `r52`.
+
+Masukan: decisions rev 153 (`LAB-DEC-318`..`323`, BR-160); `02-backend-architecture.md` bagian 36; `api-contract.md`
+bagian 47. Wewenang UI: konvensi project + `DEV_DISCRETION` (`LAB-DEC-010`) untuk tata letak; aturan bisnis dari BR-160.
+
+### Keadaan frontend saat dirancang
+
+| Layar | Keadaan |
+|---|---|
+| Halaman laporan PA (`lab-pathology-report-view.jsx`, `use-lab-pathology-report.jsx`) | Simpan, Final, Buka kembali. Nol tombol Validasi/Rilis. Tombol *Preview*/*Print Hasil* nonaktif bertuliskan *"Penyerahan hasil Patologi Anatomi kepada pasien belum tersedia."* |
+| Antrean Validasi (`lab-validation-queue-view.jsx`) | Disiplin PK dan Mikro; baris dibuka per `labOrderId` |
+| Hasil dan Riwayat PA | Kolom *Terkirim ke Pasien* tanpa aksi kirim |
+| Setelan Disiplin (`FE-LAB-60`) | Bagian penyerahan hanya PK dan Mikro — mengikuti respons backend |
+
+### Kebutuhan layar — halaman laporan PA
+
+| Bagian | Isi |
+|---|---|
+| Penanda keadaan | *Draft*, *Menunggu Validasi*, *Tervalidasi*, *Dirilis* dari `resultStatus` laporan (huruf, bukan warna saja — `LAB-FE-015`) |
+| Baris pengesahan | *Ditulis oleh* (penulis), *Divalidasi oleh* nama + jabatan + waktu, *Dirilis oleh* nama + jabatan + waktu |
+| Tombol **Validasi** | Tampil bila keadaan *Menunggu Validasi* dan pengguna memegang `LabExaminationResult : Validate`. Konfirmasi satu langkah. Penulis yang memvalidasi **tidak** diminta alasan |
+| Tombol **Rilis** | Tampil bila *Tervalidasi* dan memegang `Release`. **Nonaktif beralasan** bila pengguna = penulis atau pemvalidasi: *"Rilis harus oleh Sp.PA lain — Anda menulis atau memvalidasi laporan ini."* Tanpa isian alasan pengecualian |
+| Tombol **Kembalikan ke penulis** | Tampil bila *Tervalidasi* dan memegang `Return`. Dialog alasan dari `lab-result-correction-reasons/options`; catatan wajib bila alasannya mewajibkan |
+| Isian laporan | Hanya dapat disunting pada *Draft*. *Buka kembali* tidak tampil pada *Tervalidasi*/*Dirilis* |
+| Hasil untuk pasien | `LabPatientResultPanel` yang sama dengan PK/Mikro — *Preview*, *Print Hasil*, unduh, ringkasan, persetujuan kedua. Tulisan *belum tersedia* dicabut |
+
+Lapis orang **tidak** ditebak di layar: tombol tampil menurut izin jabatan; penolakan `403` lapis orang ditampilkan apa
+adanya dari pesan backend.
+
+### Kebutuhan layar — Antrean Validasi
+
+| Butir | Isi |
+|---|---|
+| Penyaring disiplin | + *Patologi Anatomi* |
+| Baris PA | Satu baris per laporan: kolom Pemeriksaan berisi nama pemeriksaan pesanan; membuka halaman laporan PA (`/lab-monitoring/anatomic-pathology/{token}/pathology-report`) |
+| `examinationId` kosong | Tidak dipakai sebagai kunci baris; kunci = `pathologyReportId ?? examinationId` |
+
+### Kebutuhan layar — Hasil dan Riwayat PA dan Setelan Disiplin
+
+Hasil dan Riwayat PA memakai kolom dan dialog kirim yang sama dengan PK/Mikro (`FE-LAB-62`) — tidak ada percabangan PA.
+Setelan Disiplin menampilkan baris PA bila backend mengembalikannya (bawaan nonaktif).
+
+### Aksi per peran
+
+| Peran | Validasi | Rilis | Kembalikan | Kirim/cetak hasil |
+|---|:---:|:---:|:---:|:---:|
+| Sp.PA penulis | ✓ (laporannya sendiri) | ✗ (laporan yang ia tulis/validasi) | ✓ | menurut izin `LabPatientResult` |
+| Sp.PA lain | ✓ | ✓ | ✓ | menurut izin |
+| Analis PA | ✗ | ✗ | ✗ | menurut izin |
+
+### Penanganan keadaan
+
+| Keadaan | Tampilan |
+|---|---|
+| `403` lapis orang | Pesan backend apa adanya (sebab penunjukan) |
+| `409` bentrok `Version` | *"Laporan ini baru saja diubah orang lain."* + muat ulang |
+| `422` `VAL-186` | Pesan backend; tombol tetap |
+| `503` | *"Data kewenangan klinis tidak dapat dibaca saat ini. Tindakan tidak dilakukan; coba lagi."* |
+
+### Butir yang diminta disetujui
+
+| No | Butir |
+|---|---|
+| `F22-1` | Tombol Validasi/Rilis/Kembalikan di bilah aksi halaman laporan PA, bukan di dialog terpisah |
+| `F22-2` | Rilis dinonaktifkan di layar bila pengguna = penulis/pemvalidasi (backend tetap menolak `VAL-186`) |
+| `F22-3` | Antrean memakai kunci `pathologyReportId ?? examinationId` dan membuka halaman laporan PA |
+| `F22-4` | `LabPatientResultPanel` dipasang di halaman laporan PA tanpa percabangan disiplin |
+| `F22-5` | Penanda keadaan laporan memakai label PK/Mikro yang sama |
+| `F22-6` | Tingkat temuan tetap hanya di layar klinis; tidak ditampilkan di panel hasil pasien |
+
+### Berkas yang terdampak
+
+`lab-pathology-report-view.jsx`, `use-lab-pathology-report.jsx`, `lab-pathology-report-rules.js`,
+`lab-pathology-report.service.js` (atau service laporan PA yang ada), `lab-validation-queue-view.jsx`,
+`use-lab-validation-queue.jsx`, `lab-worklist-rules.js`, `lab-worklist-constants.jsx`.
+
+### Uji yang dibutuhkan
+
+Uji unit aturan tombol (keadaan × izin × penulis/pemvalidasi) dan kunci antrean; E2E API tiruan `r52` untuk validasi,
+rilis ditolak penulis, rilis Sp.PA lain, kembalikan beralasan, antrean PA; uji peramban akun nyata menunggu dua Sp.PA.
+
+## Amandemen 2026-12-10 (kedua) — Nilai kritis dan pelaporannya (`S5`)
+
+> **Status: `approved`** 2026-12-10 — butir `F23-1`..`F23-10` disetujui Yoga Aji Pratama bersama kontrak `LAB-API-v1` `r53`.
+
+Masukan: decisions rev 156 (`LAB-DEC-326`..`338`, BR-161 + amandemen putaran 42); `02-backend-architecture.md` bagian 37;
+`api-contract.md` bagian 48. Wewenang UI: konvensi project + `DEV_DISCRETION` (`LAB-DEC-010`) untuk tata letak; aturan
+bisnis dari BR-161; letak menu baru adalah **usulan** yang diminta disetujui (`F23-5`).
+
+### Keadaan frontend saat dirancang
+
+| Layar | Keadaan |
+|---|---|
+| Kolom hasil PK (`lab-clinical-pathology-result-columns.jsx:98`) | Komentar *"penanda kritis — milik S5"*; nol penanda |
+| Formulir Mikrobiologi (`lab-microbiology-result-form.jsx`) | Sudah menampilkan `isCritical` per baris kepekaan; nol penanda isolat |
+| Halaman hasil v1 (`lab-result-v1-layout.jsx:184-241`) | Tombol *Konfirmasi DPJP / Dokter Lantai* **nonaktif** |
+| Antrean Validasi (`lab-validation-queue-view.jsx`, `lab-worklist-rules.js:380`) | Urutan cito; nol penanda kritis |
+| Penyelesaian order (`lab-order-process-rules.js`) | Membaca `LAB_ORDER_COMPLETION_BLOCKED` butir belum rilis |
+| Batas nilai (`lab-value-option-rows-editor.jsx`, `lab-value-bound-detail-view.jsx`, `[slug]/critical-bound/page.jsx`) | Formulir buat menerima batas kritis dan pilihan kritis; halaman pengajuan tanpa *berlaku mulai* |
+| Aturan kritis MB, kondisi kritis PA, setelan batas waktu | **Nol layar** (`CAP-P41-07`) |
+| Lonceng navbar (`navbars.jsx`) | Milik platform/HR; tanpa sumber data — **tidak** disentuh `S5` |
+
+### Kebutuhan layar — penanda kritis (`F23-1`, `F23-2`)
+
+| Tempat | Isi |
+|---|---|
+| Kolom hasil PK dan formulir MB | Lencana **KRITIS** berhuruf (bukan warna saja — `LAB-FE-015`) dari `isCritical`; MB: per isolat dan per baris kepekaan. Penanda muncul **sesudah simpan** (respons backend), tidak dihitung di layar |
+| Formulir laporan PA | Bila tingkat temuan = *Kritis* dan `options` kondisi tidak kosong: pilihan kondisi kritis (banyak) wajib; disembunyikan pada tingkat lain |
+| Antrean Validasi | Kolom/lencana KRITIS; urutan apa adanya dari backend (kritis → cito → waktu tunggu); penyaring *Hanya kritis* di sisi layar |
+
+### Kebutuhan layar — *Lapor Kritis* di halaman hasil (`F23-3`, `F23-4`)
+
+| Bagian | Isi |
+|---|---|
+| Panel *Kejadian Kritis* | Dari `GET lab-critical-events/by-order/{labOrderId}`: per kejadian nama pemeriksaan, keadaan (*Terbuka*, *Lewat batas waktu*, *Tereskalasi n*, *Tuntas*), batas waktu berikutnya, *Batas waktu belum disetel*, daftar percobaan (penerima, saluran, hasil, *dibaca* bila ada), eskalasi, laporan, catatan tambahan |
+| Tombol **Lapor Kritis** | Menggantikan tombol nonaktif *Konfirmasi DPJP / Dokter Lantai*; tampil bila ada kejadian belum tuntas dan pengguna memegang `LabCriticalEvent : Report` |
+| Dialog laporan baca ulang | Penerima: pilihan dari `recipient-options` **atau** sakelar *Penerima di luar daftar* → nama + peran; waktu pelaporan (bawaan sekarang); sarana (*Telepon*, *Langsung*, *Lainnya* + keterangan); centang *Penerima membacakan ulang*; teks yang dibacakan; kotak centang kejadian lain sepesanan yang belum tuntas (bawaan tercentang). Pelapor tampil sebagai teks baca saja (akun login) |
+| WhatsApp manual | Di dialog, per dokter terpilih yang bernomor: tombol *Kirim WhatsApp* membuka `whatsAppUrl` di tab baru, lalu menanyakan *Terkirim / Gagal* dan mencatatnya (pola `lab-patient-delivery-rules.js`). Keterangan tetap: *"WhatsApp hanya pengantar; laporan tetap wajib dicatat."* |
+| Catatan tambahan | Pada kejadian tuntas: tombol *Tambah Catatan* → isi + alasan |
+
+### Kebutuhan layar — Daftar Pantau Kritis (`F23-5`)
+
+Menu baru **Daftar Pantau Kritis** (usulan: tepat sesudah *Antrean Validasi*, `pathname`
+`/health-services/laboratory-management/lab-critical-events`, ikon sejenis `RiAlarmWarningLine`, gerbang
+`LabCriticalEvent : Read`). Isi: kartu ringkasan dari `summary`; tabel dari `GET lab-critical-events` — pesanan, pasien,
+disiplin, pemeriksaan, menit sejak rilis, keadaan, tingkat eskalasi terakhir, *Pemberitahuan gagal*; penyaring disiplin
+dan keadaan (bawaan *Belum tuntas*); baris membuka halaman hasil pesanan pada panel kejadian. **Tanpa nilai** di tabel.
+Penyegaran otomatis tiap 60 detik selama tab terlihat.
+
+### Kebutuhan layar — data induk nilai keselamatan (`F23-6`, `F23-7`, `F23-8`)
+
+| Layar | Isi |
+|---|---|
+| Setelan Batas Waktu Kritis (`F23-6`) | Halaman data induk baru `master-data/lab-critical-sla`: per disiplin versi berlaku, terjadwal, pengajuan terbuka; formulir pengajuan tingkat 1..5 (menit + penerima jabatan/pengguna dari pilihan admin); tombol Setujui/Tolak (`LabCriticalBound : Approve`, nonaktif beralasan bagi pengusul), Tarik (pengusul) |
+| Aturan Kritis Mikrobiologi (`F23-7`) | Halaman data induk baru `master-data/lab-microbiology-critical-rules`: daftar berlaku/terjadwal/diajukan, tanda *Isolat* untuk aturan hanya kuman; Ajukan tambah/ganti/pensiun; Setujui/Tolak/Tarik |
+| Kondisi Kritis PA (`F23-7`) | Halaman data induk baru `master-data/lab-pathology-critical-conditions`, pola sama |
+| Batas nilai (`F23-8`) | Formulir **buat**: isian batas kritis dan centang pilihan kritis **dihapus**, diganti keterangan *"Batas kritis diajukan sesudah batas nilai disimpan."*; rincian menampilkan `criticalApprovalState` (*Belum disetujui*, *Disetujui*, *Terjadwal mulai …*); halaman pengajuan +*Berlaku mulai* (bawaan kosong = saat disetujui; tidak boleh lampau); daftar *Batas kritis belum disetujui* dari `critical-approval-backlog` bagi pemegang `LabCriticalBound : Read` |
+
+Ketiga halaman data induk baru ditempatkan di grup data induk Lab yang ada, mengikuti urutan alfabet grup itu.
+
+### Penyelesaian order (`F23-9`) dan lonceng (`F23-10`)
+
+`F23-9`: dialog `409` `LAB_ORDER_COMPLETION_BLOCKED` membedakan butir `kind = CriticalEventUnreported` (*Kritis belum
+dilaporkan* + tautan ke panel kejadian) dari butir belum rilis. `F23-10`: **tidak ada** kotak pemberitahuan di layar Lab;
+lonceng navbar menunggu `LAB-COORD-026` (`AC-415`).
+
+### Aksi per peran
+
+| Peran | Lihat penanda | Daftar pantau | Lapor / catatan / WhatsApp | Ajukan nilai keselamatan | Setujui |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Analis | ✓ | ✓ | ✓ | — | — |
+| Dokter lab (Sp.PK/Sp.MK/Sp.PA) | ✓ | ✓ | ✓ | menurut izin data induk | — |
+| Kepala Instalasi | ✓ | ✓ | menurut izin | ✓ (setelan) | ✓ (bukan usulannya sendiri) |
+| Dokter pemesan/DPJP | — (layar Lab) | — | — | — | — |
+
+### Penanganan keadaan
+
+| Keadaan | Tampilan |
+|---|---|
+| `409` `VAL-191` | *"Kejadian kritis ini sudah dilaporkan…"* + muat ulang panel |
+| `409` `VAL-204` | *"Kejadian kritis ini baru saja berubah…"* + muat ulang |
+| `422` `VAL-192`..`VAL-196` | Pesan backend di dekat isian; dialog tetap terbuka berisi isian |
+| `422` `VAL-203` | Tombol WhatsApp nonaktif bagi dokter tanpa nomor; bila tetap terjadi, pesan backend |
+| `403` | *"Anda tidak memiliki akses untuk tindakan ini."* |
+| Kirim ganda | Tombol simpan nonaktif selama permintaan berjalan |
+
+### Butir yang diminta disetujui
+
+| No | Butir |
+|---|---|
+| `F23-1` | Lencana KRITIS berhuruf pada kolom hasil PK, isolat dan baris MB, dan pilihan kondisi pada laporan PA |
+| `F23-2` | Antrean Validasi: lencana + penyaring *Hanya kritis*; urutan dari backend |
+| `F23-3` | Tombol *Lapor Kritis* **menggantikan** tombol v1 *Konfirmasi DPJP / Dokter Lantai*; panel kejadian di halaman hasil |
+| `F23-4` | WhatsApp manual di dalam dialog laporan, bukan tombol terpisah di halaman |
+| `F23-5` | Menu baru *Daftar Pantau Kritis* sesudah *Antrean Validasi* |
+| `F23-6` | Halaman data induk *Setelan Batas Waktu Kritis* tersendiri (bukan di Setelan Disiplin) |
+| `F23-7` | Halaman data induk *Aturan Kritis Mikrobiologi* dan *Kondisi Kritis PA* |
+| `F23-8` | Isian kritis dicabut dari formulir buat batas nilai; *Berlaku mulai* dan keadaan persetujuan di halaman batas kritis |
+| `F23-9` | Dialog penyelesaian membedakan *Kritis belum dilaporkan* |
+| `F23-10` | Nol kotak pemberitahuan di layar Lab |
+
+### Berkas yang terdampak
+
+Baru: `lab-critical-event.service.js`, `use-lab-critical-events.jsx`, `lab-critical-event-rules.js`,
+`lab-critical-event-panel.jsx`, `lab-critical-read-back-dialog.jsx`, `lab-critical-watchlist-view.jsx` + `page.jsx`;
+`lab-critical-sla.service.js` + view/page; `lab-microbiology-critical-rule.service.js` + view/page;
+`lab-pathology-critical-condition.service.js` + view/page. Diubah: `lab-clinical-pathology-result-columns.jsx`,
+`lab-microbiology-result-form.jsx`, `lab-result-v1-layout.jsx`, `lab-pathology-report-view.jsx`,
+`lab-validation-queue-view.jsx`, `lab-worklist-rules.js`, `lab-worklist-constants.jsx`, `lab-order-process-rules.js`,
+`lab-value-option-rows-editor.jsx`, `lab-value-bound-detail-view.jsx`, `[slug]/critical-bound/page.jsx`,
+`master-data-lab-value-bound-slice.jsx`, `menu-items.jsx`.
+
+### Uji yang dibutuhkan
+
+Uji unit aturan (keadaan kejadian × izin, validasi dialog, kunci antrean, butir penyelesaian); E2E API tiruan `r53` untuk
+penanda, antrean, lapor kritis (pilihan dan ketikan, kelompok), catatan tambahan, WhatsApp manual, daftar pantau,
+penyelesaian tertahan, pengajuan dan penolakan pengusul; uji peramban akun nyata sesudah migration diterapkan dan pekerja
+hidup.

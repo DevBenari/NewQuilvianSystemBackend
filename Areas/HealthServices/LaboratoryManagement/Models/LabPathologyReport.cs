@@ -24,8 +24,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
     /// <b>Dan sebabnya bukan kerapian.</b> Bila <c>Final</c> diperlakukan sebagai <i>rilis</i>,
     /// maka <c>LAB-DEC-003</c> — yang menuntut empat mata pada rilis — bertabrakan dengan
     /// <c>LAB-DEC-090</c> pada orang yang sama. <b>Final berarti patolog selesai menulis, BUKAN
-    /// hasilnya boleh keluar.</b> Rilis adalah <c>S4e</c>, dan ia masih tertahan
-    /// <c>DEC-LAB-011</c>.
+    /// hasilnya boleh keluar.</b> Rilis adalah <c>S4e</c> — dicatat sebagai fakta pada kolom
+    /// pengesahan di bawah, bukan sebagai status.
     ///
     /// <b>NOL kolom <c>IssuedAt</c> dan <c>EffectiveAt</c></b> (<c>INV-38</c>,
     /// <c>LAB-DEC-092</c>). Artifact memintanya sebagai isian manual; keduanya ditolak karena
@@ -94,6 +94,55 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
         /// kolom ini hanya rekapnya.
         /// </summary>
         public int ReopenCount { get; set; }
+
+        // =================================================================
+        // Pengesahan — S4e (LAB-DEC-174, LAB-DEC-319, BR-160; LAB-DC-084)
+        // =================================================================
+        //
+        // FAKTA, bukan status (INV-36 dipertahankan): keadaan laporan tetap diturunkan dari
+        // FinalizedAt → ValidatedAt → ReleasedAt. Nol kolom alasan pengecualian — PA tidak punya
+        // jalur pengecualian empat mata (INV-83). Kolom pelaku tanpa foreign key (REG-ACTOR-FK).
+
+        /// <summary>Kapan laporan divalidasi pemegang kode validasi PA.</summary>
+        public DateTime? ValidatedAt { get; set; }
+
+        /// <summary>Pemvalidasi — boleh penulisnya sendiri (<c>LAB-DEC-319</c>).</summary>
+        public Guid? ValidatedByUserId { get; set; }
+
+        /// <summary>Jabatan yang memegang aksi <c>Validate</c> saat itu.</summary>
+        public Guid? ValidatedByPositionId { get; set; }
+
+        /// <summary>Nama jabatan pemvalidasi saat itu.</summary>
+        [MaxLength(200)]
+        public string? ValidatedByPositionNameSnapshot { get; set; }
+
+        /// <summary>Penunjukan kredensial Human Resource yang dipakai validasi.</summary>
+        public Guid? ValidatedByPrivilegeId { get; set; }
+
+        /// <summary>
+        /// Kapan laporan dirilis. Sesudah terisi laporan terkunci sampai <c>S6</c> (<c>INV-86</c>), dan
+        /// setiap pemeriksaan terhitung pesanan sudah menerima stempel rilis yang sama (<c>INV-87</c>).
+        /// </summary>
+        public DateTime? ReleasedAt { get; set; }
+
+        /// <summary>Perilis — bukan penulis dan bukan pemvalidasi (<c>INV-83</c>).</summary>
+        public Guid? ReleasedByUserId { get; set; }
+
+        /// <summary>Jabatan yang memegang aksi <c>Release</c> saat itu.</summary>
+        public Guid? ReleasedByPositionId { get; set; }
+
+        /// <summary>Nama jabatan perilis saat itu.</summary>
+        [MaxLength(200)]
+        public string? ReleasedByPositionNameSnapshot { get; set; }
+
+        /// <summary>Penunjukan kredensial Human Resource yang dipakai rilis.</summary>
+        public Guid? ReleasedByPrivilegeId { get; set; }
+
+        /// <summary>
+        /// Token konkurensi. Naik pada setiap tindakan pengesahan, sehingga dua tindakan bersamaan
+        /// atas laporan yang sama tidak dapat sama-sama berhasil (<c>VAL-187</c>).
+        /// </summary>
+        public int Version { get; set; }
 
         /// <summary>Pesanan yang dilaporkan.</summary>
         public LabOrder? LabOrder { get; set; }

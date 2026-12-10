@@ -282,6 +282,27 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     })
                     .ToList();
             }
+            else if (kepala.Discipline == LabDiscipline.AnatomicalPathology)
+            {
+                // S4e (36.10 butir 7): isian laporan TERRILIS menurut urutan formulir. Tingkat temuan
+                // (FindingStatus) sengaja tidak dibaca — tidak pernah dicetak (LAB-DEC-325).
+                content.PathologyItems = await _dbContext.LabPathologyReportValues
+                    .AsNoTracking()
+                    .Where(v => !v.IsDelete &&
+                                v.LabPathologyReport != null &&
+                                !v.LabPathologyReport.IsDelete &&
+                                v.LabPathologyReport.LabOrderId == labOrderId &&
+                                v.LabPathologyReport.ReleasedAt != null &&
+                                v.Value != "")
+                    .OrderBy(v => v.LabPathologyParameter != null ? v.LabPathologyParameter.SortOrder : int.MaxValue)
+                    .ThenBy(v => v.ParameterNameSnapshot)
+                    .Select(v => new LabPatientResultPathologyItem
+                    {
+                        ParameterName = v.ParameterNameSnapshot,
+                        Value = v.Value
+                    })
+                    .ToListAsync(cancellationToken);
+            }
 
             // LAB-DEC-120 — pengesah adalah pemvalidasi dan perilis yang TERCATAT, tidak pernah
             // pencetak. Satu kueri; rumus nama sama dengan halaman hasil (BE-LAB-76).
@@ -462,6 +483,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
         public List<LabPatientResultClinicalItem> ClinicalItems { get; set; } = [];
         public List<LabPatientResultMicrobiologyItem> MicrobiologyItems { get; set; } = [];
+        /// <summary>Isian laporan Patologi Anatomi terrilis, urut formulir — tanpa tingkat temuan.</summary>
+        public List<LabPatientResultPathologyItem> PathologyItems { get; set; } = [];
 
         /// <summary>Pemvalidasi tercatat — <c>Validasi oleh</c>.</summary>
         public List<string> ValidatorNames { get; set; } = [];
@@ -487,6 +510,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         public string? Unit { get; init; }
         public string? ReferenceText { get; init; }
         public LabReferenceFlag? Flag { get; init; }
+    }
+
+    /// <summary>Satu isian laporan Patologi Anatomi — ISIAN | HASIL (36.10 butir 7).</summary>
+    public sealed class LabPatientResultPathologyItem
+    {
+        public string ParameterName { get; init; } = string.Empty;
+        public string Value { get; init; } = string.Empty;
     }
 
     /// <summary>Satu pemeriksaan Mikrobiologi yang dirilis.</summary>

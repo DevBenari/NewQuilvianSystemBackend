@@ -89,6 +89,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         [MaxLength(500)]
         public string? LastReasonNote { get; set; }
 
+        public int ClosingApprovalRound { get; set; }
+
+        public int? CurrentClosingApprovalLevel { get; set; }
+
         public MstLegalEntity? LegalEntity { get; set; }
 
         /// <summary>

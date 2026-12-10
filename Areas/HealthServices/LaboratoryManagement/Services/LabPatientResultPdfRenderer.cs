@@ -163,6 +163,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         {
             var isPreview = version is null;
             var isMicro = content.Discipline == LabDiscipline.Microbiology;
+            var isPa = content.Discipline == LabDiscipline.AnatomicalPathology;
 
             return Document.Create(container =>
             {
@@ -187,13 +188,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                             });
                     }
 
-                    page.Header().Element(header => ComposeHeader(header, content, version, qrPng, isMicro));
+                    page.Header().Element(header => ComposeHeader(header, content, version, qrPng, isMicro, isPa));
 
                     page.Content().PaddingTop(6).Column(column =>
                     {
                         if (isMicro)
                         {
                             ComposeMicrobiology(column, content);
+                        }
+                        else if (isPa)
+                        {
+                            ComposeAnatomicalPathology(column, content);
                         }
                         else
                         {
@@ -231,7 +236,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             LabPatientResultContent content,
             LabPatientResultRenderVersion? version,
             byte[]? qrPng,
-            bool isMicro)
+            bool isMicro,
+            bool isPa)
         {
             container.Column(column =>
             {
@@ -267,7 +273,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
                 column.Item().PaddingVertical(4).LineHorizontal(1);
 
-                column.Item().AlignCenter().Text(isMicro ? "LABORATORIUM MIKROBIOLOGI" : "LABORATORIUM PATOLOGI KLINIK")
+                column.Item().AlignCenter().Text(
+                        isMicro ? "LABORATORIUM MIKROBIOLOGI"
+                        : isPa ? "HASIL PEMERIKSAAN PATOLOGI ANATOMI"
+                        : "LABORATORIUM PATOLOGI KLINIK")
                     .FontSize(11).Bold();
 
                 if (version is null)
@@ -428,6 +437,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                         "H = di atas nilai rujukan · L = di bawah nilai rujukan · * = di luar nilai rujukan")
                     .FontSize(7.5f).Italic();
             }
+        }
+
+        /// <summary>
+        /// Badan Patologi Anatomi (S4e, 36.10 butir 7): tabel dua kolom ISIAN | HASIL menurut urutan
+        /// formulir; teks panjang dibungkus dan baris barunya dipertahankan. Tingkat temuan
+        /// (Normal/Perlu Perhatian/Kritis) TIDAK dicetak (<c>LAB-DEC-325</c>).
+        /// </summary>
+        private static void ComposeAnatomicalPathology(ColumnDescriptor column, LabPatientResultContent content)
+        {
+            column.Item().Table(table =>
+            {
+                table.ColumnsDefinition(columns =>
+                {
+                    columns.RelativeColumn(1.6f);
+                    columns.RelativeColumn(4.4f);
+                });
+
+                table.Header(header =>
+                {
+                    foreach (var judul in new[] { "ISIAN", "HASIL" })
+                    {
+                        header.Cell().BorderBottom(0.75f).PaddingBottom(3).Text(judul).Bold();
+                    }
+                });
+
+                foreach (var item in content.PathologyItems)
+                {
+                    table.Cell().PaddingVertical(2).PaddingRight(6).Text(item.ParameterName).SemiBold();
+                    table.Cell().PaddingVertical(2).Text(item.Value.Replace("\r\n", "\n"));
+                }
+            });
         }
 
         /// <summary>

@@ -1828,7 +1828,9 @@ bagian ACC-FIN-008 yang sudah dipetakan (`U-07` → `ACC-DEC-160`); blocker `OQ-
 `grill-me` 7 Desember 2026 (`257`..`268`) dan pertanyaan desain (`269`..`272`). Laporan hanya membaca data milik modul
 sumber dan buku besar Accounting, tanpa dampak tagihan pasien maupun keselamatan klinis. Arsitektur domain:
 `DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama. Satu syarat lintas modul tersisa memblokir **implementasi**, bukan
-desain: persetujuan lampiran format oleh Finance (`OQ-266-1`).
+desain: persetujuan lampiran format oleh Finance (`OQ-266-1`). *10 Desember 2026:* syarat itu terpenuhi — Finance
+menyetujui lampiran seluruhnya (`finance-management/evidence/26`, `ACC-DEC-307`); status setor diselaraskan dengan rumus
+Finance (`ACC-DEC-311`).
 
 ### 38.1 Batas rilis amendment
 
@@ -1895,7 +1897,7 @@ Skenario `F136`..`F155` dirinci di `testing/acceptance-test-matrix.md` bagian 12
 | 6 | Menu tepat sesudah Rekap Akun Pajak; sumber tidak tersedia tidak tampil sebagai nol | Tangkapan |
 | 7 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
 | 8 | `F144`..`F152` tercatat sebagai "bergantung sumber" dan dijalankan ulang pada task antarmuka Finance — **tidak** menahan status selesai kartu 008-07 (`ACC-DEC-266`) | Laporan task, roadmap |
-| 9 | Surat `evidence/22` beserta lampiran format dikirim Rizki dan persetujuan Finance tercatat (`OQ-266-1`) **sebelum** kartu dibangun | `evidence/22`, decision log |
+| 9 | Surat `evidence/22` beserta lampiran format dikirim Rizki dan persetujuan Finance tercatat (`OQ-266-1`) **sebelum** kartu dibangun — **terpenuhi 10 Desember 2026** (`finance-management/evidence/26`, `ACC-DEC-307`) | `evidence/22`, decision log |
 | 10 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
 | 11 | ACC-FIN-008 berstatus selesai development sesudah 008-07 ✅; UAT tetap terpisah | Roadmap, `MODULE-STATUS.md` |
 
@@ -1903,7 +1905,7 @@ Skenario `F136`..`F155` dirinci di `testing/acceptance-test-matrix.md` bagian 12
 
 | Gelombang | Isi | Prasyarat |
 |---|---|---|
-| `FIN-12` | Backend: kontrak antarmuka, enum, DTO → ringkasan, daftar, daftar jurnal, CSV, hak, log → frontend: menu, layar `FE-P2`, unduh, cetak. Pembagian kartu ditetapkan `plan-module-delivery` | Gerbang desain amendment ini; `OQ-266-1` (persetujuan lampiran oleh Finance) |
+| `FIN-12` | Backend: kontrak antarmuka, enum, DTO → ringkasan, daftar, daftar jurnal, CSV, hak, log → frontend: menu, layar `FE-P2`, unduh, cetak. Pembagian kartu ditetapkan `plan-module-delivery` | Gerbang desain amendment ini; `OQ-266-1` (persetujuan lampiran oleh Finance) — keduanya terpenuhi, yang terakhir 10 Desember 2026 |
 | `POST-AMENDMENT` | Uji ulang `F144`..`F152` pada task antarmuka Finance; Payroll dan Billing menyusul; aturan posting kode pajak baru di G2 | Task di roadmap Finance, Payroll, Billing |
 
 ### 38.8 Pertanyaan terbuka sebelum development lock
@@ -1911,8 +1913,8 @@ Skenario `F136`..`F155` dirinci di `testing/acceptance-test-matrix.md` bagian 12
 | ID | Pertanyaan | Memblokir? | Pemilik |
 |---|---|:---:|---|
 | `OQ-273-1` | Pengesahan turunan desain `ACC-DEC-273`, terutama butir 3 (pembalik tidak dijumlah ke angka pembanding — menyempurnakan contoh `ACC-DEC-262`) dan butir 2 (antarmuka setoran terpisah) | **Tertutup** — disahkan `GATE-DESAIN-1207` | Rizki |
-| `OQ-266-1` | Persetujuan Finance atas lampiran format | Ya — **implementasi** kartu 008-07, bukan desain | Yasmin |
-| `OQ-259-1` | Nama final kode pajak baru dan saat terbit `PENGAKUAN-PPH42-SEWA-PERORANGAN` | Tidak | Yasmin |
+| `OQ-266-1` | Persetujuan Finance atas lampiran format | **Tertutup 10 Desember 2026** — `finance-management/evidence/26` (`ACC-DEC-307`) | Yasmin |
+| `OQ-259-1` | Nama final kode pajak baru dan saat terbit `PENGAKUAN-PPH42-SEWA-PERORANGAN` | **Tertutup 10 Desember 2026** — `finance-management/evidence/27` (`ACC-DEC-309`) | Yasmin |
 | `OQ-263-1` | Potongan bukan pajak pada pembayaran jasa dokter | Tidak — ACC-FIN-009 | Rizki + Yasmin |
 | Izin data uji | Dua JU Sah pada akun bertanda dan hak sementara | Tidak — ditanyakan saat uji | Rizki |
 

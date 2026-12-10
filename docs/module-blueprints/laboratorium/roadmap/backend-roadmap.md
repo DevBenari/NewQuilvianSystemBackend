@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | `blueprint_id` | `LAB-BP-001` |
-| Roadmap revision | `141` — 2026-12-08: **kolom *Menunggu* langkah rilis 6ak.10 (`MVP-9d`) dan 6al.5 (`MVP-10c`) disegarkan** sesudah closure pass putaran 39 (decision log rev 152, `LAB-DEC-310`..`317`, `BR-159`): langkah kode menunggu `LAB-REQ-027`; nama pemegang kedua dan konfirmasi klinis menunggu `LAB-REQ-028`; `LAB-OPEN-044`/`UNK-P14-03` diganti aturan perilis sementara `LAB-DEC-314`; `DEC-LAB-017`/`LAB-OPEN-045` dijawab `LAB-DEC-316`/`315` bersyarat konfirmasi; pernyataan go-live `LAB-DEC-317`. Baris ringkasan di bawah kedua judul diperbarui, dan catatan *Diperbarui 2026-12-08* ditambahkan. Status kedua langkah tetap `BLOCKED` untuk go-live; nol perubahan task atau angka pokok (113). `140` — 2026-12-08: status `FE-EXT-01`/`02` dicatat — 0.4 butir baru (bukan task backend, tidak dihitung di 0.1, nol perubahan backend bila disetujui; `BLOCKED` menunggu `LAB-REQ-026`), 6ax baris Task diberi status per 2026-12-08. **Susulan keempat 2026-12-08, tanpa kenaikan revision:** satu baris ringkasan status ditambahkan di bawah judul 6ak.10 (`MVP-9d`) dan 6al.5 (`MVP-10c`) — `BLOCKED` untuk go-live, uji dev lulus 2026-10-06, penahan tersisa `LAB-COORD-016`, validator kedua, `LAB-OPEN-044`/`045`, `DEC-LAB-017`; nol perubahan status task, langkah rilis, atau angka pokok (113). **Susulan ketiga 2026-12-08, tanpa kenaikan revision:** butir `MVP-18` di 0.4 mencatat pemeriksaan ulang laporan kesiapan `S21-1` — verdict tetap `NOT_READY`, `B1`..`B4` belum tertutup (`B3` pemegang `Patient : Create` dan `B4` bukti `403` akun nyata, keduanya sisi backend, tidak berubah), nol bukti basi; nol perubahan status task atau angka pokok (113). **Susulan kedua 2026-12-08, tanpa kenaikan revision:** baris Keputusan 6ax merujuk decision log rev 150–151 (pembukuan tanpa keputusan baru; rev 151 mencatat "nol task backend" sebagai Fact) — nol perubahan status task atau angka pokok; revision tidak dinaikkan agar baris Daftar artefak manifest (rev 140) tidak basi. **Susulan 2026-12-08, tanpa kenaikan revision:** kolom *Manifest* di kepala dokumen ini menjadi rujukan tanpa nomor ("Lihat `revision` di `blueprint-manifest.md`"); nilai lama `31` dan nomor terakhir `141` tetap di sel itu. Revision tidak dinaikkan agar baris Daftar artefak manifest (rev 140) tidak basi; pencatatannya ada di manifest rev 142. `139` — 2026-12-08: **bagian 0 disegarkan** per 2026-12-08 — angka pokok tetap 113 (`MVP-18` nol task backend, 6ax); catatan *Siap dikerjakan* menyebut `MVP-18`; 0.4: butir batas verifikasi `BE-LAB-67`/`91`/`92`/`93` dicoret (ditutup 2026-10-21), daftar langkah rilis dilengkapi `MVP-15e`..`MVP-18c`, butir `MVP-18` (`LAB-REQ-026`, laporan kesiapan `S21-1`) ditambahkan. `138` — 2026-12-08: **bagian 6ax — gelombang `MVP-18` (`S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan): nol task backend**; pekerjaan di `frontend-roadmap.md`. `137` — 2026-12-03: **`BE-LAB-105` dan `BE-LAB-107` naik ✅ `SELESAI`** — `105`: tampilan diterima pemilik modul apa adanya 2026-12-03 — ke-13 butir pilihan tampilan laporan bagian 6 tetap seperti sekarang; `107`: jalur sensitif dijalankan di devYoga dengan akun asli dr. Bima dan Gilang (6aw.6 *Susulan*), lalu dipulihkan. Nol perubahan kode. Sebelumnya `136` — 2026-12-02: **langkah rilis `MVP-17e` tuntas** (6aw.6) — migration `AddLabPatientResultDelivery` diterapkan ke devYoga (riwayat 446), seeder `Print`/`Send` terbukti, Role Access Kepala Instalasi 46 → 48, UAT 34.4 lulus dengan akun asli dr. Bima dan Gilang, PK dinonaktifkan kembali; `BE-LAB-104`, `106`, `41` naik ✅ `SELESAI`; `BE-LAB-105` (tampilan vs `LAB-EVD-005`) dan `BE-LAB-107` (jalur sensitif tanpa data nyata) tetap batas verifikasi. Sebelumnya `135` — 2026-12-01: `BE-LAB-107` ✅ `SELESAI — BATAS VERIFIKASI` (harness 40/40; kontrol negatif 2/2 — perilis pemeriksaan non-sensitif menyetujui, `VAL-177` dilepas); **backend `MVP-17` selesai pada kode**; nol task backend siap dikerjakan. Sebelumnya `134` — 2026-12-01: `BE-LAB-41` ✅ `SELESAI — BATAS VERIFIKASI` (harness 78/78; kontrol negatif 3/3 — id ganda sesudah gerbang, salinan tanpa sandi, normalisasi `62…`; HTTP devYoga menunggu migration `BE-LAB-104`); penahan lama sudah dibuka putaran 34–36, grill-me ulang tidak diperlukan; `BE-LAB-107` siap dikerjakan. Sebelumnya `133` — 2026-12-01: `BE-LAB-106` ✅ `SELESAI — BATAS VERIFIKASI` (harness 68/68; kontrol negatif 2/2 — mutan yang melewatkan aktivasi dan mutan berkas yang melewati gerbang tertangkap; HTTP devYoga menunggu migration `BE-LAB-104`); `BE-LAB-41` siap dikerjakan. Sebelumnya `132` — 2026-11-30: `BE-LAB-105` ✅ `SELESAI — BATAS VERIFIKASI` (harness 61/61; contoh PDF *Preview* PK dan Mikrobiologi terlampir; kecocokan tampilan dengan `LAB-EVD-005` menunggu pemeriksaan pemilik modul); `BE-LAB-106` siap dikerjakan. Sebelumnya `131` — 2026-11-27: `BE-LAB-104` ✅ `SELESAI — BATAS VERIFIKASI` (harness 54/54; migration di working tree, belum diterapkan). Sebelumnya `130` — 2026-11-27: **gelombang `MVP-17` (6aw)** — `EPIC-LAB-22` penyerahan hasil kepada pasien: `BE-LAB-104`..`107` baru dan **`BE-LAB-41` dibuka** (penahan `LAB-COORD-011`/`DEC-LAB-011` diselesaikan putaran 34–36); kontrak `r51`/rev 19/`r23`/`r13` `approved` 2026-11-27. Sebelumnya `129` — 2026-11-26: `BE-LAB-103` ✅ `SELESAI` (harness 126/126, karakterisasi 23/23, kontrol negatif 5/5); backend `MVP-16` selesai pada kode, bagian 0 dan 6av.3. Sebelumnya `128` — 2026-11-26: `BE-LAB-102` ✅ `SELESAI` (harness 144/144, kontrol negatif 4/4); `BE-LAB-103` naik `SIAP DIKERJAKAN`, bagian 0 dan 6av.2–6av.3. Sebelumnya `127` — 2026-11-25: gelombang `MVP-16` — `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), `BE-LAB-101`..`103` dan langkah rilis `MVP-16e` (bagian 6av); kontrak `r50` `approved`. Sebelumnya `126` — **nol task batas verifikasi**: `BE-LAB-67`, `91`, `92`, `93` naik ✅ — `403`/jalur `200` diamati di runtime dengan akun asli (Bayu, dr. Bima, Gilang); baris status `BE-LAB-66` yang tertinggal dirapikan, 2026-10-21. `125` — langkah rilis `MVP-15e` tuntas: data uji dibuat, verifikasi peramban dengan akun asli dr. Bima dan Gilang, izin jabatan manajemen ditunda atas keputusan pemilik modul; `LAB-DEC-250` (label status berkas = layar) diterapkan di `LabFilterMetadataFactory`, 2026-10-21. `124` — `BE-LAB-98`..`100` selesai penuh: migration index diterapkan, `403` terbukti dengan akun dr. Bima, 2026-10-20. `123` — `BE-LAB-100` selesai (batas verifikasi); `MVP-15` backend selesai pada kode, 2026-10-20. `122` — `BE-LAB-99` selesai (batas verifikasi) 2026-10-20. `121` — `BE-LAB-98` selesai (batas verifikasi) 2026-10-20. `120` — `BE-LAB-97` selesai 2026-10-20. `119` — `BE-LAB-96` selesai 2026-10-20. `118` — gelombang `MVP-15` (`EPIC-LAB-20`, Laporan Pembatalan dan Statistik Pesanan) ditambahkan di bagian 6au: `BE-LAB-96`..`BE-LAB-100`, kontrak `r49`/PERM 17/VAL `r21`/STATE `r11` `approved` 2026-10-20. Sebelumnya `117` — verifikasi HTTP `r47`/`r48` dengan akun asli dr. Bima dan Gilang dicatat di bagian 0.3, 2026-10-14. Sebelumnya `116` — kontrak `r48` `approved` susulan lewat `LAB-REQ-025` (`api-contract.md` bagian 43); baris `r48` di bagian 0.3 naik menjadi **Selesai**, 2026-10-14. Sebelumnya `115` — bagian **0** *Ringkasan Task Backend dan Status* ditambahkan per 2026-10-14: 101 nomor task — 91 selesai, 4 selesai dengan batas verifikasi, 1 selesai dengan temuan, 1 tertahan, 2 dilebur, 2 dibatalkan — beserta pekerjaan tanpa nomor task (`r42`, `r43`, `r47`, `r48`). Sebelumnya `114` — `BE-LAB-94` naik ✅ `SELESAI` sesudah cek layar `MVP-14c` langkah 5 di devYoga, 2026-10-09. Sebelumnya `113` — `BE-LAB-95` ✅ `SELESAI` (harness 24/24); `MVP-14a` beserta susulannya selesai pada kode, 2026-10-09, bagian 6at. Sebelumnya `112` — `BE-LAB-95` ⏳ `SIAP DIKERJAKAN` (rencana ulang sesudah wadah dibatalkan, `r46` `approved`), 2026-10-09, bagian 6at.4. Sebelumnya `111` — `BE-LAB-94` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `MVP-14a` selesai pada kode, 2026-10-09, bagian 6at. Sebelumnya `110` — gelombang `MVP-14` (CITO dari pemesanan sampai ke pemeriksaan, putaran 28): `BE-LAB-94` ⏳ `SIAP DIKERJAKAN`, langkah rilis `MVP-14c`, 2026-10-09, bagian 6at. Sebelumnya `109` — `BE-LAB-93` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `MVP-13a` selesai pada kode, 2026-10-08, bagian 6as. Sebelumnya `108` — `BE-LAB-92` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-93` siap dikerjakan, 2026-10-08, bagian 6as. Sebelumnya `107` — gelombang `MVP-13` (`EPIC-LAB-19` Beranda Lab, BR-140): `BE-LAB-92` ⏳, `BE-LAB-93` ⏳, langkah rilis `MVP-13c`, 2026-10-08, bagian 6as. Sebelumnya `106` — `BE-LAB-91` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`, 2026-10-07, bagian 6ar.4. Sebelumnya `105` — `MVP-12` diperluas: `BE-LAB-91` ⏳ (daftar dokter pemeriksa, jejak konfirmasi rincian, `r41`); langkah rilis 6ar.2 menjadi serempak, 2026-10-07, bagian 6ar.4. Sebelumnya `104` — `BE-LAB-90` naik ✅; langkah rilis `MVP-12c` langkah 2 terlaksana di dev; dua temuan (T1 respons detail, T2 pemilih dokter), 2026-10-07, bagian 6ar.1–6ar.2. Sebelumnya `103` — `BE-LAB-90` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`, 2026-10-07, bagian 6ar.1. Sebelumnya `102` — gelombang `MVP-12` (`EPIC-LAB-18`, urutan Konfirmasi v1) ditambahkan 2026-10-07, bagian 6ar: `BE-LAB-90` ⏳ melebur `BE-LAB-89` ❌; langkah rilis `MVP-12c`. Sebelumnya `101` — `BE-LAB-89` ditambahkan ⏳ (penolakan `start-process` ke `409`, tidak memblokir), 2026-10-07, bagian 6aq. Sebelumnya `100` — `BE-LAB-73`, `74`, `75` naik ✅ dengan bukti HTTP asli di devYoga, 2026-10-06. Sebelumnya `99` — `BE-LAB-78` naik ✅ (HTTP asli + baris `S4` Mikrobiologi pada harness), 2026-10-06. Sebelumnya `98` — Mikrobiologi lulus uji nyata di dev (6al.5), 2026-10-06. Sebelumnya `97` — temuan uji: langkah rilis 4 `MVP-9d`/`MVP-10c` wajib memuat `LabOrder : Read` dan `LabExamination : Read`; PK lulus uji nyata di dev, 2026-10-06. Sebelumnya `96` — setup uji langkah rilis `MVP-9d`/`MVP-10c` di devYoga (langkah 1–4 disetujui pemilik modul); temuan katalog HR untuk `LAB-COORD-016`, 2026-10-06. Sebelumnya `95` — `BE-LAB-88` ✅ `SELESAI` (Spesifik Specimen pada respons specimen, `r39`), 2026-10-06, bagian 6ap. Sebelumnya `94` — `BE-LAB-88` ditambahkan ✅ `SIAP DIKERJAKAN` (Spesifik Specimen pada respons specimen, `r39`, `LAB-DEC-167`), 2026-10-06, bagian 6ap. Sebelumnya `93` — `BE-LAB-87` ✅ `SELESAI` (identitas pasien pada rincian order, `r38`), 2026-10-01, bagian 6ao. Sebelumnya `92` — langkah rilis `MVP-8a` 6aj.5 langkah 1 dan 3 terlaksana di dev, 2026-10-01. Sebelumnya `91` — `AC-221` `BE-LAB-67` terbukti dengan akun analis asli; 22 migration tertunda modul lain diterapkan ke `QuilvianNewDevYoga`, 2026-10-01, bagian 6aj.1. Sebelumnya `90` — langkah rilis `MVP-11c` langkah 1 dan 3 terlaksana di dev, 2026-09-30, bagian 6an.7. Sebelumnya `89` — `BE-LAB-80` ✅ `SELESAI`; **`MVP-10a` selesai pada kode**, 2026-09-30, bagian 6al.3. Sebelumnya `88` — `BE-LAB-79` ✅ `SELESAI`, 2026-09-30, bagian 6al.2. Sebelumnya `87` — `BE-LAB-78` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-79` dan `BE-LAB-80` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6al.1-6al.3. Sebelumnya `86` — `BE-LAB-86` ✅ `SELESAI`; **`MVP-11a` selesai pada kode**, 2026-09-30, bagian 6an.5. Sebelumnya `85` — `BE-LAB-85` ✅ `SELESAI`; `BE-LAB-86` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.4-6an.5. Sebelumnya `84` — `BE-LAB-84` ✅ `SELESAI`, migration `AddLabSpecimenDecidedAtIndex` diterapkan ke database dev; `BE-LAB-85` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.3-6an.4. Sebelumnya `83` — `BE-LAB-83` ✅ `SELESAI`; `BE-LAB-84` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.2-6an.3. Sebelumnya `82` — `BE-LAB-82` ✅ `SELESAI`; `BE-LAB-83` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.1-6an.2. Sebelumnya `81` — `BE-LAB-81` ✅ `SELESAI`; gelombang `MVP-9e` selesai pada kode, 2026-09-30, bagian 6am.1-6am.2. Sebelumnya `80` — `BE-LAB-77` ✅ `SELESAI`; `BE-LAB-78` dan `BE-LAB-82` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6ak.8, 6al.1, dan 6an.1. Sebelumnya `79` — `BE-LAB-76` ✅ `SELESAI`; `BE-LAB-77` dan `BE-LAB-81` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.7-6ak.8 dan 6am.1. Sebelumnya `78` — `BE-LAB-75` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-76` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.6-6ak.7. Sebelumnya `77` — `BE-LAB-74` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-75` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.5-6ak.6. Sebelumnya `76` — `BE-LAB-73` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-74` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.4-6ak.5. Sebelumnya `75` — `BE-LAB-72` ✅ `SELESAI`; `BE-LAB-73` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.3-6ak.4. Sebelumnya `74` — verifikasi runtime susulan 2026-09-29 sore: migration Hemodialisa dan `BE-LAB-70` diterapkan ke database dev atas instruksi pemilik modul; `BE-LAB-68`..`71` ✅ `SELESAI`; `BE-LAB-67` tetap ⚠ dengan batas tinggal `AC-221`/`AC-222`; kedua daftar alasan terisi, bagian 6aj.1-6aj.3 dan 6ak.1-6ak.2. Sebelumnya `73` — `BE-LAB-71` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-73` kini hanya menunggu `BE-LAB-72`, 2026-09-29, bagian 6ak.2 dan 6ak.4. Sebelumnya `72` — `BE-LAB-70` ⚠ `SELESAI SEBAGIAN` (migration belum diterapkan); `LaboratoryResult = 15`; `BE-LAB-71` dan `BE-LAB-72` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.1-6ak.3. Sebelumnya `71` — `BE-LAB-69` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; backend `MVP-8` berdiri pada kode; `BE-LAB-70` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.3 dan 6ak.1. Sebelumnya `70` — `BE-LAB-68` ⚠ `SELESAI DENGAN BATAS VERIFIKASI` dan `BE-LAB-69` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.2-6aj.3. Sebelumnya `69` — `BE-LAB-67` ⚠ `SELESAI DENGAN BATAS VERIFIKASI` dan `BE-LAB-68` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.1-6aj.2. Sebelumnya `68` — gelombang `MVP-11` (`EPIC-LAB-17`, tiga laporan operasional) ditambahkan 2026-09-28, bagian 6an: `BE-LAB-82`..`BE-LAB-86` dan langkah rilis `MVP-11c`. Sebelumnya `67` — `r36`/`r14`/`r7` disetujui; `BE-LAB-81` direncanakan sebagai gelombang `MVP-9e`, 2026-09-25, bagian 6am.0. Sebelumnya `66` — keputusan `LAB-DEC-154`..`156` diturunkan 2026-09-25 malam, bagian 6am; `BE-LAB-81` `BLOCKED`. Sebelumnya `65` — gelombang `MVP-10` ditambahkan 2026-09-25, bagian 6al. Sebelumnya `64` — gelombang `MVP-9` ditambahkan 2026-09-25, bagian 6ak; `BE-LAB-68` diperluas. Sebelumnya `63` — gelombang `MVP-8` ditambahkan 2026-09-24, bagian 6aj. *Baris ini sempat tertinggal di `57` sementara riwayat sudah sampai `62`; dirapikan 2026-09-24* |
+| Roadmap revision | `146` — 2026-12-10: **`BE-LAB-113` dikerjakan** — 11 tabel, 18 kolom, 7 enum, seeder izin, migration `AddLabCriticalEventReporting` **dibuat, belum diterapkan** (izin penerapan ke devYoga belum diberikan); harness S5 7/7. `145` — 2026-12-10: **gelombang `MVP-20` (`S5` nilai kritis) direncanakan** — `BE-LAB-113`..`BE-LAB-120` (6az), kontrak `r53` `approved` 2026-12-10, migration belum diizinkan; angka pokok 118 → 126. `144` — 2026-12-10: **UAT `T-S4E-06` dan `T-S4E-08` pada order PA baru `LAB-RSMMC-000033`** (6ay.6) — `BE-LAB-108`, `110`, `112` naik ✅ `SELESAI`; batas verifikasi 3 → **0**; angka pokok tetap 118; aktivasi penyerahan PA uji dikembalikan nonaktif. Sebelumnya `143` — 2026-12-10: **UAT langkah rilis `MVP-19e` no. 6 di devYoga** (6ay.6) — UAT `T-S4E-01`..`05`, `07`, `09` di devYoga 2026-12-10 pada `LAB-RSMMC-000009` dengan akun asli dr. Citra Maharani, Sp.PA (penulis + pemvalidasi), dr. Rina Kusuma, Sp.PA (perilis), dan Gilang (analis); `BE-LAB-109` dan `BE-LAB-111` naik ✅ `SELESAI`; batas verifikasi 5 → **3** (`108`, `110`, `112`); angka pokok tetap 118. Sebelumnya `142` — 2026-12-10: **gelombang `MVP-19` (6ay, `S4e` validasi dan rilis Patologi Anatomi) selesai pada kode** — `BE-LAB-108`..`112` ✅ `SELESAI — BATAS VERIFIKASI` (harness S4e 19/19; kontrol negatif: empat mata, stempel, cito laporan, `Kinds` rekam medis, penjaga PA eksplisit); migration `AddLabPathologyReportSignOff` diterapkan ke devYoga (riwayat 466). Angka pokok 113 → **118**; batas verifikasi 0 → 5. Sisa: HTTP/UAT dua akun Sp.PA (`MVP-19e`). Sebelumnya `141` — 2026-12-08: **kolom *Menunggu* langkah rilis 6ak.10 (`MVP-9d`) dan 6al.5 (`MVP-10c`) disegarkan** sesudah closure pass putaran 39 (decision log rev 152, `LAB-DEC-310`..`317`, `BR-159`): langkah kode menunggu `LAB-REQ-027`; nama pemegang kedua dan konfirmasi klinis menunggu `LAB-REQ-028`; `LAB-OPEN-044`/`UNK-P14-03` diganti aturan perilis sementara `LAB-DEC-314`; `DEC-LAB-017`/`LAB-OPEN-045` dijawab `LAB-DEC-316`/`315` bersyarat konfirmasi; pernyataan go-live `LAB-DEC-317`. Baris ringkasan di bawah kedua judul diperbarui, dan catatan *Diperbarui 2026-12-08* ditambahkan. Status kedua langkah tetap `BLOCKED` untuk go-live; nol perubahan task atau angka pokok (113). `140` — 2026-12-08: status `FE-EXT-01`/`02` dicatat — 0.4 butir baru (bukan task backend, tidak dihitung di 0.1, nol perubahan backend bila disetujui; `BLOCKED` menunggu `LAB-REQ-026`), 6ax baris Task diberi status per 2026-12-08. **Susulan keempat 2026-12-08, tanpa kenaikan revision:** satu baris ringkasan status ditambahkan di bawah judul 6ak.10 (`MVP-9d`) dan 6al.5 (`MVP-10c`) — `BLOCKED` untuk go-live, uji dev lulus 2026-10-06, penahan tersisa `LAB-COORD-016`, validator kedua, `LAB-OPEN-044`/`045`, `DEC-LAB-017`; nol perubahan status task, langkah rilis, atau angka pokok (113). **Susulan ketiga 2026-12-08, tanpa kenaikan revision:** butir `MVP-18` di 0.4 mencatat pemeriksaan ulang laporan kesiapan `S21-1` — verdict tetap `NOT_READY`, `B1`..`B4` belum tertutup (`B3` pemegang `Patient : Create` dan `B4` bukti `403` akun nyata, keduanya sisi backend, tidak berubah), nol bukti basi; nol perubahan status task atau angka pokok (113). **Susulan kedua 2026-12-08, tanpa kenaikan revision:** baris Keputusan 6ax merujuk decision log rev 150–151 (pembukuan tanpa keputusan baru; rev 151 mencatat "nol task backend" sebagai Fact) — nol perubahan status task atau angka pokok; revision tidak dinaikkan agar baris Daftar artefak manifest (rev 140) tidak basi. **Susulan 2026-12-08, tanpa kenaikan revision:** kolom *Manifest* di kepala dokumen ini menjadi rujukan tanpa nomor ("Lihat `revision` di `blueprint-manifest.md`"); nilai lama `31` dan nomor terakhir `141` tetap di sel itu. Revision tidak dinaikkan agar baris Daftar artefak manifest (rev 140) tidak basi; pencatatannya ada di manifest rev 142. `139` — 2026-12-08: **bagian 0 disegarkan** per 2026-12-08 — angka pokok tetap 113 (`MVP-18` nol task backend, 6ax); catatan *Siap dikerjakan* menyebut `MVP-18`; 0.4: butir batas verifikasi `BE-LAB-67`/`91`/`92`/`93` dicoret (ditutup 2026-10-21), daftar langkah rilis dilengkapi `MVP-15e`..`MVP-18c`, butir `MVP-18` (`LAB-REQ-026`, laporan kesiapan `S21-1`) ditambahkan. `138` — 2026-12-08: **bagian 6ax — gelombang `MVP-18` (`S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan): nol task backend**; pekerjaan di `frontend-roadmap.md`. `137` — 2026-12-03: **`BE-LAB-105` dan `BE-LAB-107` naik ✅ `SELESAI`** — `105`: tampilan diterima pemilik modul apa adanya 2026-12-03 — ke-13 butir pilihan tampilan laporan bagian 6 tetap seperti sekarang; `107`: jalur sensitif dijalankan di devYoga dengan akun asli dr. Bima dan Gilang (6aw.6 *Susulan*), lalu dipulihkan. Nol perubahan kode. Sebelumnya `136` — 2026-12-02: **langkah rilis `MVP-17e` tuntas** (6aw.6) — migration `AddLabPatientResultDelivery` diterapkan ke devYoga (riwayat 446), seeder `Print`/`Send` terbukti, Role Access Kepala Instalasi 46 → 48, UAT 34.4 lulus dengan akun asli dr. Bima dan Gilang, PK dinonaktifkan kembali; `BE-LAB-104`, `106`, `41` naik ✅ `SELESAI`; `BE-LAB-105` (tampilan vs `LAB-EVD-005`) dan `BE-LAB-107` (jalur sensitif tanpa data nyata) tetap batas verifikasi. Sebelumnya `135` — 2026-12-01: `BE-LAB-107` ✅ `SELESAI — BATAS VERIFIKASI` (harness 40/40; kontrol negatif 2/2 — perilis pemeriksaan non-sensitif menyetujui, `VAL-177` dilepas); **backend `MVP-17` selesai pada kode**; nol task backend siap dikerjakan. Sebelumnya `134` — 2026-12-01: `BE-LAB-41` ✅ `SELESAI — BATAS VERIFIKASI` (harness 78/78; kontrol negatif 3/3 — id ganda sesudah gerbang, salinan tanpa sandi, normalisasi `62…`; HTTP devYoga menunggu migration `BE-LAB-104`); penahan lama sudah dibuka putaran 34–36, grill-me ulang tidak diperlukan; `BE-LAB-107` siap dikerjakan. Sebelumnya `133` — 2026-12-01: `BE-LAB-106` ✅ `SELESAI — BATAS VERIFIKASI` (harness 68/68; kontrol negatif 2/2 — mutan yang melewatkan aktivasi dan mutan berkas yang melewati gerbang tertangkap; HTTP devYoga menunggu migration `BE-LAB-104`); `BE-LAB-41` siap dikerjakan. Sebelumnya `132` — 2026-11-30: `BE-LAB-105` ✅ `SELESAI — BATAS VERIFIKASI` (harness 61/61; contoh PDF *Preview* PK dan Mikrobiologi terlampir; kecocokan tampilan dengan `LAB-EVD-005` menunggu pemeriksaan pemilik modul); `BE-LAB-106` siap dikerjakan. Sebelumnya `131` — 2026-11-27: `BE-LAB-104` ✅ `SELESAI — BATAS VERIFIKASI` (harness 54/54; migration di working tree, belum diterapkan). Sebelumnya `130` — 2026-11-27: **gelombang `MVP-17` (6aw)** — `EPIC-LAB-22` penyerahan hasil kepada pasien: `BE-LAB-104`..`107` baru dan **`BE-LAB-41` dibuka** (penahan `LAB-COORD-011`/`DEC-LAB-011` diselesaikan putaran 34–36); kontrak `r51`/rev 19/`r23`/`r13` `approved` 2026-11-27. Sebelumnya `129` — 2026-11-26: `BE-LAB-103` ✅ `SELESAI` (harness 126/126, karakterisasi 23/23, kontrol negatif 5/5); backend `MVP-16` selesai pada kode, bagian 0 dan 6av.3. Sebelumnya `128` — 2026-11-26: `BE-LAB-102` ✅ `SELESAI` (harness 144/144, kontrol negatif 4/4); `BE-LAB-103` naik `SIAP DIKERJAKAN`, bagian 0 dan 6av.2–6av.3. Sebelumnya `127` — 2026-11-25: gelombang `MVP-16` — `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), `BE-LAB-101`..`103` dan langkah rilis `MVP-16e` (bagian 6av); kontrak `r50` `approved`. Sebelumnya `126` — **nol task batas verifikasi**: `BE-LAB-67`, `91`, `92`, `93` naik ✅ — `403`/jalur `200` diamati di runtime dengan akun asli (Bayu, dr. Bima, Gilang); baris status `BE-LAB-66` yang tertinggal dirapikan, 2026-10-21. `125` — langkah rilis `MVP-15e` tuntas: data uji dibuat, verifikasi peramban dengan akun asli dr. Bima dan Gilang, izin jabatan manajemen ditunda atas keputusan pemilik modul; `LAB-DEC-250` (label status berkas = layar) diterapkan di `LabFilterMetadataFactory`, 2026-10-21. `124` — `BE-LAB-98`..`100` selesai penuh: migration index diterapkan, `403` terbukti dengan akun dr. Bima, 2026-10-20. `123` — `BE-LAB-100` selesai (batas verifikasi); `MVP-15` backend selesai pada kode, 2026-10-20. `122` — `BE-LAB-99` selesai (batas verifikasi) 2026-10-20. `121` — `BE-LAB-98` selesai (batas verifikasi) 2026-10-20. `120` — `BE-LAB-97` selesai 2026-10-20. `119` — `BE-LAB-96` selesai 2026-10-20. `118` — gelombang `MVP-15` (`EPIC-LAB-20`, Laporan Pembatalan dan Statistik Pesanan) ditambahkan di bagian 6au: `BE-LAB-96`..`BE-LAB-100`, kontrak `r49`/PERM 17/VAL `r21`/STATE `r11` `approved` 2026-10-20. Sebelumnya `117` — verifikasi HTTP `r47`/`r48` dengan akun asli dr. Bima dan Gilang dicatat di bagian 0.3, 2026-10-14. Sebelumnya `116` — kontrak `r48` `approved` susulan lewat `LAB-REQ-025` (`api-contract.md` bagian 43); baris `r48` di bagian 0.3 naik menjadi **Selesai**, 2026-10-14. Sebelumnya `115` — bagian **0** *Ringkasan Task Backend dan Status* ditambahkan per 2026-10-14: 101 nomor task — 91 selesai, 4 selesai dengan batas verifikasi, 1 selesai dengan temuan, 1 tertahan, 2 dilebur, 2 dibatalkan — beserta pekerjaan tanpa nomor task (`r42`, `r43`, `r47`, `r48`). Sebelumnya `114` — `BE-LAB-94` naik ✅ `SELESAI` sesudah cek layar `MVP-14c` langkah 5 di devYoga, 2026-10-09. Sebelumnya `113` — `BE-LAB-95` ✅ `SELESAI` (harness 24/24); `MVP-14a` beserta susulannya selesai pada kode, 2026-10-09, bagian 6at. Sebelumnya `112` — `BE-LAB-95` ⏳ `SIAP DIKERJAKAN` (rencana ulang sesudah wadah dibatalkan, `r46` `approved`), 2026-10-09, bagian 6at.4. Sebelumnya `111` — `BE-LAB-94` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `MVP-14a` selesai pada kode, 2026-10-09, bagian 6at. Sebelumnya `110` — gelombang `MVP-14` (CITO dari pemesanan sampai ke pemeriksaan, putaran 28): `BE-LAB-94` ⏳ `SIAP DIKERJAKAN`, langkah rilis `MVP-14c`, 2026-10-09, bagian 6at. Sebelumnya `109` — `BE-LAB-93` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `MVP-13a` selesai pada kode, 2026-10-08, bagian 6as. Sebelumnya `108` — `BE-LAB-92` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-93` siap dikerjakan, 2026-10-08, bagian 6as. Sebelumnya `107` — gelombang `MVP-13` (`EPIC-LAB-19` Beranda Lab, BR-140): `BE-LAB-92` ⏳, `BE-LAB-93` ⏳, langkah rilis `MVP-13c`, 2026-10-08, bagian 6as. Sebelumnya `106` — `BE-LAB-91` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`, 2026-10-07, bagian 6ar.4. Sebelumnya `105` — `MVP-12` diperluas: `BE-LAB-91` ⏳ (daftar dokter pemeriksa, jejak konfirmasi rincian, `r41`); langkah rilis 6ar.2 menjadi serempak, 2026-10-07, bagian 6ar.4. Sebelumnya `104` — `BE-LAB-90` naik ✅; langkah rilis `MVP-12c` langkah 2 terlaksana di dev; dua temuan (T1 respons detail, T2 pemilih dokter), 2026-10-07, bagian 6ar.1–6ar.2. Sebelumnya `103` — `BE-LAB-90` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`, 2026-10-07, bagian 6ar.1. Sebelumnya `102` — gelombang `MVP-12` (`EPIC-LAB-18`, urutan Konfirmasi v1) ditambahkan 2026-10-07, bagian 6ar: `BE-LAB-90` ⏳ melebur `BE-LAB-89` ❌; langkah rilis `MVP-12c`. Sebelumnya `101` — `BE-LAB-89` ditambahkan ⏳ (penolakan `start-process` ke `409`, tidak memblokir), 2026-10-07, bagian 6aq. Sebelumnya `100` — `BE-LAB-73`, `74`, `75` naik ✅ dengan bukti HTTP asli di devYoga, 2026-10-06. Sebelumnya `99` — `BE-LAB-78` naik ✅ (HTTP asli + baris `S4` Mikrobiologi pada harness), 2026-10-06. Sebelumnya `98` — Mikrobiologi lulus uji nyata di dev (6al.5), 2026-10-06. Sebelumnya `97` — temuan uji: langkah rilis 4 `MVP-9d`/`MVP-10c` wajib memuat `LabOrder : Read` dan `LabExamination : Read`; PK lulus uji nyata di dev, 2026-10-06. Sebelumnya `96` — setup uji langkah rilis `MVP-9d`/`MVP-10c` di devYoga (langkah 1–4 disetujui pemilik modul); temuan katalog HR untuk `LAB-COORD-016`, 2026-10-06. Sebelumnya `95` — `BE-LAB-88` ✅ `SELESAI` (Spesifik Specimen pada respons specimen, `r39`), 2026-10-06, bagian 6ap. Sebelumnya `94` — `BE-LAB-88` ditambahkan ✅ `SIAP DIKERJAKAN` (Spesifik Specimen pada respons specimen, `r39`, `LAB-DEC-167`), 2026-10-06, bagian 6ap. Sebelumnya `93` — `BE-LAB-87` ✅ `SELESAI` (identitas pasien pada rincian order, `r38`), 2026-10-01, bagian 6ao. Sebelumnya `92` — langkah rilis `MVP-8a` 6aj.5 langkah 1 dan 3 terlaksana di dev, 2026-10-01. Sebelumnya `91` — `AC-221` `BE-LAB-67` terbukti dengan akun analis asli; 22 migration tertunda modul lain diterapkan ke `QuilvianNewDevYoga`, 2026-10-01, bagian 6aj.1. Sebelumnya `90` — langkah rilis `MVP-11c` langkah 1 dan 3 terlaksana di dev, 2026-09-30, bagian 6an.7. Sebelumnya `89` — `BE-LAB-80` ✅ `SELESAI`; **`MVP-10a` selesai pada kode**, 2026-09-30, bagian 6al.3. Sebelumnya `88` — `BE-LAB-79` ✅ `SELESAI`, 2026-09-30, bagian 6al.2. Sebelumnya `87` — `BE-LAB-78` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-79` dan `BE-LAB-80` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6al.1-6al.3. Sebelumnya `86` — `BE-LAB-86` ✅ `SELESAI`; **`MVP-11a` selesai pada kode**, 2026-09-30, bagian 6an.5. Sebelumnya `85` — `BE-LAB-85` ✅ `SELESAI`; `BE-LAB-86` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.4-6an.5. Sebelumnya `84` — `BE-LAB-84` ✅ `SELESAI`, migration `AddLabSpecimenDecidedAtIndex` diterapkan ke database dev; `BE-LAB-85` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.3-6an.4. Sebelumnya `83` — `BE-LAB-83` ✅ `SELESAI`; `BE-LAB-84` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.2-6an.3. Sebelumnya `82` — `BE-LAB-82` ✅ `SELESAI`; `BE-LAB-83` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6an.1-6an.2. Sebelumnya `81` — `BE-LAB-81` ✅ `SELESAI`; gelombang `MVP-9e` selesai pada kode, 2026-09-30, bagian 6am.1-6am.2. Sebelumnya `80` — `BE-LAB-77` ✅ `SELESAI`; `BE-LAB-78` dan `BE-LAB-82` naik menjadi `SIAP DIKERJAKAN`, 2026-09-30, bagian 6ak.8, 6al.1, dan 6an.1. Sebelumnya `79` — `BE-LAB-76` ✅ `SELESAI`; `BE-LAB-77` dan `BE-LAB-81` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.7-6ak.8 dan 6am.1. Sebelumnya `78` — `BE-LAB-75` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-76` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.6-6ak.7. Sebelumnya `77` — `BE-LAB-74` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-75` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.5-6ak.6. Sebelumnya `76` — `BE-LAB-73` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-74` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.4-6ak.5. Sebelumnya `75` — `BE-LAB-72` ✅ `SELESAI`; `BE-LAB-73` naik menjadi `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.3-6ak.4. Sebelumnya `74` — verifikasi runtime susulan 2026-09-29 sore: migration Hemodialisa dan `BE-LAB-70` diterapkan ke database dev atas instruksi pemilik modul; `BE-LAB-68`..`71` ✅ `SELESAI`; `BE-LAB-67` tetap ⚠ dengan batas tinggal `AC-221`/`AC-222`; kedua daftar alasan terisi, bagian 6aj.1-6aj.3 dan 6ak.1-6ak.2. Sebelumnya `73` — `BE-LAB-71` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; `BE-LAB-73` kini hanya menunggu `BE-LAB-72`, 2026-09-29, bagian 6ak.2 dan 6ak.4. Sebelumnya `72` — `BE-LAB-70` ⚠ `SELESAI SEBAGIAN` (migration belum diterapkan); `LaboratoryResult = 15`; `BE-LAB-71` dan `BE-LAB-72` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6ak.1-6ak.3. Sebelumnya `71` — `BE-LAB-69` ⚠ `SELESAI DENGAN BATAS VERIFIKASI`; backend `MVP-8` berdiri pada kode; `BE-LAB-70` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.3 dan 6ak.1. Sebelumnya `70` — `BE-LAB-68` ⚠ `SELESAI DENGAN BATAS VERIFIKASI` dan `BE-LAB-69` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.2-6aj.3. Sebelumnya `69` — `BE-LAB-67` ⚠ `SELESAI DENGAN BATAS VERIFIKASI` dan `BE-LAB-68` `SIAP DIKERJAKAN`, 2026-09-29, bagian 6aj.1-6aj.2. Sebelumnya `68` — gelombang `MVP-11` (`EPIC-LAB-17`, tiga laporan operasional) ditambahkan 2026-09-28, bagian 6an: `BE-LAB-82`..`BE-LAB-86` dan langkah rilis `MVP-11c`. Sebelumnya `67` — `r36`/`r14`/`r7` disetujui; `BE-LAB-81` direncanakan sebagai gelombang `MVP-9e`, 2026-09-25, bagian 6am.0. Sebelumnya `66` — keputusan `LAB-DEC-154`..`156` diturunkan 2026-09-25 malam, bagian 6am; `BE-LAB-81` `BLOCKED`. Sebelumnya `65` — gelombang `MVP-10` ditambahkan 2026-09-25, bagian 6al. Sebelumnya `64` — gelombang `MVP-9` ditambahkan 2026-09-25, bagian 6ak; `BE-LAB-68` diperluas. Sebelumnya `63` — gelombang `MVP-8` ditambahkan 2026-09-24, bagian 6aj. *Baris ini sempat tertinggal di `57` sementara riwayat sudah sampai `62`; dirapikan 2026-09-24* |
 | Status | `DRAFT` |
-| Ringkasan status task | **Bagian 0** — per 2026-12-08 |
+| Ringkasan status task | **Bagian 0** — per 2026-12-10 |
 | Bentuk blueprint | `SINGLE` |
 | Ditulis oleh | `plan-module-delivery` |
 | Tanggal | 2026-09-02; **gelombang `MVP-5a` ditambahkan 2026-09-14** |
@@ -47,16 +47,16 @@
 
 | Golongan | Jumlah | Task |
 |---|---:|---|
-| Nomor task backend | **113** | `BE-LAB-01`..`BE-LAB-107` (107) dan `BE-EXT-01`, `02`, `03`, `04`, `04b`, `05` (6) |
-| **Selesai** | **108** | Seluruh nomor lain |
-| Selesai — batas verifikasi | **0** | — `BE-LAB-105` (tampilan diterima pemilik modul) dan `BE-LAB-107` (jalur sensitif diuji di devYoga) naik ke *Selesai* 2026-12-03 |
+| Nomor task backend | **126** | `BE-LAB-01`..`BE-LAB-120` (120) dan `BE-EXT-01`, `02`, `03`, `04`, `04b`, `05` (6) |
+| **Selesai** | **113** | Seluruh nomor lain |
+| Selesai — batas verifikasi | **1** | `BE-LAB-113` — kode dan migration selesai, harness 7/7; migration **belum diterapkan** ke devYoga (menunggu izin penerapan + uji kering `ROLLBACK`). Sebelumnya nol sejak 2026-12-10: `BE-LAB-109`, `111` naik ke *Selesai* sesudah UAT dua akun Sp.PA pada `LAB-RSMMC-000009`; `BE-LAB-108`, `110`, `112` sesudah UAT lanjutan pada `LAB-RSMMC-000033` (6ay.6). Sebelumnya nol sejak `BE-LAB-105` dan `BE-LAB-107` naik ke *Selesai* 2026-12-03 |
 | Selesai — dengan temuan | **1** | `BE-LAB-49` |
 | Tertahan | **0** | — `BE-LAB-41` dibuka 2026-11-27 (6aw.4) |
 | Dilebur | **2** | `BE-LAB-45` → `BE-LAB-53`; `BE-LAB-89` → `BE-LAB-90` |
 | Dibatalkan | **2** | `BE-LAB-23`, `BE-LAB-46` |
-| **Siap dikerjakan** | **0** | — gelombang `MVP-18` (2026-12-08) tidak membawa task backend (6ax). Sebelumnya backend `MVP-17` selesai; langkah rilis `MVP-17e` tuntas 2026-12-02 (6aw.6) |
+| **Siap dikerjakan** | **7** | `BE-LAB-114`..`BE-LAB-120` — gelombang `MVP-20` (6az), berurutan menurut dependency; uji HTTP-nya butuh migration `BE-LAB-113` sudah diterapkan. Sebelumnya: gelombang `MVP-19` (6ay) selesai pada kode 2026-12-10. Sebelumnya gelombang `MVP-18` (2026-12-08) tidak membawa task backend (6ax). Sebelumnya backend `MVP-17` selesai; langkah rilis `MVP-17e` tuntas 2026-12-02 (6aw.6) |
 
-108 + 0 + 1 + 0 + 2 + 2 + 0 = **113**.
+113 + 1 + 1 + 0 + 2 + 2 + 7 = **126**.
 
 Gelombang `MVP-18` (`S21-1`, 2026-12-08) **tidak menambah nomor task backend**: jalur simpan berizin
 `POST …/patients/admin` dan pencarian `patient-search` Laboratorium dipakai apa adanya (6ax). Seluruh pekerjaannya ada di
@@ -179,6 +179,19 @@ Gelombang `MVP-18` (`S21-1`, 2026-12-08) **tidak menambah nomor task backend**: 
 | `BE-LAB-105` | Isi dokumen hasil pasien, templat PDF, *Preview* | `MVP-17b` | **Selesai** | Harness 61/61; contoh PDF terlampir; *Preview* HTTP devYoga lulus 2026-12-02; tampilan diterima pemilik modul apa adanya 2026-12-03 — ke-13 butir pilihan tampilan laporan bagian 6 tetap seperti sekarang — [laporan](../task/report/backend/BE-LAB-105.md) |
 | `BE-LAB-106` | Terbit versi, arsip privat, gerbang, ringkasan, cetak dan unduh | `MVP-17b` | **Selesai** | Harness 68/68, kontrol negatif 2/2; UAT `MVP-17e` 2026-12-02 (6aw.6): terbit V1, arsip privat (`404` lewat jalur publik), cetak/unduh, `409` saat nonaktif — [laporan](../task/report/backend/BE-LAB-106.md) |
 | `BE-LAB-107` | Persetujuan kedua penyerahan hasil sensitif | `MVP-17c` | **Selesai** | Harness 40/40, kontrol negatif 2/2; uji devYoga 2026-12-03 (6aw.6, *Susulan*): Kalium `000028` ditandai sensitif sementara dan PK aktif → `SensitiveApprovalPending`, cetak/persiapan WhatsApp `409`; dr. Bima tanpa `Approve` `403`; Gilang (izin `Approve` sementara, bukan perilis) tolak tanpa alasan `422`, keputusan asing `422`, versi 9 `404`, tolak beralasan `201` → `SensitiveApprovalRejected`, setujui `201` → gerbang terbuka, setujui/tolak lagi `409` `AlreadyApproved`, cetak `200`, persiapan WhatsApp `200`; keadaan dipulihkan — [laporan](../task/report/backend/BE-LAB-107.md) |
+| `BE-LAB-108` | Skema pengesahan laporan PA, kode PA, PA dapat dirilis | `MVP-19a` | **Selesai** | Harness `AC392` + kontrol negatif penjaga eksplisit; migration diterapkan ke devYoga (riwayat 466); `422` per pemeriksaan PA terbukti lewat HTTP 2026-12-10 — [laporan](../task/report/backend/BE-LAB-108.md) |
+| `BE-LAB-109` | Validasi, rilis, *Kembalikan* laporan PA; penjaga; stempel rilis | `MVP-19a` | **Selesai** | Harness `AC393`..`397`, `VAL188`; kontrol negatif empat mata + stempel; UAT dua Sp.PA asli 2026-12-10 (6ay.6) — [laporan](../task/report/backend/BE-LAB-109.md) |
+| `BE-LAB-110` | Antrean berbutir laporan PA, Beranda, penyelesaian order PA | `MVP-19b` | **Selesai** | Harness `AC399` ×2 + kontrol negatif cito; antrean berbutir laporan dan penjaga penyelesaian order PA terbukti lewat HTTP 2026-12-10 — [laporan](../task/report/backend/BE-LAB-110.md) |
+| `BE-LAB-111` | Pembaca berkas rekam medis laporan PA | `MVP-19b` | **Selesai** | Harness `AC398` + kontrol negatif; uji rekam medis 19/19; linimasa devYoga memuat laporan rilis 2026-12-10 — [laporan](../task/report/backend/BE-LAB-111.md) |
+| `BE-LAB-112` | Penyerahan hasil PA kepada pasien | `MVP-19c` | **Selesai** | Harness `AC400` ×2, `AC401` (PdfPig); `T-S4E-08` lulus di devYoga 2026-12-10 — [laporan](../task/report/backend/BE-LAB-112.md) |
+| `BE-LAB-113` | Skema `S5`, enum, izin, seeder | `MVP-20a` | **Selesai — batas verifikasi** | Build + harness 7/7 (DDL PostgreSQL, seeder + kontrol negatif); migration dibuat 2026-12-10, **belum diterapkan** ke devYoga |
+| `BE-LAB-114` | Batas kritis PK: berlaku mulai, pengesahan nilai lama, keadaan persetujuan | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-113` |
+| `BE-LAB-115` | Aturan pengajuan bersama dan setelan batas waktu kritis | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-113` |
+| `BE-LAB-116` | Aturan kritis Mikrobiologi dan kondisi kritis PA berpengajuan | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-115` |
+| `BE-LAB-117` | Penilai penanda kritis, kondisi PA pada laporan, urutan antrean | `MVP-20c` | **Siap dikerjakan** | Sesudah `BE-LAB-114`, `116` |
+| `BE-LAB-118` | Kejadian kritis saat rilis, penentu penerima, penjaga penyelesaian | `MVP-20d` | **Siap dikerjakan** | Sesudah `BE-LAB-115`, `117` |
+| `BE-LAB-119` | `lab-critical-events`: daftar pantau, laporan baca ulang, catatan tambahan, WhatsApp | `MVP-20d` | **Siap dikerjakan** | Sesudah `BE-LAB-118` |
+| `BE-LAB-120` | Pekerja latar: kirim pemberitahuan, eskalasi, terapkan terjadwal | `MVP-20e` | **Siap dikerjakan** | Sesudah `BE-LAB-114`, `118` |
 
 ### 0.3 Pekerjaan backend tanpa nomor task
 
@@ -6509,3 +6522,304 @@ ada dan meneruskan ke penangan `CreatePatient` yang sama (35.4); pencarian `pati
 | `[AccessPermission("Patient","Create")]` pada jalur kiosk `POST /patients` | Mematahkan kiosk pasien baru; jalur `/admin` sudah ada |
 | Feature flag rilis jalan pintas | `F21-4` — urutan penggabungan |
 | Uji backend baru | Bukti backend lewat `T-S21-08` (akun nyata) dan `T-S21-09` (statis) |
+
+## 6ay. Gelombang `MVP-19` — `EPIC-LAB-24` Validasi dan rilis Patologi Anatomi (`S4e`), 2026-12-10
+
+Dasar: decisions rev 154 (`LAB-DEC-318`..`325`, BR-160); `02-backend-architecture.md` bagian 36 (`approved`); kontrak
+`LAB-API-v1` `r52` 47, `LAB-VAL-v1` `r24` 26, `LAB-STATE-v1` `r14` 16, `LAB-PERM-v1` rev 21 bagian 23, `LAB-INT-v1` `r8`
+bagian 12 — seluruhnya `approved` 2026-12-10. Migration diizinkan dibuat dan diterapkan ke devYoga (persetujuan yang sama).
+
+```mermaid
+flowchart LR
+  B108[BE-LAB-108 skema + kode PA] --> B109[BE-LAB-109 validasi/rilis/kembalikan]
+  B109 --> B110[BE-LAB-110 antrean, Beranda, penyelesaian]
+  B109 --> B111[BE-LAB-111 rekam medis PA]
+  B109 --> B112[BE-LAB-112 penyerahan hasil PA]
+  B110 --> F[FE-LAB-65..67]
+  B112 --> F
+```
+
+### 6ay.1 `BE-LAB-108` — Skema pengesahan laporan PA, kode kewenangan PA, dan PA sebagai disiplin yang dapat dirilis
+
+| Butir | Isi |
+|---|---|
+| **Status** | ✅ **`SELESAI`** 2026-12-10 — [`BE-LAB-108.md`](../task/report/backend/BE-LAB-108.md). Build lulus; harness `AC392`; kontrol negatif: penjaga PA eksplisit dicabut → `AC392` gagal; migration diterapkan ke devYoga sesudah uji kering `ROLLBACK` (riwayat 465 → 466); HTTP: validasi/rilis per pemeriksaan PA `422`, kredensial `LAB-VAL-PA`/`LAB-REL-PA` tercap pada laporan (6ay.6) |
+| **Gelombang** | `MVP-19a` |
+| **Outcome** | `LabPathologyReport` memuat fakta validasi dan rilis beserta token `Version`; `LabClinicalPrivilegeCodes.For()` memetakan PA; `LabReleasableDisciplines` memuat PA; endpoint per pemeriksaan tetap menolak PA dengan bunyi `VAL-126` `r24` |
+| **Requirement/decision** | `FR-24.7`; `LAB-DEC-318`, `322`; 36.6, 36.10 butir 6 |
+| **Kontrak** | `r52` 47.5; `LAB-VAL-v1` `r24` 26.2 (`VAL-126`, `VAL-145`) |
+| **Cakupan** | Model + konfigurasi (36.6); migration `AddLabPathologyReportSignOff`; dua konstanta kode; `LabReleasableDisciplines`; penjaga PA eksplisit di `LabResultValidationService`; pesan `VAL-145` |
+| **Dependency** | — |
+| **Acceptance criteria** | `AC-392` |
+| **Verifikasi** | Build; harness: validasi per pemeriksaan PA → `422` bunyi baru; migration diterapkan ke devYoga (uji kering `ROLLBACK` lebih dulu) |
+| **Risiko** | **Sedang.** Menambah PA ke `LabReleasableDisciplines` **membuka** endpoint per pemeriksaan bila penjaga eksplisit terlupa — wajib kontrol negatif |
+| **DoD** | Laporan `task/report/backend/BE-LAB-108.md` |
+
+### 6ay.2 `BE-LAB-109` — Validasi, rilis, dan *Kembalikan* laporan PA; penjaga simpan dan buka kembali; stempel rilis
+
+| Butir | Isi |
+|---|---|
+| **Status** | ✅ **`SELESAI`** 2026-12-10 — [`BE-LAB-109.md`](../task/report/backend/BE-LAB-109.md). Harness `AC393`..`397`, `VAL188`; kontrol negatif empat mata dan stempel tertangkap. UAT HTTP dua akun Sp.PA asli lulus (6ay.6): penulis memvalidasi `200`, penulis merilis `422`, analis `403`, *Kembalikan* → Draft, perilis kedua `200` |
+| **Gelombang** | `MVP-19a` |
+| **Outcome** | Tiga endpoint `r52` 47.2 berperilaku BR-160 butir 2–6; respons laporan membawa ruas 47.3 |
+| **Requirement/decision** | `FR-24.1`..`24.4`; `LAB-DEC-174`, `319`, `320`, `324`; 36.5, 36.10 butir 1, 3, 4, 5, 8 |
+| **Kontrak** | `r52` 47.2–47.3; `VAL-181`..`VAL-188`; `LAB-STATE-v1` `r14` 16; `LAB-PERM-v1` rev 21 |
+| **Cakupan** | `LabPathologyReportSignOffService`; tiga action controller; penjaga `VAL-181`/`182` di `LabPathologyReportService`; stempel pemeriksaan terhitung + riwayat; pendaftaran `PathologyAnatomyResult` (`INT-08` `r8`); `VAL-188` pada jalur yang menambah pemeriksaan |
+| **Dependency** | `BE-LAB-108` |
+| **Acceptance criteria** | `AC-393`..`AC-397` |
+| **Verifikasi** | Harness seluruh urutan 36.5; kontrol negatif: mutasi empat mata (perilis = penulis lolos) dan mutasi stempel (pemeriksaan tidak distempel) wajib tertangkap |
+| **Risiko** | **Tinggi** — empat mata dan atomisitas rilis |
+| **DoD** | Laporan `task/report/backend/BE-LAB-109.md` |
+
+### 6ay.3 `BE-LAB-110` — Antrean validasi berbutir laporan PA, kartu Beranda, dan penjaga penyelesaian order PA
+
+| Butir | Isi |
+|---|---|
+| **Status** | ✅ **`SELESAI`** 2026-12-10 — [`BE-LAB-110.md`](../task/report/backend/BE-LAB-110.md). Harness `AC399` ×2; kontrol negatif cito laporan tertangkap; HTTP: antrean memuat satu baris per laporan PA dan berpindah tahap, *complete* sebelum rilis `409` lalu `200` sesudah rilis (6ay.6). Kartu Beranda tidak diamati terpisah — sumbernya sama dengan antrean (harness `AC399` *beranda sama*) |
+| **Gelombang** | `MVP-19b` |
+| **Outcome** | Antrean memuat satu butir per laporan PA pada tahap yang benar; kartu Beranda = `totalData` tahap *Menunggu Validasi*; rincian `VAL-146` baris PA membaca *Tervalidasi* |
+| **Requirement/decision** | `FR-24.5`; `LAB-DEC-322`; 36.10 butir 2 |
+| **Kontrak** | `r52` 47.4, 47.5 |
+| **Dependency** | `BE-LAB-109` |
+| **Acceptance criteria** | `AC-399` |
+| **Verifikasi** | Harness: antrean campuran, urutan cito lalu menunggu terlama, penyaring `AnatomicalPathology`, `examinationId` kosong + `pathologyReportId` terisi |
+| **DoD** | Laporan `task/report/backend/BE-LAB-110.md` |
+
+### 6ay.4 `BE-LAB-111` — Pembaca berkas rekam medis untuk laporan PA terrilis
+
+| Butir | Isi |
+|---|---|
+| **Status** | ✅ **`SELESAI`** 2026-12-10 — [`BE-LAB-111.md`](../task/report/backend/BE-LAB-111.md). Harness `AC398`; kontrol negatif `Kinds` tanpa PA tertangkap; uji rekam medis 19/19 sesudah dua asersi `RM-DEC-058` disesuaikan; linimasa rekam medis devYoga memuat laporan PA rilis (6ay.6) |
+| **Gelombang** | `MVP-19b` |
+| **Outcome** | `LabMedicalRecordDocumentSource` mengaku `PathologyAnatomyResult`; daftar dan rincian dari laporan terrilis (36.10 butir 9) |
+| **Requirement/decision** | `FR-24.6`; `LAB-DEC-321`; `LAB-COORD-025` |
+| **Kontrak** | `LAB-INT-v1` `r8` bagian 12 |
+| **Dependency** | `BE-LAB-109` |
+| **Acceptance criteria** | `AC-398` |
+| **DoD** | Laporan `task/report/backend/BE-LAB-111.md` |
+
+### 6ay.5 `BE-LAB-112` — Penyerahan hasil PA kepada pasien: disiplin, isi dokumen, templat PDF
+
+| Butir | Isi |
+|---|---|
+| **Status** | ✅ **`SELESAI`** 2026-12-10 — [`BE-LAB-112.md`](../task/report/backend/BE-LAB-112.md). Harness `AC400` ×2, `AC401` (PDF dibaca PdfPig, tanpa tingkat temuan); `T-S4E-08` lulus di devYoga — versi V1 terbit, aktivasi oleh Kepala Instalasi, *Print* `200` (6ay.6) |
+| **Gelombang** | `MVP-19c` |
+| **Outcome** | Setelan memuat PA (bawaan nonaktif); ringkasan, *Preview*, cetak/unduh, WhatsApp melayani order PA; PDF PA sesuai 36.10 butir 7 — tingkat temuan **tidak** dicetak (`LAB-DEC-325`) |
+| **Requirement/decision** | `FR-24.8`; `LAB-DEC-323`, `325` |
+| **Kontrak** | `r52` 47.5; `VAL-178`, `VAL-180` `r24` 26.2 |
+| **Dependency** | `BE-LAB-109` |
+| **Acceptance criteria** | `AC-400`, `AC-401` |
+| **Verifikasi** | Harness: aktivasi PA, terbit versi 1 order PA, PDF memuat isian urut formulir tanpa tingkat temuan (PdfPig) |
+| **DoD** | Laporan `task/report/backend/BE-LAB-112.md` |
+
+### 6ay.6 Langkah rilis `MVP-19e` — bukan task bernomor
+
+1. Role Access: `LabExaminationResult : Validate/Release/Return` hanya bagi jabatan Sp.PA (`LAB-REQ-028`); nol analis.
+2. Kode `LAB-VAL-PA`/`LAB-REL-PA` di katalog HR produksi (`LAB-REQ-027`); dua Sp.PA berbeda memegang kode validasi PA.
+3. Tanda tangan `DR-LAB-003` atas `LAB-DEC-174` (`LAB-SIGN-002`).
+4. Pengangkatan `RM-DEC-058` dicatat pada blueprint `rekam-medis` (`LAB-COORD-025`).
+5. Aktivasi penyerahan PA oleh Kepala Instalasi bila dikehendaki.
+6. UAT `T-S4E-01`..`09` dengan dua akun Sp.PA.
+
+**Diperbarui 2026-12-10 — langkah 1 dan 2 dipasang di devYoga (bukan produksi), atas instruksi Yoga Aji Pratama.** Jabatan baru *Penunjang Medis / Dokter Spesialis Patologi Anatomi* (`POS-RSMMC-00004`) dengan 10 hak: `LabExaminationResult : Validate/Release/Return`, `LabExamination : Read/Update`, `LabOrder`, `LabSpecimen`, `LabMonitoring`, `LabWorklist`, `LabResultCorrectionReason : Read`; nol analis. dr. Citra Maharani, Sp.PA dipindah dari *Dokter Penanggung Jawab Laboratorium* ke jabatan ini (penempatan lama dinonaktifkan, proyeksi hak lama tertutup). Akun uji kedua dr. Rina Kusuma, Sp.PA (`DOC-RSMMC-00021`) dibuat di jabatan yang sama. Kode `LAB-VAL-PA`/`LAB-REL-PA` disisipkan lewat SQL (katalog + kredensial kedua dokter, uji kering `ROLLBACK` lebih dulu) — data uji; katalog HR produksi tetap menunggu `LAB-REQ-027`, penetapan jabatan produksi menunggu `LAB-REQ-028`. Verifikasi akun dr. Rina: 10 izin, laporan PA/antrean/daftar pasien PA `200`, Role Access `403`. Langkah 3–6 belum.
+
+**Diperbarui 2026-12-10 — langkah 6 (UAT) dijalankan di devYoga pada `LAB-RSMMC-000009`** dengan akun asli, login lewat layar (peramban Playwright, geolokasi dalam geofence), sandi tidak dicatat:
+
+| Kasus | Langkah | Hasil |
+|---|---|---|
+| Persiapan | dr. Citra *Buka Kembali* (beralasan) lalu *Selesaikan* — penulis berpindah dari Vina ke dr. Citra | `reopen` `200`, `finalize` `200`; panel *Ditulis oleh* dr. Citra |
+| `T-S4E-01` | dr. Citra memvalidasi laporan tulisannya sendiri | `validate` `200`; *Tervalidasi*, baris *Divalidasi oleh* memuat jabatan Sp.PA; *Rilis* tampil nonaktif beralasan |
+| `T-S4E-02` | dr. Citra memanggil `release` langsung lewat API | **`422`** "Laporan ini Anda tulis atau validasi sendiri; rilis harus oleh Sp.PA lain." |
+| `T-S4E-05` | Gilang (analis) memanggil `validate` dan `release` lewat API | **`403`** keduanya (lapis jabatan) |
+| `T-S4E-04` | dr. Rina *Kembalikan ke penulis*, alasan `SAMPEL-TERTUKAR` + catatan | `return` `200`; laporan Draft; riwayat `LabTransitionHistory` tetap memuat baris `PathologyReport.Validate` sebelumnya beserta pelaku |
+| — | dr. Citra *Selesaikan* + *Validasi* ulang | `200` / `200` |
+| `T-S4E-03` | dr. Rina *Rilis* | `release` `200`; panel memuat tiga pelaku; seluruh tombol pengesahan hilang; `LabPathologyReport` dan satu `LabExamination` tercap `Released*` (pelaku dr. Rina, jabatan Sp.PA, `ReleasedByPrivilegeId` terisi); **satu** baris `MrcClinicalDocumentIntegrity` (jenis 44, *Ditandatangani*) untuk laporan ini |
+| `T-S4E-09` | Superadmin membaca linimasa rekam medis pasien | `200`; entri *Hasil Patologi Anatomi — Histopatologi Biopsi Besar* (`LAB-RSMMC-000009`) tampil; `unavailableKinds` kosong |
+| `T-S4E-07` | Laporan operasional Desember 2026, disiplin PA | Jumlah pemeriksaan PA **1** ✅. Waktu tunggu `releasedCount` 0 — **sesuai rancangan**: selang dihitung dari `ChargeEligibleAt`, dan wadah order uji belum pernah dinyatakan layak (`ChargeEligibleAt` kosong) |
+| `T-S4E-06` | Gilang `PUT …/complete` | **`409`** "Pesanan berstatus Requested tidak dapat dipindahkan ke Completed." — order uji belum *InProcess*; penjaga penyelesaian PA belum teruji lewat HTTP (`BE-LAB-110` tetap batas verifikasi) |
+| `T-S4E-08` | Aktivasi penyerahan PA + PDF | Tidak dijalankan (langkah 5 belum; `BE-LAB-112` tetap batas verifikasi) |
+
+Jejak audit berkas log memuat ketujuh peristiwa berurutan (Reopen, Finalize, Validate, Return beralasan, Finalize, Validate, Release "1 pemeriksaan distempel"). **Catatan untuk pemilik modul (bukan task baru):** rilis PA diterima pada order berstatus *Requested* yang wadahnya belum pernah dinyatakan layak — layanan rilis hanya menolak order *Cancelled*, sesuai kontrak `r52`. Hasilnya, laporan resmi terbit tanpa jejak waktu tunggu. Langkah 3–5 belum.
+
+**Diperbarui 2026-12-10 — `T-S4E-06` dan `T-S4E-08` pada order PA baru.** UAT lanjutan di devYoga 2026-12-10 pada order PA baru `LAB-RSMMC-000033` (kunjungan berpenjamin asuransi `ENC-RSMMC-00168`) dengan akun asli dr. Rina (penulis + pemvalidasi), dr. Citra (perilis), Gilang (analis), dan dr. Bima (Kepala Instalasi). Order dibuat superadmin lewat `POST lab-orders/by-examinations` (Histopatologi Biopsi Besar); wadah *Biopsi* direncanakan, diambil, dan diterima superadmin, dinyatakan layak Gilang (pengambil sampel ditolak `403` — empat mata wadah), dikonfirmasi Gilang dengan dokter pemeriksa dr. Citra, lalu *start-process*. Order pertama `LAB-RSMMC-000032` di kunjungan tunai `ENC-RSMMC-00174` tertahan *Accepted* oleh aturan lunas sebelum diproses (`VAL-152`) dan dibiarkan tanpa transaksi kasir. Backend lokal dijalankan dengan `LabPatientResult__VerificationBaseUrl` uji lewat variabel lingkungan (tidak ditulis ke berkas), sama dengan `MVP-17e`.
+
+| Kasus | Langkah | Hasil |
+|---|---|---|
+| `T-S4E-06` (penjaga) | Gilang `complete` sebelum laporan dirilis | **`409`** `LAB_ORDER_COMPLETION_BLOCKED` — rincian: *Histopatologi Biopsi Besar* belum dirilis |
+| `AC392` | dr. Citra `lab-examinations/{id}/result/validate` dan `/release` atas pemeriksaan PA | **`422`** "Hasil Patologi Anatomi divalidasi dan dirilis lewat laporan Patologi Anatomi." |
+| `AC399` | Antrean `validation-queue` saat Final, sesudah validasi, sesudah rilis | Satu baris berbutir laporan (`pathologyReportId` terisi, `examinationId` kosong) di *AwaitingValidation* → pindah ke *AwaitingRelease* → keluar sesudah rilis |
+| Empat mata (arah dibalik) | dr. Rina menulis + memvalidasi lalu mencoba merilis; dr. Citra merilis | **`422`** lalu **`200`** |
+| `T-S4E-06` | Gilang `complete` sesudah rilis | **`200`**; versi V1 `26.0003-V1` terbit otomatis |
+| `T-S4E-08` (sebelum aktivasi) | Gerbang ringkasan; *Preview*; *Print* | Gerbang `DeliveryNotActivated` ("belum diaktifkan untuk Patologi Anatomi"); *Preview* `200` PDF; *Print* **`409`** |
+| `T-S4E-08` (aktivasi) | Gilang mencoba mengaktifkan; dr. Bima mengaktifkan PA | **`403`** / **`200`** (alasan: aktivasi uji, bukan aktivasi nyata `LAB-OPEN-057`) |
+| `T-S4E-08` | Gilang *Preview* dan *Print* V1 | `200` / `200`. PDF *Print* (dibaca PdfPig): *HASIL PEMERIKSAAN PATOLOGI ANATOMI*, ketiga isian laporan, "Validasi oleh: dr. Rina Kusuma, Sp.PA", "Otorisasi oleh: dr. Citra Maharani, Sp.PA", nomor dokumen `26.0003-V1`, kalimat kode QR, tanpa tanda air, tanpa tingkat temuan, terenkripsi |
+| Pemulihan | dr. Bima menonaktifkan PA kembali; Gilang *Print* | `200`; *Print* kembali **`409`** — penyerahan PA nonaktif seperti sebelum uji |
+
+*Tanggal Terima* pada PDF bernilai "-" karena data uji tidak mengisi waktu penerimaan fisik (`PhysicallyReceivedAt`, `LAB-DEC-118`) — bukan cacat. Langkah 3–4 dan aktivasi nyata (`LAB-OPEN-057`) belum.
+
+**Susulan 2026-12-10, tanpa kenaikan revision — uji layar `FE-LAB-66`/`67`** (peramban Playwright, login di layar): dr. Rina menulis dan menyelesaikan laporan PA `LAB-RSMMC-000032` agar ada butir di antrean (laporan dibiarkan *Menunggu Validasi*; order tetap *Accepted* belum lunas). Antrean Validasi dr. Citra memuat butir itu, penyaring *Patologi Anatomi* mengirim `discipline=AnatomicalPathology`, *Buka Hasil* membuka laporan PA order yang benar. Pada `LAB-RSMMC-000033` (Gilang) panel *Dokumen Hasil untuk Pasien* memuat V1 `26.0003-V1`, alasan gerbang dari server, tanpa *Tingkat temuan* dan tanpa *belum tersedia*; PA nonaktif → *Unduh*/*Print* nonaktif bertitle alasan, *Preview* `200`; dr. Bima mengaktifkan PA sementara → *Preview*, *Print* (`purpose=print`), *Unduh* (`26.0003-V1.pdf`) `200`; dr. Bima menonaktifkan kembali (aktivasi PA kini 4 baris jejak, keadaan akhir nonaktif). Rincian: `frontend-roadmap.md` rev 106, laporan `FE-LAB-66`/`67` bagian 4.
+
+
+## 6az. Gelombang `MVP-20` — `EPIC-LAB-25` Nilai kritis dan pelaporannya (`S5`), 2026-12-10
+
+Dasar: decisions rev 156 (`LAB-DEC-326`..`338`, BR-161 + amandemen putaran 42, `AC-402`..`416`);
+`02-backend-architecture.md` bagian 37 (`approved`); kontrak `LAB-API-v1` `r53` 48, `LAB-VAL-v1` `r25` 27,
+`LAB-STATE-v1` `r15` 17, `LAB-PERM-v1` rev 22 bagian 24, `LAB-INT-v1` `r9` bagian 13 — seluruhnya **`approved`
+2026-12-10** (*"setujui semua, lanjut plan-module-delivery"*). Source: BE `b1bc9449` + working tree `S4e`.
+
+**Migration belum diizinkan.** Persetujuan kontrak tidak mencakup pembuatan maupun penerapan
+`AddLabCriticalEventReporting`; `BE-LAB-113` meminta keduanya kepada pemilik modul **sebagai dua konfirmasi terpisah** saat
+eksekusi (aturan repository). Task sesudahnya bergantung pada skema itu. QBE preflight dan kesesuaian engineering
+diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen engineering canonical — tidak diulang di sini.
+
+```mermaid
+flowchart LR
+  B113[BE-LAB-113 skema + izin] --> B114[BE-LAB-114 batas kritis PK]
+  B113 --> B115[BE-LAB-115 setelan batas waktu]
+  B115 --> B116[BE-LAB-116 aturan MB + kondisi PA]
+  B114 --> B117[BE-LAB-117 penilai penanda + antrean]
+  B116 --> B117
+  B115 --> B118[BE-LAB-118 kejadian saat rilis + penjaga order]
+  B117 --> B118
+  B118 --> B119[BE-LAB-119 lab-critical-events]
+  B118 --> B120[BE-LAB-120 pekerja latar]
+  B114 --> B120
+  B119 --> F[FE-LAB-68..74]
+```
+
+### 6az.1 `BE-LAB-113` — Skema `S5`, enum, izin, dan seeder
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Selesai — batas verifikasi** (2026-12-10) — izin membuat migration diberikan (*"ya, kerjakan BE-LAB-113 dan buat migration-nya"*); `20261210074632_AddLabCriticalEventReporting` dibuat, **belum diterapkan**. Laporan: [`task/report/backend/BE-LAB-113.md`](../task/report/backend/BE-LAB-113.md) |
+| **Gelombang** | `MVP-20a` |
+| **Outcome** | Sebelas tabel baru dan delapan belas kolom (37.6) berdiri lewat satu migration `AddLabCriticalEventReporting`, lengkap dengan pengisian data lama; enum 37.4; `DbSet`; tiga resource izin dan `LabCriticalEventPermissionSeeder` |
+| **Requirement/decision** | `FR-25.14`; `LAB-DEC-327`, `332`, `334`; 37.10 butir 1, 2, 3 |
+| **Kontrak** | `erd/data-dictionary.md` 26; `LAB-PERM-v1` rev 22 bagian 24 |
+| **Kemampuan dipakai ulang** | Pola seeder `LabPatientResultPermissionSeeder`; enum `LabBoundChangeStatus` |
+| **Cakupan** | 11 model + configuration (index unik tersaring, CHECK satu sumber, CHECK baca ulang, CHECK jenis penerima); kolom `LabExamination`, `LabValueBoundChangeRequest`, `LabValueBoundHistory`, `LabMicrobiologyCriticalRule`; `Up` berisi pengisian `EffectiveAt` riwayat disetujui dan konversi aturan MB lama menjadi pengajuan (pengusul = pembuat, nonaktif → `Withdrawn`); seeder sesudah `AccessMenuSeeder` |
+| **Dependency** | Izin migration |
+| **Acceptance criteria** | Bagian skema `AC-404`, `AC-409` (index unik), `AC-412` (data lama *belum disetujui*) |
+| **Verifikasi** | Build (`-p:RunAnalyzers=False`); harness `EnsureCreated` (cabut `btrim` bila perlu) + `TegakkanKunciUnikAsync` untuk tiga index unik tersaring; uji kering migration dengan `ROLLBACK` sebelum diterapkan; `migrations list` sesudahnya; seeder: jabatan pemegang sumber menerima aksi baru, idempoten pada start kedua |
+| **Risiko** | **Sedang** — pengisian data aturan MB lama mengubah perilaku penanda MB yang ada; kontrol negatif: tanpa konversi, aturan lama masih menandai |
+| **DoD** | Laporan `task/report/backend/BE-LAB-113.md`; riwayat migration devYoga dicatat |
+
+### 6az.2 `BE-LAB-114` — Batas kritis PK: tanpa isian saat buat, berlaku mulai, pengesahan nilai lama, keadaan persetujuan
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-113` |
+| **Gelombang** | `MVP-20b` |
+| **Outcome** | `POST /lab-value-bounds` menolak batas kritis (`VAL-189`); pengajuan membawa `effectiveFrom` (`VAL-190`); pengajuan bernilai sama diterima bila nilainya *belum disetujui*; persetujuan menulis riwayat ber-`EffectiveAt` dan menerapkan seketika atau menjadwalkan; rincian membawa `criticalApprovalState`; `GET /lab-value-bounds/critical-approval-backlog` |
+| **Requirement/decision** | `FR-25.11`; `LAB-DEC-334`, `335`; 37.10 butir 3 |
+| **Kontrak** | `r53` 48.6; `VAL-189`, `VAL-190`; `VAL-31`..`35` `r25` 27.2 |
+| **Kemampuan dipakai ulang** | `LabCriticalBoundApprovalService`, `LabValueBoundService`, controller yang ada |
+| **Dependency** | `BE-LAB-113` |
+| **Acceptance criteria** | `AC-412`, `AC-413` (bagian pengajuan) |
+| **Verifikasi** | Harness: buat dengan batas kritis `422`; pengesahan nilai sama menulis riwayat; berlaku mulai lampau `422`; ke depan → `Scheduled`, kolom batas belum berubah; pengusul menyetujui sendiri `403`. Kontrol negatif: mutasi yang menerapkan nilai terjadwal seketika wajib tertangkap |
+| **Risiko** | Sedang — mengubah endpoint yang sudah dipakai layar batas nilai (`FE-LAB-72` menyusul) |
+| **DoD** | Laporan `BE-LAB-114.md` |
+
+### 6az.3 `BE-LAB-115` — Aturan pengajuan bersama dan setelan batas waktu pelaporan kritis
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-113` |
+| **Gelombang** | `MVP-20b` |
+| **Outcome** | `LabSafetyProposalRules` (pengusul ≠ penyetuju, berlaku mulai, waktu efektif); `LabCriticalSlaService` + `LabCriticalSlaController` (delapan endpoint `r53` 48.3); `GetInForceAsync(discipline, at)` untuk opener |
+| **Requirement/decision** | `FR-25.12`; `LAB-DEC-327`, `329`, `335`; 37.10 butir 1, 10 |
+| **Kontrak** | `r53` 48.3; `VAL-190`, `VAL-198`, `VAL-199`; `LAB-STATE-v1` `r15` 17.4 |
+| **Dependency** | `BE-LAB-113` |
+| **Acceptance criteria** | `AC-410`, `AC-413` (setelan) |
+| **Verifikasi** | Harness: ajukan → `Submitted`; pengajuan kedua satu disiplin `409`; tingkat tidak berurutan/menit 0/tanpa penerima `422`; setujui ke depan → versi lama berlaku sampai waktu efektif lalu `EffectiveUntil`; pensiun → disiplin tanpa setelan. `filters/metadata` dan `summary` tepat sesudah konstruktor; tanpa `<summary>` XML action |
+| **DoD** | Laporan `BE-LAB-115.md` |
+
+### 6az.4 `BE-LAB-116` — Aturan kritis Mikrobiologi dan kondisi kritis PA sebagai pengajuan berversi
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-115` (memakai `LabSafetyProposalRules`) |
+| **Gelombang** | `MVP-20b` |
+| **Outcome** | Tulis aturan MB menjadi pengajuan `Add`/`Replace`/`Retire` + approve/reject/withdraw; `IsCritical(…, at)` dan `IsIsolateCritical(organism, at)` hanya membaca baris disetujui yang berlaku; `LabPathologyCriticalConditionService` + controller (48.5) termasuk `GET /options` |
+| **Requirement/decision** | `FR-25.13`, `FR-25.2` (data induk); `LAB-DEC-103`, `327`, `336` |
+| **Kontrak** | `r53` 48.4, 48.5; `VAL-106` (cakupan baru), `VAL-199`, `VAL-200` |
+| **Dependency** | `BE-LAB-115` |
+| **Acceptance criteria** | `AC-410`, `AC-414` (penilaian aturan) |
+| **Verifikasi** | Harness: aturan berlaku pada *t* (sebelum/sesudah waktu efektif, sesudah pensiun); kombinasi ganda `409`; kode kondisi ganda `409`; `DELETE` mengembalikan pengajuan, bukan menghapus |
+| **Risiko** | Sedang — mengubah arti `POST`/`PUT`/`DELETE` yang ada (nol konsumen layar, `CAP-P41-07`) |
+| **DoD** | Laporan `BE-LAB-116.md` |
+
+### 6az.5 `BE-LAB-117` — Penilai penanda kritis, kondisi PA pada laporan, dan urutan antrean
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-114` dan `BE-LAB-116` |
+| **Gelombang** | `MVP-20c` |
+| **Outcome** | `LabCriticalFlagEvaluator` dipanggil saat simpan PK dan MB; `LoadCriticalBoundsAtAsync`; penanda dibekukan sesudah rilis; respons hasil membawa ruas penanda; MB per isolat dan per baris dinilai pada `CriticalEvaluatedAt`; laporan PA `criticalConditionIds` + `VAL-201`; antrean `isCritical` dan urutan kritis → cito → menunggu |
+| **Requirement/decision** | `FR-25.1`..`25.3`; `LAB-DEC-331`, `334`, `335`, `336`; 37.10 butir 4, 6 |
+| **Kontrak** | `r53` 48.7; `VAL-201`; `LAB-STATE-v1` `r15` 17.1 |
+| **Kemampuan dipakai ulang** | Mesin batas saat simpan (`LoadNormalRangesAtResultAsync`, `CAP-P41-02`); `LabWorklistService` |
+| **Dependency** | `BE-LAB-114`, `BE-LAB-116` |
+| **Acceptance criteria** | `AC-403`, `AC-412` (hasil), `AC-413` (hasil sebelum/sesudah berlaku), `AC-414` |
+| **Verifikasi** | Harness (awas desimal-teks SQLite): angka di luar batas disetujui → kritis; batas *belum disetujui* → tidak; pilihan kritis; isolat *hanya kuman* tanpa kepekaan → kritis; aturan berantibiotik tanpa baris cocok → tidak; penanda tidak berubah sesudah rilis walau batas berubah. Kontrol negatif: penilai yang mengabaikan `ApprovedByUserId` wajib tertangkap |
+| **Risiko** | **Tinggi** — keselamatan pasien; salah tanda = hasil kritis tak dikabarkan |
+| **DoD** | Laporan `BE-LAB-117.md` |
+
+### 6az.6 `BE-LAB-118` — Kejadian kritis saat rilis, penentu penerima, dan penjaga penyelesaian order
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-115` dan `BE-LAB-117` |
+| **Gelombang** | `MVP-20d` |
+| **Outcome** | `LabCriticalEventOpener` di `LabResultValidationService` dan `LabPathologyReportSignOffService`, satu transaksi dengan rilis; salinan tingkat dari setelan berlaku saat rilis; `LabCriticalRecipientResolver` (`LAB-DEC-338`; `INT-13` + `LAB-OPEN-060` 37.10 butir 7) menulis percobaan *Pending*/*NoAccount*; `ReadCompletionBlockersAsync` + `CriticalEventUnreported` (`VAL-202`); ringkas kejadian pada order dan hasil |
+| **Requirement/decision** | `FR-25.4`, `FR-25.10`; `LAB-DEC-330`, `338`; BR-161 butir 2, 7, 10 |
+| **Kontrak** | `r53` 48.7; `VAL-202`, `VAL-204`; `LAB-INT-v1` `r9` 13.2; `LAB-STATE-v1` `r15` 17.2 |
+| **Kemampuan dipakai ulang** | Kedua titik rilis (`CAP-P41-11`); `InpAdmissionSourceReader` (pola); `WorkforceProfileId` dokter → akun |
+| **Dependency** | `BE-LAB-115`, `BE-LAB-117` |
+| **Acceptance criteria** | `AC-402`, `AC-404`, `AC-416`; bagian pencatatan `AC-405` |
+| **Verifikasi** | Harness: rilis kritis → satu kejadian; rilis ulang/panggilan ganda → tetap satu; non-kritis → nol; tanpa setelan → nol tingkat; urutan dokter pemesan (instruksi → penginput dokter → kunjungan → perujuk); rujukan luar → `NoAccount`; DPJP aktif episode rawat inap; complete `409` lalu `200` sesudah laporan. Kontrol negatif: mutasi penjaga order dan mutasi opener di luar transaksi |
+| **Risiko** | **Tinggi** — atomisitas rilis (`INV-89`) |
+| **DoD** | Laporan `BE-LAB-118.md` |
+
+### 6az.7 `BE-LAB-119` — `lab-critical-events`: daftar pantau, rincian, laporan baca ulang, catatan tambahan, WhatsApp manual
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-118` |
+| **Gelombang** | `MVP-20d` |
+| **Outcome** | `LabCriticalEventService` + `LabCriticalEventController` sepuluh endpoint `r53` 48.2; laporan berkelompok sepesanan (37.10 butir 5); teks WhatsApp 37.10 butir 9; `isRead`/`readAt` dari `HrdNotification` |
+| **Requirement/decision** | `FR-25.7`..`25.9`; `LAB-DEC-177`, `332`, `333`, `137`, `328` |
+| **Kontrak** | `r53` 48.2; `VAL-191`..`VAL-197`, `VAL-203`, `VAL-204`; `LAB-PERM-v1` rev 22 |
+| **Kemampuan dipakai ulang** | `LabConfirmingDoctorResolver` (pilihan penerima, nomor WhatsApp); pola WhatsApp `S17-1`; pola daftar pantau cito |
+| **Dependency** | `BE-LAB-118` |
+| **Acceptance criteria** | `AC-405` (WhatsApp), `AC-407`, `AC-408`, `AC-409`, `AC-411` |
+| **Verifikasi** | Harness seluruh urutan 37.5 laporan baca ulang; pelapor di body diabaikan; laporan kedua `409`; catatan tambahan sebelum tuntas `409`; kelompok lintas pesanan `422`; teks WhatsApp tanpa nama pasien/pemeriksaan/nilai; daftar pantau tanpa nilai. Kontrol negatif: mutasi yang menerima `readBackConfirmed=false` |
+| **DoD** | Laporan `BE-LAB-119.md` |
+
+### 6az.8 `BE-LAB-120` — Pekerja latar: kirim pemberitahuan, eskalasi, terapkan batas terjadwal
+
+| Butir | Isi |
+|---|---|
+| **Status** | **Siap dikerjakan** sesudah `BE-LAB-114` dan `BE-LAB-118` |
+| **Gelombang** | `MVP-20e` |
+| **Outcome** | `LabCriticalEventWorker` (1 menit, `runBackgroundJobs`) + `LabCriticalNotificationDispatcher`: kirim berkelompok lewat `IHrdNotificationService` (`INT-12`), kirim ulang 1/2/4/8 menit lalu `GaveUp`; eskalasi satu per tingkat, berhenti saat tuntas; terapkan batas kritis terjadwal (`AppliedAt`) |
+| **Requirement/decision** | `FR-25.5`, `FR-25.6`; `LAB-DEC-328`, `329`, `337`; 37.10 butir 8, 9, 11, 12 |
+| **Kontrak** | `LAB-INT-v1` `r9` 13.1; `LAB-STATE-v1` `r15` 17.2–17.3 |
+| **Kemampuan dipakai ulang** | Pola `CliTransfusionReactionNoticeWorker`; `IHrdNotificationService` (bukan gerbang bawaan) |
+| **Dependency** | `BE-LAB-114`, `BE-LAB-118` |
+| **Acceptance criteria** | `AC-405`, `AC-406`, `AC-407`, `AC-415`, `AC-413` (terapkan terjadwal) |
+| **Verifikasi** | Harness jam tiruan + `IHrdNotificationService` tiruan gagal dua kali: *Failed* → *Sent*; lima gagal → *GaveUp*; dua putaran tidak menggandakan eskalasi; laporan tercatat → nol eskalasi; `DedupKey` sama pada panggilan ulang. HTTP devYoga dengan pekerja hidup. Kontrol negatif: eskalasi tanpa cek tuntas wajib tertangkap |
+| **Risiko** | **Tinggi** — pemberitahuan senyap; `IHrdNotificationService` menyimpan sendiri (jangan dipanggil di dalam transaksi Lab) |
+| **DoD** | Laporan `BE-LAB-120.md` |
+
+### 6az.9 Langkah rilis `MVP-20g` — bukan task bernomor
+
+1. Izin pembuatan dan penerapan migration `AddLabCriticalEventReporting` (pemilik modul, dua konfirmasi).
+2. Role Access: `LabCriticalBound : Approve` (dan `Read`) kepada Kepala Instalasi atau delegasinya; periksa hasil seeder.
+3. Isi klinis lewat layar `MVP-20f` dengan persetujuan: aturan MB (`LAB-OPEN-041`, `DR-LAB-002`), kondisi PA
+   (`LAB-OPEN-046`, `DR-LAB-003`), setelan batas waktu dan penerima per disiplin (`LAB-OPEN-047`, Kepala Instalasi).
+4. Pengesahan batas kritis PK lama lewat daftar *belum disetujui*; sampai itu buku manual `LAB-DEC-316`.
+5. Tanda tangan `LAB-SIGN-002` (termasuk `LAB-DEC-336` oleh `DR-LAB-002`).
+6. `runBackgroundJobs` hidup di lingkungan tujuan.
+7. UAT `T-S5-01`..`18` dengan akun asli (pengusul dan penyetuju berbeda).
+8. **`POST-MVP`** — lonceng terbaca dokter: `LAB-COORD-026` (Human Resource).

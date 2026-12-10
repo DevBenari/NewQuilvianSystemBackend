@@ -1,4 +1,5 @@
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Enums;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.DTOs
@@ -64,6 +65,85 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// belum dapat diperiksa.
         /// </summary>
         public List<PeriodClosingBlockerResponse> Warnings { get; set; } = new();
+
+        public PeriodClosingApprovalProgressResponse ApprovalProgress { get; set; } = new();
+
+        public List<string> AvailableActions { get; set; } = new();
+    }
+
+    public class PeriodClosingApprovalProgressResponse
+    {
+        public int CurrentRound { get; set; }
+
+        public int? CurrentLevel { get; set; }
+
+        public int? RequiredLevels { get; set; }
+
+        public bool HasSnapshot { get; set; }
+
+        public List<PeriodClosingApprovalRoundResponse> Rounds { get; set; } = new();
+    }
+
+    public class PeriodClosingApprovalRoundResponse
+    {
+        public int RoundNumber { get; set; }
+
+        public int RequiredLevels { get; set; }
+
+        public Guid SubmittedBy { get; set; }
+
+        public string? SubmittedByName { get; set; }
+
+        public DateTime SubmittedAt { get; set; }
+
+        public JournalApprovalRoundOutcome Outcome { get; set; }
+
+        public string OutcomeName { get; set; } = string.Empty;
+
+        public int? RejectedLevel { get; set; }
+
+        public Guid? RejectedBy { get; set; }
+
+        public string? RejectedByName { get; set; }
+
+        public DateTime? RejectedAt { get; set; }
+
+        public string? RejectionReason { get; set; }
+
+        public List<PeriodClosingApprovalLevelResponse> Levels { get; set; } = new();
+    }
+
+    public class PeriodClosingApprovalLevelResponse
+    {
+        public int Level { get; set; }
+
+        public JournalApprovalLevelState State { get; set; }
+
+        public string StateName { get; set; } = string.Empty;
+
+        public Guid? ActionBy { get; set; }
+
+        public string? ActionByName { get; set; }
+
+        public DateTime? ActionAt { get; set; }
+
+        public string? Note { get; set; }
+    }
+
+    public sealed record PeriodClosingActorPermissions(
+        bool CanClose,
+        bool CanApprove,
+        bool CanApproveLevel2,
+        bool CanApproveLevel3,
+        Guid ActorUserId)
+    {
+        public bool BolehTingkat(int tingkat) => tingkat switch
+        {
+            1 => CanApprove,
+            2 => CanApproveLevel2,
+            3 => CanApproveLevel3,
+            _ => false
+        };
     }
 
     /// <summary>
@@ -121,6 +201,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         public DateTime ActionAt { get; set; }
 
         public string? ActionNote { get; set; }
+
+        public int ApprovalRound { get; set; }
+
+        public int? ApprovalLevel { get; set; }
+
+        public string? ActionByName { get; set; }
     }
 
     /// <summary>Pengajuan penutupan periode oleh Manajer Akuntansi.</summary>

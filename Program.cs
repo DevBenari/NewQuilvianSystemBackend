@@ -530,6 +530,7 @@ try
     builder.Services.AddScoped<LabPathologyCategoryService>();
     builder.Services.AddScoped<LabProcedurePathologyCategoryService>();
     builder.Services.AddScoped<LabPathologyReportService>();
+    builder.Services.AddScoped<LabPathologyReportSignOffService>();
     builder.Services.AddScoped<LabOrganismService>();
     builder.Services.AddScoped<LabAntibioticService>();
     builder.Services.AddScoped<LabResultCorrectionReasonService>();
@@ -3253,6 +3254,10 @@ try
         // dan : Print, sekali jalan per aksi; Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("LabPatientResultPermissionSeeder",
             () => LabPatientResultPermissionSeeder.SeedAsync(app.Services));
+        // BE-LAB-113 / LAB-PERM-v1 rev 22 24.3: hak S5 nilai kritis disalin dari pemegang aksi sumber,
+        // sekali jalan per aksi; LabCriticalBound : Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
+        await RunStartupSeederAsync("LabCriticalEventPermissionSeeder",
+            () => LabCriticalEventPermissionSeeder.SeedAsync(app.Services));
         // BE-BKC-088 / BKC-DEC-162: hak akses awal Supervisor Kasir pada modul tinjauan void biaya admin. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("BillingSupersededItemReviewPermissionSeeder",
             () => BillingSupersededItemReviewPermissionSeeder.SeedAsync(app.Services));
