@@ -10,14 +10,14 @@
 | Roadmap | `roadmap/01-backend-roadmap.md`, bagian "AMENDMENT ROADMAP REV-26" |
 | Trace | `FR-FIN-295`, `296`, `297`, `302` (dikerjakan); `FR-FIN-300` (**belum**); `FIN-DES-151`..`155`, `159`; `FIN-DEC-295`, `306`; `A-FIN-PJK-08`, `11`; `AC-PJK-02` |
 | Contract version | `FIN-API-1.15` (`contracts/api-contract.md` bagian Y); `FIN-VAL-331`..`343`; matriks status, hak akses, audit bagian Y (Blueprint Revisi 25, **approved** Yasmin 9 Desember 2026) |
-| Dependency | `BE-FIN-158` ✅ (migration diterapkan pemilik 9 Desember 2026); `{ACC-LAMPIRAN-A}` ⛔ (hanya untuk kriteria 8) |
+| Dependency | `BE-FIN-158` ✅ (migration diterapkan pemilik 9 Desember 2026); `{ACC-LAMPIRAN-A}` terbuka 10 Desember 2026 (commit `1836002d`; dipakai kriteria 8) |
 | Klasifikasi | `MEDIUM` — 4 berkas baru di submodul `Tax`, 1 baris DI; tanpa migration |
 | Task mode | `BACKEND` |
 | Target tulis | `NewQuilvianSystemBackend`, branch `Yasmina` |
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `0fd66f63` (working tree memuat `BE-FIN-157`/`158` dan dokumen Revisi 25/REV-26 yang belum di-commit) |
-| Tanggal | 9 Desember 2026 |
-| Status | 🟡 — **API register selesai di source** (kriteria 1–7, 9, 10 terpenuhi menurut review; checker QBE Strict **PASS**, 7 berkas, 0 temuan). **Kriteria 8 ⛔** (`FinanceTaxDepositSource`) menunggu `{ACC-LAMPIRAN-A}`: interface `IAccTaxDepositSource` dan `AccTaxDepositRow` belum ada di source Accounting. `dotnet build` **PASS** (dilaporkan pemilik 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci). Tidak ada verifikasi runtime |
+| Tanggal | 9 Desember 2026; kriteria 8 dikerjakan 10 Desember 2026 (Claude Sonnet 5.5, commit dasar `561dafe7`) |
+| Status | 🟡 — **seluruh kriteria 1–10 kini ada di source** (terpenuhi menurut review; checker QBE Strict **PASS**). `dotnet build` **PASS** untuk kriteria 1–7, 9, 10 (pemilik, 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci). Untuk kriteria 8 (`FinanceTaxDepositSource`, 10 Desember 2026) `dotnet build` **NOT RUN**. Tidak ada verifikasi runtime |
 
 ## Backend Governance Preflight
 
@@ -60,6 +60,8 @@ mencatat setoran baru yang benar; NTPN yang sama kini boleh dipakai lagi karena 
 Berkas CRLF seperti sekitarnya. Tidak ada migration, model, atau konfigurasi yang diubah.
 
 **Pembaruan sesudah laporan ini (`BE-FIN-160` tahap 1, 9 Desember 2026).** Controller menerima konstruktor kedua (`FinanceTaxPeriodSummaryService`) dan satu endpoint `GET period-summary`; `FinanceTaxDepositService` memakai pembantu `FinanceTaxPeriod` bersama (pesan dan perilaku validasi masa tidak berubah); QBE diulang pada sembilan berkas — PASS. Rincian di [laporan `BE-FIN-160`](BE-FIN-160.md).
+
+**Pembaruan 10 Desember 2026 (kriteria 8).** Gerbang `{ACC-LAMPIRAN-A}` terbuka (`accounting/evidence/25`). Berkas baru `Areas/Corporate/FinanceManagement/AccountingIntegration/Services/FinanceTaxDepositSource.cs` mengimplementasikan `IAccTaxDepositSource`, didaftarkan dengan `TryAddEnumerable` di `BillingManagementServiceCollectionExtensions.cs` (`AddBillingManagement()` dipanggil dua kali). Isinya: cek badan hukum utama (selain itu `Available = false` beralasan); `PeriodCode` yang tidak sah juga `Available = false`; setoran disaring menurut **masa pajak**, bukan tanggal setor; setoran batal ikut dengan `IsCancelled` dan `CancelReason`; `DepositId` = `Id`; `TaxType` lewat `FinTaxDepositTypes.ToInterfaceTaxType`; kunci kejadian kosong; masa tanpa setoran → `Available = true`, daftar kosong. QBE Strict diulang pada enam berkas bersama `BE-FIN-156` — PASS.
 
 ## 3. Pencocokan terhadap `FIN-API-1.15`
 
@@ -106,7 +108,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | --- | --- |
 | `FinanceTaxDepositExplicitPermissions.cs` **tidak dibuat** | Berkas penanda hanya untuk hak yang tidak menempel pada endpoint (pola `ReadPayeeIdentity`). Ketiga hak `FinanceTaxDeposit` menempel pada endpoint lewat `[AccessAction]`, sehingga terdaftar otomatis. Membuatnya hanya menggandakan pendaftaran |
 | Registrasi DI di `BillingManagementServiceCollectionExtensions.cs`, bukan `Program.cs` | Seluruh service Finance (`FinanceCashManagementService`, `FinancePaymentService`, …) didaftarkan di berkas itu; mengikuti pola yang ada |
-| `FinanceTaxDepositSource` **belum dibuat** | `{ACC-LAMPIRAN-A}`: `IAccTaxDepositSource`, `AccTaxDepositRow`, `TaxSourceContractDtos` belum ada di source (dicek 9 Desember 2026). Membuat salinan interface milik Accounting akan menggandakan kontrak dan melanggar Lampiran A bagian 14.1 butir 2 |
+| `FinanceTaxDepositSource` dibuat belakangan (10 Desember 2026) | Pada 9 Desember 2026 berkas interface Accounting belum ada di source; membuat salinannya akan melanggar Lampiran A bagian 14.1 butir 2 |
 | Seri nomor `FIN_TAX_DEPOSIT` **tidak perlu didaftarkan** | `NumberSeriesAllocator` membuat baris deret sendiri pada alokasi pertama per cakupan harian (terbaca di kodenya). Menutup butir "builder memastikan" pada kriteria 3 dan 02-backend-architecture Y.7 |
 | `depositDate` bertipe `DateOnly?` pada request | Kosong → 400 "Tanggal setor wajib diisi." (pesan builder; kontrak hanya menyebut "Wajib"). Format tanggal rusak ditolak model binding ASP.NET dengan 400 bawaan |
 | Daftar dan detail tidak disaring badan hukum | Register milik satu badan hukum utama (`FIN-DEC-295` satu badan hukum); `LegalEntityName` tampil di detail. Bila kelak ada lebih dari satu badan hukum, saringan ditambahkan bersama mekanisme per pengguna (`ACC-DEP-008`) |
@@ -123,7 +125,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | (5) Batalkan 340–342, kolom batal terisi, `RowVersion` diganti, tetap tampil di `ALL` | Terpenuhi | `CancelAsync`; daftar tidak menyaring `IsCancel` bila `ALL` |
 | (6) Daftar: saringan, paginasi, label rekening; detail memuat data batal dan `rowVersion` | Terpenuhi | `ListAsync`, `MapDetailAsync` |
 | (7) Opsi rekening aktif saja, dijaga `Create` | Terpenuhi | `GetSourceBankAccountOptionsAsync`; maksimum 50 baris |
-| (8) `FinanceTaxDepositSource` | **⛔ Belum** | `{ACC-LAMPIRAN-A}` |
+| (8) `FinanceTaxDepositSource` | Terpenuhi menurut review (10 Desember 2026) | `FinanceTaxDepositSource.cs`; `Y.T14` belum dijalankan |
 | (9) Audit tanpa nomor rekening | Terpenuhi | `AuditAsync` |
 | (10) Tidak menulis kejadian akuntansi | Terpenuhi | Tidak ada pemanggilan outbox atau mutasi subledger |
 
@@ -137,7 +139,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Review diff dan scope | 4 berkas baru, 1 berkas diperbarui; tidak ada migration, model, atau konfigurasi yang berubah |
 | `dotnet build` | **PASS** — dilaporkan pemilik 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s" (mencakup juga `BE-FIN-160` tahap 1). Jumlah galat 0; asal 628 peringatan tidak dirinci pemilik dan **belum** dipilah mana yang berasal dari berkas `Tax`. Agent tidak menjalankannya |
 | Verifikasi runtime (`Y.T1`..`Y.T9`, `Y.T16`, `SP-UAT-04`, `05`, `09`, `10`) | **NOT RUN** — build sudah lulus; menunggu data awal dan aplikasi dijalankan |
-| `Y.T14` (antarmuka Accounting) | **⛔** — `FinanceTaxDepositSource` belum ada |
+| `Y.T14` (antarmuka Accounting) | **NOT RUN** — kelasnya sudah ada; menunggu build dan aplikasi dijalankan. Cara memeriksa dari sisi Accounting ditulis di [laporan `BE-FIN-156`](BE-FIN-156.md) bagian 6 |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`
 
@@ -166,7 +168,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Tabel tidak ada → 503 | Bila build dijalankan ke database tanpa migration | Sudah diterapkan 9 Desember 2026; periksa pada database yang dipakai |
 | Nomor SPJ berselisih tanggal | Cakupan harian allocator memakai `DateTimeOffset.UtcNow` (pola `FinanceReceivableNumberGenerator`); setoran antara 00:00–07:00 WIB bernomor tanggal UTC | Sama dengan penomoran AR; diterima sebagai pola yang ada |
 | Nomor hangus pada pencatatan serentak | Dua catat NTPN sama bersamaan: satu ditolak setelah nomor terbit | Dengan desain allocator (nomor hangus, tidak dipakai ulang) |
-| Kriteria 8 terbuka | Accounting belum dapat membaca register; MVP-20 menjurnal setoran manual dari daftar | `{ACC-LAMPIRAN-A}` (Accounting, Rizki) |
+| Kriteria 8 belum dikompilasi | Galat kompilasi baru terlihat saat build | `dotnet build` oleh pemilik; sesudahnya buka satu laporan General Ledger dan pastikan `200` |
 | `FIN-OQ-157` | Bila jawabannya mempersempit anti-ganda NTPN, cek dan indeks berubah | Migration baru bila sudah diterapkan |
 
 ## 8. Catatan penutup
@@ -176,4 +178,4 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Perubahan sampingan | `NONE` |
 | Status Git | Tidak ada yang di-stage atau di-commit |
 | Penandaan | Roadmap backend REV-26 (grafik, tabel gelombang, kartu, register status, traceability `FR-FIN-295`..`297`, `302`) dan cermin pada roadmap frontend; `FR-FIN-300` tetap belum |
-| Task berikutnya | `BE-FIN-159` kriteria 8 dan `BE-FIN-156` menunggu `{ACC-LAMPIRAN-A}`; `BE-FIN-160` menunggu 156 dan 159 tuntas. `FE-FIN-112` bagian tabel, modal Catat, Detail, dan Batalkan dapat dimulai di atas API ini setelah build lulus |
+| Task berikutnya | `dotnet build`, lalu verifikasi runtime `Y.T1`..`Y.T9`, `Y.T14`, `Y.T16` |

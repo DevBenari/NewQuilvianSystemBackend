@@ -183,8 +183,17 @@ public static class BillingManagementServiceCollectionExtensions
         services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.IFinanceTaxDepositNumberGenerator,
             QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxDepositNumberGenerator>();
         services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxDepositService>();
-        // BE-FIN-160 (tahap 1), FIN-DES-156: ringkasan masa pajak (sisi setoran; total transaksi menunggu BE-FIN-156/Lampiran A).
+        // BE-FIN-160, FIN-DES-156: ringkasan masa pajak (total dari seluruh modul, status setor turunan, pembanding PPN).
         services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxPeriodSummaryService>();
+        // BE-FIN-156, BE-FIN-159 kriteria 8, Lampiran A bagian 14: antarmuka pajak Finance untuk Accounting. TryAddEnumerable
+        // karena AddBillingManagement() dipanggil dua kali di Program.cs; sumber ganda akan dicatat Accounting sebagai peringatan.
+        services.AddScoped<FinanceTaxRowReader>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<
+            QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Services.IAccTaxTransactionSource,
+            FinanceTaxTransactionSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<
+            QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Services.IAccTaxDepositSource,
+            FinanceTaxDepositSource>());
         // BE-FIN-033, FIN-DEC-051: Tukar Faktur (checkpoint dokumen faktur supplier).
         services.AddScoped<FinanceInvoiceExchangeService>();
         // BE-FIN-034, FIN-DEC-045/046/053: Purchasing Invoice — pengakuan utang + PPN Masukan.
