@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Models;
+using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
@@ -67,6 +68,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             await ResolveOperatingRoomAsync(items, resolved, ct);
             await ResolveOpticalAsync(items, resolved, ct);
             await ResolveAdhocAsync(items, resolved, ct);
+            await ResolveConsultationAsync(items, resolved, ct);
+            await ResolvePhysicianVisitAsync(items, resolved, ct);
 
             foreach (var item in items)
             {
@@ -423,6 +426,76 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 else
                 {
                     resolved[row.Id] = Resolved(payeeType, invoiceItem.PerformerReferenceId.Value);
+                }
+            }
+        }
+
+        // =====================================================================
+        // CONSULTATION — SourceDetailId = TrxDoctorConsultation.Id, pelaksana = DoctorId (Doctor)
+        // =====================================================================
+        private async Task ResolveConsultationAsync(
+            IReadOnlyCollection<UnresolvedServiceItemResponse> items,
+            Dictionary<Guid, SourcePayee> resolved,
+            CancellationToken ct)
+        {
+            var rows = items.Where(i => IsDomain(i, MdfServiceSourceDomains.Consultation)).ToList();
+            if (rows.Count == 0) return;
+
+            var ids = rows.Select(r => TryGuid(r.SourceDetailId)).Where(g => g.HasValue).Select(g => g!.Value).Distinct().ToList();
+            var doctorBySource = ids.Count == 0
+                ? new Dictionary<Guid, Guid>()
+                : await _dbContext.TrxDoctorConsultations
+                    .AsNoTracking()
+                    .Where(c => !c.IsDelete && ids.Contains(c.Id))
+                    .Select(c => new { c.Id, c.DoctorId })
+                    .ToDictionaryAsync(c => c.Id, c => c.DoctorId, ct);
+
+            foreach (var row in rows)
+            {
+                var sourceId = TryGuid(row.SourceDetailId);
+                if (!sourceId.HasValue || !doctorBySource.TryGetValue(sourceId.Value, out var doctorId))
+                {
+                    resolved[row.Id] = SourceNotFound();
+                }
+                else if (doctorId == Guid.Empty)
+                {
+                    resolved[row.Id] = PerformerMissing(NotePerformerMissing);
+                }
+                else
+                {
+                    resolved[row.Id] = Resolved(MdfPayeeTypes.Doctor, doctorId);
+                }
+            }
+        }
+
+        // =====================================================================
+        // PHYSICIAN_VISIT — SourceDetailId = kunci tagihan harian; dokter dibaca dari fakta klinis terakhirnya
+        // =====================================================================
+        private async Task ResolvePhysicianVisitAsync(
+            IReadOnlyCollection<UnresolvedServiceItemResponse> items,
+            Dictionary<Guid, SourcePayee> resolved,
+            CancellationToken ct)
+        {
+            var rows = items.Where(i => IsDomain(i, MdfServiceSourceDomains.PhysicianVisit)).ToList();
+            if (rows.Count == 0) return;
+
+            var dayKeys = rows.Select(r => TryGuid(r.SourceDetailId)).Where(g => g.HasValue).Select(g => g!.Value).Distinct().ToList();
+            var charges = await PhysicianVisitBillingSource.LoadAsync(_dbContext, dayKeys, ct);
+
+            foreach (var row in rows)
+            {
+                var dayKey = TryGuid(row.SourceDetailId);
+                if (!dayKey.HasValue || !charges.TryGetValue(dayKey.Value, out var charge) || charge.IsCancelled)
+                {
+                    resolved[row.Id] = SourceNotFound();
+                }
+                else if (charge.DoctorId == Guid.Empty)
+                {
+                    resolved[row.Id] = PerformerMissing(NotePerformerMissing);
+                }
+                else
+                {
+                    resolved[row.Id] = Resolved(MdfPayeeTypes.Doctor, charge.DoctorId);
                 }
             }
         }

@@ -116,7 +116,9 @@ public sealed partial class BillingClinicalChargeBridgeService
             // BE-BKC-FIX-017 / K-04: pemakaian obat/BMHP tanpa resep, per butir.
             or BillingSourceContract.DrugUsageSourceContext
             // BE-OPT-030 / OPT-APR-001: pemeriksaan refraksi dan barang pesanan Optik.
-            or BillingSourceContract.OpticalSourceContext;
+            or BillingSourceContract.OpticalSourceContext
+            // MF-DEC-026/028: visite dokter rawat inap yang dokumentasinya sudah tertaut.
+            or BillingSourceContract.PhysicianVisitSourceContext;
 
     /// <summary>
     /// Meneruskan efek bila statusnya <c>Pending</c> atau <c>Failed</c>. Efek dengan status lain
@@ -204,7 +206,7 @@ public sealed partial class BillingClinicalChargeBridgeService
             or BillingBridgeSourceDomains.Radiology or BillingBridgeSourceDomains.Consultation
             or BillingBridgeSourceDomains.Pharmacy or BillingBridgeSourceDomains.OperatingRoom or BillingBridgeSourceDomains.EquipmentUsage
             or BillingBridgeSourceDomains.BloodBank or BillingBridgeSourceDomains.Consumable
-            or BillingBridgeSourceDomains.Optical))
+            or BillingBridgeSourceDomains.Optical or BillingBridgeSourceDomains.PhysicianVisit))
             return SyncPlan.Done(SyncOutcome.StayPending(BillingBridgeCodes.SourcePendingSupport, $"Penerusan {domain} belum tersedia pada jembatan.", domain));
 
         var fact = await db.Set<CliClinicalMilestoneFact>().AsNoTracking()
@@ -709,6 +711,7 @@ public sealed partial class BillingClinicalChargeBridgeService
         BillingSourceContract.BloodBankSourceContext => BillingBridgeSourceDomains.BloodBank,
         BillingSourceContract.DrugUsageSourceContext => BillingBridgeSourceDomains.Consumable,
         BillingSourceContract.OpticalSourceContext => BillingBridgeSourceDomains.Optical,
+        BillingSourceContract.PhysicianVisitSourceContext => BillingBridgeSourceDomains.PhysicianVisit,
         _ => sourceContext.ToUpperInvariant()
     };
 
@@ -805,6 +808,8 @@ public sealed partial class BillingClinicalChargeBridgeService
         BillingBridgeSourceDomains.BloodBank => "COMPLETED",
         // BE-BKC-FIX-017: pemakaian nonresep ditagih saat dicatat (stok berkurang), bukan saat draft.
         BillingBridgeSourceDomains.Consumable => "USED",
+        // MF-DEC-028: visite ditagih sesudah terjadi dan dokumentasinya tertaut.
+        BillingBridgeSourceDomains.PhysicianVisit => "COMPLETED",
         _ => "PERFORMED"
     };
 
@@ -877,6 +882,9 @@ public static class BillingBridgeSourceDomains
     public const string Radiology = "RADIOLOGY";
     public const string Pharmacy = "PHARMACY";
     public const string Consultation = "CONSULTATION";
+
+    /// <summary>Visite dokter rawat inap (<c>MF-DEC-026</c>); butirnya per dokter per tanggal.</summary>
+    public const string PhysicianVisit = "PHYSICIAN_VISIT";
 
     /// <summary>Komponen biaya Kamar Operasi (<c>BE-RWI-179</c>); butirnya per komponen.</summary>
     public const string OperatingRoom = "OPERATING_ROOM";

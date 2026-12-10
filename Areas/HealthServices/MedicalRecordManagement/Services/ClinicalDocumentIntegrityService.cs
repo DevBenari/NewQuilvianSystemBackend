@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models;
+using QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.InPatientManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Enums;
@@ -1000,6 +1001,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Ser
         {
             if (serviceContext == ClinicalDocumentServiceContext.All)
                 return query;
+
+            if (serviceContext == ClinicalDocumentServiceContext.Emergency)
+            {
+                var emergencyEncounters = _dbContext.Set<EmgVisit>()
+                    .AsNoTracking()
+                    .Where(x => !x.IsDelete && x.EncounterId != null)
+                    .Select(x => x.EncounterId!.Value);
+
+                return query.Where(x => emergencyEncounters.Contains(x.EncounterId));
+            }
 
             var inpatientEncounters = _dbContext.Set<InpEpisode>()
                 .AsNoTracking()

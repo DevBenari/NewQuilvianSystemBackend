@@ -3858,3 +3858,48 @@ Pertanyaan terbuka modul lain yang lahir di pass ini: `BKC-OQ-152` (Billing), `D
 | Tulis kartu roadmap Finance-1, Finance-2, Payroll-1, Billing-1 lewat `plan-module-delivery` | Finance, Payroll, Billing |
 | Konfirmasi konsultan pajak (`FIN-OQ-153`) dan pengecekan SQL baca-saja (`FIN-OQ-154`) | Yasmin |
 | Ratifikasi kode kelima dan nama final (`FIN-OQ-155`) | Accounting |
+
+---
+
+## Keputusan pemilik — Batas Pembayaran Langsung dicabut dari proses bisnis, 10 Desember 2026
+
+| ID | Pertanyaan | Keputusan | Pemilik |
+|---|---|---|---|
+| `FIN-DEC-310` | Apakah pembayaran langsung utang supplier dan piutang pegawai tetap dibatasi nominal? | **Tidak.** Batas Pembayaran Langsung **dicabut** dari kedua jalur beserta menu halamannya. Alasan pemilik: batas ini dikhawatirkan memperumit dan memperpanjang proses bisnis | Yasmin, 10 Desember 2026 |
+
+### Yang berubah
+
+| Hal | Sebelumnya | Sekarang |
+|---|---|---|
+| Pembayaran langsung (`POST` pembayaran AP dan AR) | Ditolak bila nominal melewati batas (`422`), dan ditolak seluruhnya bila batas belum ditetapkan (`404`) | Tidak ada pemeriksaan batas. Nominal hanya dibatasi sisa utang atau sisa piutang |
+| Konfirmasi di layar Pembayaran Supplier dan Pembayaran Piutang | Menyebut nominal batas | "Pembayaran langsung akan dicatat dan tidak dapat diubah. Lanjutkan mencatat pembayaran ini?" |
+| Menu **Finance › Master Data › Batas Pembayaran Langsung** | Ada | Dihapus. Alamat `/finance/master-data/direct-payment-threshold` menampilkan halaman tidak ditemukan |
+
+Contoh: utang supplier Rp 80.000.000 sekarang boleh dibayar langsung sekaligus Rp 80.000.000. Membayar Rp 90.000.000 tetap
+ditolak karena melebihi sisa utang.
+
+### Keputusan lama yang digantikan
+
+| Rujukan | Status |
+|---|---|
+| `FIN-DEC-134` (satu batas rupiah untuk utang dan piutang) | **Digantikan** `FIN-DEC-310` |
+| `FIN-DEC-147` (nominal batas ditampilkan kepada staf AR/AP) | **Digantikan** `FIN-DEC-310` |
+| `FIN-DES-086` (tanpa batas aktif, jalur langsung menolak) | **Digantikan** `FIN-DEC-310` |
+| `FIN-VAL-197`, `FIN-VAL-198` | **Dicabut** |
+| `FIN-DEC-145`, `146`, `153` dan alur pengajuan, persetujuan, aktivasi batas | Tidak dipakai lagi; datanya dibiarkan |
+
+**Tetap berlaku:** metode, sumber dana, dan bukti pembayaran wajib (`FIN-DEC-126`, `FIN-DEC-135`); pembayaran supplier tunai
+mengurangi Kas Kasir (`FIN-DEC-133`); persetujuan berjenjang pada pembayaran `FinPayment` (`FIN-DEC-052`).
+
+### Yang sengaja tidak diubah
+
+Tabel `MstDirectPaymentThreshold` beserta tabel pengajuan dan riwayatnya, controller, service, resource izin
+`MstDirectPaymentThreshold`, serta berkas komponen layar di frontend **dipertahankan**. Tidak ada migration dan tidak ada
+perubahan data. Resource izin itu masih tampak di layar Akses Role, tetapi tidak berpengaruh pada pembayaran apa pun.
+
+### Akibat yang diterima
+
+Satu orang yang memegang izin pembayaran A/P atau A/R sekarang dapat mencatat pembayaran langsung **berapa pun** (sampai sisa
+tagihan) tanpa persetujuan orang kedua. Persetujuan berjenjang tidak lagi dipaksakan oleh nominal; ia hanya dilewati bila
+pembayaran memang dibuat lewat `FinPayment`. Pengendalinya kini pembagian izin pada Akses Role, bukti pembayaran yang wajib,
+dan jejak audit.

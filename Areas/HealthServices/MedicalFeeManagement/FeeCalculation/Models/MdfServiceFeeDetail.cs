@@ -17,6 +17,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
         /// <summary>Pemeriksaan refraksi Optik yang final (<c>BE-OPT-031</c>/<c>051</c>, <c>INT-OPT-08</c>, <c>OPT-DEC-055</c>).</summary>
         public const string Optical = "OPTICAL";
+
+        /// <summary>Konsultasi dokter di poli yang sudah ditagihkan (<c>MF-DEC-022</c> butir 1, <c>MF-DEC-023</c>).</summary>
+        public const string Consultation = "CONSULTATION";
+        public const string PhysicianVisit = "PHYSICIAN_VISIT";
     }
 
     /// <summary>

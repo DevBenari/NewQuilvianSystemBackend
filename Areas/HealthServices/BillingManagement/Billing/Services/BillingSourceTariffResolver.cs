@@ -1,6 +1,8 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.HealthServices.BloodBankManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models;
+using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services;
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Operational.Constants;
 using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Enums;
@@ -48,6 +50,7 @@ public sealed class BillingSourceTariffResolver
             BillingBridgeSourceDomains.BloodBank => await ResolveBloodBankAsync(request, cancellationToken),
             BillingBridgeSourceDomains.Consumable => await ResolveConsumableAsync(request, cancellationToken),
             BillingBridgeSourceDomains.Optical => await ResolveOpticalAsync(request, cancellationToken),
+            BillingBridgeSourceDomains.PhysicianVisit => await ResolvePhysicianVisitAsync(request, cancellationToken),
             _ => BillingTariffResolution.Pending(
                 BillingBridgeCodes.SourcePendingSupport,
                 $"Penetapan tarif untuk {request.SourceDomain} belum tersedia pada jembatan.")
@@ -343,6 +346,8 @@ public sealed class BillingSourceTariffResolver
         // yang paling spesifik menang.
         var ruleTariffIds = await _dbContext.Set<MstDoctorServiceRule>().AsNoTracking()
             .Where(x => x.DoctorId == consultation.DoctorId
+                // Aturan Visite menetapkan tarif visite rawat inap, bukan tarif konsultasi.
+                && x.RuleType != DoctorServiceRuleType.Visit
                 && (x.TariffId != null || x.ProcedureId != null)
                 && x.IsActive && !x.IsDelete && !x.IsCancel
                 && x.RuleStatus == DoctorServiceRuleStatus.Active
@@ -398,6 +403,104 @@ public sealed class BillingSourceTariffResolver
         }
 
         return Build(null, 1m);
+    }
+
+    /// <summary>
+    /// Visite dokter rawat inap (<c>MF-DEC-026</c>, <c>MF-DEC-028</c>). Tarifnya hanya berasal dari
+    /// Aturan Layanan Dokter berjenis <see cref="DoctorServiceRuleType.Visit"/> milik dokter itu:
+    /// <c>TariffId</c>, atau <c>ProcedureId</c> → tarif tindakan visite menurut kelas pasien.
+    /// Aturan ber-kelas dan ber-klinik yang cocok menang atas aturan umum.
+    /// <list type="bullet">
+    /// <item><description>Dokter tanpa aturan Visite → tidak ditagih (bukan kesalahan).</description></item>
+    /// <item><description>Aturan ada tetapi tarifnya tidak berlaku untuk kelas itu → antrean "tarif belum ada".</description></item>
+    /// <item><description>Dua aturan sama spesifik dengan harga berbeda → antrean rekonsiliasi, tidak dipilih diam-diam.</description></item>
+    /// </list>
+    /// </summary>
+    private async Task<BillingTariffResolution> ResolvePhysicianVisitAsync(
+        BillingTariffResolutionRequest request,
+        CancellationToken cancellationToken)
+    {
+        // SourceAggregateId = perawatan rawat inap, SourceItemId = kunci (dokter, tanggal WIB).
+        var visits = await _dbContext.CliPhysicianVisits.AsNoTracking()
+            .Where(x => x.InpEpisodeId == request.SourceAggregateId && !x.IsDelete)
+            .Select(x => new { x.DoctorId, x.VisitDateTime })
+            .ToListAsync(cancellationToken);
+        var visit = visits
+            .Where(x => PhysicianVisitBillingKey.Create(request.SourceAggregateId, x.DoctorId, x.VisitDateTime)
+                == request.SourceItemId)
+            .OrderBy(x => x.VisitDateTime)
+            .FirstOrDefault();
+        if (visit is null)
+            return BillingTariffResolution.Rejected(BillingBridgeCodes.SourceNotFound, "Visite sumber tidak ditemukan.");
+
+        var at = request.OccurredAt;
+        var rules = await _dbContext.Set<MstDoctorServiceRule>().AsNoTracking()
+            .Where(x => x.DoctorId == visit.DoctorId
+                && x.RuleType == DoctorServiceRuleType.Visit
+                && (x.TariffId != null || x.ProcedureId != null)
+                && x.IsActive && !x.IsDelete && !x.IsCancel
+                && x.RuleStatus == DoctorServiceRuleStatus.Active
+                && (x.EffectiveStartDate == null || x.EffectiveStartDate <= at)
+                && (x.EffectiveEndDate == null || at < x.EffectiveEndDate)
+                && (x.ClinicId == null || x.ClinicId == request.EncounterClinicId)
+                && (x.PatientClassId == null || x.PatientClassId == request.PatientClassId))
+            .Select(x => new { x.TariffId, x.ProcedureId, Score = (x.ClinicId != null ? 2 : 0) + (x.PatientClassId != null ? 1 : 0) })
+            .ToListAsync(cancellationToken);
+        if (rules.Count == 0)
+            return BillingTariffResolution.NotBillable(BillingBridgeCodes.NotBillable,
+                "Dokter ini belum punya Aturan Layanan Dokter jenis Visite untuk kelas pasien; visite tidak ditagih.");
+
+        foreach (var level in rules.GroupBy(x => x.Score).OrderByDescending(x => x.Key))
+        {
+            var chosen = new List<MstTariff>();
+            foreach (var rule in level)
+            {
+                MstTariff? tariff = null;
+                if (rule.TariffId is { } tariffId)
+                {
+                    tariff = await EffectiveTariffs(at).FirstOrDefaultAsync(
+                        x => x.Id == tariffId && (x.PatientClassId == null || x.PatientClassId == request.PatientClassId),
+                        cancellationToken);
+                }
+
+                if (tariff is null && rule.ProcedureId is { } procedureId)
+                    tariff = await FindTariffAsync(null, procedureId, request.EncounterClinicId,
+                        request.PatientClassId, at, cancellationToken);
+
+                if (tariff is not null) chosen.Add(tariff);
+            }
+
+            if (chosen.Count == 0) continue;
+            if (chosen.Select(x => x.NormalPrice).Distinct().Count() > 1)
+                return BillingTariffResolution.Rejected(BillingBridgeCodes.TariffAmbiguous,
+                    "Terdapat lebih dari satu aturan Visite dengan harga berbeda untuk dokter dan kelas pasien ini " +
+                    $"({string.Join(", ", chosen.Select(x => x.TariffCode).Distinct())}). Rapikan Aturan Layanan Dokter, lalu kirim ulang.");
+
+            return await BuildPhysicianVisitAsync(
+                chosen.OrderBy(x => x.TariffCode, StringComparer.Ordinal).First(),
+                visit.DoctorId, visit.VisitDateTime, cancellationToken);
+        }
+
+        return Build(null, 1m);
+    }
+
+    /// <summary>Keterangan baris memuat dokter dan tanggal supaya kasir tidak menambahkannya lagi secara manual.</summary>
+    private async Task<BillingTariffResolution> BuildPhysicianVisitAsync(
+        MstTariff tariff,
+        Guid doctorId,
+        DateTime visitDateTime,
+        CancellationToken cancellationToken)
+    {
+        var doctorName = await _dbContext.Set<QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models.MstDoctor>()
+            .AsNoTracking()
+            .Where(x => x.Id == doctorId)
+            .Select(x => x.FullName)
+            .FirstOrDefaultAsync(cancellationToken);
+        var date = HospitalTimeZone.ToLocal(visitDateTime).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var description = $"{tariff.TariffName.Trim()} — {doctorName} ({date})";
+
+        return BillingTariffResolution.Resolved(
+            tariff.Id, tariff.TariffCategoryId, Truncate(description, 250), 1m, tariff.NormalPrice);
     }
 
     /// <summary>

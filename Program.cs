@@ -771,6 +771,8 @@ try
     // dialokasikan service, tidak pernah oleh controller - QBE-CODE-002.
     builder.Services.AddScoped<PhysicianVisitNumberService>();
     builder.Services.AddScoped<PhysicianVisitService>();
+    // MF-DEC-026/028. Menyamakan tagihan visite dengan catatan visite.
+    builder.Services.AddScoped<PhysicianVisitBillingService>();
 
     // Modul Rekam Medis — keutuhan dokumen klinis
     builder.Services.AddScoped<ClinicalDocumentIntegrityService>();

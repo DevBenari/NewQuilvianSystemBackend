@@ -517,8 +517,8 @@ Pesan ditulis sebagaimana dibaca pengguna.
 
 | Aturan | Berlaku pada | Kondisi | Pesan bagi pengguna | Kode |
 |---|---|---|---|---|
-| `FIN-VAL-197` | Pembayaran langsung | Tidak ada baris ambang aktif | *"Ambang pembayaran langsung belum ditetapkan, sehingga jalur ini belum dapat dipakai."* | `404` — **fail-closed**, bukan dianggap tak terbatas |
-| `FIN-VAL-198` | Pembayaran langsung | Nominal melewati ambang aktif | *"Nominal melewati batas pembayaran langsung. Gunakan jalur pembayaran berjenjang."* | `422` |
+| ~~`FIN-VAL-197`~~ | Pembayaran langsung | **DICABUT** oleh `FIN-DEC-310` (10 Desember 2026): tidak ada lagi batas nominal pembayaran langsung | — | — |
+| ~~`FIN-VAL-198`~~ | Pembayaran langsung | **DICABUT** oleh `FIN-DEC-310` (10 Desember 2026): tidak ada lagi batas nominal pembayaran langsung | — | — |
 | `FIN-VAL-199` | Pembayaran langsung | `PaymentMethod` kosong atau di luar `TRANSFER`/`CASH` | *"Metode pembayaran wajib dipilih."* | `400` |
 | `FIN-VAL-200` | Pembayaran langsung | Metode `TRANSFER` tanpa rekening sumber | *"Rekening sumber dana wajib dipilih untuk pembayaran transfer."* | `422` |
 | `FIN-VAL-201` | Pembayaran langsung | Metode `CASH` tetapi rekening bank diisi | *"Pembayaran tunai tidak memakai rekening bank."* | `400` |

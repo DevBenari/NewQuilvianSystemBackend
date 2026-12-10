@@ -22,6 +22,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RegistrationManagement.DTOs
         public Guid Id { get; set; }
         public Guid EncounterId { get; set; }
         public string EncounterNumber { get; set; } = string.Empty;
+
+        // Jenis kunjungan. Hanya rawat jalan yang tindakannya ikut diselesaikan saat Simpan
+        // Konsultasi (MF-DEC-031), sehingga layar dokter perlu membedakannya.
+        public EncounterType EncounterType { get; set; }
+
         public Guid PatientId { get; set; }
         public string PatientName { get; set; } = string.Empty;
         public string MedicalRecordNumber { get; set; } = string.Empty;

@@ -260,10 +260,12 @@ public sealed class FinanceSupplierPayableService
 
     // BE-FIN-078, FIN-DES-085, FIN-DEC-126/133/134: bentuk SAMA PERSIS dengan
     // FinanceReceivableService.RecordPaymentAsync (BE-FIN-077) — perbedaan bentuk antar kedua jalur
-    // adalah cacat (acceptance criteria roadmap). ProofId dan ambang BARU pada task ini;
+    // adalah cacat (acceptance criteria roadmap). ProofId BARU pada task ini;
     // fundingSourceId/referenceNumber SUDAH diteruskan sejak sebelumnya (berbeda dari sisi piutang
     // yang sebelumnya membuang BankAccountId — lihat laporan task bagian 1). PERUBAHAN MEMUTUS —
     // lihat laporan task BE-FIN-078 bagian 7 untuk urutan rilis yang MUST dijaga bersama FE-FIN-030.
+    // FIN-DEC-310 (10 Desember 2026): batas nominal pembayaran langsung DICABUT — nominal hanya
+    // dibatasi sisa utang. Jangan dipasang kembali tanpa keputusan pemilik.
     public async Task<SupplierPayablePaymentResponse> RecordDirectPaymentAsync(
         Guid supplierPayableId,
         decimal amount,
@@ -303,20 +305,6 @@ public sealed class FinanceSupplierPayableService
         if (proofId == Guid.Empty)
         {
             throw new PayableValidationException("Bukti pembayaran wajib dilampirkan.");
-        }
-
-        // FIN-VAL-197: tanpa baris ambang aktif, jalur ini belum dapat dipakai — fail-closed (404),
-        // BUKAN dianggap tak terbatas (FIN-DES-086). Ambang berlaku SAMA untuk piutang dan utang.
-        var threshold = await _dbContext.MstDirectPaymentThresholds.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.IsActive && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException(
-                "Batas pembayaran langsung belum ditetapkan, sehingga jalur ini belum dapat dipakai.");
-
-        // FIN-VAL-198: nominal melewati ambang aktif (422) — diarahkan ke jalur FinPayment berjenjang.
-        if (amount > threshold.Amount)
-        {
-            throw new PayableValidationException(
-                "Nominal melewati batas pembayaran langsung. Gunakan jalur pembayaran berjenjang.");
         }
 
         // FIN-VAL-223: ProofId tidak ditemukan, atau sudah bertanda IsDelete (404).

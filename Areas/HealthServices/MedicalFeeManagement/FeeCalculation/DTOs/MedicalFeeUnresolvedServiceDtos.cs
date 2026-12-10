@@ -156,7 +156,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             MdfServiceSourceDomains.Laboratory,
             MdfServiceSourceDomains.Adhoc,
             MdfServiceSourceDomains.AdhocCatalog,
-            MdfServiceSourceDomains.Optical
+            MdfServiceSourceDomains.Optical,
+            MdfServiceSourceDomains.Consultation,
+            MdfServiceSourceDomains.PhysicianVisit
         };
         public string ResetButtonLabel { get; set; } = "Reset";
     }

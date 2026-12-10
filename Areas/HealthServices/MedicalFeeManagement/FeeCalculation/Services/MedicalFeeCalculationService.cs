@@ -466,7 +466,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     MdfServiceSourceDomains.Laboratory,
                     MdfServiceSourceDomains.Adhoc,
                     MdfServiceSourceDomains.AdhocCatalog,
-                    MdfServiceSourceDomains.Optical
+                    MdfServiceSourceDomains.Optical,
+                    MdfServiceSourceDomains.Consultation,
+                    MdfServiceSourceDomains.PhysicianVisit
                 },
                 ResetButtonLabel = "Reset"
             };
@@ -507,7 +509,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 [MdfServiceSourceDomains.Laboratory] = 0,
                 [MdfServiceSourceDomains.Adhoc] = 0,
                 [MdfServiceSourceDomains.AdhocCatalog] = 0,
-                [MdfServiceSourceDomains.Optical] = 0
+                [MdfServiceSourceDomains.Optical] = 0,
+                [MdfServiceSourceDomains.Consultation] = 0,
+                [MdfServiceSourceDomains.PhysicianVisit] = 0
             };
 
             int openCount = 0;

@@ -61,6 +61,9 @@ public sealed class ContractBillingChargeSourceAdapter : IBillingChargeSourceAda
             // koreksinya adjustment, sama seperti konsultasi.
             ["OPERATING_ROOM"] = Policy(["COMPLETED"], [], ["CANCELLED", "VOIDED"]),
             ["EQUIPMENT_USAGE"] = Policy(["COMPLETED"], [], ["CANCELLED", "VOIDED"]),
+            // MF-DEC-028: visite sudah terjadi saat ditagih (tidak menahan finalisasi), dan visite
+            // yang dibatalkan ikut membatalkan tagihannya selama invoice masih terbuka.
+            ["PHYSICIAN_VISIT"] = Policy(["COMPLETED"], ["COMPLETED"], ["CANCELLED", "VOIDED"], completeOnEntry: true),
             // BE-BKC-FIX-018 / DEC-BD-016: tindakan Bank Darah ditagih saat Completed, satu baris per
             // tindakan. Koreksi pemberian kantong tidak membalik biaya (DEC-BD-034), sehingga tidak
             // ada void normal; peninjauan finansialnya lewat adjustment Billing.
