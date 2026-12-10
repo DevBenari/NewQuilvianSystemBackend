@@ -55,6 +55,41 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
         /// </summary>
         public bool IsActive { get; set; } = true;
 
+        // ── Pola pengajuan bersama S5 (data-dictionary 26.9, LAB-DEC-335) ──
+        //
+        // Sejak S5 penilai membaca baris yang BERLAKU (Approved, bukan Retire, efektif, belum
+        // berakhir), bukan IsActive. Aturan yang ada sebelum S5 diubah migration menjadi pengajuan
+        // Submitted, sehingga baru menandai sesudah disetujui pihak klinis.
+
+        public LabBoundChangeStatus RequestStatus { get; set; } = LabBoundChangeStatus.Submitted;
+
+        public LabSafetyChangeKind ChangeKind { get; set; } = LabSafetyChangeKind.Add;
+
+        /// <summary>Aturan berlaku yang diganti atau dipensiunkan.</summary>
+        public Guid? SupersedesRuleId { get; set; }
+
+        [MaxLength(500)]
+        public string ProposalReason { get; set; } = string.Empty;
+
+        public Guid ProposedByUserId { get; set; }
+
+        public DateTime ProposedAt { get; set; }
+
+        public DateTime? EffectiveFrom { get; set; }
+
+        public DateTime? EffectiveUntil { get; set; }
+
+        public Guid? DecidedByUserId { get; set; }
+
+        public DateTime? DecidedAt { get; set; }
+
+        [MaxLength(500)]
+        public string? DecisionNote { get; set; }
+
+        public int Version { get; set; }
+
+        public LabMicrobiologyCriticalRule? SupersedesRule { get; set; }
+
         public LabOrganism? LabOrganism { get; set; }
 
         public LabAntibiotic? LabAntibiotic { get; set; }

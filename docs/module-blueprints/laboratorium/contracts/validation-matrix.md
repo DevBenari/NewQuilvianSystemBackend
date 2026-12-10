@@ -5,7 +5,7 @@
 | Contract version | `LAB-VAL-v1` |
 | `r21` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 23: `VAL-155` alasan wajib batal pemeriksaan/wadah; `VAL-147`..`149` dipakai dua laporan baru |
 | `r23` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **`r23` — `approved`** 2026-11-27, bagian 25 (`VAL-167`..`VAL-180`, penyerahan hasil `S17-1`). Sebelumnya: **`r22` — `approved`** 2026-11-25, bagian 24 (`VAL-156`..`VAL-166`). Sebelumnya: **`r21` `approved`** 2026-10-20 bagian 23; **`20` — `approved`** 2026-10-08, bagian 22 (`VAL-154`, tahun pada ringkasan Beranda Lab) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`19` — `approved`** 2026-10-08, bagian 21 (`VAL-152`/`VAL-153` dipersempit) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`18` — `approved`** 2026-10-08, bagian 20 (`VAL-152`, `VAL-153`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`17` — `approved`** 2026-10-07, bagian 19 (`VAL-71` dipersempit, `VAL-151` baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`16` — `approved`** 2026-10-06, bagian 18 (`VAL-150`, Spesifik Specimen nonaktif pada koreksi specimen, `LAB-DEC-167`) — disetujui Yoga Aji Pratama. Sebelumnya: **`15` — `approved`** 2026-09-28, bagian 17 (`VAL-147`..`VAL-149`, periode laporan) — disetujui Yoga Aji Pratama, termasuk batas 366 hari. Sebelumnya: **`14` — `approved`** 2026-09-25, bagian 16 (`VAL-146`, penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-09-25, bagian 15 (`S4d-1`: `VAL-126` diubah, `VAL-144`, `VAL-145`) — disetujui Yoga Aji Pratama, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`12` — `approved`** 2026-09-25, bagian 14 (`VAL-124`..`VAL-143`, `S4`). Terakhir `approved`: `11` — **`approved`** 2026-09-24, bagian 13. *Baris ini sempat tertinggal di `8` sejak `r9`; dirapikan 2026-09-24* |
+| Revision | **`r25` — `approved`** 2026-12-10, bagian 27 (`VAL-189`..`VAL-204`, `S5`). Sebelumnya: **`r24` — `approved`** 2026-12-10, bagian 26 (`VAL-181`..`VAL-188`, `S4e`). Sebelumnya: **`r23` — `approved`** 2026-11-27, bagian 25 (`VAL-167`..`VAL-180`, penyerahan hasil `S17-1`). Sebelumnya: **`r22` — `approved`** 2026-11-25, bagian 24 (`VAL-156`..`VAL-166`). Sebelumnya: **`r21` `approved`** 2026-10-20 bagian 23; **`20` — `approved`** 2026-10-08, bagian 22 (`VAL-154`, tahun pada ringkasan Beranda Lab) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`19` — `approved`** 2026-10-08, bagian 21 (`VAL-152`/`VAL-153` dipersempit) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`18` — `approved`** 2026-10-08, bagian 20 (`VAL-152`, `VAL-153`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`17` — `approved`** 2026-10-07, bagian 19 (`VAL-71` dipersempit, `VAL-151` baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`16` — `approved`** 2026-10-06, bagian 18 (`VAL-150`, Spesifik Specimen nonaktif pada koreksi specimen, `LAB-DEC-167`) — disetujui Yoga Aji Pratama. Sebelumnya: **`15` — `approved`** 2026-09-28, bagian 17 (`VAL-147`..`VAL-149`, periode laporan) — disetujui Yoga Aji Pratama, termasuk batas 366 hari. Sebelumnya: **`14` — `approved`** 2026-09-25, bagian 16 (`VAL-146`, penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-09-25, bagian 15 (`S4d-1`: `VAL-126` diubah, `VAL-144`, `VAL-145`) — disetujui Yoga Aji Pratama, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`12` — `approved`** 2026-09-25, bagian 14 (`VAL-124`..`VAL-143`, `S4`). Terakhir `approved`: `11` — **`approved`** 2026-09-24, bagian 13. *Baris ini sempat tertinggal di `8` sejak `r9`; dirapikan 2026-09-24* |
 | `r20` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju 11 butir"* atas `LAB-REQ-021`, kesebelas butir |
 | `r19` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"setuju keenam butir"* atas `LAB-REQ-020`, keenam butir |
 | `r18` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
@@ -1168,3 +1168,109 @@ catatan yang sudah sah tetap memperoleh `200` walau gerbang tertutup sesudahnya.
 | `VAL-173`..`VAL-177` | `LAB-DEC-182`, `294`, `297` | `INV-74` | `AC-373`..`AC-375` |
 | `VAL-178`, `VAL-179` | `LAB-DEC-294`..`296` | `INV-80` | `AC-370`..`AC-372` |
 | `VAL-180` | `LAB-DEC-287`, `288` | — | `AC-358` |
+
+## 26. Amandemen `r24` — Validasi dan rilis Patologi Anatomi (`S4e`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-VAL-v1` |
+| Revision | **`r24`** |
+| Status | **`approved`** 2026-12-10 bersama `LAB-API-v1` `r52` |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-10** — *"Setujui semua (Recommended)"* atas kontrak `S4e` beserta sepuluh butir `02-backend-architecture.md` 36.10 dan butir `F22-1`..`F22-6`; 36.10 butir 7: tingkat temuan **tidak dicetak**; butir 8: tambah pemeriksaan sesudah rilis **ditolak** (`LAB-DEC-324`); migration boleh dibuat dan diterapkan ke devYoga |
+| `input_revision` | decisions rev 153 (`LAB-DEC-318`..`323`, BR-160); `LAB-DA-001` rev 14 A11 (`INV-82`..`88`); `02-backend-architecture.md` rev 30 bagian 36 |
+
+### 26.1 Aturan yang ditambahkan
+
+| ID | Berlaku pada | Aturan | Respons | Pesan | Dasar |
+|---|---|---|---|---|---|
+| `VAL-181` | Simpan dan buka kembali laporan PA | Laporan *Tervalidasi* | `409` | *Laporan ini sudah divalidasi. Minta pemvalidasi atau perilis mengembalikannya bila perlu diubah.* | `INV-85` |
+| `VAL-182` | Simpan, buka kembali, dan *Kembalikan* laporan PA | Laporan *Dirilis* | `409` | *Laporan yang sudah dirilis hanya dapat diubah lewat koreksi.* | `INV-86` |
+| `VAL-183` | Validasi laporan PA | Laporan belum ada atau belum Final | `422` | *Laporan ini belum diselesaikan penulisnya, jadi belum dapat divalidasi.* | A11.7 |
+| `VAL-184` | Rilis laporan PA | Body membawa `exceptionReasonId` atau `exceptionNote` | `422` | *Rilis laporan Patologi Anatomi tidak menerima alasan pengecualian.* | `INV-83`; `LAB-DEC-174` |
+| `VAL-185` | Rilis laporan PA | Penulis (yang memfinalkan) tidak tercatat | `422` | *Penulis laporan ini tidak tercatat, sehingga perilis lain tidak dapat dipastikan. Minta penulis membuka kembali lalu menyelesaikan ulang laporannya.* | `INV-83` |
+| `VAL-186` | Rilis laporan PA | Pelaku = penulis **atau** = pemvalidasi | `422` | *Laporan ini Anda tulis atau validasi sendiri; rilis harus oleh Sp.PA lain.* | `INV-83`; `LAB-DEC-319` |
+| `VAL-187` | Validasi, rilis, *Kembalikan* laporan PA | Bentrok token `Version` laporan atau pemeriksaan, atau `23505` dokumen rekam medis | `409` | *Laporan ini baru saja diubah orang lain. Muat ulang lalu coba lagi.* | 36.1 |
+| `VAL-188` | Jalur yang menambah pemeriksaan pada pesanan | Pesanan PA dengan laporan *Dirilis* | `409` | *Laporan Patologi Anatomi pesanan ini sudah dirilis; pemeriksaan baru dipesan sebagai pesanan baru.* | `INV-88`; `LAB-OPEN-058` |
+
+### 26.2 Aturan yang berubah bunyi atau cakupan
+
+| ID | Perubahan |
+|---|---|
+| `VAL-125`, `VAL-127`, `VAL-133`, `VAL-134`, `VAL-135`, `VAL-137` | Berlaku juga pada tiga tindakan laporan PA, bunyi sama dengan *hasil* diganti *laporan* |
+| `VAL-126` | Pemeriksaan PA pada endpoint per pemeriksaan: *"Hasil Patologi Anatomi divalidasi dan dirilis lewat laporan Patologi Anatomi."* |
+| `VAL-128`, `VAL-138` | Kode disiplin **Patologi Anatomi** (`LAB-VAL-PA`, `LAB-REL-PA`, usulan) |
+| `VAL-145` | `AnatomicalPathology` **diterima**; yang ditolak hanya angka dan nilai tak dikenal: *"Disiplin antrean validasi tidak dikenal."* |
+| `VAL-178` | PA **tidak lagi** ditolak |
+| `VAL-180` | *DisciplineNotSupported* bagi PA **dicabut**; *NothingReleased* tetap |
+
+### 26.3 Traceability
+
+| ID | Keputusan | Invariant | AC |
+|---|---|---|---|
+| `VAL-181`, `VAL-182` | BR-160 butir 5 | `INV-85`, `INV-86` | `AC-395`, `AC-396` |
+| `VAL-183` | `LAB-DEC-174` | `INV-84` | `AC-393` |
+| `VAL-184`..`VAL-186` | `LAB-DEC-174`, `LAB-DEC-319` | `INV-83` | `AC-394` |
+| `VAL-187` | — | `INV-87` | `AC-397` |
+| `VAL-188` | `LAB-OPEN-058` | `INV-88` | — |
+
+## 27. Amandemen `r25` — Nilai kritis dan pelaporannya (`S5`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-VAL-v1` |
+| Revision | **`r25`** |
+| Status | **`approved`** 2026-12-10 bersama `LAB-API-v1` `r53` |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-10** — *"setujui semua, lanjut plan-module-delivery"* atas kontrak `S5` beserta dua belas butir `02-backend-architecture.md` 37.10 dan butir `F23-1`..`F23-10`; migration **belum** diizinkan (izin tersendiri saat eksekusi) |
+| `input_revision` | decisions rev 156 (`LAB-DEC-326`..`338`, BR-161 + amandemen putaran 42); `LAB-DA-001` rev 15 A12 (`INV-89`..`101`); `02-backend-architecture.md` rev 31 bagian 37 |
+
+### 27.1 Aturan yang ditambahkan
+
+| ID | Berlaku pada | Aturan | Respons | Pesan | Dasar |
+|---|---|---|---|---|---|
+| `VAL-189` | `POST /lab-value-bounds` | `criticalLow`/`criticalHigh` terisi, atau ada pilihan `isCritical: true` | `422` | *Batas kritis dan pilihan bertanda kritis diisi lewat pengajuan perubahan batas kritis sesudah batas nilai disimpan.* | `LAB-DEC-334`; `AC-412` |
+| `VAL-190` | Pengajuan keempat sasaran | `effectiveFrom` lebih awal dari sekarang − 1 menit | `422` | *Tanggal mulai berlaku tidak boleh sebelum saat ini.* | `LAB-DEC-335`; `AC-413` |
+| `VAL-191` | Catat laporan baca ulang | Kejadian sudah tuntas (punya laporan) | `409` | *Kejadian kritis ini sudah dilaporkan. Perbaikan dicatat sebagai catatan tambahan.* | `INV-93` |
+| `VAL-192` | Catat laporan baca ulang | Penerima kosong, lebih dari satu cara (pilihan **dan** ketikan), atau `recipientRole` kosong | `422` | *Pilih penerima dari daftar atau ketik nama penerima, lalu isi perannya.* | `LAB-DEC-332`; `AC-408` |
+| `VAL-193` | Catat laporan baca ulang | `channel = Other` tanpa `channelNote` | `422` | *Jelaskan sarana pelaporan yang dipakai.* | `LAB-DEC-332` |
+| `VAL-194` | Catat laporan baca ulang | `readBackConfirmed ≠ true` atau `readBackText` kosong | `422` | *Laporan nilai kritis wajib disertai bukti baca ulang: centang dan tuliskan yang dibacakan penerima.* | `LAB-DEC-177`; `INV-92` |
+| `VAL-195` | Catat laporan baca ulang | `reportedAt` sebelum kejadian dibuka atau sesudah sekarang + 1 menit | `422` | *Waktu pelaporan harus di antara saat hasil dirilis dan saat ini.* | `LAB-DEC-332`; `AC-408` |
+| `VAL-196` | Catat laporan baca ulang | `additionalEventIds` memuat kejadian pesanan lain, kejadian tuntas, atau kejadian itu sendiri | `422` | *Kejadian tambahan harus dari pesanan yang sama dan belum dilaporkan.* | 37.10 butir 5 |
+| `VAL-197` | Catatan tambahan | Kejadian belum punya laporan → `409`; `content` atau `reason` kosong → `422` | `409`/`422` | *Catatan tambahan hanya untuk laporan yang sudah tercatat.* / *Isi dan alasan catatan tambahan wajib diisi.* | `LAB-DEC-333`; `AC-409` |
+| `VAL-198` | Pengajuan setelan batas waktu | Tingkat tidak berurutan dari 1, lebih dari 5, menit di luar 1..1440, tingkat tanpa penerima, penerima ganda dalam satu tingkat, isian jenis penerima tidak cocok, atau jabatan/pengguna tidak ditemukan | `422` | *Setelan batas waktu tidak sah: {rincian}.* | `LAB-DC-094` |
+| `VAL-199` | Pengajuan setelan, aturan MB, kondisi PA | Masih ada pengajuan *Submitted* untuk sasaran yang sama (disiplin; baris yang diganti/dipensiunkan) | `409` | *Masih ada pengajuan yang belum diputuskan untuk data ini.* | Pola `VAL-32` |
+| `VAL-200` | Pengajuan aturan MB dan kondisi PA | Kombinasi organisme–antibiotik–interpretasi sudah berlaku/diajukan; kode kondisi sudah dipakai baris berlaku/diajukan | `409` | *Aturan atau kondisi yang sama sudah ada.* | `LAB-DC-096` |
+| `VAL-201` | Simpan/finalkan laporan PA | Tingkat temuan *Kritis* tanpa kondisi padahal daftar kondisi berlaku tidak kosong; atau kondisi dipilih pada tingkat temuan bukan *Kritis*; atau kondisi tidak berlaku | `422` | *Pilih kondisi kritis yang sesuai untuk temuan Kritis.* / *Kondisi kritis hanya dipilih bila tingkat temuan Kritis.* | BR-161 butir 1; 37.10 butir 6 |
+| `VAL-202` | `PUT /lab-orders/{id}/complete` | Ada kejadian kritis pesanan yang belum tuntas | `409` | *Order belum dapat diselesaikan karena masih ada hasil kritis yang belum dilaporkan.* | `LAB-DEC-330`; `INV-95`; `AC-402` |
+| `VAL-203` | Persiapan WhatsApp | Dokter tanpa nomor WhatsApp | `422` | *Nomor WhatsApp dokter ini belum tercatat. Laporkan lewat telepon.* | `LAB-DEC-328` |
+| `VAL-204` | Laporan baca ulang, eskalasi, rilis yang membuka kejadian | Bentrok token `LabCriticalEvent.Version` atau `23505` index unik kejadian/laporan | `409` | *Kejadian kritis ini baru saja berubah. Muat ulang lalu coba lagi.* | 37.1 |
+
+### 27.2 Aturan yang berubah bunyi atau cakupan
+
+| ID | Perubahan |
+|---|---|
+| `VAL-31`..`VAL-35` | Berlaku pada **empat** sasaran pengajuan (batas kritis PK, setelan batas waktu, aturan MB, kondisi PA); bunyi *batas kritis* diganti nama sasaran |
+| `VAL-32` | Pengajuan batas kritis bernilai **sama** dengan nilai tersimpan **tidak** ditolak bila nilai itu *belum disetujui* (`LAB-DEC-334`) |
+| `VAL-106` | Berlaku pada pengajuan `Add`/`Replace` aturan MB |
+| `VAL-146` | Rincian `details[]` +`kind`; bila bersama `VAL-202`, satu respons `409` memuat kedua jenis butir |
+
+### 27.3 Aturan yang sengaja TIDAK dibuat
+
+| Yang ditolak | Alasan |
+|---|---|
+| Menolak rilis hasil kritis sebelum dokter dikabari | `LAB-DEC-004`: hasil kritis **tetap dirilis** |
+| Membatasi pelapor pada analis yang mengisi hasil | `LAB-DEC-332`: pemegang izin mana pun |
+| Menolak laporan baca ulang sesudah batas waktu lewat | Keterlambatan dicatat lewat eskalasi, bukan penolakan |
+
+### 27.4 Traceability
+
+| ID | Keputusan | Invariant | AC |
+|---|---|---|---|
+| `VAL-189` | `LAB-DEC-334` | `INV-98` | `AC-412` |
+| `VAL-190` | `LAB-DEC-335` | `INV-99` | `AC-413` |
+| `VAL-191`..`VAL-196` | `LAB-DEC-177`, `332` | `INV-92`, `INV-93` | `AC-407`, `AC-408` |
+| `VAL-197` | `LAB-DEC-333` | `INV-93` | `AC-409` |
+| `VAL-198`..`VAL-200` | `LAB-DEC-327` | `INV-99` | `AC-410` |
+| `VAL-201` | BR-161 butir 1 | — | `AC-403` |
+| `VAL-202` | `LAB-DEC-330` | `INV-95` | `AC-402` |
+| `VAL-203` | `LAB-DEC-328` | `INV-97` | `AC-405` |
+| `VAL-204` | — | `INV-89`, `INV-93`, `INV-94` | `AC-404`, `AC-406` |

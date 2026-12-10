@@ -479,12 +479,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// </summary>
         private static LabDiscipline EnsureReleasableAndRunning(LabExamination examination)
         {
-            // VAL-126 bunyi r13 — kata per kata.
-            if (LabExaminationService.ResolveDiscipline(examination) is not LabDiscipline discipline ||
+            var resolved = LabExaminationService.ResolveDiscipline(examination);
+
+            // VAL-126 bunyi r24 (BE-LAB-108, INV-82). PA ditolak EKSPLISIT dan LEBIH DULU: sejak S4e
+            // PA ada di LabReleasableDisciplines, sehingga tanpa baris ini endpoint per pemeriksaan
+            // akan terbuka bagi PA. Hasil PA disahkan lewat laporan per pesanan.
+            if (resolved == LabDiscipline.AnatomicalPathology)
+            {
+                throw new LabExaminationValidationException(
+                    "Hasil Patologi Anatomi divalidasi dan dirilis lewat laporan Patologi Anatomi.");
+            }
+
+            if (resolved is not LabDiscipline discipline ||
                 !LabReleasableDisciplines.Contains(discipline))
             {
                 throw new LabExaminationValidationException(
-                    "Validasi dan rilis hasil Patologi Anatomi belum tersedia.");
+                    "Disiplin pemeriksaan ini tidak dikenal, sehingga hasilnya tidak dapat divalidasi maupun dirilis.");
             }
 
             // INV-51.
