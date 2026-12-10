@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `27` — 2026-11-27: persetujuan bagian 34 dibukukan. `26` — 2026-11-27: bagian 34 — rancangan `S17-1` penyerahan hasil kepada pasien (`draft`). Sebelumnya `25` — 2026-11-25: persetujuan bagian 33 dibukukan. `24` — bagian 33, 2026-11-25: rancangan `S20-1` penjadwalan ulang pemeriksaan. Sebelumnya `23` — 2026-10-20: persetujuan bagian 32 dibukukan. `22` — bagian 32, 2026-10-20: rancangan `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan (`draft`). Sebelumnya `21` — bagian 31, 2026-10-14: pencatatan susulan ruas baca v1 `r47`/`r48` (kontrak `approved` lewat `LAB-REQ-024` dan `LAB-REQ-025`). Sebelumnya `20` — bagian 30, 2026-10-09: rencana ulang sesudah wadah dibatalkan (putaran 29, temuan T1), kontrak usulan `LAB-REQ-023`. Sebelumnya `19` — bagian 29, 2026-10-09: CITO dari pemesanan sampai ke pemeriksaan (putaran 28, `LAB-CONFLICT-019`), kontrak usulan `LAB-REQ-022`. Sebelumnya `18` — bagian 28, 2026-10-08: data ringkasan Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `17` — bagian 27, 2026-10-08: lingkup kunci Lunas — rawat inap dan IGD *Ditagih Kemudian* (putaran 27), kontrak usulan `LAB-REQ-020`. Sebelumnya `16` — bagian 26, 2026-10-08: alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), kontrak usulan `LAB-REQ-019`. Sebelumnya `15` — bagian 25, 2026-10-07: daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian (BR-139), kontrak usulan `LAB-REQ-017`. Sebelumnya `14` — bagian 24, 2026-10-07: Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1 (BR-138), kontrak usulan `LAB-REQ-016`. Sebelumnya `13` — bagian 23, 2026-09-25: `S16a` tiga laporan operasional. Sebelumnya `12` — bagian 22, 2026-09-25: penjaga penyelesaian order (`LAB-DEC-154`). Sebelumnya `11` — bagian 21, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `10` — bagian 20, 2026-09-25: `S4` validasi dan rilis Patologi Klinik. Sebelumnya `9` — bagian 19, 2026-09-24 |
+| Revision | `29` — 2026-12-08: persetujuan bagian 35 dibukukan. `28` — 2026-12-08: bagian 35 — `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan; **nol perubahan backend** (`draft`). `27` — 2026-11-27: persetujuan bagian 34 dibukukan. `26` — 2026-11-27: bagian 34 — rancangan `S17-1` penyerahan hasil kepada pasien (`draft`). Sebelumnya `25` — 2026-11-25: persetujuan bagian 33 dibukukan. `24` — bagian 33, 2026-11-25: rancangan `S20-1` penjadwalan ulang pemeriksaan. Sebelumnya `23` — 2026-10-20: persetujuan bagian 32 dibukukan. `22` — bagian 32, 2026-10-20: rancangan `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan (`draft`). Sebelumnya `21` — bagian 31, 2026-10-14: pencatatan susulan ruas baca v1 `r47`/`r48` (kontrak `approved` lewat `LAB-REQ-024` dan `LAB-REQ-025`). Sebelumnya `20` — bagian 30, 2026-10-09: rencana ulang sesudah wadah dibatalkan (putaran 29, temuan T1), kontrak usulan `LAB-REQ-023`. Sebelumnya `19` — bagian 29, 2026-10-09: CITO dari pemesanan sampai ke pemeriksaan (putaran 28, `LAB-CONFLICT-019`), kontrak usulan `LAB-REQ-022`. Sebelumnya `18` — bagian 28, 2026-10-08: data ringkasan Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `17` — bagian 27, 2026-10-08: lingkup kunci Lunas — rawat inap dan IGD *Ditagih Kemudian* (putaran 27), kontrak usulan `LAB-REQ-020`. Sebelumnya `16` — bagian 26, 2026-10-08: alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), kontrak usulan `LAB-REQ-019`. Sebelumnya `15` — bagian 25, 2026-10-07: daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian (BR-139), kontrak usulan `LAB-REQ-017`. Sebelumnya `14` — bagian 24, 2026-10-07: Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1 (BR-138), kontrak usulan `LAB-REQ-016`. Sebelumnya `13` — bagian 23, 2026-09-25: `S16a` tiga laporan operasional. Sebelumnya `12` — bagian 22, 2026-09-25: penjaga penyelesaian order (`LAB-DEC-154`). Sebelumnya `11` — bagian 21, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `10` — bagian 20, 2026-09-25: `S4` validasi dan rilis Patologi Klinik. Sebelumnya `9` — bagian 19, 2026-09-24 |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S13b`, `S14`, `S15`. **Revision 4 menambah amandemen Penerimaan Sampling/Specimen** — lihat bagian 11 |
 | Backend SHA | Revision 1-3: `c87d9c0`. **Revision 4: `466a7127`**, diverifikasi tidak berubah pada `9067fa73` |
@@ -6265,10 +6265,154 @@ Diterapkan ke devYoga lewat skrip per migration **hanya atas instruksi pemilik**
 | Token QR | `LAB-DEC-140`, `184`, `291` | `LAB-DC-073`, `INV-79` | `r51` | `AC-368` |
 | Arsip privat, jejak cetak/unduh | `LAB-DEC-185` | `LAB-DC-074`, `INV-81` | `r51`; rev 19 | — |
 
+## 35. Rancangan 2026-12-08 — `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan
+
+> **Ringkasnya: nol perubahan backend.** Tidak ada tabel, kolom, index, migration, endpoint, DTO, service, izin, maupun
+> seeder baru — baik di Laboratorium maupun di Manajemen Pasien. Bagian ini ada untuk membukukan **alasannya**, endpoint
+> yang sudah ada dan dipakai apa adanya, serta hal yang sengaja tidak dibuat, supaya tidak diusulkan ulang.
+
+### 35.0 Identitas dan gerbang masukan
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — butir `F21-1`..`F21-7` pada `03-frontend-architecture.md` amandemen 2026-12-08 **disetujui 2026-12-08**; `LAB-INT-v1` `r7` dan `LAB-PERM-v1` revision 20 `approved` |
+| Slice | `S21-1` (perluasan `S13a`) |
+| Masukan | decisions rev 149 (`LAB-DEC-299`..`LAB-DEC-309`, `BR-158`, `AC-377`..`AC-386`); capability map revision 12 (`CAP-P37-01`..`12`) |
+| Source SHA | BE **`1a112875`** / FE **`583d7e3a1`** — sama dengan capability map revision 12 |
+| Gerbang requirement / domain | Tidak diulang (`F21-1`): `S13a` `READY_FOR_DOMAIN_DESIGN` (`LAB-RCG-001`); `LAB-DA-001` `INV-23` — *Laboratorium tidak boleh menulis ke tabel kunjungan, pasien, katalog, tarif, maupun cakupan penjamin* — tetap dipenuhi |
+| Kontrak | `LAB-API-v1` `r51`, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13` **tidak berubah**. `LAB-INT-v1` `r7` bagian 11 (`INT-11`) dan `LAB-PERM-v1` revision 20 bagian 22 — **`draft`**, keduanya hanya pembukuan, nol perubahan kode backend |
+
+### 35.1 Bounded context, invariant, dan batas transaksi
+
+| Hal | Isi |
+|---|---|
+| Bounded context | `BC-LAB` membaca pasien; `BC-PAT` (Manajemen Pasien) membuat pasien. Batas tidak bergeser |
+| Invariant | `INV-23` tetap. Laboratorium hanya **membaca** pasien lewat `patient-search` miliknya |
+| Transaksi | Satu-satunya tulis — `POST …/patients/admin` — sepenuhnya milik Manajemen Pasien, satu transaksi di penangan yang sudah ada. Laboratorium tidak membuka transaksi apa pun dalam alur ini |
+| Rollback | Tidak relevan bagi Laboratorium. Simpan pasien yang gagal tidak meninggalkan data (perilaku Manajemen Pasien yang ada) |
+
+### 35.2 Tabel kepemilikan data
+
+| Kelompok data | Modul pemilik | Dipakai `S21-1` | Dibuat ulang? |
+|---|---|---|---|
+| Data induk pasien (`MstPatient`: `Id`, `MedicalRecordNumber`, nama, NIK, tanggal lahir) | Manajemen Pasien | **Ya** — dibuat oleh halaman Tambah Pasien; dibaca Lab lewat `patient-search` | **Tidak** — Lab tidak membuat tabel, salinan, atau DTO tulis pasien |
+| Nomor rekam medis | Manajemen Pasien (alokasi `PatientController.cs:548-573`) | Ya — terbit saat Simpan, dibawa kembali lewat alamat | Tidak |
+| Kebijakan izin (`SysAccessPolicies`, `Patient : Create`) | Platform / admin Role Access | Ya — **dibaca** frontend lewat `GET /api/v1/auth/permissions` | Tidak; pemberian izin ke jabatan Lab = keputusan admin |
+| Kunjungan, pesanan, specimen | Registrasi / Laboratorium | Tidak berubah — Penerimaan berjalan seperti biasa sesudah pasien terpilih | Tidak |
+
+### 35.3 Class diagram (seluruhnya `Sudah ada`)
+
+```mermaid
+classDiagram
+    class LabPatientRegistrationController {
+        <<Sudah ada - Laboratorium>>
+        +SearchPatients(LabPatientSearchQuery) GET patient-search
+    }
+    class PatientController {
+        <<Sudah ada - Manajemen Pasien>>
+        +CreatePatient(CreatePatientRequest) POST kiosk-policy
+        +CreatePatientForAdmin(CreatePatientRequest) POST admin
+    }
+    class AccessPermissionFilter {
+        <<Sudah ada - Platform>>
+        +OnAuthorizationAsync()
+    }
+    class PatientCreateResponse {
+        <<Sudah ada>>
+        +Guid Id
+        +string MedicalRecordNumber
+    }
+    PatientController ..> AccessPermissionFilter : CreatePatientForAdmin diperiksa Patient-Create
+    PatientController ..> PatientCreateResponse : jawaban kedua jalur
+    LabPatientRegistrationController ..> AccessPermissionFilter : LabPatientRegistration-Read
+```
+
+### 35.4 Penjelasan setiap class
+
+| Class | Status | Lokasi file | Peran dalam `S21-1` |
+|---|---|---|---|
+| `LabPatientRegistrationController.SearchPatients` | Sudah ada | `Areas/HealthServices/LaboratoryManagement/Controllers/LabPatientRegistrationController.cs:50-53` | Mencari pasien baru berdasarkan No. RM sesudah kembali. Tidak berubah |
+| `PatientController.CreatePatientForAdmin` | Sudah ada | `Areas/HealthServices/PatientManagement/MasterData/Controllers/PatientController.cs:818-827` | Jalur simpan berizin `Patient : Create`; **meneruskan ke `CreatePatient`** dengan permintaan yang sama — sehingga butir 1 `LAB-COORD-024` cukup diubah di frontend Manajemen Pasien |
+| `PatientController.CreatePatient` | Sudah ada | `PatientController.cs:494-509` | Jalur kiosk (`KioskRead`) yang dipakai halaman Tambah Pasien hari ini. Tidak diubah; berhenti dipakai halaman staf sesudah butir 1 |
+| `PatientController.ValidateRequestAsync` | Sudah ada | `PatientController.cs:2607-2627` | Menolak NIK ganda: `409` `PATIENT_IDENTITY_ALREADY_EXISTS` |
+| `PatientCreateResponse` | Sudah ada | `Areas/HealthServices/PatientManagement/MasterData/DTOs/PatientDtos.cs:458` | `Id` dan `MedicalRecordNumber` = isi alamat kembali (butir 2) |
+| `AccessPermissionFilter` / `AccessPermissionService.HasAccessAsync` | Sudah ada | `Filters/AccessPermissionFilter.cs`; `Services/Security/AccessPermissionService.cs` | SuperAdmin lolos tanpa kebijakan (kecuali penegakan klinis dinyalakan); **Administrator tidak** (`F38-3`) |
+
+**Endpoint yang dipakai apa adanya**
+
+`[Tags("Health Services / Laboratory Management / Lab Patient Registration")]` — base URL
+`/api/v1/health-services/laboratory-management/lab-patient-registrations`
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+|---|---|---|---|---|---|---|
+| `GET` | `/patient-search` | Cari pasien terdaftar | `[AccessPermission("LabPatientRegistration", "Read")]` | Query `search` (No. RM pasien baru), `pageNumber`, `pageSize` ≤ 50 | `LabPatientSearchResponse[]` (`patientId`, `medicalRecordNumber`, nama, tanggal lahir, …) | `200`, `401`, `403` |
+
+`[Tags("Health Services / Patient Management / Master Data / Patient")]` — base URL
+`/api/v1/health-services/patient-management/master-data/patients` — **milik Manajemen Pasien**
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+|---|---|---|---|---|---|---|
+| `POST` | `/admin` | Simpan pasien baru oleh staf (sesudah butir 1) | `[AccessPermission("Patient", "Create")]` | `CreatePatientRequest` | `PatientCreateResponse` (`Id`, `PatientCode`, `MedicalRecordNumber`, …) | `200`, `400`, `401`, `403`, `409` (`PATIENT_IDENTITY_ALREADY_EXISTS`), `503` |
+| `POST` | `/` dan `/kiosk` | Simpan pasien — jalur kiosk | `[Authorize(Policy = "KioskRead")]` | sama | sama | sama; `403` bagi staf non-admin |
+
+### 35.5 Arsitektur folder
+
+Nol berkas backend berubah. Tidak ada utang teknis baru.
+
+### 35.6 Status model dan dampak migration
+
+Nol model baru, nol model diperbarui, nol kolom. Tidak ada migration.
+
+### 35.7 Rencana migration dan urutan rilis
+
+Tidak ada migration. Urutan rilis diatur di frontend (`F21-4`): task butir 1 Manajemen Pasien lebih dulu, lalu jalan
+pintas Laboratorium. **Langkah rilis non-kode:** admin Role Access memberi `Patient : Create` kepada jabatan yang boleh
+mendaftarkan pasien dari Penerimaan, **termasuk** jabatan Administrator yang hari ini menyimpan lewat jalur kiosk —
+keputusan admin/rumah sakit, bukan Laboratorium.
+
+### 35.8 Rencana data master awal
+
+Tidak ada master baru. Yang dibutuhkan hanya pemberian izin di atas; tanpa itu jalan pintas tetap aman (tombol nonaktif
+beralasan).
+
+### 35.9 Yang sengaja tidak dibuat
+
+| Yang dipertimbangkan | Alasan ditolak |
+|---|---|
+| Endpoint Laboratorium untuk membuat pasien (`POST /lab-patient-registrations/patients`) | Melanggar `INV-23`, `AC-45`, `LAB-DEC-300`; menduplikasi aturan pasien ganda dan alokasi No. RM milik Manajemen Pasien |
+| Endpoint Laboratorium untuk membaca pasien per ID | Ditolak `LAB-DEC-308`: `patient-search` per No. RM sudah cukup, dan izin baca pasien per ID belum dimiliki petugas Lab |
+| Menambah `[AccessPermission("Patient","Create")]` pada `POST /patients` (jalur kiosk) | Akan mematahkan kiosk pasien baru yang tidak memegang izin itu; jalur berizin sudah ada (`/admin`) |
+| Penanda "dibuat dari Laboratorium" pada data pasien | Tidak ada keputusan yang memintanya; asal pembuatan sudah tercatat audit Manajemen Pasien |
+| Feature flag rilis | Ditolak `F21-4` — urutan penggabungan cukup |
+
+### 35.10 Keamanan, privasi, dan pencatatan
+
+| Hal | Isi |
+|---|---|
+| Izin | Penegak sebenarnya tetap backend: `/admin` memeriksa `Patient : Create`; tombol Lab hanya cermin tampilan |
+| Privasi | Alamat kembali membawa `patientId` dan No. RM, **bukan** nama/NIK/tanggal lahir; Penerimaan membuangnya dari alamat sesudah dibaca (`F21-3`). Data pribadi isian awal hanya di `sessionStorage` tab, sekali baca, 30 menit |
+| Log | Nol log Laboratorium baru. Simpan pasien dicatat Manajemen Pasien seperti sekarang. Penolakan `403` dicatat `AccessPermissionFilter` (`AccessDenied`) |
+
+### 35.11 Strategi uji
+
+Nol uji backend baru. Bukti backend yang dibutuhkan diambil lewat uji rilis dengan akun nyata (`T-S21-08`, `AC-385`) dan
+pemeriksaan statis bahwa source Laboratorium tidak memanggil endpoint tulis pasien (`T-S21-09`, `AC-383`).
+
+### 35.12 Traceability bagian 35
+
+| Keputusan | Dicatat di |
+|---|---|
+| `LAB-DEC-300`, `AC-45`, `AC-383` | 35.2, 35.9 |
+| `LAB-DEC-301`, `LAB-DEC-307`, `LAB-DEC-309` | 35.4, 35.7, 35.10 |
+| `LAB-DEC-304`, `LAB-DEC-308` | 35.4 (`patient-search`, `PatientCreateResponse`), 35.9 |
+| `LAB-COORD-024` butir 1 dan 2 | 35.4 |
+
 ## Riwayat Revisi
 
 | Revision | Tanggal | Perubahan | Status |
 |---:|---|---|---|
+| 29 | 2026-12-08 | **Persetujuan dibukukan:** butir `F21-1`..`F21-7`, `LAB-INT-v1` `r7` (`INT-11`), dan `LAB-PERM-v1` revision 20 `approved` oleh Yoga Aji Pratama — *"setujui semua, lanjut plan-module-delivery"*. Isi bagian 35 tidak berubah | `draft` |
+| 28 | 2026-12-08 | **Bagian 35 — rancangan `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan**, dari decisions rev 149 (`LAB-DEC-299`..`309`) dan capability map revision 12. **Nol perubahan backend:** nol tabel, kolom, migration, endpoint, DTO, izin, seeder. Membukukan endpoint yang dipakai apa adanya (`patient-search`; `POST …/patients/admin` milik Manajemen Pasien yang meneruskan ke penangan `CreatePatient` yang sama), kepemilikan data pasien, dan yang sengaja tidak dibuat (endpoint tulis/baca-per-ID pasien di Laboratorium, `AccessPermission` pada jalur kiosk, feature flag). Gerbang requirement/domain tidak diulang (`F21-1`) | `draft` |
 | 27 | 2026-11-27 | **Persetujuan dibukukan:** keempat kontrak bagian 34 dan kedua belas butir 34.10 `approved` oleh Yoga Aji Pratama — terbit versi 1 sesudah `complete` + pemulihan saat dibaca, tabel peristiwa aktivasi, daftar sensitif berizin aktivasi, `clientRequestId`, satu aksi `Print` + log, penyimpanan pola Radiologi, nomor `{nomor cetak}-V{n}`, seeder `Send`/`Print` dari `Hold`, teks pesan tanpa nama pasien, nomor tersamar, persetujuan final sesudah *Disetujui*, aktivasi menuntut `VerificationBaseUrl` | `draft` |
 | 26 | 2026-11-27 | **Bagian 34 — rancangan `S17-1` penyerahan hasil kepada pasien (`BE-LAB-41`)**, dari `LAB-DA-001` rev 13 A10 dan `LAB-RCG-001` rev 16 0J; **menggantikan bagian 13** dengan mempertahankan intinya. Aggregate baru `AGG-LAB-04` dalam empat tabel (`LabPatientResultDocument`, `…Version`, `…Approval`, `…Delivery`) + dua tabel setelan (`LabPatientDeliveryActivation`, `LabSensitiveProcedure`); nol kolom pada tabel lama. Pembangkit PDF (`QuestPDF` + pola kunci Payroll), arsip privat pola Radiologi, gerbang satu rumus `LabPatientDeliveryGate` (lima kode), normalisasi nomor WhatsApp di backend; dua belas endpoint dalam dua controller; lima ruas baris daftar pantau; lima aksi izin + seeder salin dari `LabOrder : Hold`; satu migration tanpa pengisian data. Versi 1 terbit sesudah `complete` commit + pemulihan saat dibaca. Dua belas butir 34.10 menunggu persetujuan bersama `LAB-API-v1` `r51`, `LAB-PERM-v1` rev 19, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13`. BE `693941d5`, FE `48680f6de` | `draft` |
 | 25 | 2026-11-25 | **Persetujuan dibukukan:** keempat kontrak bagian 33 dan keenam butir 33.10 `approved` oleh Yoga Aji Pratama — tabel riwayat `LabOrderReschedule`, `version` opsional (`VAL-165`), endpoint riwayat tersendiri, log tanpa alasan/identitas pasien, isi awal bukan peristiwa, `includeOverdue` | `draft` |

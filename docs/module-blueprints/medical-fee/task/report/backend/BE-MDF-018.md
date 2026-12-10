@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (branch `Yasmina`), working tree bersih |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — seluruh isi task **sudah ada di source** sejak `BE-MDF-014` (27 Oktober 2026) dan cocok dengan kontrak; diverifikasi statis hari ini. `dotnet build` tidak dijalankan atas instruksi pemilik (ada bukti kompilasi tidak langsung); `T-73`/`T-76` belum diuji pada database |
+| Status | ✅ (8 Desember 2026, **diterima pemilik**) — seluruh isi task **sudah ada di source** sejak `BE-MDF-014` (27 Oktober 2026) dan cocok dengan kontrak; diverifikasi statis 4 Desember 2026. `dotnet build` lulus menurut laporan pemilik (8 Desember 2026). `T-73`/`T-76` belum diuji pada database dan checker QBE resmi `NOT RUN` |
 
 ---
 
@@ -153,3 +153,13 @@ sudah diterapkan):
 | Interupsi | `NONE` |
 | Status Git | Hanya laporan ini dan penandaan roadmap/traceability; tidak ada yang di-stage atau di-commit |
 | Langkah berikutnya | Pemilik: langkah uji bagian 4. Task berikutnya: `BE-MDF-019` (pastikan migration `20261028022135` sudah diterapkan) |
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| `T-73` / `T-76` pada database uji | `NOT RUN` | Tetap belum dijalankan; langkah uji pemilik pada bagian 4 masih berlaku. |
+| Checker QBE resmi | `NOT RUN` | Tidak berubah. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026, setelah alasan task ini semula tidak dinaikkan disampaikan). Entity sudah terverifikasi statis terhadap kontrak dan build lulus; `T-73`/`T-76` dan checker QBE tetap `NOT RUN`, sehingga ✅ ini tidak membuktikan bahwa index unik `ServiceFeeId` dan `HandoffKey` berperilaku benar pada database. Bagian di atas yang menyebut `dotnet build` `NOT RUN` atau "kode belum dikompilasi" mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini; butir yang masih belum terpenuhi dicatat pada baris Status task ini di `roadmap/01-backend-roadmap.md`. Status 🟡 pada baris Status awal dan butir `Belum` pada bagian 5 mencerminkan keadaan 4 Desember 2026.

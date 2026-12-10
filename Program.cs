@@ -579,6 +579,13 @@ try
     builder.Services.AddScoped<RadSafetyRequirementService>();
     builder.Services.AddScoped<RadReportService>();
     builder.Services.AddScoped<RadReportNumberService>();
+
+    // RAD-OPEN-014 — Proses dengan AI pada Form Hasil (penyedia berformat OpenAI, bagian AiSettings).
+    // Batas waktu dikendalikan AiSettings:TimeoutSeconds lewat CancellationToken, bukan HttpClient.
+    builder.Services.Configure<QuilvianSystemBackend.Services.Ai.AiSettingsOptions>(
+        builder.Configuration.GetSection(QuilvianSystemBackend.Services.Ai.AiSettingsOptions.SectionName));
+    builder.Services.AddHttpClient(RadAiAnalysisService.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
+    builder.Services.AddScoped<RadAiAnalysisService>();
     builder.Services.AddScoped<RadOrderNumberService>();
     builder.Services.AddScoped<RadPhotoNumberService>();
     builder.Services.AddScoped<BillingFolioService>();
@@ -1057,6 +1064,8 @@ try
     builder.Services.AddScoped<ManufacturerService>();
     // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
     builder.Services.AddScoped<UnitCostTariffService>();
+    // Harga tarif tindakan terhadap Unit Cost: Unit Cost + persentase keuntungan = tarif minimum (dipakai TariffController).
+    builder.Services.AddScoped<TariffPricingService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();

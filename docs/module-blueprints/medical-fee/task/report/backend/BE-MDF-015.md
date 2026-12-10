@@ -16,7 +16,7 @@
 | Target tulis | `NewQuilvianSystemBackend` |
 | Model | Antigravity |
 | Tanggal | 27 Oktober 2026 |
-| Status | `SEBAGIAN` — implementasi perbaikan adapter sumber layanan (`MedicalFeeServiceSourceAdapter.cs`) selesai lengkap menutup seluruh celah G1–G4 dan memenuhi 5 kriteria penerimaan; `dotnet build` dilewati per instruksi batasan pemilik; verifikasi proses bisnis dengan data entri kasir nyata menunggu eksekusi migration `{OTORISASI-MIG-3}` milik Billing |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — implementasi perbaikan adapter sumber layanan (`MedicalFeeServiceSourceAdapter.cs`) selesai lengkap menutup seluruh celah G1–G4 dan memenuhi 5 kriteria penerimaan; `dotnet build` dilewati per instruksi batasan pemilik; verifikasi proses bisnis dengan data entri kasir nyata menunggu eksekusi migration `{OTORISASI-MIG-3}` milik Billing |
 
 ### Backend Governance Preflight
 
@@ -165,3 +165,11 @@ Implementasi telah diverifikasi terhadap seluruh skenario uji penerimaan resmi (
 ### Status Penyelesaian Task:
 - **`BE-MDF-015`**: Ditandai `🟡 SEBAGIAN` pada roadmap. Seluruh perbaikan adapter sumber (celah G1–G4) telah selesai memenuhi kriteria penerimaan. Tahap kompilasi runtime (`dotnet build`) dilewati atas instruksi pemilik ("tanpa build dotnet automatis"). Verifikasi proses bisnis dengan data entri kasir nyata di basis data menunggu eksekusi migration Billing `{OTORISASI-MIG-3}` dan layar kasir `BE-BKC-091`.
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | verifikasi proses bisnis dengan data entri kasir nyata (menunggu `BE-BKC-091` dan migration `{OTORISASI-MIG-3}` milik Billing); `T-103`..`T-107` hanya ditelusuri pada source. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi verifikasi proses bisnis dengan data entri kasir nyata (menunggu `BE-BKC-091` dan migration `{OTORISASI-MIG-3}` milik Billing); `T-103`..`T-107` hanya ditelusuri pada source tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

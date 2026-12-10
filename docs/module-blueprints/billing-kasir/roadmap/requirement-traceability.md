@@ -1006,3 +1006,30 @@ contract_versions: BIL-API-2.0, BIL-STATE-2.0, BIL-VALIDATION-2.0, BIL-INTEGRATI
 | Gerbang manusia | `{OTORISASI-MIG-3}` belum diberikan |
 | Dependency keluar | `BE-MDF-015` ← `BE-BKC-089`, `BE-BKC-091`; `BE-MDF-016` ← `BE-BKC-090` (bentuk task Medical Fee berubah menjadi implementasi port) |
 | Pertanyaan terbuka yang tidak memblokir | `BKC-OQ-149`, `150`, `151` |
+
+## Gelombang Revisi 2.4 (amandemen 9 Desember 2026) — Antarmuka Baca PPN Keluaran untuk Accounting
+
+| Field | Nilai |
+| --- | --- |
+| Blueprint | `BIL-CASH-001` revisi `2.4` (tidak dinaikkan) |
+| Contract version | `ACC-XMOD-0.8` (Lampiran A, `accounting/contracts/cross-module-contract.md` bagian 14); kontrak Billing yang ada tidak berubah |
+| Source SHA | Backend `0fd66f63` |
+| Keputusan | `BKC-DEC-179`..`182`, `A-BKC-PJK-01`; `BKC-OQ-152` (bagian ruas PPN pada serah terima, tidak memblokir) |
+
+| Requirement | Keputusan | Desain / kontrak | Task backend | Task frontend | Bukti (skenario) | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| — (belum terdaftar) Gerbang PPN: hanya non-rawat inap, masa tanpa invoice → daftar kosong | `BKC-DEC-179`; `BKC-AC-127` | Lampiran A 14.3, 14.7 | `BE-BKC-094` | — | Penelusuran contoh Rp 200.000 + PPN Rp 22.000 (rawat jalan ada baris, rawat inap tidak) | Belum dikerjakan; ⛔ menunggu `{ACC-LAMPIRAN-A}` dan `PAY-BE-28` |
+| — (belum terdaftar) Faktur di luar Quilvian | `BKC-DEC-180`; `BKC-AC-128` | Lampiran A 14.3 butir 10, 14.6 | `BE-BKC-094` | — | Verifikasi kontrak (alasan baku) | Belum dikerjakan |
+| — (belum terdaftar) Pengakuan saat tagihan final, masa mengikuti tanggal final | `BKC-DEC-181` | Lampiran A 14.3 | `BE-BKC-094` | — | Contoh Rp 300.000 + PPN Rp 33.000 final 3 Agustus 2027 → masa Agustus | Belum dikerjakan |
+| — (belum terdaftar) Jadwal antarmuka baca satu task, sesudah Finance-1 dan Payroll-1 | `BKC-DEC-182` | Grafik dependency roadmap | `BE-BKC-094` | — | Struktur task | Kartu ditulis 9 Desember 2026 |
+
+### Gap dan catatan
+
+| Butir | Keadaan |
+| --- | --- |
+| Requirement tanpa task | Tidak ada requirement `FR-BKC` bernomor untuk antarmuka ini; jejak lewat keputusan dan `BKC-AC-127`, `128`. Pendaftaran `FR-BKC` milik amandemen blueprint dan tidak dikarang di sini |
+| Tautan jurnal (butir 11) | Dikirim kosong beralasan "belum ada kejadian akuntansi"; terisi setelah slice kejadian pajak Finance (`FIN-OQ-156`) dan keputusan `BKC-OQ-152` |
+| Bukti verifikasi backend | QBE, review diff, build atas instruksi pemilik, verifikasi kontrak, verifikasi proses bisnis; tidak ada automated test (`rules/backend/TEST_POLICY.md`) |
+| Gerbang | `{ACC-LAMPIRAN-A}` (berkas interface belum masuk ke source Accounting); urutan keputusan `PAY-BE-28` |
+| Migration | Tidak ada |
+| Keputusan terbuka di risiko task | Penentuan badan hukum bila kelak lebih dari satu; tagihan `SETTLED_BY_WRITE_OFF` dan tagihan dikoreksi sesudah final; DPP/tarif pada snapshot lama |

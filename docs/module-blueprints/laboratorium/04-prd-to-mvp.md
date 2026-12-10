@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `22` — bagian 34, 2026-11-27: `EPIC-LAB-22` penyerahan hasil kepada pasien (`S17-1`), gelombang `MVP-17a`..`e`; kontrak, 34.10, dan F-1/F-2 **`approved` 2026-11-27**. Sebelumnya `21` — bagian 33, 2026-11-25: `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), gelombang `MVP-16a`..`e`; kontrak dan enam butir 33.10 **`approved` 2026-11-25**. Sebelumnya `20` — bagian 32, 2026-10-20: `EPIC-LAB-20` Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), gelombang `MVP-15a`..`e`; kontrak **`approved` 2026-10-20** beserta keenam butir 32.10. Sebelumnya `19` — bagian 31, pencatatan susulan kolom tabel v1 dan halaman hasil v1 (`r47`, `r48`), 2026-10-14 — `LAB-REQ-024`, `LAB-REQ-025`. Sebelumnya `18` — bagian 30.1, rencana ulang sesudah wadah dibatalkan (putaran 29), 2026-10-09 — kontrak usulan `LAB-REQ-023`. Sebelumnya `17` — bagian 30, CITO dari pemesanan sampai ke pemeriksaan (putaran 28), 2026-10-09 — kontrak usulan `LAB-REQ-022`. Sebelumnya `16` — bagian 29, `EPIC-LAB-19` Beranda Lab mengikuti susunan v1 (BR-140), 2026-10-08 — kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — bagian 28, lingkup kunci Lunas (putaran 27), 2026-10-08 — kontrak usulan `LAB-REQ-020`. Sebelumnya `14` — bagian 27, alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), 2026-10-08 — kontrak usulan `LAB-REQ-019`. Sebelumnya `13` — bagian 26, `EPIC-LAB-18` diperluas (dokter pemeriksa bagi pengonfirmasi, jejak konfirmasi), 2026-10-07 — kontrak `r41`/revision 14 masih usulan `LAB-REQ-017`. Sebelumnya `12` — bagian 25, `EPIC-LAB-18` urutan kerja v1 di daftar pasien lab, 2026-10-07 — kontrak `r40`/`r8`/`r17`/revision 13 masih usulan `LAB-REQ-016`. Sebelumnya `11` — bagian 24, `EPIC-LAB-17` tiga laporan operasional (`S16a`), 2026-09-28 — kontrak `r37`/`r15`/revision 12 disetujui hari yang sama. Sebelumnya `10` — bagian 23, penyelesaian order, hasil resmi, dan label keadaan (`LAB-DEC-154`..`LAB-DEC-156`), 2026-09-25 — kontrak `r36`/`r14`/`r7` disetujui hari yang sama. Sebelumnya `9` — bagian 22, `EPIC-LAB-16` validasi dan rilis Mikrobiologi, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `8` — bagian 21, `EPIC-LAB-15` validasi dan rilis Patologi Klinik, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `7` — bagian 20, `EPIC-LAB-14`, 2026-09-24 |
+| Revision | `23` — bagian 35, 2026-12-08: `EPIC-LAB-23` jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), gelombang `MVP-18a`..`c`; kontrak dan `F21-*` **`approved` 2026-12-08**. Sebelumnya `22` — bagian 34, 2026-11-27: `EPIC-LAB-22` penyerahan hasil kepada pasien (`S17-1`), gelombang `MVP-17a`..`e`; kontrak, 34.10, dan F-1/F-2 **`approved` 2026-11-27**. Sebelumnya `21` — bagian 33, 2026-11-25: `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), gelombang `MVP-16a`..`e`; kontrak dan enam butir 33.10 **`approved` 2026-11-25**. Sebelumnya `20` — bagian 32, 2026-10-20: `EPIC-LAB-20` Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), gelombang `MVP-15a`..`e`; kontrak **`approved` 2026-10-20** beserta keenam butir 32.10. Sebelumnya `19` — bagian 31, pencatatan susulan kolom tabel v1 dan halaman hasil v1 (`r47`, `r48`), 2026-10-14 — `LAB-REQ-024`, `LAB-REQ-025`. Sebelumnya `18` — bagian 30.1, rencana ulang sesudah wadah dibatalkan (putaran 29), 2026-10-09 — kontrak usulan `LAB-REQ-023`. Sebelumnya `17` — bagian 30, CITO dari pemesanan sampai ke pemeriksaan (putaran 28), 2026-10-09 — kontrak usulan `LAB-REQ-022`. Sebelumnya `16` — bagian 29, `EPIC-LAB-19` Beranda Lab mengikuti susunan v1 (BR-140), 2026-10-08 — kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — bagian 28, lingkup kunci Lunas (putaran 27), 2026-10-08 — kontrak usulan `LAB-REQ-020`. Sebelumnya `14` — bagian 27, alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), 2026-10-08 — kontrak usulan `LAB-REQ-019`. Sebelumnya `13` — bagian 26, `EPIC-LAB-18` diperluas (dokter pemeriksa bagi pengonfirmasi, jejak konfirmasi), 2026-10-07 — kontrak `r41`/revision 14 masih usulan `LAB-REQ-017`. Sebelumnya `12` — bagian 25, `EPIC-LAB-18` urutan kerja v1 di daftar pasien lab, 2026-10-07 — kontrak `r40`/`r8`/`r17`/revision 13 masih usulan `LAB-REQ-016`. Sebelumnya `11` — bagian 24, `EPIC-LAB-17` tiga laporan operasional (`S16a`), 2026-09-28 — kontrak `r37`/`r15`/revision 12 disetujui hari yang sama. Sebelumnya `10` — bagian 23, penyelesaian order, hasil resmi, dan label keadaan (`LAB-DEC-154`..`LAB-DEC-156`), 2026-09-25 — kontrak `r36`/`r14`/`r7` disetujui hari yang sama. Sebelumnya `9` — bagian 22, `EPIC-LAB-16` validasi dan rilis Mikrobiologi, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `8` — bagian 21, `EPIC-LAB-15` validasi dan rilis Patologi Klinik, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `7` — bagian 20, `EPIC-LAB-14`, 2026-09-24 |
 | Status | `draft` |
 | Scope tambahan revision 4 | **`EPIC-LAB-11` Penerimaan Sampling/Specimen** dan gelombang `MVP-5` — lihat bagian 16 |
 | Scope tambahan revision 5 | **`EPIC-LAB-12` Konfirmasi Pesanan dan Pembatalan Beralasan** dan gelombang `MVP-5c` — lihat bagian 17. Ditambahkan 2026-09-15 dari rekonsiliasi bukti putaran 2 |
@@ -2248,3 +2248,102 @@ mencoba mengaktifkan → `403`. Klik ganda *Terkirim* → satu catatan.
 | Penyimpanan privat per area diterima (`LAB-COORD-019`) | Pemilik platform / Yoga | Diterima lewat 34.10 no. 6 |
 | Lisensi `QuestPDF` *Community* (`ARCH-GAP-LAB-26`) | Pemilik platform | Tidak — risiko bersama |
 | Nota `LAB-OPEN-057` (konfirmasi, daftar sensitif, penyetuju) | dr. Bima Prasetya, Sp.PK | Tidak bagi pembangunan; **ya** bagi aktivasi |
+
+## 35. Amandemen 2026-12-08 — `EPIC-LAB-23` Jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`)
+
+Menurunkan `03-frontend-architecture.md` amandemen 2026-12-08 (butir `F21-1`..`F21-7`), `02-backend-architecture.md`
+bagian 35, `LAB-INT-v1` `r7` bagian 11, dan `LAB-PERM-v1` revision 20 bagian 22 — **kontrak dan butir `F21-*` `approved` 2026-12-08** oleh Yoga Aji Pratama; dokumen tetap `draft`. Decisions rev
+149 (`LAB-DEC-299`..`LAB-DEC-309`, `BR-158`); capability map revision 12. `LAB-API-v1`, `LAB-VAL-v1`, dan `LAB-STATE-v1`
+tidak berubah.
+
+**Seluruh yang disebut di bawah sudah tercatat pada dokumen itu. Nol tabel, nol endpoint, nol izin baru, nol status
+baru.**
+
+### 35.1 Batas epic
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Petugas Penerimaan Sampling/Specimen mencari pasien lewat filter dan mendapat nol hasil |
+| **Titik akhir** | Pasien baru tersimpan oleh Manajemen Pasien dan **sudah terpilih** di Penerimaan, siap dilanjutkan ke pemilihan pemeriksaan. **Bukan** titik akhir: kunjungan dan pesanan — keduanya jalur Penerimaan yang sudah ada |
+
+**Yang dianggap selesai:** pemegang `Patient : Create` yang tidak menemukan pasien cukup menekan satu tombol, melengkapi
+data di Tambah Pasien tanpa mengetik ulang nama, NIK, dan tanggal lahir, lalu kembali ke Penerimaan dengan pasien itu
+sudah terpilih. Petugas tanpa izin melihat tombol nonaktif beralasan. Laboratorium tetap tidak menulis data pasien.
+
+### 35.2 Kemampuan `MUST HAVE`
+
+| ID kemampuan asal | Kemampuan | Disposisi |
+|---|---|---|
+| `CAP-P37-01` | Keputusan izin ketat | **`EXISTING / REUSE`** — `useEffectivePermissions().decide` |
+| `CAP-P37-02` | Peringatan pencarian tanpa hasil | **`EXTEND`** — teks `LAB-DEC-306` + tombol |
+| `CAP-P37-03` | Simpan pasien atas izin `Patient : Create` | **`EXTEND`** (milik Manajemen Pasien) — butir 1 `LAB-COORD-024`, jalur `/admin` yang sudah ada |
+| `CAP-P37-04` | Isian awal sekali pakai | **`EXISTING / REUSE`** — pola `FE-MCU-009` |
+| `CAP-P37-05` | Kembali membawa pasien baru | **`EXTEND`** (milik Manajemen Pasien) — butir 2 `LAB-COORD-024` |
+| `CAP-P37-06` | No. RM terbit saat Simpan | **`EXISTING / REUSE`** |
+| `CAP-P37-07` | Pilih pasien dari alamat | **`EXTEND`** — jalur kembali baru: ID saja, pesan gagal, `onSelect` |
+| `CAP-P37-08` | Penolakan NIK ganda | **`EXISTING / REUSE`** — Manajemen Pasien |
+| `CAP-P37-09` | Konfirmasi sebelum isian hilang | **`MISSING / NEW`** — fungsi `hasReceptionInput` + `ConfirmModal` yang ada |
+
+### 35.3 Functional requirement
+
+| ID | Kebutuhan | Dapat diuji lewat | Disposisi |
+|---|---|---|---|
+| `FR-23.1` | Peringatan pencarian non-kiosk tanpa hasil berbunyi persis `LAB-DEC-306` dan memuat tombol *Daftarkan Pasien Baru*; tidak tampil di jalur kiosk maupun pencarian berhasil | `AC-377`; `T-S21-01` | `EXTEND` |
+| `FR-23.2` | Tombol aktif hanya bila keputusan ketat `Patient : Create` = `allowed`; `denied` nonaktif dengan keterangan `LAB-DEC-301`; `unknown` nonaktif tanpa menyatakan *belum berhak* | `AC-378`; `T-S21-02` | `EXISTING / REUSE` |
+| `FR-23.3` | Bila ada isian penerimaan, muncul konfirmasi `LAB-DEC-302`; tanpa isian langsung pindah | `AC-380`; `T-S21-04`, `T-S21-10` | `MISSING / NEW` |
+| `FR-23.4` | Tambah Pasien terbuka berisi nama, NIK (+ *KTP* bila 16 digit), tanggal lahir; alamat hanya memuat token | `AC-379`; `T-S21-03` | `EXISTING / REUSE` |
+| `FR-23.5` | Sesudah Simpan, pasien ber-ID sama terpilih; tanpa ID, ID beda, atau galat → *Pasien belum dipilih — cari kembali*; parameter dibuang dari alamat | `AC-381`, `AC-382`, `AC-386`; `T-S21-05`, `T-S21-06` | `EXTEND` |
+| `FR-23.6` | Jalur kiosk Penerimaan tidak berubah | `T-S21-07` | `EXISTING / REUSE` |
+| `FR-23.7` | Tambah Pasien menyimpan lewat `POST …/patients/admin` (butir 1, Manajemen Pasien) | `AC-384`, `AC-385`; `T-S21-08` | `EXTEND` |
+| `FR-23.8` | Tambah Pasien menambah `patientId` + `medicalRecordNumber` ke `returnTo` sesudah Simpan (butir 2, Manajemen Pasien) | `AC-381`, `AC-386`; `T-S21-05`, `T-S21-08` | `EXTEND` |
+| `FR-23.9` | Source Laboratorium tidak memanggil endpoint tulis pasien | `AC-383`; `T-S21-09` | `EXISTING / REUSE` |
+
+### 35.4 Skenario UAT
+
+**Jalur berhasil.** Dokter Umum (pemegang `Patient : Create`) mencari *Rina Kartika*, NIK `3174055203900002`, lahir
+12-03-1990 → nol hasil → *Daftarkan Pasien Baru* → Tambah Pasien sudah berisi ketiganya → melengkapi jenis kelamin,
+alamat, HP → Simpan → kembali ke Penerimaan; Rina terpilih dengan No. RM barunya; alamat bersih → memilih *Darah
+Lengkap* dan melanjutkan penerimaan seperti biasa.
+
+**Jalur berhasil — ada isian.** Petugas sudah memilih dua pemeriksaan sebelum sadar pasien belum terdaftar → menekan
+tombol → konfirmasi *Isian pemeriksaan/specimen yang sudah diketik akan hilang. Lanjutkan?* → *Lanjutkan* → alur di
+atas; dua pemeriksaan dipilih ulang sesudah kembali.
+
+**Jalur gagal — tanpa izin.** Gilang (Analis, tanpa `Patient : Create`) → tombol nonaktif dengan keterangan *Anda belum
+berhak mendaftarkan pasien baru — minta petugas pendaftaran*; tidak ada perpindahan.
+
+**Jalur gagal — NIK sudah dipakai.** Simpan ditolak *Nomor identitas sudah digunakan oleh patient lain.* → petugas
+menekan Batal → Penerimaan menampilkan *Pasien belum dipilih — cari kembali* → mencari dengan NIK → pasien lama
+ditemukan.
+
+**Jalur gagal — pencarian sesudah kembali galat.** Server pencarian menjawab `500` → tidak ada pasien terpilih, pesan
+*cari kembali*; petugas mencari ulang dengan No. RM.
+
+### 35.5 Definition of Done
+
+| Butir | Bukti |
+|---|---|
+| Butir `F21-1`..`F21-7` dan kedua kontrak `draft` disetujui pemilik modul | Catatan persetujuan di manifest |
+| `LAB-COORD-024` butir 1 disetujui pemegang Manajemen Pasien dan terpasang | Commit/PR Manajemen Pasien; `T-S21-08` (a) |
+| Butir 2 terpasang — atau rilis bertahap dicatat (`LAB-DEC-305`) | `T-S21-05` dengan data nyata |
+| `T-S21-01`..`T-S21-10` lulus | Laporan task dengan keluaran |
+| Bukti `403` sebelum butir 1 dan berhasil sesudahnya dengan akun nyata | `T-S21-08`, tangkapan respons tanpa data pribadi |
+| Admin Role Access memberi `Patient : Create` kepada jabatan yang disepakati, termasuk Administrator yang membutuhkannya | `SysAccessPolicies` (baca-saja) |
+| Nol panggilan tulis pasien di source Laboratorium | `T-S21-09` |
+
+### 35.6 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `MVP-18a` | Manajemen Pasien: butir 1 (`FR-23.7`) dan butir 2 (`FR-23.8`) | `LAB-COORD-024` disetujui pemegangnya |
+| `MVP-18b` | Frontend Laboratorium (`FR-23.1`..`23.6`, `23.9`) | Kontrak dan `F21-*` disetujui; **digabung sesudah** butir 1 `MVP-18a` (`F21-4`) |
+| `MVP-18c` | Rilis: pemberian izin oleh admin Role Access, UAT akun nyata (`T-S21-08`) | `MVP-18b` |
+| `POST-MVP` | Formulir pendaftaran di modal/laci tanpa pindah halaman (alternatif yang ditolak sementara, putaran 37); penyimpanan draf isian Penerimaan | Keputusan baru |
+
+### 35.7 Pertanyaan terbuka sebelum development lock
+
+| Pertanyaan | Pemilik | Memblokir |
+|---|---|---|
+| ~~Butir `F21-1`..`F21-7`~~ | Yoga Aji Pratama | ✅ **Disetujui 2026-12-08** bersama `LAB-INT-v1` `r7` dan `LAB-PERM-v1` revision 20 |
+| `LAB-COORD-024` butir 1 dan 2 | Pemegang Manajemen Pasien (lewat Rivenjxv bila belum jelas) + Yoga Aji Pratama | Butir 1: **ya** bagi rilis `MVP-18b`. Butir 2: tidak — rilis bertahap |
+| Jabatan yang diberi `Patient : Create` (Lab, Administrator) | Admin Role Access / manajemen rumah sakit | Tidak bagi pembangunan; **ya** bagi manfaat rilis |

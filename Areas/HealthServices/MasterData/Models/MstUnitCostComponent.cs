@@ -16,8 +16,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
     /// <para>
     /// <see cref="IsActive"/> = nonaktif membuat tarif komponen ini tidak ikut dijumlahkan ke
     /// <see cref="MstUnitCostTariff.UnitCostAmount"/>; backend menghitung ulang tarif parent dalam transaksi yang
-    /// sama. Komponen satuan tidak dihapus dari form ubah (yang tidak berlaku dinonaktifkan); komponen hanya ikut
-    /// terhapus-lunak bersama Tarif UC induknya (<c>IsDelete</c>).
+    /// sama. Pada form ubah, komponen dapat dihapus-lunak lewat <c>IsDeleted</c> (tarif parent dihitung ulang tanpa komponen
+    /// itu); komponen juga ikut terhapus-lunak bersama Tarif UC induknya (<c>IsDelete</c>).
     /// </para>
     /// <para>
     /// Berbeda dari <c>AstUnitCostCenter</c> (pusat biaya unit di modul Aset). Kolom audit Create*/Update* diwarisi
@@ -29,12 +29,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
+        /// <summary>
+        /// Kode Komponen UC (format <c>UCC-RSMMC-00001</c>). Diterbitkan sistem lewat <c>NumberSeriesAllocator</c>, tidak
+        /// pernah dari klien, tidak pernah berubah, dan tidak pernah dipakai ulang walau komponennya dihapus-lunak.
+        /// </summary>
+        [Required, MaxLength(50)]
+        public string UnitCostComponentCode { get; set; } = string.Empty;
+
         /// <summary>Tarif UC (parent) pemilik komponen ini.</summary>
         public Guid UnitCostTariffId { get; set; }
 
         /// <summary>Komponen Unit Cost (nama komponen).</summary>
         [Required, MaxLength(150)]
         public string UnitCostComponentName { get; set; } = string.Empty;
+
+        /// <summary>Deskripsi komponen (opsional, paling banyak 500 karakter).</summary>
+        [MaxLength(500)]
+        public string? Description { get; set; }
 
         /// <summary>Tarif Komponen Unit Cost (rupiah, dua desimal, tidak negatif).</summary>
         [Column(TypeName = "numeric(18,2)")]

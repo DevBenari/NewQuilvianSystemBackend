@@ -175,3 +175,11 @@ M docs/module-blueprints/finance-management/roadmap/01-backend-roadmap.md
 ```
 
 Berkas lain pada `git status --short` adalah milik task lain: Billing dan test Pharmacy (pekerjaan pengguna yang sudah ada sebelum task ini, tidak disentuh), serta berkas task `REV-22` lainnya (`BE-FIN-120` dan `BE-FIN-122`..`126`).
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+
+Status task ini **tetap 🟡**. Bagian di atas yang menyebut `dotnet build` `NOT RUN` atau "kode belum dikompilasi" mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini; butir yang masih belum terpenuhi dicatat pada baris Status task ini di `roadmap/01-backend-roadmap.md`.

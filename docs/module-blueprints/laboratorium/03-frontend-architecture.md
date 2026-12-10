@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `20` — amandemen 2026-11-27: penyerahan hasil kepada pasien (`S17-1`), bagian terakhir dokumen (`draft`); F-1 (a)/F-2 (a) disetujui 2026-11-27. Sebelumnya `19` — amandemen 2026-11-25: penjadwalan ulang pemeriksaan (`S20-1`), bagian terakhir dokumen (`draft`). Sebelumnya `18` — amandemen 2026-10-20: Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), bagian terakhir dokumen. Sebelumnya `17` — pencatatan susulan 2026-10-14: kolom tabel dan halaman hasil mengikuti v1 (`r47`, `r48`; `LAB-REQ-024`, `LAB-REQ-025`), bagian terakhir dokumen. Sebelumnya `16` — amandemen 2026-10-08: Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — amandemen 2026-10-07 (kedua): pemilih dokter pemeriksa memakai daftar Lab (BR-139). Sebelumnya `14` — amandemen 2026-10-07: urutan Konfirmasi v1 (BR-138) dan pencatatan susulan putaran 22 (menu, aksi baris). Sebelumnya `13` — amandemen 2026-09-25 (keempat), laporan operasional `S16a`. Sebelumnya `12` — amandemen 2026-09-25 (ketiga), label keadaan hasil (`LAB-DEC-156`). Sebelumnya `11` — amandemen 2026-09-25 (kedua), validasi dan rilis Mikrobiologi (`S4d-1`). Sebelumnya `10` — amandemen 2026-09-25, validasi dan rilis Patologi Klinik (`S4`). Sebelumnya `9` — amandemen 2026-09-24, halaman Hasil Patologi Klinik per order |
+| Revision | `21` — amandemen 2026-12-08: jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), bagian terakhir dokumen (`draft`; butir `F21-1`..`F21-7` **disetujui 2026-12-08**). Sebelumnya `20` — amandemen 2026-11-27: penyerahan hasil kepada pasien (`S17-1`), bagian terakhir dokumen (`draft`); F-1 (a)/F-2 (a) disetujui 2026-11-27. Sebelumnya `19` — amandemen 2026-11-25: penjadwalan ulang pemeriksaan (`S20-1`), bagian terakhir dokumen (`draft`). Sebelumnya `18` — amandemen 2026-10-20: Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), bagian terakhir dokumen. Sebelumnya `17` — pencatatan susulan 2026-10-14: kolom tabel dan halaman hasil mengikuti v1 (`r47`, `r48`; `LAB-REQ-024`, `LAB-REQ-025`), bagian terakhir dokumen. Sebelumnya `16` — amandemen 2026-10-08: Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — amandemen 2026-10-07 (kedua): pemilih dokter pemeriksa memakai daftar Lab (BR-139). Sebelumnya `14` — amandemen 2026-10-07: urutan Konfirmasi v1 (BR-138) dan pencatatan susulan putaran 22 (menu, aksi baris). Sebelumnya `13` — amandemen 2026-09-25 (keempat), laporan operasional `S16a`. Sebelumnya `12` — amandemen 2026-09-25 (ketiga), label keadaan hasil (`LAB-DEC-156`). Sebelumnya `11` — amandemen 2026-09-25 (kedua), validasi dan rilis Mikrobiologi (`S4d-1`). Sebelumnya `10` — amandemen 2026-09-25, validasi dan rilis Patologi Klinik (`S4`). Sebelumnya `9` — amandemen 2026-09-24, halaman Hasil Patologi Klinik per order |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S14`, `S15`. **Revision 4 menambah menu Penerimaan Sampling/Specimen** (bagian 10). **Revision 5 menyerap `LAB-DEC-048`**: butir menu Pesanan Laboratorium dicabut, Monitoring dinamai ulang menjadi Pemeriksaan, dan disiplin diturunkan dari pemeriksaan yang dipilih |
 | Frontend SHA | Revision 1-3: `688daff90`. **Revision 4: `9cd4cd03f`** — fakta `F5` dicabut capability map revision 3 |
@@ -2033,3 +2033,140 @@ bagi `LabPatientDeliverySetting : Read` — **direkomendasikan**: satu tempat se
 | Unit | `lab-patient-delivery-rules`: payload *Terkirim*/*Gagal*/*Lainnya*; `clientRequestId` sekali per dialog |
 | E2E (Playwright, API tiruan; predikat memuat `/v1/`) | Aksi tampil/nonaktif/tersembunyi menurut izin dan gerbang; alur kirim membuka `wa.me` berisi nomor backend; `409` nomor kosong menghentikan alur; angka naik sesudah *Terkirim*, tetap sesudah *Gagal*; *Print* nonaktif sebelum aktivasi; setelan menolak aktivasi tanpa centang |
 | Peramban data asli | Lewat dev 3000 dengan akun Analis dan Kepala Instalasi; berkas WhatsApp terbuka dengan tanggal lahir, berkas cetak tanpa sandi dan tidak dapat diedit |
+
+## Amandemen 2026-12-08 — Jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`)
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — ketujuh butir `F21-1`..`F21-7` **disetujui 2026-12-08** oleh Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-08** — *"setujui semua, lanjut plan-module-delivery"*; `LAB-INT-v1` `r7` dan `LAB-PERM-v1` revision 20 `approved` bersamaan |
+| Slice | `S21-1` — jalan pintas *Daftarkan Pasien Baru* dari menu *Penerimaan Sampling/Specimen* ke halaman Tambah Pasien milik Manajemen Pasien, lalu kembali dengan pasien baru terpilih |
+| Masukan | decisions rev 149 (`LAB-DEC-299`..`LAB-DEC-309`, `BR-158`, `LAB-FE-037`, `AC-377`..`AC-386`); capability map revision 12 (`CAP-P37-01`..`12`); `02-backend-architecture.md` bagian 35; `LAB-INT-v1` `r7` bagian 11 dan `LAB-PERM-v1` revision 20 bagian 22 — **keduanya `draft`** |
+| Gerbang hulu | Tidak diulang. `S21-1` memperluas `S13a` (*pendaftaran pasien datang langsung*, `READY_FOR_DOMAIN_DESIGN`) tanpa konsep, aggregate, status, atau tabel baru; `INV-23` (*Laboratorium tidak menulis ke tabel pasien*) tetap dipenuhi karena pasien dibuat oleh Manajemen Pasien. Diminta disetujui lewat butir `F21-1` |
+| Frontend SHA | **`583d7e3a1`** — sama dengan capability map revision 12 |
+| Sifat | **Nol layar baru, nol menu baru, nol endpoint baru.** Perluasan satu layar Laboratorium (Penerimaan) dan dua perubahan kecil pada halaman Tambah Pasien milik Manajemen Pasien (`LAB-COORD-024`) |
+
+### Keadaan frontend saat dirancang
+
+| Sudah ada | Berkas | Hubungan |
+|---|---|---|
+| Peringatan *Data pasien tidak ditemukan* (tanpa tombol) | `components/view/health-services/laboratory-management/lab-specimen-receptions/lab-specimen-reception-view.jsx:372-377`; tampil bila `!fromKiosk && patientLookup.notFound` | Teks diganti `LAB-DEC-306` + tombol |
+| Panel *Filter Pasien Terdaftar* | `lib/hooks/health-services/laboratory-management/use-lab-reception-patient-lookup.jsx` — `filters` (`EMPTY_PATIENT_FILTERS`: No. RM, NIK, nama, tanggal lahir, jenis kelamin), `handleSelect(patient)` → `onSelect(patientId)`; pencarian `GET …/lab-patient-registrations/patient-search` (`LabPatientRegistration : Read`) | Sumber isian awal; jalur pemilihan sesudah kembali |
+| Pemilihan otomatis dari alamat (jalur kiosk) | Hook yang sama, baris 107-132: mencari `medicalRecordNumber` sekali, memilih baris ber-`patientId` sama **atau, bila tidak ada, baris ber-No. RM sama**; galat diabaikan; **tidak** memanggil `onSelect` | **Tidak dipakai apa adanya** — jalur kembali butuh pencocokan ID saja, pesan gagal, dan `onSelect` (lihat *Kebutuhan layar — Penerimaan sesudah kembali*) |
+| Parameter alamat Penerimaan | `lib/hooks/health-services/laboratory-management/use-lab-specimen-reception.jsx:99-110` (`encounterId`, `patientId`, `medicalRecordNumber`, …); mode kiosk bila ada `encounterId` (`fromKiosk`, view baris 145) | Jalur kembali dikenali dari penanda tanpa `encounterId` |
+| Isian yang dapat hilang | `use-lab-patient-registration-form.jsx#EMPTY_FORM:39-49`; `use-lab-specimen-reception.jsx:161-188`; `lab-reception-rules.js#EMPTY_MATERIAL_FORM:24-31` | Dasar fungsi "ada isian" (`LAB-DEC-302`) |
+| Isian awal sekali pakai | `utils/health-services/patient-management/master-data/patient/patient-prefill-utils.js#storePatientPrefill` — token di `?prefill=`, data di `sessionStorage`, TTL 30 menit, `returnTo` hanya path internal (boleh ber-query) | Dipakai apa adanya (`LAB-DEC-303`) |
+| Pemakai pola yang sama | `lib/hooks/health-services/medical-checkup-management/mcu-patients/use-mcu-check-in.jsx:159-164` (`MCU_PATIENT_CREATE_ROUTE`) | Contoh pemanggilan |
+| Keputusan izin ketat | `lib/hooks/auth/use-permission.jsx#useEffectivePermissions().decide(resource, action)` → `allowed`/`denied`/`unknown` | **Wajib** dipakai; `usePermission` menjawab *boleh* selama daftar izin belum termuat (`CAP-P37-01`) |
+| Halaman Tambah Pasien | `app/health-services/patient-management/master-data/patients/create/page.jsx`; `lib/hooks/health-services/patient-management/master-data/patients/use-master-data-patient-editor.jsx` — Batal → `returnTo` (baris 126-137), Simpan → `router.push(returnTo)` tanpa ID (baris 156) | Milik Manajemen Pasien — diubah hanya lewat `LAB-COORD-024` |
+| Simpan pasien | `lib/state/slice/health-services/patient-management/master-data/master-data-patient-slice.jsx#createPatient:99-100` → `POST …/patients` (`KioskRead`); satu-satunya pemakai = editor di atas | Butir 1 `LAB-COORD-024` |
+
+### Hierarki wewenang yang dipakai
+
+| Tingkat | Yang diputuskan di tingkat itu |
+|---|---|
+| Keamanan/privasi/invariant | Laboratorium **tidak** memanggil endpoint tulis pasien dan tidak punya formulir pasien (`AC-45`, `INV-23`, `AC-383`); tombol aktif **hanya** bila keputusan ketat `Patient : Create` = `allowed` (`LAB-DEC-301`); nama, NIK, dan tanggal lahir **tidak pernah** masuk alamat halaman — hanya token (`LAB-DEC-303`); alamat kembali hanya `patientId` + `medicalRecordNumber` (`LAB-DEC-308`); pemilihan hanya bila ID sama (`LAB-DEC-304`, `308`); jalan pintas tidak dirilis sebelum butir 1 `LAB-COORD-024` (`LAB-DEC-307`) |
+| Brief produk yang disetujui | Tombol hanya di peringatan pencarian non-kiosk tanpa hasil (`BR-158` aturan 1); konfirmasi bila ada isian (`LAB-DEC-302`); isian awal tiga ruas (`LAB-DEC-303`); teks peringatan, label tombol, keterangan nonaktif, dan *Pasien belum dipilih — cari kembali* **persis** `LAB-DEC-301`/`304`/`306` |
+| Konvensi proyek | Dialog konfirmasi `ConfirmModal` V2; peringatan `InformationAlert`; pola isian awal `FE-MCU-009`; pesan galat dari `ApiResponse.message` |
+| `DEV_DISCRETION` (`LAB-FE-037`) | Posisi tombol di dalam peringatan, warna, ikon, judul dan susunan dialog konfirmasi, nama penanda kembali di alamat, bentuk keterangan saat izin `unknown` (asal tidak menyatakan pengguna *belum berhak*) |
+
+### Kebutuhan layar — Penerimaan Sampling/Specimen: tombol dan perpindahan
+
+| Kebutuhan | Perilaku |
+|---|---|
+| Kapan tombol tampil | Hanya bersama peringatan pencarian tanpa hasil di jalur non-kiosk (`!fromKiosk && notFound`). Jalur kiosk dan pencarian yang berhasil **tidak** menampilkan tombol (`AC-377`) |
+| Teks peringatan | Persis `LAB-DEC-306`: *"Data pasien tidak ditemukan. Pasien baru didaftarkan di Manajemen Pasien; nama, NIK, dan tanggal lahir yang sudah Anda ketik ikut terbawa, dan Anda kembali ke sini sesudah menyimpan."* |
+| Keadaan tombol | `decide("Patient","Create")`: `allowed` → aktif; `denied` → nonaktif dengan keterangan *"Anda belum berhak mendaftarkan pasien baru — minta petugas pendaftaran"*; `unknown` (daftar izin belum termuat atau gagal dimuat) → **nonaktif**, keterangan `DEV_DISCRETION` tanpa menyatakan *belum berhak* (`F21-5`). Tombol nonaktif tidak memindah halaman dan tidak memicu panggilan apa pun (`AC-378`) |
+| Konfirmasi | Bila `hasReceptionInput(...)` benar → `ConfirmModal`: *"Isian pemeriksaan/specimen yang sudah diketik akan hilang. Lanjutkan?"* (teks persis `LAB-DEC-302`); *Batal* → tetap di layar, isian utuh; *Lanjutkan* → pindah. Bila salah → langsung pindah (`LAB-DEC-302`, `AC-380`) |
+| Isian awal | `buildReceptionPatientPrefill(filters)` → `{ fullName, identityNumber, identityType, birthDate }`: `fullName` dan `identityNumber` dipangkas; `identityType = "KTP"` **hanya** bila NIK tepat 16 digit angka; `birthDate` hanya bila berbentuk `YYYY-MM-DD`; ruas kosong tidak dikirim; **No. RM dan jenis kelamin tidak dibawa** (`LAB-DEC-303`) |
+| Alamat kembali | `returnTo` = path Penerimaan (`/health-services/laboratory-management/lab-specimen-receptions`) **ditambah penanda kembali** — contoh `?newPatient=1`, nama `DEV_DISCRETION` (`F21-2`). Penanda inilah yang membuat Penerimaan tahu ia baru kembali dari Tambah Pasien, termasuk sesudah Batal |
+| Perpindahan | `token = storePatientPrefill({ values, returnTo })` → `router.push("/health-services/patient-management/master-data/patients/create?prefill=" + token)`; token kosong (penyimpanan tab tidak tersedia) → buka Tambah Pasien tanpa `?prefill` — halaman terbuka kosong dan tidak kembali otomatis (`BR-158` jalur tidak normal) |
+
+**Contoh.** Gilang mengetik nama *Rina Kartika*, NIK `3174055203900002`, tanggal lahir 12-03-1990 lalu menekan Cari → nol
+hasil → peringatan baru tampil. Belum ada pemeriksaan yang dipilih, jadi menekan *Daftarkan Pasien Baru* langsung membuka
+`…/patients/create?prefill=9f3c…` (token acak). Alamat itu tidak memuat nama, NIK, maupun tanggal lahir.
+
+### Kebutuhan layar — Penerimaan sesudah kembali
+
+| Alamat yang diterima | Perilaku |
+|---|---|
+| Penanda kembali + `patientId` + `medicalRecordNumber`, tanpa `encounterId` | Cari `medicalRecordNumber` lewat `patient-search` **sekali**; pilih **hanya** baris yang `patientId`-nya sama persis → `handleSelect(pasien)` (memanggil `onSelect`, sehingga `form.patientId` terisi) dan tampil *Pasien terdaftar telah dipilih*. **Tidak** ada cadangan "No. RM sama" (`LAB-DEC-308`, `AC-386`) |
+| Penanda kembali tanpa salah satu dari keduanya (Batal; Simpan sebelum butir 2; isian kedaluwarsa) | Tidak memilih apa pun; tampil *Pasien belum dipilih — cari kembali* (`LAB-DEC-304`, `AC-382`) |
+| No. RM ditemukan tetapi ID berbeda; nol hasil; pencarian galat (`500`, jaringan) | Sama: tidak memilih, *Pasien belum dipilih — cari kembali*. Galat **tidak** lagi diabaikan diam-diam (`F38-4`) |
+| Ada `encounterId` (jalur kiosk dari Daftar Pasien OTC) | **Tidak berubah** — perilaku kiosk yang ada, termasuk cadangan No. RM, tetap (`S13b`, di luar slice ini) |
+| Setelah salah satu di atas diproses | Penanda, `patientId`, dan `medicalRecordNumber` **dibuang dari alamat** dengan `router.replace` tanpa menambah riwayat, sehingga No. RM tidak tertinggal di bilah alamat dan muat ulang tidak memicu pemilihan lagi (`F21-3`) |
+
+**Contoh.** Sesudah Simpan, Manajemen Pasien membuka
+`/health-services/laboratory-management/lab-specimen-receptions?newPatient=1&patientId=6f1e…&medicalRecordNumber=00123456`.
+Penerimaan mencari `00123456`, menemukan satu baris ber-ID `6f1e…` → Rina terpilih, ruas identitas baca-saja terisi,
+lalu alamat menjadi `/health-services/laboratory-management/lab-specimen-receptions` tanpa parameter.
+
+### Kebutuhan halaman Tambah Pasien — usulan `LAB-COORD-024` (milik Manajemen Pasien)
+
+Laboratorium **tidak** menyunting berkas Manajemen Pasien. Dua perubahan di bawah diajukan kepada pemegangnya; desain
+Laboratorium bergantung pada **hasil**-nya, bukan cara membangunnya.
+
+| Butir | Perubahan yang diusulkan | Dampak pada pemakai lain |
+|---|---|---|
+| 1 | `createPatient` di `master-data-patient-slice.jsx` mengirim ke `POST /v1/health-services/patient-management/master-data/patients/admin` (`[AccessPermission("Patient","Create")]`). Permintaan dan jawabannya **sama persis** dengan jalur sekarang, karena `CreatePatientForAdmin` meneruskan ke penangan yang sama (`02-backend-architecture.md` 35.2). Nol perubahan backend | Pemakai satu-satunya adalah halaman Tambah Pasien. Check-in MCU ikut berpindah — petugas non-admin pemegang izin kini berhasil. **Akun Administrator** yang hari ini lolos lewat `KioskRead` butuh `Patient : Create` di jabatannya (`F38-3`) |
+| 2 | Sesudah Simpan **dan** bila `returnTo` ada, tambahkan `patientId` (dari `Id` jawaban) dan `medicalRecordNumber` (dari `MedicalRecordNumber` jawaban) ke `returnTo` dengan penggabung yang benar (`?` atau `&`, nilai di-*encode*). Batal tetap kembali ke `returnTo` apa adanya | Check-in MCU dan walk-in MCU tidak membaca parameter alamat — tambahan diabaikan. Tanpa `returnTo`, perilaku tidak berubah |
+
+### Aksi per peran
+
+| Peran | Tombol *Daftarkan Pasien Baru* | Simpan di Tambah Pasien |
+|---|---|---|
+| Pemegang `Patient : Create` non-admin (hari ini Dokter Umum di devYoga; kelak jabatan penerimaan Lab bila diberi admin Role Access) | Aktif | Berhasil **sesudah** butir 1; sebelum itu `403` — karena itu jalan pintas ditahan (`LAB-DEC-307`) |
+| Tanpa `Patient : Create` (hari ini Analis Laboratorium) | Nonaktif beralasan | Tidak sampai ke sana |
+| SuperAdmin | Aktif | Berhasil sebelum dan sesudah butir 1 |
+| Administrator tanpa `Patient : Create` di jabatannya | Nonaktif beralasan (keputusan izin ketat) | Hari ini berhasil lewat `KioskRead`; sesudah butir 1 `403` — selaras dengan tombolnya |
+
+### Penanganan keadaan
+
+| Keadaan | Perilaku |
+|---|---|
+| Daftar izin memuat / gagal | Tombol nonaktif (`unknown`), tidak ada perpindahan |
+| Tombol ditekan dua kali cepat | Perpindahan dan pembuatan token hanya sekali per tekan yang diterima; dialog konfirmasi terbuka sekali |
+| Pencarian pasien sesudah kembali sedang berjalan | Indikator muat pola panel filter; isian lain tetap dapat diketik |
+| `sessionStorage` penuh atau dinonaktifkan | Token kosong → Tambah Pasien terbuka tanpa isian awal dan tanpa kembali otomatis; tidak ada galat yang ditampilkan Laboratorium |
+| Tab lain | Isian awal tidak terbawa (per tab, `BR-158`) |
+| Data basi | Tidak relevan — Laboratorium tidak menulis; pasien dipilih dari hasil pencarian terbaru |
+
+### Berkas yang terdampak
+
+| Berkas | Pemilik | Perubahan |
+|---|---|---|
+| `components/view/health-services/laboratory-management/lab-specimen-receptions/lab-specimen-reception-view.jsx` | Laboratorium | Teks peringatan `LAB-DEC-306`, tombol, keterangan nonaktif, dialog konfirmasi, pesan *Pasien belum dipilih — cari kembali* |
+| `lib/hooks/health-services/laboratory-management/use-lab-specimen-reception.jsx` | Laboratorium | Baca penanda kembali; buang parameter dengan `router.replace`; aksi buka Tambah Pasien |
+| `lib/hooks/health-services/laboratory-management/use-lab-reception-patient-lookup.jsx` | Laboratorium | Jalur pemilihan sesudah kembali (ID saja, `handleSelect`, status gagal); jalur kiosk tidak disentuh |
+| `lib/hooks/health-services/laboratory-management/lab-reception-rules.js` | Laboratorium | Fungsi murni baru: `buildReceptionPatientPrefill(filters)`, `hasReceptionInput({ registrationForm, selection, citoIds, materialForm, receptionNote, discipline })`, `resolveReturnedPatient({ items, patientId, medicalRecordNumber })` — nama `DEV_DISCRETION` |
+| `lib/constants/health-services/laboratory-management/…` (berkas konstanta Penerimaan yang ada) | Laboratorium | Teks terkunci `LAB-DEC-301`/`304`/`306`; route Tambah Pasien |
+| `lib/state/slice/health-services/patient-management/master-data/master-data-patient-slice.jsx` | **Manajemen Pasien** | Butir 1 — hanya lewat `LAB-COORD-024` |
+| `lib/hooks/health-services/patient-management/master-data/patients/use-master-data-patient-editor.jsx` | **Manajemen Pasien** | Butir 2 — hanya lewat `LAB-COORD-024` |
+
+**Ruas yang dihitung `hasReceptionInput`** (`CAP-P37-09`): `paymentMethodId`, `patientInsuranceId`, `referralNumber`,
+`referralInstitutionId`, `referralDoctorId`, `notes` (*Diagnosa Awal*), `discipline` (*Kategori Lab*), baris pemeriksaan
+terpilih, `citoIds`, ruas `materialForm` yang berbeda dari `EMPTY_MATERIAL_FORM`, `receptionNote`. **Tidak** dihitung:
+filter pencarian, `patientType` bawaan, `paymentType` bawaan *Tunai*, `serviceUnitId` (diisi sistem). Ruas baru kelak
+wajib ditambahkan ke fungsi ini — dijaga uji unit. *Tafsir penulis (`F21-7`):* `LAB-DEC-302` menyebut pemeriksaan,
+specimen, data rujukan, diagnosa awal, dan keterangan; metode pembayaran, penjamin, dan *Kategori Lab* ikut dihitung karena
+ikut hilang saat pindah halaman.
+
+### Butir yang diminta disetujui
+
+| ID | Butir | Rekomendasi | Alasan |
+|---|---|---|---|
+| `F21-1` | Slice `S21-1` berdiri sebagai perluasan `S13a`; gerbang requirement dan arsitektur domain **tidak** diulang | Setuju | Nol konsep/aggregate/status/tabel baru; `INV-23` tetap |
+| `F21-2` | Laboratorium menaruh **penanda kembali** di `returnTo` miliknya sendiri | Setuju | Tanpa penanda, Penerimaan tidak dapat membedakan "kembali sesudah Batal" dari "baru dibuka", sehingga pesan `LAB-DEC-304` tidak dapat tampil; tidak butuh perubahan Manajemen Pasien |
+| `F21-3` | Sesudah diproses, parameter kembali dibuang dari alamat (`router.replace`) | Setuju | No. RM tidak tertinggal di bilah alamat; muat ulang tidak memilih ulang |
+| `F21-4` | "Tahan rilis" (`LAB-DEC-307`) diwujudkan sebagai **urutan penggabungan**: task frontend Lab bergantung pada task butir 1 Manajemen Pasien; **tanpa** feature flag | Setuju | Paling sederhana; tidak ada konfigurasi yang dapat lupa dimatikan. Konsekuensi: kode Lab tidak boleh masuk cabang rilis lebih dulu |
+| `F21-5` | Keadaan izin `unknown` → tombol nonaktif, keterangan bebas asal tidak menyatakan *belum berhak* | Setuju | Tutup-aman tanpa menuduh pengguna yang sebenarnya berhak |
+| `F21-6` | Jalur pemilihan sesudah kembali **terpisah** dari jalur kiosk; jalur kiosk (cadangan No. RM, tanpa `onSelect`) tidak diubah | Setuju | `LAB-DEC-308` menuntut ID sama; mengubah jalur kiosk di luar scope putaran 37 |
+| `F21-7` | *(Seluruh butir `F21-1`..`F21-7` **disetujui** 2026-12-08 sesuai rekomendasi.)* Fungsi "ada isian" (`LAB-DEC-302`) juga menghitung metode pembayaran, penjamin, dan *Kategori Lab* | Setuju | Ketiganya ikut hilang saat pindah halaman; konfirmasi lebih sering lebih aman daripada isian hilang tanpa peringatan. Bila ditolak, ketiganya dikeluarkan dari fungsi |
+
+### Uji yang dibutuhkan
+
+| Uji | Isi |
+|---|---|
+| Unit (`node --import ./tests/helpers/register.mjs --test tests/unit/`) | `buildReceptionPatientPrefill`: NIK 16 digit → `KTP`, 15 digit → tanpa jenis identitas, tanggal tak sah dibuang, No. RM dan jenis kelamin tidak pernah ikut. `hasReceptionInput`: setiap ruas terhitung memicu `true`; filter, bawaan *Tunai*, `serviceUnitId` tidak. `resolveReturnedPatient`: ID sama → pasien; No. RM sama ID beda → `null`; daftar kosong → `null` |
+| E2E (Playwright, API tiruan; predikat memuat `/v1/`) | `T-S21-01`..`T-S21-07` (`testing/acceptance-test-matrix.md`): tombol tampil/nonaktif/tidak tampil; konfirmasi; alamat Tambah Pasien hanya berisi token; kembali memilih pasien; kembali tanpa ID, ID beda, dan galat menampilkan pesan; parameter hilang dari alamat; jalur kiosk tidak berubah |
+| Peramban data asli | `T-S21-08` lewat dev 3000 sesudah butir 1 dan 2 terpasang: akun Dokter Umum (berizin), akun Analis (tanpa izin), SuperAdmin — termasuk bukti `403` sebelum butir 1 (`LAB-DEC-309`, `AC-385`). Pasien uji dibuat hanya dengan izin tulis tersendiri |
+| Statis | `T-S21-09`: source Laboratorium (BE dan FE) tidak memuat `POST`/`PUT` ke `…/patient-management/master-data/patients` (`AC-383`) |
