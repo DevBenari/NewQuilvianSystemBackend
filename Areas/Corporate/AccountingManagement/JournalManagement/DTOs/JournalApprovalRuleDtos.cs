@@ -1,3 +1,5 @@
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
+
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.DTOs
 {
     public class JournalApprovalRuleQuery
@@ -277,5 +279,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         public List<JournalApprovalRuleFormFieldResponse> CreateFields { get; set; } = new();
 
         public List<JournalApprovalRuleFormFieldResponse> UpdateFields { get; set; } = new();
+    }
+
+    public class UpdateApprovalProcessLevelRequest
+    {
+        public Guid? LegalEntityId { get; set; }
+
+        public ApprovalLevelProcess? Process { get; set; }
+
+        public int? RequiredApprovalLevels { get; set; }
+    }
+
+    public class ApprovalProcessLevelResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public ApprovalLevelProcess Process { get; set; }
+
+        public string ProcessName { get; set; } = string.Empty;
+
+        public int RequiredApprovalLevels { get; set; }
+
+        public bool IsConfigured { get; set; }
+
+        public string? UpdatedByName { get; set; }
+
+        public DateTime? UpdatedAt { get; set; }
     }
 }
