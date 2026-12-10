@@ -2977,6 +2977,9 @@ antarmuka Finance di roadmap Finance dan tidak menahan status ini (`ACC-DEC-266`
 10 Desember 2026: ✅ `BE-ACC-FIN-008-07` ([laporan](../task/report/backend/BE-ACC-FIN-008-07.md)). ACC-FIN-008 tetap
 **"selesai kecuali 008-07"** sampai `FE-ACC-FIN-008-07` ✅.
 
+10 Desember 2026: ✅ `FE-ACC-FIN-008-07` ([laporan](../task/report/frontend/FE-ACC-FIN-008-07.md)). Dengan kedua kartu ✅,
+ACC-FIN-008 **selesai**; `F144`..`F152` tetap dibuktikan pada task antarmuka Finance (`ACC-DEC-266`).
+
 ## Keputusan terbuka yang tidak memblokir
 
 | ID | Isi | Perlakuan pada roadmap ini |
