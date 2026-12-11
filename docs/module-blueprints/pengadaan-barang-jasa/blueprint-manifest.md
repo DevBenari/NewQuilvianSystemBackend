@@ -15,14 +15,14 @@ shape_decided_by: USER_CONFIRMED
 created_at: 2026-11-12
 updated_at: 2026-12-11
 last_verified_at: 2026-12-11   # kontrak-pelaksanaan: audit pertama READY_WITH_CONDITIONS (kontrak-pelaksanaan/testing/readiness-report.md). Sebelumnya 2026-12-03 pemilihan-penyedia: audit pertama dan pemeriksaan ulang sesudah BE-PBJ-PS-016, tetap READY_WITH_CONDITIONS (pemilihan-penyedia/testing/readiness-report.md bagian 9); PP dan VD terakhir dicek ulang 2026-11-26
-backend_source_sha: a0aa1f32aaeef1fa4b2de3a3322a617a23d1a949   # branch sukmagp HEAD bersih 2026-12-11 (kode kontrak-pelaksanaan BE-PBJ-KP-001..011 dan BE-PBJ-PS-017; a0aa1f32 hanya dokumen)
-frontend_source_sha: f1916a786d9102345ffddf72c19f114c868b1e61  # branch sukmagpV2 HEAD bersih 2026-12-11 (FE-PBJ-KP-007/008)
+backend_source_sha: db69255bb8148d8c0ba0f4935cf53dbf252c90de   # branch sukmagp HEAD bersih 2026-12-11 sore (db69255bb hanya dokumen FE-PBJ-KP-009; kode Pengadaan terakhir berubah di 09ec69f08, BE-PBJ-017; merge integrasi 46ad1a832 tidak menyentuh ProcurementManagement — dampak di manifest kontrak-pelaksanaan impact_2026_12_11). Sebelumnya a0aa1f32
+frontend_source_sha: 1bf6888617b62f5a6b3e07e895d9e2e7ce9d3340  # branch sukmagpV2 HEAD bersih 2026-12-11 sore (FE-PBJ-KP-009 di c9029b3bd; merge 1bf688861 hanya mengubah jalur impor PURCHASING_ROUTES di satu layar Pengadaan). Sebelumnya f1916a786
 skill_suite_version: quilvian-engineering-skills 1.19.1
 input_revision_hash: BRD-PRD-PBJ-1.0-DRAFT-2026-11-12   # dokumen BRD & PRD v1.0 dari pengguna (lihat 00-business-overview.md)
 decision_revision: 29         # PBJ-DEC-001..148, PBJ-ASM-001..009, PBJ-FE-004 (27: 142..144 jendela unggah kontrak-pelaksanaan dan temuan lampiran Common, 2026-12-04; 28: 145..147 Rencana Kebutuhan Tahunan perencanaan-permintaan, 2026-12-07; 29: 148 kontrak PBJ-KP-API/PERM 1.1 kontrak-pelaksanaan, 2026-12-11)
 contract_versions: per sub-modul (lihat manifest sub-modul)
 active_dependency_ids: [PBJ-DEP-001, PBJ-DEP-002, PBJ-DEP-003, PBJ-DEP-004, PBJ-DEP-005]
-active_roadmap_revision: perencanaan-permintaan/roadmap rev 2 (2026-11-17); manajemen-vendor/roadmap rev 1 (2026-11-17; 13/13 ✅ 2026-11-19); pemilihan-penyedia/roadmap rev 3 (2026-12-03; 25/25 ✅ — BE-PBJ-PS-017 ✅ 2026-12-03); kontrak-pelaksanaan/roadmap rev 1 (2026-12-03; 19/19 ✅ 2026-12-11)
+active_roadmap_revision: perencanaan-permintaan/roadmap rev 4 (2026-12-11; 29/30 ✅ — BE-PBJ-017 ✅ 2026-12-11, BE-PBJ-018 ⛔); manajemen-vendor/roadmap rev 1 (2026-11-17; 13/13 ✅ 2026-11-19); pemilihan-penyedia/roadmap rev 3 (2026-12-03; 25/25 ✅ — BE-PBJ-PS-017 ✅ 2026-12-03); kontrak-pelaksanaan/roadmap rev 2 (2026-12-11; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11, FE-PBJ-KP-010 ⛔)
 supersedes: null
 submodules:
   - slug: perencanaan-permintaan
@@ -30,9 +30,10 @@ submodules:
     status: approved
     approved_by: Pengguna sesi
     approved_at: 2026-11-12
-    contract_versions: "1.0 (API 1.4, PERM 1.3, INT 1.2, VAL 1.2, TEST 1.2, MVP 1.1; lihat manifest sub-modul)"
+    contract_versions: "1.0 (API 1.6, STATE 1.1, VAL 1.3, INT 1.2, PERM 1.5, TEST 1.5, MVP 1.1; lihat manifest sub-modul)"   # diselaraskan 2026-12-11 dari manifest sub-modul
     manifest: perencanaan-permintaan/blueprint-manifest.md
-    readiness: READY_WITH_CONDITIONS
+    roadmap: perencanaan-permintaan/roadmap rev 4 (2026-12-11; 18 BE, 12 FE; 29/30 ✅; BE-PBJ-018 ⛔ menunggu amandemen PBJ-PP-API/VAL)
+    readiness: READY_WITH_CONDITIONS   # 2026-11-17, dicek ulang 2026-11-26, slice amandemen 2026-11-30; amandemen 2026-12-07 dan BE-PBJ-017 belum diaudit
     readiness_report: perencanaan-permintaan/testing/readiness-report.md
   - slug: pemilihan-penyedia
     prefix: PBJ-PS
@@ -61,13 +62,13 @@ submodules:
     contract_versions: "1.1 (API 1.1, PERM 1.1 — PBJ-DEC-148, 2026-12-11; STATE, VAL, INT, TEST, MVP tetap 1.0); bersama PBJ-PS-INT 1.2"
     manifest: kontrak-pelaksanaan/blueprint-manifest.md
     requirement_readiness: READY_FOR_DOMAIN_DESIGN   # penilaian revisi 8 bagian 13; PBJ-OQ-053 ditutup PBJ-DEC-126/127
-    roadmap: kontrak-pelaksanaan/roadmap rev 1 (2026-12-03; 11 BE, 8 FE; 19/19 ✅ 2026-12-11)
-    readiness: READY_WITH_CONDITIONS   # 2026-12-11 audit pertama; 39/39 AT-KP, 0/12 UAT-KP; terbuka K-1..K-5, K-8; K-6 (PBJ-DEC-148) dan K-7 selesai
+    roadmap: kontrak-pelaksanaan/roadmap rev 2 (2026-12-11; 11 BE, 10 FE; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11; FE-PBJ-KP-010 ⛔ gerbang {03-FE §4 Lampiran})
+    readiness: READY_WITH_CONDITIONS   # 2026-12-11 audit pertama atas roadmap rev 1; 39/39 AT-KP, 0/12 UAT-KP; terbuka K-1..K-5, K-8; K-6 (PBJ-DEC-148) dan K-7 selesai; roadmap rev 2 belum diaudit
     readiness_report: kontrak-pelaksanaan/testing/readiness-report.md
     blocked_by: null
 requirement_readiness: READY_FOR_DOMAIN_DESIGN   # perencanaan-permintaan saja; 02-requirement-completeness-assessment.md rev 2
 domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN   # alasan di 02-requirement-completeness-assessment.md bagian 6
-module_readiness: READY_WITH_CONDITIONS   # diturunkan dari sub-modul terlemah 2026-12-11: keempat sub-modul READY_WITH_CONDITIONS; 0 kemampuan yatim, 0 tabel bertuan ganda (kontrak-pelaksanaan/testing/readiness-report.md bagian 5). Catatan: bukti kesiapan perencanaan-permintaan belum mencakup amandemen 2026-12-07 (BE-PBJ-016, FE-PBJ-012)
+module_readiness: READY_WITH_CONDITIONS   # diturunkan dari sub-modul terlemah 2026-12-11: keempat sub-modul READY_WITH_CONDITIONS; 0 kemampuan yatim, 0 tabel bertuan ganda (kontrak-pelaksanaan/testing/readiness-report.md bagian 5). Catatan: bukti kesiapan perencanaan-permintaan belum mencakup amandemen 2026-12-07 (BE-PBJ-016, FE-PBJ-012) dan BE-PBJ-017; bukti kontrak-pelaksanaan belum mencakup roadmap rev 2 (FE-PBJ-KP-009 ✅, FE-PBJ-KP-010 ⛔)
 ```
 
 ## Catatan identitas
