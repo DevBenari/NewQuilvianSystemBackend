@@ -524,6 +524,8 @@ try
     builder.Services.AddScoped<LabSpecimenService>();
     builder.Services.AddScoped<LabValueBoundService>();
     builder.Services.AddScoped<LabCriticalBoundApprovalService>();
+    builder.Services.AddScoped<LabCriticalSlaService>();
+    builder.Services.AddScoped<LabPathologyCriticalConditionService>();
     builder.Services.AddScoped<LabRejectionReasonService>();
     builder.Services.AddScoped<LabSpecimenTypeService>();
     builder.Services.AddScoped<LabPathologyParameterService>();
@@ -540,6 +542,10 @@ try
     builder.Services.AddScoped<LabProcedureMicrobiologyProfileService>();
     builder.Services.AddScoped<LabSpecimenDetailTypeService>();
     builder.Services.AddScoped<LabMicrobiologyCriticalRuleService>();
+    builder.Services.AddScoped<LabCriticalFlagEvaluator>();
+    builder.Services.AddScoped<LabCriticalRecipientResolver>();
+    builder.Services.AddScoped<LabCriticalEventOpener>();
+    builder.Services.AddScoped<LabCriticalEventService>();
     builder.Services.AddScoped<LabFieldChangeRecorder>();
     builder.Services.AddScoped<LabSpecimenCorrectionService>();
     builder.Services.AddScoped<LabReportNumberService>();

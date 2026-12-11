@@ -188,6 +188,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// <summary>Butir Patologi Anatomi: nama pemeriksaan terhitung pesanan, dipisah koma, urut pemesanan.</summary>
         public string? ProcedureName { get; set; }
 
+        /// <summary>
+        /// Penanda kritis (S5, 37.10 butir 4) — butir kritis diurutkan paling atas. Butir PK/Mikro: penanda
+        /// tersimpan pemeriksaan (dinilai saat simpan hasil dari batas kritis/aturan yang disetujui dan
+        /// berlaku saat itu). Butir Patologi Anatomi: tingkat temuan laporan <c>Critical</c>.
+        /// </summary>
+        public bool IsCritical { get; set; }
+
         /// <summary><c>Routine</c> atau <c>Cito</c>. Butir Patologi Anatomi cito bila salah satu pemeriksaannya cito.</summary>
         public string Urgency { get; set; } = string.Empty;
 

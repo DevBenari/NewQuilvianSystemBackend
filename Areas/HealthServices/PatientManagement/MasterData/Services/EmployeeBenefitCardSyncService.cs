@@ -945,6 +945,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
                     EmployeeName = x.emp != null ? x.emp.FullName : null,
                     DoctorNumber = x.doc != null ? x.doc.DoctorNumber : null,
                     DoctorName = x.doc != null ? x.doc.FullName : null,
+                    EmployeeGradeLevel = x.emp != null ? x.emp.GradeLevel : null,
+                    DoctorGradeLevel = x.doc != null ? x.doc.GradeLevel : null,
                     PlanName = x.p.BenefitPlanName,
                     Status = x.s.SyncStatus,
                     x.s.ReasonCode,
@@ -955,6 +957,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
                 })
                 .ToListAsync(cancellationToken);
 
+            var gradeInfoByProfile = await LoadWorkforceGradeInfoAsync(
+                rows.Select(x => x.WorkforceProfileId).Distinct().ToList(), cancellationToken);
+
             var items = rows.Select(x =>
             {
                 var isDoctor = x.UserType == QuilvianSystemBackend.Enums.UserType.PermanentDoctor
@@ -963,6 +968,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
 
                 var number = isDoctor ? (x.DoctorNumber ?? x.EmployeeNumber ?? string.Empty) : (x.EmployeeNumber ?? x.DoctorNumber ?? string.Empty);
                 var name = isDoctor ? (x.DoctorName ?? x.EmployeeName ?? string.Empty) : (x.EmployeeName ?? x.DoctorName ?? string.Empty);
+                var gradeInfo = gradeInfoByProfile.GetValueOrDefault(x.WorkforceProfileId);
+                var fallbackGradeLevel = isDoctor
+                    ? (x.DoctorGradeLevel ?? x.EmployeeGradeLevel)
+                    : (x.EmployeeGradeLevel ?? x.DoctorGradeLevel);
 
                 return new EmployeeBenefitCardSyncListResponse
                 {
@@ -974,6 +983,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
                     OwnerStaffNumber = number,
                     OwnerType = isDoctor ? WorkforceBenefitOwnerTypes.Doctor : WorkforceBenefitOwnerTypes.Employee,
                     PlanName = x.PlanName,
+                    SalaryGradeName = gradeInfo?.SalaryGradeName,
+                    EmployeeGradeName = gradeInfo?.EmployeeGradeName ?? NullIfBlank(fallbackGradeLevel),
+                    JobLevelName = gradeInfo?.JobLevelName,
                     Status = x.Status,
                     ReasonCode = x.ReasonCode,
                     ReasonLabel = GetReasonLabel(x.ReasonCode),
@@ -993,6 +1005,121 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
                 Items = items
             };
         }
+
+        private sealed record WorkforceGradeInfo(string? SalaryGradeName, string? EmployeeGradeName, string? JobLevelName);
+
+        /// <summary>
+        /// Grade gaji, grade karyawan, dan level karyawan yang berlaku hari ini (tanggal operasional WIB) per profil workforce.
+        /// Dari tiap sumber dipilih penugasan aktif yang utama, lalu yang paling baru mulai berlaku.
+        /// </summary>
+        private async Task<Dictionary<Guid, WorkforceGradeInfo>> LoadWorkforceGradeInfoAsync(
+            IReadOnlyCollection<Guid> workforceProfileIds, CancellationToken cancellationToken)
+        {
+            var result = new Dictionary<Guid, WorkforceGradeInfo>();
+            if (workforceProfileIds.Count == 0)
+            {
+                return result;
+            }
+
+            // Kolom tanggal efektif bertipe date: tanggal kalender WIB dibandingkan apa adanya.
+            var today = DateTime.SpecifyKind(AppDateTimeHelper.OperationalDate().Date, DateTimeKind.Utc);
+
+            var positionRows = await _dbContext.WfpPositionAssignments.AsNoTracking()
+                .Where(a => workforceProfileIds.Contains(a.WorkforceProfileId)
+                            && a.IsActive && !a.IsDelete
+                            && a.EffectiveStartDate <= today
+                            && (a.EffectiveEndDate == null || a.EffectiveEndDate >= today))
+                .Select(a => new
+                {
+                    a.WorkforceProfileId,
+                    a.IsPrimary,
+                    a.EffectiveStartDate,
+                    JobLevelName = a.JobLevel != null ? a.JobLevel.JobLevelName : null,
+                    EmployeeGradeName = a.EmployeeGrade != null ? a.EmployeeGrade.GradeName : null,
+                    GradeJobLevelName = a.EmployeeGrade != null && a.EmployeeGrade.JobLevel != null
+                        ? a.EmployeeGrade.JobLevel.JobLevelName
+                        : null
+                })
+                .ToListAsync(cancellationToken);
+
+            var organizationRows = await _dbContext.WfpOrganizationAssignments.AsNoTracking()
+                .Where(a => workforceProfileIds.Contains(a.WorkforceProfileId)
+                            && a.IsActive && !a.IsDelete
+                            && a.EmployeeGradeId != null
+                            && a.EffectiveStartDate <= today
+                            && (a.EffectiveEndDate == null || a.EffectiveEndDate >= today))
+                .Select(a => new
+                {
+                    a.WorkforceProfileId,
+                    a.IsPrimary,
+                    a.EffectiveStartDate,
+                    EmployeeGradeName = a.EmployeeGrade != null ? a.EmployeeGrade.GradeName : null,
+                    GradeJobLevelName = a.EmployeeGrade != null && a.EmployeeGrade.JobLevel != null
+                        ? a.EmployeeGrade.JobLevel.JobLevelName
+                        : null
+                })
+                .ToListAsync(cancellationToken);
+
+            var salaryRows = await _dbContext.WfpSalaryAssignments.AsNoTracking()
+                .Where(a => workforceProfileIds.Contains(a.WorkforceProfileId)
+                            && a.IsActive && !a.IsDelete
+                            && a.EffectiveStartDate <= today
+                            && (a.EffectiveEndDate == null || a.EffectiveEndDate >= today))
+                .Select(a => new
+                {
+                    a.WorkforceProfileId,
+                    a.IsPrimary,
+                    a.EffectiveStartDate,
+                    SalaryGradeName = a.SalaryGrade != null ? a.SalaryGrade.SalaryGradeName : null,
+                    EmployeeGradeName = a.EmployeeGrade != null
+                        ? a.EmployeeGrade.GradeName
+                        : (a.SalaryGrade != null && a.SalaryGrade.EmployeeGrade != null ? a.SalaryGrade.EmployeeGrade.GradeName : null),
+                    GradeJobLevelName = a.EmployeeGrade != null
+                        ? (a.EmployeeGrade.JobLevel != null ? a.EmployeeGrade.JobLevel.JobLevelName : null)
+                        : (a.SalaryGrade != null && a.SalaryGrade.EmployeeGrade != null && a.SalaryGrade.EmployeeGrade.JobLevel != null
+                            ? a.SalaryGrade.EmployeeGrade.JobLevel.JobLevelName
+                            : null)
+                })
+                .ToListAsync(cancellationToken);
+
+            var positionByProfile = positionRows
+                .GroupBy(a => a.WorkforceProfileId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.IsPrimary).ThenByDescending(a => a.EffectiveStartDate).First());
+            var organizationByProfile = organizationRows
+                .GroupBy(a => a.WorkforceProfileId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.IsPrimary).ThenByDescending(a => a.EffectiveStartDate).First());
+            var salaryByProfile = salaryRows
+                .GroupBy(a => a.WorkforceProfileId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.IsPrimary).ThenByDescending(a => a.EffectiveStartDate).First());
+
+            foreach (var profileId in workforceProfileIds)
+            {
+                var position = positionByProfile.GetValueOrDefault(profileId);
+                var organization = organizationByProfile.GetValueOrDefault(profileId);
+                var salary = salaryByProfile.GetValueOrDefault(profileId);
+
+                var salaryGradeName = NullIfBlank(salary?.SalaryGradeName);
+                var employeeGradeName = NullIfBlank(position?.EmployeeGradeName)
+                    ?? NullIfBlank(organization?.EmployeeGradeName)
+                    ?? NullIfBlank(salary?.EmployeeGradeName);
+                var jobLevelName = NullIfBlank(position?.JobLevelName)
+                    ?? NullIfBlank(position?.GradeJobLevelName)
+                    ?? NullIfBlank(organization?.GradeJobLevelName)
+                    ?? NullIfBlank(salary?.GradeJobLevelName);
+
+                if (salaryGradeName is null && employeeGradeName is null && jobLevelName is null)
+                {
+                    continue;
+                }
+
+                result[profileId] = new WorkforceGradeInfo(salaryGradeName, employeeGradeName, jobLevelName);
+            }
+
+            return result;
+        }
+
+        private static string? NullIfBlank(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         /// <summary>
         /// Mengambil ringkasan jumlah catatan sinkronisasi per status untuk pemantauan Registrasi (BE-FIN-139, FIN-API-1.12 V.3).

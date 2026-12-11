@@ -238,8 +238,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public bool IsReleased { get; set; }
 
         /// <summary>
+        /// Penanda kritis pemeriksaan yang tersimpan saat hasil terakhir disimpan (<c>r53</c> 48.7,
+        /// <c>INV-100</c>): menyala bila satu isolat atau satu baris kepekaan kritis menurut aturan yang
+        /// disetujui dan berlaku saat itu.
+        /// </summary>
+        public bool IsCritical { get; set; }
+
+        /// <summary><c>None</c>, <c>MicrobiologyIsolate</c>, atau <c>MicrobiologySusceptibility</c>.</summary>
+        public string CriticalSource { get; set; } = "None";
+
+        /// <summary>
+        /// Saat penanda dinilai. Penanda isolat dan baris di bawah dinilai pada waktu ini, bukan saat
+        /// dibaca. Kosong bila hasilnya belum pernah disimpan sejak <c>S5</c> — seluruh penanda isolat
+        /// dan baris lalu bernilai salah.
+        /// </summary>
+        public DateTime? CriticalEvaluatedAt { get; set; }
+
+        /// <summary>Kejadian kritis hasil ini (<c>r53</c> 48.7); kosong bila belum dirilis atau tidak kritis.</summary>
+        public LabCriticalEventMarkerResponse? CriticalEvent { get; set; }
+
+        /// <summary>
         /// Ada tidaknya aturan nilai kritis yang berlaku sama sekali (<c>LAB-DEC-103</c>
-        /// butir 5).
+        /// butir 5) — pada <see cref="CriticalEvaluatedAt"/>, atau saat ini bila hasil belum dinilai.
         ///
         /// <b>Bukan ruas hiasan.</b> Tanpa ia, layar tidak dapat membedakan <i>"tidak ada
         /// yang kritis"</i> dari <i>"belum ada aturannya"</i> — keduanya terlihat persis
@@ -262,6 +282,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public string? OrganismName { get; set; }
 
         public bool IsSusceptibilityTested { get; set; }
+
+        /// <summary>
+        /// Isolat kritis begitu teridentifikasi: kumannya cocok aturan <i>hanya kuman</i> yang
+        /// berlaku pada <c>criticalEvaluatedAt</c> (<c>LAB-DEC-336</c>, <c>AC-414</c>), ada atau tanpa
+        /// uji kepekaan.
+        /// </summary>
+        public bool IsCritical { get; set; }
 
         /// <summary>
         /// Apakah organisme ini punya sedikitnya satu rentang breakpoint yang berlaku.
@@ -312,11 +339,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public bool IsResultOverridden { get; set; }
 
         /// <summary>
-        /// Apakah baris ini tergolong kritis menurut data induk aturan (<c>LAB-DEC-103</c>).
+        /// Apakah baris ini tergolong kritis menurut aturan berantibiotik/berinterpretasi
+        /// (<c>LAB-DEC-103</c>, <c>LAB-DEC-336</c>).
         ///
-        /// <b>Dihitung saat dibaca, nol disimpan.</b> Aturan kritis dapat berubah, dan nilai
-        /// tersimpan akan membekukan penilaian lama sebagai kalau-kalau fakta. Berbeda dari
-        /// <see cref="ComputedResult"/>, yang memang fakta masa lalu.
+        /// <b>Dinilai pada <c>criticalEvaluatedAt</c> pemeriksaan, bukan saat dibaca</b> (<c>r53</c>
+        /// 48.8, <c>INV-101</c>): aturan yang disetujui atau dipensiunkan sesudah hasil disimpan tidak
+        /// mengubah penanda baris ini. Aturan <i>hanya kuman</i> menandai isolatnya, bukan baris ini.
         ///
         /// <b>Bernilai salah TIDAK berarti aman</b> bila
         /// <c>LabMicrobiologyResultResponse.CriticalRuleAvailable</c> juga salah — itu berarti

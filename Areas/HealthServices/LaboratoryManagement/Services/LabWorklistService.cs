@@ -191,8 +191,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// <summary>
         /// Antrean hasil Patologi Klinik dan Mikrobiologi yang <b>menunggu validasi</b> atau
         /// <b>menunggu rilis</b> (<c>LAB-API-v1</c> <c>r34</c> 29.4, <c>r35</c> 30.4; <c>LAB-DEC-135</c>
-        /// butir 2). Cito lebih dulu, lalu yang paling lama menunggu (<c>LAB-FE-006</c>) — <b>lintas
-        /// disiplin</b>.
+        /// butir 2). <b>Kritis lebih dulu, lalu cito, lalu yang paling lama menunggu</b> (S5, 37.10 butir 4;
+        /// sebelumnya cito lalu menunggu, <c>LAB-FE-006</c>) — <b>lintas disiplin</b>. Pemeriksaan kritis
+        /// bila penanda tersimpannya kritis (<c>isCritical</c>, dinilai saat simpan hasil); laporan PA
+        /// kritis bila tingkat temuannya <c>Critical</c>.
         ///
         /// <para>
         /// <b>Disiplin dibaca</b> (<c>r35</c>): kosong = seluruh disiplin yang dapat dirilis
@@ -262,12 +264,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             laporan = TerapkanPencarianLaporan(laporan, query.Search);
 
             // S4e (r52 47.4): butir pemeriksaan dan butir laporan PA digabung SEBELUM diurutkan dan
-            // dipotong per halaman — cito lebih dulu, lalu yang paling lama menunggu, di atas gabungan.
+            // dipotong per halaman — kritis lebih dulu (S5, 37.10 butir 4), lalu cito, lalu yang paling
+            // lama menunggu, di atas gabungan.
             var kunciPemeriksaan = menungguValidasi
                 ? source.Select(x => new QueueKey
                 {
                     Id = x.Id,
                     IsReport = false,
+                    IsCritical = x.IsCritical,
                     IsCito = x.Urgency == LabExaminationUrgency.Cito,
                     WaitingSince = x.FinalizedAt
                 })
@@ -275,6 +279,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 {
                     Id = x.Id,
                     IsReport = false,
+                    IsCritical = x.IsCritical,
                     IsCito = x.Urgency == LabExaminationUrgency.Cito,
                     WaitingSince = x.ValidatedAt
                 });
@@ -284,6 +289,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 {
                     Id = r.Id,
                     IsReport = true,
+                    IsCritical = r.FindingStatus == LabPathologyFindingStatus.Critical,
                     IsCito = r.LabOrder!.Examinations.Any(e =>
                         !e.IsDelete &&
                         e.ExaminationStatus != LabExaminationStatus.Voided &&
@@ -295,6 +301,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 {
                     Id = r.Id,
                     IsReport = true,
+                    IsCritical = r.FindingStatus == LabPathologyFindingStatus.Critical,
                     IsCito = r.LabOrder!.Examinations.Any(e =>
                         !e.IsDelete &&
                         e.ExaminationStatus != LabExaminationStatus.Voided &&
@@ -308,7 +315,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             var totalData = await gabungan.CountAsync(cancellationToken);
 
             var halaman = await gabungan
-                .OrderByDescending(x => x.IsCito)
+                .OrderByDescending(x => x.IsCritical)
+                .ThenByDescending(x => x.IsCito)
                 .ThenBy(x => x.WaitingSince)
                 .ThenBy(x => x.Id)
                 .Skip((pageNumber - 1) * pageSize)
@@ -431,6 +439,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     LabOrderId = x.LabOrderId,
                     Discipline = x.Discipline?.ToString(),
                     ResultQualifier = x.ResultQualifier?.ToString(),
+                    IsCritical = halaman.Any(k => !k.IsReport && k.Id == x.Id && k.IsCritical),
                     OrderNumber = x.OrderNumber,
                     EncounterId = x.EncounterId,
                     PatientName = p?.FullName,
@@ -460,6 +469,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     LabOrderId = r.LabOrderId,
                     Discipline = LabDiscipline.AnatomicalPathology.ToString(),
                     ResultQualifier = null,
+                    IsCritical = kunci.IsCritical,
                     OrderNumber = r.OrderNumber,
                     EncounterId = r.EncounterId,
                     PatientName = p?.FullName,
@@ -603,6 +613,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             public Guid Id { get; set; }
 
             public bool IsReport { get; set; }
+
+            public bool IsCritical { get; set; }
 
             public bool IsCito { get; set; }
 
