@@ -69,6 +69,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 return (true, "Workforce profile ini sudah memiliki akun login.", existingAccount, null);
             }
 
+            // PLAN-REPAIR-030 M1: pegawai baru dari rekrutmen belum punya MstEmployee saat serah terima onboarding,
+            // sehingga departemen/jabatan dulu jatuh ke Guid.Empty dan INSERT AspNetUsers melanggar FK departemen.
+            // Urutan sumber: data master pegawai → profil tenaga kerja (jabatan diisi dari permintaan rekrutmen)
+            // → departemen milik jabatan itu.
+            var positionId = employee?.PrimaryPositionId is Guid employeePositionId && employeePositionId != Guid.Empty
+                ? employeePositionId
+                : workforceProfile.PrimaryPositionId ?? Guid.Empty;
+            var departmentId = employee?.PrimaryDepartmentId is Guid employeeDepartmentId && employeeDepartmentId != Guid.Empty
+                ? employeeDepartmentId
+                : workforceProfile.PrimaryDepartmentId ?? Guid.Empty;
+            if (departmentId == Guid.Empty && positionId != Guid.Empty)
+            {
+                departmentId = await _dbContext.MstPositions
+                    .AsNoTracking()
+                    .Where(p => p.Id == positionId && !p.IsDelete)
+                    .Select(p => p.DepartmentId)
+                    .FirstOrDefaultAsync(cancellationToken);
+            }
+
+            var departmentExists = departmentId != Guid.Empty && await _dbContext.MstDepartments
+                .AsNoTracking()
+                .AnyAsync(d => d.Id == departmentId && !d.IsDelete, cancellationToken);
+            var positionExists = positionId != Guid.Empty && await _dbContext.MstPositions
+                .AsNoTracking()
+                .AnyAsync(p => p.Id == positionId && !p.IsDelete, cancellationToken);
+            if (!departmentExists || !positionExists)
+            {
+                return (false, "Departemen dan jabatan pegawai belum dapat ditentukan, sehingga akun login belum dibuat. Lengkapi jabatan pegawai lalu ulangi lewat Permintaan Akses IT.", null, null);
+            }
+
             var initialPassword = $"Quilvian@{birthDate:ddMMyyyy}";
             var now = DateTime.UtcNow;
 
@@ -88,8 +118,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 EmployeeId = employee?.Id,
                 DoctorId = null,
                 ExternalUserId = null,
-                PrimaryDepartmentId = employee?.PrimaryDepartmentId ?? Guid.Empty,
-                PrimaryPositionId = employee?.PrimaryPositionId ?? Guid.Empty,
+                PrimaryDepartmentId = departmentId,
+                PrimaryPositionId = positionId,
                 IsGeolocationBypassEnabled = false,
                 IsActive = false, // Mulai tidak aktif hingga hari pertama hadir (VR-ONB-10)
                 MustChangePassword = true,
@@ -100,7 +130,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 FingerprintRegistrationEnabledByUserId = isFingerprintRegistrationEnabled ? actorUserId : null
             };
 
-            var createResult = await _userManager.CreateAsync(user, initialPassword);
+            IdentityResult createResult;
+            try
+            {
+                createResult = await _userManager.CreateAsync(user, initialPassword);
+            }
+            catch (DbUpdateException)
+            {
+                // PLAN-REPAIR-030 M2: UserManager memakai DbContext yang sama dengan pemanggil. Entitas yang gagal
+                // disimpan tetap berstatus Added dan akan ikut dikirim ulang oleh SaveChanges pemanggil (mis. kasus
+                // onboarding), sehingga seluruh serah terima gagal. Lepaskan dari ChangeTracker lalu laporkan gagal.
+                _dbContext.Entry(user).State = EntityState.Detached;
+                return (false, "Akun login gagal dibuat karena data referensi pegawai tidak valid. Ulangi lewat Permintaan Akses IT setelah data pegawai lengkap.", null, null);
+            }
+
             if (!createResult.Succeeded)
             {
                 var errors = string.Join("; ", createResult.Errors.Select(x => x.Description));

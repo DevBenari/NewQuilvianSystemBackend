@@ -1194,10 +1194,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             var today = OnboardingCasePolicy.OperationalToday().ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
             // 1. CONTRACT_SIGNED (wajib terhubung ke offer handoff + status Signed/Active + scan DocumentPath ada)
-            var contractItem = c.Items.FirstOrDefault(i => !i.IsDelete && i.SystemItemCode == EmploymentLifecycleValueConstants.ItemContractSigned);
-            if (contractItem != null)
+            // PLAN-REPAIR-031 M1: butir otomatis dari template (tanpa SystemItemCode) bersumber ContractSigned ikut dinilai;
+            // sebelumnya hanya butir sistem yang dinilai sehingga butir template tidak pernah selesai dan Siap Kerja tertahan.
+            var contractItems = c.Items
+                .Where(i => !i.IsDelete && (i.SystemItemCode == EmploymentLifecycleValueConstants.ItemContractSigned
+                    || (i.ItemKind == OnboardingItemKind.Automatic && i.AutomaticSource == OnboardingAutomaticSource.ContractSigned)))
+                .ToList();
+            var firstContract = contractItems.Count > 0 ? await ResolveHandoffContractAsync(c, handoff, cancellationToken) : null;
+            foreach (var contractItem in contractItems)
             {
-                var firstContract = await ResolveHandoffContractAsync(c, handoff, cancellationToken);
                 var validSigned = firstContract != null
                     && (string.Equals(firstContract.ContractStatus, "Signed", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(firstContract.ContractStatus, EmploymentLifecycleValueConstants.ContractStatusActive, StringComparison.OrdinalIgnoreCase))
@@ -1226,16 +1231,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 }
             }
 
-            // 2. FITNESS_CLEARANCE
-            var fitItem = c.Items.FirstOrDefault(i => !i.IsDelete && i.SystemItemCode == EmploymentLifecycleValueConstants.ItemFitnessClearance);
-            if (fitItem != null)
+            // 2. FITNESS_CLEARANCE (PLAN-REPAIR-031 M1: termasuk butir otomatis template bersumber FitnessClearance)
+            var fitItems = c.Items
+                .Where(i => !i.IsDelete && (i.SystemItemCode == EmploymentLifecycleValueConstants.ItemFitnessClearance
+                    || (i.ItemKind == OnboardingItemKind.Automatic && i.AutomaticSource == OnboardingAutomaticSource.FitnessClearance)))
+                .ToList();
+            var mcu = fitItems.Count == 0 || handoff == null
+                ? null
+                : await _dbContext.HrdPreEmploymentMedicalChecks
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(m => m.OfferId == handoff.OfferId && !m.IsDelete, cancellationToken);
+            foreach (var fitItem in fitItems)
             {
-                var mcu = handoff == null
-                    ? null
-                    : await _dbContext.HrdPreEmploymentMedicalChecks
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(m => m.OfferId == handoff.OfferId && !m.IsDelete, cancellationToken);
-
                 var isFit = mcu != null && (mcu.ClearanceResult == McuClearanceResult.Fit || mcu.ClearanceResult == McuClearanceResult.FitWithRestrictions);
                 fitItem.AutomaticCheckedAt = now;
                 fitItem.UpdateDateTime = now;
