@@ -3,7 +3,7 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `3` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`); rev 3 menambah `FE-PBJ-012` (`PBJ-DEC-145`..`147`) |
+| Revisi roadmap | `4` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`); rev 3 menambah `FE-PBJ-012` (`PBJ-DEC-145`..`147`); rev 4 (11 Desember 2026, `PBJ-DEC-144`) **tanpa task frontend baru**: perbaikan kode status lampiran `BE-PBJ-017` tidak mengubah bentuk yang dibaca `procurement-attachment-service.js` (`readData` menerima semua 2xx; galat dibaca dari pesan server), dan regresi panel lampiran dibuktikan di task itu. Kebutuhan frontend `BE-PBJ-018` ⛔ ditetapkan sesudah gerbang kontrak `{PBJ-DEC-144 F-2}` dibuka |
 | Tanggal | 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (FE `9e5b174e2`, BE `6f50daea`) |
 | Kontrak | set `1.0` (`PBJ-PP-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md`; rev 3: `PBJ-PP-API` 1.6 dan bagian "Amendment 7 Desember 2026" `03-frontend-architecture.md` (approved 2026-12-07) |
 | Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE, `approved`), `PBJ-DEC-032` (grup Pengaturan, `approved`), `PBJ-FE-002` (rupa: `DEV_DISCRETION`), `PBJ-FE-003` (invariant), `PBJ-FE-004` (standar layar daftar, `approved` 17 November 2026), `PBJ-DEC-145` (isi layar Rencana Kebutuhan Tahunan, `approved` 7 Desember 2026) |

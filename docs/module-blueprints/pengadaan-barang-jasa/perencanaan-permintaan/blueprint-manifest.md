@@ -56,7 +56,7 @@ artifact_hashes:         # dihitung ulang 2026-11-17 (pemeliharaan sesudah audit
   flowcharts/rencana-kebutuhan-dan-revisi.md: 01473caf3a8d9b91
   flowcharts/pagu-anggaran.md: 14b9ae43b55ae67f
   flowcharts/konsolidasi-rencana-paket.md: 97420c9936a09fdc
-roadmap: roadmap/backend-roadmap.md, roadmap/frontend-roadmap.md, roadmap/requirement-traceability.md (rev 3, draft; rev 2 26/26 task ✅ s.d. 2026-11-30; rev 3 2026-12-07 menambah BE-PBJ-016 dan FE-PBJ-012)
+roadmap: roadmap/backend-roadmap.md, roadmap/frontend-roadmap.md, roadmap/requirement-traceability.md (rev 4, draft; rev 2 26/26 task ✅ s.d. 2026-11-30; rev 3 2026-12-07 menambah BE-PBJ-016 dan FE-PBJ-012; rev 4 2026-12-11 menambah BE-PBJ-017 (PBJ-DEC-144 F-1, siap) dan BE-PBJ-018 ⛔ (F-2, menunggu amandemen PBJ-PP-API/VAL lewat design-business-module), tanpa task FE)
 amendment_2026_12_07: >
   PBJ-DEC-145..147 diturunkan ke PBJ-PP-API 1.6, PBJ-PP-TEST 1.5, 02-backend-architecture.md dan
   03-frontend-architecture.md bagian "Amendment 7 Desember 2026"; seluruhnya approved oleh Pengguna sesi

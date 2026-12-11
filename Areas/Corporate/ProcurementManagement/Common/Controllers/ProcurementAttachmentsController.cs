@@ -42,10 +42,12 @@ public sealed class ProcurementAttachmentsController : ControllerBase
     [RequestSizeLimit(25L * 1024L * 1024L)]
     [AccessAction(ProcurementPermissions.UploadAction, "Upload Procurement Attachment", AccessType = AccessTypes.Create, SortOrder = 2)]
     [AccessPermission(Resource, ProcurementPermissions.UploadAction)]
-    [ProducesResponseType(typeof(ApiResponse<ProcurementAttachmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ProcurementAttachmentResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> Upload([FromForm] UploadProcurementAttachmentRequest request, CancellationToken cancellationToken) =>
-        ExecuteAsync(() => _service.UploadAsync(User, request, CurrentUserId(), cancellationToken), "Lampiran berhasil diunggah.");
+        ExecuteAsync(() => _service.UploadAsync(User, request, CurrentUserId(), cancellationToken), "Lampiran berhasil diunggah.", StatusCodes.Status201Created);
 
     [HttpGet("{id:guid}/download")]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Attachment", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -74,12 +76,18 @@ public sealed class ProcurementAttachmentsController : ControllerBase
     public Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.DeactivateAsync(User, id, CurrentUserId(), cancellationToken), "Lampiran berhasil ditarik.");
 
-    private async Task<IActionResult> ExecuteAsync<T>(Func<Task<T>> command, string message)
+    // BE-PBJ-017 (PBJ-DEC-144 F-1): 409/422 membawa errors.code PBJ-VAL-080..083 (PBJ-PP-VAL 1.3);
+    // 404 sengaja tanpa kode agar dokumen di luar cakupan tidak dapat dibedakan dari yang tidak ada.
+    private async Task<IActionResult> ExecuteAsync<T>(Func<Task<T>> command, string message, int successStatus = StatusCodes.Status200OK)
     {
-        try { return Ok(ApiResponse<T>.Ok(await command(), message)); }
+        try
+        {
+            var result = ApiResponse<T>.Ok(await command(), message);
+            return successStatus == StatusCodes.Status200OK ? Ok(result) : StatusCode(successStatus, result);
+        }
         catch (KeyNotFoundException exception) { return NotFound(ApiResponse<object>.Fail(404, exception.Message)); }
-        catch (ProcurementAttachmentConflictException exception) { return Conflict(ApiResponse<object>.Fail(409, exception.Message)); }
-        catch (ProcurementAttachmentValidationException exception) { return UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message)); }
+        catch (ProcurementAttachmentConflictException exception) { return Conflict(ApiResponse<object>.Fail(409, exception.Message, new { code = exception.Code })); }
+        catch (ProcurementAttachmentValidationException exception) { return UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message, new { code = exception.Code })); }
     }
 
     private Guid CurrentUserId()

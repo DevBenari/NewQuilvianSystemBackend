@@ -79,7 +79,7 @@ open_items:                        # dari testing/readiness-report.md (2026-12-1
   - K-6 SELESAI 2026-12-11 — PBJ-KP-API 1.1 dan PBJ-KP-PERM 1.1 approved (PBJ-DEC-148); manifest/peta modul/MODULE-STATUS diperbarui hari yang sama
   - K-7 SELESAI 2026-12-11 — commit backend a0aa1f32, frontend f1916a786
   - K-8 NFR-KP-005 (daftar ≤ 2 detik untuk 1.000 kontrak) belum diukur — Product Owner (lingkungan data) + verify-module-readiness
-  - G-09 Temuan lampiran Common F-1/F-2 (PBJ-DEC-144) belum punya task di roadmap perencanaan-permintaan — plan-module-delivery; tidak memblokir
+  - G-09 Temuan lampiran Common F-1/F-2 (PBJ-DEC-144): roadmap perencanaan-permintaan rev 4 (2026-12-11) — BE-PBJ-017 (F-1) siap build-module-backend; BE-PBJ-018 ⛔ (F-2) menunggu amandemen PBJ-PP-API/VAL lewat design-business-module; tidak memblokir
   - G-11 Salinan registry skill suite 1.18.0 tanpa baris Procurement; registry repository backend benar — pemilik registry/skill suite; tidak memblokir
   - Coverage gap FR-KP-062, NFR-KP-001, 003, 004 terbukti lewat laporan task (readiness-report bagian 3); NFR-KP-005 = K-8
   - PBJ-OQ-015 SLA, notifikasi aktif, retensi arsip — POST-MVP
