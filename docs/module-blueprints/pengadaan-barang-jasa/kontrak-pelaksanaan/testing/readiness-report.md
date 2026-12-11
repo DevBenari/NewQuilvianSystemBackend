@@ -204,3 +204,16 @@ notifikasi, dan retensi arsip ditunda ke `POST-MVP` (`PBJ-OQ-015`).
 7. **`plan-module-delivery` di `perencanaan-permintaan`:** tambah task perbaikan lampiran `Common` F-1/F-2
    (`PBJ-DEC-144`, G-09).
 8. Sesudah K-1..K-5 dan K-8: jalankan `verify-module-readiness` ulang untuk sign-off sub-modul dan modul.
+
+---
+
+## 8. Tindak lanjut sesudah audit
+
+| Tanggal | Syarat | Yang dikerjakan | Oleh |
+| --- | --- | --- | --- |
+| 11 Desember 2026 | K-7 (G-10) | Pengguna meng-commit seluruh berkas: backend `a0aa1f32` (laporan `FE-PBJ-KP-007`/`008`, roadmap, traceability, laporan ini; tanpa kode), frontend `f1916a786` (28 berkas `FE-PBJ-KP-007`/`008`). Kedua repository bersih. Pemeriksaan: 0 berkas `src` frontend lebih baru dari `BUILD_ID` 09.05.50, jadi versi yang di-commit sama dengan versi yang di-build dan diuji; kode backend sama dengan `774e9ec8` yang diaudit | Pengguna |
+| 11 Desember 2026 | K-6 bagian manifest dan status (G-06) | Manifest sub-modul: SHA `a0aa1f32`/`f1916a786`, `last_verified_at` 2026-12-11, `readiness` `READY_WITH_CONDITIONS` beserta tautan laporan ini, `decision_revision` 28 (`PBJ-DEC-001`..`147`), roadmap 19/19 ✅, `open_items` (K-1..K-8, G-09, G-11), hash `00-interview-decisions.md` dan `02-module-map.md` dihitung ulang. `02-module-map.md`: K-08..K-10 dibangun, migration urutan 11–12 diterapkan di dev, status modul diturunkan `approved`. Manifest modul: SHA, `decision_revision`, status sub-modul, `module_readiness` `READY_WITH_CONDITIONS`. `MODULE-STATUS.md`: baris `kontrak-pelaksanaan`, fase, penghambat KP, bukti usang. Manifest `pemilihan-penyedia`: dua baris basi tentang `BE-PBJ-PS-017` | `manage-module-blueprint` |
+| 11 Desember 2026 | K-6 bagian kontrak (G-06) | Draf `PBJ-KP-API` 1.1 (57 endpoint tersedia, kode status dan DTO as-built `a0aa1f32`, nilai kode dan label, delta `D-*` `BE-PBJ-KP-001`..`011` dan butir `F-*` frontend yang menyangkut bentuk API; tanpa endpoint baru) dan `PBJ-KP-PERM` 1.1 (bagian 4.1 jendela unggah `PBJ-DEC-142`/`143`; tanpa perubahan resource, aksi, atau bundel). Manifest mencatat `pending_set` 1.1 dan hash baru; set yang berlaku tetap 1.0 | `design-business-module` (status `draft`) |
+| 11 Desember 2026 | K-6 approval kontrak | Pengguna sesi menyetujui `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 apa adanya (`PBJ-DEC-148`, decision revision 29). Kedua berkas berstatus `approved`; manifest sub-modul mencatat set kontrak 1.1 dan hash baru | Pengguna sesi (approval); dicatat agen |
+
+K-6 dan K-7 selesai. K-1..K-5 dan K-8 masih terbuka. Verdict tetap `READY_WITH_CONDITIONS`.

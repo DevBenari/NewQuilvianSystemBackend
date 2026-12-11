@@ -57,7 +57,7 @@ artifact_hashes:         # dihitung ulang 3 Desember 2026 (STATE/INT/TEST 1.1, M
   flowcharts/persiapan-paket.md: 854173087b33a10d
   flowcharts/penawaran-dan-evaluasi.md: 058d3ac043854df1
   flowcharts/penetapan-dan-pesanan.md: 10a5c61cf9bfc154
-roadmap: roadmap/backend-roadmap.md, roadmap/frontend-roadmap.md, roadmap/requirement-traceability.md (rev 3, draft, 2026-12-03; 17 task BE, 8 task FE; 24/25 ✅ — BE-PBJ-PS-017 revisi 3 belum dikerjakan)
+roadmap: roadmap/backend-roadmap.md, roadmap/frontend-roadmap.md, roadmap/requirement-traceability.md (rev 3, draft, 2026-12-03; 17 task BE, 8 task FE; 25/25 ✅ — BE-PBJ-PS-017 revisi 3 ✅ 2026-12-03, task/report/backend/BE-PBJ-PS-017.md)
 dependencies:
   - perencanaan-permintaan: PrcPurchaseRequestLine (Diperbarui, PackageId), ProcurementPurchaseRequestService (3 metode baru, PBJ-PP-INT 1.2), ProcurementBudgetCommitmentService, ProcurementAttachmentService (saringan harga), ProcurementApprovalGateway, ProcurementDataScopeService, MstProcurementItem/Category/Type
   - manajemen-vendor: ProcurementVendorEligibilityService (CheckAsync, GetEligibleAsync)
@@ -81,5 +81,5 @@ open_items:
   - Penegakan calon evaluator (readiness G-05) — ditutup BE-PBJ-PS-016 ✅ 2026-12-03 (AT-PS-19, runtime 11/11); dicatat pemeriksaan ulang bagian 9
   - PBJ-OQ-005, PBJ-OQ-019 nilai SOP (metode, batas nilai, penyetuju) — konfigurasi awal sebelum pemakaian nyata
   - PBJ-OQ-015 SLA dan notifikasi aktif — POST-MVP
-  - Amandemen PBJ-PS-INT 1.2 (approved PBJ-DEC-140, 2026-12-03): GetOrderedAsync, ListOrderedAsync, Preview/ReallocateCommitmentAsync belum dibangun — BE-PBJ-PS-017 di roadmap rev 3; prasyarat BE-PBJ-KP-004 dan 010
+  - Amandemen PBJ-PS-INT 1.2 (approved PBJ-DEC-140, 2026-12-03): GetOrderedAsync, ListOrderedAsync, Preview/ReallocateCommitmentAsync dibangun BE-PBJ-PS-017 ✅ 2026-12-03 (regresi 15/15); dipakai BE-PBJ-KP-004, 010, 011 ✅ (dicatat 2026-12-11, manage-module-blueprint)
 ```
