@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Options;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -29,13 +31,18 @@ public sealed class PayrollDataReadinessService
     private readonly ApplicationDbContext _dbContext;
     private readonly PayrollHrdSourceReader _hrdSource;
     private readonly PayrollStatutoryPolicyResolver _policyResolver;
+    private readonly PayrollPolicyOptions _policy;
+    private readonly PayrollBpjsRateService _bpjsRates;
 
     public PayrollDataReadinessService(
-        ApplicationDbContext dbContext, PayrollHrdSourceReader hrdSource, PayrollStatutoryPolicyResolver policyResolver)
+        ApplicationDbContext dbContext, PayrollHrdSourceReader hrdSource, PayrollStatutoryPolicyResolver policyResolver,
+        IOptions<PayrollPolicyOptions> policyOptions, PayrollBpjsRateService bpjsRates)
     {
         _dbContext = dbContext;
         _hrdSource = hrdSource;
         _policyResolver = policyResolver;
+        _policy = policyOptions.Value;
+        _bpjsRates = bpjsRates;
     }
 
     public async Task<PagedResult<PayrollDataReadinessItemResponse>> ListAsync(
@@ -86,8 +93,12 @@ public sealed class PayrollDataReadinessService
         var all = await LoadReadinessAsync(cancellationToken);
         var availability = await _policyResolver.GetAvailabilityAsync(DateTime.UtcNow.Date, cancellationToken);
         var unconfiguredTaxCount = all.Count(x => x.TaxConfigurationStatus != PayrollConfigurationStatuses.Configured);
+        var bpjsDate = BpjsAssessmentDate(DateTime.UtcNow.Date);
         return new PayrollDataReadinessSummaryResponse
         {
+            BpjsAssessmentDate = bpjsDate,
+            BpjsIncomplete = all.Count(x => x.BpjsStatus == IncompleteFilter),
+            BpjsUnclassifiedAllowances = bpjsDate is null ? new List<string>() : await LoadUnclassifiedAllowancesAsync(cancellationToken),
             TaxPolicyApproved = availability.TaxApproved,
             TaxPolicyVersion = availability.TaxVersion,
             TaxPolicyStatusLabel = availability.TaxApproved ? "Kebijakan tarif PPh disahkan" : StatutoryPolicyLabels.AwaitingVerification,
@@ -114,6 +125,8 @@ public sealed class PayrollDataReadinessService
     {
         var today = DateTime.UtcNow.Date;
         var availability = await _policyResolver.GetAvailabilityAsync(today, cancellationToken);
+
+        var bpjs = await LoadBpjsReadinessAsync(today, cancellationToken);
 
         var people = await _hrdSource.LoadPopulationAsync(cancellationToken);
         var salaries = await _hrdSource.LoadSalariesAsync(today, today, cancellationToken);
@@ -182,7 +195,7 @@ public sealed class PayrollDataReadinessService
             }
 
             // Kelengkapan PPh dinilai dari konfigurasi eksplisit HRD; tetapan lama pada profil payroll hanya cadangan bertanda.
-            // Asuransi swasta dan iuran BPJS bukan syarat kelengkapan.
+            // Asuransi swasta bukan syarat. Iuran BPJS dilaporkan terpisah (BpjsStatus) dan tidak mengubah IsComplete.
             var taxInsurance = PayrollTaxInsuranceRules.AssessReadiness(
                 taxConfig, profile?.TaxAmount ?? 0m, today, availability);
             var profileAssessment = PayrollReadinessEvaluator.AssessProfile(
@@ -234,9 +247,77 @@ public sealed class PayrollDataReadinessService
                 Issues = issues,
                 Notes = itemNotes
             });
+
+            if (bpjs is not null) AssessBpjs(items[^1], taxConfig?.RecipientCategory, bpjs);
         }
 
         return items;
+    }
+
+    // ------------------------------------------------------------------------------------
+    // PAY-BE-FIX-046: kelengkapan data iuran BPJS (informasi persiapan; tidak mengubah IsComplete)
+    // ------------------------------------------------------------------------------------
+
+    private sealed record BpjsReadiness(
+        DateOnly AsOf, IReadOnlyDictionary<string, PrlBpjsProgramRate> Rates, ILookup<Guid, PrlBpjsMembership> Memberships);
+
+    /// <summary>
+    /// Tanggal penilaian: hari ini, atau tanggal mulai iuran bila masih di depan. Null bila tanggal mulai belum diisi, sehingga tabel
+    /// BPJS tidak dibaca sebelum pemilik menyiapkannya. Mengisi tanggal di depan memungkinkan persiapan data tanpa mengubah hitungan
+    /// run yang berakhir sebelum tanggal itu.
+    /// </summary>
+    private DateOnly? BpjsAssessmentDate(DateTime today)
+    {
+        if (_policy.BpjsContributionStartDate is not { } start) return null;
+        var asOf = DateOnly.FromDateTime(today);
+        return start > asOf ? start : asOf;
+    }
+
+    private async Task<BpjsReadiness?> LoadBpjsReadinessAsync(DateTime today, CancellationToken cancellationToken)
+    {
+        if (BpjsAssessmentDate(today) is not { } asOf) return null;
+        var rates = await _bpjsRates.LoadEffectiveAsync(asOf, cancellationToken);
+        var memberships = await _dbContext.PrlBpjsMemberships.AsNoTracking()
+            .Where(x => !x.IsDelete && x.EffectiveStartDate <= asOf && (x.EffectiveEndDate == null || x.EffectiveEndDate >= asOf))
+            .ToListAsync(cancellationToken);
+        return new BpjsReadiness(asOf, rates, memberships.ToLookup(x => x.WorkforceProfileId));
+    }
+
+    /// <summary>
+    /// Memakai kalkulator yang sama dengan mesin hitung tanpa nominal upah, sehingga alasan "belum dicatat" dan "tarif belum diisi"
+    /// identik dengan yang muncul pada payroll run. Klasifikasi tunjangan dilaporkan sekali pada ringkasan.
+    /// </summary>
+    private static void AssessBpjs(PayrollDataReadinessItemResponse item, string? recipientCategory, BpjsReadiness bpjs)
+    {
+        var membershipRequired = !string.Equals(
+            PayrollTaxInsuranceRules.NormalizeCode(recipientCategory), TaxRecipientCategories.NonEmployeeExpert, StringComparison.Ordinal);
+        var result = PayrollBpjsContributionCalculator.Calculate(new PayrollBpjsContributionInput(
+            bpjs.AsOf, bpjs.AsOf, membershipRequired, bpjs.Memberships[item.WorkforceProfileId].ToList(), bpjs.Rates, 0m,
+            Array.Empty<PayrollBpjsWageComponent>()));
+        item.BpjsStatus = result.BasisComplete ? CompleteFilter : IncompleteFilter;
+        item.BpjsIssues = result.MissingMessages.ToList();
+    }
+
+    /// <summary>
+    /// Jenis Tunjangan dan Kebijakan Transportasi tetap bulanan yang belum ditandai masuk atau tidak masuk dasar upah. Jenis nonaktif
+    /// tetap disebut bila masih dipakai baris Struktur Gaji, karena mesin hitung masih membayarnya.
+    /// </summary>
+    private async Task<List<string>> LoadUnclassifiedAllowancesAsync(CancellationToken cancellationToken)
+    {
+        var usedByStructure = _dbContext.MstSalaryStructureAllowances.AsNoTracking()
+            .Where(x => !x.IsDelete && x.IsActive)
+            .Select(x => x.AllowanceTypeId);
+        var allowanceTypes = await _dbContext.MstAllowanceTypes.AsNoTracking()
+            .Where(x => !x.IsDelete && (x.IsActive || usedByStructure.Contains(x.Id))
+                && (x.IsFixedAllowance == null || (x.IsFixedAllowance == true && x.IncludeInBpjsWageBase == null)))
+            .Select(x => x.AllowanceTypeName)
+            .ToListAsync(cancellationToken);
+        var transportPolicies = await _dbContext.PrlTransportAllowancePolicies.AsNoTracking()
+            .Where(x => !x.IsDelete && x.IsActive && x.IsIncludedInPayroll && x.CalculationMethod == "FixedMonthly"
+                && (x.IsFixedAllowance == null || (x.IsFixedAllowance == true && x.IncludeInBpjsWageBase == null)))
+            .Select(x => x.PolicyName)
+            .ToListAsync(cancellationToken);
+        return allowanceTypes.Concat(transportPolicies).Distinct().OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>

@@ -440,6 +440,7 @@ public sealed class BillingSupersededItemReviewService : IBillingSupersededItemR
                     Quantity = item.Quantity,
                     UnitPrice = item.UnitPrice,
                     DoctorShare = item.DoctorShare,
+                    DoctorServiceAmount = item.DoctorServiceAmount,
                     Status = BillingInvoiceItemStatuses.Active,
                     VoidReason = null,
                     LastIdempotencyKey = idempotencyKey,

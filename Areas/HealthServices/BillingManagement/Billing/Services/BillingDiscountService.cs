@@ -145,6 +145,12 @@ public sealed class BillingDiscountService
                 RequestedBy = actorUserId,
                 Reason = request.Reason.Trim(),
                 DoctorDiscountMemoFile = request.DoctorDiscountMemoFile?.Trim(),
+                // K-19: diskon jasa dokter ditanggung dokter; diskon/promo lain ditanggung rumah sakit sampai dokter
+                // yang bersangkutan menyatakan menanggung sebagian lewat SetDoctorPortionAsync.
+                DiscountBearer = policy.DiscountType == DiscountPolicyValues.Doctor
+                    ? BillingDiscountBearers.Doctor
+                    : BillingDiscountBearers.Hospital,
+                DoctorServicePortionAmount = policy.DiscountType == DiscountPolicyValues.Doctor ? amount : 0m,
                 CreateDateTime = DateTime.UtcNow,
                 CreateBy = actorUserId
             };
@@ -277,6 +283,104 @@ public sealed class BillingDiscountService
         {
             if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
             throw new BillingDiscountConflictException("Approval diskon tidak dapat disimpan karena invoice telah berubah.", exception);
+        }
+        catch
+        {
+            if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null) await transaction.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// K-19 / PAY-BE-FIX-049: porsi diskon item yang ditanggung dokter. Hanya dokter yang bersangkutan yang boleh
+    /// menyatakannya (MF-DEC-013: hanya diskon yang disetujui tenaga medis itu sendiri yang mengurangi haknya).
+    /// Nilai tagihan pasien tidak berubah; yang berubah hanya pembagian bebannya.
+    /// </summary>
+    public async Task<DiscountResponse> SetDoctorPortionAsync(
+        Guid invoiceId,
+        Guid discountId,
+        SetDiscountDoctorPortionRequest request,
+        Guid actorUserId,
+        CancellationToken cancellationToken)
+    {
+        if (request.ExpectedRowVersion == Guid.Empty)
+            throw new BillingDiscountValidationException("ExpectedRowVersion wajib diisi.");
+        if (actorUserId == Guid.Empty)
+            throw new BillingDiscountForbiddenException("Identitas pengguna tidak valid.");
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new BillingDiscountValidationException("Alasan wajib diisi.");
+
+        IDbContextTransaction? transaction = null;
+        try
+        {
+            if (_dbContext.Database.IsRelational())
+            {
+                transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+                await AcquireLockAsync($"BIL_DISCOUNT_{invoiceId:N}", cancellationToken);
+            }
+
+            var application = await _dbContext.BilDiscountApplications
+                .Include(x => x.Invoice)
+                .Include(x => x.InvoiceItem)
+                .Include(x => x.DiscountPolicy)
+                .FirstOrDefaultAsync(x => x.Id == discountId && x.InvoiceId == invoiceId && !x.IsDelete, cancellationToken)
+                ?? throw new KeyNotFoundException("Penerapan diskon tidak ditemukan.");
+            EnsureMutableInvoice(application.Invoice, request.ExpectedRowVersion);
+
+            if (application.DiscountType == DiscountPolicyValues.Doctor)
+                throw new BillingDiscountValidationException("Diskon jasa dokter sudah ditanggung dokter seluruhnya.");
+            if (application.InvoiceItem is null)
+                throw new BillingDiscountValidationException(
+                    "Diskon seluruh tagihan tidak dapat dibebankan ke dokter; porsi dokter hanya untuk diskon per item.");
+            if (application.ApprovalStatus != BillingDiscountApprovalStatuses.Approved)
+                throw new BillingDiscountValidationException("Porsi dokter hanya dapat dicatat pada diskon yang sudah berlaku.");
+
+            var portion = Money(request.DoctorPortionAmount);
+            if (portion < 0 || portion > application.Amount)
+                throw new BillingDiscountValidationException("Porsi dokter harus antara 0 dan nominal diskon.");
+
+            var item = application.InvoiceItem;
+            Guid? owningDoctorId = item.PerformerType == BillingPerformerTypes.Doctor
+                ? item.PerformerReferenceId
+                : await _dbContext.RegPatientEncounters.AsNoTracking()
+                    .Where(x => x.Id == application.Invoice.EncounterId && !x.IsDelete && !x.IsCancel)
+                    .Select(x => x.DoctorId)
+                    .FirstOrDefaultAsync(cancellationToken);
+            var actorDoctorId = await _dbContext.Users.AsNoTracking()
+                .Where(x => x.Id == actorUserId && x.IsActive)
+                .Select(x => x.DoctorId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!actorDoctorId.HasValue || actorDoctorId == Guid.Empty || actorDoctorId != owningDoctorId)
+                throw new BillingDiscountForbiddenException("Porsi dokter hanya dapat dinyatakan oleh dokter pemilik layanan.");
+
+            var beforePortion = application.DoctorServicePortionAmount ?? 0m;
+            application.DoctorServicePortionAmount = portion;
+            application.DiscountBearer = portion == 0m
+                ? BillingDiscountBearers.Hospital
+                : portion == application.Amount ? BillingDiscountBearers.Doctor : BillingDiscountBearers.Shared;
+            // ApprovedBy pada promo mencatat dokter yang menerima beban; dipakai Jasa Medis untuk mencocokkan penerima.
+            application.ApprovedBy = portion > 0m ? actorUserId : null;
+            application.UpdateDateTime = DateTime.UtcNow;
+            application.UpdateBy = actorUserId;
+            application.Invoice.RowVersion = Guid.NewGuid();
+            application.Invoice.UpdateDateTime = DateTime.UtcNow;
+            application.Invoice.UpdateBy = actorUserId;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+
+            await AuditAsync("BillingDoctorDiscount.SetPortion", application, actorUserId, application.ApprovalStatus,
+                application.ApprovalStatus, beforePortion, portion, request.Reason);
+            return Map(application, application.Invoice.RowVersion);
+        }
+        catch (DbUpdateException exception)
+        {
+            if (transaction is not null) await transaction.RollbackAsync(CancellationToken.None);
+            throw new BillingDiscountConflictException("Porsi dokter tidak dapat disimpan karena invoice telah berubah.", exception);
         }
         catch
         {
@@ -543,6 +647,8 @@ public sealed class BillingDiscountService
         RequiresFinanceApproval = !entity.IsDelete && entity.ApprovalStatus == BillingDiscountApprovalStatuses.PendingFinance,
         InvoiceRowVersion = invoiceRowVersion,
         DoctorDiscountMemoFile = entity.DoctorDiscountMemoFile,
+        DiscountBearer = entity.DiscountBearer,
+        DoctorServicePortionAmount = entity.DoctorServicePortionAmount,
         CreateDateTime = entity.CreateDateTime,
         UpdateDateTime = entity.UpdateDateTime,
         // Baru: satu-satunya sumber "authoritative totals" setelah promo/diskon berhasil - FE

@@ -48,6 +48,17 @@ public sealed class PayrollPayslipSnapshot
     public decimal TotalDeduction { get; set; }
     public decimal NetPay { get; set; }
     public string PolicyVersion { get; set; } = string.Empty;
+
+    /// <summary>
+    /// PAY-BE-FIX-046: iuran yang ditanggung pemberi kerja. Informasi saja: tidak masuk total potongan maupun gaji bersih. Tidak
+    /// ditulis bila tidak ada, sehingga isi (dan checksum) slip tanpa iuran sama seperti sebelumnya.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<PayrollPayslipLine>? EmployerContributions { get; set; }
+
+    /// <summary>PAY-BE-FIX-046: catatan bila dasar PPh belum lengkap atau pengembalian lebih potong ditahan.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxBasisNote { get; set; }
 }
 
 public class PayslipSummaryResponse

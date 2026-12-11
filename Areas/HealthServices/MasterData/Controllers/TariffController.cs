@@ -495,6 +495,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ));
             }
 
+            var (createDoctorService, createDoctorServiceError) =
+                ResolveDoctorServiceAmount(request.DoctorServiceAmount, null, request.NormalPrice);
+
+            if (createDoctorServiceError != null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    createDoctorServiceError
+                ));
+            }
+
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
 
@@ -543,6 +554,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 NormalPrice = request.NormalPrice,
                 // Harga normal tetap isian pengguna; persentase hanya dicatat untuk tarif tindakan.
                 ProfitPercentage = createProcedureId.HasValue ? request.ProfitPercentage : null,
+                DoctorServiceAmount = createDoctorService,
                 EffectiveStartDate = request.EffectiveStartDate,
                 EffectiveEndDate = request.EffectiveEndDate,
                 IsTaxable = request.IsTaxable,
@@ -602,6 +614,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 ));
             }
 
+            var (updateDoctorService, updateDoctorServiceError) =
+                ResolveDoctorServiceAmount(request.DoctorServiceAmount, entity.DoctorServiceAmount, request.NormalPrice);
+
+            if (updateDoctorServiceError != null)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    updateDoctorServiceError
+                ));
+            }
+
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
 
@@ -654,6 +677,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             entity.IsNeedDoctor = request.IsNeedDoctor;
             entity.IsNeedApproval = request.IsNeedApproval;
             entity.NormalPrice = request.NormalPrice;
+            entity.DoctorServiceAmount = updateDoctorService;
             entity.EffectiveStartDate = request.EffectiveStartDate;
             entity.EffectiveEndDate = request.EffectiveEndDate;
             entity.IsTaxable = request.IsTaxable;
@@ -682,6 +706,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
                 ProfitPercentage = entity.ProfitPercentage,
+                DoctorServiceAmount = entity.DoctorServiceAmount,
                 IsActive = entity.IsActive
             };
 
@@ -752,6 +777,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
                 ProfitPercentage = entity.ProfitPercentage,
+                DoctorServiceAmount = entity.DoctorServiceAmount,
                 IsActive = entity.IsActive
             };
 
@@ -976,6 +1002,32 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
                 _ => query
             };
+        }
+
+        /// <summary>
+        /// Komponen jasa dokter per satuan tarif. Pada perubahan, permintaan tanpa nilai mempertahankan nilai tersimpan;
+        /// <c>0</c> mengosongkannya. Nilai tidak boleh melebihi harga normal sesudah perubahan.
+        /// </summary>
+        private static (decimal? Value, string? ErrorMessage) ResolveDoctorServiceAmount(
+            decimal? requested,
+            decimal? stored,
+            decimal normalPrice)
+        {
+            var value = requested ?? stored;
+
+            if (value is null or 0m)
+                return (null, null);
+
+            if (value < 0m)
+                return (null, "Komponen jasa dokter tidak boleh kurang dari 0.");
+
+            if (decimal.Round(value.Value, 2) != value.Value)
+                return (null, "Komponen jasa dokter paling banyak dua angka di belakang koma.");
+
+            if (value > normalPrice)
+                return (null, "Komponen jasa dokter tidak boleh melebihi harga normal. Sesuaikan nilainya, atau isi 0 untuk mengosongkan.");
+
+            return (value, null);
         }
 
         private async Task<(bool IsValid, string? ErrorMessage)> ValidateRequestAsync(
@@ -1333,6 +1385,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 new() { Name = "providerName", Label = "Provider", Section = "Integration", InputType = "text", MaxLength = 100, SortOrder = 11 },
                 new() { Name = "normalPrice", Label = "Harga normal", Section = "Price", InputType = "number", IsRequiredOnCreate = true, IsRequiredOnUpdate = true, RequiredType = "Required", Example = "150000", SortOrder = 12 },
                 new() { Name = "profitPercentage", Label = "Persentase keuntungan (%)", Section = "Price", InputType = "number", Description = "Markup di atas Unit Cost (bukan margin). Wajib bila tindakan memiliki Tarif UC aktif: harga normal minimal Unit Cost + Unit Cost x persentase / 100. Kosongkan untuk tarif non-tindakan atau tindakan tanpa mapping Unit Cost.", Example = "25", SortOrder = 34 },
+                new() { Name = "doctorServiceAmount", Label = "Komponen jasa dokter", Section = "Price", InputType = "number", Description = "Opsional. Bagian jasa dokter per satuan tarif, tidak melebihi harga normal; dasar bruto PPh 21 dokter bukan pegawai sebelum bagi hasil. Kosong berarti belum diisi (bukan seluruh tarif). Saat mengubah: dikosongkan berarti tetap, isi 0 untuk menghapus.", Example = "550000", SortOrder = 35 },
                 new() { Name = "memberPrice", Label = "Harga member", Section = "Price", InputType = "number", SortOrder = 13 },
                 new() { Name = "insurancePrice", Label = "Harga insurance", Section = "Price", InputType = "number", SortOrder = 14 },
                 new() { Name = "companyPrice", Label = "Harga company", Section = "Price", InputType = "number", SortOrder = 15 },
@@ -1427,6 +1480,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 IsNeedApproval = entity.IsNeedApproval,
                 NormalPrice = entity.NormalPrice,
                 ProfitPercentage = entity.ProfitPercentage,
+                DoctorServiceAmount = entity.DoctorServiceAmount,
                 EffectiveStartDate = entity.EffectiveStartDate,
                 EffectiveEndDate = entity.EffectiveEndDate,
                 IsTaxable = entity.IsTaxable,
@@ -1490,6 +1544,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             response.IsNeedApproval = baseResponse.IsNeedApproval;
             response.NormalPrice = baseResponse.NormalPrice;
             response.ProfitPercentage = baseResponse.ProfitPercentage;
+            response.DoctorServiceAmount = baseResponse.DoctorServiceAmount;
             response.EffectiveStartDate = baseResponse.EffectiveStartDate;
             response.EffectiveEndDate = baseResponse.EffectiveEndDate;
             response.IsTaxable = baseResponse.IsTaxable;
@@ -1548,6 +1603,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 PatientClassId = entity.PatientClassId,
                 NormalPrice = entity.NormalPrice,
                 ProfitPercentage = entity.ProfitPercentage,
+                DoctorServiceAmount = entity.DoctorServiceAmount,
                 IsActive = entity.IsActive
             };
         }

@@ -219,8 +219,11 @@ public sealed class MedicalServiceTaxPreviewRequest
 /// <summary>Hasil pratinjau PPh 21 bukan pegawai.</summary>
 public sealed class MedicalServiceTaxPreviewResponse
 {
-    /// <summary>Bruto dasar pajak = jumlah alokasi.</summary>
+    /// <summary>Bruto dasar pajak (K-18): dokter = komponen jasa dokter sebanding bagian dibayar; selain dokter = jumlah alokasi.</summary>
     public decimal GrossAmount { get; set; }
+
+    /// <summary>Jumlah alokasi utang yang akan dibayar.</summary>
+    public decimal AllocatedAmount { get; set; }
 
     /// <summary>DPP = bruto × dasar pengenaan bukan pegawai kebijakan (contoh 50%).</summary>
     public decimal TaxBaseAmount { get; set; }
@@ -234,7 +237,10 @@ public sealed class MedicalServiceTaxPreviewResponse
     /// <summary>Versi Kebijakan PPh yang dipakai.</summary>
     public string PolicyVersion { get; set; } = string.Empty;
 
-    /// <summary>Cara hitung dari kebijakan: PER_PAYMENT atau CUMULATIVE.</summary>
+    /// <summary>
+    /// Cara hitung dari kebijakan: PER_PAYMENT (tarif atas gabungan bruto satu masa pajak, dikurangi PPh yang sudah dipotong pada
+    /// masa itu; K-04) atau CUMULATIVE. <see cref="GrossAmount"/> dan <see cref="TaxBaseAmount"/> tetap milik pembayaran ini.
+    /// </summary>
     public string Method { get; set; } = string.Empty;
 
     public DateOnly CalculationDate { get; set; }

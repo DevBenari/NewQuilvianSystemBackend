@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
+using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 using System.Collections.Concurrent;
@@ -490,6 +491,106 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         }
 
         // =========================================================================
+        // Bruto PPh 21 dokter (PAY-BE-FIX-049, K-18)
+        // =========================================================================
+
+        /// <summary>
+        /// Mengisi manual komponen jasa dokter pada rincian atau koreksi yang tidak dapat dihitung otomatis (tagihan lama,
+        /// lebih dari satu dokter, koreksi). Hanya data pajak yang berubah; nilai hak jasa tidak berubah. Hanya untuk hasil
+        /// jasa dokter yang sudah disetujui (tidak lagi dihitung ulang). Sesudah ada pembayaran, hanya baris yang masih kosong
+        /// yang boleh diisi.
+        /// </summary>
+        public async Task SetTaxGrossAsync(
+            Guid serviceFeeId,
+            SetServiceFeeTaxGrossRequest request,
+            Guid userId,
+            CancellationToken ct = default)
+        {
+            if (request.Lines.Count == 0)
+                throw new ArgumentException("Baris yang diisi wajib ada.");
+            if (request.Lines.Any(x => x.DetailId.HasValue == x.AdjustmentId.HasValue))
+                throw new ArgumentException("Setiap baris harus menunjuk tepat satu rincian atau satu koreksi.");
+            if (request.Lines.GroupBy(x => x.DetailId ?? x.AdjustmentId).Any(g => g.Count() > 1))
+                throw new ArgumentException("Satu rincian atau koreksi tidak boleh diisi dua kali.");
+
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+            var fee = await _dbContext.MdfServiceFees
+                .FirstOrDefaultAsync(f => f.Id == serviceFeeId && !f.IsDelete, ct)
+                ?? throw new KeyNotFoundException($"Hasil jasa medis dengan ID '{serviceFeeId}' tidak ditemukan.");
+
+            if (request.ExpectedRowVersion.HasValue && fee.RowVersion != request.ExpectedRowVersion.Value)
+                throw new DbUpdateConcurrencyException("Data hasil jasa telah diperbarui oleh pengguna lain. Silakan muat ulang halaman.");
+            if (fee.PayeeType != MdfPayeeTypes.Doctor)
+                throw new InvalidOperationException("Bruto pajak jasa dokter hanya diisi untuk penerima dokter.");
+            if (fee.Status != MdfServiceFeeStatuses.Approved && fee.Status != MdfServiceFeeStatuses.HandedOff)
+                throw new InvalidOperationException(
+                    "Bruto pajak diisi setelah hasil jasa disetujui, karena perhitungan ulang akan menimpa isian ini.");
+
+            // Sesudah ada pembayaran, nilai yang sudah terisi tidak boleh diubah. Baris yang masih kosong (data lama) tetap boleh
+            // diisi — tanpa itu sisa utang yang baru dibayar sebagian tidak akan pernah bisa dilunasi.
+            var paid = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+                .AnyAsync(p => p.SourceMedicalServiceFeeId == serviceFeeId && !p.IsDelete && p.PaidAmount > 0, ct);
+            const string PaidMessage = "Jasa ini sudah dibayar Finance (sebagian atau seluruh); bruto pajak yang sudah terisi tidak dapat diubah.";
+
+            var detailIds = request.Lines.Where(x => x.DetailId.HasValue).Select(x => x.DetailId!.Value).ToList();
+            var adjustmentIds = request.Lines.Where(x => x.AdjustmentId.HasValue).Select(x => x.AdjustmentId!.Value).ToList();
+            var details = await _dbContext.MdfServiceFeeDetails
+                .Where(d => d.ServiceFeeId == serviceFeeId && !d.IsDelete && detailIds.Contains(d.Id))
+                .ToDictionaryAsync(d => d.Id, ct);
+            var adjustments = await _dbContext.MdfServiceFeeAdjustments
+                .Where(a => a.ServiceFeeId == serviceFeeId && !a.IsDelete && adjustmentIds.Contains(a.Id))
+                .ToDictionaryAsync(a => a.Id, ct);
+
+            var now = DateTime.UtcNow;
+            foreach (var line in request.Lines)
+            {
+                if (line.DiscountAmount > line.GrossAmount)
+                    throw new ArgumentException("Diskon tidak boleh melebihi komponen jasa dokter.");
+                var note = $"Manual: {line.Reason.Trim()}";
+                var net = line.GrossAmount - line.DiscountAmount;
+
+                if (line.DetailId.HasValue)
+                {
+                    if (!details.TryGetValue(line.DetailId.Value, out var detail))
+                        throw new KeyNotFoundException("Rincian jasa tidak ditemukan pada hasil jasa ini.");
+                    if (paid && detail.DoctorServiceGrossAmount.HasValue)
+                        throw new InvalidOperationException(PaidMessage);
+                    if (line.GrossAmount > detail.BaseAmount)
+                        throw new ArgumentException("Komponen jasa dokter tidak boleh melebihi nilai tagihan baris tersebut.");
+                    detail.DoctorServiceGrossAmount = line.GrossAmount;
+                    detail.DoctorDiscountAmount = line.DiscountAmount;
+                    detail.DoctorServiceNote = note;
+                    detail.UpdateBy = userId;
+                    detail.UpdateDateTime = now;
+                }
+                else
+                {
+                    if (!adjustments.TryGetValue(line.AdjustmentId!.Value, out var adjustment))
+                        throw new KeyNotFoundException("Koreksi tidak ditemukan pada hasil jasa ini.");
+                    if (adjustment.Status != MdfAdjustmentStatuses.Approved)
+                        throw new InvalidOperationException("Bruto pajak koreksi diisi setelah koreksi disetujui.");
+                    if (paid && adjustment.TaxGrossAmount.HasValue)
+                        throw new InvalidOperationException(PaidMessage);
+                    adjustment.TaxGrossAmount = adjustment.Direction == MdfAdjustmentDirections.Deduction ? -net : net;
+                    adjustment.TaxGrossNote = note;
+                    adjustment.UpdateBy = userId;
+                    adjustment.UpdateDateTime = now;
+                }
+            }
+
+            fee.RowVersion = Guid.NewGuid();
+            fee.UpdateBy = userId;
+            fee.UpdateDateTime = now;
+
+            await _dbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            _logger.LogInformation("Bruto PPh 21 hasil jasa '{FeeNumber}' diisi manual untuk {Count} baris oleh user '{UserId}'.",
+                fee.FeeNumber, request.Lines.Count, userId);
+        }
+
+        // =========================================================================
         // Internal Helpers
         // =========================================================================
 
@@ -513,6 +614,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 ApprovedAt = a.ApprovedAt,
                 RejectionReason = a.RejectionReason,
                 RowVersion = a.RowVersion,
+                TaxGrossAmount = a.TaxGrossAmount,
+                TaxGrossNote = a.TaxGrossNote,
                 CurrentGrossAmount = sf != null ? sf.GrossAmount : 0m,
                 CurrentAdjustmentAmount = sf != null ? sf.AdjustmentAmount : 0m,
                 CurrentFinalAmount = sf != null ? sf.FinalAmount : 0m

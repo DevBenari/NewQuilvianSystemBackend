@@ -71,7 +71,9 @@ public static class PayrollTaxOfficialReferenceProvider
         const decimal noNpwpSurchargePercent = 20m;
         const decimal pkpRoundingUnit = 1_000m;
         const bool roundTaxToWholeRupiah = true;
-        const string employerPremiumPrograms = "KES,JKK,JKM";
+        // PRIVATE (K-11, PAY-BE-FIX-045): premi asuransi swasta yang dibayar pemberi kerja ikut menambah bruto. Hanya berlaku untuk
+        // versi kebijakan yang dibuat atau disimpan sesudah ini; daftar program pada versi tersimpan tidak berubah.
+        const string employerPremiumPrograms = "KES,JKK,JKM,PRIVATE";
         const string pensionDeductionPrograms = "JHT,JP";
 
         var synthetic = new PayrollTaxPolicy(

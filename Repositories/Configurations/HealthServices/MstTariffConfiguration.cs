@@ -23,6 +23,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
             entity.Property(x => x.ExternalClassCode).HasMaxLength(50);
             entity.Property(x => x.NormalPrice).HasColumnType("numeric(18,2)").HasDefaultValue(0);
             entity.Property(x => x.ProfitPercentage).HasColumnType("numeric(7,2)");
+            entity.Property(x => x.DoctorServiceAmount).HasColumnType("numeric(18,2)");
             entity.Property(x => x.EffectiveStartDate).HasColumnType("date");
             entity.Property(x => x.EffectiveEndDate).HasColumnType("date");
             entity.Property(x => x.Description).HasMaxLength(250);

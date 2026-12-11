@@ -28,6 +28,10 @@ public sealed class BilInvoiceItem : IdentityModel
     public decimal UnitPrice { get; set; }
     public decimal DoctorShare { get; set; }
 
+    // PAY-BE-FIX-049 / K-18: komponen jasa dokter per satuan, disalin dari master tarif saat baris dibuat atau saat
+    // tarif/harga satuannya berubah. Perubahan master tarif sesudahnya tidak menyentuh baris ini. null = belum ada.
+    public decimal? DoctorServiceAmount { get; set; }
+
     // BE-BKC-089 / BKC-DEC-171, 178 / BKC-DES-097: Kolom pelaksana dan jejak DoctorShare (Revisi 2.4)
     public bool IsFeeBearing { get; set; } = false;
     [MaxLength(20)] public string? PerformerType { get; set; }

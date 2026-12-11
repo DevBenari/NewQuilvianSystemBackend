@@ -55,6 +55,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid PeriodId { get; set; }
     }
 
+    /// <summary>
+    /// PAY-BE-FIX-049: pengisian manual bruto PPh 21 dokter untuk rincian atau koreksi yang tidak dapat dihitung otomatis.
+    /// </summary>
+    public class SetServiceFeeTaxGrossRequest
+    {
+        public Guid? ExpectedRowVersion { get; set; }
+
+        [Required(ErrorMessage = "Baris yang diisi wajib ada.")]
+        [MinLength(1, ErrorMessage = "Baris yang diisi wajib ada.")]
+        public List<ServiceFeeTaxGrossLine> Lines { get; set; } = new();
+    }
+
+    /// <summary>Isi tepat satu dari DetailId atau AdjustmentId.</summary>
+    public class ServiceFeeTaxGrossLine
+    {
+        public Guid? DetailId { get; set; }
+        public Guid? AdjustmentId { get; set; }
+
+        /// <summary>Komponen jasa dokter (nilai positif; arah koreksi mengikuti jenis koreksinya).</summary>
+        [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+        public decimal GrossAmount { get; set; }
+
+        /// <summary>Diskon yang ditanggung dokter, mengurangi komponen di atas.</summary>
+        [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+        public decimal DiscountAmount { get; set; }
+
+        [Required(ErrorMessage = "Alasan wajib diisi.")]
+        [StringLength(450, MinimumLength = 10, ErrorMessage = "Alasan harus 10-450 karakter.")]
+        public string Reason { get; set; } = string.Empty;
+    }
+
     // =========================================================================
     // Response DTOs
     // =========================================================================
@@ -120,6 +151,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public decimal BaseAmount { get; set; }
         public decimal SharingPercentage { get; set; }
         public decimal CalculatedAmount { get; set; }
+
+        /// <summary>Komponen jasa dokter dasar PPh 21; <c>null</c> = belum dapat ditentukan (lihat DoctorServiceNote).</summary>
+        public decimal? DoctorServiceGrossAmount { get; set; }
+        public decimal? DoctorDiscountAmount { get; set; }
+        public string? DoctorServiceNote { get; set; }
+
         public Guid SharingRuleId { get; set; }
         public string AgreementNumber { get; set; } = string.Empty;
     }

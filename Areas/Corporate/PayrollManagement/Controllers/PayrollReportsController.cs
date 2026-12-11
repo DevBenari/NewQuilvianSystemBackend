@@ -65,10 +65,20 @@ public sealed class PayrollReportsController : ControllerBase
     public Task<IActionResult> GetExpenseSummary([FromQuery] PayrollExpenseSummaryQuery query, CancellationToken cancellationToken) =>
         PayrollControllerSupport.RunAsync(() => _service.GetExpenseSummaryAsync(query, cancellationToken), "Laporan beban gaji berhasil dimuat.");
 
-    /// <summary>PAY-BE-22: PPh 21 dan iuran/asuransi pegawai dari run yang sudah disahkan (potongan BPJS hanya pada run lama). Dijaga ViewAmount.</summary>
+    /// <summary>PAY-BE-22: PPh 21 dan iuran/asuransi pegawai dari run yang sudah disahkan. Dijaga ViewAmount.</summary>
     [HttpGet("tax-contribution")]
     [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
     [AccessPermission("PayrollReport", "ViewAmount")]
     public Task<IActionResult> GetTaxContribution([FromQuery] PayrollTaxContributionQuery query, CancellationToken cancellationToken) =>
         PayrollControllerSupport.RunAsync(() => _service.GetTaxContributionAsync(query, cancellationToken), "Laporan PPh dan iuran pegawai berhasil dimuat.");
+
+    /// <summary>
+    /// PAY-BE-FIX-046: rekap iuran BPJS satu bulan per penerima dan program beserta total per badan penyelenggara, dari run yang sudah
+    /// disahkan. Dasar penyetoran oleh Finance; bukan jurnal dan bukan pelacakan setoran. Dijaga ViewAmount.
+    /// </summary>
+    [HttpGet("bpjs-contribution")]
+    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
+    [AccessPermission("PayrollReport", "ViewAmount")]
+    public Task<IActionResult> GetBpjsContribution([FromQuery] PayrollBpjsContributionQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _service.GetBpjsContributionAsync(query, cancellationToken), "Rekap iuran BPJS berhasil dimuat.");
 }

@@ -65,9 +65,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         [Required]
         public decimal SharingPercentage { get; set; }
 
-        /// <summary>Hasil kalkulasi jasa: BaseAmount x SharingPercentage / 100 dibulatkan 2 desimal AwayFromZero.</summary>
+        /// <summary>
+        /// Hasil kalkulasi jasa: BaseAmount x SharingPercentage / 100 dibulatkan 2 desimal AwayFromZero, dikurangi diskon
+        /// yang ditanggung dokter penerima (MF-DEC-013, PAY-BE-FIX-049).
+        /// </summary>
         [Required]
         public decimal CalculatedAmount { get; set; }
+
+        /// <summary>
+        /// K-18: komponen jasa dokter baris tagihan (per satuan x jumlah), dasar bruto PPh 21 sebelum bagi hasil.
+        /// <c>null</c> pada penerima non-dokter, atau pada dokter bila belum dapat ditentukan (lihat DoctorServiceNote).
+        /// </summary>
+        public decimal? DoctorServiceGrossAmount { get; set; }
+
+        /// <summary>K-19: diskon yang ditanggung dokter penerima, mengurangi bruto pajak.</summary>
+        public decimal? DoctorDiscountAmount { get; set; }
+
+        /// <summary>Alasan komponen belum ada, atau alasan pengisian manual.</summary>
+        [MaxLength(500)]
+        public string? DoctorServiceNote { get; set; }
 
         /// <summary>FK ke baris aturan tarif asal (MdfSharingRule.Id), DeleteBehavior.Restrict. Wajib terisi.</summary>
         [Required]

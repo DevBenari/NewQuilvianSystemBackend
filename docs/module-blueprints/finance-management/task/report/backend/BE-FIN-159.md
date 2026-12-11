@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `0fd66f63` (working tree memuat `BE-FIN-157`/`158` dan dokumen Revisi 25/REV-26 yang belum di-commit) |
 | Tanggal | 9 Desember 2026; kriteria 8 dikerjakan 10 Desember 2026 (Claude Sonnet 5.5, commit dasar `561dafe7`) |
-| Status | 🟡 — **seluruh kriteria 1–10 kini ada di source** (terpenuhi menurut review; checker QBE Strict **PASS**). `dotnet build` **PASS** untuk kriteria 1–7, 9, 10 (pemilik, 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci). Untuk kriteria 8 (`FinanceTaxDepositSource`, 10 Desember 2026) `dotnet build` **NOT RUN**. Tidak ada verifikasi runtime |
+| Status | 🟡 — **seluruh kriteria 1–10 kini ada di source** (terpenuhi menurut review; checker QBE Strict **PASS**). `dotnet build` **PASS** untuk kriteria 1–7, 9, 10 (pemilik, 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci). Untuk kriteria 8 (`FinanceTaxDepositSource`, 10 Desember 2026): `dotnet build` **PASS** (dilaporkan pemilik 11 Desember 2026; percobaan pertama gagal 1 galat `CS1525`, diperbaiki hari itu). Tidak ada verifikasi runtime |
 
 ## Backend Governance Preflight
 
@@ -139,7 +139,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Review diff dan scope | 4 berkas baru, 1 berkas diperbarui; tidak ada migration, model, atau konfigurasi yang berubah |
 | `dotnet build` | **PASS** — dilaporkan pemilik 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s" (mencakup juga `BE-FIN-160` tahap 1). Jumlah galat 0; asal 628 peringatan tidak dirinci pemilik dan **belum** dipilah mana yang berasal dari berkas `Tax`. Agent tidak menjalankannya |
 | Verifikasi runtime (`Y.T1`..`Y.T9`, `Y.T16`, `SP-UAT-04`, `05`, `09`, `10`) | **NOT RUN** — build sudah lulus; menunggu data awal dan aplikasi dijalankan |
-| `Y.T14` (antarmuka Accounting) | **NOT RUN** — kelasnya sudah ada; menunggu build dan aplikasi dijalankan. Cara memeriksa dari sisi Accounting ditulis di [laporan `BE-FIN-156`](BE-FIN-156.md) bagian 6 |
+| `Y.T14` (antarmuka Accounting) | **NOT RUN** — kelasnya sudah ada; build sudah lulus; menunggu aplikasi dijalankan. Cara memeriksa dari sisi Accounting ditulis di [laporan `BE-FIN-156`](BE-FIN-156.md) bagian 6 |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`
 
@@ -168,7 +168,7 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Tabel tidak ada → 503 | Bila build dijalankan ke database tanpa migration | Sudah diterapkan 9 Desember 2026; periksa pada database yang dipakai |
 | Nomor SPJ berselisih tanggal | Cakupan harian allocator memakai `DateTimeOffset.UtcNow` (pola `FinanceReceivableNumberGenerator`); setoran antara 00:00–07:00 WIB bernomor tanggal UTC | Sama dengan penomoran AR; diterima sebagai pola yang ada |
 | Nomor hangus pada pencatatan serentak | Dua catat NTPN sama bersamaan: satu ditolak setelah nomor terbit | Dengan desain allocator (nomor hangus, tidak dipakai ulang) |
-| Kriteria 8 belum dikompilasi | Galat kompilasi baru terlihat saat build | `dotnet build` oleh pemilik; sesudahnya buka satu laporan General Ledger dan pastikan `200` |
+| Kriteria 8 belum diuji di aplikasi | Build lulus 11 Desember 2026, tetapi pendaftaran DI baru terbukti saat aplikasi jalan | Buka satu laporan General Ledger dan pastikan `200` |
 | `FIN-OQ-157` | Bila jawabannya mempersempit anti-ganda NTPN, cek dan indeks berubah | Migration baru bila sudah diterapkan |
 
 ## 8. Catatan penutup
@@ -178,4 +178,4 @@ terakhir; nomor utuh tidak pernah dikirim.
 | Perubahan sampingan | `NONE` |
 | Status Git | Tidak ada yang di-stage atau di-commit |
 | Penandaan | Roadmap backend REV-26 (grafik, tabel gelombang, kartu, register status, traceability `FR-FIN-295`..`297`, `302`) dan cermin pada roadmap frontend; `FR-FIN-300` tetap belum |
-| Task berikutnya | `dotnet build`, lalu verifikasi runtime `Y.T1`..`Y.T9`, `Y.T14`, `Y.T16` |
+| Task berikutnya | Verifikasi runtime `Y.T1`..`Y.T9`, `Y.T14`, `Y.T16` |

@@ -2295,7 +2295,12 @@ public sealed class BillingInvoiceService
                             : request.DescriptionSnapshot.Trim();
                     }
 
+                    var previousTariffId = existingItem.TariffId;
+                    var previousUnitPrice = existingItem.UnitPrice;
                     ApplySource(existingItem, request, source, payloadHash, idempotencyKey, actorUserId);
+                    // Komponen jasa dokter mengikuti pasangan tarif + harga satuan; selama keduanya sama, salinan lama dipakai.
+                    if (existingItem.TariffId != previousTariffId || existingItem.UnitPrice != previousUnitPrice)
+                        await ApplyDoctorServiceAmountAsync(existingItem, cancellationToken);
                     invoice.RowVersion = Guid.NewGuid();
                     invoice.UpdateDateTime = DateTime.UtcNow;
                     invoice.UpdateBy = actorUserId;
@@ -2374,6 +2379,7 @@ public sealed class BillingInvoiceService
                         CreateBy = actorUserId
                     };
                     ApplySource(item, request, source, payloadHash, idempotencyKey, actorUserId, false);
+                    await ApplyDoctorServiceAmountAsync(item, cancellationToken);
                     _dbContext.BilInvoiceItems.Add(item);
                     invoice.RowVersion = Guid.NewGuid();
                     needsCalculation = item.Status == BillingInvoiceItemStatuses.Active;
@@ -2721,6 +2727,28 @@ public sealed class BillingInvoiceService
         {
             item.UpdateDateTime = DateTime.UtcNow;
             item.UpdateBy = actorUserId;
+        }
+    }
+
+    /// <summary>
+    /// Menyalin komponen jasa dokter dari master tarif ke baris tagihan, dasar bruto PPh 21 dokter (K-18). Hanya bila
+    /// harga satuan baris sama dengan harga normal tarif: harga kontrak penjamin atau harga lain belum punya rincian
+    /// komponen sendiri, jadi dibiarkan kosong (diisi manual di Jasa Medis), tidak ditebak.
+    /// </summary>
+    private async Task ApplyDoctorServiceAmountAsync(BilInvoiceItem item, CancellationToken cancellationToken)
+    {
+        item.DoctorServiceAmount = null;
+        if (item.TariffId is not Guid tariffId) return;
+
+        var tariff = await _dbContext.MstTariffs.AsNoTracking()
+            .Where(x => x.Id == tariffId && !x.IsDelete)
+            .Select(x => new { x.NormalPrice, x.DoctorServiceAmount })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (tariff?.DoctorServiceAmount is decimal component
+            && item.UnitPrice == tariff.NormalPrice && component <= item.UnitPrice)
+        {
+            item.DoctorServiceAmount = component;
         }
     }
 

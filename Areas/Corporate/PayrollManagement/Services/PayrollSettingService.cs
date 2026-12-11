@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.Mode
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Options;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using System.Text.Json;
 
@@ -40,15 +41,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
         private async Task ApplyPolicyStatusAsync(HrdPayrollSettingDto dto, CancellationToken cancellationToken)
         {
             var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
-            var tax = await _context.Set<PrlTaxPolicy>().AsNoTracking()
+            var effective = await _context.Set<PrlTaxPolicy>().AsNoTracking()
                 .Where(x => !x.IsDelete && x.IsActive && x.PolicyStatus == StatutoryPolicyStatuses.Approved
                     && x.EffectiveStartDate <= today && (x.EffectiveEndDate == null || x.EffectiveEndDate >= today))
                 .OrderByDescending(x => x.EffectiveStartDate)
-                .Select(x => x.PolicyVersion)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ThenByDescending(x => x.DecidedAt)
+                .ToListAsync(cancellationToken);
+            var tax = new PayrollTaxPolicySelector(today, effective)
+                .For(TaxArticles.Pph21, TaxRecipientCategories.PermanentEmployee);
 
             dto.TaxPolicyApproved = tax is not null;
-            dto.TaxPolicyVersion = tax;
+            dto.TaxPolicyVersion = tax?.Version;
         }
 
         public async Task<HrdPayrollSettingDto> UpdateSettingAsync(

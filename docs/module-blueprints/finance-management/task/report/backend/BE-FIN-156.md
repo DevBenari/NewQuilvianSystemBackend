@@ -18,7 +18,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `561dafe7` (working tree belum di-commit; juga memuat perubahan `WfpContractHistory*` yang bukan bagian task ini) |
 | Tanggal | 10 Desember 2026 |
-| Status | 🟡 — **source selesai**; checker QBE Strict **PASS** (6 berkas, 0 temuan). `dotnet build` **NOT RUN**; tidak ada verifikasi runtime; kriteria penerimaan belum dibuktikan pada data uji |
+| Status | 🟡 — **source selesai**; checker QBE Strict **PASS** (6 berkas, 0 temuan). `dotnet build` **PASS** (dilaporkan pemilik 11 Desember 2026; percobaan pertama gagal 1 galat `CS1525`, diperbaiki hari itu); tidak ada verifikasi runtime; kriteria penerimaan belum dibuktikan pada data uji |
 
 ## Backend Governance Preflight
 
@@ -113,7 +113,8 @@ Semua penilaian di bawah **dari review source**, belum dari data uji.
 | Checker QBE resmi | **PASS** — `-Mode Strict -Path` enam berkas eksplisit via `-Command`: "Files evaluated: 6", VIOLATION 0, REVIEW 0, INFO 0 (dijalankan ulang sesudah perubahan terakhir) |
 | Review tipe dan anggota yang dirujuk | Tipe properti model, tanda tangan pembantu, DTO Accounting, serta konstanta dan enum dicocokkan ke source — **bukan** pengganti kompilasi |
 | Review diff dan scope | 3 berkas baru + 1 diperbarui untuk task ini |
-| `dotnet build` | **NOT RUN** — belum diminta pemilik |
+| `dotnet build` | `dotnet build` **PASS** (dilaporkan pemilik 11 Desember 2026; percobaan pertama gagal 1 galat `CS1525`, diperbaiki hari itu) |
+| Pemeriksaan tipe terbatas (11 Desember 2026) | **PASS** — `csc` atas berkas yang berubah saja, dengan DLL Release 10 Desember 2026 dan source interface Accounting sebagai referensi; tanpa galat. **Bukan** pengganti build proyek |
 | Verifikasi runtime (`AC-PJK-01`, `05`, `07`) | **NOT RUN** |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`
@@ -132,7 +133,7 @@ Semua penilaian di bawah **dari review source**, belum dari data uji.
 
 | Risiko | Penjelasan | Tindakan |
 | --- | --- | --- |
-| Belum dikompilasi | Galat kompilasi baru terlihat saat build | `dotnet build` oleh pemilik |
+| ~~Belum dikompilasi~~ | Terjawab 11 Desember 2026: build lulus | — |
 | Retur pembelian tidak mengurangi PPN Masukan | Kejadian `PPN-MASUKAN-RETUR-PEMBELIAN` ada di jurnal, tetapi tidak ada baris pajaknya — PPN Masukan laporan dapat lebih besar dari buku besar | Perlu keputusan dan kartu lanjutan (pemilik: Yasmin) |
 | Laporan belum lengkap per jenis | PPh 4(2) arah 2 dan 3 serta PPN Keluaran sewa belum tercatat sumbernya | Slice kejadian pajak (`FIN-OQ-156`) |
 | Banyak baris "tanpa rujukan kejadian" | Butir 11 sengaja kosong | Diharapkan selama MVP-20 |

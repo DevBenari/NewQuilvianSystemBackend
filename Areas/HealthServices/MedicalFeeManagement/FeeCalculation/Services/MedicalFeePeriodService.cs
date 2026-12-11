@@ -982,6 +982,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     BaseAmount = d.BaseAmount,
                     SharingPercentage = d.SharingPercentage,
                     CalculatedAmount = d.CalculatedAmount,
+                    DoctorServiceGrossAmount = d.DoctorServiceGrossAmount,
+                    DoctorDiscountAmount = d.DoctorDiscountAmount,
+                    DoctorServiceNote = d.DoctorServiceNote,
                     SharingRuleId = d.SharingRuleId,
                     AgreementNumber = d.SharingRule != null && d.SharingRule.Agreement != null ? d.SharingRule.Agreement.AgreementNumber : string.Empty
                 })

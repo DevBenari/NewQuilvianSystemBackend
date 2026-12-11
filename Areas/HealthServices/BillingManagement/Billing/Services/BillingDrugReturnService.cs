@@ -50,6 +50,7 @@ public sealed class BillingDrugReturnService(ApplicationDbContext db, BillingCal
                 CategoryId = original.CategoryId, TariffId = original.TariffId, DescriptionSnapshot = original.DescriptionSnapshot,
                 Quantity = request.Quantity, UnitPrice = request.UnitPrice,
                 DoctorShare = Math.Min(original.DoctorShare, request.Quantity * request.UnitPrice),
+                DoctorServiceAmount = original.DoctorServiceAmount <= request.UnitPrice ? original.DoctorServiceAmount : null,
                 LastIdempotencyKey = key, LastCorrelationId = request.CorrelationId, LastCausationId = request.CausationId,
                 SourcePayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToString("D")))),
                 CreateBy = actorId, CreateDateTime = now

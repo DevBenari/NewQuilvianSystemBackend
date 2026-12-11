@@ -70,6 +70,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         /// <summary>Persentase keuntungan di atas Unit Cost yang tersimpan; <c>null</c> pada tarif lama.</summary>
         public decimal? ProfitPercentage { get; set; }
 
+        /// <summary>Komponen jasa dokter per satuan tarif; <c>null</c> = belum diisi (bukan berarti seluruh tarif).</summary>
+        public decimal? DoctorServiceAmount { get; set; }
+
         /// <summary>
         /// Penanda ringan untuk daftar (hanya tarif yang punya tindakan): status mapping Unit Cost saat ini
         /// (<c>MAPPED_ACTIVE</c>, <c>NOT_MAPPED</c>, <c>MAPPED_INACTIVE</c>, <c>MAPPING_INVALID</c>). <c>null</c> bila bukan tarif tindakan.
@@ -285,6 +288,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         /// </summary>
         public decimal? ProfitPercentage { get; set; }
 
+        /// <summary>
+        /// Opsional. Komponen jasa dokter per satu satuan tarif, tidak boleh melebihi harga normal. Dipakai sebagai bruto
+        /// PPh 21 dokter bukan pegawai sebelum bagi hasil. Pada perubahan, kosong berarti nilai tersimpan dipertahankan;
+        /// <c>0</c> berarti kosongkan kembali (belum diisi).
+        /// </summary>
+        [Range(typeof(decimal), "0", "999999999999")]
+        public decimal? DoctorServiceAmount { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
         public bool IsTaxable { get; set; } = false;
@@ -329,6 +340,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid? PatientClassId { get; set; }
         public decimal NormalPrice { get; set; }
         public decimal? ProfitPercentage { get; set; }
+        public decimal? DoctorServiceAmount { get; set; }
         public bool IsActive { get; set; }
     }
 

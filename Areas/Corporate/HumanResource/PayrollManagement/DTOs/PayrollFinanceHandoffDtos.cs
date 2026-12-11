@@ -30,7 +30,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
         public int PeriodMonth { get; set; }
         public string BatchNumber { get; set; } = string.Empty;
         public string PaymentMethod { get; set; } = "BankTransferBatch";
-        public string SourceBankAccountId { get; set; } = "RS-OPERASIONAL-UTAMA";
+        /// <summary>Tidak diisi Payroll (PAY-BE-FIX-048); berkas lama masih menyimpan teks tetapan sebelumnya.</summary>
+        public string? SourceBankAccountId { get; set; }
         public int TotalEmployees { get; set; }
         public decimal TotalGrossAmount { get; set; }
         public decimal TotalDeductionsAmount { get; set; }

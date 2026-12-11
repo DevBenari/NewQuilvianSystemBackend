@@ -153,6 +153,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
                 int feeCounter = period.ServiceFees.Count;
 
+                // K-18 / M-21: komponen jasa dokter dan diskon yang ditanggung dokter, per baris tagihan.
+                var doctorFigures = await MedicalFeeDoctorServiceFigures.LoadAsync(_dbContext, adaptedServices, ct);
+
                 // =============================================================
                 // 4. Pemrosesan Setiap Layanan Medis
                 // =============================================================
@@ -240,7 +243,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     // =========================================================
                     var baseAmount = item.BaseAmount; // Kotor sebelum diskon
                     var sharingPercentage = matchedRule.SharingPercentage; // Snapshot
-                    var calculatedAmount = Math.Round(baseAmount * sharingPercentage / 100.00m, 2, MidpointRounding.AwayFromZero);
+                    var sharedAmount = Math.Round(baseAmount * sharingPercentage / 100.00m, 2, MidpointRounding.AwayFromZero);
+                    // MF-DEC-013: hanya diskon yang ditanggung dan disetujui dokter penerima sendiri yang mengurangi haknya.
+                    var doctorFigure = doctorFigures.Resolve(item, sharedAmount);
+                    var calculatedAmount = doctorFigure.CalculatedAmount;
 
                     // Menyiapkan atau mengambil entitas MdfServiceFee per penerima
                     if (!serviceFeeMap.TryGetValue(payeeKey, out var serviceFee))
@@ -285,6 +291,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                         BaseAmount = baseAmount,
                         SharingPercentage = sharingPercentage,
                         CalculatedAmount = calculatedAmount,
+                        DoctorServiceGrossAmount = doctorFigure.GrossAmount,
+                        DoctorDiscountAmount = doctorFigure.DiscountAmount,
+                        DoctorServiceNote = doctorFigure.Note,
                         SharingRuleId = matchedRule.Id, // Wajib terisi (DoD BE-MDF-007)
                         ServiceDate = item.ServiceDate
                     };

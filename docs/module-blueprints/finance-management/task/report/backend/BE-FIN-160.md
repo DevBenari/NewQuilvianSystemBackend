@@ -16,7 +16,7 @@
 | Target tulis | `NewQuilvianSystemBackend`, branch `Yasmina` |
 | Model | Claude Sonnet 5.5 |
 | Commit dasar | Tahap 1: `0fd66f63`; tahap 2: `561dafe7` (working tree belum di-commit; juga memuat perubahan `WfpContractHistory*` yang bukan bagian task ini) |
-| Status | 🟡 — **kriteria 1–11 ada di source** (terpenuhi menurut review; checker QBE Strict **PASS**, tahap 2: 6 berkas, 0 temuan). `dotnet build` **PASS** untuk tahap 1 (pemilik, 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci); untuk tahap 2 **NOT RUN**. Tidak ada verifikasi runtime. Total PPh 21/26 dan PPN Keluaran tetap kosong sampai Payroll dan Billing menyediakan antarmuka |
+| Status | 🟡 — **kriteria 1–11 ada di source** (terpenuhi menurut review; checker QBE Strict **PASS**, tahap 2: 6 berkas, 0 temuan). `dotnet build` **PASS** untuk tahap 1 (pemilik, 9 Desember 2026: "Build succeeded with 628 warning(s) in 273,5s"; asal peringatan tidak dirinci); untuk tahap 2: `dotnet build` **PASS** (dilaporkan pemilik 11 Desember 2026; percobaan pertama gagal 1 galat `CS1525`, diperbaiki hari itu). Tidak ada verifikasi runtime. Total PPh 21/26 dan PPN Keluaran tetap kosong sampai Payroll dan Billing menyediakan antarmuka |
 
 ## Backend Governance Preflight
 
@@ -119,7 +119,7 @@ Penilaian dari **review source**, belum dari data uji.
 | Checker QBE resmi, tahap 1 | **PASS** — sembilan berkas eksplisit: "Files evaluated: 9", 0 temuan |
 | Checker QBE resmi, tahap 2 | **PASS** — enam berkas eksplisit: "Files evaluated: 6", 0 temuan |
 | Review diff dan scope | Tahap 2: satu layanan ditulis ulang, pembaca dan kelas antarmuka baru (bersama `BE-FIN-156`), satu blok DI; tidak ada migration, model, atau konfigurasi |
-| `dotnet build` | Tahap 1 **PASS** (pemilik, 9 Desember 2026); tahap 2 **NOT RUN** |
+| `dotnet build` | Tahap 1 **PASS** (pemilik, 9 Desember 2026); tahap 2 **PASS** (pemilik, 11 Desember 2026; percobaan pertama gagal 1 galat `CS1525`, diperbaiki) |
 | Verifikasi runtime (`Y.T10`..`Y.T13`, `Y.T15`, `SP-UAT-01`..`03`, `06`..`08`) | **NOT RUN** |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`
@@ -128,7 +128,7 @@ Penilaian dari **review source**, belum dari data uji.
 
 | Risiko | Penjelasan | Tindakan |
 | --- | --- | --- |
-| Belum dikompilasi (tahap 2) | Galat kompilasi baru terlihat saat build | `dotnet build` oleh pemilik |
+| ~~Belum dikompilasi (tahap 2)~~ | Terjawab 11 Desember 2026: build lulus | — |
 | Total PPh 21/26 dan PPN Keluaran kosong | Menunggu antarmuka Payroll (`PAY-BE-28`) dan Billing (`BE-BKC-094`) | Diterima sampai keduanya ada (DoD Revisi 25 butir 5) |
 | PPN Masukan dapat lebih besar dari buku besar | Retur pembelian membawa PPN di jurnal, tetapi tidak menghasilkan baris pajak | Perlu keputusan dan kartu lanjutan (lihat `BE-FIN-156`) |
 | Kinerja | Satu ringkasan membaca sampai tiga bulan dari tiap modul | Amati pada data nyata |
@@ -141,4 +141,4 @@ Penilaian dari **review source**, belum dari data uji.
 | Perubahan sampingan | Tahap 1: refactor kecil `FinanceTaxDepositService` (pembaca masa), perilaku sama |
 | Status Git | Tidak ada yang di-stage atau di-commit |
 | Penandaan | Roadmap backend REV-26 (grafik, gelombang, kartu, register status, traceability `FR-FIN-298`, `299`, `301`) |
-| Task berikutnya | `dotnet build`, lalu verifikasi runtime bersama `BE-FIN-156` dan `BE-FIN-159` |
+| Task berikutnya | Verifikasi runtime bersama `BE-FIN-156` dan `BE-FIN-159` |

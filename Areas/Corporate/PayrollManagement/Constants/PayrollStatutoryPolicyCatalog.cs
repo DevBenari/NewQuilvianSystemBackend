@@ -44,8 +44,9 @@ public static class TaxTerPeriodKinds
 }
 
 /// <summary>
-/// Cara menerapkan tarif Pasal 17 untuk penerima bukan pegawai (tenaga ahli): per pembayaran atau atas penghasilan kumulatif tahun
-/// berjalan. Dipilih dan disahkan pada kebijakan; tidak ditetapkan di kode.
+/// Cara menerapkan tarif Pasal 17 untuk penerima bukan pegawai (tenaga ahli): per masa pajak atau atas penghasilan kumulatif tahun
+/// berjalan. Dipilih dan disahkan pada kebijakan; tidak ditetapkan di kode. Kode <c>PER_PAYMENT</c> dipertahankan agar kebijakan
+/// tersimpan tetap terbaca, tetapi sejak K-04 (11 Desember 2026) artinya "per masa pajak": pembayaran sebulan digabung.
 /// </summary>
 public static class TaxNonEmployeeMethods
 {

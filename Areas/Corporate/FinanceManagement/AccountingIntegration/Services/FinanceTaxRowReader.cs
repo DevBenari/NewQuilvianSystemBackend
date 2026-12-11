@@ -473,15 +473,16 @@ public sealed class FinanceTaxRowReader
     // ------------------------------------------------------------------------------------
 
     private async Task<List<AccTaxTransactionRow>> ReadPurchasingInvoicesAsync(
-        DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
     {
         // Tanggal pembukuan = tanggal faktur supplier, sama dengan tanggal akuntansi kejadian PPN-MASUKAN-PEMBELIAN,
         // supaya baris dan jurnalnya jatuh pada bulan yang sama.
+        // Parameternya bukan `from`: di dalam query expression, `from` adalah kata kunci.
         var invoices = await (
                 from invoice in _dbContext.FinPurchasingInvoices.AsNoTracking()
                 join exchange in _dbContext.FinInvoiceExchanges.AsNoTracking() on invoice.InvoiceExchangeId equals exchange.Id
                 where !invoice.IsDelete && invoice.Status == FinPurchasingInvoiceStatuses.Approved && invoice.PPNAmount > 0m
-                      && exchange.SupplierInvoiceDate >= from && exchange.SupplierInvoiceDate <= to
+                      && exchange.SupplierInvoiceDate >= fromDate && exchange.SupplierInvoiceDate <= toDate
                 select new
                 {
                     invoice.Id,

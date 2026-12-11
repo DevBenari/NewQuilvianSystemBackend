@@ -63,6 +63,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         /// </summary>
         public decimal? ProfitPercentage { get; set; }
 
+        /// <summary>
+        /// Komponen jasa dokter per satu satuan tarif (bagian dari <see cref="NormalPrice"/>), dasar bruto PPh 21 dokter
+        /// bukan pegawai sebelum bagi hasil (K-18). <c>null</c> = belum diisi: bruto pajak tidak dihitung dan tidak
+        /// pernah dianggap sama dengan seluruh tarif. Nilai disalin ke baris tagihan saat tagihan dibuat.
+        /// </summary>
+        public decimal? DoctorServiceAmount { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
 

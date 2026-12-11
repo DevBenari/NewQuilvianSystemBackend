@@ -102,9 +102,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                     {
                         Value = x,
                         Label = x == "GrossUp" ? "Gross Up" : x,
-                        // Metode GrossUp belum memiliki formula yang sah: dikenali, tetapi belum dapat dipakai bersama nominal manual.
-                        IsSupported = x != TaxMethodKinds.GrossUp,
-                        Note = x == TaxMethodKinds.GrossUp ? PayrollTaxInsuranceRules.GrossUpUnavailable : null
+                        IsSupported = true,
+                        Note = x == TaxMethodKinds.GrossUp
+                            ? "Perusahaan memberi tunjangan pajak sebesar PPh dan tampil di slip. Hanya untuk skema otomatis."
+                            : x == TaxMethodKinds.Net
+                                ? "PPh dibayar perusahaan di luar slip dan ikut menambah penghasilan bruto kena pajak."
+                                : null
                     })
                     .ToList(),
                 TaxArticleOptions = new List<WfpTaxStringOptionResponse>
@@ -125,7 +128,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                         Value = TaxCalculationModes.AutoRegulatory,
                         Label = "Otomatis Sesuai Peraturan",
                         IsSupported = true,
-                        Note = "Dihitung dari kebijakan tarif PPh berversi yang disahkan Finance. Tanpa kebijakan yang berlaku pada periode, payroll run menahan perhitungan (Menunggu Verifikasi Kebijakan). Tidak tersedia untuk pegawai tidak tetap dan metode GrossUp."
+                        Note = "Dihitung dari kebijakan tarif PPh berversi yang disahkan Finance. Tanpa kebijakan yang berlaku pada periode, payroll run menahan perhitungan (Menunggu Verifikasi Kebijakan). Tidak tersedia untuk pegawai tidak tetap."
                     },
                     new()
                     {

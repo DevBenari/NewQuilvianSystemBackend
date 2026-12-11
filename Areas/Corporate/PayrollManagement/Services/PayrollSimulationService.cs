@@ -196,9 +196,15 @@ public sealed class PayrollSimulationService
             "Kehadiran, lembur, dan cuti dari HR (tidak diimpor)",
             "Penghasilan dan potongan variabel/manual (tidak diimpor)",
             "Potongan cicilan piutang dan sinkronisasi Finance",
-            "Iuran BPJS (tidak dihitung di Payroll): premi BPJS pemberi kerja dan iuran pensiun BPJS tidak ikut dalam dasar PPh",
             "Pembayaran, Finance Handoff, dan persetujuan payroll (tidak pernah dijalankan oleh simulasi)"
         });
+
+        // Iuran BPJS mengikuti mesin yang sama: hanya sejak tanggal mulai berlaku (PAY-BE-FIX-045).
+        if (_policy.IsBpjsContributionActive(period.EndDate))
+            response.IncludedSources.Add("Iuran BPJS dari tarif master dan kepesertaan pegawai");
+        else
+            response.ExcludedSources.Add(
+                "Iuran BPJS (belum aktif untuk periode ini): premi BPJS pemberi kerja dan iuran pensiun BPJS tidak ikut dalam dasar PPh");
 
         await _loggerService.AuditAsync(LogCategory, "PayrollRun.Simulate",
             "Simulasi payroll dijalankan (transaksi dibatalkan, tidak ada data tersimpan).",

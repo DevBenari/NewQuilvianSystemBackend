@@ -91,6 +91,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public string? RejectionReason { get; set; }
         public Guid RowVersion { get; set; }
 
+        /// <summary>Bagian bruto PPh 21 dari koreksi ini (bertanda); <c>null</c> = belum ditetapkan.</summary>
+        public decimal? TaxGrossAmount { get; set; }
+        public string? TaxGrossNote { get; set; }
+
         public decimal CurrentGrossAmount { get; set; }
         public decimal CurrentAdjustmentAmount { get; set; }
         public decimal CurrentFinalAmount { get; set; }

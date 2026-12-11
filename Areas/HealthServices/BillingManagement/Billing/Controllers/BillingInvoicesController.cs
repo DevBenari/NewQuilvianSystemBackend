@@ -653,6 +653,21 @@ public sealed class BillingInvoicesController : ControllerBase
         ExecuteDiscountCommandAsync(() => _discountService.ApproveDoctorAsync(
             id, discountId, request, CurrentUserId(), cancellationToken), "Diskon jasa dokter berhasil disetujui.");
 
+    // K-19: dokter pemilik layanan menyatakan porsi diskon item yang ia tanggung. Memakai hak akses persetujuan diskon
+    // dokter yang sudah ada, karena tindakannya sama-sama persetujuan dokter atas beban pada jasanya.
+    [HttpPost("{id:guid}/discounts/{discountId:guid}/doctor-portion")]
+    [AccessAction("Approve", "Approve Own Doctor Discount", AccessType = AccessTypes.Update, SortOrder = 6)]
+    [AccessPermission("BillingDoctorDiscount", "Approve")]
+    [ProducesResponseType(typeof(ApiResponse<DiscountResponse>), StatusCodes.Status200OK)]
+    public Task<IActionResult> SetDiscountDoctorPortion(
+        Guid id,
+        Guid discountId,
+        [FromBody] SetDiscountDoctorPortionRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteDiscountCommandAsync(() => _discountService.SetDoctorPortionAsync(
+            id, discountId, request, CurrentUserId(), cancellationToken),
+            "Porsi dokter pada diskon berhasil dicatat.");
+
     [HttpPost("{id:guid}/discounts/{discountId:guid}/cancel")]
     [AccessAction("Update", "Cancel Billing Discount", AccessType = AccessTypes.Update, SortOrder = 8)]
     [AccessPermission("BillingDiscount", "Update")]

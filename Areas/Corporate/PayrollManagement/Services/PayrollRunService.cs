@@ -159,8 +159,8 @@ public sealed class PayrollRunService
         detail.PeriodEndDate = run.PeriodEndDateSnapshot;
         detail.PaymentDate = run.PaymentDateSnapshot;
         detail.PolicyVersion = ReadPolicyVersion(run.PolicySnapshotJson);
-        // Penahan Finance Handoff produksi (dipisahkan dari urusan BPJS): run yang belum dihitung dianggap ditahan karena run baru ditandai saat dihitung.
-        detail.FinanceHandoffHoldReason = PayrollFinanceHandoffGuard.ReasonOf(run.PolicySnapshotJson, run.CalculatedAt.HasValue);
+        // Penahan Finance Handoff produksi dibaca dari snapshot kebijakan; run yang belum dihitung belum ditahan (PAY-BE-FIX-047).
+        detail.FinanceHandoffHoldReason = PayrollFinanceHandoffGuard.ReasonOf(run.PolicySnapshotJson);
         detail.IsFinanceHandoffHeld = detail.FinanceHandoffHoldReason is not null;
 
         // Indikator "perlu dihitung ulang": hanya relevan selama run belum disahkan (snapshot run yang disahkan terkunci).
@@ -295,6 +295,11 @@ public sealed class PayrollRunService
             };
         }
 
+        // PAY-BE-FIX-045: dasar PPh belum lengkap (data iuran BPJS) dan lebih potong yang ditahan, dari snapshot hasil hitung.
+        var employeeTaxSnapshots = employees.Select(e => ReadSnapshot<PayrollTaxSnapshot>(e.TaxSnapshotJson)).ToList();
+        detail.IncompleteTaxBasisCount = employeeTaxSnapshots.Count(IsContributionBasisIncomplete);
+        detail.HeldRefundCount = employeeTaxSnapshots.Count(s => s is { HeldRefundAmount: > 0m });
+
         detail.DecisionBlockReasons = await BuildDecisionBlockReasonsAsync(run, detail, taxReview, forReview: false, cancellationToken);
         if (string.Equals(run.RunStatus, PayrollRunStatuses.Calculated, StringComparison.OrdinalIgnoreCase) && taxReview.State != TaxReviewNotApplicable)
         {
@@ -345,7 +350,7 @@ public sealed class PayrollRunService
         if (string.Equals(run.RunStatus, PayrollRunStatuses.Submitted, StringComparison.OrdinalIgnoreCase))
         {
             detail.ApproveConditionallyBlockReasons = BuildConditionalApprovalReasons(
-                run, validation, taxReview, employees, detail.NeedsRecalculation, detail.RecalculationReasons);
+                run, validation, taxReview, employees, detail.NeedsRecalculation, detail.RecalculationReasons, detail.IncompleteTaxBasisCount);
             detail.CanApproveConditionally = detail.ApproveConditionallyBlockReasons.Count == 0;
         }
 
@@ -438,17 +443,25 @@ public sealed class PayrollRunService
     /// <summary>PPh resmi penerima bila FINAL_VALID (termasuk 0 yang sah); null selain itu.</summary>
     private static decimal? OfficialTaxOf(PayrollTaxSnapshot? snapshot) =>
         snapshot is not null && ClassifyEmployeeTaxStatus(snapshot) == PayrollEmployeeTaxStatuses.FinalValid
-            ? snapshot.EmployeeAmount + snapshot.EmployerBorneAmount
+            // PAY-BE-FIX-042: PPh resmi bersih; masa pengembalian lebih potong bernilai negatif, sama dengan TotalTax run.
+            ? snapshot.EmployeeAmount + snapshot.EmployerBorneAmount - snapshot.RefundAmount
             : null;
 
+    /// <summary>PAY-BE-FIX-045: snapshot menandai data iuran BPJS masa ini belum lengkap (false; null = iuran tidak aktif).</summary>
+    private static bool IsContributionBasisIncomplete(PayrollTaxSnapshot? snapshot) => snapshot is { ContributionBasisComplete: false };
+
+    private static string IncompleteBasisApproveMessage(int count) =>
+        $"{count} penerima berdasar PPh belum lengkap; lengkapi data atau sahkan bersyarat.";
+
     /// <summary>
-    /// PAY-BE-FIX-032: alasan run belum dapat disahkan bersyarat; kosong = layak. Hanya run Submitted yang diajukan review-only, dengan
-    /// penilaian terstruktur Eligible (satu-satunya penahan histori PPh), tanpa pegawai bermasalah, sumber kompensasi masih sah, dan estimasi
-    /// tersedia bagi seluruh penerima terdampak. Tanpa pencocokan teks pesan.
+    /// PAY-BE-FIX-032: alasan run belum dapat disahkan bersyarat; kosong = layak. Run Submitted dengan salah satu dari dua keadaan:
+    /// diajukan review-only dengan penilaian terstruktur Eligible (satu-satunya penahan histori PPh) dan estimasi tersedia, atau
+    /// (PAY-BE-FIX-045) ada penerima berdasar PPh belum lengkap tanpa penahan lain. Selalu tanpa pegawai bermasalah dan sumber
+    /// kompensasi masih sah. Tanpa pencocokan teks pesan.
     /// </summary>
     private static List<string> BuildConditionalApprovalReasons(
         PrlPayrollRun run, ValidationSummary validation, TaxReviewEvaluation taxReview, IReadOnlyCollection<PrlPayrollRunEmployee> employees,
-        bool needsRecalculation, IReadOnlyCollection<string> recalculationReasons)
+        bool needsRecalculation, IReadOnlyCollection<string> recalculationReasons, int incompleteBasisCount)
     {
         var reasons = new List<string>();
         if (!string.Equals(run.RunStatus, PayrollRunStatuses.Submitted, StringComparison.OrdinalIgnoreCase))
@@ -463,13 +476,16 @@ public sealed class PayrollRunService
             return reasons;
         }
 
-        if (validation.ReviewOnly is null)
-            reasons.Add("Pengesahan bersyarat hanya untuk payroll run yang diajukan untuk review dengan PPh sementara.");
+        if (validation.ReviewOnly is null && (taxReview.State != TaxReviewNotApplicable || incompleteBasisCount == 0))
+            reasons.Add("Pengesahan bersyarat hanya untuk payroll run yang diajukan untuk review dengan PPh sementara atau yang dasar PPh-nya belum lengkap.");
 
         switch (taxReview.State)
         {
             case TaxReviewNotApplicable:
-                reasons.Add("Payroll run tidak memiliki penahan histori PPh; gunakan pengesahan normal.");
+                if (incompleteBasisCount == 0)
+                    reasons.Add("Payroll run tidak memiliki penahan histori PPh maupun dasar PPh belum lengkap; gunakan pengesahan normal.");
+                else if (validation.Blockers.Count > 0)
+                    reasons.Add($"Terdapat {validation.Blockers.Count} penahan payroll; selesaikan lebih dulu.");
                 break;
             case TaxReviewRecalculationRequired:
                 reasons.Add(TaxReviewRecalculationMessage);
@@ -614,6 +630,8 @@ public sealed class PayrollRunService
 
         // PAY-BE-FIX-030: run yang diajukan dengan PPh sementara tidak boleh disahkan sampai dikembalikan, dihitung ulang, dan diajukan ulang.
         if (submitted && detail.IsTaxProvisional) reasons.Add(TaxNotFinalApproveMessage);
+        // PAY-BE-FIX-045: dasar PPh belum lengkap hanya menahan pengesahan (K-02), bukan pengajuan.
+        if (submitted && detail.IncompleteTaxBasisCount > 0) reasons.Add(IncompleteBasisApproveMessage(detail.IncompleteTaxBasisCount));
 
         // Mode review hanya mengabaikan penahan yang terklasifikasi histori PPh belum lengkap (kode terstruktur + metadata hitung);
         // penahan lain tetap menahan, dan run yang tidak dapat dinilai (snapshot lama) wajib dihitung ulang.
@@ -683,6 +701,17 @@ public sealed class PayrollRunService
         "Ajukan kembali secara normal, lalu sahkan. Pengaju dan pengesah boleh pengguna yang sama selama keduanya memegang izin Ajukan dan Sahkan.",
     };
 
+    private const string ContributionDataStep =
+        "Lengkapi data iuran BPJS yang tercatat belum lengkap pada rincian penerima: tarif BPJS, kepesertaan BPJS, atau klasifikasi dasar upah "
+        + "pada Jenis Tunjangan dan Kebijakan Transportasi.";
+
+    private static readonly string[] RecalculateAfterContributionDataSteps =
+    {
+        "Kembalikan Payroll Run ke tahap hitung (riwayat pengajuan dan pengesahan bersyarat tetap tersimpan).",
+        "Hitung ulang Payroll Run agar iuran dan PPh dihitung dari data yang lengkap.",
+        "Ajukan kembali secara normal, lalu sahkan.",
+    };
+
     /// <summary>
     /// PAY-BE-FIX-038: apakah histori PPh yang kurang pada snapshot penerima terdampak sudah tercakup Saldo Awal PPh APPROVED sumber
     /// SAME_EMPLOYER_PRE_CUTOVER (sumber yang sama yang dipakai mesin hitung). Konservatif: tanpa data bulan yang kurang, tanpa tabel saldo
@@ -731,7 +760,9 @@ public sealed class PayrollRunService
         detail.ContinueApprovalSteps = new List<string>();
         if (!string.Equals(run.RunStatus, PayrollRunStatuses.Submitted, StringComparison.OrdinalIgnoreCase)) return;
 
-        detail.TaxResolutionRequired = detail.IsTaxProvisional;
+        // PAY-BE-FIX-045: dasar PPh belum lengkap diperlakukan sama dengan PPh sementara untuk jalur pengesahan (K-02).
+        var contributionIncomplete = detail.IncompleteTaxBasisCount > 0;
+        detail.TaxResolutionRequired = detail.IsTaxProvisional || contributionIncomplete;
         if (detail.CanApproveFinal)
         {
             detail.ApprovalNextStep = PayrollRunApprovalNextSteps.ApproveFinal;
@@ -739,7 +770,7 @@ public sealed class PayrollRunService
         }
 
         detail.ContinueApprovalBlockReasons = detail.DecisionBlockReasons.ToList();
-        if (detail.IsTaxProvisional)
+        if (detail.IsTaxProvisional || contributionIncomplete)
         {
             // PAY-BE-FIX-034: histori PPh yang belum lengkap adalah TINDAK LANJUT finalisasi, bukan penahan persetujuan administratif.
             // Penahan nyata disusun dari data terstruktur (klasifikasi hitung + kualitas run), bukan dari pencocokan teks pesan.
@@ -747,6 +778,8 @@ public sealed class PayrollRunService
             if (taxReview.State == TaxReviewRecalculationRequired) realBlockers.Add(TaxReviewRecalculationMessage);
             else if (taxReview.State == TaxReviewBlocked)
                 realBlockers.Add($"Terdapat {taxReview.OtherBlockerCount} penahan payroll selain histori PPh yang belum lengkap; selesaikan lebih dulu.");
+            else if (taxReview.State == TaxReviewNotApplicable && detail.Blockers.Count > 0)
+                realBlockers.Add($"Terdapat {detail.Blockers.Count} penahan payroll; selesaikan lebih dulu.");
             AddRunQualityReasons(realBlockers, run, detail);
             detail.ContinueApprovalBlockReasons = realBlockers;
 
@@ -764,7 +797,7 @@ public sealed class PayrollRunService
                     : realBlockers.Count > 0 ? PayrollRunApprovalNextSteps.ResolveOtherBlockers : PayrollRunApprovalNextSteps.ResolveTaxData;
             }
 
-            if (taxHistoryResolved)
+            if (taxHistoryResolved && !contributionIncomplete)
             {
                 // PAY-BE-FIX-038: histori sudah dilengkapi; jangan menyuruh melengkapi lagi. Hanya hitung ulang yang tersisa.
                 detail.TaxHistoryResolved = true;
@@ -773,7 +806,12 @@ public sealed class PayrollRunService
                 return;
             }
 
-            detail.ContinueApprovalSteps = TaxResolutionSteps.ToList();
+            detail.TaxHistoryResolved = taxHistoryResolved;
+            var steps = new List<string>();
+            if (contributionIncomplete) steps.Add(ContributionDataStep);
+            if (detail.IsTaxProvisional) steps.AddRange(TaxResolutionSteps);
+            else steps.AddRange(RecalculateAfterContributionDataSteps);
+            detail.ContinueApprovalSteps = steps;
             return;
         }
 
@@ -1335,7 +1373,7 @@ public sealed class PayrollRunService
             run.RunStatus = PayrollRunStatuses.Calculated;
             run.CalculatedAt = DateTime.UtcNow;
             run.CalculatedByUserId = actorUserId;
-            run.PolicySnapshotJson = _calculationService.BuildPolicySnapshotJson();
+            run.PolicySnapshotJson = _calculationService.BuildPolicySnapshotJson(PayrollDateNormalizer.ToUtcDate(run.PayrollPeriod.EndDate));
             run.ValidationSummaryJson = JsonSerializer.Serialize(new ValidationSummary(
                 blockers.Distinct().ToList(), sync.SkipReasons.Distinct().ToList(), warnings.Distinct().ToList(),
                 ReviewOnly: null,
@@ -1401,6 +1439,9 @@ public sealed class PayrollRunService
     private const string TaxNotFinalApproveMessage =
         "Payroll Run sudah diajukan untuk review, tetapi belum dapat disahkan karena perhitungan PPh 21 belum final.";
 
+    /// <summary>Status rekonsiliasi bila satu-satunya yang tertunda adalah data iuran BPJS (PAY-BE-FIX-045).</summary>
+    private const string PendingContributionData = "PENDING_CONTRIBUTION_DATA";
+
     /// <summary>
     /// PAY-BE-FIX-030: pengajuan untuk REVIEW dengan PPh sementara. Bukan Submit dengan validasi dimatikan: status, input manual, sumber
     /// kompensasi, pegawai bermasalah, dan SEMUA penahan selain histori PPh yang belum lengkap tetap diperiksa ulang di sini. Hasil pajak
@@ -1435,6 +1476,18 @@ public sealed class PayrollRunService
             switch (taxReview.State)
             {
                 case TaxReviewNotApplicable:
+                    // PAY-BE-FIX-045: ReviewOnly juga diterima untuk dasar PPh belum lengkap tanpa penahan: PPh-nya sudah dihitung (bukan
+                    // estimasi), jadi diperlakukan sebagai pengajuan biasa dengan syarat yang sama; pengesahan hanya bisa bersyarat.
+                    var incompleteCount = employees.Count(e => IsContributionBasisIncomplete(ReadSnapshot<PayrollTaxSnapshot>(e.TaxSnapshotJson)));
+                    if (incompleteCount > 0)
+                    {
+                        // Pegawai bermasalah sudah ditolak di atas; penahan payroll diperiksa seperti pengajuan biasa.
+                        if (validation.Blockers.Count > 0)
+                            throw new PayrollRunValidationException(
+                                $"Payroll run memiliki {validation.Blockers.Count} penahan: {string.Join("; ", validation.Blockers.Take(3))}.");
+                        await SubmitIncompleteBasisAsync(run, incompleteCount, reason.Trim(), actorUserId, cancellationToken);
+                        return run.Id;
+                    }
                     throw new PayrollRunValidationException("Payroll run tidak memiliki penahan histori PPh; gunakan pengajuan normal.");
                 case TaxReviewRecalculationRequired:
                     throw new PayrollRunValidationException($"{PayrollRunReviewBlockCodes.RecalculationRequired}: {TaxReviewRecalculationMessage}");
@@ -1485,6 +1538,28 @@ public sealed class PayrollRunService
     }
 
     /// <summary>
+    /// PAY-BE-FIX-045: pengajuan mode ReviewOnly untuk run tanpa penahan tetapi dengan dasar PPh belum lengkap. Penanda review-only (PPh
+    /// sementara) sengaja tidak ditulis; kelengkapan dibaca dari snapshot saat pengesahan, yang hanya bisa bersyarat.
+    /// </summary>
+    private async Task SubmitIncompleteBasisAsync(
+        PrlPayrollRun run, int incompleteCount, string reason, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        run.RunStatus = PayrollRunStatuses.Submitted;
+        run.SubmittedAt = now;
+        run.SubmittedByUserId = actorUserId;
+        run.UpdateDateTime = now;
+        run.UpdateBy = actorUserId;
+        var comment = $"Dasar PPh belum lengkap pada {incompleteCount} penerima (hanya dapat disahkan bersyarat): {reason}";
+        AddApproval(run, actorUserId, "Submit", "Submitted", comment.Length <= 2000 ? comment : comment[..2000]);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _loggerService.AuditAsync(LogCategory, "PayrollRun.Submitted",
+            $"Payroll run {run.RunNumber} diajukan dengan dasar PPh belum lengkap pada {incompleteCount} penerima.",
+            new { run.Id, ActorUserId = actorUserId, IncompleteTaxBasisCount = incompleteCount, Reason = reason });
+    }
+
+    /// <summary>
     /// PAY-BE-FIX-032: pengesahan BERSYARAT (administratif; PPh BELUM FINAL). Bukan Approve dengan validasi dimatikan dan bukan status
     /// Approved: RunStatus tetap Submitted, run tidak dikunci, snapshot tidak dibekukan, potongan cicilan TIDAK dikonfirmasi ke Finance
     /// (ConfirmRunAsync tidak dipanggil), tidak ada instruksi pembayaran, slip, atau laporan PPh resmi, dan nominal PPh resmi tidak berubah.
@@ -1513,13 +1588,23 @@ public sealed class PayrollRunService
                 .Where(x => x.PayrollRunId == run.Id && !x.IsDelete).ToListAsync(cancellationToken);
             var taxReview = EvaluateTaxReview(validation, employees);
             var recalculationReasons = await FindChangedCompensationSourcesAsync(run, cancellationToken);
-            var blockReasons = BuildConditionalApprovalReasons(run, validation, taxReview, employees, recalculationReasons.Count > 0, recalculationReasons);
+            var snapshots = employees.Select(e => ReadSnapshot<PayrollTaxSnapshot>(e.TaxSnapshotJson)).ToList();
+            var incompleteCount = snapshots.Count(IsContributionBasisIncomplete);
+            var blockReasons = BuildConditionalApprovalReasons(
+                run, validation, taxReview, employees, recalculationReasons.Count > 0, recalculationReasons, incompleteCount);
             if (blockReasons.Count > 0)
                 throw new PayrollRunValidationException(string.Join(" ", blockReasons));
 
-            var summary = BuildProvisionalSummary(employees)!;
-            var confirmedTotal = employees
-                .Select(e => OfficialTaxOf(ReadSnapshot<PayrollTaxSnapshot>(e.TaxSnapshotJson)))
+            // Ringkasan PPh sementara null bila satu-satunya sebab adalah dasar PPh belum lengkap (PAY-BE-FIX-045).
+            var provisionalSummary = BuildProvisionalSummary(employees);
+            var affectedCount = snapshots.Count(s => IsTaxHistoryBlocked(s) || IsContributionBasisIncomplete(s));
+            var provisionalTotal = provisionalSummary?.TotalProvisionalTax ?? 0m;
+            var missingMonths = provisionalSummary?.MissingTaxMonths ?? new List<int>();
+            var policyVersions = provisionalSummary?.PolicyVersions
+                ?? snapshots.Select(s => s?.PolicyVersion).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct().ToList();
+            var reconciliationStatus = provisionalSummary is null ? PendingContributionData : "PENDING_HISTORY_COMPLETION";
+            var confirmedTotal = snapshots
+                .Select(OfficialTaxOf)
                 .Where(amount => amount.HasValue)
                 .Sum(amount => amount!.Value);
 
@@ -1529,8 +1614,8 @@ public sealed class PayrollRunService
                 .CountAsync(x => x.PayrollRunId == run.Id && x.ActionType == "ApproveConditionally", cancellationToken);
             var reference = $"CA-{run.RunNumber}-{priorCount + 1}";
             var marker = new ConditionalApprovalMarker(
-                reference, now, actorUserId, trimmedReason, summary.AffectedEmployeeCount, confirmedTotal, summary.TotalProvisionalTax,
-                string.Join(", ", summary.PolicyVersions), summary.MissingTaxMonths, FollowUpRequired: true, "PENDING_HISTORY_COMPLETION");
+                reference, now, actorUserId, trimmedReason, affectedCount, confirmedTotal, provisionalTotal,
+                string.Join(", ", policyVersions), missingMonths, FollowUpRequired: true, reconciliationStatus);
 
             run.ValidationSummaryJson = JsonSerializer.Serialize(validation with { ConditionalApproval = marker });
             run.UpdateDateTime = now;
@@ -1540,13 +1625,15 @@ public sealed class PayrollRunService
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await _loggerService.AuditAsync(LogCategory, "PayrollRun.ApprovedConditionally",
-                $"Payroll run {run.RunNumber} disahkan bersyarat ({reference}; PPh belum final, administratif): {summary.AffectedEmployeeCount} penerima terdampak, "
-                + $"PPh valid Rp {confirmedTotal:N2}, estimasi Rp {summary.TotalProvisionalTax:N2}, bulan histori belum lengkap {string.Join(", ", summary.MissingTaxMonths)}. "
+                $"Payroll run {run.RunNumber} disahkan bersyarat ({reference}; PPh belum final, administratif): {affectedCount} penerima terdampak "
+                + $"({incompleteCount} dasar PPh belum lengkap), PPh pada run Rp {confirmedTotal:N2}, estimasi Rp {provisionalTotal:N2}, "
+                + $"bulan histori belum lengkap {(missingMonths.Count == 0 ? "-" : string.Join(", ", missingMonths))}. "
                 + "Tidak ada pengunci, konfirmasi Finance, atau pembayaran.",
                 new
                 {
-                    run.Id, ActorUserId = actorUserId, Reference = reference, summary.AffectedEmployeeCount, ConfirmedTaxTotal = confirmedTotal,
-                    summary.TotalProvisionalTax, summary.MissingTaxMonths, PolicyVersions = summary.PolicyVersions, Reason = trimmedReason
+                    run.Id, ActorUserId = actorUserId, Reference = reference, AffectedEmployeeCount = affectedCount,
+                    IncompleteTaxBasisCount = incompleteCount, ConfirmedTaxTotal = confirmedTotal, TotalProvisionalTax = provisionalTotal,
+                    MissingTaxMonths = missingMonths, PolicyVersions = policyVersions, Reason = trimmedReason
                 });
             return run.Id;
         }, cancellationToken);
@@ -1594,6 +1681,8 @@ public sealed class PayrollRunService
                 {
                     PayrollEmployeeTaxStatuses.ProvisionalEstimate => PayrollProvisionalTaxEstimate.ExplanationText,
                     PayrollEmployeeTaxStatuses.IncompleteNoEstimate => "PPh belum dapat dihitung secara sah dan tidak ada estimasi; bukan Rp0.",
+                    _ when IsContributionBasisIncomplete(snapshot) =>
+                        "Dasar PPh belum lengkap (data iuran BPJS); nominal PPh pada run ini belum final.",
                     _ => null
                 }
             };
@@ -1601,7 +1690,15 @@ public sealed class PayrollRunService
 
         var allFinal = rows.Count > 0 && rows.All(r => r.TaxFinalityStatus is PayrollEmployeeTaxStatuses.FinalValid or PayrollEmployeeTaxStatuses.NotApplicable);
         var finalized = PayrollRunStatuses.IsFinalized(run.RunStatus) && validation.ReviewOnly is null && allFinal;
-        var affected = rows.Where(r => r.TaxFinalityStatus is PayrollEmployeeTaxStatuses.ProvisionalEstimate or PayrollEmployeeTaxStatuses.IncompleteNoEstimate).ToList();
+        var historyAffected = rows.Where(r => r.TaxFinalityStatus is PayrollEmployeeTaxStatuses.ProvisionalEstimate or PayrollEmployeeTaxStatuses.IncompleteNoEstimate).ToList();
+        var incompleteBasisIds = employees
+            .Where(e => IsContributionBasisIncomplete(ReadSnapshot<PayrollTaxSnapshot>(e.TaxSnapshotJson)))
+            .Select(e => e.WorkforceProfileId)
+            .ToHashSet();
+        var affectedCount = rows.Count(r => historyAffected.Contains(r) || incompleteBasisIds.Contains(r.WorkforceProfileId));
+        var pendingReconciliation = historyAffected.Count > 0 ? "PENDING_HISTORY_COMPLETION"
+            : incompleteBasisIds.Count > 0 ? PendingContributionData
+            : "NOT_REQUIRED";
         return new PayrollRunTaxSummaryResponse
         {
             RunId = run.Id,
@@ -1615,8 +1712,8 @@ public sealed class PayrollRunService
                 "Informasi PPh Payroll untuk Finance. Bukan jurnal, bukan utang pajak, dan bukan instruksi pemotongan; estimasi tidak pernah menjadi kewajiban final. "
                 + "Posting kewajiban PPh memerlukan kontrak Finance/Accounting yang belum disepakati; belum ada consumer Finance yang terverifikasi.",
             ConditionalApprovalReference = validation.ConditionalApproval?.Reference,
-            ReconciliationStatus = validation.ConditionalApproval?.ReconciliationStatus ?? (affected.Count > 0 ? "PENDING_HISTORY_COMPLETION" : "NOT_REQUIRED"),
-            AffectedEmployeeCount = affected.Count,
+            ReconciliationStatus = validation.ConditionalApproval?.ReconciliationStatus ?? pendingReconciliation,
+            AffectedEmployeeCount = affectedCount,
             ConfirmedTaxTotal = rows.Sum(r => r.ConfirmedTaxAmount ?? 0m),
             ProvisionalTaxTotal = rows.Sum(r => r.ProvisionalTaxAmount ?? 0m),
             PolicyVersions = rows.Select(r => r.PolicyVersion).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct().ToList(),
@@ -1626,24 +1723,25 @@ public sealed class PayrollRunService
     }
 
     /// <summary>
-    /// Menolak pengesahan bila run masih memuat PPh sementara: penanda review-only, atau snapshot penerima yang masih terklasifikasi
-    /// histori PPh belum lengkap / memuat estimasi. Dibaca dari data tersimpan, bukan dari klien.
+    /// Menolak pengesahan bila run masih memuat PPh sementara (penanda review-only, atau snapshot penerima yang masih terklasifikasi
+    /// histori PPh belum lengkap / memuat estimasi), atau bila ada penerima yang dasar PPh-nya belum lengkap karena data iuran BPJS
+    /// (PAY-BE-FIX-045; jalur yang tersedia hanya pengesahan bersyarat). Dibaca dari data tersimpan, bukan dari klien.
     /// </summary>
     private async Task EnsureTaxFinalAsync(PrlPayrollRun run, CancellationToken cancellationToken)
     {
-        var provisional = ReadValidation(run.ValidationSummaryJson).ReviewOnly is not null;
-        if (!provisional)
-        {
-            var snapshots = await _dbContext.PrlPayrollRunEmployees.AsNoTracking()
+        var snapshots = (await _dbContext.PrlPayrollRunEmployees.AsNoTracking()
                 .Where(x => x.PayrollRunId == run.Id && !x.IsDelete)
                 .Select(x => x.TaxSnapshotJson)
-                .ToListAsync(cancellationToken);
-            provisional = snapshots
-                .Select(json => ReadSnapshot<PayrollTaxSnapshot>(json))
-                .Any(snapshot => IsTaxHistoryBlocked(snapshot) || snapshot?.Provisional is not null);
-        }
+                .ToListAsync(cancellationToken))
+            .Select(json => ReadSnapshot<PayrollTaxSnapshot>(json))
+            .ToList();
 
+        var provisional = ReadValidation(run.ValidationSummaryJson).ReviewOnly is not null
+            || snapshots.Any(snapshot => IsTaxHistoryBlocked(snapshot) || snapshot?.Provisional is not null);
         if (provisional) throw new PayrollRunValidationException(TaxNotFinalApproveMessage);
+
+        var incompleteCount = snapshots.Count(IsContributionBasisIncomplete);
+        if (incompleteCount > 0) throw new PayrollRunValidationException(IncompleteBasisApproveMessage(incompleteCount));
     }
 
     /// <summary>Mengembalikan run yang diajukan ke tahap hitung (ditolak reviewer). Belum ada efek ke Finance pada tahap ini.</summary>
@@ -2248,6 +2346,9 @@ public sealed class PayrollRunService
             TotalInstallmentDeduction = installmentDeduction,
             TotalOtherDeduction = otherDeduction,
             TotalEmployerInsuranceContribution = employee.TotalEmployerInsuranceContribution,
+            TaxRefundAmount = taxSnapshot?.RefundAmount ?? 0m,
+            TaxBasis = DescribeTaxBasis(taxSnapshot, insuranceSnapshot),
+            Contributions = DescribeContributions(insuranceSnapshot),
 
             ProvisionalTax = ProvisionalTaxOf(employee, taxSnapshot),
             TaxCalculationSource = taxSnapshot is null ? TaxCalculationSourceText : DescribeTaxSource(taxSnapshot.Source),
@@ -2268,6 +2369,7 @@ public sealed class PayrollRunService
                 Treatment = taxSnapshot.Treatment,
                 EmployeeAmount = taxSnapshot.EmployeeAmount,
                 EmployerBorneAmount = taxSnapshot.EmployerBorneAmount,
+                TaxAllowance = taxSnapshot.TaxAllowance,
                 EffectiveStartDate = taxSnapshot.EffectiveStartDate,
                 EffectiveEndDate = taxSnapshot.EffectiveEndDate,
                 DecisionBasis = taxSnapshot.DecisionBasis,
@@ -2285,7 +2387,9 @@ public sealed class PayrollRunService
                 EmployeePension = taxSnapshot.EmployeePension,
                 Detail = taxSnapshot.Detail,
                 BlockCode = taxSnapshot.BlockCode,
-                Provisional = IsTaxHistoryBlocked(taxSnapshot) ? ProvisionalTaxOf(employee, taxSnapshot) : null
+                Provisional = IsTaxHistoryBlocked(taxSnapshot) ? ProvisionalTaxOf(employee, taxSnapshot) : null,
+                RefundAmount = taxSnapshot.RefundAmount,
+                HeldRefundAmount = taxSnapshot.HeldRefundAmount
             },
             Insurance = insuranceSnapshot is null ? null : new PayrollRunInsuranceResultResponse
             {
@@ -2325,14 +2429,51 @@ public sealed class PayrollRunService
                 Issues = insuranceSnapshot.Issues,
                 Warnings = insuranceSnapshot.Warnings
             },
-            FinanceHandoffHoldReason = PayrollFinanceHandoffGuard.ReasonOf(run.PolicySnapshotJson, run.CalculatedAt.HasValue),
-            IsFinanceHandoffHeld = PayrollFinanceHandoffGuard.ReasonOf(run.PolicySnapshotJson, run.CalculatedAt.HasValue) is not null,
+            FinanceHandoffHoldReason = PayrollFinanceHandoffGuard.ReasonOf(run.PolicySnapshotJson),
+            IsFinanceHandoffHeld = PayrollFinanceHandoffGuard.IsHeld(run.PolicySnapshotJson),
 
             Installments = installments
         };
     }
 
     private const string InstallmentSourceType = "FinanceReceivableInstallment";
+
+    /// <summary>PAY-BE-FIX-045: kelengkapan dasar PPh dari snapshot; null bila iuran tidak aktif saat penerima ini dihitung.</summary>
+    private static PayrollRunTaxBasisResponse? DescribeTaxBasis(PayrollTaxSnapshot? tax, PayrollInsuranceSnapshot? insurance)
+    {
+        if (tax?.ContributionBasisComplete is not { } complete) return null;
+        return new PayrollRunTaxBasisResponse
+        {
+            Complete = complete,
+            Missing = (insurance?.Contributions ?? new List<PayrollBpjsContributionSnapshot>())
+                .Where(c => c.Reason is not null)
+                .Select(c => new PayrollRunTaxBasisMissingResponse
+                {
+                    Program = c.Program,
+                    Reason = c.Reason!,
+                    Message = c.Message ?? string.Empty
+                })
+                .ToList()
+        };
+    }
+
+    /// <summary>PAY-BE-FIX-045: satu baris per program dan sisi pembayar. Program tanpa bagian pegawai hanya punya sisi pemberi kerja.</summary>
+    private static List<PayrollRunContributionResponse> DescribeContributions(PayrollInsuranceSnapshot? insurance) =>
+        (insurance?.Contributions ?? new List<PayrollBpjsContributionSnapshot>())
+        .SelectMany(c => new[]
+        {
+            new PayrollRunContributionResponse
+            {
+                Program = c.Program, PaidBy = "Employee", Source = c.Source,
+                WageBase = c.WageBase, Rate = c.EmployeeRatePercent, Amount = c.EmployeeAmount
+            },
+            new PayrollRunContributionResponse
+            {
+                Program = c.Program, PaidBy = "Employer", Source = c.Source,
+                WageBase = c.WageBase, Rate = c.EmployerRatePercent, Amount = c.EmployerAmount
+            }
+        }.Where(line => line.PaidBy == "Employer" || PayrollBpjsPrograms.HasEmployeeShare(c.Program)))
+        .ToList();
 
     /// <summary>
     /// Sumber PPh dan iuran bila run belum punya snapshot konfigurasi. Sumber resminya adalah konfigurasi HRD (Profil Pajak dan Profil

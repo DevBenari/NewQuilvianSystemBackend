@@ -98,13 +98,27 @@ public sealed class PayrollPolicyOptions
     public int SimulationMaxEmployees { get; set; } = 50;
 
     /// <summary>
+    /// Tanggal mulai iuran BPJS dihitung otomatis pada Payroll Run (PAY-BE-FIX-045). Keputusan pemilik K-14: 2027-01-01, diisi di
+    /// appsettings.json. Run yang akhir periodenya pada atau sesudah tanggal ini menghitung iuran dari kepesertaan (PrlBpjsMembership)
+    /// dan tarif (PrlBpjsProgramRate). Null = belum aktif: kedua tabel BPJS tidak dibaca, dan run yang dihitung ditahan dari Finance
+    /// Handoff (PAY-BE-FIX-047, lihat <c>PayrollFinanceHandoffGuard</c>). Kedua tabel wajib sudah dibuat selama nilai ini diisi.
+    /// Sebelum run Januari 2027: isi tarif, catat kepesertaan seluruh penerima, dan periksa potongan manual bernama BPJS agar tidak
+    /// terpotong dua kali.
+    /// </summary>
+    public DateOnly? BpjsContributionStartDate { get; set; }
+
+    /// <summary>Iuran BPJS aktif bila tanggal mulai diisi dan akhir periode run tidak lebih awal dari tanggal itu.</summary>
+    public bool IsBpjsContributionActive(DateTime periodEnd) =>
+        BpjsContributionStartDate is { } start && DateOnly.FromDateTime(periodEnd) >= start;
+
+    /// <summary>
     /// Saklar fitur BPJS di luar Payroll, dibaca lewat <c>IBpjsFeatureGate</c>: HRD Benefit (klaim COB berbasis SEP, nomor kepesertaan
     /// BPJS pada benefit) dan K3 (formulir klaim dan worker JKK), serta Frontend lewat <c>GET api/v1/system/features</c>.
     ///
-    /// Sejak PAY-BE-FIX-007 saklar ini TIDAK lagi memengaruhi Payroll: iuran BPJS Kesehatan dan BPJS Ketenagakerjaan dihapus dari jalur
-    /// aktif Payroll (kalkulasi, kebijakan, profil iuran, kesiapan data, laporan) dan tidak dapat dinyalakan kembali lewat konfigurasi.
-    /// Nama properti dipertahankan hanya agar konfigurasi lingkungan yang ada tetap terbaca; nilai bawaan <c>false</c>. Keputusan
-    /// lanjutan untuk alur BPJS di HRD Benefit dan K3 (hapus atau pertahankan) menunggu pemilik proses (NEEDS BUSINESS DECISION).
+    /// Sejak PAY-BE-FIX-007 saklar ini TIDAK memengaruhi Payroll; iuran BPJS pada Payroll Run diatur terpisah oleh
+    /// <see cref="BpjsContributionStartDate"/> (PAY-BE-FIX-045). Nama properti dipertahankan hanya agar konfigurasi lingkungan yang ada
+    /// tetap terbaca; nilai bawaan <c>false</c>. Keputusan lanjutan untuk alur BPJS di HRD Benefit dan K3 (hapus atau pertahankan)
+    /// menunggu pemilik proses (NEEDS BUSINESS DECISION).
     /// Penahan Finance Handoff produksi TIDAK bergantung pada saklar ini lagi (lihat <c>PayrollFinanceHandoffGuard</c>).
     /// </summary>
     public bool EnableBpjsInPayroll { get; set; } = false;

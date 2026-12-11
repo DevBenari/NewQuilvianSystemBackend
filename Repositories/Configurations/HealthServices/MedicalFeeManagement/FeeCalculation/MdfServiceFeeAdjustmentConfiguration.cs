@@ -30,6 +30,8 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.RequestedBy).IsRequired();
             builder.Property(x => x.RequestedAt).IsRequired();
             builder.Property(x => x.RejectionReason).HasMaxLength(500);
+            builder.Property(x => x.TaxGrossAmount).HasPrecision(18, 2);
+            builder.Property(x => x.TaxGrossNote).HasMaxLength(500);
             builder.Property(x => x.RowVersion).IsConcurrencyToken();
 
             // AdjustmentNumber unik di antara baris aktif

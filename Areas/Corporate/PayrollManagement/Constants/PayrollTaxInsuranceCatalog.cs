@@ -106,7 +106,7 @@ public static class TaxTreatments
 
 /// <summary>
 /// Kode komponen asuransi milik mesin (awalan PAY_, sehingga komponen yang tidak dihasilkan lagi di-soft-delete saat hitung ulang).
-/// Kode BPJS (PAY_INS_BPJS_*) HISTORIS: komponen run lama yang tetap terbaca di laporan; mesin tidak lagi membuatnya. Sisi
+/// Kode BPJS (PAY_INS_BPJS_*) dipakai run lama dan dipakai lagi oleh mesin sejak tanggal mulai iuran berlaku (PAY-BE-FIX-045). Sisi
 /// pegawai bertipe Insurance dan mengurangi gaji bersih; sisi pemberi kerja bertipe EmployerContribution, nominalnya di EmployerAmount,
 /// dan TIDAK pernah mengurangi gaji bersih.
 /// </summary>

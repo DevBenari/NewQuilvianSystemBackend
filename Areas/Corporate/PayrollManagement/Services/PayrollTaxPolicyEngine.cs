@@ -84,6 +84,34 @@ public sealed record PayrollTaxYtd(
     /// rincian akumulasi): hal-hal itu berisiko menghitung pajak dua kali dan tidak boleh dilonggarkan.
     /// </summary>
     public bool HistoryGapOnly { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-042: bagian <see cref="PriorTaxWithheld"/> yang ditanggung pemberi kerja (metode Net). Bila ada, lebih potong tidak
+    /// boleh otomatis dikembalikan ke pegawai karena uangnya bukan uang pegawai.
+    /// </summary>
+    public decimal PriorEmployerBorneTax { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-051: PPh ditanggung dari run yang dihitung sebelum gross up, sehingga belum ada di bruto snapshot-nya. Sudah termasuk
+    /// dalam <see cref="PriorTaxableGross"/>; disimpan terpisah hanya untuk penelusuran.
+    /// </summary>
+    public decimal PriorUngrossedBorneTax { get; init; }
+}
+
+/// <summary>
+/// PAY-BE-FIX-042: perlakuan lebih potong pada masa pajak terakhir. Ditentukan pemanggil karena bergantung pada metode (Gross/Net) dan
+/// kelengkapan dasar iuran, yang tidak diketahui mesin.
+/// </summary>
+public enum PayrollOverwithholdingHandling
+{
+    /// <summary>Penahan seperti sebelumnya; tidak ada pengembalian otomatis.</summary>
+    Block = 0,
+
+    /// <summary>PPh masa ini Rp0 dan selisihnya dikembalikan lewat payroll.</summary>
+    Refund = 1,
+
+    /// <summary>PPh masa ini Rp0; selisihnya ditahan sampai dasar PPh dilengkapi (K-03).</summary>
+    Hold = 2
 }
 
 /// <summary>Kode klasifikasi penahan PPh yang terstruktur (PAY-BE-FIX-030). Keputusan kelayakan tidak boleh bergantung pada teks pesan.</summary>
@@ -155,7 +183,11 @@ public sealed record PayrollTaxInput(
     PayrollTaxYtd Ytd,
     bool HasPreviousEmployer,
     decimal? TreatyRatePercent,
-    string? TreatyBasis);
+    string? TreatyBasis)
+{
+    /// <summary>PAY-BE-FIX-042. Bawaan <see cref="PayrollOverwithholdingHandling.Block"/>: perilaku lama.</summary>
+    public PayrollOverwithholdingHandling Overwithholding { get; init; }
+}
 
 /// <summary>
 /// Hasil hitung PPh sebelum perlakuan beban (Gross/Net). <see cref="Issues"/> tidak kosong berarti perhitungan tidak sah dan
@@ -167,6 +199,15 @@ public sealed record PayrollTaxComputation(decimal Amount, IReadOnlyList<string>
 
     /// <summary>Kode klasifikasi penahan (<see cref="PayrollTaxBlockCodes"/>); null bila tidak terklasifikasi atau hasil sah.</summary>
     public string? BlockCode { get; init; }
+
+    /// <summary>PAY-BE-FIX-042: lebih potong yang dikembalikan lewat payroll pada masa ini (nilai positif).</summary>
+    public decimal RefundAmount { get; init; }
+
+    /// <summary>PAY-BE-FIX-042: lebih potong yang ditahan karena dasar PPh belum lengkap (nilai positif, tidak dibayarkan).</summary>
+    public decimal HeldRefundAmount { get; init; }
+
+    /// <summary>PAY-BE-FIX-051: tunjangan pajak hasil gross up yang ikut menambah penghasilan bruto; 0 bila PPh tidak ditanggung perusahaan.</summary>
+    public decimal TaxAllowance { get; init; }
 
     public static PayrollTaxComputation Blocked(string issue, IReadOnlyDictionary<string, object?>? detail = null) =>
         new(0m, new[] { issue }, detail ?? new Dictionary<string, object?>());
@@ -298,7 +339,7 @@ public static class PayrollTaxPolicyEngine
             if (!policy.NonEmployeeBasisPercent.HasValue || policy.NonEmployeeBasisPercent.Value <= 0m || policy.NonEmployeeBasisPercent.Value > 100m)
                 errors.Add("Persen dasar pengenaan bukan pegawai harus lebih dari 0 dan paling banyak 100.");
             if (string.IsNullOrWhiteSpace(policy.NonEmployeeMethod) || !TaxNonEmployeeMethods.All.Contains(policy.NonEmployeeMethod))
-                errors.Add("Cara penerapan tarif bukan pegawai wajib dipilih (per pembayaran atau kumulatif).");
+                errors.Add("Cara penerapan tarif bukan pegawai wajib dipilih (per masa pajak).");
         }
         if (policy.Pph26RatePercent.HasValue && (policy.Pph26RatePercent.Value <= 0m || policy.Pph26RatePercent.Value > 100m))
             errors.Add("Tarif PPh Pasal 26 harus lebih dari 0 dan paling banyak 100.");
@@ -359,6 +400,43 @@ public static class PayrollTaxPolicyEngine
                 "Formula PPh 21 pegawai tidak tetap (harian/mingguan/satuan) belum tersedia pada mesin; gunakan Nominal Manual Disetujui atau Tidak Berlaku dengan dasar yang sah."),
             _ => PayrollTaxComputation.Blocked("Kategori penerima pajak tidak dikenali oleh mesin perhitungan.")
         };
+    }
+
+    /// <summary>Batas putaran gross up. Selisih mengecil sebesar tarif marginal tiap putaran, jadi puluhan putaran sudah lebih dari cukup.</summary>
+    private const int GrossUpMaxIterations = 100;
+
+    private const string GrossUpNotConverged =
+        "Gross up PPh tidak menemukan nilai tunjangan pajak yang tetap; periksa tabel tarif pada kebijakan PPh.";
+
+    /// <summary>
+    /// PAY-BE-FIX-051 (K-13): PPh yang ditanggung perusahaan adalah penghasilan pegawai, sehingga ditambahkan ke bruto dan PPh dihitung
+    /// atas bruto yang sudah ditambah (gross up). Dicari tunjangan pajak yang sama dengan PPh atas (bruto + tunjangan), dengan mengulang
+    /// <see cref="Compute"/> mulai dari tunjangan 0, sehingga berlaku untuk TER bulanan, tahunan Pasal 17, bukan pegawai, dan PPh 26 tanpa
+    /// menyalin rumusnya. Contoh TER: bruto Rp51.827.997 dengan TER 21% menjadi Rp65.605.059, PPh Rp13.777.062.
+    /// </summary>
+    public static PayrollTaxComputation ComputeGrossedUp(PayrollTaxPolicy policy, PayrollTaxInput input)
+    {
+        var allowance = 0m;
+        for (var round = 0; round < GrossUpMaxIterations; round++)
+        {
+            var computation = Compute(policy, input with { TaxableGross = input.TaxableGross + allowance });
+            if (!computation.IsValid) return computation;
+
+            if (computation.Amount == allowance)
+            {
+                var detail = new Dictionary<string, object?>(computation.Detail)
+                {
+                    ["grossUp"] = true,
+                    ["taxableGrossBeforeAllowance"] = input.TaxableGross,
+                    ["taxAllowance"] = allowance
+                };
+                return computation with { TaxAllowance = allowance, Detail = detail };
+            }
+
+            allowance = computation.Amount;
+        }
+
+        return PayrollTaxComputation.Blocked(GrossUpNotConverged);
     }
 
     /// <summary>Tarif TER (persen) untuk penghasilan bruto; null bila tabel tidak mencakup nilainya.</summary>
@@ -467,6 +545,8 @@ public static class PayrollTaxPolicyEngine
 
         var ytd = input.Ytd;
         var annualGross = ytd.PriorTaxableGross + ytd.PriorEmployerPremium + gross;
+        // PAY-BE-FIX-051: bagian PriorTaxableGross yang berasal dari PPh ditanggung pada run sebelum gross up; dicatat agar dapat ditelusuri.
+        if (ytd.PriorUngrossedBorneTax != 0m) detail["priorBorneTaxAddedToGross"] = ytd.PriorUngrossedBorneTax;
         var months = ytd.PriorPeriodCount + 1;
         var positionCost = Math.Min(
             annualGross * policy.PositionCostRatePercent / 100m,
@@ -503,11 +583,31 @@ public static class PayrollTaxPolicyEngine
         {
             detail["reconciliationOutcome"] = "OVERWITHHELD";
             detail["overwithholdingAmount"] = -due;
+
+            // PAY-BE-FIX-042: PMK 168/2023 Pasal 21 mewajibkan lebih potong dikembalikan. PPh masa ini Rp0 yang sah, selisihnya dicatat
+            // terpisah (tidak pernah menjadi nominal PPh negatif).
+            if (input.Overwithholding == PayrollOverwithholdingHandling.Refund)
+            {
+                detail["resolutionPath"] = "REFUND_IN_PAYROLL";
+                detail["refundAmount"] = -due;
+                return new PayrollTaxComputation(0m, Array.Empty<string>(), detail) { RefundAmount = -due };
+            }
+
+            if (input.Overwithholding == PayrollOverwithholdingHandling.Hold)
+            {
+                detail["resolutionPath"] = "REFUND_HELD_INCOMPLETE_BASIS";
+                detail["heldRefundAmount"] = -due;
+                var existing = detail.TryGetValue("warnings", out var raw) && raw is string[] list ? list : Array.Empty<string>();
+                detail["warnings"] = existing.Append(
+                    $"Pengembalian lebih potong PPh {Rupiah(-due)} ditahan karena dasar PPh belum lengkap; lengkapi data lalu hitung ulang.").ToArray();
+                return new PayrollTaxComputation(0m, Array.Empty<string>(), detail) { HeldRefundAmount = -due };
+            }
+
             detail["resolutionPath"] = "OVERWITHHOLDING_ADJUSTMENT_REQUIRED";
             return PayrollTaxComputation.Blocked(
                 $"Masa pajak terakhir menghasilkan kelebihan potong {Rupiah(-due)}: PPh yang sudah dipotong {Rupiah(ytd.PriorTaxWithheld)} lebih besar dari PPh terutang setahun {Rupiah(annualTax)}. "
-                + "Nilai ini tidak diubah menjadi Rp0 dan tidak dikembalikan otomatis. Pastikan akumulasi dan saldo awal benar; bila benar, proses pengembalian atau kompensasi lewat mekanisme penyesuaian kelebihan potong yang disetujui "
-                + "(belum tersedia pada versi ini) dan gunakan Nominal Manual Disetujui dengan dasar tertulis untuk masa pajak ini. Bukti perhitungan tersimpan pada rincian pajak.", detail);
+                + "Nilai ini tidak diubah menjadi Rp0 dan tidak dikembalikan otomatis untuk kasus ini (fitur iuran BPJS belum aktif, atau sebagian PPh sebelumnya ditanggung pemberi kerja). "
+                + "Pastikan akumulasi dan saldo awal benar, lalu gunakan Nominal Manual Disetujui dengan dasar tertulis untuk masa pajak ini. Bukti perhitungan tersimpan pada rincian pajak.", detail);
         }
 
         detail["reconciliationOutcome"] = due > 0m ? "UNDERWITHHELD_CATCH_UP" : "EXACT";
@@ -518,9 +618,11 @@ public static class PayrollTaxPolicyEngine
     /// <summary>
     /// PAY-BE-FIX-030: estimasi PPh sementara untuk masa pajak terakhir yang histori tahunannya belum lengkap. Memakai TER bulanan atas
     /// penghasilan periode berjalan dari kebijakan tarif yang SAMA dan sudah disahkan (tanpa angka bawaan). Hanya PPh 21 pegawai tetap.
-    /// Bila PTKP atau tabel TER tidak mencakup, hasilnya "Estimasi Tidak Tersedia" dengan alasan, bukan Rp0.
+    /// Bila PTKP atau tabel TER tidak mencakup, hasilnya "Estimasi Tidak Tersedia" dengan alasan, bukan Rp0. <paramref name="grossUp"/>
+    /// dipakai bila PPh ditanggung atau ditunjang perusahaan (PAY-BE-FIX-051).
     /// </summary>
-    public static PayrollProvisionalTaxEstimate EstimateProvisionalTerProxy(PayrollTaxPolicy policy, PayrollTaxInput input, string treatment)
+    public static PayrollProvisionalTaxEstimate EstimateProvisionalTerProxy(
+        PayrollTaxPolicy policy, PayrollTaxInput input, string treatment, bool grossUp = false)
     {
         PayrollProvisionalTaxEstimate Unavailable(string reason) => new(
             false, null, PayrollProvisionalTaxEstimate.MethodTerMonthlyProxy, treatment, policy.Version, policy.LegalBasis, null, null, null,
@@ -533,12 +635,23 @@ public static class PayrollTaxPolicyEngine
         if (ptkp is null)
             return Unavailable($"Status PTKP '{input.PtkpStatus ?? "-"}' tidak ada pada kebijakan tarif PPh {policy.Version}.");
 
-        var gross = input.TaxableGross + input.EmployerPremium;
-        var rate = LookupTerRate(policy, ptkp.TerCategory, TaxTerPeriodKinds.Monthly, gross);
-        if (rate is null)
-            return Unavailable($"Tabel TER bulanan kategori {ptkp.TerCategory} pada kebijakan {policy.Version} tidak mencakup penghasilan bruto {Rupiah(gross)}.");
+        var baseGross = input.TaxableGross + input.EmployerPremium;
+        var allowance = 0m;
+        decimal gross, amount;
+        decimal? rate;
+        for (var round = 0; ; round++)
+        {
+            gross = baseGross + allowance;
+            rate = LookupTerRate(policy, ptkp.TerCategory, TaxTerPeriodKinds.Monthly, gross);
+            if (rate is null)
+                return Unavailable($"Tabel TER bulanan kategori {ptkp.TerCategory} pada kebijakan {policy.Version} tidak mencakup penghasilan bruto {Rupiah(gross)}.");
 
-        var amount = RoundTax(policy, ApplyNpwpSurcharge(policy, input.HasNpwp, gross * rate.Value / 100m));
+            amount = RoundTax(policy, ApplyNpwpSurcharge(policy, input.HasNpwp, gross * rate.Value / 100m));
+            if (!grossUp || amount == allowance) break;
+            if (round >= GrossUpMaxIterations) return Unavailable(GrossUpNotConverged);
+            allowance = amount;
+        }
+
         return new PayrollProvisionalTaxEstimate(
             true, amount, PayrollProvisionalTaxEstimate.MethodTerMonthlyProxy, treatment, policy.Version, policy.LegalBasis, gross,
             ptkp.TerCategory, rate.Value, input.HasNpwp ? 0m : policy.NoNpwpSurchargePercent, PayrollTaxFinality.NotFinal,

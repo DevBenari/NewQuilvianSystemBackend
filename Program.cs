@@ -452,6 +452,10 @@ try
     // Kebijakan regulasi penggajian berversi (tarif PPh): pembaca kebijakan yang disahkan, dipakai mesin hitung dan kelengkapan data.
     builder.Services.AddScoped<PayrollStatutoryPolicyResolver>();
     builder.Services.AddScoped<PayrollTaxPolicyService>();
+    // PAY-BE-FIX-043: master tarif iuran BPJS.
+    builder.Services.AddScoped<PayrollBpjsRateService>();
+    // PAY-BE-FIX-044: kepesertaan BPJS per orang.
+    builder.Services.AddScoped<PayrollBpjsMembershipService>();
     // Saldo awal PPh historis (PAY-BE-FIX-016): sumber berbasis tabel PrlOpeningTaxBalance (DDL diterapkan pemilik). Bila tabelnya belum ada,
     // sumber ini menyatakan dirinya TIDAK TERSEDIA (bukan saldo nol) dan payroll tetap berjalan; UnavailablePayrollOpeningTaxBalanceSource tidak dipakai lagi.
     builder.Services.AddScoped<IPayrollOpeningTaxBalanceSource, PayrollOpeningTaxBalanceStoreSource>();
@@ -1958,6 +1962,8 @@ try
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
+    // PAY-BE-FIX-049: bruto PPh 21 jasa dokter untuk Finance (Rule 7.1: lewat layanan, bukan membaca tabel Medical Fee).
+    builder.Services.AddScoped<MedicalFeeTaxGrossReader>();
     builder.Services.AddScoped<MedicalFeeHandoffService>();
     builder.Services.AddScoped<MedicalFeeAccessGuard>();
 
