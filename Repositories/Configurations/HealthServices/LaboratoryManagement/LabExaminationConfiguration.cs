@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models;
 
 namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.LaboratoryManagement
@@ -150,6 +151,18 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             // tetapi belum dirilis.
             builder.HasIndex(x => new { x.FinalizedAt, x.ValidatedAt });
             builder.HasIndex(x => x.ReleasedAt);
+
+            // =============================================================
+            // S5 (BE-LAB-113) — penanda kritis per baris (LAB-DC-088)
+            // =============================================================
+
+            // Bawaan false / None: hasil yang dirilis sebelum S5 tidak pernah membuka kejadian
+            // kritis (BR-161 butir 10). Nilai bawaan di basis data mengisi baris lama tanpa
+            // langkah pengisian terpisah.
+            builder.Property(x => x.IsCritical).IsRequired().HasDefaultValue(false);
+            builder.Property(x => x.CriticalSource).HasConversion<int>().IsRequired()
+                .HasDefaultValue(LabCriticalFlagSource.None);
+            builder.Property(x => x.CriticalEvaluatedAt).HasColumnType("timestamp with time zone");
         }
     }
 }

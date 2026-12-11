@@ -202,18 +202,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Ser
                         .ToList();
 
                 case PeriodicObservationKind.EquipmentUsage:
-                    return (await (
-                                from x in _dbContext.CliEquipmentUsages.AsNoTracking()
-                                join e in _dbContext.MstMedicalEquipments.AsNoTracking() on x.MedicalEquipmentId equals e.Id into alat
-                                from e in alat.DefaultIfEmpty()
-                                where x.PatientId == patientId && !x.IsDelete && !x.IsCancel
-                                      && x.Status != CliEquipmentUsageStatus.Cancelled
-                                      && (!encounterId.HasValue || x.EncounterId == encounterId.Value)
-                                select new { x.Id, x.EncounterId, x.StartedAt, x.EndedAt, x.RevisionNumber, Nama = e != null ? e.EquipmentName : null })
-                            .ToListAsync(cancellationToken))
-                        .Select(x => new Catatan(x.Id, x.EncounterId, x.StartedAt, x.RevisionNumber,
-                            $"{x.Nama ?? "Alat"} ({(x.EndedAt.HasValue ? "selesai" : "masih terpasang")})"))
-                        .ToList();
+                    return [];
 
                 case PeriodicObservationKind.WsdDrain:
                     return (await (

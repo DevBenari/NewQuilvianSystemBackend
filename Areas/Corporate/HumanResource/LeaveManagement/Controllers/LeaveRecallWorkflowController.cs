@@ -96,7 +96,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
             CancellationToken cancellationToken)
         {
             var userId = GetCurrentUserId();
-            bool isHrManager = User.IsInRole("HRManager") || User.IsInRole("HrManager") || User.HasClaim("role", "HRManager") || User.HasClaim("permission", "LeaveRecall:Approve");
+            // PLAN-REPAIR-028 M8: hak LeaveRecall:Approve sudah dijaga [AccessPermission] per Departemen x Jabatan; peran/klaim
+            // Identity "HRManager" tidak dipegang Kepala Bagian SDM sehingga dulu persetujuan selalu ditolak.
+            const bool isHrManager = true;
             var result = await _recallWorkflowService.ApproveRecallAsync(id, userId, isHrManager, command, cancellationToken);
 
             return StatusCode(result.StatusCode, result.Success
@@ -119,7 +121,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
             CancellationToken cancellationToken)
         {
             var userId = GetCurrentUserId();
-            bool isHrManager = User.IsInRole("HRManager") || User.IsInRole("HrManager") || User.HasClaim("role", "HRManager") || User.HasClaim("permission", "LeaveRecall:Approve");
+            // PLAN-REPAIR-028 M8: hak LeaveRecall:Approve sudah dijaga [AccessPermission] per Departemen x Jabatan; peran/klaim
+            // Identity "HRManager" tidak dipegang Kepala Bagian SDM sehingga dulu persetujuan selalu ditolak.
+            const bool isHrManager = true;
             var result = await _recallWorkflowService.RejectRecallAsync(id, userId, isHrManager, command, cancellationToken);
 
             return StatusCode(result.StatusCode, result.Success

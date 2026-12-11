@@ -164,3 +164,74 @@ Hasil pembacaan lewat aplikasi segera setelah data diisi:
 2. **Catatan keterbatasan yang diketahui:**
    - **Visibilitas estimasi biaya (`WorkforcePlanningCost`):** pada `HrdWorkforcePlanningCostService.cs`, kolom estimasi biaya mengecek role `SuperAdmin`/`Admin`/`FinanceAdmin`/`HRManager` atau claim `WorkforcePlanningCost:Read` (yang belum terdaftar di `SysControllerAccess`). Akibatnya akun ber-role `HospitalDirector` dan `FinanceManager` belum otomatis melihat angka biaya tersembunyi tanpa penyesuaian kode service tersebut.
    - **Cakupan `QuilvianNewDevMaster`:** keempat akun dasar SDM (`hartini`, `yudha`, `endang`, `novi`) serta langkah workflow `T9`–`T13` baru tersedia di `QuilvianNewDevHamzah` dan belum diisi pada `QuilvianNewDevMaster`.
+
+---
+
+## Pembaruan 10 Desember 2026 — kepala unit baru dan atasan langsung (`QuilvianNewDevHamzah`)
+
+Dibuat lewat API resmi atas persetujuan pemilik (layar Kesiapan Data Pegawai menunjukkan 41 pegawai tanpa atasan).
+Skrip `QuilvianSystemFrontendDev/test-with-agy/scripts/kdp-1210-10-atasan.mjs`. ID, cadangan izin lama (untuk pembatalan),
+dan sandi akun baru ada di `kdp-1210-atasan-data.json` di folder yang sama (di-ignore Git); sandi sengaja tidak ditulis di sini.
+
+### Lima akun kepala unit baru
+
+| Nama | Login (email) | No. Pegawai | Departemen / Jabatan (baru) | Atasan langsung |
+|---|---|---|---|---|
+| apt. Wulan Sari Dewi, S.Farm. | `wulan.saridewi@rsmmc.local` | RSMMC-20160201001 | Farmasi / **Kepala Instalasi Farmasi** | dr. Hendra Kusuma |
+| Rahmat Hidayat, S.E. | `rahmat.hidayat@rsmmc.local` | RSMMC-20170502001 | Pendaftaran / **Kepala Unit Pendaftaran** | dr. Hendra Kusuma |
+| Teguh Santoso, S.ST. | `teguh.santoso@rsmmc.local` | RSMMC-20140801001 | Penunjang Medis / **Kepala Penunjang Medis** | dr. Hendra Kusuma |
+| Ratih Puspitasari, A.Md.RMIK | `ratih.puspitasari@rsmmc.local` | RSMMC-20151001001 | Rekam Medis / **Kepala Instalasi Rekam Medis** | dr. Hendra Kusuma |
+| Andi Firmansyah, S.Kom. | `andi.firmansyah@rsmmc.local` | RSMMC-20180108001 | Teknologi Informasi / **Kepala Unit Teknologi Informasi** | dr. Hendra Kusuma |
+
+Semua pegawai tetap (PKWTT), sandi awal sudah diganti. Kontrak (`WfpContractHistory`) dan saldo cuti belum dibuat.
+
+### Izin penyetuju
+
+Izin penyetuju = 32 pasang izin yang membedakan Kepala Ruangan dari perawat pelaksana (Kotak Masuk & Aksi Persetujuan,
+dispensasi presensi, izin pulang cepat, dinas luar, persetujuan & rencana lembur, pemanggilan cuti, penilaian bawahan,
+restitusi tahap atasan, pendaftaran pelatihan, kontrak Read, masa percobaan Read/Submit) tanpa tanda tangan kepala perawat.
+
+| Jabatan | Perubahan |
+|---|---|
+| 5 jabatan kepala baru | Salinan izin jabatan staf departemennya + izin penyetuju |
+| Direktur Utama | +27 izin penyetuju (49 → 76) |
+| Kepala Keperawatan | +32 (11 → 43) — sebelumnya belum bisa menyetujui sama sekali |
+| Manajer HR | +29 (berlaku juga untuk akun uji Ranger Merah, Rangga Dua Lima) |
+| Manajer Finance | +27 |
+| Kepala Bagian SDM | +2 |
+
+### Relasi atasan langsung (38 baru, mulai 1 Des 2026)
+
+| Atasan | Bawahan |
+|---|---|
+| Direktur Utama | Kepala Keperawatan, Manajer HR (Budi Prakoso), Manajer Finance, 5 kepala unit baru |
+| Kepala Keperawatan (Cahyo) | Kepala Ruangan Endang & Rina Marlina, Bidan Ratna, perawat IGD (Dimas K., Eka), perawat Rawat Jalan (Dewi, Mira) |
+| Kepala Ruangan Endang | Perawat Rawat Inap Nadia, Rani, Siti Nurhaliza A.Md.Kep, Yulia (melengkapi 8 perawat yang sudah ada) |
+| Manajer HR (Budi Prakoso) | Kepala Bagian SDM Hartini |
+| Kepala Bagian SDM (Hartini) | Raka, Anisa, Dimas Setiawan, Fajar, Hendra Wijaya, Sri Wahyuni (melengkapi Yudha) |
+| Manajer Finance | Hana Septiani |
+| Kepala Instalasi Farmasi | Apoteker Inez, TTK Melati |
+| Kepala Unit Pendaftaran | Citra, Rendy |
+| Kepala Penunjang Medis | Gilang, Vina, Tania, Bayu |
+| Kepala Instalasi Rekam Medis | Farah, Andini |
+| Kepala Unit TI | Prasetyo |
+
+Sengaja tidak diberi atasan: Direktur Utama (puncak) dan 7 akun uji (UAT PKB ×5, Ranger Merah, Rangga Dua Lima).
+
+### Pembersihan data uji (10 Desember 2026, disetujui pemilik)
+
+Semua dihapus **lunak** (ditandai terhapus; riwayat tetap utuh). Cadangan baris dan SQL pemulihan:
+`QuilvianSystemFrontendDev/test-with-agy/scripts/kdp-1210-cleanup-backup.txt` dan `kdp-1210-cleanup-undo.sql` (di-ignore Git).
+
+| Data | Cara | Jumlah |
+|---|---|---|
+| Pegawai uji UAT PKB (Budi Atasan, Dodi Recruiter, Maya Manajer SDM, Rina Relations, Sari Asesor, Tono Bawahan), Ranger Merah, Rangga Dua Lima | API hapus pegawai (akun nonaktif, penempatan dihapus) | 8 |
+| Pengguna eksternal Ranger Hitam | API hapus pengguna eksternal | 1 |
+| Profil tenaga kerja tanpa data pegawai (seed 30 Jun 2026) + 2 penempatannya | SQL hapus lunak | 14 |
+| Shift roster milik data di atas | SQL, dibatalkan (pola aplikasi `Cancelled`) | 550 |
+| Penugasan roster milik data di atas + draf roster `ROST-202612-0001` (49 shift draf) | SQL hapus lunak | 19 + 1 |
+| Relasi atasan Tono → Budi Atasan | SQL hapus lunak | 1 |
+| Jabatan "UAT Paket B" (izin dikosongkan dulu) | API | 5 |
+
+Dipertahankan: **dr. Ranger Biru** — masih dipakai data klinis (19 kunjungan, 18 antrean, diagnosis, tanda vital, rawat inap,
+3 jadwal praktik). Sesudah pembersihan: 51 pegawai aktif, hanya Direktur Utama yang tanpa atasan langsung.

@@ -26,12 +26,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         public Guid? DrugId { get; set; }
 
         /// <summary>
-        /// Tarif pemakaian alat per kelas — <c>keperawatan</c> kontrak <c>0.6.0</c> kamus data 12.14
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public Guid? MedicalEquipmentId { get; set; }
-
-        /// <summary>
         /// Komponen biaya operasi yang ditagih Kamar Operasi — <c>episode-rawat-inap</c> kontrak
         /// <c>0.10.0</c> (<c>BE-RWI-172</c>, migration <c>E4</c>). Bawaan <c>None</c> untuk seluruh
         /// tarif lama, sehingga nilai tarif tindakan dan obat tidak berubah (<c>RWI-DEC-193</c>).
@@ -86,6 +80,5 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         public MstPatientClass? PatientClass { get; set; }
         public MstProcedure? Procedure { get; set; }
         public MstDrug? Drug { get; set; }
-        public MstMedicalEquipment? MedicalEquipment { get; set; }
     }
 }

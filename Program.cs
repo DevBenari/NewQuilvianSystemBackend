@@ -530,6 +530,7 @@ try
     builder.Services.AddScoped<LabPathologyCategoryService>();
     builder.Services.AddScoped<LabProcedurePathologyCategoryService>();
     builder.Services.AddScoped<LabPathologyReportService>();
+    builder.Services.AddScoped<LabPathologyReportSignOffService>();
     builder.Services.AddScoped<LabOrganismService>();
     builder.Services.AddScoped<LabAntibioticService>();
     builder.Services.AddScoped<LabResultCorrectionReasonService>();
@@ -958,16 +959,13 @@ try
     builder.Services.AddScoped<InpDischargeService>();
     builder.Services.AddScoped<CliWsdObservationService>();
     builder.Services.AddScoped<InpDietOrderAdapter>();
-    builder.Services.AddScoped<MedicalEquipmentService>();
     builder.Services.AddScoped<NosocomialRecordNumberService>();
     builder.Services.AddScoped<CliSurgicalSiteSurveillanceService>();
     builder.Services.AddScoped<CliTransfusionMonitoringService>();
     builder.Services.AddScoped<CliTransfusionReactionDeliveryService>();
     builder.Services.AddScoped<BbkTransfusionReactionNoticeService>();
-    builder.Services.AddScoped<CliEquipmentUsageService>();
     builder.Services.AddHostedService<CliSurgicalSiteSurveillanceWorker>();
     builder.Services.AddHostedService<CliTransfusionReactionNoticeWorker>();
-    builder.Services.AddHostedService<CliEquipmentUsageWorker>();
     builder.Services.AddScoped<InpCensusQueryService>();
 
     // BE-RWI-071 & BE-RWI-072 — Adapter posisi deposit dan tagihan episode dari Billing
@@ -1243,6 +1241,7 @@ try
     builder.Services.AddScoped<IHrdPersonnelActionOrderService, HrdPersonnelActionOrderService>();
     builder.Services.AddScoped<IHrdEmployee360Service, HrdEmployee360Service>();
     builder.Services.AddScoped<IHrdWorkforceDashboardService, HrdWorkforceDashboardService>(); // Paket B BE-HRD-458: Dashboard SDM
+    builder.Services.AddScoped<HrdWorkforceDataReadinessService>(); // PLANNING_KESIAPAN_DATA_PEGAWAI: Kesiapan Data Pegawai
     builder.Services.AddScoped<IHrdInitialPlacementBatchService, HrdInitialPlacementBatchService>();
     // MSL-13 (register-masalah-hr.md, 18 Nov 2026): worker penjadwal SDM hanya berjalan pada Runtime:Role All/Worker.
     // Pada Blue-Green (BLUE/GREEN = Web, satu container Worker) pendaftaran tanpa gerbang membuat setiap worker berjalan tiga kali.
@@ -1527,6 +1526,8 @@ try
 
     builder.Services.AddScoped<LeaveBalanceLedgerService>();
     builder.Services.AddScoped<LeaveEntitlementBalanceQueryService>();
+    // PLAN-REPAIR-024 putaran 3: buka periode hak cuti tahunan (periode, hak, saldo awal, buku besar).
+    builder.Services.AddScoped<LeaveEntitlementOpeningService>();
     builder.Services.AddScoped<LeaveAdjustmentPostingService>();
     builder.Services.AddScoped<LeaveAdjustmentWorkflowLifecycleService>();
     builder.Services.AddScoped<LeaveAdjustmentService>();
@@ -3226,6 +3227,8 @@ try
         // BE-HRD-239 (10 Nov 2026): 5 aturan pelatihan wajib STARKES KPS 8 dipindah dari daftar in-memory service ke data awal database.
         await RunStartupSeederAsync("MandatoryTrainingRuleSeeder", () => MandatoryTrainingRuleSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("SuperAdminSeeder", () => SuperAdminSeeder.SeedAsync(app.Services));
+        // PLAN-REPAIR-024 putaran 3: aktor job otomatis (HumanResource:AttendanceScheduler:SystemActorUserId).
+        await RunStartupSeederAsync("SystemSchedulerAccountSeeder", () => SystemSchedulerAccountSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("FinanceApprovalRoleSeeder", () => FinanceApprovalRoleSeeder.SeedAsync(app.Services));
         // Konsolidasi kode modul Farmasi WAJIB mendahului AccessMenuSeeder. Seeder registry
         // mengenali baris dari pasangan (ModuleId, ControllerName); kalau perpindahan modulnya
@@ -3253,6 +3256,10 @@ try
         // dan : Print, sekali jalan per aksi; Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("LabPatientResultPermissionSeeder",
             () => LabPatientResultPermissionSeeder.SeedAsync(app.Services));
+        // BE-LAB-113 / LAB-PERM-v1 rev 22 24.3: hak S5 nilai kritis disalin dari pemegang aksi sumber,
+        // sekali jalan per aksi; LabCriticalBound : Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
+        await RunStartupSeederAsync("LabCriticalEventPermissionSeeder",
+            () => LabCriticalEventPermissionSeeder.SeedAsync(app.Services));
         // BE-BKC-088 / BKC-DEC-162: hak akses awal Supervisor Kasir pada modul tinjauan void biaya admin. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("BillingSupersededItemReviewPermissionSeeder",
             () => BillingSupersededItemReviewPermissionSeeder.SeedAsync(app.Services));

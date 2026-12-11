@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.C
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.AttendanceAndSchedule.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Shared.HumanResource.DTOs;
 using QuilvianSystemBackend.Shared.HumanResource.Services;
@@ -15,6 +16,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
     {
         private const string DefaultTimeZoneId = "Asia/Jakarta";
         private const int OpenPunchLookbackHours = 48;
+
+        // PLAN-REPAIR-026 T4: Absen Masuk tanpa jadwal yang dapat diselesaikan dianggap selesai sesudah 24 jam.
+        private const int UnscheduledOpenPunchHours = 24;
         private const decimal DefaultMaxAccuracyMeters = 250m;
 
         private readonly ApplicationDbContext _dbContext;
@@ -64,7 +68,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 nowUtc,
                 cancellationToken);
 
-            var locations = await GetAllowedLocationsAsync(context, bypass.IsActive, cancellationToken);
+            var hospitalSiteId = await ResolveEffectiveHospitalSiteIdAsync(context, cancellationToken);
+            var locations = await GetAllowedLocationsAsync(context, hospitalSiteId, bypass.IsActive, cancellationToken);
             var localNow = ConvertUtcToLocal(nowUtc);
             var localDate = DateOnly.FromDateTime(localNow);
 
@@ -82,7 +87,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     x.Id,
                     x.AttendanceDate,
                     x.AttendanceStatus,
-                    x.ProcessingStatus
+                    x.ProcessingStatus,
+                    x.IsCorrected,
+                    x.FirstCheckInAt,
+                    x.LastCheckOutAt
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -90,8 +98,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             if (locations.Count == 0)
             {
+                // Penempatan tanpa rumah sakit, unit, dan lokasi kerja tidak dapat dicocokkan ke lokasi
+                // absensi mana pun; pesan ini memberi tahu pegawai bahwa data penempatannya yang perlu
+                // dilengkapi, bukan lokasi absensinya.
                 warnings.Add(
-                    "Belum ada Attendance Location aktif yang mengizinkan attendance self-service untuk penempatan employee saat ini.");
+                    !hospitalSiteId.HasValue &&
+                    !context.OrganizationUnitId.HasValue &&
+                    !context.WorkLocationId.HasValue
+                        ? "Penempatan organisasi Anda belum mencantumkan rumah sakit atau unit kerja, sehingga lokasi absensi belum dapat ditentukan. Hubungi Bagian SDM untuk melengkapi data penempatan."
+                        : "Belum ada Attendance Location aktif yang mengizinkan attendance self-service untuk penempatan employee saat ini.");
             }
 
             if (openPunchState.IsCheckedIn &&
@@ -113,7 +128,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                         workforceProfileId,
                         openPunchState.LastCheckInAt.Value,
                         nowUtc,
-                        cancellationToken)
+                        cancellationToken,
+                        openPunchState.CheckInResolution)
                     : null;
 
             if (!string.IsNullOrWhiteSpace(checkOutEligibility?.Warning))
@@ -145,6 +161,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     CurrentAttendanceDate = currentDaily?.AttendanceDate,
                     AttendanceStatus = currentDaily?.AttendanceStatus,
                     AttendanceProcessingStatus = currentDaily?.ProcessingStatus,
+                    // PLAN-REPAIR-028 M9: kartu hari ini memakai jam rekap bila rekap sudah dikoreksi.
+                    IsAttendanceCorrected = currentDaily?.IsCorrected ?? false,
+                    AttendanceFirstCheckInAt = currentDaily?.FirstCheckInAt,
+                    AttendanceLastCheckOutAt = currentDaily?.LastCheckOutAt,
                     GpsRequired = !bypass.IsActive,
                     IsGeolocationBypassActive = bypass.IsActive,
                     GeolocationBypassUntil = bypass.Until,
@@ -307,9 +327,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             if (eventType == AttendanceValueConstants.RawLogEventType.CheckOut &&
                 !openPunchState.IsCheckedIn)
             {
+                // PLAN-REPAIR-026 T4: Absen Masuk yang jendela absen pulangnya sudah tertutup tidak dapat lagi ditutup
+                // dari sini; tap pulang sekarang akan jatuh ke hari kerja lain.
                 return AttendanceRawLogServiceResult<AttendanceSelfServiceCaptureResponse>.Fail(
                     StatusCodes.Status409Conflict,
-                    "Tidak ditemukan check-in aktif dalam 48 jam terakhir. Absen Pulang tidak dapat dilakukan.");
+                    openPunchState.HasExpiredCheckIn && openPunchState.LastCheckInAt.HasValue
+                        ? $"Batas Absen Pulang untuk Absen Masuk {ConvertUtcToLocal(openPunchState.LastCheckInAt.Value).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} sudah lewat. Rekap hari itu tercatat Belum Lengkap; ajukan Koreksi Presensi bila jam pulang perlu dicatat."
+                        : "Tidak ditemukan Absen Masuk yang masih terbuka. Absen Pulang tidak dapat dilakukan.");
             }
 
             // Absen Pulang memakai helper eligibility yang sama persis dengan
@@ -328,7 +352,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                         workforceProfileId,
                         openPunchState.LastCheckInAt.Value,
                         nowUtc,
-                        cancellationToken)
+                        cancellationToken,
+                        openPunchState.CheckInResolution)
                     : null;
 
                 // LastCheckInAt selalu terisi ketika IsCheckedIn true. Bila entah
@@ -344,6 +369,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
             var locationResult = await ResolveAndValidateLocationAsync(
                 context,
+                await ResolveEffectiveHospitalSiteIdAsync(context, cancellationToken),
                 request,
                 bypass,
                 cancellationToken);
@@ -550,12 +576,70 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
         }
 
+        /// <summary>
+        /// Rumah sakit tempat pegawai bertugas untuk keperluan lokasi absensi. Penempatan yang dibuat dari
+        /// Master Data Pegawai hanya berisi departemen dan jabatan (tanpa rumah sakit, unit, atau lokasi kerja),
+        /// sehingga lokasi absensi tingkat rumah sakit tidak pernah cocok dan pegawai tidak dapat absen.
+        /// Urutan sumber: rumah sakit pada penempatan → rumah sakit unit organisasi penempatan → rumah sakit
+        /// unit-unit aktif milik departemen penempatan, hanya bila semuanya berada di satu rumah sakit.
+        /// Konteks bersama (<see cref="HumanResourceUserContextDto"/>) sengaja tidak diubah karena juga dipakai
+        /// routing workflow dan kebijakan cuti (PLAN-REPAIR-024).
+        /// </summary>
+        private async Task<Guid?> ResolveEffectiveHospitalSiteIdAsync(
+            HumanResourceUserContextDto context,
+            CancellationToken cancellationToken)
+        {
+            if (context.HospitalSiteId.HasValue)
+            {
+                return context.HospitalSiteId;
+            }
+
+            if (context.OrganizationUnitId.HasValue)
+            {
+                var organizationUnitId = context.OrganizationUnitId.Value;
+                var siteFromUnit = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .Where(x => x.Id == organizationUnitId && !x.IsDelete)
+                    .Select(x => x.HospitalSiteId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (siteFromUnit.HasValue)
+                {
+                    return siteFromUnit;
+                }
+            }
+
+            if (context.DepartmentId.HasValue)
+            {
+                var departmentId = context.DepartmentId.Value;
+                var departmentSites = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.DepartmentId == departmentId &&
+                        x.IsActive &&
+                        !x.IsDelete &&
+                        x.HospitalSiteId.HasValue)
+                    .Select(x => x.HospitalSiteId!.Value)
+                    .Distinct()
+                    .Take(2)
+                    .ToListAsync(cancellationToken);
+
+                if (departmentSites.Count == 1)
+                {
+                    return departmentSites[0];
+                }
+            }
+
+            return null;
+        }
+
         private async Task<List<AttendanceSelfServiceLocationResponse>> GetAllowedLocationsAsync(
             HumanResourceUserContextDto context,
+            Guid? hospitalSiteId,
             bool isBypassActive,
             CancellationToken cancellationToken)
         {
-            return await BuildAllowedLocationQuery(context)
+            return await BuildAllowedLocationQuery(context, hospitalSiteId)
                 .OrderByDescending(x =>
                     context.WorkLocationId.HasValue &&
                     x.WorkLocationId == context.WorkLocationId.Value)
@@ -577,7 +661,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         }
 
         private IQueryable<MstAttendanceLocation> BuildAllowedLocationQuery(
-            HumanResourceUserContextDto context)
+            HumanResourceUserContextDto context,
+            Guid? effectiveHospitalSiteId)
         {
             var query = _dbContext.Set<MstAttendanceLocation>()
                 .AsNoTracking()
@@ -596,12 +681,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 query = query.Where(x =>
                     x.WorkLocationId == workLocationId ||
                     (!x.WorkLocationId.HasValue &&
-                     context.HospitalSiteId.HasValue &&
-                     x.HospitalSiteId == context.HospitalSiteId.Value));
+                     effectiveHospitalSiteId.HasValue &&
+                     x.HospitalSiteId == effectiveHospitalSiteId.Value));
             }
-            else if (context.HospitalSiteId.HasValue)
+            else if (effectiveHospitalSiteId.HasValue)
             {
-                var hospitalSiteId = context.HospitalSiteId.Value;
+                var hospitalSiteId = effectiveHospitalSiteId.Value;
                 query = query.Where(x => x.HospitalSiteId == hospitalSiteId);
             }
             else if (context.OrganizationUnitId.HasValue)
@@ -628,13 +713,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         private async Task<AttendanceRawLogServiceResult<LocationValidationResult>> ResolveAndValidateLocationAsync(
             HumanResourceUserContextDto context,
+            Guid? effectiveHospitalSiteId,
             AttendanceSelfServiceCaptureRequest request,
             GeolocationBypassState bypass,
             CancellationToken cancellationToken)
         {
             // Attendance location authorization (organization/hospital/work-location
             // scope) always applies, bypass or not.
-            var location = await BuildAllowedLocationQuery(context)
+            var location = await BuildAllowedLocationQuery(context, effectiveHospitalSiteId)
                 .FirstOrDefaultAsync(
                     x => x.Id == request.AttendanceLocationId,
                     cancellationToken);
@@ -729,12 +815,42 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 (!lastCheckOut.HasValue ||
                  lastCheckIn.Value > lastCheckOut.Value);
 
+            // PLAN-REPAIR-026 T4: Absen Masuk tanpa pasangan hanya "aktif" selama jendela absen pulang hari kerjanya
+            // masih terbuka (LatestCheckOutAt = jam selesai + ScanWindowAfterMinutes, HRD-DEC-211; jendela yang sama
+            // dengan pemrosesan). Dulu tetap aktif selama 48 jam: pegawai yang lupa absen pulang tidak dapat Absen Masuk
+            // keesokan harinya, dan satu-satunya tombol (Absen Pulang) tercatat pada hari yang salah. Sesudah jendela
+            // tertutup, rekap hari itu "Belum Lengkap" (diperbaiki lewat Koreksi Presensi) dan Absen Masuk dibuka lagi.
+            WorkDateResolution? checkInResolution = null;
+            var hasExpiredCheckIn = false;
+            if (isCheckedIn)
+            {
+                checkInResolution = await ResolveWorkDateAsync(
+                    workforceProfileId,
+                    lastCheckIn!.Value,
+                    AttendanceValueConstants.RawLogEventType.CheckIn,
+                    cancellationToken);
+                hasExpiredCheckIn = IsOpenPunchWindowClosed(checkInResolution, lastCheckIn.Value, nowUtc);
+            }
+
             return new OpenPunchState
             {
-                IsCheckedIn = isCheckedIn,
+                IsCheckedIn = isCheckedIn && !hasExpiredCheckIn,
+                HasExpiredCheckIn = hasExpiredCheckIn,
                 LastCheckInAt = lastCheckIn,
-                LastCheckOutAt = lastCheckOut
+                LastCheckOutAt = lastCheckOut,
+                CheckInResolution = checkInResolution
             };
+        }
+
+        private static bool IsOpenPunchWindowClosed(
+            WorkDateResolution resolution,
+            DateTime checkInAtUtc,
+            DateTime nowUtc)
+        {
+            var latestCheckOutAt = resolution.IsResolved ? resolution.Schedule?.LatestCheckOutAt : null;
+            return latestCheckOutAt.HasValue
+                ? nowUtc > EnsureUtc(latestCheckOutAt.Value)
+                : EnsureUtc(checkInAtUtc) < nowUtc.AddHours(-UnscheduledOpenPunchHours);
         }
 
         private static string BuildCheckOutNotEligibleMessage(
@@ -767,9 +883,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             Guid workforceProfileId,
             DateTime checkInAtUtc,
             DateTime nowUtc,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            WorkDateResolution? checkInResolution = null)
         {
-            var resolution = await ResolveWorkDateAsync(
+            var resolution = checkInResolution ?? await ResolveWorkDateAsync(
                 workforceProfileId,
                 checkInAtUtc,
                 AttendanceValueConstants.RawLogEventType.CheckIn,
@@ -1026,6 +1143,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             public bool IsCheckedIn { get; set; }
             public DateTime? LastCheckInAt { get; set; }
             public DateTime? LastCheckOutAt { get; set; }
+
+            // PLAN-REPAIR-026 T4: Absen Masuk terakhir belum berpasangan, tetapi jendela absen pulangnya sudah tertutup.
+            public bool HasExpiredCheckIn { get; set; }
+
+            // Hari kerja Absen Masuk terakhir (bila belum berpasangan), dipakai ulang oleh eligibility Absen Pulang.
+            public WorkDateResolution? CheckInResolution { get; set; }
         }
 
         private sealed class WorkDateResolution

@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Ser
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 using System.Security.Claims;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Controllers
@@ -44,8 +45,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
             [FromQuery] int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var actorUserId = GetCurrentUserId();
-            var result = await _planService.GetMyPlansAsync(actorUserId, status, year, month, page, pageSize, cancellationToken);
+            // PLAN-REPAIR-028 M7: GetMyPlansAsync menyaring detail SPKL per WorkforceProfileId; dulu diberi ID akun sehingga
+            // pegawai tidak pernah melihat SPKL miliknya di Lembur Saya.
+            var ownProfileId = User.GetWorkforceProfileId();
+            if (!ownProfileId.HasValue)
+            {
+                return Ok(ApiResponse<PagedResult<OvertimePlanSummaryDto>>.Ok(
+                    new PagedResult<OvertimePlanSummaryDto> { PageNumber = page, PageSize = pageSize }, "Akun belum terhubung dengan data pegawai."));
+            }
+            var result = await _planService.GetMyPlansAsync(ownProfileId.Value, status, year, month, page, pageSize, cancellationToken);
             return Ok(ApiResponse<PagedResult<OvertimePlanSummaryDto>>.Ok(result, "Daftar SPKL terencana berhasil diambil."));
         }
 

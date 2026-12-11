@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Logging;
+using System.Security.Claims;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Controllers
 {
@@ -25,14 +26,55 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
     {
         private const string LogCategory = "Corporate.HumanResource.LeaveManagement";
         private readonly LeaveEntitlementBalanceQueryService _service;
+        private readonly LeaveEntitlementOpeningService _openingService;
         private readonly LoggerService _loggerService;
 
         public LeaveEntitlementPeriodController(
             LeaveEntitlementBalanceQueryService service,
+            LeaveEntitlementOpeningService openingService,
             LoggerService loggerService)
         {
             _service = service;
+            _openingService = openingService;
             _loggerService = loggerService;
+        }
+
+        /// <summary>
+        /// Membuka periode hak cuti tahunan: membuat periode (bila belum ada), hak cuti, saldo awal, dan transaksi
+        /// buku besar untuk pegawai aktif yang memenuhi kebijakan hak cuti AnnualGrant. Aman dijalankan ulang;
+        /// <c>isDryRun = true</c> hanya menghitung pratinjau (PLAN-REPAIR-024 putaran 3).
+        /// </summary>
+        [HttpPost("open")]
+        [ProducesResponseType(typeof(ApiResponse<OpenLeaveEntitlementPeriodResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<OpenLeaveEntitlementPeriodResponse>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<OpenLeaveEntitlementPeriodResponse>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("Create", "Open Leave Entitlement Period", Description = "Membuka periode hak cuti tahunan dan memberi saldo awal pegawai", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("LeaveEntitlementPeriod", "Create")]
+        public async Task<IActionResult> Open(
+            [FromBody] OpenLeaveEntitlementPeriodRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await _openingService.OpenAsync(request, GetCurrentUserId(), cancellationToken);
+            if (result.Success && result.Data is { IsDryRun: false } data)
+            {
+                await _loggerService.InfoAsync(
+                    LogCategory,
+                    "LeaveEntitlementPeriod.Open",
+                    "Membuka periode hak cuti tahunan.",
+                    new { data.PeriodYear, data.AsOfDate, data.TotalGranted, data.TotalGrantedDays, data.TotalAlreadyGranted, data.TotalSkipped });
+            }
+
+            var response = result.Success
+                ? ApiResponse<OpenLeaveEntitlementPeriodResponse>.Ok(result.Data, result.Message)
+                : ApiResponse<OpenLeaveEntitlementPeriodResponse>.Fail(result.StatusCode, result.Message);
+            return StatusCode(result.StatusCode, response);
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+                        User.FindFirstValue("user_id");
+            return Guid.TryParse(value, out var id) ? id : Guid.Empty;
         }
 
         [HttpGet("filters/metadata")]

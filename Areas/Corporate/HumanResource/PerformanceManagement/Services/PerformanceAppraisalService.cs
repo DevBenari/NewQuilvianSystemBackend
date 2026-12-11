@@ -77,6 +77,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             var appraisal = await _uow.PerformanceAppraisals
                 .FirstOrDefaultAsync(x => x.WorkforceProfileId == workforceProfileId && x.PerformanceCycleId == dto.PerformanceCycleId, cancellationToken);
 
+            // PLAN-REPAIR-028 M5: lembar yang baru dibuat sudah berstatus Added; Update() di akhir dulu mengubahnya menjadi
+            // Modified sehingga baris induk tidak pernah di-INSERT dan detail gagal FK (409 pada pengisian mandiri pertama).
+            var isNewAppraisal = appraisal == null;
             if (appraisal == null)
             {
                 var cycle = await _uow.PerformanceCycles.FirstOrDefaultAsync(x => x.Id == dto.PerformanceCycleId, cancellationToken)
@@ -177,7 +180,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             appraisal.UpdateBy = workforceProfileId;
             appraisal.UpdateDateTime = DateTime.UtcNow;
 
-            _uow.Update(appraisal);
+            if (!isNewAppraisal)
+            {
+                _uow.Update(appraisal);
+            }
             await _uow.SaveChangesAsync(cancellationToken);
 
             return await MapToDtoAsync(appraisal, cancellationToken);

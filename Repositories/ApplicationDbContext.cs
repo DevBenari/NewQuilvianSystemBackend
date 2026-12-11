@@ -1024,8 +1024,6 @@ namespace QuilvianSystemBackend.Repositories
         // Finishing Rawat Inap keperawatan K9 (BE-RWI-165, BE-RWI-168, BE-RWI-169, BE-RWI-170).
         public DbSet<CliWsdDrain> CliWsdDrains { get; set; }
         public DbSet<CliWsdReading> CliWsdReadings { get; set; }
-        public DbSet<CliEquipmentUsage> CliEquipmentUsages { get; set; }
-        public DbSet<CliEquipmentUsageRevision> CliEquipmentUsageRevisions { get; set; }
         public DbSet<CliSurgicalSiteSurveillance> CliSurgicalSiteSurveillances { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntry> CliSurgicalSiteSurveillanceEntries { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntryRevision> CliSurgicalSiteSurveillanceEntryRevisions { get; set; }
@@ -1090,12 +1088,6 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstClinicalAssessmentPolicy> MstClinicalAssessmentPolicies { get; set; }
 
         public DbSet<MstInpatientClearanceItem> MstInpatientClearanceItems { get; set; }
-
-        /// <summary>
-        /// Master jenis alat medis — keperawatan kontrak 0.6.0 kamus data 12.13
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public DbSet<MstMedicalEquipment> MstMedicalEquipments { get; set; }
 
         /// <summary>
         /// Master butir persiapan bedah — episode-rawat-inap kontrak 0.10.0 kamus data 19.7
@@ -1330,6 +1322,29 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<LabResultCorrectionReason> LabResultCorrectionReasons { get; set; }
 
         public DbSet<LabFourEyesExceptionReason> LabFourEyesExceptionReasons { get; set; }
+
+        // BE-LAB-113 (S5): AGG-LAB-05 Kejadian Kritis dan nilai keselamatan berpengajuan.
+        public DbSet<LabCriticalEvent> LabCriticalEvents { get; set; }
+
+        public DbSet<LabCriticalEventLevel> LabCriticalEventLevels { get; set; }
+
+        public DbSet<LabCriticalNotificationAttempt> LabCriticalNotificationAttempts { get; set; }
+
+        public DbSet<LabCriticalReadBackReport> LabCriticalReadBackReports { get; set; }
+
+        public DbSet<LabCriticalReadBackAddendum> LabCriticalReadBackAddenda { get; set; }
+
+        public DbSet<LabCriticalEscalation> LabCriticalEscalations { get; set; }
+
+        public DbSet<LabCriticalSlaVersion> LabCriticalSlaVersions { get; set; }
+
+        public DbSet<LabCriticalSlaLevel> LabCriticalSlaLevels { get; set; }
+
+        public DbSet<LabCriticalSlaRecipient> LabCriticalSlaRecipients { get; set; }
+
+        public DbSet<LabPathologyCriticalCondition> LabPathologyCriticalConditions { get; set; }
+
+        public DbSet<LabPathologyReportCriticalCondition> LabPathologyReportCriticalConditions { get; set; }
 
         #endregion
 

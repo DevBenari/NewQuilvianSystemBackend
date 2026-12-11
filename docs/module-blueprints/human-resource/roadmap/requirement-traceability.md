@@ -2255,3 +2255,20 @@ Sumber instruksi: [`INSTRUKSI_AGENT_HRD_PERENCANAAN_STRATEGIS_SDM_UAT.md`](../do
 | `WFP-016` | **KRITIS**: *Hitung Rekomendasi* pada `STD-000001` tetap kosong (`0x PUT`, `"HRD_T9_STAFFING_STANDARD"`) | `FIN-WFP-UAT-BE-001`, `BE-002` | `FIN-WFP-UAT-FE-001` | `RT-WFP-001..003`, `RT-WFP-008`, `RT-WFP-019` | 🟡 **`PARTIAL_VERIFIED`** (Root cause `0x PUT` & `"T9"` diperbaiki; BE `hasSavedLines=false` terverifikasi `LIVE_BE`, guard dirty/`409` & Hasil `12` terverifikasi aman; submit `T9` nyata DB `NOT RUN` sesuai `A2`) |
 
 Bukti lengkap tersimpan pada laporan backend ([`FIN-WFP-UAT-BE-001`](../task/report/backend/FIN-WFP-UAT-BE-001.md) s.d. [`FIN-WFP-UAT-BE-005`](../task/report/backend/FIN-WFP-UAT-BE-005.md)), laporan frontend ([`FIN-WFP-UAT-FE-001`](../task/report/frontend/FIN-WFP-UAT-FE-001.md), [`FIN-WFP-UAT-FE-002`](../task/report/frontend/FIN-WFP-UAT-FE-002.md), [`FIN-WFP-UAT-FE-003`](../task/report/frontend/FIN-WFP-UAT-FE-003.md), [`FIN-WFP-UAT-FE-004`](../task/report/frontend/FIN-WFP-UAT-FE-004.md)), serta checkpoint UAT ([`laporan-live-testing-perencanaan-strategis-sdm-uat.md`](../testing/test-by-agy/laporan-live-testing-perencanaan-strategis-sdm-uat.md)). Catatan: `human-resource/memory.md` tetap berstatus `MEMORY_NOT_INITIALIZED`.
+
+---
+
+### Bagian 1am: Repair Go-Live Layanan Mandiri SDM (`ISSUE-HRD-024`, 7 Desember 2026)
+
+| Requirement/temuan | Keputusan/plan | Desain/kontrak | Task backend | Task frontend | Bukti verifikasi | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ISS-HRD-024-01` scheduler tanpa aktor sistem | `FIX-HRD-024-01`; source disetujui, nilai environment menunggu K-01 | Konfigurasi existing; API tidak berubah | `BE-HRD-474` | — | QBE, review diff, build, runtime log kosong/valid actor | ✅ SELESAI — fail-fast + akun sistem `sistem.penjadwal` (seeder, ID tetap) + `appsettings.json`; runtime 7 Des: scheduler valid, job 6 Des diproses ulang (PLAN-REPAIR-024 §10–§11) |
+| `ISS-HRD-024-02` Cuti Saya mempertahankan query | `FIX-HRD-024-02` | Route canonical existing | — | `FE-HRD-424` | lint, unit, build, Chromium headed akun Novi | ✅ SELESAI — commit `c774051c1`; Chromium headed akun Novi 9/9 PASS 7 Des (PLAN-REPAIR-024 §10) |
+| `ISS-HRD-024-07` footer ponsel overlay | `FIX-HRD-024-07` | Design token/footer existing | — | `FE-HRD-425` | lint, unit, build, Chromium 375/390 px | ✅ SELESAI source (belum commit) — Chromium 360/375/390/1440 px 11/11 PASS 7 Des (PLAN-REPAIR-024 §10) |
+| `ISS-HRD-024-03` lokasi presensi (koreksi 7 Des: penempatan tanpa rumah sakit) | `PLAN-REPAIR-024` §10 M2 | Kontrak API tetap | `AttendanceSelfServiceCaptureService` (tanpa task ID baru) | — | build ✅; query baca-saja 10 → 39 dari 63 pegawai dapat lokasi; runtime menunggu backend dijalankan ulang | ✅ SELESAI — kode + 7 unit organisasi RS utama (ORG-RSMMC-00007…00013); 63/63 pegawai dapat lokasi (PLAN-REPAIR-024 §11) |
+| `ISS-HRD-024-04` hak & jenis cuti | K-03 = standar UU (keputusan pengguna 7 Des) | Endpoint baru `POST .../leave/entitlement-periods/open` (tanpa migration) | `LeaveEntitlementOpeningService` (tanpa task ID baru) | — | API Novi: 8 pilihan, saldo 12 hari; kalkulasi hari menunggu roster | ✅ SELESAI — hitung hari cuti lulus untuk 27 pegawai non-shift (roster default 8 Des, PLAN-REPAIR-024 §12); pegawai shift menunggu roster Kepala Ruangan |
+| `ISS-HRD-024-05` siklus appraisal | K-04 = siklus UAT `PK-2026-UAT` | Bug simpan siklus (`HrdPerformanceCycle.Description` → jsonb) diperbaiki | model `HrdPerformanceCycle` | — | API + browser Novi: lembar penilaian 12 indikator | ✅ SELESAI |
+| `ISS-HRD-024-06` sesi pelatihan | K-05 = kelas BHD UAT | Kontrak existing | — | — | API + browser Novi: 1 kelas terbuka | ✅ SELESAI |
+| `ISS-HRD-024-08`, `09` akun klinis, COB | K-06, K-07 | Kontrak existing; tidak boleh membuat data/kebijakan karangan | — | — | API/application setup lalu live browser ulang | ⛔ TERBLOKIR — keputusan pemilik |
+
+**Gap bukti:** transaksi UAT nyata Presensi, Cuti, Appraisal, Pelatihan, lima menu klinis, dan COB belum tercakup sampai K-02 s.d. K-07 ditutup. Tidak ada automated-test backend gap; kebijakan backend memakai bukti build/QBE/runtime.

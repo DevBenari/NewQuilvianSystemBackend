@@ -619,4 +619,135 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums
         [Display(Name = "Critical")]
         Critical = 3
     }
+
+    /// <summary>
+    /// Dasar penanda kritis pada satu baris pemeriksaan (<c>LAB-DC-088</c>, <c>S5</c>).
+    /// <see cref="None"/> berarti baris itu tidak kritis — termasuk seluruh hasil yang dirilis
+    /// sebelum <c>S5</c> berlaku (peralihan BR-161 butir 10).
+    /// </summary>
+    public enum LabCriticalFlagSource
+    {
+        /// <summary>Tidak kritis, atau belum pernah dinilai.</summary>
+        [Display(Name = "None")]
+        None = 0,
+
+        /// <summary>Angka PK di luar batas kritis bawah/atas yang berlaku.</summary>
+        [Display(Name = "Clinical Pathology Numeric")]
+        ClinicalPathologyNumeric = 1,
+
+        /// <summary>Pilihan PK yang ditandai kritis.</summary>
+        [Display(Name = "Clinical Pathology Option")]
+        ClinicalPathologyOption = 2,
+
+        /// <summary>Kuman pada isolat cocok dengan aturan kritis MB yang berlaku.</summary>
+        [Display(Name = "Microbiology Isolate")]
+        MicrobiologyIsolate = 3,
+
+        /// <summary>Hasil uji kepekaan cocok dengan aturan kritis MB yang berlaku.</summary>
+        [Display(Name = "Microbiology Susceptibility")]
+        MicrobiologySusceptibility = 4
+    }
+
+    /// <summary>
+    /// Jenis perubahan sebuah nilai keselamatan yang diajukan (<c>LAB-DEC-335</c>): setelan batas
+    /// waktu, kondisi kritis PA, dan aturan kritis MB memakai pola pengajuan yang sama.
+    /// </summary>
+    public enum LabSafetyChangeKind
+    {
+        /// <summary>Menambah baris baru.</summary>
+        [Display(Name = "Add")]
+        Add = 1,
+
+        /// <summary>Menggantikan baris yang berlaku; yang lama berakhir saat pengganti berlaku.</summary>
+        [Display(Name = "Replace")]
+        Replace = 2,
+
+        /// <summary>Memensiunkan baris yang berlaku tanpa pengganti.</summary>
+        [Display(Name = "Retire")]
+        Retire = 3
+    }
+
+    /// <summary>Peran penerima satu percobaan pemberitahuan kejadian kritis.</summary>
+    public enum LabCriticalRecipientRole
+    {
+        /// <summary>Dokter pemesan pemeriksaan.</summary>
+        [Display(Name = "Ordering Doctor")]
+        OrderingDoctor = 1,
+
+        /// <summary>DPJP pasien rawat inap.</summary>
+        [Display(Name = "DPJP")]
+        Dpjp = 2,
+
+        /// <summary>Penerima tingkat eskalasi dari setelan batas waktu.</summary>
+        [Display(Name = "Escalation Level")]
+        EscalationLevel = 3,
+
+        /// <summary>Kontak WhatsApp yang dicatat petugas secara manual.</summary>
+        [Display(Name = "Manual WhatsApp")]
+        ManualWhatsApp = 4
+    }
+
+    /// <summary>Saluran percobaan pemberitahuan kejadian kritis.</summary>
+    public enum LabCriticalNotificationChannel
+    {
+        /// <summary>Notifikasi di dalam aplikasi lewat layanan notifikasi SDM.</summary>
+        [Display(Name = "In App")]
+        InApp = 1,
+
+        /// <summary>WhatsApp yang dikirim petugas sendiri; sistem hanya mencatat.</summary>
+        [Display(Name = "WhatsApp Manual")]
+        WhatsAppManual = 2
+    }
+
+    /// <summary>Hasil satu percobaan pemberitahuan kejadian kritis.</summary>
+    public enum LabCriticalNotificationOutcome
+    {
+        /// <summary>Belum dicoba atau menunggu kirim ulang.</summary>
+        [Display(Name = "Pending")]
+        Pending = 0,
+
+        /// <summary>Terkirim.</summary>
+        [Display(Name = "Sent")]
+        Sent = 1,
+
+        /// <summary>Penerima tidak punya akun aplikasi; tidak dicoba ulang.</summary>
+        [Display(Name = "No Account")]
+        NoAccount = 2,
+
+        /// <summary>Gagal; akan dicoba ulang sesuai jadwal.</summary>
+        [Display(Name = "Failed")]
+        Failed = 3,
+
+        /// <summary>Gagal sampai batas percobaan; berhenti dicoba.</summary>
+        [Display(Name = "Gave Up")]
+        GaveUp = 4
+    }
+
+    /// <summary>Cara nilai kritis dilaporkan langsung kepada penerima (laporan baca ulang).</summary>
+    public enum LabCriticalReportChannel
+    {
+        /// <summary>Telepon.</summary>
+        [Display(Name = "Telephone")]
+        Telephone = 1,
+
+        /// <summary>Tatap muka.</summary>
+        [Display(Name = "In Person")]
+        InPerson = 2,
+
+        /// <summary>Cara lain; keterangannya wajib diisi.</summary>
+        [Display(Name = "Other")]
+        Other = 3
+    }
+
+    /// <summary>Jenis penerima pada satu tingkat setelan batas waktu kejadian kritis.</summary>
+    public enum LabCriticalSlaRecipientKind
+    {
+        /// <summary>Pemegang jabatan pada departemen tertentu.</summary>
+        [Display(Name = "Position")]
+        Position = 1,
+
+        /// <summary>Satu pengguna tertentu.</summary>
+        [Display(Name = "User")]
+        User = 2
+    }
 }

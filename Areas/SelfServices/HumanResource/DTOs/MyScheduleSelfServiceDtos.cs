@@ -58,6 +58,12 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.DTOs
         public DateTime StartAt { get; set; }
         public DateTime EndAt { get; set; }
         public bool IsNightShift { get; set; }
+
+        /// <summary>
+        /// Shift libur roster (mis. SHF-OFF "Hari Libur / Lepas Jaga"): bukan hari dinas dan tanpa jam kerja
+        /// (PLAN-REPAIR-026 T5). Hari yang hanya berisi shift libur berstatus RestDay/Holiday.
+        /// </summary>
+        public bool IsDayOff { get; set; }
         public Guid? OrganizationUnitId { get; set; }
         public string? OrganizationUnitName { get; set; }
         public string RosterPeriodCode { get; set; } = string.Empty;
@@ -101,6 +107,10 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.DTOs
         public DateTime ChangedAt { get; set; }
     }
 
+    /// <summary>
+    /// Roster terbit unit sendiri (HRD-DEC-209). Roster yang diterbitkan per departemen tanpa unit tampil sebagai kelompok
+    /// departemen sendiri (ScopeType "Department", PLAN-REPAIR-026 T6).
+    /// </summary>
     public class MyUnitRosterResponse
     {
         public string Month { get; set; } = string.Empty;
@@ -111,7 +121,16 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.DTOs
 
     public class MyUnitRosterUnitResponse
     {
-        public Guid OrganizationUnitId { get; set; }
+        /// <summary>Kosong untuk kelompok departemen (roster terbit per departemen tanpa unit, PLAN-REPAIR-026 T6).</summary>
+        public Guid? OrganizationUnitId { get; set; }
+
+        /// <summary>Terisi untuk kelompok departemen.</summary>
+        public Guid? DepartmentId { get; set; }
+
+        /// <summary>"Unit" atau "Department" (PLAN-REPAIR-026 T6).</summary>
+        public string ScopeType { get; set; } = "Unit";
+
+        /// <summary>Nama unit, atau "Departemen {nama}" untuk kelompok departemen.</summary>
         public string? OrganizationUnitName { get; set; }
         public List<string> RosterPeriodCodes { get; set; } = new();
         public List<MyUnitRosterMemberResponse> Members { get; set; } = new();
