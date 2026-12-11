@@ -3313,9 +3313,13 @@ try
         // dokumen wajib menunjuk jenis SERVICE dan ASSET. Idempoten.
         await RunStartupSeederAsync("ProcurementSourcingMasterSeeder", () => QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.MasterData.Seeders.ProcurementSourcingMasterSeeder.SeedAsync(app.Services));
 
-        // PBJ-BP-001, BE-PBJ-005, BE-PBJ-VD-001, BE-PBJ-PS-001. Kerangka sembilan definisi approval Pengadaan pada
-        // mesin workflow bersama (termasuk PBJ-VND-BLOKIR/BUKA dan PBJ-PKT-PERSIAPAN/PENETAPAN), dibuat TIDAK AKTIF
-        // sampai admin mengisi jabatan penyetuju sesuai SOP (PBJ-OQ-019). Idempoten.
+        // PBJ-BP-001, BE-PBJ-KP-001. Data awal master kontrak dan pelaksanaan: dua aturan SPK/Kontrak CONTOH (IsSample,
+        // bukan SOP — PBJ-OQ-042) untuk semua metode. Idempoten. Membutuhkan migration AddProcurementContractMasterData.
+        await RunStartupSeederAsync("ProcurementContractMasterSeeder", () => QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.MasterData.Seeders.ProcurementContractMasterSeeder.SeedAsync(app.Services));
+
+        // PBJ-BP-001, BE-PBJ-005, BE-PBJ-VD-001, BE-PBJ-PS-001, BE-PBJ-KP-001. Kerangka tiga belas definisi approval
+        // Pengadaan pada mesin workflow bersama (termasuk PBJ-VND-BLOKIR/BUKA, PBJ-PKT-PERSIAPAN/PENETAPAN, dan PBJ-KTR*),
+        // dibuat TIDAK AKTIF sampai admin mengisi jabatan penyetuju sesuai SOP (PBJ-OQ-019). Idempoten.
         await RunStartupSeederAsync("ProcurementWorkflowDefinitionSeeder", () => QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Seeders.ProcurementWorkflowDefinitionSeeder.SeedAsync(app.Services));
 
         // HRD-BP-001, BE-HRD-374 (kontrak v28, HRD-DEC-224). Definisi workflow "Persetujuan Perjalanan Dinas"

@@ -31,11 +31,16 @@ public sealed class NeedPlansController : ControllerBase
     private const string Resource = ProcurementPermissions.NeedPlanResource;
     private readonly ProcurementNeedPlanService _service;
     private readonly ProcurementApprovalTimelineService _approvalTimeline;
+    private readonly ProcurementNeedPlanBreakdownService _breakdown;
 
-    public NeedPlansController(ProcurementNeedPlanService service, ProcurementApprovalTimelineService approvalTimeline)
+    public NeedPlansController(
+        ProcurementNeedPlanService service,
+        ProcurementApprovalTimelineService approvalTimeline,
+        ProcurementNeedPlanBreakdownService breakdown)
     {
         _service = service;
         _approvalTimeline = approvalTimeline;
+        _breakdown = breakdown;
     }
 
     [HttpGet("filters/metadata")]
@@ -49,8 +54,8 @@ public sealed class NeedPlansController : ControllerBase
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
     [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
     [ProducesResponseType(typeof(ApiResponse<NeedPlanSummaryResponse>), StatusCodes.Status200OK)]
-    public Task<IActionResult> GetSummary(CancellationToken cancellationToken) =>
-        ExecuteAsync(() => _service.GetSummaryAsync(User, cancellationToken), "Ringkasan rencana berhasil diambil.");
+    public Task<IActionResult> GetSummary([FromQuery] string? view, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.GetSummaryAsync(User, view, cancellationToken), "Ringkasan rencana berhasil diambil.");
 
     [HttpGet]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -58,6 +63,39 @@ public sealed class NeedPlansController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanResponse>>), StatusCodes.Status200OK)]
     public Task<IActionResult> Get([FromQuery] NeedPlanQuery request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.GetPagedAsync(User, request, cancellationToken), "Daftar rencana berhasil diambil.");
+
+    /// <summary>
+    /// Ringkasan per bagian × tahun anggaran untuk tab Ringkasan Per Bagian (BE-PBJ-016; PBJ-DEC-145, PBJ-DEC-147).
+    /// Cakupan sama dengan <c>GET /?view=plan</c>.
+    /// </summary>
+    [HttpGet("units")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanUnitSummaryItem>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetUnits([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetUnitsAsync(User, request, cancellationToken), "Ringkasan rencana per bagian berhasil diambil.");
+
+    /// <summary>
+    /// Rincian satu baris per barang/jasa lintas versi dengan status turunan dan progres pengadaan
+    /// (BE-PBJ-016; PBJ-DEC-146, PBJ-DEC-147).
+    /// </summary>
+    [HttpGet("lines")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<NeedPlanBreakdownLineItem>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetLines([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetLinesAsync(User, request, cancellationToken), "Rincian kebutuhan berhasil diambil.");
+
+    /// <summary>Hitungan status dan total disetujui seluruh baris yang lolos saringan (BE-PBJ-016).</summary>
+    [HttpGet("lines/summary")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<NeedPlanBreakdownSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetLinesSummary([FromQuery] NeedPlanBreakdownQuery request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _breakdown.GetLinesSummaryAsync(User, request, cancellationToken), "Ringkasan rincian kebutuhan berhasil diambil.");
 
     [HttpGet("{id:guid}")]
     [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -152,12 +190,40 @@ public sealed class NeedPlansController : ControllerBase
     public Task<IActionResult> CreateRevision(Guid id, [FromBody] NeedPlanReasonRequest request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.CreateRevisionAsync(User, id, request, cancellationToken), "Revisi rencana berhasil dibuat.");
 
+    /// <summary>Riwayat koreksi Keuangan (nilai sebelum–sesudah per baris); angka kosong bila tertutup bagi pembaca.</summary>
+    [HttpGet("{id:guid}/finance-corrections")]
+    [AccessAction(ProcurementPermissions.ReadAction, "Read Procurement Need Plan", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadAction)]
+    [ProducesResponseType(typeof(ApiResponse<List<NeedPlanFinanceCorrectionResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetFinanceCorrections(Guid id, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.GetFinanceCorrectionsAsync(User, id, cancellationToken), "Riwayat koreksi Keuangan berhasil diambil.");
+
+    /// <summary>
+    /// Koreksi Keuangan pada tahap Review Keuangan oleh penyetuju yang ditugaskan (BE-PBJ-014; PBJ-DEC-099).
+    /// Total baris dihitung server dari jumlah × harga satuan.
+    /// </summary>
+    [HttpPost("{id:guid}/finance-corrections")]
+    [AccessAction(ProcurementPermissions.FinanceCorrectAction, "Finance Correct Procurement Need Plan", Description = "Mengoreksi jumlah atau harga satuan rencana pada tahap Review Keuangan", AccessType = AccessTypes.Update, SortOrder = 8)]
+    [AccessPermission(Resource, ProcurementPermissions.FinanceCorrectAction)]
+    [ProducesResponseType(typeof(ApiResponse<NeedPlanResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> FinanceCorrect(Guid id, [FromBody] NeedPlanFinanceCorrectionRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.FinanceCorrectAsync(User, id, request, cancellationToken), "Koreksi Keuangan berhasil disimpan.");
+
     private async Task<IActionResult> ExecuteAsync<T>(Func<Task<T>> command, string message)
     {
         try { return Ok(ApiResponse<T>.Ok(await command(), message)); }
         catch (KeyNotFoundException exception) { return NotFound(ApiResponse<object>.Fail(404, exception.Message)); }
         catch (ProcurementPeriodFilterException exception) { return UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message, new { code = exception.Code })); }
-        catch (ProcurementPlanningForbiddenException exception) { return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(403, exception.Message)); }
+        catch (ProcurementPlanningForbiddenException exception)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse<object>.Fail(403, exception.Message, exception.Code == null ? null : new { code = exception.Code }));
+        }
         catch (ProcurementPlanningConflictException exception)
         {
             return Conflict(ApiResponse<object>.Fail(409, exception.Message, new { code = exception.Code, existingId = exception.ExistingId }));

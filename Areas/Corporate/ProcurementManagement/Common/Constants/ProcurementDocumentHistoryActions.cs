@@ -74,5 +74,56 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string Negotiate = "NEGOTIATE";
         public const string NotApplied = "NOT_APPLIED";
         public const string Revoke = "REVOKE";
+
+        /// <summary>
+        /// Penetapan disetujui <c>Wfl</c> tetapi belum dapat diterapkan, mis. garis pagu belum ada (BE-PBJ-PS-013; PBJ-DEC-094).
+        /// Alasan riwayat memuat sebabnya; diterapkan ulang lewat sinkron ulang.
+        /// </summary>
+        public const string ApplyFailed = "APPLY_FAILED";
+
+        /// <summary>
+        /// Koreksi Keuangan atas jumlah/harga satuan rencana kebutuhan pada tahap Review Keuangan (BE-PBJ-014;
+        /// PBJ-DEC-099). Cuplikan menyimpan nilai sebelum–sesudah dan alasan per baris; riwayat hanya ditambah.
+        /// </summary>
+        public const string FinanceCorrect = "FINANCE_CORRECT";
+
+        /// <summary>
+        /// Tanggal janji tahap kontrak digeser manual di dalam masa kontrak (BE-PBJ-KP-007; PBJ-DEC-119). Alasan riwayat =
+        /// alasan geser; cuplikan memuat nomor tahap, tanggal lama, dan tanggal baru.
+        /// </summary>
+        public const string Reschedule = "RESCHEDULE";
+
+        /// <summary>Persen progres tahap jasa dicatat (BE-PBJ-KP-007; PBJ-DEC-136). Alasan riwayat = catatan progres.</summary>
+        public const string Progress = "PROGRESS";
+
+        /// <summary>Kendala pelaksanaan dicatat, diubah, atau diselesaikan; status kontrak tidak berubah (PBJ-DEC-136).</summary>
+        public const string Issue = "ISSUE";
+
+        /// <summary>
+        /// Pemeriksaan kiriman/tahap jasa dicatat beserta BAST dan NCR awalnya (BE-PBJ-KP-008; PBJ-DEC-134). Cuplikan memuat nomor
+        /// GR, kuantitas, nomor BAST, dan nomor NCR; dibatalkan memakai <see cref="Cancel"/> dengan alasan.
+        /// </summary>
+        public const string Inspect = "INSPECT";
+
+        /// <summary>NCR dicatat (awal bersama pemeriksaan atau susulan); cuplikan memuat tingkat dan tindak lanjut (PBJ-DEC-120).</summary>
+        public const string NonConformanceOpen = "NCR_OPEN";
+
+        /// <summary>
+        /// NCR ditutup setelah tindak lanjut terverifikasi (BE-PBJ-KP-009; PBJ-DEC-120). Catatan tindak lanjut disimpan sebagai
+        /// catatan riwayat; cuplikan memuat tingkat, tindak lanjut, dan nomor pemeriksaan.
+        /// </summary>
+        public const string NonConformanceClose = "NCR_CLOSE";
+
+        /// <summary>
+        /// Kontrak diselesaikan (BE-PBJ-KP-011; PBJ-DEC-120, 121): langsung <c>COMPLETED</c>, atau <c>COMPLETION_PENDING_APPROVAL</c> bila
+        /// masih ada NCR kritis terbuka. Alasan riwayat = alasan penyelesaian.
+        /// </summary>
+        public const string Complete = "COMPLETE";
+
+        /// <summary>
+        /// Pemutusan kontrak diajukan ke <c>PBJ-KTR-PUTUS</c> (BE-PBJ-KP-011; PBJ-DEC-126). Alasan riwayat = alasan pemutusan; nilai
+        /// ber-BAST hanya tersimpan sebagai komitmen, tidak di cuplikan.
+        /// </summary>
+        public const string Terminate = "TERMINATE";
     }
 }

@@ -48,6 +48,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string SourcingModuleCode = "CORPORATE_PROCUREMENT_MANAGEMENT_SOURCING";
         public const string SourcingModuleName = "Corporate Procurement Management Sourcing";
 
+        /// <summary>Kode modul layar Akses Role untuk kontrak dan pelaksanaan (BE-PBJ-KP-001, PBJ-KP-PERM 1.0).</summary>
+        public const string ContractModuleCode = "CORPORATE_PROCUREMENT_MANAGEMENT_CONTRACT";
+        public const string ContractModuleName = "Corporate Procurement Management Contract";
+
         public const string ReadAction = "Read";
         public const string CreateAction = "Create";
         public const string UpdateAction = "Update";
@@ -85,6 +89,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
 
         public const string ReadAllUnitsAction = "ReadAllUnits";
 
+        /// <summary>
+        /// Penanda data rencana kebutuhan (PBJ-DEC-101): melihat kuantitas, harga, dan nominal rencana unit lain sebelum
+        /// final. Contoh: Keuangan memegangnya sehingga angka RKB IGD tampil pada tahap Review Keuangan, sedangkan
+        /// petugas Pengadaan tanpa penanda ini baru melihat angka setelah rencana <c>APPROVED</c>.
+        /// </summary>
+        public const string ReadAmountAction = "ReadAmount";
+
+        /// <summary>Koreksi jumlah/harga satuan rencana kebutuhan oleh penyetuju Keuangan (PBJ-DEC-099).</summary>
+        public const string FinanceCorrectAction = "FinanceCorrect";
+
+        // Kontrak dan pelaksanaan (PBJ-KP-PERM 1.0 bagian 2).
+        /// <summary>
+        /// Memantau kontrak berjalan: menggeser tanggal janji tahap, mencatat progres jasa, dan mencatat atau menyelesaikan
+        /// kendala (BE-PBJ-KP-007; PBJ-DEC-119, 136).
+        /// </summary>
+        public const string MonitorAction = "Monitor";
+
+        /// <summary>
+        /// Menyelesaikan kontrak berjalan yang seluruh barang/tahapnya sudah ber-BAST; bila masih ada NCR kritis terbuka, lewat
+        /// persetujuan pengecualian <c>PBJ-KTR-SELESAI</c> (BE-PBJ-KP-011; PBJ-DEC-120, 121).
+        /// </summary>
+        public const string CompleteAction = "Complete";
+
+        /// <summary>Mengajukan pemutusan kontrak berjalan ke <c>PBJ-KTR-PUTUS</c> (BE-PBJ-KP-011; PBJ-DEC-126).</summary>
+        public const string TerminateAction = "Terminate";
+
         public const string PurchaseRequestResource = "ProcurementRequest";
         public const string PurchaseRequestVerificationResource = "ProcurementRequestVerification";
         public const string NeedPlanResource = "ProcurementNeedPlan";
@@ -115,5 +145,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string ProcurementMethodResource = "ProcurementMethod";
         public const string PackageDocumentTypeResource = "ProcurementPackageDocumentType";
         public const string PackageDocumentRequirementResource = "ProcurementPackageDocumentRequirement";
+
+        // Kontrak dan pelaksanaan (BE-PBJ-KP-001, PBJ-KP-PERM 1.0 bagian 2). Aksi khusus (Monitor, Complete, Terminate,
+        // Close, ReadPrice) didaftarkan oleh task yang membuat endpoint-nya.
+        public const string ContractResource = "ProcurementContract";
+        public const string ContractAddendumResource = "ProcurementContractAddendum";
+        public const string InspectionResource = "ProcurementInspection";
+        public const string NonConformanceResource = "ProcurementNonConformance";
+        public const string ContractTypeRuleResource = "ProcurementContractTypeRule";
     }
 }

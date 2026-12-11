@@ -1599,6 +1599,25 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstProcurementPackageDocumentType> MstProcurementPackageDocumentTypes { get; set; }
         public DbSet<MstProcurementPackageDocumentRequirement> MstProcurementPackageDocumentRequirements { get; set; }
 
+        // BE-PBJ-KP-001: kontrak dan pelaksanaan — master aturan SPK/Kontrak.
+        public DbSet<MstProcurementContractTypeRule> MstProcurementContractTypeRules { get; set; }
+
+        // BE-PBJ-KP-003: kontrak dan pelaksanaan — kontrak, tahap, termin, addendum, kendala, pemeriksaan, BAST, NCR.
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContract> PrcContracts { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractUnit> PrcContractUnits { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractItem> PrcContractItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractStage> PrcContractStages { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractStageItem> PrcContractStageItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractScheduleChange> PrcContractScheduleChanges { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractTerm> PrcContractTerms { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractAddendum> PrcContractAddenda { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractAddendumItem> PrcContractAddendumItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractIssue> PrcContractIssues { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcInspection> PrcInspections { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcInspectionItem> PrcInspectionItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcBast> PrcBasts { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcNonConformance> PrcNonConformances { get; set; }
+
         // BE-PBJ-PS-004: pemilihan penyedia — paket, RFQ, penawaran, evaluasi teknis, negosiasi, penetapan.
         public DbSet<PrcPackage> PrcPackages { get; set; }
         public DbSet<PrcPackageItem> PrcPackageItems { get; set; }
