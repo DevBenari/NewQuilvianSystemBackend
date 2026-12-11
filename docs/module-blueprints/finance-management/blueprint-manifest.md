@@ -2159,3 +2159,45 @@ sejarah.
 | Pemilik Accounting menjawab `FIN-OQ-103` | Tetap `TERBUKA` (`FIN-OQ-103`), tidak memblokir desain Finance; pelunasan internal Finance tetap beroperasi mandiri |
 | Pemilik Administrator menjawab `FIN-OQ-102` | Tetap `TERBUKA` (`FIN-OQ-102`), menahan pengisian master seeder penjamin RS; tidak memblokir desain Finance |
 
+
+---
+
+## Revisi 24 — `draft` (3 Desember 2026): Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+| Field | Nilai |
+|---|---|
+| `revision` | `24` — **`draft`**. Revisi 23 tetap berlaku sampai revisi 24 disetujui |
+| Keputusan | `FIN-DEC-296`, `297`, `300`, `304`; slice lintas modul bersama `MF-BP-001` revisi 3 |
+| Desain | `FIN-DES-143`..`150` |
+| Kontrak yang bergerak | `FIN-API-1.14` dan bagian X pada state, validation (`FIN-VAL-317`..`330`), permission, integration — `draft` |
+| Bagian | `02` §X, `03` §28, `04` §106..110 (EPIC FIN-27, `FR-FIN-285`..`294`), `data` §X, `testing` §X, `flowcharts/06-alur-pembayaran-jasa-tenaga-medis.md` |
+| Migration | `AddFinMedicalServicePayableMovementAndTaxDeductionDetail` — NOT GENERATED, NOT RUN |
+| Runtime | `FinanceMedicalServicePayableIntakeWorker`, mati secara bawaan |
+| Pertanyaan terbuka | `FIN-OQ-151` (Accounting), `FIN-OQ-152` (PIC Pajak) — keduanya tidak memblokir desain |
+| `backend_commit_sha` / `frontend_commit_sha` | `7bca159b` / `d9baae9bd` |
+| `approved_by` / `approved_at` | null |
+
+**Persetujuan (3 Desember 2026):** desain slice jalur jasa tenaga medis — `MDF-DES-022`..`027`, `PAY-DES-001`..`004`, `FIN-DES-143`..`150`, termasuk butir menu baru **Utang Jasa Medis** (`FIN-DES-150`) — **APPROVED** oleh Yasmin lewat jawaban eksplisit "saya setujui desainnya, lanjut plan-module-delivery". Status bagian amandemen berubah dari `draft` menjadi `approved`; `approved_by: Yasmin`, `approved_at: 2026-12-03`. Persetujuan ini **tidak** memberi wewenang membangkitkan atau menjalankan migration maupun build. `FIN-OQ-151`, `FIN-OQ-152`, `MF-OQ-014` tetap terbuka dan tidak memblokir desain.
+
+## Revisi 25 — `approved` (9 Desember 2026): Register setoran pajak dan pembanding pajak masa
+
+| Field | Nilai |
+|---|---|
+| `revision` | `25` — **`approved`** 9 Desember 2026 (lihat Persetujuan di bawah) |
+| Keputusan | `FIN-DEC-295`, `306`, `309`; `A-FIN-PJK-08`. Asumsi baru `A-FIN-PJK-10`, `11` (`02` §Y.1) |
+| Kontrak lintas modul | Lampiran A (`ACC-XMOD-0.8`, `accounting/contracts/cross-module-contract.md` bagian 14), tidak diubah |
+| Desain | `FIN-DES-151`..`159` |
+| Kontrak yang bergerak | `FIN-API-1.15` dan bagian Y pada state, validation (`FIN-VAL-331`..`345`), permission, integration — `draft` |
+| Bagian | `02` §Y, `03` §29, `04` §111..115 (EPIC FIN-28, `FR-FIN-295`..`302`, gelombang `MVP-20`), `data` §Y, `testing` §Y, `flowcharts/07-alur-setoran-pajak.md` |
+| Migration | `AddFinTaxDeposit` — NOT GENERATED, NOT RUN (dibuat pemilik, `BE-FIN-158`) |
+| Runtime | Tanpa hosted service, tanpa saklar |
+| Hak akses | Resource baru `FinanceTaxDeposit` (`Read`, `Create`, `Cancel`); menu baru Finance › Pajak › Setoran Pajak (usulan) |
+| Pertanyaan terbuka | `FIN-OQ-157` (PIC Pajak), `FIN-OQ-158` (Accounting) — keduanya tidak memblokir desain |
+| Roadmap | Menutup gerbang `{KONTRAK-REGISTER}` roadmap REV-26 (`BE-FIN-157`..`160`, `FE-FIN-112`) — **terbuka** 9 Desember 2026; kartu REV-26 diperbarui hari itu (`BE-FIN-157` gelombang 1) |
+| `requirement_readiness` | `NOT_ASSESSED` — alasan di `02` §Y |
+| `domain_architecture_readiness` | `DOMAIN_ARCHITECTURE_NOT_RUN` — alasan di `02` §Y |
+| `backend_commit_sha` / `frontend_commit_sha` | `0fd66f63` / `0faba1dfa` |
+| Model penyusun | Claude Opus 5.5 (memenuhi minimum skill `design-business-module`) |
+| `approved_by` / `approved_at` | Yasmin / 2026-12-09 |
+
+**Persetujuan (9 Desember 2026):** desain Revisi 25 register setoran pajak — `FIN-DES-151`..`159`, `FIN-API-1.15`, `FIN-VAL-331`..`345`, EPIC FIN-28 (`FR-FIN-295`..`302`, `MVP-20`), asumsi `A-FIN-PJK-10` dan `11`, serta butir menu usulan Finance › Pajak › Setoran Pajak (`FIN-DES-159`) — **APPROVED** oleh Yasmin lewat jawaban eksplisit "saya setujui desainnya, lanjut plan-module-delivery". Status bagian amandemen berubah dari `draft` menjadi `approved`; `approved_by: Yasmin`, `approved_at: 2026-12-09`. Persetujuan ini **tidak** memberi wewenang membangkitkan atau menjalankan migration maupun build. `FIN-OQ-157` dan `FIN-OQ-158` tetap terbuka dan tidak memblokir desain.

@@ -135,8 +135,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
 
         public async Task<ScheduleValidationResultDto> ValidateScheduleAsync(Guid employeeId, DateTime shiftDate, string shiftType, Guid? unitId, CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-018 M2: tanggal shift dari query string ber-Kind Unspecified dan ditolak Npgsql untuk kolom
+            // timestamptz (500). Shift dinilai per hari kalender: pembatasan berlaku bila rentangnya menyentuh hari itu.
+            var shiftDayStart = DateTime.SpecifyKind(shiftDate.Date, DateTimeKind.Utc);
+            var shiftDayEnd = shiftDayStart.AddDays(1);
             var activeRestriction = await _uow.WorkRestrictions
-                .Where(x => x.EmployeeId == employeeId && x.RestrictionStatus == "Active" && x.EffectiveStartDate <= shiftDate && x.EffectiveEndDate >= shiftDate)
+                .Where(x => x.EmployeeId == employeeId && x.RestrictionStatus == "Active" && x.EffectiveStartDate < shiftDayEnd && x.EffectiveEndDate >= shiftDayStart)
                 .OrderByDescending(x => x.EffectiveEndDate)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -165,7 +169,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 {
                     EmployeeId = employeeId,
                     IsAllowed = false,
-                    RejectionReason = $"[HARD-STOP K3RS INT-HR-89]: Staf memiliki surat pembatasan tugas aktif ({activeRestriction.RestrictionNumber}) yang melarang penugasan shift malam sampai {activeRestriction.EffectiveEndDate:dd/MM/yyyy}.",
+                    RejectionReason = $"Staf memiliki surat pembatasan tugas aktif ({activeRestriction.RestrictionNumber}) yang melarang penugasan shift malam sampai {activeRestriction.EffectiveEndDate:dd/MM/yyyy}.",
                     ActiveRestrictionNumber = activeRestriction.RestrictionNumber,
                     RestrictionEndDate = activeRestriction.EffectiveEndDate
                 };
@@ -177,7 +181,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 {
                     EmployeeId = employeeId,
                     IsAllowed = false,
-                    RejectionReason = $"[HARD-STOP K3RS INT-HR-89]: Staf memiliki surat pembatasan tugas aktif ({activeRestriction.RestrictionNumber}) yang melarang penugasan on-call darurat sampai {activeRestriction.EffectiveEndDate:dd/MM/yyyy}.",
+                    RejectionReason = $"Staf memiliki surat pembatasan tugas aktif ({activeRestriction.RestrictionNumber}) yang melarang penugasan on-call darurat sampai {activeRestriction.EffectiveEndDate:dd/MM/yyyy}.",
                     ActiveRestrictionNumber = activeRestriction.RestrictionNumber,
                     RestrictionEndDate = activeRestriction.EffectiveEndDate
                 };

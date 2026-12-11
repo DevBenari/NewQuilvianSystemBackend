@@ -353,7 +353,8 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
                 new HumanResourceContextService(ctx, http, userManager),
                 userManager,
                 http,
-                sp.GetRequiredService<WorkflowReferenceLifecycleService>());
+                sp.GetRequiredService<WorkflowReferenceLifecycleService>(),
+                new NumberSeriesAllocator(new SqliteContextFactory(_db)));
         });
         services.AddSingleton(sp =>
             new HrdInitialFormationBatchService(
@@ -461,6 +462,9 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Equal(WorkflowValueConstants.WorkflowStatus.InProgress, res.Data!.WorkflowStatus);
             Assert.Equal(2, res.Data.CurrentStepOrder);
             Assert.Equal(3, await ctxS1.TrxWorkflowInstances.AsNoTracking().Where(w => w.Id == workflowId).Select(w => w.TotalSteps).SingleAsync());
+            // PLAN-REPAIR-021 M5: nomor persetujuan berurutan dan terbaca, bukan WF-{timestamp}-{GUID 32 karakter}.
+            var requestNumber = await ctxS1.TrxWorkflowInstances.AsNoTracking().Where(w => w.Id == workflowId).Select(w => w.RequestNumber).SingleAsync();
+            Assert.Matches(@"^WF-\d{8}-\d{4}$", requestNumber);
             Assert.Equal(0, await ctxS1.HrdPositionFormations.CountAsync(f => f.SourceDocumentId == batchId));
         }
 
@@ -664,7 +668,11 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Null(recovered.Data.SubmittedAt);
             Assert.Null(recovered.Data.WorkflowInstanceId);
             Assert.False(recovered.Data.HasWorkflowIntegrityIssue);
-            Assert.Contains("Pemulihan ke Draft", recovered.Data.Notes);
+            Assert.Contains("Pemulihan ke Draf oleh", recovered.Data.Notes);
+            // PLAN-REPAIR-021 M3: jam WIB, bukan UTC, dan tanpa istilah Inggris "Draft".
+            Assert.Contains(" WIB][", recovered.Data.Notes);
+            Assert.DoesNotContain("UTC", recovered.Data.Notes);
+            Assert.DoesNotContain("Draft", recovered.Data.Notes);
             draftRowVersion = recovered.Data.RowVersion;
         }
 
@@ -768,5 +776,60 @@ public sealed class InitialFormationBatchWorkflowTests : IDisposable
             Assert.Equal(wfId, resub.Data!.WorkflowInstanceId);
             Assert.Equal(InitialFormationBatchStatus.Submitted, resub.Data.BatchStatus);
         }
+    }
+
+    // PLAN-REPAIR-015 M3: baris baru dulu ikut koleksi induk yang dilacak dengan Id terisi -> EF menganggapnya baris lama
+    // (UPDATE 0 baris -> 409 "baru saja diubah oleh pengguna lain").
+    [Fact]
+    public async Task Simpan_draf_batch_berulang_dengan_unit_dan_jabatan_sama_berhasil_tanpa_konflik_palsu()
+    {
+        Guid batchId;
+        Guid rowVersion;
+        await using (var ctx = Konteks())
+        await using (var sp = Layanan(ctx, _actors["PemohonHR"].User))
+        {
+            var created = await sp.GetRequiredService<HrdInitialFormationBatchService>()
+                .CreateDraftAsync(PayloadBatch(), _actors["PemohonHR"].User);
+            Assert.True(created.Success, created.Message);
+            batchId = created.Data!.Id;
+            rowVersion = created.Data.RowVersion;
+        }
+
+        foreach (var jumlah in new[] { 12m, 14m })
+        {
+            await using var ctx = Konteks();
+            await using var sp = Layanan(ctx, _actors["PemohonHR"].User);
+            var updated = await sp.GetRequiredService<HrdInitialFormationBatchService>().UpdateDraftAsync(
+                batchId,
+                new UpdateInitialFormationBatchRequest
+                {
+                    SourceDocumentReference = "UAT/SK-FORMASI/001/2027",
+                    Notes = "Revisi formasi awal UAT",
+                    RowVersion = rowVersion,
+                    Rows =
+                    {
+                        new InitialFormationBatchRowRequest
+                        {
+                            OrganizationUnitId = _unitId,
+                            PositionId = _positionPerawatId,
+                            FormationQuantity = jumlah,
+                            EffectiveStartDate = new DateOnly(2027, 1, 1)
+                        }
+                    }
+                },
+                _actors["PemohonHR"].User);
+
+            Assert.True(updated.Success, updated.Message);
+            Assert.NotEqual(rowVersion, updated.Data!.RowVersion);
+            rowVersion = updated.Data.RowVersion;
+            Assert.Single(updated.Data.Rows);
+        }
+
+        await using var ctxCek = Konteks();
+        var baris = await ctxCek.HrdInitialFormationBatchRows.AsNoTracking()
+            .Where(r => r.BatchId == batchId)
+            .ToListAsync();
+        var satu = Assert.Single(baris);
+        Assert.Equal(14m, satu.FormationQuantity);
     }
 }

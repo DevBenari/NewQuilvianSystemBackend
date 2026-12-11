@@ -25,7 +25,9 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.HumanResou
             builder.Property(x => x.ComputedScore).HasColumnType("decimal(5,2)");
 
             builder.HasOne(x => x.StaffEvaluation)
-                .WithMany()
+                // PLAN-REPAIR-018 M1: pasangkan dengan koleksi EvaluationDetails; .WithMany() kosong membuat relasi kedua
+                // berkolom bayangan HrdOppeStaffEvaluationId yang tidak ada di DB (rapor OPPE selalu 500).
+                .WithMany(e => e.EvaluationDetails)
                 .HasForeignKey(x => x.StaffEvaluationId)
                 .OnDelete(DeleteBehavior.Restrict);
 

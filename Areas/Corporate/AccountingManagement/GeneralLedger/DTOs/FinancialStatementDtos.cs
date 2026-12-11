@@ -1,3 +1,4 @@
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
 
@@ -225,5 +226,295 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
         public decimal? ComparisonYearToDate { get; set; }
 
         public decimal? VarianceYearToDate { get; set; }
+    }
+
+    public class RevenueTargetQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+    }
+
+    public class RevenueTargetResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public int FiscalYear { get; set; }
+
+        public int PeriodMonth { get; set; }
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public DateTime YearToDateStartDate { get; set; }
+
+        public bool TargetAvailable { get; set; }
+
+        public Guid? TargetBudgetId { get; set; }
+
+        public int? TargetVersionNo { get; set; }
+
+        public DateTime? TargetApprovedAt { get; set; }
+
+        public string? TargetUnavailableReason { get; set; }
+
+        public List<RevenueTargetRowResponse> Rows { get; set; } = new();
+
+        public RevenueTargetAmountsResponse Total { get; set; } = new();
+    }
+
+    public class RevenueTargetRowResponse
+    {
+        public FinancialStatementRowKind RowKind { get; set; }
+
+        public Guid? AccountId { get; set; }
+
+        public Guid? ParentAccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public int Depth { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public RevenueTargetAmountsResponse Amounts { get; set; } = new();
+    }
+
+    public class RevenueTargetAmountsResponse
+    {
+        public decimal? MonthTarget { get; set; }
+
+        public decimal MonthActual { get; set; }
+
+        public decimal? MonthVariance { get; set; }
+
+        public decimal? MonthAchievement { get; set; }
+
+        public decimal? YearToDateTarget { get; set; }
+
+        public decimal YearToDateActual { get; set; }
+
+        public decimal? YearToDateVariance { get; set; }
+
+        public decimal? YearToDateAchievement { get; set; }
+
+        public decimal? AnnualTarget { get; set; }
+
+        public decimal? RemainingTarget { get; set; }
+    }
+
+    public class TaxAccountSummaryQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+    }
+
+    public class TaxAccountSummaryResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public int TaggedAccountCount { get; set; }
+
+        public List<TaxAccountSummaryGroupResponse> Groups { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryGroupResponse
+    {
+        public AccountTaxType TaxType { get; set; }
+
+        public string TaxTypeName { get; set; } = string.Empty;
+
+        public AccountType AccountType { get; set; }
+
+        public string AccountTypeName { get; set; } = string.Empty;
+
+        public List<TaxAccountSummaryRowResponse> Rows { get; set; } = new();
+
+        public TaxAccountSummaryAmountsResponse Subtotal { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryRowResponse
+    {
+        public Guid AccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; }
+
+        public TaxAccountSummaryAmountsResponse Amounts { get; set; } = new();
+    }
+
+    public class TaxAccountSummaryAmountsResponse
+    {
+        public decimal OpeningBalance { get; set; }
+
+        public decimal Debit { get; set; }
+
+        public decimal Credit { get; set; }
+
+        public decimal ClosingBalance { get; set; }
+    }
+
+    public class UnitIncomeStatementQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+    }
+
+    public class UnitIncomeStatementDetailQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+
+        public string? RowKey { get; set; }
+    }
+
+    public class UnitIncomeStatementResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string LegalEntityName { get; set; } = string.Empty;
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public CostAllocationPeriodState AllocationState { get; set; }
+
+        public string AllocationStateName { get; set; } = string.Empty;
+
+        public List<UnitIncomeStatementGroupResponse> Groups { get; set; } = new();
+
+        public UnitIncomeStatementAmountsResponse Total { get; set; } = new();
+
+        public List<string> Notices { get; set; } = new();
+    }
+
+    public class UnitIncomeStatementGroupResponse
+    {
+        public UnitIncomeStatementGroupKind GroupKind { get; set; }
+
+        public string GroupName { get; set; } = string.Empty;
+
+        public List<UnitIncomeStatementRowResponse> Rows { get; set; } = new();
+
+        public UnitIncomeStatementAmountsResponse Subtotal { get; set; } = new();
+    }
+
+    public class UnitIncomeStatementAmountsResponse
+    {
+        public decimal Revenue { get; set; }
+
+        public decimal DirectExpense { get; set; }
+
+        public decimal ProfitBeforeAllocation { get; set; }
+
+        public decimal Allocation { get; set; }
+
+        public decimal ProfitAfterAllocation { get; set; }
+    }
+
+    public class UnitIncomeStatementRowResponse : UnitIncomeStatementAmountsResponse
+    {
+        public string RowKey { get; set; } = string.Empty;
+
+        public Guid? CostCenterId { get; set; }
+
+        public string? CostCenterCode { get; set; }
+
+        public string CostCenterName { get; set; } = string.Empty;
+
+        public bool IsActive { get; set; }
+
+        public UnitIncomeStatementGroupKind GroupKind { get; set; }
+
+        public string GroupName { get; set; } = string.Empty;
+    }
+
+    public class UnitIncomeStatementDetailResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string LegalEntityName { get; set; } = string.Empty;
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public CostAllocationPeriodState AllocationState { get; set; }
+
+        public string AllocationStateName { get; set; } = string.Empty;
+
+        public UnitIncomeStatementRowResponse Row { get; set; } = new();
+
+        public List<UnitIncomeStatementDetailSectionResponse> Sections { get; set; } = new();
+
+        public decimal ProfitBeforeAllocation { get; set; }
+
+        public decimal ProfitAfterAllocation { get; set; }
+    }
+
+    public class UnitIncomeStatementDetailSectionResponse
+    {
+        public AccountType AccountType { get; set; }
+
+        public string SectionName { get; set; } = string.Empty;
+
+        public List<UnitIncomeStatementDetailLineResponse> Lines { get; set; } = new();
+
+        public decimal TotalBeforeAllocation { get; set; }
+
+        public decimal TotalAfterAllocation { get; set; }
+    }
+
+    public class UnitIncomeStatementDetailLineResponse
+    {
+        public FinancialStatementRowKind RowKind { get; set; }
+
+        public Guid? AccountId { get; set; }
+
+        public Guid? ParentAccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public int AccountLevel { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public bool IsAllocationAccount { get; set; }
+
+        public decimal BeforeAllocation { get; set; }
+
+        public decimal AfterAllocation { get; set; }
     }
 }

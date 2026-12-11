@@ -150,3 +150,11 @@ ALTER TABLE public."PrlPayrollVariableInput"
     ADD COLUMN "DecisionReason"    varchar(500);
 -- FK ApprovedByUserId dan RejectedByUserId ke tabel user Identity, ON DELETE SET NULL.
 ```
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+Nol tabel dan kolom baru. Tabel yang dipakai apa adanya: `PrlPayrollVariableInput` (`SourceType = MedicalServiceFee`, `SourceId`, `InputNumber = MFI-<nomor jasa>`), `PrlPayroll`, `MstPayrollComponent` (`MEDICAL_SERVICE_FEE`: `ComponentType = Earning`, `IsTaxable = true`, `IsActive = true`). Kolom baru yang dibaca dari Medical Fee: `MdfServiceFee.PaymentRoute` (`medical-fee/erd/data-dictionary.md` bagian 11).

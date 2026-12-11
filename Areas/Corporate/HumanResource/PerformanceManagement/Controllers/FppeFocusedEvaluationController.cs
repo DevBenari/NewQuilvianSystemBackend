@@ -118,6 +118,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         }
 
         /// <summary>
+        /// PLAN-REPAIR-018 A1: daftar penugasan FPPE (cari nomor/nama/kode, saring status, antrean siap pleno).
+        /// </summary>
+        [HttpGet("engagements")]
+        [AccessAction("Read", "Melihat Penugasan FPPE", AccessType = AccessTypes.Read, SortOrder = 4)]
+        [AccessPermission("FppeFocusedEvaluation", "Read")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<FppeEngagementListItemDto>>), 200)]
+        public async Task<IActionResult> GetEngagements(
+            [FromQuery] FppeEngagementListQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _proctoringService.GetEngagementsAsync(query, cancellationToken);
+            return Ok(ApiResponse<PagedResult<FppeEngagementListItemDto>>.Ok(result, "Daftar penugasan FPPE berhasil dimuat."));
+        }
+
+        /// <summary>
         /// Menampilkan rincian penugasan FPPE, target kasus klinis, logbook tindakan, dan kesimpulan pleno
         /// </summary>
         [HttpGet("engagements/{id:guid}")]

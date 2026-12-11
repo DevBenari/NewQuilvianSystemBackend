@@ -102,9 +102,3 @@ public sealed class PurchaseOrderRowVersionRequest
 {
     public Guid ExpectedRowVersion { get; set; }
 }
-
-public sealed class RejectPurchaseOrderRequest
-{
-    public Guid ExpectedRowVersion { get; set; }
-    public string RejectionReason { get; set; } = string.Empty;
-}

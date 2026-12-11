@@ -248,6 +248,57 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 return UnprocessableEntity(ApiResponse<object>.Fail(StatusCodes.Status422UnprocessableEntity, ex.Message));
             }
         }
+
+        /// <summary>
+        /// Alihkan Jasa Pegawai ke Payroll — MDF-API-1.2 employee-reroute, MDF-DES-025, MDF-STATE-1.2 §7.2.
+        /// Menarik penyerahan Created/Failed milik pegawai yang belum menjadi utang Finance; hasil jasanya kembali Approved
+        /// dengan jalur Payroll atau ditahan. Penyerahan milik bukan pegawai tetap ke Finance.
+        /// Jalankan dulu dengan dryRun = true (tidak menyimpan, tidak mengaudit), lalu dryRun = false. Aman diulang.
+        /// WAJIB dijalankan sebelum saklar intake Finance dinyalakan (MDF-DES-026).
+        /// </summary>
+        [HttpPost("employee-reroute")]
+        [AccessAction("Manage", "Reroute Employee Medical Fee Handoffs to Payroll", AccessType = AccessTypes.Update, SortOrder = 7)]
+        [AccessPermission("MedicalFeeHandoff", "Manage")]
+        [ProducesResponseType(typeof(ApiResponse<EmployeeRerouteResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> RerouteEmployeeHandoffs(
+            [FromBody] EmployeeRerouteRequest request,
+            CancellationToken ct)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Data pengalihan tidak valid: dryRun wajib diisi."));
+            }
+
+            var userId = GetUserId();
+            try
+            {
+                var result = await _handoffService.RerouteEmployeeHandoffsAsync(request, userId, ct);
+
+                // Audit per penyerahan yang ditarik (permission-audit-matrix Revisi 3). Mode uji tidak menulis audit.
+                if (!result.DryRun)
+                {
+                    var withdrawReason = request.Reason?.Trim();
+                    foreach (var item in result.Items.Where(i => i.Outcome == EmployeeRerouteOutcomes.Withdrawn))
+                    {
+                        await _loggerService.AuditAsync(
+                            LogCategory,
+                            "MedicalFee.Handoff.Withdrawn",
+                            $"Penyerahan hasil jasa {item.FeeNumber} ditarik; jalur baru {item.Route}.",
+                            new { item.HandoffId, item.FeeNumber, item.Route, WithdrawReason = withdrawReason, userId });
+                    }
+                }
+
+                var message = result.DryRun
+                    ? $"Uji coba: {result.EvaluatedCount} penyerahan dinilai — {result.WithdrawnCount} akan ditarik ({result.ToPayrollCount} ke Payroll, {result.HeldCount} ditahan), {result.NonEmployeeCount} tetap ke Finance, {result.SkippedCount} dilewati. Belum ada yang disimpan."
+                    : $"{result.WithdrawnCount} penyerahan ditarik ({result.ToPayrollCount} ke Payroll, {result.HeldCount} ditahan), {result.NonEmployeeCount} tetap ke Finance, {result.SkippedCount} dilewati.";
+                return Ok(ApiResponse<EmployeeRerouteResponse>.Ok(result, message));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+        }
     }
 }
 

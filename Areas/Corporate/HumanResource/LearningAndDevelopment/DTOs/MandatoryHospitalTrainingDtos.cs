@@ -66,6 +66,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public decimal OscePassingScore { get; set; } = 80.00m;
 
         public string? Description { get; set; }
+
+        /// <summary>PLANNING sisa S7: null = tidak diubah; false = aturan dinonaktifkan (tidak dipantau radar).</summary>
+        public bool? IsActive { get; set; }
     }
 
     /// <summary>

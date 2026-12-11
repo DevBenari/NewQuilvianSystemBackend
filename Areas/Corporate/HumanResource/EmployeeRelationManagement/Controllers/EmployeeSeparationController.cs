@@ -45,6 +45,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 var result = await _separationService.InitiateSeparationAsync(request, actorEmail, cancellationToken);
                 return StatusCode(201, ApiResponse<SeparationResponseDto>.Ok(result, "Proses terminasi dan checklist exit clearance 5 departemen berhasil diinisiasi."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M12: pegawai tidak ditemukan → 404.
+                return NotFound(ApiResponse<SeparationResponseDto>.Fail(404, ex.Message));
+            }
             catch (InvalidOperationException ex)
             {
                 return UnprocessableEntity(ApiResponse<SeparationResponseDto>.Fail(422, ex.Message));

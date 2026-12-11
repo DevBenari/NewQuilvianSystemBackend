@@ -584,4 +584,53 @@ public sealed class HeadcountRequestWorkflowTests : IDisposable
             Assert.Equal(0, activeSnapshots);
         }
     }
+
+    // PLAN-REPAIR-015 M2: kursi baru dulu ikut koleksi induk yang dilacak dengan Id terisi -> EF menganggapnya baris lama
+    // (UPDATE 0 baris -> 409 "baru saja diubah oleh pengguna lain"), dan kursi lama yang hanya ditandai IsDelete
+    // tetap memegang nomor kursi pada index unik (HeadcountRequestId, SeatNumber).
+    [Fact]
+    public async Task Simpan_draf_kursi_berulang_dengan_nomor_kursi_sama_berhasil_tanpa_konflik_palsu()
+    {
+        Guid headcountId;
+        await using (var ctx = Konteks())
+        await using (var sp = Layanan(ctx, _actors["Yudha"].User))
+        {
+            var created = await sp.GetRequiredService<HrdHeadcountRequestService>()
+                .CreateDraftAsync(PayloadHeadcount(HeadcountRequestType.AdditionalBeyondFormation, externalSeats: 2), Principal(_actors["Yudha"].User));
+            Assert.True(created.Success, created.Message);
+            headcountId = created.Data!.Id;
+        }
+
+        // Simpan pertama: 2 kursi -> 3 kursi (2 rekrut luar + 1 internal); simpan kedua: kembali 2 kursi rekrut luar.
+        foreach (var (luar, internalCount) in new[] { (2, 1), (2, 0) })
+        {
+            var payload = PayloadHeadcount(HeadcountRequestType.AdditionalBeyondFormation, luar, internalCount);
+            await using var ctx = Konteks();
+            await using var sp = Layanan(ctx, _actors["Yudha"].User);
+            var updated = await sp.GetRequiredService<HrdHeadcountRequestService>().UpdateDraftAsync(
+                headcountId,
+                new UpdateHeadcountRequest
+                {
+                    SalaryGradeId = payload.SalaryGradeId,
+                    RequestType = payload.RequestType,
+                    RequiredStartDate = payload.RequiredStartDate,
+                    Justification = "Penambahan tenaga perawatan ICU untuk ruang baru (revisi).",
+                    ExternalSeatCount = luar,
+                    InternalSeatCount = internalCount,
+                    Seats = payload.Seats
+                },
+                Principal(_actors["Yudha"].User));
+
+            Assert.True(updated.Success, updated.Message);
+            Assert.Equal(luar + internalCount, updated.Data!.Seats.Count);
+        }
+
+        await using var ctxCek = Konteks();
+        var kursi = await ctxCek.HrdHeadcountRequestSeats.AsNoTracking()
+            .Where(s => s.HeadcountRequestId == headcountId)
+            .ToListAsync();
+        Assert.Equal(2, kursi.Count);
+        Assert.All(kursi, s => Assert.False(s.IsDelete));
+        Assert.Equal(new[] { 1, 2 }, kursi.Select(s => s.SeatNumber).OrderBy(n => n).ToArray());
+    }
 }

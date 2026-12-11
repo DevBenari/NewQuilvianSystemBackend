@@ -21,6 +21,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         byte[] GenerateTemplate();
 
         /// <summary>
+        /// Menghasilkan berkas Excel (.xlsx) templat formasi awal yang dilengkapi sheet referensi unit dan jabatan serta validasi dropdown.
+        /// </summary>
+        Task<byte[]> GenerateTemplateAsync(
+            Guid? hospitalSiteId,
+            Guid currentUserId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Memvalidasi dan mempratinjau isi berkas Excel (.xlsx) formasi awal tanpa menyimpan ke database.
+        /// </summary>
+        Task<WorkforcePlanningResult<InitialFormationBatchImportPreviewResponse>> PreviewImportAsync(
+            IFormFile file,
+            Guid? hospitalSiteId,
+            Guid? batchId,
+            Guid currentUserId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Memvalidasi baris-baris formasi awal terhadap aturan VR-WFP-11 (kriteria 2).
         /// </summary>
         Task<List<InitialFormationBatchRowValidationResponse>> ValidateRowsAsync(

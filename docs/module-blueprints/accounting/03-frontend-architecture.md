@@ -1560,3 +1560,1162 @@ Peran tidak di-hardcode; admin mencentang di Akses Role.
 | Persetujuan bertingkat | `ACC-DEC-190` |
 | Menghitung status atau menolak isian bulan terkunci tanpa backend | Backend penegak |
 | Menyentuh `globals.css` atau tema | Konvensi |
+
+---
+
+## 19. Amendment 2 Desember 2026 — Target Pendapatan (ACC-FIN-008-05) — **approved** Rizki (`GATE-DESAIN-1202`)
+
+Dasar: `ACC-DEC-200`..`209` (approved Rizki 2 Desember 2026), turunan `210` (disahkan `GATE-DESAIN-1202`); kontrak `ACC-API-0.21`;
+backend `02-backend-architecture.md` bagian 29. Source acuan: `RizkiV2` `48ca312a4`.
+
+### 19.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Target, realisasi, selisih, capaian, dan sisa dihitung backend; layar tidak menghitung ulang dan tidak membulatkan ulang. Capaian `null` ditulis "—", bukan 0 %. Tidak ada warna ambang (`ACC-DEC-205`). Layar dijaga `GeneralLedger : Read` **dan** `Budget : Read`; penolakan sesungguhnya di backend |
+| Brief produk yang disetujui | `ACC-DEC-201` (kolom bulan, kumulatif, setahun, sisa), `203` (hierarki gabungan, akun nol tersembunyi), `204` (versi berlaku disebut; catatan bila belum ada), `207` (menu "Target Pendapatan" sesudah Anggaran, rute `/corporate/accounting/revenue-targets`), `208` (CSV, cetak) |
+| Konvensi proyek | Pola layar laporan yang ada (`income-statement-view.jsx`): `Hero` + `AccountingHeroLegalEntity`, `DataFilter`/`FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `SummaryGrid`, `FinancialStatementTable` (hierarki dan subtotal), realisasi yang dapat diklik ke Buku Besar (pola penelusuran Laba Rugi, `ACC-DEC-153`), cetak lewat kelas `printRoot` |
+| `DEV_DISCRETION` | Pengelompokan kolom di tabel lebar, isi dan urutan kartu ringkasan, ikon menu dari pustaka ikon yang sudah dipakai menu Akuntansi, bunyi keadaan kosong |
+
+### 19.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Anggaran | 1 | Accounting | `/corporate/accounting/budgets` | `FE-B1` | `Budget : Read` | Sudah ada |
+| **Target Pendapatan** | 1 | Accounting | `/corporate/accounting/revenue-targets` | `FE-T1` | `GeneralLedger : Read` + `Budget : Read` | **Baru**, tepat sesudah Anggaran, sebelum Rekonsiliasi Control Account (`ACC-DEC-207`) |
+
+Layar anak: tidak ada. Tautan keluar: angka realisasi ke `FE-L1` Buku Besar tersaring akun dan rentang
+(pola Laba Rugi); tombol **Buka Anggaran** pada catatan tanpa target ke `FE-B1`.
+
+### 19.3 Layar
+
+| ID | Layar | Rute | Status | Jalan masuk |
+|---|---|---|---|---|
+| `FE-T1` | Target Pendapatan | `/corporate/accounting/revenue-targets` | Baru | Menu |
+
+### 19.4 Skema `FE-T1` Target Pendapatan
+
+```text
++- Target Pendapatan ---------------------------------------------- FE-T1 -+
+| [Hero: judul, deskripsi, badan hukum]                                    |
++--------------------------------------------------------------------------+
+| Laporan Target Pendapatan                [Unduh CSV] [Cetak] [Muat Ulang]|
+| [Periode v]                                                              |
+| Target: Anggaran 2027 versi 2 · disetujui 15 Jan 2027                    |
++--------------------------------------------------------------------------+
+| ! Belum ada anggaran disetujui untuk 2020.          [Buka Anggaran]      |
+|   (hanya bila tidak ada versi Disetujui; kolom target tampil "—")        |
++--------------------------------------------------------------------------+
+| [Capaian Juli] [Capaian Jan–Jul] [Realisasi Jan–Jul] [Sisa target]       |
++--------------------------------------------------------------------------+
+|              |------- Juli 2027 --------|---- Januari–Juli 2027 ----|   |
+| Akun         | Target | Real. | Sel. | %| Target | Real. | Sel. | %  |Th|Sisa
+|--------------+--------+-------+------+--+--------+-------+------+----+--+----
+| 4000 Pendapatan (subtotal)  ...                                          |
+|   4001 Rawat Jalan | 100 jt | 92 jt | −8 jt | 92,00 | 700 jt | 690 jt |…|
+|   4009 Lain-lain   |      0 |  3 jt | 3 jt  | —     |      0 |  3 jt  |…|
+|--------------+--------+-------+------+--+--------+-------+------+----+--+----
+| Total Pendapatan   | ...                                                 |
++--------------------------------------------------------------------------+
+| Target dari versi anggaran Disetujui yang berlaku. Realisasi = jurnal    |
+| disahkan, sama dengan Laba Rugi. Tidak ada ambang capaian.               |
++--------------------------------------------------------------------------+
+| belum pilih periode / gagal: pola sama dengan FE-L3 Laba Rugi            |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Daftar periode badan hukum, terbaru di atas | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Baris versi target | "Target: Anggaran {t} versi {n} · disetujui {tanggal}" | `TargetVersionNo`, `TargetApprovedAt` di `GET /general-ledger/revenue-targets` | `GeneralLedger : Read` + `Budget : Read` | Tidak tampil bila target tidak tersedia |
+| Catatan tanpa target | `TargetUnavailableReason` + tombol **Buka Anggaran** | Respons yang sama | `Budget : Read` (sudah dipegang pemakai layar ini) | Tidak tampil bila target ada |
+| Kartu ringkasan | Dari `Total`: capaian bulan, capaian kumulatif, realisasi kumulatif, sisa target | Respons yang sama | — | Kartu target menulis "—" bila tidak tersedia |
+| Tabel | Hierarki akun Pendapatan, sebelas kolom angka bagian 29.5; subtotal induk; baris Total Pendapatan | `Rows`, `Total` | — | Belum pilih periode: "Pilih periode untuk menampilkan target pendapatan."; tidak ada baris: "Belum ada target maupun realisasi pendapatan pada periode ini." |
+| Tautan realisasi | Klik realisasi bulan/kumulatif akun daun → Buku Besar akun itu dengan rentang bulan atau Januari s.d. bulan | `AccountId` + tanggal periode | `GeneralLedger : Read` | — |
+| Keterangan kaki | Sumber target, realisasi, tanpa ambang | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET /general-ledger/revenue-targets/export` | Kedua hak | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan tidak tercetak; baris versi target dan tabel tercetak | — | — | — |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada (negatif dibaca "minus"); capaian
+ditulis dua desimal dengan koma dan tanda "%"; `null` → "—".
+
+### 19.5 Aksi per peran
+
+Pemakai layar butuh `GeneralLedger : Read` dan `Budget : Read`. Tanpa salah satunya, `AccessDeniedGate`
+menampilkan akses ditolak. Tidak ada aksi tulis.
+
+### 19.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getRevenueTargets` dan potongan state `revenueTargets` dengan pola `requestId` (seperti `getIncomeStatement`) |
+| Hook | `use-revenue-target.jsx` baru di `lib/hooks/corporate/accounting/general-ledger/`, meniru `use-income-statement.jsx` (periode, muat ulang, unduhan blob lewat `InstanceAxios`, cetak, buka Buku Besar) |
+| Tabel | `FinancialStatementTable` dipakai ulang untuk hierarki dan subtotal. Kolom capaian bukan rupiah, sehingga tabel butuh **perluasan aditif**: format per kolom (bawaan tetap rupiah). Keputusan `EXTEND` atau kolom sendiri diambil di gerbang komponen task FE, beserta opsinya |
+| Konstanta | `revenue-target-constants.jsx` baru: config layar, label kolom, bunyi keadaan kosong, keterangan kaki |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`) |
+| Aksesibilitas | Capaian ditulis sebagai teks; "—" diberi label baca "tidak ada target" |
+
+### 19.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/revenue-targets/page.jsx` + `revenue-targets-client.jsx` | Baru (pola `income-statement`) |
+| `src/components/view/corporate/accounting/general-ledger/revenue-target-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-revenue-target.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/revenue-target-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+1 thunk, +1 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui bila gerbang komponen memilih `EXTEND` (format per kolom, aditif) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Anggaran) |
+| `src/style/corporate/accounting/revenue-target-view.module.css` | Baru bila aturan cetak membutuhkannya; meniru `income-statement-view.module.css`, memakai token desain |
+
+### 19.8 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung atau membulatkan capaian di peramban | Bagian 19.1 |
+| Warna ambang, grafik tren, perkiraan akhir tahun | `ACC-DEC-205`; di luar scope `200` |
+| Pemilih versi anggaran | `ACC-DEC-204` |
+| Saringan unit biaya | `OQ-159-2` |
+| Kartu di Beranda Akuntansi | `ACC-DEC-209` |
+| Mengubah layar Laba Rugi atau Anggaran | Tidak dibutuhkan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 20. Amendment 2 Desember 2026 — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A) — **approved** Rizki (`GATE-DESAIN-1202B`)
+
+Dasar: `ACC-DEC-211`..`217`, `223` (approved Rizki 2 Desember 2026), turunan `224` (disahkan `GATE-DESAIN-1202B`); kontrak `ACC-API-0.22`;
+backend `02-backend-architecture.md` bagian 30. Source acuan: `RizkiV2` `f9d02ae54`.
+
+### 20.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Saldo, mutasi, kelompok, dan subtotal dihitung backend; layar tidak menghitung ulang. Jenis Pajak tidak ditebak dari nama atau kode akun (`ACC-DEC-212`); aturan isian (Aset/Liabilitas, menerima transaksi, induk bertanda) ditegakkan backend, layar hanya mencegah isian yang pasti ditolak. Rekap tidak pernah disebut SPT atau laporan pajak resmi (`ACC-DEC-160` butir 1). Rekap dijaga `GeneralLedger : Read`; penolakan sesungguhnya di backend |
+| Brief produk yang disetujui | `ACC-DEC-212` (isian Jenis Pajak di form Tambah/Perbarui Akun), `213` (sembilan pilihan), `214` (hanya Aset/Liabilitas penerima transaksi), `215` (per masa, kelompok jenis, empat kolom, tautan Buku Besar), `217` (menu "Rekap Akun Pajak" sesudah Target Pendapatan, rute `/corporate/accounting/tax-account-summary`, CSV, cetak) |
+| Konvensi proyek | Form master data lewat `chart-of-account-form-view.jsx` (`BaseEditorView`, `BaseSelectField`, pola isian klasifikasi hidden/disabled); rincian lewat `BaseDetailView`; aksi rincian master data hanya Kembali, Perbarui, Hapus (`AGENTS.md`). Layar laporan pola `income-statement-view.jsx`/`revenue-target-view.jsx`: `Hero` + `AccountingHeroLegalEntity`, `FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `buildGeneralLedgerHref` untuk penelusuran, cetak lewat `printRoot`. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Letak isian Jenis Pajak di dalam form, bunyi keterangan isian, bentuk baris judul kelompok dan subtotal, ikon menu dari pustaka ikon yang sudah dipakai menu Akuntansi, bunyi keadaan kosong |
+
+### 20.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Target Pendapatan | 1 | Accounting | `/corporate/accounting/revenue-targets` | `FE-T1` | `GeneralLedger : Read` + `Budget : Read` | Sudah ada |
+| **Rekap Akun Pajak** | 1 | Accounting | `/corporate/accounting/tax-account-summary` | `FE-P1` | `GeneralLedger : Read` | **Baru**, tepat sesudah Target Pendapatan, sebelum Rekonsiliasi Control Account (`ACC-DEC-217`) |
+| COA | 2 | Accounting → Master Data | `/corporate/accounting/chart-of-accounts` | `FE-C1` | `ChartOfAccount : Read` | Sudah ada; layar anaknya diperbarui |
+
+Layar anak yang diperbarui beserta jalan masuknya (tidak berubah): `FE-C2` Tambah Akun (tombol Tambah di
+`FE-C1`), `FE-C3` Perbarui Akun (tombol Perbarui di `FE-C4`), `FE-C4` Rincian Akun (klik dua kali baris `FE-C1`).
+Tautan keluar `FE-P1`: kode akun ke `FE-L1` Buku Besar tersaring akun dan rentang bulan; tombol **Buka Bagan
+Akun** pada catatan tanpa akun bertanda ke `FE-C1`.
+
+### 20.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| `FE-C2` | Tambah Akun | `/corporate/accounting/chart-of-accounts/create` | Diperbarui | + isian Jenis Pajak |
+| `FE-C3` | Perbarui Akun | `/corporate/accounting/chart-of-accounts/[slug]/update` | Diperbarui | + isian Jenis Pajak, terisi nilai tersimpan |
+| `FE-C4` | Rincian Akun | `/corporate/accounting/chart-of-accounts/[slug]` | Diperbarui | + baris Jenis Pajak. Aksi tetap |
+| `FE-P1` | Rekap Akun Pajak | `/corporate/accounting/tax-account-summary` | **Baru** | — |
+
+Daftar `FE-C1` **tidak** berubah (tanpa kolom dan saringan baru; bagian 30.15 backend).
+
+### 20.4 Isian Jenis Pajak di `FE-C2`/`FE-C3`
+
+```text
++- Tambah Akun / Perbarui Akun ----------------------------------- FE-C2/C3 -+
+| ... isian lama (induk, kode pratinjau, nama, jenis, saldo normal, ...)      |
+| [x] Akun menerima transaksi                                                 |
+| Klasifikasi laporan [v]   Sub-klasifikasi [v]        (lama, bagian 16)      |
+| Jenis Pajak [ Bukan akun pajak               v ]                            |
+|   PPh 21 · PPh 22 · PPh 23 · PPh 4(2) · PPh 26 · PPh 25/29 (Badan) ·        |
+|   PPN Masukan · PPN Keluaran · Pajak Lainnya                                |
+|   i Tandai akun utang pajak, pajak dibayar dimuka, atau PPN. Akun yang      |
+|     ditandai masuk Rekap Akun Pajak.                                        |
++-----------------------------------------------------------------------------+
+```
+
+| Keadaan form | Isian Jenis Pajak | Dasar |
+|---|---|---|
+| Jenis akun Ekuitas, Pendapatan, atau Beban (dipilih atau diwarisi induk) | Disembunyikan; nilai dikosongkan | `ACC-DEC-214` butir 1, `VAL-TAX-02` |
+| Aset/Liabilitas, "menerima transaksi" dimatikan | Nonaktif, nilai dikosongkan, keterangan "Jenis pajak hanya untuk akun yang menerima transaksi." | `VAL-TAX-03` |
+| Aset/Liabilitas, menerima transaksi | Aktif; pilihan kosong = "Bukan akun pajak" | `ACC-DEC-213` |
+
+Pengosongan otomatis di atas terlihat oleh pengguna sebelum menyimpan, sehingga bukan perubahan diam-diam.
+Penyimpanan selalu mengirim kelompok `tax` berisi nilai isian (kosong = `null`); backend hanya mencatat log bila
+nilainya berubah. Penolakan backend (`400`/`409`, termasuk `VAL-TAX-04` induk bertanda) ditampilkan di
+`fieldErrors.taxType` bila pesannya tentang jenis pajak, selain itu sebagai galat form seperti sekarang.
+
+**`FE-C4` Rincian Akun:** baris "Jenis Pajak" berisi nama jenis, atau "Bukan akun pajak". Untuk akun Ekuitas,
+Pendapatan, Beban: "Tidak berlaku".
+
+### 20.5 Skema `FE-P1` Rekap Akun Pajak
+
+```text
++- Rekap Akun Pajak ---------------------------------------------- FE-P1 -+
+| [Hero: judul, deskripsi, badan hukum]                                   |
++-------------------------------------------------------------------------+
+| Rekap Akun Pajak                         [Unduh CSV] [Cetak] [Muat Ulang]|
+| [Periode v]                                                             |
+| Juli 2027 · 1–31 Juli 2027                                              |
++-------------------------------------------------------------------------+
+| i Belum ada akun yang ditandai jenis pajak. ...      [Buka Bagan Akun]  |
+|   (hanya bila TaggedAccountCount = 0)                                   |
++-------------------------------------------------------------------------+
+| Akun                        | Saldo Awal |   Debit   |  Kredit   | Saldo Akhir |
+|-----------------------------+------------+-----------+-----------+-------------|
+| PPh 21 — Liabilitas                                                     |
+|   2-2001 Utang PPh 21       | 12.000.000 | 12.000.000| 13.000.000| 13.000.000  |
+|   Subtotal PPh 21 — Liab.   | 12.000.000 | 12.000.000| 13.000.000| 13.000.000  |
+| PPh 23 — Aset                                                           |
+|   1-1201 PPh 23 Dibayar Dimuka |  2.000.000 | 1.000.000 |         0 |  3.000.000 |
+|   Subtotal PPh 23 — Aset    |  ...                                      |
+| PPh 23 — Liabilitas  ...                                                |
++-------------------------------------------------------------------------+
+| Saldo menurut buku besar (jurnal disahkan). Bukan SPT dan bukan bukti   |
+| setor. Saldo Aset = debit − kredit; Liabilitas = kredit − debit.        |
++-------------------------------------------------------------------------+
+| belum pilih periode / gagal: pola sama dengan FE-L3 Laba Rugi           |
++-------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Daftar periode badan hukum, terbaru di atas | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Baris periode | Nama periode dan rentang tanggal | `PeriodName`, `PeriodStartDate`, `PeriodEndDate` di `GET /general-ledger/tax-account-summary` | `GeneralLedger : Read` | — |
+| Catatan tanpa akun bertanda | "Belum ada akun yang ditandai jenis pajak. Tandai akun utang pajak, pajak dibayar dimuka, dan PPN di Bagan Akun." + tombol **Buka Bagan Akun** | `TaggedAccountCount = 0` | `ChartOfAccount : Read` dijaga layar tujuan | Tidak tampil bila ada akun bertanda |
+| Tabel | Per kelompok: baris judul "{Jenis Pajak} — {Aset \| Liabilitas}", baris akun (kode, nama, penanda nonaktif), baris subtotal; empat kolom rupiah | `Groups[]` | — | Belum pilih periode: "Pilih periode untuk menampilkan rekap akun pajak."; ada akun bertanda tetapi `Groups` kosong: "Seluruh akun bertanda nonaktif dan tidak bersaldo pada periode ini." |
+| Tautan akun | Klik kode akun → Buku Besar akun itu, rentang tanggal periode | `AccountId` + `PeriodStartDate`/`PeriodEndDate`, lewat `buildGeneralLedgerHref` | `GeneralLedger : Read` | — |
+| Keterangan kaki | Sumber angka, bukan SPT, arti tanda saldo | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET /general-ledger/tax-account-summary/export` | `GeneralLedger : Read` | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan tidak tercetak; baris periode, tabel, dan keterangan kaki tercetak | — | — | — |
+
+Tidak ada kartu ringkasan: tidak ada total keseluruhan yang bermakna (`ACC-DEC-224` butir 2).
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada (negatif dibaca "minus" — saldo
+berlawanan normal, mis. utang pajak yang terlanjur lebih bayar, tampil negatif apa adanya).
+
+### 20.6 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| PIC Pajak / staf akuntansi pengelola bagan akun | `ChartOfAccount : Create`/`Update` | Mengisi, mengubah, mengosongkan Jenis Pajak |
+| Staf akuntansi, manajer keuangan | `GeneralLedger : Read` | Membuka rekap, unduh CSV, cetak, menelusuri ke Buku Besar |
+| Tanpa `GeneralLedger : Read` | — | `AccessDeniedGate` menampilkan akses ditolak |
+
+### 20.7 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getTaxAccountSummary` dan potongan state `taxAccountSummary` dengan pola `requestId` (seperti `getRevenueTargets`) |
+| Hook rekap | `use-tax-account-summary.jsx` baru di `lib/hooks/corporate/accounting/general-ledger/`, meniru `use-revenue-target.jsx` (periode, muat ulang, unduhan blob lewat `InstanceAxios`, cetak, buka Buku Besar) |
+| Tabel rekap | Calon pakai ulang `FinancialStatementTable` (baris datar section/line/total) dengan baris judul kelompok, akun, subtotal; keputusan `REUSE`/`EXTEND`/kolom sendiri diambil di gerbang komponen task FE beserta opsinya |
+| Konstanta rekap | `tax-account-summary-constants.jsx` baru: config layar, label kolom, bunyi keadaan kosong, keterangan kaki |
+| Konstanta Jenis Pajak | Pilihan sembilan jenis + label "Bukan akun pajak" di `chart-of-account-constants.jsx` (dipakai form, rincian, dan rekap) |
+| Form Bagan Akun | `use-chart-of-account-editor.jsx`: nilai awal dari `taxType`, aturan tampil/nonaktif bagian 20.4 diturunkan saat render; `chart-of-account-utils.jsx`: `buildPayload` + kelompok `tax` |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`) |
+| Aksesibilitas | Baris judul kelompok dan subtotal diberi label baca; penanda nonaktif berupa teks, bukan warna saja |
+
+### 20.8 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/tax-account-summary/page.jsx` + `tax-account-summary-client.jsx` | Baru (pola `revenue-targets`) |
+| `src/components/view/corporate/accounting/general-ledger/tax-account-summary-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-tax-account-summary.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/tax-account-summary-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+1 thunk, +1 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui hanya bila gerbang komponen memilih `EXTEND` (aditif) |
+| `src/lib/constants/corporate/accounting/chart-of-account/chart-of-account-constants.jsx` | Diperbarui (+pilihan Jenis Pajak, +isian form, +baris rincian) |
+| `src/lib/hooks/corporate/accounting/chart-of-account/use-chart-of-account-editor.jsx` | Diperbarui |
+| `src/lib/hooks/corporate/accounting/chart-of-account/use-chart-of-account-detail.jsx` | Diperbarui (+baris Jenis Pajak) |
+| `src/utils/corporate/accounting/chart-of-account/chart-of-account-utils.jsx` | Diperbarui (`buildPayload`, pembaca nilai) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Target Pendapatan; berkas ber-CRLF — pertahankan) |
+| `src/style/corporate/accounting/tax-account-summary-view.module.css` | Baru bila aturan cetak membutuhkannya; meniru `revenue-target-view.module.css`, memakai token desain |
+
+### 20.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung saldo, subtotal, atau tanda saldo di peramban | Bagian 20.1 |
+| Kolom atau saringan Jenis Pajak di daftar `FE-C1` | Bagian 20.3 |
+| Tombol tandai pajak di Rincian Akun | Aksi rincian master data hanya Kembali, Perbarui, Hapus |
+| Kolom kumulatif, pembanding, grafik | `ACC-DEC-215` |
+| Total keseluruhan atau kartu ringkasan | `ACC-DEC-224` butir 2 |
+| Detail transaksi pajak, DPP, setoran, bukti potong, rekonsiliasi | Cakupan B, kartu `008-07` ⛔ |
+| Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 21. Amendment 2 Desember 2026 — Kunci/Buka Grup COA per Periode (ACC-FIN-002) — **approved** Rizki (`GATE-DESAIN-1203`)
+
+Dasar: `ACC-DEC-225`..`234` (approved Rizki 2 Desember 2026), turunan `235` (disahkan `GATE-DESAIN-1203`); kontrak `ACC-API-0.23`;
+backend `02-backend-architecture.md` bagian 31. Source acuan: `RizkiV2` `de1874450`.
+
+### 21.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Kunci ditegakkan backend di setiap jalur jurnal; layar tidak memutuskan apa pun tentang jurnal. Status "terkunci oleh grup leluhur" dihitung backend (`lockedByAncestor`), tidak dihitung ulang di peramban. Hak Kunci/Buka ditolak `403` oleh backend; layar hanya menyembunyikan atau mematikan tombol lewat `usePermission`. Alasan Buka wajib (`ACC-DEC-233`) — layar tidak mengirim permintaan tanpa alasan, backend tetap menolak `400` |
+| Brief produk yang disetujui | `ACC-DEC-234`: tombol "Kunci Grup Akun" di menu Tindakan baris periode, rute `/corporate/accounting/periods/[slug]/account-group-locks`, isi halaman (pohon grup + status + siapa/kapan/catatan, Kunci/Buka, peringatan jurnal dalam proses, keterangan leluhur, riwayat), tanpa menu baru dan tanpa kunci multi-bulan. `ACC-DEC-229` butir 4 (peringatan sebelum mengunci), `231` butir 4 (keterangan leluhur), `233` (catatan opsional, alasan wajib) |
+| Konvensi proyek | Layar anak periode pola `period-closing-view.jsx` (rute `[slug]/closing/page.jsx`, token rute lewat `resolveRouteParams`/`decodeRouteParam`, `Hero` + `AccountingHeroLegalEntity`, riwayat berupa tabel, dialog beralasan seperti Tolak Penutupan); menu Tindakan baris periode di `accounting-period-view.jsx`; hak lewat `usePermission("AccountingPeriod", ...)` seperti `use-accounting-period.jsx`; slice pola `accounting-period-closing-slice.jsx`. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Bentuk pohon (indentasi baris tabel atau komponen pohon yang sudah ada), letak kolom, ikon butir Tindakan, bunyi keadaan kosong, cara menampilkan contoh nomor jurnal di dialog, penempatan riwayat (di bawah tabel atau bagian terpisah di halaman yang sama) |
+
+### 21.2 Peta butir menu
+
+Tidak ada butir menu baru (`ACC-DEC-234`).
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Periode Akuntansi | 1 | Accounting | `/corporate/accounting/periods` | Layar Periode Akuntansi (MVP layar 8) | `AccountingPeriod : Read` | Sudah ada; menu Tindakan barisnya bertambah satu butir |
+
+**Layar anak** `FE-K1` Kunci Grup Akun — jalan masuk: menu **Tindakan** pada baris periode di layar Periode
+Akuntansi → butir **Kunci Grup Akun**, tersedia untuk **semua** status periode (pada periode `Closed` halaman
+hanya-baca). Jalan kembali: tombol Kembali ke Periode Akuntansi, pola layar Penutupan.
+
+### 21.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| — | Periode Akuntansi | `/corporate/accounting/periods` | Diperbarui | + butir Tindakan "Kunci Grup Akun" (tautan) |
+| `FE-K1` | Kunci Grup Akun | `/corporate/accounting/periods/[slug]/account-group-locks` | **Baru** | — `[slug]` = Id periode, sama dengan `/closing` |
+
+Form jurnal, rincian jurnal, Bagan Akun, dan Kejadian Akuntansi **tidak** berubah: penolakan `422`/`409` dan alasan
+`Gagal` sudah ditampilkan apa adanya oleh layar-layar itu.
+
+### 21.4 Skema `FE-K1` Kunci Grup Akun
+
+```text
++- Kunci Grup Akun ----------------------------------------------- FE-K1 -+
+| [Hero: judul, deskripsi, badan hukum]                  [Kembali]        |
++-------------------------------------------------------------------------+
+| November 2026 · 1–30 November 2026 · [Terbuka]   2 grup terkunci        |
+| i Periode ini sudah ditutup permanen. Kunci grup tidak dapat diubah.    |
+|   (hanya bila canChangeLocks = false)                                   |
++-------------------------------------------------------------------------+
+| Grup                        | Status                 | Dikunci oleh / catatan          | Aksi   |
+|-----------------------------+------------------------+---------------------------------+--------|
+| 1-0000 Aset                 | Terkunci               | Manajer Akt., 11 Des 10.15      | [Buka] |
+|   1-1000 Kas dan Setara Kas | Terkunci               | Manajer Akt., 11 Des · "Rekon…" | [Buka] |
+|   1-3000 Piutang            | Terkunci oleh 1-0000   | —                               | [Kunci]|
+| 2-1000 Utang Usaha          | Terbuka                | —                               | [Kunci]|
+| 1-5000 UJI COA Grup [nonakt]| Terbuka                | —                               | [Kunci]|
++-------------------------------------------------------------------------+
+| Riwayat kunci grup                                                      |
+| 11 Des 10.20 | 1-1000 Kas dan Setara Kas | Dikunci | Manajer | Rekon…   |
+| 11 Des 10.15 | 1-0000 Aset               | Dikunci | Manajer | —        |
++-------------------------------------------------------------------------+
+
+Dialog Kunci                              Dialog Buka
++-------------------------------------+   +-------------------------------------+
+| Kunci 1-1000 Kas dan Setara Kas     |   | Buka kunci 1-1000 Kas dan Setara Kas|
+| untuk November 2026?                |   | untuk November 2026?                |
+| ! 1 jurnal dalam proses menyentuh   |   | Alasan* [______________________]    |
+|   grup ini dan akan tertahan saat   |   | i Akun turunannya masih terkunci    |
+|   diajukan atau disahkan:           |   |   oleh grup 1-0000 Aset.            |
+|   JU/2026/11/00007 (Disetujui)      |   |   (bila lockedByAncestor terisi)    |
+| Catatan [______________________]    |   |           [Batal] [Buka Kunci]      |
+|           [Batal] [Kunci]           |   +-------------------------------------+
++-------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Baris periode | Nama, rentang, status periode (`StatusBadge`), jumlah grup terkunci | `GET /periods/{id}/account-group-locks` | `AccountingPeriod : Read` (403 → `AccessDeniedGate`) | Periode tidak ada: "Periode akuntansi tidak ditemukan." + Kembali |
+| Catatan periode tutup permanen | "Periode ini sudah ditutup permanen. Kunci grup tidak dapat diubah." | `canChangeLocks = false` | — | Tidak tampil bila `true` |
+| Tabel grup | Seluruh grup, urut kode, indentasi menurut `accountLevel`; status "Terkunci", "Terkunci oleh {kode leluhur}", atau "Terbuka"; penanda nonaktif berupa teks; siapa, kapan, catatan | `groups[]` | — | Tanpa grup: "Badan hukum ini belum memiliki akun grup di Bagan Akun." Gagal: "Kunci grup gagal dimuat." + Muat Ulang |
+| Tombol Kunci | Pada grup yang `isLocked = false` | `POST /periods/{id}/account-group-locks` | `AccountingPeriod : Close` — tanpa hak: tombol tidak tampil (pola `closeBlockedReason`) | Disembunyikan bila `canChangeLocks = false` |
+| Tombol Buka | Pada grup yang `isLocked = true` | `POST /periods/{id}/account-group-locks/{accountId}/unlock` | `AccountingPeriod : Reopen` — tanpa hak: tidak tampil | Sama |
+| Dialog Kunci | Peringatan jurnal dalam proses + catatan opsional (≤ 500) | `GET …/{accountId}/pending-journals` saat dialog dibuka | `AccountingPeriod : Read` | `totalCount = 0`: "Tidak ada jurnal dalam proses yang menyentuh grup ini." Gagal memuat peringatan: dialog tetap dapat dikonfirmasi dengan catatan "Jurnal dalam proses tidak dapat diperiksa." |
+| Dialog Buka | Alasan wajib (≤ 500), tombol Buka Kunci mati selama kosong; keterangan leluhur bila ada | Baris grup | — | Penolakan backend tampil di dialog |
+| Riwayat | Waktu, grup, tindakan, pelaku, catatan/alasan; terbaru di atas | `GET …/account-group-locks/history` | `AccountingPeriod : Read` | "Belum ada riwayat kunci grup pada periode ini." Gagal: "Riwayat gagal dimuat." — tabel grup tetap tampil |
+
+**Sesudah Kunci/Buka berhasil:** toast berisi `message` backend (termasuk kalimat leluhur yang masih mengunci),
+lalu tabel grup dan riwayat dimuat ulang. **Penolakan** (`400`, `409`) tampil di dialog; dialog tetap terbuka.
+
+### 21.5 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Accounting Manager | `AccountingPeriod : Read`, `Close`, `Reopen` | Melihat, mengunci, membuka |
+| Staf akuntansi, auditor | `AccountingPeriod : Read` | Melihat status kunci dan riwayat; tanpa tombol |
+| Tanpa `AccountingPeriod : Read` | — | `AccessDeniedGate` |
+
+### 21.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | Slice baru `accounting-account-group-lock-slice.jsx` pola `accounting-period-closing-slice.jsx`: thunk `getAccountGroupLocks`, `getAccountGroupLockHistory`, `getAccountGroupLockPendingJournals`, `lockAccountGroup`, `unlockAccountGroup`; potongan state overview, riwayat, peringatan, dan aksi (loading/error terpisah); didaftarkan di `src/lib/state/store.jsx` |
+| Hook | `use-account-group-lock.jsx` baru di `lib/hooks/corporate/accounting/accounting-period/`: muat overview + riwayat, `usePermission("AccountingPeriod", "Close"/"Reopen")`, buka dialog (memuat peringatan), kirim kunci/buka, muat ulang |
+| Konstanta | `account-group-lock-constants.jsx` baru di `lib/constants/corporate/accounting/accounting-period/`: config layar, label kolom dan status, bunyi keadaan kosong, label tindakan riwayat |
+| Duplikat kirim | Tombol dialog mati selama aksi berjalan; backend tetap menolak kunci ganda `409` |
+| Basi | Membuka dialog Kunci selalu memuat ulang peringatan; respons peringatan untuk grup lain dibuang (`requestId`) |
+| Aksesibilitas | Status kunci berupa teks, bukan warna saja; dialog memakai komponen modal yang ada (fokus dan Esc) |
+
+### 21.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/periods/[slug]/account-group-locks/page.jsx` | Baru (pola `[slug]/closing/page.jsx`) |
+| `src/components/view/corporate/accounting/accounting-period/account-group-lock/account-group-lock-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/accounting-period/use-account-group-lock.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/accounting-period/account-group-lock-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-account-group-lock-slice.jsx` | Baru |
+| `src/lib/state/store.jsx` | Diperbarui (+1 impor, +1 reducer) |
+| `src/components/view/corporate/accounting/accounting-period/accounting-period-view.jsx` | Diperbarui (+1 butir menu Tindakan, semua status) |
+| `src/style/corporate/accounting/account-group-lock-view.module.css` | Baru bila perlu; memakai token desain, meniru `period-closing-view.module.css` |
+
+Pemilihan komponen (tabel pohon, modal beralasan, `StatusBadge`, `InformationAlert`) — `REUSE`/`EXTEND`/baru —
+diputuskan di gerbang komponen task FE beserta buktinya.
+
+### 21.8 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Butir menu baru, matriks setahun, kunci beberapa bulan sekaligus | `ACC-DEC-234` |
+| Lencana kunci di Bagan Akun; peringatan di form jurnal sebelum Ajukan | Di luar scope pass |
+| Menghitung status leluhur atau jurnal dalam proses di peramban | Bagian 21.1 |
+| Mengubah tampilan galat form jurnal, Bagan Akun, atau Kejadian Akuntansi | Pesan backend sudah ditampilkan apa adanya |
+| Kartu di Beranda Akuntansi | Tidak diputuskan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 22. Amendment 3 Desember 2026 — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003) — **approved** Rizki (`GATE-DESAIN-1203B`)
+
+Dasar: `ACC-DEC-236`..`254` (approved Rizki 3 Desember 2026), turunan `255`, `256` (disahkan `GATE-DESAIN-1203B`); kontrak `ACC-API-0.24`;
+backend `02-backend-architecture.md` bagian 32. Source acuan: `RizkiV2` `40272c45c`.
+
+### 22.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Kolam, porsi, pembulatan, status alokasi, keadaan periode, dan seluruh angka laporan dihitung backend; layar tidak menghitung ulang dan tidak menebak klasifikasi atau peta. Hak dijaga backend (`CostAllocation : Read/Update/Generate`, `GeneralLedger : Read`); layar hanya menyembunyikan atau mematikan tombol lewat `usePermission`. Jurnal `JA` disetujui dan disahkan di layar Jurnal yang ada, bukan di layar Alokasi Biaya |
+| Brief produk yang disetujui | `ACC-DEC-238` (dua peran), `239`–`240` (peta akun, peta menang), `242` (angka per tujuan + satuan), `243` (satu aturan per unit penunjang), `246` (simulasi tidak disimpan; satu `JA` Diajukan per periode), `247` (Alokasi Ulang beralasan), `250` (ringkasan per unit + rincian akun, lima kolom), `251` (baris dan peringatan unit belum diklasifikasi), `253` (dua menu, dua rute, pembaca laporan tanpa hak `CostAllocation`) |
+| Konvensi proyek | Layar laporan pola `income-statement-view.jsx`/`tax-account-summary-view.jsx`: `Hero` + `AccountingHeroLegalEntity`, `FilterSelect` periode, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `FinancialStatementTable`, cetak lewat `printRoot`. Master data pola Anggaran/Aturan Posting: daftar → `create` → `[slug]` → `[slug]/update`, editor `BaseEditorView`, rincian `BaseDetailView` dengan aksi Kembali, Perbarui, Hapus. Dialog konfirmasi `ConfirmModal` (dengan `showReason` dari FE-ACC-FIN-002-01). Token rute `[slug]` pola yang ada. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Pembagian wilayah FE-A1 (tab, bagian bertumpuk, atau kartu), bentuk isian klasifikasi dan peta per baris, letak tombol, ikon menu dari pustaka ikon menu Akuntansi, bunyi keadaan kosong, bentuk baris kelompok dan subtotal laporan |
+
+### 22.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Laba Rugi | 1 | Accounting | `/corporate/accounting/income-statement` | `FE-L3` | `GeneralLedger : Read` | Sudah ada |
+| **Laba Rugi per Unit** | 1 | Accounting | `/corporate/accounting/unit-income-statement` | `FE-U1` | `GeneralLedger : Read` | **Baru**, tepat sesudah Laba Rugi, sebelum Neraca (`ACC-DEC-253`) |
+| Rekap Akun Pajak | 1 | Accounting | `/corporate/accounting/tax-account-summary` | `FE-P1` | `GeneralLedger : Read` | Sudah ada |
+| **Alokasi Biaya** | 1 | Accounting | `/corporate/accounting/cost-allocation` | `FE-A1` | `CostAllocation : Read` | **Baru**, tepat sesudah Rekap Akun Pajak, sebelum Rekonsiliasi Control Account (`ACC-DEC-253`) |
+
+Layar anak beserta jalan masuknya:
+
+| Layar anak | Induk | Jalan masuk |
+|---|---|---|
+| `FE-A2` Tambah Aturan Alokasi | `FE-A1` | Tombol **Tambah Aturan** di wilayah Aturan Alokasi |
+| `FE-A3` Rincian Aturan Alokasi | `FE-A1` | Klik dua kali baris aturan |
+| `FE-A4` Perbarui Aturan Alokasi | `FE-A3` | Tombol **Perbarui** di rincian aturan |
+| `FE-A5` Rincian Alokasi | `FE-A1` | Klik dua kali baris riwayat alokasi; juga sesudah Buat Jurnal Alokasi berhasil |
+| `FE-U2` Rincian Laba Rugi Unit | `FE-U1` | Klik nama unit (atau "Belum teratribusi") di ringkasan |
+
+Tautan keluar: nomor `JA`/`JB` di `FE-A1`/`FE-A5` → rincian jurnal yang ada (`/corporate/accounting/journals/[slug]`);
+catatan "unit belum diklasifikasi" dan "pendapatan belum teratribusi" di `FE-U1` → `FE-A1` (dijaga
+`CostAllocation : Read`; tanpa hak, tautan tidak tampil); tombol **Buka Bagan Akun** di wilayah Akun Alokasi →
+`FE-C1`.
+
+### 22.3 Layar
+
+| ID | Layar | Rute | Status |
+|---|---|---|---|
+| `FE-A1` | Alokasi Biaya | `/corporate/accounting/cost-allocation` | **Baru** |
+| `FE-A2` | Tambah Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/create` | **Baru** |
+| `FE-A3` | Rincian Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/[slug]` | **Baru** |
+| `FE-A4` | Perbarui Aturan Alokasi | `/corporate/accounting/cost-allocation/rules/[slug]/update` | **Baru** |
+| `FE-A5` | Rincian Alokasi | `/corporate/accounting/cost-allocation/runs/[slug]` | **Baru** |
+| `FE-U1` | Laba Rugi per Unit | `/corporate/accounting/unit-income-statement` | **Baru** |
+| `FE-U2` | Rincian Laba Rugi Unit | `/corporate/accounting/unit-income-statement/[slug]` (token = periode + `rowKey`) | **Baru** |
+
+Layar yang **tidak** berubah: rincian dan daftar Jurnal (tombol mengikuti `availableActions` dari backend, termasuk
+`JA` Ditolak yang hanya bisa dihapus), Periode Akuntansi (daftar jenis jurnal yang diterima dibaca dari
+`acceptedJournalTypeCodes`), rincian penutupan (butir peringatan dirender generik dari `warnings`), Buku Besar (label
+asal ditampilkan sebagai teks untuk jenis yang tidak dikenalnya). Ketiganya diperiksa ulang saat task FE; perubahan
+hanya bila pemeriksaan menemukan rendering yang tidak generik.
+
+### 22.4 Skema `FE-A1` Alokasi Biaya
+
+```text
++- Alokasi Biaya ---------------------------------------------------------- FE-A1 -+
+| [Hero: judul, deskripsi, badan hukum]                                            |
++----------------------------------------------------------------------------------+
+| PROSES ALOKASI                                                                   |
+| [Periode v]   Keadaan: Belum dijalankan                    [Muat Ulang]          |
+| ! 1 unit belum diklasifikasi: HD-01 Hemodialisa — beban Rp 8.000.000             |
+| ! (bila tidak dapat dibuat) Akun alokasi badan hukum ini belum diatur. ...       |
+|                                                                                  |
+| Unit Penunjang   Satuan      Kolam          Tujuan    Angka   Porsi   Nominal   |
+| LDR-01 Laundry   kg cucian   20.000.000     RI-01     1.200   60,00%  12.000.000|
+|                                             IGD-01      500   25,00%   5.000.000|
+|                                             OK-01       300   15,00%   3.000.000|
+| IT-01 IT         perangkat   30.000.000     RI-01         7   46,67%  14.000.000|
+|                                             ...                                  |
+| GZ-01 Gizi       porsi                0     Dilewati — kolam Rp 0                |
+| Total dialokasikan                     50.000.000                                |
+|                         [Buat Jurnal Alokasi]   (atau)   [Alokasi Ulang]         |
++----------------------------------------------------------------------------------+
+| RIWAYAT ALOKASI                                     [Tahun buku v]               |
+| Periode       Jurnal              Status               Total        Pembalik     |
+| Nov 2026      JA/2026/11/00002    Diajukan             52.000.000   -            |
+| Nov 2026      JA/2026/11/00001    Digantikan           50.000.000   JB/2026/11/..|
++----------------------------------------------------------------------------------+
+| PENGATURAN                                                                       |
+|  Klasifikasi Unit   Pusat Laba 6 · Unit Penunjang 3 · Belum 1                    |
+|   Kode     Nama         Status   Klasifikasi [v]      Dipakai                    |
+|   LDR-01   Laundry      Aktif    [Unit Penunjang v]   Sumber aturan aktif        |
+|   HD-01    Hemodialisa  Aktif    [Belum diklasifikasi v]                         |
+|  Peta Akun Pendapatan                                                            |
+|   4-1000 Pendapatan Layanan      Pusat laba [— v]                                |
+|     4-1200 Pendapatan Radiologi  Pusat laba [RAD-01 Radiologi v]                 |
+|       4-1201 Pendapatan CT Scan  RAD-01 (dari 4-1200)          [Atur]            |
+|  Aturan Alokasi                                          [Tambah Aturan]         |
+|   Unit Penunjang   Satuan      Tujuan   Aktif    Keabsahan                       |
+|   LDR-01 Laundry   kg cucian   3        [on]     Sah                             |
+|  Akun Alokasi                                                                    |
+|   Alokasi Biaya Keluar [6-9200 v]   Beban Alokasi Masuk [6-9100 v]   [Simpan]    |
+|   (terkunci: "Akun alokasi sudah dipakai jurnal alokasi dan tidak dapat diganti.")|
++----------------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Periode badan hukum, terbaru di atas; bawaan periode berjalan | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Keadaan periode | `periodStateName`, nomor dan status jurnal alokasi hidup (tautan ke rincian jurnal) | `GET /cost-allocation/simulation` | `CostAllocation : Read` | — |
+| Peringatan | Unit belum diklasifikasi; unit usang (tersimpan vs terkini); `cannotGenerateReasons` | sama | — | Tidak tampil bila kosong |
+| Tabel simulasi | Per aturan aktif: sumber, satuan, kolam, tujuan, angka, porsi, nominal; aturan dilewati dan tidak sah berbaris sendiri beserta alasannya; total | `rules[]`, `totalAllocatedAmount` | — | Tanpa aturan aktif: "Belum ada aturan alokasi aktif. Tambahkan aturan di bagian Pengaturan." |
+| Buat Jurnal Alokasi | Tombol; aktif bila `canGenerate`. Konfirmasi: "Buat jurnal alokasi {periode}: {n} aturan, total Rp {x}. Jurnal akan menunggu persetujuan di layar Jurnal." Berhasil → `FE-A5` | `POST /cost-allocation/runs` | `CostAllocation : Generate` — tanpa hak tombol tidak tampil | Galat backend tampil apa adanya di dialog |
+| Alokasi Ulang | Tombol; tampil bila alokasi hidup berstatus Berlaku (`canReallocate`). Dialog alasan wajib (`ConfirmModal showReason`), tombol konfirmasi mati selama alasan kosong | `POST /cost-allocation/runs/{id}/reallocate` | `CostAllocation : Generate` | Galat backend tampil di dialog |
+| Riwayat | Periode, nomor `JA`, status alokasi, total, nomor dan status `JB`, pembuat, waktu; saring tahun buku | `GET /cost-allocation/runs` | `CostAllocation : Read` | "Belum ada jurnal alokasi." |
+| Klasifikasi Unit | Hitungan per peran; tabel unit dengan isian peran per baris; keterangan "Dipakai" (sumber aturan aktif, tujuan n aturan, n peta) menjelaskan mengapa pilihan bisa ditolak | `GET /cost-allocation/cost-centers`; simpan `PUT …/classification` per baris | Baca: `Read`; ubah: `Update` — tanpa hak isian hanya-baca | Tanpa unit: "Badan hukum ini belum memiliki unit biaya. Unit biaya dikelola di Master Data HR." Penolakan `409` tampil di baris itu |
+| Peta Akun Pendapatan | Pohon akun Pendapatan; kolom peta langsung (isian Pusat Laba) dan peta efektif ("dari {akun leluhur}") | `GET /cost-allocation/revenue-account-mappings`; simpan `PUT …/{accountId}` per baris | `Read` / `Update` | Tanpa akun Pendapatan: "Belum ada akun Pendapatan di Bagan Akun." Pilihan pusat laba kosong: "Klasifikasikan unit sebagai Pusat Laba lebih dahulu." |
+| Aturan Alokasi | Daftar aturan; saklar aktif (pola status master data); keabsahan; klik dua kali → `FE-A3`; tombol Tambah → `FE-A2` | `GET /cost-allocation/rules`; `PATCH /rules/{id}/status` | `Read`; saklar dan Tambah: `Update` | "Belum ada aturan alokasi." |
+| Akun Alokasi | Dua isian akun Beban penerima transaksi; Simpan; keterangan bahwa akun harus khusus dan baru; hanya-baca bila `isLocked`; tombol **Buka Bagan Akun** | `GET`/`PUT /cost-allocation/settings` | `Read` / `Update` | Belum diatur: "Akun alokasi belum diatur. Buat dua akun Beban baru di Bagan Akun, lalu pilih di sini." |
+
+### 22.5 Skema `FE-A2`/`FE-A4` Tambah/Perbarui Aturan dan `FE-A3` Rincian Aturan
+
+```text
++- Tambah Aturan Alokasi / Perbarui Aturan Alokasi --------------- FE-A2/A4 -+
+| Unit penunjang   [LDR-01 Laundry v]   (A4: hanya-baca)                      |
+| Satuan dasar     [kg cucian        ]                                         |
+| Keterangan       [Timbangan bagian Laundry per bulan       ]                 |
+| Aktif            [x]   (A2 saja; A4 lewat saklar di daftar)                  |
+| Tujuan                                                    [+ Tambah Tujuan]  |
+|   Pusat laba            Angka dasar     Porsi (pratinjau)                    |
+|   [RI-01 Rawat Inap v]  [ 1.200   ]     60,00%                  [Hapus]      |
+|   [IGD-01 IGD       v]  [   500   ]     25,00%                  [Hapus]      |
+|   [OK-01 Kamar Op.  v]  [   300   ]     15,00%                  [Hapus]      |
+|   Jumlah                  2.000        100,00%                               |
+|                                              [Batal]  [Simpan]               |
++-----------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Unit penunjang | Pilihan unit berklasifikasi Unit Penunjang aktif yang belum punya aturan | `GET /cost-allocation/cost-centers` (disaring di layar) + `GET /rules` | `CostAllocation : Update` | "Tidak ada Unit Penunjang tanpa aturan. Klasifikasikan unit di Alokasi Biaya lebih dahulu." |
+| Tujuan | Pilihan unit Pusat Laba aktif; angka dasar desimal ≤ 4 angka | sama | sama | "Tambahkan sekurang-kurangnya satu tujuan." |
+| Porsi (pratinjau) | Angka ÷ jumlah, hanya tampilan; nilai sah dihitung backend | Dihitung di layar dari isian | — | Jumlah 0: "Jumlah angka dasar harus lebih dari nol." |
+| Simpan | `POST /rules` (A2) atau `PUT /rules/{id}` (A4); berhasil → `FE-A3` | — | `Update` | Galat `400`/`409` tampil di isian terkait atau sebagai galat form |
+
+Pratinjau porsi adalah satu-satunya hitungan di layar; ia tidak dikirim dan tidak menggantikan porsi backend.
+
+**`FE-A3` Rincian Aturan:** sumber, satuan, keterangan, status aktif, keabsahan beserta alasannya, tabel tujuan
+(angka, porsi dari backend). Aksi master data: **Kembali**, **Perbarui** (→ `FE-A4`), **Hapus** (konfirmasi; "Aturan
+yang dihapus tidak mengubah jurnal alokasi yang sudah dibuat."). Hak `Update` untuk Perbarui dan Hapus.
+
+### 22.6 Skema `FE-A5` Rincian Alokasi
+
+```text
++- Rincian Alokasi --------------------------------------------- FE-A5 -+
+| November 2026 · JA/2026/11/00001 · Status: Berlaku       [Kembali]     |
+| Dibuat oleh Staf Akuntansi, 6 Des 2026 10.12 · Total Rp 50.000.000    |
+| Pembalik: -                                       [Alokasi Ulang]      |
++-----------------------------------------------------------------------+
+| Unit Penunjang  Satuan     Kolam       Tujuan   Angka  Porsi   Nominal |
+| LDR-01 Laundry  kg cucian  20.000.000  RI-01    1.200  60,00%  12.000.000|
+| ...                                                                   |
++-----------------------------------------------------------------------+
+| i Angka di atas adalah angka saat jurnal dibuat. Perubahan aturan     |
+|   sesudahnya tidak mengubah jurnal ini.                               |
++-----------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila gagal |
+|---|---|---|---|---|
+| Kepala | Periode, nomor `JA` (tautan ke rincian jurnal), status alokasi, pembuat, waktu, total, nomor dan status `JB` (tautan) | `GET /cost-allocation/runs/{id}` | `CostAllocation : Read` | `404`: "Alokasi tidak ditemukan." |
+| Tabel jejak | `lines[]` urut `lineOrder` | sama | — | — |
+| Alokasi Ulang | Sama dengan `FE-A1` | `POST /runs/{id}/reallocate` | `Generate` | Galat di dialog |
+
+Persetujuan, penolakan, pengesahan, dan penghapusan `JA` **tidak** ada di layar ini; tautan nomor jurnal membawa ke
+layar Jurnal yang ada.
+
+### 22.7 Skema `FE-U1` Laba Rugi per Unit dan `FE-U2` Rincian Unit
+
+```text
++- Laba Rugi per Unit -------------------------------------------- FE-U1 -+
+| [Hero: judul, deskripsi, badan hukum]                                    |
++--------------------------------------------------------------------------+
+| Laba Rugi per Unit                      [Unduh CSV] [Cetak] [Muat Ulang] |
+| [Periode v]   November 2026 · 1–30 November 2026                         |
+| i Pendapatan Rp 5.000.000 belum teratribusi ... [Buka Alokasi Biaya]     |
+| i Alokasi biaya periode ini belum disahkan — kolom Alokasi belum terisi. |
++--------------------------------------------------------------------------+
+| Unit             | Pendapatan | Beban Langsung | Sebelum | Alokasi | Sesudah |
+| PUSAT LABA                                                               |
+|  RI-01 Rawat Inap|300.000.000 |   180.000.000  |120.000.000|-26.000.000|94.000.000|
+|  ...                                                                     |
+|  Subtotal Pusat Laba                                                     |
+| UNIT PENUNJANG                                                           |
+|  LDR-01 Laundry  |          0 |    20.000.000  |-20.000.000|+20.000.000|     0|
+|  Subtotal Unit Penunjang                                                 |
+| BELUM DIKLASIFIKASI                                                      |
+|  HD-01 Hemodialisa |        0 |     8.000.000  | -8.000.000|         0|-8.000.000|
+| BELUM TERATRIBUSI  |  5.000.000 |          0  |  5.000.000|         0| 5.000.000|
+| TOTAL            | ...                                     |    0    | = Laba Rugi |
++--------------------------------------------------------------------------+
+| Pendapatan per unit memakai peta akun pendapatan; beban memakai unit di  |
+| baris jurnal. Kolom Alokasi berasal dari jurnal alokasi yang disahkan.   |
++--------------------------------------------------------------------------+
+
++- Rincian Laba Rugi Unit ---------------------------------------- FE-U2 -+
+| RI-01 Rawat Inap · Pusat Laba · November 2026     [Kembali] [Cetak]      |
+| Akun                              | Sebelum Alokasi | Sesudah Alokasi    |
+| PENDAPATAN                                                               |
+|   4-1100 Pendapatan Rawat Inap    |   300.000.000   |   300.000.000      |
+| BEBAN                                                                    |
+|   5-1001 Beban Gaji               |   150.000.000   |   150.000.000      |
+|   6-9100 Beban Alokasi Masuk      |             0   |    26.000.000      |
+| LABA                              |   120.000.000   |    94.000.000      |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Periode badan hukum | `GET /accounting-periods` (lama) | Layar | Sama dengan `FE-L3` |
+| Catatan | `notices[]`; tautan **Buka Alokasi Biaya** hanya bila pengguna punya `CostAllocation : Read` | `GET /general-ledger/unit-income-statement` | `GeneralLedger : Read` | Tidak tampil bila kosong |
+| Tabel ringkasan | Kelompok, baris unit, subtotal, total; lima kolom rupiah; nama unit dapat diklik → `FE-U2` | `groups[]`, `total` | — | Belum pilih periode: "Pilih periode untuk menampilkan laba rugi per unit."; tanpa baris: "Tidak ada pendapatan maupun beban pada periode ini." |
+| Keterangan kaki | Sumber angka dan arti tanda kolom Alokasi | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend | `GET …/unit-income-statement/export` | `GeneralLedger : Read` | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan bertaut tidak tercetak | — | — | — |
+| `FE-U2` kepala dan tabel | Unit, kelompok, periode; dua bagian Pendapatan/Beban dalam hierarki COA dengan subtotal grup; dua kolom; baris akun alokasi ditandai | `GET …/unit-income-statement/detail` | `GeneralLedger : Read` | `404`: "Unit tidak ditemukan pada badan hukum ini." |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada. Kolom Alokasi menampilkan tanda tambah untuk
+nilai positif (unit penunjang) supaya pembaca melihat arah pembebanan; nilai lain mengikuti format yang ada.
+
+### 22.8 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Staf akuntansi pengelola alokasi | `CostAllocation : Read` + `Update` | Mengklasifikasi unit, memetakan akun, menyusun aturan dan angka dasar, menetapkan akun alokasi, membaca simulasi dan riwayat |
+| Accounting Supervisor | `CostAllocation : Read` + `Generate` | Membuat jurnal alokasi dan Alokasi Ulang |
+| Accounting Manager | `Journal : Approve` + `Post` | Menyetujui dan mengesahkan `JA`/`JB` di layar Jurnal (bukan buatannya sendiri) |
+| Direksi, kepala unit | `GeneralLedger : Read` | Membaca, mengunduh, dan mencetak laporan per unit |
+| Tanpa `CostAllocation : Read` | — | `AccessDeniedGate` di `FE-A1`..`FE-A5`; menu Alokasi Biaya mengikuti aturan menu yang ada |
+
+### 22.9 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux alokasi | Slice baru `accounting-cost-allocation-slice.jsx` (+ daftar di `store.jsx`): thunk unit, peta, aturan (daftar/rincian/simpan/status/hapus), pengaturan, simulasi, buat, riwayat, rincian alokasi, alokasi ulang; pola `requestId` untuk simulasi dan riwayat seperti `accounting-account-group-lock-slice.jsx` |
+| Redux laporan | `accounting-general-ledger-slice.jsx` + thunk `getUnitIncomeStatement` dan `getUnitIncomeStatementDetail` dengan potongan state dan `requestId` (pola `getTaxAccountSummary`) |
+| Hook | `use-cost-allocation.jsx` (FE-A1: periode, simulasi, riwayat, pengaturan, aksi), `use-cost-allocation-rule-editor.jsx` (FE-A2/A4), `use-cost-allocation-rule-detail.jsx` (FE-A3), `use-cost-allocation-run-detail.jsx` (FE-A5), `use-unit-income-statement.jsx` (FE-U1: unduhan blob lewat `InstanceAxios`, cetak), `use-unit-income-statement-detail.jsx` (FE-U2) |
+| Konstanta | `cost-allocation-constants.jsx` (config layar, label klasifikasi dan status alokasi/periode, kolom, bunyi keadaan kosong dan konfirmasi), `unit-income-statement-constants.jsx` |
+| Sesudah tulis | Ubah klasifikasi → muat ulang daftar unit dan simulasi; ubah peta → muat ulang peta; simpan/hapus/status aturan → muat ulang daftar aturan dan simulasi; Buat Jurnal Alokasi dan Alokasi Ulang → muat ulang simulasi dan riwayat |
+| Basi | Mengganti periode atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`). Simulasi dapat basi bila jurnal disahkan di layar lain; tombol Muat Ulang tersedia dan Buat Jurnal Alokasi tetap diperiksa ulang backend |
+| Kirim ganda | Tombol Buat Jurnal Alokasi, Alokasi Ulang, Simpan dimatikan selama permintaan berjalan; backend tetap menolak alokasi kedua (`409`) |
+| Aksesibilitas | Baris kelompok, subtotal, dan total diberi label baca; status dan peringatan berupa teks, bukan warna saja; isian per baris berlabel nama unit/akun |
+
+### 22.10 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/cost-allocation/page.jsx` + `cost-allocation-client.jsx` | Baru |
+| `src/app/corporate/accounting/cost-allocation/rules/create/page.jsx`, `rules/[slug]/page.jsx`, `rules/[slug]/update/page.jsx` | Baru (pola `budgets`) |
+| `src/app/corporate/accounting/cost-allocation/runs/[slug]/page.jsx` | Baru |
+| `src/app/corporate/accounting/unit-income-statement/page.jsx` + `unit-income-statement-client.jsx`, `[slug]/page.jsx` | Baru |
+| `src/components/view/corporate/accounting/cost-allocation/` (view utama, form aturan, rincian aturan, rincian alokasi) | Baru |
+| `src/components/view/corporate/accounting/general-ledger/unit-income-statement-view.jsx`, `unit-income-statement-detail-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/cost-allocation/*.jsx`, `general-ledger/use-unit-income-statement*.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/cost-allocation/cost-allocation-constants.jsx`, `general-ledger/unit-income-statement-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-cost-allocation-slice.jsx` + `store.jsx` | Baru / Diperbarui |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+2 thunk, +2 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui hanya bila gerbang komponen memilih `EXTEND` (aditif) |
+| `src/lib/constants/corporate/accounting/general-ledger/general-ledger-constants.jsx` | Diperbarui opsional (+`COST_ALLOCATION: 6`) — label sudah tampil tanpa ini |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+2 butir; berkas ber-CRLF — pertahankan) |
+| `src/style/corporate/accounting/cost-allocation-view.module.css`, `unit-income-statement-view.module.css` | Baru bila dibutuhkan; memakai token desain |
+
+### 22.11 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung kolam, porsi sah, nominal, status alokasi, atau angka laporan di peramban | Bagian 22.1; pratinjau porsi di editor aturan hanya tampilan |
+| Setujui, tolak, sahkan, atau hapus `JA` dari layar Alokasi Biaya | Layar Jurnal yang ada (`ACC-DEC-249` butir 4) |
+| Mengubah layar Jurnal, Periode, rincian penutupan, Buku Besar | Bagian 22.3 — dibaca dari backend secara generik |
+| Mengelola unit biaya | Master Data HR (`ACC-DEC-236` butir a) |
+| Pembanding tahun lalu, kumulatif, grafik di laporan per unit | `ACC-DEC-255` butir 13 |
+| Matriks akun × unit; mode per unit di halaman Laba Rugi | `ACC-DEC-250`, `253` |
+| Impor CSV aturan atau angka dasar | Tidak diminta |
+| Kartu di Beranda Akuntansi | Tidak diputuskan (pola `ACC-DEC-209`) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+
+## 23. Amendment 7 Desember 2026 — Transaksi dan Rekonsiliasi Pajak (ACC-FIN-008-07 Cakupan B) — **approved** Rizki (`GATE-DESAIN-1207`)
+
+Dasar: `ACC-DEC-218`..`221`, `257`..`272` (approved Rizki 7 Desember 2026), turunan `273` (disahkan `GATE-DESAIN-1207`); kontrak
+`ACC-API-0.25`, `ACC-XMOD-0.8` bagian 14; backend `02-backend-architecture.md` bagian 33. Source acuan: `RizkiV2`
+`e98987fda`.
+
+### 23.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Nilai pembanding, status, keadaan tautan, dan status setor dihitung backend; layar tidak menghitung ulang. Nama orang dan NPWP/NIK sudah tersamar dari backend; layar tidak menyimpan data ke `localStorage`/`sessionStorage` selain token rute yang ada. Hak `GeneralLedger : ReadTaxTransaction` (`ACC-DEC-269`); "sumber tidak tersedia" tidak pernah tampil sebagai nol (`ACC-DEC-218` butir 5) |
+| Brief produk yang disetujui | `ACC-DEC-270` (sebelas baris pembanding, tiga tak direkonsiliasi), `271` (menu "Transaksi & Rekonsiliasi Pajak" sesudah Rekap Akun Pajak, rute `/corporate/accounting/tax-reconciliation`), `272` (dua CSV dari backend), `221` butir 3 (dua daftar telusur) |
+| Konvensi proyek | Layar laporan pola `tax-account-summary-view.jsx`/`unit-income-statement-view.jsx` (`Hero`, `DataFilter` + `FilterSelect`, `InformationAlert`, unduh blob lewat `InstanceAxios`, cetak `printRoot`), tabel berhalaman lewat `DataTable`, badge lewat `StatusBadge`, slice `accounting-general-ledger-slice.jsx` dengan pola `requestId` |
+| `DEV_DISCRETION` | Susunan wilayah di dalam layar (urutan kartu, bentuk tab atau bagian), kolom yang tampil bawaan vs tersembunyi di tabel transaksi, ikon menu dari pustaka yang sudah dipakai menu Akuntansi, bunyi keadaan kosong di luar yang ditetapkan di bawah |
+
+### 23.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Rekap Akun Pajak | 1 | Accounting | `/corporate/accounting/tax-account-summary` | `FE-P1` | `GeneralLedger : Read` | Sudah ada |
+| **Transaksi & Rekonsiliasi Pajak** | 1 | Accounting | `/corporate/accounting/tax-reconciliation` | `FE-P2` | `GeneralLedger : ReadTaxTransaction` | **Baru**, tepat sesudah Rekap Akun Pajak, sebelum Alokasi Biaya (`ACC-DEC-271`) |
+| Alokasi Biaya | 1 | Accounting | `/corporate/accounting/cost-allocation` | `FE-A1` | `CostAllocation : Read` | Sudah ada |
+
+Tidak ada layar anak. Tautan keluar: nomor jurnal → rincian jurnal yang ada (`/corporate/accounting/journals/[slug]`, token
+rute rahasia); catatan "Belum ada akun bertanda" → Bagan Akun (`/corporate/accounting/chart-of-accounts`); kotak masuk
+kejadian untuk keadaan tautan "Kejadian {nomor} belum dijurnal" → `/corporate/accounting/accounting-events` dengan saringan
+nomor kejadian bila rute itu menerimanya, bila tidak cukup tautan ke daftarnya.
+
+### 23.3 Layar
+
+| Layar | Isi | Endpoint |
+|---|---|---|
+| `FE-P2` Transaksi & Rekonsiliasi Pajak | Pemilih bulan; ketersediaan tiga sumber; tabel sebelas baris pembanding; setoran masa ini; daftar transaksi berhalaman bersaring; daftar baris jurnal tanpa sumber per jenis; unduh dua CSV; cetak | `GET /general-ledger/tax-reconciliation`, `/transactions`, `/journal-lines`, dua `/export`; `GET /accounting-periods` (pemilih) |
+
+### 23.4 Skema `FE-P2`
+
+```text
++- Transaksi & Rekonsiliasi Pajak ------------------------------------ FE-P2 -+
+| [Hero: judul, deskripsi, badan hukum]                                       |
++-----------------------------------------------------------------------------+
+| Transaksi & Rekonsiliasi Pajak   [Unduh Ringkasan] [Unduh Transaksi]        |
+|                                  [Cetak] [Muat Ulang]                       |
+| [Bulan v]  Agustus 2027 · 1–31 Agustus 2027                                 |
+| Sumber: Finance [Tersedia · 41 baris]  Payroll [Belum menyediakan antarmuka]|
+|         Billing [Belum menyediakan antarmuka]   Setoran: [Tersedia]         |
+| i Modul Payroll belum menyediakan antarmuka transaksi pajak.                |
++-----------------------------------------------------------------------------+
+| Jenis pajak · sisi            | Sumber | Buku besar | Selisih | Status      |
+| PPh 21 · kredit utang         | 2 jt   | 15 jt      | -13 jt  | Sumber belum|
+|                               |        |            |         | lengkap     |
+| PPh 23 · kredit utang         | 1 jt   | 1 jt       | 0       | Cocok       |
+| PPh 23 · debit dibayar muka   | 1,2 jt | 1,2 jt     | 0       | Cocok       |
+| ... (sebelas baris)           |        |            |         |             |
+| PPh 25/29                     | —      | —          | —       | Tidak direk.|
+|   [Lihat transaksi] [Tanpa jurnal (0)] [Jurnal tanpa sumber (1)]  per baris |
++-----------------------------------------------------------------------------+
+| Setoran masa ini: PPh 21 · 10 Sep 2027 · NTPN 0A1B… · Rp 15.000.000         |
++-----------------------------------------------------------------------------+
+| Transaksi   [Jenis v] [Modul v] [x] Hanya tanpa jurnal                      |
+| Modul | Tgl | Masa | Dokumen | Jenis | Arah | DPP | Tarif | Nilai | Status  |
+|       |     |      |         |       |      |     |       |       | setor   |
+|       | Pihak (tersamar) | NPWP •••4321 | Bukti potong | Jurnal / keadaan    |
+| [Halaman 1 2 3 >]                                                           |
++-----------------------------------------------------------------------------+
+| Jurnal tanpa sumber — PPh 21                                                |
+| Tgl | Nomor jurnal | Akun | Kredit | Keterangan | Asal                      |
++-----------------------------------------------------------------------------+
+| Keterangan kaki: sumber angka, arti sisi, arti "tidak direkonsiliasi"       |
++-----------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih bulan | Periode badan hukum | `GET /accounting-periods` (lama) | Layar | Sama dengan `FE-P1`; tanpa `AccountingPeriod : Read` pesan khusus hak periode (pola `FE-A1`) |
+| Ketersediaan sumber | Tiga modul + setoran: nama, keadaan, jumlah baris, jumlah baris tidak dihitung | `sources[]`, `depositSource` | `ReadTaxTransaction` | Keadaan selain Tersedia tampil sebagai teks keadaan, bukan warna saja |
+| Catatan | `notices[]`; catatan "Belum ada akun bertanda" bertaut ke Bagan Akun | ringkasan | — | Tidak tampil bila kosong |
+| Tabel pembanding | Sebelas baris: jenis · sisi, sumber diharapkan, nilai sumber, nilai buku besar, selisih, status (`StatusBadge` + teks), catatan status, dua hitungan telusur yang dapat diklik | `rows[]` | — | Belum pilih bulan: "Pilih bulan untuk merekonsiliasi transaksi pajak."; gagal: alert + Coba lagi |
+| Setoran masa ini | Setoran per jenis: tanggal, NTPN, nominal, batal/tidak, nomor jurnal | `deposits[]` | — | "Belum ada setoran tercatat untuk masa ini." / "Status setor tidak tersedia." bila Finance belum menyediakan |
+| Daftar transaksi | Berhalaman 25; saring jenis, modul, hanya tanpa jurnal; nilai pembalik bertanda minus; baris tidak dihitung bertanda dan beralasan; jurnal bertaut ke rincian jurnal | `GET …/transactions` | — | "Tidak ada transaksi pajak pada bulan ini dari modul yang tersedia." — bila semua modul tidak tersedia: "Belum ada modul sumber yang menyediakan transaksi pajak." |
+| Jurnal tanpa sumber | Per jenis terpilih: tanggal, nomor jurnal (bertaut), akun, nilai sisi pembanding, keterangan, asal | `GET …/journal-lines` | — | "Semua baris jurnal akun pajak jenis ini dirujuk transaksi sumber." |
+| Unduh | Dua tombol; berkas dari backend | dua `/export` | `ReadTaxTransaction` | "Berkas gagal diunduh."; `422` → pesan backend |
+| Cetak | `window.print()`; saringan, tombol, dan tautan tidak tercetak | — | — | — |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada; selisih negatif dalam kurung. Nilai `null`
+(tak direkonsiliasi) tampil "—", bukan nol.
+
+### 23.5 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Staf pajak / PIC Pajak | `GeneralLedger : ReadTaxTransaction` + `AccountingPeriod : Read` | Membaca, menyaring, menelusuri, mengunduh, mencetak |
+| Staf akuntansi umum, kepala unit | `GeneralLedger : Read` saja | Rekap Akun Pajak; **tidak** melihat menu ini (akses ditolak bila membuka rute langsung) |
+| Tanpa `GeneralLedger : ReadTaxTransaction` | — | `AccessDeniedGate` di `FE-P2`; menu mengikuti aturan menu yang ada |
+
+### 23.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getTaxReconciliation`, `getTaxReconciliationTransactions`, `getTaxReconciliationJournalLines`, masing-masing dengan potongan state dan `requestId` (pola `getUnitIncomeStatement`); galat menyimpan `statusCode` |
+| Hook | `use-tax-reconciliation.jsx`: bulan (awal dari `?periodCode=` bila sah), ringkasan, saringan dan halaman transaksi, jenis terpilih untuk daftar jurnal, dua unduhan blob, cetak, tautan jurnal lewat token rute |
+| Konstanta | `tax-reconciliation-constants.jsx`: config, salinan teks, label keadaan sumber, status, sisi, status setor, keadaan tautan |
+| Util | `tax-reconciliation-utils.js`: perataan baris pembanding dan transaksi, label |
+| Basi | Mengganti bulan atau badan hukum membuang ringkasan, daftar, dan halaman lama; respons terlambat dibuang (`requestId`). Data dapat berubah karena koreksi di modul sumber — tombol Muat Ulang tersedia |
+| Kirim ganda | Tidak ada aksi tulis. Tombol unduh dimatikan selama unduhan berjalan |
+| Aksesibilitas | Status pembanding, keadaan sumber, dan status setor berupa teks, bukan warna saja; baris judul dan nilai bertanda minus diberi label baca seperti `FinancialStatementTable` |
+| Privasi | Tidak ada nilai utuh yang diterima layar; layar tidak menambah data ke URL selain kode periode dan token rute |
+
+### 23.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/tax-reconciliation/page.jsx` + `tax-reconciliation-client.jsx` | Baru (dibungkus `Suspense` untuk `?periodCode=`) |
+| `src/components/view/corporate/accounting/general-ledger/tax-reconciliation-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-tax-reconciliation.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/tax-reconciliation-constants.jsx` | Baru |
+| `src/utils/corporate/accounting/general-ledger/tax-reconciliation-utils.js` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+3 thunk, +3 potongan state) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir; berkas ber-CRLF — pertahankan) |
+| `src/style/corporate/accounting/tax-reconciliation-view.module.css` | Baru bila dibutuhkan; memakai token desain |
+
+Gerbang komponen untuk tabel pembanding dan tabel transaksi (`DataTable` langsung vs `FinancialStatementTable`) diputuskan
+`build-module-frontend` dengan pilihan bernomor; skema di atas tidak mengunci komponennya.
+
+### 23.8 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung nilai pembanding, status, atau status setor di peramban | Bagian 23.1 |
+| Mengubah, menyetor, atau menandai transaksi pajak | Milik modul sumber (`ACC-DEC-220`) |
+| Membuat jurnal koreksi dari layar ini | `ACC-DEC-221` butir 4 — lewat layar jurnal yang ada |
+| Mengubah layar Rekap Akun Pajak | Cakupan A tetap; hak berbeda |
+| Menampilkan nilai utuh nama orang atau NPWP/NIK | Tidak pernah dikirim (`ACC-DEC-258`) |
+| Kartu di Beranda Akuntansi | Tidak diputuskan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 24. Amendment 7 Desember 2026 — Persetujuan Bertingkat Jurnal (ACC-FIN-004) — **approved** Rizki (`GATE-DESAIN-1207B`)
+
+Dasar: `ACC-DEC-274`..`294` (approved Rizki 7 Desember 2026), `295` (pertanyaan desain), turunan `296` (`draft`);
+kontrak `ACC-API-0.26`; backend `02-backend-architecture.md` bagian 34. Source acuan: `RizkiV2` `e98987fda`.
+
+### 24.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Jumlah tingkat, tingkat berjalan, larangan pembuat, dan satu orang satu tingkat **dihitung backend**; layar tidak menghitung ulang. Tombol Setujui/Tolak mengikuti `availableActions`; alamat dipilih dari `approvalProgress.currentLevel` (`ACC-API-0.26`). Nama calon penyetuju tidak ditampilkan (`ACC-DEC-292` butir 2). Penolakan `403`/`409` backend ditampilkan apa adanya |
+| Brief produk yang disetujui | `ACC-DEC-289` (saringan "Menunggu tindakan saya", keterangan "Tingkat k dari N", tanpa kotak masuk/notifikasi), `290` (menu "Aturan Persetujuan Jurnal" sesudah Jenis Jurnal, rute `/corporate/accounting/journal-approval-rules`, satu halaman ambang per jenis untuk badan hukum aktif), `292` (potret + jejak per tingkat per putaran di rincian jurnal), `291` (muat ulang saat `409`) |
+| Konvensi proyek | Master Accounting pola `journal-type-view.jsx` (daftar + rute `create` dan `[slug]/update`, `Hero` + `AccountingHeroLegalEntity`); hak tombol master lewat `usePermission("JournalApprovalRule", …)` seperti `accounting-configuration-view.jsx`; thunk aksi jurnal lewat `createJournalActionThunk` di `accounting-journal-slice.jsx`; saringan daftar lewat `DataFilter`/`FilterSelect` di `journal-view.jsx`; tab "Riwayat Persetujuan" di `journal-detail-view.jsx`. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Tata letak halaman ambang (tabel datar atau dikelompokkan per jenis), letak kartu ringkasan, form tambah/ubah sebagai halaman anak atau dialog, bentuk tampilan jenjang di rincian jurnal (daftar, linimasa, atau tab), bentuk saringan "Menunggu tindakan saya" (pilihan di saringan atau tombol cepat), ikon |
+
+### 24.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Jenis Jurnal | 2 | Accounting → Master Data | `/corporate/accounting/journal-types` | Jenis Jurnal | `JournalType : Read` | Sudah ada |
+| **Aturan Persetujuan Jurnal** | 2 | Accounting → Master Data | `/corporate/accounting/journal-approval-rules` | `FE-A1` | `JournalApprovalRule : Read` | **Baru** — tepat sesudah Jenis Jurnal, sebelum Periode Akuntansi (`ACC-DEC-290`) |
+| Jurnal | 1 | Accounting | `/corporate/accounting/journals` | Daftar Jurnal | `Journal : Read` | Sudah ada; saringan dan kolom bertambah |
+
+**Layar anak:** form tambah/ubah ambang (`FE-A1a`) — jalan masuk dari tombol Tambah dan Ubah di `FE-A1`; bila dibuat
+sebagai halaman, rutenya `/corporate/accounting/journal-approval-rules/create` dan `/[slug]/update` pola Jenis Jurnal
+(`DEV_DISCRETION`: halaman atau dialog). Rincian jurnal tetap layar anak Daftar Jurnal (`/journals/[slug]`).
+
+### 24.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| `FE-A1` | Aturan Persetujuan Jurnal | `/corporate/accounting/journal-approval-rules` | **Baru** | — |
+| `FE-A1a` | Tambah/Ubah Ambang | Halaman anak atau dialog `FE-A1` | **Baru** | — |
+| — | Daftar Jurnal | `/corporate/accounting/journals` | Diperbarui | + saringan "Menunggu tindakan saya"; + keterangan "Tingkat k dari N" pada baris Menunggu Persetujuan |
+| — | Rincian Jurnal | `/corporate/accounting/journals/[slug]` | Diperbarui | Bagian persetujuan: potret putaran berjalan, jejak per tingkat, putaran sebelumnya; tombol Setujui/Tolak memanggil alamat tingkat berjalan; `409` → pesan + Muat Ulang |
+
+### 24.4 Skema `FE-A1` Aturan Persetujuan Jurnal
+
+```text
++- Aturan Persetujuan Jurnal --------------------------------------- FE-A1 -+
+| [Hero: judul, deskripsi, badan hukum]                         [+ Tambah] |
++-------------------------------------------------------------------------+
+| [5 ambang] [4 aktif] [2 jenis ber-ambang] [4 jenis aktif tanpa ambang]   |
++-------------------------------------------------------------------------+
+| Cari jenis [________]  Jenis [Semua v]  Status [Semua v]                 |
++-------------------------------------------------------------------------+
+| Jenis        | Rentang total debit             | Tingkat | Status | Aksi |
+|--------------+---------------------------------+---------+--------+------|
+| JU Jurnal Umum | Rp 0 s.d. sebelum Rp 10.000.000      | 1 | Aktif  | [Ubah][Nonaktifkan][Hapus] |
+| JU Jurnal Umum | Rp 10.000.000 s.d. sebelum Rp 100 jt | 2 | Aktif  | ...  |
+| JU Jurnal Umum | Rp 100.000.000 ke atas                | 3 | Aktif  | ...  |
+| JP Penyesuaian | Rp 0 ke atas                          | 2 | Aktif  | ...  |
+| JP Penyesuaian | Rp 50.000.000 (nonaktif, diabaikan)   | 3 | Nonaktif | [Aktifkan] |
++-------------------------------------------------------------------------+
+| i Jenis jurnal tanpa ambang aktif cukup 1 tingkat persetujuan.          |
+| i Perubahan berlaku untuk pengajuan berikutnya; jurnal yang sedang      |
+|   menunggu tidak berubah.                                               |
++-------------------------------------------------------------------------+
+
+Form ambang (FE-A1a)
++-------------------------------------+
+| Jenis jurnal*   [JU Jurnal Umum v]  |  (terkunci saat ubah)
+| Nominal mulai*  [Rp 100.000.000  ]  |
+| Jumlah tingkat* ( )1 ( )2 (o)3      |
+| Keterangan      [________________]  |
+| [x] Aktif                           |
+|              [Batal] [Simpan]       |
++-------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Kartu ringkasan | Jumlah ambang, aktif, jenis ber-ambang, jenis aktif tanpa ambang | `GET …/summary?legalEntityId=` | `JournalApprovalRule : Read` (403 → `AccessDeniedGate`) | Gagal: kartu "—", tabel tetap dimuat |
+| Saringan | Cari, jenis, status; bawaan dari metadata | `GET …/filters/metadata`; pilihan jenis dari `GET master-data/journal-types/options` | Sama | Metadata gagal: saringan bawaan lokal (status Semua, urut jenis) |
+| Tabel ambang | Kode + nama jenis, rentang (`startAmount` → `nextStartAmount`), jumlah tingkat, status, keterangan | `GET …/?legalEntityId=&pageSize=100` | Sama | Kosong: "Belum ada ambang persetujuan. Seluruh jenis jurnal cukup 1 tingkat persetujuan." Gagal: "Aturan persetujuan gagal dimuat." + Muat Ulang |
+| Tombol Tambah | Membuka `FE-A1a` | `POST …/` | `JournalApprovalRule : Create` — tanpa hak: tidak tampil | — |
+| Tombol Ubah, Aktifkan/Nonaktifkan | Per baris | `PUT …/{id}`, `PATCH …/{id}/status` | `JournalApprovalRule : Update` — tanpa hak: tidak tampil | Penolakan `409` urutan/kembar tampil di dialog/form |
+| Tombol Hapus | Dialog konfirmasi "Hapus ambang JU mulai Rp 100.000.000 → 3 tingkat? Jurnal yang sedang menunggu tidak terpengaruh." | `DELETE …/{id}` | `JournalApprovalRule : Delete` — tanpa hak: tidak tampil | Gagal: pesan backend |
+| Form `FE-A1a` | Jenis (aktif saja saat tambah; terkunci saat ubah), nominal mulai (format rupiah), jumlah tingkat 1–3 dari `levelOptions`, keterangan ≤ 500, aktif | `GET …/{id}` saat ubah | — | Galat isian `400` di bawah isiannya; `409` di atas form |
+
+**Sesudah simpan/ubah/hapus berhasil:** toast `message` backend, tabel dan ringkasan dimuat ulang.
+
+### 24.5 Skema Daftar Jurnal dan Rincian Jurnal (bagian yang berubah)
+
+```text
+Daftar Jurnal
++-------------------------------------------------------------------------+
+| Cari [____] Jenis [v] Status [v] [ ] Menunggu tindakan saya  Tgl [..]   |
++-------------------------------------------------------------------------+
+| JU/2026/12/00031 | 08 Des | Jurnal Umum | Menunggu Persetujuan          |
+|                  |        |             | Tingkat 2 dari 3              |
++-------------------------------------------------------------------------+
+
+Rincian Jurnal — bagian Persetujuan
++-------------------------------------------------------------------------+
+| Putaran 1 · JU · total Rp 120.000.000 · ambang mulai Rp 100.000.000     |
+|   -> 3 tingkat · diajukan Staf A, 08 Des 09.10                          |
+| Tingkat 1  Disetujui   Supervisor B   08 Des 10.00                      |
+| Tingkat 2  Menunggu    (pemegang hak tingkat 2)                         |
+| Tingkat 3  Belum sampai                                                 |
+| [Riwayat putaran sebelumnya v]                                          |
++-------------------------------------------------------------------------+
+|                                   [Tolak] [Setujui Tingkat 2]           |
++-------------------------------------------------------------------------+
+! 409: "Jurnal sudah berpindah ke tingkat 3 dari 3. Muat ulang halaman."
+       [Muat Ulang]
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Saringan "Menunggu tindakan saya" | Kotak centang/pilihan; mengirim `awaitingMyAction=true` | `GET /journals` | `Journal : Read` | Kosong: "Tidak ada jurnal yang menunggu persetujuan Anda." |
+| Keterangan tingkat di baris | "Tingkat {currentApprovalLevel} dari {requiredApprovalLevels}" di bawah status, hanya status Menunggu Persetujuan | `JournalListResponse` | — | Isian kosong: tidak tampil |
+| Potret putaran | Jenis, total, ambang atau "tanpa ambang (1 tingkat)", jumlah tingkat, pengaju, waktu | `approvalProgress.rounds[0]` | `Journal : Read` | `hasSnapshot = false`: "Diajukan sebelum persetujuan bertingkat berlaku — 1 tingkat." |
+| Jejak per tingkat | Tingkat, keadaan (`stateName`), nama, waktu, alasan; tingkat menunggu: "(pemegang hak tingkat k)" | `rounds[0].levels` | — | — |
+| Putaran sebelumnya | Daftar terlipat, terbaru di atas, termasuk tingkat dan alasan penolakan | `rounds[1..]` | — | Tidak tampil bila hanya satu putaran |
+| Tombol Setujui/Tolak | Label menyebut tingkat bila N > 1 ("Setujui Tingkat 2"); alamat dari `currentLevel` | `availableActions`; `POST /{id}/approve[/level-k]`, `/reject[/level-k]` | Backend | `409`: pesan backend + tombol Muat Ulang; `403`: pesan backend |
+| Riwayat lama | Tab "Riwayat Persetujuan" tetap; baris memuat putaran dan tingkat bila ada | `approvals[]` | — | Tidak berubah |
+
+### 24.6 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Accounting Administrator | `JournalApprovalRule : Read/Create/Update/Delete` | Mengatur ambang; tidak menyetujui jurnal |
+| Auditor | `JournalApprovalRule : Read`, `Journal : Read` | Melihat ambang, potret, dan jejak |
+| Accounting Approver | `Journal : Approve` | Setujui/Tolak tingkat 1; jurnal Disetujui dapat ditolak sebelum disahkan |
+| Accounting Manager | `Journal : Approve`, `ApproveLevel2`, `Post` | Setujui/Tolak tingkat 1 **atau** 2 pada satu jurnal; mengesahkan |
+| Pimpinan keuangan | `Journal : ApproveLevel3`, `Journal : Read` | Setujui/Tolak tingkat 3 |
+| Staf akuntansi | `Journal : Create/Submit` | Mengajukan; melihat jenjang jurnalnya; tidak ada tombol Setujui pada jurnal buatannya |
+| Tanpa `JournalApprovalRule : Read` | — | `FE-A1` → `AccessDeniedGate` |
+
+### 24.7 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux — ambang | Slice baru `accounting-journal-approval-rule-slice.jsx` pola slice master Accounting: thunk `getJournalApprovalRuleMetadata`, `getJournalApprovalRuleSummary`, `getJournalApprovalRules`, `getJournalApprovalRule`, `createJournalApprovalRule`, `updateJournalApprovalRule`, `updateJournalApprovalRuleStatus`, `deleteJournalApprovalRule`; didaftarkan di `src/lib/state/store.jsx` |
+| Redux — jurnal | `accounting-journal-slice.jsx`: `approveJournal`/`rejectJournal` menerima `level`; alamat `approve` untuk 1, `approve/level-{k}` untuk 2–3 (sama untuk `reject`); konstanta alamat per tingkat di `journal-constants.jsx`, bukan dirakit bebas. Query daftar meneruskan `awaitingMyAction` |
+| Hook | `use-journal-approval-rule.jsx` dan `use-journal-approval-rule-editor.jsx` baru di `lib/hooks/corporate/accounting/journal-approval-rule/` (pola `use-journal-type.jsx`/`-editor.jsx`); `use-journal.jsx` + saringan; `use-journal-detail.jsx` meneruskan `approvalProgress.currentLevel` ke thunk dan menangani `409` |
+| Konstanta | `journal-approval-rule-constants.jsx` baru di `lib/constants/corporate/accounting/journal-approval-rule/`: config layar, kolom, label status, bunyi kosong/gagal, catatan berlaku-untuk-pengajuan-berikutnya |
+| Duplikat kirim | Tombol Setujui/Tolak dan Simpan mati selama permintaan berjalan; backend tetap menolak klik bersamaan `409` |
+| Basi | `409` pada Setujui/Tolak menampilkan pesan backend dan tombol Muat Ulang yang memuat ulang rincian; tidak ada pengulangan otomatis |
+| Aksesibilitas | Keadaan tingkat berupa teks, bukan warna saja; dialog memakai komponen modal yang ada |
+
+### 24.8 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/journal-approval-rules/page.jsx` (+ `create/page.jsx`, `[slug]/update/page.jsx` bila form berupa halaman) | Baru (pola `journal-types/`) |
+| `src/components/view/corporate/accounting/journal-approval-rule/journal-approval-rule-view.jsx` (+ `form/journal-approval-rule-form-view.jsx`) | Baru |
+| `src/lib/hooks/corporate/accounting/journal-approval-rule/*.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/journal-approval-rule/journal-approval-rule-constants.jsx` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-journal-approval-rule-slice.jsx` | Baru |
+| `src/lib/state/store.jsx` | Diperbarui (+1 impor, +1 reducer) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Jenis Jurnal) |
+| `src/lib/state/slice/corporate/accounting/accounting-journal-slice.jsx` | Diperbarui (alamat per tingkat, saringan) |
+| `src/lib/constants/corporate/accounting/journal/journal-constants.jsx` | Diperbarui (alamat tingkat, label keadaan) |
+| `src/lib/hooks/corporate/accounting/journal/use-journal.jsx`, `use-journal-detail.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/journal/journal-view.jsx` | Diperbarui (saringan, keterangan tingkat) |
+| `src/components/view/corporate/accounting/journal/detail/journal-detail-view.jsx` | Diperbarui (bagian persetujuan, tombol per tingkat, `409`) |
+
+Pemilihan komponen (tabel, kartu ringkasan, form, linimasa tingkat) — `REUSE`/`EXTEND`/baru — diputuskan di gerbang
+komponen task FE beserta buktinya.
+
+### 24.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Halaman kotak masuk, lencana jumlah di menu, notifikasi | `ACC-DEC-289` butir 4 |
+| Menghitung jumlah tingkat, tingkat berjalan, atau siapa boleh menyetujui di peramban | Bagian 24.1 |
+| Nama calon penyetuju | `ACC-DEC-292` butir 2 |
+| Riwayat perubahan ambang di layar | `ACC-DEC-294` butir 3 — dibaca dari log |
+| Persetujuan anggaran dan tutup periode | ACC-FIN-028 |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+## 25. Amendment 8 Desember 2026 — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028) — **approved** Rizki (`GATE-DESAIN-1208`)
+
+Dasar: `ACC-DEC-297`..`305` (approved Rizki 8 Desember 2026), turunan `306` (disahkan `GATE-DESAIN-1208`); kontrak `ACC-API-0.27`; backend
+`02-backend-architecture.md` bagian 35; pola bagian 24. Source acuan: `RizkiV2` `098647754`.
+
+### 25.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Jumlah tingkat, tingkat berjalan, larangan pengaju, dan satu orang satu tingkat **dihitung backend**. Tombol Setujui/Tolak anggaran dan penutupan mengikuti `availableActions`; alamat dipilih dari `approvalProgress.currentLevel`. Layar Penutupan Periode **berhenti** menebak hak (`usePermission`) dan pengaju (perbandingan `actionBy`) di peramban. Nama calon penyetuju tidak ditampilkan. Penolakan `403`/`409` backend tampil apa adanya |
+| Brief produk yang disetujui | `ACC-DEC-303` (dua isian di halaman Aturan Persetujuan yang ada, label menu "Aturan Persetujuan", rute tetap), `304` (keterangan "Tingkat k dari N" di daftar, jejak per tingkat per putaran di rincian anggaran dan riwayat penutupan, tanpa saringan baru, tombol tanpa hak tampil mati), `302` (putaran yang ditarik tampil sebagai riwayat) |
+| Konvensi proyek | Halaman `FE-A1` dan slice `accounting-journal-approval-rule-slice.jsx` yang ada; thunk aksi anggaran `createBudgetActionThunk` (`accounting-budget-slice.jsx`) dan thunk penutupan (`accounting-period-closing-slice.jsx`); peta alamat per tingkat pola `JOURNAL_APPROVAL_LEVEL_PATHS`; `409` → pesan + Muat Ulang pola `use-journal-detail.jsx`; komponen jejak `ApprovalRoundTrail` di `journal-detail-view.jsx` **dipindah ke `shared/` dan dipakai ulang**, bukan disalin. `globals.css` tidak disentuh |
+| `DEV_DISCRETION` | Bentuk bagian pengaturan di `FE-A1` (kartu atau tabel dua baris), ubah lewat dialog atau isian langsung, letak jejak di rincian anggaran (bagian sendiri atau di dalam bagian Riwayat), letak jejak di layar penutupan (tab Riwayat atau panel samping), bentuk keterangan tingkat di daftar, ikon |
+
+### 25.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| **Aturan Persetujuan** (sebelumnya "Aturan Persetujuan Jurnal") | 2 | Accounting → Master Data | `/corporate/accounting/journal-approval-rules` | `FE-A1` | `JournalApprovalRule : Read` | Diperbarui — label saja; letak dan rute tetap (`ACC-DEC-303` butir 2) |
+| Anggaran | 1 | Accounting | `/corporate/accounting/budgets` | Daftar Anggaran | `Budget : Read` | Sudah ada; keterangan tingkat bertambah |
+| Periode Akuntansi | 2 | Accounting → Master Data | `/corporate/accounting/periods` | Daftar Periode | `AccountingPeriod : Read` | Sudah ada; keterangan tingkat bertambah |
+
+**Layar anak:** dialog Ubah Jumlah Tingkat (`FE-A1b`) — jalan masuk dari tombol Ubah di bagian pengaturan `FE-A1`.
+Rincian Anggaran (`/budgets/[slug]`) tetap layar anak Daftar Anggaran; Penutupan Periode (`/periods/[slug]/closing`) tetap
+layar anak Daftar Periode. Tidak ada butir menu baru.
+
+### 25.3 Layar
+
+| ID | Layar | Rute | Status | Yang berubah |
+|---|---|---|---|---|
+| `FE-A1` | Aturan Persetujuan | `/corporate/accounting/journal-approval-rules` | Diperbarui | Judul "Aturan Persetujuan"; + bagian "Jenjang Anggaran dan Penutupan Periode" |
+| `FE-A1b` | Ubah Jumlah Tingkat | Dialog `FE-A1` | **Baru** | — |
+| — | Daftar Anggaran | `/corporate/accounting/budgets` | Diperbarui | + keterangan "Tingkat k dari N" pada baris Diajukan |
+| — | Rincian Anggaran | `/corporate/accounting/budgets/[slug]` | Diperbarui | + jejak persetujuan per putaran; tombol Setujui/Tolak memanggil alamat tingkat berjalan dan berlabel tingkat; `409` → pesan + Muat Ulang |
+| — | Daftar Periode | `/corporate/accounting/periods` | Diperbarui | + keterangan "Tingkat k dari N" pada baris Menunggu Persetujuan Penutupan |
+| — | Penutupan Periode | `/corporate/accounting/periods/[slug]/closing` | Diperbarui | Tombol Ajukan/Setujui/Tolak dari `availableActions`; label tingkat; jejak per putaran; riwayat menampilkan nama pelaku, putaran, tingkat; `409` → pesan + Muat Ulang |
+| — | Rincian Jurnal | `/corporate/accounting/journals/[slug]` | Diperbarui (teknis) | Memakai komponen jejak bersama; tampilan dan perilaku **tidak** berubah |
+
+### 25.4 Skema `FE-A1` — bagian baru
+
+```text
++- Aturan Persetujuan --------------------------------------------- FE-A1 -+
+| [Hero: judul, deskripsi, badan hukum]                         [+ Tambah] |
++-------------------------------------------------------------------------+
+| Jenjang Anggaran dan Penutupan Periode                                   |
+|  Anggaran            3 tingkat   diubah Admin X, 08 Des 14.10   [Ubah]   |
+|  Penutupan Periode   1 tingkat   belum diatur                   [Ubah]   |
+|  i Berlaku untuk pengajuan berikutnya; yang sedang menunggu tidak berubah|
++-------------------------------------------------------------------------+
+| (bagian ambang jurnal yang ada: ringkasan, saringan, tabel)              |
++-------------------------------------------------------------------------+
+
+Dialog FE-A1b
++---------------------------------------------+
+| Ubah jumlah tingkat — Anggaran              |
+| Jumlah tingkat*  ( )1 ( )2 (o)3             |
+| i Pengajuan yang sedang menunggu tidak      |
+|   berubah.                                  |
+|                       [Batal] [Simpan]      |
++---------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Bagian jenjang | Dua baris: nama proses, jumlah tingkat, "belum diatur" bila `isConfigured = false`, pengubah terakhir | `GET …/process-levels?legalEntityId=` | `JournalApprovalRule : Read` (403 → `AccessDeniedGate` halaman yang ada) | Gagal: "Pengaturan jenjang gagal dimuat." + Muat Ulang; bagian ambang tetap dimuat |
+| Tombol Ubah | Membuka `FE-A1b` | `PUT …/process-levels` | `JournalApprovalRule : Update` — tanpa hak: tidak tampil (pola tombol master yang ada) | — |
+| Dialog `FE-A1b` | Pilihan 1–3, catatan berlaku-untuk-pengajuan-berikutnya | — | — | `400`/`409` tampil di dialog; berhasil: toast `message` backend, bagian dimuat ulang |
+
+### 25.5 Skema Anggaran dan Penutupan Periode (bagian yang berubah)
+
+```text
+Daftar Anggaran / Daftar Periode
++-------------------------------------------------------------------------+
+| 2027 | v2 | Diajukan                   |  Jan 2027 | Menunggu Persetujuan |
+|      |    | Tingkat 2 dari 3           |           | Penutupan            |
+|      |    |                            |           | Tingkat 1 dari 2     |
++-------------------------------------------------------------------------+
+
+Rincian Anggaran — bagian Persetujuan  /  Penutupan Periode — tab Riwayat
++-------------------------------------------------------------------------+
+| Putaran 2 · 3 tingkat · diajukan Staf Anggaran E, 10 Des 09.00          |
+| Tingkat 1  Disetujui   Supervisor F        10 Des 10.00                 |
+| Tingkat 2  Menunggu    (pemegang hak tingkat 2)                         |
+| Tingkat 3  Belum sampai                                                 |
+| [Putaran sebelumnya v]  Putaran 1 · Ditarik 09 Des 15.00                |
++-------------------------------------------------------------------------+
+|                              [Tolak] [Setujui Tingkat 2]                |
++-------------------------------------------------------------------------+
+! 409: "Anggaran sudah berpindah ke tingkat 3 dari 3. Muat ulang halaman."
+       [Muat Ulang]
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Keterangan tingkat di daftar | "Tingkat {current} dari {required}" di bawah status, hanya pada Diajukan / Menunggu Persetujuan Penutupan | `BudgetListResponse`, `AccountingPeriodResponse` | — | Isian kosong: tidak tampil |
+| Jejak putaran | Komponen jejak bersama: jumlah tingkat, pengaju, waktu, tiap tingkat (`stateName`, nama, waktu, alasan/catatan); tingkat menunggu: "(pemegang hak tingkat k)" | `approvalProgress.rounds[0]` (rincian anggaran / daftar periksa penutupan) | `Budget : Read` / `AccountingPeriod : Read` | `hasSnapshot = false`: "Diajukan sebelum persetujuan bertingkat berlaku — 1 tingkat." Belum pernah diajukan: bagian tidak tampil |
+| Putaran sebelumnya | Terlipat, terbaru di atas; hasil Ditolak (tingkat, alasan) atau Ditarik (waktu) | `rounds[1..]` | — | Tidak tampil bila hanya satu putaran |
+| Tombol Setujui/Tolak (anggaran) | Label menyebut tingkat bila N > 1 ("Setujui Tingkat 2"); alamat dari `currentLevel`; tampil mati bila tak ada di `availableActions` | `POST /budgets/{id}/approve[/level-k]`, `/reject[/level-k]` | Backend | `409`: pesan backend + Muat Ulang; `403`: pesan backend |
+| Tombol Ajukan/Setujui/Tolak (penutupan) | Sama; "Setujui Penutupan Tingkat 2"; Ajukan mengikuti `submit` | `POST /periods/{id}/submit-closing`, `/approve-closing[/level-k]`, `/reject-closing[/level-k]` | Backend (`availableActions`) | Sama |
+| Riwayat penutupan (tabel lama) | Kolom pelaku menampilkan `actionByName` (bukan Id); keterangan "Putaran r · Tingkat t" bila ada | `GET /periods/{id}/closing-history` | — | Tidak berubah |
+
+### 25.6 Aksi per peran
+
+| Peran (contoh) | Hak | Yang dapat dilakukan |
+|---|---|---|
+| Accounting Administrator | `JournalApprovalRule : Read/Update` | Mengubah jumlah tingkat Anggaran dan Penutupan Periode; tidak menyetujui |
+| Staf anggaran | `Budget : Update` | Ajukan dan Tarik di tingkat mana pun; tidak ada tombol Setujui/Tolak pada anggaran yang ia ajukan |
+| Penyetuju anggaran tingkat 1/2/3 | `Budget : Approve` / `ApproveLevel2` / `ApproveLevel3` | Setujui/Tolak tingkatnya saja; satu tingkat per putaran |
+| Accounting Manager | `AccountingPeriod : Close` | Ajukan penutupan; tidak menyetujui penutupan yang ia ajukan |
+| Accounting Director / Direktur Keuangan / Direksi | `AccountingPeriod : Approve` / `ApproveLevel2` / `ApproveLevel3` | Setujui/Tolak penutupan di tingkatnya |
+| Auditor | `JournalApprovalRule : Read`, `Budget : Read`, `AccountingPeriod : Read` | Melihat pengaturan dan jejak |
+
+### 25.7 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux — pengaturan | `accounting-journal-approval-rule-slice.jsx` + thunk `getApprovalProcessLevels`, `updateApprovalProcessLevel` |
+| Redux — anggaran | `accounting-budget-slice.jsx`: `createBudgetActionThunk` mendapat opsi tingkat untuk `approve`/`reject` saja (pola `levelled` jurnal); peta alamat per tingkat di `budget-constants.jsx` |
+| Redux — penutupan | `accounting-period-closing-slice.jsx`: `approvePeriodClosing`/`rejectPeriodClosing` menerima `level`; peta alamat di `period-closing-constants.jsx` |
+| Konstanta bersama | Label keadaan tingkat dan hasil putaran (termasuk `4` Ditarik) dipindah ke satu berkas konstanta Accounting bersama dan dipakai jurnal, anggaran, penutupan; `journal-constants.jsx` mengimpornya, bukan menyalin |
+| Komponen bersama | `ApprovalRoundTrail` (+ ikon tingkat) dipindah dari `journal-detail-view.jsx` ke `components/view/corporate/accounting/shared/`; potret khusus jurnal (jenis, total, ambang) diberikan pemanggil, bukan di dalam komponen. Rincian Jurnal diuji regresi |
+| Hook | `use-journal-approval-rule.jsx` (+ bagian jenjang dan dialog); `use-budget-detail.jsx` (alamat tingkat, `409` → `staleMessage` + `reloadAfterConflict`); `use-period-closing.jsx` (`availableActions`, tingkat, `409`) |
+| Duplikat kirim | Tombol mati selama permintaan; backend tetap menolak klik bersamaan `409` |
+| Basi | `409` menampilkan pesan backend sekali dan tombol Muat Ulang; tanpa toast kembar, tanpa pengulangan otomatis |
+| Aksesibilitas | Keadaan tingkat berupa teks; lipatan putaran lama memakai `aria-expanded` |
+
+### 25.8 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (label) |
+| `src/lib/constants/corporate/accounting/journal-approval-rule/journal-approval-rule-constants.jsx` | Diperbarui (judul, alamat `process-levels`, bunyi) |
+| `src/lib/state/slice/corporate/accounting/accounting-journal-approval-rule-slice.jsx` | Diperbarui (+2 thunk) |
+| `src/lib/hooks/corporate/accounting/journal-approval-rule/use-journal-approval-rule.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/journal-approval-rule/journal-approval-rule-view.jsx` | Diperbarui (+bagian, +dialog) |
+| `src/lib/constants/corporate/accounting/budget/budget-constants.jsx`, `accounting-budget-slice.jsx`, `use-budget-detail.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/budget/budget-view.jsx`, `detail/budget-detail-view.jsx` | Diperbarui |
+| `src/lib/constants/corporate/accounting/accounting-period/period-closing-constants.jsx`, `accounting-period-closing-slice.jsx`, `use-period-closing.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/accounting-period/accounting-period-view.jsx`, `closing/period-closing-view.jsx` | Diperbarui |
+| `src/components/view/corporate/accounting/shared/approval-round-trail.jsx` (+ CSS module) | **Baru** — dipindah dari rincian jurnal |
+| Berkas konstanta bersama keadaan tingkat (`src/lib/constants/corporate/accounting/`) | **Baru** — dipindah dari `journal-constants.jsx` |
+| `src/components/view/corporate/accounting/journal/detail/journal-detail-view.jsx`, `journal-constants.jsx` | Diperbarui (impor komponen dan konstanta bersama) |
+
+Pemilihan komponen — `REUSE`/`EXTEND`/baru — diputuskan di gerbang komponen task FE beserta buktinya.
+
+### 25.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Saringan "Menunggu tindakan saya" di Anggaran dan Periode | `ACC-DEC-304` butir 3 |
+| Menghitung jumlah tingkat, tingkat berjalan, atau siapa boleh menyetujui di peramban | Bagian 25.1 |
+| Nama calon penyetuju | `ACC-DEC-304` butir 2 |
+| Riwayat perubahan pengaturan di layar | Pola `ACC-DEC-294` — dibaca dari log |
+| Tombol Tutup Permanen dan Buka Kembali | Tidak berubah (`ACC-DEC-297` butir b) |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

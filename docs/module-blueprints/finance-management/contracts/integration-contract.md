@@ -1697,3 +1697,32 @@ kontrak itu nanti, atau diubah lewat revisi bernomor:
 
 Tanpa isi per satuan dan kode satuan dasar, kiriman menjadi konflik `CONVERSION_UNRESOLVED`. Syarat ini dicatat pada
 `FIN-OQ-141` untuk Tim BLM.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Arah | Bentuk | Isi | Aturan |
+|---|---|---|---|
+| Medical Fee → Finance | Baca `MdfFinanceHandoff` + panggilan in-process `AcknowledgeAsync`/`FailAsync` | Penyerahan `Created` jalur `FINANCE_AP` | `MDF-INTEGRATION-1.2`; Finance tidak menulis tabel Medical Fee secara langsung |
+| Payroll → Finance | Panggilan in-process `PayrollTaxPolicyEngine` + baca `PrlTaxPolicy`, `PrlTax` | Formula PPh 21 bukan pegawai, tabel tarif, status NPWP | Finance tidak menyalin tarif; versi kebijakan disimpan per baris potongan |
+| Finance → Accounting | Outbox | `PENGAKUAN-HUTANG-DOKTER` (intake), `PEMBAYARAN-HUTANG-DOKTER` (bayar, termasuk porsi potongan pajak seperti pembayaran supplier); saldo `UTANG-JASA-MEDIS` dari mutasi | Kode sudah ada di katalog. Kejadian koreksi potongan menunggu `FIN-OQ-151`; barisnya ditulis, pengirimannya ditahan |
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+| Arah | Bentuk | Isi | Aturan |
+|---|---|---|---|
+| Finance → Accounting | `IAccTaxDepositSource` (in-process, dipanggil Accounting) | Setoran per masa pajak, aktif dan batal | Lampiran A 14.4; baca saja; 30 detik |
+| Finance → Accounting | `IAccTaxTransactionSource` (kelas Finance yang sama dengan `BE-FIN-156`) | Baris setoran PPh 25/29 dan Pajak Lainnya; status setor turunan pada baris Finance | Lampiran A 14.3, 14.7; `FIN-DES-158` |
+| Payroll, Billing → Finance | Finance memanggil implementasi `IAccTaxTransactionSource` milik modul lain (in-process) | Total pajak masa untuk ringkasan dan status turunan | Finance tidak membaca tabel `Prl*`/`Bil*`; tidak memanggil implementasinya sendiri; kegagalan modul lain → status kosong beralasan |
+| Platform → Finance | `NumberSeriesAllocator` | Nomor `SPJ` | Kunci `FIN_TAX_DEPOSIT` |
+| Finance → Accounting (outbox) | — | **Tidak ada** pada revisi ini | Kode `PEMBAYARAN-PAJAK-*` milik slice kejadian pajak (`FIN-OQ-156`) |
+
+Catatan untuk Accounting (tanpa perubahan kontrak): Finance kini menjadi **pemanggil** `IAccTaxTransactionSource` modul lain
+selain Accounting. Batas 30 detik per panggilan dan aturan "jangan melempar galat" (Lampiran A 14.5) tetap berlaku bagi
+pemanggil kedua ini.

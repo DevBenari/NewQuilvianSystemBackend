@@ -42,14 +42,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
 
         /// <summary>
         /// Mengunduh berkas template Excel (.xlsx) untuk isian formasi awal (kriteria 1).
+        /// Dilengkapi daftar referensi unit dan jabatan serta dropdown agar mudah diisi tanpa menyalin UUID.
         /// </summary>
         [HttpGet("template")]
         [AccessAction("DownloadTemplate", "Download Template Batch Formasi", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("WorkforceInitialFormationBatch", "Read")]
         [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
-        public IActionResult DownloadTemplate()
+        public async Task<IActionResult> DownloadTemplate(
+            [FromQuery] Guid? hospitalSiteId,
+            CancellationToken cancellationToken)
         {
-            var bytes = _service.GenerateTemplate();
+            var bytes = await _service.GenerateTemplateAsync(hospitalSiteId, GetCurrentUserId(), cancellationToken);
             return File(
                 bytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -239,6 +242,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             CancellationToken cancellationToken)
         {
             var result = await _service.RecoverAsync(id, request, GetCurrentUserId(), cancellationToken);
+            return ToActionResult(result);
+        }
+
+        /// <summary>
+        /// Memvalidasi dan mempratinjau isi berkas Excel (.xlsx) batch formasi awal tanpa menyimpan ke database.
+        /// </summary>
+        [HttpPost("import-preview")]
+        [Consumes("multipart/form-data")]
+        [AccessAction("ImportPreview", "Preview Import Batch Formasi Awal", AccessType = AccessTypes.Read, SortOrder = 12)]
+        [AccessPermission("WorkforceInitialFormationBatch", "Read")]
+        [ProducesResponseType(typeof(ApiResponse<InitialFormationBatchImportPreviewResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ImportPreview(
+            IFormFile file,
+            [FromForm] Guid? hospitalSiteId,
+            [FromForm] Guid? batchId,
+            CancellationToken cancellationToken)
+        {
+            var result = await _service.PreviewImportAsync(file, hospitalSiteId, batchId, GetCurrentUserId(), cancellationToken);
             return ToActionResult(result);
         }
 

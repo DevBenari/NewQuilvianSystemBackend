@@ -47,11 +47,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public string? DrugCode { get; set; }
         public string? DrugName { get; set; }
 
-        /// <summary>Jenis alat medis yang ditarifkan (<c>keperawatan</c> kontrak <c>0.6.0</c>).</summary>
-        public Guid? MedicalEquipmentId { get; set; }
-        public string? MedicalEquipmentCode { get; set; }
-        public string? MedicalEquipmentName { get; set; }
-
         /// <summary>Komponen biaya operasi (<c>episode-rawat-inap</c> kontrak <c>0.10.0</c>).</summary>
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public MstSurgeryComponentType SurgeryComponentType { get; set; }
@@ -71,6 +66,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public bool IsNeedDoctor { get; set; }
         public bool IsNeedApproval { get; set; }
         public decimal NormalPrice { get; set; }
+
+        /// <summary>Persentase keuntungan di atas Unit Cost yang tersimpan; <c>null</c> pada tarif lama.</summary>
+        public decimal? ProfitPercentage { get; set; }
+
+        /// <summary>
+        /// Penanda ringan untuk daftar (hanya tarif yang punya tindakan): status mapping Unit Cost saat ini
+        /// (<c>MAPPED_ACTIVE</c>, <c>NOT_MAPPED</c>, <c>MAPPED_INACTIVE</c>, <c>MAPPING_INVALID</c>). <c>null</c> bila bukan tarif tindakan.
+        /// </summary>
+        public string? UnitCostMappingStatus { get; set; }
+
+        /// <summary>Tarif Unit Cost aktif saat ini; <c>null</c> bila mapping tidak dapat dipakai atau bukan tarif tindakan.</summary>
+        public decimal? UnitCostAmount { get; set; }
+
+        /// <summary>Tarif minimum saat ini (Unit Cost + keuntungan, naik ke rupiah penuh); <c>null</c> bila tidak dapat dihitung.</summary>
+        public decimal? MinimumTariff { get; set; }
+
+        /// <summary>
+        /// <c>NOT_APPLICABLE</c> (bukan tarif tindakan), <c>LEGACY_FALLBACK</c> (mapping tidak dapat dipakai), <c>COMPLIANT</c>,
+        /// <c>BELOW_MINIMUM</c> atau <c>PERCENTAGE_MISSING</c> (keduanya "perlu evaluasi").
+        /// </summary>
+        public string? PricingReviewStatus { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
         public bool IsTaxable { get; set; }
@@ -88,6 +105,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public DateTime? UpdateDateTime { get; set; }
         public Guid? UpdateBy { get; set; }
         public string? UpdateByName { get; set; }
+
+        /// <summary>Perhitungan harga terhadap Unit Cost saat ini; <c>null</c> bila tarif tidak terhubung ke tindakan.</summary>
+        public TariffPricingResponse? Pricing { get; set; }
     }
 
     public class TariffOptionResponse
@@ -225,16 +245,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid? DrugId { get; set; }
 
         /// <summary>
-        /// Opsional. Jenis alat medis yang ditarifkan — <c>keperawatan</c> kontrak <c>0.6.0</c> API 8.2.
-        /// </summary>
-        /// <remarks>
-        /// Empat isian baru <c>BE-RWI-172</c> bertipe nullable supaya klien lama yang tidak mengirimnya
-        /// tetap diterima (<c>RWI-DEC-193</c>). Pada pembuatan, isian kosong berarti nilai bawaan;
-        /// pada perubahan, isian kosong berarti nilai lama dipertahankan.
-        /// </remarks>
-        public Guid? MedicalEquipmentId { get; set; }
-
-        /// <summary>
         /// Opsional. Komponen biaya operasi — <c>None</c>, <c>AnesthesiaService</c>, atau
         /// <c>OperatingRoomRent</c> (<c>episode-rawat-inap</c> kontrak <c>0.10.0</c> API 11.9).
         /// </summary>
@@ -266,6 +276,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
         [Range(typeof(decimal), "0", "999999999999")]
         public decimal NormalPrice { get; set; } = 0;
+
+        /// <summary>
+        /// Opsional. Persentase keuntungan (markup di atas Unit Cost, bukan margin). Wajib bila tindakan yang dipilih memiliki
+        /// Tarif UC aktif; boleh kosong untuk tarif tanpa mapping Unit Cost dan untuk tarif non-tindakan (harus kosong).
+        /// Pada perubahan, isian kosong berarti nilai tersimpan dipertahankan (klien lama aman). Batas atas bisnis belum
+        /// diputuskan; backend hanya menolak nilai negatif, lebih dari dua desimal, atau di luar kapasitas kolom.
+        /// </summary>
+        public decimal? ProfitPercentage { get; set; }
 
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
@@ -300,7 +318,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid TariffCategoryId { get; set; }
         public Guid? ProcedureId { get; set; }
         public Guid? DrugId { get; set; }
-        public Guid? MedicalEquipmentId { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public MstSurgeryComponentType SurgeryComponentType { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -311,6 +328,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public Guid? ClinicId { get; set; }
         public Guid? PatientClassId { get; set; }
         public decimal NormalPrice { get; set; }
+        public decimal? ProfitPercentage { get; set; }
         public bool IsActive { get; set; }
     }
 

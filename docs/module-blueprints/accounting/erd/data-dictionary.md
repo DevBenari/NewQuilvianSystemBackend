@@ -887,3 +887,550 @@ Draft/Ditolak (`ACC-DEC-199` butir 3).
 | `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsPostable`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
 | `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `FiscalYear`, `PeriodMonth`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
 | `MstCostCenter` | Sudah ada (HR) | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`, `IsDelete` | `HumanResource/MasterData/Organization/Models/MstCostCenter.cs` |
+
+---
+
+## 24. Amendment ACC-FIN-008-05 Target pendapatan — nol tabel dan kolom berubah *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202`)*
+
+Dasar: `ACC-DEC-200`..`210`; `02-backend-architecture.md` bagian 29. **Tidak ada tabel atau kolom yang ditambah
+maupun diubah, dan tidak ada migration.** Target lawan realisasi dihitung setiap permintaan dan tidak disimpan.
+
+### 24.1 Kolom yang dibaca
+
+| Tabel | Status | Kolom yang dipakai aturan target pendapatan | Model |
+|---|---|---|---|
+| `AccBudget` | Sudah ada | `Id`, `LegalEntityId`, `FiscalYear`, `VersionNo`, `BudgetStatus` (hanya `Approved`), `ApprovedAt`, `IsDelete` | `Budget/Models/AccBudget.cs` |
+| `AccBudgetLine` | Sudah ada | `BudgetId`, `AccountId`, `Amount01`..`Amount12`, `IsDelete` (`CostCenterId` tidak dipakai — dijumlah per akun) | `Budget/Models/AccBudgetLine.cs` |
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType` (hanya `Revenue`), `NormalBalance`, `IsActive`, `IsPostable`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `Status` (`Posted`), `AccountingDate`, `JournalTypeId`, `ReversalOfJournalId` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournalType` | Sudah ada | `Id`, kode `JT` | `MasterData/JournalType/Models/AccJournalType.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 24.2 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Target bulan, kumulatif, setahun per akun | Baris versi anggaran Disetujui, bertanda `NilaiBertanda` | Tidak — angka anggaran internal, tetapi **tidak** masuk log |
+| Realisasi bulan dan kumulatif per akun | Baris jurnal `Posted` tanpa `JT` dan pembaliknya | Tidak — tidak masuk log |
+| Selisih, capaian, sisa target | Rumus `02-backend-architecture.md` bagian 29.5 | Tidak — tidak masuk log |
+| Versi target berlaku | `AccBudget` Disetujui | Tidak — masuk teks log (nomor versi saja) |
+
+
+---
+
+## 25. Amendment ACC-FIN-008-06 Cakupan A — `AccChartOfAccount` `Diperbarui` (satu kolom) *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1202B`)*
+
+Dasar: `ACC-DEC-212`..`215`, `224`; `02-backend-architecture.md` bagian 30. Pemilik: Accounting —
+`MasterData/ChartOfAccount`. Model: `Areas/Corporate/AccountingManagement/MasterData/ChartOfAccount/Models/AccChartOfAccount.cs`.
+Migration: `AddChartOfAccountTaxType` (dibuat Rizki sendiri; izin diberikan 2 Desember 2026).
+Rekap akun pajak tidak disimpan.
+
+### 25.1 Kolom baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index | Relasi | Perilaku hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|---|:---:|---|
+| `TaxType` | `int?` (`integer NULL`) | Tidak | `NULL` — **tanpa** `HasDefaultValue` | Enum `AccountTaxType`: `1` PPh 21, `2` PPh 22, `3` PPh 23, `4` PPh 4(2), `5` PPh 26, `6` PPh 25/29 (Badan), `7` PPN Masukan, `8` PPN Keluaran, `9` Pajak Lainnya | Tidak | — | — | Tidak | Jenis pajak milik akun ini. `NULL` = bukan akun pajak. Hanya pada akun Aset/Liabilitas yang menerima transaksi (`VAL-TAX-02`, `03`). Tidak diwariskan. Tidak diisi otomatis saat migration maupun rilis (`ACC-DEC-212`) |
+
+Tidak ada index baru: kolom hanya dibaca bersama akun satu badan hukum (puluhan sampai ratusan baris), tidak
+dipakai sebagai saringan berhalaman.
+
+**Audit dan concurrency.** Perubahan memakai kolom warisan `UpdateBy`/`UpdateDateTime` dan log
+`ChartOfAccount.TaxType` (nilai lama → baru). Tidak ada kolom versi dan tidak ada kunci baru (bagian 30.6 arsitektur
+backend, "Balapan").
+
+### 25.2 Kolom lama yang aturannya berubah
+
+| Kolom | Aturan lama | Aturan baru |
+|---|---|---|
+| `ParentAccountId` | FK ke akun sebadan hukum, tanpa lingkaran, berjenis sama, tidak mematahkan sub-klasifikasi turunan | + induk tidak boleh bertanda Jenis Pajak (`VAL-TAX-04`) |
+| `IsPostable` | Induk tidak boleh menerima transaksi | + tidak boleh dimatikan selama Jenis Pajak terisi (`VAL-TAX-03`) |
+
+### 25.3 Kolom yang dibaca rekap
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Diperbarui | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `IsActive`, `TaxType`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `JournalStatus` (`Posted`), `AccountingDate`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 25.4 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Saldo awal, debit, kredit, saldo akhir per akun bertanda | Baris jurnal `Posted`; tanda menurut jenis akun (bagian 30.7) | Tidak — angka internal, tetapi **tidak** masuk log |
+| Subtotal per Jenis Pajak × jenis akun | Jumlah baris kelompok | Tidak — tidak masuk log |
+| Jumlah akun bertanda dan jumlah kelompok | `AccChartOfAccount.TaxType` | Tidak — masuk teks log |
+
+Contoh isi baris sesudah PIC Pajak menandai (data samaran untuk nama, struktur nyata):
+
+| `AccountCode` | `AccountType` | `IsPostable` | `TaxType` | Masuk rekap |
+|---|---:|:---:|---|---|
+| 2-2000 | 2 | Tidak | `NULL` | Tidak — grup |
+| 2-2001 | 2 | Ya | `1` | Kelompok PPh 21 — Liabilitas |
+| 1-1201 | 1 | Ya | `3` | Kelompok PPh 23 — Aset |
+| 5-2004 | 5 | Ya | `NULL` | Tidak — Beban tidak boleh ditandai |
+
+
+## 26. Amendment ACC-FIN-002 Kunci grup COA per periode — dua tabel `Baru` *(2 Desember 2026, **`approved`**, `GATE-DESAIN-1203`)*
+
+Dasar: `ACC-DEC-225`..`235`; `02-backend-architecture.md` bagian 31. Pemilik: Accounting — `AccountingPeriod`.
+Migration: `AddAccountGroupLock` (dibuat Rizki sendiri; izin diberikan 3 Desember 2026). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada keduanya dan tidak diulang. Tidak ada kolom
+sensitif: tidak ada data pasien atau pegawai, tidak ada nominal.
+
+### 26.1 `AccAccountGroupLock` — kunci yang sedang berlaku
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum periode dan akun (`VAL-LCK-04`) | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | Periode bukan `Closed` saat dikunci (`VAL-LCK-06`) | FK `AccAccountingPeriod`; unique `(AccountingPeriodId, AccountId)` bersaring `"IsDelete" = false` | `Restrict` | Tidak | Kolom pertama unique dipakai penjaga jurnal |
+| `AccountId` | `uuid` | Ya | — | Akun grup (`VAL-LCK-05`) | FK `AccChartOfAccount`; index `AccountId` | `Restrict` | Tidak | Index dipakai pemeriksaan pindah induk |
+| `LockedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `LockedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak | `NULL` | ≤ 500, dipangkas | — | — | Tidak | Catatan saat mengunci |
+
+**Membuka kunci** menandai baris `IsDelete = true` dengan `DeleteBy` = pembuka dan `DeleteDateTime` = waktu buka;
+baris tidak dihapus. Mengunci lagi membuat baris baru. **Contoh:** 1-1000 November dikunci 11 Desember (baris A),
+dibuka 12 Desember (A ditandai), dikunci lagi 12 Desember sore (baris B) → riwayat memuat tiga baris.
+
+### 26.2 `AccAccountGroupLockHistory` — riwayat kunci dan buka
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `AccountGroupLockId` | `uuid` | Ya | — | Kunci yang dipasang atau dibuka | FK `AccAccountGroupLock`; index | `Restrict` | Tidak | Satu kunci = satu baris "Dikunci" dan paling banyak satu "Dibuka" |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity` | `Restrict` | Tidak | Disalin dari kunci |
+| `AccountingPeriodId` | `uuid` | Ya | — | — | FK `AccAccountingPeriod`; index `(AccountingPeriodId, ActionAt)` | `Restrict` | Tidak | Untuk daftar riwayat per periode |
+| `AccountId` | `uuid` | Ya | — | — | FK `AccChartOfAccount` | `Restrict` | Tidak | — |
+| `Action` | `integer` | Ya | — | Enum `AccountGroupLockAction` (`1` Dikunci, `2` Dibuka) | — | — | Tidak | `HasConversion<int>()` |
+| `ActionBy` | `uuid` | Ya | — | Pengguna login | Index | — | Tidak | — |
+| `ActionAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | Bagian index di atas | — | Tidak | — |
+| `Note` | `varchar(500)` | Tidak saat Dikunci; **Ya** saat Dibuka | `NULL` | ≤ 500; wajib 1–500 saat Dibuka (`VAL-LCK-09`) | — | — | Tidak | Catatan atau alasan |
+
+Baris riwayat tidak pernah diubah maupun dihapus (`ACC-DEC-233` butir 6). Tidak ada endpoint yang menyuntingnya.
+
+### 26.3 Tabel yang dibaca
+
+| Tabel | Status | Kolom yang dipakai | Model |
+|---|---|---|---|
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType`, `AccountLevel`, `IsActive`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccAccountingPeriod` | Sudah ada | `Id`, `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate`, `PeriodStatus`, `IsDelete` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournal` | Sudah ada | `Id`, `JournalNumber`, `AccountingPeriodId`, `AccountingDate`, `JournalStatus`, `JournalTypeId`, `IsDelete` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `LineNumber`, `AccountId`, `IsDelete` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AspNetUsers` (Identity) | Sudah ada | `Id`, `DisplayName`, `UserName`, `Email`, `UserCode` — nama pelaku untuk tampilan saja, tidak disimpan | Platform |
+
+---
+
+## 27. Amendment ACC-FIN-003 Pusat biaya/pusat laba dan alokasi biaya — tujuh tabel `Baru` *(3 Desember 2026, **`approved`**, `GATE-DESAIN-1203B`)*
+
+Dasar: `ACC-DEC-236`..`256`; `02-backend-architecture.md` bagian 32. Pemilik: Accounting — `CostAllocation`.
+Migration: `AddCostAllocation` (dibuat Rizki sendiri; izin diberikan 3 Desember 2026). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada ketujuhnya dan tidak diulang. **Tidak ada kolom
+sensitif**: tidak ada data pasien atau pegawai. Nominal rupiah ada di dua tabel jejak; nominal itu data akuntansi
+internal, tidak masuk log (bagian 32.17).
+
+### 27.1 `AccCostCenterClassification` — klasifikasi unit biaya
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum unit (`VAL-ALC-02`) | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `CostCenterId` | `uuid` | Ya | — | Unit belum dihapus | FK `MstCostCenter`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Satu klasifikasi hidup per unit |
+| `Classification` | `integer` | Ya | — | Enum `CostCenterClassification`: `1` Pusat Laba, `2` Unit Penunjang (`VAL-ALC-03`, `04`) | — | — | Tidak | `HasConversion<int>()` |
+
+Mengosongkan klasifikasi = `IsDelete = true`; mengklasifikasi lagi membuat baris baru. Mengubah nilai = ubah baris
+yang sama (`UpdateBy`, `UpdateDateTime`). Riwayat perubahan dibaca dari log `CostAllocation.Classification`.
+**Contoh:** LDR-01 Laundry → `Classification = 2`.
+
+### 27.2 `AccRevenueAccountMapping` — peta akun pendapatan ke pusat laba
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Sama dengan badan hukum akun dan unit | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `AccountId` | `uuid` | Ya | — | Akun Pendapatan, grup atau penerima transaksi (`VAL-ALC-05`) | FK `AccChartOfAccount`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Peta diwarisi turunan; peta terdekat menang |
+| `CostCenterId` | `uuid` | Ya | — | Pusat Laba aktif (`VAL-ALC-06`) | FK `MstCostCenter`; index | `Restrict` | Tidak | — |
+
+**Contoh:** `AccountId` 4-1200 Pendapatan Radiologi, `CostCenterId` RAD-01.
+
+### 27.3 `AccCostAllocationRule` — aturan alokasi per unit penunjang
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; index | `Restrict` | Tidak | — |
+| `SourceCostCenterId` | `uuid` | Ya | — | Unit Penunjang aktif (`VAL-ALC-07`); tidak dapat diganti | FK `MstCostCenter`; unique bersaring `"IsDelete" = false` (`VAL-ALC-08`) | `Restrict` | Tidak | Satu aturan per unit penunjang |
+| `BasisUnitName` | `varchar(50)` | Ya | — | 1–50 sesudah dipangkas (`VAL-ALC-09`) | — | — | Tidak | "kg cucian", "m²", "orang", "persen" |
+| `Description` | `varchar(500)` | Tidak | `NULL` | ≤ 500 | — | — | Tidak | — |
+| `IsActive` | `boolean` | Ya | `true` | — | — | — | Tidak | Hanya aturan aktif ikut simulasi dan `JA` |
+
+### 27.4 `AccCostAllocationRuleTarget` — tujuan aturan dan angka dasarnya
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `RuleId` | `uuid` | Ya | — | — | FK `AccCostAllocationRule`; unique `(RuleId, TargetCostCenterId)` bersaring `"IsDelete" = false` | `Restrict` | Tidak | — |
+| `TargetCostCenterId` | `uuid` | Ya | — | Pusat Laba aktif (`VAL-ALC-10`) | FK `MstCostCenter`; index | `Restrict` | Tidak | — |
+| `BasisValue` | `numeric(18,4)` | Ya | — | ≥ 0; jumlah per aturan > 0 (`VAL-ALC-11`) | — | — | Tidak | Porsi = angka ÷ jumlah angka aturan |
+
+Menyimpan aturan mengganti seluruh tujuan: baris lama ditandai `IsDelete`, baris baru ditambah. **Contoh:** aturan
+LDR-01: RI-01 `1200.0000`, IGD-01 `500.0000`, OK-01 `300.0000`.
+
+### 27.5 `AccCostAllocationSetting` — dua akun alokasi per badan hukum
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; unique bersaring `"IsDelete" = false` | `Restrict` | Tidak | Satu pengaturan per badan hukum |
+| `AllocationOutAccountId` | `uuid` | Ya | — | Akun Beban penerima transaksi aktif, belum pernah dipakai, bukan control account (`VAL-ALC-13`, `14`) | FK `AccChartOfAccount`; index | `Restrict` | Tidak | "Alokasi Biaya Keluar"; dikredit di unit penunjang |
+| `AllocationInAccountId` | `uuid` | Ya | — | Sama; berbeda dari akun Keluar | FK `AccChartOfAccount`; index | `Restrict` | Tidak | "Beban Alokasi Masuk"; didebit di pusat laba |
+
+Kedua kolom tidak dapat diubah sesudah salah satu akun dipakai jurnal `JA` (`VAL-ALC-15`).
+
+### 27.6 `AccCostAllocationRun` — satu baris per jurnal alokasi
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | — | FK `MstLegalEntity`; index `(LegalEntityId, AccountingPeriodId)` | `Restrict` | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | Periode `Open`/`SoftClosed` saat dibuat | FK `AccAccountingPeriod` | `Restrict` | Tidak | — |
+| `JournalId` | `uuid` | Ya | — | Jurnal `JA` yang dibentuk | FK `AccJournal`; unique | `Restrict` | Tidak | Status alokasi diturunkan dari jurnal ini dan pembaliknya |
+| `RuleCount` | `integer` | Ya | — | ≥ 1 | — | — | Tidak | Aturan yang benar-benar dijurnal (tanpa yang dilewati) |
+| `TotalAmount` | `numeric(18,2)` | Ya | — | > 0 | — | — | Tidak | Jumlah kolam = total debit = total kredit `JA` |
+
+Tidak ada kolom status (bagian 32.11). Baris tidak pernah diubah maupun dihapus; `CreateBy`/`CreateDateTime` =
+pembuat dan waktu Buat Jurnal Alokasi.
+
+### 27.7 `AccCostAllocationRunLine` — jejak angka per aturan × tujuan
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `RunId` | `uuid` | Ya | — | — | FK `AccCostAllocationRun`; index | `Restrict` | Tidak | — |
+| `RuleId` | `uuid` | Ya | — | Aturan saat `JA` dibuat | FK `AccCostAllocationRule`; index | `Restrict` | Tidak | Aturan boleh dihapus kemudian (tandai hapus); jejak tetap |
+| `SourceCostCenterId` | `uuid` | Ya | — | — | FK `MstCostCenter` | `Restrict` | Tidak | — |
+| `BasisUnitName` | `varchar(50)` | Ya | — | Salinan satuan saat itu | — | — | Tidak | — |
+| `PoolAmount` | `numeric(18,2)` | Ya | — | > 0 | — | — | Tidak | Kolam sumber saat itu; dipakai peringatan "usang" |
+| `TotalBasisValue` | `numeric(22,4)` | Ya | — | > 0 | — | — | Tidak | Jumlah angka seluruh tujuan saat itu |
+| `TargetCostCenterId` | `uuid` | Ya | — | — | FK `MstCostCenter` | `Restrict` | Tidak | — |
+| `BasisValue` | `numeric(18,4)` | Ya | — | ≥ 0 | — | — | Tidak | Salinan angka saat itu |
+| `Proportion` | `numeric(18,10)` | Ya | — | 0–1 | — | — | Tidak | Angka ÷ jumlah angka, presisi penuh dibulatkan 10 desimal untuk disimpan |
+| `Amount` | `numeric(18,2)` | Ya | — | ≥ 0 | — | — | Tidak | Nominal debit tujuan sesudah pembulatan (`ACC-DEC-255` butir 6) |
+| `LineOrder` | `integer` | Ya | — | ≥ 1 | — | — | Tidak | Urutan sama dengan baris debit `JA` |
+
+`PoolAmount`, `BasisUnitName`, dan `TotalBasisValue` berulang untuk setiap tujuan aturan yang sama; satu tabel
+dipilih supaya jejak terbaca tanpa gabungan tambahan. **Contoh:** JA/2026/11/00001, aturan LDR-01 → tiga baris
+(RI-01 `1200`/`0.6`/`12.000.000,00`, IGD-01 `500`/`0.25`/`5.000.000,00`, OK-01 `300`/`0.15`/`3.000.000,00`), semuanya
+`PoolAmount = 20.000.000,00`, `TotalBasisValue = 2000`.
+
+### 27.8 Tabel dan baris data yang dibaca atau bertambah
+
+| Tabel | Status | Kolom yang dipakai | Catatan |
+|---|---|---|---|
+| `MstCostCenter` (HR) | Sudah ada | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive`, `IsDelete` | Dibaca saja. `HR/MasterData/Organization/Models/MstCostCenter.cs` |
+| `AccJournal`, `AccJournalLine` | Sudah ada | `JournalTypeId`, `JournalStatus`, `AccountingDate`, `ReversalOfJournalId`, `CorrectionType`; baris `AccountId`, `CostCenterId`, `DebitAmount`, `CreditAmount` | Kolam biaya, laporan, syarat 11 |
+| `AccJournalType` | Sudah ada | `JournalTypeCode` | **+1 baris** `JA` lewat seeder; tidak ada kolom berubah |
+| `AccChartOfAccount` | Sudah ada | `AccountType`, `ParentAccountId`, `IsPostable`, `IsActive`, `IsControlAccount` | Peta efektif, akun alokasi, laporan |
+| `AccAccountingPeriod` | Sudah ada | `PeriodCode`, `PeriodStatus`, `StartDate`, `EndDate` | — |
+| `AccPostingRuleLine`, `AccRecurringJournalTemplateLine` | Sudah ada | `AccountId` | Pemeriksaan "akun belum pernah dipakai" (`VAL-ALC-14`) |
+
+
+## 28. Amendment ACC-FIN-008-07 Cakupan B Transaksi dan Rekonsiliasi Pajak — nol tabel baru *(7 Desember 2026, **`approved`**, `GATE-DESAIN-1207`)*
+
+Dasar: `ACC-DEC-218`..`221`, `258`, `262`, `265`, `269`..`273`; `02-backend-architecture.md` bagian 33. **Tidak ada tabel
+baru, tidak ada kolom baru, tidak ada migration.** Data transaksi pajak dan setoran tetap milik modul sumber dan tidak
+disalin ke Accounting (`ACC-DEC-218` butir 2). Bentuk data yang dikirim modul sumber adalah kontrak, bukan tabel; ruasnya
+tercatat di `contracts/cross-module-contract.md` bagian 14.
+
+### 28.1 Kolom yang dibaca
+
+| Tabel | Status | Kolom yang dipakai | Untuk | Model |
+|---|---|---|---|---|
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `AccountCode`, `AccountName`, `AccountType`, `TaxType`, `IsDelete` | Akun bertanda per jenis dan sisi buku besar | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `JournalNumber`, `JournalStatus`, `AccountingDate`, `JournalTypeId`, `IsDelete` | Sisi buku besar, keadaan tautan | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `DebitAmount`, `CreditAmount`, `Description`, `IsDelete` | Sisi buku besar, daftar (b) | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingEvent` | Sudah ada | `SourceModule`, `SourceTransactionId`, `EventTypeCode`, `SourceVersion` (index unik kunci anti-ganda kedua), `EventNumber`, `EventStatus`, `JournalId`, `LegalEntityId`, `IsDelete` | Tautan baris pajak → jurnal | `AccountingEvent/Models/AccAccountingEvent.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `StartDate`, `EndDate`, `FiscalYear`, `PeriodMonth` | Rentang bulan | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` | Kepala layar, CSV, teks log | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 28.2 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Nilai sumber per jenis × sisi | Baris `Active` + `Replacement` yang lolos `VAL-TXR-09` | Tidak — tidak masuk log |
+| Nilai buku besar per jenis × sisi | Kredit akun Liabilitas / debit akun Aset bertanda, jurnal `Posted` | Tidak — tidak masuk log |
+| Status pembanding, keadaan tautan, status setor | Bagian 33.6–33.7 arsitektur backend | Tidak |
+| DPP, tarif, nilai pajak per baris | Modul sumber, apa adanya | **Ya** — DPP PPh 21 pegawai = penghasilan bruto per orang; hanya tampil bagi `ReadTaxTransaction`, tidak masuk log |
+| Nama pihak, NPWP/NIK | Modul sumber, sudah tersamar (`ACC-DEC-258`) | **Ya** — tidak pernah masuk log, tidak dipakai sebagai contoh berisi data asli |
+| Nomor bukti potong, NTPN | Modul sumber | **Ya** untuk nomor bukti potong (merujuk orang); keduanya tidak masuk log |
+
+**Mengapa tidak ada index baru.** Tautan memakai index unik yang sudah ada (`SourceModule`, `SourceTransactionId`,
+`EventTypeCode`, `SourceVersion`) di `AccAccountingEvent`; sisi buku besar memakai jalur `BarisDisahkan` yang sama dengan
+Rekap Akun Pajak.
+
+## 29. Amendment ACC-FIN-004 Persetujuan bertingkat jurnal — dua tabel `Baru`, dua tabel `Diperbarui` *(7 Desember 2026, **`approved`**, `GATE-DESAIN-1207B`)*
+
+Dasar: `ACC-DEC-276`..`296`; `02-backend-architecture.md` bagian 34. Pemilik: Accounting — seluruhnya di folder `JournalManagement`
+(ambang, putaran, kolom jurnal, kolom riwayat); ambang dikelola lewat rute Master Data. Migration: `AddJournalApprovalLevels` (dibuat
+Rizki sendiri). Kolom warisan `IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`,
+`DeleteDateTime`, `DeleteBy`, `CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada tabel baru dan tidak
+diulang. Tidak ada kolom sensitif: tidak ada data pasien atau pegawai.
+
+### 29.1 `AccJournalApprovalRule` — ambang persetujuan (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Badan hukum aktif (`VAL-APR-02`); tidak dapat diubah | FK `MstLegalEntity`; kolom pertama unique | `Restrict` | Tidak | — |
+| `JournalTypeId` | `uuid` | Ya | — | Jenis aktif saat ditambah (`VAL-APR-03`); tidak dapat diubah | FK `AccJournalType`; index `JournalTypeId` | `Restrict` | Tidak | — |
+| `StartAmount` | `numeric(18,2)` | Ya | — | ≥ 0, 2 desimal (`VAL-APR-04`) | Unique `(LegalEntityId, JournalTypeId, StartAmount)` bersaring `"IsDelete" = false` | — | Tidak | Nominal mulai, termasuk batas bawah (`ACC-DEC-281`) |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 (`VAL-APR-05`); tidak turun terhadap ambang aktif lebih rendah (`VAL-APR-08`) | — | — | Tidak | — |
+| `Description` | `varchar(500)` | Tidak | `NULL` | ≤ 500, dipangkas | — | — | Tidak | Mis. dasar kebijakan tertulis |
+| `IsActive` | `boolean` | Ya | `true` | — | — | — | Tidak | Nonaktif = diabaikan saat menilai pengajuan |
+
+**Contoh isi (RS Quilvian):** `(JU, 0, 1)`, `(JU, 10.000.000, 2)`, `(JU, 100.000.000, 3)`, `(JP, 0, 2)`,
+`(JP, 50.000.000, 3)`. Hapus = tanda `IsDelete`; baris tidak dihapus dan tidak dirujuk potret.
+
+### 29.2 `AccJournalApprovalRound` — putaran pengajuan dan potret aturannya (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `JournalId` | `uuid` | Ya | — | — | FK `AccJournal`; unique `(JournalId, RoundNumber)` | `Restrict` | Tidak | — |
+| `RoundNumber` | `integer` | Ya | — | ≥ 1; = `AccJournal.ApprovalRound` sesudah naik | Bagian unique | — | Tidak | — |
+| `JournalTypeId` | `uuid` | Ya | — | Jenis jurnal **saat diajukan** | FK `AccJournalType`; index | `Restrict` | Tidak | Jenis dapat berganti antar putaran (sunting sesudah ditolak) |
+| `BasisAmount` | `numeric(18,2)` | Ya | — | = `AccJournal.TotalDebit` saat diajukan | — | — | Tidak (tidak ditulis ke log) | Dasar penilaian (`ACC-DEC-280`) |
+| `RuleStartAmount` | `numeric(18,2)` | Tidak | `NULL` | — | — | — | Tidak | Salinan nominal mulai ambang yang dipakai; `NULL` = tanpa ambang yang cocok |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 | — | — | Tidak | N putaran ini, dibekukan (`ACC-DEC-287`) |
+| `SubmittedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `SubmittedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+
+Baris **tidak pernah** diubah maupun dihapus. Hasil putaran (berjalan/disetujui/ditolak) tidak disimpan — dihitung dari
+riwayat.
+
+### 29.3 `AccJournal` — `Diperbarui` (dua kolom)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | ≥ 0; naik 1 setiap masuk `PendingApproval` | — | — | Tidak | `0` = belum pernah diajukan sejak fitur ini (termasuk jurnal lama) |
+| `CurrentApprovalLevel` | `integer` | Tidak | `NULL` | 1–3; terisi hanya saat `PendingApproval` dengan putaran > 0 | — | — | Tidak | `NULL` pada `PendingApproval` = jurnal tanpa putaran, dianggap tingkat 1 dari 1 |
+
+Kolom kunci lain yang dipakai aturan amendment ini (`Sudah ada`, rujukan `JournalManagement/Models/AccJournal.cs`):
+`JournalStatus`, `TotalDebit`, `JournalTypeId`, `LegalEntityId`, `CreateBy` (larangan pembuat), `ApprovedBy`/`ApprovedAt`
+(diisi penyetuju tingkat terakhir, `ACC-DEC-284` butir 2).
+
+### 29.4 `AccJournalApproval` — `Diperbarui` (dua kolom, dua index)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | = `AccJournal.ApprovalRound` saat tindakan | Bagian dua unique bersaring | — | Tidak | `0` = riwayat sebelum fitur atau jurnal tanpa putaran |
+| `ApprovalLevel` | `integer` | Tidak | `NULL` | 1–3 | Bagian unique pertama | — | Tidak | Terisi pada `Approved` dan pada `Rejected` selama menunggu; `NULL` pada `Submitted`, `Posted`, `Reversed`, dan `Rejected` dari status `Approved` |
+
+| Index baru | Saringan | Menjamin |
+|---|---|---|
+| Unique `(JournalId, ApprovalRound, ApprovalLevel)` | `"ApprovalAction" = 2 AND "ApprovalRound" > 0` | Satu persetujuan per tingkat per putaran |
+| Unique `(JournalId, ApprovalRound, ActionBy)` | Sama | Satu orang satu tingkat per putaran (`ACC-DEC-279`) |
+
+Kolom kunci lain (`Sudah ada`): `JournalId`, `ApprovalAction` (`2` = `Approved`), `ActionBy`, `ActionAt`, `Reason`;
+rujukan `JournalManagement/Models/AccJournalApproval.cs`.
+
+### 29.5 Skema DDL
+
+> Bagian ini **dokumentasi bentuk**, diturunkan dari rencana konfigurasi EF Core, **bukan** skrip yang dijalankan.
+> Migration dibuat Rizki dengan `dotnet ef migrations add AddJournalApprovalLevels`.
+
+```sql
+CREATE TABLE public."AccJournalApprovalRule" (
+    "Id" uuid PRIMARY KEY,
+    "LegalEntityId" uuid NOT NULL REFERENCES public."MstLegalEntity" ("Id") ON DELETE RESTRICT,
+    "JournalTypeId" uuid NOT NULL REFERENCES public."AccJournalType" ("Id") ON DELETE RESTRICT,
+    "StartAmount" numeric(18,2) NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "Description" varchar(500) NULL,
+    "IsActive" boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX ON public."AccJournalApprovalRule" ("LegalEntityId", "JournalTypeId", "StartAmount")
+    WHERE "IsDelete" = false;
+CREATE INDEX ON public."AccJournalApprovalRule" ("JournalTypeId");
+
+CREATE TABLE public."AccJournalApprovalRound" (
+    "Id" uuid PRIMARY KEY,
+    "JournalId" uuid NOT NULL REFERENCES public."AccJournal" ("Id") ON DELETE RESTRICT,
+    "RoundNumber" integer NOT NULL,
+    "JournalTypeId" uuid NOT NULL REFERENCES public."AccJournalType" ("Id") ON DELETE RESTRICT,
+    "BasisAmount" numeric(18,2) NOT NULL,
+    "RuleStartAmount" numeric(18,2) NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "SubmittedBy" uuid NOT NULL,
+    "SubmittedAt" timestamp with time zone NOT NULL
+);
+CREATE UNIQUE INDEX ON public."AccJournalApprovalRound" ("JournalId", "RoundNumber");
+CREATE INDEX ON public."AccJournalApprovalRound" ("JournalTypeId");
+
+ALTER TABLE public."AccJournal" ADD "ApprovalRound" integer NOT NULL DEFAULT 0;
+ALTER TABLE public."AccJournal" ADD "CurrentApprovalLevel" integer NULL;
+
+ALTER TABLE public."AccJournalApproval" ADD "ApprovalRound" integer NOT NULL DEFAULT 0;
+ALTER TABLE public."AccJournalApproval" ADD "ApprovalLevel" integer NULL;
+CREATE UNIQUE INDEX ON public."AccJournalApproval" ("JournalId", "ApprovalRound", "ApprovalLevel")
+    WHERE "ApprovalAction" = 2 AND "ApprovalRound" > 0;
+CREATE UNIQUE INDEX ON public."AccJournalApproval" ("JournalId", "ApprovalRound", "ActionBy")
+    WHERE "ApprovalAction" = 2 AND "ApprovalRound" > 0;
+```
+
+Kolom `IdentityModel` pada kedua tabel baru tidak ditulis ulang di DDL di atas.
+
+## 30. Amendment ACC-FIN-028 Persetujuan bertingkat anggaran dan tutup periode — tiga tabel `Baru`, empat tabel `Diperbarui` *(8 Desember 2026, **`approved`**, `GATE-DESAIN-1208`)*
+
+Dasar: `ACC-DEC-297`..`306`; `02-backend-architecture.md` bagian 35. Pemilik: Accounting — pengaturan di folder
+`JournalManagement` (dikelola lewat rute Master Data), putaran dan kolom anggaran di `Budget`, putaran dan kolom periode di
+`AccountingPeriod`. Migration: `AddBudgetAndPeriodClosingApprovalLevels` (dibuat Rizki sendiri). Kolom warisan
+`IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`, `DeleteBy`,
+`CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`) berlaku pada tabel baru dan tidak diulang. Tidak ada kolom sensitif:
+tidak ada data pasien atau pegawai.
+
+### 30.1 `AccApprovalLevelSetting` — jumlah tingkat per badan hukum × proses (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `LegalEntityId` | `uuid` | Ya | — | Badan hukum aktif (`VAL-APR-02`) | FK `MstLegalEntity`; kolom pertama unique | `Restrict` | Tidak | — |
+| `ApprovalProcess` | `integer` | Ya | — | `1` Anggaran, `2` Penutupan Periode (`VAL-APR-19`) | Unique `(LegalEntityId, ApprovalProcess)` bersaring `"IsDelete" = false` | — | Tidak | Enum `ApprovalLevelProcess` |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 (`VAL-APR-20`) | — | — | Tidak | Berlaku untuk pengajuan berikutnya (`ACC-DEC-303` butir 4) |
+
+**Contoh isi (RS Quilvian):** `(RS Quilvian, 1, 3)` dan `(RS Quilvian, 2, 2)`. Badan hukum tanpa baris = 1 tingkat untuk
+kedua proses. Tidak ada endpoint hapus; kembali ke perilaku lama dengan mengisi 1.
+
+### 30.2 `AccBudgetApprovalRound` — putaran pengajuan anggaran (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `BudgetId` | `uuid` | Ya | — | — | FK `AccBudget`; unique `(BudgetId, RoundNumber)` | `Restrict` | Tidak | — |
+| `RoundNumber` | `integer` | Ya | — | ≥ 1; = `AccBudget.ApprovalRound` sesudah naik | Bagian unique | — | Tidak | — |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 | — | — | Tidak | N putaran ini, dibekukan saat diajukan (`ACC-DEC-305` butir 5) |
+| `SubmittedBy` | `uuid` | Ya | — | Pengguna login | — | — | Tidak | — |
+| `SubmittedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+
+Baris **tidak pernah** diubah maupun dihapus. Hasil putaran (berjalan, disetujui, ditolak, ditarik) dihitung dari riwayat.
+
+### 30.3 `AccPeriodClosingApprovalRound` — putaran pengajuan penutupan (`Baru`)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | — | PK | — | Tidak | — |
+| `AccountingPeriodId` | `uuid` | Ya | — | — | FK `AccAccountingPeriod`; unique `(AccountingPeriodId, RoundNumber)` | `Restrict` | Tidak | — |
+| `RoundNumber` | `integer` | Ya | — | ≥ 1; = `AccAccountingPeriod.ClosingApprovalRound` sesudah naik | Bagian unique | — | Tidak | — |
+| `RequiredApprovalLevels` | `integer` | Ya | — | 1–3 | — | — | Tidak | N putaran ini, dibekukan |
+| `SubmittedBy` | `uuid` | Ya | — | Pengguna login (pengaju penutupan) | — | — | Tidak | — |
+| `SubmittedAt` | `timestamp with time zone` | Ya | `DateTime.UtcNow` | — | — | — | Tidak | — |
+
+### 30.4 `AccBudget` — `Diperbarui` (dua kolom)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | ≥ 0; naik 1 setiap Ajukan | — | — | Tidak | `0` = belum pernah diajukan sejak fitur ini (termasuk anggaran lama dan versi revisi baru) |
+| `CurrentApprovalLevel` | `integer` | Tidak | `NULL` | 1–3; terisi hanya saat `Submitted` dengan putaran > 0 | — | — | Tidak | `NULL` pada `Submitted` = tanpa putaran, dianggap tingkat 1 dari 1 |
+
+Kolom kunci lain (`Sudah ada`, rujukan `Budget/Models/AccBudget.cs`): `BudgetStatus`, `LegalEntityId`, `FiscalYear`,
+`VersionNo`, `SubmittedBy` (larangan pengaju), `ApprovedBy`/`ApprovedAt` (diisi penyetuju tingkat terakhir).
+
+### 30.5 `AccBudgetApproval` — `Diperbarui` (dua kolom, dua index)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | = `AccBudget.ApprovalRound` saat tindakan | Bagian dua unique bersaring | — | Tidak | `0` = riwayat sebelum fitur atau anggaran tanpa putaran |
+| `ApprovalLevel` | `integer` | Tidak | `NULL` | 1–3 | Bagian unique pertama | — | Tidak | Terisi pada `Approved` dan `Rejected`; `NULL` pada `Submitted` dan `Withdrawn` |
+
+| Index baru | Saringan | Menjamin |
+|---|---|---|
+| Unique `(BudgetId, ApprovalRound, ApprovalLevel)` | `"ApprovalAction" = 3 AND "ApprovalRound" > 0` | Satu persetujuan per tingkat per putaran |
+| Unique `(BudgetId, ApprovalRound, ActionBy)` | Sama | Satu orang satu tingkat per putaran |
+
+Kolom kunci lain (`Sudah ada`): `BudgetId`, `ApprovalAction` (`3` = `Approved`), `ActionBy`, `ActionAt`, `Reason`.
+
+### 30.6 `AccAccountingPeriod` — `Diperbarui` (dua kolom)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ClosingApprovalRound` | `integer` | Ya | `0` | ≥ 0; naik 1 setiap Ajukan Penutupan | — | — | Tidak | `0` = belum pernah diajukan sejak fitur ini |
+| `CurrentClosingApprovalLevel` | `integer` | Tidak | `NULL` | 1–3; terisi hanya saat `PendingClosingApproval` dengan putaran > 0 | — | — | Tidak | `NULL` pada `PendingClosingApproval` = tanpa putaran, 1 tingkat |
+
+Kolom kunci lain (`Sudah ada`, rujukan `AccountingPeriod/Models/AccAccountingPeriod.cs`): `PeriodStatus`,
+`ClosingSubmittedBy`/`ClosingSubmittedAt` (larangan pengaju; dikosongkan saat ditolak), `ClosedBy`/`ClosedAt` (diisi
+penyetuju tingkat terakhir), `LastReasonNote`.
+
+### 30.7 `AccPeriodClosingApproval` — `Diperbarui` (dua kolom, dua index)
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Index / relasi | Hapus | Sensitif | Keterangan |
+|---|---|:---:|---|---|---|---|:---:|---|
+| `ApprovalRound` | `integer` | Ya | `0` | = `AccAccountingPeriod.ClosingApprovalRound` saat tindakan | Bagian dua unique bersaring | — | Tidak | `0` = riwayat sebelum fitur |
+| `ApprovalLevel` | `integer` | Tidak | `NULL` | 1–3 | Bagian unique pertama | — | Tidak | Terisi pada `Approved` dan `Rejected`; `NULL` pada `Submitted` |
+
+| Index baru | Saringan | Menjamin |
+|---|---|---|
+| Unique `(AccountingPeriodId, ApprovalRound, ApprovalLevel)` | `"Action" = 2 AND "ApprovalRound" > 0` | Satu persetujuan per tingkat per putaran |
+| Unique `(AccountingPeriodId, ApprovalRound, ActionBy)` | Sama | Satu orang satu tingkat per putaran |
+
+Kolom kunci lain (`Sudah ada`): `AccountingPeriodId`, `ActionSequence` (unique lama per periode), `Action` (`2` =
+`Approved`), `ActionBy`, `ActionAt`, `ActionNote`.
+
+### 30.8 Skema DDL
+
+> Dokumentasi bentuk, diturunkan dari rencana konfigurasi EF Core, **bukan** skrip yang dijalankan. Migration dibuat Rizki
+> dengan `dotnet ef migrations add AddBudgetAndPeriodClosingApprovalLevels`. Kolom `IdentityModel` diringkas.
+
+```sql
+CREATE TABLE public."AccApprovalLevelSetting" (
+    "Id" uuid PRIMARY KEY,
+    "LegalEntityId" uuid NOT NULL REFERENCES public."MstLegalEntity" ("Id") ON DELETE RESTRICT,
+    "ApprovalProcess" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccApprovalLevelSetting" ("LegalEntityId", "ApprovalProcess") WHERE "IsDelete" = false;
+
+CREATE TABLE public."AccBudgetApprovalRound" (
+    "Id" uuid PRIMARY KEY,
+    "BudgetId" uuid NOT NULL REFERENCES public."AccBudget" ("Id") ON DELETE RESTRICT,
+    "RoundNumber" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "SubmittedBy" uuid NOT NULL,
+    "SubmittedAt" timestamp with time zone NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccBudgetApprovalRound" ("BudgetId", "RoundNumber");
+
+CREATE TABLE public."AccPeriodClosingApprovalRound" (
+    "Id" uuid PRIMARY KEY,
+    "AccountingPeriodId" uuid NOT NULL REFERENCES public."AccAccountingPeriod" ("Id") ON DELETE RESTRICT,
+    "RoundNumber" integer NOT NULL,
+    "RequiredApprovalLevels" integer NOT NULL,
+    "SubmittedBy" uuid NOT NULL,
+    "SubmittedAt" timestamp with time zone NOT NULL
+    -- + kolom IdentityModel
+);
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApprovalRound" ("AccountingPeriodId", "RoundNumber");
+
+ALTER TABLE public."AccBudget" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "CurrentApprovalLevel" integer NULL;
+ALTER TABLE public."AccBudgetApproval" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "ApprovalLevel" integer NULL;
+CREATE UNIQUE INDEX ON public."AccBudgetApproval" ("BudgetId", "ApprovalRound", "ApprovalLevel")
+    WHERE "ApprovalAction" = 3 AND "ApprovalRound" > 0;
+CREATE UNIQUE INDEX ON public."AccBudgetApproval" ("BudgetId", "ApprovalRound", "ActionBy")
+    WHERE "ApprovalAction" = 3 AND "ApprovalRound" > 0;
+
+ALTER TABLE public."AccAccountingPeriod" ADD "ClosingApprovalRound" integer NOT NULL DEFAULT 0,
+    ADD "CurrentClosingApprovalLevel" integer NULL;
+ALTER TABLE public."AccPeriodClosingApproval" ADD "ApprovalRound" integer NOT NULL DEFAULT 0, ADD "ApprovalLevel" integer NULL;
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", "ApprovalRound", "ApprovalLevel")
+    WHERE "Action" = 2 AND "ApprovalRound" > 0;
+CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", "ApprovalRound", "ActionBy")
+    WHERE "Action" = 2 AND "ApprovalRound" > 0;
+```

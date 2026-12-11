@@ -193,3 +193,21 @@ bila aksinya ada di `availableActions`.
 | Nama butir menu, urutan, ikon | `DEV_DISCRETION` |
 | Bentuk form (halaman, modal, drawer), tata letak, komponen | `DEV_DISCRETION`, lewat gerbang keputusan base component |
 | Warna, jarak, tipografi | Design token yang berlaku; tidak ada nilai literal |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+**Peta butir menu:** tidak ada butir baru. Layar yang berubah:
+
+| Layar | Route yang sudah ada | Hak akses | Perubahan |
+|---|---|---|---|
+| Detail Payroll Run | (layar detail run yang sudah ada) | `PayrollRun:Read`; hitung `PayrollRun:Calculate` | Sesudah Hitung: info "N jasa tenaga medis (Rp X) ditambahkan otomatis"; bila saklar mati, peringatan "N jasa menunggu jalur Payroll". Baris jasa tampil seperti input variabel lain |
+| Penerimaan Jasa Medis | `/payroll/medical-fee-intake` | `PayrollMedicalFeeIntake:Read`; klaim `PayrollMedicalFeeIntake:Claim` | Status jalur baru: "Menunggu run", "Ditahan — profil payroll belum aktif", "Sudah masuk run X", "Dibayar Finance". Banner "jalur belum disahkan" dihapus saat saklar menyala. Tombol klaim hanya untuk baris yang boleh diklaim |
+
+| Wilayah | Sumber | Kosong / gagal |
+|---|---|---|
+| Info penarikan otomatis | Respons `POST payroll-runs/{id}/calculate` → `medicalFeeAutoClaim` | Tidak ada jasa: wilayah tidak tampil. Komponen bermasalah: pesan galat backend apa adanya di atas tombol Hitung |
+| Daftar kandidat | `GET` intake yang sudah ada | "Tidak ada jasa tenaga medis pegawai pada filter ini" |

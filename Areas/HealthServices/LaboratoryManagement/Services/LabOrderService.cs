@@ -54,6 +54,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly ClinicalMilestoneFactProducer _clinicalMilestoneFactProducer;
         private readonly EmergencyDoctorAssignmentService _emergencyDoctorAssignmentService;
 
+        /// <summary>Penerbit dokumen hasil pasien versi 1 sesudah <see cref="CompleteAsync"/> (<c>BE-LAB-106</c>).</summary>
+        private readonly LabPatientResultDocumentService _patientResultDocumentService;
+
         public LabOrderService(
             ApplicationDbContext dbContext,
             LabSpecimenService labSpecimenService,
@@ -63,8 +66,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             LoggerService loggerService,
             InpatientClinicalContextService clinicalContextService,
             ClinicalMilestoneFactProducer clinicalMilestoneFactProducer,
-            EmergencyDoctorAssignmentService emergencyDoctorAssignmentService)
+            EmergencyDoctorAssignmentService emergencyDoctorAssignmentService,
+            LabPatientResultDocumentService patientResultDocumentService)
         {
+            _patientResultDocumentService = patientResultDocumentService;
             _dbContext = dbContext;
             _labSpecimenService = labSpecimenService;
             _labOrderNumberService = labOrderNumberService;
@@ -1724,13 +1729,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 throw new LabOrderCompletionBlockedException(penahan);
             }
 
-            return await MoveOrderStatusAsync(
+            var detail = await MoveOrderStatusAsync(
                 id,
                 new[] { LabOrderStatus.InProcess },
                 LabOrderStatus.Completed,
                 "Order.Complete",
                 note: null,
                 cancellationToken);
+
+            // BE-LAB-106 (34.10 no. 1) — terbit versi 1 SESUDAH commit, di luar transaksi penyelesaian.
+            // Tidak pernah melempar; kegagalannya dicatat dan tidak mengubah respons complete
+            // (LAB-DEC-183 butir 5). Bila gagal, pembaca dokumen pertama menerbitkannya.
+            await _patientResultDocumentService.TryIssueFirstVersionAsync(id, CancellationToken.None);
+
+            return detail;
         }
 
         /// <summary>
@@ -1746,7 +1758,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// <para>
         /// <b>Patologi Anatomi</b> tidak berhasil per pemeriksaan (<c>LAB-DEC-085</c>): turunan yang
         /// sama diberi waktu laporan PA pesanan, sehingga belum ada laporan → <c>NotEntered</c>,
-        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>. Hasil Mikrobiologi
+        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>, divalidasi →
+        /// <c>Tervalidasi</c> (S4e, <c>r52</c> 47.5). Laporan terrilis tidak pernah menahan: rilisnya
+        /// mencap seluruh pemeriksaan terhitung (<c>INV-87</c>). Hasil Mikrobiologi
         /// <c>Sementara</c> tetap <c>Final</c> — kualifikasi, bukan keadaan (<c>LAB-DEC-114</c>).
         /// </para>
         /// </summary>
@@ -1787,12 +1801,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 var laporan = await _dbContext.LabPathologyReports
                     .AsNoTracking()
                     .Where(x => x.LabOrderId == order.Id && !x.IsDelete)
-                    .Select(x => new { x.CreateDateTime, x.FinalizedAt })
+                    .Select(x => new { x.CreateDateTime, x.FinalizedAt, x.ValidatedAt, x.ReleasedAt })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 keadaanLaporanPa = LabExaminationService.DeriveResultStatus(
-                    releasedAt: null,
-                    validatedAt: null,
+                    releasedAt: laporan?.ReleasedAt,
+                    validatedAt: laporan?.ValidatedAt,
                     finalizedAt: laporan?.FinalizedAt,
                     resultEnteredAt: laporan?.CreateDateTime);
             }

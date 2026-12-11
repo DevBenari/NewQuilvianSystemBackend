@@ -41,3 +41,18 @@ lengkap (kondisi awal, langkah, hasil) ada di `04-prd-to-mvp.md` bagian 18.
 | FR-PGJ-061 | `UAT-22` **Gagal:** pengguna mencoba mengubah tarif lembur dari Payroll | UAT | Tidak ada tombol ubah; pengguna tanpa `OvertimeRate : Read` tidak melihat butir menu |
 | Semua | Kesesuaian teknis | `dotnet build`, QBE conformance strict | Build tanpa galat; 0 pelanggaran QBE yang memblokir |
 | Semua | Keterjangkauan layar | Pemeriksaan menu | Enam butir menu baru dan empat jalan masuk layar anak ada |
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian 12.
+
+| FR | Skenario | Jenis | Hasil |
+|---|---|---|---|
+| FR-PGJ-062 | `UAT-23`, `UAT-24` | UAT + test service | Satu input per hasil jasa; hitung ulang tidak menggandakan |
+| FR-PGJ-063 | Slip gaji Rp 15.000.000 + jasa Rp 25.000.000 | Test service | Dasar PPh 21 Rp 40.000.000 |
+| FR-PGJ-064 | `UAT-25` | UAT | `422`, tidak ada perubahan run |
+| FR-PGJ-065 | `UAT-26`; jasa `FINANCE_AP` tidak masuk kandidat | UAT + test service | Ditolak / tidak terambil |
+| FR-PGJ-066 | Jasa `HELD`, profil diaktifkan, run dihitung | Test service | Terambil |
+| PAY-DES-004 | Saklar mati | Test service | Tidak ada penarikan; peringatan berisi jumlah jasa menunggu |

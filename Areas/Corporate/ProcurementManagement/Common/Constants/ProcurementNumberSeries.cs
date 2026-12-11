@@ -29,6 +29,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         /// <summary>Permintaan penawaran, dialokasikan saat RFQ dikirim (BE-PBJ-PS-001). Contoh: <c>RFQ-000007</c>.</summary>
         public const string RfqSequenceKey = "PBJ_RFQ";
 
+        // Kontrak dan pelaksanaan (BE-PBJ-KP-001; arsitektur kontrak-pelaksanaan bagian 9). Kontrak, SPK, dan addendum
+        // bernomor saat pertama diajukan; pemeriksaan, BAST, dan NCR saat dicatat. Contoh: KTR-000001, SPK-000004,
+        // ADD-000001, PMR-000010, BAST-000012, NCR-000003.
+        public const string ContractSequenceKey = "PBJ_CONTRACT";
+        public const string SpkSequenceKey = "PBJ_SPK";
+        public const string ContractAddendumSequenceKey = "PBJ_CONTRACT_ADDENDUM";
+        public const string InspectionSequenceKey = "PBJ_INSPECTION";
+        public const string BastSequenceKey = "PBJ_BAST";
+        public const string NonConformanceSequenceKey = "PBJ_NCR";
+
         public const string PurchaseRequestPrefix = "PR";
         public const string NeedPlanPrefix = "RKB";
         public const string PackagePlanPrefix = "RPK";
@@ -36,5 +46,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
         public const string VendorStatusRequestPrefix = "UBV";
         public const string PackagePrefix = "PKT";
         public const string RfqPrefix = "RFQ";
+        public const string ContractPrefix = "KTR";
+        public const string SpkPrefix = "SPK";
+        public const string ContractAddendumPrefix = "ADD";
+        public const string InspectionPrefix = "PMR";
+        public const string BastPrefix = "BAST";
+        public const string NonConformancePrefix = "NCR";
     }
 }

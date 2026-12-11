@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `25` — 2026-11-25: persetujuan bagian 33 dibukukan. `24` — bagian 33, 2026-11-25: rancangan `S20-1` penjadwalan ulang pemeriksaan. Sebelumnya `23` — 2026-10-20: persetujuan bagian 32 dibukukan. `22` — bagian 32, 2026-10-20: rancangan `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan (`draft`). Sebelumnya `21` — bagian 31, 2026-10-14: pencatatan susulan ruas baca v1 `r47`/`r48` (kontrak `approved` lewat `LAB-REQ-024` dan `LAB-REQ-025`). Sebelumnya `20` — bagian 30, 2026-10-09: rencana ulang sesudah wadah dibatalkan (putaran 29, temuan T1), kontrak usulan `LAB-REQ-023`. Sebelumnya `19` — bagian 29, 2026-10-09: CITO dari pemesanan sampai ke pemeriksaan (putaran 28, `LAB-CONFLICT-019`), kontrak usulan `LAB-REQ-022`. Sebelumnya `18` — bagian 28, 2026-10-08: data ringkasan Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `17` — bagian 27, 2026-10-08: lingkup kunci Lunas — rawat inap dan IGD *Ditagih Kemudian* (putaran 27), kontrak usulan `LAB-REQ-020`. Sebelumnya `16` — bagian 26, 2026-10-08: alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), kontrak usulan `LAB-REQ-019`. Sebelumnya `15` — bagian 25, 2026-10-07: daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian (BR-139), kontrak usulan `LAB-REQ-017`. Sebelumnya `14` — bagian 24, 2026-10-07: Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1 (BR-138), kontrak usulan `LAB-REQ-016`. Sebelumnya `13` — bagian 23, 2026-09-25: `S16a` tiga laporan operasional. Sebelumnya `12` — bagian 22, 2026-09-25: penjaga penyelesaian order (`LAB-DEC-154`). Sebelumnya `11` — bagian 21, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `10` — bagian 20, 2026-09-25: `S4` validasi dan rilis Patologi Klinik. Sebelumnya `9` — bagian 19, 2026-09-24 |
+| Revision | `31` — 2026-12-10: bagian 37 — `S5` nilai kritis dan pelaporannya (**`approved`** 2026-12-10). `30` — 2026-12-10: bagian 36 — `S4e` validasi dan rilis Patologi Anatomi (`approved` 2026-12-10). `29` — 2026-12-08: persetujuan bagian 35 dibukukan. `28` — 2026-12-08: bagian 35 — `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan; **nol perubahan backend** (`draft`). `27` — 2026-11-27: persetujuan bagian 34 dibukukan. `26` — 2026-11-27: bagian 34 — rancangan `S17-1` penyerahan hasil kepada pasien (`draft`). Sebelumnya `25` — 2026-11-25: persetujuan bagian 33 dibukukan. `24` — bagian 33, 2026-11-25: rancangan `S20-1` penjadwalan ulang pemeriksaan. Sebelumnya `23` — 2026-10-20: persetujuan bagian 32 dibukukan. `22` — bagian 32, 2026-10-20: rancangan `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan (`draft`). Sebelumnya `21` — bagian 31, 2026-10-14: pencatatan susulan ruas baca v1 `r47`/`r48` (kontrak `approved` lewat `LAB-REQ-024` dan `LAB-REQ-025`). Sebelumnya `20` — bagian 30, 2026-10-09: rencana ulang sesudah wadah dibatalkan (putaran 29, temuan T1), kontrak usulan `LAB-REQ-023`. Sebelumnya `19` — bagian 29, 2026-10-09: CITO dari pemesanan sampai ke pemeriksaan (putaran 28, `LAB-CONFLICT-019`), kontrak usulan `LAB-REQ-022`. Sebelumnya `18` — bagian 28, 2026-10-08: data ringkasan Beranda Lab mengikuti susunan v1 (BR-140), kontrak usulan `LAB-REQ-021`. Sebelumnya `17` — bagian 27, 2026-10-08: lingkup kunci Lunas — rawat inap dan IGD *Ditagih Kemudian* (putaran 27), kontrak usulan `LAB-REQ-020`. Sebelumnya `16` — bagian 26, 2026-10-08: alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), kontrak usulan `LAB-REQ-019`. Sebelumnya `15` — bagian 25, 2026-10-07: daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian (BR-139), kontrak usulan `LAB-REQ-017`. Sebelumnya `14` — bagian 24, 2026-10-07: Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1 (BR-138), kontrak usulan `LAB-REQ-016`. Sebelumnya `13` — bagian 23, 2026-09-25: `S16a` tiga laporan operasional. Sebelumnya `12` — bagian 22, 2026-09-25: penjaga penyelesaian order (`LAB-DEC-154`). Sebelumnya `11` — bagian 21, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `10` — bagian 20, 2026-09-25: `S4` validasi dan rilis Patologi Klinik. Sebelumnya `9` — bagian 19, 2026-09-24 |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S13b`, `S14`, `S15`. **Revision 4 menambah amandemen Penerimaan Sampling/Specimen** — lihat bagian 11 |
 | Backend SHA | Revision 1-3: `c87d9c0`. **Revision 4: `466a7127`**, diverifikasi tidak berubah pada `9067fa73` |
@@ -1134,6 +1134,10 @@ supaya persetujuannya tidak terbaca lebih luas daripada yang diberikan.
 ---
 
 ## 13. Rancangan 2026-09-17 — Penyimpanan pengiriman hasil ke pasien (`REC3-NEW-004`)
+
+> **Digantikan bagian 34 (2026-11-27).** Log pengiriman, angka turunan, snapshot nomor, dan peringatan 13.7 **dipertahankan**;
+> tabelnya kini `LabPatientResultDelivery` di dalam aggregate dokumen hasil pasien, menunjuk versi dokumen. Bagian ini
+> dibiarkan sebagai jejak alasan.
 
 Menurunkan `LAB-DEC-066` dari decision log. **Rancangan, bukan pelaksanaan** — alasannya ditulis
 pada 13.6 dan itu bagian yang paling penting dibaca sebelum ada yang menjadwalkannya.
@@ -5804,10 +5808,1264 @@ lewat skrip per migration **hanya atas instruksi pemilik**.
 | Riwayat terbaca | `LAB-DEC-268` | A9.10 | `r50` 45.3 | `AC-352` |
 | Ruas opsional pembuatan pesanan | `LAB-DEC-253`, `269` | A9.11 | `r50` 45.4 | `AC-339` |
 
+## 34. Rancangan 2026-11-27 — `S17-1` penyerahan hasil Laboratorium kepada pasien (`BE-LAB-41`)
+
+Bagian ini menurunkan `LAB-DA-001` **revision 13 bagian A10** ke rancangan backend dan **menggantikan bagian 13**
+(rancangan `LabResultDelivery` 2026-09-17) dengan mempertahankan intinya: log pengiriman, angka turunan, snapshot nomor
+tujuan, dan peringatan FK pelaku 13.7. Yang dirancang: **satu aggregate baru** (`AGG-LAB-04` Dokumen Hasil untuk Pasien)
+dalam **empat tabel**, **dua tabel setelan** milik Laboratorium, **satu pembangkit dokumen** PDF, **satu aturan gerbang
+bersama**, **dua belas endpoint baru** dalam dua controller, perluasan baris daftar pantau, **lima aksi izin baru**, dan
+**satu migration**.
+
+*Contoh yang dipakai sepanjang bagian ini:* order `LAB-RSMMC-900040` (nomor samaran; Darah Lengkap + Gula Darah Puasa,
+Patologi Klinik) dinyatakan *Selesai* Senin 2 Desember 2026 10.05 WIB; dokumen versi 1 bernomor `PK-26-000123-V1` terbit.
+Patologi Klinik sudah diaktifkan Kepala Instalasi pukul 08.00. Pukul 10.20 Gilang (Analis) mengirim lewat WhatsApp ke
+`6281234567890` dan mencatat **Terkirim**.
+
+### 34.0 Identitas dan gerbang masukan
+
+| Butir | Isi |
+|---|---|
+| Status | **`draft`** — dokumen arsitektur. **Keempat kontraknya (`LAB-API-v1` `r51`, `LAB-PERM-v1` revision 19, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13`) dan kedua belas butir 34.10 disetujui 2026-11-27** |
+| Masukan | `00-interview-decisions.md` **revisi 147** (`LAB-DEC-278`..`LAB-DEC-298`, `AC-357`..`AC-376`); `LAB-RCG-001` **revision 16** bagian 0J; `LAB-DA-001` **revision 13** bagian A10; capability map **revision 11** (`CAP-P34-01`..`18`) |
+| SHA | Backend **`693941d5`** (branch `yoga`), frontend **`48680f6de`** (branch `YogaV2`). Capability map dipindai pada `cce1dbf5`/`11b3aaece`; pergeserannya diperiksa terbatas pada closure pass putaran 35 — nol perubahan pada butir ini |
+| Gerbang | Requirement `READY_FOR_DOMAIN_DESIGN` (0J.9); arsitektur `DOMAIN_ARCHITECTURE_READY` (A10.15) |
+| Yang dirancang | Dokumen hasil berversi dan arsipnya; *Preview*; gerbang penyerahan; aktivasi per disiplin; daftar pemeriksaan sensitif dan persetujuan kedua; salinan WhatsApp bersandi; pencatatan kirim; angka *Terkirim ke Pasien* dan *Perlu kirim ulang*; izin dan seeder |
+| Yang **tidak** dirancang | `S17-2` halaman verifikasi QR publik dan tautan aman (`LAB-COORD-015`); gerbang WhatsApp otomatis (`LAB-COORD-011`); pemicu versi 2 (koreksi `S6`, `LAB-COORD-018`); Patologi Anatomi (`LAB-DEC-288`); tata letak layar (`03-frontend-architecture.md`) |
+| Skema | **Enam tabel baru**, nol kolom pada tabel yang ada. Satu migration tanpa pengisian data lama (34.7) |
+
+### 34.1 Bounded context, invariant, dan batas transaksi
+
+| Butir | Isi |
+|---|---|
+| Bounded context | `BC-LAB`. **Baca** dari data induk pasien (nomor WhatsApp, tanggal lahir, No. RM, nama — lewat kunjungan), `BC-MD` (jenis pemeriksaan). `BC-PLAT` menyediakan `QuestPDF`, `QRCoder`, penyimpanan privat, izin, pelaku, pencatat |
+| Aggregate | **`AGG-LAB-04` baru**: `LabPatientResultDocument` (root) + `LabPatientResultVersion` + `LabPatientResultApproval` + `LabPatientResultDelivery`. `AGG-LAB-01` Pesanan **hanya dibaca** |
+| Invariant | `INV-70`..`INV-81` (A10.5); pola satu rumus `INV-57`/`INV-67` |
+| Transaksi | **Terbit versi:** satu transaksi menulis dokumen (bila belum ada) + versi; berkas ditulis **sebelum** commit, dihapus bila commit gagal. **Persetujuan:** satu sisipan. **Catat kirim:** satu sisipan. **Aktivasi:** satu sisipan peristiwa. Tidak ada transaksi yang menyentuh `LabOrder` |
+| Konkurensi | Keunikan `(DocumentId, VersionNumber)` dan satu dokumen per order (index unik tersaring) menjaga terbit ganda; `ClientRequestId` unik menjaga klik ganda catat kirim (34.10 no. 4); `LabPatientResultDocument.Version` sebagai token konkurensi saat versi berganti kelak |
+| Rollback | Penolakan apa pun terjadi sebelum tulis. Kegagalan bangkit PDF atau simpan berkas → nol baris versi; order tetap *Selesai* (`LAB-DEC-183` butir 5) |
+
+**Kapan versi 1 terbit (`ARCH-GAP-LAB-20`, usulan 34.10 no. 1).** Sesudah `PUT /lab-orders/{id}/complete` **berhasil
+commit**, `LabOrderService.CompleteAsync` memanggil `LabPatientResultDocumentService.TryIssueFirstVersionAsync` di luar
+transaksi penyelesaian; kegagalannya dicatat dan **tidak** mengubah respons `complete`. Setiap pembaca dokumen
+(ringkasan, berkas, persiapan WhatsApp) memanggil `EnsureIssuedAsync` yang menerbitkan bila belum ada — sehingga order
+yang sudah *Selesai* sebelum fitur ini (devYoga: order lama) memperoleh versi 1 saat pertama dibuka, **tanpa** pengisian
+data lama. `IssuedAt` = waktu terbit sebenarnya; waktu selesai order tetap dibaca dari pesanan.
+
+**Isi dokumen dibekukan.** Hasil yang dirilis terkunci (`VAL-143`), sehingga PDF yang dibangkitkan kapan pun dari hasil
+dirilis berisi sama. PDF versi disimpan **sekali** dan dilayani dari arsip, tidak dibangkitkan ulang.
+
+### 34.2 Tabel kepemilikan data
+
+| Kelompok data | Modul pemilik | Dipakai modul ini | Dibuat ulang di modul ini |
+|---|---|:---:|---|
+| Dokumen hasil untuk pasien, versinya, persetujuan, catatan pengiriman | **Laboratorium** (`AGG-LAB-04`) — **baru** | Ya | — pemiliknya Laboratorium |
+| Aktivasi penyerahan per disiplin | **Laboratorium** (`LabPatientDeliveryActivation`) — **baru** | Ya | — |
+| Daftar pemeriksaan sensitif | **Laboratorium** (`LabSensitiveProcedure`) — **baru**, merujuk `MstProcedure` | Ya | **Tidak** — penanda tidak ditulis ke `MstProcedure` |
+| Status *Selesai*, disiplin, nomor cetak, nomor order | Laboratorium (`LabOrder`) | Ya — **baca** | Tidak |
+| Hasil, validasi, rilis, perilis | Laboratorium (`LabExamination` dan hasil Mikrobiologi) | Ya — **baca** (isi dokumen, `INV-74`) | Tidak |
+| Setelan disiplin (label konsultan, awalan nomor cetak) | Laboratorium (`LabDisciplineSetting`) | Ya — **baca** (kepala dokumen) | Tidak — **tidak** diperluas (34.10 no. 2) |
+| Dokumen hasil per rilis di rekam medis | **Rekam Medis** (`LAB-DC-057`) | **Tidak** | Tidak — dokumen pasien bukan dokumen RM kedua |
+| Nomor WhatsApp, tanggal lahir, No. RM, nama pasien | **Manajemen Pasien** (`MstPatient`) | Ya — **baca** lewat kunjungan | **Tidak** — nomor disalin hanya sebagai snapshot catatan kirim |
+| Jenis pemeriksaan | **Master Data** (`MstProcedure`) | Ya — **baca** | Tidak |
+| Pelaku | **Platform** (`Users`) | Ya — **baca** | Tidak |
+| Kebijakan izin per departemen–jabatan | **Platform** (`SysAccessPolicies`) | Ya — seeder **menambah** baris | Tidak |
+| Berkas PDF | **Platform** (penyimpanan privat, `FileStorage:PrivateRootPath`) | Ya — tulis/baca berkas | Tidak — metadata di `LabPatientResultVersion` |
+
+### 34.3 Class diagram
+
+**Diagram 1 — aggregate `AGG-LAB-04` (milik `BC-LAB`).**
+
+```mermaid
+classDiagram
+    class LabPatientResultDocument {
+        <<Baru · root>>
+        +Guid Id
+        +Guid LabOrderId
+        +LabDiscipline Discipline
+        +int CurrentVersionNumber
+        +int Version
+    }
+    class LabPatientResultVersion {
+        <<Baru>>
+        +Guid Id
+        +Guid DocumentId
+        +int VersionNumber
+        +string DocumentNumber
+        +LabPatientResultVersionStatus Status
+        +DateTime IssuedAt
+        +string VerificationToken
+        +DateTime? TokenRevokedAt
+        +string StoragePath
+        +string FileSha256
+        +long FileSizeBytes
+    }
+    class LabPatientResultApproval {
+        <<Baru>>
+        +Guid Id
+        +Guid VersionId
+        +LabPatientResultApprovalDecision Decision
+        +string? Reason
+        +Guid DecidedByUserId
+        +DateTime DecidedAt
+    }
+    class LabPatientResultDelivery {
+        <<Baru>>
+        +Guid Id
+        +Guid DocumentId
+        +Guid VersionId
+        +LabPatientResultDeliveryChannel Channel
+        +LabPatientResultDeliveryOutcome Outcome
+        +LabPatientResultDeliveryFailureReason? FailureReason
+        +string? FailureNote
+        +string DestinationSnapshot
+        +Guid RecordedByUserId
+        +DateTime RecordedAt
+        +Guid ClientRequestId
+    }
+    class LabOrder {
+        <<Sudah ada · baca>>
+        +LabOrderStatus OrderStatus
+        +LabDiscipline Discipline
+        +string? LabReportNumber
+    }
+    LabOrder "1" --> "0..1" LabPatientResultDocument
+    LabPatientResultDocument "1" --> "1..*" LabPatientResultVersion
+    LabPatientResultVersion "1" --> "0..*" LabPatientResultApproval
+    LabPatientResultVersion "1" --> "0..*" LabPatientResultDelivery
+```
+
+**Diagram 2 — setelan Laboratorium.**
+
+```mermaid
+classDiagram
+    class LabPatientDeliveryActivation {
+        <<Baru · peristiwa>>
+        +Guid Id
+        +LabDiscipline Discipline
+        +bool Enabled
+        +string Reason
+        +bool SensitiveListConfirmed
+        +Guid ChangedByUserId
+        +DateTime ChangedAt
+    }
+    class LabSensitiveProcedure {
+        <<Baru · rujukan>>
+        +Guid Id
+        +Guid ProcedureId
+        +string? Note
+        +string? RemovalReason
+    }
+    class MstProcedure {
+        <<BC-MD · Sudah ada · baca>>
+        +Guid Id
+    }
+    MstProcedure "1" --> "0..1" LabSensitiveProcedure : ditandai sensitif
+```
+
+**Diagram 3 — aturan, layanan, dan controller.**
+
+```mermaid
+classDiagram
+    class LabPatientDeliveryGate {
+        <<Baru · static>>
+        +Evaluate(snapshot) LabPatientDeliveryVerdict
+    }
+    class LabPatientDeliveryVerdict {
+        <<Baru · record>>
+        +bool CanDeliver
+        +string? BlockReasonCode
+        +string? BlockReason
+    }
+    class LabWhatsAppNumberNormalizer {
+        <<Baru · static>>
+        +TryNormalize(raw) string?
+    }
+    class LabPatientResultDocumentService {
+        <<Baru>>
+        +TryIssueFirstVersionAsync(orderId)
+        +EnsureIssuedAsync(orderId)
+        +GetSummaryAsync(orderId)
+        +GetPreviewAsync(orderId)
+        +GetVersionFileAsync(orderId, n, purpose)
+        +GetWhatsAppPreparationAsync(orderId)
+        +GetWhatsAppFileAsync(orderId, n)
+        +RecordDeliveryAsync(orderId, request)
+        +DecideApprovalAsync(orderId, n, request)
+    }
+    class LabPatientResultPdfRenderer {
+        <<Baru>>
+        +RenderFinal(content, version) byte[]
+        +RenderPreview(content) byte[]
+        +LockForEditing(pdf, userPassword?) byte[]
+    }
+    class LabPatientResultFileStore {
+        <<Baru>>
+        +SaveAsync(bytes) StoredFile
+        +OpenAsync(path) Stream
+    }
+    class LabPatientDeliverySettingService {
+        <<Baru>>
+        +GetAsync()
+        +ChangeActivationAsync(discipline, request)
+        +GetActivationHistoryAsync(discipline)
+        +AddSensitiveProcedureAsync(request)
+        +RemoveSensitiveProcedureAsync(id, request)
+    }
+    class LabPatientResultController { <<Baru>> }
+    class LabPatientDeliverySettingController { <<Baru>> }
+    class LabOrderService { <<Diperbarui>> +CompleteAsync «memicu terbit» }
+    class LabMonitoringService { <<Diperbarui>> +GetByDisciplineAsync «angka, penanda, gerbang» }
+    LabPatientResultController --> LabPatientResultDocumentService
+    LabPatientDeliverySettingController --> LabPatientDeliverySettingService
+    LabPatientResultDocumentService --> LabPatientDeliveryGate
+    LabPatientResultDocumentService --> LabPatientResultPdfRenderer
+    LabPatientResultDocumentService --> LabPatientResultFileStore
+    LabPatientResultDocumentService --> LabWhatsAppNumberNormalizer
+    LabMonitoringService --> LabPatientDeliveryGate
+    LabOrderService --> LabPatientResultDocumentService
+    LabPatientDeliveryGate --> LabPatientDeliveryVerdict
+```
+
+### 34.4 Penjelasan setiap class
+
+| Class | Status | Lokasi file | Tanggung jawab |
+|---|---|---|---|
+| `LabPatientResultDocument` | **Baru** | `Areas/HealthServices/LaboratoryManagement/Models/LabPatientResultDocument.cs` | Root `AGG-LAB-04`: satu per order (`INV-70`). `[Table("LabPatientResultDocument", Schema = "public")]`, mewarisi `IdentityModel`. Navigasi `Versions`, `Deliveries` |
+| `LabPatientResultVersion` | **Baru** | `…/Models/LabPatientResultVersion.cs` | Satu terbitan beku: nomor dokumen, status, token, berkas. Tidak pernah dihapus; hanya `Status`, `TokenRevokedAt`, `SupersededAt` yang berubah, dan hanya saat versi berikutnya terbit (`INV-72`) |
+| `LabPatientResultApproval` | **Baru** | `…/Models/LabPatientResultApproval.cs` | Satu keputusan penyetuju kedua per baris; tidak pernah diubah (`INV-74`) |
+| `LabPatientResultDelivery` | **Baru** — menggantikan rancangan `LabResultDelivery` bagian 13 | `…/Models/LabPatientResultDelivery.cs` | Satu upaya kirim; tidak pernah diubah atau dihapus (`INV-75`) |
+| `LabPatientDeliveryActivation` | **Baru** | `…/Models/LabPatientDeliveryActivation.cs` | Satu baris per perubahan aktivasi; keadaan kini = baris terbaru per disiplin; tanpa baris = **nonaktif** (`INV-80`) |
+| `LabSensitiveProcedure` | **Baru** | `…/Models/LabSensitiveProcedure.cs` | Penanda sensitif milik Lab atas satu `MstProcedure`; pencabutan = tanda hapus beralasan, penandaan ulang = baris baru |
+| Enum `LabPatientResultVersionStatus`, `LabPatientResultApprovalDecision`, `LabPatientResultDeliveryChannel`, `LabPatientResultDeliveryOutcome`, `LabPatientResultDeliveryFailureReason` | **Baru** | `…/Enums/LabPatientResultEnums.cs` | Nilai di 34.6 |
+| `LabPatientResultDocumentConfiguration` + tiga konfigurasi anak, `LabPatientDeliveryActivationConfiguration`, `LabSensitiveProcedureConfiguration` | **Baru** | `Repositories/Configurations/HealthServices/LaboratoryManagement/` | FK, index, `DeleteBehavior.Restrict` (data dictionary bagian 25) |
+| `ApplicationDbContext` | **Diperbarui** | `Repositories/ApplicationDbContext.cs` | Enam `DbSet` |
+| `LabPatientDeliveryGate` | **Baru** | `…/Services/LabPatientDeliveryGate.cs` | **Satu rumus gerbang** (`INV-73`), statis tanpa akses basis data; potret disusun pemanggil dengan proyeksi. Urutan penilaian di bawah |
+| `LabPatientDeliveryVerdict` | **Baru** | Berkas yang sama | `CanDeliver`, `BlockReasonCode`, `BlockReason` |
+| `LabWhatsAppNumberNormalizer` | **Baru** | `…/Services/LabWhatsAppNumberNormalizer.cs` | Aturan `LAB-DEC-292` disalin dari `normalizeWhatsAppPhone` FE — satu aturan di backend, FE tidak menormalkan ulang |
+| `LabPatientResultContentReader` | **Baru** | `…/Services/LabPatientResultContentReader.cs` | Merakit isi dokumen per order dari hasil **dirilis** PK/Mikrobiologi — adapter atas `LabMedicalRecordDocumentSource` dan proyeksi formulir hasil (`CAP-P34-03`), satu kueri per order (tanpa N+1) |
+| `LabPatientResultPdfRenderer` | **Baru** | `…/Services/LabPatientResultPdfRenderer.cs` | Templat lembar hasil pasien (`LAB-EVD-005`, `CAP-P34-04`) dengan `QuestPDF` + QR `QRCoder`; *Preview* bertanda air *BELUM FINAL — bukan untuk pasien* tanpa QR; `LockForEditing` = pola `EncryptPdf` Payroll (`CAP-P34-02`): kunci pemilik acak, `AllowContentExtraction/Annotation/Assembly/FillingForms = false`, `AllowPrinting = true`; sandi pembuka hanya bagi salinan WhatsApp |
+| `LabPatientResultFileStore` | **Baru** | `…/Services/LabPatientResultFileStore.cs` | Pola `RadOrderImageService.TryResolvePrivateRoot` (`CAP-P34-11`): menolak folder privat di dalam folder publik; jalur relatif `lab-patient-results/{yyyy}/{MM}/{guid}.pdf`; SHA-256 dan ukuran |
+| `LabPatientResultDocumentService` | **Baru** | `…/Services/LabPatientResultDocumentService.cs` | Terbit (membuka transaksi), ringkasan, berkas, persiapan dan berkas WhatsApp, catat kirim (sisipan), keputusan persetujuan (sisipan). Seluruh tindakan memeriksa ulang gerbang |
+| `LabPatientDeliverySettingService` | **Baru** | `…/Services/LabPatientDeliverySettingService.cs` | Aktivasi (sisipan peristiwa), riwayat aktivasi, daftar sensitif (tambah/cabut) |
+| `LabPatientResultController` | **Baru** | `…/Controllers/LabPatientResultController.cs` | Tujuh endpoint (`LAB-API-v1` `r51` 46.2). Galat: `KeyNotFoundException` → `404`; `LabPatientResultConflictException` → `409` dengan `code`; `LabPatientResultValidationException` → `422` |
+| `LabPatientDeliverySettingController` | **Baru** | `…/Controllers/LabPatientDeliverySettingController.cs` | Lima endpoint (46.3) |
+| `LabPatientResultDtos` | **Baru** | `…/DTOs/LabPatientResultDtos.cs` | DTO 46.2–46.3 |
+| `LabMonitoringDtos` | **Diperbarui** | `…/DTOs/LabMonitoringDtos.cs` | `LabMonitoringItemResponse` + `PatientResultSentCount`, `PatientResultNeedsResend`, `PatientDeliveryAvailable`, `PatientDeliveryBlockReasonCode`, `PatientDeliveryBlockReason` |
+| `LabMonitoringService` | **Diperbarui** | `…/Services/LabMonitoringService.cs` | Ruas baru diproyeksikan **di dalam proyeksi yang sama** (pelajaran `BE-LAB-33`, bagian 13.1) |
+| `LabOrderService` | **Diperbarui** | `…/Services/LabOrderService.cs` | `CompleteAsync` memanggil `TryIssueFirstVersionAsync` sesudah commit |
+| `LabPatientResultPermissionSeeder` | **Baru** | `…/Seeders/LabPatientResultPermissionSeeder.cs` | Sekali jalan: salin kebijakan aktif `LabOrder : Hold` ke `LabPatientResult : Send` dan `LabPatientResult : Print` (34.10 no. 8) — pola `LabOrderReschedulePermissionSeeder` |
+| `Program.cs` | **Diperbarui** | `Program.cs` | Daftar DI layanan baru; `RunStartupSeederAsync("LabPatientResultPermissionSeeder", …)` sesudah `AccessMenuSeeder` |
+| Konfigurasi | **Diperbarui** | `appsettings.json` | `LabPatientResult:VerificationBaseUrl` (kosong bawaan — 34.10 no. 12); `FileStorage:PrivateRootPath` **sudah ada** |
+
+**Isi `LabPatientDeliveryGate.Evaluate` — urutan dan pesan.** Urutan ini juga urutan penjaga pada setiap tindakan
+penyerahan, supaya penanda dan penolakan selalu memberi alasan yang sama (`INV-73`).
+
+| Urutan | Syarat | `BlockReasonCode` | Pesan bagi pengguna | Dasar |
+|---:|---|---|---|---|
+| 1 | Disiplin order Patologi Anatomi, **atau kosong** (`LabOrder.Discipline` nullable — pesanan lama) | `DisciplineNotSupported` | *Penyerahan hasil Patologi Anatomi belum tersedia.* / *Disiplin order ini belum ditetapkan; hasil tidak dapat diserahkan.* | `LAB-DEC-288`; fail-closed |
+| 2 | Order bukan `Completed` | `OrderNotCompleted` | *Hasil baru dapat diserahkan sesudah seluruh pemeriksaan dirilis dan order berstatus Selesai.* | `INV-71` |
+| 3 | Order *Selesai* tetapi versi berlaku belum ada (terbit gagal) | `DocumentNotReady` | *Dokumen hasil sedang disiapkan. Coba lagi beberapa saat.* | 34.1 |
+| 4 | Disiplin belum diaktifkan | `DeliveryNotActivated` | *Penyerahan hasil ke pasien belum diaktifkan untuk {Patologi Klinik/Mikrobiologi}.* | `LAB-DEC-295` |
+| 5 | Order memuat pemeriksaan tak-batal yang `ProcedureId`-nya ada di daftar sensitif **dan** keputusan terbaru versi berlaku bukan *Disetujui* | `SensitiveApprovalPending` / `SensitiveApprovalRejected` | *Menunggu persetujuan penyerahan hasil sensitif.* / *Penyerahan hasil sensitif ditolak: {alasan}.* | `INV-73`, `INV-74` |
+
+Daftar sensitif dibaca **saat dinilai**, tidak dibekukan pada versi: pemeriksaan yang ditandai sensitif sesudah versi
+terbit tetap menahan penyerahan berikutnya (fail-closed).
+
+**Penjaga tambahan khusus kirim WhatsApp** (bukan bagian gerbang, sebab cetak/unduh tidak memerlukannya):
+
+| Urutan | Syarat | Kode | Pesan | Dasar |
+|---:|---|---|---|---|
+| 6 | Nomor WhatsApp data induk kosong | `PatientPhoneMissing` | *Nomor WhatsApp pasien belum tercatat — perbarui di data pasien.* | `INV-77` |
+| 7 | Nomor gagal dinormalkan | `PatientPhoneInvalid` | *Nomor WhatsApp pasien tidak valid — perbarui di data pasien.* | `LAB-DEC-292` |
+| 8 | Tanggal lahir kosong | `PatientBirthDateMissing` | *Tanggal lahir pasien belum tercatat — perbarui di data pasien.* | `INV-78` |
+
+**Contoh.** `LAB-RSMMC-900040`: PK aktif, tanpa pemeriksaan sensitif, versi 1 berlaku → `CanDeliver = true`. Seandainya
+order itu memuat *Anti-HIV* yang ditandai sensitif dan belum disetujui → `CanDeliver = false`, `SensitiveApprovalPending`.
+
+### 34.5 Arsitektur folder
+
+```text
+NewQuilvianSystemBackend/
+├── Areas/HealthServices/LaboratoryManagement/
+│   ├── Controllers/
+│   │   ├── LabPatientResultController.cs                 # Baru — 7 endpoint
+│   │   └── LabPatientDeliverySettingController.cs        # Baru — 5 endpoint
+│   ├── DTOs/
+│   │   ├── LabPatientResultDtos.cs                       # Baru
+│   │   └── LabMonitoringDtos.cs                          # Diperbarui — 5 ruas baris
+│   ├── Enums/
+│   │   └── LabPatientResultEnums.cs                      # Baru — 5 enum
+│   ├── Models/
+│   │   ├── LabPatientResultDocument.cs                   # Baru
+│   │   ├── LabPatientResultVersion.cs                    # Baru
+│   │   ├── LabPatientResultApproval.cs                   # Baru
+│   │   ├── LabPatientResultDelivery.cs                   # Baru
+│   │   ├── LabPatientDeliveryActivation.cs               # Baru
+│   │   └── LabSensitiveProcedure.cs                      # Baru
+│   ├── Seeders/
+│   │   └── LabPatientResultPermissionSeeder.cs           # Baru
+│   └── Services/
+│       ├── LabPatientDeliveryGate.cs                     # Baru
+│       ├── LabWhatsAppNumberNormalizer.cs                # Baru
+│       ├── LabPatientResultContentReader.cs              # Baru
+│       ├── LabPatientResultPdfRenderer.cs                # Baru
+│       ├── LabPatientResultFileStore.cs                  # Baru
+│       ├── LabPatientResultDocumentService.cs            # Baru
+│       ├── LabPatientDeliverySettingService.cs           # Baru
+│       ├── LabOrderService.cs                            # Diperbarui — CompleteAsync
+│       └── LabMonitoringService.cs                       # Diperbarui — proyeksi baris
+├── Repositories/
+│   ├── ApplicationDbContext.cs                           # Diperbarui — 6 DbSet
+│   └── Configurations/HealthServices/LaboratoryManagement/
+│       ├── LabPatientResultDocumentConfiguration.cs      # Baru
+│       ├── LabPatientResultVersionConfiguration.cs       # Baru
+│       ├── LabPatientResultApprovalConfiguration.cs      # Baru
+│       ├── LabPatientResultDeliveryConfiguration.cs      # Baru
+│       ├── LabPatientDeliveryActivationConfiguration.cs  # Baru
+│       └── LabSensitiveProcedureConfiguration.cs         # Baru
+├── Migrations/
+│   └── <timestamp>_AddLabPatientResultDelivery.cs        # Baru (+ Designer, snapshot)
+├── appsettings.json                                      # Diperbarui — LabPatientResult:VerificationBaseUrl
+└── Program.cs                                            # Diperbarui — DI + satu baris seeder
+```
+
+**Utang teknis yang dicatat, tidak dirapikan:** `TryResolvePrivateRoot` kini akan berada di **empat** salinan (Pasien,
+Rujukan, Radiologi, Lab) — layanan bersama milik platform (`LAB-COORD-019`). `EncryptPdf` Payroll `private static` —
+disalin, tidak diangkat ke berkas Payroll.
+
+### 34.6 Status model dan dampak migration
+
+| Model | Status | Yang berubah | Dampak migration |
+|---|---|---|---|
+| `LabPatientResultDocument` | **Baru** | Seluruh kolom (data dictionary 25.1) | `CreateTable`; FK `LabOrderId` `Restrict`; index unik tersaring `(LabOrderId) WHERE "IsDelete" = false` |
+| `LabPatientResultVersion` | **Baru** | Seluruh kolom (25.2) | `CreateTable`; FK `DocumentId` `Restrict`; unik tersaring `(DocumentId, VersionNumber)`; unik tersaring `(VerificationToken)` |
+| `LabPatientResultApproval` | **Baru** | Seluruh kolom (25.3) | `CreateTable`; FK `VersionId` `Restrict`, `DecidedByUserId` → `AspNetUsers` `Restrict`; index `(VersionId, DecidedAt)` |
+| `LabPatientResultDelivery` | **Baru** | Seluruh kolom (25.4) | `CreateTable`; FK `DocumentId`, `VersionId` `Restrict`, `RecordedByUserId` → `AspNetUsers` `Restrict`; index `(DocumentId, Outcome)`; unik tersaring `(ClientRequestId)` |
+| `LabPatientDeliveryActivation` | **Baru** | Seluruh kolom (25.5) | `CreateTable`; FK `ChangedByUserId` → `AspNetUsers` `Restrict`; index `(Discipline, ChangedAt)` |
+| `LabSensitiveProcedure` | **Baru** | Seluruh kolom (25.6) | `CreateTable`; FK `ProcedureId` → `MstProcedure` `Restrict`; unik tersaring `(ProcedureId) WHERE "IsDelete" = false` |
+| `LabOrder`, `LabExamination`, `LabDisciplineSetting`, `MstPatient`, `MstProcedure` | `Sudah ada` | **Nol** | Nol |
+
+**Enum baru** (`LabPatientResultEnums.cs`), seluruhnya tanpa nilai bawaan — wajib diisi:
+
+| Enum | Nilai |
+|---|---|
+| `LabPatientResultVersionStatus` | `Current = 1`, `Superseded = 2` |
+| `LabPatientResultApprovalDecision` | `Approved = 1`, `Rejected = 2` |
+| `LabPatientResultDeliveryChannel` | `WhatsAppManual = 1` — kanal lain menambah nilai, bukan kolom (bagian 13.4) |
+| `LabPatientResultDeliveryOutcome` | `Sent = 1`, `Failed = 2` — `Pending`/`Delivered` hanya bersama gerbang otomatis kelak (`LAB-DEC-283`, `298`) |
+| `LabPatientResultDeliveryFailureReason` | `NotRegisteredOnWhatsApp = 1`, `PatientRefused = 2`, `Other = 3` |
+
+**Peringatan FK pelaku (bagian 13.7, `BE-EXT-05`) tetap berlaku.** `DecidedByUserId`, `RecordedByUserId`, dan
+`ChangedByUserId` **wajib** dan selalu orang — tidak ada tindakan sistem pada ketiga tabel itu. Terbit versi adalah
+tindakan sistem dan tidak menulis kolom pelaku.
+
+### 34.7 Rencana migration dan urutan rilis
+
+**Migration tunggal `AddLabPatientResultDelivery`**, dibangkitkan di atas snapshot terkini; enam `CreateTable` beserta
+FK dan index. **Nol pengisian data lama** — order yang sudah *Selesai* memperoleh versi 1 saat pertama dibuka (34.1).
+Diterapkan ke devYoga lewat skrip per migration **hanya atas instruksi pemilik**.
+
+| Rilis | Isi | Tanpa henti layanan? | Mundur |
+|---:|---|:---:|---|
+| 1 | Migration | **Ya** — hanya tabel baru | `Down`: hapus keenam tabel — **seluruh versi, persetujuan, catatan kirim, dan jejak aktivasi hilang**; lakukan hanya sebelum aktivasi. Berkas di penyimpanan privat **tidak** ikut terhapus — hapus manual bila perlu |
+| 2 | Deploy kode + konfigurasi `FileStorage:PrivateRootPath` (sudah ada) | Ya | Kode sebelumnya; tabel tetap ada dan tidak dibaca |
+| 3 | Seeder izin berjalan saat startup | Ya | Cabut kebijakan lewat Role Access |
+| 4 | **Langkah rilis:** admin memberi `LabPatientDeliverySetting : Read/Update` kepada *Kepala Instalasi Laboratorium* — baca set jabatan lebih dulu; POST menimpa seluruh set | — | Cabut kebijakan |
+| 5 | **Aktivasi (bukan rilis teknis):** sesudah nota `LAB-OPEN-057` dijawab — Kepala Instalasi mengisi daftar sensitif, menunjuk penyetuju (`LabPatientResult : Approve` lewat Role Access), mengisi `VerificationBaseUrl`, lalu mengaktifkan per disiplin | — | Menonaktifkan disiplin |
+
+### 34.8 Rencana data master awal
+
+| Data | Isi minimum | Sumber |
+|---|---|---|
+| Aktivasi | **Nol baris** — tanpa baris berarti nonaktif; itu memang keadaan awal yang benar | `LAB-DEC-295` |
+| Daftar pemeriksaan sensitif | **Ditetapkan Kepala Instalasi** (`LAB-OPEN-048`) — boleh kosong, tetapi aktivasi mewajibkan penegasan `sensitiveListConfirmed` | `LAB-DEC-294` |
+| Kebijakan `LabPatientResult : Send/Print` | Setiap jabatan pemegang `LabOrder : Hold` — di devYoga: *Analis Laboratorium* | Seeder (34.4) |
+| Kebijakan `LabPatientResult : Approve` | Ditunjuk Kepala Instalasi — **tidak** diberikan otomatis | `LAB-DEC-182`, `297` |
+| Kebijakan `LabPatientDeliverySetting : Read/Update` | *Kepala Instalasi Laboratorium* | Langkah rilis 4 |
+| Konfigurasi `LabPatientResult:VerificationBaseUrl` | Alamat dasar halaman verifikasi kelak — pemilik platform | 34.10 no. 12 |
+| Data uji | Order PK *Selesai* berpasien dengan nomor `+62…` dan `08…`; pasien tanpa nomor; order bersensitif; order Mikrobiologi `Sementara`; order PA | Tahap uji, **izin tulis tersendiri** |
+
+### 34.9 Yang sengaja tidak dibuat
+
+| Yang ditolak | Alasan |
+|---|---|
+| Kolom `SentToPatientCount` pada `LabOrder` | Bagian 13.1 — angka turunan dari catatan kirim (`INV-76`) |
+| Tabel `LabResultDelivery` di luar dokumen (rancangan bagian 13) | Catatan wajib menunjuk versi; tempatnya di dalam `AGG-LAB-04` (A10.16) |
+| Status `Pending`/`Delivered`, antrean versi koreksi | `LAB-DEC-283`, `298` |
+| Kolom aktivasi pada `LabDisciplineSetting` | `PUT lab-discipline-settings/{discipline}` menimpa baris utuh dengan `LabDisciplineSetting : Update`; aktivasi wajib berizin tersendiri dan berjejak (`LAB-DEC-296`) — usulan 34.10 no. 2 |
+| Penanda sensitif pada `MstProcedure` | Milik `BC-MD`; Lab tidak menulis data induk modul lain |
+| Membekukan *memuat sensitif* pada versi | Daftar dibaca saat dinilai — fail-closed (34.4) |
+| Menyimpan salinan WhatsApp bersandi | `LAB-DEC-290` |
+| Menyimpan PDF *Preview* | Bukan versi (`LAB-DEC-287`) |
+| Endpoint verifikasi QR tanpa login | `S17-2`, `LAB-COORD-015`, `LAB-DEC-291` |
+| Isian nomor tujuan lain, batas jumlah kirim | `LAB-DEC-282`, `281` |
+| Pendaftaran dokumen pasien ke rekam medis | A10.3 — dokumen RM per rilis sudah ada |
+| Pembangkit PDF per rilis pemeriksaan | Satu dokumen per order (`LAB-DEC-067`) |
+| Job latar penerbitan versi | Terbit sesudah *Selesai* + pemulihan saat diminta cukup (34.1); nol infrastruktur antrean di Lab |
+| Endpoint ubah/hapus catatan kirim atau persetujuan | `INV-74`, `INV-75` |
+
+### 34.10 Keputusan yang diminta pada persetujuan kontrak
+
+> **✅ Kedua belas butir disetujui 2026-11-27** oleh Yoga Aji Pratama selaku pemilik modul, bersama `LAB-API-v1` `r51`,
+> `LAB-PERM-v1` revision 19, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13`, dan butir frontend F-1 (a)/F-2 (a), lewat pilihan
+> *"Setujui semua (Recommended)"*. Yang disetujui adalah **kolom "Usulan rancangan"** di bawah.
+
+| No | Hal | Usulan rancangan | Bila tidak disetujui |
+|---:|---|---|---|
+| 1 | **Saat terbit versi 1** (`ARCH-GAP-LAB-20`) | Sesudah `complete` berhasil commit (kegagalan tidak memengaruhi `complete`) **dan** pemulihan saat dokumen pertama kali dibaca; order lama memperoleh versi 1 saat dibuka, tanpa pengisian data | Di dalam transaksi `complete` — kegagalan PDF menggagalkan penyelesaian order, bertentangan `LAB-DEC-183` butir 5 |
+| 2 | **Tempat aktivasi** (`ARCH-GAP-LAB-21`) | Tabel peristiwa `LabPatientDeliveryActivation` (baris terbaru = keadaan kini) | Kolom pada `LabDisciplineSetting` + tabel jejak — setelan disiplin harus dipecah izinnya |
+| 3 | **Kewenangan daftar sensitif** (`ARCH-GAP-LAB-21`) | Sama dengan aktivasi: `LabPatientDeliverySetting : Update` | Aksi tersendiri — satu izin lagi untuk Kepala Instalasi |
+| 4 | **Klik ganda *Terkirim*** (`ARCH-GAP-LAB-22`) | `clientRequestId` (GUID dari layar) **wajib**; kiriman ulang dengan id sama → `200` berisi catatan yang sama, nol baris baru (`VAL-172`) | Tanpa kunci — dua klik menghasilkan dua catatan dan angka ganda |
+| 5 | **Cetak dan unduh** (`ARCH-GAP-LAB-23`) | **Satu** aksi `LabPatientResult : Print` untuk keduanya (`purpose=print|download`); dicatat lewat pencatat teknis pola `LabReportOutputLogger` — pelaku, order, versi, tujuan | Dua aksi terpisah, atau tabel jejak akses tersendiri |
+| 6 | **Penyimpanan berkas** (`ARCH-GAP-LAB-24`) | Pola per area Radiologi di `FileStorage:PrivateRootPath/lab-patient-results/…` + SHA-256; layanan bersama tetap `LAB-COORD-019` | Menunggu layanan bersama platform — `BE-LAB-41` tertahan implementasinya |
+| 7 | **Nomor dokumen** (`ARCH-GAP-LAB-25`) | `{nomor cetak}-V{n}` (mis. `PK-26-000123-V1`); bila nomor cetak kosong → `{OrderNumber}-V{n}` | Penomoran tersendiri per tahun — satu layanan nomor lagi |
+| 8 | **Pemberian bawaan** | Seeder sekali jalan: pemegang `LabOrder : Hold` memperoleh `Send` dan `Print`; `Approve` **tidak** diberikan otomatis; `LabPatientDeliverySetting` lewat langkah rilis | Seluruhnya lewat Role Access manual |
+| 9 | **Teks pesan WhatsApp** | Tetap di backend, **tanpa nama pasien dan tanpa hasil**: *"Yth. Pasien, berikut hasil pemeriksaan Laboratorium {nama rumah sakit} nomor {nomor dokumen}. Berkas dilindungi sandi: tanggal lahir pasien 8 angka (HHBBTTTT)."* | Menyebut nama pasien — terbaca bila nomor ternyata milik orang lain |
+| 10 | **Nomor WhatsApp pada ringkasan** | Ringkasan (`LabExamination : Read`) menampilkan nomor **tersamar** `6281****7890`; nomor utuh hanya pada persiapan WhatsApp (`LabPatientResult : Send`) dan catatan kirim | Nomor utuh bagi setiap pembaca hasil |
+| 11 | **Persetujuan sesudah *Disetujui*** | Versi yang sudah disetujui tidak dapat ditolak lagi (`VAL-177`); penolakan dapat disusul persetujuan (`LAB-DEC-297`) | Penyetuju dapat mencabut persetujuan — butuh status ketiga |
+| 12 | **Isi QR** | URL `{VerificationBaseUrl}/{token}`; **aktivasi ditolak** selama `VerificationBaseUrl` kosong (`VAL-178`) — supaya QR yang beredar tidak pernah berganti alamat | QR berisi token saja — halaman kelak tidak dapat dibuka dari pemindai biasa |
+
+### 34.11 Keamanan, privasi, dan pencatatan
+
+- **Izin ditegakkan di server**; gerbang dihitung **tanpa** melihat izin dan tidak pernah menggantikan pemeriksaan izin.
+- **Data sensitif:** nomor WhatsApp, tanggal lahir, isi hasil, alasan penolakan/gagal. Tidak satu pun masuk log;
+  `InfoAsync` memuat pelaku, nomor order, versi, kode hasil saja — isi di **teks pesan**, bukan payload
+  (`LoggerService` mengabaikan payload). Contoh: *"Pengiriman hasil LAB-RSMMC-900040 versi 1 dicatat Terkirim oleh
+  pengguna {UserId}."*
+- **Berkas** dilayani hanya lewat endpoint terautentikasi; respons `Cache-Control: no-store`; nama berkas tanpa nama
+  pasien (`PK-26-000123-V1.pdf`).
+- **Salinan WhatsApp:** sandi pembuka tidak dikirim ke layar maupun log; berkas temporer enkripsi di `Path.GetTempPath()`
+  dihapus di `finally` (pola Payroll).
+- **Token** 32 byte `RandomNumberGenerator`, base64url; tidak pernah dicatat; tidak pernah diturunkan dari data lain.
+- **Kiosk dan pengguna tanpa login:** nol endpoint.
+
+### 34.12 Strategi uji
+
+| Lapis | Yang diuji |
+|---|---|
+| Unit | `LabPatientDeliveryGate` (lima kode dan urutannya); `LabWhatsAppNumberNormalizer` (tabel `LAB-DEC-292`); nomor dokumen; teks pesan |
+| Harness (salinan scratchpad, SQLite) | Terbit idempoten (dua panggilan → satu versi); `complete` tetap berhasil bila PDF gagal; catat kirim + `clientRequestId` ganda; persetujuan oleh perilis ditolak; aktivasi tanpa penegasan daftar ditolak; angka dan *Perlu kirim ulang* dari catatan. **Ingat:** harness SQLite mencabut indeks unik tersaring — uji bentrok wajib menegakkan kunci unik sendiri |
+| Provider-real (PostgreSQL portabel) | Index unik tersaring dan FK `Restrict` |
+| HTTP devYoga (izin pemilik) | `403` tanpa izin; gerbang tertutup sebelum aktivasi; PDF terbuka tanpa sandi (cetak) dan butuh sandi (WhatsApp); berkas tidak dapat diedit |
+
+### 34.13 Traceability bagian 34
+
+| Rancangan | Keputusan | Arsitektur domain | Kontrak | AC |
+|---|---|---|---|---|
+| `LabPatientResultDocument`/`Version`, terbit | `LAB-DEC-284`, `289` | `LAB-DC-071`..`074`, `INV-70`..`72` | `r51` 46.2; `LAB-STATE-v1` `r13` | `AC-366` |
+| Gerbang satu rumus | `LAB-DEC-139`, `287`, `288`, `293`..`297` | `LAB-DC-077`, `INV-73` | `LAB-VAL-v1` `r23` | `AC-357`, `AC-365`, `AC-370`, `AC-373` |
+| *Preview* | `LAB-DEC-287` | `LAB-DC-082` | `r51` 46.2 | `AC-358` |
+| Salinan WhatsApp, sandi | `LAB-DEC-279`, `290` | `LAB-DC-081`, `INV-78` | `r51` 46.2 | `AC-367` |
+| Nomor tujuan | `LAB-DEC-282`, `292` | `LAB-DC-083`, `INV-77` | `r23` | `AC-359`, `AC-362`, `AC-369` |
+| Catatan kirim, angka, *Perlu kirim ulang* | `LAB-DEC-066`, `281`, `283`, `285`, `298` | `LAB-DC-076`, `078`, `INV-75`, `76` | `r51` 46.2, 46.4 | `AC-360`, `AC-361`, `AC-363`, `AC-376` |
+| Persetujuan kedua | `LAB-DEC-182`, `294`, `297` | `LAB-DC-075`, `INV-74` | `r51`; `r23` | `AC-373`..`AC-375` |
+| Aktivasi, daftar sensitif | `LAB-DEC-294`..`296` | `LAB-DC-079`, `080`, `INV-80` | `r51` 46.3 | `AC-370`..`AC-372` |
+| Izin | `LAB-DEC-286`, `296`, `297` | A10.9 | `LAB-PERM-v1` rev 19 | `AC-364`, `AC-371` |
+| Token QR | `LAB-DEC-140`, `184`, `291` | `LAB-DC-073`, `INV-79` | `r51` | `AC-368` |
+| Arsip privat, jejak cetak/unduh | `LAB-DEC-185` | `LAB-DC-074`, `INV-81` | `r51`; rev 19 | — |
+
+## 35. Rancangan 2026-12-08 — `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan
+
+> **Ringkasnya: nol perubahan backend.** Tidak ada tabel, kolom, index, migration, endpoint, DTO, service, izin, maupun
+> seeder baru — baik di Laboratorium maupun di Manajemen Pasien. Bagian ini ada untuk membukukan **alasannya**, endpoint
+> yang sudah ada dan dipakai apa adanya, serta hal yang sengaja tidak dibuat, supaya tidak diusulkan ulang.
+
+### 35.0 Identitas dan gerbang masukan
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — butir `F21-1`..`F21-7` pada `03-frontend-architecture.md` amandemen 2026-12-08 **disetujui 2026-12-08**; `LAB-INT-v1` `r7` dan `LAB-PERM-v1` revision 20 `approved` |
+| Slice | `S21-1` (perluasan `S13a`) |
+| Masukan | decisions rev 149 (`LAB-DEC-299`..`LAB-DEC-309`, `BR-158`, `AC-377`..`AC-386`); capability map revision 12 (`CAP-P37-01`..`12`) |
+| Source SHA | BE **`1a112875`** / FE **`583d7e3a1`** — sama dengan capability map revision 12 |
+| Gerbang requirement / domain | Tidak diulang (`F21-1`): `S13a` `READY_FOR_DOMAIN_DESIGN` (`LAB-RCG-001`); `LAB-DA-001` `INV-23` — *Laboratorium tidak boleh menulis ke tabel kunjungan, pasien, katalog, tarif, maupun cakupan penjamin* — tetap dipenuhi |
+| Kontrak | `LAB-API-v1` `r51`, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13` **tidak berubah**. `LAB-INT-v1` `r7` bagian 11 (`INT-11`) dan `LAB-PERM-v1` revision 20 bagian 22 — **`draft`**, keduanya hanya pembukuan, nol perubahan kode backend |
+
+### 35.1 Bounded context, invariant, dan batas transaksi
+
+| Hal | Isi |
+|---|---|
+| Bounded context | `BC-LAB` membaca pasien; `BC-PAT` (Manajemen Pasien) membuat pasien. Batas tidak bergeser |
+| Invariant | `INV-23` tetap. Laboratorium hanya **membaca** pasien lewat `patient-search` miliknya |
+| Transaksi | Satu-satunya tulis — `POST …/patients/admin` — sepenuhnya milik Manajemen Pasien, satu transaksi di penangan yang sudah ada. Laboratorium tidak membuka transaksi apa pun dalam alur ini |
+| Rollback | Tidak relevan bagi Laboratorium. Simpan pasien yang gagal tidak meninggalkan data (perilaku Manajemen Pasien yang ada) |
+
+### 35.2 Tabel kepemilikan data
+
+| Kelompok data | Modul pemilik | Dipakai `S21-1` | Dibuat ulang? |
+|---|---|---|---|
+| Data induk pasien (`MstPatient`: `Id`, `MedicalRecordNumber`, nama, NIK, tanggal lahir) | Manajemen Pasien | **Ya** — dibuat oleh halaman Tambah Pasien; dibaca Lab lewat `patient-search` | **Tidak** — Lab tidak membuat tabel, salinan, atau DTO tulis pasien |
+| Nomor rekam medis | Manajemen Pasien (alokasi `PatientController.cs:548-573`) | Ya — terbit saat Simpan, dibawa kembali lewat alamat | Tidak |
+| Kebijakan izin (`SysAccessPolicies`, `Patient : Create`) | Platform / admin Role Access | Ya — **dibaca** frontend lewat `GET /api/v1/auth/permissions` | Tidak; pemberian izin ke jabatan Lab = keputusan admin |
+| Kunjungan, pesanan, specimen | Registrasi / Laboratorium | Tidak berubah — Penerimaan berjalan seperti biasa sesudah pasien terpilih | Tidak |
+
+### 35.3 Class diagram (seluruhnya `Sudah ada`)
+
+```mermaid
+classDiagram
+    class LabPatientRegistrationController {
+        <<Sudah ada - Laboratorium>>
+        +SearchPatients(LabPatientSearchQuery) GET patient-search
+    }
+    class PatientController {
+        <<Sudah ada - Manajemen Pasien>>
+        +CreatePatient(CreatePatientRequest) POST kiosk-policy
+        +CreatePatientForAdmin(CreatePatientRequest) POST admin
+    }
+    class AccessPermissionFilter {
+        <<Sudah ada - Platform>>
+        +OnAuthorizationAsync()
+    }
+    class PatientCreateResponse {
+        <<Sudah ada>>
+        +Guid Id
+        +string MedicalRecordNumber
+    }
+    PatientController ..> AccessPermissionFilter : CreatePatientForAdmin diperiksa Patient-Create
+    PatientController ..> PatientCreateResponse : jawaban kedua jalur
+    LabPatientRegistrationController ..> AccessPermissionFilter : LabPatientRegistration-Read
+```
+
+### 35.4 Penjelasan setiap class
+
+| Class | Status | Lokasi file | Peran dalam `S21-1` |
+|---|---|---|---|
+| `LabPatientRegistrationController.SearchPatients` | Sudah ada | `Areas/HealthServices/LaboratoryManagement/Controllers/LabPatientRegistrationController.cs:50-53` | Mencari pasien baru berdasarkan No. RM sesudah kembali. Tidak berubah |
+| `PatientController.CreatePatientForAdmin` | Sudah ada | `Areas/HealthServices/PatientManagement/MasterData/Controllers/PatientController.cs:818-827` | Jalur simpan berizin `Patient : Create`; **meneruskan ke `CreatePatient`** dengan permintaan yang sama — sehingga butir 1 `LAB-COORD-024` cukup diubah di frontend Manajemen Pasien |
+| `PatientController.CreatePatient` | Sudah ada | `PatientController.cs:494-509` | Jalur kiosk (`KioskRead`) yang dipakai halaman Tambah Pasien hari ini. Tidak diubah; berhenti dipakai halaman staf sesudah butir 1 |
+| `PatientController.ValidateRequestAsync` | Sudah ada | `PatientController.cs:2607-2627` | Menolak NIK ganda: `409` `PATIENT_IDENTITY_ALREADY_EXISTS` |
+| `PatientCreateResponse` | Sudah ada | `Areas/HealthServices/PatientManagement/MasterData/DTOs/PatientDtos.cs:458` | `Id` dan `MedicalRecordNumber` = isi alamat kembali (butir 2) |
+| `AccessPermissionFilter` / `AccessPermissionService.HasAccessAsync` | Sudah ada | `Filters/AccessPermissionFilter.cs`; `Services/Security/AccessPermissionService.cs` | SuperAdmin lolos tanpa kebijakan (kecuali penegakan klinis dinyalakan); **Administrator tidak** (`F38-3`) |
+
+**Endpoint yang dipakai apa adanya**
+
+`[Tags("Health Services / Laboratory Management / Lab Patient Registration")]` — base URL
+`/api/v1/health-services/laboratory-management/lab-patient-registrations`
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+|---|---|---|---|---|---|---|
+| `GET` | `/patient-search` | Cari pasien terdaftar | `[AccessPermission("LabPatientRegistration", "Read")]` | Query `search` (No. RM pasien baru), `pageNumber`, `pageSize` ≤ 50 | `LabPatientSearchResponse[]` (`patientId`, `medicalRecordNumber`, nama, tanggal lahir, …) | `200`, `401`, `403` |
+
+`[Tags("Health Services / Patient Management / Master Data / Patient")]` — base URL
+`/api/v1/health-services/patient-management/master-data/patients` — **milik Manajemen Pasien**
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+|---|---|---|---|---|---|---|
+| `POST` | `/admin` | Simpan pasien baru oleh staf (sesudah butir 1) | `[AccessPermission("Patient", "Create")]` | `CreatePatientRequest` | `PatientCreateResponse` (`Id`, `PatientCode`, `MedicalRecordNumber`, …) | `200`, `400`, `401`, `403`, `409` (`PATIENT_IDENTITY_ALREADY_EXISTS`), `503` |
+| `POST` | `/` dan `/kiosk` | Simpan pasien — jalur kiosk | `[Authorize(Policy = "KioskRead")]` | sama | sama | sama; `403` bagi staf non-admin |
+
+### 35.5 Arsitektur folder
+
+Nol berkas backend berubah. Tidak ada utang teknis baru.
+
+### 35.6 Status model dan dampak migration
+
+Nol model baru, nol model diperbarui, nol kolom. Tidak ada migration.
+
+### 35.7 Rencana migration dan urutan rilis
+
+Tidak ada migration. Urutan rilis diatur di frontend (`F21-4`): task butir 1 Manajemen Pasien lebih dulu, lalu jalan
+pintas Laboratorium. **Langkah rilis non-kode:** admin Role Access memberi `Patient : Create` kepada jabatan yang boleh
+mendaftarkan pasien dari Penerimaan, **termasuk** jabatan Administrator yang hari ini menyimpan lewat jalur kiosk —
+keputusan admin/rumah sakit, bukan Laboratorium.
+
+### 35.8 Rencana data master awal
+
+Tidak ada master baru. Yang dibutuhkan hanya pemberian izin di atas; tanpa itu jalan pintas tetap aman (tombol nonaktif
+beralasan).
+
+### 35.9 Yang sengaja tidak dibuat
+
+| Yang dipertimbangkan | Alasan ditolak |
+|---|---|
+| Endpoint Laboratorium untuk membuat pasien (`POST /lab-patient-registrations/patients`) | Melanggar `INV-23`, `AC-45`, `LAB-DEC-300`; menduplikasi aturan pasien ganda dan alokasi No. RM milik Manajemen Pasien |
+| Endpoint Laboratorium untuk membaca pasien per ID | Ditolak `LAB-DEC-308`: `patient-search` per No. RM sudah cukup, dan izin baca pasien per ID belum dimiliki petugas Lab |
+| Menambah `[AccessPermission("Patient","Create")]` pada `POST /patients` (jalur kiosk) | Akan mematahkan kiosk pasien baru yang tidak memegang izin itu; jalur berizin sudah ada (`/admin`) |
+| Penanda "dibuat dari Laboratorium" pada data pasien | Tidak ada keputusan yang memintanya; asal pembuatan sudah tercatat audit Manajemen Pasien |
+| Feature flag rilis | Ditolak `F21-4` — urutan penggabungan cukup |
+
+### 35.10 Keamanan, privasi, dan pencatatan
+
+| Hal | Isi |
+|---|---|
+| Izin | Penegak sebenarnya tetap backend: `/admin` memeriksa `Patient : Create`; tombol Lab hanya cermin tampilan |
+| Privasi | Alamat kembali membawa `patientId` dan No. RM, **bukan** nama/NIK/tanggal lahir; Penerimaan membuangnya dari alamat sesudah dibaca (`F21-3`). Data pribadi isian awal hanya di `sessionStorage` tab, sekali baca, 30 menit |
+| Log | Nol log Laboratorium baru. Simpan pasien dicatat Manajemen Pasien seperti sekarang. Penolakan `403` dicatat `AccessPermissionFilter` (`AccessDenied`) |
+
+### 35.11 Strategi uji
+
+Nol uji backend baru. Bukti backend yang dibutuhkan diambil lewat uji rilis dengan akun nyata (`T-S21-08`, `AC-385`) dan
+pemeriksaan statis bahwa source Laboratorium tidak memanggil endpoint tulis pasien (`T-S21-09`, `AC-383`).
+
+### 35.12 Traceability bagian 35
+
+| Keputusan | Dicatat di |
+|---|---|
+| `LAB-DEC-300`, `AC-45`, `AC-383` | 35.2, 35.9 |
+| `LAB-DEC-301`, `LAB-DEC-307`, `LAB-DEC-309` | 35.4, 35.7, 35.10 |
+| `LAB-DEC-304`, `LAB-DEC-308` | 35.4 (`patient-search`, `PatientCreateResponse`), 35.9 |
+| `LAB-COORD-024` butir 1 dan 2 | 35.4 |
+
+## 36. Rancangan 2026-12-10 — `S4e` validasi dan rilis Patologi Anatomi
+
+> **Status: `approved`** 2026-12-10 — kontrak `LAB-API-v1` `r52` dan kesepuluh butir 36.10 disetujui Yoga Aji Pratama; butir 7 *tingkat temuan tidak dicetak*, butir 8 *ditolak* (`LAB-DEC-324`).
+
+### 36.0 Identitas dan gerbang masukan
+
+| Field | Value |
+|---|---|
+| Slice | `S4e` — `LAB-DEC-174`, `LAB-DEC-318`..`LAB-DEC-323`, BR-160 |
+| Masukan | decisions rev 153; `LAB-DA-001` rev 14 bagian A11; capability map rev 12; source BE working tree sesudah merge `b1bc9449` |
+| Kontrak | `LAB-API-v1` `r52` (`api-contract.md` 47), `LAB-STATE-v1` `r14`, `LAB-VAL-v1` `r24` (`VAL-181`..`VAL-188`; `VAL-126`, `VAL-145`, `VAL-180` berubah bunyi), `LAB-PERM-v1` revision 21, `LAB-INT-v1` `r8` |
+| Pemakaian nyata | Tertahan `LAB-SIGN-002`, `LAB-REQ-027`, `LAB-REQ-028`; pengangkatan `RM-DEC-058` lewat `LAB-COORD-025` |
+
+### 36.1 Bounded context, invariant, dan batas transaksi
+
+Seluruhnya di `Laboratory Operations`. Satu tindakan = satu `SaveChangesAsync` (pola 20.1):
+
+| Tindakan | Yang tersimpan bersama | Penjaga konkurensi |
+|---|---|---|
+| Validasi | Kolom validasi laporan, `Version`+1, satu riwayat order | `LabPathologyReport.Version` (token baru) |
+| Rilis | Kolom rilis laporan, `Version`+1; **setiap pemeriksaan terhitung** pesanan menerima kolom validasi dan rilis yang sama, `Version`+1, satu riwayat per pemeriksaan; satu riwayat order; **satu** `MrcClinicalDocumentIntegrity` `PathologyAnatomyResult` | Token laporan **dan** token setiap pemeriksaan; index unik `(DocumentKind, DocumentId)` rekam medis |
+| *Kembalikan* | Final dan kolom validasi laporan dikosongkan, `Version`+1, satu riwayat order beralasan | Token laporan |
+
+Invariant `INV-82`..`INV-88` (A11.7). `Version` bentrok atau `23505` → `409` *"Laporan ini baru saja diubah orang lain. Muat
+ulang lalu coba lagi."*
+
+### 36.2 Tabel kepemilikan data
+
+| Tabel | Pemilik | Perubahan |
+|---|---|---|
+| `LabPathologyReport` | Laboratorium | **+11 kolom** (36.6) |
+| `LabExamination` | Laboratorium | Nol kolom; kolom validasi/rilis yang ada **diisi** saat laporan dirilis (stempel `LAB-DC-085`) |
+| `LabTransitionHistory` | Laboratorium | Baris baru, nol kolom |
+| `MrcClinicalDocumentIntegrity` | Rekam Medis | Baris baru jenis `PathologyAnatomyResult` lewat `ClinicalDocumentIntegrityService` |
+| `LabPatientResult*` (`S17-1`) | Laboratorium | Nol kolom; order PA kini dilayani |
+
+### 36.3 Class diagram
+
+```mermaid
+classDiagram
+    class LabPathologyReportController {
+        +Validate(labOrderId) 200
+        +Release(labOrderId) 200
+        +Return(labOrderId, LabResultReturnRequest) 200
+    }
+    class LabPathologyReportSignOffService {
+        +ValidateAsync(labOrderId)
+        +ReleaseAsync(labOrderId, deviceInfo, ipAddress)
+        +ReturnAsync(labOrderId, LabResultReturnRequest)
+    }
+    class LabPathologyReportService {
+        +SaveReportAsync() penjaga VAL-181/182
+        +ReopenAsync() penjaga VAL-181/182
+        +BuildReportResponseAsync() ruas pengesahan
+    }
+    class LabClinicalPrivilegeResolver
+    class ClinicalDocumentIntegrityService
+    class LabWorklistService {
+        +GetValidationQueueAsync() + butir laporan PA
+        +CountAwaitingValidationAsync() + laporan PA
+    }
+    class LabMedicalRecordDocumentSource {
+        Kinds + PathologyAnatomyResult
+    }
+    class LabPatientResultContentReader {
+        + PathologyItems
+    }
+    class LabPatientResultPdfRenderer {
+        + ComposeAnatomicalPathology
+    }
+    LabPathologyReportController --> LabPathologyReportSignOffService : Baru
+    LabPathologyReportController --> LabPathologyReportService : Sudah ada
+    LabPathologyReportSignOffService --> LabClinicalPrivilegeResolver : Sudah ada
+    LabPathologyReportSignOffService --> ClinicalDocumentIntegrityService : Sudah ada
+```
+
+### 36.4 Penjelasan setiap class
+
+| Class | Status | Perubahan |
+|---|---|---|
+| `LabPathologyReport` | Diperluas | Kolom pengesahan (36.6); `INV-36` tetap — nol kolom status |
+| `LabPathologyReportConfiguration` | Diperluas | `Version` token konkurensi; `MaxLength(200)` dua snapshot jabatan; index `ReleasedAt` |
+| `LabClinicalPrivilegeCodes` | Diperluas | `ValidationAnatomicalPathology = "LAB-VAL-PA"`, `ReleaseAnatomicalPathology = "LAB-REL-PA"`; `For()` memetakan PA |
+| `LabReleasableDisciplines` | Diperluas | + `AnatomicalPathology` — laporan, Beranda, `resultProgress`, antrean (`LAB-DEC-322`) |
+| `LabPathologyReportSignOffService` | **Baru** | Tiga tindakan BR-160; urutan pemeriksaan 36.5 |
+| `LabPathologyReportService` | Diperluas | Penjaga `VAL-181`/`VAL-182`; respons membawa ruas pengesahan dan nama penulis |
+| `LabPathologyReportController` | Diperluas | Tiga endpoint `r52` 47.2; `503` untuk `LabPrivilegeReadException` |
+| `LabResultValidationService` | Diubah | Pemeriksaan PA ditolak **eksplisit** sebelum daftar disiplin dirilis dibaca, bunyi `VAL-126` `r52` — sebab PA kini ada di `LabReleasableDisciplines` |
+| `LabWorklistService` | Diperluas | Antrean = butir pemeriksaan (PK/Mikro) ∪ butir laporan (PA), urutan cito lalu `waitingSince` di atas gabungan; `VAL-145` menerima `AnatomicalPathology`; kartu Beranda ikut |
+| `LabOrderService` | Diubah | Penjaga penyelesaian membaca `ValidatedAt`/`ReleasedAt` laporan bagi baris PA; `INV-88` pada jalur yang menambah pemeriksaan |
+| `LabMedicalRecordDocumentSource` | Diperluas | Mengaku `PathologyAnatomyResult`; daftar dan rincian dari laporan PA terrilis; probe tertunda tidak berubah |
+| `LabPatientDeliverySettingService` | Diubah | `DeliverableDisciplines` + PA; penolakan PA dicabut |
+| `LabPatientResultContentReader` | Diperluas | `PathologyItems` dari isian laporan menurut urutan formulir |
+| `LabPatientResultPdfRenderer` | Diperluas | `ComposeAnatomicalPathology` (36.10 butir 7) |
+
+### 36.5 Urutan pemeriksaan per tindakan
+
+**Validasi** — `POST …/pathology-report/validate`, tanpa body:
+1. Pesanan ada dan berdisiplin PA (`404`; `422` `VAL-92` yang ada).
+2. Pesanan tidak batal (`VAL-127`).
+3. Laporan ada dan Final (`VAL-183` `422`); belum divalidasi (`VAL-125` `409`); belum dirilis (`VAL-133` `409`).
+4. Lapis orang — kode `LAB-VAL-PA` (`VAL-128` `403` bersebab; `503` bila tak terbaca).
+5. Tulis; respons laporan.
+
+**Rilis** — `POST …/pathology-report/release`, tanpa body; body berisi `exceptionReasonId`/`exceptionNote` → `VAL-184`:
+1–2 sama. 3. Tervalidasi (`VAL-133` `422`); belum dirilis (`409`). 4. Penulis tercatat (`VAL-185` `422`). 5. Lapis orang
+`LAB-REL-PA`. 6. Empat mata ketat: pelaku ≠ penulis dan ≠ pemvalidasi (`VAL-186` `422`). 7. Daftarkan rekam medis
+(gagal → `VAL-137` `422`, nol perubahan). 8. Stempel pemeriksaan terhitung + tulis laporan; satu `SaveChangesAsync`.
+
+**_Kembalikan_** — `POST …/pathology-report/return`, `LabResultReturnRequest`:
+1–2 sama. 3. Tervalidasi (`VAL-134` `422`); belum dirilis (`409` *"Laporan yang sudah dirilis hanya dapat diubah lewat
+koreksi."*). 4. Lapis orang: `LAB-VAL-PA` **atau** `LAB-REL-PA` (`VAL-138`). 5. Alasan (`VAL-135`). 6. Tulis.
+
+**Penjaga laporan** pada jalur yang ada: simpan atau buka kembali laporan *Tervalidasi* → `VAL-181` `409`
+*"Laporan ini sudah divalidasi. Minta pemvalidasi atau perilis mengembalikannya bila perlu diubah."*; laporan *Dirilis* →
+`VAL-182` `409` *"Laporan yang sudah dirilis hanya dapat diubah lewat koreksi."*
+
+### 36.6 Status model dan dampak migration
+
+| Kolom baru `LabPathologyReport` | Tipe | Null | Arti |
+|---|---|:---:|---|
+| `ValidatedAt` | `timestamptz` | Ya | Waktu validasi |
+| `ValidatedByUserId` | `uuid` | Ya | Pemvalidasi — tanpa FK (`REG-ACTOR-FK`) |
+| `ValidatedByPositionId` | `uuid` | Ya | Jabatan pemegang aksi `Validate` saat itu |
+| `ValidatedByPositionNameSnapshot` | `varchar(200)` | Ya | Nama jabatan saat itu |
+| `ValidatedByPrivilegeId` | `uuid` | Ya | Penunjukan Human Resource yang dipakai |
+| `ReleasedAt` | `timestamptz` | Ya | Waktu rilis |
+| `ReleasedByUserId` | `uuid` | Ya | Perilis — tanpa FK |
+| `ReleasedByPositionId` | `uuid` | Ya | — |
+| `ReleasedByPositionNameSnapshot` | `varchar(200)` | Ya | — |
+| `ReleasedByPrivilegeId` | `uuid` | Ya | — |
+| `Version` | `integer` | Tidak, bawaan `0` | Token konkurensi |
+
+**Nol** kolom alasan pengecualian — PA tidak punya jalur pengecualian (`INV-83`). Index baru `IX_LabPathologyReport_ReleasedAt`.
+Baris lama: seluruh kolom baru kosong, `Version` 0 — laporan Final yang sudah ada langsung masuk tahap *Menunggu Validasi*.
+Nol pengisian data.
+
+### 36.7 Rencana migration dan urutan rilis
+
+Satu migration, `AddLabPathologyReportSignOff`, aditif. **Pembuatan dan penerapannya menunggu konfirmasi pemilik
+modul tersendiri** (aturan repository). Urutan: migration → kode backend → frontend → langkah rilis (Role Access tiga aksi
+`LabExaminationResult` bagi jabatan Sp.PA; kode PA di katalog HR; dua Sp.PA ditetapkan; aktivasi penyerahan PA oleh
+Kepala Instalasi).
+
+### 36.8 Rencana data master awal
+
+Nol data induk baru. Kode `LAB-VAL-PA`/`LAB-REL-PA` dicatat pada kredensial HR oleh pemiliknya (`LAB-REQ-027`); di
+devYoga untuk uji lewat jalur yang sama dengan PK/Mikro (rev 96) **atas izin tulis tersendiri**.
+
+### 36.9 Yang sengaja tidak dibuat
+
+| Tidak dibuat | Sebab |
+|---|---|
+| Kolom status laporan | `INV-36` — keadaan tetap diturunkan |
+| Jalur pengecualian empat mata PA | `LAB-DEC-174`, `INV-83` |
+| Koreksi laporan terrilis, versi 2 dokumen | `S6` |
+| Penanda kritis PA, gambar, HL7, dua bahasa | `S5`, `DEC-LAB-016`, `LAB-COORD-012`, `LAB-COORD-013` |
+| Aksi izin baru | Tiga aksi `LabExaminationResult` dipakai ulang (A11.8) |
+
+### 36.10 Keputusan yang diminta pada persetujuan kontrak
+
+| No | Usulan rancangan | Kenapa |
+|---:|---|---|
+| 1 | **Stempel rilis pada pemeriksaan** (`LAB-DC-085`): rilis laporan mengisi kolom validasi dan rilis setiap pemeriksaan terhitung pesanan itu | Seluruh pembaca `ReleasedAt` (penyelesaian order, Daftar Kerja, cito, laporan TAT, Beranda, probe rekam medis, batal sesudah rilis) langsung benar tanpa cabang PA. Harga: dua tempat fakta (`ARCH-GAP-LAB-27`), dijaga satu transaksi |
+| 2 | **Antrean berbutir campuran:** satu baris per laporan PA; `examinationId` menjadi **boleh kosong**, ruas baru `pathologyReportId`; `procedureName` = nama pemeriksaan pesanan dipisah koma | Yang ditindak satu laporan; frontend sudah membuka halaman per `labOrderId` |
+| 3 | **Rilis PA tanpa body**; body berisi alasan pengecualian ditolak `VAL-184` | Penanda pengecualian tidak boleh pernah tercatat pada PA |
+| 4 | **Penulis = pengguna yang memfinalkan** (`FinalizedByUserId`) | Satu-satunya pelaku tercatat yang menyatakan diagnosis selesai |
+| 5 | Penanda tangan dokumen rekam medis = **perilis** | Sama dengan `r34` butir 6 |
+| 6 | Kode PA **usulan** `LAB-VAL-PA`/`LAB-REL-PA` | Final lewat `LAB-REQ-027`; bila berubah hanya konstanta disunting |
+| 7 | **Templat PDF PA:** kop dan identitas sama dengan PK; judul *HASIL PEMERIKSAAN PATOLOGI ANATOMI*; nomor laporan PA; tabel dua kolom *isian — nilai* menurut urutan formulir, nilai teks panjang dibungkus; tanda tangan pemvalidasi dan perilis; **tingkat temuan (Normal/Perlu Perhatian/Kritis) tidak dicetak** | Tingkat temuan sensitif dan dilarang muncul di layar non-klinis (`LabPathologyReport.FindingStatus`) |
+| 8 | **`INV-88` arah sementara:** jalur yang menambah pemeriksaan pada pesanan PA ber-laporan terrilis menolak `VAL-188` `409` | `LAB-OPEN-058` belum diputuskan |
+| 9 | **Ringkasan berkas rekam medis:** judul *Hasil Patologi Anatomi — {nama pemeriksaan}*; ringkasan = isian **terakhir** formulir (lazimnya Kesimpulan), dipotong 300 karakter; rincian = seluruh isian sebagai bagian, ditambah pemvalidasi dan perilis | Data induk parameter PA tidak punya penanda *kesimpulan* |
+| 10 | **Hasil dan Riwayat PA** memakai daftar pantau yang sama; ruas penyerahan (`patientDeliveryAvailable`, `patientResultSentCount`) kini terisi bagi PA | `LAB-DEC-323` |
+
+### 36.11 Keamanan, privasi, dan pencatatan
+
+Log audit tanpa isi laporan, tanpa tingkat temuan, tanpa catatan pengembalian, tanpa nama pasien
+(`loggerservice-abaikan-payload`: isi wajib di teks pesan — yang ditulis hanya id laporan, id order, kode alasan).
+Lapis orang fail-closed (`503`).
+
+### 36.12 Strategi uji
+
+Harness InMemory/SQLite (pola `BE-LAB-73`/`78`): AC-392..AC-401, kontrol negatif minimal dua (mutasi empat mata, mutasi
+stempel). HTTP devYoga dengan akun asli sesudah migration diterapkan **atas izin tersendiri**; dua akun Sp.PA dibutuhkan
+untuk `AC-394`.
+
+### 36.13 Traceability bagian 36
+
+| Butir | Keputusan | Invariant | AC |
+|---|---|---|---|
+| Satuan laporan | `LAB-DEC-085`, `LAB-DEC-318` | `INV-82` | `AC-392` |
+| Validasi | `LAB-DEC-174`, `LAB-DEC-319` | `INV-84` | `AC-393` |
+| Rilis | `LAB-DEC-174`, `LAB-DEC-319` | `INV-83` | `AC-394` |
+| *Kembalikan* | `LAB-DEC-320` | `INV-85` | `AC-395` |
+| Penjaga dan stempel | BR-160 butir 5–6 | `INV-85`..`INV-87` | `AC-396` |
+| Rekam medis | `LAB-DEC-321` | `INV-87` | `AC-397`, `AC-398` |
+| Laporan dan Beranda | `LAB-DEC-322` | — | `AC-399` |
+| Penyerahan ke pasien | `LAB-DEC-323` | `INV-70`..`INV-81` | `AC-400`, `AC-401` |
+
+## 37. Rancangan 2026-12-10 — `S5` nilai kritis dan pelaporannya
+
+> **Status: `approved`** 2026-12-10 — kontrak `LAB-API-v1` `r53`, `LAB-VAL-v1` `r25`, `LAB-STATE-v1` `r15`, `LAB-PERM-v1`
+> revision 22, `LAB-INT-v1` `r9`, kedua belas butir 37.10, dan butir `F23-*` disetujui Yoga Aji Pratama
+> (*"setujui semua, lanjut plan-module-delivery"*). Pembuatan dan penerapan migration tetap menunggu izin tersendiri.
+
+### 37.0 Identitas dan gerbang masukan
+
+| Field | Value |
+|---|---|
+| Slice | `S5` — `LAB-DEC-004`, `103`, `136`, `137`, `151`, `175`..`177`, `183`, **`LAB-DEC-326`..`LAB-DEC-338`**, BR-161 beserta amandemen putaran 42 |
+| Masukan | decisions **rev 156**; capability map **rev 13** (`CAP-P41-01`..`25`); `LAB-DA-001` **rev 15** bagian A12 (`AGG-LAB-05`, `LAB-DC-088`..`099`, `INV-89`..`INV-101`, `INT-12`, `INT-13`, `ARCH-GAP-LAB-30`..`36`) |
+| Kesiapan domain | `DOMAIN_ARCHITECTURE_READY` (A12.14) |
+| Source | BE `b1bc9449` + working tree `S4e`; FE `ca4d2335e` + working tree `S4e`. Tidak berubah sejak impact scan rev 13 |
+| Kontrak yang diusulkan | `LAB-API-v1` `r53` (48), `LAB-VAL-v1` `r25` (27, `VAL-189`..`VAL-204`), `LAB-STATE-v1` `r15` (17), `LAB-PERM-v1` revision 22 (24), `LAB-INT-v1` `r9` (13, `INT-12`, `INT-13`) |
+| Pemakaian nyata | Tertahan isi klinis `LAB-OPEN-041` (aturan MB), `LAB-OPEN-046` (kondisi PA), `LAB-OPEN-047` (angka batas waktu dan penerima), `LAB-SIGN-002`; **bagian lonceng** tertahan `LAB-COORD-026` (`LAB-DEC-337`) |
+
+**Alur dalam satu paragraf.** Analis menyimpan hasil → `LabCriticalFlagEvaluator` menilai hasil terhadap batas/aturan
+yang **disetujui dan berlaku pada saat simpan** → kolom penanda pemeriksaan terisi, antrean mendahulukannya. Perilis
+merilis → di transaksi rilis yang sama `LabCriticalEventOpener` membuat satu kejadian, menyalin tingkat batas waktu dari
+setelan yang berlaku, dan menulis percobaan pemberitahuan *tertunda* bagi dokter pemesan dan DPJP. Sesudah rilis
+tersimpan, `LabCriticalEventWorker` mengirim percobaan tertunda ke pusat pemberitahuan HR, mencatat eskalasi yang jatuh
+tempo, dan menerapkan perubahan batas kritis terjadwal. Petugas mencatat laporan baca ulang lewat
+`LabCriticalEventService` → kejadian tuntas → order dapat diselesaikan.
+
+### 37.1 Bounded context, invariant, dan batas transaksi
+
+Seluruhnya di `Laboratory Operations` (`BC-LAB`). Pusat pemberitahuan tetap milik `BC-HR`; DPJP dibaca dari Rawat Inap.
+
+| Tindakan | Yang tersimpan bersama (satu `SaveChangesAsync`) | Penjaga konkurensi |
+|---|---|---|
+| Simpan hasil PK/MB (jalur yang ada) | Nilai hasil **+** `IsCritical`, `CriticalSource`, `CriticalEvaluatedAt` pemeriksaan | `LabExamination.Version` (yang ada) |
+| Simpan laporan PA (jalur yang ada) | Isian laporan + tingkat temuan **+** kondisi kritis terpilih (`LabPathologyReportCriticalCondition` diganti utuh) | `LabPathologyReport.Version` (`S4e`) |
+| Rilis PK/MB (`LabResultValidationService`) | Kolom rilis, riwayat, dokumen rekam medis (yang ada) **+** bila `IsCritical`: `LabCriticalEvent`, `LabCriticalEventLevel` 0..*n*, `LabCriticalNotificationAttempt` *Pending* 0..*n* | Token pemeriksaan; index unik `LabCriticalEvent.LabExaminationId` (`INV-89`) |
+| Rilis laporan PA (`LabPathologyReportSignOffService`) | Seperti `S4e` **+** kejadian bila `FindingStatus = Critical` | Token laporan dan pemeriksaan; index unik `LabCriticalEvent.LabPathologyReportId` |
+| Catat laporan baca ulang | `LabCriticalReadBackReport` per kejadian (1..*n* bila dikelompokkan, 37.10 butir 5); `LabCriticalEvent.Version`+1 setiap kejadian | `LabCriticalEvent.Version`; index unik `LabCriticalReadBackReport.LabCriticalEventId` (`INV-93`) |
+| Catat catatan tambahan | `LabCriticalReadBackAddendum` | Tanpa token — hanya ditambahkan |
+| Catat percobaan WhatsApp manual | `LabCriticalNotificationAttempt` saluran `WhatsAppManual` | Tanpa token |
+| Pekerja — eskalasi satu tingkat | `LabCriticalEscalation` + percobaan *Pending* penerima tingkat itu; `LabCriticalEvent.Version`+1 | `LabCriticalEvent.Version` **dan** index unik `(LabCriticalEventId, LevelNumber)` (`INV-94`) |
+| Pekerja — kirim pemberitahuan | Panggilan `IHrdNotificationService` (menyimpan sendiri, di luar transaksi Lab) → lalu kolom hasil percobaan | Baris percobaan dikunci `FOR UPDATE SKIP LOCKED`; `DedupKey` HR (`INV-96`) |
+| Pekerja — terapkan batas terjadwal | Kolom `CriticalLow`/`CriticalHigh`/`IsCritical` batas + `AppliedAt` pengajuan | `LabValueBoundChangeRequest.Version` |
+| Pengajuan nilai keselamatan (empat sasaran) | Baris pengajuan/versi; saat disetujui: riwayat bertanggal berlaku + `EffectiveUntil` versi yang digantikan | Token `Version` baris pengajuan; index unik tersaring *satu pengajuan terbuka per sasaran* (`VAL-32`, `VAL-199`) |
+
+**Laporan baca ulang dan eskalasi pada detik yang sama** (A12.5): keduanya menaikkan `LabCriticalEvent.Version`. Yang
+kalah menerima bentrok token: petugas melihat `409` `VAL-204` lalu membaca ulang (eskalasi sudah tercatat, laporan tetap
+dapat dicatat); pekerja membaca ulang lalu **tidak** mencatat eskalasi karena kejadian sudah tuntas (`INV-94`).
+
+**Pemberitahuan tidak pernah di dalam transaksi rilis** (`INV-96`): `IHrdNotificationService` memanggil
+`SaveChangesAsync` sendiri pada `ApplicationDbContext` bersama, sehingga memanggilnya di tengah rilis akan ikut
+menyimpan perubahan rilis yang belum lengkap. Rilis hanya menulis baris *Pending*; pengiriman milik pekerja.
+
+### 37.2 Tabel kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai S5 | Dibuat ulang? |
+|---|---|---|---|
+| Kejadian kritis dan anggotanya (6 tabel baru) | Laboratorium — `AGG-LAB-05` | Tulis | **Baru** |
+| Setelan batas waktu pelaporan kritis (3 tabel baru) | Laboratorium | Tulis | **Baru** (`LabDisciplineSetting` tidak diperluas — setelan berversi dan berpengajuan, 37.9) |
+| Kondisi kritis PA + pilihan pada laporan (2 tabel baru) | Laboratorium | Tulis | **Baru** |
+| `LabExamination` | Laboratorium | +3 kolom penanda | Tidak |
+| `LabValueBoundChangeRequest`, `LabValueBoundHistory` | Laboratorium | +2 dan +1 kolom | Tidak |
+| `LabMicrobiologyCriticalRule` | Laboratorium | +12 kolom pengajuan dan keberlakuan | Tidak |
+| `LabValueBound`, `LabValueOption`, `LabMicrobiologyIsolate`, `LabIsolateSusceptibility`, `LabPathologyReport` | Laboratorium | Baca (`LabPathologyReport.FindingStatus`) | Tidak — nol kolom |
+| `HrdNotification` | Human Resource | Tulis **lewat** `IHrdNotificationService`; baca `IsRead`/`ReadAt` | **Tidak** — nol kotak pemberitahuan Lab (A12.15) |
+| `ApplicationUser.WorkforceProfileId`, `MstDoctor`, `ApplicationUserOrganization` | Identitas / HR / Master | Baca: dokter → akun, pemegang jabatan | Tidak |
+| `InpEpisode`, `InpDoctorAssignment` | Rawat Inap | Baca DPJP (`INT-13`) | Tidak |
+| `RegPatientEncounter` | Registrasi | Baca status dan dokter kunjungan | Tidak |
+| `LabTransitionHistory` | Laboratorium | Tidak bertambah jenis — pembukaan kejadian bukan transisi order (A12.9) | Tidak |
+| `MrcClinicalDocumentIntegrity` | Rekam Medis | Tidak — kejadian bukan dokumen klinis (A12.10) | Tidak |
+
+### 37.3 Class diagram
+
+**Diagram 1 — kejadian kritis (`AGG-LAB-05`).**
+
+```mermaid
+classDiagram
+    class LabCriticalEventController {
+        +GetFilterMetadata() 200
+        +GetSummary() 200
+        +GetPaged(LabCriticalEventPagedQuery) 200
+        +GetById(id) 200
+        +GetByOrder(labOrderId) 200
+        +GetRecipientOptions(id) 200
+        +RecordReadBack(id, RecordLabCriticalReadBackRequest) 200
+        +AddAddendum(id, AddLabCriticalReadBackAddendumRequest) 201
+        +PrepareWhatsApp(id, doctorId) 200
+        +RecordWhatsAppAttempt(id, RecordLabCriticalWhatsAppAttemptRequest) 201
+    }
+    class LabCriticalEventService
+    class LabCriticalEventOpener {
+        +OpenIfCriticalAsync(examination, releasedAt)
+        +OpenIfCriticalAsync(pathologyReport, releasedAt)
+    }
+    class LabCriticalRecipientResolver {
+        +ResolvePrimaryAsync(labOrder) 
+        +ResolveLevelAsync(levelSnapshot)
+    }
+    class LabCriticalEventWorker {
+        PeriodicTimer 1 menit
+    }
+    class LabCriticalNotificationDispatcher {
+        +DispatchPendingAsync()
+        +EscalateDueAsync()
+        +ApplyScheduledBoundChangesAsync()
+    }
+    class IHrdNotificationService
+    class LabConfirmingDoctorResolver
+    class LabResultValidationService
+    class LabPathologyReportSignOffService
+    class LabOrderService
+    LabCriticalEventController --> LabCriticalEventService : Baru
+    LabCriticalEventService --> LabConfirmingDoctorResolver : Sudah ada
+    LabResultValidationService --> LabCriticalEventOpener : Baru
+    LabPathologyReportSignOffService --> LabCriticalEventOpener : Baru
+    LabCriticalEventOpener --> LabCriticalRecipientResolver : Baru
+    LabCriticalEventWorker --> LabCriticalNotificationDispatcher : Baru
+    LabCriticalNotificationDispatcher --> IHrdNotificationService : Sudah ada (HR)
+    LabCriticalNotificationDispatcher --> LabCriticalRecipientResolver
+    LabOrderService --> LabCriticalEvent : baca penjaga INV-95
+```
+
+**Diagram 2 — penanda dan nilai keselamatan.**
+
+```mermaid
+classDiagram
+    class LabCriticalFlagEvaluator {
+        +EvaluateClinicalPathologyAsync(examination, savedAt)
+        +EvaluateMicrobiologyAsync(examination, savedAt)
+    }
+    class LabExaminationService {
+        +SaveResultAsync() memanggil penilai
+    }
+    class LabMicrobiologyResultService {
+        +SaveAsync() memanggil penilai
+    }
+    class LabMicrobiologyCriticalRuleService {
+        +IsCritical(organism, antibiotic, result, at)
+        +IsIsolateCritical(organism, at)
+        +ProposeAsync() ApproveAsync() RejectAsync() WithdrawAsync()
+    }
+    class LabCriticalBoundApprovalService {
+        +SubmitAsync() + EffectiveFrom
+        +ApproveAsync() terapkan atau jadwalkan
+    }
+    class LabCriticalSlaService {
+        +ProposeAsync() ApproveAsync() RejectAsync() WithdrawAsync()
+        +GetInForceAsync(discipline, at)
+    }
+    class LabPathologyCriticalConditionService {
+        +ProposeAsync() ApproveAsync() RejectAsync() WithdrawAsync()
+        +GetOptionsAsync(at)
+    }
+    class LabSafetyProposalRules {
+        <<static>>
+        +EnsureNotSelfDecision()
+        +ResolveEffectiveAt()
+    }
+    LabExaminationService --> LabCriticalFlagEvaluator : Baru
+    LabMicrobiologyResultService --> LabCriticalFlagEvaluator : Baru
+    LabCriticalFlagEvaluator --> LabMicrobiologyCriticalRuleService : Diperluas
+    LabCriticalBoundApprovalService --> LabSafetyProposalRules
+    LabCriticalSlaService --> LabSafetyProposalRules
+    LabPathologyCriticalConditionService --> LabSafetyProposalRules
+    LabMicrobiologyCriticalRuleService --> LabSafetyProposalRules
+```
+
+### 37.4 Penjelasan setiap class
+
+Lokasi akar: `Areas/HealthServices/LaboratoryManagement/` (disingkat `LM/`); configuration di
+`Repositories/Configurations/HealthServices/LaboratoryManagement/`.
+
+**Model dan configuration**
+
+| Class | Status | Lokasi file | Isi |
+|---|---|---|---|
+| `LabCriticalEvent` | **Baru** | `LM/Models/LabCriticalEvent.cs` + `LabCriticalEventConfiguration.cs` | Akar `AGG-LAB-05` (37.6) |
+| `LabCriticalEventLevel` | **Baru** | `LM/Models/LabCriticalEventLevel.cs` + configuration | Salinan tingkat batas waktu saat rilis (`INV-91`) |
+| `LabCriticalNotificationAttempt` | **Baru** | `LM/Models/LabCriticalNotificationAttempt.cs` + configuration | Percobaan pemberitahuan sekaligus kotak keluar pekerja |
+| `LabCriticalReadBackReport` | **Baru** | `LM/Models/LabCriticalReadBackReport.cs` + configuration | Laporan baca ulang lima isian |
+| `LabCriticalReadBackAddendum` | **Baru** | `LM/Models/LabCriticalReadBackAddendum.cs` + configuration | Catatan tambahan |
+| `LabCriticalEscalation` | **Baru** | `LM/Models/LabCriticalEscalation.cs` + configuration | Satu baris per (kejadian, tingkat) |
+| `LabCriticalSlaVersion`, `LabCriticalSlaLevel`, `LabCriticalSlaRecipient` | **Baru** | `LM/Models/…` + configuration | Setelan batas waktu berversi per disiplin |
+| `LabPathologyCriticalCondition` | **Baru** | `LM/Models/LabPathologyCriticalCondition.cs` + configuration | Data induk kondisi kritis PA berversi |
+| `LabPathologyReportCriticalCondition` | **Baru** | `LM/Models/LabPathologyReportCriticalCondition.cs` + configuration | Kondisi terpilih pada laporan |
+| `LabExamination` | Diperbarui | `LM/Models/LabExamination.cs` | +`IsCritical`, `CriticalSource`, `CriticalEvaluatedAt` |
+| `LabValueBoundChangeRequest` | Diperbarui | `LM/Models/LabValueBoundChangeRequest.cs` | +`EffectiveFrom`, `AppliedAt` |
+| `LabValueBoundHistory` | Diperbarui | `LM/Models/LabValueBoundHistory.cs` | +`EffectiveAt` |
+| `LabMicrobiologyCriticalRule` | Diperbarui | `LM/Models/LabMicrobiologyCriticalRule.cs` | +12 kolom pengajuan/keberlakuan (37.6) |
+| `ApplicationDbContext` | Diperbarui | `Repositories/ApplicationDbContext.cs` | 11 `DbSet` baru |
+
+**Enum** (`LM/Enums/LaboratoryEnums.cs`, disimpan sebagai `integer`)
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `LabCriticalFlagSource` | `None = 0`, `ClinicalPathologyNumeric = 1`, `ClinicalPathologyOption = 2`, `MicrobiologyIsolate = 3`, `MicrobiologySusceptibility = 4` | `None` |
+| `LabSafetyChangeKind` | `Add = 1`, `Replace = 2`, `Retire = 3` | — (wajib) |
+| `LabCriticalRecipientRole` | `OrderingDoctor = 1`, `Dpjp = 2`, `EscalationLevel = 3`, `ManualWhatsApp = 4` | — |
+| `LabCriticalNotificationChannel` | `InApp = 1`, `WhatsAppManual = 2` | — |
+| `LabCriticalNotificationOutcome` | `Pending = 0`, `Sent = 1`, `NoAccount = 2`, `Failed = 3`, `GaveUp = 4` | `Pending` |
+| `LabCriticalReportChannel` | `Telephone = 1`, `InPerson = 2`, `Other = 3` | — |
+| `LabCriticalSlaRecipientKind` | `Position = 1`, `User = 2` | — |
+| `LabCriticalEventState` | `Open`, `Overdue`, `Escalated`, `Resolved` — **hanya di respons**, diturunkan (A12.7) | — |
+| `LabBoundChangeStatus` (yang ada) | `Submitted`, `Approved`, `Rejected`, `Withdrawn` — **dipakai ulang** oleh keempat sasaran pengajuan | `Submitted` |
+
+**Service**
+
+| Class | Status | Lokasi | Fungsi | Dipanggil oleh | Transaksi |
+|---|---|---|---|---|---|
+| `LabCriticalFlagEvaluator` | **Baru** | `LM/Services/` | Menilai PK (angka dan pilihan) dan MB (isolat dan kepekaan) terhadap nilai yang **disetujui dan berlaku pada `savedAt`** (`INV-98`, `INV-100`); mengisi tiga kolom penanda; **tidak** menilai bila pemeriksaan sudah dirilis (`INV-101`) | `LabExaminationService`, `LabMicrobiologyResultService` saat simpan | Tidak — ikut transaksi pemanggil |
+| `LabCriticalEventOpener` | **Baru** | `LM/Services/` | Membuat kejadian, salinan tingkat (`LabCriticalSlaService.GetInForceAsync(discipline, releasedAt)`), ringkasan beku, percobaan *Pending* penerima utama. Idempoten: kejadian yang sudah ada untuk sumber yang sama dibiarkan | Kedua titik rilis | Tidak — ikut transaksi rilis |
+| `LabCriticalRecipientResolver` | **Baru** | `LM/Services/` | Dokter pemesan menurut `LAB-DEC-338`; DPJP menurut `INT-13` dan `LAB-OPEN-060` (37.10 butir 7); dokter → akun lewat `WorkforceProfileId`; penerima jabatan → pengguna `ApplicationUserOrganization` aktif | Opener, dispatcher | Baca saja |
+| `LabCriticalEventService` | **Baru** | `LM/Services/` | Daftar pantau, rincian, per pesanan, pilihan penerima, laporan baca ulang (+ kelompok), catatan tambahan, persiapan dan pencatatan WhatsApp | Controller | Ya — satu `SaveChangesAsync` per tindakan |
+| `LabCriticalNotificationDispatcher` | **Baru** | `LM/Services/` | Tiga pekerjaan per putaran (37.5): kirim, eskalasi, terapkan batas terjadwal | Pekerja | Ya — satu unit kerja per kejadian/percobaan |
+| `LabCriticalEventWorker` | **Baru** | `LM/Services/LabCriticalEventWorker.cs` | `BackgroundService`, `PeriodicTimer` 1 menit, cakupan DI baru tiap putaran; pola `CliTransfusionReactionNoticeWorker` | `Program.cs` bila `runBackgroundJobs` | — |
+| `LabCriticalSlaService` | **Baru** | `LM/Services/` | Versi setelan: ajukan, setujui, tolak, tarik; versi berlaku pada waktu *t* | Controller, opener | Ya |
+| `LabPathologyCriticalConditionService` | **Baru** | `LM/Services/` | Kondisi kritis PA: ajukan (tambah/ganti/pensiunkan), putuskan, pilihan berlaku | Controller, `LabPathologyReportService` | Ya |
+| `LabSafetyProposalRules` | **Baru** | `LM/Services/LabSafetyProposalRules.cs` (statis) | `VAL-33` pengusul ≠ penyetuju; `VAL-190` berlaku mulai; waktu efektif = `max(EffectiveFrom, DecidedAt)` | Keempat service pengajuan | — |
+| `LabCriticalBoundApprovalService` | Diubah | `LM/Services/` | +`EffectiveFrom`; pengajuan bernilai **sama** dengan nilai tersimpan **diterima** bila nilai itu belum disetujui (`LAB-DEC-334` — pengesahan nilai lama) dan menulis riwayat; persetujuan menulis riwayat `EffectiveAt`; bila berlaku sekarang → kolom batas diubah seketika (`AppliedAt` terisi), bila ke depan → *terjadwal* | Controller yang ada, dispatcher | Ya |
+| `LabValueBoundService` | Diubah | `LM/Services/` | Buat batas nilai: `CriticalLow`/`CriticalHigh` terisi atau pilihan `IsCritical = true` → `VAL-189`. Rincian membawa `criticalApprovalState` (37.10 butir 3) dan daftar *belum disetujui* bagi Kepala Instalasi | Controller yang ada | Ya |
+| `LabMicrobiologyCriticalRuleService` | Diubah | `LM/Services/` | Tulis langsung → pengajuan (`Add`/`Replace`/`Retire`); `IsCritical(…, at)` dan `IsIsolateCritical(organism, at)` hanya memakai baris **disetujui** yang berlaku pada *at* | Controller, penilai, `LabMicrobiologyResultService` | Ya |
+| `LabExaminationService` | Diubah | `LM/Services/` | Simpan hasil PK memanggil penilai; respons hasil membawa ruas penanda dan ringkas kejadian. Mesin batas saat simpan (`LoadNormalRangesAtResultAsync`) mendapat saudara `LoadCriticalBoundsAtAsync` yang membaca riwayat **disetujui** menurut `EffectiveAt` | Controller yang ada | Ya (yang ada) |
+| `LabMicrobiologyResultService` | Diubah | `LM/Services/` | Simpan memanggil penilai; respons per isolat +`isCritical`; per baris kepekaan dinilai pada `CriticalEvaluatedAt` pemeriksaan, bukan saat dibaca | Controller yang ada | Ya (yang ada) |
+| `LabPathologyReportService` | Diubah | `LM/Services/` | Simpan/finalkan menerima `criticalConditionIds`; `VAL-201` | Controller yang ada | Ya (yang ada) |
+| `LabResultValidationService` | Diubah | `LM/Services/` | Rilis memanggil opener sebelum `SaveChangesAsync` (`INV-89`) | Controller yang ada | Ya (yang ada) |
+| `LabPathologyReportSignOffService` | Diubah | `LM/Services/` | Sama, bila `FindingStatus = Critical` | Controller yang ada | Ya (yang ada) |
+| `LabWorklistService` | Diubah | `LM/Services/` | Antrean Validasi: `isCritical` per butir; urutan 37.10 butir 4 | Controller yang ada | Baca |
+| `LabOrderService` | Diubah | `LM/Services/` | `ReadCompletionBlockersAsync` + jenis `CriticalEventUnreported` (`VAL-202`); ringkas kejadian pada rincian order | Controller yang ada | Ya (yang ada) |
+
+**Controller** (seluruhnya `[ApiController]`, `[Authorize]`, `[AccessPermission]` per action; `filters/metadata` dan
+`summary` dideklarasikan **tepat sesudah konstruktor**; tanpa `<summary>` XML pada action)
+
+| Controller | Status | Lokasi | Route | Service |
+|---|---|---|---|---|
+| `LabCriticalEventController` | **Baru** | `LM/Controllers/LabCriticalEventController.cs` | `api/v1/health-services/laboratory-management/lab-critical-events` | `LabCriticalEventService` |
+| `LabCriticalSlaController` | **Baru** | `LM/Controllers/LabCriticalSlaController.cs` | `…/lab-critical-sla-versions` | `LabCriticalSlaService` |
+| `LabPathologyCriticalConditionController` | **Baru** | `LM/Controllers/LabPathologyCriticalConditionController.cs` | `…/lab-pathology-critical-conditions` | `LabPathologyCriticalConditionService` |
+| `LabMicrobiologyCriticalRuleController` | Diubah | yang ada | `…/lab-microbiology-critical-rules` | POST/PUT/DELETE menjadi pengajuan; +approve/reject/withdraw |
+| `LabCriticalBoundApprovalController` (nama berkas yang ada) | Diubah | yang ada | `…/lab-value-bounds/{id}/critical-change-requests` | Body + `effectiveFrom` |
+| `LabValueBoundController` | Diubah | yang ada | `…/lab-value-bounds` | +`GET /critical-approval-backlog` |
+| `LabPathologyReportController`, `LabWorklistController`, `LabOrderController`, `LabExaminationController`, `LabMicrobiologyResultController` | Diubah (ruas respons) | yang ada | — | — |
+
+**DTO** (`LM/DTOs/LabCriticalEventDtos.cs`, `LabCriticalSlaDtos.cs`, `LabPathologyCriticalConditionDtos.cs`; ruas
+lengkap di `api-contract.md` 48)
+
+| DTO | Jenis |
+|---|---|
+| `LabCriticalEventPagedQuery` | PagedQuery — `discipline`, `state`, `search` (nomor order/nama pasien), `openedFrom`, `openedTo` |
+| `LabCriticalEventListItemResponse`, `LabCriticalEventDetailResponse`, `LabCriticalEventSummaryResponse`, `LabCriticalEventFilterMetadataResponse` | Response |
+| `LabCriticalRecipientOptionsResponse` | Option |
+| `RecordLabCriticalReadBackRequest` | Create |
+| `AddLabCriticalReadBackAddendumRequest` | Create |
+| `LabCriticalWhatsAppPreparationResponse`, `RecordLabCriticalWhatsAppAttemptRequest` | Response / Create |
+| `ProposeLabCriticalSlaVersionRequest`, `LabCriticalSlaVersionResponse`, `LabCriticalSlaPagedQuery` | Create / Response / PagedQuery |
+| `ProposeLabPathologyCriticalConditionRequest`, `LabPathologyCriticalConditionResponse`, `LabPathologyCriticalConditionOption` | Create / Response / Option |
+| `DecideLabSafetyProposalRequest` | Status — `decisionNote`; dipakai keputusan SLA, kondisi PA, aturan MB (pola `DecideCriticalBoundChangeRequest`) |
+| `SubmitCriticalBoundChangeRequest` (yang ada) | Diperbarui — +`effectiveFrom` |
+| `LabMicrobiologyCriticalRuleRequest` (yang ada) | Diperbarui — +`proposalReason`, `effectiveFrom` |
+
+### 37.5 Urutan pemeriksaan per tindakan
+
+**Simpan hasil PK** (jalur yang ada, langkah ditambahkan sebelum tulis): hasil belum dirilis → `savedAt = now` →
+`LoadCriticalBoundsAtAsync(bound, savedAt)` membaca riwayat `CriticalLow`/`CriticalHigh`/`CriticalOptions` yang
+`ApprovedByUserId` terisi dan `EffectiveAt <= savedAt`, terbaru per ruas → angka `< low` atau `> high`, atau kode
+pilihan ada di daftar kritis → `IsCritical = true` dengan sumbernya; selain itu `false`, `None`. Batas tanpa riwayat
+disetujui (*belum disetujui*) tidak pernah menandai (`INV-98`, `AC-412`).
+
+**Simpan hasil MB**: untuk setiap isolat — aturan *hanya kuman* (antibiotik **dan** interpretasi kosong) yang disetujui dan
+berlaku pada `savedAt` cocok dengan kuman → isolat kritis (`MicrobiologyIsolate`); untuk setiap baris kepekaan — aturan
+lain → kritis (`MicrobiologySusceptibility`). Satu saja → pemeriksaan kritis (`INV-100`, `AC-414`).
+
+**Rilis** (kedua titik): langkah rilis yang ada lengkap → bila sumber kritis: (1) kejadian sudah ada untuk sumber ini →
+lewati (rilis ulang tidak membuat kejadian kedua, `AC-404`); (2) setelan berlaku pada `releasedAt` → salin tingkat, `DueAt`
+tingkat *n* = `releasedAt` + jumlah menit tingkat 1..*n*; tanpa setelan → nol tingkat, `SlaVersionId` kosong (*tanpa
+batas waktu*, `INV-91`); (3) penerima utama → satu percobaan per penerima unik (akun sama tidak digandakan): punya akun →
+*Pending*; tanpa akun → *NoAccount* dengan nama tersalin (`AC-416`); (4) simpan bersama rilis. Pelanggaran unik `23505`
+pada kejadian → rilis `409` `VAL-187`/`VAL-204` (dua perilis serentak; yang kalah membaca ulang).
+
+**Catat laporan baca ulang** — `POST …/lab-critical-events/{id}/read-back-report`:
+1. Kejadian ada (`404`). 2. Belum tuntas (`VAL-191` `409`). 3. Penerima: tepat satu dari *pilihan* (`recipientDoctorId`
+atau `recipientUserId`) atau *ketikan* (`recipientName`); `recipientRole` wajib (`VAL-192`). 4. Sarana *Lainnya* →
+keterangan wajib (`VAL-193`). 5. `readBackConfirmed = true` dan `readBackText` terisi (`VAL-194`). 6. `reportedAt` ≥ saat
+kejadian dibuka dan ≤ sekarang + 1 menit toleransi jam perangkat (`VAL-195`). 7. `additionalEventIds` (bila ada): setiap
+kejadian sepesanan, belum tuntas (`VAL-196`). 8. Pelapor = akun login, nama dan jabatan disalin; ruas pelapor di body
+diabaikan (`AC-408`). 9. Tulis satu laporan per kejadian, isi sama, `RecordingBatchId` sama; `Version`+1 tiap kejadian.
+
+**Catat catatan tambahan** — kejadian sudah tuntas (`VAL-197` `409` bila belum); isi dan alasan wajib (`VAL-197` `422`).
+Laporan asli tidak disentuh (`INV-93`).
+
+**WhatsApp manual** — persiapan: dokter terpilih punya nomor WhatsApp (`VAL-203`); teks templat tanpa data klinis
+(37.10 butir 9). Pencatatan: hasil *Sent*/*Failed* oleh petugas berizin `Report`; tidak menuntaskan (`INV-92`).
+
+**Pekerja, setiap 1 menit** (`LabCriticalNotificationDispatcher`; berhenti bersih saat aplikasi berhenti):
+1. **Kirim.** Ambil ≤ 50 percobaan `InApp` *Pending* atau *Failed* dengan `NextAttemptAt <= now`, kunci `FOR UPDATE SKIP
+   LOCKED`. Kelompokkan per (pesanan, pengguna penerima) → satu `HrdNotificationRequest` per kelompok, `DedupKey` =
+   `LAB-CRIT:{id percobaan pertama}`. Berhasil → semua anggota kelompok *Sent*, `HrdNotificationId` disalin. Gagal →
+   *Failed*, `AttemptCount`+1, `NextAttemptAt` = 1, 2, 4, 8 menit; sesudah percobaan ke-5 → *GaveUp* dan tampil di
+   daftar pantau (37.10 butir 8). Panggilan ulang sesudah aplikasi mati di tengah jalan tidak menggandakan karena
+   `DedupKey` sama (`INV-96`).
+2. **Eskalasi.** Ambil kejadian belum tuntas yang punya tingkat `DueAt <= now` tanpa eskalasi; per kejadian: kunci, baca
+   ulang, pastikan belum tuntas dan tingkat sebelumnya sudah tercatat → tulis `LabCriticalEscalation` (penerima terurai
+   saat itu) + percobaan *Pending* per pengguna; jabatan tanpa pemegang → satu percobaan *NoAccount* bernama jabatan.
+   Beberapa tingkat yang sama-sama jatuh tempo dicatat berurutan pada putaran yang sama (`INV-94`, `AC-406`).
+3. **Terapkan batas terjadwal.** Pengajuan batas kritis *Approved*, `AppliedAt` kosong, waktu efektif ≤ now → salin ke
+   kolom batas, isi `AppliedAt`. Penilaian hasil tidak bergantung langkah ini (riwayat sudah bertanggal berlaku); langkah
+   ini hanya menyegarkan nilai tampilan batas.
+
+**Penyelesaian order** — `ReadCompletionBlockersAsync` menambah satu butir per kejadian belum tuntas pesanan itu:
+`kind = CriticalEventUnreported`, nama pemeriksaan (PA: *Laporan Patologi Anatomi*). Ada butir → `409` (`VAL-146` dan/atau
+`VAL-202`) (`INV-95`, `AC-402`).
+
+**Pengajuan nilai keselamatan** (empat sasaran, satu pola): ajukan → alasan wajib (`VAL-31`), `effectiveFrom` kosong atau
+≥ sekarang − 1 menit (`VAL-190`), satu pengajuan terbuka per sasaran (`VAL-32`/`VAL-199`), isi sah (`VAL-106`, `VAL-198`,
+`VAL-200`) → *Submitted*. Setujui → pemegang `LabCriticalBound : Approve`, bukan pengusul (`VAL-33`), belum diputuskan
+(`VAL-34`) → waktu efektif = `max(effectiveFrom, now)`; versi yang digantikan/dipensiunkan mendapat `EffectiveUntil` =
+waktu efektif itu. Tolak → sama tanpa perubahan nilai. Tarik → hanya pengusul (`VAL-35`).
+
+### 37.6 Status model dan dampak migration
+
+**Tabel baru** (rincian seluruh kolom: `erd/data-dictionary.md` bagian 26; semuanya mewarisi `IdentityModel`, index unik
+tersaring `"IsDelete" = false`, `DeleteBehavior.Restrict` pada setiap FK):
+
+| Tabel | Kolom pokok | Index / constraint |
+|---|---|---|
+| `LabCriticalEvent` | `LabOrderId` FK, `LabExaminationId` FK?, `LabPathologyReportId` FK?, `Discipline`, `OpenedAt`, `CriticalSummarySnapshot` varchar(500) **sensitif**, `SlaVersionId` FK?, `Version` | Unik tersaring per `LabExaminationId` dan per `LabPathologyReportId` (keduanya `IS NOT NULL`); CHECK tepat satu sumber; index `LabOrderId`; index `(Discipline, OpenedAt)` |
+| `LabCriticalEventLevel` | `LabCriticalEventId` FK, `LevelNumber`, `DelayMinutes`, `DueAt`, `RecipientsSnapshot` text (JSON) | Unik `(LabCriticalEventId, LevelNumber)`; index `DueAt` |
+| `LabCriticalNotificationAttempt` | `LabCriticalEventId` FK, `RecipientRole`, `LevelNumber`?, `RecipientUserId`?, `RecipientDoctorId`?, `RecipientNameSnapshot`, `Channel`, `Outcome`, `AttemptCount`, `LastAttemptAt`?, `NextAttemptAt`?, `FailureCode`?, `HrdNotificationId`?, `WhatsAppNumberSnapshot`? **sensitif**, `RecordedByUserId`?, `DedupKey`? | Unik tersaring `DedupKey` (`IS NOT NULL`); index `(Channel, Outcome, NextAttemptAt)` |
+| `LabCriticalReadBackReport` | `LabCriticalEventId` FK, pelapor (id, nama, jabatan), penerima (`RecipientDoctorId`?, `RecipientUserId`?, `RecipientNameSnapshot`, `RecipientRoleText`), `ReportedAt`, `RecordedAt`, `Channel`, `ChannelNote`?, `ReadBackConfirmed`, `ReadBackText` **sensitif**, `RecordingBatchId`? | **Unik** `LabCriticalEventId` (`INV-93`); CHECK `ReadBackConfirmed = true` |
+| `LabCriticalReadBackAddendum` | `ReadBackReportId` FK, `Content` **sensitif**, `Reason`, pelaku, `RecordedAt` | Index `ReadBackReportId` |
+| `LabCriticalEscalation` | `LabCriticalEventId` FK, `LevelNumber`, `DueAt`, `RecordedAt`, `RecipientsResolvedSnapshot` text, `RecipientCount` | **Unik** `(LabCriticalEventId, LevelNumber)` (`INV-94`) |
+| `LabCriticalSlaVersion` | `Discipline`, `VersionNumber`, pola pengajuan (37.6 bawah) | Unik `(Discipline, VersionNumber)`; unik tersaring `Discipline` `WHERE RequestStatus = Submitted` (`VAL-199`) |
+| `LabCriticalSlaLevel` | `SlaVersionId` FK, `LevelNumber` 1..5, `DelayMinutes` 1..1440 | Unik `(SlaVersionId, LevelNumber)` |
+| `LabCriticalSlaRecipient` | `SlaLevelId` FK, `RecipientKind`, `DepartmentId`?, `PositionId`?, `UserId`?, `NameSnapshot` | CHECK: `Position` → departemen dan jabatan terisi, pengguna kosong; `User` → sebaliknya |
+| `LabPathologyCriticalCondition` | `ConditionCode` varchar(30), `Name` varchar(200), `Description`?, pola pengajuan | Unik tersaring `SupersedesConditionId` `WHERE RequestStatus = Submitted` |
+| `LabPathologyReportCriticalCondition` | `LabPathologyReportId` FK, `LabPathologyCriticalConditionId` FK | Unik tersaring pasangan |
+
+**Pola pengajuan bersama** (kolom yang sama pada `LabCriticalSlaVersion`, `LabPathologyCriticalCondition`, dan tambahan
+`LabMicrobiologyCriticalRule`): `RequestStatus` (`LabBoundChangeStatus`), `ChangeKind` (`LabSafetyChangeKind`),
+`Supersedes…Id` FK diri sendiri?, `ProposalReason` varchar(500), `ProposedByUserId`, `ProposedAt`, `EffectiveFrom`?,
+`EffectiveUntil`?, `DecidedByUserId`?, `DecidedAt`?, `DecisionNote` varchar(500)?, `Version`. Baris **berlaku pada t** =
+`RequestStatus = Approved` ∧ `ChangeKind ≠ Retire` ∧ waktu efektif ≤ t ∧ (`EffectiveUntil` kosong ∨ `EffectiveUntil` > t).
+
+**Kolom tabel yang ada:**
+
+| Tabel | Kolom | Tipe | Null | Bawaan | Arti |
+|---|---|---|:---:|---|---|
+| `LabExamination` | `IsCritical` | `boolean` | Tidak | `false` | Penanda kritis (`LAB-DC-088`) |
+| | `CriticalSource` | `integer` (`LabCriticalFlagSource`) | Tidak | `0` | Dasar penanda |
+| | `CriticalEvaluatedAt` | `timestamptz` | Ya | `null` | Saat simpan yang dinilai; dasar penilaian ulang per baris MB |
+| `LabValueBoundChangeRequest` | `EffectiveFrom` | `timestamptz` | Ya | `null` (= saat disetujui) | `LAB-DEC-335` |
+| | `AppliedAt` | `timestamptz` | Ya | `null` | Saat nilai disalin ke kolom batas |
+| `LabValueBoundHistory` | `EffectiveAt` | `timestamptz` | Ya | `null` (= `OccurredAt`) | Waktu berlaku ruas kritis yang disetujui |
+| `LabMicrobiologyCriticalRule` | 12 kolom pola pengajuan di atas (`SupersedesRuleId`) | — | — | — | `IsActive` dipertahankan, **tidak lagi dibaca** penilai (37.9) |
+
+**Pengisian data lama dalam migration** (perlu izin bersama pembuatan migration):
+
+| Data | Pengisian | Dasar |
+|---|---|---|
+| `LabValueBoundHistory` ruas kritis yang `ApprovedByUserId` terisi | `EffectiveAt = OccurredAt` | Persetujuan lama berlaku seketika |
+| Batas kritis yang diisi saat batas dibuat (devYoga 8 dari 10) | **Tanpa** pengisian — tanpa riwayat disetujui, otomatis *belum disetujui* | `LAB-DEC-334` |
+| `LabMicrobiologyCriticalRule` yang ada (devYoga 1 aktif) | `RequestStatus = Submitted`, `ChangeKind = Add`, `ProposedByUserId` = pembuat baris (kolom audit), `ProposalReason` = *"Aturan sebelum S5 — menunggu persetujuan"*; baris nonaktif → `Withdrawn` | 37.10 butir 3 |
+| `LabExamination` lama | `IsCritical = false`, `CriticalSource = None` | Peralihan BR-161 butir 10 — hasil terrilis sebelum `S5` tidak membuka kejadian |
+
+### 37.7 Rencana migration dan urutan rilis
+
+Satu migration, **`AddLabCriticalEventReporting`**: 11 tabel, 18 kolom pada empat tabel lama, pengisian 37.6. Aditif —
+dapat diterapkan tanpa mematikan layanan, **tetapi** kode lama yang masih menulis aturan MB langsung akan membuat baris
+dengan kolom pengajuan bawaan; maka migration dan kode backend dirilis bersama. **Mundur:** `Down` menghapus tabel dan
+kolom baru; aman hanya sebelum kejadian nyata tercatat — sesudah go-live mundur = rilis kode perbaikan, bukan `Down`.
+**Pembuatan dan penerapannya menunggu konfirmasi pemilik modul tersendiri** (aturan repository).
+
+Urutan: migration → model/penilai/penanda (antrean) → kejadian + opener + penjaga order → pekerja + pemberitahuan →
+pengajuan empat sasaran → frontend → langkah rilis (Role Access, isi klinis, setelan disetujui, `LAB-COORD-026`).
+
+### 37.8 Rencana data master awal
+
+| Data | Isi awal | Pengisi |
+|---|---|---|
+| Setelan batas waktu per disiplin | **Kosong** — disiplin tanpa setelan tampil *tanpa batas waktu* dan tidak bereskalasi (`INV-91`) | Kepala Instalasi lewat pengajuan (`LAB-OPEN-047`) |
+| Kondisi kritis PA | **Kosong** — `VAL-201` hanya menuntut kondisi bila daftar berlaku tidak kosong (37.10 butir 6) | `DR-LAB-003` (`LAB-OPEN-046`) |
+| Aturan kritis MB | Baris lama menjadi pengajuan (37.6) | `DR-LAB-002` (`LAB-OPEN-041`) |
+| Batas kritis PK | Nilai lama tetap tersimpan, *belum disetujui*; daftar `critical-approval-backlog` untuk pengesahan sekali jalan | Kepala Instalasi |
+| Izin baru | Seeder `LabCriticalEventPermissionSeeder` menyalin dari pemegang sumber (37.10 butir 2) | Otomatis saat start |
+| devYoga uji | Setelan uji `UJI-S5` (PK 15 menit, tingkat 1 = Kepala Instalasi), satu kondisi PA uji, pengesahan Kalium — **lewat aplikasi atas izin tulis tersendiri** | Sesi UAT |
+
+### 37.9 Yang sengaja tidak dibuat
+
+| Tidak dibuat | Sebab |
+|---|---|
+| Status *Kritis* pada pemeriksaan atau order; kolom status kejadian | `LAB-DEC-080`; keadaan kejadian diturunkan (A12.7) |
+| Kotak pemberitahuan atau lonceng milik Lab | `BC-HR` pemiliknya (`LAB-DEC-337`, `AC-415`) |
+| Panggilan `IUnifiedNotificationGatewayService` | Kategori terpaku `WORKFLOW`; `IHrdNotificationService` dipakai langsung (`CAP-P41-14`) |
+| Pengiriman pemberitahuan dalam transaksi rilis | `INV-96` (37.1) |
+| WhatsApp/email otomatis | `LAB-COORD-017` |
+| Penyuntingan/penghapusan laporan baca ulang | `INV-93` |
+| Satu tabel pengajuan umum untuk empat sasaran | Batas kritis sudah punya tabel dan endpoint berjalan; tiga sasaran baru memakai **pola baris berversi** (kolom sama) agar baris berlaku pada *t* terbaca tanpa menerapkan ulang pengajuan (37.10 butir 10) |
+| Perluasan `LabDisciplineSetting` untuk batas waktu | Setelan bertingkat, berversi, dan berpengajuan; satu baris setelan disiplin tidak dapat menampung riwayat versi |
+| Kolom penanda per isolat/per baris kepekaan | Dinilai ulang dari aturan berlaku pada `CriticalEvaluatedAt` — hasilnya tetap, tanpa kolom tambahan |
+| `ResolvedAt` pada kejadian | Fakta tuntas = keberadaan laporan baca ulang (index unik) |
+| Jadwal jaga HR sebagai penerima eskalasi | `LAB-DEC-329` |
+| Kejadian bagi hasil terrilis sebelum `S5` | BR-161 butir 10 |
+
+### 37.10 Keputusan yang diminta pada persetujuan kontrak
+
+| No | Usulan rancangan | Kenapa |
+|---:|---|---|
+| 1 | **Penyetuju keempat sasaran = `LabCriticalBound : Approve`** yang ada; nol aksi penyetuju baru | Makna bisnisnya satu (A12.8: Kepala Instalasi atau delegasinya); satu pemberian izin |
+| 2 | **Seeder izin** menyalin: `LabCriticalEvent : Read` ← pemegang `LabWorklist : Read`; `LabCriticalEvent : Report` ← pemegang `LabExaminationResult : Update` (analis pengisi hasil) **dan** `LabExaminationResult : Validate` (dokter lab) — `LAB-DEC-332`; `LabCriticalSla : Read/Update` ← `LabDisciplineSetting : Read/Update`; `LabPathologyCriticalCondition : Read/Create/Update/Delete` ← `LabPathologyParameter : Read/Create/Update`, dan `Delete` ← `LabPathologyParameter : Update` (parameter PA tidak punya `Delete`) | Pemegang hari ini sudah orang yang tepat; tanpa itu fitur tak terpakai sampai Role Access diatur manual |
+| 3 | **Data lama menjadi *belum disetujui*:** batas kritis PK tanpa riwayat disetujui tidak menandai; aturan MB lama menjadi pengajuan (pengusul = pembuatnya) | `LAB-DEC-334`; `LAB-DEC-327` — hari ini nol aturan MB yang pernah melewati pemeriksa kedua |
+| 4 | **Urutan Antrean Validasi:** kritis → cito → paling lama menunggu | `LAB-DEC-331` *"mendahulukan seperti cito"*; hasil kritis bukan cito lebih mendesak dari cito biasa |
+| 5 | **`ARCH-GAP-LAB-31` diadopsi:** (a) pemberitahuan dikelompokkan per (pesanan, penerima) dalam satu putaran pekerja; (b) satu kali pencatatan boleh menuntaskan beberapa kejadian **sepesanan** (`additionalEventIds`), tetap satu laporan per kejadian berisi sama | Kalium dan Natrium kritis lazim dilaporkan dalam satu telepon |
+| 6 | **Kondisi PA wajib hanya bila daftar kondisi berlaku tidak kosong** (`VAL-201`) | Sampai `LAB-OPEN-046` diisi, patolog tetap dapat menandai Kritis |
+| 7 | **`LAB-OPEN-060` *episode aktif*:** rawat inap = episode pesanan berstatus `Admitted`/`DischargePending` dengan DPJP aktif (pola `InpAdmissionSourceReader`) → DPJP itu; non-rawat inap = kunjungan bukan `Completed`/`Cancelled`/`NoShow` → dokter kunjungan. Akun yang sama dengan dokter pemesan tidak dikirimi dua kali | Arah sementara putaran 41 |
+| 8 | **Kirim ulang:** paling banyak 5 percobaan (jeda 1, 2, 4, 8 menit), lalu *GaveUp* tampil di daftar pantau | Kegagalan pusat pemberitahuan tidak boleh senyap |
+| 9 | **Isi pemberitahuan dan teks WhatsApp:** judul *Hasil laboratorium kritis*; isi *"Ada hasil laboratorium kritis untuk pasien Anda (No. order {nomor}). Mohon segera hubungi Laboratorium."* — nomor order disebut, **tanpa** nama pasien, nama pemeriksaan, nilai, diagnosis; prioritas `Critical`; kategori `LAB_CRITICAL` | `INV-97`; nomor order bukan data klinis dan membantu dokter mencari pasien |
+| 10 | **Bentuk pengajuan:** batas kritis PK tetap tabel pengajuan yang ada (+berlaku mulai); SLA, aturan MB, dan kondisi PA memakai **baris berversi** berkolom pengajuan sama | 37.9; mesin keberlakuan *pada t* paling sederhana |
+| 11 | **`ARCH-GAP-LAB-32` tautan pemberitahuan:** ke halaman berkas rekam medis pasien yang memuat dokumen hasil Lab (dapat dibuka dokter tanpa izin layar Lab); rute pastinya dibaca dari frontend Rekam Medis saat `plan-module-delivery` | Dokter tidak memegang izin layar kerja Lab |
+| 12 | **Pemberitahuan dikirim pekerja**, jeda ≤ 1 menit sesudah rilis; tanpa `runBackgroundJobs` tidak ada pengiriman maupun eskalasi | Satu jalur kirim yang dapat dicoba ulang; batas waktu pelaporan lazimnya ≥ 15 menit |
+
+### 37.11 Keamanan, privasi, dan pencatatan
+
+Kolom sensitif (`CriticalSummarySnapshot`, `ReadBackText`, `Content` catatan tambahan, `WhatsAppNumberSnapshot`) **tidak**
+masuk log audit maupun respons daftar pantau — hanya rincian kejadian bagi pemegang `LabCriticalEvent : Read`. Log audit
+(`LoggerService`, isi di teks pesan — `loggerservice-abaikan-payload`) menulis jenis tindakan, id kejadian, id pesanan,
+tingkat, dan jumlah penerima. Pekerja memakai pelaku sistem; log putaran hanya hitungan. Nomor WhatsApp dikembalikan
+utuh hanya pada persiapan WhatsApp (petugas berizin `Report`), sama dengan pola `S17-1`.
+
+### 37.12 Strategi uji
+
+Harness InMemory/SQLite (pola `BE-LAB-73`/`78`; awas `harness-sqlite-desimal-teks` untuk batas angka dan
+`harness-cabut-indeks-unik-tersaring` untuk `INV-89`/`INV-93`/`INV-94` → wajib `TegakkanKunciUnikAsync`):
+`AC-402`..`AC-416`; kontrol negatif minimal tiga (mutasi penilai yang mengabaikan *disetujui*, mutasi eskalasi tanpa
+cek tuntas, mutasi penjaga order). Pekerja diuji dengan jam tiruan dan `IHrdNotificationService` tiruan yang gagal dua
+kali. HTTP devYoga sesudah migration diterapkan **atas izin tersendiri**, dengan backend `runBackgroundJobs` hidup;
+dua akun berbeda untuk pengusul/penyetuju.
+
+### 37.13 Traceability bagian 37
+
+| Butir | Keputusan | Invariant | AC |
+|---|---|---|---|
+| Penanda PK | `LAB-DEC-331`, `334`, `335` | `INV-98`, `INV-101` | `AC-403`, `AC-412`, `AC-413` |
+| Penanda MB | `LAB-DEC-103`, `336` | `INV-100`, `INV-101` | `AC-403`, `AC-414` |
+| Penanda PA + kondisi | `LAB-DEC-331`; BR-161 butir 1 | — | `AC-403` |
+| Kejadian saat rilis | BR-161 butir 2 | `INV-89`..`INV-91` | `AC-404` |
+| Pemberitahuan | `LAB-DEC-328`, `337`, `338` | `INV-96`, `INV-97` | `AC-405`, `AC-415`, `AC-416` |
+| Laporan baca ulang | `LAB-DEC-177`, `332` | `INV-92`, `INV-93` | `AC-407`, `AC-408` |
+| Catatan tambahan | `LAB-DEC-333` | `INV-93` | `AC-409` |
+| Eskalasi | `LAB-DEC-329` | `INV-94` | `AC-406`, `AC-407` |
+| Daftar pantau | BR-161 butir 6, 10 | — | `AC-411` |
+| Penjaga order | `LAB-DEC-330` | `INV-95` | `AC-402` |
+| Pengajuan empat sasaran | `LAB-DEC-175`, `327`, `335` | `INV-99` | `AC-410`, `AC-413` |
+
 ## Riwayat Revisi
 
 | Revision | Tanggal | Perubahan | Status |
 |---:|---|---|---|
+| 31 | 2026-12-10 | **Bagian 37 — rancangan `S5` nilai kritis dan pelaporannya**, dari decisions rev 156 (`LAB-DEC-326`..`338`, BR-161 + amandemen putaran 42) dan `LAB-DA-001` rev 15 A12. Satu migration (`AddLabCriticalEventReporting`: 11 tabel baru, 18 kolom pada empat tabel lama, pengisian data lama); aggregate `AGG-LAB-05`; penilai penanda; opener kejadian di kedua titik rilis; pekerja latar (kirim, eskalasi, terapkan terjadwal); pengajuan bertanggal berlaku empat sasaran; tiga resource izin baru. Dua belas butir 37.10 **disetujui 2026-12-10** bersama kontrak dan `F23-*` | `approved` |
+| 30 | 2026-12-10 | **Bagian 36 — rancangan `S4e` validasi dan rilis Patologi Anatomi**, dari decisions rev 153 (`LAB-DEC-318`..`323`, BR-160) dan `LAB-DA-001` rev 14 A11. Satu migration aditif (`AddLabPathologyReportSignOff`, 11 kolom), satu service baru (`LabPathologyReportSignOffService`), tiga endpoint, nol aksi izin baru; `LabReleasableDisciplines` + PA; stempel rilis pemeriksaan PA; antrean berbutir campuran; pembaca rekam medis PA; templat PDF PA. Sepuluh butir 36.10 **disetujui 2026-12-10** | `approved` |
+| 29 | 2026-12-08 | **Persetujuan dibukukan:** butir `F21-1`..`F21-7`, `LAB-INT-v1` `r7` (`INT-11`), dan `LAB-PERM-v1` revision 20 `approved` oleh Yoga Aji Pratama — *"setujui semua, lanjut plan-module-delivery"*. Isi bagian 35 tidak berubah | `draft` |
+| 28 | 2026-12-08 | **Bagian 35 — rancangan `S21-1` jalan pintas pendaftaran pasien baru dari Penerimaan**, dari decisions rev 149 (`LAB-DEC-299`..`309`) dan capability map revision 12. **Nol perubahan backend:** nol tabel, kolom, migration, endpoint, DTO, izin, seeder. Membukukan endpoint yang dipakai apa adanya (`patient-search`; `POST …/patients/admin` milik Manajemen Pasien yang meneruskan ke penangan `CreatePatient` yang sama), kepemilikan data pasien, dan yang sengaja tidak dibuat (endpoint tulis/baca-per-ID pasien di Laboratorium, `AccessPermission` pada jalur kiosk, feature flag). Gerbang requirement/domain tidak diulang (`F21-1`) | `draft` |
+| 27 | 2026-11-27 | **Persetujuan dibukukan:** keempat kontrak bagian 34 dan kedua belas butir 34.10 `approved` oleh Yoga Aji Pratama — terbit versi 1 sesudah `complete` + pemulihan saat dibaca, tabel peristiwa aktivasi, daftar sensitif berizin aktivasi, `clientRequestId`, satu aksi `Print` + log, penyimpanan pola Radiologi, nomor `{nomor cetak}-V{n}`, seeder `Send`/`Print` dari `Hold`, teks pesan tanpa nama pasien, nomor tersamar, persetujuan final sesudah *Disetujui*, aktivasi menuntut `VerificationBaseUrl` | `draft` |
+| 26 | 2026-11-27 | **Bagian 34 — rancangan `S17-1` penyerahan hasil kepada pasien (`BE-LAB-41`)**, dari `LAB-DA-001` rev 13 A10 dan `LAB-RCG-001` rev 16 0J; **menggantikan bagian 13** dengan mempertahankan intinya. Aggregate baru `AGG-LAB-04` dalam empat tabel (`LabPatientResultDocument`, `…Version`, `…Approval`, `…Delivery`) + dua tabel setelan (`LabPatientDeliveryActivation`, `LabSensitiveProcedure`); nol kolom pada tabel lama. Pembangkit PDF (`QuestPDF` + pola kunci Payroll), arsip privat pola Radiologi, gerbang satu rumus `LabPatientDeliveryGate` (lima kode), normalisasi nomor WhatsApp di backend; dua belas endpoint dalam dua controller; lima ruas baris daftar pantau; lima aksi izin + seeder salin dari `LabOrder : Hold`; satu migration tanpa pengisian data. Versi 1 terbit sesudah `complete` commit + pemulihan saat dibaca. Dua belas butir 34.10 menunggu persetujuan bersama `LAB-API-v1` `r51`, `LAB-PERM-v1` rev 19, `LAB-VAL-v1` `r23`, `LAB-STATE-v1` `r13`. BE `693941d5`, FE `48680f6de` | `draft` |
 | 25 | 2026-11-25 | **Persetujuan dibukukan:** keempat kontrak bagian 33 dan keenam butir 33.10 `approved` oleh Yoga Aji Pratama — tabel riwayat `LabOrderReschedule`, `version` opsional (`VAL-165`), endpoint riwayat tersendiri, log tanpa alasan/identitas pasien, isi awal bukan peristiwa, `includeOverdue` | `draft` |
 | 24 | 2026-11-25 | **Bagian 33 — rancangan `S20-1` penjadwalan ulang pemeriksaan**, dari `LAB-DA-001` rev 12 A9. Satu kolom `LabOrder.PlannedDate` (`date`, wajib, isi awal dari waktu diminta WIB); satu tabel baru `LabOrderReschedule`; satu aturan kelayakan bersama `LabRescheduleEligibility`; `PUT {id}/reschedule` dan `GET {id}/reschedules`; perluasan pembuatan pesanan, detail, daftar pantau (`PlannedDate`, `includeOverdue`), dan kiosk; `LabOrder : Reschedule` + seeder salin dari `Hold`; satu migration. Enam butir 33.10 menunggu persetujuan bersama `LAB-API-v1` `r50`, `LAB-PERM-v1` rev 18, `LAB-VAL-v1` `r22`, `LAB-STATE-v1` `r12` | `draft` |
 | 23 | 2026-10-20 | **Persetujuan dibukukan:** keempat kontrak bagian 32 dan keenam butir 32.10 `approved` oleh Yoga Aji Pratama. Butir 1 — pembukaan Laporan Pembatalan **dicatat** — menutup `ARCH-GAP-LAB-14` | `draft` |

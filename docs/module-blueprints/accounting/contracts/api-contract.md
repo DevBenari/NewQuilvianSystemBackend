@@ -1771,3 +1771,1393 @@ Base URL: `api/v1/corporate/accounting/budgets`. Controller `BudgetController`,
 |---|---|---|
 | `BudgetStatus` | `1` `Draft`, `2` `Submitted` (Diajukan), `3` `Approved` (Disetujui), `4` `Rejected` (Ditolak), `5` `Superseded` (Digantikan) | `Draft` |
 | `BudgetApprovalAction` | `1` `Submitted`, `2` `Withdrawn`, `3` `Approved`, `4` `Rejected` | — |
+
+---
+
+## `ACC-API-0.21` — analisis target pendapatan (ACC-FIN-008-05)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.21` — status **`approved`** (`GATE-DESAIN-1202`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 2 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@23` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 29 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `9bf16814` |
+| Traceability | `ACC-DEC-159`, `199` butir 9, `200`..`210`; PRD `ACC-FIN-PRD-001` ACC-FIN-008; `04-prd-to-mvp.md` bagian 34 |
+| Dampak kompatibilitas | **Tidak mematahkan.** Dua endpoint baru; tidak ada endpoint lama yang berubah. Konstruktor `GeneralLedgerController` bertambah satu dependensi yang sudah terdaftar |
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — target pendapatan
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller buku besar yang ada (`ACC-DEC-206`).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/revenue-targets` | **Baru** — Rencana (belum tersedia) | Target lawan realisasi akun Pendapatan untuk bulan terpilih, kumulatif, dan setahun | `GeneralLedger : Read` (atribut) **dan** `Budget : Read` (diperiksa controller) | `RevenueTargetQuery` | `ApiResponse<RevenueTargetResponse>` |
+| `GET` | `/revenue-targets/export` | **Baru** — Rencana (belum tersedia) | Unduh CSV target pendapatan | Sama | `RevenueTargetQuery` | Berkas `text/csv`, nama `target-pendapatan_{periode}.csv` |
+
+### Request
+
+**`RevenueTargetQuery`**
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| `LegalEntityId` | `Guid` | Ya | — | Penjaga badan hukum yang ada (`VAL-TGT-01`) |
+| `PeriodCode` | `string`, maks 7 | Ya | — | Bentuk `YYYY-MM` → `400`; tidak ditemukan → `404` (`VAL-TGT-02`, `03`) |
+
+Parameter lain (`CostCenterId`, `IncludeZeroAccounts`) yang terkirim diabaikan.
+
+### Response
+
+**`RevenueTargetResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName`, `FiscalYear` | — | Periode terpilih |
+| `PeriodMonth` | `int` | 1–12 |
+| `PeriodStartDate`, `PeriodEndDate` | `DateTime` | Rentang bulan terpilih |
+| `YearToDateStartDate` | `DateTime` | Awal tahun buku periode itu |
+| `TargetAvailable` | `bool` | `false` bila tahun buku itu belum punya versi anggaran Disetujui |
+| `TargetBudgetId` | `Guid?` | Versi anggaran yang dipakai |
+| `TargetVersionNo` | `int?` | Contoh `2` |
+| `TargetApprovedAt` | `DateTime?` | Waktu versi itu disetujui |
+| `TargetUnavailableReason` | `string?` | "Belum ada anggaran disetujui untuk 2020." |
+| `Rows` | `List<RevenueTargetRowResponse>` | Hierarki akun Pendapatan, urut kode; akun nol di semua nilai tidak dikirim |
+| `Total` | `RevenueTargetAmountsResponse` | Total Pendapatan |
+
+**`RevenueTargetRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `RowKind` | `int` (`FinancialStatementRowKind`) | `1` `Account` untuk akun tanpa anak, `2` `Group` untuk induk |
+| `AccountId`, `ParentAccountId` | `Guid`, `Guid?` | `ParentAccountId` = induk tampilan |
+| `AccountCode`, `AccountName` | `string` | — |
+| `Depth` | `int` | Mulai 0 |
+| `IsActive` | `bool` | Akun nonaktif tetap tampil bila bernilai |
+| `Amounts` | `RevenueTargetAmountsResponse` | Untuk induk = jumlah keturunan |
+
+**`RevenueTargetAmountsResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `MonthTarget` | `decimal?` | Target bulan terpilih; `0` bila akun tidak dianggarkan; `null` bila `TargetAvailable = false` |
+| `MonthActual` | `decimal` | Realisasi bulan terpilih, sama dengan kolom periode Laba Rugi |
+| `MonthVariance` | `decimal?` | Realisasi − target |
+| `MonthAchievement` | `decimal?` | Persen, dua desimal; `null` bila target ≤ 0 atau tidak tersedia |
+| `YearToDateTarget`, `YearToDateActual`, `YearToDateVariance`, `YearToDateAchievement` | sama | Januari s.d. bulan terpilih; realisasi sama dengan kolom YTD Laba Rugi |
+| `AnnualTarget` | `decimal?` | Target setahun |
+| `RemainingTarget` | `decimal?` | Target setahun − realisasi kumulatif; negatif bila sudah melampaui |
+
+### Contoh respons (dipotong)
+
+```json
+{
+  "periodCode": "2027-07",
+  "periodName": "Juli 2027",
+  "fiscalYear": 2027,
+  "periodMonth": 7,
+  "targetAvailable": true,
+  "targetVersionNo": 2,
+  "targetUnavailableReason": null,
+  "rows": [
+    {
+      "rowKind": 1, "accountCode": "4001", "accountName": "Pendapatan Rawat Jalan", "depth": 1,
+      "amounts": {
+        "monthTarget": 100000000, "monthActual": 92000000, "monthVariance": -8000000, "monthAchievement": 92.00,
+        "yearToDateTarget": 700000000, "yearToDateActual": 690000000, "yearToDateVariance": -10000000, "yearToDateAchievement": 98.57,
+        "annualTarget": 1200000000, "remainingTarget": 510000000
+      }
+    },
+    {
+      "rowKind": 1, "accountCode": "4009", "accountName": "Pendapatan Lain-lain", "depth": 1,
+      "amounts": {
+        "monthTarget": 0, "monthActual": 3000000, "monthVariance": 3000000, "monthAchievement": null,
+        "yearToDateTarget": 0, "yearToDateActual": 3000000, "yearToDateVariance": 3000000, "yearToDateAchievement": null,
+        "annualTarget": 0, "remainingTarget": -3000000
+      }
+    }
+  ]
+}
+```
+
+### Arti kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil — termasuk bila tahun buku belum punya versi Disetujui (bukan galat) | "Target pendapatan Juli 2027 badan hukum … berhasil diambil; target: Anggaran 2027 versi 2." |
+| `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| `403` | Tanpa `GeneralLedger : Read` (filter) atau tanpa `Budget : Read` (controller) | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+
+### Enum
+
+Tidak ada enum baru; `RowKind` memakai `FinancialStatementRowKind` yang ada.
+
+## `ACC-API-0.22` — Jenis Pajak di Bagan Akun dan Rekap Akun Pajak (ACC-FIN-008-06 Cakupan A)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.22` — status **`approved`** (`GATE-DESAIN-1202B`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 2 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@25` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 30 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `1d99e57e` |
+| Traceability | `ACC-DEC-160`, `211`..`217`, `223`, `224`; PRD `ACC-FIN-PRD-001` ACC-FIN-008; `04-prd-to-mvp.md` bagian 35 |
+| Dampak kompatibilitas | **Tidak mematahkan.** Dua endpoint baru. `POST`/`PUT` Bagan Akun mendapat satu kelompok opsional `tax` yang, bila tidak dikirim, membiarkan Jenis Pajak apa adanya. Respons daftar, rincian, dan pohon akun bertambah satu field. Satu penolakan baru pada aturan lama: menambah atau memindah akun ke bawah induk bertanda Jenis Pajak ditolak `409` — di DB dev 0 akun terkena karena belum ada akun bertanda |
+
+### `[Tags("Corporate / Accounting / Master Data / Chart of Account")]` — Jenis Pajak
+
+Base URL: `api/v1/corporate/accounting/master-data/chart-of-accounts`
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` per akun | `ChartOfAccount : Read` | `ChartOfAccountPagedQuery` (tidak berubah) | `ApiResponse<PagedResult<ChartOfAccountListResponse>>` |
+| `GET` | `/{id}` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` | `ChartOfAccount : Read` | — | `ApiResponse<ChartOfAccountDetailResponse>` |
+| `GET` | `/tree` | **Diperluas** — Rencana (belum tersedia) | + field `taxType` | `ChartOfAccount : Read` | `legalEntityId` | `ApiResponse<List<ChartOfAccountTreeResponse>>` |
+| `POST` | `/` | **Diperluas** — Rencana (belum tersedia) | + kelompok `tax`; induk bertanda ditolak | `ChartOfAccount : Create` | `CreateChartOfAccountRequest` | `ApiResponse<ChartOfAccountDetailResponse>` — `201` |
+| `PUT` | `/{id}` | **Diperluas** — Rencana (belum tersedia) | + kelompok `tax` (ganti penuh; `null` = kosongkan); pindah ke bawah induk bertanda ditolak | `ChartOfAccount : Update` | `UpdateChartOfAccountRequest` | `ApiResponse<ChartOfAccountDetailResponse>` |
+
+`/next-code`, `/options`, `/{id}/deactivate`, dan `/{id}/activate` tidak berubah.
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — rekap akun pajak
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller buku besar yang ada (`ACC-DEC-216`).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/tax-account-summary` | **Baru** — Rencana (belum tersedia) | Saldo awal, debit, kredit, saldo akhir akun bertanda Jenis Pajak untuk satu bulan, berkelompok Jenis Pajak × jenis akun | `GeneralLedger : Read` | `TaxAccountSummaryQuery` | `ApiResponse<TaxAccountSummaryResponse>` |
+| `GET` | `/tax-account-summary/export` | **Baru** — Rencana (belum tersedia) | Unduh CSV rekap | `GeneralLedger : Read` | `TaxAccountSummaryQuery` | Berkas `text/csv`, nama `rekap-akun-pajak_{periode}.csv` |
+
+### Enum baru
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `AccountTaxType` | `1` `Pph21` (PPh 21), `2` `Pph22` (PPh 22), `3` `Pph23` (PPh 23), `4` `Pph4Ayat2` (PPh 4(2)), `5` `Pph26` (PPh 26), `6` `Pph25Dan29` (PPh 25/29 (Badan)), `7` `PpnMasukan` (PPN Masukan), `8` `PpnKeluaran` (PPN Keluaran), `9` `Lainnya` (Pajak Lainnya) | Tidak ada — `null` = bukan akun pajak |
+
+Dikirim sebagai angka, seperti `AccountType`. Kode yang sama dipakai kontrak Cakupan B (`ACC-DEC-219` butir 3).
+
+### Request
+
+**`ChartOfAccountTaxRequest`** — baru
+
+| Field | Tipe | Wajib | Bawaan | Validasi | Sensitif |
+|---|---|:---:|---|---|:---:|
+| `TaxType` | `AccountTaxType?` | Tidak | `null` = bukan akun pajak | 1–9 (`VAL-TAX-01`); hanya Aset/Liabilitas (`VAL-TAX-02`); hanya akun menerima transaksi (`VAL-TAX-03`) | Tidak |
+
+**`CreateChartOfAccountRequest`**, **`UpdateChartOfAccountRequest`** — diperluas
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| *(field lama, termasuk `Classification`)* | — | — | — | Tidak berubah |
+| **`Tax`** | `ChartOfAccountTaxRequest?` | Tidak | Tidak dikirim = `POST`: bukan akun pajak; `PUT`: tidak berubah | Isi kelompok mengganti penuh nilai Jenis Pajak; induk bertanda ditolak `409` (`VAL-TAX-04`) |
+
+**`TaxAccountSummaryQuery`** — baru
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| `LegalEntityId` | `Guid` | Ya | — | Penjaga badan hukum yang ada (`VAL-TAX-05`) |
+| `PeriodCode` | `string`, maks 7 | Ya | — | Bentuk `YYYY-MM` → `400`; tidak ditemukan → `404` (`VAL-TAX-06`, `07`) |
+
+Parameter lain yang terkirim diabaikan.
+
+### Response
+
+**`ChartOfAccountListResponse`**, **`ChartOfAccountDetailResponse`**, **`ChartOfAccountTreeResponse`** — + `TaxType` (`AccountTaxType?`, nilai milik akun; tidak ada pewarisan).
+
+**`TaxAccountSummaryResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName` | — | Periode terpilih |
+| `PeriodStartDate`, `PeriodEndDate` | `DateTime` | Rentang bulan terpilih |
+| `TaggedAccountCount` | `int` | Jumlah akun bertanda badan hukum itu, termasuk yang tidak dikirim karena nonaktif dan nol |
+| `Groups` | `List<TaxAccountSummaryGroupResponse>` | Urut Jenis Pajak 1..9, lalu Aset sebelum Liabilitas; kelompok tanpa baris tidak dikirim |
+
+**`TaxAccountSummaryGroupResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `TaxType` | `int` (`AccountTaxType`) | — |
+| `TaxTypeName` | `string` | "PPh 21" |
+| `AccountType` | `int` (`AccountType`) | `1` Aset atau `2` Liabilitas |
+| `AccountTypeName` | `string` | "Aset" atau "Liabilitas" |
+| `Rows` | `List<TaxAccountSummaryRowResponse>` | Urut kode akun |
+| `Subtotal` | `TaxAccountSummaryAmountsResponse` | Jumlah baris kelompok |
+
+**`TaxAccountSummaryRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `AccountId` | `Guid` | Untuk tautan Buku Besar |
+| `AccountCode`, `AccountName` | `string` | — |
+| `IsActive` | `bool` | Akun nonaktif tetap dikirim bila salah satu nilainya ≠ 0 |
+| `Amounts` | `TaxAccountSummaryAmountsResponse` | — |
+
+**`TaxAccountSummaryAmountsResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `OpeningBalance` | `decimal` | Saldo sebelum bulan terpilih; Aset = debit − kredit, Liabilitas = kredit − debit |
+| `Debit` | `decimal` | Jumlah debit dalam bulan; sama persis dengan `TotalDebit` Buku Besar |
+| `Credit` | `decimal` | Jumlah kredit dalam bulan; sama persis dengan `TotalCredit` Buku Besar |
+| `ClosingBalance` | `decimal` | Saldo akhir bulan, tanda seperti `OpeningBalance` |
+
+### Contoh
+
+Permintaan `PUT /chart-of-accounts/{id}` (dipotong):
+
+```json
+{
+  "accountCode": "2-2001",
+  "accountName": "Utang PPh 21",
+  "parentAccountId": "…",
+  "accountLevel": 3,
+  "isPostable": true,
+  "tax": { "taxType": 1 }
+}
+```
+
+Respons `GET /general-ledger/tax-account-summary?legalEntityId=…&periodCode=2027-07` (dipotong):
+
+```json
+{
+  "periodCode": "2027-07",
+  "periodName": "Juli 2027",
+  "periodStartDate": "2027-07-01T00:00:00",
+  "periodEndDate": "2027-07-31T00:00:00",
+  "taggedAccountCount": 3,
+  "groups": [
+    {
+      "taxType": 1, "taxTypeName": "PPh 21", "accountType": 2, "accountTypeName": "Liabilitas",
+      "rows": [
+        {
+          "accountCode": "2-2001", "accountName": "Utang PPh 21", "isActive": true,
+          "amounts": { "openingBalance": 12000000, "debit": 12000000, "credit": 13000000, "closingBalance": 13000000 }
+        }
+      ],
+      "subtotal": { "openingBalance": 12000000, "debit": 12000000, "credit": 13000000, "closingBalance": 13000000 }
+    }
+  ]
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| `tax-account-summary`, `/export` | `200` | Berhasil — termasuk tanpa akun bertanda (bukan galat) | "Rekap akun pajak Juli 2027 berhasil diambil." |
+| sama | `400` | Bentuk periode salah; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." |
+| sama | `403` | Tanpa `GeneralLedger : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+| `POST`/`PUT` Bagan Akun | `400` | `VAL-TAX-01`..`03` | "Jenis pajak hanya untuk akun Aset dan Liabilitas." |
+| sama | `409` | `VAL-TAX-04` | "Akun 2-2001 bertanda jenis pajak PPh 21, sehingga tidak dapat diberi akun turunan. Kosongkan jenis pajaknya lebih dahulu." |
+
+## `ACC-API-0.23` — Kunci/Buka Grup COA per Periode (ACC-FIN-002)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.23` — status **`approved`** (`GATE-DESAIN-1203`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 3 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@26` (pass 2 Desember 2026), `02-backend-architecture.md` bagian 31 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `2f68ce14` |
+| Traceability | `ACC-DEC-165`, `225`..`235`; PRD `ACC-FIN-PRD-001` ACC-FIN-002; `04-prd-to-mvp.md` bagian 36 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Lima endpoint baru; tidak ada request/response lama yang berubah bentuk. **Perilaku baru pada endpoint lama:** Ajukan, Sahkan, dan Balik jurnal dapat ditolak `422` dengan alasan kunci grup; `PUT` Bagan Akun yang memindah induk dapat ditolak `409`; kejadian dapat `Gagal` dengan alasan kunci grup. Selama tidak ada grup yang dikunci (keadaan sesudah migration), perilaku lama tidak berubah sama sekali |
+
+### `[Tags("Corporate / Accounting / Accounting Period")]` — kunci grup akun
+
+Base URL: `api/v1/corporate/accounting/periods` — controller periode yang ada (`ACC-DEC-233`). `{id}` = Id periode.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/{id}/account-group-locks` | **Baru** — Rencana (belum tersedia) | Pohon grup badan hukum periode itu beserta status kuncinya | `AccountingPeriod : Read` | — | `ApiResponse<AccountGroupLockOverviewResponse>` |
+| `GET` | `/{id}/account-group-locks/history` | **Baru** — Rencana (belum tersedia) | Riwayat kunci dan buka pada periode itu, terbaru di atas | `AccountingPeriod : Read` | — | `ApiResponse<List<AccountGroupLockHistoryResponse>>` |
+| `GET` | `/{id}/account-group-locks/{accountId}/pending-journals` | **Baru** — Rencana (belum tersedia) | Jumlah jurnal dalam proses yang menyentuh grup itu pada periode itu — untuk peringatan sebelum mengunci | `AccountingPeriod : Read` | — | `ApiResponse<AccountGroupLockPendingJournalResponse>` |
+| `POST` | `/{id}/account-group-locks` | **Baru** — Rencana (belum tersedia) | Mengunci satu grup untuk periode itu | `AccountingPeriod : Close` | `LockAccountGroupRequest` | `ApiResponse<AccountGroupLockRowResponse>` — `200` |
+| `POST` | `/{id}/account-group-locks/{accountId}/unlock` | **Baru** — Rencana (belum tersedia) | Membuka kunci satu grup untuk periode itu, dengan alasan | `AccountingPeriod : Reopen` | `UnlockAccountGroupRequest` | `ApiResponse<AccountGroupLockRowResponse>` — `200` |
+
+`POST` mengunci menjawab `200` (bukan `201`), sama dengan aksi periode lain di controller ini (`close`, `reopen`,
+`submit-closing`): yang dikembalikan adalah keadaan grup, bukan sumber daya baru yang punya alamat sendiri.
+
+**Endpoint lama yang perilakunya bertambah (bentuk tidak berubah):**
+
+| Grup | Endpoint | Tambahan |
+|---|---|---|
+| `Corporate / Accounting / Journal Management / Journal` | `POST /journals/{id}/submit`, `POST /journals/{id}/post` | `422` syarat 10 bila baris menyentuh grup terkunci pada periode jurnal (kecuali `JT`) |
+| sama | `POST /journals/{id}/reverse` | `422` syarat 10 bila baris pembalik/penyesuaian menyentuh grup terkunci pada periode tanggal pembalikan |
+| `Corporate - Accounting - Accounting Event` | Pemrosesan otomatis dan `POST /accounting-events/{id}/retry` | Kejadian `Gagal` dengan alasan syarat 10; tanggal tidak digeser karena kunci grup |
+| `Corporate / Accounting / Master Data / Chart of Account` | `PUT /{id}` yang mengganti induk | `409` bila akun sedang terkunci oleh grup leluhur pada periode yang belum `Closed` |
+
+### Enum baru
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `AccountGroupLockAction` | `1` `Locked` (Dikunci), `2` `Unlocked` (Dibuka) | Tidak ada |
+
+Dikirim sebagai angka, seperti `PeriodClosingAction`; `ActionName` membawa label Indonesianya.
+
+### Request
+
+**`LockAccountGroupRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `accountId` | `uuid` | Ya | Akun grup milik badan hukum periode (`VAL-LCK-03`..`05`) | Id 1-1000 Kas dan Setara Kas |
+| `note` | `string?` | Tidak | ≤ 500 karakter, dipangkas; kosong = tanpa catatan | "Rekonsiliasi bank November selesai" |
+
+**`UnlockAccountGroupRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `reason` | `string` | Ya | 1–500 karakter sesudah dipangkas (`VAL-LCK-09`) | "Jurnal penerimaan 27–28 November tertinggal" |
+
+### Response
+
+**`AccountGroupLockOverviewResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountingPeriodId` | `uuid` | — |
+| `legalEntityId` | `uuid` | — |
+| `periodCode` | `string` | `2026-11` |
+| `periodName` | `string` | "November 2026" |
+| `periodStatus` | `AccountingPeriodStatus` | Angka status periode yang ada |
+| `periodStartDate`, `periodEndDate` | `date-time` | Rentang periode |
+| `canChangeLocks` | `bool` | `false` bila periode `Closed`; **bukan** penanda hak — hak tetap dijaga `403` |
+| `lockedGroupCount` | `int` | Jumlah grup yang punya kunci sendiri pada periode ini |
+| `groups` | `AccountGroupLockRowResponse[]` | Seluruh akun grup badan hukum (punya turunan belum dihapus), urut kode akun; termasuk grup nonaktif |
+
+**`AccountGroupLockRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | — |
+| `accountType` | `AccountType` | Angka jenis akun yang ada |
+| `accountLevel` | `int` | Tingkat 1–5, untuk indentasi pohon |
+| `parentAccountId` | `uuid?` | Induk saat ini |
+| `isActive` | `bool` | — |
+| `isLocked` | `bool` | Grup ini punya kunci sendiri pada periode ini |
+| `lockedBy`, `lockedByName`, `lockedAt`, `lockNote` | `uuid?`, `string?`, `date-time?`, `string?` | Terisi bila `isLocked` |
+| `lockedByAncestor` | `AccountGroupLockAncestorResponse?` | Leluhur **terdekat**, tidak termasuk grup ini sendiri, yang terkunci pada periode ini (`accountId`, `accountCode`, `accountName`); `null` bila tidak ada. Layar: `isLocked` → "Terkunci"; selain itu bila terisi → "Terkunci oleh {kode}"; selain itu "Terbuka" |
+
+**`AccountGroupLockHistoryResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | — |
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Kode dan nama **terkini** grup |
+| `action`, `actionName` | `AccountGroupLockAction`, `string` | `1` "Dikunci" / `2` "Dibuka" |
+| `actionBy`, `actionByName` | `uuid`, `string?` | — |
+| `actionAt` | `date-time` | UTC |
+| `note` | `string?` | Catatan saat mengunci, alasan saat membuka |
+
+**`AccountGroupLockPendingJournalResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Grup yang diperiksa |
+| `draftCount`, `pendingApprovalCount`, `approvedCount`, `rejectedCount` | `int` | Per status jurnal |
+| `totalCount` | `int` | Jumlah keempatnya |
+| `sampleJournalNumbers` | `string[]` | Paling banyak lima nomor, urut tanggal akuntansi |
+
+### Contoh
+
+`GET api/v1/corporate/accounting/periods/{id November 2026}/account-group-locks` sesudah 1-0000 dan 1-1000
+dikunci (dipotong):
+
+```json
+{
+  "success": true,
+  "message": "Kunci grup akun periode November 2026 berhasil diambil.",
+  "data": {
+    "periodCode": "2026-11",
+    "periodName": "November 2026",
+    "periodStatus": 1,
+    "canChangeLocks": true,
+    "lockedGroupCount": 2,
+    "groups": [
+      {
+        "accountCode": "1-0000", "accountName": "Aset", "accountLevel": 1,
+        "isLocked": true, "lockedByName": "Manajer Akuntansi", "lockedAt": "2026-12-11T03:15:00Z",
+        "lockNote": null,
+        "lockedByAncestor": null
+      },
+      {
+        "accountCode": "1-1000", "accountName": "Kas dan Setara Kas", "accountLevel": 2,
+        "isLocked": true, "lockNote": "Rekonsiliasi bank November selesai",
+        "lockedByAncestor": { "accountCode": "1-0000", "accountName": "Aset" }
+      },
+      {
+        "accountCode": "2-1000", "accountName": "Utang Usaha", "accountLevel": 2,
+        "isLocked": false, "lockedByAncestor": null
+      }
+    ]
+  }
+}
+```
+
+`POST …/account-group-locks/{id 1-1000}/unlock` dengan `{ "reason": "Koreksi biaya admin bank" }` saat 1-0000
+masih terkunci → `200`, `message`: "Kunci grup 1-1000 Kas dan Setara Kas periode November 2026 dibuka. Alasan:
+Koreksi biaya admin bank. Akun turunannya masih terkunci oleh grup 1-0000 Aset.", `data.isLocked = false`,
+`data.lockedByAncestor.accountCode = "1-0000"`.
+
+`POST /journals/{id}/post` untuk JU/2026/11/00007 saat 1-1000 terkunci → `422`:
+
+```json
+{
+  "success": false,
+  "message": "Baris ke-1: akun 1-1003 berada di grup 1-1000 Kas dan Setara Kas yang terkunci untuk periode November 2026. Minta pemegang hak membuka kuncinya lebih dahulu."
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| Kelima endpoint | `200` | Berhasil; badan hukum tanpa grup → `groups = []` | "Grup 1-1000 Kas dan Setara Kas dikunci untuk periode November 2026." |
+| sama | `400` | Penjaga badan hukum; akun di badan permintaan tidak ada; akun bukan grup; catatan > 500; alasan kosong | "Hanya akun grup yang dapat dikunci. Akun 1-1003 tidak memiliki akun turunan." |
+| sama | `403` | Tanpa hak sesuai baris tabel | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Periode tidak ada; akun di path tidak ada pada badan hukum periode | "Periode akuntansi tidak ditemukan." |
+| `POST` kunci dan buka | `409` | Periode `Closed`; akun milik badan hukum lain; sudah terkunci; tidak sedang terkunci | "Grup 1-1000 Kas dan Setara Kas sudah terkunci untuk periode November 2026." |
+| Ajukan, Sahkan, Balik jurnal | `422` | Syarat 10 | Contoh di atas |
+| `PUT` Bagan Akun | `409` | Pindah induk keluar dari grup terkunci | "Akun 1-1003 masih terkunci oleh grup 1-1000 Kas dan Setara Kas untuk periode November 2026. Buka kuncinya lebih dahulu." |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 12.
+
+## `ACC-API-0.24` — Pusat Biaya/Pusat Laba dan Alokasi Biaya (ACC-FIN-003)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.24` — status **`approved`** (`GATE-DESAIN-1203B`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 3 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@27` (pass 3 Desember 2026), `02-backend-architecture.md` bagian 32 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `cf0882ac` |
+| Traceability | `ACC-DEC-236`..`256`; PRD `ACC-FIN-PRD-001` ACC-FIN-003; `04-prd-to-mvp.md` bagian 37 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** 17 endpoint baru di controller baru dan 3 endpoint baru di grup General Ledger. **Satu nilai enum baru** pada respons lama: `LedgerSourceKind = 6` (`CostAllocation`) di baris buku besar. **Perilaku baru pada endpoint lama:** Ajukan, Sahkan, dan Balik (penyesuaian) jurnal dapat ditolak `422` syarat 11; `PUT /journals/{id}` atas jurnal `JA` `409`; `POST /journals` dan `PUT /journals/{id}` berjenis `JA` `422`; `POST /journals/{id}/submit` atas `JA` Ditolak `409`; `DELETE /journals/{id}` atas `JA` Ditolak kini `200`; simpan aturan posting dengan akun alokasi `409`; simpan template berulang berjenis `JA` `422`; daftar periksa penutupan bertambah dua butir peringatan; daftar jenis jurnal yang diterima periode bertambah `JA`. Selama akun alokasi belum diatur dan jenis `JA` belum diisi (keadaan sesudah migration), perilaku lama tidak berubah sama sekali |
+
+### `[Tags("Corporate / Accounting / Cost Allocation")]` — pengaturan dan proses alokasi biaya
+
+Base URL: `api/v1/corporate/accounting/cost-allocation` — controller baru `CostAllocationController`, modul akses
+`ACCOUNTING_COST_ALLOCATION`. Semua endpoint berstatus **Baru — Rencana (belum tersedia)**.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|
+| `GET` | `/cost-centers?legalEntityId=` | Seluruh unit biaya badan hukum beserta klasifikasinya | `CostAllocation : Read` | — | `ApiResponse<CostCenterClassificationListResponse>` |
+| `PUT` | `/cost-centers/{costCenterId}/classification` | Menetapkan, mengubah, atau mengosongkan klasifikasi satu unit | `CostAllocation : Update` | `SetCostCenterClassificationRequest` | `ApiResponse<CostCenterClassificationRowResponse>` — `200` |
+| `GET` | `/revenue-account-mappings?legalEntityId=` | Seluruh akun Pendapatan beserta peta langsung dan peta efektif | `CostAllocation : Read` | — | `ApiResponse<RevenueAccountMappingListResponse>` |
+| `PUT` | `/revenue-account-mappings/{accountId}` | Menetapkan, mengubah, atau menghapus peta satu akun Pendapatan | `CostAllocation : Update` | `SetRevenueAccountMappingRequest` | `ApiResponse<RevenueAccountMappingRowResponse>` — `200` |
+| `GET` | `/rules?legalEntityId=` | Daftar aturan alokasi badan hukum | `CostAllocation : Read` | — | `ApiResponse<List<CostAllocationRuleListItemResponse>>` |
+| `GET` | `/rules/{id}` | Rincian satu aturan beserta tujuan, angka, porsi, dan keabsahannya | `CostAllocation : Read` | — | `ApiResponse<CostAllocationRuleDetailResponse>` |
+| `POST` | `/rules` | Membuat aturan untuk satu Unit Penunjang | `CostAllocation : Update` | `CreateCostAllocationRuleRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `201` |
+| `PUT` | `/rules/{id}` | Mengganti satuan, keterangan, dan **seluruh** tujuan beserta angkanya | `CostAllocation : Update` | `UpdateCostAllocationRuleRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `200` |
+| `PATCH` | `/rules/{id}/status` | Mengaktifkan atau menonaktifkan aturan | `CostAllocation : Update` | `SetCostAllocationRuleStatusRequest` | `ApiResponse<CostAllocationRuleDetailResponse>` — `200` |
+| `DELETE` | `/rules/{id}` | Menghapus aturan (tandai hapus) | `CostAllocation : Update` | — | `ApiResponse<bool>` — `200` |
+| `GET` | `/settings?legalEntityId=` | Dua akun alokasi badan hukum | `CostAllocation : Read` | — | `ApiResponse<CostAllocationSettingResponse>` |
+| `PUT` | `/settings` | Menetapkan dua akun alokasi | `CostAllocation : Update` | `SaveCostAllocationSettingRequest` | `ApiResponse<CostAllocationSettingResponse>` — `200` |
+| `GET` | `/simulation?legalEntityId=&periodCode=` | Simulasi alokasi satu periode dan keadaan alokasinya; tidak menyimpan apa pun | `CostAllocation : Read` | — | `ApiResponse<CostAllocationSimulationResponse>` |
+| `POST` | `/runs` | Buat Jurnal Alokasi: satu `JA` Menunggu Persetujuan untuk badan hukum × periode | `CostAllocation : Generate` | `GenerateCostAllocationRequest` | `ApiResponse<CostAllocationRunDetailResponse>` — `201` |
+| `GET` | `/runs?legalEntityId=&fiscalYear=` | Riwayat alokasi, terbaru di atas; `fiscalYear` opsional | `CostAllocation : Read` | — | `ApiResponse<List<CostAllocationRunListItemResponse>>` |
+| `GET` | `/runs/{id}` | Rincian satu alokasi: jurnal, status, jejak angka per aturan × tujuan | `CostAllocation : Read` | — | `ApiResponse<CostAllocationRunDetailResponse>` |
+| `POST` | `/runs/{id}/reallocate` | Alokasi Ulang langkah 1: membalik `JA` yang Berlaku dengan `JB` Menunggu Persetujuan | `CostAllocation : Generate` | `ReallocateCostAllocationRequest` | `ApiResponse<CostAllocationRunDetailResponse>` — `200` |
+
+`POST /runs/{id}/reallocate` menjawab `200`, karena yang dikembalikan adalah keadaan alokasi yang sama, bukan sumber
+daya baru. Jurnal `JB` yang lahir dibuka dan diproses lewat endpoint jurnal yang ada.
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — laba rugi per unit
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller yang ada.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/unit-income-statement?legalEntityId=&periodCode=` | **Baru** — Rencana (belum tersedia) | Ringkasan laba rugi per unit satu periode | `GeneralLedger : Read` | — | `ApiResponse<UnitIncomeStatementResponse>` |
+| `GET` | `/unit-income-statement/detail?legalEntityId=&periodCode=&rowKey=` | **Baru** — Rencana (belum tersedia) | Laba rugi per akun satu baris laporan, sebelum dan sesudah alokasi | `GeneralLedger : Read` | — | `ApiResponse<UnitIncomeStatementDetailResponse>` |
+| `GET` | `/unit-income-statement/export?legalEntityId=&periodCode=` | **Baru** — Rencana (belum tersedia) | Unduhan CSV ringkasan | `GeneralLedger : Read` | — | `text/csv` `laba-rugi-per-unit-{periodCode}.csv` |
+
+**Endpoint lama yang perilakunya bertambah (bentuk tidak berubah):**
+
+| Grup | Endpoint | Tambahan |
+|---|---|---|
+| `Corporate / Accounting / Journal Management / Journal` | `POST /journals/{id}/submit`, `POST /journals/{id}/post` | `422` syarat 11: baris pada akun alokasi di jurnal selain `JA`, `JT`, atau pembalikan penuh atas keduanya. `submit` atas `JA` Ditolak → `409` |
+| sama | `POST /journals/{id}/reverse` | Penyesuaian yang menyentuh akun alokasi → `422` syarat 11 |
+| sama | `POST /journals`, `PUT /journals/{id}` | Jenis jurnal `JA` dipilih → `422`; `PUT` atas jurnal `JA` → `409` |
+| sama | `DELETE /journals/{id}` | Jurnal `JA` Ditolak dapat dihapus (`200`) |
+| sama | `GET /journals/{id}` | `availableActions` jurnal `JA` Ditolak hanya `delete` |
+| `Corporate - Accounting - Accounting Event` | Pemrosesan otomatis dan `retry` | Kejadian `Gagal` dengan alasan syarat 11 bila aturan posting lama menyentuh akun alokasi (praktis tidak terjadi; aturan posting baru menolaknya) |
+| `Corporate / Accounting / Master Data / Posting Rule` | `POST`, `PUT` aturan posting | Baris pada akun alokasi → `409` |
+| `Corporate / Accounting / Recurring Journal` | `POST`, `PUT` template | Jenis `JA` → `422` |
+| `Corporate / Accounting / Accounting Period` | `GET` daftar/rincian periode | `acceptedJournalTypeCodes` memuat `JA` untuk `Open` dan `SoftClosed` |
+| sama | `GET /periods/{id}/closing-checklist` | `warnings` bertambah `ALLOCATION_NOT_RUN` dan `ALLOCATION_STALE` |
+| `Corporate / Accounting / General Ledger` | `GET /movements` | Baris jurnal `JA`: `sourceKind = 6`, `sourceLabel` "Alokasi Biaya · {periode}" |
+| `Corporate / Accounting / Master Data / Journal Type` | `POST /seed` | Mengisi `JA` bila belum ada |
+
+### Enum baru dan berubah
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `CostCenterClassification` | `1` `ProfitCenter` (Pusat Laba), `2` `SupportUnit` (Unit Penunjang) | Tidak ada — kosong berarti belum diklasifikasi |
+| `CostAllocationRunStatus` | `1` Diajukan, `2` Disetujui, `3` Berlaku, `4` Pembalikan Diproses, `5` Digantikan, `6` Ditolak, `7` Dihapus | Diturunkan, tidak disimpan |
+| `CostAllocationPeriodState` | `1` `NotRun` (Belum dijalankan), `2` `InProgress` (Menunggu pengesahan), `3` `Effective` (Berlaku), `4` `Stale` (Usang), `5` `ReversalInProgress` (Pembalikan diproses) | Diturunkan |
+| `UnitIncomeStatementGroupKind` | `1` Pusat Laba, `2` Unit Penunjang, `3` Belum Diklasifikasi, `4` Belum Teratribusi | — |
+| `LedgerSourceKind` (**berubah**, aditif) | + `6` `CostAllocation` (Alokasi Biaya) | — |
+
+Dikirim sebagai angka; setiap respons membawa pasangan `…Name` berisi label Indonesianya.
+
+### Request
+
+**`SetCostCenterClassificationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum unit (`VAL-ALC-02`) | — |
+| `classification` | `int?` | Tidak | `1`, `2`, atau `null` = kosongkan (`VAL-ALC-03`, `04`) | `2` |
+
+**`SetRevenueAccountMappingRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum akun | — |
+| `costCenterId` | `uuid?` | Tidak | Pusat Laba aktif badan hukum yang sama; `null` = hapus peta (`VAL-ALC-05`, `06`) | Id RAD-01 |
+
+**`CreateCostAllocationRuleRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `sourceCostCenterId` | `uuid` | Ya | Unit Penunjang aktif; belum punya aturan (`VAL-ALC-07`, `08`) | Id LDR-01 |
+| `basisUnitName` | `string` | Ya | 1–50 karakter sesudah dipangkas (`VAL-ALC-09`) | "kg cucian" |
+| `description` | `string?` | Tidak | ≤ 500 | "Timbangan bagian Laundry per bulan" |
+| `isActive` | `bool` | Tidak | Bawaan `true` | `true` |
+| `targets` | `CostAllocationRuleTargetRequest[]` | Ya | 1–200 baris, tujuan tidak ganda (`VAL-ALC-10`, `11`) | — |
+
+**`CostAllocationRuleTargetRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `targetCostCenterId` | `uuid` | Ya | Pusat Laba aktif badan hukum yang sama | Id RI-01 |
+| `basisValue` | `decimal` | Ya | ≥ 0, ≤ 4 desimal, ≤ 99.999.999.999.999,9999; jumlah semua tujuan > 0 | `1200` |
+
+**`UpdateCostAllocationRuleRequest`** — `basisUnitName`, `description`, `targets` seperti di atas. Sumber tidak dapat
+diganti.
+
+**`SetCostAllocationRuleStatusRequest`** — `isActive` (`bool`, wajib). Mengaktifkan memeriksa ulang sumber dan tujuan.
+
+**`SaveCostAllocationSettingRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `allocationOutAccountId` | `uuid` | Ya | Akun Beban penerima transaksi aktif, belum pernah dipakai, bukan control account (`VAL-ALC-13`..`15`) | Id 6-9200 Alokasi Biaya Keluar |
+| `allocationInAccountId` | `uuid` | Ya | Sama; berbeda dari akun Keluar | Id 6-9100 Beban Alokasi Masuk |
+
+**`GenerateCostAllocationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | — | — |
+| `periodCode` | `string` | Ya | Bentuk `YYYY-MM`, periode badan hukum ada (`VAL-ALC-16`) | `"2026-11"` |
+
+**`ReallocateCostAllocationRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `reason` | `string` | Ya | 1–500 karakter sesudah dipangkas (`VAL-ALC-24`) | "Penyesuaian beban Laundry November +Rp 2 jt" |
+
+### Response
+
+**`CostCenterClassificationListResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `profitCenterCount`, `supportUnitCount`, `unclassifiedCount` | `int` | Hitungan unit belum dihapus |
+| `items` | `CostCenterClassificationRowResponse[]` | Urut kode unit |
+
+**`CostCenterClassificationRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `costCenterId`, `costCenterCode`, `costCenterName` | `uuid`, `string`, `string` | Dari `MstCostCenter` |
+| `isActive` | `bool` | Status unit di HR |
+| `classification`, `classificationName` | `int?`, `string` | `null` → "Belum diklasifikasi" |
+| `activeRuleAsSource` | `bool` | Unit menjadi sumber aturan aktif |
+| `activeRuleTargetCount` | `int` | Jumlah aturan aktif yang menjadikannya tujuan |
+| `revenueMappingCount` | `int` | Jumlah akun yang dipetakan langsung ke unit ini |
+| `updatedAt`, `updatedByName` | `date-time?`, `string?` | Perubahan klasifikasi terakhir |
+
+**`RevenueAccountMappingListResponse`** — `legalEntityId`, `mappedAccountCount` (peta langsung), `items`
+(`RevenueAccountMappingRowResponse[]`, urut kode akun).
+
+**`RevenueAccountMappingRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `accountId`, `accountCode`, `accountName` | `uuid`, `string`, `string` | Akun Pendapatan |
+| `accountLevel`, `parentAccountId` | `int`, `uuid?` | Untuk indentasi pohon |
+| `isPostable`, `isActive` | `bool` | — |
+| `costCenterId`, `costCenterCode`, `costCenterName` | `uuid?`, `string?`, `string?` | Peta **langsung** |
+| `effectiveCostCenterId`, `effectiveCostCenterCode`, `effectiveCostCenterName` | `uuid?`, `string?`, `string?` | Peta **efektif** (langsung atau warisan leluhur terdekat) |
+| `inheritedFromAccountCode` | `string?` | Terisi bila peta efektif berasal dari leluhur |
+
+**`CostAllocationRuleListItemResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | — |
+| `sourceCostCenterId`, `sourceCostCenterCode`, `sourceCostCenterName` | `uuid`, `string`, `string` | Unit Penunjang |
+| `basisUnitName` | `string` | — |
+| `targetCount` | `int` | — |
+| `isActive` | `bool` | — |
+| `isValid` | `bool` | `false` bila sumber/tujuan tidak lagi memenuhi syarat (bagian 32.9 butir 3) |
+| `updatedAt`, `updatedByName` | `date-time?`, `string?` | — |
+
+**`CostAllocationRuleDetailResponse`** — semua field daftar ditambah `description`, `totalBasisValue` (`decimal`),
+`invalidReasons` (`string[]`), dan `targets` (`CostAllocationRuleTargetResponse[]`: `targetCostCenterId`,
+`targetCostCenterCode`, `targetCostCenterName`, `basisValue`, `proportion` — pecahan 0–1, 10 desimal —, `isValid`,
+`invalidReason`).
+
+**`CostAllocationSettingResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `isConfigured` | `bool` | Kedua akun sudah ditetapkan |
+| `allocationOutAccountId`, `allocationOutAccountCode`, `allocationOutAccountName` | `uuid?`, `string?`, `string?` | — |
+| `allocationInAccountId`, `allocationInAccountCode`, `allocationInAccountName` | `uuid?`, `string?`, `string?` | — |
+| `isLocked` | `bool` | `true` bila salah satu akun sudah dipakai jurnal `JA`; pengaturan tidak dapat diubah lagi |
+
+**`CostAllocationSimulationResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `periodStatus`, `periodStatusName` | `AccountingPeriodStatus`, `string` | — |
+| `periodStartDate`, `periodEndDate` | `date-time` | — |
+| `periodState`, `periodStateName` | `CostAllocationPeriodState`, `string` | Keadaan alokasi periode |
+| `currentRunId`, `currentJournalId`, `currentJournalNumber` | `uuid?`, `uuid?`, `string?` | Alokasi hidup, bila ada |
+| `currentRunStatus`, `currentRunStatusName` | `CostAllocationRunStatus?`, `string?` | — |
+| `staleUnits` | `CostAllocationStaleUnitResponse[]` | `costCenterId`, `costCenterCode`, `costCenterName`, `storedPoolAmount` (`decimal?`, `null` = belum ada di jejak), `currentPoolAmount` |
+| `canGenerate` | `bool` | Syarat Buat Jurnal Alokasi terpenuhi |
+| `cannotGenerateReasons` | `string[]` | Bunyi sama dengan penolakan `POST /runs` |
+| `rules` | `CostAllocationSimulationRuleResponse[]` | Aturan **aktif**, urut kode sumber |
+| `unclassifiedUnits` | `CostAllocationUnclassifiedUnitResponse[]` | `costCenterId`, `costCenterCode`, `costCenterName`, `expenseAmount` |
+| `ruleCount`, `skippedRuleCount`, `invalidRuleCount` | `int` | — |
+| `totalAllocatedAmount` | `decimal` | Jumlah kolam aturan yang dihitung |
+
+**`CostAllocationSimulationRuleResponse`** — `ruleId`, `sourceCostCenterId`, `sourceCostCenterCode`,
+`sourceCostCenterName`, `basisUnitName`, `poolAmount`, `totalBasisValue`, `isValid`, `invalidReason`, `isSkipped`,
+`skipReason`, `targets` (`targetCostCenterId`, `targetCostCenterCode`, `targetCostCenterName`, `basisValue`,
+`proportion`, `amount`).
+
+**`CostAllocationRunListItemResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | `uuid` | Id alokasi |
+| `legalEntityId` | `uuid` | — |
+| `accountingPeriodId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `journalId`, `journalNumber` | `uuid`, `string` | Jurnal `JA` |
+| `journalStatus`, `journalStatusName` | `JournalStatus`, `string` | — |
+| `runStatus`, `runStatusName` | `CostAllocationRunStatus`, `string` | Bagian 32.11 |
+| `isLiving` | `bool` | Status 1–4 |
+| `ruleCount` | `int` | — |
+| `totalAmount` | `decimal` | Jumlah kolam |
+| `reversalJournalId`, `reversalJournalNumber`, `reversalJournalStatusName` | `uuid?`, `string?`, `string?` | Pembalik, bila ada |
+| `createdAt`, `createdByName` | `date-time`, `string?` | Pembuat `JA` |
+| `canReallocate` | `bool` | Status Berlaku; **bukan** penanda hak — hak tetap dijaga `403` |
+
+**`CostAllocationRunDetailResponse`** — semua field daftar ditambah `lines`
+(`CostAllocationRunLineResponse[]`: `ruleId`, `sourceCostCenterCode`, `sourceCostCenterName`, `basisUnitName`,
+`poolAmount`, `totalBasisValue`, `targetCostCenterCode`, `targetCostCenterName`, `basisValue`, `proportion`, `amount`,
+`lineOrder`), urut `lineOrder`.
+
+**`UnitIncomeStatementResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId`, `periodCode`, `periodName` | `uuid`, `string`, `string` | — |
+| `periodStartDate`, `periodEndDate` | `date-time` | — |
+| `allocationState`, `allocationStateName` | `CostAllocationPeriodState`, `string` | — |
+| `groups` | `UnitIncomeStatementGroupResponse[]` | Urut: Pusat Laba, Unit Penunjang, Belum Diklasifikasi, Belum Teratribusi; kelompok kosong tidak dikirim |
+| `total` | `UnitIncomeStatementAmountsResponse` | Jumlah semua kelompok |
+| `notices` | `string[]` | Bagian 32.14 butir 8 |
+
+**`UnitIncomeStatementGroupResponse`** — `groupKind`, `groupName`, `rows` (`UnitIncomeStatementRowResponse[]`),
+`subtotal` (`UnitIncomeStatementAmountsResponse`).
+
+**`UnitIncomeStatementRowResponse`** — `rowKey` (`string`: Id unit atau `"UNATTRIBUTED"`), `costCenterId`
+(`uuid?`), `costCenterCode`, `costCenterName` (untuk `UNATTRIBUTED`: `null` dan "Belum teratribusi"), `isActive`,
+ditambah kelima angka di bawah.
+
+**`UnitIncomeStatementAmountsResponse`** — `revenue`, `directExpense`, `profitBeforeAllocation`, `allocation`,
+`profitAfterAllocation` (`decimal`). `allocation` bertanda dampak pada laba: negatif pada pusat laba, positif pada
+unit penunjang.
+
+**`UnitIncomeStatementDetailResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| Kepala | — | `legalEntityId`, `periodCode`, `periodName`, `periodStartDate`, `periodEndDate`, `allocationState`, `allocationStateName` |
+| `row` | `UnitIncomeStatementRowResponse` | Baris ringkasan yang dibuka, termasuk `groupKind`/`groupName` |
+| `sections` | `UnitIncomeStatementDetailSectionResponse[]` | Dua bagian: Pendapatan, Beban |
+| `profitBeforeAllocation`, `profitAfterAllocation` | `decimal` | Sama dengan baris ringkasan |
+
+**`UnitIncomeStatementDetailSectionResponse`** — `sectionName`, `lines` (`UnitIncomeStatementDetailLineResponse[]`:
+`rowKind` — `FinancialStatementRowKind` yang ada —, `accountId`, `accountCode`, `accountName`, `accountLevel`,
+`isAllocationAccount`, `beforeAllocation`, `afterAllocation`), `totalBeforeAllocation`, `totalAfterAllocation`.
+
+### Contoh
+
+`GET api/v1/corporate/accounting/cost-allocation/simulation?legalEntityId={RS}&periodCode=2026-11` (dipotong):
+
+```json
+{
+  "success": true,
+  "message": "Simulasi alokasi biaya November 2026 berhasil dihitung.",
+  "data": {
+    "periodCode": "2026-11",
+    "periodName": "November 2026",
+    "periodStatus": 1,
+    "periodState": 1,
+    "periodStateName": "Belum dijalankan",
+    "canGenerate": true,
+    "cannotGenerateReasons": [],
+    "rules": [
+      {
+        "sourceCostCenterCode": "LDR-01", "sourceCostCenterName": "Laundry",
+        "basisUnitName": "kg cucian", "poolAmount": 20000000.00, "totalBasisValue": 2000.0000,
+        "isValid": true, "isSkipped": false,
+        "targets": [
+          { "targetCostCenterCode": "RI-01", "basisValue": 1200.0000, "proportion": 0.6000000000, "amount": 12000000.00 },
+          { "targetCostCenterCode": "IGD-01", "basisValue": 500.0000, "proportion": 0.2500000000, "amount": 5000000.00 },
+          { "targetCostCenterCode": "OK-01", "basisValue": 300.0000, "proportion": 0.1500000000, "amount": 3000000.00 }
+        ]
+      }
+    ],
+    "unclassifiedUnits": [
+      { "costCenterCode": "HD-01", "costCenterName": "Hemodialisa", "expenseAmount": 8000000.00 }
+    ],
+    "ruleCount": 2,
+    "skippedRuleCount": 0,
+    "invalidRuleCount": 0,
+    "totalAllocatedAmount": 50000000.00
+  }
+}
+```
+
+`POST api/v1/corporate/accounting/cost-allocation/runs` dengan `{ "legalEntityId": "{RS}", "periodCode": "2026-11" }`
+→ `201`, `message`: "Jurnal alokasi JA/2026/11/00001 dibuat untuk periode November 2026 dan menunggu persetujuan.",
+`data.runStatus = 1`, `data.journalNumber = "JA/2026/11/00001"`, `data.lines` delapan baris. Permintaan yang sama
+sekali lagi → `409`:
+
+```json
+{
+  "success": false,
+  "message": "Periode November 2026 sudah punya jurnal alokasi JA/2026/11/00001 (Diajukan). Gunakan Alokasi Ulang untuk mengoreksinya."
+}
+```
+
+`GET api/v1/corporate/accounting/general-ledger/unit-income-statement?legalEntityId={RS}&periodCode=2026-11`
+(dipotong, nilai dalam rupiah):
+
+```json
+{
+  "success": true,
+  "message": "Laba rugi per unit November 2026 berhasil diambil.",
+  "data": {
+    "allocationState": 3,
+    "groups": [
+      {
+        "groupKind": 1, "groupName": "Pusat Laba",
+        "rows": [
+          { "rowKey": "{Id RI-01}", "costCenterCode": "RI-01", "costCenterName": "Rawat Inap",
+            "revenue": 300000000, "directExpense": 180000000, "profitBeforeAllocation": 120000000,
+            "allocation": -26000000, "profitAfterAllocation": 94000000 }
+        ]
+      },
+      {
+        "groupKind": 2, "groupName": "Unit Penunjang",
+        "rows": [
+          { "rowKey": "{Id LDR-01}", "costCenterCode": "LDR-01", "costCenterName": "Laundry",
+            "revenue": 0, "directExpense": 20000000, "profitBeforeAllocation": -20000000,
+            "allocation": 20000000, "profitAfterAllocation": 0 }
+        ]
+      },
+      {
+        "groupKind": 4, "groupName": "Belum Teratribusi",
+        "rows": [
+          { "rowKey": "UNATTRIBUTED", "costCenterCode": null, "costCenterName": "Belum teratribusi",
+            "revenue": 5000000, "directExpense": 0, "profitBeforeAllocation": 5000000,
+            "allocation": 0, "profitAfterAllocation": 5000000 }
+        ]
+      }
+    ],
+    "notices": [
+      "Pendapatan Rp 5.000.000 belum teratribusi ke pusat laba. Petakan akun pendapatannya di Alokasi Biaya.",
+      "1 unit belum diklasifikasi."
+    ]
+  }
+}
+```
+
+`POST /journals/{id}/submit` untuk JU manual yang mendebit 6-9100 → `422`:
+
+```json
+{
+  "success": false,
+  "message": "Baris ke-2: akun 6-9100 Beban Alokasi Masuk hanya untuk Jurnal Alokasi (JA)."
+}
+```
+
+### Arti kode status
+
+| Endpoint | Kode | Kapan | Contoh pesan |
+|---|---|---|---|
+| Semua endpoint baru | `200`/`201` | Berhasil | "Klasifikasi LDR-01 Laundry disimpan: Unit Penunjang." |
+| sama | `400` | Penjaga badan hukum; isian kosong atau di luar batas; kode periode salah bentuk; `rowKey` salah bentuk | "Satuan dasar wajib diisi, paling banyak 50 karakter." |
+| sama | `403` | Tanpa hak sesuai tabel | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| sama | `404` | Unit, akun, aturan, alokasi, atau periode tidak ditemukan | "Periode akuntansi 2026-13 tidak ditemukan." |
+| Pengaturan, aturan, Buat Jurnal Alokasi, Alokasi Ulang | `409` | Bentrok keadaan (`VAL-ALC-02`, `04`, `06`..`08`, `10`, `13`..`15`, `17`, `18`, `20`, `25`) | "Unit LDR-01 Laundry masih menjadi sumber aturan aktif dan harus tetap Unit Penunjang." |
+| `POST /runs` | `422` | Jenis `JA` belum ada; aturan tidak sah; semua dilewati; syarat jurnal saat `JA` lahir | "Tidak ada biaya unit penunjang yang dapat dialokasikan pada periode November 2026." |
+| Ajukan, Sahkan, Balik jurnal | `422` | Syarat 11 | Contoh di atas |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 13.
+
+
+## `ACC-API-0.25` — Transaksi dan Rekonsiliasi Pajak (ACC-FIN-008-07 Cakupan B)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.25` — status **`approved`** (`GATE-DESAIN-1207`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 7 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@28` (pass 7 Desember 2026), `02-backend-architecture.md` bagian 33 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `cced136b` |
+| Traceability | `ACC-DEC-160`, `218`..`221`, `257`..`273`; `04-prd-to-mvp.md` bagian 38; kontrak sumber `ACC-XMOD-0.8` bagian 14 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Lima endpoint baru di grup General Ledger; nol perubahan pada endpoint lama. Satu aksi hak baru `GeneralLedger : ReadTaxTransaction` di controller yang sama |
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — transaksi dan rekonsiliasi pajak
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller yang ada (`GeneralLedgerController`). Semua endpoint
+berstatus **Baru — Rencana (belum tersedia)**.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|
+| `GET` | `/tax-reconciliation?legalEntityId=&periodCode=` | Ringkasan: ketersediaan sumber, sebelas baris pembanding jenis × sisi, setoran masa, catatan | `GeneralLedger : ReadTaxTransaction` | — | `ApiResponse<TaxReconciliationResponse>` |
+| `GET` | `/tax-reconciliation/transactions?legalEntityId=&periodCode=&taxType=&sourceModule=&onlyUnlinked=&pageNumber=&pageSize=` | Daftar transaksi pajak berhalaman; `onlyUnlinked=true` = daftar (a) transaksi tanpa jurnal terkait | `GeneralLedger : ReadTaxTransaction` | — | `ApiResponse<TaxTransactionPagedResponse>` |
+| `GET` | `/tax-reconciliation/journal-lines?legalEntityId=&periodCode=&taxType=` | Daftar (b) baris jurnal akun bertanda tanpa sumber, satu jenis pajak | `GeneralLedger : ReadTaxTransaction` | — | `ApiResponse<TaxJournalLineListResponse>` |
+| `GET` | `/tax-reconciliation/export?legalEntityId=&periodCode=` | Unduhan CSV ringkasan | `GeneralLedger : ReadTaxTransaction` | — | `text/csv` `rekonsiliasi-pajak-{periodCode}.csv` |
+| `GET` | `/tax-reconciliation/transactions/export?legalEntityId=&periodCode=&taxType=&sourceModule=` | Unduhan CSV daftar transaksi | `GeneralLedger : ReadTaxTransaction` | — | `text/csv` `transaksi-pajak-{periodCode}.csv` |
+
+### Query
+
+| Class | Ruas |
+|---|---|
+| `TaxReconciliationQuery` | `legalEntityId` (`uuid`), `periodCode` (`string?`, `YYYY-MM`) |
+| `TaxTransactionQuery` | + `taxType` (`int?`, 1–9), `sourceModule` (`string?`: `Finance`/`Payroll`/`Billing`), `onlyUnlinked` (`bool?`, bawaan `false`), `pageNumber` (`int?`, bawaan 1), `pageSize` (`int?`, bawaan 25, 1–100). Unduhan mengabaikan `onlyUnlinked` dan halaman |
+| `TaxJournalLineQuery` | `legalEntityId`, `periodCode`, `taxType` (`int?`, **wajib** — `400` bila kosong) |
+
+Seluruh isian query dibuat nullable tanpa `[Required]` supaya pesan kontrak yang tampil, bukan pesan validasi model.
+
+### Respons
+
+**`TaxReconciliationResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId`, `legalEntityName` | `uuid`, `string` | — |
+| `periodCode`, `periodName`, `periodStartDate`, `periodEndDate` | `string`, `string`, `date-time` ×2 | — |
+| `taggedAccountCount` | `int` | Jumlah akun bertanda Jenis Pajak badan hukum |
+| `sources` | `TaxReconciliationSourceResponse[]` | Selalu tiga, urut Finance, Payroll, Billing |
+| `depositSource` | `TaxReconciliationSourceResponse` | Ketersediaan antarmuka setoran Finance (`sourceModule` = `Finance`) |
+| `rows` | `TaxReconciliationRowResponse[]` | Selalu sebelas, urut tabel `02-backend-architecture.md` bagian 33.7 langkah 1 |
+| `deposits` | `TaxReconciliationDepositResponse[]` | Setoran masa ini, urut jenis lalu tanggal |
+| `notices` | `string[]` | Bagian 33.7 langkah 7 |
+
+**`TaxReconciliationSourceResponse`** — `sourceModule`, `sourceName`, `availability` (`TaxSourceAvailability`),
+`availabilityName`, `message` (`string?`: alasan tidak tersedia), `rowCount` (`int`), `uncountedRowCount` (`int`, baris
+gagal pemeriksaan `VAL-TXR-09`), `maskingCorrected` (`bool`).
+
+**`TaxReconciliationRowResponse`** — `taxType` (`AccountTaxType`), `taxTypeName`, `side` (`TaxReconciliationSide`),
+`sideName`, `ledgerSideLabel` (`string`, mis. "Kredit akun utang PPh 23"), `expectedSources` (`string[]`), `sourceAmount`
+(`decimal?`, `null` bila `NotReconciled`), `ledgerAmount` (`decimal?`), `difference` (`decimal?` = sumber − buku besar),
+`status` (`TaxReconciliationStatus`), `statusName`, `statusNote` (`string?`, mis. "Payroll tidak tersedia"),
+`unlinkedTransactionCount` (`int`, daftar a), `unreferencedJournalLineCount` (`int`, daftar b).
+
+**`TaxReconciliationDepositResponse`** — `taxType`, `taxTypeName`, `depositDate`, `ntpn`, `amount`, `isCancelled`,
+`cancelReason`, `journalNumber` (`string?`, bila kejadian setorannya sudah dijurnal).
+
+**`TaxTransactionPagedResponse`** — `items` (`TaxTransactionRowResponse[]`), `pageNumber`, `pageSize`, `totalData`,
+`totalPage`, `sources` (sama dengan ringkasan, supaya layar tahu sumber mana yang kosong karena tidak tersedia). Urut:
+modul (Finance, Payroll, Billing), `bookingDate`, `documentNumber`, `rowId`.
+
+**`TaxTransactionRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `sourceModule`, `sourceName`, `rowId` | `string` | — |
+| `bookingDate`, `taxPeriodCode` | `date-time`, `string` | — |
+| `documentType`, `documentNumber` | `string` | — |
+| `taxType`, `taxTypeName`, `direction`, `directionName` | enum + nama | `direction` `AccTaxDirection` |
+| `side`, `sideName` | `TaxReconciliationSide` | Sisi pembanding baris |
+| `taxBase`, `taxBaseEmptyReason`, `taxRatePercent`, `taxRateEmptyReason` | `decimal?`, `string?` | Apa adanya dari sumber |
+| `taxAmount` | `decimal` | **Bertanda**: negatif untuk `Reversal` |
+| `rowStatus`, `rowStatusName`, `correctsRowId`, `isCorrected` | — | `AccTaxRowStatus` |
+| `counted` | `bool` | `true` bila ikut nilai pembanding |
+| `notCountedReason` | `string?` | Mis. "Baris pembalik — tampil, tidak dijumlah ke pembanding", "Dibatalkan", "Kombinasi jenis dan arah tidak dikenal" |
+| `depositStatus`, `depositStatusName`, `depositDate`, `ntpn`, `depositNote` | `TaxDepositStatus`, … | Bagian 33.7 langkah 4 |
+| `withholdingSlipNumber`, `withholdingSlipEmptyReason` | `string?` | — |
+| `journalLinkStatus`, `journalLinkStatusName`, `journalId`, `journalNumber`, `journalNote` | `TaxJournalLinkStatus`, … | Bagian 33.6 langkah 7 |
+| `partyKind`, `partyKindName`, `partyName`, `partyTaxIdMasked`, `partyTaxIdEmptyReason` | — | Tersamar (`ACC-DEC-258`) |
+| `description` | `string?` | — |
+
+**`TaxJournalLineListResponse`** — `taxType`, `taxTypeName`, `items` (`TaxJournalLineResponse[]`: `journalId`,
+`journalNumber`, `accountingDate`, `journalTypeCode`, `accountId`, `accountCode`, `accountName`, `side`, `amount`,
+`lineDescription`, `sourceKind` (`LedgerSourceKind` yang ada), `sourceLabel`). Urut tanggal akuntansi lalu nomor jurnal.
+
+### Enum baru
+
+| Enum | Nilai |
+|---|---|
+| `AccTaxDirection` *(kontrak sumber)* | `1` `WithheldByHospital` (Dipotong/dipungut RS), `2` `WithheldFromHospital` (Dipotong/dipungut pihak lain atas RS), `3` `SelfPaid` (Dibayar sendiri) |
+| `AccTaxRowStatus` *(kontrak sumber)* | `1` `Active` (Aktif), `2` `Cancelled` (Dibatalkan), `3` `Reversal` (Pembalik), `4` `Replacement` (Pengganti) |
+| `AccTaxPartyKind` *(kontrak sumber)* | `1` `Business` (Badan usaha), `2` `Person` (Orang perorangan), `3` `Unknown` (Tidak dapat dipastikan) |
+| `TaxSourceAvailability` | `1` `Available` (Tersedia), `2` `NotRegistered` (Belum menyediakan antarmuka), `3` `Unavailable` (Tidak tersedia menurut modul), `4` `Failed` (Gagal dibaca), `5` `TimedOut` (Tidak menjawab dalam 30 detik) |
+| `TaxReconciliationSide` | `1` `LiabilityCredit`, `2` `AssetDebit`, `3` `NotReconciled` |
+| `TaxReconciliationStatus` | `1` `Matched` (Cocok), `2` `Mismatched` (Tidak cocok), `3` `SourceIncomplete` (Sumber belum lengkap), `4` `NotReconciled` (Tidak direkonsiliasi) |
+| `TaxDepositStatus` | `1` `NotDeposited` (Belum disetor), `2` `PartiallyDeposited` (Disetor sebagian), `3` `Deposited` (Disetor), `4` `DepositedByWithholder` (Disetor pemotong), `5` `SeeMonthlyDeposit` (Lihat setoran PPN masa ini), `6` `FollowsOriginalPeriod` (Mengikuti masa asal), `7` `Unavailable` (Status setor tidak tersedia) |
+| `TaxJournalLinkStatus` | `1` `Linked`, `2` `JournalInOtherMonth`, `3` `JournalNotPosted`, `4` `EventNotJournaled`, `5` `EventNotFound`, `6` `NoEventReference` |
+
+Dikirim sebagai angka, seperti `AccountType`. `AccountTaxType` yang ada (`ACC-API-0.22`) dipakai untuk jenis pajak.
+
+### Contoh
+
+`GET api/v1/corporate/accounting/general-ledger/tax-reconciliation?legalEntityId={RS}&periodCode=2027-08` (dipotong):
+
+```json
+{
+  "success": true,
+  "message": "Rekonsiliasi pajak Agustus 2027 berhasil diambil.",
+  "data": {
+    "periodCode": "2027-08",
+    "periodName": "Agustus 2027",
+    "taggedAccountCount": 9,
+    "sources": [
+      { "sourceModule": "Finance", "sourceName": "Finance", "availability": 1, "availabilityName": "Tersedia", "message": null, "rowCount": 41, "uncountedRowCount": 0, "maskingCorrected": false },
+      { "sourceModule": "Payroll", "sourceName": "Payroll", "availability": 2, "availabilityName": "Belum menyediakan antarmuka", "message": "Modul Payroll belum menyediakan antarmuka transaksi pajak.", "rowCount": 0, "uncountedRowCount": 0, "maskingCorrected": false },
+      { "sourceModule": "Billing", "sourceName": "Billing", "availability": 2, "availabilityName": "Belum menyediakan antarmuka", "message": "Modul Billing belum menyediakan antarmuka transaksi pajak.", "rowCount": 0, "uncountedRowCount": 0, "maskingCorrected": false }
+    ],
+    "rows": [
+      { "taxType": 3, "taxTypeName": "PPh 23", "side": 1, "ledgerSideLabel": "Kredit akun utang PPh 23", "expectedSources": ["Finance"], "sourceAmount": 1000000, "ledgerAmount": 1000000, "difference": 0, "status": 1, "statusName": "Cocok", "statusNote": null, "unlinkedTransactionCount": 0, "unreferencedJournalLineCount": 0 },
+      { "taxType": 1, "taxTypeName": "PPh 21", "side": 1, "ledgerSideLabel": "Kredit akun utang PPh 21", "expectedSources": ["Payroll", "Finance"], "sourceAmount": 2000000, "ledgerAmount": 15000000, "difference": -13000000, "status": 3, "statusName": "Sumber belum lengkap", "statusNote": "Payroll tidak tersedia", "unlinkedTransactionCount": 0, "unreferencedJournalLineCount": 1 }
+    ],
+    "notices": [
+      "Modul Payroll belum menyediakan antarmuka transaksi pajak.",
+      "Modul Billing belum menyediakan antarmuka transaksi pajak."
+    ]
+  }
+}
+```
+
+### Arti kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil, **termasuk** saat sebagian atau seluruh sumber tidak tersedia | "Transaksi pajak Agustus 2027 berhasil diambil: 41 baris." |
+| `400` | Penjaga badan hukum; periode salah bentuk; `taxType`, `sourceModule`, `pageNumber`, `pageSize` tidak sah; `taxType` kosong di `/journal-lines` | "Kode periode harus berbentuk YYYY-MM." |
+| `403` | Tanpa `GeneralLedger : ReadTaxTransaction` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ditemukan | "Periode akuntansi 2099-01 tidak ditemukan." |
+| `422` | Unduhan melebihi 50.000 baris (pola unduhan Buku Besar yang ada) | "Transaksi pajak terlalu banyak untuk diunduh sekaligus (50.001 baris). Persempit saringan." |
+
+Bunyi lengkap: `contracts/validation-matrix.md` bagian 14.
+
+## `ACC-API-0.26` — Persetujuan Bertingkat Jurnal (ACC-FIN-004)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.26` — status **`approved`** (`GATE-DESAIN-1207B`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 7 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@29` (pass 7 Desember 2026), `02-backend-architecture.md` bagian 34 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `cced136b` |
+| Traceability | `ACC-DEC-274`..`296`; PRD `ACC-FIN-PRD-001` ACC-FIN-004; `04-prd-to-mvp.md` bagian 39 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Empat endpoint baru di grup Journal, sembilan endpoint di grup baru Journal Approval Rule. Request lama tidak berubah; response lama **bertambah** isian (aditif). **Perilaku baru pada endpoint lama:** `POST /journals/{id}/approve` dan `/reject` menjadi endpoint **tingkat 1** — pada jurnal yang sedang di tingkat 2/3 menjawab `409`; `approve` dapat menjawab `403` bila pelaku sudah menyetujui tingkat lain pada putaran itu; `approve` tidak lagi selalu memindahkan status ke `Approved` (hanya pada tingkat terakhir). Selama tabel ambang kosong, perilaku seluruh endpoint lama sama dengan sekarang |
+
+### `[Tags("Corporate / Accounting / Journal Management / Journal")]` — persetujuan bertingkat
+
+Base URL: `api/v1/corporate/accounting/journals` — controller jurnal yang ada. `{id}` = Id jurnal.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `POST` | `/{id}/approve` | Sudah ada — **perilaku bertambah** | Menyetujui jurnal di **tingkat 1** | `Journal : Approve` | — | `ApiResponse<JournalDetailResponse>` — `200` |
+| `POST` | `/{id}/reject` | Sudah ada — **perilaku bertambah** | Menolak jurnal di **tingkat 1**, atau jurnal `Approved` sebelum disahkan | `Journal : Approve` | `RejectJournalRequest` (lama) | `ApiResponse<JournalDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-2` | **Baru** — Rencana (belum tersedia) | Menyetujui jurnal di tingkat 2 | `Journal : ApproveLevel2` | — | `ApiResponse<JournalDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-2` | **Baru** — Rencana (belum tersedia) | Menolak jurnal di tingkat 2 | `Journal : ApproveLevel2` | `RejectJournalRequest` (lama) | `ApiResponse<JournalDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-3` | **Baru** — Rencana (belum tersedia) | Menyetujui jurnal di tingkat 3 | `Journal : ApproveLevel3` | — | `ApiResponse<JournalDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-3` | **Baru** — Rencana (belum tersedia) | Menolak jurnal di tingkat 3 | `Journal : ApproveLevel3` | `RejectJournalRequest` (lama) | `ApiResponse<JournalDetailResponse>` — `200` |
+| `GET` | `/` | Sudah ada — **query bertambah** | Daftar jurnal; `awaitingMyAction=true` menyaring jurnal yang menunggu tindakan pengguna | `Journal : Read` | `JournalPagedQuery` + `awaitingMyAction` | `ApiResponse<PagedResult<JournalListResponse>>` (+2 isian) |
+| `GET` | `/{id}` | Sudah ada — **response bertambah** | Rincian jurnal beserta `approvalProgress` | `Journal : Read` | — | `ApiResponse<JournalDetailResponse>` (+`approvalProgress`) |
+| `POST` | `/{id}/submit` | Sudah ada — **perilaku bertambah** | Ajukan membuka putaran dan menilai jumlah tingkat | `Journal : Submit` | — | `ApiResponse<JournalDetailResponse>` — `200`; pesan menyebut jumlah tingkat bila > 1 |
+| `POST` | `/{id}/reverse` | Sudah ada — **perilaku bertambah** | Jurnal pembalik/penyesuaian lahir dengan putaran 1 | `Journal : Reverse` | — | Sama; pesan menyebut jumlah tingkat bila > 1 |
+
+**Alamat sebagai tingkat yang dilihat (`ACC-DEC-291`, `296` butir 2).** Penyetuju memanggil alamat tingkat yang ia lihat
+di layar. Alamat yang tingkatnya bukan tingkat berjalan dijawab `409` dengan tingkat terkini — tidak pernah dihitung
+untuk tingkat lain. Frontend memilih alamat dari `approvalProgress.currentLevel`: `1` → `approve`/`reject`; `2` →
+`approve/level-2`/`reject/level-2`; `3` → `approve/level-3`/`reject/level-3`. Jurnal `Approved` ditolak lewat `/reject`.
+
+**Kode status endpoint Setujui/Tolak:**
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil | "Jurnal disetujui di tingkat 1 dari 3. Menunggu persetujuan tingkat 2." |
+| `400` | Alasan tolak kosong atau > 500 (lama) | "Alasan penolakan wajib diisi." |
+| `403` | Tanpa hak tingkat (filter); pembuat menyetujui sendiri (lama); sudah menyetujui tingkat lain pada putaran ini | "Anda sudah menyetujui jurnal ini di tingkat 1. Setiap tingkat harus disetujui orang yang berbeda." |
+| `404` | Jurnal tidak ada | Pesan lama |
+| `409` | Status bukan menunggu (lama); tingkat alamat ≠ tingkat berjalan; tingkat melebihi jumlah tingkat; jurnal sudah disetujui semua tingkat (alamat tingkat 2/3); tabrakan index | "Jurnal sudah berpindah ke tingkat 2 dari 3. Muat ulang halaman." |
+
+### `[Tags("Corporate / Accounting / Master Data / Journal Approval Rule")]` — matriks ambang
+
+Base URL: `api/v1/corporate/accounting/master-data/journal-approval-rules` — controller baru
+`JournalApprovalRuleController`, sembilan endpoint baseline master (`ACC-DEC-296` butir 5).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/filters/metadata` | **Baru** — Rencana (belum tersedia) | Saringan bawaan, ukuran halaman, kolom urut, pilihan tingkat | `JournalApprovalRule : Read` | — | `ApiResponse<JournalApprovalRuleFilterMetadataResponse>` |
+| `GET` | `/summary?legalEntityId=` | **Baru** — Rencana (belum tersedia) | Ringkasan ambang badan hukum | `JournalApprovalRule : Read` | — | `ApiResponse<JournalApprovalRuleSummaryResponse>` |
+| `GET` | `/` | **Baru** — Rencana (belum tersedia) | Daftar ambang berhalaman | `JournalApprovalRule : Read` | `JournalApprovalRuleQuery` | `ApiResponse<PagedResult<JournalApprovalRuleResponse>>` |
+| `GET` | `/options?legalEntityId=&journalTypeId=&onlyActive=` | **Baru** — Rencana (belum tersedia) | Pilihan ambang untuk pemilih | `JournalApprovalRule : Read` | — | `ApiResponse<List<JournalApprovalRuleOptionResponse>>` |
+| `GET` | `/{id}` | **Baru** — Rencana (belum tersedia) | Rincian satu ambang | `JournalApprovalRule : Read` | — | `ApiResponse<JournalApprovalRuleResponse>` |
+| `POST` | `/` | **Baru** — Rencana (belum tersedia) | Menambah ambang | `JournalApprovalRule : Create` | `CreateJournalApprovalRuleRequest` | `ApiResponse<JournalApprovalRuleResponse>` — `201` |
+| `PUT` | `/{id}` | **Baru** — Rencana (belum tersedia) | Mengubah nominal mulai, jumlah tingkat, keterangan, aktif | `JournalApprovalRule : Update` | `UpdateJournalApprovalRuleRequest` | `ApiResponse<JournalApprovalRuleResponse>` — `200` |
+| `PATCH` | `/{id}/status` | **Baru** — Rencana (belum tersedia) | Mengaktifkan atau menonaktifkan ambang | `JournalApprovalRule : Update` | `UpdateJournalApprovalRuleStatusRequest` | `ApiResponse<JournalApprovalRuleResponse>` — `200` |
+| `DELETE` | `/{id}` | **Baru** — Rencana (belum tersedia) | Menghapus ambang (tandai hapus) | `JournalApprovalRule : Delete` | — | `ApiResponse<JournalApprovalRuleDeleteResponse>` — `200` |
+
+**Kode status grup ini:** `200`/`201` berhasil; `400` isian tidak sah (`VAL-APR-02`..`06`); `403` tanpa hak; `404`
+ambang tidak ada atau dihapus; `409` ambang kembar (`VAL-APR-07`), urutan tingkat turun (`VAL-APR-08`), jenis jurnal
+nonaktif saat menambah (`VAL-APR-03`).
+
+### Enum baru
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `JournalApprovalLevelState` | `1` `Approved` (Disetujui), `2` `Waiting` (Menunggu), `3` `Rejected` (Ditolak), `4` `NotReached` (Belum sampai) | Tidak ada — dihitung |
+| `JournalApprovalRoundOutcome` | `1` `InProgress` (Berjalan), `2` `Approved` (Disetujui), `3` `Rejected` (Ditolak) | Tidak ada — dihitung |
+
+Dikirim sebagai angka dengan pasangan `...Name` berlabel Indonesia, seperti `JournalApprovalAction`. `JournalStatus`
+tidak bertambah nilai.
+
+### Request
+
+**`JournalPagedQuery`** — isian baru:
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `awaitingMyAction` | `bool?` | Tidak | `true` = hanya jurnal Menunggu Persetujuan yang tingkat berjalannya dipegang hak pengguna, bukan buatannya, dan belum ia setujui di tingkat lain pada putaran itu; `false`/kosong = tanpa saringan ini | `?awaitingMyAction=true&pageSize=25` |
+
+**`JournalApprovalRuleQuery`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum aktif (penjaga) | Id RS Quilvian |
+| `journalTypeId` | `uuid?` | Tidak | — | Id JU |
+| `isActive` | `bool?` | Tidak | — | `true` |
+| `search` | `string?` | Tidak | ≤ 100; dicocokkan ke kode/nama jenis jurnal | "JU" |
+| `sortBy` | `string` | Tidak | `journalTypeCode` (bawaan), `startAmount`, `requiredApprovalLevels`, `updateDateTime`; urutan sekunder selalu `startAmount` naik | `startAmount` |
+| `sortDirection` | `string` | Tidak | `asc` (bawaan) / `desc` | `asc` |
+| `pageNumber`, `pageSize` | `int` | Tidak | ≥ 1; 1–100, bawaan 25 | `1`, `100` |
+
+**`CreateJournalApprovalRuleRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum aktif (`VAL-APR-02`) | Id RS Quilvian |
+| `journalTypeId` | `uuid` | Ya | Ada, belum dihapus, aktif (`VAL-APR-03`) | Id JU |
+| `startAmount` | `decimal` | Ya | ≥ 0, paling banyak 2 desimal, ≤ 9.999.999.999.999.999,99 (`VAL-APR-04`) | `100000000` |
+| `requiredApprovalLevels` | `int` | Ya | 1, 2, atau 3 (`VAL-APR-05`) | `3` |
+| `description` | `string?` | Tidak | ≤ 500, dipangkas (`VAL-APR-06`) | "Kebijakan Direksi No. 12/2026" |
+| `isActive` | `bool` | Tidak | Bawaan `true`; `true` memicu pemeriksaan urutan (`VAL-APR-08`) | `true` |
+
+**`UpdateJournalApprovalRuleRequest`** — `startAmount`, `requiredApprovalLevels`, `description`, `isActive` dengan aturan
+yang sama. Badan hukum dan jenis jurnal **tidak** dapat diubah; untuk memindahkan ambang ke jenis lain, hapus lalu buat
+baru.
+
+**`UpdateJournalApprovalRuleStatusRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `isActive` | `bool` | Ya | `true` memicu pemeriksaan urutan; `false` tanpa pemeriksaan | `false` |
+
+### Response
+
+**`JournalListResponse`** — isian baru:
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentApprovalLevel` | `int?` | Tingkat yang menunggu; hanya pada status Menunggu Persetujuan (`1` untuk jurnal tanpa putaran) |
+| `requiredApprovalLevels` | `int?` | Jumlah tingkat putaran berjalan; hanya pada status Menunggu Persetujuan. Layar: "Tingkat {current} dari {required}" |
+
+**`JournalDetailResponse`** — isian baru `approvalProgress` (`JournalApprovalProgressResponse`):
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentRound` | `int` | `0` = belum pernah diajukan sejak fitur ini |
+| `currentLevel` | `int?` | Tingkat yang menunggu; hanya saat Menunggu Persetujuan. Dipakai frontend memilih alamat Setujui/Tolak |
+| `requiredLevels` | `int?` | Jumlah tingkat putaran berjalan; `1` untuk jurnal menunggu/disetujui tanpa putaran; `null` bila belum pernah diajukan |
+| `hasSnapshot` | `bool` | `false` = jurnal tanpa potret — tampil 1 tingkat tanpa keterangan ambang |
+| `rounds` | `JournalApprovalRoundResponse[]` | Terbaru di atas |
+
+**`JournalApprovalRoundResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `roundNumber` | `int` | — |
+| `journalTypeId`, `journalTypeCode`, `journalTypeName` | `uuid`, `string`, `string` | Jenis jurnal **saat diajukan** |
+| `basisAmount` | `decimal` | Total debit saat diajukan |
+| `ruleStartAmount` | `decimal?` | Nominal mulai ambang yang dipakai; `null` = tanpa ambang yang cocok (1 tingkat) |
+| `requiredLevels` | `int` | 1–3 |
+| `submittedBy`, `submittedByName`, `submittedAt` | `uuid`, `string?`, `date-time` | — |
+| `outcome`, `outcomeName` | `JournalApprovalRoundOutcome`, `string` | Dihitung |
+| `rejectedLevel` | `int?` | Tingkat tempat ditolak; `null` bila tidak ditolak **atau** ditolak sesudah seluruh tingkat setuju (lihat `rejectedAt`) |
+| `rejectedBy`, `rejectedByName`, `rejectedAt`, `rejectionReason` | `uuid?`, `string?`, `date-time?`, `string?` | Terisi bila putaran ditolak |
+| `levels` | `JournalApprovalLevelResponse[]` | Tingkat 1..`requiredLevels` |
+
+**`JournalApprovalLevelResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `level` | `int` | — |
+| `state`, `stateName` | `JournalApprovalLevelState`, `string` | Dihitung |
+| `actionBy`, `actionByName`, `actionAt`, `reason` | `uuid?`, `string?`, `date-time?`, `string?` | Terisi bila `Approved` atau `Rejected`. Tingkat `Waiting` **tidak** menyebut calon penyetuju |
+
+**`JournalApprovalResponse`** (riwayat lama) — isian baru `approvalRound` (`int`, `0` untuk riwayat sebelum fitur) dan
+`approvalLevel` (`int?`, terisi pada Setujui/Tolak selama menunggu).
+
+**Contoh `approvalProgress`** — JU/2026/12/00031 Rp 120.000.000, putaran 1, sudah disetujui tingkat 1:
+
+```json
+{
+  "currentRound": 1,
+  "currentLevel": 2,
+  "requiredLevels": 3,
+  "hasSnapshot": true,
+  "rounds": [
+    {
+      "roundNumber": 1,
+      "journalTypeCode": "JU",
+      "journalTypeName": "Jurnal Umum",
+      "basisAmount": 120000000.00,
+      "ruleStartAmount": 100000000.00,
+      "requiredLevels": 3,
+      "submittedByName": "Staf A",
+      "submittedAt": "2026-12-08T02:10:00Z",
+      "outcome": 1,
+      "outcomeName": "Berjalan",
+      "rejectedLevel": null,
+      "levels": [
+        { "level": 1, "state": 1, "stateName": "Disetujui", "actionByName": "Supervisor B", "actionAt": "2026-12-08T03:00:00Z" },
+        { "level": 2, "state": 2, "stateName": "Menunggu" },
+        { "level": 3, "state": 4, "stateName": "Belum sampai" }
+      ]
+    }
+  ]
+}
+```
+
+**`JournalApprovalRuleResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id`, `legalEntityId` | `uuid` | — |
+| `journalTypeId`, `journalTypeCode`, `journalTypeName`, `journalTypeIsActive` | `uuid`, `string`, `string`, `bool` | — |
+| `startAmount` | `decimal` | Nominal mulai, termasuk batas bawah |
+| `nextStartAmount` | `decimal?` | Nominal mulai ambang **aktif** berikutnya pada jenis yang sama; `null` untuk ambang tertinggi atau ambang nonaktif. Layar: "Rp {start} sampai sebelum Rp {next}" / "Rp {start} ke atas" |
+| `requiredApprovalLevels` | `int` | 1–3 |
+| `description` | `string?` | — |
+| `isActive` | `bool` | Nonaktif = diabaikan saat menilai pengajuan |
+| `createDateTime`, `updateDateTime` | `date-time`, `date-time?` | — |
+
+**`JournalApprovalRuleOptionResponse`** — `id`, `journalTypeCode`, `startAmount`, `requiredApprovalLevels`, `isActive`,
+`label` ("JU mulai Rp 100.000.000 → 3 tingkat").
+
+**`JournalApprovalRuleSummaryResponse`** — `totalRule`, `activeRule`, `inactiveRule`, `journalTypeWithActiveRule`,
+`activeJournalTypeWithoutRule` (jenis jurnal aktif tanpa ambang aktif = 1 tingkat).
+
+**`JournalApprovalRuleFilterMetadataResponse`** — `defaultFilter` (`JournalApprovalRuleDefaultFilterResponse`:
+`isActive`, `search`, `journalTypeId`, `sortBy`, `sortDirection`), `pageSizeOptions` `[10, 25, 50, 100]`,
+`sortableFields`, `levelOptions` `[1, 2, 3]`, `maxApprovalLevels` `3`.
+
+**`JournalApprovalRuleDeleteResponse`** — `id`, `journalTypeCode`, `startAmount`, `isDelete` (`true`).
+
+Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 15.
+
+## `ACC-API-0.27` — Persetujuan Bertingkat Anggaran dan Tutup Periode (ACC-FIN-028)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.27` — status **`approved`** (`GATE-DESAIN-1208`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 8 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@30` (pass 8 Desember 2026), `02-backend-architecture.md` bagian 35 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `a1e6a093` |
+| Traceability | `ACC-DEC-297`..`306`; PRD `ACC-FIN-PRD-001` ACC-FIN-028; `04-prd-to-mvp.md` bagian 40 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Empat endpoint baru di grup Budget, empat di grup Accounting Period, dua di grup Journal Approval Rule. Request lama tidak berubah; response lama **bertambah** isian (aditif); enum `JournalApprovalRoundOutcome` bertambah nilai `4`. **Perilaku baru pada endpoint lama:** `POST /budgets/{id}/approve`, `/reject`, `POST /periods/{id}/approve-closing`, `/reject-closing` menjadi endpoint **tingkat 1** — pada pengajuan yang sedang di tingkat 2/3 menjawab `409`. Selama pengaturan kosong, seluruh perilaku dan pesan sama dengan `ACC-API-0.26` |
+
+### `[Tags("Corporate / Accounting / Budget")]` — persetujuan bertingkat anggaran
+
+Base URL: `api/v1/corporate/accounting/budgets` — controller anggaran yang ada. `{id}` = Id versi anggaran.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `POST` | `/{id}/submit` | Sudah ada — **perilaku bertambah** | Ajukan membuka putaran dan membekukan jumlah tingkat | `Budget : Update` | — | `ApiResponse<BudgetDetailResponse>` — `200`; pesan menyebut jumlah tingkat bila > 1 |
+| `POST` | `/{id}/withdraw` | Sudah ada — **perilaku bertambah** | Tarik di tingkat mana pun; mengakhiri putaran | `Budget : Update` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve` | Sudah ada — **perilaku bertambah** | Menyetujui di **tingkat 1** | `Budget : Approve` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject` | Sudah ada — **perilaku bertambah** | Menolak di **tingkat 1** | `Budget : Approve` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-2` | **Baru** — Rencana (belum tersedia) | Menyetujui di tingkat 2 | `Budget : ApproveLevel2` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-2` | **Baru** — Rencana (belum tersedia) | Menolak di tingkat 2 | `Budget : ApproveLevel2` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/approve/level-3` | **Baru** — Rencana (belum tersedia) | Menyetujui di tingkat 3 | `Budget : ApproveLevel3` | — | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `POST` | `/{id}/reject/level-3` | **Baru** — Rencana (belum tersedia) | Menolak di tingkat 3 | `Budget : ApproveLevel3` | `RejectBudgetRequest` (lama) | `ApiResponse<BudgetDetailResponse>` — `200` |
+| `GET` | `/` | Sudah ada — **response bertambah** | Daftar versi anggaran | `Budget : Read` | `BudgetPagedQuery` (lama) | `ApiResponse<PagedResult<BudgetListResponse>>` (+2 isian) |
+| `GET` | `/{id}` | Sudah ada — **response bertambah** | Rincian versi beserta `approvalProgress` | `Budget : Read` | — | `ApiResponse<BudgetDetailResponse>` (+`approvalProgress`) |
+
+**Kode status Setujui/Tolak anggaran:**
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil | "Anggaran 2027 versi 2 disetujui di tingkat 1 dari 3. Menunggu persetujuan tingkat 2." |
+| `400` | Alasan tolak kosong atau > 500 (lama) | "Alasan penolakan wajib diisi, paling banyak 500 karakter." |
+| `403` | Tanpa hak tingkat (filter); pengaju menyetujui/menolak (lama); sudah menyetujui tingkat lain pada putaran ini | "Anda sudah menyetujui anggaran ini di tingkat 1. Setiap tingkat harus disetujui orang yang berbeda." |
+| `404` | Anggaran tidak ada | Pesan lama |
+| `409` | Status bukan Diajukan (lama); tingkat alamat ≠ tingkat berjalan; tingkat melebihi jumlah tingkat; sudah disetujui semua tingkat (alamat 2/3); bentrok bersamaan | "Anggaran sudah berpindah ke tingkat 2 dari 3. Muat ulang halaman." |
+
+### `[Tags("Corporate / Accounting / Accounting Period")]` — persetujuan bertingkat penutupan
+
+Base URL: `api/v1/corporate/accounting/periods` — controller periode yang ada. `{id}` = Id periode.
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `POST` | `/{id}/submit-closing` | Sudah ada — **perilaku bertambah** | Ajukan penutupan membuka putaran; kini di bawah kunci per periode | `AccountingPeriod : Close` | `SubmitPeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/approve-closing` | Sudah ada — **perilaku bertambah** | Menyetujui penutupan di **tingkat 1** | `AccountingPeriod : Approve` | `ApprovePeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/reject-closing` | Sudah ada — **perilaku bertambah** | Menolak penutupan di **tingkat 1** | `AccountingPeriod : Approve` | `RejectPeriodClosingRequest` (lama) | `ApiResponse<PeriodClosingApprovalResponse>` — `200` |
+| `POST` | `/{id}/approve-closing/level-2` | **Baru** — Rencana (belum tersedia) | Menyetujui penutupan di tingkat 2 | `AccountingPeriod : ApproveLevel2` | `ApprovePeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/reject-closing/level-2` | **Baru** — Rencana (belum tersedia) | Menolak penutupan di tingkat 2 | `AccountingPeriod : ApproveLevel2` | `RejectPeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/approve-closing/level-3` | **Baru** — Rencana (belum tersedia) | Menyetujui penutupan di tingkat 3 | `AccountingPeriod : ApproveLevel3` | `ApprovePeriodClosingRequest` (lama) | Sama |
+| `POST` | `/{id}/reject-closing/level-3` | **Baru** — Rencana (belum tersedia) | Menolak penutupan di tingkat 3 | `AccountingPeriod : ApproveLevel3` | `RejectPeriodClosingRequest` (lama) | Sama |
+| `GET` | `/{id}/closing-checklist` | Sudah ada — **response bertambah** | Daftar periksa beserta `approvalProgress` dan `availableActions` | `AccountingPeriod : Read` | — | `ApiResponse<PeriodClosingChecklistResponse>` (+2 isian) |
+| `GET` | `/{id}/closing-history` | Sudah ada — **response bertambah** | Riwayat penutupan dengan putaran, tingkat, dan nama pelaku | `AccountingPeriod : Read` | — | `ApiResponse<List<PeriodClosingApprovalResponse>>` (+3 isian) |
+| `GET` | `/` | Sudah ada — **response bertambah** | Daftar periode | `AccountingPeriod : Read` | Lama | `AccountingPeriodResponse` +2 isian |
+
+**Kode status Setujui/Tolak penutupan:** `200` berhasil ("Penutupan periode Januari 2027 disetujui di tingkat 1 dari 2.
+Menunggu persetujuan tingkat 2."); `400` alasan tolak kosong (lama); `403` tanpa hak tingkat, pengaju menyetujui (lama),
+sudah menyetujui tingkat lain pada putaran ini; `404` periode tidak ada; `409` tidak sedang menunggu (lama), tingkat
+alamat ≠ tingkat berjalan, tingkat melebihi jumlah tingkat, bentrok bersamaan.
+
+**Alamat sebagai tingkat yang dilihat (pola `ACC-DEC-296` butir 2).** Frontend memilih alamat dari
+`approvalProgress.currentLevel`: `1` → `approve`/`reject` (`approve-closing`/`reject-closing`); `2` → `…/level-2`; `3` →
+`…/level-3`. Alamat yang tingkatnya bukan tingkat berjalan dijawab `409` dengan tingkat terkini.
+
+### `[Tags("Corporate / Accounting / Master Data / Journal Approval Rule")]` — jumlah tingkat per proses
+
+Base URL: `api/v1/corporate/accounting/master-data/journal-approval-rules` — controller yang ada; Tag dan rute tidak
+berubah, label Resource di Akses Role menjadi "Approval Rule".
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/process-levels?legalEntityId=` | **Baru** — Rencana (belum tersedia) | Jumlah tingkat Anggaran dan Penutupan Periode badan hukum (selalu dua baris) | `JournalApprovalRule : Read` | — | `ApiResponse<List<ApprovalProcessLevelResponse>>` |
+| `PUT` | `/process-levels` | **Baru** — Rencana (belum tersedia) | Mengubah jumlah tingkat satu proses (tambah bila belum ada) | `JournalApprovalRule : Update` | `UpdateApprovalProcessLevelRequest` | `ApiResponse<ApprovalProcessLevelResponse>` — `200` |
+
+**Kode status grup ini:** `200` berhasil; `400` badan hukum kosong, proses tidak dikenal, jumlah tingkat di luar 1–3
+(`VAL-APR-02`, `19`, `20`); `403` tanpa hak; `409` bentrok bersamaan (`VAL-APR-32`).
+
+### Enum
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `ApprovalLevelProcess` (**baru**) | `1` `Budget` (Anggaran), `2` `PeriodClosing` (Penutupan Periode) | Tidak ada — wajib diisi |
+| `JournalApprovalRoundOutcome` (**bertambah**) | `1` `InProgress`, `2` `Approved`, `3` `Rejected`, **`4` `Withdrawn` (Ditarik)** — `4` hanya muncul pada anggaran | Tidak ada — dihitung |
+| `JournalApprovalLevelState` | Tidak berubah; kini juga dipakai jejak anggaran dan penutupan | — |
+
+Dikirim sebagai angka dengan pasangan `...Name` berlabel Indonesia. `BudgetStatus` dan `AccountingPeriodStatus` tidak
+bertambah nilai.
+
+### Request
+
+**`UpdateApprovalProcessLevelRequest`**
+
+| Field | Tipe | Wajib | Validasi | Contoh |
+|---|---|:---:|---|---|
+| `legalEntityId` | `uuid` | Ya | Badan hukum aktif (`VAL-APR-02`) | Id RS Quilvian |
+| `process` | `ApprovalLevelProcess` | Ya | `1` atau `2` (`VAL-APR-19`) | `1` |
+| `requiredApprovalLevels` | `int` | Ya | 1, 2, atau 3 (`VAL-APR-20`) | `3` |
+
+`RejectBudgetRequest`, `SubmitPeriodClosingRequest`, `ApprovePeriodClosingRequest`, `RejectPeriodClosingRequest` tidak
+berubah dan dipakai juga oleh endpoint tingkat 2/3.
+
+### Response
+
+**`BudgetListResponse`** dan **`AccountingPeriodResponse`** — isian baru:
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentApprovalLevel` (anggaran) / `currentClosingApprovalLevel` (periode) | `int?` | Tingkat yang menunggu; hanya pada Diajukan / Menunggu Persetujuan Penutupan (`1` tanpa putaran) |
+| `requiredApprovalLevels` (anggaran) / `requiredClosingApprovalLevels` (periode) | `int?` | Jumlah tingkat putaran berjalan. Layar: "Tingkat {current} dari {required}" |
+
+**`BudgetDetailResponse.approvalProgress`** (`BudgetApprovalProgressResponse`) dan
+**`PeriodClosingChecklistResponse.approvalProgress`** (`PeriodClosingApprovalProgressResponse`) — bentuk sama:
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `currentRound` | `int` | `0` = belum pernah diajukan sejak fitur ini |
+| `currentLevel` | `int?` | Tingkat yang menunggu; dipakai frontend memilih alamat |
+| `requiredLevels` | `int?` | `1` bila menunggu/selesai tanpa putaran; `null` bila belum pernah diajukan |
+| `hasSnapshot` | `bool` | `false` = tanpa potret, tampil 1 tingkat |
+| `rounds[]` | Putaran, terbaru di atas | `roundNumber`, `requiredLevels`, `submittedBy`, `submittedByName`, `submittedAt`, `outcome`, `outcomeName`, `rejectedLevel`, `rejectedBy`, `rejectedByName`, `rejectedAt`, `rejectionReason`, `withdrawnAt` (anggaran saja), `levels[]` |
+| `rounds[].levels[]` | Tingkat 1..N | `level`, `state`, `stateName`, `actionBy`, `actionByName`, `actionAt`, `reason` (anggaran) / `note` (penutupan). Tingkat `Waiting` tidak menyebut calon penyetuju |
+
+**`PeriodClosingChecklistResponse.availableActions`** — `string[]`: `submit`, `approve`, `reject` (bagian 35.10 backend).
+`canSubmitClosing` lama tetap dikirim.
+
+**`PeriodClosingApprovalResponse`** — isian baru `approvalRound` (`int`), `approvalLevel` (`int?`), `actionByName`
+(`string?`). **`BudgetApprovalResponse`** — isian baru `approvalRound`, `approvalLevel`.
+
+**`ApprovalProcessLevelResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `legalEntityId` | `uuid` | — |
+| `process`, `processName` | `ApprovalLevelProcess`, `string` | "Anggaran" / "Penutupan Periode" |
+| `requiredApprovalLevels` | `int` | `1` bila belum diatur |
+| `isConfigured` | `bool` | `false` = belum pernah diatur (perilaku lama) |
+| `updatedByName`, `updatedAt` | `string?`, `date-time?` | Pengubah terakhir; kosong bila belum diatur |
+
+**Contoh `approvalProgress` anggaran** — Anggaran 2027 versi 2, putaran 2 sesudah putaran 1 ditarik:
+
+```json
+{
+  "currentRound": 2,
+  "currentLevel": 2,
+  "requiredLevels": 3,
+  "hasSnapshot": true,
+  "rounds": [
+    {
+      "roundNumber": 2, "requiredLevels": 3, "submittedByName": "Staf Anggaran E",
+      "submittedAt": "2026-12-10T02:00:00Z", "outcome": 1, "outcomeName": "Berjalan",
+      "levels": [
+        { "level": 1, "state": 1, "stateName": "Disetujui", "actionByName": "Supervisor F", "actionAt": "2026-12-10T03:00:00Z" },
+        { "level": 2, "state": 2, "stateName": "Menunggu" },
+        { "level": 3, "state": 4, "stateName": "Belum sampai" }
+      ]
+    },
+    {
+      "roundNumber": 1, "requiredLevels": 3, "submittedByName": "Staf Anggaran E",
+      "submittedAt": "2026-12-09T02:00:00Z", "outcome": 4, "outcomeName": "Ditarik",
+      "withdrawnAt": "2026-12-09T08:00:00Z",
+      "levels": [
+        { "level": 1, "state": 1, "stateName": "Disetujui", "actionByName": "Supervisor F" },
+        { "level": 2, "state": 1, "stateName": "Disetujui", "actionByName": "Manajer Keuangan G" },
+        { "level": 3, "state": 4, "stateName": "Belum sampai" }
+      ]
+    }
+  ]
+}
+```
+
+Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 16.

@@ -111,6 +111,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     PeriodEndDate = w.PeriodEndDate,
                     WorkloadValue = w.WorkloadValue,
                     SourceNote = w.SourceNote,
+                    WorkloadUnit = null,
+                    IsWorkloadUnitVerified = false,
+                    WorkloadUnitStatus = "Unverified",
                     CreatedAt = w.CreateDateTime,
                     UpdatedAt = w.UpdateDateTime
                 })
@@ -198,7 +201,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             var unit = await _dbContext.MstOrganizationUnits.AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Id == request.OrganizationUnitId && !u.IsDelete, cancellationToken);
+                .FirstOrDefaultAsync(u => u.Id == request.OrganizationUnitId && !u.IsDelete && u.IsActive, cancellationToken);
 
             if (unit == null)
             {
@@ -207,7 +210,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             }
 
             var position = await _dbContext.MstPositions.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == request.PositionId && !p.IsDelete, cancellationToken);
+                .FirstOrDefaultAsync(p => p.Id == request.PositionId && !p.IsDelete && p.IsActive, cancellationToken);
 
             if (position == null)
             {
@@ -316,6 +319,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     "Angka beban tidak boleh bernilai negatif.");
             }
 
+            var unit = await _dbContext.MstOrganizationUnits.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == request.OrganizationUnitId && !u.IsDelete && u.IsActive, cancellationToken);
+
+            if (unit == null)
+            {
+                return WorkforcePlanningResult<StaffingWorkloadResponse>.Fail(
+                    StatusCodes.Status400BadRequest, "Unit organisasi tidak ditemukan atau tidak aktif.");
+            }
+
+            var position = await _dbContext.MstPositions.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == request.PositionId && !p.IsDelete && p.IsActive, cancellationToken);
+
+            if (position == null)
+            {
+                return WorkforcePlanningResult<StaffingWorkloadResponse>.Fail(
+                    StatusCodes.Status400BadRequest, "Jabatan tidak ditemukan atau tidak aktif.");
+            }
+
             // Kriteria 3: Isian kedua untuk unit, jabatan, dan tanggal mulai periode yang sama -> 409 VR-WFP-09
             var existsDuplicate = await _dbContext.HrdStaffingWorkloadInputs.AnyAsync(w =>
                 !w.IsDelete &&
@@ -373,6 +394,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                 PeriodEndDate = workload.PeriodEndDate,
                 WorkloadValue = workload.WorkloadValue,
                 SourceNote = workload.SourceNote,
+                WorkloadUnit = null,
+                IsWorkloadUnitVerified = false,
+                WorkloadUnitStatus = "Unverified",
                 CreatedAt = workload.CreateDateTime,
                 UpdatedAt = workload.UpdateDateTime
             };

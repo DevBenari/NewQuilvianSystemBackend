@@ -133,3 +133,31 @@ baris yang sama dua kali.
 | 4 | Setiap transisi tercatat di audit trail beserta pelaku, waktu, status sebelum, dan status sesudah |
 | 5 | Transisi berpasangan maker-checker MUST diperiksa di service **dan** di check constraint (`MDF-DES-017`) |
 | 6 | Perintah yang mengubah nilai uang membawa `Idempotency-Key`; pengulangan dengan kunci sama mengembalikan hasil yang sama, bukan menggandakan (`MDF-DES-006`) |
+
+---
+
+## 7. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis
+
+`last_changed_in`: `MDF-STATE-1.2` · status `draft` · `MDF-DES-022`..`025`.
+
+### 7.1 `MdfServiceFee` — transisi tambahan
+
+| Dari | Ke | Pemicu | Syarat | Yang ikut berubah |
+|---|---|---|---|---|
+| `Verified` | `Approved` + jalur `PAYROLL` atau `HELD` | Persetujuan periode | Resolver menyatakan pegawai | `PaymentRoute`, alasan, waktu, salinan status kepegawaian. **Tanpa** penyerahan |
+| `Verified` | `HandedOff` + jalur `FINANCE_AP` | Persetujuan periode | Resolver menyatakan bukan pegawai | Penyerahan `Created` dibuat di transaksi yang sama (perilaku lama) |
+| `HandedOff` | `Approved` + jalur `PAYROLL`/`HELD` | Alihkan Jasa Pegawai ke Payroll | Penyerahan ditarik pada transaksi yang sama | `PaymentRoute` diisi ulang dari resolver |
+
+Jalur `PAYROLL`/`HELD` **tidak** punya status lanjutan di Medical Fee. Keadaan "sudah masuk run" dibaca dari
+klaim Payroll (baca-saja), bukan disimpan di sini.
+
+### 7.2 `MdfFinanceHandoff` — status `Withdrawn`
+
+| Dari | Ke | Pemicu | Syarat | Gagal bila |
+|---|---|---|---|---|
+| `Created` | `Withdrawn` | Alihkan Jasa Pegawai ke Payroll | Penerima pegawai per `PeriodEnd`; belum ada utang Finance bersumber hasil jasa itu; `RowVersion` cocok | Sudah menjadi utang → baris `Dilewati` |
+| `Failed` | `Withdrawn` | Sama | Sama | Sama |
+
+`Withdrawn` adalah status akhir. Transisi ilegal: `Acknowledged → Withdrawn`, `Withdrawn → Created`
+(kirim ulang), `Withdrawn → Acknowledged`. Contoh: penyerahan dr. Sari periode Agustus 2027 berstatus
+`Created` dan Finance belum memprosesnya → ditarik; penyerahan dr. Dodi yang sudah `Acknowledged` → dilewati.

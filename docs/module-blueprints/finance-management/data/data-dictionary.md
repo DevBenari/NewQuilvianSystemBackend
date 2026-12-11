@@ -888,3 +888,104 @@ Check `CK_FinPurchasingSyncConflict_Target`: minimal satu dari `PurchaseOrderId`
 | `NextAttemptAt` | `timestamptz` | Tidak | `NULL` | — | Lihat index | — | Tidak | Hanya untuk `REQUESTED`/`FAILED` |
 | `InboundMessageId` | `uuid` | Tidak | `NULL` | — | — | FK → `FinPurchasingInboundMessage.Id`, `Restrict` | Tidak | Kiriman BLM yang mengonfirmasi atau memberi tahu pembatalan |
 | `RowVersion` | `uuid` | Ya | `Guid.NewGuid()` | — | Concurrency token | — | Tidak | |
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+### X.1 `FinMedicalServicePayableMovement` — Baru (pemilik: Finance)
+
+| Kolom | Tipe | Null | Bawaan | Kunci / index | Aturan | Sensitif |
+|---|---|---|---|---|---|---|
+| `Id` | `uuid` | Tidak | baru | PK | — | Tidak |
+| `MedicalServicePayableId` | `uuid` | Tidak | — | FK → `FinMedicalServicePayable`, `Restrict`; index (`MedicalServicePayableId`, `OccurredAt`) | — | Tidak |
+| `MovementType` | `varchar(30)` | Tidak | — | Check `IN ('PENGAKUAN','PEMBAYARAN-DOKUMEN','PENYESUAIAN')` | — | Tidak |
+| `Amount` | `numeric(18,2)` | Tidak | — | Check `> 0` | Selalu positif; arah dari jenis mutasi | Ya (penghasilan) |
+| `BalanceBefore`, `BalanceAfter` | `numeric(18,2)` | Tidak | — | Check `>= 0` | `BalanceAfter = BalanceBefore ± Amount` sesuai jenis | Ya |
+| `BusinessDate` | `date` | Tidak | — | Index | Tanggal bisnis WIB | Tidak |
+| `OccurredAt` | `timestamptz` | Tidak | — | — | UTC | Tidak |
+| `PaymentId` | `uuid` | Ya | null | FK → `FinPayment`, `Restrict` | Wajib untuk `PEMBAYARAN-DOKUMEN` | Tidak |
+| `PaymentAllocationId` | `uuid` | Ya | null | FK → `FinPaymentAllocation`, `Restrict` | Wajib untuk `PEMBAYARAN-DOKUMEN` | Tidak |
+| `ReferenceNumber` | `varchar(100)` | Ya | null | — | Nomor pembayaran / penyerahan | Tidak |
+| `Notes` | `varchar(500)` | Ya | null | — | — | Tidak |
+| `CorrelationId`, `CausationId` | `uuid` | Tidak | — | — | Jejak lintas modul | Tidak |
+
+**Contoh:** utang Rp 20.000.000 → `PENGAKUAN` 20.000.000 (0 → 20.000.000); bayar 12.000.000 →
+`PEMBAYARAN-DOKUMEN` 12.000.000 (20.000.000 → 8.000.000).
+
+### X.2 `FinPaymentDeduction` — Diperbarui (pemilik: Finance)
+
+| Kolom | Tipe | Null | Bawaan | Aturan | Sensitif |
+|---|---|---|---|---|---|
+| `DeductionType` | (sudah ada) | — | — | Check ditambah `PPH23`, `PPH4_2` | Tidak |
+| `TaxableGrossAmount` | `numeric(18,2)` | Ya | null | Bruto dasar pajak (jumlah alokasi untuk PPh 21 jasa medis; nilai jasa/sewa untuk baris ketik) | Ya |
+| `TaxBaseAmount` | `numeric(18,2)` | Ya | null | DPP. Jasa medis bukan pegawai: 50% × bruto. Wajib untuk baris pajak baru | Ya |
+| `TaxRatePercent` | `numeric(9,4)` | Ya | null | Tarif efektif = `Amount / TaxBaseAmount × 100` untuk tarif progresif; tarif tunggal untuk baris ketik | Tidak |
+| `TaxPolicyVersion` | `varchar(50)` | Ya | null | Versi Kebijakan PPh yang dipakai (baris sistem) | Tidak |
+| `TaxCalculationJson` | `jsonb` | Ya | null | Rincian hitung dari mesin (metode, lapisan tarif, NPWP). **Tidak boleh** masuk custom logger | Ya |
+| `IsSystemCalculated` | `boolean` | Tidak | `false` | Baris yang dihitung sistem tidak dapat dibuat atau diubah klien | Tidak |
+| `IsReversal` | `boolean` | Tidak | `false` | Check: `IsReversal = true` ⇒ `ReversalOfDeductionId IS NOT NULL` | Tidak |
+| `ReversalOfDeductionId` | `uuid` | Ya | null | FK → `FinPaymentDeduction.Id`, `Restrict`; unique parsial `WHERE ReversalOfDeductionId IS NOT NULL` (satu baris dibalik sekali) | Tidak |
+| `TaxPeriodYear` | `integer` | Ya | null | Diisi saat `PAID` dari tanggal bayar (WIB); pembalik/pengganti menyalin masa baris asli | Tidak |
+| `TaxPeriodMonth` | `smallint` | Ya | null | Check 1–12 | Tidak |
+| `CorrectionReason` | `varchar(500)` | Ya | null | Wajib pada pembalik dan pengganti, 10–500 karakter (service) | Tidak |
+
+### X.3 Tabel yang dipakai apa adanya
+
+| Tabel | Pemilik | Kolom kunci yang dipakai | Model |
+|---|---|---|---|
+| `FinMedicalServicePayable` | Finance | `SourceMedicalServiceFeeId` (unik), `PayeeType`, `PayeeReferenceId`, `OutstandingAmount`, `PaidAmount`, `Status` | `Payable/Models/FinMedicalServicePayable.cs` |
+| `FinPaymentAllocation` | Finance | `MedicalServicePayableId`, `Amount` | `Payable/Models/FinPaymentAllocation.cs` |
+| `MdfFinanceHandoff` | Medical Fee | `Status` (`Created`), `HandoffKey`, `ServiceFeeId`, `PayeeType`, `PayeeReferenceId`, `PeriodCode`, `GrossAmount` | `medical-fee/erd/data-dictionary.md` bagian 9 dan 11 |
+| `PrlTax` | Payroll | `WorkforceProfileId`, `IsNpwpRegistered` | `Areas/Corporate/PayrollManagement/Models/PrlTax.cs` |
+| `PrlTaxPolicy` | Payroll | Versi aktif per tanggal, formula bukan pegawai | Lewat `PayrollTaxPolicyEngine` |
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+### Y.1 `FinTaxDeposit` — Baru (pemilik: Finance)
+
+Satu baris = satu setoran pajak ber-NTPN untuk satu jenis dan satu masa. Kolom batal memakai warisan `IdentityModel`
+(`IsCancel`, `CancelDateTime`, `CancelBy`); hapus sungguhan maupun `IsDelete` tidak dipakai alur bisnis.
+
+| Kolom | Tipe | Null | Bawaan | Kunci / index | Aturan | Sensitif |
+|---|---|---|---|---|---|---|
+| `Id` | `uuid` | Tidak | baru | PK | Dikirim ke Accounting sebagai `DepositId` | Tidak |
+| `DepositNumber` | `varchar(30)` | Tidak | — | Unique | Dari `NumberSeriesAllocator` (`FIN_TAX_DEPOSIT`, awalan `SPJ`) | Tidak |
+| `LegalEntityId` | `uuid` | Tidak | — | FK → `MstLegalEntity`, `Restrict` | Diisi server dari badan hukum utama; tidak pernah dari klien | Tidak |
+| `DepositTaxType` | `varchar(10)` | Tidak | — | Check `IN ('PPH21','PPH23','PPH4_2','PPH26','PPH25','PPH29','PPN','OTHER')` | Pemetaan ke `AccountTaxType`: `FIN-DES-152` | Tidak |
+| `TaxPeriodYear` | `integer` | Tidak | — | Check 2000–2100 | Tahun masa pajak | Tidak |
+| `TaxPeriodMonth` | `smallint` | Tidak | — | Check 1–12 | Bulan masa pajak | Tidak |
+| `DepositDate` | `date` | Tidak | — | Index | Tanggal setor WIB; ≥ hari pertama masa, ≤ hari ini (service) | Tidak |
+| `Ntpn` | `varchar(50)` | Tidak | — | Bagian unique parsial | Disimpan huruf besar tanpa spasi; 16 karakter huruf/angka (service) | Tidak |
+| `Amount` | `numeric(18,2)` | Tidak | — | Check `> 0` | Rupiah penuh, tanpa sen (service) | Tidak |
+| `SourceBankAccountId` | `uuid` | Tidak | — | FK → `MstBankAccount`, `Restrict` | Rekening aktif saat dicatat (service) | Tidak |
+| `Notes` | `varchar(500)` | Ya | null | — | Keterangan bebas, mis. "SPT Masa PPh 21 Juli" | Tidak |
+| `CancelReason` | `varchar(500)` | Ya | null | Check: `IsCancel = true` ⇒ `CancelReason IS NOT NULL` | 10–500 karakter (service) | Tidak |
+| `RowVersion` | `uuid` | Tidak | baru | Token konkurensi | Diganti setiap perubahan; pembatalan wajib membawa `expectedRowVersion` | Tidak |
+
+**Index.**
+
+| Nama usulan | Kolom | Jenis | Kegunaan |
+|---|---|---|---|
+| `IX_FinTaxDeposit_Period` | (`LegalEntityId`, `TaxPeriodYear`, `TaxPeriodMonth`, `DepositTaxType`) | Biasa | Ringkasan masa, sumber setoran Accounting, daftar per masa |
+| `UX_FinTaxDeposit_ActiveNtpn` | (`LegalEntityId`, `DepositTaxType`, `TaxPeriodYear`, `TaxPeriodMonth`, `Ntpn`) | Unique parsial `WHERE "IsCancel" = false AND "IsDelete" = false` | Anti-ganda `FIN-VAL-339` |
+| `UX_FinTaxDeposit_Number` | (`DepositNumber`) | Unique | Nomor setoran |
+| `IX_FinTaxDeposit_DepositDate` | (`DepositDate`) | Biasa | Baris setoran PPh 25/29 dan Pajak Lainnya per bulan pembukuan |
+
+**Sensitivitas.** Setoran pajak adalah data badan hukum rumah sakit, bukan data pribadi. Nominal dan NTPN boleh masuk log
+audit; nomor rekening bank sumber cukup dirujuk lewat `SourceBankAccountId` dan tidak ditulis ke log.
+
+**Contoh baris.** `SPJ…0001`, badan hukum utama, `PPH21`, 2027/7, setor 2027-08-10, NTPN `0A1B2C3D4E5F6G7H`, Rp 15.000.000,
+rekening operasional, `IsCancel = false`.
+
+### Y.2 Tabel yang dipakai apa adanya
+
+| Tabel | Pemilik | Kolom kunci yang dipakai | Model |
+|---|---|---|---|
+| `MstLegalEntity` | HR / Organisasi | `Id`, `IsDefault`, `IsActive`, `LegalEntityName`, `TaxIdentificationNumber` | `Areas/Corporate/HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+| `MstBankAccount` | Finance Master Data | `Id`, `BankId`, `AccountNumber`, `AccountName`, `IsActive` | `Areas/Corporate/FinanceManagement/MasterData/Models/MstBankAccount.cs` |

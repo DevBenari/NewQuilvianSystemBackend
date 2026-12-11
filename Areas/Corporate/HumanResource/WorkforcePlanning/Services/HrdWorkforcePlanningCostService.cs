@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.DTOs;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Services
 {
@@ -16,13 +17,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
     {
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<HrdWorkforcePlanningCostService> _logger;
+        private readonly AccessPermissionService? _accessPermissionService;
 
         public HrdWorkforcePlanningCostService(
             ApplicationDbContext dbContext,
-            ILogger<HrdWorkforcePlanningCostService> logger)
+            ILogger<HrdWorkforcePlanningCostService> logger,
+            AccessPermissionService? accessPermissionService = null)
         {
             _dbContext = dbContext;
             _logger = logger;
+            _accessPermissionService = accessPermissionService;
         }
 
         public async Task<CostEstimationResult> CalculateEstimatedCostAsync(
@@ -33,9 +37,53 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             ClaimsPrincipal? user,
             CancellationToken cancellationToken = default)
         {
-            var isCostVisible = HasCostReadPermission(user);
+            var isCostVisible = await HasCostReadPermissionAsync(user, cancellationToken);
+            var internalCost = await CalculateInternalEstimatedCostAsync(
+                salaryGradeId,
+                workloadPortion,
+                months,
+                asOfDate,
+                cancellationToken);
 
-            if (!salaryGradeId.HasValue)
+            if (internalCost.RateStatus == CostRateStatus.RateUnavailable)
+            {
+                return new CostEstimationResult
+                {
+                    EstimatedCost = null,
+                    MidpointSalary = null,
+                    Months = internalCost.Months,
+                    WorkloadPortion = internalCost.WorkloadPortion,
+                    RateStatus = CostRateStatus.RateUnavailable,
+                    Note = internalCost.Note,
+                    CostVisible = isCostVisible
+                };
+            }
+
+            if (!isCostVisible)
+            {
+                return new CostEstimationResult
+                {
+                    EstimatedCost = null,
+                    MidpointSalary = null,
+                    Months = internalCost.Months,
+                    WorkloadPortion = internalCost.WorkloadPortion,
+                    RateStatus = CostRateStatus.Available,
+                    Note = "Biaya disamarkan (tidak memiliki wewenang akses biaya)",
+                    CostVisible = false
+                };
+            }
+
+            return internalCost;
+        }
+
+        public async Task<CostEstimationResult> CalculateInternalEstimatedCostAsync(
+            Guid? salaryGradeId,
+            decimal workloadPortion,
+            int months,
+            DateOnly asOfDate,
+            CancellationToken cancellationToken = default)
+        {
+            if (!salaryGradeId.HasValue || salaryGradeId.Value == Guid.Empty)
             {
                 return new CostEstimationResult
                 {
@@ -45,7 +93,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     WorkloadPortion = workloadPortion,
                     RateStatus = CostRateStatus.RateUnavailable,
                     Note = "Grade gaji tidak dipilih",
-                    CostVisible = isCostVisible
+                    CostVisible = true
                 };
             }
 
@@ -72,26 +120,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
                     WorkloadPortion = workloadPortion,
                     RateStatus = CostRateStatus.RateUnavailable,
                     Note = "Tarif gaji tengah belum diatur untuk grade ini",
-                    CostVisible = isCostVisible
+                    CostVisible = true
                 };
             }
 
             var midpoint = salaryGrade.MidpointSalary;
             var estimatedCost = workloadPortion * midpoint * months;
-
-            if (!isCostVisible)
-            {
-                return new CostEstimationResult
-                {
-                    EstimatedCost = null,
-                    MidpointSalary = null,
-                    Months = months,
-                    WorkloadPortion = workloadPortion,
-                    RateStatus = CostRateStatus.Available,
-                    Note = "Biaya disamarkan (tidak memiliki wewenang akses biaya)",
-                    CostVisible = false
-                };
-            }
 
             return new CostEstimationResult
             {
@@ -109,8 +143,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             if (user == null) return false;
 
-            // Memeriksa permission WorkforcePlanningCost:Read atau role Finance/SuperAdmin
-            if (user.IsInRole("SuperAdmin") || user.IsInRole("Admin") || user.IsInRole("FinanceAdmin") || user.IsInRole("HRManager"))
+            // Memeriksa role berwenang atau claim permission WorkforcePlanningCost:Read
+            if (user.IsInRole("SuperAdmin") ||
+                user.IsInRole("Admin") ||
+                user.IsInRole("FinanceAdmin") ||
+                user.IsInRole("FinanceManager") ||
+                user.IsInRole("HospitalDirector") ||
+                user.IsInRole("HRManager"))
             {
                 return true;
             }
@@ -118,6 +157,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
             // Memeriksa claim permission khusus
             return user.HasClaim("permission", "WorkforcePlanningCost:Read") ||
                    user.HasClaim("permission", "WorkforcePlanning:CostRead");
+        }
+
+        public async Task<bool> HasCostReadPermissionAsync(
+            ClaimsPrincipal? user,
+            CancellationToken cancellationToken = default)
+        {
+            if (user == null) return false;
+
+            if (HasCostReadPermission(user))
+            {
+                return true;
+            }
+
+            if (_accessPermissionService != null)
+            {
+                return await _accessPermissionService.HasAccessAsync(user, "WorkforcePlanningCost", "Read");
+            }
+
+            return false;
         }
 
         public decimal? MaskCost(decimal? cost, ClaimsPrincipal? user)

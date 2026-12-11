@@ -9,7 +9,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
     {
         public void Configure(EntityTypeBuilder<MstTariff> entity)
         {
-            entity.ToTable("MstTariff", "public");
+            // Persentase keuntungan tidak boleh negatif; null = tarif lama yang belum diberi persentase.
+            entity.ToTable("MstTariff", "public", table =>
+                table.HasCheckConstraint(
+                    "CK_MstTariff_ProfitPercentage_NonNegative",
+                    "\"ProfitPercentage\" IS NULL OR \"ProfitPercentage\" >= 0"));
             entity.HasKey(x => x.Id);
 
             entity.Property(x => x.TariffCode).HasMaxLength(50).IsRequired();
@@ -18,6 +22,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
             entity.Property(x => x.ExternalServiceCode).HasMaxLength(50);
             entity.Property(x => x.ExternalClassCode).HasMaxLength(50);
             entity.Property(x => x.NormalPrice).HasColumnType("numeric(18,2)").HasDefaultValue(0);
+            entity.Property(x => x.ProfitPercentage).HasColumnType("numeric(7,2)");
             entity.Property(x => x.EffectiveStartDate).HasColumnType("date");
             entity.Property(x => x.EffectiveEndDate).HasColumnType("date");
             entity.Property(x => x.Description).HasMaxLength(250);
@@ -49,10 +54,6 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
             entity.HasIndex(x => new { x.TariffCategoryId, x.PatientClassId, x.IsActive, x.IsDelete });
             entity.HasIndex(x => new { x.EffectiveStartDate, x.EffectiveEndDate, x.IsActive, x.IsDelete });
 
-            // BE-RWI-172 — satu migration MasterData K8 + E4 (02-module-map.md 7.4).
-            // K8 (keperawatan 0.6.0): tarif alat per kelas.
-            entity.HasOne(x => x.MedicalEquipment).WithMany().HasForeignKey(x => x.MedicalEquipmentId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(x => x.MedicalEquipmentId);
             // E4 (episode-rawat-inap 0.10.0): komponen operasi. Bawaan aman untuk tarif lama —
             // None / PerService / CeilingWholeUnit — sehingga nilai tarif lama tidak berubah.
             entity.Property(x => x.SurgeryComponentType)

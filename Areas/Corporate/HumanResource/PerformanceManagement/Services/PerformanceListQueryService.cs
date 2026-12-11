@@ -12,8 +12,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     /// </summary>
     public interface IPerformanceListQueryService
     {
-        Task<PagedResult<AppraisalDisputeListItemDto>> GetDisputesAsync(PerformanceListQuery query, CancellationToken cancellationToken = default);
-        Task<PagedResult<CareerLadderApplicationListItemDto>> GetCareerLadderApplicationsAsync(PerformanceListQuery query, CancellationToken cancellationToken = default);
+        /// <param name="workforceProfileId">PLANNING sisa S3: bila diisi, hanya milik pegawai tersebut (daftar "milik saya").</param>
+        Task<PagedResult<AppraisalDisputeListItemDto>> GetDisputesAsync(PerformanceListQuery query, CancellationToken cancellationToken = default, Guid? workforceProfileId = null);
+        Task<PagedResult<CareerLadderApplicationListItemDto>> GetCareerLadderApplicationsAsync(PerformanceListQuery query, CancellationToken cancellationToken = default, Guid? workforceProfileId = null);
     }
 
     public class PerformanceListQueryService : IPerformanceListQueryService
@@ -25,7 +26,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
-        public async Task<PagedResult<AppraisalDisputeListItemDto>> GetDisputesAsync(PerformanceListQuery q, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<AppraisalDisputeListItemDto>> GetDisputesAsync(PerformanceListQuery q, CancellationToken cancellationToken = default, Guid? workforceProfileId = null)
         {
             var (page, size) = HrCrossEmployeeLookup.NormalizePage(q.PageNumber, q.PageSize);
             var pattern = HrCrossEmployeeLookup.LikePattern(q.Search);
@@ -36,6 +37,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 from p in pj.DefaultIfEmpty()
                 select new { d, Name = p != null ? p.DisplayName : null, Code = p != null ? p.ProfileCode : null };
 
+            if (workforceProfileId.HasValue) query = query.Where(x => x.d.WorkforceProfileId == workforceProfileId.Value);
             if (!string.IsNullOrWhiteSpace(q.Status)) query = query.Where(x => x.d.Status == q.Status);
             if (pattern != null)
             {
@@ -73,7 +75,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return HrCrossEmployeeLookup.ToPaged(rows, total, page, size);
         }
 
-        public async Task<PagedResult<CareerLadderApplicationListItemDto>> GetCareerLadderApplicationsAsync(PerformanceListQuery q, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<CareerLadderApplicationListItemDto>> GetCareerLadderApplicationsAsync(PerformanceListQuery q, CancellationToken cancellationToken = default, Guid? workforceProfileId = null)
         {
             var (page, size) = HrCrossEmployeeLookup.NormalizePage(q.PageNumber, q.PageSize);
             var pattern = HrCrossEmployeeLookup.LikePattern(q.Search);
@@ -84,6 +86,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 from p in pj.DefaultIfEmpty()
                 select new { r, Name = p != null ? p.DisplayName : null, Code = p != null ? p.ProfileCode : null };
 
+            if (workforceProfileId.HasValue) query = query.Where(x => x.r.WorkforceProfileId == workforceProfileId.Value);
             if (!string.IsNullOrWhiteSpace(q.Status)) query = query.Where(x => x.r.FinalStatus == q.Status);
             if (pattern != null)
             {

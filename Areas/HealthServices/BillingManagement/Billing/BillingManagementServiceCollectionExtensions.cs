@@ -160,6 +160,15 @@ public static class BillingManagementServiceCollectionExtensions
         services.AddScoped<FinanceSupplierPayableService>();
         // BE-FIN-020, 02-backend-architecture.md §4.22: layanan pembayaran keluar dan potongan.
         services.AddScoped<FinancePaymentService>();
+        // BE-FIN-150, FIN-DES-143/144: intake penyerahan jasa tenaga medis menjadi utang dan pembacaannya.
+        // Intake memanggil MedicalFeeHandoffService (terdaftar di Program.cs) dengan DbContext scoped yang sama.
+        services.AddScoped<FinanceMedicalServicePayableIntakeService>();
+        services.AddScoped<FinanceMedicalServicePayableService>();
+        // BE-FIN-152, FIN-DES-147: PPh 21 jasa medis bukan pegawai lewat mesin pajak Payroll (PayrollStatutoryPolicyResolver
+        // terdaftar di Program.cs). Dipakai pratinjau di FinancePaymentsController dan nantinya FinancePaymentService (BE-FIN-154).
+        services.AddScoped<FinanceMedicalServiceTaxService>();
+        // BE-FIN-155, FIN-DES-149: Koreksi Potongan Pajak pada pembayaran PAID (pembalik + pengganti; kejadian ditahan FIN-OQ-151).
+        services.AddScoped<FinancePaymentTaxCorrectionService>();
         // BE-FIN-032, FIN-VAL-102: pengecekan jenjang persetujuan (role Identity) — dipakai
         // bersama Purchase Order/Purchasing Invoice/Pembayaran, bukan hanya Purchasing.
         services.AddScoped<FinanceApprovalAuthorizationService>();
@@ -170,6 +179,12 @@ public static class BillingManagementServiceCollectionExtensions
         services.AddScoped<FinanceGoodsReceiptLogisticsLinkService>();
         // LGS-BE-REC-INSP-001: pembaca Pemeriksaan Hasil Pengadaan untuk Logistik (baca-saja; izin Logistik tersendiri).
         services.AddScoped<QuilvianSystemBackend.Areas.Corporate.LogisticsManagement.Receiving.Services.LogisticsProcurementInspectionQueryService>();
+        // BE-FIN-159, FIN-DES-151..155: register setoran pajak (catat, batal, daftar, opsi rekening) dan generator nomor SPJ.
+        services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.IFinanceTaxDepositNumberGenerator,
+            QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxDepositNumberGenerator>();
+        services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxDepositService>();
+        // BE-FIN-160 (tahap 1), FIN-DES-156: ringkasan masa pajak (sisi setoran; total transaksi menunggu BE-FIN-156/Lampiran A).
+        services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Services.FinanceTaxPeriodSummaryService>();
         // BE-FIN-033, FIN-DEC-051: Tukar Faktur (checkpoint dokumen faktur supplier).
         services.AddScoped<FinanceInvoiceExchangeService>();
         // BE-FIN-034, FIN-DEC-045/046/053: Purchasing Invoice — pengakuan utang + PPN Masukan.

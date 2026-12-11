@@ -1269,23 +1269,53 @@ public sealed class DrugStockService
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>Nomor batch untuk barang medis/umum yang tidak dilacak per batch.</summary>
+    public const string NonBatchNumber = "NON-BATCH";
+
     private async Task<PhmDrugBatch> EnsureBatchAsync(DrugBatchInput input,
         CancellationToken cancellationToken)
     {
-        if (input.ExpiryDate == null)
-            throw new DrugStockUnprocessableException("PHM030",
-                "Tanggal kedaluwarsa batch wajib diisi.");
-
-        if (string.IsNullOrWhiteSpace(input.BatchNumber))
-            throw new DrugStockUnprocessableException("PHM030", "Nomor batch wajib diisi.");
-
-        var drugValid = await _dbContext.MstDrugs.AsNoTracking()
-            .AnyAsync(x => x.Id == input.DrugId && x.IsActive && !x.IsDelete, cancellationToken);
-        if (!drugValid)
+        var drug = await _dbContext.MstDrugs.AsNoTracking()
+            .Where(x => x.Id == input.DrugId && x.IsActive && !x.IsDelete)
+            .Select(x => new
+            {
+                x.IsBatchTracked,
+                x.IsExpiryDateTracked,
+                // Subquery berdasarkan Id (bukan navigasi) supaya obat tetap ditemukan walau
+                // kategorinya tidak terbaca; tanpa tipe = obat.
+                CategoryTypeCode = _dbContext.Set<MstDrugCategory>()
+                    .Where(c => c.Id == x.DrugCategoryId)
+                    .Select(c => _dbContext.Set<MstCategoryType>()
+                        .Where(t => t.Id == c.CategoryTypeId)
+                        .Select(t => t.CategoryTypeCode)
+                        .FirstOrDefault())
+                    .FirstOrDefault()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (drug == null)
             throw new DrugStockUnprocessableException("PHM031",
                 "Obat tidak ditemukan atau tidak aktif.");
 
-        var batchNumber = input.BatchNumber.Trim();
+        // Obat (kategori tanpa tipe atau DRUG) selalu wajib batch dan kedaluwarsa, apa pun flag-nya.
+        // Barang medis/umum mengikuti sifat di master: "Dilacak per Batch" dan "Memiliki Kadaluarsa".
+        var isDrug = drug.CategoryTypeCode == null || drug.CategoryTypeCode == MstCategoryType.DrugCode;
+        var expiryRequired = isDrug || drug.IsExpiryDateTracked;
+        var batchRequired = isDrug || drug.IsBatchTracked;
+
+        if (expiryRequired && input.ExpiryDate == null)
+            throw new DrugStockUnprocessableException("PHM030",
+                "Tanggal kedaluwarsa batch wajib diisi.");
+
+        if (batchRequired && string.IsNullOrWhiteSpace(input.BatchNumber))
+            throw new DrugStockUnprocessableException("PHM030", "Nomor batch wajib diisi.");
+
+        // Tanpa nomor batch: satu "batch" per tanggal kedaluwarsa, supaya FEFO tetap berjalan dan
+        // penerimaan dengan kedaluwarsa berbeda tidak dianggap konflik.
+        var batchNumber = !string.IsNullOrWhiteSpace(input.BatchNumber)
+            ? input.BatchNumber.Trim()
+            : input.ExpiryDate.HasValue
+                ? $"{NonBatchNumber}-{input.ExpiryDate.Value:yyyyMMdd}"
+                : NonBatchNumber;
 
         var existing = await _dbContext.PhmDrugBatches
             .FirstOrDefaultAsync(x => x.DrugId == input.DrugId &&

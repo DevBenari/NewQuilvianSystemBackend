@@ -411,3 +411,11 @@ Amandemen kontrak (gerbang `G1`) harus memuat perubahan ini sebelum task dapat n
 | Perubahan sampingan | `NONE` |
 | Status Git | Perubahan revisi belum di-stage dan belum di-commit |
 | Langkah berikutnya | Pemilik: `dotnet build`, lalu uji API delapan langkah di atas; putuskan sumber tetapan PPh dan iuran; amandemen kontrak (`G1`). Status tetap 🟡 |
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+
+Status task ini **tetap 🟡**. Bagian di atas yang menyebut `dotnet build` `NOT RUN` atau "kode belum dikompilasi" mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini; butir yang masih belum terpenuhi dicatat pada baris Status task ini di `roadmap/backend-roadmap.md`.

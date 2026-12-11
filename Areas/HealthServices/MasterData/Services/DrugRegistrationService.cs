@@ -68,6 +68,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 return Failed(validation.ErrorMessage ?? "Data drug tidak valid.");
             }
 
+            // Referensi master farmasi (keputusan pemilik 04). Jalur non-formularium tidak mengirimnya,
+            // sehingga daftar Generik/Rute bernilai null dan tidak dibuat.
+            var pharmacyReferences = new DrugPharmacyReferenceService(_dbContext);
+            var referenceError = await pharmacyReferences.ValidateAsync(null, request, cancellationToken);
+            if (referenceError != null)
+            {
+                return Failed(referenceError);
+            }
+
             string drugCode;
 
             try
@@ -157,6 +166,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
 
             _dbContext.Set<MstDrug>().Add(entity);
+            DrugItemProfile.Apply(entity, request);
+            await pharmacyReferences.ApplyAsync(entity, request, actorUserId, isNewDrug: true, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -200,11 +211,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 cancellationToken);
         }
 
+        /// <summary>Kategori obat = tipe DRUG atau kategori lama tanpa tipe.</summary>
+        private async Task<bool> IsDrugCategoryAsync(Guid drugCategoryId, CancellationToken cancellationToken)
+        {
+            var typeCode = await _dbContext.Set<MstDrugCategory>()
+                .AsNoTracking()
+                .Where(c => c.Id == drugCategoryId)
+                .Select(c => _dbContext.Set<MstCategoryType>()
+                    .Where(t => t.Id == c.CategoryTypeId)
+                    .Select(t => t.CategoryTypeCode)
+                    .FirstOrDefault())
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return typeCode == null || typeCode == MstCategoryType.DrugCode;
+        }
+
         public async Task<(bool IsValid, string? ErrorMessage)> ValidateRequestAsync(
             Guid? excludeId,
             CreateDrugRequest request,
             CancellationToken cancellationToken = default)
         {
+            DrugItemProfile.DefaultUnitsFromBase(request);
+            var profileError = DrugItemProfile.Validate(request);
+            if (profileError != null)
+                return (false, profileError);
+
             if (request.DrugCategoryId == Guid.Empty)
                 return (false, "Drug category wajib dipilih.");
 
@@ -234,6 +265,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             if (!categoryExists)
                 return (false, "Drug category tidak ditemukan atau tidak aktif.");
+
+            // Barang medis/umum punya tabel sendiri (MstMedicalItem/MstGeneralItem, permintaan analis
+            // 2026-12-04). Master obat hanya menerima kategori obat.
+            var isDrugCategory = await IsDrugCategoryAsync(request.DrugCategoryId, cancellationToken);
+            if (!isDrugCategory)
+                return (false, "Kategori ini untuk barang medis/umum. Simpan lewat master Barang Medis atau Barang Umum.");
+
+            // Setiap obat wajib dilacak per batch dan tanggal kedaluwarsa (kartu stok, FEFO).
+            request.IsBatchTracked = true;
+            request.IsExpiryDateTracked = true;
 
             if (request.IsPrescribable)
             {
@@ -271,13 +312,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
             if (measurementIds.Count > 0)
             {
+                // Barang medis/umum boleh memakai satuan apa pun yang aktif (pcs, rim, roll, ...);
+                // syarat "satuan untuk obat" hanya berlaku untuk kategori obat.
+                var requiresDrugMeasurement = isDrugCategory;
                 var validMeasurementCount = await _dbContext.Set<MstMeasurement>()
                     .AsNoTracking()
                     .CountAsync(
                         x => measurementIds.Contains(x.Id)
                             && !x.IsDelete
                             && x.IsActive
-                            && x.IsForDrug,
+                            && (x.IsForDrug || !requiresDrugMeasurement),
                         cancellationToken);
 
                 if (validMeasurementCount != measurementIds.Count)

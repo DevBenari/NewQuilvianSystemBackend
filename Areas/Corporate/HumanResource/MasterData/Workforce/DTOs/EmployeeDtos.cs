@@ -245,6 +245,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
         public string? GeolocationBypassReason { get; set; }
     }
 
+    /// <summary>
+    /// Buat akun login untuk pegawai lama yang belum punya akun (PLANNING_KESIAPAN_DATA_PEGAWAI.md, tombol cepat Fase 3).
+    /// Sandi awal mengikuti aturan pembuatan pegawai baru (tanggal lahir, format ddMMMyyyy) dan wajib diganti saat login pertama.
+    /// </summary>
+    public class CreateEmployeeUserAccountRequest
+    {
+        public bool IsFingerprintRegistrationEnabled { get; set; }
+
+        [MaxLength(250)]
+        public string? FingerprintRegistrationReason { get; set; }
+    }
+
     public class EmployeeChildSummaryResponse
     {
         public int OrganizationCount { get; set; }

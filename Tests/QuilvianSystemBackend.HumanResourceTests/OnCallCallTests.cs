@@ -109,6 +109,34 @@ public sealed class OnCallCallTests : IDisposable
         Assert.Null(lewat.Data.NoBackupMessage);
     }
 
+    // BE-HRD-472: respons panggilan membawa batas jawab jenis siaga agar layar menonaktifkan Kedaluwarsa sebelum waktunya.
+    [Fact]
+    public async Task Respons_panggilan_membawa_batas_jawab_dari_jenis_siaga()
+    {
+        var c = await Panggil(_andi, Wib(2, 10));
+        Assert.Equal(10, c.AnswerTimeoutMinutes);
+        Assert.Equal(Wib(2, 20), c.AnswerDeadlineAt);
+
+        var diterima = await Panggilan().AcceptAsync(_penugasan, c.Id, new AnswerOnCallCallRequest { AnsweredAt = Wib(2, 12), RowVersion = c.RowVersion }, _lina);
+        Assert.True(diterima.Success, diterima.Message);
+        Assert.Equal(Wib(2, 20), diterima.Data!.AnswerDeadlineAt);
+
+        var daftar = (await Panggilan().GetCallsAsync(_penugasan)).Data!.Single();
+        Assert.Equal(10, daftar.AnswerTimeoutMinutes);
+        Assert.Equal(Wib(2, 20), daftar.AnswerDeadlineAt);
+
+        using (var ctx = _db.CreateContext())
+        {
+            ctx.Set<MstOnCallType>().Single().AnswerTimeoutMinutes = 0;
+            ctx.SaveChanges();
+        }
+
+        var tanpaBatas = (await Panggilan().GetCallsAsync(_penugasan)).Data!.Single();
+        Assert.Null(tanpaBatas.AnswerTimeoutMinutes);
+        Assert.Null(tanpaBatas.AnswerDeadlineAt);
+        Assert.Equal("Accepted", tanpaBatas.CallStatus);
+    }
+
     // AT-HRD-PK-17: semua menolak → pesan menghubungi Kepala Unit; VR-PK-11 alasan wajib.
     [Fact]
     public async Task Cadangan_habis_sesudah_semua_menolak()

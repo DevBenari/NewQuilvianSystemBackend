@@ -117,7 +117,7 @@ susulan (`BE-19`, `BE-20`) selesai.
 | F2 | `FE-03`, `FE-04` | **`SELESAI`** 28 Agustus 2026 | Catatan belum ditandatangani, dan addendum di dalam kartu dokumen induknya |
 | F3 | `FE-05` | **`SELESAI`** 28 Agustus 2026 | Tinjauan akses; alasan akses hanya terbaca di panel tinjauan |
 | F3 | `FE-06` | **`SELESAI`** 31 Agustus 2026 | Dibuka `BE-20`. **Penyimpangan tercatat:** layar tidak memakai scaffolding 11-berkas + Redux seperti 24 layar master lain — lihat catatan di bawah |
-| F4 | `FE-07` | **`SELESAI`** 31 Agustus 2026 | Keempat entri menu terpasang dan seluruhnya dapat dibuka. Acceptance criteria nomor 2 tetap **tidak dapat dibuktikan** — lihat `RM-FE-013` |
+| F4 | `FE-07` | **`SELESAI`** 31 Agustus 2026 | Keempat entri menu terpasang dan seluruhnya dapat dibuka. Acceptance criteria nomor 2 semula **tidak dapat dibuktikan**; `RM-FE-013` **ditegakkan 7 Desember 2026** — lihat catatan di bawah |
 | F4 | `FE-08` | **`SELESAI`** 31 Agustus 2026 | Lima acceptance criteria terpenuhi untuk keempat layar |
 | F5 | `FE-09` | **`SELESAI`** 31 Agustus 2026 | Empat uji antarmuka `AT-RM-39` sampai `AT-RM-42` ada dan **lulus** terhadap aplikasi yang benar-benar berjalan |
 
@@ -155,6 +155,24 @@ arsitektur bagian 10.5. Penyaringan menu per izin belum ada di frontend, dan mem
 menuntut endpoint daftar izin pengguna yang belum ada di backend. `RM-FE-013` tetap utang
 terbuka; isinya tetap ditahan `403`.
 
+**Penyegaran 7 Desember 2026 — `RM-FE-013` ditegakkan.** Penghalangnya sudah hilang: frontend kini
+punya penyaring menu per izin (`filterMenuItemsByPermission`, `FE-BD-006`) yang membaca izin efektif
+dari backend, bukan nama peran. Entri `Tinjauan Akses` di `menu-items.jsx` diberi
+`requiredPermission: { resource: "MedicalRecordAccessLog", action: "Read" }`, sama dengan penjaga
+`[AccessPermission("MedicalRecordAccessLog", "Read")]` pada `MedicalRecordAccessLogController`.
+Tiga entri lain tidak berubah. `tests/unit/medical-record-menu.test.mjs` memuat tiga uji baru:
+tanpa pencocokan nama peran, entri dijaga izin yang benar, dan perilaku penyaring (tanpa izin →
+tersembunyi; `Update` saja → tersembunyi; `Read` → tampil; keadaan tidak diketahui →
+tersembunyi). 7/7 lulus; kontrol negatif (izin dicabut dari menu) tertangkap; lint bersih. Uji
+lama yang melarang kata `permission` di blok menu diganti, karena larangan itu ditulis untuk
+mencegah tambalan nama peran sebelum mekanisme izin ada. **Uji peramban 7 Desember 2026** (FE dev
+3000 → backend lokal 7184, devYoga, layar 1920×1080, pencarian sidebar): SuperAdmin —
+`/v1/auth/permissions` memuat `MedicalRecordAccessLog : Read`, tautan `Tinjauan Akses` tampil (1);
+`gilang.mahendra` (non-superadmin) — izin itu tidak ada, `Tinjauan Akses` tidak tampil (0, "Menu
+tidak ditemukan"). Kontrol: `Daftar Rekam Medis` tampil pada kedua akun (1/1).
+Arsitektur frontend bagian 10.5 masih menyebut "belum ditegakkan" — artefak terkunci hash, jadi
+penyegarannya menunggu pass blueprint.
+
 ---
 
 ## 3. Milestone F0 — Fondasi
@@ -164,7 +182,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-00` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 27 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Frontend punya cara memanggil API rekam medis, dengan penanganan galat yang seragam |
 | **Trace** | API contract `0.1.1`; arsitektur frontend bagian 5 |
 | **Reuse** | Pola `src/lib/services/health-services/clinical-management/`; `InstanceAxios`; pembungkus `unwrapApiResponse` |
@@ -184,7 +202,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-01` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas dapat melihat seluruh riwayat klinis seorang pasien lintas kunjungan dalam satu tempat, tanpa membuka kunjungan satu per satu |
 | **Trace** | `RM-DEC-002`, `RM-DEC-013`, `RM-DEC-018`; `RM-FE-001`, `RM-FE-006`, `RM-FE-008`, `RM-FE-009` |
 | **Reuse** | Pola pemuatan bertahap per bulan pada `use-doctor-cppt.js:372`; komponen tabel yang sudah ada |
@@ -200,7 +218,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-02` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 (dinormalkan 31 Agustus 2026 sesudah `BE-19`) — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas yang membuka rekam medis pasien di luar rawatannya diminta keperluan lebih dulu, dan tahu bahwa aksesnya dicatat |
 | **Trace** | `RM-DEC-005`, `RM-DEC-016`; `RM-FE-003` |
 | **Reuse** | Komponen modal atau drawer yang sudah ada — bentuknya `DEV_DISCRETION` |
@@ -220,7 +238,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-03` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Dokter dan perawat dapat menemukan catatannya sendiri yang belum ditandatangani, lalu menandatanganinya |
 | **Trace** | `RM-DEC-003`, `RM-DEC-021` |
 | **Reuse** | Pola daftar dan tabel yang sudah ada |
@@ -236,7 +254,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-04` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Koreksi atas catatan yang sudah terkunci tampil menempel pada catatan aslinya, sehingga pembaca melihat keduanya beserta urutannya |
 | **Trace** | `RM-DEC-004`, `RM-DEC-020`; `RM-FE-002`, `RM-FE-010` |
 | **Reuse** | `FE-01` |
@@ -256,7 +274,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-05` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 28 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Unit rekam medis dapat memeriksa akses yang perlu ditinjau, sehingga jejak akses berguna alih-alih hanya menumpuk |
 | **Trace** | `RM-DEC-005` |
 | **Reuse** | Pola daftar dengan penyaring yang sudah ada |
@@ -272,7 +290,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-06` |
-| **Status** | **`TERTAHAN BACKEND`** — dikoreksi 27 Agustus 2026. Bukan `SIAP`. Keenam endpoint master keperluan akses **belum ada**: `BE-09` menyelesaikan tabel `MstMedicalRecordAccessPurpose.cs` dan konfigurasi EF-nya, **bukan** controller-nya. Tidak ada `MedicalRecordAccessPurposeController` di seluruh source backend |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — dibuka `BE-20` (controller dan keenam endpoint); lihat tabel ringkasan milestone di atas. Dirapikan 3 Desember 2026; catatan semula (27 Agustus 2026): **`TERTAHAN BACKEND`** — Bukan `SIAP`. Keenam endpoint master keperluan akses **belum ada**: `BE-09` menyelesaikan tabel `MstMedicalRecordAccessPurpose.cs` dan konfigurasi EF-nya, **bukan** controller-nya. Tidak ada `MedicalRecordAccessPurposeController` di seluruh source backend |
 | **Outcome** | Unit rekam medis dapat mengubah daftar keperluan akses sendiri, tanpa meminta perubahan kode |
 | **Trace** | Arsitektur backend bagian 9; arsitektur frontend bagian 11.5; `RM-FE-016` |
 | **Reuse** | Pola layar master data pada `src/components/view/health-services/master-data/`. **Tidak perlu pola baru** |
@@ -292,7 +310,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-07` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Petugas dapat mencapai layar rekam medis dari menu |
 | **Trace** | `RM-CAP-008`; `RM-FE-004`, `RM-FE-013`, `RM-FE-016`; arsitektur frontend bagian 10 |
 | **Reuse** | `src/utils/menu-sidebar/menu-items.jsx`. Kedalaman tiga tingkat sudah didukung — `subItems` sudah terdaftar pada `NESTED_MENU_KEYS`. **Tidak ada perubahan komponen sidebar yang diperlukan** |
@@ -301,14 +319,14 @@ terbuka; isinya tetap ditahan `403`.
 | **Acceptance criteria** | 1) Empat entri menu pada arsitektur frontend bagian 10.3 dapat dicapai. 2) **Dihapus pada revisi 2** — "menu hanya muncul bagi peran yang berhak" tidak dapat dibuktikan pada rilis pertama; penyaringan menu per izin belum ada di frontend dan penegakannya ditunda (arsitektur frontend bagian 10.5). Isi tetap ditahan `403`. **Menambal dengan pencocokan nama peran dilarang.** 3) Seluruh berkas `page.jsx` baru lulus uji asap rute |
 | **Verification** | `tests/e2e/route-smoke.spec.mjs` |
 | **Risk/blocker** | Dua catatan. Pertama: kunci `menuLaboratorium` dan sejenisnya pada `left-sidebar-menu-handle.jsx:3-34` **bukan** definisi menu, melainkan daftar nama kelompok menu bersarang. Menu sesungguhnya ada di `menu-items.jsx`. Kedua: **tidak ada langkah pendaftaran rute** — `route-smoke.spec.mjs:11-54` menelusuri `src/app` sendiri. Membuat berkas halamannya sudah cukup |
-| **DoD** | Menu dan rute berjalan; uji asap rute lulus. `RM-FE-013` tercatat sebagai utang terbuka, bukan butir selesai |
+| **DoD** | Menu dan rute berjalan; uji asap rute lulus. `RM-FE-013` tercatat sebagai utang terbuka, bukan butir selesai — **ditegakkan 7 Desember 2026** (catatan pada ringkasan status di atas) |
 
 ### `FE-08` — Penanganan keadaan tidak biasa
 
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-08` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Pengguna mendapat penjelasan yang dapat dipahami ketika terjadi gangguan, bukan pesan galat teknis |
 | **Trace** | Arsitektur frontend bagian 4; `RM-FE-012` |
 | **Reuse** | Pola penanganan galat yang sudah ada |
@@ -328,7 +346,7 @@ terbuka; isinya tetap ditahan `403`.
 | Field | Isi |
 |---|---|
 | **Task ID** | `FE-09` |
-| **Status** | **`SIAP`** — gerbang kontrak terbuka 27 Agustus 2026 (`RM-DEC-028`). Yang menahan tinggal dependency antar-task pada baris di bawah |
+| **Status** | **`SELESAI`** 31 Agustus 2026 — lihat tabel ringkasan milestone di atas; baris ini dirapikan 3 Desember 2026 (semula `SIAP`, ditulis saat gerbang kontrak dibuka 27 Agustus 2026) |
 | **Outcome** | Empat aturan antarmuka yang berasal dari keputusan keamanan dan klinis terbukti berjalan, bukan hanya dinyatakan |
 | **Trace** | `AT-RM-39` sampai `AT-RM-42` |
 | **Reuse** | `tests/e2e/` yang sudah ada |
@@ -365,7 +383,7 @@ Tiga belas butir berikut **tidak** boleh diputuskan developer:
 | `RM-FE-009` | Keterangan bahwa baru CPPT yang tunduk aturan keutuhan | Invariant cakupan |
 | `RM-FE-010` | Tombol yang tidak berhak ditekan tidak ditampilkan | Invariant |
 | `RM-FE-004` | Susunan menu dan rute sesuai arsitektur frontend bagian 10.2 dan 10.3 | Brief UI, revisi 2 |
-| `RM-FE-013` | Menu `Tinjauan Akses` hanya bagi pemegang `MedicalRecordAccessLog : Read`. **Penegakannya ditunda**; menambal dengan pencocokan nama peran dilarang | Brief UI, revisi 2 |
+| `RM-FE-013` | Menu `Tinjauan Akses` hanya bagi pemegang `MedicalRecordAccessLog : Read`. **Ditegakkan 7 Desember 2026** lewat `requiredPermission` (semula ditunda); menambal dengan pencocokan nama peran dilarang | Brief UI, revisi 2 |
 | `RM-FE-014` | Berkas dicapai lewat pencarian pasien, bukan daftar seluruh pasien | Brief UI, revisi 2 |
 | `RM-FE-015` | Isi dokumen, addendum, dan `PrivateNote` dibuka dari panel detail | Brief UI, revisi 2 |
 | `RM-FE-016` | Master keperluan akses di bawah menu `Master Data` yang sudah ada | Brief UI, revisi 2 |

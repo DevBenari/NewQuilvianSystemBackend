@@ -368,6 +368,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                         CurrentPrice = tariff != null ? (decimal?)tariff.NormalPrice : null,
                         InvoiceNumber = invoice != null ? invoice.InvoiceNumber : null,
                         PostedPrice = trip != null ? (decimal?)trip.UnitPriceSnapshot : null,
+                        PostedSource = trip != null ? trip.PricingSource : null,
+                        PostedBasis = trip != null ? trip.PriceBasis : null,
+                        PostedRegularPrice = trip != null ? trip.RegularUnitPriceSnapshot : null,
+                        PostedPayerKind = trip != null ? trip.PayerKind : null,
+                        PostedProviderName = trip != null ? trip.InsuranceProviderNameSnapshot : null,
+                        PostedPlanCode = trip != null ? trip.BenefitPlanCodeSnapshot : null,
+                        PostedContractCode = trip != null ? trip.InsuranceTariffCodeSnapshot : null,
+                        HasTrip = trip != null,
                         ItemStatus = item != null ? item.Status : null
                     })
                 .ToListAsync(cancellationToken);
@@ -384,6 +392,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.EmergencyInstallationManage
                     TariffName = row.TariffName,
                     CurrentUnitPrice = row.CurrentPrice,
                     PostedUnitPrice = row.PostedPrice,
+                    // Perjalanan lama tanpa snapshot dibaca sebagai tarif RS tanpa kontrak.
+                    PostedPricingSource = row.HasTrip ? row.PostedSource ?? "HOSPITAL_TARIFF" : null,
+                    PostedPriceBasis = row.HasTrip ? row.PostedBasis ?? "HOSPITAL_PRICE" : null,
+                    PostedRegularUnitPrice = row.HasTrip ? row.PostedRegularPrice ?? row.PostedPrice : null,
+                    PostedPayerKind = row.HasTrip ? row.PostedPayerKind ?? "CASH" : null,
+                    PostedInsuranceProviderName = row.PostedProviderName,
+                    PostedBenefitPlanCode = row.PostedPlanCode,
+                    PostedInsuranceTariffCode = row.PostedContractCode,
                     ServiceDirection = row.Plan.ServiceDirection,
                     DistanceCategory = row.Plan.DistanceCategory,
                     OriginLocation = row.Plan.OriginLocation,

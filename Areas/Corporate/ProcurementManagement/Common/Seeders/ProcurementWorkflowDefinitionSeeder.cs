@@ -11,7 +11,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
     /// <c>02-backend-architecture.md</c> bagian 8 dan 10). BE-PBJ-VD-001 menambah dua definisi usulan
     /// blokir/buka blokir vendor (<c>PBJ-VND-BLOKIR</c>, <c>PBJ-VND-BUKA</c>; PBJ-DEC-021, PBJ-ASM-003).
     /// BE-PBJ-PS-001 menambah persetujuan persiapan paket (<c>PBJ-PKT-PERSIAPAN</c>) dan penetapan penyedia
-    /// (<c>PBJ-PKT-PENETAPAN</c>; PBJ-DEC-072), sehingga totalnya sembilan definisi.
+    /// (<c>PBJ-PKT-PENETAPAN</c>; PBJ-DEC-072). BE-PBJ-KP-001 menambah empat definisi kontrak dan pelaksanaan
+    /// (<c>PBJ-KTR</c>, <c>PBJ-KTR-ADD</c>, <c>PBJ-KTR-PUTUS</c>, <c>PBJ-KTR-SELESAI</c>), sehingga totalnya tiga belas definisi.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -27,7 +28,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
     /// <c>ActivationConditionCode</c>: contoh langkah "Direktur Keuangan (melebihi pagu)" hanya dibuat
     /// bila PR membawa kode <c>PBJ_OVER_BUDGET</c> (PBJ-DEC-030). Pada paket, langkah tambahan dibuat bila metode
     /// dipilih di luar rentang HPS (<c>PBJ_METHOD_OUT_OF_RANGE</c>) atau nilai penetapan melebihi HPS
-    /// (<c>PBJ_OVER_HPS</c>).
+    /// (<c>PBJ_OVER_HPS</c>). Pada addendum kontrak, langkah tambahan dibuat bila kenaikan komitmen melewati sisa pagu
+    /// salah satu unit (<c>PBJ_OVER_BUDGET</c>; PBJ-DEC-116, 137).
     /// </para>
     /// <para>
     /// <b>Idempoten.</b> Definisi dicari menurut kode dan versi 1, langkah menurut kode langkahnya,
@@ -43,6 +45,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
 
         private const string RequesterManager = WorkflowValueConstants.ApproverSource.RequesterManager;
         private const string Position = WorkflowValueConstants.ApproverSource.Position;
+        private const string ApprovalMatrix = WorkflowValueConstants.ApproverSource.ApprovalMatrix;
 
         private static readonly DefinitionSeed[] Definitions =
         {
@@ -65,10 +68,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                 ]),
             new(Guid.Parse("7c2e4a10-0003-4b6d-8e21-3f9a0c5d7e03"), ProcurementWorkflowCodes.NeedPlanDefinition,
                 "Persetujuan Rencana Kebutuhan", ProcurementDocumentTypes.NeedPlan,
-                "Rencana kebutuhan tahunan dan revisinya",
+                "Rencana kebutuhan tahunan dan revisinya: Kepala Departemen (matriks per unit), Review Keuangan, lalu pihak terkait (PBJ-DEC-098, PBJ-DEC-103)",
                 [
-                    new("PBJ-RKB-01", "Atasan langsung penyusun", 1, RequesterManager, null),
-                    new("PBJ-RKB-02", "Manajer Pengadaan", 2, Position, null)
+                    new(ProcurementWorkflowCodes.NeedPlanHeadStep, "Kepala Departemen", 1, ApprovalMatrix, null),
+                    new(ProcurementWorkflowCodes.NeedPlanFinanceStep, "Review Keuangan", 2, Position, null),
+                    new(ProcurementWorkflowCodes.NeedPlanFinalStep, "Persetujuan pihak terkait", 3, Position, null)
                 ]),
             new(Guid.Parse("7c2e4a10-0004-4b6d-8e21-3f9a0c5d7e04"), ProcurementWorkflowCodes.PackagePlanDefinition,
                 "Persetujuan Rencana Paket", ProcurementDocumentTypes.PackagePlan,
@@ -107,6 +111,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                 [
                     new("PBJ-PKT-PENETAPAN-01", "Penyetuju penetapan penyedia", 1, Position, null),
                     new("PBJ-PKT-PENETAPAN-02", "Persetujuan nilai melebihi HPS", 2, Position, ProcurementWorkflowCodes.OverHpsCondition)
+                ]),
+            new(Guid.Parse("7c2e4a10-0010-4b6d-8e21-3f9a0c5d7e10"), ProcurementWorkflowCodes.ContractDefinition,
+                "Persetujuan SPK/Kontrak Pengadaan", ProcurementDocumentTypes.Contract,
+                "SPK atau kontrak dari paket yang sudah dipesan; nominal = nilai kontrak termasuk PPN (PBJ-DEC-115, PBJ-DEC-130)",
+                [
+                    new("PBJ-KTR-01", "Penyetuju SPK/kontrak", 1, Position, null)
+                ]),
+            new(Guid.Parse("7c2e4a10-0011-4b6d-8e21-3f9a0c5d7e11"), ProcurementWorkflowCodes.ContractAddendumDefinition,
+                "Persetujuan Perubahan Kontrak", ProcurementDocumentTypes.ContractAddendum,
+                "Addendum nilai, waktu, atau lingkup; nominal = nilai kontrak usulan termasuk PPN (PBJ-DEC-116, PBJ-DEC-137)",
+                [
+                    new("PBJ-KTR-ADD-01", "Penyetuju perubahan kontrak", 1, Position, null),
+                    new("PBJ-KTR-ADD-02", "Persetujuan perubahan melewati sisa pagu", 2, Position, ProcurementWorkflowCodes.OverBudgetCondition)
+                ]),
+            new(Guid.Parse("7c2e4a10-0012-4b6d-8e21-3f9a0c5d7e12"), ProcurementWorkflowCodes.ContractTerminationDefinition,
+                "Persetujuan Pemutusan Kontrak", ProcurementDocumentTypes.ContractTermination,
+                "Pemutusan kontrak beralasan; komitmen pagu turun ke nilai yang sudah ber-BAST (PBJ-DEC-126)",
+                [
+                    new("PBJ-KTR-PUTUS-01", "Penyetuju pemutusan kontrak", 1, Position, null)
+                ]),
+            new(Guid.Parse("7c2e4a10-0013-4b6d-8e21-3f9a0c5d7e13"), ProcurementWorkflowCodes.ContractCompletionDefinition,
+                "Persetujuan Pengecualian Penyelesaian Kontrak", ProcurementDocumentTypes.ContractCompletion,
+                "Penyelesaian kontrak walau NCR kritis masih terbuka (PBJ-DEC-120); penyelesaian biasa tidak lewat persetujuan",
+                [
+                    new("PBJ-KTR-SELESAI-01", "Penyetuju pengecualian penyelesaian", 1, Position, null)
                 ])
         };
 
@@ -179,13 +208,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                     definitionAdded++;
                 }
 
-                var stepCodes = seed.Steps.Select(x => x.Code).ToList();
-                var existingSteps = await dbContext.Set<MstWorkflowStep>()
-                    .Where(x => x.WorkflowDefinitionId == definitionId && stepCodes.Contains(x.StepCode))
-                    .Select(x => x.StepCode)
-                    .ToListAsync(cancellationToken);
+                // Langkah yang sudah disunting admin tersimpan dengan kode ternormalisasi (PBJ-RKB-01 → PBJ_RKB_01,
+                // WorkflowMasterDataSupport.NormalizeCode); kedua bentuk dianggap sudah ada agar tidak tercipta duplikat (BE-PBJ-015).
+                var existingSteps = (await dbContext.Set<MstWorkflowStep>()
+                        .Where(x => x.WorkflowDefinitionId == definitionId)
+                        .Select(x => x.StepCode)
+                        .ToListAsync(cancellationToken))
+                    .Select(ProcurementWorkflowCodes.NormalizeStepCode)
+                    .ToHashSet();
 
-                foreach (var step in seed.Steps.Where(x => !existingSteps.Contains(x.Code)))
+                // Langkah yang ditambahkan ke definisi yang SUDAH ada dibuat tidak aktif: definisi itu mungkin sudah
+                // diaktifkan admin, dan langkah baru tanpa penyetuju akan menggagalkan setiap pengajuan. Contoh:
+                // PBJ-RKB lama (atasan langsung → Manajer Pengadaan) mendapat PBJ-RKB-03 tidak aktif; admin mengisi
+                // jabatannya lalu mengaktifkan (PBJ-DEC-098). Langkah pada definisi baru tetap aktif karena
+                // definisinya sendiri belum aktif.
+                var stepActive = found == null;
+                foreach (var step in seed.Steps.Where(x => !existingSteps.Contains(ProcurementWorkflowCodes.NormalizeStepCode(x.Code))))
                 {
                     dbContext.Set<MstWorkflowStep>().Add(new MstWorkflowStep
                     {
@@ -202,10 +240,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
                         AllowDelegation = true,
                         AllowSelfApproval = false,
                         ActivationConditionCode = step.Condition,
-                        Instructions = step.ApproverSource == Position
-                            ? "Isi jabatan penyetuju sesuai SOP pengadaan sebelum definisi diaktifkan."
-                            : null,
-                        IsActive = true,
+                        Instructions = step.ApproverSource switch
+                        {
+                            Position => "Isi jabatan penyetuju sesuai SOP pengadaan sebelum definisi diaktifkan.",
+                            // PBJ-DEC-103: Kepala Departemen dipetakan per unit lewat matriks, bukan role Identity.
+                            ApprovalMatrix =>
+                                "Tambahkan satu baris matriks per departemen pemohon (sumber Position = jabatan Kepala Departemen unit itu) sebelum definisi diaktifkan. Unit tanpa baris tidak dapat mengajukan.",
+                            _ => null
+                        },
+                        IsActive = stepActive,
                         CreateDateTime = now
                     });
                     stepAdded++;

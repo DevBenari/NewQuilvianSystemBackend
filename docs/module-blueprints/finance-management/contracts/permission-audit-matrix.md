@@ -1476,3 +1476,34 @@ tidak ditimpa. Konflik mencatat siapa dan kapan menyelesaikan. Snapshot konversi
 
 **Kolom sensitif.** `FinPurchasingInboundMessage.PayloadJson` dan `FinPurchasingExternalCancellation.CancelledBy` dapat
 memuat identitas pegawai BLM; **MUST NOT** masuk custom logger. Tidak ada data pasien.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Resource : Action | Status | Dipakai untuk | Peran yang lazim | Audit |
+|---|---|---|---|---|
+| `FinanceMedicalServicePayable : Read` | **Baru** | Daftar, detail, status intake | Staf AP, Supervisor/Manajer Finance | — |
+| `FinanceMedicalServicePayable : Intake` | **Baru** | Ambil Penyerahan | Staf AP | `FinanceMedicalServicePayable.Intake`: jumlah diterima/gagal, pelaku |
+| `FinancePayment : CorrectTax` | **Baru** | Koreksi Potongan Pajak | Supervisor/Manajer Finance | `FinancePayment.TaxCorrected`: id pembayaran, id baris asli, selisih, alasan, pelaku (tanpa nama penerima) |
+| `FinancePayment : Create/Update/Submit/Approve/MarkPaid` | Sudah ada | Pembayaran `MEDICAL_SERVICE` | Tidak berubah | Tidak berubah |
+
+Resource baru wajib didaftarkan di registry resource dan menu (pola `FIN-DEC-078`/`079`).
+`TaxCalculationJson` dan nominal per penerima tidak ditulis ke custom logger.
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+| Resource : Action | Status | Dipakai untuk | Peran yang lazim | Audit |
+|---|---|---|---|---|
+| `FinanceTaxDeposit : Read` | **Baru** | Daftar, detail, ringkasan masa | Staf pajak/akuntansi Finance, Supervisor/Manajer Finance | — |
+| `FinanceTaxDeposit : Create` | **Baru** | Catat setoran, opsi rekening sumber | Staf pajak Finance | `FinanceTaxDeposit.Created`: nomor, jenis, masa, tanggal setor, NTPN, nominal, pelaku |
+| `FinanceTaxDeposit : Cancel` | **Baru** | Batalkan setoran | Staf pajak Finance, Supervisor Finance | `FinanceTaxDeposit.Cancelled`: nomor, jenis, masa, nominal, alasan, pelaku |
+
+Resource baru wajib didaftarkan di registry resource dan menu (pola `FIN-DEC-078`/`079`), tanpa nama peran di kode.
+Nomor rekening bank tidak ditulis ke custom logger. Pemisahan pencatat dan pembatal **tidak** diwajibkan: keduanya
+dapat diberikan ke peran yang sama lewat Akses Role.

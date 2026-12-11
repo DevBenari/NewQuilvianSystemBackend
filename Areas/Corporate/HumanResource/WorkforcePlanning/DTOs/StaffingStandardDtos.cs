@@ -241,6 +241,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         public Guid OrganizationUnitId { get; set; }
         public string? OrganizationUnitName { get; set; }
         public DateOnly PeriodStartDate { get; set; }
+        public bool HasSavedLines { get; set; }
+        public int SavedLineCount { get; set; }
+        public string? StatusMessage { get; set; }
 
         public List<StaffingLineRecommendationResponse> Lines { get; set; } = new();
     }
@@ -258,6 +261,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         public decimal? RecommendedQuantity { get; set; }
         public string? Breakdown { get; set; }
         public string? MissingInput { get; set; }
+        public string? WorkloadUnit { get; set; }
+        public Guid? WorkloadInputId { get; set; }
+        public DateOnly? WorkloadPeriodStartDate { get; set; }
+        public DateOnly? WorkloadPeriodEndDate { get; set; }
+        public decimal? WorkloadValueUsed { get; set; }
+        public bool? IsWorkloadUnitVerified { get; set; }
+        public string? WorkloadUnitWarning { get; set; }
     }
 
     /// <summary>

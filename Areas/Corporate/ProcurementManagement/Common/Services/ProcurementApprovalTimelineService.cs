@@ -109,6 +109,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
                 // BE-PBJ-PS-008: persiapan paket (persetujuan penetapan memakai PBJ_PACKAGE_AWARD, BE-PBJ-PS-013).
                 ProcurementDocumentTypes.Package => _dbContext.PrcPackages.AsNoTracking()
                     .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.PreparationWorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // Amandemen BE-PBJ-PS-013 (2 Desember 2026): penetapan penyedia; setiap pengajuan ulang memakai instance terakhir.
+                ProcurementDocumentTypes.PackageAward => _dbContext.PrcPackageAwards.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // BE-PBJ-KP-006: persetujuan SPK/kontrak PBJ-KTR; setiap pengajuan ulang memakai instance terakhir.
+                ProcurementDocumentTypes.Contract => _dbContext.PrcContracts.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // BE-PBJ-KP-010: persetujuan addendum PBJ-KTR-ADD; setiap pengajuan ulang memakai instance terakhir.
+                ProcurementDocumentTypes.ContractAddendum => _dbContext.PrcContractAddenda.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.WorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                // BE-PBJ-KP-011: pengecualian penyelesaian PBJ-KTR-SELESAI dan pemutusan PBJ-KTR-PUTUS; nomor dokumen = id kontrak,
+                // instance terakhir disimpan di PrcContract.
+                ProcurementDocumentTypes.ContractCompletion => _dbContext.PrcContracts.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.CompletionWorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
+                ProcurementDocumentTypes.ContractTermination => _dbContext.PrcContracts.AsNoTracking()
+                    .Where(x => x.Id == documentId && !x.IsDelete).Select(x => x.TerminationWorkflowInstanceId).FirstOrDefaultAsync(cancellationToken),
                 _ => Task.FromResult<Guid?>(null)
             };
     }

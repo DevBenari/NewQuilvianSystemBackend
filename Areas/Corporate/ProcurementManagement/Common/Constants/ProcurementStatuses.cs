@@ -225,5 +225,105 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Con
                 Negotiation
             };
         }
+
+        /// <summary>
+        /// Jenis dokumen pengikat dari aturan SPK/Kontrak (BE-PBJ-KP-001; PBJ-DEC-112). Contoh: kontrak Rp 41.250.000
+        /// dengan aturan contoh → <c>SPK</c>.
+        /// </summary>
+        public static class ContractType
+        {
+            public const string Spk = "SPK";
+            public const string Contract = "CONTRACT";
+
+            public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+            {
+                Spk,
+                Contract
+            };
+        }
+
+        /// <summary>
+        /// Status SPK/kontrak — <c>kontrak-pelaksanaan/contracts/state-transition-matrix.md</c> bagian 1 (BE-PBJ-KP-003). Contoh:
+        /// SPK disetujui → <c>ACTIVE</c>; semua barang ber-BAST tanpa NCR kritis → <c>COMPLETED</c>.
+        /// </summary>
+        public static class Contract
+        {
+            public const string Draft = "DRAFT";
+            public const string PendingApproval = "PENDING_APPROVAL";
+            public const string Returned = "RETURNED";
+            public const string Active = "ACTIVE";
+            public const string CompletionPendingApproval = "COMPLETION_PENDING_APPROVAL";
+            public const string TerminationPendingApproval = "TERMINATION_PENDING_APPROVAL";
+            public const string Completed = "COMPLETED";
+            public const string Terminated = "TERMINATED";
+            public const string Rejected = "REJECTED";
+        }
+
+        /// <summary>Status addendum — state-transition-matrix bagian 2. Satu addendum berjalan per kontrak (PBJ-DEC-137).</summary>
+        public static class ContractAddendum
+        {
+            public const string Draft = "DRAFT";
+            public const string PendingApproval = "PENDING_APPROVAL";
+            public const string Returned = "RETURNED";
+            public const string Approved = "APPROVED";
+            public const string Rejected = "REJECTED";
+        }
+
+        /// <summary>Status termin — state-transition-matrix bagian 3; status bayar tidak disimpan (PBJ-DEC-118).</summary>
+        public static class ContractTerm
+        {
+            public const string Planned = "PLANNED";
+            public const string ConditionMet = "CONDITION_MET";
+            public const string NotApplicable = "NOT_APPLICABLE";
+
+            /// <summary>Syarat termin: jumlah BAST berlaku ≥ n (PBJ-DEC-135) atau tanggal.</summary>
+            public const string ConditionBastCount = "BAST_COUNT";
+            public const string ConditionDate = "DATE";
+        }
+
+        /// <summary>Kendala pelaksanaan; tidak mengubah status kontrak (PBJ-DEC-136).</summary>
+        public static class ContractIssue
+        {
+            public const string Open = "OPEN";
+            public const string Resolved = "RESOLVED";
+        }
+
+        /// <summary>Sumber perubahan tanggal janji tahap (PBJ-DEC-119).</summary>
+        public static class ScheduleChangeSource
+        {
+            public const string Manual = "MANUAL";
+            public const string Addendum = "ADDENDUM";
+        }
+
+        /// <summary>
+        /// Pemeriksaan dan BAST: status, jenis (barang/jasa), dan hasil jasa (PBJ-DEC-113, 129, 134). BAST mengikuti status
+        /// pemeriksaannya.
+        /// </summary>
+        public static class Inspection
+        {
+            public const string Recorded = "RECORDED";
+            public const string Cancelled = "CANCELLED";
+
+            public const string TypeGoods = "GOODS";
+            public const string TypeService = "SERVICE";
+
+            public const string ServiceAccepted = "ACCEPTED";
+            public const string ServiceAcceptedWithNotes = "ACCEPTED_WITH_NOTES";
+            public const string ServiceRejected = "REJECTED";
+        }
+
+        /// <summary>NCR: status, tingkat, dan tindak lanjut (PBJ-DEC-120).</summary>
+        public static class NonConformance
+        {
+            public const string Open = "OPEN";
+            public const string Closed = "CLOSED";
+
+            public const string SeverityCritical = "CRITICAL";
+            public const string SeverityMinor = "MINOR";
+
+            public const string FollowUpReturnReplace = "RETURN_REPLACE";
+            public const string FollowUpRepair = "REPAIR";
+            public const string FollowUpAcceptWithNote = "ACCEPT_WITH_NOTE";
+        }
     }
 }

@@ -70,7 +70,7 @@ backend-nya (`BE-MDF-004`, `BE-MDF-014`) ada dan kemampuannya tercantum sebagai 
 | ✅ `FE-MDF-002` | Periode, hasil jasa, rincian, dan daftar belum terhitung | `F-05`..`F-10` | `MDF-API-1.0` §4–6 | — | Ringkasan perhitungan, rincian per layanan, daftar belum terhitung beserta rekap per alasan | `BE-MDF-011` + UI brief disetujui | Setiap rincian menampilkan peran, **persentase snapshot**, dan nomor kesepakatan; penutupan yang tertolak menyebut jumlah penahannya beserta tautan ke daftarnya | `T-25`..`T-49` | Selesai ([laporan](../task/report/frontend/FE-MDF-002.md)) | `Idempotency-Key` dibuat sekali per percobaan, bukan per pengiriman ulang |
 | ✅ `FE-MDF-003` | Verifikasi, persetujuan, koreksi | `F-11`..`F-15` | `MDF-API-1.0`, `MDF-PERM-1.0` §3 | — | Tombol aksi menurut izin; penyembunyian pasangan maker-checker | `BE-MDF-013` + UI brief disetujui | Pengaju tidak melihat tombol setujui pada koreksi yang ia ajukan sendiri | `T-59`..`T-63` | Selesai ([laporan](../task/report/frontend/FE-MDF-003.md)) | Penyembunyian tombol **bukan** pengganti penjagaan backend |
 | ✅ `FE-MDF-006` | Pemantauan penyerahan ke Finance | `F-16` | `MDF-API-1.0` §7 | — | Daftar penyerahan beserta status `Created`, `Acknowledged`, `Failed`; pengiriman ulang yang gagal | `BE-MDF-014` + UI brief disetujui | Yang `Failed` terlihat beserta alasannya dan dapat dikirim ulang | `T-71`..`T-79` | Selesai ([laporan](../task/report/frontend/FE-MDF-006.md)) | **Tanpa** tombol membuat penyerahan manual — tidak ada endpoint-nya |
-| ✅ `FE-MDF-004` | Tenaga medis melihat jasanya sendiri | `F-17` | `MDF-API-1.0`, `MDF-PERM-1.0` §5 | — | Hasil jasa dan rinciannya, terbatas pada dirinya | 🟡 `BE-MDF-017` + UI brief disetujui | Hanya barisnya sendiri yang terlihat | `T-80`..`T-83` | Selesai ([laporan](../task/report/frontend/FE-MDF-004.md)) | Penyaringan terjadi di backend; layar **tidak** mengandalkan penyembunyian |
+| ✅ `FE-MDF-004` | Tenaga medis melihat jasanya sendiri | `F-17` | `MDF-API-1.0`, `MDF-PERM-1.0` §5 | — | Hasil jasa dan rinciannya, terbatas pada dirinya | ✅ `BE-MDF-017` + UI brief disetujui | Hanya barisnya sendiri yang terlihat | `T-80`..`T-83` | Selesai ([laporan](../task/report/frontend/FE-MDF-004.md)) | Penyaringan terjadi di backend; layar **tidak** mengandalkan penyembunyian |
 
 ## 6. Yang MUST diputuskan UI brief
 
@@ -156,3 +156,63 @@ keduanya, orang akan kembali membuka Excel.
 | 8 | Penutupan yang tertolak menyebut jumlah penahannya beserta tautan |
 | 9 | Layar tenaga medis diuji dengan dua akun berbeda, bukan hanya satu |
 | 10 | Nol layar untuk radiologi, entri bebas kasir, maupun `DoctorShare` |
+
+
+---
+
+# AMANDEMEN ROADMAP REVISI 6 — Frontend jalur bayar jasa tenaga medis (Blueprint Revisi 3)
+
+```yaml
+blueprint_id: MF-BP-001
+roadmap_revision: 6
+blueprint_revision: 3            # approved 2026-12-03
+contract_versions: [MDF-API-1.2]
+design: [MDF-DES-027]; layar: 03-frontend-architecture.md bagian 9
+requirements: [FR-MDF-J04, FR-MDF-J05]
+release_wave: MVP-J1
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_frontend: FE-MDF-007..FE-MDF-009
+tanggal: 3 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat belum terpenuhi; tanpa
+tanda = belum disentuh. `[BE]` = task di roadmap backend Medical Fee (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+BE-MDF-023 [BE] ──────────────┐
+                              │
+BE-MDF-025 [BE] ─┬────────────┴─> FE-MDF-007 🟡
+                 │
+                 ├────────────────┐
+                 │                │
+BE-MDF-024 [BE] ─┼────────────────┴─> FE-MDF-008 🟡
+                 │
+                 └─> FE-MDF-009 🟡
+```
+
+**Pemeriksaan konsistensi.** **5** pasangan prasyarat→task: `023→FE-007`, `025→FE-007`, `025→FE-008`, `024→FE-008`,
+`025→FE-009` — sama dengan kolom `Dependency`. Setiap task frontend muncul tepat satu kali. Bebas siklus.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | `BE-MDF-025` [BE] | `FE-MDF-009` |
+| 2 | `BE-MDF-023` [BE], `BE-MDF-025` [BE] | `FE-MDF-007` |
+| 2 | `BE-MDF-024` [BE], `BE-MDF-025` [BE] | `FE-MDF-008` — paralel dengan `FE-MDF-007` (layar berbeda) |
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif di layar (dev
+server dengan API uji atau API tiruan), `npm run lint` pada berkas yang disentuh, `npm run test:unit` untuk suite yang
+ada, dan `npm run build` atas instruksi pemilik. Test unit **disarankan** hanya untuk util murni baru (pembaca DTO,
+label jalur). Rupa (warna, ikon, letak persis) tetap `DEV_DISCRETION`; isi dan sumber data mengikuti skema layar di
+`03-frontend-architecture.md`. Layar tidak menghitung jalur, pajak, atau nominal; seluruhnya dari backend.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `FE-MDF-007` | Petugas melihat ringkasan jalur bayar periode dan jalur setiap hasil jasa | `FR-MDF-J01`, `J02`, `J05` | `MDF-API-1.2` Fee Periods; layar 9.2 Detail Periode | Halaman detail periode yang ada (`/health-services/medical-fee/periods/[slug]`) | View/komponen detail periode, util pembaca jalur **Diperbarui/Baru** | `BE-MDF-023` [BE], `BE-MDF-025` [BE] | (1) Wilayah Jalur Bayar tampil hanya untuk periode disetujui. (2) Tiga jalur dengan jumlah dan nilai dari `paymentRouteSummary`. (3) Kolom Jalur Bayar + sebab; nomor run bila ada. (4) Data lama tanpa jalur tampil "—" | Manual, lint, test unit util bila ditulis | Kriteria terbukti di layar. **Status 🟡 (3 Desember 2026):** wilayah Jalur Bayar (`BaseDetailSection` + `SummaryGrid` stacked + `InformationAlert`) tampil untuk periode `Approved`/`Closed`; kolom Jalur Bayar (lencana, sebab, nomor run) lewat `column.render`; pesan konfirmasi dan toast Setujui Periode diperbarui. 6 berkas (1 baru); kriteria 1–4 terpetakan ke source; `eslint` 5 berkas `0 errors` (2 warning lama); test unit periode 13/13 (garis dasar 7/7) dan 4 berkas test terkait lulus; `check-css-usage` 0 temuan baru (11 temuan lama identik dengan HEAD); `npm run build` dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); `VISUAL CHECK: NOT FEASIBLE` — DoD "kriteria terbukti di layar" belum terpenuhi (uji manual M1–M4 belum). Temuan lama: aksi per baris Detail Periode tidak pernah tampil karena `DataTable` mengabaikan `renderCell`/`actions`. [Laporan](../task/report/frontend/FE-MDF-007.md) |
+| 🟡 `FE-MDF-008` | Petugas dapat menjalankan pengalihan penyerahan lama dengan aman | `FR-MDF-J04` | `MDF-API-1.2` `employee-reroute`; layar 9.2 Penyerahan | Halaman Penyerahan ke Finance yang ada; `ConfirmModal`/modal dasar | View penyerahan, modal pengalihan, service **Diperbarui/Baru** | `BE-MDF-024` [BE], `BE-MDF-025` [BE] | (1) Tombol hanya untuk `MedicalFeeHandoff:Manage`. (2) Jalankan aktif hanya sesudah Periksa Dulu berhasil dan alasan tidak berubah. (3) Tidak dapat ditekan dua kali. (4) Hanya inisial penerima. (5) Status "Ditarik" pada daftar | Manual dengan API tiruan dan data uji, lint | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** tombol Alihkan Jasa Pegawai ke Payroll (hanya `canManage`) membuka `ConfirmModal` berisi alasan (`BaseTextAreaField`, 10–500), Periksa Dulu, ringkasan `SummaryGrid`, dan tabel hasil (inisial saja, tanpa nominal); Jalankan terkunci sampai pemeriksaan berhasil dengan alasan yang sama dan ada yang akan ditarik, terkunci selama proses (`loading` + `useRef`); state pengalihan terpisah dari kirim ulang; lencana status "Ditarik" dan opsi filter `Withdrawn` lewat `column.render`. 8 berkas (2 baru); kriteria 1–5 terpetakan ke source; `eslint` 7 berkas `0 errors` (2 warning lama); test unit penyerahan 13/13 (garis dasar 5/5, termasuk pencocokan route `employee-reroute` dengan controller backend) dan 4 berkas test terkait lulus; `check-css-usage` 0 temuan baru (2 temuan lama, HEAD 3); `npm run build` dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); `VISUAL CHECK: NOT FEASIBLE` — DoD "kriteria terbukti" belum terpenuhi (uji manual M1–M7). Temuan lama: tombol Lihat Detail dan Kirim Ulang tidak pernah tampil karena `DataTable` mengabaikan `actions`. [Laporan](../task/report/frontend/FE-MDF-008.md) |
+| 🟡 `FE-MDF-009` | Penerima jasa tahu cara jasanya dibayar | `FR-MDF-J05` | Layar 9.2 Jasa Saya | Halaman Jasa Saya yang ada | View Jasa Saya **Diperbarui** | `BE-MDF-025` [BE] | (1) Kolom Cara Dibayar: "Bersama gaji (run …)", "Oleh Finance", "Ditahan — profil payroll belum aktif, hubungi HR" | Manual, lint | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** kolom Cara Dibayar (sebelum Status Jasa) lewat `column.render`: nomor run diutamakan apa pun jalurnya ("Bersama gaji (run …)"), jalur gaji tanpa run "Bersama gaji", "Oleh Finance", dan "Ditahan — <sebab>, hubungi HR" dengan alasan lengkap sebagai catatan; tanpa jalur "—". 5 berkas (1 baru); kriteria terpetakan ke source; `eslint` 4 berkas 0 masalah; test unit Jasa Saya 9/9 (garis dasar 5/5) dan 4 berkas test terkait lulus; `check-css-usage` 0 temuan baru (3 temuan lama identik dengan HEAD); `npm run build` dijalankan pemilik 3 Desember 2026 dan berhasil (keluaran tidak dilampirkan); `VISUAL CHECK: NOT FEASIBLE` — DoD "kriteria terbukti" belum terpenuhi (uji manual M1–M5; M5 menunggu `PAY-BE-25`). Temuan lama: aksi Rincian Tindakan/Riwayat Koreksi tidak tampil dan kartu ringkasan kosong. [Laporan](../task/report/frontend/FE-MDF-009.md) |

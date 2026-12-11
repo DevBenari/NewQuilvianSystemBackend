@@ -356,7 +356,7 @@ Early Leave Permission adalah bagian attendance/permission flow (`S-B1`), bukan 
 | **QBE Impact** | `NEW CODE` untuk enam tabel `Hrd*`, sembilan controller, dan service baru; `TOUCHED LEGACY` untuk service penjadwalan dan kehadiran yang diperbaiki |
 | **Migration Risk** | Rendah — seluruhnya penambahan; nilai bawaan sama dengan perilaku sekarang |
 | **Acceptance Criteria** | `AT-HRD-PK-01` s.d. `AT-HRD-PK-46`; `UAT-PK-01` s.d. `UAT-PK-15` |
-| **Release Status** | **`PLANNED`** — desain dan kontrak `v26` disetujui pengguna 12 November 2026; gelombang `MVP-66` s.d. `MVP-68`, `Verifikasi`, `POST-MVP` |
+| **Release Status** | **`DONE`** (3 Desember 2026) — seluruh task `BE-HRD-334` s.d. `BE-HRD-358` dan `FE-HRD-306` s.d. `FE-HRD-324` ✅; verifikasi browser MVP `FE-HRD-316` (ulang lewat `FE-HRD-417`) dan `POST-MVP` `FE-HRD-323` lulus. Terbuka di luar task: pemberian hak akses ke jabatan oleh Admin Sistem, serta tindak lanjut backend tanpa kartu (CORS `Content-Disposition`, daftar unit per cakupan Kepala Bidang, `IncompletePunch` di metadata, `filters/metadata` mesin di kontrak). Desain dan kontrak `v26` disetujui pengguna 12 November 2026; gelombang `MVP-66` s.d. `MVP-68`, `Verifikasi`, `POST-MVP` |
 
 ### Amandemen `A52-B` — pembuka task tertahan Penjadwalan & Kehadiran (revisi `25`, 24 November 2026)
 
@@ -364,15 +364,15 @@ Early Leave Permission adalah bagian attendance/permission flow (`S-B1`), bukan 
 | --- | --- |
 | **Current State** | Uji browser `FE-HRD-316` menemukan kisi roster tanpa petugas pengganti dan tutup periode yang tertolak pengecualian calon Alpa (`HRD-TF-092`, `093`); `BE-HRD-359`, `FE-HRD-100`, `FE-HRD-324` tertahan keputusan; layar HR Perubahan Shift/Tukar Dinas belum ada dan daftarnya tanpa cakupan unit (`HRD-TF-094`, `099`) |
 | **Target State** | `HRD-DEC-248` s.d. `HRD-DEC-256`; desain `02-backend-architecture.md` bagian 39, `03-frontend-architecture.md` bagian 36, PRD bagian 44; kontrak `v31` |
-| **Backend Impact** | `EXTEND` + `NEW`: 7 task — `BE-HRD-463` s.d. `BE-HRD-468` dan `BE-HRD-359` dibuka kembali (`backend-roadmap.md` bagian 32) |
-| **Frontend Impact** | 10 task — `FE-HRD-410` s.d. `FE-HRD-417`, `FE-HRD-100` dan `FE-HRD-324` dibuka kembali (`frontend-roadmap.md` bagian 32) |
+| **Backend Impact** | `EXTEND` + `NEW`: 7 task — `BE-HRD-463` s.d. `BE-HRD-468` dan `BE-HRD-359` dibuka kembali (`backend-roadmap.md` bagian 32); tindak lanjut temuan `FE-HRD-417`: `BE-HRD-471` ✅ (bagian 38, 2 Desember 2026) |
+| **Frontend Impact** | 10 task — `FE-HRD-410` s.d. `FE-HRD-417`, `FE-HRD-100` dan `FE-HRD-324` dibuka kembali (`frontend-roadmap.md` bagian 32); tindak lanjut temuan `FE-HRD-417`: `FE-HRD-423` ✅ (bagian 38, 2 Desember 2026) |
 | **Database Impact** | Tidak ada — tanpa tabel, kolom, atau migration baru |
 | **Dependency** | Amandemen `A52` (`BE-HRD-334` s.d. `BE-HRD-358` ✅; `HrdUnitScopeService`, pratinjau tutup, `ShiftRevisionRecorder`) |
 | **Blocking Decision** | Tidak ada. Gerbang non-keputusan: izin data uji devYoga (bukti data asli); pemberian hak akses oleh Admin Sistem (DoD) |
 | **QBE Impact** | `NEW CODE` untuk tiga controller dan satu query service; `TOUCHED LEGACY` untuk lima service yang diperluas |
 | **Migration Risk** | Tidak ada |
 | **Acceptance Criteria** | `AT-HRD-PK-47` s.d. `AT-HRD-PK-57`; `UAT-PK-16` s.d. `UAT-PK-23` (+ ulang `UAT-PK-03`, `UAT-PK-09`) |
-| **Release Status** | **`PLANNED`** — kontrak `v31` disetujui pengguna 24 November 2026; gelombang `MVP-77` s.d. `MVP-79`, `Verifikasi` |
+| **Release Status** | **`DONE`** (3 Desember 2026) — seluruh 7 task backend dan 10 task frontend ✅ beserta tindak lanjut `BE-HRD-471`, `FE-HRD-423`; `UAT-PK-16` s.d. `-23` dan ulang `UAT-PK-03`/`-09` lulus (`FE-HRD-417`); 58 entri menu tampil sejak `FE-HRD-322`. Terbuka di luar task: pemberian hak akses oleh Admin Sistem (DoD). Kontrak `v31` disetujui pengguna 24 November 2026; gelombang `MVP-77` s.d. `MVP-79`, `Verifikasi` |
 
 ### `S-B5` — Payroll sisi HR
 

@@ -1292,8 +1292,8 @@ flowchart LR
 |---:|---|---|
 | 1 | `BE-FIN-123` 🟡 [BE] | `FE-FIN-052` 🟡 |
 | 1 | `BE-FIN-125` 🟡 [BE] | `FE-FIN-053` 🟡 |
-| 1 | `BE-FIN-122` 🟡 dan `BE-FIN-127` 🟡 [BE] | `FE-FIN-054` 🟡 |
-| 1 | `BE-FIN-126` 🟡 [BE] | `FE-FIN-055` 🟡 |
+| 1 | `BE-FIN-122` ✅ dan `BE-FIN-127` 🟡 [BE] | `FE-FIN-054` 🟡 |
+| 1 | `BE-FIN-126` ✅ [BE] | `FE-FIN-055` 🟡 |
 
 ## Tabel Task REV-22 Frontend
 
@@ -1301,8 +1301,8 @@ flowchart LR
 |---|---|---|---|---|---|---|---|---|---|---|
 | 🟡 `FE-FIN-052` | Petugas Finance mencatat dan melihat bea materai serta ongkos kirim pada Invoice Supplier, dan total yang dikirim layar sama dengan hitungan backend | `AP-UAT-10`; `AP-DEC-04` | `FIN-VAL-107` diperluas dan `FIN-API-1.1` §B.4 dua field aditif (delta `BE-FIN-123`) | Form dan detail Purchasing Invoice (`FE-FIN-009`) | Isian Bea Materai dan Ongkos Kirim, rumus total, prefill Perbarui, penolakan nilai negatif, penjagaan simpan bila rincian lama belum termuat, tampilan detail (termasuk Potongan Lain yang sebelumnya tidak tampil) | `BE-FIN-123` 🟡 [BE] | 1. Form menampilkan Materai dan Ongkir, total = Subtotal − Diskon + PPN + Materai + Ongkir − Uang Muka − Potongan Lain. 2. Perbarui memuat dan mengirim kembali biaya tersimpan sehingga total tidak turun. 3. Nilai negatif dicegah di layar. 4. Detail menampilkan Materai, Ongkir, dan Potongan Lain. 5. Perbarui ditolak di layar bila rincian lama belum termuat | `npm run lint:errors`; unit test utilitas; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** editor lama dapat menurunkan nilai invoice berbiaya tanpa pesan galat | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–5 terpetakan ke source dan 7 test unit (lulus). ESLint: 0 error, 8 warning pola lama. **Belum terpenuhi:** `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (migration `BE-FIN-123` belum diterapkan). Bukti: [laporan FE-FIN-052](../task/report/frontend/FE-FIN-052.md) |
 | 🟡 `FE-FIN-053` | Petugas Finance mencatat penerimaan barang per batch lengkap dengan kedaluwarsa, melihat sisa yang dapat diterima, dan membuka kembali rincian batch | `AP-UAT-06`; `FIN-VAL-104` | `FIN-API-1.1` §B.2 dua field aditif pada baris GR (delta `BE-FIN-125`) | Modal Catat Tanda Terima Barang dan riwayat GR pada detail PO (`FE-FIN-008`), daftar Penerimaan Barang (`FE-FIN-018`) | Kolom Sisa, No. Batch, Kedaluwarsa; beberapa batch untuk satu baris PO; sisa dari GR aktif; rincian batch pada riwayat GR; daftar Penerimaan Barang membuka PO induk | `BE-FIN-125` 🟡 [BE] | 1. Modal memuat Sisa, No. Batch, Kedaluwarsa. 2. Satu baris PO dapat diterima dalam beberapa batch dan dikirim sebagai beberapa item. 3. Total batch melebihi sisa dicegah di layar; sisa 0 menonaktifkan baris. 4. Riwayat GR dapat dibuka dan batch serta kedaluwarsa terbaca. 5. Riwayat gagal dimuat → peringatan, batas sementara kuantitas PO. 6. Daftar Penerimaan Barang membuka PO induk | `npm run lint:errors`; unit test utilitas; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** sisa dihitung dari satu permintaan rincian per GR aktif | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–6 terpetakan ke source dan 8 test unit (lulus). ESLint: 0 error, 8 warning pola lama. **Belum terpenuhi:** `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (migration `BE-FIN-125` belum diterapkan). Bukti: [laporan FE-FIN-053](../task/report/frontend/FE-FIN-053.md) |
-| 🟡 `FE-FIN-054` | Petugas Finance mencari, menyaring, dan membuka kembali Invoice Supplier dan Retur Pembelian lewat daftar berpaging, tanpa harus mengetahui ID dokumen | `AP-UAT-21`; `AUD-AP-04`; `FIN-DEC-045` | `FIN-API-1.1` §B.4 dan §B.5 (delta `BE-FIN-122`, `BE-FIN-127`) | Pola daftar `invoice-exchange-view.jsx` (`FE-FIN-008`), `FilterDatePicker`, daftar Deposit Retur (`FE-FIN-009`) | Indeks Invoice Supplier menjadi tabel berpaging (supplier, status, rentang jatuh tempo aktual; kolom Estimasi dan Aktual terpisah); indeks Retur Pembelian menggantikan `redirect` ke deposit; pemilih Purchasing Invoice Disetujui pada form Catat Retur; `?stage=intake` tidak diubah | `BE-FIN-122` 🟡 [BE], `BE-FIN-127` 🟡 [BE] | 1. Indeks Invoice Supplier berupa tabel berpaging bersaring dengan Estimasi dan Aktual jatuh tempo terpisah beserta dasar dan status utang; klik dua kali membuka detail. 2. Rentang tanggal terbalik dicegah di layar. 3. `?stage=intake` tetap membuka halaman petunjuk lama. 4. `/supplier-returns` berupa daftar retur berpaging, tidak lagi `redirect`; Daftar Deposit tetap tersedia. 5. Form Catat Retur tanpa invoice menampilkan pemilih invoice Disetujui. 6. Memuat, kosong, galat, dan akses ditolak tampil. **7. Daftar Pembayaran — TIDAK dikerjakan** | `npm run lint:errors`; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** pemilih invoice memuat satu halaman tanpa pencarian teks; nama supplier daftar retur butuh satu permintaan per baris | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–6 terpetakan ke source. **Belum terpenuhi:** AC 7 (Daftar Pembayaran tidak dikerjakan); `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (backend `BE-FIN-122`/`127` belum di-build). ESLint: 0 error, 8 warning pola lama. Bukti: [laporan FE-FIN-054](../task/report/frontend/FE-FIN-054.md) |
-| 🟡 `FE-FIN-055` | Petugas Finance membatalkan Purchasing Invoice yang belum disetujui dari layar detail, dengan konfirmasi, hak akses, dan jalur menyusun ulang yang jelas | `AP-UAT-19`; `AUD-AP-08` (pilihan 1); `FIN-DEC-045` | `state-transition-matrix.md` §B.4; `POST /purchasing-invoices/{id}/cancel` dan hak `FinancePurchasingInvoice : Cancel` (delta `BE-FIN-126`) | Detail Purchasing Invoice (`FE-FIN-009`), `ConfirmModal`, `InformationAlert`, pola `usePermission` layar Accounting | Tombol Batalkan (status guard dan hak), dialog konfirmasi, `ExpectedRowVersion` dan muat ulang saat `409`, pemberitahuan dan tautan Tukar Faktur sumber pada invoice dibatalkan, hasil aksi tidak mengosongkan rincian item | `BE-FIN-126` 🟡 [BE] | 1. Tombol hanya pada DRAFT dan PENDING_APPROVAL. 2. Tanpa hak `Cancel` tombol nonaktif dengan keterangan. 3. Konfirmasi menjelaskan Tukar Faktur tetap terkunci dan jalur menyusun ulang. 4. Permintaan membawa `ExpectedRowVersion`; versi usang → pesan backend dan detail dimuat ulang. 5. Invoice dibatalkan tetap dapat dibuka; rincian item tidak hilang setelah aksi; ada tombol menuju Tukar Faktur sumber | `npm run lint:errors`; unit test aturan status; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** hak `Cancel` baru belum diberikan ke role mana pun selain SuperAdmin; invoice `REJECTED` tidak dapat dibatalkan (batas backend) | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–5 terpetakan ke source dan 1 test unit (lulus). ESLint: 0 error, 8 warning pola lama. **Belum terpenuhi:** `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (hak `Cancel` belum diberikan; backend belum di-build). Bukti: [laporan FE-FIN-055](../task/report/frontend/FE-FIN-055.md) |
+| 🟡 `FE-FIN-054` | Petugas Finance mencari, menyaring, dan membuka kembali Invoice Supplier dan Retur Pembelian lewat daftar berpaging, tanpa harus mengetahui ID dokumen | `AP-UAT-21`; `AUD-AP-04`; `FIN-DEC-045` | `FIN-API-1.1` §B.4 dan §B.5 (delta `BE-FIN-122`, `BE-FIN-127`) | Pola daftar `invoice-exchange-view.jsx` (`FE-FIN-008`), `FilterDatePicker`, daftar Deposit Retur (`FE-FIN-009`) | Indeks Invoice Supplier menjadi tabel berpaging (supplier, status, rentang jatuh tempo aktual; kolom Estimasi dan Aktual terpisah); indeks Retur Pembelian menggantikan `redirect` ke deposit; pemilih Purchasing Invoice Disetujui pada form Catat Retur; `?stage=intake` tidak diubah | `BE-FIN-122` ✅ [BE], `BE-FIN-127` 🟡 [BE] | 1. Indeks Invoice Supplier berupa tabel berpaging bersaring dengan Estimasi dan Aktual jatuh tempo terpisah beserta dasar dan status utang; klik dua kali membuka detail. 2. Rentang tanggal terbalik dicegah di layar. 3. `?stage=intake` tetap membuka halaman petunjuk lama. 4. `/supplier-returns` berupa daftar retur berpaging, tidak lagi `redirect`; Daftar Deposit tetap tersedia. 5. Form Catat Retur tanpa invoice menampilkan pemilih invoice Disetujui. 6. Memuat, kosong, galat, dan akses ditolak tampil. **7. Daftar Pembayaran — TIDAK dikerjakan** | `npm run lint:errors`; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** pemilih invoice memuat satu halaman tanpa pencarian teks; nama supplier daftar retur butuh satu permintaan per baris | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–6 terpetakan ke source. **Belum terpenuhi:** AC 7 (Daftar Pembayaran tidak dikerjakan); `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (backend `BE-FIN-122`/`127` belum di-build). ESLint: 0 error, 8 warning pola lama. Bukti: [laporan FE-FIN-054](../task/report/frontend/FE-FIN-054.md) |
+| 🟡 `FE-FIN-055` | Petugas Finance membatalkan Purchasing Invoice yang belum disetujui dari layar detail, dengan konfirmasi, hak akses, dan jalur menyusun ulang yang jelas | `AP-UAT-19`; `AUD-AP-08` (pilihan 1); `FIN-DEC-045` | `state-transition-matrix.md` §B.4; `POST /purchasing-invoices/{id}/cancel` dan hak `FinancePurchasingInvoice : Cancel` (delta `BE-FIN-126`) | Detail Purchasing Invoice (`FE-FIN-009`), `ConfirmModal`, `InformationAlert`, pola `usePermission` layar Accounting | Tombol Batalkan (status guard dan hak), dialog konfirmasi, `ExpectedRowVersion` dan muat ulang saat `409`, pemberitahuan dan tautan Tukar Faktur sumber pada invoice dibatalkan, hasil aksi tidak mengosongkan rincian item | `BE-FIN-126` ✅ [BE] | 1. Tombol hanya pada DRAFT dan PENDING_APPROVAL. 2. Tanpa hak `Cancel` tombol nonaktif dengan keterangan. 3. Konfirmasi menjelaskan Tukar Faktur tetap terkunci dan jalur menyusun ulang. 4. Permintaan membawa `ExpectedRowVersion`; versi usang → pesan backend dan detail dimuat ulang. 5. Invoice dibatalkan tetap dapat dibuka; rincian item tidak hilang setelah aksi; ada tombol menuju Tukar Faktur sumber | `npm run lint:errors`; unit test aturan status; `npm run build`; verifikasi manual | Frontend Owner. **Risiko:** hak `Cancel` baru belum diberikan ke role mana pun selain SuperAdmin; invoice `REJECTED` tidak dapat dibatalkan (batas backend) | Lint PASS; build PASS; laporan tracked. 🟡 **SEBAGIAN, 26 Oktober 2026.** AC 1–5 terpetakan ke source dan 1 test unit (lulus). ESLint: 0 error, 8 warning pola lama. **Belum terpenuhi:** `npm run build` **NOT RUN**; uji manual **NOT FEASIBLE** (hak `Cancel` belum diberikan; backend belum di-build). Bukti: [laporan FE-FIN-055](../task/report/frontend/FE-FIN-055.md) |
 
 **Catatan validasi gabungan.** `npx eslint` atas 28 berkas: 0 error, 8 warning (`react-hooks/set-state-in-effect` x7, `react-hooks/refs` x1) dengan aturan dan pola yang sama seperti hook sejenis yang tidak diubah.
 Test baru: 16 lulus pada `tests/unit/finance-purchasing-ap-blm.test.mjs`. Skrip `npm run test:unit` gagal pada Node 20/Windows karena glob tidak di-expand (`EXISTING / ENVIRONMENT ISSUE`); dengan glob yang di-expand shell,
@@ -1356,17 +1356,17 @@ gerbang belum terpenuhi; tanpa tanda = belum disentuh.
 ## Grafik Urutan Dependency
 
 ```text
-BE-FIN-129 🟡 [BE] ─> FE-FIN-056 🟡
+BE-FIN-129 ✅ [BE] ─> FE-FIN-056 🟡
 
-BE-FIN-130 🟡 [BE] ─> FE-FIN-057 🟡 ─┬─> FE-FIN-060 🟡
+BE-FIN-130 ✅ [BE] ─> FE-FIN-057 🟡 ─┬─> FE-FIN-060 🟡
                                    │
-BE-FIN-138 🟡 [BE] ────────────────┘
+BE-FIN-138 ✅ [BE] ────────────────┘
 
 FE-FIN-058 🟡
 
-BE-FIN-132 🟡 [BE] ─> FE-FIN-059 🟡
+BE-FIN-132 ✅ [BE] ─> FE-FIN-059 🟡
 
-BE-FIN-139 🟡 [BE] ─> FE-FIN-061 🟡
+BE-FIN-139 ✅ [BE] ─> FE-FIN-061 🟡
 ```
 
 `[BE]` = task backend pada `01-backend-roadmap.md` bagian REV-23 (cermin baca-saja; tandanya disalin dari roadmap backend).
@@ -1379,11 +1379,11 @@ BE-FIN-139 🟡 [BE] ─> FE-FIN-061 🟡
 | Gelombang | Boleh mulai setelah | Task |
 |---:|---|---|
 | 1 | — | `FE-FIN-058` 🟡 — Selesai 4 November 2026; modal pendaftaran penjamin IGD/RJ terintegrasi data HRD, tanpa employeeNumber bebas, banner kartu aktif & tombol [Pakai kartu] tanpa POST, galat 422 transparan, 4 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-058.md)) |
-| 1 | `BE-FIN-129` 🟡 [BE] | `FE-FIN-056` 🟡 — Selesai 4 November 2026; modal memanggil POST /submit atomik, tombol "Ajukan Benefit" & "Mengajukan...", proteksi double submit, toast & galat 422/409, 13 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-056.md)) |
-| 1 | `BE-FIN-130` 🟡 [BE] | `FE-FIN-057` 🟡 — Selesai 4 November 2026; toast approve langsung Aktif vs tanggal masa depan, tombol Aktifkan tersembunyi tanpa availableActions, subjudul "Menunggu tanggal mulai", 409 reload, 49 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-057.md)) |
-| 1 | `BE-FIN-132` 🟡 [BE] | `FE-FIN-059` 🟡 — Selesai 4 November 2026; tab Penjamin Perusahaan menampilkan status benefit hidup HR (Aktif/Belum berlaku/Kedaluwarsa/Belum aktif/Tidak layak/Belum tertaut/Tidak dapat dibaca), fail-closed HR_UNAVAILABLE, No. Enrollment, kartu non-internal tidak berubah, 3 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-059.md)) |
-| 2 | `BE-FIN-138` 🟡 [BE], `FE-FIN-057` 🟡 | `FE-FIN-060` 🟡 — Selesai 4 November 2026; chip kolom hanya untuk Active, saringan patientCardSyncStatus, panel sinkronisasi di detail, tombol Sinkronkan Ulang menurut availableActions, 400 tampil sebagai pesan transparan, 9 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-060.md)) |
-| 2 | `BE-FIN-139` 🟡 [BE] | `FE-FIN-061` 🟡 — Selesai 4 November 2026; layar daftar kerja sinkronisasi kartu benefit di route /health-services/patient-management/employee-benefit-card-syncs, 4 keadaan AC 1, privasi data pasien AC 2, menu Manajemen Pasien izin EmployeeBenefitCardSync:Read AC 3, 7 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-061.md)) |
+| 1 | `BE-FIN-129` ✅ [BE] | `FE-FIN-056` 🟡 — Selesai 4 November 2026; modal memanggil POST /submit atomik, tombol "Ajukan Benefit" & "Mengajukan...", proteksi double submit, toast & galat 422/409, 13 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-056.md)) |
+| 1 | `BE-FIN-130` ✅ [BE] | `FE-FIN-057` 🟡 — Selesai 4 November 2026; toast approve langsung Aktif vs tanggal masa depan, tombol Aktifkan tersembunyi tanpa availableActions, subjudul "Menunggu tanggal mulai", 409 reload, 49 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-057.md)) |
+| 1 | `BE-FIN-132` ✅ [BE] | `FE-FIN-059` 🟡 — Selesai 4 November 2026; tab Penjamin Perusahaan menampilkan status benefit hidup HR (Aktif/Belum berlaku/Kedaluwarsa/Belum aktif/Tidak layak/Belum tertaut/Tidak dapat dibaca), fail-closed HR_UNAVAILABLE, No. Enrollment, kartu non-internal tidak berubah, 3 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-059.md)) |
+| 2 | `BE-FIN-138` ✅ [BE], `FE-FIN-057` 🟡 | `FE-FIN-060` 🟡 — Selesai 4 November 2026; chip kolom hanya untuk Active, saringan patientCardSyncStatus, panel sinkronisasi di detail, tombol Sinkronkan Ulang menurut availableActions, 400 tampil sebagai pesan transparan, 9 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-060.md)) |
+| 2 | `BE-FIN-139` ✅ [BE] | `FE-FIN-061` 🟡 — Selesai 4 November 2026; layar daftar kerja sinkronisasi kartu benefit di route /health-services/patient-management/employee-benefit-card-syncs, 4 keadaan AC 1, privasi data pasien AC 2, menu Manajemen Pasien izin EmployeeBenefitCardSync:Read AC 3, 7 unit test PASS, ESLint PASS ([laporan](../task/report/frontend/FE-FIN-061.md)) |
 
 Kontrak `FIN-API-1.12` sudah approved, sehingga task frontend gelombang 1 boleh dikerjakan paralel dengan backend-nya memakai bentuk respons di
 `contracts/api-contract.md` bagian V; verifikasi akhirnya tetap menunggu endpoint backend tersedia.
@@ -1398,22 +1398,22 @@ instruksi eksplisit pemilik saat eksekusi task, dan sampai itu dilakukan task pa
 | Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `FE-FIN-056` 🟡 | Petugas HR menekan **Ajukan Benefit** dan pengajuan langsung berstatus Diajukan | `FR-FIN-261`; `FIN-DEC-243`; `SCR-BRS-01` | `FIN-API-1.12` V.1 `POST /submit` | Modal, hook `use-employee-benefit-enrollment-list.js`, slice `employee-benefit-enrollment-slice.js`, penjaga `submitInFlightRef` | Label tombol dan teks memuat; thunk baru memanggil `POST /submit` (bukan Create lalu Submit); toast "berhasil diajukan dan menunggu persetujuan HRD"; galat 422/409 tampil apa adanya; perbarui `tests/unit/employee-benefit-enrollment-create-form.test.mjs:230` | `BE-FIN-129` [BE] | (1) Satu permintaan per klik; (2) tombol bertuliskan "Ajukan Benefit"; (3) daftar dimuat ulang dan menampilkan "Diajukan"; (4) galat Backend tampil tanpa diganti | `npm run lint:errors`; `npm run test:unit`; `npm run build` atas instruksi pemilik; uji manual klik ganda | Rendah. Pemilik: HR | AC 1–4; validasi lulus atau tercatat jujur |
-| `FE-FIN-057` 🟡 | Setelah HRD menekan Setujui, layar menunjukkan apakah benefit langsung Aktif atau menunggu tanggal mulai; tombol Aktifkan hanya muncul bila memang boleh | `FR-FIN-262`, `FR-FIN-263`; `FIN-DEC-234`, `235`; `SCR-BRS-03` | `FIN-API-1.12` V.1 approve/activate | Detail view, hook `use-employee-benefit-enrollment-detail.js`, `availableActions` | Toast berdasar `enrollmentStatus` respons; tombol aksi mengikuti `availableActions` dari Backend; kartu ringkasan "Disetujui" bersubjudul "Menunggu tanggal mulai"; 409 → muat ulang | `BE-FIN-130` 🟡 [BE] | (1) `Active` → "Disetujui dan diaktifkan"; (2) `Approved` → "aktif otomatis mulai {tanggal}"; (3) Aktifkan tersembunyi bila tidak ada di `availableActions`; (4) 422 syarat aktivasi tampil, status tetap Diajukan | Lint; unit; build atas instruksi; uji manual dua jalur | Rendah. Pemilik: HR | AC 1–4 |
+| `FE-FIN-057` 🟡 | Setelah HRD menekan Setujui, layar menunjukkan apakah benefit langsung Aktif atau menunggu tanggal mulai; tombol Aktifkan hanya muncul bila memang boleh | `FR-FIN-262`, `FR-FIN-263`; `FIN-DEC-234`, `235`; `SCR-BRS-03` | `FIN-API-1.12` V.1 approve/activate | Detail view, hook `use-employee-benefit-enrollment-detail.js`, `availableActions` | Toast berdasar `enrollmentStatus` respons; tombol aksi mengikuti `availableActions` dari Backend; kartu ringkasan "Disetujui" bersubjudul "Menunggu tanggal mulai"; 409 → muat ulang | `BE-FIN-130` ✅ [BE] | (1) `Active` → "Disetujui dan diaktifkan"; (2) `Approved` → "aktif otomatis mulai {tanggal}"; (3) Aktifkan tersembunyi bila tidak ada di `availableActions`; (4) 422 syarat aktivasi tampil, status tetap Diajukan | Lint; unit; build atas instruksi; uji manual dua jalur | Rendah. Pemilik: HR | AC 1–4 |
 | `FE-FIN-058` 🟡 | Petugas Registrasi dapat mendaftarkan kartu Benefit Karyawan RS dengan memilih penerima dari HR, dan bila gagal melihat alasan sebenarnya | `FR-FIN-269`; `FIN-DEC-229`, `245`, `248`; `SCR-BRS-04` | `FIN-API-1.12` V.2 `POST /patient-company-guarantors`; `FIN-VAL-296`, `297` | `emergency-patient-payer-modal.jsx`, seksi internal `patient-company-guarantor-internal-benefit-section.jsx`, `patient-company-guarantor-editor-utils.jsx`, `buildPatientCompanyGuarantorPayload` | Mode internal saat penjamin bertanda internal: sembunyikan nomor kartu bebas dan masa aktif, tampilkan pemilih penerima dan anggota keluarga; payload canonical (`benefitOwnerWorkforceProfileId`, `familyMemberId?`); bila pasien punya kartu internal aktif → tampilkan dan jangan kirim; modal membaca galat berupa `Error` **atau** string; penjamin eksternal tidak berubah | — | (1) Payload membawa `benefitOwnerWorkforceProfileId`, tanpa `employeeNumber` bebas; (2) 422 Backend tampil apa adanya, bukan "Coba kembali"; (3) kartu internal aktif yang ada ditampilkan, tanpa POST; (4) alur asuransi dan penjamin eksternal tidak berubah, pada registrasi rawat jalan **dan** IGD | Lint; unit (payload dan normalisasi galat layak ditulis); build atas instruksi; uji manual kasus Gilang (ditolak dengan alasan NIK) | Sedang: modal dipakai dua alur registrasi. Pemilik: Registrasi | AC 1–4; validasi lulus ([laporan](../task/report/frontend/FE-FIN-058.md)) |
-| `FE-FIN-059` 🟡 | Tab Penjamin Perusahaan menunjukkan apakah Benefit RS pasien benar-benar aktif menurut HR | `FR-FIN-270`; `FIN-DEC-242`; `SCR-BRS-05` | `FIN-API-1.12` V.2 field `employeeBenefitStatus` | `patients-detail-view.jsx`, `use-master-data-patient-detail.jsx` | Kolom status benefit (Aktif / Belum berlaku / Kedaluwarsa / Belum aktif / Tidak layak / Tidak dapat dibaca), masa berlaku, nomor referensi untuk kartu internal; kartu lain tidak berubah | `BE-FIN-132` 🟡 [BE] | (1) Setiap `state` punya label; (2) `HR_UNAVAILABLE` tidak pernah tampil sebagai aktif; (3) kartu non-internal tampil seperti sekarang | Lint; build atas instruksi; uji manual | Rendah. Pemilik: Patient Management | AC 1–3; validasi lulus ([laporan](../task/report/frontend/FE-FIN-059.md)) |
-| `FE-FIN-060` 🟡 | HRD melihat status kartu pasien di daftar dan detail enrollment, dan dapat menekan Sinkronkan ulang | `FR-FIN-266`; `FIN-DEC-246`, `255`; `SCR-BRS-02`, `SCR-BRS-03` | `FIN-API-1.12` V.1 (field dan `POST /{id}/patient-card-sync`) | List view, `enrollment-table-columns.jsx`, detail view | Chip dan saringan `patientCardSyncStatus`; panel sinkronisasi di detail; tombol Sinkronkan ulang menurut `availableActions`; tanpa data pasien | `BE-FIN-138` 🟡 [BE], `FE-FIN-057` 🟡 | (1) Chip hanya untuk `Active`; (2) panel menampilkan alasan dan waktu; (3) tombol tersembunyi tanpa izin; (4) 400 tampil sebagai pesan | Lint: PASS; unit: PASS (9/9 test); build atas instruksi; uji manual | Rendah. Pemilik: HR | AC 1–4; validasi lulus ([laporan](../task/report/frontend/FE-FIN-060.md)) |
-| `FE-FIN-061` 🟡 | Petugas Registrasi punya daftar kerja kasus kartu Benefit RS yang menunggu atau ditahan | `FR-FIN-267`; `FIN-DEC-255`; `SCR-BRS-06` | `FIN-API-1.12` V.3 | Pola layar daftar berpaging yang sudah ada | Halaman baru di route `/health-services/patient-management/employee-benefit-card-syncs`, saringan status dan pencarian, ringkasan; butir menu di grup "Manajemen Pasien" dengan `requiredPermission { resource: "EmployeeBenefitCardSync", action: "Read" }` | `BE-FIN-139` 🟡 [BE] | (1) Empat keadaan (memuat, kosong, gagal, berisi) sesuai skema; (2) tidak ada data pasien; (3) butir menu terdaftar dan tersembunyi tanpa izin | Lint: PASS; unit: PASS (7/7 test); build atas instruksi; uji manual | Rendah. Pemilik: Registrasi | AC 1–3; validasi lulus ([laporan](../task/report/frontend/FE-FIN-061.md)) |
+| `FE-FIN-059` 🟡 | Tab Penjamin Perusahaan menunjukkan apakah Benefit RS pasien benar-benar aktif menurut HR | `FR-FIN-270`; `FIN-DEC-242`; `SCR-BRS-05` | `FIN-API-1.12` V.2 field `employeeBenefitStatus` | `patients-detail-view.jsx`, `use-master-data-patient-detail.jsx` | Kolom status benefit (Aktif / Belum berlaku / Kedaluwarsa / Belum aktif / Tidak layak / Tidak dapat dibaca), masa berlaku, nomor referensi untuk kartu internal; kartu lain tidak berubah | `BE-FIN-132` ✅ [BE] | (1) Setiap `state` punya label; (2) `HR_UNAVAILABLE` tidak pernah tampil sebagai aktif; (3) kartu non-internal tampil seperti sekarang | Lint; build atas instruksi; uji manual | Rendah. Pemilik: Patient Management | AC 1–3; validasi lulus ([laporan](../task/report/frontend/FE-FIN-059.md)) |
+| `FE-FIN-060` 🟡 | HRD melihat status kartu pasien di daftar dan detail enrollment, dan dapat menekan Sinkronkan ulang | `FR-FIN-266`; `FIN-DEC-246`, `255`; `SCR-BRS-02`, `SCR-BRS-03` | `FIN-API-1.12` V.1 (field dan `POST /{id}/patient-card-sync`) | List view, `enrollment-table-columns.jsx`, detail view | Chip dan saringan `patientCardSyncStatus`; panel sinkronisasi di detail; tombol Sinkronkan ulang menurut `availableActions`; tanpa data pasien | `BE-FIN-138` ✅ [BE], `FE-FIN-057` 🟡 | (1) Chip hanya untuk `Active`; (2) panel menampilkan alasan dan waktu; (3) tombol tersembunyi tanpa izin; (4) 400 tampil sebagai pesan | Lint: PASS; unit: PASS (9/9 test); build atas instruksi; uji manual | Rendah. Pemilik: HR | AC 1–4; validasi lulus ([laporan](../task/report/frontend/FE-FIN-060.md)) |
+| `FE-FIN-061` 🟡 | Petugas Registrasi punya daftar kerja kasus kartu Benefit RS yang menunggu atau ditahan | `FR-FIN-267`; `FIN-DEC-255`; `SCR-BRS-06` | `FIN-API-1.12` V.3 | Pola layar daftar berpaging yang sudah ada | Halaman baru di route `/health-services/patient-management/employee-benefit-card-syncs`, saringan status dan pencarian, ringkasan; butir menu di grup "Manajemen Pasien" dengan `requiredPermission { resource: "EmployeeBenefitCardSync", action: "Read" }` | `BE-FIN-139` ✅ [BE] | (1) Empat keadaan (memuat, kosong, gagal, berisi) sesuai skema; (2) tidak ada data pasien; (3) butir menu terdaftar dan tersembunyi tanpa izin | Lint: PASS; unit: PASS (7/7 test); build atas instruksi; uji manual | Rendah. Pemilik: Registrasi | AC 1–3; validasi lulus ([laporan](../task/report/frontend/FE-FIN-061.md)) |
 
 ## Traceability REV-23 Frontend
 
 | Requirement | Layar | Task frontend | Task backend | Bukti | Status |
 |---|---|---|---|---|---|
-| `FR-FIN-261` | `SCR-BRS-01` | `FE-FIN-056` 🟡 | `BE-FIN-129` 🟡 | Testing V.1.1, V.1.3 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-056.md)) |
-| `FR-FIN-262`, `263` | `SCR-BRS-03` | `FE-FIN-057` 🟡 | `BE-FIN-130` 🟡 | V.2.1–V.2.3, V.2.7 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-057.md)) |
-| `FR-FIN-269` | `SCR-BRS-04` | `FE-FIN-058` 🟡 | `BE-FIN-131` 🟡 (pesan; tidak menahan FE) | V.4.1–V.4.4 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-058.md)) |
-| `FR-FIN-270` | `SCR-BRS-05` | `FE-FIN-059` 🟡 | `BE-FIN-132` 🟡 | V.4.6 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-059.md)) |
-| `FR-FIN-266` | `SCR-BRS-02`, `03` | `FE-FIN-060` 🟡 | `BE-FIN-138` 🟡 | V.3.16 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-060.md)) |
-| `FR-FIN-267` | `SCR-BRS-06` | `FE-FIN-061` 🟡 | `BE-FIN-139` 🟡 | V.3.15 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-061.md)) |
+| `FR-FIN-261` | `SCR-BRS-01` | `FE-FIN-056` 🟡 | `BE-FIN-129` ✅ | Testing V.1.1, V.1.3 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-056.md)) |
+| `FR-FIN-262`, `263` | `SCR-BRS-03` | `FE-FIN-057` 🟡 | `BE-FIN-130` ✅ | V.2.1–V.2.3, V.2.7 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-057.md)) |
+| `FR-FIN-269` | `SCR-BRS-04` | `FE-FIN-058` 🟡 | `BE-FIN-131` ✅ (pesan; tidak menahan FE) | V.4.1–V.4.4 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-058.md)) |
+| `FR-FIN-270` | `SCR-BRS-05` | `FE-FIN-059` 🟡 | `BE-FIN-132` ✅ | V.4.6 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-059.md)) |
+| `FR-FIN-266` | `SCR-BRS-02`, `03` | `FE-FIN-060` 🟡 | `BE-FIN-138` ✅ | V.3.16 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-060.md)) |
+| `FR-FIN-267` | `SCR-BRS-06` | `FE-FIN-061` 🟡 | `BE-FIN-139` ✅ | V.3.15 | 🟡 Selesai source & unit test ([laporan](../task/report/frontend/FE-FIN-061.md)) |
 | `FR-FIN-264`, `265`, `268`, `271` | — | — (tanpa perubahan layar; pesan tampil lewat penanganan galat yang ada) | `BE-FIN-128`, `133..137`, `140`, `141` | Lihat roadmap backend | — |
 
 ## Yang Sengaja TIDAK Dibuat
@@ -1490,3 +1490,159 @@ Kedua task ikut paket rilis `MVP-19` bersama backend.
 | Layar Monitoring Sinkronisasi, pemetaan supplier, penyelesaian konflik | `POST-MVP`; menunggu `FIN-OQ-141`. `FIN-OQ-138` dan `FIN-OQ-144` sudah dijawab 10 November 2026 (`FIN-DEC-279`, `281`) |
 | Jest, `@testing-library`, atau config test baru | `rules/frontend/test-policy.md` |
 | Warna, ikon, dan susunan visual kolom | `DEV_DISCRETION` |
+
+---
+
+# AMENDMENT ROADMAP REV-25 — Frontend utang dan pembayaran jasa tenaga medis (Blueprint Revisi 24)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-25
+blueprint_revision: 24          # approved 2026-12-03
+contract_versions: [FIN-API-1.14]
+layar: 03-frontend-architecture.md bagian 28
+requirements: [FR-FIN-285..287, FR-FIN-289..291, FR-FIN-293, FR-FIN-294]
+release_wave: MVP-J3 (FE-FIN-108), MVP-J4 (FE-FIN-109..111)
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_frontend: FE-FIN-108..FE-FIN-111
+tanggal: 3 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat belum terpenuhi; tanpa
+tanda = belum disentuh. `[BE]` = task roadmap backend Finance (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+BE-FIN-150 [BE] ─> FE-FIN-108 🟡
+
+BE-FIN-153 [BE] ─> FE-FIN-109 🟡 ─┐
+                                  │
+BE-FIN-154 [BE] ──────────────────┴─> FE-FIN-110 🟡 ─┐
+                                                     │
+BE-FIN-155 [BE] ─────────────────────────────────────┴─> FE-FIN-111 🟡
+```
+
+
+**Pemeriksaan konsistensi.** **6** pasangan prasyarat→task: `150→108`, `153→109`, `109→110`, `154→110`, `110→111`,
+`155→111` — sama dengan kolom `Dependency`. Setiap task frontend muncul tepat satu kali. Bebas siklus.
+`FE-FIN-109` mendahului `FE-FIN-110` karena keduanya mengubah form pembayaran yang sama.
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| 1 | `BE-FIN-150` [BE] | `FE-FIN-108` 🟡 |
+| 1 | `BE-FIN-153` [BE] | `FE-FIN-109` 🟡 — paralel dengan `FE-FIN-108` 🟡 |
+| 2 | `FE-FIN-109`, `BE-FIN-154` [BE] | `FE-FIN-110` 🟡 |
+| 3 | `FE-FIN-110`, `BE-FIN-155` [BE] | `FE-FIN-111` 🟡 |
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif (dev server dengan
+API uji atau API tiruan), `npm run lint` pada berkas yang disentuh, `npm run test:unit` untuk suite yang ada, dan `npm run
+build` atas instruksi pemilik. Test unit disarankan hanya untuk util murni baru (pembaca DTO pajak, penghitung tampilan
+DPP × tarif untuk isian potongan). Rupa tetap `DEV_DISCRETION`. Layar tidak menghitung PPh 21; nilai resmi dari backend.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `FE-FIN-108` | Petugas AP melihat dan menerima utang jasa medis | `FR-FIN-285`..`287` | `FIN-API-1.14` Medical Service Payable; layar 28.2 Daftar dan Detail | `DataTable`, `Hero`, `AccessDeniedGate`, pola daftar utang supplier (`/finance/payable`) | Route `/finance/medical-service-payables` dan `[slug]`, view, hook, service, butir menu **Utang Jasa Medis** di Transaksi A/P **Baru**; `menu-items.jsx` **Diperbarui** | `BE-FIN-150` [BE] | (1) Butir menu dijaga `FinanceMedicalServicePayable : Read`. (2) Tombol Ambil Penyerahan menampilkan jumlah menunggu, dijaga `Intake`, tidak dapat ditekan dua kali, hasil diterima/gagal tampil. (3) Detail memuat item, buku mutasi, pembayaran. (4) Keadaan kosong dan gagal sesuai skema | Manual, lint | Kriteria terbukti |
+| 🟡 `FE-FIN-109` | Potongan pajak supplier diisi dengan DPP dan tarif, nilainya otomatis | `FR-FIN-293` | Layar 28.2 form potongan supplier | Form potongan di `/finance/payment-ap` | Form potongan, util tampilan DPP × tarif **Diperbarui/Baru** | `BE-FIN-153` [BE] | (1) Pilihan PPh 23 dan PPh 4(2). (2) Jenis pajak menampilkan isian DPP dan Tarif; nilai terisi otomatis dan tidak dapat diketik. (3) Pesan 400 backend tampil apa adanya | Manual, lint, test unit util bila ditulis | Kriteria terbukti |
+| 🟡 `FE-FIN-110` | Petugas membayar jasa tenaga medis dengan PPh 21 terhitung sistem | `FR-FIN-289`..`291` | `FIN-API-1.14` Payment + pratinjau; layar 28.2 form Jasa Tenaga Medis | Form pembayaran A/P | Form pembayaran (jenis, pilih penerima, pilih utang + nominal, baris PPh 21 baca-saja, rincian), service pratinjau **Diperbarui/Baru** | `FE-FIN-109`, `BE-FIN-154` [BE] | (1) Jenis Jasa Tenaga Medis. (2) Hanya utang milik penerima terpilih; nominal ≤ sisa. (3) Pratinjau dipanggil sesudah nominal berhenti berubah; nilai resmi dari respons simpan. (4) Baris PPh 21 tidak dapat diubah/dihapus. (5) 422 data NPWP → pesan dan Simpan nonaktif. (6) Contoh `JM-UAT-04` tampil benar | Manual dengan data uji, lint | `JM-UAT-04`..`06` lulus di layar |
+| 🟡 `FE-FIN-111` | Supervisor dapat mengoreksi potongan pajak setelah dibayar | `FR-FIN-294` | `FIN-API-1.14` `correction`; layar 28.2 modal koreksi | Detail pembayaran yang ada; modal dasar | Modal Koreksi Potongan Pajak, tampilan baris dikoreksi/pembalik/pengganti **Baru/Diperbarui** | `FE-FIN-110`, `BE-FIN-155` [BE] | (1) Tombol hanya pada pembayaran `PAID`, baris pajak, dijaga `FinancePayment : CorrectTax`. (2) Hitung Ulang untuk baris sistem; DPP dan tarif untuk baris ketik. (3) Alasan 10–500 karakter. (4) Selisih tampil sebagai kelebihan atau kekurangan potong dengan arahan koreksi utang. (5) 409 → pesan + muat ulang. (6) Baris lama tetap tampil bertanda dikoreksi | Manual, lint | `JM-UAT-09`, `10` lulus di layar |
+
+## Register Status REV-25
+
+| Task | Status |
+|---|---|
+| 🟡 `FE-FIN-108` | **Status 🟡 (4 Desember 2026):** source selesai di frontend `yasmina` (`2b5553df0` + working tree) — route `/finance/medical-service-payables` dan `[slug]`, view daftar/detail, dua hook, service, konstanta, utils, butir menu **Utang Jasa Medis** (grup Invoice & Pengakuan Utang, dijaga `FinanceMedicalServicePayable : Read`). Tombol Ambil Penyerahan: jumlah menunggu, dijaga `Intake`, penjaga klik ganda, hasil diterima/ditolak/dilewati/kendala. Detail: rincian jasa, buku mutasi, pembayaran. Nama tersamar kecuali `ReadPayeeIdentity`; filter dokter hanya bagi pemegang hak itu. Validasi: test unit baru 14/14 lulus; suite penuh 6.161 test (6.007 lulus, 154 gagal yang sudah ada — pembanding test menu HEAD vs task identik); ESLint 0 error, 3 warning `set-state-in-effect` (pola yang ada). **Perbaikan 7 Desember 2026:** tiga `StatusBadge variant=…` yang ditandai pemeriksa CSS diganti `status` (kunci sah `active`/`inactive`/`warning`/`info`/`danger`); `check-css-usage` 0 temuan, test Finance 217/217. **Belum terpenuhi:** uji manual di layar (butuh `BE-FIN-150` ter-build dan `BE-FIN-149` diterapkan), `npm run build` (dilarang otomatis). [laporan](../task/report/frontend/FE-FIN-108.md) |
+| 🟡 `FE-FIN-109` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree). **Delta:** premis "form potongan yang sudah ada" tidak benar — modal `/finance/payment-ap` tidak punya isian potongan (`deductions: null`) dan jalur pembayaran langsung tidak menerima potongan; keputusan pemilik 7 Desember 2026: bagian **Potongan Pajak** ditambahkan ke modal. Pilihan PPh 23 dan PPh 4(2); isian DPP dan Tarif; Nilai Potongan terisi otomatis (DPP × Tarif, perkiraan tampilan) dan tidak dapat diketik; baris dikirim dengan nilai 0 sehingga nilai resmi dari backend; ada baris pajak → draf kanonik (`POST /payments` atau `PUT` bila draf sudah ada) lalu `submit`, tanpa baris → jalur langsung seperti semula; dijaga `FinancePayment : Create` dan `Submit`; pesan 400 backend tampil apa adanya. 1 section, 1 hook, 1 util, 1 CSS Module, 1 test baru (11/11), 1 view dan 1 konstanta diperluas; `eslint` 0 errors (2 warning lama); 15 berkas test Finance 174/174; `check-css-usage` section baru 0 temuan. `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026). **Belum terpenuhi:** uji manual di layar (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-153` ter-build dan `BE-FIN-149` diterapkan). **Catatan untuk task berikutnya:** frontend belum punya layar detail, persetujuan, atau tandai dibayar pembayaran, padahal `FE-FIN-111` menyebut "detail pembayaran yang ada". [laporan](../task/report/frontend/FE-FIN-109.md) |
+| 🟡 `FE-FIN-110` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree `FE-FIN-109`). Tombol **Bayar Jasa Tenaga Medis** di Pembayaran Supplier (dijaga `FinancePayment : Create` dan `Submit`) membuka modal: penerima dipilih dari utang jasa medis yang masih terbuka (bukan master dokter, supaya nama tersamar tidak dapat ditebak dan perawat/tenaga lain ikut terwakili), hanya utang milik penerima terpilih dengan nominal ≤ sisa, Potongan Lain (Kasbon, Utang Pasien, Sitting Fee, KSO, Iuran, Lain-lain), pratinjau PPh 21 `POST /payments/medical-service-tax-preview` sesudah nominal berhenti berubah (600 ms), **Simpan Draf** (`POST` atau `PUT /payments`) lalu angka resmi dari `GET /payments/{id}` dengan baris PPh 21 sistem hanya baca (DPP, tarif, versi), lalu **Ajukan Pembayaran**; `422` data NPWP atau penahan mesin menonaktifkan Simpan; menutup modal membatalkan draf. PPh 21 tidak pernah diketik atau dikirim. 1 modal + 3 komponen, 1 hook, 1 service, 1 util, 1 CSS Module, 1 test baru (15/15), konstanta dan view diperluas; `eslint` 0 errors dan 0 warning pada berkas baru; 17 berkas test Finance dan ambang bayar langsung 206/206; `check-css-usage` berkas baru 0 temuan. **Belum terpenuhi:** uji manual di layar `JM-UAT-04`..`06` (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-154` ter-build dan `BE-FIN-149` diterapkan) dan `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026). Pembayaran yang diajukan belum punya layar setujui dan tandai dibayar di frontend. [laporan](../task/report/frontend/FE-FIN-110.md) |
+| 🟡 `FE-FIN-111` | **Status 🟡 (7 Desember 2026):** source selesai di frontend `yasmina` (`9c4e693df` + working tree `FE-FIN-109` dan `110`). **Delta:** premis "detail pembayaran yang sudah ada" tidak benar — frontend tidak punya halaman daftar atau detail pembayaran; keputusan pemilik 7 Desember 2026: tombol **Koreksi Pajak** ditempatkan di tabel Pembayaran pada Detail Utang Jasa Medis (`FE-FIN-108`), tanpa halaman atau menu baru. Tombol muncul pada pembayaran Lunas (`PAID`) yang bukan alokasi pembalik, dijaga `FinancePayment : Read` dan `CorrectTax`; modal memuat potongan pajak pembayaran itu (`GET /payments/{id}`) dengan status Berlaku/Dikoreksi/Pembalik/Pengganti; **Koreksi** hanya pada baris pajak yang belum dikoreksi: baris sistem → `RECALCULATE` (dihitung ulang backend), baris ketik → `MANUAL` (DPP dan Tarif, nilai otomatis); alasan 10–500 karakter; hasil menampilkan kelebihan atau kekurangan potong dari `differenceAmount` dengan arahan koreksi utang; `409` → pesan backend + muat ulang; baris asli tetap tampil bertanda dikoreksi. 1 modal, 1 kolom, 1 hook, 1 util baru; service, konstanta, tabel pembayaran, dan halaman detail diperluas; 1 test baru (10/10); `eslint` 0 errors dan 0 warning pada berkas baru; 18 berkas test Finance dan ambang bayar langsung 216/216; `check-css-usage` berkas baru 0 temuan. **Belum terpenuhi:** uji manual `JM-UAT-09` dan `10` di layar (`VISUAL CHECK: NOT FEASIBLE`; butuh `BE-FIN-155` ter-build dan `BE-FIN-149` diterapkan). `npm run build` dilaporkan lulus oleh pemilik (7 Desember 2026); backend ter-build dan migration `BE-FIN-149` sudah diterapkan. **Jalur MANUAL belum terjangkau:** baris ketik hanya ada pada pembayaran supplier, yang belum punya layar detail. [laporan](../task/report/frontend/FE-FIN-111.md) |
+
+---
+
+# AMENDMENT ROADMAP REV-26 — Frontend Setoran Pajak (Blueprint Revisi 25)
+
+```yaml
+blueprint_id: FIN-BP-001
+roadmap_revision: REV-26 (diperbarui 9 Desember 2026 setelah Revisi 25 approved)
+blueprint_revision: 25          # approved Yasmin 9 Desember 2026 (blueprint-manifest.md)
+contract_versions: ["FIN-API-1.15 (contracts/api-contract.md bagian Y)", "ACC-XMOD-0.8 (Lampiran A, accounting/contracts/cross-module-contract.md bagian 14)", "Surat Finance 26 dan 27"]
+layar: 03-frontend-architecture.md bagian 29 (29.1 peta menu, 29.2 skema layar dan modal, 29.3 perilaku)
+menu: Finance › Pajak (grup baru, kunci financeTax) › Setoran Pajak (kunci financeTaxDeposit), route /finance/tax-deposits
+hak_akses: FinanceTaxDeposit — Read, Create, Cancel
+design: [FIN-DES-153, FIN-DES-154, FIN-DES-156, FIN-DES-159]
+decisions: [FIN-DEC-295, FIN-DEC-306, FIN-DEC-309]
+acceptance: [AC-PJK-02, AC-PJK-14, SP-UAT-01..SP-UAT-07, SP-UAT-09, SP-UAT-10]
+requirements: [FR-FIN-295, FR-FIN-296, FR-FIN-297, FR-FIN-298, FR-FIN-299, FR-FIN-302]
+epic: EPIC FIN-28
+release_wave: MVP-20 (04-prd-to-mvp.md bagian 115); tanpa tanggal (FIN-DEC-309)
+source_sha_frontend: 0faba1dfa (branch yasmina)
+task_range_frontend: FE-FIN-112
+tanggal: 9 Desember 2026
+```
+
+**Legenda tanda status.** ✅ terbukti; 🟡 source ada, kriteria belum terbukti penuh; ⛔ prasyarat belum terpenuhi; tanpa
+tanda = belum disentuh. `[BE]` = task roadmap backend Finance (cermin baca-saja).
+
+**Perubahan 9 Desember 2026 (sesudah Revisi 25 disetujui).** Layar, route, letak menu, dan hak akses kini ditetapkan
+blueprint (`03-frontend-architecture.md` bagian 29, `FIN-DES-159`), dan endpoint-nya ditetapkan `FIN-API-1.15`. Kalimat
+"belum ditetapkan" dan "belum ada" dihapus dari kartu. Task ID, outcome, dan dependency **tidak** berubah.
+
+## Grafik Urutan Dependency
+
+```text
+BE-FIN-159 🟡 [BE] ─┐
+                    │
+BE-FIN-160 🟡 [BE] ─┴─> FE-FIN-112 🟡
+```
+
+**Pemeriksaan konsistensi.** **2** pasangan prasyarat→task: `BE-FIN-159→FE-FIN-112`, `BE-FIN-160→FE-FIN-112` — sama
+dengan kolom `Dependency`. Setiap task frontend muncul tepat satu kali. Bebas siklus. Kedua prasyarat adalah cermin
+baca-saja dari roadmap backend REV-26, tempat gerbang `{ACC-LAMPIRAN-A}` dan `{WEWENANG-MIGRATION}` digambar; gerbang itu
+tidak digambar ulang di sini. Gerbang `{KONTRAK-REGISTER}` sudah terbuka (9 Desember 2026).
+
+## Tabel Gelombang Eksekusi
+
+| Gelombang | Boleh mulai setelah | Task |
+|---:|---|---|
+| ⛔ | menunggu `BE-FIN-159` [BE] dan `BE-FIN-160` [BE] | `FE-FIN-112` 🟡 |
+
+Task ini tidak diberi nomor gelombang karena kedua prasyaratnya masih tertahan gerbang di roadmap backend
+(`BE-FIN-159` menunggu migration dan Lampiran A; `BE-FIN-160` menunggu `BE-FIN-156`). **Urutan sesudah gerbang terbuka:**
+tabel setoran, modal Catat, Detail, dan Batalkan dapat dikerjakan setelah `BE-FIN-159` selesai; kartu ringkasan masa,
+lencana status setor, kartu PPN, dan pembanding di modal Catat menunggu `BE-FIN-160`. Karena kontraknya sudah approved
+dan berversi (`FIN-API-1.15`), builder boleh menyiapkan service dan util di atas API tiruan lebih awal; task tetap
+belum selesai sebelum diuji terhadap backend nyata.
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif (dev server dengan
+API uji atau API tiruan) beserta screenshot, `npm run lint` pada berkas yang disentuh, pemeriksa `check-css-usage`,
+`npm run test:unit` untuk suite yang ada, dan `npm run build` atas instruksi pemilik. Test unit disarankan hanya untuk
+util murni baru (pembaca DTO ringkasan masa, format masa pajak, pengelompokan NTPN empat karakter). Rupa tetap
+`DEV_DISCRETION`. **Layar tidak menghitung total, status setor, maupun selisih PPN**; seluruh nilai datang dari backend.
+
+## Tabel Task
+
+| Task ID | Outcome | Requirement | Kontrak / layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `FE-FIN-112` | Petugas pajak mencatat, membatalkan, dan memantau setoran pajak per jenis dan masa, serta melihat ringkasan masa dan pembanding PPN | `FR-FIN-295`, `296`, `297`, `298`, `299`, `302`; `FIN-DES-153`, `154`, `156`, `159`; `FIN-DEC-295`, `306`; `AC-PJK-02`, `14` | `FIN-API-1.15` (`contracts/api-contract.md` bagian Y: `GET /tax-deposits`, `GET /{id}`, `POST /`, `POST /{id}/cancel`, `GET /period-summary`, `GET /source-bank-account-options`); layar `03-frontend-architecture.md` 29.1–29.3; pesan galat `FIN-VAL-331`..`345` | `DataTable` (hanya `column.render`), `Hero`, `AccessDeniedGate`, `ConfirmModal` (syarat simpan lewat `confirmProps.disabled`), `StatusBadge`, keluarga `BaseFormControl`, `ResourceFilterSelect` (rekening sumber), pola daftar dan modal Finance (`/finance/medical-service-payables`, modal `FE-FIN-110`/`111`) | Route `/finance/tax-deposits`, view, hook, service, modal Catat Setoran Pajak, modal Detail Setoran, modal Batalkan Setoran, kartu ringkasan per jenis, kartu PPN **Baru**; `menu-items.jsx` (grup **Pajak** kunci `financeTax`, butir **Setoran Pajak** kunci `financeTaxDeposit`) **Diperbarui**; registrasi resource `FinanceTaxDeposit` pada pemeriksa akses frontend mengikuti pola yang ada | `BE-FIN-159` [BE], `BE-FIN-160` [BE] | (1) Butir menu Finance › Pajak › Setoran Pajak tampil hanya dengan `FinanceTaxDeposit : Read`; grup Pajak tampil bila ada anak yang boleh dilihat; tombol Catat hanya dengan `Create`, aksi Batalkan hanya dengan `Cancel` (`SP-UAT-09`); tanpa nama peran di kode. (2) Pilih masa bawaan bulan lalu; ringkasan masa per jenis PPh 21, 23, 4(2), 26 menampilkan total, rincian per modul, jumlah disetor, lencana Disetor / Disetor sebagian / Belum disetor, tanggal dan NTPN setoran terakhir — dibaca dari `period-summary` (`SP-UAT-01`, `02`). (3) Status kosong beralasan **tidak** ditampilkan sebagai "Belum disetor": lencana kosong, `totalEmptyReason`/`depositStatusEmptyReason` dan modul yang tidak tersedia tampil (`SP-UAT-06`). (4) Baris PPh 25, PPh 29, Pajak Lainnya hanya jumlah disetor; kosong "Belum ada setoran". (5) Kartu PPN: Keluaran, Masukan, selisih (negatif = lebih bayar), disetor, **tanpa** lencana (`SP-UAT-07`, `AC-PJK-14` 40.000.000 − 25.000.000 = 15.000.000); sumber tak tersedia → "—" dan `emptyReason`. (6) Catatan jendela baca dari `readWindow`. (7) Tabel setoran masa terpilih memuat nomor, jenis, masa, tanggal setor, NTPN, nominal, rekening (nama bank + empat digit), status; saringan jenis, status, cari nomor/NTPN; setoran batal tetap tampil bertanda dan tidak dapat dibatalkan ulang (`SP-UAT-03`). (8) Modal Catat: delapan jenis berlabel, masa bawaan masa terpilih, tanggal setor, NTPN (tampil berkelompok empat, dikirim tanpa spasi), nominal, rekening sumber dari `source-bank-account-options` tanpa menampilkan ID, catatan; tanpa rekening aktif → pesan Y 29.2 dan Simpan nonaktif; pembanding masa jenis yang sama tampil dan tidak menahan simpan; 400 per field, 409/422 di atas form apa adanya (`SP-UAT-04`, `05`); Simpan tidak dapat ditekan dua kali. (9) Modal Batalkan: menampilkan nomor, jenis, masa, nominal, NTPN; alasan 10–500 wajib; mengirim `expectedRowVersion` dari detail; 409 → pesan backend lalu tabel dan ringkasan dimuat ulang (`SP-UAT-10`). (10) Sesudah catat atau batal, tabel dan ringkasan masa dimuat ulang. (11) Keadaan memuat, kosong, gagal, dan tanpa hak akses sesuai pola layar Finance | Manual dengan backend uji atau API tiruan + screenshot setiap layar dan modal; lint; `check-css-usage` 0 temuan; test unit util bila ditulis; build atas instruksi pemilik | `SP-UAT-01`..`07`, `09`, `10` terbukti di layar; laporan task dengan bagian 3.4 lengkap |
+
+## Register Status REV-26
+
+| Task | Status |
+|---|---|
+| 🟡 `FE-FIN-112` | **Status 🟡 (9 Desember 2026):** source selesai di frontend `yasmina` (`0faba1dfa` + working tree) — route `/finance/tax-deposits`, view, empat hook, service, konstanta, util, tiga modal (Catat, Detail, Batalkan), tabel ringkasan masa (dipotong/dipungut dan dibayar sendiri), kartu PPN, butir menu **Pajak › Setoran Pajak** (`FinanceTaxDeposit : Read`). **Validasi:** `eslint` 0 error (2 peringatan `set-state-in-effect`, pola dan jumlah sama dengan hook acuan); test baru **30/30** (`tests/unit/finance-tax-deposit.test.mjs`; alamat, hak akses, kode jenis, dan field request dicocokkan dengan sumber backend); `check-css-usage` 13 berkas **0 temuan**; `UI GATE: PASS — 14 elemen: REUSE 11, COMPOSE 3, EXTEND 0, WRAP 0, NEW 0`; 41 kegagalan test lama pada 66 berkas bermenu identik dengan dan tanpa entri menu baru. **Belum:** (a) `VISUAL CHECK: NOT FEASIBLE` dan `MANUAL TEST: NOT FEASIBLE` — `SP-UAT-01`..`07`, `09`, `10` belum terbukti di layar (panduan M1–M14 di laporan); (b) API register belum pernah dijalankan terhadap backend; (c) kriteria 2 dan 5 baru terbukti pada bentuk "kosong beralasan": total pajak, status setor, dan angka PPN bernilai `null` sampai `BE-FIN-156` dan Lampiran A ada; (d) `npm run build` `NOT RUN`. **Delta:** ringkasan per jenis berupa tabel (bukan kartu); rekening sumber memakai `BaseNativeSelectField`. ( [laporan](../task/report/frontend/FE-FIN-112.md)) |
+
+## Yang Sengaja TIDAK Dibuat
+
+| Hal | Alasan |
+|---|---|
+| Jest, `@testing-library`, atau config test baru | `rules/frontend/test-policy.md` |
+| Perhitungan total, status setor, atau selisih PPN di layar | Nilai resmi dari backend (`BE-FIN-160`; 03 bagian 29.3 butir 1) |
+| Ubah atau hapus setoran | `FIN-DES-153`: hanya catat dan batalkan |
+| Pilihan badan hukum di form | `FIN-DES-151`: diisi server |
+| Layar "Lengkapi Nomor Bukti Potong" | Belum masuk empat task (`FIN-DEC-298` butir 2); belum punya kartu |
+| Layar Accounting untuk laporan rekonsiliasi pajak | Milik modul Accounting |
+| Impor setoran dari Coretax atau bank | `POST-MVP` |
+| Warna, ikon, jarak, susunan kartu, modal atau drawer | `DEV_DISCRETION` |

@@ -205,6 +205,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             return MapToDto(session);
         }
 
+        // PLANNING_PENGEMBANGAN_KINERJA_SISA_GO_LIVE S7: urutan Draf → Pendaftaran Dibuka → Pendaftaran Ditutup → Selesai.
+        private static readonly Dictionary<string, string> SessionStatusLabels = new()
+        {
+            { "Draft", "Draf" },
+            { "RegistrationOpen", "Pendaftaran Dibuka" },
+            { "RegistrationClosed", "Pendaftaran Ditutup" },
+            { "InProgress", "Berjalan" },
+            { "Completed", "Selesai" },
+            { "Cancelled", "Dibatalkan" }
+        };
+
+        private static void EnsureSessionStatus(string current, string action, params string[] allowed)
+        {
+            if (allowed.Contains(current)) return;
+            var label = SessionStatusLabels.TryGetValue(current ?? string.Empty, out var name) ? name : current;
+            throw new InvalidOperationException($"Tidak dapat {action}: sesi berstatus {label}.");
+        }
+
         public async Task<TrainingSessionDto> OpenRegistrationAsync(Guid id, string updatedBy, CancellationToken cancellationToken = default)
         {
             var session = await _context.TrxTrainingSessions
@@ -217,6 +235,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new KeyNotFoundException($"Sesi pelatihan dengan ID {id} tidak ditemukan.");
             }
 
+            EnsureSessionStatus(session.SessionStatus, "membuka pendaftaran", "Draft");
             session.SessionStatus = "RegistrationOpen";
             session.RegistrationOpenAt = DateTime.UtcNow;
             session.UpdateDateTime = DateTime.UtcNow;
@@ -237,6 +256,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new KeyNotFoundException($"Sesi pelatihan dengan ID {id} tidak ditemukan.");
             }
 
+            EnsureSessionStatus(session.SessionStatus, "menutup pendaftaran", "RegistrationOpen");
             session.SessionStatus = "RegistrationClosed";
             session.RegistrationCloseAt = DateTime.UtcNow;
             session.UpdateDateTime = DateTime.UtcNow;
@@ -257,6 +277,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new KeyNotFoundException($"Sesi pelatihan dengan ID {id} tidak ditemukan.");
             }
 
+            EnsureSessionStatus(session.SessionStatus, "menyelesaikan sesi", "RegistrationClosed", "InProgress");
             session.SessionStatus = "Completed";
             session.UpdateDateTime = DateTime.UtcNow;
 

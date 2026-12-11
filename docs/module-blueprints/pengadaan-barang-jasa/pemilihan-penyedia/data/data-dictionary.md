@@ -5,11 +5,14 @@
 | Sub-modul | `pemilihan-penyedia` (`PBJ-PS`), status `approved` (`PBJ-DEC-095`, 2026-11-26) |
 | Masukan | `02-backend-architecture.md` (approved); `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009` |
 | Schema | `public`; nama tabel tunggal PascalCase sama dengan nama class |
+| Amandemen | 3 Desember 2026 — penyelarasan dengan skema as-built (laporan kesiapan `G-13`). Status `approved` (`PBJ-DEC-108`, Pengguna sesi, 2026-12-03). Tanpa tabel, kolom, migration, atau perilaku baru: yang berubah hanya dokumentasi agar sama dengan migration `20261126043027_AddProcurementSourcingMasterData`, `20261126080005_AddProcurementPurchaseRequestLinePackage`, `20261126091428_AddProcurementSourcing` (backend `b6e8a7af`). Ringkasan selisih di bagian 9.4 |
 
 Seluruh tabel mewarisi `IdentityModel` (`CreateDateTime`, `CreateBy`, `UpdateDateTime`, `UpdateBy`, `DeleteDateTime`,
 `DeleteBy`, `CancelDateTime`, `CancelBy`, `IsCancel`, `IsDelete`). Kolom itu tidak diulang di bawah. Hapus = penandaan
 `IsDelete`; index unik di bawah selalu berlaku untuk baris `IsDelete = false`. Semua relasi `DeleteBehavior.Restrict`
 kecuali ditulis lain. Semua angka uang `numeric(18,2)` **termasuk PPN** kecuali nama kolomnya `...BeforeTax` (`PBJ-DEC-084`).
+Kolom **Bawaan** adalah nilai yang diisi aplikasi (model atau service), **bukan** default basis data. Index unik, CHECK, dan
+kolom kunci tanpa FK fisik dirinci di bagian 9.
 
 Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, tidak masuk payload log); `—` = tidak sensitif.
 
@@ -34,16 +37,17 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | Kolom | Tipe | Wajib | Bawaan | Index/relasi | Validasi | Sensitif |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Id` | `uuid` | Ya | baru | PK | — | — |
-| `MethodCode` | `varchar(30)` | Ya | — | Unik | huruf besar, angka, `_` | — |
+| `MethodCode` | `varchar(30)` | Ya | — | Unik | huruf besar, angka, `_`; contoh seeder `PENUNJUKAN_LANGSUNG_CONTOH` | — |
 | `MethodName` | `varchar(150)` | Ya | — | — | — | — |
-| `MinHpsAmount` | `numeric(18,2)` | Tidak | — | — | ≥ 0; < `MaxHpsAmount` bila keduanya terisi | — |
-| `MaxHpsAmount` | `numeric(18,2)` | Tidak | — | — | > 0 | — |
+| `MinHpsAmount` | `numeric(18,2)` | Tidak | — | — | ≥ 0; < `MaxHpsAmount` bila keduanya terisi; batas **bawah eksklusif** (`Min < HPS`) | — |
+| `MaxHpsAmount` | `numeric(18,2)` | Tidak | — | — | > 0; batas **atas inklusif** (`HPS ≤ Max`); dibulatkan 2 desimal | — |
 | `MinimumQuotationCount` | `int` | Ya | `1` | — | 1–10 | — |
 | `RequiresTechnicalEvaluation` | `bool` | Ya | `false` | — | — | — |
 | `IsSample` | `bool` | Ya | `false` | — | `true` hanya dari seeder contoh (`PBJ-DEC-069`) | — |
 | `Description` | `varchar(500)` | Tidak | — | — | — | — |
-| `SortOrder` | `int` | Ya | `0` | — | — | — |
 | `IsActive` | `bool` | Ya | `true` | — | Rentang metode aktif tidak tumpang tindih (`PBJ-DEC-095`) | — |
+
+Tidak ada kolom `SortOrder`: urutan tampil = `MinHpsAmount`, lalu `MethodName` (bagian 9.4 no. 1). **Contoh:** "Penunjukan Langsung (contoh)" `Max` Rp 50.000.000 mencakup HPS tepat Rp 50.000.000; "Pembandingan Penawaran (contoh)" `Min` Rp 50.000.000 baru berlaku untuk HPS di atasnya, sehingga kedua rentang tidak tumpang tindih.
 
 ### `MstProcurementPackageDocumentType`
 
@@ -61,10 +65,10 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | Kolom | Tipe | Wajib | Bawaan | Index/relasi | Validasi | Sensitif |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Id` | `uuid` | Ya | baru | PK | — | — |
-| `DocumentTypeId` | `uuid` | Ya | — | FK `MstProcurementPackageDocumentType` | aktif | — |
-| `MethodId` | `uuid` | Tidak | — | FK `MstProcurementMethod` | tepat satu dari `MethodId`/`ProcurementTypeId` terisi | — |
+| `DocumentTypeId` | `uuid` | Ya | — | FK `MstProcurementPackageDocumentType`; unik bersama `MethodId` atau `ProcurementTypeId` (dua index parsial, bagian 9.1) | aktif | — |
+| `MethodId` | `uuid` | Tidak | — | FK `MstProcurementMethod` | tepat satu dari `MethodId`/`ProcurementTypeId` terisi (CHECK) | — |
 | `ProcurementTypeId` | `uuid` | Tidak | — | FK `MstProcurementType` | idem | — |
-| `IsActive` | `bool` | Ya | `true` | Unik (`DocumentTypeId`, `MethodId`, `ProcurementTypeId`) | — | — |
+| `IsActive` | `bool` | Ya | `true` | — | — | — |
 
 ## 3. Paket
 
@@ -110,7 +114,7 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | `ItemCategoryId` | `uuid` | Ya | — | index | salinan kategori barang saat dibuat | — |
 | `Specification` | `varchar(2000)` | Tidak | dari PR/katalog | — | — | — |
 | `Quantity` | `numeric(18,3)` | Ya | — | — | = Σ sumber aktif | — |
-| `HpsUnitPrice` | `numeric(18,2)` | Ya | harga perkiraan PR | — | > 0 saat diajukan | S |
+| `HpsUnitPrice` | `numeric(18,2)` | Ya | rata-rata tertimbang kuantitas harga perkiraan baris PR | — | ≥ 0 (CHECK); > 0 saat diajukan | S |
 | `HpsAmount` | `numeric(18,2)` | Ya | — | — | = round(`Quantity` × `HpsUnitPrice`, 2) | S |
 
 ### `PrcPackageItemSource`
@@ -154,7 +158,7 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | Kolom | Tipe | Wajib | Bawaan | Index/relasi | Validasi | Sensitif |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Id` | `uuid` | Ya | baru | PK | — | — |
-| `PackageId` | `uuid` | Ya | — | FK `PrcPackage`, index | satu RFQ `DRAFT`/`SENT` per paket | — |
+| `PackageId` | `uuid` | Ya | — | FK `PrcPackage`; **Unik bila `Status` `DRAFT`/`SENT`** | satu RFQ terbuka per paket | — |
 | `RfqNumber` | `varchar(20)` | Tidak | — | Unik bila terisi | saat dikirim | — |
 | `Status` | `varchar(20)` | Ya | `DRAFT` | index | — | — |
 | `SentAt` | `timestamptz` | Tidak | — | — | — | — |
@@ -182,12 +186,12 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | `Id` | `uuid` | Ya | baru | PK | — | — |
 | `RfqId` | `uuid` | Ya | — | FK `PrcRfq` | RFQ `SENT` atau `CLOSED` | — |
 | `PackageId` | `uuid` | Ya | — | FK `PrcPackage`, index | — | — |
-| `SupplierId` | `uuid` | Ya | — | Unik (`RfqId`, `SupplierId`) untuk `RECORDED` | vendor diundang | — |
-| `ReceivedAt` | `timestamptz` | Ya | — | — | ≤ sekarang | — |
+| `SupplierId` | `uuid` | Ya | — | FK `MstSupplier`; Unik (`RfqId`, `SupplierId`) untuk `RECORDED` | vendor diundang | — |
+| `ReceivedAt` | `timestamptz` | Ya | — | — | ≤ sekarang + toleransi 2 menit; tanpa zona = WIB | — |
 | `RecordedByUserId` | `uuid` | Ya | pencatat | index | `PBJ-DEC-074` | — |
 | `IsLate` | `bool` | Ya | — | — | `ReceivedAt > Deadline` saat dicatat | — |
 | `IsComplete` | `bool` | Ya | — | — | menawar semua item paket (`G-P02`, `PBJ-DEC-095`) | — |
-| `TaxPercent` | `numeric(5,2)` | Ya | dari `MstSupplier` bila kena pajak, selain itu `0` | — | 0–100 | — |
+| `TaxPercent` | `numeric(5,2)` | Ya | isian pencatat; kosong = dari `MstSupplier` bila kena pajak, selain itu `0` | — | 0–100 (CHECK) | — |
 | `TotalBeforeTax`, `TaxAmount`, `TotalAmount` | `numeric(18,2)` | Ya | — | — | dihitung server | S |
 | `Status` | `varchar(20)` | Ya | `RECORDED` | — | `RECORDED`/`VOID` | — |
 | `VoidReason` | `varchar(500)` | Tidak | — | — | wajib saat `VOID` | — |
@@ -213,7 +217,7 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | --- | --- | --- | --- | --- | --- | --- |
 | `Id` | `uuid` | Ya | baru | PK | — | — |
 | `PackageItemId` | `uuid` | Ya | — | FK `PrcPackageItem`, index | — | — |
-| `SortOrder` | `int` | Ya | `0` | — | — | — |
+| `CriterionNo` | `int` | Ya | nomor berikutnya | Unik (`PackageItemId`, `CriterionNo`) | ≥ 1 (CHECK); nomor butir 1, 2, 3, …; maksimal 50 per barang | — |
 | `CriterionText` | `varchar(500)` | Ya | — | — | — | — |
 
 ### `PrcTechnicalEvaluationResult`
@@ -227,7 +231,9 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | `Result` | `varchar(10)` | Ya | — | — | `PASS`/`FAIL` | — |
 | `Reason` | `varchar(500)` | Tidak | — | — | wajib bila `FAIL` | — |
 | `EvaluatedAt` | `timestamptz` | Ya | — | — | — | — |
-| `SourceResultId` | `uuid` | Tidak | — | FK | salinan pada paket hasil pecah | — |
+| `SourceResultId` | `uuid` | Tidak | — | FK `PrcTechnicalEvaluationResult` | salinan pada paket hasil pecah | — |
+
+Mengubah penilaian menyimpan baris baru dan menghapus lunak baris lama, sehingga siapa, kapan, dan alasannya tetap terbaca.
 
 ### `PrcNegotiation`
 
@@ -245,7 +251,7 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 | Kolom | Tipe | Wajib | Bawaan | Index/relasi | Validasi | Sensitif |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Id` | `uuid` | Ya | baru | PK | — | — |
-| `NegotiationId` | `uuid` | Ya | — | FK `PrcNegotiation` | — | — |
+| `NegotiationId` | `uuid` | Ya | — | FK `PrcNegotiation`; Unik (`NegotiationId`, `QuotationLineId`) | — | — |
 | `QuotationLineId` | `uuid` | Ya | — | FK `PrcQuotationLine` | — | — |
 | `PreviousUnitPriceBeforeTax`, `NewUnitPriceBeforeTax` | `numeric(18,2)` | Ya | — | — | baru ≤ sebelumnya, > 0 | S |
 
@@ -279,7 +285,7 @@ Penanda **Sensitif**: `S` = harga/HPS (tertutup bagi evaluator, `PBJ-DEC-079`, t
 
 | Tabel | Kolom kunci yang dipakai | Model |
 | --- | --- | --- |
-| `PrcPurchaseRequestLine` **(Diperbarui)** | `Id`, `PurchaseRequestId`, `ItemId`, `PurchaseQuantity`, `EstimatedUnitPrice` (dibaca sebagai termasuk PPN, `PBJ-DEC-084`), `NeedPlanLineKey`; **baru:** `PackageId` `uuid NULL` (index), `PackagedAt` `timestamptz NULL` | `Areas/Corporate/ProcurementManagement/Request/Models/PrcPurchaseRequestLine.cs` |
+| `PrcPurchaseRequestLine` **(Diperbarui)** | `Id`, `PurchaseRequestId`, `ItemId`, `PurchaseQuantity`, `EstimatedUnitPrice` (dibaca sebagai termasuk PPN, `PBJ-DEC-084`), `NeedPlanLineKey`; **baru:** `PackageId` `uuid NULL` (index, tanpa FK fisik), `PackagedAt` `timestamptz NULL` | `Areas/Corporate/ProcurementManagement/Request/Models/PrcPurchaseRequestLine.cs` |
 | `PrcPurchaseRequest` | `Id`, `RequestNumber`, `DepartmentId`, `FiscalYear`, `FundSourceId`, `Status` (`APPROVED` → `CONVERTED_TO_PACKAGE`) | `.../Request/Models/PrcPurchaseRequest.cs` |
 | `PrcPackagePlan`, `PrcPackagePlanLine` | `Id`, `NeedPlanLineKey`, `AllocatedQuantity` (rujukan "direncanakan vs dipaketkan") | `.../Planning/Models/` |
 | `PrcBudgetCommitment` | `BudgetLineageKey`, `SourceDocumentType` (`PBJ_PACKAGE_AWARD`), `SourceDocumentId`, `IsActive` | `.../Planning/Models/PrcBudgetCommitment.cs` |
@@ -323,10 +329,10 @@ CREATE TABLE public."PrcPackageItemSource" (
   "PurchaseRequestLineId" uuid NOT NULL REFERENCES public."PrcPurchaseRequestLine" ("Id"),
   "PurchaseRequestId" uuid NOT NULL, "DepartmentId" uuid NOT NULL, "FundSourceId" uuid NOT NULL,
   "Quantity" numeric(18,3) NOT NULL, "IsReleased" boolean NOT NULL, "ReleasedAt" timestamptz NULL);
-CREATE UNIQUE INDEX "IX_PrcPackageItemSource_PurchaseRequestLineId_Live" ON public."PrcPackageItemSource"
+CREATE UNIQUE INDEX "IX_PrcPackageItemSource_LiveRequestLine" ON public."PrcPackageItemSource"
   ("PurchaseRequestLineId") WHERE "IsReleased" = false AND "IsDelete" = false;
 
-CREATE UNIQUE INDEX "IX_PrcPackageAward_PackageId_Live" ON public."PrcPackageAward" ("PackageId")
+CREATE UNIQUE INDEX "IX_PrcPackageAward_LivePerPackage" ON public."PrcPackageAward" ("PackageId")
   WHERE "Status" IN ('PENDING_APPROVAL','RETURNED','APPROVED') AND "IsDelete" = false;
 
 ALTER TABLE public."PrcPurchaseRequestLine" ADD COLUMN "PackageId" uuid NULL, ADD COLUMN "PackagedAt" timestamptz NULL;
@@ -334,4 +340,106 @@ CREATE INDEX "IX_PrcPurchaseRequestLine_PackageId" ON public."PrcPurchaseRequest
 ```
 
 Tabel lain mengikuti kolom pada bagian 2–5 dengan pola yang sama: PK `uuid`, FK `Restrict`, index unik terfilter
-`"IsDelete" = false`.
+`"IsDelete" = false`. Nama index dan CHECK yang sebenarnya ada di bagian 9.
+
+## 9. Batasan basis data as-built (amandemen 3 Desember 2026)
+
+Sumber: migration `20261126043027_AddProcurementSourcingMasterData`, `20261126080005_AddProcurementPurchaseRequestLinePackage`, `20261126091428_AddProcurementSourcing` di backend `b6e8a7af`; tidak ada migration
+sesudahnya yang menyentuh tabel ini. Semua index unik di bawah juga terfilter `"IsDelete" = false`. Nama index dibuat eksplisit
+dan ≤ 63 karakter, karena PostgreSQL memotong nama yang lebih panjang tanpa peringatan (`BE-PBJ-PS-001` D-10, `BE-PBJ-PS-004` D-7).
+
+### 9.1 Index unik
+
+| Tabel | Nama index | Kolom | Syarat tambahan |
+| --- | --- | --- | --- |
+| `MstProcurementMethod` | `IX_MstProcurementMethod_MethodCode` | `MethodCode` | — |
+| `MstProcurementPackageDocumentType` | `IX_MstProcurementPackageDocumentType_DocumentTypeCode` | `DocumentTypeCode` | — |
+| `MstProcurementPackageDocumentRequirement` | `IX_MstProcurementPackageDocumentRequirement_DocumentTypeId_Meth` | `DocumentTypeId`, `MethodId` | `MethodId IS NOT NULL` |
+| `MstProcurementPackageDocumentRequirement` | `IX_MstProcurementPackageDocumentRequirement_DocumentTypeId_Proc` | `DocumentTypeId`, `ProcurementTypeId` | `ProcurementTypeId IS NOT NULL` |
+| `PrcPackage` | `IX_PrcPackage_PackageNumber` | `PackageNumber` | `PackageNumber IS NOT NULL` |
+| `PrcPackage` | `IX_PrcPackage_PurchaseOrderNumber` | `PurchaseOrderNumber` | `PurchaseOrderNumber IS NOT NULL` |
+| `PrcPackageItem` | `IX_PrcPackageItem_PackageId_ItemId` | `PackageId`, `ItemId` | — |
+| `PrcPackageItemSource` | `IX_PrcPackageItemSource_LiveRequestLine` | `PurchaseRequestLineId` | `IsReleased = false` |
+| `PrcPackageChecklistItem` | `IX_PrcPackageChecklistItem_PackageId_DocumentTypeId` | `PackageId`, `DocumentTypeId` | — |
+| `PrcPackageEvaluator` | `IX_PrcPackageEvaluator_ActivePackageEvaluator` | `PackageId`, `EvaluatorUserId` | `IsActive = true` |
+| `PrcRfq` | `IX_PrcRfq_RfqNumber` | `RfqNumber` | `RfqNumber IS NOT NULL` |
+| `PrcRfq` | `IX_PrcRfq_OpenPerPackage` | `PackageId` | `Status IN ('DRAFT','SENT')` |
+| `PrcRfqInvitation` | `IX_PrcRfqInvitation_RfqId_SupplierId` | `RfqId`, `SupplierId` | — |
+| `PrcQuotation` | `IX_PrcQuotation_RecordedPerRfqSupplier` | `RfqId`, `SupplierId` | `Status = 'RECORDED'` |
+| `PrcQuotationLine` | `IX_PrcQuotationLine_QuotationId_PackageItemId` | `QuotationId`, `PackageItemId` | — |
+| `PrcTechnicalCriterion` | `IX_PrcTechnicalCriterion_PackageItemId_CriterionNo` | `PackageItemId`, `CriterionNo` | — |
+| `PrcTechnicalEvaluationResult` | `IX_PrcTechnicalEvaluationResult_LineCriterionEvaluator` | `QuotationLineId`, `CriterionId`, `EvaluatorUserId` | — |
+| `PrcNegotiation` | `IX_PrcNegotiation_QuotationId_RoundNo` | `QuotationId`, `RoundNo` | — |
+| `PrcNegotiationLine` | `IX_PrcNegotiationLine_NegotiationId_QuotationLineId` | `NegotiationId`, `QuotationLineId` | — |
+| `PrcPackageAward` | `IX_PrcPackageAward_LivePerPackage` | `PackageId` | `Status IN ('PENDING_APPROVAL','RETURNED','APPROVED')` |
+
+### 9.2 CHECK constraint (34: 6 master, 28 Sourcing)
+
+Aturan "wajib bila …" dan rentang nilai di bagian 2–5 juga dijaga basis data, sehingga data salah tidak tersimpan walau
+lolos dari service. "Teks terisi" berarti `length(btrim(coalesce(kolom, ''))) > 0`.
+
+| Tabel | CHECK | Aturan |
+| --- | --- | --- |
+| `MstProcurementMethod` | `CK_MstProcurementMethod_HpsRange` | `MinHpsAmount` kosong, `MaxHpsAmount` kosong, atau `MinHpsAmount < MaxHpsAmount` |
+| `MstProcurementMethod` | `CK_MstProcurementMethod_MinHpsAmount` | kosong atau ≥ 0 |
+| `MstProcurementMethod` | `CK_MstProcurementMethod_MaxHpsAmount` | kosong atau > 0 |
+| `MstProcurementMethod` | `CK_MstProcurementMethod_MinimumQuotationCount` | 1–10 |
+| `MstProcurementPackageDocumentType` | `CK_MstProcurementPackageDocumentType_Stage` | `PREPARATION`/`QUOTATION`/`NEGOTIATION` |
+| `MstProcurementPackageDocumentRequirement` | `CK_MstProcurementPackageDocumentRequirement_ExactlyOneScope` | tepat satu dari `MethodId`/`ProcurementTypeId` terisi |
+| `PrcPackage` | `CK_PrcPackage_Status` | 11 status `state-transition-matrix.md` bagian 1 |
+| `PrcPackage` | `CK_PrcPackage_HpsTotal` | ≥ 0 |
+| `PrcPackage` | `CK_PrcPackage_PreparationSubmissionCount` | ≥ 0 |
+| `PrcPackage` | `CK_PrcPackage_MethodDeviationReason` | teks terisi bila `IsMethodOutOfRange` |
+| `PrcPackageItem` | `CK_PrcPackageItem_Quantity` | > 0 |
+| `PrcPackageItem` | `CK_PrcPackageItem_HpsUnitPrice` | ≥ 0 (nilai > 0 ditegakkan service saat persiapan diajukan) |
+| `PrcPackageItemSource` | `CK_PrcPackageItemSource_Quantity` | > 0 |
+| `PrcRfq` | `CK_PrcRfq_Status` | `DRAFT`/`SENT`/`CLOSED`/`FAILED`/`CANCELLED` |
+| `PrcRfq` | `CK_PrcRfq_ExtensionCount` | ≥ 0 |
+| `PrcRfq` | `CK_PrcRfq_FailureReason` | teks terisi bila `FAILED` |
+| `PrcRfqInvitation` | `CK_PrcRfqInvitation_RestrictedReason` | teks terisi bila `WasRestricted` |
+| `PrcQuotation` | `CK_PrcQuotation_Status` | `RECORDED`/`VOID` |
+| `PrcQuotation` | `CK_PrcQuotation_TaxPercent` | 0–100 |
+| `PrcQuotation` | `CK_PrcQuotation_VoidReason` | teks terisi bila `VOID` |
+| `PrcQuotationLine` | `CK_PrcQuotationLine_OfferedPrice` | > 0 |
+| `PrcQuotationLine` | `CK_PrcQuotationLine_CurrentPrice` | > 0 dan ≤ `OfferedUnitPriceBeforeTax` |
+| `PrcTechnicalCriterion` | `CK_PrcTechnicalCriterion_CriterionNo` | ≥ 1 |
+| `PrcTechnicalEvaluationResult` | `CK_PrcTechnicalEvaluationResult_Result` | `PASS`/`FAIL` |
+| `PrcTechnicalEvaluationResult` | `CK_PrcTechnicalEvaluationResult_FailReason` | teks terisi bila `FAIL` |
+| `PrcNegotiation` | `CK_PrcNegotiation_RoundNo` | ≥ 1 |
+| `PrcNegotiationLine` | `CK_PrcNegotiationLine_NewPrice` | > 0 dan ≤ `PreviousUnitPriceBeforeTax` |
+| `PrcPackageAward` | `CK_PrcPackageAward_Status` | 7 status `state-transition-matrix.md` bagian 4 |
+| `PrcPackageAward` | `CK_PrcPackageAward_SubmissionCount` | ≥ 1 |
+| `PrcPackageAward` | `CK_PrcPackageAward_OverHpsReason` | teks terisi bila `IsOverHps` |
+| `PrcPackageAward` | `CK_PrcPackageAward_NonLowestReason` | teks terisi bila tidak `IsLowest` |
+| `PrcPackageAward` | `CK_PrcPackageAward_RestrictedReason` | teks terisi bila `IsRestrictedVendor` |
+| `PrcPackageAward` | `CK_PrcPackageAward_RevokeReason` | teks terisi bila `REVOKED` |
+| `PrcPackageAward` | `CK_PrcPackageAward_NotAppliedReason` | teks terisi bila `NOT_APPLIED` |
+
+**Contoh:** penawaran dibatalkan lewat SQL tanpa alasan (`Status = 'VOID'`, `VoidReason` kosong) ditolak basis data oleh
+`CK_PrcQuotation_VoidReason`, walaupun service tidak dilewati.
+
+### 9.3 Kolom kunci tanpa FK fisik
+
+Kolom berikut menyimpan kunci atau salinan tanpa FK fisik; integritasnya dijaga service pemilik (`BE-PBJ-PS-004` D-9,
+`BE-PBJ-PS-003` D-1): `PrcPackage.PicUserId`, `PrcPackage.PreparationWorkflowInstanceId`,
+`PrcPackage.PurchaseOrderRecordedByUserId`, `PrcPackageItem.ItemCategoryId`, `PrcPackageItemSource.DepartmentId`,
+`PrcPackageItemSource.FundSourceId`, `PrcPackageEvaluator.EvaluatorUserId`, `PrcPackageEvaluator.AssignedByUserId`,
+`PrcQuotation.RecordedByUserId`, `PrcTechnicalEvaluationResult.EvaluatorUserId`, `PrcPackageAward.WorkflowInstanceId`, dan
+`PrcPurchaseRequestLine.PackageId` (milik `perencanaan-permintaan`, ditulis lewat `MarkLinesPackagedAsync`/`ReleaseLinesAsync`).
+Kolom lain yang bertulisan FK di bagian 2–5 memakai FK fisik `ON DELETE RESTRICT`.
+
+### 9.4 Selisih dari versi desain 26 November 2026
+
+| No | Versi desain | As-built | Sumber |
+| ---: | --- | --- | --- |
+| 1 | `MstProcurementMethod.SortOrder int` | Tidak dibuat; urutan tampil = `MinHpsAmount`, lalu `MethodName` | `BE-PBJ-PS-001` D-1 (QBE: tanpa `SortOrder` presentasi tersimpan) |
+| 2 | Rentang HPS tanpa sisi inklusif | `MinHpsAmount < HPS ≤ MaxHpsAmount`; batas kosong = tanpa batas | `BE-PBJ-PS-001` D-2 |
+| 3 | Unik (`DocumentTypeId`, `MethodId`, `ProcurementTypeId`) | Dua index unik parsial (bagian 9.1) | `BE-PBJ-PS-001` D-3: dua NULL tidak dianggap sama oleh PostgreSQL |
+| 4 | `PrcTechnicalCriterion.SortOrder int` | `CriterionNo int` ≥ 1, unik per barang paket | `BE-PBJ-PS-004` D-1 |
+| 5 | `PrcQuotation.SupplierId` hanya di index unik | Ditambah FK `MstSupplier` (`RESTRICT`) | `BE-PBJ-PS-004` D-5 |
+| 6 | — | Index unik `PrcNegotiationLine` (`NegotiationId`, `QuotationLineId`) dan `PrcRfq` satu RFQ `DRAFT`/`SENT` per paket | `BE-PBJ-PS-004` D-6; `BE-PBJ-PS-009` D-12 |
+| 7 | Nilai bawaan tidak dirinci asalnya | Kolom **Bawaan** diisi aplikasi (model/service), bukan default basis data | `BE-PBJ-PS-001` D-7, `BE-PBJ-PS-004` D-8 |
+| 8 | `TaxPercent` = bawaan vendor | Isian pencatat bila diisi (0–100); kosong = bawaan vendor | `BE-PBJ-PS-010` D-2 |
+| 9 | `ReceivedAt` ≤ sekarang | ≤ sekarang + toleransi 2 menit; tanpa zona waktu = WIB | `BE-PBJ-PS-010` D-6 |
+| 10 | Hasil evaluasi tersimpan permanen | Mengubah penilaian menyimpan baris baru dan menghapus lunak baris lama | `BE-PBJ-PS-011` D-2 |
+| 11 | Nama index di DDL contoh | Nama as-built di bagian 9.1 | `BE-PBJ-PS-001` D-10, `BE-PBJ-PS-004` D-7 |

@@ -19,6 +19,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         Description = "Kategori layanan, tipe layanan dan SLA, serta master jenis dokumen",
         SortOrder = 11)]
     [Tags("HR Services - Catalog & SLA")]
+    // PLAN-REPAIR-028 M4: [Authorize(Roles=...)] per aksi dihapus; Kelola katalog cukup AccessPermission HrServiceCatalog.
     [Authorize]
     public class HrServiceCatalogController : ControllerBase
     {
@@ -62,7 +63,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpPost("categories")]
         [AccessAction("Create", "Membuat Katalog Layanan SDM", AccessType = AccessTypes.Create, SortOrder = 2)]
         [AccessPermission("HrServiceCatalog", "Create")]
-        [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager")]
         public async Task<IActionResult> CreateCategory([FromBody] CreateHrServiceCategoryRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -85,7 +85,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpPut("categories/{id:guid}")]
         [AccessAction("Update", "Mengubah Katalog Layanan SDM", AccessType = AccessTypes.Update, SortOrder = 3)]
         [AccessPermission("HrServiceCatalog", "Update")]
-        [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager")]
         public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] UpdateHrServiceCategoryRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -108,7 +107,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpDelete("categories/{id:guid}")]
         [AccessAction("Delete", "Menghapus Katalog Layanan SDM", AccessType = AccessTypes.Delete, SortOrder = 4)]
         [AccessPermission("HrServiceCatalog", "Delete")]
-        [Authorize(Roles = "SuperAdmin,HRManager")]
         public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken cancellationToken = default)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "SYSTEM";
@@ -159,7 +157,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpPost("types")]
         [AccessAction("Create", "Membuat Katalog Layanan SDM", AccessType = AccessTypes.Create, SortOrder = 2)]
         [AccessPermission("HrServiceCatalog", "Create")]
-        [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager")]
         public async Task<IActionResult> CreateServiceType([FromBody] CreateHrServiceTypeRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -182,7 +179,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpPut("types/{id:guid}")]
         [AccessAction("Update", "Mengubah Katalog Layanan SDM", AccessType = AccessTypes.Update, SortOrder = 3)]
         [AccessPermission("HrServiceCatalog", "Update")]
-        [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager")]
         public async Task<IActionResult> UpdateServiceType(Guid id, [FromBody] UpdateHrServiceTypeRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -205,7 +201,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpDelete("types/{id:guid}")]
         [AccessAction("Delete", "Menghapus Katalog Layanan SDM", AccessType = AccessTypes.Delete, SortOrder = 4)]
         [AccessPermission("HrServiceCatalog", "Delete")]
-        [Authorize(Roles = "SuperAdmin,HRManager")]
         public async Task<IActionResult> DeleteServiceType(Guid id, CancellationToken cancellationToken = default)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "SYSTEM";
@@ -256,7 +251,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [HttpPost("document-types")]
         [AccessAction("Create", "Membuat Katalog Layanan SDM", AccessType = AccessTypes.Create, SortOrder = 2)]
         [AccessPermission("HrServiceCatalog", "Create")]
-        [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager")]
         public async Task<IActionResult> CreateDocumentType([FromBody] CreateEmployeeDocumentTypeRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);

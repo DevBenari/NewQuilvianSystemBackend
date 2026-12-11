@@ -1783,3 +1783,137 @@ bukan perubahan perilaku, sehingga versi `FIN-API-1.13` tidak dinaikkan.
 `receivedQuantity`, `remainingQuantity` lama tetap ada dan tetap terisi.
 
 Endpoint penerima kiriman BLM, endpoint pemetaan supplier, dan endpoint konflik dirancang di slice integrasi.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+`last_changed_in`: `FIN-API-1.14` · status `draft`.
+
+### Corporate / Finance Management / Medical Service Payable
+
+Base URL `/api/v1/corporate/finance-management/medical-service-payables` — **Rencana (belum tersedia)**.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | Daftar utang jasa medis | `[AccessPermission("FinanceMedicalServicePayable", "Read")]` | `periodCode`, `payeeReferenceId`, `status`, `search`, `pageNumber`, `pageSize` | `PagedResult<MedicalServicePayableListItem>`: nomor, periode, nama penerima tersamar sesuai hak, nilai, dibayar, sisa, status | 200, 403 |
+| `GET` | `/{id}` | Detail: item, mutasi, pembayaran | `FinanceMedicalServicePayable:Read` | — | `MedicalServicePayableDetail` | 200, 403, 404 |
+| `GET` | `/intake-status` | Jumlah penyerahan Medical Fee yang menunggu diterima | `FinanceMedicalServicePayable:Read` | — | `pendingCount`, `pendingAmount`, `workerEnabled`, `lastRunAt` | 200 |
+| `POST` | `/intake` | Ambil Penyerahan sekarang | `[AccessPermission("FinanceMedicalServicePayable", "Intake")]` | `maxCount` (1–500, bawaan 200) | `acceptedCount`, `failedCount`, `skippedCount`, `items[]` (nomor jasa, hasil, alasan) | 200, 403 |
+
+### Corporate / Finance Management / Payment
+
+| Method | Path | Perubahan | Hak akses | Keadaan |
+|---|---|---|---|---|
+| `POST` | `/api/v1/corporate/finance-management/payments` | `paymentType = MEDICAL_SERVICE` diterima; alokasi `payableType = MEDICAL_SERVICE`; baris potongan pajak sistem dibuat server; klien tidak boleh mengirim baris ber-`isSystemCalculated`; baris pajak ketik wajib `taxBaseAmount`, `taxRatePercent` | `FinancePayment:Create` | Diperbarui |
+| `PUT` | `/payments/{id}` | Sama; PPh 21 sistem dihitung ulang | `FinancePayment:Update` | Diperbarui |
+| `POST` | `/payments/{id}/submit`, `/approve` | Dihitung ulang saat diajukan; **dibekukan** saat disetujui | Tidak berubah | Diperbarui |
+| `POST` | `/payments/{id}/mark-paid` | Untuk `MEDICAL_SERVICE`: utang + mutasi + kejadian `PEMBAYARAN-HUTANG-DOKTER`; masa pajak diisi | `FinancePayment:MarkPaid` | Diperbarui |
+| `POST` | `/payments/medical-service-tax-preview` | Menghitung PPh 21 tanpa menyimpan, untuk layar | `[AccessPermission("FinancePayment", "Create")]` | **Rencana (belum tersedia)** |
+| `POST` | `/payments/{id}/tax-deductions/{deductionId}/correction` | Koreksi Potongan Pajak | `[AccessPermission("FinancePayment", "CorrectTax")]` | **Rencana (belum tersedia)** |
+
+**Request pratinjau:** `payeeType`, `payeeReferenceId`, `allocations[]` (`payableId`, `amount`), `calculationDate` (opsional).
+**Response:** `grossAmount`, `taxBaseAmount`, `taxAmount`, `effectiveRatePercent`, `policyVersion`, `method`, `issues[]`.
+Kode: 200; 422 bila data pajak penerima tidak ada (`FIN_PAYEE_TAX_PROFILE_MISSING`) atau kebijakan belum memuat formula bukan pegawai (`FIN_TAX_POLICY_INCOMPLETE`).
+
+**Request koreksi:** `mode` (`RECALCULATE` untuk baris sistem, `MANUAL` untuk baris ketik), `taxBaseAmount`, `taxRatePercent`, `amount` (hanya `MANUAL`), `reason` (10–500), `expectedRowVersion`.
+**Response:** detail pembayaran dengan baris asli (bertanda dikoreksi), pembalik, dan pengganti, ditambah `differenceAmount` (positif = kelebihan potong).
+Kode: 200; 400 isian tidak sah; 403; 404; 409 sudah dikoreksi atau data berubah; 422 pembayaran belum `PAID` atau baris bukan pajak.
+
+**Contoh koreksi:** baris PPh 21 sistem Rp 450.000 dihitung saat dr. Budi tercatat tanpa NPWP; HR memperbaiki status
+NPWP; petugas mengoreksi dengan `RECALCULATE` → pembalik Rp 450.000, pengganti Rp 375.000, `differenceAmount` Rp 75.000.
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+`last_changed_in`: `FIN-API-1.15` · status `approved` (Yasmin, 9 Desember 2026). Dampak kompatibilitas: **nol** — seluruhnya endpoint baru.
+
+### Corporate / Finance Management / Tax Deposit
+
+`[Tags("Corporate / Finance Management / Tax Deposit")]` · Base URL `/api/v1/corporate/finance-management/tax-deposits` —
+**Rencana (belum tersedia)**. Arketipe: transaksi ber-lifecycle (catat → batal); tanpa `PUT`, `PATCH /status`, `DELETE`,
+dan tanpa `GET /options` generik.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | Daftar setoran | `[AccessPermission("FinanceTaxDeposit", "Read")]` | Query: `periodCode` (`YYYY-MM`), `depositTaxType`, `status` (`ACTIVE`, `CANCELLED`, `ALL`; bawaan `ALL`), `search` (nomor setoran atau NTPN), `pageNumber`, `pageSize` | `PagedResult<TaxDepositListItem>` | 200, 400, 403 |
+| `GET` | `/{id}` | Detail setoran | `[AccessPermission("FinanceTaxDeposit", "Read")]` | — | `TaxDepositDetail` | 200, 403, 404 |
+| `POST` | `/` | Catat setoran | `[AccessPermission("FinanceTaxDeposit", "Create")]` | `CreateTaxDepositRequest` | `TaxDepositDetail` | 201, 400, 403, 409, 422 |
+| `POST` | `/{id}/cancel` | Batalkan setoran | `[AccessPermission("FinanceTaxDeposit", "Cancel")]` | `CancelTaxDepositRequest` | `TaxDepositDetail` | 200, 400, 403, 404, 409 |
+| `GET` | `/period-summary` | Ringkasan masa: total per jenis dari seluruh modul, status turunan, pembanding PPN | `[AccessPermission("FinanceTaxDeposit", "Read")]` | Query: `periodCode` (wajib) | `TaxPeriodSummaryResponse` | 200, 400, 403, 409 |
+| `GET` | `/source-bank-account-options` | Pilihan rekening bank sumber (aktif) untuk form catat | `[AccessPermission("FinanceTaxDeposit", "Create")]` | Query: `search` | `List<TaxSourceBankAccountOption>` | 200, 403 |
+
+**Atribut controller.** `[AccessController("CORPORATE_FINANCE_MANAGEMENT_TAX_DEPOSIT", "Corporate Finance Management Tax
+Deposit", "Tax Deposit", AreaName = "Corporate", ControllerName = "FinanceTaxDeposit", Description = "Register setoran pajak
+— catat, batalkan, ringkasan masa", SortOrder = <nomor bebas berikutnya, ditetapkan builder>)]`. Action:
+`[AccessAction("Read", "Read Tax Deposit", AccessType = AccessTypes.Read)]`, `[AccessAction("Create", "Create Tax
+Deposit", AccessType = AccessTypes.Create)]`, `[AccessAction("Cancel", "Cancel Tax Deposit", AccessType =
+AccessTypes.Update)]` — argumen pertama `[AccessPermission]` selalu `FinanceTaxDeposit`.
+
+**`CreateTaxDepositRequest`**
+
+| Field | Tipe | Wajib | Aturan |
+|---|---|:---:|---|
+| `depositTaxType` | `string` | Ya | Salah satu delapan kode (`FIN-VAL-331`) |
+| `periodCode` | `string` | Ya | `YYYY-MM` (`FIN-VAL-332`) |
+| `depositDate` | `string` (`YYYY-MM-DD`) | Ya | ≥ hari pertama masa, ≤ hari ini WIB (`FIN-VAL-333`, `334`) |
+| `ntpn` | `string` | Ya | 16 huruf/angka; spasi dibuang, huruf dibesarkan (`FIN-VAL-335`) |
+| `amount` | `number` | Ya | > 0, tanpa sen (`FIN-VAL-336`) |
+| `sourceBankAccountId` | `uuid` | Ya | Rekening aktif (`FIN-VAL-337`) |
+| `notes` | `string` | Tidak | ≤ 500 (`FIN-VAL-343`) |
+
+Badan hukum **tidak** dikirim klien; server mengisinya dari badan hukum utama.
+
+**`CancelTaxDepositRequest`:** `reason` (10–500, `FIN-VAL-340`), `expectedRowVersion` (`uuid`, `FIN-VAL-342`).
+
+**`TaxDepositListItem`:** `id`, `depositNumber`, `depositTaxType`, `depositTaxTypeLabel`, `periodCode`, `depositDate`,
+`ntpn`, `amount`, `sourceBankAccountLabel` (nama bank + empat digit terakhir rekening), `status` (`ACTIVE`/`CANCELLED`),
+`createdAt`, `createdByName`.
+
+**`TaxDepositDetail`:** semua field daftar + `legalEntityName`, `notes`, `cancelReason`, `cancelledAt`, `cancelledByName`,
+`rowVersion`.
+
+**`TaxPeriodSummaryResponse`**
+
+| Field | Isi |
+|---|---|
+| `periodCode`, `legalEntityName`, `generatedAt` | Kepala ringkasan |
+| `readWindow` | `fromPeriodCode`, `toPeriodCode` — bulan pembukuan yang dibaca (`FIN-DES-156` butir 3) |
+| `taxTypes[]` | Satu per jenis setoran selain PPN: `depositTaxType`, `label`, `interfaceTaxType`, `totalTaxAmount` (`null` bila tidak dapat dihitung), `totalEmptyReason`, `sources[]` (`sourceModule`, `sourceName`, `available`, `unavailableReason`, `taxAmount`), `activeDepositAmount`, `activeDepositCount`, `depositStatus` (`NOT_DEPOSITED`/`PARTIALLY_DEPOSITED`/`DEPOSITED`/`null`), `depositStatusEmptyReason`, `latestDepositDate`, `latestNtpn` |
+| `vat` | `outputVatAmount` (PPN Keluaran), `inputVatAmount` (PPN Masukan), `netVatAmount` (Keluaran − Masukan; negatif = lebih bayar), `activeDepositAmount`, `sources[]`, `emptyReason` bila salah satu sumber tidak tersedia. **Tanpa** status setor (`FIN-DEC-306`) |
+
+Pemetaan status ke Lampiran A: `NOT_DEPOSITED` = 1, `PARTIALLY_DEPOSITED` = 2, `DEPOSITED` = 3.
+
+**Contoh respons (dipotong).**
+
+```json
+{
+  "periodCode": "2027-08",
+  "readWindow": { "fromPeriodCode": "2027-08", "toPeriodCode": "2027-10" },
+  "taxTypes": [
+    { "depositTaxType": "PPH21", "label": "PPh 21", "interfaceTaxType": 1, "totalTaxAmount": 15000000,
+      "sources": [
+        { "sourceModule": "Payroll", "available": true, "taxAmount": 13000000 },
+        { "sourceModule": "Finance", "available": true, "taxAmount": 2000000 } ],
+      "activeDepositAmount": 15000000, "depositStatus": "DEPOSITED",
+      "latestDepositDate": "2027-09-10", "latestNtpn": "0A1B2C3D4E5F6G7H" }
+  ],
+  "vat": { "outputVatAmount": 40000000, "inputVatAmount": 25000000, "netVatAmount": 15000000,
+           "activeDepositAmount": 15000000 }
+}
+```
+
+**Kode galat.** 400 isian tidak sah (pesan per field dari `FIN-VAL-331`..`336`, `340`, `343`, `345`); 403 tanpa hak akses; 404
+setoran tidak ada; 409 badan hukum utama tidak tepat satu (`FIN-VAL-338`), NTPN ganda (`FIN-VAL-339`), sudah dibatalkan
+(`FIN-VAL-341`), data berubah (`FIN-VAL-342`); 422 rekening sumber tidak aktif (`FIN-VAL-337`).
+
+### Antarmuka dalam proses (bukan HTTP)
+
+| Interface | Implementasi | Kontrak |
+|---|---|---|
+| `IAccTaxDepositSource` | `FinanceTaxDepositSource` (**Baru**) | Lampiran A 14.4; `FIN-DES-157` |
+| `IAccTaxTransactionSource` | `FinanceTaxTransactionSource` (**Diperbarui**, lahir di `BE-FIN-156`) | Lampiran A 14.3, 14.7; `FIN-DES-158` |

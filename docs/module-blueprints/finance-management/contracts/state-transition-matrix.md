@@ -973,3 +973,34 @@ untuk PO berstatus `APPROVED`, `PARTIALLY_RECEIVED`, `FULLY_RECEIVED`.
 
 `FULLY_RECEIVED` dapat kembali menjadi `PARTIALLY_RECEIVED` atau `APPROVED` bila GR BLM dibatalkan atau dikoreksi turun.
 PO lama tetap memakai rumus lama (total dipesan vs total diterima). Contoh angka: `02-backend-architecture.md` W.1.
+
+
+---
+
+## X. Revisi 24 (3 Desember 2026) — Utang dan pembayaran jasa tenaga medis, potongan pajak ber-DPP
+
+Status `draft`. Desain: `02-backend-architecture.md` bagian X (`FIN-DES-143`..`150`).
+
+| Entitas | Dari | Ke | Pemicu | Syarat |
+|---|---|---|---|---|
+| `FinMedicalServicePayable` | (tidak ada) | `OUTSTANDING` | Intake penyerahan `Created` | Belum ada utang bersumber hasil jasa itu |
+| `FinMedicalServicePayable` | `OUTSTANDING`/`PARTIAL` | `PARTIAL` | Pembayaran `PAID` sebagian | Sisa > 0 |
+| `FinMedicalServicePayable` | `OUTSTANDING`/`PARTIAL` | `PAID` | Pembayaran `PAID` | Sisa = 0 |
+| `MdfFinanceHandoff` (milik Medical Fee) | `Created` | `Acknowledged` / `Failed` | Intake Finance lewat `AcknowledgeAsync` / `FailAsync` | `HandoffKey` cocok |
+| Baris PPh 21 sistem | Dihitung | Dibekukan | Pembayaran disetujui | — |
+| Baris potongan pajak | Aktif | Dikoreksi (turunan: ada pembalik yang menunjuknya) | Koreksi Potongan Pajak | Pembayaran `PAID`; belum pernah dikoreksi |
+
+Ilegal: utang `PAID` kembali `PARTIAL` lewat pembayaran; koreksi pada pembayaran `DRAFT`/`APPROVED`; koreksi kedua atas baris yang sama; intake penyerahan `Withdrawn`.
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Desain: `02-backend-architecture.md` bagian Y (`FIN-DES-151`..`159`).
+
+| Entitas | Dari | Ke | Pemicu | Syarat |
+|---|---|---|---|---|
+| `FinTaxDeposit` | (tidak ada) | Aktif | Catat Setoran | `FIN-VAL-331`..`339`, `343` |
+| `FinTaxDeposit` | Aktif | Dibatalkan (`IsCancel = true`) | Batalkan Setoran | Alasan sah, versi sama (`FIN-VAL-340`..`342`) |
+| Status setor jenis × masa (turunan, tidak disimpan) | — | Belum disetor / Disetor sebagian / Disetor / kosong beralasan | Setiap pembacaan | `FIN-DES-156`; PPN tidak pernah diberi status |
+
+Ilegal: Dibatalkan → Aktif; mengubah jenis, masa, tanggal, NTPN, nominal, atau rekening setoran yang sudah dicatat;
+menghapus setoran. Koreksi apa pun = batalkan lalu catat ulang.

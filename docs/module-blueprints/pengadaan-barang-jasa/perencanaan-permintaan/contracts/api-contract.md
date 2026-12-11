@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.4` (`PBJ-DEC-055`, 2026-11-17) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.6` (`PBJ-DEC-145`..`147`, 2026-12-07) · status: `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0 |
 | Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru) |
@@ -118,6 +118,126 @@ Base URL: `api/v1/corporate/procurement-management/need-plans`
 | `GET` | `/{id}/versions` | Daftar seluruh versi rencana unit-tahun yang sama | `ProcurementNeedPlan : Read` | — | `List<NeedPlanResponse>` |
 | `GET` | `/{id}/compare/{otherId}` | Perbandingan sebelum–sesudah per baris | `ProcurementNeedPlan : Read` | — | `NeedPlanVersionCompareResponse` |
 | `GET` | `/{id}/history` | Riwayat | `ProcurementNeedPlan : Read` | — | `List<DocumentHistoryResponse>` |
+
+#### Amendment 1.5 — alur tiga tahap, koreksi Keuangan, visibilitas bertahap (`PBJ-DEC-098`..`102`, 2026-11-30)
+
+Status: `Rencana (belum tersedia)` sampai `BE-PBJ-013`/`014` selesai. Kompatibilitas: field angka respons menjadi
+**nullable** (bernilai `null` bila tertutup bagi pembaca); field dan parameter baru bersifat tambahan; batal kini
+juga sah pada `RETURNED`.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/` | Tambahan parameter `view`: `submission` (unit penempatan sendiri; `DRAFT`, `RETURNED`, dan menunggu Kepala Departemen), `history` (unit penempatan sendiri, semua status dan versi), `plan` (halaman utama: sudah lewat Kepala Departemen, ditambah `DRAFT`/`RETURNED` bagi pemegang `Update` + `ReadAllUnits`). Kosong = semua yang terlihat. Urutan `estimatedTotal` diabaikan bagi pembaca lintas unit tanpa `ReadAmount` | `ProcurementNeedPlan : Read` | `NeedPlanQuery.View` | `PagedResult<NeedPlanResponse>` | 200, 422 (`view` tak dikenal → `PBJ-VAL-094`) |
+| `POST` | `/{id}/finance-corrections` | Koreksi Keuangan: ubah kuantitas dan/atau harga satuan per baris pada tahap Review Keuangan | `ProcurementNeedPlan : FinanceCorrect` | `NeedPlanFinanceCorrectionRequest` | `NeedPlanResponse` | 200, 403 (`PBJ-VAL-046` bukan penyetuju ditugaskan, `PBJ-VAL-049` pengusul sendiri), 404, 409 (`PBJ-VAL-046` bukan tahap Keuangan, `PBJ-VAL-090`), 422 (`PBJ-VAL-002`, `004`, `042`, `044`, `047`, `048`) |
+| `GET` | `/{id}/finance-corrections` | Riwayat koreksi Keuangan dengan nilai sebelum–sesudah per baris | `ProcurementNeedPlan : Read` | — | `List<NeedPlanFinanceCorrectionResponse>` | 200, 404 |
+| `POST` | `/{id}/submit` | Tambahan penolakan bila unit rencana ≠ unit HR utama pemohon | (tetap) | (tetap) | (tetap) | + 422 `PBJ-VAL-045` |
+| `POST` | `/{id}/cancel` | Batal kini sah pada `DRAFT` dan `RETURNED`; instance `Wfl` yang dikembalikan ditutup lebih dulu | (tetap `Update`) | (tetap) | (tetap) | (tetap) |
+| `GET` | `/summary` | Tambahan parameter `view` (nilai sama dengan daftar) agar ringkasan sesuai tab | `ProcurementNeedPlan : Read` | `view` | `NeedPlanSummaryResponse` | 200, 422 `PBJ-VAL-094` |
+| `GET` | `attachments?documentType=PBJ_NEED_PLAN&documentId=…` dan unduhannya | 1.5 (`PBJ-DEC-104`): daftar kosong dan unduhan 404 bagi pembaca yang angkanya tertutup | `ProcurementAttachment : Read` | — | `List<ProcurementAttachmentResponse>` | 200, 404 |
+| `GET` | `/{id}/compare/{otherId}` | `changeType` baru `HIDDEN` bila baris ada di kedua versi tetapi angka salah satu versi tertutup | `ProcurementNeedPlan : Read` | — | `NeedPlanVersionCompareResponse` | 200, 404, 422 |
+
+**`NeedPlanFinanceCorrectionRequest`:** `expectedRowVersion` (Guid, wajib), `lines` (wajib, minimal 1) berisi
+`lineKey` (Guid, wajib), `quantity` (> 0), `estimatedUnitPrice` (≥ 0), `reason` (wajib, maks. 1000).
+
+**Tambahan `NeedPlanResponse`:** `valuesVisible` (bool), `headApprovalStatus`, `financeReviewStatus`,
+`finalApprovalStatus` (`NOT_STARTED`, `IN_PROGRESS`, `APPROVED`, `RETURNED`, `REJECTED`, `CANCELLED`, `SKIPPED`),
+`currentStepCode` (`PBJ-RKB-01`/`02`/`03` atau null), `isHeadApproved` (bool), `canFinanceCorrect` (bool).
+`estimatedTotal` menjadi `decimal?`.
+
+**Tambahan `NeedPlanLineResponse`:** `quantity`, `estimatedUnitPrice`, `estimatedTotal`, `usedByPurchaseRequest`,
+`allocatedToPackage`, `remainingForPurchaseRequest` menjadi `decimal?`; baru `isFinanceCorrected` (bool),
+`originalQuantity`, `originalUnitPrice`, `originalTotal` (`decimal?`, nilai sebelum koreksi pertama).
+
+**`NeedPlanFinanceCorrectionResponse`:** `id`, `occurredAt`, `actorUserId`, `actorName`, `beforeTotal?`,
+`afterTotal?`, `lines[]` berisi `lineKey`, `itemCode`, `itemName`, `measurementName`, `beforeQuantity?`,
+`afterQuantity?`, `beforeUnitPrice?`, `afterUnitPrice?`, `beforeTotal?`, `afterTotal?`, `reason`.
+
+**Contoh:** `POST /need-plans/3f…/finance-corrections` dengan `{ "expectedRowVersion": "9a…", "lines": [{ "lineKey":
+"c1…", "quantity": 8, "estimatedUnitPrice": 2900000, "reason": "Harga kontrak 2026" }] }` oleh petugas Keuangan yang
+memegang tugas `PBJ-RKB-02` → 200, baris menjadi 8 × Rp 2.900.000 = Rp 23.200.000, `isFinanceCorrected = true`,
+`originalTotal = 30000000`.
+
+#### Amendment 1.6 — rincian per bagian dan per baris (`PBJ-DEC-145`..`147`, 2026-12-07) · `approved` (Pengguna sesi, 2026-12-07)
+
+Status: `Rencana (belum tersedia)` sampai task backend amandemen ini selesai. Kompatibilitas: tiga endpoint baca
+**baru**; endpoint dan DTO yang sudah ada tidak berubah. Ketiganya memakai cakupan yang sama dengan
+`GET /?view=plan`: rencana yang boleh dibaca (`PBJ-DEC-101`) dan sudah lewat Kepala Departemen, ditambah
+draf/dikembalikan bagi pemegang `Update` + `ReadAllUnits` (`PBJ-DEC-102`). Versi `CANCELLED` tidak dipakai.
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Kode status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/units` | Ringkasan per bagian × tahun anggaran (tab Ringkasan Per Bagian) | `ProcurementNeedPlan : Read` | `NeedPlanBreakdownQuery` | `PagedResult<NeedPlanUnitSummaryItem>` | 200, 400 (saringan tak dikenal) |
+| `GET` | `/lines` | Rincian per barang/jasa, satu baris per kunci baris lintas versi (tab Seluruh Rincian Kebutuhan dan halaman rincian bagian) | `ProcurementNeedPlan : Read` | `NeedPlanBreakdownQuery` | `PagedResult<NeedPlanBreakdownLineItem>` | 200, 400 |
+| `GET` | `/lines/summary` | Hitungan status dan total disetujui seluruh baris yang lolos saringan (keterangan "a disetujui · b menunggu · c histori" dan baris total) | `ProcurementNeedPlan : Read` | `NeedPlanBreakdownQuery` (tanpa halaman) | `NeedPlanBreakdownSummaryResponse` | 200, 400 |
+
+**Aturan status baris (`PBJ-DEC-146`).** Kelompok = bagian × tahun anggaran. Setiap `lineKey` yang pernah muncul di
+versi kelompok itu menjadi satu baris:
+
+| `lineStatus` | Label | `statusGroup` | Syarat | Qty/Total Disetujui |
+| --- | --- | --- | --- | --- |
+| `APPROVED_FULL` | Disetujui penuh | `APPROVED` | Ada di versi berlaku `APPROVED`, tidak dikoreksi Keuangan | Angka versi berlaku |
+| `APPROVED_ADJUSTED` | Disetujui dengan penyesuaian | `APPROVED` | Ada di versi berlaku `APPROVED`, dikoreksi Keuangan pada versi itu | Angka versi berlaku |
+| `PENDING` | Menunggu persetujuan | `PENDING` | Tidak ada di versi berlaku; ada di versi `PENDING_APPROVAL` yang sudah lewat Kepala Departemen | `null` |
+| `NOT_APPROVED` | Tidak disetujui | `HISTORY` | Selain di atas; versi terakhir yang memuatnya `REJECTED` | `null` |
+| `REMOVED_IN_REVISION` | Dihapus pada revisi | `HISTORY` | Selain di atas; versi terakhir yang memuatnya `SUPERSEDED` (revisi yang disetujui tidak lagi memuatnya) | `null` |
+
+Baris yang hanya ada di `DRAFT`, `RETURNED`, atau `PENDING_APPROVAL` yang belum lewat Kepala Departemen tidak
+dihitung. Kelompok yang hanya punya versi seperti itu tetap muncul di `/units` (bagi pemegang `Update` +
+`ReadAllUnits`) dengan hitungan 0 dan `latestStatus` dokumennya.
+
+**`NeedPlanBreakdownQuery`:** `fiscalYear` (int?, 2000–2100), `neededMonth` (int?, 1–12), `departmentId` (Guid?),
+`needType` (`GOODS`/`SERVICE`; kosong = semua; jenis dari `MstProcurementType.IsGoods`), `status` (`APPROVED`/`PENDING`/
+`HISTORY`; kosong = semua), `search` (maks. 100; `/lines` = nama atau kode barang, `/units` = nama bagian),
+`pageNumber` (≥ 1, bawaan 1), `pageSize` (1–100, bawaan 25). Nilai `needType` atau `status` lain → 400.
+Pada `/units`, `needType` diabaikan, `neededMonth` dan `search` menyaring baris yang dihitung, dan `status` memilih
+kelompok yang punya ≥ 1 baris berkelompok status itu. Urutan: `/units` tahun turun lalu nama bagian; `/lines` tahun
+turun, nama bagian, bulan kebutuhan, nomor urut baris.
+
+**`NeedPlanUnitSummaryItem`:** `departmentId`, `departmentName`, `fiscalYear`, `firstCreatedAt` (dibuat versi
+pertama), `goodsItemCount`, `serviceItemCount`, `totalItemCount`, `approvedCount`, `pendingCount`, `historyCount`,
+`approvedTotal` (`decimal?`, Σ total baris `APPROVED`; `null` bila angka tertutup), `latestPlanId`,
+`latestPlanNumber`, `latestVersionNo`, `latestStatus`, `latestStatusLabel` (versi terbaru yang boleh dibaca; tujuan
+tombol Buka Dokumen), `valuesVisible`.
+
+**`NeedPlanBreakdownLineItem`:** `lineKey`, `needPlanId` dan `planNumber` (versi sumber angka dan nama), `lineNo`
+(urutan baris di versi itu, urut kode barang, mulai 1), `departmentId`, `departmentName`, `fiscalYear`, `itemId`,
+`itemCode`, `itemName`, `needType` (`GOODS`/`SERVICE`), `needTypeLabel` (Barang/Jasa), `measurementName`,
+`approvedQuantity?`, `approvedTotal?`, `lineStatus`, `lineStatusLabel`, `statusGroup`, `progressStatus?`
+(`NOT_STARTED` "Belum diproses" = belum dipakai PR dan belum dialokasikan paket; `PARTIAL` "Sebagian diproses";
+`COMPLETED` "Seluruhnya diproses" = dipakai PR + dialokasikan paket ≥ kuantitas disetujui; `null` bila bukan
+`APPROVED`), `progressStatusLabel?`, `neededMonth?`, `fundSourceName?`, `discussionNote?` (alasan koreksi Keuangan
+terakhir untuk baris itu pada versi sumber), `firstCreatedAt` (dibuat versi pertama yang memuat baris itu),
+`valuesVisible`.
+
+**`NeedPlanBreakdownSummaryResponse`:** `totalCount`, `approvedCount`, `pendingCount`, `historyCount`,
+`approvedTotal?`, `valuesVisible` (`false` bila salah satu baris disetujui tertutup bagi pembaca; `approvedTotal`
+lalu `null`).
+
+Angka mengikuti `PBJ-DEC-101`: hanya baris `APPROVED` yang membawa angka, dan baris itu berasal dari versi final
+sehingga terbuka bagi semua pembaca rencana itu. Tidak ada angka versi yang belum final di ketiga respons.
+
+**Contoh:** `GET /need-plans/lines?fiscalYear=2027&departmentId=8f…&needType=SERVICE` →
+
+```json
+{
+  "items": [
+    { "itemName": "Pemeliharaan server", "planNumber": "RKT-2027-001", "lineNo": 4, "needTypeLabel": "Jasa",
+      "approvedQuantity": 1, "measurementName": "Paket", "approvedTotal": 12000000,
+      "lineStatus": "APPROVED_FULL", "lineStatusLabel": "Disetujui penuh", "statusGroup": "APPROVED",
+      "progressStatus": "NOT_STARTED", "progressStatusLabel": "Belum diproses",
+      "neededMonth": 7, "fundSourceName": "Operasional" },
+    { "itemName": "Audit keamanan eksternal", "planNumber": "RKT-2027-001", "lineNo": 6,
+      "approvedQuantity": null, "approvedTotal": null,
+      "lineStatus": "NOT_APPROVED", "lineStatusLabel": "Tidak disetujui", "statusGroup": "HISTORY",
+      "progressStatus": null, "neededMonth": 7, "fundSourceName": "Operasional" }
+  ],
+  "totalData": 2, "pageNumber": 1, "pageSize": 25, "totalPage": 1
+}
+```
+
+`GET /need-plans/units?fiscalYear=2027` → baris IGD: `goodsItemCount` 5, `serviceItemCount` 2, `approvedCount` 4,
+`pendingCount` 1, `historyCount` 2, `approvedTotal` 157000000 → layar menulis "4/7 disetujui · 1 menunggu
+persetujuan · 2 histori".
 
 ### Corporate / Procurement Management / Planning / Consolidation
 

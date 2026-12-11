@@ -89,6 +89,41 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             };
         }
 
+        /// <summary>PLANNING sisa S6: riwayat logbook mingguan, minggu terbaru di atas.</summary>
+        public async Task<List<PipWeeklyLogDto>> GetWeeklyLogsAsync(Guid pipId, CancellationToken cancellationToken = default)
+        {
+            var exists = await _uow.PerformanceImprovementPlans.AnyAsync(x => x.Id == pipId, cancellationToken);
+            if (!exists)
+                throw new KeyNotFoundException($"Kontrak pembinaan PIP ID {pipId} tidak ditemukan.");
+
+            var logs = await _uow.PerformancePipActionLogs
+                .Where(x => x.PipId == pipId)
+                .OrderByDescending(x => x.WeekNumber)
+                .ThenByDescending(x => x.LogDate)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.WeekNumber,
+                    x.LogDate,
+                    x.ProgressSummary,
+                    x.MentorFeedback,
+                    x.IsTargetOnTrack,
+                    RecordedByName = x.LoggedByProfile != null ? x.LoggedByProfile.DisplayName : null
+                })
+                .ToListAsync(cancellationToken);
+
+            return logs.Select(x => new PipWeeklyLogDto
+            {
+                Id = x.Id,
+                WeekNumber = x.WeekNumber,
+                LogDate = x.LogDate,
+                ActionItemCompleted = x.ProgressSummary,
+                MentorObservationNotes = x.MentorFeedback,
+                ProgressStatus = x.IsTargetOnTrack ? "ON_TRACK" : "NEEDS_ATTENTION",
+                RecordedByName = x.RecordedByName
+            }).ToList();
+        }
+
         public async Task<bool> RecordWeeklyLogAsync(Guid pipId, RecordPipWeeklyLogRequestDto dto, Guid mentorId, CancellationToken cancellationToken = default)
         {
             // VR-PRF-09, VR-PRF-15: Kepatuhan Logbook Mingguan (Minggu 1-8, catatan mentor minimal 20 karakter)

@@ -37,7 +37,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private static readonly string[] ServerDerivedFields =
         {
             "issuedAt", "effectiveAt", "finalizedAt", "finalizedByUserId",
-            "reopenCount", "isFinalized", "parameterName", "parameterNameSnapshot"
+            "reopenCount", "isFinalized", "parameterName", "parameterNameSnapshot",
+            // S4e — fakta pengesahan hanya lewat endpoint validate/release/return.
+            "resultStatus", "isValidated", "validatedAt", "validatedByUserId",
+            "isReleased", "releasedAt", "releasedByUserId"
         };
 
         private readonly ApplicationDbContext _dbContext;
@@ -97,6 +100,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 RejectServerDerivedFields(value.ExtraFields);
 
             var report = await FindReportAsync(labOrderId, tracked: true, cancellationToken);
+
+            // VAL-182 dan VAL-181 (S4e, BR-160 butir 5) — diperiksa SEBELUM VAL-96, sebab laporan
+            // yang sudah divalidasi atau dirilis juga Final, dan pesan VAL-96 ("buka kembali") akan
+            // menyesatkan: buka kembali justru ditolak pada keduanya.
+            EnsureNotSignedOff(report);
 
             // VAL-96. Laporan yang sudah difinalkan hanya dapat diubah sesudah dibuka kembali,
             // dan membukanya kembali menuntut alasan.
@@ -358,6 +366,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     "Laporan ini belum pernah diselesaikan.");
             }
 
+            // VAL-182 dan VAL-181 (S4e) — laporan tervalidasi kembali Draft hanya lewat Kembalikan.
+            EnsureNotSignedOff(report);
+
             // VAL-97.
             var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
 
@@ -617,10 +628,39 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 .Where(x => x.LabOrderId == order.Id && !x.IsDelete && x.CollectedAt != null)
                 .MinAsync(x => (DateTime?)x.CollectedAt, cancellationToken);
 
+            // S4e (r52 47.3) — nama pelaku pengesahan, satu kueri.
+            var pelakuIds = new[] { report?.FinalizedByUserId, report?.ValidatedByUserId, report?.ReleasedByUserId }
+                .Where(x => x.HasValue && x.Value != Guid.Empty)
+                .Select(x => x!.Value)
+                .Distinct()
+                .ToList();
+
+            var nama = pelakuIds.Count == 0
+                ? new Dictionary<Guid, string?>()
+                : await _dbContext.Users
+                    .AsNoTracking()
+                    .Where(u => pelakuIds.Contains(u.Id))
+                    .Select(u => new { u.Id, Name = u.DisplayName ?? u.UserName ?? u.Email ?? u.UserCode })
+                    .ToDictionaryAsync(x => x.Id, x => (string?)x.Name, cancellationToken);
+
+            string? NamaDari(Guid? id) => id is Guid g && nama.TryGetValue(g, out var n) ? n : null;
+
             return new LabPathologyReportResponse
             {
                 LabOrderId = order.Id,
                 Id = report?.Id,
+                ResultStatus = DeriveReportStatus(report).ToString(),
+                FinalizedByName = NamaDari(report?.FinalizedByUserId),
+                IsValidated = report?.ValidatedAt != null,
+                ValidatedAt = report?.ValidatedAt,
+                ValidatedByUserId = report?.ValidatedByUserId,
+                ValidatedByName = NamaDari(report?.ValidatedByUserId),
+                ValidatedByPositionName = report?.ValidatedByPositionNameSnapshot,
+                IsReleased = report?.ReleasedAt != null,
+                ReleasedAt = report?.ReleasedAt,
+                ReleasedByUserId = report?.ReleasedByUserId,
+                ReleasedByName = NamaDari(report?.ReleasedByUserId),
+                ReleasedByPositionName = report?.ReleasedByPositionNameSnapshot,
                 FindingStatus = report?.FindingStatus,
                 AnalystUserId = report?.AnalystUserId,
                 FinalizedAt = report?.FinalizedAt,
@@ -761,6 +801,60 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             await Task.CompletedTask;
         }
+
+        /// <summary>
+        /// <c>VAL-182</c> lalu <c>VAL-181</c> (<c>INV-85</c>, <c>INV-86</c>) — penjaga simpan dan buka
+        /// kembali sejak <c>S4e</c>.
+        /// </summary>
+        private static void EnsureNotSignedOff(LabPathologyReport? report)
+        {
+            if (report?.ReleasedAt != null)
+            {
+                throw new LabPathologyReportConflictException(
+                    "Laporan yang sudah dirilis hanya dapat diubah lewat koreksi.");
+            }
+
+            if (report?.ValidatedAt != null)
+            {
+                throw new LabPathologyReportConflictException(
+                    "Laporan ini sudah divalidasi. Minta pemvalidasi atau perilis mengembalikannya bila perlu diubah.");
+            }
+        }
+
+        /// <summary>
+        /// Keadaan laporan PA — turunan yang sama dengan hasil disiplin lain
+        /// (<see cref="LabExaminationService.DeriveResultStatus(DateTime?, DateTime?, DateTime?, DateTime?)"/>):
+        /// laporan ada = hasil sudah dimasukkan. <c>INV-36</c>: tidak dibaca dari kolom status.
+        /// </summary>
+        internal static LabResultStatus DeriveReportStatus(LabPathologyReport? report) =>
+            LabExaminationService.DeriveResultStatus(
+                report?.ReleasedAt,
+                report?.ValidatedAt,
+                report?.FinalizedAt,
+                report?.CreateDateTime);
+
+        /// <summary>Pesan <c>VAL-188</c>, dipakai bersama oleh setiap jalur yang menambah pemeriksaan.</summary>
+        internal const string ReleasedOrderClosedMessage =
+            "Laporan Patologi Anatomi pesanan ini sudah dirilis; pemeriksaan baru dipesan sebagai pesanan baru.";
+
+        /// <summary>
+        /// <c>VAL-188</c> / <c>INV-88</c> (<c>LAB-DEC-324</c>): pesanan PA yang laporannya sudah
+        /// dirilis tidak menerima pemeriksaan baru. Pemeriksaan tambahan akan lahir tanpa cap rilis
+        /// di bawah laporan yang sudah ditandatangani, dan rilis tidak pernah diulang.
+        /// </summary>
+        internal static Task<bool> IsReleasedPathologyOrderAsync(
+            ApplicationDbContext dbContext,
+            LabOrder order,
+            CancellationToken cancellationToken) =>
+            order.Discipline != LabDiscipline.AnatomicalPathology
+                ? Task.FromResult(false)
+                : dbContext.LabPathologyReports
+                    .AsNoTracking()
+                    .AnyAsync(x =>
+                        x.LabOrderId == order.Id &&
+                        !x.IsDelete &&
+                        x.ReleasedAt != null,
+                        cancellationToken);
 
         private static LabPathologyOrderContextResponse MapContext(
             Guid labOrderId,
