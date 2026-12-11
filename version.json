@@ -1,55 +1,19 @@
 {
-  "description": "Release 0.36.0 enhances Accounting Management, Billing Management, Clinical Management, Emergency Management, Finance Management, Human Resource Management, Inpatient Management, Laboratory Management, Medical Record Management, Patient Management, Pharmacy Management, Radiology Management, Self Service Management capabilities. Includes improvements across Microbiology Workflow, Specimen Management, Result Validation, Billing Workflow, Finance Workflow, Pharmacy Workflow, Radiology Workflow, Blood Bank Workflow. Includes 18 database migration update(s).",
-  "releaseName": "Quilvian 0.36.0 - Enterprise Platform Enhancement",
-  "backendVersion": "0.36.0",
+  "releaseName": "Quilvian 0.37.0 - Laboratory Management and Patient Management Enhancement",
+  "description": "Release 0.37.0 enhances Laboratory Management, Patient Management capabilities. Includes improvements across Microbiology Workflow, Result Validation.",
   "releaseMetadata": {
+    "generatedAt": "2026-12-11T09:39:43",
+    "modules": [
+      "Laboratory Management",
+      "Patient Management"
+    ],
+    "migrations": [],
+    "migrationCount": 0,
     "features": [
       "Microbiology Workflow",
-      "Specimen Management",
-      "Result Validation",
-      "Billing Workflow",
-      "Finance Workflow",
-      "Pharmacy Workflow",
-      "Radiology Workflow",
-      "Blood Bank Workflow"
-    ],
-    "generatedAt": "2026-12-11T09:13:33",
-    "modules": [
-      "Accounting Management",
-      "Billing Management",
-      "Clinical Management",
-      "Emergency Management",
-      "Finance Management",
-      "Human Resource Management",
-      "Inpatient Management",
-      "Laboratory Management",
-      "Medical Record Management",
-      "Patient Management",
-      "Pharmacy Management",
-      "Radiology Management",
-      "Self Service Management"
-    ],
-    "migrationCount": 18,
-    "migrations": [
-      "20261127073202_AddLabPatientResultDelivery.cs",
-      "20261202072107_AddChartOfAccountTaxType.cs",
-      "20261203022621_AddAccountGroupLock.cs",
-      "20261203075314_AddCostAllocation.cs",
-      "20261203090000_AddMdfServiceFeePaymentRoute.cs",
-      "20261204020000_AddProcurementContractMasterData.cs",
-      "20261204030000_AddProcurementContract.cs",
-      "20261204090000_AddFinMedicalServicePayableMovementAndTaxDeductionDetail.cs",
-      "20261204234216_AddMstUnitCostComponentAndPharmacyMasterData.cs",
-      "20261207042338_AddMstUnitCostTariffAndReshapeUnitCostComponent.cs",
-      "20261207080958_AddJournalApprovalLevels.cs",
-      "20261208063549_AddGeneralMedicalItemMastersAndUnitCostComponentCode.cs",
-      "20261208082920_AddProfitPercentageToMstTariff.cs",
-      "20261209024013_AddBudgetAndPeriodClosingApprovalLevels.cs",
-      "20261209090000_AddFinTaxDeposit.cs",
-      "20261210032951_AddLabPathologyReportSignOff.cs",
-      "20261210060000_RemoveMedicalEquipmentAndUsageTables.cs",
-      "20261210074632_AddLabCriticalEventReporting.cs"
+      "Result Validation"
     ],
     "generatedBy": "Quilvian Release Generator"
-  }
+  },
+  "backendVersion": "0.37.0"
 }
