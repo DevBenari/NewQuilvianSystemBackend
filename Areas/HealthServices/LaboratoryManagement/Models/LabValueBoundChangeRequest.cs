@@ -83,6 +83,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
         /// </summary>
         public int Version { get; set; }
 
+        /// <summary>
+        /// Waktu mulai berlaku yang diusulkan (<c>LAB-DEC-335</c>). Kosong = berlaku saat disetujui.
+        /// </summary>
+        public DateTime? EffectiveFrom { get; set; }
+
+        /// <summary>Saat nilai usulan benar-benar disalin ke kolom batas.</summary>
+        public DateTime? AppliedAt { get; set; }
+
         public LabValueBound? ValueBound { get; set; }
     }
 }

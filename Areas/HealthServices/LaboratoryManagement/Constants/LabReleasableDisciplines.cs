@@ -10,8 +10,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Consta
     ///
     /// <para>
     /// Isinya mengikuti jalur yang sudah dibangun: <b>Patologi Klinik</b> (<c>S4</c>,
-    /// <c>BE-LAB-73</c>) dan <b>Mikrobiologi</b> (<c>S4d-1</c>, <c>BE-LAB-78</c>). Patologi Anatomi
-    /// ditambahkan di sini bersama <c>S4e</c>.
+    /// <c>BE-LAB-73</c>), <b>Mikrobiologi</b> (<c>S4d-1</c>, <c>BE-LAB-78</c>), dan — sejak
+    /// <c>BE-LAB-108</c> — <b>Patologi Anatomi</b> (<c>S4e</c>, <c>LAB-DEC-322</c>). PA divalidasi dan dirilis
+    /// lewat <b>laporan per pesanan</b>; endpoint per pemeriksaan tetap menolaknya secara eksplisit
+    /// (<c>INV-82</c>), sebab keanggotaan di sini saja akan membukanya.
     /// </para>
     ///
     /// <para>
@@ -30,7 +32,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Consta
         private static readonly LabDiscipline[] Disciplines =
         {
             LabDiscipline.ClinicalPathology,
-            LabDiscipline.Microbiology
+            LabDiscipline.Microbiology,
+            LabDiscipline.AnatomicalPathology
         };
 
         /// <summary>Benar bila hasil disiplin ini dapat divalidasi dan dirilis.</summary>

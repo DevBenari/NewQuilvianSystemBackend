@@ -23,9 +23,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         public string EmployeeCode { get; set; } = string.Empty;
         public string PatientName { get; set; } = string.Empty;
         public string PatientType { get; set; } = "Employee"; // "Employee", "Spouse", "Child"
-        public string BenefitPlanName { get; set; } = string.Empty;
-        public string InpatientRoomClass { get; set; } = "Kelas 1"; // VVIP, VIP, Kelas 1, Kelas 2
-        public decimal HospitalDiscountPercentage { get; set; } = 30.00m; // 30% Jasa medis
+        // PLAN-REPAIR-016 M4: null bila pegawai belum punya paket / kelas tidak dapat ditentukan (dulu "Kelas 1" & 30% tetap).
+        public string? BenefitPlanName { get; set; }
+        public string? InpatientRoomClass { get; set; } // VVIP, VIP, Kelas 1, Kelas 2
+        public decimal HospitalDiscountPercentage { get; set; }
         public decimal AnnualQuotaLimit { get; set; }
         public decimal UsedAmount { get; set; }
         public decimal RemainingBalance { get; set; }

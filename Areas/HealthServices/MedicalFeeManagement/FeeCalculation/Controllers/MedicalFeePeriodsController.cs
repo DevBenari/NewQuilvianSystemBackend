@@ -327,12 +327,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         /// <summary>
         /// Menyetujui periode kalkulasi: Verified -> Approved (MDF-DES-017, MDF-STATE-1.0 §1).
         /// Penyetuju wajib berbeda dari pemverifikasi (Maker-Checker).
+        /// Menetapkan jalur bayar per hasil jasa; hanya jalur Finance yang diserahkan (MDF-DES-022, 023).
+        /// Respons memuat paymentRouteSummary. 500 bila jalur gagal ditentukan (MDF-VAL-1.2 9.2).
         /// </summary>
         [HttpPost("{id:guid}/approval")]
         [ProducesResponseType(typeof(ApiResponse<FeePeriodDetailResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
         [AccessAction("Approve", "Approve Medical Fee Period", Description = "Menyetujui periode kalkulasi jasa medis", AccessType = AccessTypes.Update, SortOrder = 5)]
         [AccessPermission("MedicalFeePeriods", "Approve")]
         public async Task<IActionResult> Approve(
@@ -345,7 +348,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             {
                 var result = await _periodService.ApprovePeriodAsync(id, request, actorUserId, ct);
                 await _loggerService.InfoAsync(LogCategory, "MedicalFeePeriod.Approve", $"Periode {result.PeriodCode} berhasil disetujui.", new { id, actorUserId });
+
+                // Audit penetapan jalur (permission-audit-matrix Revisi 3): id periode, jumlah per jalur, pelaku — tanpa nama dan nominal per orang.
+                var routeCounts = result.PaymentRouteSummary.Select(s => new { s.Route, s.Count }).ToList();
+                await _loggerService.AuditAsync(
+                    LogCategory,
+                    "MedicalFee.Route.Determined",
+                    $"Jalur bayar {result.PaymentRouteSummary.Sum(s => s.Count)} hasil jasa periode {result.PeriodCode} ditetapkan: "
+                        + (routeCounts.Count == 0 ? "tidak ada hasil jasa" : string.Join(", ", result.PaymentRouteSummary.Select(s => $"{s.RouteLabel} {s.Count}")))
+                        + ".",
+                    new { id, actorUserId, Routes = routeCounts });
+
                 return Ok(ApiResponse<FeePeriodDetailResponse>.Ok(result, $"Periode {result.PeriodCode} berhasil disetujui."));
+            }
+            catch (MedicalFeePaymentRouteException ex)
+            {
+                await _loggerService.ErrorAsync(LogCategory, "MedicalFeePeriod.Approve", ex.Message, ex, new { id, actorUserId });
+                return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail(StatusCodes.Status500InternalServerError, ex.Message));
             }
             catch (KeyNotFoundException ex)
             {

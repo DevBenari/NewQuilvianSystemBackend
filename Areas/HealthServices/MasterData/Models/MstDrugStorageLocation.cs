@@ -28,6 +28,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         [Required]
         [MaxLength(50)]
         public string StorageLocationType { get; set; } = "General";
+
+        /// <summary>
+        /// Klasifikasi bisnis Lokasi Persediaan: <c>WAREHOUSE</c> (Gudang), <c>DEPOT</c> (Depo), atau
+        /// <c>UNIT</c> (Unit). Keputusan pemilik 01 (2026-12-01).
+        ///
+        /// TERPISAH dari <see cref="StorageLocationType"/>, yang tetap menjadi konfigurasi routing
+        /// operasional (Pharmacy/Emergency untuk depo resep, Quarantine untuk sumber stok Kamar Operasi)
+        /// dan tidak pernah ditimpa nilai ini. Nullable selama masa transisi: lokasi lama tampil
+        /// "Belum diklasifikasikan" sampai dipetakan; lokasi baru wajib diisi lewat form.
+        /// </summary>
+        public string? InventoryLocationType { get; set; }
         // General, MainWarehouse, Pharmacy, Clinic, Emergency, OperatingRoom, ColdStorage, NarcoticStorage, Quarantine
 
         [MaxLength(100)]

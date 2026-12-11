@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Models;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Services
 {
@@ -450,6 +452,65 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         #endregion
 
         #region 5. COMPOSITE SCORE & LIFECYCLE FINALIZATION
+        /// <summary>
+        /// PLAN-REPAIR-018 A2: daftar rapor OPPE seluruh dokter (opsional per periode) untuk Dashboard OPPE komite.
+        /// Nama & kode dari profil tenaga kerja; KSM dari data dokter bila ada.
+        /// </summary>
+        public async Task<PagedResult<OppeStaffEvaluationListItemDto>> GetStaffEvaluationsAsync(OppeStaffEvaluationListQuery query, CancellationToken cancellationToken = default)
+        {
+            var (page, size) = HrCrossEmployeeLookup.NormalizePage(query.PageNumber, query.PageSize);
+            var pattern = HrCrossEmployeeLookup.LikePattern(query.Search);
+            var status = string.IsNullOrWhiteSpace(query.Status) ? null : query.Status.Trim().ToUpperInvariant();
+
+            var rows =
+                from e in _context.HrdOppeStaffEvaluations.AsNoTracking()
+                where !e.IsDelete
+                join w in _context.MstWorkforceProfiles.AsNoTracking() on e.WorkforceProfileId equals w.Id into wj
+                from w in wj.DefaultIfEmpty()
+                join d in _context.MstDoctors.AsNoTracking() on e.WorkforceProfileId equals d.WorkforceProfileId into dj
+                from d in dj.DefaultIfEmpty()
+                select new
+                {
+                    e,
+                    PeriodName = e.Period != null ? e.Period.PeriodName : null,
+                    Name = d != null ? d.FullName : (w != null ? w.DisplayName : null),
+                    Code = d != null ? d.DoctorCode : (w != null ? w.ProfileCode : null),
+                    Specialty = d != null ? d.SpecialistName : null,
+                };
+
+            if (query.PeriodId.HasValue && query.PeriodId.Value != Guid.Empty) rows = rows.Where(x => x.e.PeriodId == query.PeriodId.Value);
+            if (status != null) rows = rows.Where(x => x.e.Status == status);
+            if (pattern != null)
+            {
+                rows = rows.Where(x => (x.Name != null && EF.Functions.ILike(x.Name, pattern)) || (x.Code != null && EF.Functions.ILike(x.Code, pattern)));
+            }
+
+            var total = await rows.CountAsync(cancellationToken);
+            var items = await rows
+                .OrderBy(x => x.Name)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(x => new OppeStaffEvaluationListItemDto
+                {
+                    Id = x.e.Id,
+                    PeriodId = x.e.PeriodId,
+                    PeriodName = x.PeriodName ?? "-",
+                    WorkforceProfileId = x.e.WorkforceProfileId,
+                    EmployeeName = x.Name ?? "Profil tidak ditemukan",
+                    EmployeeCode = x.Code,
+                    SpecialtyName = x.Specialty,
+                    QuantitativeScore = x.e.QuantitativeScore,
+                    QualitativeScore = x.e.QualitativeScore,
+                    FinalCompositeScore = x.e.FinalCompositeScore,
+                    PerformanceGrade = x.e.PerformanceGrade,
+                    IsAcknowledgedByStaff = x.e.IsAcknowledgedByStaff,
+                    Status = x.e.Status,
+                })
+                .ToListAsync(cancellationToken);
+
+            return HrCrossEmployeeLookup.ToPaged(items, total, page, size);
+        }
+
         public async Task<OppeStaffEvaluationDto> GetStaffEvaluationByIdAsync(Guid staffEvaluationId, CancellationToken cancellationToken = default)
         {
             var evaluation = await _context.HrdOppeStaffEvaluations

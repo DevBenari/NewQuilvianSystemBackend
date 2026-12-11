@@ -166,3 +166,57 @@ CREATE INDEX "IX_PatMembershipStatusHistory_PatientMembershipId_OccurredAt"
 ALTER TABLE public."MstMembershipTier"
     ADD "AnnualFeeAmount" numeric(18,2) NOT NULL DEFAULT 0;
 ```
+
+---
+
+## Revisi 1b (2026-12-03, `approved`, `CRM-DEC-053`)
+
+Tidak ada tabel `Baru` atau `Diperbarui`, sehingga tidak ada bagian DDL baru. Satu nilai enum
+bertambah pada kolom yang sudah ada: `MstPatientMembership.CancellationCategory` = `5`
+(`SupersededByReversal`, "Induk dibalik", `CRM-DEC-051`). Kolom `integer` tanpa CHECK, sehingga
+tidak butuh migration. Kolom yang
+dipakai rekap dari tabel Billing didokumentasikan sebagai **Sudah ada** (kolom kunci saja).
+
+### `BilMembershipFeeCharge` — Sudah ada (milik Billing-Kasir)
+
+Sumber model: `Areas/HealthServices/BillingManagement/Billing/Models/BilMembershipFeeCharge.cs`.
+
+| Kolom | Tipe | Null | Dipakai untuk | Sensitif |
+|---|---|:---:|---|:---:|
+| `Id` | `uuid` PK | Tidak | Kunci tagihan | Tidak |
+| `ChargeNumber` | `varchar(50)` | Tidak | Nomor tagihan di rekap dan pencarian | Tidak |
+| `MembershipId` | `uuid` FK unik ke `MstPatientMembership` (`Restrict`) | Tidak | Kunci gabung ke membership | Tidak |
+| `FeeAmount` | `numeric` | Tidak | Nominal | Tidak |
+| `PaidAmount` | `numeric` | Tidak | Dana bersih setelah pembalikan. Tetap terisi walau Dibatalkan | Tidak |
+| `Status` | `varchar(30)` | Tidak | Status Bayar | Tidak |
+| `PaymentDueAt` | `timestamptz` | Tidak | Batas bayar | Tidak |
+| `SettledAt` | `timestamptz` | Ya | Dasar tanggal lunas. Kosong bila tidak Lunas | Tidak |
+| `CancelledAt` | `timestamptz` | Ya | Ditampilkan di rincian | Tidak |
+| `MembershipConfirmedAt` | `timestamptz` | Ya | Tidak dipakai rekap. Wajib dikosongkan pengirim kabar pembalikan (`DEC-CRM-007`) | Tidak |
+| `CancellationReason` | `varchar(500)` | Ya | **Tidak** dipakai rekap | Ya |
+
+### `BilMembershipFeeAllocation` — Sudah ada (milik Billing-Kasir)
+
+| Kolom | Tipe | Null | Dipakai untuk | Sensitif |
+|---|---|:---:|---|:---:|
+| `Id` | `uuid` PK | Tidak | — | Tidak |
+| `MembershipFeeChargeId` | `uuid` FK | Tidak | Kelompok per tagihan | Tidak |
+| `SettlementId` | `uuid` | Tidak | `ReversedAt` per settlement di rincian | Tidak |
+| `AllocatedAt` | `timestamptz` | Tidak | `ReversedAt` | Tidak |
+| `ReversesAllocationId` | `uuid` | Ya | Terisi = baris pembalik. Dasar `HasReversal` | Tidak |
+
+### `BilTender` — Sudah ada (milik Billing-Kasir)
+
+Sumber model: `Areas/HealthServices/BillingManagement/Billing/Models/BilTender.cs`.
+
+| Kolom | Dipakai rincian? | Sensitif |
+|---|:---:|:---:|
+| `Id`, `SettlementId`, `PaymentMethodId`, `Amount`, `Status`, `KwitansiNumber`, `AttemptedAt`, `SettledAt` | Ya | Tidak |
+| `CreateBy` (pembuat tender = kasir), `CashierShiftId`, `CashierReferenceNote` | **Tidak** (`CRM-DEC-048`) | Ya untuk catatan |
+| `ProviderReference`, `ProviderStatusCode`, `LastProviderEventId`, `LastProviderPayloadHash` | **Tidak** | Ya |
+
+### Kolom pasien di rekap
+
+Rekap hanya membaca `MstPatient.FullName` dan `MstPatient.MedicalRecordNumber` (`S6-G-04`).
+NIK, No. Telp, alamat, dan tanggal lahir tidak dibaca. Nama pasien tergolong data pribadi:
+tidak boleh masuk teks audit unduhan.

@@ -322,7 +322,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 }
                 else
                 {
-                    template.Tasks.Add(new MstOnboardingTemplateTask
+                    // PLAN-REPAIR-012 M21: butir baru didaftarkan eksplisit sebagai Added. Sebelumnya hanya
+                    // ditambahkan ke koleksi template yang sudah dilacak; karena Id sudah terisi, EF menganggapnya
+                    // data lama dan menjalankan UPDATE (0 baris) → DbUpdateConcurrencyException / 409 setiap kali
+                    // butir checklist ditambahkan dari layar Template Onboarding.
+                    var newTask = new MstOnboardingTemplateTask
                     {
                         Id = Guid.NewGuid(),
                         OnboardingTemplateId = template.Id,
@@ -340,7 +344,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                         IsActive = true,
                         CreateDateTime = DateTime.UtcNow,
                         CreateBy = userId
-                    });
+                    };
+                    _dbContext.Set<MstOnboardingTemplateTask>().Add(newTask);
+                    template.Tasks.Add(newTask);
                 }
             }
 

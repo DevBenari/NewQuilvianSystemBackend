@@ -306,6 +306,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
             var users = await _context.Users.AsNoTracking().Where(x => userIds.Contains(x.Id))
                 .Select(x => new { x.Id, Name = x.DisplayName ?? x.UserName ?? x.UserCode })
                 .ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+            // BE-HRD-472: batas jawab dari jenis siaga penugasan, agar layar tahu kapan Kedaluwarsa boleh dicatat.
+            var assignmentIds = calls.Select(x => x.OnCallAssignmentId).Distinct().ToList();
+            var timeouts = await _context.TrxOnCallAssignments.AsNoTracking()
+                .Where(x => assignmentIds.Contains(x.Id))
+                .Select(x => new { x.Id, Timeout = x.OnCallType != null ? x.OnCallType.AnswerTimeoutMinutes : 0 })
+                .ToDictionaryAsync(x => x.Id, x => x.Timeout, ct);
 
             return calls.Select(x => new OnCallCallResponse
             {
@@ -332,9 +338,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 CompletedAt = x.CompletedAt,
                 CompletedByUserId = x.CompletedByUserId,
                 ResponseMinutes = x.ResponseMinutes,
-                RowVersion = x.RowVersion
+                RowVersion = x.RowVersion,
+                AnswerTimeoutMinutes = AnswerTimeout(timeouts, x.OnCallAssignmentId),
+                AnswerDeadlineAt = AnswerTimeout(timeouts, x.OnCallAssignmentId) is int minutes
+                    ? DateTime.SpecifyKind(x.CalledAt, DateTimeKind.Utc).AddMinutes(minutes)
+                    : null
             }).ToList();
         }
+
+        private static int? AnswerTimeout(IReadOnlyDictionary<Guid, int> timeouts, Guid assignmentId) =>
+            timeouts.TryGetValue(assignmentId, out var minutes) && minutes > 0 ? minutes : null;
 
         private static string StatusLabel(string status) => status switch
         {

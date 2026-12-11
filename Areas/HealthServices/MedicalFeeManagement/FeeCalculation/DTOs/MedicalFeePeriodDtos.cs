@@ -116,7 +116,29 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public decimal FinalTotal { get; set; }
         public int UnresolvedCount { get; set; }
         public Dictionary<string, int> UnresolvedByReason { get; set; } = new();
+
+        /// <summary>
+        /// Ringkasan jalur bayar hasil jasa periode ini (MDF-API-1.2, MDF-DES-022). Hanya jalur yang ada isinya,
+        /// urut Dibayar Finance, Dibayar bersama gaji, Ditahan. Kosong sebelum periode disetujui.
+        /// </summary>
+        public List<FeePeriodPaymentRouteSummaryResponse> PaymentRouteSummary { get; set; } = new();
+
         public Guid RowVersion { get; set; }
+    }
+
+    /// <summary>Jumlah dan nilai akhir hasil jasa per jalur bayar dalam satu periode.</summary>
+    public class FeePeriodPaymentRouteSummaryResponse
+    {
+        /// <summary>FINANCE_AP, PAYROLL, atau HELD.</summary>
+        public string Route { get; set; } = string.Empty;
+
+        /// <summary>"Dibayar Finance", "Dibayar bersama gaji", atau "Ditahan".</summary>
+        public string RouteLabel { get; set; } = string.Empty;
+
+        public int Count { get; set; }
+
+        /// <summary>Jumlah nilai akhir (FinalAmount) hasil jasa pada jalur ini.</summary>
+        public decimal Amount { get; set; }
     }
 
     public class FeePeriodSummaryResponse

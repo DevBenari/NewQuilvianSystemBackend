@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedger.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using System.Globalization;
@@ -321,6 +322,291 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             return sel;
         }
 
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildRevenueTargetCsvAsync(
+            RevenueTargetQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetRevenueTargetAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+            var namaBadanHukum = await NamaBadanHukumAsync(query.LegalEntityId, ct);
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Target Pendapatan"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", namaBadanHukum),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Kumulatif",
+                    $"{AccLedgerCsv.Tanggal(data.YearToDateStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala(
+                    "Target",
+                    data.TargetAvailable
+                        ? $"Anggaran {data.FiscalYear} versi {data.TargetVersionNo}"
+                        : data.TargetUnavailableReason),
+                AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh())
+            };
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Kode Akun"),
+                AccLedgerCsv.Teks("Nama Akun"),
+                AccLedgerCsv.Teks("Target Bulan"),
+                AccLedgerCsv.Teks("Realisasi Bulan"),
+                AccLedgerCsv.Teks("Selisih Bulan"),
+                AccLedgerCsv.Teks("Capaian Bulan (%)"),
+                AccLedgerCsv.Teks("Target Kumulatif"),
+                AccLedgerCsv.Teks("Realisasi Kumulatif"),
+                AccLedgerCsv.Teks("Selisih Kumulatif"),
+                AccLedgerCsv.Teks("Capaian Kumulatif (%)"),
+                AccLedgerCsv.Teks("Target Setahun"),
+                AccLedgerCsv.Teks("Sisa Target")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var b in data.Rows)
+            {
+                isi.Add(BarisTargetPendapatan(
+                    b.AccountCode,
+                    new string(' ', b.Depth * 2) + b.AccountName,
+                    b.Amounts));
+            }
+
+            isi.Add(BarisTargetPendapatan(string.Empty, "Total Pendapatan", data.Total));
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = $"target-pendapatan_{SegmenNamaBerkas(data.PeriodCode)}.csv",
+                RowCount = data.Rows.Count
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Target pendapatan {data.PeriodName} badan hukum {namaBadanHukum} diunduh: {data.Rows.Count} baris; {KeteranganTarget(data)}.");
+        }
+
+        private static IReadOnlyList<string> BarisTargetPendapatan(
+            string kode,
+            string nama,
+            RevenueTargetAmountsResponse nilai)
+        {
+            static string Sel(decimal? angka) => angka.HasValue ? AccLedgerCsv.Angka(angka.Value) : string.Empty;
+
+            return new List<string>
+            {
+                string.IsNullOrEmpty(kode) ? string.Empty : AccLedgerCsv.Teks(kode),
+                AccLedgerCsv.Teks(nama),
+                Sel(nilai.MonthTarget),
+                Sel(nilai.MonthActual),
+                Sel(nilai.MonthVariance),
+                Sel(nilai.MonthAchievement),
+                Sel(nilai.YearToDateTarget),
+                Sel(nilai.YearToDateActual),
+                Sel(nilai.YearToDateVariance),
+                Sel(nilai.YearToDateAchievement),
+                Sel(nilai.AnnualTarget),
+                Sel(nilai.RemainingTarget)
+            };
+        }
+
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildTaxAccountSummaryCsvAsync(
+            TaxAccountSummaryQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetTaxAccountSummaryAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+            var namaBadanHukum = await NamaBadanHukumAsync(query.LegalEntityId, ct);
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Rekap Akun Pajak"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", namaBadanHukum),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Rentang",
+                    $"{AccLedgerCsv.Tanggal(data.PeriodStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala("Keterangan", "Saldo menurut buku besar. Bukan SPT."),
+                AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh())
+            };
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Jenis Pajak"),
+                AccLedgerCsv.Teks("Jenis Akun"),
+                AccLedgerCsv.Teks("Kode Akun"),
+                AccLedgerCsv.Teks("Nama Akun"),
+                AccLedgerCsv.Teks("Status"),
+                AccLedgerCsv.Teks("Saldo Awal"),
+                AccLedgerCsv.Teks("Debit"),
+                AccLedgerCsv.Teks("Kredit"),
+                AccLedgerCsv.Teks("Saldo Akhir")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var grup in data.Groups)
+            {
+                foreach (var b in grup.Rows)
+                {
+                    isi.Add(BarisRekapAkunPajak(
+                        grup,
+                        AccLedgerCsv.Teks(b.AccountCode),
+                        b.AccountName,
+                        b.IsActive ? "Aktif" : "Nonaktif",
+                        b.Amounts));
+                }
+
+                isi.Add(BarisRekapAkunPajak(
+                    grup,
+                    string.Empty,
+                    $"Subtotal {grup.TaxTypeName} — {grup.AccountTypeName}",
+                    string.Empty,
+                    grup.Subtotal));
+            }
+
+            if (data.TaggedAccountCount == 0)
+            {
+                isi.Add(new List<string> { AccLedgerCsv.Teks("Belum ada akun bertanda jenis pajak.") });
+            }
+
+            var jumlahBaris = data.Groups.Sum(x => x.Rows.Count);
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = $"rekap-akun-pajak_{SegmenNamaBerkas(data.PeriodCode)}.csv",
+                RowCount = jumlahBaris
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Rekap akun pajak {data.PeriodName} badan hukum {namaBadanHukum} diunduh: {jumlahBaris} baris.");
+        }
+
+        private static IReadOnlyList<string> BarisRekapAkunPajak(
+            TaxAccountSummaryGroupResponse grup,
+            string kode,
+            string nama,
+            string status,
+            TaxAccountSummaryAmountsResponse nilai)
+        {
+            return new List<string>
+            {
+                AccLedgerCsv.Teks(grup.TaxTypeName),
+                AccLedgerCsv.Teks(grup.AccountTypeName),
+                kode,
+                AccLedgerCsv.Teks(nama),
+                string.IsNullOrEmpty(status) ? string.Empty : AccLedgerCsv.Teks(status),
+                AccLedgerCsv.Angka(nilai.OpeningBalance),
+                AccLedgerCsv.Angka(nilai.Debit),
+                AccLedgerCsv.Angka(nilai.Credit),
+                AccLedgerCsv.Angka(nilai.ClosingBalance)
+            };
+        }
+
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildUnitIncomeStatementCsvAsync(
+            UnitIncomeStatementQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetUnitIncomeStatementAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Laba Rugi per Unit"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", data.LegalEntityName),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Rentang",
+                    $"{AccLedgerCsv.Tanggal(data.PeriodStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala("Keadaan Alokasi", data.AllocationStateName),
+                AccLedgerCsv.BarisKepala(
+                    "Keterangan",
+                    "Pendapatan per unit memakai peta akun pendapatan; beban memakai unit di baris jurnal. "
+                    + "Kolom Alokasi berasal dari jurnal alokasi yang disahkan.")
+            };
+
+            foreach (var catatan in data.Notices)
+                kepala.Add(AccLedgerCsv.BarisKepala("Catatan", catatan));
+
+            kepala.Add(AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh()));
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Kelompok"),
+                AccLedgerCsv.Teks("Kode Unit"),
+                AccLedgerCsv.Teks("Nama Unit"),
+                AccLedgerCsv.Teks("Pendapatan"),
+                AccLedgerCsv.Teks("Beban Langsung"),
+                AccLedgerCsv.Teks("Laba Sebelum Alokasi"),
+                AccLedgerCsv.Teks("Alokasi"),
+                AccLedgerCsv.Teks("Laba Sesudah Alokasi")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var grup in data.Groups)
+            {
+                foreach (var b in grup.Rows)
+                    isi.Add(BarisLabaRugiUnit(grup.GroupName, b.CostCenterCode, b.CostCenterName, b));
+
+                isi.Add(BarisLabaRugiUnit(grup.GroupName, null, $"Subtotal {grup.GroupName}", grup.Subtotal));
+            }
+
+            if (data.Groups.Count == 0)
+            {
+                isi.Add(new List<string> { AccLedgerCsv.Teks("Tidak ada pendapatan maupun beban pada periode ini.") });
+            }
+
+            isi.Add(BarisLabaRugiUnit(string.Empty, null, "Total", data.Total));
+
+            var jumlahBaris = data.Groups.Sum(x => x.Rows.Count);
+            var namaBerkas = $"laba-rugi-per-unit-{SegmenNamaBerkas(data.PeriodCode)}.csv";
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = namaBerkas,
+                RowCount = jumlahBaris
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Laba rugi per unit {data.PeriodName} badan hukum {data.LegalEntityName} diunduh: {jumlahBaris} baris unit, berkas {namaBerkas}.");
+        }
+
+        private static IReadOnlyList<string> BarisLabaRugiUnit(
+            string kelompok,
+            string? kode,
+            string nama,
+            UnitIncomeStatementAmountsResponse nilai)
+        {
+            return new List<string>
+            {
+                string.IsNullOrEmpty(kelompok) ? string.Empty : AccLedgerCsv.Teks(kelompok),
+                string.IsNullOrEmpty(kode) ? string.Empty : AccLedgerCsv.Teks(kode),
+                AccLedgerCsv.Teks(nama),
+                AccLedgerCsv.Angka(nilai.Revenue),
+                AccLedgerCsv.Angka(nilai.DirectExpense),
+                AccLedgerCsv.Angka(nilai.ProfitBeforeAllocation),
+                AccLedgerCsv.Angka(nilai.Allocation),
+                AccLedgerCsv.Angka(nilai.ProfitAfterAllocation)
+            };
+        }
+
         public async Task<AccountingServiceResult<LedgerExportFile>> BuildBalanceSheetCsvAsync(
             BalanceSheetQuery query,
             CancellationToken ct = default)
@@ -533,6 +819,213 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
                 debit.HasValue ? AccLedgerCsv.Angka(debit.Value) : string.Empty,
                 kredit.HasValue ? AccLedgerCsv.Angka(kredit.Value) : string.Empty,
                 AccLedgerCsv.Angka(saldo)
+            };
+        }
+
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildTaxReconciliationCsvAsync(
+            TaxReconciliationQuery query,
+            List<CatatanSumberPajak>? catatanSumber = null,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetTaxReconciliationAsync(query, catatanSumber, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Rekonsiliasi Pajak"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", data.LegalEntityName),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Rentang",
+                    $"{AccLedgerCsv.Tanggal(data.PeriodStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}")
+            };
+
+            kepala.AddRange(KepalaSumberPajakCsv(data.Sources));
+            kepala.Add(AccLedgerCsv.BarisKepala(
+                $"Antarmuka Setoran {data.DepositSource.SourceName}",
+                KeteranganSumberPajakCsv(data.DepositSource)));
+            kepala.AddRange(data.Notices.Select(x => AccLedgerCsv.BarisKepala("Catatan", x)));
+            kepala.Add(AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh()));
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Jenis Pajak"),
+                AccLedgerCsv.Teks("Sisi"),
+                AccLedgerCsv.Teks("Sumber Diharapkan"),
+                AccLedgerCsv.Teks("Nilai Sumber"),
+                AccLedgerCsv.Teks("Nilai Buku Besar"),
+                AccLedgerCsv.Teks("Selisih"),
+                AccLedgerCsv.Teks("Status")
+            };
+
+            var isi = data.Rows
+                .Select(b => (IReadOnlyList<string>)new List<string>
+                {
+                    AccLedgerCsv.Teks(b.TaxTypeName),
+                    AccLedgerCsv.Teks(b.LedgerSideLabel),
+                    AccLedgerCsv.Teks(b.ExpectedSources.Count == 0 ? "—" : string.Join(", ", b.ExpectedSources)),
+                    b.SourceAmount.HasValue ? AccLedgerCsv.Angka(b.SourceAmount.Value) : string.Empty,
+                    b.LedgerAmount.HasValue ? AccLedgerCsv.Angka(b.LedgerAmount.Value) : string.Empty,
+                    b.Difference.HasValue ? AccLedgerCsv.Angka(b.Difference.Value) : string.Empty,
+                    AccLedgerCsv.Teks(GabungKeteranganCsv(b.StatusName, b.StatusNote))
+                })
+                .ToList();
+
+            var namaBerkas = $"rekonsiliasi-pajak-{SegmenNamaBerkas(data.PeriodCode)}.csv";
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = namaBerkas,
+                RowCount = isi.Count
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Rekonsiliasi pajak {data.PeriodName} badan hukum {data.LegalEntityName} diunduh: {isi.Count} baris.");
+        }
+
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildTaxReconciliationTransactionsCsvAsync(
+            TaxTransactionQuery query,
+            List<CatatanSumberPajak>? catatanSumber = null,
+            CancellationToken ct = default)
+        {
+            var siap = await SiapkanPeriodePajakAsync<LedgerExportFile>(query.LegalEntityId, query.PeriodCode, ct);
+            if (siap.Gagal is not null) return siap.Gagal;
+
+            var tolak = PeriksaSaringanTransaksiPajak<LedgerExportFile>(query, false, out var modul);
+            if (tolak is not null) return tolak;
+
+            var periode = siap.Periode!;
+            var konteks = await BacaRekonsiliasiPajakAsync(query.LegalEntityId, periode, catatanSumber, ct);
+            var tersaring = SaringBarisPajak(konteks, query.TaxType, modul, false);
+
+            if (tersaring.Count > BatasBarisUnduhan)
+            {
+                return AccountingServiceResult<LedgerExportFile>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    $"Transaksi pajak terlalu banyak untuk diunduh sekaligus ({tersaring.Count.ToString("N0", BudayaIndonesia)} baris). Persempit saringan.");
+            }
+
+            await TurunkanStatusSetorAsync(konteks, tersaring, ct);
+
+            var namaPeriode = NamaPeriode(periode);
+            var namaBadanHukum = await NamaBadanHukumAsync(query.LegalEntityId, ct);
+            var sumber = konteks.Sumber.Select(ResponsSumberPajak).ToList();
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Transaksi Pajak"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", namaBadanHukum),
+                AccLedgerCsv.BarisKepala("Periode", $"{namaPeriode} ({periode.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Rentang",
+                    $"{AccLedgerCsv.Tanggal(periode.StartDate)} s.d. {AccLedgerCsv.Tanggal(periode.EndDate)}"),
+                AccLedgerCsv.BarisKepala(
+                    "Jenis Pajak",
+                    query.TaxType.HasValue
+                        ? AccChartOfAccountService.NamaJenisPajak((AccountTaxType)query.TaxType.Value)
+                        : "Semua jenis pajak"),
+                AccLedgerCsv.BarisKepala("Modul Sumber", modul ?? "Semua modul")
+            };
+
+            kepala.AddRange(KepalaSumberPajakCsv(sumber));
+            kepala.Add(AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh()));
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Modul"),
+                AccLedgerCsv.Teks("Tanggal Pembukuan"),
+                AccLedgerCsv.Teks("Masa Pajak"),
+                AccLedgerCsv.Teks("Jenis Dokumen"),
+                AccLedgerCsv.Teks("Nomor Dokumen"),
+                AccLedgerCsv.Teks("Jenis Pajak"),
+                AccLedgerCsv.Teks("Arah"),
+                AccLedgerCsv.Teks("DPP"),
+                AccLedgerCsv.Teks("Tarif"),
+                AccLedgerCsv.Teks("Nilai (bertanda)"),
+                AccLedgerCsv.Teks("Status Baris"),
+                AccLedgerCsv.Teks("Merujuk Baris"),
+                AccLedgerCsv.Teks("Status Setor"),
+                AccLedgerCsv.Teks("Tanggal Setor"),
+                AccLedgerCsv.Teks("NTPN"),
+                AccLedgerCsv.Teks("Nomor Bukti Potong"),
+                AccLedgerCsv.Teks("Pihak"),
+                AccLedgerCsv.Teks("NPWP/NIK (tersamar)"),
+                AccLedgerCsv.Teks("Jurnal"),
+                AccLedgerCsv.Teks("Keadaan Tautan"),
+                AccLedgerCsv.Teks("Keterangan Kosong")
+            };
+
+            var isi = tersaring
+                .Select(ResponsBarisPajak)
+                .Select(BarisTransaksiPajakCsv)
+                .ToList();
+
+            var namaBerkas = $"transaksi-pajak-{SegmenNamaBerkas(periode.PeriodCode)}.csv";
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = namaBerkas,
+                RowCount = isi.Count
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Transaksi pajak {namaPeriode} badan hukum {namaBadanHukum} diunduh: {isi.Count} baris.");
+        }
+
+        private static IEnumerable<IReadOnlyList<string>> KepalaSumberPajakCsv(
+            IEnumerable<TaxReconciliationSourceResponse> sumber)
+            => sumber.Select(x => AccLedgerCsv.BarisKepala($"Sumber {x.SourceName}", KeteranganSumberPajakCsv(x)));
+
+        private static string KeteranganSumberPajakCsv(TaxReconciliationSourceResponse sumber)
+            => GabungKeteranganCsv(sumber.AvailabilityName, sumber.Message);
+
+        private static string GabungKeteranganCsv(string utama, string? tambahan)
+            => string.IsNullOrWhiteSpace(tambahan) ? utama : $"{utama} — {tambahan}";
+
+        private static IReadOnlyList<string> BarisTransaksiPajakCsv(TaxTransactionRowResponse b)
+        {
+            var kosong = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(b.TaxBaseEmptyReason)) kosong.Add($"DPP: {b.TaxBaseEmptyReason}");
+            if (!string.IsNullOrWhiteSpace(b.TaxRateEmptyReason)) kosong.Add($"Tarif: {b.TaxRateEmptyReason}");
+            if (!string.IsNullOrWhiteSpace(b.WithholdingSlipEmptyReason)) kosong.Add($"Bukti potong: {b.WithholdingSlipEmptyReason}");
+            if (!string.IsNullOrWhiteSpace(b.PartyTaxIdEmptyReason)) kosong.Add($"NPWP/NIK: {b.PartyTaxIdEmptyReason}");
+
+            return new List<string>
+            {
+                AccLedgerCsv.Teks(b.SourceModule),
+                AccLedgerCsv.Tanggal(b.BookingDate),
+                AccLedgerCsv.Teks(b.TaxPeriodCode),
+                AccLedgerCsv.Teks(b.DocumentType),
+                AccLedgerCsv.Teks(b.DocumentNumber),
+                AccLedgerCsv.Teks(b.TaxTypeName),
+                AccLedgerCsv.Teks(b.DirectionName),
+                b.TaxBase.HasValue ? AccLedgerCsv.Angka(b.TaxBase.Value) : string.Empty,
+                b.TaxRatePercent.HasValue
+                    ? b.TaxRatePercent.Value.ToString("0.####", CultureInfo.InvariantCulture).Replace(".", ",")
+                    : string.Empty,
+                AccLedgerCsv.Angka(b.TaxAmount),
+                AccLedgerCsv.Teks(b.Counted
+                    ? b.RowStatusName
+                    : GabungKeteranganCsv(b.RowStatusName, $"tidak dihitung: {b.NotCountedReason}")),
+                AccLedgerCsv.Teks(b.CorrectsRowId),
+                AccLedgerCsv.Teks(GabungKeteranganCsv(b.DepositStatusName, b.DepositNote)),
+                b.DepositDate.HasValue ? AccLedgerCsv.Tanggal(b.DepositDate.Value) : string.Empty,
+                AccLedgerCsv.Teks(b.Ntpn),
+                AccLedgerCsv.Teks(b.WithholdingSlipNumber),
+                AccLedgerCsv.Teks(b.PartyName),
+                AccLedgerCsv.Teks(b.PartyTaxIdMasked),
+                AccLedgerCsv.Teks(b.JournalNumber),
+                AccLedgerCsv.Teks(GabungKeteranganCsv(b.JournalLinkStatusName, b.JournalNote)),
+                AccLedgerCsv.Teks(string.Join("; ", kosong))
             };
         }
 

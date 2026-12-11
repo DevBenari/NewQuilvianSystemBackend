@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.DTOs;
@@ -101,7 +102,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 IsActive = x.IsActive,
                 IsControlAccount = x.IsControlAccount,
                 ReportClassification = x.ReportClassification,
-                CurrentAssetCategory = x.CurrentAssetCategory
+                CurrentAssetCategory = x.CurrentAssetCategory,
+                TaxType = x.TaxType
             });
 
             int total;
@@ -181,7 +183,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                     x.IsActive,
                     x.ParentAccountId,
                     x.ReportClassification,
-                    x.CurrentAssetCategory
+                    x.CurrentAssetCategory,
+                    x.TaxType
                 })
                 .ToListAsync(ct);
 
@@ -214,7 +217,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                         NormalBalance = x.NormalBalance,
                         AccountLevel = x.AccountLevel,
                         IsPostable = x.IsPostable,
-                        IsActive = x.IsActive
+                        IsActive = x.IsActive,
+                        TaxType = x.TaxType
                     };
 
                     IsiKlasifikasiPohon(node, sumberKlasifikasi[x.Id], efektif.GetValueOrDefault(x.Id));
@@ -355,11 +359,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 induk.Akun, request.AccountLevel, kedalamanTurunan: 0);
             if (tingkat is not null) return tingkat;
 
+            var idBaru = Guid.NewGuid();
+
+            if (request.Tax?.TaxType is not null)
+            {
+                PerubahanJenisPajakTerakhir = new PerubahanJenisPajak
+                {
+                    AccountId = idBaru,
+                    AccountCode = kodeOtomatis ? "baru" : kode,
+                    TaxTypeAfter = request.Tax.TaxType
+                };
+            }
+
+            var indukBertandaPajak = PeriksaIndukBertandaPajak<ChartOfAccountDetailResponse>(induk.Akun);
+            if (indukBertandaPajak is not null) return indukBertandaPajak;
+
+            var isianJenisPajak = PeriksaIsianJenisPajak<ChartOfAccountDetailResponse>(
+                jenis.Jenis, request.IsPostable, request.Tax?.TaxType);
+            if (isianJenisPajak is not null) return isianJenisPajak;
+
             var isianKlasifikasi = PeriksaIsianKlasifikasi<ChartOfAccountDetailResponse>(
                 jenis.Jenis, request.Classification);
             if (isianKlasifikasi is not null) return isianKlasifikasi;
-
-            var idBaru = Guid.NewGuid();
 
             var transaksi = _db.Database.CurrentTransaction is null
                 ? await _db.Database.BeginTransactionAsync(ct)
@@ -385,6 +406,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
 
                     kode = usulan.Kode!;
                 }
+
+                if (PerubahanJenisPajakTerakhir is not null)
+                    PerubahanJenisPajakTerakhir.AccountCode = kode;
 
                 if (request.Classification is not null)
                 {
@@ -437,6 +461,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                     IsControlAccount = request.IsControlAccount,
                     ReportClassification = request.Classification?.ReportClassification,
                     CurrentAssetCategory = request.Classification?.CurrentAssetCategory,
+                    TaxType = request.Tax?.TaxType,
                     Description = request.Description?.Trim(),
                     EffectiveStartDate = request.EffectiveStartDate,
                     IsActive = true,
@@ -557,6 +582,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 }
             }
 
+            var jenisPajakBaru = request.Tax is not null ? request.Tax.TaxType : akun.TaxType;
+
+            if (request.Tax is not null)
+            {
+                PerubahanJenisPajakTerakhir = new PerubahanJenisPajak
+                {
+                    AccountId = akun.Id,
+                    AccountCode = kode,
+                    TaxTypeBefore = akun.TaxType,
+                    TaxTypeAfter = jenisPajakBaru
+                };
+            }
+
+            if (indukBerubah)
+            {
+                var indukBertandaPajak = PeriksaIndukBertandaPajak<ChartOfAccountDetailResponse>(induk.Akun);
+                if (indukBertandaPajak is not null) return indukBertandaPajak;
+            }
+
+            var isianJenisPajak = PeriksaIsianJenisPajak<ChartOfAccountDetailResponse>(
+                akun.AccountType, request.IsPostable, jenisPajakBaru);
+            if (isianJenisPajak is not null) return isianJenisPajak;
+
             var klasifikasiDikirim = request.Classification is not null;
 
             var isianKlasifikasi = PeriksaIsianKlasifikasi<ChartOfAccountDetailResponse>(
@@ -592,6 +640,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
             if (periksaKlasifikasi)
             {
                 await KunciKlasifikasiAsync(akun.LegalEntityId, ct);
+
+                if (indukBerubah)
+                {
+                    await AccAccountingPeriodService.KunciGrupBersamaAsync(_db, akun.LegalEntityId, ct);
+
+                    var alasanKunciGrup = await AccAccountingPeriodService.AlasanPindahIndukTerkunciAsync(
+                        _db, akun.LegalEntityId, akun.Id, ct);
+
+                    if (alasanKunciGrup is not null)
+                    {
+                        return AccountingServiceResult<ChartOfAccountDetailResponse>.Fail(
+                            StatusCodes.Status409Conflict, alasanKunciGrup);
+                    }
+                }
 
                 var konsisten = await PeriksaKonsistensiKlasifikasiAsync<ChartOfAccountDetailResponse>(
                     akun.LegalEntityId,
@@ -642,6 +704,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
             akun.EffectiveStartDate = request.EffectiveStartDate;
             akun.ReportClassification = klasifikasiBaru;
             akun.CurrentAssetCategory = subKlasifikasiBaru;
+            akun.TaxType = jenisPajakBaru;
             akun.UpdateDateTime = DateTime.UtcNow;
             akun.UpdateBy = actorUserId;
 
@@ -974,7 +1037,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 RequiresCostCenter = akun.AccountType == AccountType.Expense,
                 CreateDateTime = akun.CreateDateTime,
                 ReportClassification = akun.ReportClassification,
-                CurrentAssetCategory = akun.CurrentAssetCategory
+                CurrentAssetCategory = akun.CurrentAssetCategory,
+                TaxType = akun.TaxType
             };
 
             await IsiKlasifikasiAsync(new ChartOfAccountListResponse[] { rincian }, ct);

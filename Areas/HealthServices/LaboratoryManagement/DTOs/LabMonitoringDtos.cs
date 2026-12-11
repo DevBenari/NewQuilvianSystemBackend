@@ -92,6 +92,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
         /// <summary>Pencarian bebas pada nama pasien, nomor rekam medis, dan nomor kunjungan.</summary>
         public string? Search { get; set; }
+
+        /// <summary>
+        /// Ikut memuat pesanan <i>Terlewat</i> — tanggal rencana sebelum <see cref="StartDate"/> dan
+        /// masih sebelum sampel diambil (<c>LAB-API-v1</c> <c>r50</c> 45.5, <c>LAB-DEC-260</c>).
+        /// Bawaan <c>false</c>. <b>Hanya berlaku</b> bersama <c>DateCategory=PlannedDate</c> dan
+        /// <see cref="StartDate"/>; pada kategori lain diabaikan, tidak ditolak.
+        /// </summary>
+        public bool IncludeOverdue { get; set; }
     }
 
     /// <summary>
@@ -268,6 +276,45 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// Sama dengan sumber penyaring <c>ExaminationDate</c>; kosong bila belum ada yang diperiksa.
         /// </summary>
         public DateTime? FirstExaminedAt { get; set; }
+
+        /// <summary>Tanggal rencana pemeriksaan (<c>r50</c> 45.5).</summary>
+        public DateOnly PlannedDate { get; set; }
+
+        /// <summary>Penanda <i>Terlewat</i> — arti sama dengan detail pesanan (<c>r50</c> 45.3).</summary>
+        public bool IsOverdue { get; set; }
+
+        /// <summary>Hari sejak tanggal rencana bila terlewat, selain itu 0.</summary>
+        public int OverdueDays { get; set; }
+
+        /// <summary>Kelayakan jadwal ulang — bukan izin; rumus yang sama dengan penjaga <c>PUT reschedule</c>.</summary>
+        public bool CanReschedule { get; set; }
+
+        /// <summary>Kode alasan tidak layak; kosong bila layak.</summary>
+        public string? RescheduleBlockReasonCode { get; set; }
+
+        /// <summary>Pesan bagi pengguna — sama persis dengan pesan <c>409</c>.</summary>
+        public string? RescheduleBlockReason { get; set; }
+
+        /// <summary>
+        /// Angka <i>Terkirim ke Pasien</i>: jumlah catatan <i>Terkirim</i> seluruh versi (<c>r51</c> 46.4,
+        /// <c>INV-76</c>); 0 bila belum ada dokumen. Tidak pernah berkurang.
+        /// </summary>
+        public int PatientResultSentCount { get; set; }
+
+        /// <summary><i>Perlu kirim ulang</i>: pernah terkirim atas versi yang sudah digantikan, versi berlaku belum.</summary>
+        public bool PatientResultNeedsResend { get; set; }
+
+        /// <summary>
+        /// Gerbang penyerahan terbuka (34.4 syarat 1–5) — <b>tanpa</b> penjaga nomor/tanggal lahir dan
+        /// bukan izin. Daftar tidak menerbitkan versi: order <i>Selesai</i> tanpa versi = <c>DocumentNotReady</c>.
+        /// </summary>
+        public bool PatientDeliveryAvailable { get; set; }
+
+        /// <summary>Kode gerbang 34.4; kosong bila terbuka.</summary>
+        public string? PatientDeliveryBlockReasonCode { get; set; }
+
+        /// <summary>Pesan gerbang — sama persis dengan ringkasan dan pesan <c>409</c>.</summary>
+        public string? PatientDeliveryBlockReason { get; set; }
 
         /// <summary>
         /// Seluruh pemeriksaan yang <b>diminta</b> pada pesanan ini (kolom Nama Pemeriksaan v1), urut

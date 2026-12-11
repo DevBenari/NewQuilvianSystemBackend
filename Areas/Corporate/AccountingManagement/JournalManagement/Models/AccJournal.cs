@@ -108,6 +108,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         /// </summary>
         public JournalCorrectionType? CorrectionType { get; set; }
 
+        public int ApprovalRound { get; set; }
+
+        public int? CurrentApprovalLevel { get; set; }
+
         public MstLegalEntity? LegalEntity { get; set; }
 
         public AccJournalType? JournalType { get; set; }

@@ -39,6 +39,7 @@ using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.PettyCash.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Purchasing.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.PatientRefund.Models;
+using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
@@ -764,6 +765,9 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstPatientClass> MstPatientClasses { get; set; }
         public DbSet<MstTariffCategory> MstTariffCategories { get; set; }
         public DbSet<MstTariff> MstTariffs { get; set; }
+
+        /// <summary>Child Tarif UC: komponen Unit Cost beserta tarif dan statusnya.</summary>
+        public DbSet<MstUnitCostComponent> MstUnitCostComponents { get; set; }
         public DbSet<MstRoom> MstRooms { get; set; }
         public DbSet<MstBed> MstBeds { get; set; }
 
@@ -800,6 +804,7 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<BilCalculationVersion> BilCalculationVersions { get; set; }
         public DbSet<BilDiscountApplication> BilDiscountApplications { get; set; }
         public DbSet<BilChargeReceipt> BilChargeReceipts { get; set; }
+        public DbSet<BilAmbulanceTrip> BilAmbulanceTrips { get; set; }
         public DbSet<BilNumberSeries> BilNumberSeries { get; set; }
         public DbSet<BilDepositAccount> BilDepositAccounts { get; set; }
         public DbSet<BilDepositMovement> BilDepositMovements { get; set; }
@@ -847,6 +852,8 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstExchangeRate> MstExchangeRates { get; set; }
         // BE-FIN-074, FIN-DES-086: ambang nilai pembayaran langsung, master berjejak satu baris aktif.
         public DbSet<MstDirectPaymentThreshold> MstDirectPaymentThresholds { get; set; }
+        public DbSet<MstDirectPaymentThresholdProposal> MstDirectPaymentThresholdProposals { get; set; }
+        public DbSet<MstDirectPaymentThresholdEvent> MstDirectPaymentThresholdEvents { get; set; }
         // BE-FIN-110, BE-FIN-115, FIN-DEC-222, FIN-DES-108: master peralihan periode pertama yang ditangani mesin payroll.
         public DbSet<MstPayrollDeductionCutover> MstPayrollDeductionCutovers { get; set; }
         // BE-FIN-005, FIN-DES-008: satu pintu masuk seluruh fakta dari Billing. Migration
@@ -936,6 +943,13 @@ namespace QuilvianSystemBackend.Repositories
         // Migration AddFinanceMedicalServicePayable dibuat tangan, belum dijalankan.
         public DbSet<FinMedicalServicePayable> FinMedicalServicePayables { get; set; }
         public DbSet<FinMedicalServicePayableItem> FinMedicalServicePayableItems { get; set; }
+        // BE-FIN-148, FIN-DES-145: buku mutasi utang jasa tenaga medis (memenuhi FIN-DES-091).
+        // Migration AddFinMedicalServicePayableMovementAndTaxDeductionDetail milik BE-FIN-149, belum dibuat.
+        public DbSet<FinMedicalServicePayableMovement> FinMedicalServicePayableMovements { get; set; }
+        // BE-FIN-157, FIN-DES-151..154: register setoran pajak (blueprint Finance Revisi 25).
+        // Migration AddFinTaxDeposit milik BE-FIN-158, dibuat pemilik — belum ada. Belum dipakai
+        // service mana pun sampai BE-FIN-159.
+        public DbSet<FinTaxDeposit> FinTaxDeposits { get; set; }
         // BE-FIN-029, FIN-DES-037, FIN-DEC-045/051: PO, Tanda Terima Barang, Tukar Faktur, dan
         // Purchasing Invoice — awal siklus Purchasing/AP. Migration AddPurchasingApRumpun
         // (BE-FIN-031) belum dibuat/dijalankan.
@@ -1010,8 +1024,6 @@ namespace QuilvianSystemBackend.Repositories
         // Finishing Rawat Inap keperawatan K9 (BE-RWI-165, BE-RWI-168, BE-RWI-169, BE-RWI-170).
         public DbSet<CliWsdDrain> CliWsdDrains { get; set; }
         public DbSet<CliWsdReading> CliWsdReadings { get; set; }
-        public DbSet<CliEquipmentUsage> CliEquipmentUsages { get; set; }
-        public DbSet<CliEquipmentUsageRevision> CliEquipmentUsageRevisions { get; set; }
         public DbSet<CliSurgicalSiteSurveillance> CliSurgicalSiteSurveillances { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntry> CliSurgicalSiteSurveillanceEntries { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntryRevision> CliSurgicalSiteSurveillanceEntryRevisions { get; set; }
@@ -1044,6 +1056,21 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstMeasurementConversion> MstMeasurementConversions { get; set; }
         public DbSet<MstDrugUnitConversion> MstDrugUnitConversions { get; set; }
         public DbSet<MstDrugStorageLocation> MstDrugStorageLocations { get; set; }
+
+        // Master Data Farmasi & Lokasi Persediaan (requirement analis ClickUp, 2026-12-01). Tabelnya menunggu
+        // migrasi oleh pihak berwenang (rencana: docs/module-blueprints/logistik/master-inventory-finishing).
+        public DbSet<MstGeneric> MstGenerics { get; set; }
+        public DbSet<MstCategoryType> MstCategoryTypes { get; set; }
+        public DbSet<MstMedicalItem> MstMedicalItems { get; set; }
+        public DbSet<MstGeneralItem> MstGeneralItems { get; set; }
+        public DbSet<MstMedicalItemCategory> MstMedicalItemCategories { get; set; }
+        public DbSet<MstGeneralItemCategory> MstGeneralItemCategories { get; set; }
+        public DbSet<MstManufacturer> MstManufacturers { get; set; }
+        public DbSet<MstDosageForm> MstDosageForms { get; set; }
+        public DbSet<MstCompoundingInstruction> MstCompoundingInstructions { get; set; }
+        public DbSet<MstMedicationRoute> MstMedicationRoutes { get; set; }
+        public DbSet<MstDrugGeneric> MstDrugGenerics { get; set; }
+        public DbSet<MstDrugMedicationRoute> MstDrugMedicationRoutes { get; set; }
         public DbSet<MstDrugStockPolicy> MstDrugStockPolicies { get; set; }
         public DbSet<MstDrugCategory> MstDrugCategories { get; set; }
         public DbSet<MstDrug> MstDrugs { get; set; }
@@ -1061,12 +1088,6 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstClinicalAssessmentPolicy> MstClinicalAssessmentPolicies { get; set; }
 
         public DbSet<MstInpatientClearanceItem> MstInpatientClearanceItems { get; set; }
-
-        /// <summary>
-        /// Master jenis alat medis — keperawatan kontrak 0.6.0 kamus data 12.13
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public DbSet<MstMedicalEquipment> MstMedicalEquipments { get; set; }
 
         /// <summary>
         /// Master butir persiapan bedah — episode-rawat-inap kontrak 0.10.0 kamus data 19.7
@@ -1196,6 +1217,8 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<PhmSlidingScaleExecution> PhmSlidingScaleExecutions { get; set; }
         public DbSet<PhmPrescriptionCompound> PhmPrescriptionCompounds { get; set; }
         public DbSet<PhmPrescriptionCompoundItem> PhmPrescriptionCompoundItems { get; set; }
+        public DbSet<PhmPrescriptionCompoundInstruction> PhmPrescriptionCompoundInstructions { get; set; }
+        public DbSet<PhmPrescriptionTemplateCompoundInstruction> PhmPrescriptionTemplateCompoundInstructions { get; set; }
         public DbSet<MstPrescriptionTemplate> MstPrescriptionTemplates { get; set; }
         public DbSet<MstPrescriptionTemplateItem> MstPrescriptionTemplateItems { get; set; }
         public DbSet<MstPrescriptionTemplateCompound> MstPrescriptionTemplateCompounds { get; set; }
@@ -1234,6 +1257,19 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<LabTransitionHistory> LabTransitionHistories { get; set; }
 
         public DbSet<LabOrderReschedule> LabOrderReschedules { get; set; }
+
+        // BE-LAB-104 (S17-1): AGG-LAB-04 Dokumen Hasil untuk Pasien dan dua setelan penyerahan.
+        public DbSet<LabPatientResultDocument> LabPatientResultDocuments { get; set; }
+
+        public DbSet<LabPatientResultVersion> LabPatientResultVersions { get; set; }
+
+        public DbSet<LabPatientResultApproval> LabPatientResultApprovals { get; set; }
+
+        public DbSet<LabPatientResultDelivery> LabPatientResultDeliveries { get; set; }
+
+        public DbSet<LabPatientDeliveryActivation> LabPatientDeliveryActivations { get; set; }
+
+        public DbSet<LabSensitiveProcedure> LabSensitiveProcedures { get; set; }
 
         public DbSet<MstLabRejectionReason> MstLabRejectionReasons { get; set; }
 
@@ -1286,6 +1322,29 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<LabResultCorrectionReason> LabResultCorrectionReasons { get; set; }
 
         public DbSet<LabFourEyesExceptionReason> LabFourEyesExceptionReasons { get; set; }
+
+        // BE-LAB-113 (S5): AGG-LAB-05 Kejadian Kritis dan nilai keselamatan berpengajuan.
+        public DbSet<LabCriticalEvent> LabCriticalEvents { get; set; }
+
+        public DbSet<LabCriticalEventLevel> LabCriticalEventLevels { get; set; }
+
+        public DbSet<LabCriticalNotificationAttempt> LabCriticalNotificationAttempts { get; set; }
+
+        public DbSet<LabCriticalReadBackReport> LabCriticalReadBackReports { get; set; }
+
+        public DbSet<LabCriticalReadBackAddendum> LabCriticalReadBackAddenda { get; set; }
+
+        public DbSet<LabCriticalEscalation> LabCriticalEscalations { get; set; }
+
+        public DbSet<LabCriticalSlaVersion> LabCriticalSlaVersions { get; set; }
+
+        public DbSet<LabCriticalSlaLevel> LabCriticalSlaLevels { get; set; }
+
+        public DbSet<LabCriticalSlaRecipient> LabCriticalSlaRecipients { get; set; }
+
+        public DbSet<LabPathologyCriticalCondition> LabPathologyCriticalConditions { get; set; }
+
+        public DbSet<LabPathologyReportCriticalCondition> LabPathologyReportCriticalConditions { get; set; }
 
         #endregion
 
@@ -1347,6 +1406,7 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<EmgAdmissionRequest> EmgAdmissionRequests { get; set; }
         public DbSet<EmgAdmissionRequestEvent> EmgAdmissionRequestEvents { get; set; }
         public DbSet<EmgPreArrivalReservation> EmgPreArrivalReservations { get; set; }
+        public DbSet<EmgPreArrivalAmbulancePlan> EmgPreArrivalAmbulancePlans { get; set; }
         #endregion
 
         #endregion

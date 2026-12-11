@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Roadmap ID | `RAD-RM-BE-001` |
-| Revision | `14` — uji layar data sungguhan (`RAD-EVD-002`): enum request menerima nama, `GET rad-orders/procedure-options`, 2026-10-15. Sebelumnya `13` — katalog Radiologi v1 disalin ke devYoga (481 pemeriksaan, 450 tarif), 2026-10-15. Sebelumnya `12` — migration `AddRadReportTemplateAndFilmPrint` diterapkan, izin Kepala Instalasi/Radiografer diberikan, 12 aturan keselamatan disahkan, 2026-10-15. Sebelumnya `11` — `BE-RAD-24`/`25`/`26` dibuka dan dibangun atas instruksi pemilik modul (fitur v1 bertanda yang dapat dibangun), 2026-10-15. Sebelumnya `6` — `RAD-DEC-021`/`022` (ikut v1): `BE-RAD-20` selesai, `BE-RAD-21` dibatalkan, `BE-RAD-23` tanpa backend, `BE-RAD-22` bertanda belum tersedia, 2026-10-15. Sebelumnya `5` — `BE-RAD-19` selesai; `BE-RAD-21` dan `BE-RAD-22` tertahan keputusan, 2026-10-15. Sebelumnya `4` — paritas v1 (`RAD-EVD-001`): `BE-RAD-18`..`BE-RAD-23` dibuka, `BE-RAD-18` selesai, 2026-10-15. Sebelumnya `3` — `BE-RAD-17` dibuka dan selesai, 2026-10-14 |
+| Revision | `16` — 2026-12-03: `BE-RAD-15` naik *Selesai* — aturan keselamatan DX, XA, NM disahkan di devYoga, `GET /coverage` kosong. Sebelumnya `15` — 2026-12-03: label usang `BE-RAD-18`..`20`, `22`, `24`..`26` dirapikan ke *Selesai*, sesuai bagian 0.1. Sebelumnya `14` — uji layar data sungguhan (`RAD-EVD-002`): enum request menerima nama, `GET rad-orders/procedure-options`, 2026-10-15. Sebelumnya `13` — katalog Radiologi v1 disalin ke devYoga (481 pemeriksaan, 450 tarif), 2026-10-15. Sebelumnya `12` — migration `AddRadReportTemplateAndFilmPrint` diterapkan, izin Kepala Instalasi/Radiografer diberikan, 12 aturan keselamatan disahkan, 2026-10-15. Sebelumnya `11` — `BE-RAD-24`/`25`/`26` dibuka dan dibangun atas instruksi pemilik modul (fitur v1 bertanda yang dapat dibangun), 2026-10-15. Sebelumnya `6` — `RAD-DEC-021`/`022` (ikut v1): `BE-RAD-20` selesai, `BE-RAD-21` dibatalkan, `BE-RAD-23` tanpa backend, `BE-RAD-22` bertanda belum tersedia, 2026-10-15. Sebelumnya `5` — `BE-RAD-19` selesai; `BE-RAD-21` dan `BE-RAD-22` tertahan keputusan, 2026-10-15. Sebelumnya `4` — paritas v1 (`RAD-EVD-001`): `BE-RAD-18`..`BE-RAD-23` dibuka, `BE-RAD-18` selesai, 2026-10-15. Sebelumnya `3` — `BE-RAD-17` dibuka dan selesai, 2026-10-14 |
 | Status | `approved` |
 | Blueprint | `RAD-BP-001` revision 9, status `approved` |
 | Backend SHA baseline | `0e2eb105` |
@@ -40,13 +40,13 @@
 | Golongan | Jumlah | Task |
 |---|---:|---|
 | Nomor task backend | **26** | `BE-RAD-01`..`BE-RAD-15` dari roadmap (15), `BE-RAD-16` dan `BE-RAD-17` dari instruksi pemilik modul 2026-09-14 dan 2026-10-14 (2), `BE-RAD-18`..`BE-RAD-23` dari paritas v1 `RAD-EVD-001` (6), `BE-RAD-24`..`BE-RAD-26` dari fitur bertanda `RAD-DEC-022` (3) |
-| **Selesai** | **24** | Seluruh nomor lain, termasuk `BE-RAD-23` (tanpa kode backend) dan `BE-RAD-18`/`19`/`20` (2026-10-15: kedua migration diterapkan ke devYoga atas instruksi pemilik modul, riwayat 318 → 320; GET terhadap devYoga 10/10) |
+| **Selesai** | **25** | Seluruh nomor lain, termasuk `BE-RAD-15` (2026-12-03: seluruh alat punya aturan berlaku),  `BE-RAD-23` (tanpa kode backend) dan `BE-RAD-18`/`19`/`20` (2026-10-15: kedua migration diterapkan ke devYoga atas instruksi pemilik modul, riwayat 318 → 320; GET terhadap devYoga 10/10) |
 | Selesai — batas verifikasi | **0** | — (`BE-RAD-24`..`26` ditutup 2026-10-15: migration diterapkan, GET devYoga 10/10; `BE-RAD-16` ditutup oleh `RadReportPendingTests`) |
-| Selesai sebagian — sisa non-kode | **1** | `BE-RAD-15` |
+| Selesai sebagian — sisa non-kode | **0** | — `BE-RAD-15` naik *Selesai* 2026-12-03 |
 | Dibatalkan | **1** | `BE-RAD-21` — v1 tidak punya kunci Lunas (`RAD-EVD-001` 7.1) |
 | **Siap dikerjakan** | **0** | — |
 
-24 + 1 + 1 = **26** (`BE-RAD-22` dan `BE-RAD-16` masuk *Selesai* 2026-10-15; `BE-RAD-24`..`26` dibuka dan dibangun 2026-10-15).
+25 + 0 + 1 = **26** (`BE-RAD-22` dan `BE-RAD-16` masuk *Selesai* 2026-10-15; `BE-RAD-24`..`26` dibuka dan dibangun 2026-10-15).
 
 ### 0.2 Seluruh task menurut gelombang
 
@@ -58,7 +58,7 @@
 | `BE-RAD-04` | Kelola alat pencitraan | `MVP-0` | **Selesai** | [laporan](../task/report/backend/BE-RAD-04.md) |
 | `BE-RAD-05` | Kelola butir keselamatan | `MVP-0` | **Selesai** | [laporan](../task/report/backend/BE-RAD-05.md) |
 | `BE-RAD-06` | Gerbang keselamatan menilai `RuleStatus` | `MVP-0` | **Selesai** | [laporan](../task/report/backend/BE-RAD-06.md) |
-| `BE-RAD-15` | Rencana dan pengisian data master awal | `MVP-1` | **Selesai sebagian — sisa non-kode** | Enam alat, empat butir, dan dua belas draf aturan terisi. "Setiap alat punya aturan aktif" menunggu pengesahan klinis (`DEC-RAD-005`) dan penunjukan pengaju aturan (`RAD-OPEN-012`) — [laporan](../task/report/backend/BE-RAD-15.md) |
+| `BE-RAD-15` | Rencana dan pengisian data master awal | `MVP-1` | **Selesai** | Enam alat, empat butir, dan dua belas draf aturan terisi; 12 aturan disahkan 2026-10-15; 6 aturan baru disahkan di devYoga 2026-12-03 atas keputusan pemilik modul (usulan klinis): DX dan NM *Skrining kehamilan* wajib; XA *Skrining kehamilan*, *Riwayat alergi media kontras*, *Pemeriksaan fungsi ginjal sebelum kontras*, *Profil koagulasi* wajib — diajukan Bayu Ramadhan (Radiografer), disahkan dr. Arya (Kepala Instalasi Radiologi); `GET /coverage` kosong — [laporan](../task/report/backend/BE-RAD-15.md) |
 | `BE-RAD-07` | Model hasil bacaan berversi | `MVP-2` | **Selesai** | Migration `AddRadReport` ikut terapan devYoga 2026-10-14 (nol migration tertunda) — [laporan](../task/report/backend/BE-RAD-07.md) |
 | `BE-RAD-08` | Service penulisan dan pengesahan bacaan | `MVP-2` | **Selesai** | Penghalang `RadReport : ActAsRadiologist` ternyata sudah tertutup sejak 2026-09-11 (`BE-RAD-16` bagian 1.1); penanda melekat pada posisi Dokter Radiologi (`RAD-DEC-017`) — [laporan](../task/report/backend/BE-RAD-08.md) |
 | `BE-RAD-09` | Endpoint hasil bacaan | `MVP-2` | **Selesai** | [laporan](../task/report/backend/BE-RAD-09.md) |
@@ -69,9 +69,9 @@
 | `BE-RAD-14` | Uji kontrak hak akses radiologi | Lintas | **Selesai** | Nol cacat hak akses pada kelima controller — [laporan](../task/report/backend/BE-RAD-14.md) |
 | `BE-RAD-16` | Kelahiran bacaan otomatis dan penyajian hasil ke rekam medis | di luar roadmap | **Selesai** | `EnsurePendingReportAsync` kini dipanggil saat mutu citra diterima; `RAD-API-001` r11. Batas verifikasi ditutup 2026-10-15: `RadReportPendingTests` (3 uji — `Pending` lahir, idempoten, ditolak bila mutu belum dinilai/ditolak) — [laporan](../task/report/backend/BE-RAD-16.md) |
 | `BE-RAD-17` | Empat transisi study: tandai perlu diulang, tahan, lanjutkan, batalkan | susulan, bagian 6b | **Selesai** | Dibuka atas instruksi pemilik modul 2026-10-14; 34/34 uji lulus; HTTP lokal 5/5 tanpa tulis. Hak akses `RadStudy : Hold`/`Cancel` belum diberikan ke jabatan mana pun — [laporan](../task/report/backend/BE-RAD-17.md) |
-| `BE-RAD-18` | Kolom, tab, dan penyaring Daftar Pasien v1 pada `GET /rad-orders` | paritas v1, bagian 6c | **Selesai — batas verifikasi** | 41/41 uji Radiologi lulus (7 baru). Migration `AddRadOrderRequiresPreparation` **tertunda** di devYoga — menunggu instruksi — [laporan](../task/report/backend/BE-RAD-18.md) |
-| `BE-RAD-19` | Rekap Beranda Radiologi | paritas v1, bagian 6c | **Selesai — batas verifikasi** | `GET /rad-orders/dashboard`; 46/46 uji Radiologi (5 baru) — [laporan](../task/report/backend/BE-RAD-19.md) |
-| `BE-RAD-20` | Petugas Radiologi dan Dokter Pemeriksa per pesanan | paritas v1, bagian 6c | **Selesai — batas verifikasi** | Ikut v1 (`RAD-DEC-021`); endpoint assignment + dua endpoint pilihan; WhatsApp dan tarif di baris daftar; 53/53 uji — [laporan](../task/report/backend/BE-RAD-20.md) |
+| `BE-RAD-18` | Kolom, tab, dan penyaring Daftar Pasien v1 pada `GET /rad-orders` | paritas v1, bagian 6c | **Selesai** | 41/41 uji Radiologi lulus (7 baru). Migration `AddRadOrderRequiresPreparation` diterapkan ke devYoga 2026-10-15 (riwayat 318 → 320), GET devYoga 10/10 — [laporan](../task/report/backend/BE-RAD-18.md) |
+| `BE-RAD-19` | Rekap Beranda Radiologi | paritas v1, bagian 6c | **Selesai** | `GET /rad-orders/dashboard`; 46/46 uji Radiologi (5 baru); GET devYoga 10/10 2026-10-15 — [laporan](../task/report/backend/BE-RAD-19.md) |
+| `BE-RAD-20` | Petugas Radiologi dan Dokter Pemeriksa per pesanan | paritas v1, bagian 6c | **Selesai** | Migration `AddRadOrderAssignment` diterapkan ke devYoga 2026-10-15. Ikut v1 (`RAD-DEC-021`); endpoint assignment + dua endpoint pilihan; WhatsApp dan tarif di baris daftar; 53/53 uji — [laporan](../task/report/backend/BE-RAD-20.md) |
 | `BE-RAD-21` | Kunci Lunas sebelum proses | paritas v1, bagian 6c | **Dibatalkan** | v1 tidak mengunci: `ubahStatusPembayaran` tak pernah dipanggil, pembayaran hanya kolom tampilan |
 | `BE-RAD-22` | Unggah gambar dan jumlah film | paritas v1, bagian 6c | **Selesai** — migration diterapkan ke devYoga, `GET /images` 200 | `RadOrderImage` + 4 endpoint, penyimpanan privat; 60/60 uji. Jumlah film = bahan terpakai `Film` — [laporan](../task/report/backend/BE-RAD-22.md) |
 | `BE-RAD-23` | Kirim hasil lewat WhatsApp | paritas v1, bagian 6c | **Selesai — tanpa backend** | Ikut v1: `wa.me` dari peramban; nomor dari `PatientPhoneNumber` (`BE-RAD-20`) |
@@ -86,9 +86,8 @@ keputusan di luar tim rekayasa, urut menurut dampaknya pada pemakaian:
 
 1. ~~**Aturan keselamatan aktif**~~ — **12 aturan disahkan 2026-10-15** atas instruksi pemilik modul: diajukan Bayu
    Ramadhan (Radiografer), disahkan dr. Arya (Kepala Instalasi Radiologi) — `AC-13` terpenuhi, penyusun/pengaju ≠
-   pengesah. **Sisa:** tiga alat — DX (Digital Radiography), XA (X-Ray Angiography), NM (Nuclear Medicine) — belum
-   punya aturan sama sekali, sehingga pemeriksaan pada ketiganya tetap ditolak (*fail-closed*). Isi aturannya keputusan
-   klinis pemilik modul.
+   pengesah. ~~**Sisa:** tiga alat — DX (Digital Radiography), XA (X-Ray Angiography), NM (Nuclear Medicine) — belum
+   punya aturan sama sekali~~ — **ditutup 2026-12-03**: 6 aturan baru disahkan di devYoga 2026-12-03 atas keputusan pemilik modul (usulan klinis): DX dan NM *Skrining kehamilan* wajib; XA *Skrining kehamilan*, *Riwayat alergi media kontras*, *Pemeriksaan fungsi ginjal sebelum kontras*, *Profil koagulasi* wajib — diajukan Bayu Ramadhan (Radiografer), disahkan dr. Arya (Kepala Instalasi Radiologi); `GET /coverage` kosong.
 2. ~~**Hak akses jabatan**~~ — **diberikan 2026-10-15** atas persetujuan pemilik modul: *Kepala Instalasi Radiologi*
    0 → 16 izin (termasuk `RadSafetyRule` Approve/Reject/Deactivate, `RadReport` Validate/Release/Amend/
    `ActAsRadiologist`); *Radiografer* 13 → 22 (termasuk `RadSafetyRule` Create/Update/Submit). Set lama dikirim utuh;
@@ -255,6 +254,7 @@ tidak akan pernah ada citra layak untuk dibaca.
 | Risiko | **Isi awalnya belum ditetapkan klinis** (`DEC-RAD-005`). Usulan pemetaan pada `RAD-ARCH-BE-001` bagian 9 bersifat usulan, wajib diverifikasi terhadap SOP rumah sakit |
 | Owner | Backend + penanggung jawab klinis |
 | Definition of Done | Setiap alat punya aturan aktif; **termasuk USG**, yang butirnya tidak wajib tetapi tetap perlu satu baris aturan agar tidak tertolak fail-closed |
+| **Keadaan 2026-12-03** | **SELESAI.** 6 aturan baru disahkan di devYoga 2026-12-03 atas keputusan pemilik modul (usulan klinis): DX dan NM *Skrining kehamilan* wajib; XA *Skrining kehamilan*, *Riwayat alergi media kontras*, *Pemeriksaan fungsi ginjal sebelum kontras*, *Profil koagulasi* wajib — diajukan Bayu Ramadhan (Radiografer), disahkan dr. Arya (Kepala Instalasi Radiologi); `GET /coverage` kosong. Pengaju ≠ pengesah (`AC-13`); Bayu mengesahkan sendiri → `403`. Aturan wajib ditinjau ulang terhadap SOP radiologi rumah sakit sebelum produksi (catatan pada setiap aturan). |
 | **Keadaan 2026-09-11** | **SELESAI SEBAGIAN — sisanya bukan wewenang backend.** Seeder `RadiologyMasterDataSeeder` mengisi enam alat dan empat butir keselamatan, lalu menyusun dua belas usulan aturan **berstatus `Draft`** sesuai usulan baseline `DEC-RAD-005`. Tidak satu pun `Active`: aturan yang menentukan kapan pasien disinari hanya sah setelah disahkan penanggung jawab klinis. Build lulus 0 error; **88 uji radiologi lulus**, 10 di antaranya baru. **`GET /coverage` sengaja TETAP berisi enam alat** — dibuktikan menjadi kosong begitu drafnya disahkan. Penahan: `DEC-RAD-005` masih `OPEN`, pemilik tata kelola klinis. Laporan: `task/report/backend/BE-RAD-15.md` |
 
 > **Jebakan yang paling mudah terlewat.** USG tidak punya satu pun butir keselamatan wajib.
@@ -451,7 +451,7 @@ bagian 6.
 | Test | `Tests/QuilvianSystemBackend.RadiologyTests/RadOrderListV1ColumnsTests.cs` (7 uji) |
 | Migration | `20261014094349_AddRadOrderRequiresPreparation` — satu kolom `boolean` bawaan `false` |
 | Risiko | Rendah; seluruhnya tambahan |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** Build lulus; 41/41 uji Radiologi lulus. Migration **belum diterapkan** ke devYoga: tanpa kolom itu `GET /rad-orders` di devYoga akan gagal begitu backend baru berjalan — [laporan](../task/report/backend/BE-RAD-18.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 7; bagian 0.1). Catatan semula: Build lulus; 41/41 uji Radiologi lulus. Migration **belum diterapkan** ke devYoga: tanpa kolom itu `GET /rad-orders` di devYoga akan gagal begitu backend baru berjalan — [laporan](../task/report/backend/BE-RAD-18.md) |
 
 ### `BE-RAD-19` — Rekap Beranda Radiologi
 
@@ -462,7 +462,7 @@ bagian 6.
 | Contract | `RAD-API-001` revision 14 |
 | Test | `Tests/QuilvianSystemBackend.RadiologyTests/RadDashboardTests.cs` (5 uji, "sekarang" dipatok) |
 | Dependency | `BE-RAD-18` (status pembayaran) |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** 46/46 uji Radiologi lulus; tanpa schema. Belum dijalankan terhadap devYoga — [laporan](../task/report/backend/BE-RAD-19.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 7; bagian 0.1). Catatan semula: 46/46 uji Radiologi lulus; tanpa schema. Belum dijalankan terhadap devYoga — [laporan](../task/report/backend/BE-RAD-19.md) |
 
 ### `BE-RAD-20` — Petugas Radiologi dan Dokter Pemeriksa per pesanan
 
@@ -473,7 +473,7 @@ bagian 6.
 | Contract | `RAD-API-001` revision 15; `RAD-PERM-001` (tanpa string izin baru) |
 | Yang dikerjakan | `RadOrder.RadiographerUserId`, `ExaminingDoctorId` (migration `AddRadOrderAssignment`); `PUT /{id}/assignment`; `GET /examiner-doctor-options`, `/radiographer-options`; baris daftar + rincian: nama petugas/dokter, `PatientPhoneNumber`, `TariffAmount` |
 | Test | `Tests/QuilvianSystemBackend.RadiologyTests/RadOrderAssignmentTests.cs` (7 uji) |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** 53/53 uji Radiologi. Satu cacat ditemukan uji dan diperbaiki: tarif yang belum diatur sempat terbaca Rp0 (`GetValueOrDefault` atas `decimal`) — [laporan](../task/report/backend/BE-RAD-20.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 7; bagian 0.1). Catatan semula: 53/53 uji Radiologi. Satu cacat ditemukan uji dan diperbaiki: tarif yang belum diatur sempat terbaca Rp0 (`GetValueOrDefault` atas `decimal`) — [laporan](../task/report/backend/BE-RAD-20.md) |
 
 ### `BE-RAD-21` — Kunci Lunas sebelum proses
 
@@ -495,7 +495,7 @@ bagian 6.
 | Yang dikerjakan | Pola `ReferralDocumentStorageService`: tabel `RadOrderImage`, berkas privat `radiology-images/{orderId}/`, JPG/PNG dari isi, ≤10 MB, ≤20 per pesanan; `GET/POST /{id}/images`, `GET …/content`, `DELETE …/{imageId}`; jejak `Order.ImageAdded/Removed` |
 | Contract | `RAD-API-001` revision 16 |
 | Test | `Tests/QuilvianSystemBackend.RadiologyTests/RadOrderImageTests.cs` (7 uji) |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** 60/60 uji. Migration `AddRadOrderImage` menunggu instruksi untuk devYoga. Penanda "Unggah Gambar" di layar dicabut — [laporan](../task/report/backend/BE-RAD-22.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 9; bagian 0.1). Catatan semula: 60/60 uji. Migration `AddRadOrderImage` menunggu instruksi untuk devYoga. Penanda "Unggah Gambar" di layar dicabut — [laporan](../task/report/backend/BE-RAD-22.md) |
 
 ### `BE-RAD-23` — Kirim hasil lewat WhatsApp
 
@@ -514,7 +514,7 @@ bagian 6.
 | Yang dikerjakan | `RadOperationalReportService`: rentang `startDate`/`endDate` WIB (kosong = 30 hari, maksimal 366 hari); statistik per pemeriksaan, dokter pengirim (dokter pemberi instruksi, atau akun pemesan), pasien berpenjamin perusahaan, harian (termasuk hari kosong), per item (≤ 5.000 baris, `IsTruncated`), tarif tindakan (`MstProcedure` `IsRadiology` + `MstTariff`) |
 | Contract | `RAD-API-001` revision 17 |
 | Test | `RadV1FeatureTests.cs` — 4 uji (statistik dan harian dalam rentang WIB; pasien perusahaan; rentang tidak sah; tarif hanya pemeriksaan radiologi) |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** 71/71 uji Radiologi. Tanpa tabel baru, tetapi ikut menunggu migration `BE-RAD-25` karena berbagi entitas `RadOrder` — [laporan](../task/report/backend/BE-RAD-24.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 12; bagian 0.1). Catatan semula: 71/71 uji Radiologi. Tanpa tabel baru, tetapi ikut menunggu migration `BE-RAD-25` karena berbagi entitas `RadOrder` — [laporan](../task/report/backend/BE-RAD-24.md) |
 
 ### `BE-RAD-25` — Ubah Pemeriksaan dan Cetak Film
 
@@ -525,7 +525,7 @@ bagian 6.
 | Yang dikerjakan | `PUT /{id}/procedure` — hanya `Requested`/`Accepted`/`Scheduled`, tanpa study yang belum batal, alasan wajib, pemeriksaan harus `IsRadiology` aktif; jejak `Order.ChangeProcedure`. `PUT /{id}/film-print` — kolom `RadOrder.PrintFilm`; jejak `Order.FilmPrint` hanya bila nilainya berubah. Jumlah film tetap dicatat sebagai bahan terpakai `Film` |
 | Contract | `RAD-API-001` revision 17 |
 | Test | `RadV1FeatureTests.cs` — 3 uji |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** Migration `20261015054457_AddRadReportTemplateAndFilmPrint` belum diterapkan — [laporan](../task/report/backend/BE-RAD-25.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 12; bagian 0.1). Catatan semula: Migration `20261015054457_AddRadReportTemplateAndFilmPrint` belum diterapkan — [laporan](../task/report/backend/BE-RAD-25.md) |
 
 ### `BE-RAD-26` — Template Hasil
 
@@ -536,7 +536,7 @@ bagian 6.
 | Yang dikerjakan | Tabel `RadReportTemplate` (kode unik di antara yang belum dihapus, alat/pemeriksaan opsional, Temuan/Kesan/Saran); `GET /rad-reports/templates` (`RadReport : Read`), `POST/PUT/DELETE` (`RadReport : Validate` — dokter radiolog). Template hanya isian awal draf; pengesahan `RAD-DEC-003` tidak berubah |
 | Contract | `RAD-API-001` revision 17; `RAD-PERM-001` — tanpa string izin baru |
 | Test | `RadV1FeatureTests.cs` — 1 uji (buat, ubah, hapus, kode unik, saringan alat) |
-| **Keadaan 2026-10-15** | **SELESAI — BATAS VERIFIKASI.** Migration sama dengan `BE-RAD-25` — [laporan](../task/report/backend/BE-RAD-26.md) |
+| **Keadaan 2026-10-15** | **SELESAI** — batas verifikasi ditutup 2026-10-15 (riwayat revisi 12; bagian 0.1). Catatan semula: Migration sama dengan `BE-RAD-25` — [laporan](../task/report/backend/BE-RAD-26.md) |
 
 ---
 
@@ -604,3 +604,5 @@ pengujiannya dengan data nyata mustahil.
 | 12 | 2026-10-15 | Atas instruksi pemilik modul: migration `20261015054457_AddRadReportTemplateAndFilmPrint` diterapkan ke devYoga (riwayat 321 → 322), GET 10/10; izin Kepala Instalasi Radiologi (+16) dan Radiografer (+9) diberikan; 12 aturan keselamatan diajukan Bayu dan disahkan dr. Arya — seluruhnya `Active`. Tiga alat (DX, XA, NM) belum punya aturan. Angka: 24 selesai, 1 sebagian, 1 dibatalkan. | `approved` |
 | 13 | 2026-10-15 | Katalog pemeriksaan dan tarif Radiologi disalin dari v1 tayang atas instruksi pemilik modul: 481 pemeriksaan, 450 tarif (harga cocok 450/450), 31 tanpa tarif karena v1 berharga 0. Bagian 0.3 butir 3 ditutup. Angka tidak berubah. | `approved` |
 | 14 | 2026-10-15 | Uji layar data sungguhan `RAD-EVD-002` menemukan dua cacat backend dan diperbaiki: enum request Radiologi (`CheckState`, `AbortCause`, `RepeatCause`, `ItemType`, `AuthorRole`) menolak nama yang dikirim layar sehingga gerbang keselamatan tak dapat dilewati — kini `JsonStringEnumConverter` per ruas; dan Radiografer tak dapat memuat pilihan Ubah Pemeriksaan — `GET rad-orders/procedure-options` (`RadOrder : Update`, lanjutan `BE-RAD-25`). Harness SQLite melepas regex PostgreSQL. 75/75 uji. `RAD-API-001` r18. Angka tidak berubah. | `approved` |
+| 15 | 2026-12-03 | Perapian label: baris tabel `BE-RAD-18`..`20` dan kolom *Keadaan* kartu `BE-RAD-18`..`20`, `22`, `24`..`26` masih bertuliskan *batas verifikasi*, padahal bagian 0.1 dan revisi 7/9/12 sudah menutupnya (migration diterapkan ke devYoga, GET 10/10). Nol perubahan kode; angka bagian 0 tetap: 24 selesai, 1 selesai sebagian (`BE-RAD-15`), 1 dibatalkan. Atas instruksi pemilik modul. | `draft` |
+| 16 | 2026-12-03 | Atas keputusan pemilik modul: 6 aturan baru disahkan di devYoga 2026-12-03 atas keputusan pemilik modul (usulan klinis): DX dan NM *Skrining kehamilan* wajib; XA *Skrining kehamilan*, *Riwayat alergi media kontras*, *Pemeriksaan fungsi ginjal sebelum kontras*, *Profil koagulasi* wajib — diajukan Bayu Ramadhan (Radiografer), disahkan dr. Arya (Kepala Instalasi Radiologi); `GET /coverage` kosong. `BE-RAD-15` naik *Selesai*; angka bagian 0: 25 selesai, 0 sebagian, 1 dibatalkan. | `draft` |

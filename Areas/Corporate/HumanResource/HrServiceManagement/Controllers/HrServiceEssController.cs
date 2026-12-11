@@ -25,10 +25,52 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
     public class HrServiceEssController : ControllerBase
     {
         private readonly IHrServiceTicketService _ticketService;
+        private readonly IHrServiceCatalogService _catalogService;
 
-        public HrServiceEssController(IHrServiceTicketService ticketService)
+        public HrServiceEssController(IHrServiceTicketService ticketService, IHrServiceCatalogService catalogService)
         {
             _ticketService = ticketService;
+            _catalogService = catalogService;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-023: tiket milik pegawai akun login? Dipakai endpoint komentar dan lampiran yang sebelumnya
+        /// melayani ID tiket mana pun.
+        /// </summary>
+        private async Task<bool> IsOwnTicketAsync(Guid id, CancellationToken cancellationToken)
+        {
+            var ticket = await _ticketService.GetTicketDetailAsync(id, requestingWorkforceProfileId: GetCurrentUserWorkforceProfileId(), cancellationToken: cancellationToken);
+            return ticket != null;
+        }
+
+        private IActionResult TicketNotFound() =>
+            NotFound(new { message = "Tiket tidak ditemukan atau bukan milik Anda" });
+
+        /// <summary>
+        /// PLAN-REPAIR-023: katalog kategori layanan SDM yang aktif dan boleh dilihat pegawai, untuk formulir pengajuan
+        /// mandiri. Sebelumnya layar pegawai memanggil katalog admin (HrServiceCatalog : Read) sehingga selalu 403.
+        /// </summary>
+        [HttpGet("catalog/categories")]
+        [AccessAction("ViewOwn", "Melihat Tiket Layanan Sendiri", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("HrServiceEss", "ViewOwn")]
+        [ProducesResponseType(typeof(List<HrServiceCategoryDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetCatalogCategories(CancellationToken cancellationToken = default)
+        {
+            var categories = await _catalogService.GetActiveCategoriesAsync(includeInactive: false, cancellationToken);
+            return Ok(categories.Where(x => x.IsActive && x.IsEmployeeVisible).ToList());
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-023: jenis layanan SDM aktif yang boleh dipilih pegawai.
+        /// </summary>
+        [HttpGet("catalog/types")]
+        [AccessAction("ViewOwn", "Melihat Tiket Layanan Sendiri", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("HrServiceEss", "ViewOwn")]
+        [ProducesResponseType(typeof(List<HrServiceTypeDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetCatalogTypes(CancellationToken cancellationToken = default)
+        {
+            var types = await _catalogService.GetServiceTypesAsync(categoryId: null, activeOnly: true, cancellationToken);
+            return Ok(types.Where(x => x.IsActive && x.IsEmployeeSelectable).ToList());
         }
 
         private Guid GetCurrentUserWorkforceProfileId()
@@ -107,6 +149,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [AccessPermission("HrServiceEss", "ViewOwn")]
         public async Task<IActionResult> GetComments(Guid id, CancellationToken cancellationToken = default)
         {
+            if (!await IsOwnTicketAsync(id, cancellationToken)) return TicketNotFound();
             var comments = await _ticketService.GetCommentsAsync(id, isHrStaff: false, cancellationToken);
             return Ok(comments);
         }
@@ -120,6 +163,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         public async Task<IActionResult> AddComment(Guid id, [FromBody] AddTicketCommentRequestDto request, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (!await IsOwnTicketAsync(id, cancellationToken)) return TicketNotFound();
 
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? Guid.Empty.ToString();
             var authorGuid = Guid.TryParse(userIdString, out var guid) ? guid : Guid.Empty;
@@ -147,6 +191,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [AccessPermission("HrServiceEss", "ViewOwn")]
         public async Task<IActionResult> GetAttachments(Guid id, CancellationToken cancellationToken = default)
         {
+            if (!await IsOwnTicketAsync(id, cancellationToken)) return TicketNotFound();
             var attachments = await _ticketService.GetAttachmentsAsync(id, isHrStaff: false, cancellationToken);
             return Ok(attachments);
         }

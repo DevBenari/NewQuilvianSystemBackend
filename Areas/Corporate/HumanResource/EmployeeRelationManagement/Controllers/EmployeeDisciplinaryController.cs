@@ -164,6 +164,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 var result = await _sanctionService.IssueSanctionAsync(request, actorEmail, cancellationToken);
                 return StatusCode(201, ApiResponse<SanctionResponseDto>.Ok(result, "Surat sanksi disiplin berhasil diterbitkan dan diarsipkan permanen."));
             }
+            catch (KeyNotFoundException ex)
+            {
+                // PLAN-REPAIR-018 M3: pegawai/BAP tidak ditemukan → 404, bukan 500.
+                return NotFound(ApiResponse<SanctionResponseDto>.Fail(404, ex.Message));
+            }
             catch (InvalidOperationException ex)
             {
                 return UnprocessableEntity(ApiResponse<SanctionResponseDto>.Fail(422, ex.Message));

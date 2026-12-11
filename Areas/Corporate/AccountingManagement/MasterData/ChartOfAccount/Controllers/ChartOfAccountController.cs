@@ -89,6 +89,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
 
             await CatatAsync("ChartOfAccount.Create", hasil, request);
             await CatatKlasifikasiAsync(hasil);
+            await CatatJenisPajakAsync(hasil);
 
             return ToActionResult(hasil);
         }
@@ -105,6 +106,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
 
             await CatatAsync("ChartOfAccount.Update", hasil, new { id, request });
             await CatatKlasifikasiAsync(hasil);
+            await CatatJenisPajakAsync(hasil);
 
             return ToActionResult(hasil);
         }
@@ -217,6 +219,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
             return hasil.Success
                 ? _loggerService.InfoAsync(LogCategory, "ChartOfAccount.Classification", $"Klasifikasi laporan akun diubah. {rincian}", muatan)
                 : _loggerService.WarningAsync(LogCategory, "ChartOfAccount.Classification", $"{TanpaNominal(hasil.Message)} Ditolak: {rincian}", muatan);
+        }
+
+        private Task CatatJenisPajakAsync<T>(AccountingServiceResult<T> hasil)
+        {
+            var perubahan = _service.PerubahanJenisPajakTerakhir;
+
+            if (perubahan is null || (hasil.Success && !perubahan.Changed)) return Task.CompletedTask;
+
+            var muatan = new
+            {
+                perubahan.AccountId,
+                perubahan.AccountCode,
+                TaxTypeBefore = perubahan.TaxTypeBefore,
+                TaxTypeAfter = perubahan.TaxTypeAfter,
+                hasil.StatusCode
+            };
+
+            var rincian =
+                $"Akun {perubahan.AccountCode}: jenis pajak {AccChartOfAccountService.NamaJenisPajak(perubahan.TaxTypeBefore)} -> {AccChartOfAccountService.NamaJenisPajak(perubahan.TaxTypeAfter)}.";
+
+            return hasil.Success
+                ? _loggerService.InfoAsync(LogCategory, "ChartOfAccount.TaxType", $"Jenis pajak akun diubah. {rincian}", muatan)
+                : _loggerService.WarningAsync(LogCategory, "ChartOfAccount.TaxType", $"{TanpaNominal(hasil.Message)} Ditolak: {rincian}", muatan);
         }
 
         private static string NamaKlasifikasi(AccountReportClassification? nilai) => nilai switch

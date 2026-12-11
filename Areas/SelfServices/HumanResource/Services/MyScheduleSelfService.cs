@@ -142,6 +142,12 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                     day.DayStatus = absence.Status;
                     day.LeaveTypeName = absence.LeaveTypeName;
                 }
+                else if (day.Shifts.Count > 0 && day.FixedSchedule == null && day.Shifts.All(x => x.IsDayOff))
+                {
+                    // PLAN-REPAIR-026 T5: hari yang hanya berisi shift libur roster (SHF-OFF) adalah hari libur, bukan
+                    // "Dinas". Tanggal libur nasional tetap tampil "Hari libur" beserta namanya.
+                    day.DayStatus = day.IsHoliday ? "Holiday" : "RestDay";
+                }
                 else if (day.Shifts.Count > 0 || day.FixedSchedule != null)
                 {
                     // Jadwal tetap pada hari libur: tidak wajib masuk (HRD-DEC-210 butir 2); roster tetap berlaku (butir 3).
@@ -203,21 +209,42 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                 unitIds.Add(me.Data.OrganizationUnitId.Value);
             }
 
+            // PLAN-REPAIR-026 T6: roster yang diterbitkan per departemen tanpa unit (mis. roster trial, karena penempatan
+            // hanya berisi departemen — PLAN-REPAIR-024 J3) dulu tidak pernah tampil di sini. Untuk periode TANPA unit,
+            // "unit sendiri" = departemen sendiri: departemen penempatan utama, ditambah departemen yang roster tanpa unitnya
+            // memuat shift pegawai ini bulan itu. Departemen lain tidak dibaca; roster berunit tetap mengikuti unit.
+            var departmentIds = await PublishedShiftsQuery(monthStart, monthEnd)
+                .Where(x => x.Shift.WorkforceProfileId == myId && x.UnitId == null && x.DepartmentId != null)
+                .Select(x => x.DepartmentId!.Value)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            if (me.Data.DepartmentId.HasValue && !departmentIds.Contains(me.Data.DepartmentId.Value))
+            {
+                departmentIds.Add(me.Data.DepartmentId.Value);
+            }
+
             var response = new MyUnitRosterResponse
             {
                 Month = monthStart.ToString("yyyy-MM", CultureInfo.InvariantCulture),
                 StartDate = monthStart,
                 EndDate = monthEnd
             };
-            if (unitIds.Count == 0)
+            if (unitIds.Count == 0 && departmentIds.Count == 0)
             {
                 return MyScheduleServiceResult<MyUnitRosterResponse>.Ok(response, "Pegawai belum punya unit penempatan.");
             }
 
-            var rows = await PublishedShiftsQuery(monthStart, monthEnd)
-                .Where(x => x.UnitId != null && unitIds.Contains(x.UnitId.Value))
-                .ToListAsync(cancellationToken);
-            var memberIds = rows.Select(x => x.Shift.WorkforceProfileId).Distinct().ToList();
+            var rows = unitIds.Count == 0
+                ? new List<PublishedShiftRow>()
+                : await PublishedShiftsQuery(monthStart, monthEnd)
+                    .Where(x => x.UnitId != null && unitIds.Contains(x.UnitId.Value))
+                    .ToListAsync(cancellationToken);
+            var departmentRows = departmentIds.Count == 0
+                ? new List<PublishedShiftRow>()
+                : await PublishedShiftsQuery(monthStart, monthEnd)
+                    .Where(x => x.UnitId == null && x.DepartmentId != null && departmentIds.Contains(x.DepartmentId.Value))
+                    .ToListAsync(cancellationToken);
+            var memberIds = rows.Concat(departmentRows).Select(x => x.Shift.WorkforceProfileId).Distinct().ToList();
             var names = await _dbContext.Set<MstWorkforceProfile>().AsNoTracking()
                 .Where(x => memberIds.Contains(x.Id))
                 .Select(x => new { x.Id, x.DisplayName })
@@ -226,8 +253,35 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                 .Where(x => unitIds.Contains(x.Id))
                 .Select(x => new { x.Id, x.UnitName })
                 .ToDictionaryAsync(x => x.Id, x => x.UnitName, cancellationToken);
+            var departmentNames = await _dbContext.Set<MstDepartment>().AsNoTracking()
+                .Where(x => departmentIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.DepartmentName })
+                .ToDictionaryAsync(x => x.Id, x => x.DepartmentName, cancellationToken);
             var absences = await AbsencesAsync(memberIds, monthStart, monthEnd, cancellationToken);
             var absent = absences.Select(x => (x.WorkforceProfileId, x.Date)).ToHashSet();
+
+            List<MyUnitRosterMemberResponse> BuildMembers(IEnumerable<PublishedShiftRow> groupRows) => groupRows
+                .GroupBy(x => x.Shift.WorkforceProfileId)
+                .Select(g => new MyUnitRosterMemberResponse
+                {
+                    WorkforceProfileId = g.Key,
+                    DisplayName = names.GetValueOrDefault(g.Key) ?? string.Empty,
+                    IsMe = g.Key == myId,
+                    // Hari ketidakhadiran dihilangkan sehingga tampil sama dengan hari libur biasa: tanpa alasan.
+                    // Shift libur roster (IsDayOff) juga bukan hari dinas, jadi tidak dikirim (PLAN-REPAIR-026 T5).
+                    Days = g.Where(x => !absent.Contains((g.Key, x.Shift.ShiftDate)) && !x.Shift.IsDayOff)
+                        .OrderBy(x => x.Shift.ShiftDate).ThenBy(x => x.Shift.ScheduledStartAt)
+                        .Select(x => new MyUnitRosterDayResponse
+                        {
+                            Date = x.Shift.ShiftDate,
+                            ShiftCode = x.ShiftCode,
+                            ShiftName = x.ShiftName,
+                            ColorCode = x.ColorCode
+                        })
+                        .ToList()
+                })
+                .OrderBy(x => x.DisplayName)
+                .ToList();
 
             foreach (var unitId in unitIds)
             {
@@ -235,29 +289,28 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                 response.Units.Add(new MyUnitRosterUnitResponse
                 {
                     OrganizationUnitId = unitId,
+                    ScopeType = "Unit",
                     OrganizationUnitName = unitNames.GetValueOrDefault(unitId),
                     RosterPeriodCodes = unitRows.Select(x => x.RosterPeriodCode).Distinct().OrderBy(x => x).ToList(),
-                    Members = unitRows
-                        .GroupBy(x => x.Shift.WorkforceProfileId)
-                        .Select(g => new MyUnitRosterMemberResponse
-                        {
-                            WorkforceProfileId = g.Key,
-                            DisplayName = names.GetValueOrDefault(g.Key) ?? string.Empty,
-                            IsMe = g.Key == myId,
-                            // Hari ketidakhadiran dihilangkan sehingga tampil sama dengan hari libur biasa: tanpa alasan.
-                            Days = g.Where(x => !absent.Contains((g.Key, x.Shift.ShiftDate)))
-                                .OrderBy(x => x.Shift.ShiftDate).ThenBy(x => x.Shift.ScheduledStartAt)
-                                .Select(x => new MyUnitRosterDayResponse
-                                {
-                                    Date = x.Shift.ShiftDate,
-                                    ShiftCode = x.ShiftCode,
-                                    ShiftName = x.ShiftName,
-                                    ColorCode = x.ColorCode
-                                })
-                                .ToList()
-                        })
-                        .OrderBy(x => x.DisplayName)
-                        .ToList()
+                    Members = BuildMembers(unitRows)
+                });
+            }
+
+            foreach (var departmentId in departmentIds)
+            {
+                var departmentRosterRows = departmentRows.Where(x => x.DepartmentId == departmentId).ToList();
+                // Departemen yang bulan ini tidak punya roster per departemen tidak ditampilkan (rosternya mengikuti unit).
+                if (departmentRosterRows.Count == 0) continue;
+
+                var departmentName = departmentNames.GetValueOrDefault(departmentId);
+                response.Units.Add(new MyUnitRosterUnitResponse
+                {
+                    OrganizationUnitId = null,
+                    DepartmentId = departmentId,
+                    ScopeType = "Department",
+                    OrganizationUnitName = string.IsNullOrWhiteSpace(departmentName) ? "Departemen" : $"Departemen {departmentName}",
+                    RosterPeriodCodes = departmentRosterRows.Select(x => x.RosterPeriodCode).Distinct().OrderBy(x => x).ToList(),
+                    Members = BuildMembers(departmentRosterRows)
                 });
             }
 
@@ -302,6 +355,7 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
             {
                 Shift = s,
                 UnitId = rp.OrganizationUnitId,
+                DepartmentId = rp.DepartmentId,
                 RosterPeriodCode = rp.RosterPeriodCode,
                 ShiftCode = sh != null ? sh.ShiftCode : null,
                 ShiftName = sh != null ? sh.ShiftName : null,
@@ -487,6 +541,7 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
                 StartAt = row.Shift.ScheduledStartAt,
                 EndAt = row.Shift.ScheduledEndAt,
                 IsNightShift = row.Shift.IsNightShift,
+                IsDayOff = row.Shift.IsDayOff,
                 OrganizationUnitId = row.UnitId,
                 OrganizationUnitName = row.UnitId.HasValue ? unitNames.GetValueOrDefault(row.UnitId.Value) : null,
                 RosterPeriodCode = row.RosterPeriodCode
@@ -524,6 +579,9 @@ namespace QuilvianSystemBackend.Areas.SelfServices.HumanResource.Services
         {
             public TrxShiftAssignment Shift { get; set; } = null!;
             public Guid? UnitId { get; set; }
+
+            // Departemen periode roster; dipakai untuk roster yang diterbitkan tanpa unit (PLAN-REPAIR-026 T6).
+            public Guid? DepartmentId { get; set; }
             public string RosterPeriodCode { get; set; } = string.Empty;
             public string? ShiftCode { get; set; }
             public string? ShiftName { get; set; }

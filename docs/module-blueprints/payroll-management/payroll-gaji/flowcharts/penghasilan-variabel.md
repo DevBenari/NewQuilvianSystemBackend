@@ -62,3 +62,28 @@ flowchart TD
 **Contoh jalur gagal yang paling sering:** petugas menyetujui insentif pukul 14.00, padahal run
 terakhir dihitung pukul 13.00. Pengesah mencoba mengajukan run dan ditolak. Petugas menghitung
 ulang run, lalu pengajuan diterima.
+
+---
+
+## Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai
+
+```mermaid
+flowchart TD
+    subgraph PR[Petugas Payroll]
+        A[Menekan Hitung pada run] --> B{Ada jasa pegawai menunggu run?}
+        B -- Tidak --> F[Perhitungan seperti biasa]
+        B -- Ya --> C{Komponen jasa medis siap dan kena pajak?}
+        C -- Tidak --> D[Hitung ditolak dengan pesan]
+        D --> E[Petugas memperbaiki komponen lalu menghitung ulang]
+        C -- Ya --> G[Jasa menjadi baris penghasilan]
+        G --> F
+        F --> H[PPh 21 atas gaji ditambah jasa]
+    end
+```
+
+| Langkah | Pelaku | Masukan | Keluaran | Bila gagal |
+|---|---|---|---|---|
+| Hitung | Petugas Payroll | Run yang menerima input | Slip terhitung, termasuk jasa | Komponen bermasalah → perbaiki di Data Induk lalu hitung ulang |
+| Ambil jasa | Sistem | Jasa pegawai yang disetujui sebelum hitung | Input `MFI-…` | Jasa penerima yang bukan peserta run tidak diambil; tetap menunggu run penerima itu |
+
+Alur lintas modul lengkap: `medical-fee/flowcharts/jalur-bayar-jasa-tenaga-medis.md`.

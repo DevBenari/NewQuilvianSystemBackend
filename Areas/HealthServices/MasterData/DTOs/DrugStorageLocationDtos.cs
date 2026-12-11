@@ -69,6 +69,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
     public class DrugStorageLocationDetailResponse : DrugStorageLocationResponse
     {
+        /// <summary>Tipe Lokasi Persediaan (WAREHOUSE/DEPOT/UNIT, null = belum diklasifikasikan). Baca saja di sini.</summary>
+        public string? InventoryLocationType { get; set; }
         public string? Description { get; set; }
         public DateTime? UpdateDateTime { get; set; }
         public Guid? UpdateBy { get; set; }

@@ -13,6 +13,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     {
         Task<List<PipActiveSummaryDto>> GetActivePipListAsync(CancellationToken cancellationToken = default);
         Task<PipActiveSummaryDto> IssueContractAsync(IssuePipContractRequestDto dto, Guid issuedBy, CancellationToken cancellationToken = default);
+        Task<List<PipWeeklyLogDto>> GetWeeklyLogsAsync(Guid pipId, CancellationToken cancellationToken = default);
         Task<bool> RecordWeeklyLogAsync(Guid pipId, RecordPipWeeklyLogRequestDto dto, Guid mentorId, CancellationToken cancellationToken = default);
         Task<bool> DeliverFinalVerdictAsync(Guid pipId, VerdictPipRequestDto dto, Guid approverId, CancellationToken cancellationToken = default);
     }

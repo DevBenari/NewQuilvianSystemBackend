@@ -215,3 +215,44 @@ run yang sama.
 | Verifikasi | ESLint; build; `check-css-usage.mjs`; uji unit; checklist konsistensi UI; uji manual sembilan langkah di laporan |
 | Risiko/pemilik | Layar dan kontrak belum disetujui sebagai desain; pemilik perlu memberi hak `PayrollDataReadiness : Read`/`Import` di Akses Role; data produksi belum punya penetapan gaji dan rekening terverifikasi sehingga impor ditolak sampai HR mengisi (S-A8). Pemilik: Yasmin |
 | DoD | Kriteria terbukti di peramban, kontrak dan skema layar disetujui, butir menu terdaftar, laporan ditulis |
+
+---
+
+# Amandemen 3 Desember 2026 — Layar jasa tenaga medis pegawai
+
+```yaml
+blueprint_id: PRL-BP-001
+submodule: payroll-gaji
+requirements: [FR-PGJ-062, FR-PGJ-064..066]
+layar: 03-frontend-architecture.md (amandemen 3 Desember 2026)
+source_sha_frontend: d9baae9bd (branch yasmina)
+task_range_frontend: FE-PGJ-11..FE-PGJ-12
+```
+
+`[BE]` = task di roadmap backend Payroll (cermin baca-saja).
+
+## Grafik Urutan Dependency
+
+```text
+PAY-BE-25 [BE] ─> FE-PGJ-11 🟡
+
+PAY-BE-26 [BE] ─> FE-PGJ-12 🟡
+```
+
+**Pemeriksaan konsistensi.** **2** pasangan, sama dengan kolom `Dependency`. Bebas siklus.
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| 1 | `PAY-BE-25` [BE] | `FE-PGJ-11` |
+| 1 | `PAY-BE-26` [BE] | `FE-PGJ-12` |
+
+**Bukti verifikasi frontend** (`rules/frontend/test-policy.md`): verifikasi manual kontrol interaktif di layar (dev
+server dengan API uji atau API tiruan), `npm run lint` pada berkas yang disentuh, `npm run test:unit` untuk suite yang
+ada, dan `npm run build` atas instruksi pemilik. Test unit **disarankan** hanya untuk util murni baru (pembaca DTO,
+label jalur). Rupa (warna, ikon, letak persis) tetap `DEV_DISCRETION`; isi dan sumber data mengikuti skema layar di
+`03-frontend-architecture.md`. Layar tidak menghitung jalur, pajak, atau nominal; seluruhnya dari backend.
+
+| Task ID | Outcome | Requirement | Layar | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | DoD |
+|---|---|---|---|---|---|---|---|---|---|
+| 🟡 `FE-PGJ-11` | Petugas Payroll melihat posisi jalur setiap jasa | `FR-PGJ-065`, `066` | `/payroll/medical-fee-intake` | Halaman dan `payroll-medical-fee-service.js` yang ada | View intake, util label **Diperbarui** | `PAY-BE-25` [BE] | (1) Label "Menunggu run", "Ditahan — profil payroll belum aktif", "Sudah masuk run X", "Dibayar Finance". (2) Banner "jalur belum disahkan" hilang saat saklar menyala. (3) Tombol klaim hanya untuk baris yang boleh diklaim | Manual, lint | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** label dan filter tujuh posisi jalur (termasuk `HELD_NO_PAYROLL_PROFILE` dan `FINANCE_AP_ROUTE`), "Sudah Masuk Run <nomor>" lewat `getMedicalFeePathBadge`, banner "menyala"/"dimatikan sementara" tanpa kata belum disahkan, `taxNote` dihapus dari modal klaim; kriteria 3 sudah terpenuhi oleh kode yang ada (`canClaim` backend). 6 berkas source + 1 test baru; `eslint` 0 errors (2 warning lama); test baru 6/6 (termasuk pencocokan posisi dengan DTO backend); test kontrak Payroll 10/12 sama dengan garis dasar; `check-css-usage` 0 temuan; `npm run build` **NOT RUN** dan `VISUAL CHECK: NOT FEASIBLE` — DoD "kriteria terbukti" belum (uji manual M1–M5). [Laporan](../task/report/frontend/FE-PGJ-11.md) |
+| 🟡 `FE-PGJ-12` | Petugas tahu berapa jasa ditambahkan otomatis saat menghitung run | `FR-PGJ-062`, `064` | Detail Payroll Run | Detail run yang ada | View detail run **Diperbarui** | `PAY-BE-26` [BE] | (1) Info "N jasa tenaga medis (Rp X) ditambahkan otomatis" dari `medicalFeeAutoClaim`. (2) Peringatan saklar mati. (3) Pesan 422 komponen tampil apa adanya di dekat tombol Hitung | Manual, lint | Kriteria terbukti. **Status 🟡 (3 Desember 2026):** respons Hitung kini dibaca lewat `executeAction` (`runAction` membungkusnya, aksi lain tidak berubah); `medicalFeeAutoClaim` dinormalkan dan disimpan per `runId`; alert info "N jasa tenaga medis (Rp X) ditambahkan otomatis …" dan alert peringatan saklar mati di bawah tombol aksi (`InformationAlert`, `styles.alertStack`); kriteria 3 sudah terpenuhi oleh `PayrollActionError` (`422` dari `PayrollRunValidationException`). 3 berkas source + 2 berkas test; `eslint` 0 errors (3 warning lama); `payroll-medical-fee-path` 9/9; test layar Payroll Run 50/51 (1 gagal lama: menu); `check-css-usage` 0 temuan; `npm run build` **NOT RUN** dan `VISUAL CHECK: NOT FEASIBLE` — DoD "kriteria terbukti" belum (uji manual M1–M5). [Laporan](../task/report/frontend/FE-PGJ-12.md) |

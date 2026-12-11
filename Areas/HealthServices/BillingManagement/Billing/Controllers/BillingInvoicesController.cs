@@ -26,8 +26,10 @@ public sealed class BillingInvoicesController : ControllerBase
     private readonly BillingReminderService _reminderService;
     private readonly BillingFinalizationService _finalizationService;
     private readonly BillingEncounterPaymentHistoryService _encounterPaymentHistoryService;
+    private readonly BillingAmbulanceChargeService _ambulanceChargeService;
 
     public BillingInvoicesController(
+        BillingAmbulanceChargeService ambulanceChargeService,
         BillingInvoiceService service,
         BillingCalculationService calculationService,
         BillingPayerEditService payerEditService,
@@ -39,6 +41,7 @@ public sealed class BillingInvoicesController : ControllerBase
         BillingEncounterPaymentHistoryService encounterPaymentHistoryService)
     {
         _encounterPaymentHistoryService = encounterPaymentHistoryService;
+        _ambulanceChargeService = ambulanceChargeService;
         _service = service;
         _calculationService = calculationService;
         _payerEditService = payerEditService;
@@ -401,6 +404,77 @@ public sealed class BillingInvoicesController : ControllerBase
                 encounterId, tariffId, quantity <= 0 ? 1 : quantity, cancellationToken);
             return Ok(ApiResponse<CatalogChargeCoveragePreviewResponse>.Ok(
                 result, "Preview coverage tarif berhasil diambil."));
+        }
+        catch (BillingInvoiceValidationException exception)
+        {
+            return UnprocessableEntity(ApiResponse<object>.Fail(
+                StatusCodes.Status422UnprocessableEntity, exception.Message));
+        }
+    }
+
+    // Biaya Ambulans: pilihan layar (jenis layanan, kategori jarak, tarif aktif dari Master Tarif). Baca-saja.
+    [HttpGet("ambulance-charges/options")]
+    [AccessAction("Read", "Read Billing Ambulance Charge Options", AccessType = AccessTypes.Read, SortOrder = 25)]
+    [AccessPermission("BillingInvoice", "Read")]
+    [ProducesResponseType(typeof(ApiResponse<AmbulanceChargeOptionsResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAmbulanceChargeOptions(
+        [FromQuery] Guid? encounterId,
+        CancellationToken cancellationToken)
+    {
+        // encounterId opsional: dengan kunjungan, tiap tarif membawa keputusan harga backend (tarif RS vs harga kontrak
+        // penanggung kunjungan). Penanggung selalu dibaca dari kunjungan, tidak pernah dari klien.
+        var result = await _ambulanceChargeService.GetOptionsAsync(encounterId, cancellationToken);
+        return Ok(ApiResponse<AmbulanceChargeOptionsResponse>.Ok(
+            result, "Pilihan biaya ambulans berhasil diambil."));
+    }
+
+    // Riwayat perjalanan ambulans pada satu kunjungan (termasuk yang sudah dibatalkan).
+    [HttpGet("ambulance-charges")]
+    [AccessAction("Read", "Read Billing Ambulance Trips", AccessType = AccessTypes.Read, SortOrder = 26)]
+    [AccessPermission("BillingInvoice", "Read")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AmbulanceTripResponse>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAmbulanceTrips(
+        [FromQuery] Guid encounterId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _ambulanceChargeService.GetTripsAsync(encounterId, cancellationToken);
+            return Ok(ApiResponse<IReadOnlyList<AmbulanceTripResponse>>.Ok(
+                result, "Riwayat perjalanan ambulans berhasil diambil."));
+        }
+        catch (BillingInvoiceValidationException exception)
+        {
+            return UnprocessableEntity(ApiResponse<object>.Fail(
+                StatusCodes.Status422UnprocessableEntity, exception.Message));
+        }
+    }
+
+    // Harga ditentukan server dari MstTariff; klien mengirim TariffId + data perjalanan. Satu perjalanan = satu item
+    // invoice (tidak digabung menjadi quantity). Idempotency-Key wajib: submit ulang mengembalikan hasil yang sama.
+    [HttpPost("ambulance-charges")]
+    [AccessAction("Create", "Add Billing Ambulance Charge", AccessType = AccessTypes.Create, SortOrder = 27)]
+    [AccessPermission("BillingInvoice", "Create")]
+    [ProducesResponseType(typeof(ApiResponse<AddAmbulanceChargeResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AddAmbulanceCharge(
+        [FromBody] AddAmbulanceChargeRequest request,
+        [FromHeader(Name = "Idempotency-Key")] Guid idempotencyKey,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _ambulanceChargeService.AddAsync(
+                request, idempotencyKey, CurrentUserId(), cancellationToken);
+            return Ok(ApiResponse<AddAmbulanceChargeResponse>.Ok(
+                result, "Biaya ambulans berhasil ditambahkan."));
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, exception.Message));
+        }
+        catch (BillingInvoiceConflictException exception)
+        {
+            return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, exception.Message));
         }
         catch (BillingInvoiceValidationException exception)
         {

@@ -16,7 +16,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         [Required, MaxLength(50)]
         public string DutyCategory { get; set; } = string.Empty;
 
-        [Required, MaxLength(100)]
+        /// <summary>
+        /// Nomor surat perintah tugas. Kosong = dibuat otomatis berurutan oleh sistem (PLAN-REPAIR-012 M17).
+        /// </summary>
+        [MaxLength(100)]
         public string AssignmentOrderNumber { get; set; } = string.Empty;
 
         [Required]
@@ -116,6 +119,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         public string? RejectionReason { get; set; }
         public bool IsActive { get; set; } = true;
         public DateTime CreateDateTime { get; set; }
+
+        /// <summary>Waktu pemohon membatalkan pengajuan dari Layanan Mandiri; kosong bila tidak dibatalkan.</summary>
+        public DateTime? CancelDateTime { get; set; }
     }
 
     public class OfficialDutyPagedResponse

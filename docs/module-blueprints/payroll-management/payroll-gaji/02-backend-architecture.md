@@ -482,3 +482,65 @@ Nilai master **MUST NOT** ditulis di kode.
 | Menulis transaksi `PrlTransportAllowanceTransaction` saat run disahkan | Belum ada keputusan tentang buku besar transport; baris komponen di run sudah menjadi jejak pembayaran |
 | Layar penetapan gaji yang bisa diubah di Payroll | HRD pemilik penetapan (PRL-DEC-36) |
 | Nominal tunjangan jabatan atau risiko di kode | Dilarang PRL-DEC-15 |
+
+---
+
+## 12. Amandemen 3 Desember 2026 — Jasa tenaga medis pegawai masuk run otomatis
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — menunggu persetujuan pemilik |
+| Keputusan | `PRL-DEC-51`, `PRL-DEC-53`, `MF-DEC-019`, `MF-DEC-021` |
+| Desain | `PAY-DES-001`..`PAY-DES-004` |
+| Alur ujung ke ujung | `medical-fee/flowcharts/jalur-bayar-jasa-tenaga-medis.md` (satu-satunya gambar lintas modul) |
+| Desain induk slice | `medical-fee/02-backend-architecture.md` bagian 11 (tabel kepemilikan data, urutan migration) |
+| Dampak skema | **Nol tabel, nol kolom, nol migration** di Payroll |
+| Dampak konfigurasi | Saklar `PayrollPolicy:MedicalFeePayrollPathEnabled` dinyalakan; komponen `MEDICAL_SERVICE_FEE` wajib kena pajak |
+
+### 12.1 Keputusan desain
+
+| ID | Keputusan |
+|---|---|
+| `PAY-DES-001` | **Penarikan otomatis di dalam perhitungan run.** `PayrollRunService.CalculateAsync` memanggil `PayrollMedicalFeeIntakeService.AutoClaimForRunAsync` **sebelum** penghasilan dihitung, di dalam transaksi perhitungan yang sama. Jasa yang diambil langsung ikut dihitung pada perhitungan itu |
+| `PAY-DES-002` | **Kandidat penarikan** = hasil jasa `Approved` dengan `PaymentRoute` `PAYROLL` atau `HELD`, `ApprovedAt` sebelum perhitungan, tanpa klaim aktif (bukan `Cancelled`/`Rejected`), tanpa penyerahan Finance kecuali `Withdrawn`, `FinalAmount > 0`, dan penerimanya (`WorkforceProfileId`) adalah penerima run itu. Jasa `HELD` yang penerimanya kini punya profil payroll aktif ikut terambil — itulah cara jasa tertahan dilepas tanpa langkah tambahan |
+| `PAY-DES-003` | **Komponen wajib kena pajak.** Bila ada kandidat tetapi komponen `MEDICAL_SERVICE_FEE` tidak ada, nonaktif, bukan `Earning`, atau `IsTaxable = false`, perhitungan run **ditolak** dengan pesan yang menyebut komponen itu. Jasa tidak pernah dibayar tanpa PPh 21 (`PRL-DEC-51`). Tanpa kandidat, komponen tidak diperiksa |
+| `PAY-DES-004` | **Klaim manual tetap ada, dipersempit.** `ClaimAsync` menolak hasil jasa berjalur `FINANCE_AP`, menerima penyerahan `Withdrawn`, dan dipakai untuk koreksi. Catatan `TaxNote` lama ("PPh 21 belum dihitung otomatis") dihapus karena tidak lagi benar. Saklar `MedicalFeePayrollPathEnabled` tetap ada sebagai pemutus darurat: bila `false`, penarikan otomatis dilewati dan detail run menampilkan peringatan "N jasa tenaga medis pegawai menunggu jalur Payroll" |
+
+**Contoh:** Payroll Run November 2027 dihitung 20 November. Kandidat: jasa Oktober dr. Sari Rp 25.000.000
+(`PAYROLL`) dan jasa Oktober dr. Dodi Rp 9.000.000 (`HELD`, profil payroll dr. Dodi aktif sejak 10 November).
+Keduanya menjadi input `MFI-<nomor jasa>` berstatus `Approved`. Slip dr. Sari: gaji Rp 15.000.000 + jasa
+Rp 25.000.000, PPh 21 dihitung atas Rp 40.000.000. Jasa Oktober milik dr. Budi (`FINANCE_AP`) tidak diambil.
+
+### 12.2 Class
+
+| Class | Status | Lokasi file | Perubahan | Transaksi |
+|---|---|---|---|---|
+| `PayrollMedicalFeeIntakeService` | Diperbarui | `Areas/Corporate/PayrollManagement/Services/PayrollMedicalFeeIntakeService.cs` | `AutoClaimForRunAsync(run, actorUserId)` baru; aturan kandidat `PAY-DES-002` dipakai bersama oleh klaim otomatis, klaim manual, dan daftar kandidat; status jalur kandidat ditambah `HELD` dan `FINANCE_AP_ROUTE`; `TaxNote` dihapus | Tidak membuka; ikut transaksi pemanggil |
+| `PayrollRunService` | Diperbarui | `.../Services/PayrollRunService.cs` | `CalculateAsync` memanggil penarikan otomatis; respons detail run membawa `medicalFeeAutoClaim` (jumlah, nilai) dan peringatan saklar mati | Transaksi perhitungan yang sudah ada |
+| `PayrollMedicalFeePathStates` | Diperbarui | File DTO intake yang sudah ada | Nilai `HELD_NO_PAYROLL_PROFILE`, `FINANCE_AP_ROUTE` | — |
+| `PayrollPolicyOptions` | Sudah ada | `.../Options/PayrollPolicyOptions.cs` | Tidak berubah; nilai di `appsettings` menjadi `true` | — |
+
+### 12.3 Data dan migration
+
+Nol perubahan skema. Klaim tetap disimpan sebagai `PrlPayrollVariableInput`
+(`SourceType = MedicalServiceFee`, `SourceId` = hasil jasa), dengan indeks unik klaim yang sudah ada sebagai
+penjaga satu-jalur. Data master awal: komponen `MEDICAL_SERVICE_FEE` aktif, `Earning`, kena pajak — jalur UI
+Payroll › Data Induk › Komponen Penggajian; SQL aman-ulang disiapkan di laporan task.
+
+### 12.4 Invariant
+
+| # | Invariant | Penegak |
+|---:|---|---|
+| 1 | Satu hasil jasa paling banyak satu klaim aktif | Indeks unik klaim yang sudah ada |
+| 2 | Hasil jasa berjalur `FINANCE_AP` tidak pernah masuk run | Aturan kandidat `PAY-DES-002` |
+| 3 | Jasa tidak dibayar tanpa PPh 21 | `PAY-DES-003` |
+| 4 | Payroll tidak menulis tabel Medical Fee | Tinjauan kode |
+| 5 | Run yang dibatalkan atau dibalik melepas klaimnya, sehingga jasa terambil lagi oleh run berikutnya | Perilaku pembatalan input yang sudah ada |
+
+### 12.5 Yang sengaja tidak dibuat
+
+| Dipertimbangkan | Alasan ditolak |
+|---|---|
+| Run khusus jasa medis di luar gaji bulanan | Tidak diminta; PPh 21 justru harus digabung dengan gaji pada masa yang sama |
+| Menyimpan status "sudah masuk run" di Medical Fee | Melanggar batas modul; status dibaca dari klaim |
+| Membatasi kandidat menurut kode periode jasa = bulan run | Jasa yang tertunda akan hilang dari run; aturan "disetujui sebelum perhitungan" lebih aman |

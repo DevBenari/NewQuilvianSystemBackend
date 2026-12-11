@@ -250,4 +250,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string IpAddress { get; set; } = string.Empty;
     }
     #endregion
+
+    /// <summary>
+    /// PLAN-REPAIR-018 A2 (2 Des 2026): saringan daftar rapor OPPE. Sebelumnya Dashboard OPPE hanya bisa membuka rapor
+    /// yang ditugaskan sebagai telaah sejawat kepada akun login; komite tidak bisa melihat rapor seluruh dokter per periode.
+    /// </summary>
+    public class OppeStaffEvaluationListQuery
+    {
+        public Guid? PeriodId { get; set; }
+        /// <summary>Cari nama atau kode profil dokter.</summary>
+        public string? Search { get; set; }
+        /// <summary>DRAFT, EVALUATED_KSM, FINALIZED, ACKNOWLEDGED (kosong = semua).</summary>
+        public string? Status { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+
+    /// <summary>Satu baris daftar rapor OPPE (PLAN-REPAIR-018 A2).</summary>
+    public class OppeStaffEvaluationListItemDto
+    {
+        public Guid Id { get; set; }
+        public Guid PeriodId { get; set; }
+        public string PeriodName { get; set; } = string.Empty;
+        public Guid WorkforceProfileId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public string? EmployeeCode { get; set; }
+        public string? SpecialtyName { get; set; }
+        public decimal QuantitativeScore { get; set; }
+        public decimal QualitativeScore { get; set; }
+        public decimal FinalCompositeScore { get; set; }
+        public string PerformanceGrade { get; set; } = string.Empty;
+        public bool IsAcknowledgedByStaff { get; set; }
+        public string Status { get; set; } = string.Empty;
+    }
 }

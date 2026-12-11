@@ -245,4 +245,39 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public DateTime SyncedAt { get; set; } = DateTime.UtcNow;
         public string Message { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// PLAN-REPAIR-018 A1 (2 Des 2026): saringan daftar penugasan FPPE. Sebelumnya layar Pemantauan Proctoring dan
+    /// Sidang Pleno hanya bisa dibuka lewat <c>?engagementId=</c> dari tautan karena daftar tidak tersedia.
+    /// </summary>
+    public class FppeEngagementListQuery
+    {
+        /// <summary>Cari nomor penugasan, nama, atau kode profil dokter.</summary>
+        public string? Search { get; set; }
+        /// <summary>ACTIVE, EXTENDED, COMPLETED_SUCCESS, FAILED_RESTRICTED; kosong = semua.</summary>
+        public string? Status { get; set; }
+        /// <summary>true = target kasus terpenuhi dan belum diputus pleno (antrean Sidang Pleno).</summary>
+        public bool? ReadyForPlenary { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+
+    /// <summary>Satu baris daftar penugasan FPPE (PLAN-REPAIR-018 A1).</summary>
+    public class FppeEngagementListItemDto
+    {
+        public Guid Id { get; set; }
+        public string EngagementNumber { get; set; } = string.Empty;
+        public Guid WorkforceProfileId { get; set; }
+        public string StaffName { get; set; } = string.Empty;
+        public string? StaffCode { get; set; }
+        public string? StaffDepartment { get; set; }
+        public string TriggerSource { get; set; } = string.Empty;
+        public string ProctorName { get; set; } = string.Empty;
+        public DateTime StartDate { get; set; }
+        public DateTime TargetEndDate { get; set; }
+        public int TargetCaseCount { get; set; }
+        public int CompletedCaseCount { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public bool HasConclusion { get; set; }
+    }
 }

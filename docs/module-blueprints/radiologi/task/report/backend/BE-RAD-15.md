@@ -17,7 +17,7 @@
 | Model | Claude Opus 5 |
 | Commit backend saat dikerjakan | `bac46079` |
 | Tanggal | 2026-09-11 |
-| Status | **SELESAI SEBAGIAN — dan sisanya sengaja tidak dikerjakan backend.** Alat pencitraan dan butir keselamatan terisi; aturan keselamatan disusun sebagai **draf**, bukan diberlakukan. Definition of Done "setiap alat punya aturan aktif" **belum terpenuhi**, terblokir `DEC-RAD-005` yang masih `OPEN` dengan pemilik tata kelola klinis |
+| Status | **SELESAI** (2026-12-03, bagian *Susulan* di akhir: seluruh alat punya aturan berlaku). Semula **SELESAI SEBAGIAN — dan sisanya sengaja tidak dikerjakan backend.** Alat pencitraan dan butir keselamatan terisi; aturan keselamatan disusun sebagai **draf**, bukan diberlakukan. Definition of Done "setiap alat punya aturan aktif" **belum terpenuhi**, terblokir `DEC-RAD-005` yang masih `OPEN` dengan pemilik tata kelola klinis |
 
 ### Preflight Kontrak Rekayasa Backend
 
@@ -261,3 +261,28 @@ roadmap yang ikut diperbarui. Empat berkas Laboratorium (`LabPatientRegistration
 hasil pekerjaan ini.
 
 Tidak ada `git add`, commit, maupun push yang dilakukan.
+
+## Susulan 2026-12-03 — aturan DX, XA, NM disahkan; task selesai
+
+Sesudah 12 aturan disahkan 2026-10-15, tiga alat — DX, XA, NM — masih tanpa aturan sehingga seluruh pemeriksaannya tertolak.
+Ketiganya memang dipakai: DX pada 5 komponen paket MCU, XA dan NM lewat pemetaan pemesanan (*Angio*, *Bone Scan*). Pemilik
+modul (Yoga Aji Pratama, pemegang tata kelola klinis `RAD-DEC-017`) memilih isi aturan *usulan klinis*; seluruhnya dibuat lewat
+API aplikasi di devYoga dengan akun asli (sandi lewat variabel lingkungan sekali jalan, tidak disimpan):
+
+| Alat | Butir | Wajib | Diajukan | Disahkan | Hasil |
+| --- | --- | :---: | --- | --- | --- |
+| DX | Skrining kehamilan | Ya | Bayu Ramadhan (Radiografer) | dr. Arya (Kepala Instalasi Radiologi) | `Active` v2 |
+| NM | Skrining kehamilan | Ya | Bayu | dr. Arya | `Active` v2 |
+| XA | Skrining kehamilan | Ya | Bayu | dr. Arya | `Active` v2 |
+| XA | Riwayat alergi media kontras | Ya | Bayu | dr. Arya | `Active` v2 |
+| XA | Pemeriksaan fungsi ginjal sebelum kontras | Ya | Bayu | dr. Arya | `Active` v2 |
+| XA | Profil koagulasi sebelum tindakan intervensi | Ya | Bayu | dr. Arya | `Active` v2 |
+
+Bukti: `GET /coverage` sebelum *3 alat pencitraan belum punya aturan keselamatan yang berlaku* (DX, XA, NM) → sesudah *Seluruh
+alat pencitraan sudah punya aturan keselamatan yang berlaku* (kosong). Bayu mencoba mengesahkan aturan DX yang ia ajukan sendiri →
+`403` (`AC-13`). Setiap aturan membawa catatan bahwa isinya wajib ditinjau ulang terhadap SOP radiologi rumah sakit sebelum
+produksi. Nol perubahan kode. **Status: SELESAI.**
+
+Catatan untuk pemilik master: `MstRadSafetyRequirement` memuat dua pasang butir kembar (`CONTRAST_ALLERGY` dan
+`CONTRAST_ALLERGY_HISTORY`; `RENAL_FUNCTION` dan `RENAL_FUNCTION_CHECK`). Aturan memakai `CONTRAST_ALLERGY` dan
+`RENAL_FUNCTION`, sama dengan aturan CT/MR/RF yang sudah berlaku.

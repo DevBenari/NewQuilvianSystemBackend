@@ -36,6 +36,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             Guid workforceProfileId,
             CancellationToken cancellationToken = default);
 
+        /// <summary>PLAN-REPAIR-018 A3: daftar STR/SIP seluruh tenaga kesehatan (terpaginasi, yang paling cepat habis di atas).</summary>
+        Task<QuilvianSystemBackend.Responses.PagedResult<ProfessionalLicenseDto>> GetLicensesAsync(
+            ProfessionalLicenseListQuery query,
+            CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Mengajukan perpanjangan lisensi SIP 5 tahun baru oleh nakes/analis kredensial
         /// </summary>

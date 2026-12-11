@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 |---|---|
-| Status | **`draft`** — menunggu gerbang desain Rizki |
+| Status | **`approved`** Rizki, 1 Desember 2026 (`GATE-DESAIN-1201`) |
 | Dasar | `ACC-DEC-185`..`199` |
 | Lingkup | Membuat anggaran tahun buku, mengisi baris, mengajukan, menyetujui atau menolak, dan merevisi di tengah tahun |
 

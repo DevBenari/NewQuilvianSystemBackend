@@ -177,4 +177,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         public bool IsSimrsBlocked { get; set; }
         public bool IsSchedulingBlocked { get; set; }
     }
+
+    /// <summary>
+    /// PLAN-REPAIR-018 A3 (2 Des 2026): saringan daftar STR/SIP lintas tenaga kesehatan untuk layar Data STR/ SIP.
+    /// Sebelumnya HR harus memilih tenaga kesehatan satu per satu untuk melihat lisensinya.
+    /// </summary>
+    public class ProfessionalLicenseListQuery
+    {
+        /// <summary>Cari nomor lisensi, nama, atau kode profil tenaga kesehatan.</summary>
+        public string? Search { get; set; }
+        /// <summary>STR atau SIP (kosong = semua).</summary>
+        public string? LicenseType { get; set; }
+        /// <summary>Verified = sudah PSV, Unverified = belum PSV (kosong = semua).</summary>
+        public string? PsvStatus { get; set; }
+        /// <summary>Expired = sudah lewat, Within90Days = habis dalam 90 hari (kosong = semua). STR seumur hidup tidak pernah masuk.</summary>
+        public string? ExpiryStatus { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
 }

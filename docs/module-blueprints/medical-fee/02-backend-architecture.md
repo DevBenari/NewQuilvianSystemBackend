@@ -618,3 +618,222 @@ persetujuan hasil jasa.
 | Salinan logika pemilihan baris tarif di dalam resolver | Akan menyimpang dari perhitungan periode. Diganti `MedicalFeeSharingRuleMatcher` bersama (`MDF-DES-020`) |
 | Medical Fee menulis `BilInvoiceItem.DoctorShare` | Billing yang menulis dari jawaban port (`BKC-DES-093`). Medical Fee tidak menulis tabel modul lain mana pun |
 | Tabel atau kolom baru untuk menyimpan jawaban port | Jejak jawaban sudah disimpan Billing (`DoctorShareResolution`, `DoctorShareSharingRuleId`). Nol migration Medical Fee untuk amendment ini |
+
+---
+
+## 11. Amandemen Revisi 3 (3 Desember 2026) — Jalur bayar jasa tenaga medis (lintas Medical Fee, Payroll, Finance)
+
+| Field | Nilai |
+|---|---|
+| Status | **`draft`** — menunggu persetujuan pemilik. Desain ini tidak menandai dirinya `approved` |
+| Keputusan dasar | `MF-DEC-019`, `MF-DEC-020`, `MF-DEC-021` · `PRL-DEC-51`, `PRL-DEC-53` · `FIN-DEC-296`, `FIN-DEC-297`, `FIN-DEC-300`, `FIN-DEC-304` — seluruhnya `approved` 3 Desember 2026 |
+| Keputusan desain baru | `MDF-DES-022`..`MDF-DES-027` (bagian ini), `PAY-DES-001`..`PAY-DES-004` (`payroll-management/payroll-gaji/02-backend-architecture.md` bagian 12), `FIN-DES-143`..`FIN-DES-150` (`finance-management/02-backend-architecture.md` bagian X) |
+| Source yang dibaca | Backend `7bca159b` (branch `Yasmina`), frontend `d9baae9bd` (branch `yasmina`) |
+| `requirement_readiness` | `NOT_ASSESSED` — keputusan slice berasal dari dua pass `grill-me` bersama pemilik (yang juga PIC Pajak), bukan dari `requirement-completeness-gate`. Gerbang itu dapat dijalankan sebelum persetujuan bila pemilik menghendakinya |
+| `domain_architecture_readiness` | `DOMAIN_ARCHITECTURE_NOT_RUN` — ketiga bounded context dan pemilik tabelnya sudah tetap di blueprint masing-masing; slice ini hanya menambah jalur di antara ketiganya |
+| Dampak skema | **Sedang.** Medical Fee: 2 tabel diperbarui. Finance: 1 tabel baru, 1 tabel diperbarui. Payroll: nol tabel. **Dua migration**, dibuat dan dijalankan pemilik |
+| Dampak runtime | Satu hosted service baru di Finance (dibangun dalam keadaan **mati**). Saklar Payroll yang sudah ada dinyalakan |
+
+### 11.1 Tujuan dan batas slice
+
+**Tujuan:** setiap rupiah jasa tenaga medis yang disetujui sampai ke penerimanya lewat **tepat satu**
+jalur, dan PPh 21-nya dipotong dengan cara yang sesuai sifat penghasilannya.
+
+| Di dalam slice | Di luar slice |
+|---|---|
+| Medical Fee menentukan jalur bayar per hasil jasa saat periode disetujui | Pemilahan tahap 1/tahap 2 otomatis dari status pelunasan tagihan (`FIN-DEC-304`, `POST-MVP`) |
+| Penarikan penyerahan lama milik pegawai sebelum Finance mulai menerima | Penerima berbentuk badan (klinik, KSO): Medical Fee hanya mengenal penerima `Doctor` dan `Workforce`, jadi PPh 23 jasa medis belum punya sumber data |
+| Payroll mengambil jasa pegawai otomatis ke run, PPh 21 dihitung bersama gaji | Perlakuan pajak mantan pegawai yang jasanya tertahan (`MF-OQ-014`) |
+| Finance menerima penyerahan, mencatat utang beserta buku mutasinya, membayar, dan memotong PPh 21 bukan pegawai | Antarmuka baca pajak untuk Accounting (menunggu lampiran format `FIN-DEC-294`) |
+| Potongan pajak pembayaran ber-DPP dan bertarif, jenis PPh 23 dan PPh 4(2), dan koreksi pembalik | Register setoran pajak (`FIN-DEC-295`) — slice tersendiri |
+
+### 11.2 Tabel kepemilikan data
+
+| Kelompok data | Modul pemilik | Dipakai slice ini | Dibuat ulang? |
+|---|---|---|---|
+| Hasil jasa dan penyerahan ke Finance (`MdfServiceFee`, `MdfFinanceHandoff`) | Medical Fee | Ya — ditambah kolom jalur dan status `Withdrawn` | Tidak |
+| Status dan tipe kepegawaian, riwayatnya (`MstDoctor`, `MstEmployee`, `MstEmploymentStatus`, `MstEmploymentType`, `WfpEmploymentHistory`) | HR | Dibaca Medical Fee, tidak ditulis | Tidak |
+| Profil payroll (`PrlPayroll`) dan data pajak penerima (`PrlTax`) | Payroll | Dibaca Medical Fee (profil) dan Finance (status NPWP), tidak ditulis | Tidak |
+| Input penghasilan variabel (`PrlPayrollVariableInput`) dan run | Payroll | Ya — ditulis Payroll sendiri saat run dihitung | Tidak |
+| Kebijakan tarif PPh berversi (`PrlTaxPolicy`) dan mesin hitungnya (`PayrollTaxPolicyEngine`) | Payroll | Dibaca Finance untuk PPh 21 bukan pegawai | **Tidak** — Finance tidak membuat mesin pajak kedua |
+| Utang jasa medis (`FinMedicalServicePayable`, `FinMedicalServicePayableItem`) | Finance | Ya — mendapat penulis | Tidak |
+| Buku mutasi utang jasa medis (`FinMedicalServicePayableMovement`) | Finance | **Baru** (`FIN-DES-091`) | — |
+| Pembayaran, alokasi, potongan (`FinPayment`, `FinPaymentAllocation`, `FinPaymentDeduction`) | Finance | Ya — potongan ditambah kolom pajak dan pembalik | Tidak |
+| Outbox kejadian akuntansi (`FinAccountingEventOutbox`) | Finance | Ya — kode `PENGAKUAN-HUTANG-DOKTER`, `PEMBAYARAN-HUTANG-DOKTER` yang sudah ada | Tidak |
+
+**Aturan batas yang tetap:** Medical Fee tidak menulis tabel Finance atau Payroll; Payroll tidak menulis
+tabel Medical Fee; Finance mengubah status penyerahan hanya lewat `MedicalFeeHandoffService`
+(`AcknowledgeAsync`, `FailAsync`) yang sudah ada. Pembacaan lintas modul bersifat baca-saja.
+
+### 11.3 Keputusan desain
+
+| ID | Keputusan |
+|---|---|
+| `MDF-DES-022` | **Jalur ditetapkan sekali, saat periode disetujui,** oleh `MedicalFeePaymentRouteResolver`, dan disimpan pada hasil jasa: `PaymentRoute` (`FINANCE_AP`, `PAYROLL`, `HELD`), alasan, waktu, serta salinan id status dan tipe kepegawaian per tanggal akhir periode. Jalur tidak dihitung ulang diam-diam sesudahnya |
+| `MDF-DES-023` | **Hanya jalur `FINANCE_AP` yang membuat penyerahan.** Hasil jasa berjalur `PAYROLL` atau `HELD` tetap berstatus `Approved` dan tidak pernah punya baris `MdfFinanceHandoff`. Status hasil jasa tidak bertambah; arti "menunggu Payroll" dibaca dari pasangan `Approved` + `PAYROLL`/`HELD` |
+| `MDF-DES-024` | **Aturan penentu (`MF-DEC-021`).** Pegawai = status kepegawaian `IsActiveEmployment = true` **dan** tipe kepegawaian `IsPayrollEligible = true`, keduanya per `PeriodEnd`: dari baris `WfpEmploymentHistory` terakhir dengan `EffectiveDate <= PeriodEnd` yang memuat id baru, bila tidak ada dari data HR saat ini. Profil payroll aktif = `PrlPayroll` dengan `IsActive`, `IsPayrollEligible`, `PayrollStatus = Active` (sama persis dengan syarat `PayrollMedicalFeeIntakeService`). Penerima yang tidak ditemukan di HR → `HELD` |
+| `MDF-DES-025` | **Status penyerahan `Withdrawn` (ditarik).** Hanya dari `Created` atau `Failed`, hanya bila Finance belum membuat utang untuk hasil jasa itu. Hasil jasa kembali ke `Approved` dengan jalur `PAYROLL` atau `HELD`. Dipakai oleh satu tindakan **Alihkan Jasa Pegawai ke Payroll** yang dijalankan sekali sebelum Finance mulai menerima, dan aman diulang |
+| `MDF-DES-026` | **Urutan nyala.** Migration Medical Fee → tindakan pengalihan → saklar jalur Payroll → migration Finance → hosted service intake Finance. Intake Finance **MUST NOT** dinyalakan sebelum pengalihan selesai, karena penyerahan lama milik pegawai akan berubah menjadi utang Finance |
+| `MDF-DES-027` | **Tampilan jalur bayar.** Daftar dan detail hasil jasa, Jasa Saya, dan ringkasan periode menampilkan jalur, alasannya, dan — untuk jalur Payroll — nomor run yang memuatnya (dibaca dari klaim Payroll, baca-saja) |
+
+**Contoh penentuan jalur, periode Oktober 2027 (`PeriodEnd` 31 Oktober), disetujui 8 November:**
+
+| Penerima | Data HR per 31 Oktober | Profil payroll | Jalur | Alasan yang tersimpan |
+|---|---|---|---|---|
+| dr. Sari | Status Aktif, tipe PKWTT (berhak digaji) | Aktif | `PAYROLL` | "Pegawai per 31 Okt 2027; dibayar bersama gaji" |
+| dr. Dodi | Status Aktif, tipe PKWTT | Belum ada | `HELD` | "Pegawai per 31 Okt 2027; profil payroll belum aktif" |
+| dr. Budi | Status Mitra (bukan hubungan kerja aktif) | — | `FINANCE_AP` | "Bukan pegawai per 31 Okt 2027; dibayar Finance" |
+| Perawat Rina | Diangkat pegawai 15 Oktober (riwayat HR bertanggal) | Aktif | `PAYROLL` | "Pegawai per 31 Okt 2027 (riwayat HR 15 Okt 2027)" |
+
+### 11.4 Class diagram — sisi Medical Fee
+
+```mermaid
+classDiagram
+    class MdfFeePeriod {
+        +Guid Id
+        +string PeriodCode
+        +DateOnly PeriodEnd
+        +string Status
+    }
+    class MdfServiceFee {
+        +Guid Id
+        +string PayeeType
+        +Guid PayeeReferenceId
+        +decimal FinalAmount
+        +string Status
+        +string? PaymentRoute
+        +string? PaymentRouteReason
+        +DateTime? PaymentRouteDeterminedAt
+        +Guid? EmploymentStatusIdAtPeriodEnd
+        +Guid? EmploymentTypeIdAtPeriodEnd
+    }
+    class MdfFinanceHandoff {
+        +Guid Id
+        +Guid ServiceFeeId
+        +Guid HandoffKey
+        +string Status
+        +DateTime? WithdrawnAt
+        +Guid? WithdrawnBy
+        +string? WithdrawReason
+    }
+    class MedicalFeePaymentRouteResolver {
+        +ResolveAsync(fees, periodEnd) RouteResult[]
+    }
+    class MedicalFeePeriodService {
+        +ApproveAsync(id, request, userId)
+    }
+    class MedicalFeeHandoffService {
+        +AcknowledgeAsync()
+        +FailAsync()
+        +RerouteEmployeeHandoffsAsync(request, userId)
+    }
+    MdfFeePeriod "1" --> "*" MdfServiceFee
+    MdfServiceFee "1" --> "0..1" MdfFinanceHandoff
+    MedicalFeePeriodService ..> MedicalFeePaymentRouteResolver
+    MedicalFeeHandoffService ..> MedicalFeePaymentRouteResolver
+```
+
+Sisi Payroll dan Finance digambar di blueprint masing-masing (bagian yang dirujuk pada kepala bagian ini).
+
+### 11.5 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi |
+|---|---|---|---|---|---|
+| `MdfServiceFee` | Diperbarui | `Areas/HealthServices/MedicalFeeManagement/FeeCalculation/Models/MdfServiceFee.cs` | Menyimpan jalur bayar dan salinan status kepegawaian | — | — |
+| `MdfPaymentRoutes` (konstanta) | Baru | File yang sama | `FINANCE_AP`, `PAYROLL`, `HELD` beserta label Indonesia | Resolver, DTO | — |
+| `MdfFinanceHandoff` | Diperbarui | `.../FeeCalculation/Models/MdfFinanceHandoff.cs` | Status `Withdrawn` dan tiga kolom penarikan | — | — |
+| `MedicalFeePaymentRouteResolver` | Baru | `.../FeeCalculation/Services/MedicalFeePaymentRouteResolver.cs` | Menentukan jalur per hasil jasa menurut `MDF-DES-024`. Baca-saja atas HR dan Payroll, satu kueri per sumber untuk seluruh hasil jasa periode | `MedicalFeePeriodService.ApproveAsync`, `MedicalFeeHandoffService.RerouteEmployeeHandoffsAsync` | Tidak membuka; ikut transaksi pemanggil |
+| `MedicalFeePeriodService` | Diperbarui | `.../FeeCalculation/Services/MedicalFeePeriodService.cs` | `ApproveAsync`: menjalankan resolver; membuat penyerahan **hanya** untuk `FINANCE_AP`; mengisi ringkasan jalur pada respons | Controller periode | Ya — transaksi persetujuan yang sudah ada |
+| `MedicalFeeHandoffService` | Diperbarui | `.../FeeCalculation/Services/MedicalFeeHandoffService.cs` | `RerouteEmployeeHandoffsAsync` (baru): menarik penyerahan `Created` milik pegawai, mode uji (`dryRun`) dan mode jalan | Controller penyerahan | Ya — satu transaksi per penyerahan |
+| `MedicalFeeHandoffsController` | Diperbarui | `.../FeeCalculation/Controllers/MedicalFeeHandoffsController.cs` | Endpoint `POST employee-reroute` | — | — |
+| DTO hasil jasa, periode, penyerahan | Diperbarui | `.../FeeCalculation/DTOs/MedicalFeeServiceFeeDtos.cs`, `MedicalFeePeriodDtos.cs`, `MedicalFeeHandoffDtos.cs` | Field jalur, ringkasan jalur, request/response pengalihan | — | — |
+
+### 11.6 Arsitektur folder (hanya yang tersentuh)
+
+```text
+Areas/HealthServices/MedicalFeeManagement/FeeCalculation/
+├── Controllers/
+│   └── MedicalFeeHandoffsController.cs          Diperbarui (+ employee-reroute)
+├── DTOs/
+│   ├── MedicalFeeHandoffDtos.cs                 Diperbarui
+│   ├── MedicalFeePeriodDtos.cs                  Diperbarui (ringkasan jalur)
+│   └── MedicalFeeServiceFeeDtos.cs              Diperbarui (field jalur)
+├── Models/
+│   ├── MdfFinanceHandoff.cs                     Diperbarui
+│   └── MdfServiceFee.cs                         Diperbarui (+ MdfPaymentRoutes)
+└── Services/
+    ├── MedicalFeeHandoffService.cs              Diperbarui
+    ├── MedicalFeePaymentRouteResolver.cs        Baru
+    └── MedicalFeePeriodService.cs               Diperbarui
+Configurations/ (EF) — konfigurasi MdfServiceFee dan MdfFinanceHandoff   Diperbarui
+Program.cs — registrasi MedicalFeePaymentRouteResolver (Scoped)          Diperbarui
+```
+
+Tidak ada penyimpangan pola baru. Konfigurasi EF mengikuti letak konfigurasi Medical Fee yang sudah ada.
+
+### 11.7 Status model dan kolom yang berubah
+
+**`MdfServiceFee` — Diperbarui**
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Validasi | Sensitif |
+|---|---|---|---|---|---|---|
+| `PaymentRoute` | `varchar(20)` | Tidak (null sebelum disetujui) | null | 20 | Check `PaymentRoute IS NULL OR IN ('FINANCE_AP','PAYROLL','HELD')`; wajib terisi bila `Status IN ('Approved','HandedOff')` — ditegakkan service, karena baris lama diisi backfill | Tidak |
+| `PaymentRouteReason` | `varchar(300)` | Tidak | null | 300 | Terisi bila `PaymentRoute` terisi | Tidak (tanpa nama orang) |
+| `PaymentRouteDeterminedAt` | `timestamptz` | Tidak | null | — | Terisi bersama `PaymentRoute` | Tidak |
+| `EmploymentStatusIdAtPeriodEnd` | `uuid` | Tidak | null | — | Salinan, **tanpa FK** (master HR boleh berubah tanpa memutus jejak) | Ya (status kepegawaian) |
+| `EmploymentTypeIdAtPeriodEnd` | `uuid` | Tidak | null | — | Salinan, tanpa FK | Ya |
+
+Index baru: `IX_MdfServiceFee_Status_PaymentRoute` (`Status`, `PaymentRoute`) untuk penarikan otomatis Payroll.
+
+**`MdfFinanceHandoff` — Diperbarui**
+
+| Kolom | Tipe | Wajib | Bawaan | Batas | Validasi | Sensitif |
+|---|---|---|---|---|---|---|
+| `Status` | (sudah ada) | — | — | — | Nilai baru `Withdrawn` | Tidak |
+| `WithdrawnAt` | `timestamptz` | Tidak | null | — | Wajib bila `Status = Withdrawn` (check) | Tidak |
+| `WithdrawnBy` | `uuid` | Tidak | null | — | Wajib bila `Status = Withdrawn` (check) | Tidak |
+| `WithdrawReason` | `varchar(500)` | Tidak | null | 500 | Wajib bila `Status = Withdrawn`, minimal 10 karakter (service) | Tidak |
+
+Unique `ServiceFeeId` tetap: hasil jasa yang penyerahannya ditarik **tidak** dapat diserahkan lagi.
+Perilaku hapus tidak berubah (`Restrict`).
+
+### 11.8 Rencana migration (urutan lintas tiga modul)
+
+| Urutan | Migration / langkah | Modul | Tanpa henti layanan? | Pengisian data lama | Langkah mundur |
+|---:|---|---|---|---|---|
+| 1 | `AddMdfServiceFeePaymentRoute` — lima kolom `MdfServiceFee`, tiga kolom `MdfFinanceHandoff`, check constraint, index | Medical Fee | Ya (kolom nullable) | Baris `HandedOff` → `PaymentRoute = 'FINANCE_AP'`, alasan "Diserahkan sebelum pemilahan jalur (data lama)". Baris lain tetap null | `Down` menghapus kolom dan constraint; data jalur hilang, tidak ada data bisnis lain yang tersentuh |
+| 2 | Tindakan **Alihkan Jasa Pegawai ke Payroll** dijalankan sekali: `dryRun = true` dulu, lalu jalan | Medical Fee | Ya | Penyerahan `Created`/`Failed` milik pegawai → `Withdrawn`; hasil jasa → `Approved` + `PAYROLL`/`HELD`; milik bukan pegawai mendapat alasan "Bukan pegawai per tanggal akhir periode" | Tidak ada pembalikan otomatis; hasil tiap baris tercatat di audit dan dapat ditelusuri |
+| 3 | Saklar `PayrollPolicy:MedicalFeePayrollPathEnabled = true`; pastikan komponen `MEDICAL_SERVICE_FEE` aktif, `Earning`, kena pajak | Payroll | Ya | — | Saklar dimatikan; jasa yang sudah masuk run tetap di run itu |
+| 4 | `AddFinMedicalServicePayableMovementAndTaxDeductionDetail` | Finance | Ya | Nol baris lama untuk buku mutasi (utang jasa medis masih kosong, `FIN-DES-091`). Potongan lama: kolom pajak null | `Down` menghapus tabel dan kolom baru |
+| 5 | Saklar `Finance:MedicalServicePayableIntake:Enabled = true` | Finance | Ya | Menerima seluruh penyerahan `Created` yang tersisa (semuanya milik bukan pegawai) | Saklar dimatikan; utang yang sudah dibuat tetap ada |
+
+### 11.9 Data master dan konfigurasi awal
+
+| Hal | Isi minimum | Jalur UI | Jalur SQL aman-ulang |
+|---|---|---|---|
+| Komponen penggajian `MEDICAL_SERVICE_FEE` | Tipe `Earning`, aktif, **kena pajak** | Payroll › Data Induk › Komponen Penggajian | Disiapkan di laporan task backend; hanya `UPDATE`/`INSERT` bersyarat `WHERE NOT EXISTS` |
+| Flag HR `IsActiveEmployment` dan `IsPayrollEligible` | Setiap status dan tipe kepegawaian bertanda benar; status "Mitra"/"Tamu" bernilai `false` | HR › Data Induk › Status Kepegawaian dan Tipe Kepegawaian | Laporan baca-saja daftar status/tipe beserta flagnya, untuk diperiksa pemilik sebelum migration 1 |
+| Kebijakan PPh berversi | Versi aktif memuat formula bukan pegawai (`NonEmployeeBasisPercent = 50`, cara penerapan tarif) dan tabel tarif Pasal 17 | Payroll › Kebijakan › PPh | — (data regulasi disahkan Finance, keputusan regulasi berversi) |
+
+Tanpa flag HR yang benar, seluruh penerima jatuh ke jalur yang salah. Karena itu pemeriksaan flag
+adalah **prasyarat** langkah 1, bukan pekerjaan sesudahnya.
+
+### 11.10 Invariant dan batas transaksi
+
+| # | Invariant | Penegak |
+|---:|---|---|
+| 1 | Satu hasil jasa, tepat satu jalur bayar yang aktif | Medical Fee: penyerahan hanya untuk `FINANCE_AP` (`MDF-DES-023`). Payroll: klaim ditolak bila ada penyerahan non-`Withdrawn`. Finance: intake hanya membaca penyerahan `Created` |
+| 2 | Penyerahan yang sudah menjadi utang Finance tidak dapat ditarik | `RerouteEmployeeHandoffsAsync` memeriksa status `Created`/`Failed` **dan** ketiadaan `FinMedicalServicePayable` bersumber hasil jasa itu; `RowVersion` penyerahan mencegah balapan dengan intake Finance |
+| 3 | Jalur ditetapkan dari data per `PeriodEnd`, bukan per hari persetujuan | Resolver |
+| 4 | Persetujuan periode tetap satu transaksi: status hasil jasa, jalur, dan penyerahan tersimpan bersama atau gagal bersama | `ApproveAsync` |
+| 5 | Medical Fee tidak menulis tabel HR, Payroll, atau Finance | Tinjauan kode; resolver hanya `AsNoTracking` |
+
+### 11.11 Yang sengaja tidak dibuat
+
+| Dipertimbangkan | Alasan ditolak |
+|---|---|
+| Status hasil jasa baru `AwaitingPayroll` | Menambah transisi di empat layar tanpa menambah informasi; pasangan `Approved` + jalur sudah cukup (`MDF-DES-023`) |
+| Medical Fee menulis input variabel Payroll | Melanggar batas modul; Payroll yang mengambil (`PRL-DEC-53`) |
+| Menghitung ulang jalur otomatis saat HR berubah | Jalur akan bergeser setelah jasa masuk run atau utang; perubahan sesudah persetujuan ditangani jalur `HELD` dan klaim manual |
+| Jalur manual "pindahkan ke Finance" untuk jasa `HELD` | Akan memotong pegawai sebagai bukan pegawai (`MF-DEC-021`); kasus mantan pegawai menunggu `MF-OQ-014` |
+| Penerima badan (klinik, KSO) di Medical Fee | Di luar slice; butuh jenis penerima baru dan aturan PPh 23 jasa medis |

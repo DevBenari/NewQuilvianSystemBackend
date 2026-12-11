@@ -97,8 +97,46 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public string? CreateByName { get; set; }
     }
 
+    /// <summary>Referensi master farmasi pada detail Master Persediaan.</summary>
+    public class DrugPharmacyReferenceResponse
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Hanya untuk bentuk sediaan: LatinCode dari MstDosageForm (tidak diketik ulang di form barang).</summary>
+        public string? LatinCode { get; set; }
+
+        /// <summary>False bila master yang dirujuk sudah dinonaktifkan; referensi lama tetap terbaca.</summary>
+        public bool IsActive { get; set; }
+    }
+
     public class DrugDetailResponse : DrugResponse
     {
+        // ----- Profil barang (Katalog Barang). Semua opsional.
+        /// <summary>Jenis barang dari tipe kategori: DRUG, MEDICAL, atau GENERAL.</summary>
+        public string CategoryTypeCode { get; set; } = "DRUG";
+        public string? CompoundingEligibility { get; set; }
+        public string? UsageType { get; set; }
+        public string? RepeatedUseProvision { get; set; }
+        public string? ItemSpecification { get; set; }
+        public string? ItemSize { get; set; }
+        public string? SterilityStatus { get; set; }
+        public string? ReuseType { get; set; }
+        public int? MaxUsageCount { get; set; }
+        public Guid? ManufacturerId { get; set; }
+        public DrugPharmacyReferenceResponse? Manufacturer { get; set; }
+        public Guid? DosageFormId { get; set; }
+        public DrugPharmacyReferenceResponse? DosageFormReference { get; set; }
+        public List<DrugPharmacyReferenceResponse> Generics { get; set; } = [];
+        public List<DrugPharmacyReferenceResponse> MedicationRoutes { get; set; } = [];
+
+        /// <summary>
+        /// False sampai kolom/tabel master farmasi dimigrasi; selama itu referensi di atas kosong dan
+        /// detail tetap memakai kolom teks lama.
+        /// </summary>
+        public bool IsPharmacyReferenceAvailable { get; set; }
+
         public string? Indication { get; set; }
         public string? Contraindication { get; set; }
         public string? SideEffect { get; set; }
@@ -119,6 +157,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
     public class DrugOptionResponse
     {
+        /// <summary>Jenis barang: DRUG, MEDICAL, atau GENERAL.</summary>
+        public string CategoryTypeCode { get; set; } = "DRUG";
+        /// <summary>Nomor batch wajib saat penerimaan/saldo awal (obat selalu; medis/umum bila dilacak per batch).</summary>
+        public bool RequiresBatchNumber { get; set; } = true;
+        /// <summary>Tanggal kedaluwarsa wajib saat penerimaan/saldo awal (obat selalu; medis/umum bila memiliki kadaluarsa).</summary>
+        public bool RequiresExpiryDate { get; set; } = true;
         public Guid Id { get; set; }
         public Guid DrugCategoryId { get; set; }
         public string DrugCategoryName { get; set; } = string.Empty;
@@ -278,6 +322,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         [Required]
         public Guid DrugCategoryId { get; set; }
 
+        // ----- Referensi master farmasi (keputusan pemilik 04, 2026-12-01). Semuanya opsional:
+        // barang umum tidak wajib mengisinya. Kolom teks lama (GenericName, ManufacturerName,
+        // DrugForm, Route) tetap diterima selama masa transisi.
+
+        /// <summary>Produsen (MstManufacturer). Null = tanpa produsen.</summary>
+        public Guid? ManufacturerId { get; set; }
+
+        /// <summary>Bentuk sediaan (MstDosageForm). Null = tanpa bentuk sediaan.</summary>
+        public Guid? DosageFormId { get; set; }
+
+        /// <summary>
+        /// Zat aktif (MstGeneric), boleh lebih dari satu. <c>null</c> = tidak diubah (dipakai jalur lain
+        /// seperti pendaftaran non-formularium); daftar kosong = lepaskan semua.
+        /// </summary>
+        public List<Guid>? GenericIds { get; set; }
+
+        /// <summary>Rute pemberian (MstMedicationRoute), boleh lebih dari satu. Aturan null sama dengan GenericIds.</summary>
+        public List<Guid>? MedicationRouteIds { get; set; }
+
         [Required]
         [MaxLength(200)]
         public string DrugName { get; set; } = string.Empty;
@@ -302,7 +365,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
         public Guid? StrengthMeasurementId { get; set; }
 
-        [MaxLength(50)]
         public Guid? BaseUnitMeasurementId { get; set; }
         public Guid? DispenseUnitMeasurementId { get; set; }
         public Guid? PurchaseUnitMeasurementId { get; set; }
@@ -370,6 +432,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
         [MaxLength(250)]
         public string? Description { get; set; }
+
+        // ----- Profil barang (Katalog Barang). Semua opsional.
+        [MaxLength(20)] public string? CompoundingEligibility { get; set; }
+        [MaxLength(20)] public string? UsageType { get; set; }
+        [MaxLength(500)] public string? RepeatedUseProvision { get; set; }
+        [MaxLength(500)] public string? ItemSpecification { get; set; }
+        [MaxLength(100)] public string? ItemSize { get; set; }
+        [MaxLength(20)] public string? SterilityStatus { get; set; }
+        [MaxLength(20)] public string? ReuseType { get; set; }
+        public int? MaxUsageCount { get; set; }
     }
 
     public class UpdateDrugRequest : CreateDrugRequest

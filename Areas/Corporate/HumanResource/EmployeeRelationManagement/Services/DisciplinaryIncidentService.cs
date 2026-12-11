@@ -119,6 +119,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     IncidentReportId = x.IncidentReportId,
                     IncidentNumber = x.IncidentNumber,
                     EmployeeId = x.EmployeeId,
+                    // PLAN-REPAIR-018 A4: nama & NIP dari MstEmployee (pola sama dengan daftar SP).
+                    EmployeeName = _uow.Employees.Where(e => e.Id == x.EmployeeId).Select(e => e.FullName).FirstOrDefault() ?? "Pegawai tidak ditemukan",
+                    EmployeeCode = _uow.Employees.Where(e => e.Id == x.EmployeeId).Select(e => e.EmployeeNumber).FirstOrDefault(),
                     IncidentDate = x.IncidentDate,
                     Location = x.IncidentLocation,
                     Category = x.Category,
@@ -149,11 +152,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 
             if (entity == null) return null;
 
+            var employee = await _uow.Employees.AsNoTracking()
+                .Where(e => e.Id == entity.EmployeeId)
+                .Select(e => new { e.FullName, e.EmployeeNumber })
+                .FirstOrDefaultAsync(cancellationToken);
+
             return new IncidentReportDetailDto
             {
                 IncidentReportId = entity.IncidentReportId,
                 IncidentNumber = entity.IncidentNumber,
                 EmployeeId = entity.EmployeeId,
+                EmployeeName = employee?.FullName ?? "Pegawai tidak ditemukan",
+                EmployeeCode = employee?.EmployeeNumber,
                 IncidentDate = entity.IncidentDate,
                 Location = entity.IncidentLocation,
                 Category = entity.Category,

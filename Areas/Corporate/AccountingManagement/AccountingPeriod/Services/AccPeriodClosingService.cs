@@ -1,12 +1,16 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Enums;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.PostingRule.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Reconciliation.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Reconciliation.Enums;
@@ -79,6 +83,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
 
         public const string KodeJurnalBelumSeimbang = "UNBALANCED_JOURNALS";
         public const string KodeKejadianTertahan = "HELD_EVENTS";
+        public const string KodeAlokasiBelumDijalankan = "ALLOCATION_NOT_RUN";
+        public const string KodeAlokasiUsang = "ALLOCATION_STALE";
         public const string KodeIntegrasiBelumCocok = "INTEGRATION_MISMATCH";
         public const string KodePenyusutanBelumJalan = "DEPRECIATION_NOT_RUN";
         public const string KodeSaldoAkunSementara = "SUSPENSE_ACCOUNT_BALANCE";
@@ -96,6 +102,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// </summary>
         public async Task<AccountingServiceResult<PeriodClosingChecklistResponse>> GetChecklistAsync(
             Guid accountingPeriodId,
+            PeriodClosingActorPermissions izin,
             CancellationToken ct = default)
         {
             var penjaga = await AccountingLegalEntityGuard
@@ -118,6 +125,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             var kejadianTertahan = await HitungKejadianAsync(_db, periode, AccountingEventStatus.Tertahan, ct);
             var rekonsiliasi = await AccControlAccountReconciliationService
                 .HitungRekonsiliasiSubledgerAsync(_db, periode, ct);
+            var alokasi = await AccCostAllocationService.KeadaanAlokasiPeriodeAsync(_db, periode.LegalEntityId, periode, ct);
 
             var penghalang = new List<PeriodClosingBlockerResponse>
             {
@@ -173,6 +181,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     kejadianTertahan,
                     menahan: false),
 
+                ButirAlokasiBelumDijalankan(alokasi),
+
+                ButirAlokasiUsang(alokasi),
+
                 ButirBelumTersedia(
                     KodeIntegrasiBelumCocok,
                     "Integrasi belum cocok",
@@ -211,6 +223,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             var belumTersedia = penghalang.Concat(peringatan)
                 .Count(x => x.State == PeriodChecklistItemState.NotYetAvailable);
 
+            var riwayat = await _db.Set<AccPeriodClosingApproval>()
+                .AsNoTracking()
+                .Where(x => x.AccountingPeriodId == periode.Id && !x.IsDelete)
+                .OrderBy(x => x.ActionSequence)
+                .ToListAsync(ct);
+
+            var putaran = await _db.Set<AccPeriodClosingApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.AccountingPeriodId == periode.Id && !x.IsDelete)
+                .OrderByDescending(x => x.RoundNumber)
+                .ToListAsync(ct);
+
+            var namaAktor = await AmbilNamaAktorAsync(
+                riwayat.Select(x => (Guid?)x.ActionBy).Concat(putaran.Select(x => (Guid?)x.SubmittedBy)),
+                ct);
+
+            var sudahMenyetujuiPutaranIni = periode.ClosingApprovalRound > 0
+                && izin.ActorUserId != Guid.Empty
+                && riwayat.Any(x => x.Action == PeriodClosingAction.Approved
+                                    && x.ApprovalRound == periode.ClosingApprovalRound
+                                    && x.ActionBy == izin.ActorUserId);
+
             var isi = new PeriodClosingChecklistResponse
             {
                 AccountingPeriodId = periode.Id,
@@ -227,8 +261,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 WarningCount = peringatanAktif,
                 NotYetAvailableCount = belumTersedia,
                 Blockers = penghalang,
-                Warnings = peringatan
+                Warnings = peringatan,
+                ApprovalProgress = SusunKemajuanPersetujuan(periode, putaran, riwayat, namaAktor)
             };
+
+            isi.AvailableActions = TindakanTersedia(periode, izin, isi.CanSubmitClosing, sudahMenyetujuiPutaranIni);
 
             var pesan = penghalangAktif > 0
                 ? $"Periode {isi.PeriodName} belum dapat diajukan: {penghalangAktif} penghalang masih terbuka."
@@ -244,6 +281,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         // Ajukan, setujui, tolak — BE-ACC-P2-006
         // ------------------------------------------------------------------
 
+        public Task<AccountingServiceResult<PeriodClosingApprovalResponse>> SubmitClosingAsync(
+            Guid accountingPeriodId,
+            SubmitPeriodClosingRequest request,
+            Guid actorUserId,
+            CancellationToken ct = default)
+            => JalankanBerkunciAsync(
+                accountingPeriodId,
+                () => AjukanPenutupanAsync(accountingPeriodId, request, actorUserId, ct),
+                ct);
+
+        public Task<AccountingServiceResult<PeriodClosingApprovalResponse>> ApproveClosingAsync(
+            Guid accountingPeriodId,
+            int tingkat,
+            ApprovePeriodClosingRequest request,
+            Guid actorUserId,
+            CancellationToken ct = default)
+            => JalankanBerkunciAsync(
+                accountingPeriodId,
+                () => SetujuiPenutupanAsync(accountingPeriodId, tingkat, request, actorUserId, ct),
+                ct);
+
+        public Task<AccountingServiceResult<PeriodClosingApprovalResponse>> RejectClosingAsync(
+            Guid accountingPeriodId,
+            int tingkat,
+            RejectPeriodClosingRequest request,
+            Guid actorUserId,
+            CancellationToken ct = default)
+            => JalankanBerkunciAsync(
+                accountingPeriodId,
+                () => TolakPenutupanAsync(accountingPeriodId, tingkat, request, actorUserId, ct),
+                ct);
+
         /// <summary>
         /// Mengajukan penutupan periode. Periode berpindah <c>Open</c> ke
         /// <c>PendingClosingApproval</c>.
@@ -255,7 +324,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// yang sama persis dengan yang dipakai daftar periksa, supaya keduanya tidak mungkin
         /// berselisih.
         /// </remarks>
-        public async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> SubmitClosingAsync(
+        private async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> AjukanPenutupanAsync(
             Guid accountingPeriodId,
             SubmitPeriodClosingRequest request,
             Guid actorUserId,
@@ -301,8 +370,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     $"Rekonsiliasi saldo subledger periode {NamaPeriode(periode)} belum bersih: {rekonsiliasi.StateMessage}");
             }
 
+            var sekarang = DateTime.UtcNow;
+            var jumlahTingkat = await MulaiPutaranAsync(periode, actorUserId, sekarang, ct);
+
             var riwayat = await CatatTindakanAsync(
-                periode, PeriodClosingAction.Submitted, actorUserId, request.Note, ct);
+                periode, PeriodClosingAction.Submitted, actorUserId, request.Note, null, sekarang, ct);
 
             periode.PeriodStatus = AccountingPeriodStatus.PendingClosingApproval;
             periode.ClosingSubmittedBy = actorUserId;
@@ -313,8 +385,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             await _db.SaveChangesAsync(ct);
 
             return AccountingServiceResult<PeriodClosingApprovalResponse>.Ok(
-                Petakan(riwayat),
-                $"Penutupan periode {NamaPeriode(periode)} berhasil diajukan dan menunggu persetujuan.");
+                await PetakanBernamaAsync(riwayat, ct),
+                jumlahTingkat > 1
+                    ? $"Penutupan periode {NamaPeriode(periode)} berhasil diajukan dan membutuhkan {jumlahTingkat} tingkat persetujuan."
+                    : $"Penutupan periode {NamaPeriode(periode)} berhasil diajukan dan menunggu persetujuan.");
         }
 
         /// <summary>
@@ -327,8 +401,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// <c>ClosingSubmittedBy</c> yang tersimpan, bukan terhadap isian permintaan — kalau
         /// dibaca dari permintaan, siapa pun dapat mengaku bukan pengaju.
         /// </remarks>
-        public async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> ApproveClosingAsync(
+        private async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> SetujuiPenutupanAsync(
             Guid accountingPeriodId,
+            int tingkat,
             ApprovePeriodClosingRequest request,
             Guid actorUserId,
             CancellationToken ct = default)
@@ -349,6 +424,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     $"Periode {NamaPeriode(periode)} tidak sedang menunggu persetujuan penutupan.");
             }
 
+            var jumlahTingkat = await JumlahTingkatPutaranAsync(periode, ct);
+
+            var tingkatTidakSesuai = PeriksaTingkat(periode, tingkat, jumlahTingkat);
+            if (tingkatTidakSesuai is not null) return tingkatTidakSesuai;
+
             // Acceptance (2) — penyetuju bukan pengaju.
             if (periode.ClosingSubmittedBy == actorUserId)
             {
@@ -357,20 +437,57 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     "Penutupan tidak dapat disetujui oleh orang yang mengajukannya.");
             }
 
-            var riwayat = await CatatTindakanAsync(
-                periode, PeriodClosingAction.Approved, actorUserId, request.Note, ct);
+            if (periode.ClosingApprovalRound > 0)
+            {
+                var persetujuanSendiri = await _db.Set<AccPeriodClosingApproval>()
+                    .AsNoTracking()
+                    .Where(x => x.AccountingPeriodId == periode.Id
+                                && !x.IsDelete
+                                && x.Action == PeriodClosingAction.Approved
+                                && x.ApprovalRound == periode.ClosingApprovalRound
+                                && x.ActionBy == actorUserId)
+                    .Select(x => new { x.ApprovalLevel })
+                    .FirstOrDefaultAsync(ct);
 
-            periode.PeriodStatus = AccountingPeriodStatus.SoftClosed;
-            periode.ClosedBy = actorUserId;
-            periode.ClosedAt = riwayat.ActionAt;
+                if (persetujuanSendiri is not null)
+                {
+                    return Gagal(
+                        StatusCodes.Status403Forbidden,
+                        $"Anda sudah menyetujui penutupan periode ini di tingkat {persetujuanSendiri.ApprovalLevel ?? 1}. Setiap tingkat harus disetujui orang yang berbeda.");
+                }
+            }
+
+            var sekarang = DateTime.UtcNow;
+
+            var riwayat = await CatatTindakanAsync(
+                periode, PeriodClosingAction.Approved, actorUserId, request.Note, tingkat, sekarang, ct);
+
+            string pesan;
+
+            if (tingkat < jumlahTingkat)
+            {
+                periode.CurrentClosingApprovalLevel = tingkat + 1;
+                pesan = $"Penutupan periode {NamaPeriode(periode)} disetujui di tingkat {tingkat} dari {jumlahTingkat}. Menunggu persetujuan tingkat {tingkat + 1}.";
+            }
+            else
+            {
+                periode.PeriodStatus = AccountingPeriodStatus.SoftClosed;
+                periode.ClosedBy = actorUserId;
+                periode.ClosedAt = riwayat.ActionAt;
+                periode.CurrentClosingApprovalLevel = null;
+                pesan = jumlahTingkat > 1
+                    ? $"Penutupan periode {NamaPeriode(periode)} disetujui di tingkat {jumlahTingkat} dari {jumlahTingkat}; periode menjadi tutup sementara."
+                    : $"Penutupan periode {NamaPeriode(periode)} disetujui; periode menjadi tutup sementara.";
+            }
+
             periode.UpdateDateTime = DateTime.UtcNow;
             periode.UpdateBy = actorUserId;
 
             await _db.SaveChangesAsync(ct);
 
             return AccountingServiceResult<PeriodClosingApprovalResponse>.Ok(
-                Petakan(riwayat),
-                $"Penutupan periode {NamaPeriode(periode)} disetujui; periode menjadi tutup sementara.");
+                await PetakanBernamaAsync(riwayat, ct),
+                pesan);
         }
 
         /// <summary>
@@ -383,8 +500,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         /// pengaju lama akan terus terhitung sebagai pengaju walau yang mengajukan ulang orang
         /// lain.
         /// </remarks>
-        public async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> RejectClosingAsync(
+        private async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> TolakPenutupanAsync(
             Guid accountingPeriodId,
+            int tingkat,
             RejectPeriodClosingRequest request,
             Guid actorUserId,
             CancellationToken ct = default)
@@ -413,12 +531,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     $"Periode {NamaPeriode(periode)} tidak sedang menunggu persetujuan penutupan.");
             }
 
+            var jumlahTingkat = await JumlahTingkatPutaranAsync(periode, ct);
+
+            var tingkatTidakSesuai = PeriksaTingkat(periode, tingkat, jumlahTingkat);
+            if (tingkatTidakSesuai is not null) return tingkatTidakSesuai;
+
             var riwayat = await CatatTindakanAsync(
-                periode, PeriodClosingAction.Rejected, actorUserId, alasan, ct);
+                periode, PeriodClosingAction.Rejected, actorUserId, alasan, tingkat, DateTime.UtcNow, ct);
 
             periode.PeriodStatus = AccountingPeriodStatus.Open;
             periode.ClosingSubmittedBy = null;
             periode.ClosingSubmittedAt = null;
+            periode.CurrentClosingApprovalLevel = null;
             periode.LastReasonNote = alasan;
             periode.UpdateDateTime = DateTime.UtcNow;
             periode.UpdateBy = actorUserId;
@@ -426,8 +550,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             await _db.SaveChangesAsync(ct);
 
             return AccountingServiceResult<PeriodClosingApprovalResponse>.Ok(
-                Petakan(riwayat),
-                $"Penutupan periode {NamaPeriode(periode)} ditolak; periode kembali terbuka.");
+                await PetakanBernamaAsync(riwayat, ct),
+                jumlahTingkat > 1
+                    ? $"Penutupan periode {NamaPeriode(periode)} ditolak di tingkat {tingkat} dari {jumlahTingkat}; periode kembali terbuka."
+                    : $"Penutupan periode {NamaPeriode(periode)} ditolak; periode kembali terbuka.");
         }
 
         /// <summary>
@@ -467,9 +593,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                     Action = x.Action,
                     ActionBy = x.ActionBy,
                     ActionAt = x.ActionAt,
-                    ActionNote = x.ActionNote
+                    ActionNote = x.ActionNote,
+                    ApprovalRound = x.ApprovalRound,
+                    ApprovalLevel = x.ApprovalLevel
                 })
                 .ToListAsync(ct);
+
+            var namaPelaku = await AmbilNamaAktorAsync(isi.Select(x => (Guid?)x.ActionBy), ct);
+
+            foreach (var baris in isi)
+            {
+                baris.ActionByName = NamaAktor(namaPelaku, baris.ActionBy);
+            }
 
             return AccountingServiceResult<List<PeriodClosingApprovalResponse>>.Ok(
                 isi,
@@ -491,14 +626,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             PeriodClosingAction tindakan,
             Guid actorUserId,
             string? catatan,
+            int? tingkat,
+            DateTime sekarang,
             CancellationToken ct)
         {
             var nomorTerakhir = await _db.Set<AccPeriodClosingApproval>()
                 .Where(x => x.AccountingPeriodId == periode.Id && !x.IsDelete)
                 .Select(x => (int?)x.ActionSequence)
                 .MaxAsync(ct) ?? 0;
-
-            var sekarang = DateTime.UtcNow;
 
             var baris = new AccPeriodClosingApproval
             {
@@ -509,6 +644,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 ActionBy = actorUserId,
                 ActionAt = sekarang,
                 ActionNote = string.IsNullOrWhiteSpace(catatan) ? null : catatan.Trim(),
+                ApprovalRound = periode.ClosingApprovalRound,
+                ApprovalLevel = tingkat,
                 CreateDateTime = sekarang,
                 CreateBy = actorUserId
             };
@@ -526,7 +663,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             int kode, string pesan)
             => AccountingServiceResult<PeriodClosingApprovalResponse>.Fail(kode, pesan);
 
-        private static PeriodClosingApprovalResponse Petakan(AccPeriodClosingApproval x) => new()
+        private static PeriodClosingApprovalResponse Petakan(AccPeriodClosingApproval x, string? namaPelaku) => new()
         {
             Id = x.Id,
             AccountingPeriodId = x.AccountingPeriodId,
@@ -534,8 +671,302 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             Action = x.Action,
             ActionBy = x.ActionBy,
             ActionAt = x.ActionAt,
-            ActionNote = x.ActionNote
+            ActionNote = x.ActionNote,
+            ApprovalRound = x.ApprovalRound,
+            ApprovalLevel = x.ApprovalLevel,
+            ActionByName = namaPelaku
         };
+
+        private async Task<PeriodClosingApprovalResponse> PetakanBernamaAsync(
+            AccPeriodClosingApproval riwayat,
+            CancellationToken ct)
+        {
+            var namaPelaku = await AmbilNamaAktorAsync(new Guid?[] { riwayat.ActionBy }, ct);
+            return Petakan(riwayat, NamaAktor(namaPelaku, riwayat.ActionBy));
+        }
+
+        private async Task<AccountingServiceResult<PeriodClosingApprovalResponse>> JalankanBerkunciAsync(
+            Guid accountingPeriodId,
+            Func<Task<AccountingServiceResult<PeriodClosingApprovalResponse>>> kerja,
+            CancellationToken ct)
+        {
+            var kepala = await _db.Set<AccAccountingPeriod>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == accountingPeriodId && !x.IsDelete, ct);
+
+            await using var transaksi = await _db.Database.BeginTransactionAsync(ct);
+
+            if (_db.Database.IsNpgsql())
+            {
+                await _db.Database.ExecuteSqlRawAsync(
+                    "SELECT pg_advisory_xact_lock(hashtext({0}));",
+                    [$"ACC_PERIODE_{accountingPeriodId:N}"],
+                    ct);
+            }
+
+            AccountingServiceResult<PeriodClosingApprovalResponse> hasil;
+
+            try
+            {
+                hasil = await kerja();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                await transaksi.RollbackAsync(ct);
+                _db.ChangeTracker.Clear();
+                return Gagal(
+                    StatusCodes.Status409Conflict,
+                    $"Penutupan periode {(kepala is null ? "ini" : NamaPeriode(kepala))} baru saja diubah pengguna lain. Muat ulang halaman.");
+            }
+
+            if (hasil.Success)
+                await transaksi.CommitAsync(ct);
+            else
+                await transaksi.RollbackAsync(ct);
+
+            return hasil;
+        }
+
+        private async Task<int> MulaiPutaranAsync(
+            AccAccountingPeriod periode,
+            Guid pelaku,
+            DateTime sekarang,
+            CancellationToken ct)
+        {
+            var jumlahTingkat = await AccJournalApprovalRuleService.TentukanJumlahTingkatProsesAsync(
+                _db,
+                periode.LegalEntityId,
+                ApprovalLevelProcess.PeriodClosing,
+                ct);
+
+            periode.ClosingApprovalRound += 1;
+            periode.CurrentClosingApprovalLevel = 1;
+
+            _db.Set<AccPeriodClosingApprovalRound>().Add(new AccPeriodClosingApprovalRound
+            {
+                Id = Guid.NewGuid(),
+                AccountingPeriodId = periode.Id,
+                RoundNumber = periode.ClosingApprovalRound,
+                RequiredApprovalLevels = jumlahTingkat,
+                SubmittedBy = pelaku,
+                SubmittedAt = sekarang,
+                CreateBy = pelaku,
+                CreateDateTime = sekarang
+            });
+
+            return jumlahTingkat;
+        }
+
+        private async Task<int> JumlahTingkatPutaranAsync(AccAccountingPeriod periode, CancellationToken ct)
+        {
+            if (periode.ClosingApprovalRound <= 0) return 1;
+
+            var jumlahTingkat = await _db.Set<AccPeriodClosingApprovalRound>()
+                .AsNoTracking()
+                .Where(x => x.AccountingPeriodId == periode.Id
+                            && !x.IsDelete
+                            && x.RoundNumber == periode.ClosingApprovalRound)
+                .Select(x => (int?)x.RequiredApprovalLevels)
+                .FirstOrDefaultAsync(ct);
+
+            return jumlahTingkat ?? 1;
+        }
+
+        private static AccountingServiceResult<PeriodClosingApprovalResponse>? PeriksaTingkat(
+            AccAccountingPeriod periode,
+            int tingkat,
+            int jumlahTingkat)
+        {
+            var tingkatBerjalan = periode.CurrentClosingApprovalLevel ?? 1;
+            var nama = NamaPeriode(periode);
+
+            if (tingkat > jumlahTingkat)
+            {
+                return Gagal(
+                    StatusCodes.Status409Conflict,
+                    $"Penutupan periode {nama} hanya membutuhkan {jumlahTingkat} tingkat persetujuan.");
+            }
+
+            if (tingkat < tingkatBerjalan)
+            {
+                return Gagal(
+                    StatusCodes.Status409Conflict,
+                    $"Penutupan periode {nama} sudah berpindah ke tingkat {tingkatBerjalan} dari {jumlahTingkat}. Muat ulang halaman.");
+            }
+
+            if (tingkat > tingkatBerjalan)
+            {
+                return Gagal(
+                    StatusCodes.Status409Conflict,
+                    $"Penutupan periode {nama} belum sampai di tingkat {tingkat}; saat ini menunggu tingkat {tingkatBerjalan} dari {jumlahTingkat}. Muat ulang halaman.");
+            }
+
+            return null;
+        }
+
+        private static PeriodClosingApprovalProgressResponse SusunKemajuanPersetujuan(
+            AccAccountingPeriod periode,
+            List<AccPeriodClosingApprovalRound> putaran,
+            List<AccPeriodClosingApproval> riwayat,
+            IReadOnlyDictionary<Guid, string?> namaAktor)
+        {
+            var menunggu = periode.PeriodStatus == AccountingPeriodStatus.PendingClosingApproval;
+            int? tingkatBerjalan = menunggu ? periode.CurrentClosingApprovalLevel ?? 1 : null;
+
+            var putaranBerjalan = periode.ClosingApprovalRound > 0
+                ? putaran.FirstOrDefault(x => x.RoundNumber == periode.ClosingApprovalRound)
+                : null;
+
+            var daftarPutaran = putaran
+                .Select(p =>
+                {
+                    var riwayatPutaran = riwayat.Where(x => x.ApprovalRound == p.RoundNumber).ToList();
+                    var penolakan = riwayatPutaran.LastOrDefault(x => x.Action == PeriodClosingAction.Rejected);
+                    var masihMenunggu = menunggu && p.RoundNumber == periode.ClosingApprovalRound;
+
+                    var tingkat = Enumerable.Range(1, Math.Max(p.RequiredApprovalLevels, 1))
+                        .Select(t =>
+                        {
+                            var setuju = riwayatPutaran.FirstOrDefault(x =>
+                                x.Action == PeriodClosingAction.Approved && x.ApprovalLevel == t);
+
+                            if (setuju is not null)
+                                return KeadaanTingkat(t, JournalApprovalLevelState.Approved, setuju, namaAktor);
+
+                            if (penolakan is not null && penolakan.ApprovalLevel == t)
+                                return KeadaanTingkat(t, JournalApprovalLevelState.Rejected, penolakan, namaAktor);
+
+                            return KeadaanTingkat(
+                                t,
+                                masihMenunggu && t == tingkatBerjalan
+                                    ? JournalApprovalLevelState.Waiting
+                                    : JournalApprovalLevelState.NotReached,
+                                null,
+                                namaAktor);
+                        })
+                        .ToList();
+
+                    var hasil = penolakan is not null
+                        ? JournalApprovalRoundOutcome.Rejected
+                        : tingkat.All(x => x.State == JournalApprovalLevelState.Approved)
+                            ? JournalApprovalRoundOutcome.Approved
+                            : JournalApprovalRoundOutcome.InProgress;
+
+                    return new PeriodClosingApprovalRoundResponse
+                    {
+                        RoundNumber = p.RoundNumber,
+                        RequiredLevels = p.RequiredApprovalLevels,
+                        SubmittedBy = p.SubmittedBy,
+                        SubmittedByName = NamaAktor(namaAktor, p.SubmittedBy),
+                        SubmittedAt = p.SubmittedAt,
+                        Outcome = hasil,
+                        OutcomeName = NamaHasilPutaran(hasil),
+                        RejectedLevel = penolakan?.ApprovalLevel,
+                        RejectedBy = penolakan?.ActionBy,
+                        RejectedByName = NamaAktor(namaAktor, penolakan?.ActionBy),
+                        RejectedAt = penolakan?.ActionAt,
+                        RejectionReason = penolakan?.ActionNote,
+                        Levels = tingkat
+                    };
+                })
+                .ToList();
+
+            int? jumlahTingkat = putaranBerjalan is not null
+                ? putaranBerjalan.RequiredApprovalLevels
+                : periode.PeriodStatus is AccountingPeriodStatus.PendingClosingApproval
+                    or AccountingPeriodStatus.SoftClosed
+                    or AccountingPeriodStatus.Closed
+                    ? 1
+                    : null;
+
+            return new PeriodClosingApprovalProgressResponse
+            {
+                CurrentRound = periode.ClosingApprovalRound,
+                CurrentLevel = tingkatBerjalan,
+                RequiredLevels = jumlahTingkat,
+                HasSnapshot = putaranBerjalan is not null,
+                Rounds = daftarPutaran
+            };
+        }
+
+        private static PeriodClosingApprovalLevelResponse KeadaanTingkat(
+            int tingkat,
+            JournalApprovalLevelState keadaan,
+            AccPeriodClosingApproval? tindakan,
+            IReadOnlyDictionary<Guid, string?> namaAktor)
+            => new()
+            {
+                Level = tingkat,
+                State = keadaan,
+                StateName = NamaKeadaanTingkat(keadaan),
+                ActionBy = tindakan?.ActionBy,
+                ActionByName = NamaAktor(namaAktor, tindakan?.ActionBy),
+                ActionAt = tindakan?.ActionAt,
+                Note = tindakan?.ActionNote
+            };
+
+        private static string NamaKeadaanTingkat(JournalApprovalLevelState keadaan) => keadaan switch
+        {
+            JournalApprovalLevelState.Approved => "Disetujui",
+            JournalApprovalLevelState.Waiting => "Menunggu",
+            JournalApprovalLevelState.Rejected => "Ditolak",
+            _ => "Belum sampai"
+        };
+
+        private static string NamaHasilPutaran(JournalApprovalRoundOutcome hasil) => hasil switch
+        {
+            JournalApprovalRoundOutcome.Approved => "Disetujui",
+            JournalApprovalRoundOutcome.Rejected => "Ditolak",
+            _ => "Berjalan"
+        };
+
+        private static List<string> TindakanTersedia(
+            AccAccountingPeriod periode,
+            PeriodClosingActorPermissions izin,
+            bool dapatDiajukan,
+            bool sudahMenyetujuiPutaranIni)
+        {
+            var tindakan = new List<string>();
+
+            var menunggu = periode.PeriodStatus == AccountingPeriodStatus.PendingClosingApproval;
+            var pengaju = izin.ActorUserId != Guid.Empty && periode.ClosingSubmittedBy == izin.ActorUserId;
+            var bolehTingkatBerjalan = izin.BolehTingkat(periode.CurrentClosingApprovalLevel ?? 1);
+
+            if (dapatDiajukan && izin.CanClose) tindakan.Add("submit");
+            if (menunggu && bolehTingkatBerjalan && !pengaju && !sudahMenyetujuiPutaranIni) tindakan.Add("approve");
+            if (menunggu && bolehTingkatBerjalan) tindakan.Add("reject");
+
+            return tindakan;
+        }
+
+        private async Task<IReadOnlyDictionary<Guid, string?>> AmbilNamaAktorAsync(
+            IEnumerable<Guid?> idAktor,
+            CancellationToken ct)
+        {
+            var unik = idAktor
+                .Where(x => x.HasValue && x.Value != Guid.Empty)
+                .Select(x => x!.Value)
+                .Distinct()
+                .ToList();
+
+            if (unik.Count == 0) return new Dictionary<Guid, string?>();
+
+            var pengguna = await _db.Users
+                .AsNoTracking()
+                .Where(x => unik.Contains(x.Id))
+                .Select(x => new { x.Id, x.DisplayName, x.UserName, x.Email, x.UserCode })
+                .ToListAsync(ct);
+
+            return pengguna.ToDictionary(
+                x => x.Id,
+                x => new[] { x.DisplayName, x.UserName, x.Email, x.UserCode }
+                    .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)));
+        }
+
+        private static string? NamaAktor(IReadOnlyDictionary<Guid, string?> namaAktor, Guid? idAktor)
+            => idAktor is null || idAktor.Value == Guid.Empty
+                ? null
+                : namaAktor.TryGetValue(idAktor.Value, out var nama) ? nama : null;
 
         // ------------------------------------------------------------------
         // Dipakai bersama BE-ACC-P2-006
@@ -704,6 +1135,50 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
                 IsBlocking = menahan && jumlah > 0,
                 State = PeriodChecklistItemState.Evaluated
             };
+
+        private static PeriodClosingBlockerResponse ButirAlokasiBelumDijalankan(
+            AccCostAllocationService.KeadaanAlokasiPeriode alokasi)
+        {
+            var jumlah = alokasi.JumlahAturanAktif > 0
+                         && alokasi.Keadaan is not (CostAllocationPeriodState.Effective
+                             or CostAllocationPeriodState.Stale
+                             or CostAllocationPeriodState.ReversalInProgress)
+                ? alokasi.JumlahAturanAktif
+                : 0;
+
+            return Butir(
+                KodeAlokasiBelumDijalankan,
+                "Alokasi biaya belum dijalankan",
+                jumlah > 0
+                    ? $"Ada {jumlah} aturan alokasi aktif, tetapi periode ini belum punya jurnal alokasi yang disahkan."
+                    : "Alokasi biaya periode ini sudah disahkan atau tidak ada aturan alokasi aktif.",
+                jumlah,
+                menahan: false);
+        }
+
+        private static PeriodClosingBlockerResponse ButirAlokasiUsang(
+            AccCostAllocationService.KeadaanAlokasiPeriode alokasi)
+        {
+            var usang = alokasi.Keadaan == CostAllocationPeriodState.Stale
+                ? alokasi.Usang
+                : new List<AccCostAllocationService.UnitUsang>();
+
+            var rincian = string.Join("; ", usang.Take(3).Select(x =>
+                $"{x.Kode} {x.Nama}: tersimpan "
+                + (x.Tersimpan is { } simpan ? AccCostAllocationService.FormatRupiah(simpan) : "belum ada")
+                + $", terkini {AccCostAllocationService.FormatRupiah(x.Terkini)}"));
+
+            var sisa = usang.Count > 3 ? $"; dan {usang.Count - 3} unit lain" : string.Empty;
+
+            return Butir(
+                KodeAlokasiUsang,
+                "Alokasi biaya usang",
+                usang.Count > 0
+                    ? $"Alokasi usang — {rincian}{sisa}."
+                    : "Alokasi biaya periode ini sesuai dengan beban terkini.",
+                usang.Count,
+                menahan: false);
+        }
 
         private static PeriodClosingBlockerResponse ButirRekonsiliasiSubledger(
             SubledgerComparisonReportResponse rekonsiliasi)

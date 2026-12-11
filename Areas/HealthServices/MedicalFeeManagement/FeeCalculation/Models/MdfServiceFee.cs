@@ -15,6 +15,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     }
 
     /// <summary>
+    /// Jalur bayar hasil jasa yang ditetapkan saat periode disetujui — MDF-DES-022, MDF-DES-023, MF-DEC-019, MF-DEC-021.
+    /// FINANCE_AP: penerima bukan pegawai, diserahkan ke Finance AP. PAYROLL: pegawai dengan profil payroll aktif, dibayar
+    /// bersama gaji. HELD: pegawai tanpa profil payroll aktif atau penerima tidak ditemukan di HR, ditahan dan tidak diserahkan.
+    /// </summary>
+    public static class MdfPaymentRoutes
+    {
+        public const string FinanceAp = "FINANCE_AP";
+        public const string Payroll = "PAYROLL";
+        public const string Held = "HELD";
+
+        /// <summary>Label untuk petugas dan penerima (MDF-API-1.2: paymentRouteLabel).</summary>
+        public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [FinanceAp] = "Dibayar Finance",
+            [Payroll] = "Dibayar bersama gaji",
+            [Held] = "Ditahan"
+        };
+
+        public static bool IsKnown(string? value) => value is not null && Labels.ContainsKey(value);
+    }
+
+    /// <summary>
     /// Hasil perhitungan jasa medis per penerima per periode (aggregate root) — MDF-DES-010, MDF-DES-012, MF-DEC-005.
     /// Menyimpan akumulasi jasa satu dokter atau staf untuk satu periode kalkulasi.
     /// Pasangan (PeriodId, PayeeType, PayeeReferenceId) wajib unik di antara baris aktif.
@@ -75,6 +97,26 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
         /// <summary>Waktu persetujuan hasil jasa dicatat.</summary>
         public DateTime? ApprovedAt { get; set; }
+
+        /// <summary>
+        /// Jalur bayar (MdfPaymentRoutes): FINANCE_AP, PAYROLL, atau HELD. Null sebelum periode disetujui. Wajib terisi untuk
+        /// hasil jasa Approved/HandedOff — ditegakkan service karena baris lama diisi backfill migration (MDF-DES-022).
+        /// </summary>
+        [MaxLength(20)]
+        public string? PaymentRoute { get; set; }
+
+        /// <summary>Alasan jalur untuk petugas, tanpa nama orang. Contoh: "Pegawai per 31 Okt 2027; profil payroll belum aktif".</summary>
+        [MaxLength(300)]
+        public string? PaymentRouteReason { get; set; }
+
+        /// <summary>Waktu (UTC) jalur bayar ditetapkan.</summary>
+        public DateTime? PaymentRouteDeterminedAt { get; set; }
+
+        /// <summary>Salinan MstEmploymentStatus.Id penerima per tanggal akhir periode (MDF-DES-024). Tanpa FK; sensitif.</summary>
+        public Guid? EmploymentStatusIdAtPeriodEnd { get; set; }
+
+        /// <summary>Salinan MstEmploymentType.Id penerima per tanggal akhir periode (MDF-DES-024). Tanpa FK; sensitif.</summary>
+        public Guid? EmploymentTypeIdAtPeriodEnd { get; set; }
 
         /// <summary>Token konkurensi optimistik (MDF-DES-005).</summary>
         public Guid RowVersion { get; set; } = Guid.NewGuid();

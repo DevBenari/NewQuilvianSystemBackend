@@ -108,14 +108,16 @@ alias yang dilayani **action yang sama**. Bukan hard breaking rename.
 
 | Nama canonical | Alias lama yang tetap hidup | Controller | Status |
 | --- | --- | --- | --- |
-| `master-data/action-types` | `master-data/actiontypes` | `DisciplinaryActionTypeController` | **Rencana (belum tersedia)** |
-| `master-data/case-types` | `master-data/casetypes` | `EmployeeRelationCaseTypeController` | **Rencana (belum tersedia)** |
-| `master-data/sanction-types` | `master-data/sanctiontypes` | `SanctionTypeController` | **Rencana (belum tersedia)** |
-| `master-data/violation-types` | `master-data/violationtypes` | `ViolationTypeController` | **Rencana (belum tersedia)** |
-| `master-data/work-calendars` | `master-data/workcalendars` | `WorkCalendarController` | **Rencana (belum tersedia)** |
-| `master-data/work-schedules` | `master-data/workschedules` | `WorkScheduleController` | **Rencana (belum tersedia)** |
-| `master-data/shift-groups` | `master-data/shiftgroups` | `ShiftGroupController` | **Rencana (belum tersedia)** |
-| `master-data/shift-patterns` | `master-data/shiftpatterns` | `ShiftPatternController` | **Rencana (belum tersedia)** |
+| `master-data/action-types` | `master-data/actiontypes` | `DisciplinaryActionTypeController` | |
+| `master-data/case-types` | `master-data/casetypes` | `EmployeeRelationCaseTypeController` | |
+| `master-data/sanction-types` | `master-data/sanctiontypes` | `SanctionTypeController` | |
+| `master-data/violation-types` | `master-data/violationtypes` | `ViolationTypeController` | |
+| `master-data/work-calendars` | `master-data/workcalendars` | `WorkCalendarController` | |
+| `master-data/work-schedules` | `master-data/workschedules` | `WorkScheduleController` | |
+| `master-data/shift-groups` | `master-data/shiftgroups` | `ShiftGroupController` | |
+| `master-data/shift-patterns` | `master-data/shiftpatterns` | `ShiftPatternController` | |
+
+> Status diperbarui 30 November 2026 (`PLAN-REPAIR-010` M7): kedelapan nama canonical beserta alias lamanya sudah dilayani action yang sama di backend `MHamzah` `fc474a1b`, sehingga kolom Status dikosongkan (= sudah ada).
 
 **Aturan yang mengikat implementasinya: satu action, satu implementasi.** Alias hanya menambah
 route template pada action yang sama. Dilarang menggandakan controller, service, validasi, atau
@@ -3603,3 +3605,69 @@ Kode status: `200`, `401`, `403` (izin; filter unit di luar cakupan `VR-PK-27`).
 | `Corporate / Human Resource / Scheduling Management / Shift Swap Administration` | `api/v1/corporate/human-resource/scheduling-management/shift-swap-requests` | Sama; tukar dinas tampil bila shift pemohon atau tujuan dalam cakupan baca; Terapkan mensyaratkan kedua unit dalam cakupan kelola. **Rencana (belum tersedia)** |
 
 Hak akses tidak berubah (`ScheduleChangeRequest : Read/Update`, `ShiftSwapRequest : Read/Update`).
+
+---
+
+## 38. Kontrak Tambahan Penyempurnaan Menu 03 Rekrutmen & Seleksi (`BE-HRD-FIN-REC`, `v32` Additive — 26 November 2026)
+
+> **Penomoran ulang saat merge `origin/QuilvianIntegrationBackEnd` (27 November 2026):** Bagian ini semula bagian 37 (`v31` Additive). Nomor bagian 37 dan versi `v31` sudah dipakai amandemen `A52-B` (`QuilvianIntegrationBackEnd`), sehingga bagian ini dinomori ulang menjadi bagian 38 (`v32` Additive). Seluruh endpoint, DTO, hak akses, dan gate schema tidak berubah.
+>
+> **Catatan status kontrak & schema gate:** Endpoint pada bagian 38.1 bersifat aditif murni pada tabel database existing (`NO MIGRATION`). Rancangan konseptual yang membutuhkan tabel/kolom atau enum baru (`VacancyRequirementTemplate`, `ApplicationRequirementSnapshot`, `ScreeningChecklistItem`, `EvaluationRubricTemplate`, `EvaluationSessionScoreDetail`, `McuClearanceResult` 4-nilai, dan konfirmasi restriksi MCU) dicatat terpisah pada bagian 38.2 sebagai **`Rencana (terblokir gate schema & kebijakan owner)`**.
+
+### 38.1 Endpoint Aditif Berlaku (`NO MIGRATION`, Kompatibel Backward)
+
+Base URL: `api/v1/corporate/human-resource/recruitment`
+
+| Tag Swagger / Controller | Method | Path | Kegunaan | Hak Akses | Response / Kode Error |
+| --- | --- | --- | --- | --- | --- |
+| `Candidate Screening` | `GET` | `/screenings/application/{applicationId:guid}` | Mengambil detail penapisan berkas beserta ringkasan dokumen pelamar langsung berdasarkan `ApplicationId` tanpa cari berdasarkan nama/`pageSize=50` (`BE-006`) | `CandidateScreening : Read` | `200 ApiResponse<CandidateScreeningResponse>`, `404` bila lamaran belum memiliki screening |
+| `Candidate Screening` | `GET` | `/screenings/summary` | Angka agregat worklist penapisan (`pendingCount`, `passedCount`, `rejectedCount`, `clinicalPendingCount`, `missingScreeningEligibleCount`) | `CandidateScreening : Read` | `200 ApiResponse<ScreeningSummaryResponse>` |
+| `Candidate Screening` | `GET` | `/screenings/reconcile-preview` | Dry-run read-only melihat lamaran `Screening`/`Submitted` aktif yang belum memiliki baris screening dan daftar yang dilewati beserta alasannya (`BE-004`) | `CandidateScreening : Read` | `200 ApiResponse<ScreeningReconcilePreviewResponse>` |
+| `Candidate Screening` | `POST` | `/screenings/reconcile` | Rekonsiliasi idempoten berizin untuk membuat screening `Pending` pada lamaran aktif yang belum punya screening tanpa menyentuh data lulus/gugur (`BE-004`) | `CandidateScreening : Evaluate` | `200 ApiResponse<ScreeningReconcileResultResponse>`, `409` |
+| `Candidate Evaluation` | `GET` | `/evaluations/eligible-applications` | Antrean lamaran yang sudah lulus administrasi (`Passed`) beserta status kesiapan/sesi HR dan Klinis meski sesi belum dijadwalkan (`BE-006`, `AC-03`) | `CandidateEvaluation : Read` | `200 ApiResponse<PagedResult<EvaluationEligibleApplicationResponse>>` |
+| `Job Offer` | `GET` | `/offers/eligible-applications` | Daftar lamaran layak dibuatkan draf penawaran (lolos screening, lulus evaluasi wajib tanpa veto, tanpa offer aktif) (`BE-006`, `BE-014`) | `JobOffer : Read` | `200 ApiResponse<List<EligibleOfferApplicationResponse>>` |
+| `MCU Clearance` | `GET` | `/mcu-clearance/eligible-offers` | Daftar penawaran `ConditionalAccepted` yang belum memiliki rujukan MCU (`BE-006`, `BE-015`) | `OccupationalHealthClearance : Read` | `200 ApiResponse<List<EligibleMcuOfferResponse>>` |
+| `Talent Pool` | `GET` | `/talent-pool/eligible-applications` | Daftar lamaran yang memenuhi syarat masuk Talent Pool cadangan (lolos screening/evaluasi tanpa veto, tidak terminal, kuota lowongan asal penuh) (`BE-016`) | `TalentPool : Read` | `200 ApiResponse<List<EligibleTalentPoolApplicationResponse>>` |
+| `Hiring Handoff` | `GET` | `/handoffs/eligible-offers` | Daftar penawaran `FinalAccepted` dengan hasil MCU `Fit` yang belum memiliki handoff aktif atau butuh pemulihan onboarding (`BE-018`) | `HiringHandoff : Read` | `200 ApiResponse<List<EligibleHandoffOfferResponse>>` |
+| `MCU Clearance` | `GET` | `/mcu-clearance/certificates/attachments/download` | Diperketat dari `Read` ke `OccupationalHealthClearance : Evaluate` (atau pengunggah asli) agar peran HR umum tidak dapat mengunduh berkas sertifikat medis (`BE-015`, `BE-019`) | `OccupationalHealthClearance : Evaluate` | `200 FileStreamResult`, `404` bila tidak berizin/tidak ada |
+
+Perubahan aditif pada kontrak respons existing:
+1. `CandidateListItemResponse`: ditambah properti read-only opsional `applicationsCount`, `activeApplicationsCount`, `latestApplicationId`, `latestApplicationNumber`, `latestVacancyTitle`, `latestApplicationStage`, `latestApplicationStageName`, `latestApplicationStageStatus`, `documentsCount`, `maskedNationalIdNumber`.
+2. `CandidateScreeningListItemResponse` & `CandidateScreeningResponse`: ditambah `clinicalScreeningResultLabel` (mengembalikan `"Menunggu Pemeriksaan STR"` bila `IsStrRequired && Status == Pending && ClinicalScreeningResult == NotApplicable`), `candidateCode`, `documentsCount`, `hasStrDocument`, `hasExpiredStr`.
+3. `CandidateEvaluationListItemResponse` & `CandidateEvaluationResponse`: ditambah `isSubmitted`, `sessionStatus` (`"Scheduled"` / `"Submitted"`), `candidateCode`, `vacancyTitle`, `isClinicalVacancy`.
+
+### 38.2 Rancangan Tertahan Gate Schema & Kebijakan Owner (`BLOCKED_SCHEMA_AND_POLICY_GATE`)
+
+| Area | Usulan Perubahan | Alasan Tertahan |
+| --- | --- | --- |
+| `BE-007`, `BE-008`, `BE-009` | Master `VacancyRequirementTemplate/Item`, `ApplicationRequirementSnapshot`, `ScreeningChecklistItem`, serta `ScreeningStatus.InProgress`/`NeedsCompletion` & `EvaluatedByUserId` nullable | Membutuhkan migration EF Core baru + persetujuan kebijakan pengecualian dokumen perpanjangan/khusus |
+| `BE-011`, `BE-012` | Master `EvaluationRubricTemplate/Indicator`, `EvaluationSessionScoreDetail`, dan kolom eksplisit `IsSubmitted` | Membutuhkan migration EF Core baru + pengesahan bobot, ambang lulus, skala/rounding dari Owner HRD |
+| `BE-015` (Lanjutan) | Enum `McuClearanceResult.TemporarilyUnfit` / `PermanentlyUnfit`, konfirmasi `FitWithRestrictions`, serta pemetaan data lama `Unfit` | Membutuhkan migration EF Core baru + keputusan workflow konfirmasi restriksi dari Owner K3RS & HRD |
+| `BE-016` (Formula Skor) | Rumus skor gabungan & aturan *tie-break* peringkat Talent Pool | Kebijakan formula peringkat menunggu pengesahan Owner HRD |
+
+---
+
+## 39. Kontrak Tambahan UAT Finishing Perencanaan Strategis SDM (`FIN-WFP-UAT-BE`, `v33` Additive — 30 November 2026)
+
+> **Catatan status kontrak & schema gate:** Perubahan pada bagian 39.1 bersifat aditif murni tanpa migration database (`NO MIGRATION`) di atas Bagian 13 (`S-D1`). Persistensi kolom `WorkloadUnit` pada `HrdStaffingWorkloadInput` (`WFP-008`) dicatat terpisah pada bagian 39.2 sebagai `Rencana (terblokir gate persetujuan migration)`.
+
+### 39.1 Endpoint & Kontrak Aditif Berlaku (`NO MIGRATION`, Kompatibel Backward)
+
+| Tag Swagger / Controller | Method | Path | Kegunaan | Hak Akses | Response / Kode Error |
+| --- | --- | --- | --- | --- | --- |
+| `Corporate / Human Resource / Workforce Planning / Initial Formation Batch` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/initial-formation-batches/template?hospitalSiteId={guid?}` | Template `.xlsx` 4 sheet (`Formasi Awal`, `Referensi Unit`, `Referensi Jabatan`, `Petunjuk`) + Excel `DataValidation.List` dropdown & baris penanda `[CONTOH - JANGAN DIIMPOR]` (`BE-003`) | `WorkforceInitialFormationBatch : Read` | `200 FileContentResult` (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) |
+| `Corporate / Human Resource / Workforce Planning / Initial Formation Batch` | `POST` | `/api/v1/corporate/human-resource/workforce-planning/initial-formation-batches/import-preview` | Menerima `multipart/form-data` (`file` `.xlsx`, opsional `hospitalSiteId` & `batchId`), menolak makro VBA/`externalLinks`/formula sel/duplikat ambigu, serta memvalidasi `VR-WFP-11` & cakupan unit/RS secara read-only (`BE-003`) | `WorkforceInitialFormationBatch : Read` | `200 ApiResponse<InitialFormationBatchImportPreviewResponse>`, `400`, `404` |
+| `Corporate / Human Resource / Workforce Planning / Position Formation` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/position-formations` | Tambah query opsional `sourceDocumentId`, `sourceType`, `includeScheduled`, `scheduledOnly` dengan tetap mempertahankan perilaku default `Effective on Date` (`BE-004`) | `WorkforcePositionFormation : Read` | `200 ApiResponse<PagedResult<PositionFormationResponse>>` |
+| `Corporate / Human Resource / Workforce Planning / Position Formation` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/position-formations/{id:guid}` | Detail satu versi formasi berdasarkan ID, termasuk status `Scheduled` (berlaku di masa depan), tetap mematuhi cakupan unit `VR-WFP-38` (`BE-004`) | `WorkforcePositionFormation : Read` | `200 ApiResponse<PositionFormationResponse>`, `404` |
+| `Corporate / Human Resource / Workforce Planning / Staffing Standard` | `GET` | `/api/v1/corporate/human-resource/workforce-planning/staffing-standards/{id:guid}/recommendation` | Mengembalikan `hasSavedLines`, `savedLineCount`, `statusMessage`, serta detail `workloadUnit`, `workloadInputId`, `workloadPeriodStartDate`, `workloadPeriodEndDate`, `workloadValueUsed`, `isWorkloadUnitVerified`, `workloadUnitWarning`, dan `missingInput` tanpa fallback default `0`/`1` (`BE-001`) | `WorkforceStaffingStandard : Read` | `200 ApiResponse<StaffingRecommendationResponse>`, `404` |
+
+Perubahan aditif tambahan pada DTO respons & validasi existing:
+1. `PositionFormationResponse`: ditambah properti read-only `effectiveStatus` (`"Active"` / `"Scheduled"` / `"Superseded"`) dan `referenceDate`.
+2. `StaffingWorkloadResponse`: ditambah properti jujur non-schema `workloadUnit` (`null`), `isWorkloadUnitVerified` (`false`), dan `workloadUnitStatus` (`"Unverified"`), serta validasi aktif FK Unit/Jabatan di `PUT /staffing-workloads/{id}` (`BE-005`).
+3. `HrdStaffingStandardService` & `HrdStaffingStandardDecisionApplier` (`BE-002`): menggunakan kode definisi `"T9"`, dukungan *resubmit*, guard pengajuan ganda `409`, cek *fail-closed* `hasActiveAssignment`, validasi FK master & anti-duplikat skill mix pada `PUT /staffing-standards/{id}`, serta dukungan `"Completed"`, `"ReturnedForRevision"`, dan `"RevisionRequested"` di applier.
+
+### 39.2 Rancangan Tertahan Gate Schema & Migration (`WFP-008`)
+
+| Area | Usulan Perubahan | Alasan Tertahan |
+| --- | --- | --- |
+| `BE-005` (`WFP-008`) | Tambah kolom nullable `WorkloadUnit` (`character varying(50) NULL`) pada `HrdStaffingWorkloadInput` + `UpsertStaffingWorkloadRequest`, agar angka beban menyimpan satuan terstruktur dan kompatibel dengan baris lama (`workload = 1500` -> `IsWorkloadUnitVerified = false`) | Menunggu persetujuan eksplisit user untuk perubahan skema & eksekusi EF migration (**`BLOCKED`** sesuai §2.6 & §5 instruksi). |

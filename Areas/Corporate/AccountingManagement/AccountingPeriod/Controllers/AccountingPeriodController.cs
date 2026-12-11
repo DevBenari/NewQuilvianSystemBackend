@@ -7,6 +7,7 @@ using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Logging;
+using QuilvianSystemBackend.Services.Security;
 using System.Security.Claims;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Controllers
@@ -40,15 +41,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         private readonly AccAccountingPeriodService _service;
         private readonly AccPeriodClosingService _closingService;
         private readonly LoggerService _loggerService;
+        private readonly AccessPermissionService _accessPermissionService;
 
         public AccountingPeriodController(
             AccAccountingPeriodService service,
             AccPeriodClosingService closingService,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            AccessPermissionService accessPermissionService)
         {
             _service = service;
             _closingService = closingService;
             _loggerService = loggerService;
+            _accessPermissionService = accessPermissionService;
         }
 
         [HttpGet]
@@ -126,7 +130,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         [AccessAction("Read", "Read Accounting Period", Description = "Melihat daftar periksa penutupan periode", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("AccountingPeriod", "Read")]
         public async Task<IActionResult> GetClosingChecklist(Guid id, CancellationToken ct)
-            => ToActionResult(await _closingService.GetChecklistAsync(id, ct));
+            => ToActionResult(await _closingService.GetChecklistAsync(id, await AmbilIzinPenutupanAsync(), ct));
 
         /// <summary>
         /// Riwayat penutupan periode: siapa mengajukan, siapa menyetujui atau menolak, dan kapan.
@@ -158,7 +162,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
             if (actor == Guid.Empty) return IdentitasTidakValid();
 
             var hasil = await _closingService.SubmitClosingAsync(id, request, actor, ct);
-            await CatatAsync("AccountingPeriod.SubmitClosing", hasil, new { id, request, actor });
+            await CatatAsync("AccountingPeriod.SubmitClosing", hasil, new { PeriodId = id });
 
             return ToActionResult(hasil);
         }
@@ -175,16 +179,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         [HttpPost("{id:guid}/approve-closing")]
         [AccessAction("Approve", "Approve Accounting Period Closing", Description = "Menyetujui penutupan periode", AccessType = AccessTypes.Update, SortOrder = 5)]
         [AccessPermission("AccountingPeriod", "Approve")]
-        public async Task<IActionResult> ApproveClosing(Guid id, [FromBody] ApprovePeriodClosingRequest request, CancellationToken ct)
-        {
-            var actor = GetCurrentUserId();
-            if (actor == Guid.Empty) return IdentitasTidakValid();
-
-            var hasil = await _closingService.ApproveClosingAsync(id, request, actor, ct);
-            await CatatAsync("AccountingPeriod.ApproveClosing", hasil, new { id, request, actor });
-
-            return ToActionResult(hasil);
-        }
+        public Task<IActionResult> ApproveClosing(Guid id, [FromBody] ApprovePeriodClosingRequest request, CancellationToken ct)
+            => SetujuiPenutupanTingkatAsync(id, 1, request, ct);
 
         /// <summary>
         /// Menolak penutupan periode. Periode kembali terbuka, dan alasan tertulis wajib.
@@ -192,15 +188,75 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         [HttpPost("{id:guid}/reject-closing")]
         [AccessAction("Approve", "Approve Accounting Period Closing", Description = "Menolak penutupan periode", AccessType = AccessTypes.Update, SortOrder = 5)]
         [AccessPermission("AccountingPeriod", "Approve")]
-        public async Task<IActionResult> RejectClosing(Guid id, [FromBody] RejectPeriodClosingRequest request, CancellationToken ct)
+        public Task<IActionResult> RejectClosing(Guid id, [FromBody] RejectPeriodClosingRequest request, CancellationToken ct)
+            => TolakPenutupanTingkatAsync(id, 1, request, ct);
+
+        [HttpPost("{id:guid}/approve-closing/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Accounting Period Closing Level 2", Description = "Menyetujui penutupan periode di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("AccountingPeriod", "ApproveLevel2")]
+        public Task<IActionResult> ApproveClosingLevel2(Guid id, [FromBody] ApprovePeriodClosingRequest request, CancellationToken ct)
+            => SetujuiPenutupanTingkatAsync(id, 2, request, ct);
+
+        [HttpPost("{id:guid}/reject-closing/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Accounting Period Closing Level 2", Description = "Menolak penutupan periode di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("AccountingPeriod", "ApproveLevel2")]
+        public Task<IActionResult> RejectClosingLevel2(Guid id, [FromBody] RejectPeriodClosingRequest request, CancellationToken ct)
+            => TolakPenutupanTingkatAsync(id, 2, request, ct);
+
+        [HttpPost("{id:guid}/approve-closing/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Accounting Period Closing Level 3", Description = "Menyetujui penutupan periode di tingkat 3", AccessType = AccessTypes.Update, SortOrder = 7)]
+        [AccessPermission("AccountingPeriod", "ApproveLevel3")]
+        public Task<IActionResult> ApproveClosingLevel3(Guid id, [FromBody] ApprovePeriodClosingRequest request, CancellationToken ct)
+            => SetujuiPenutupanTingkatAsync(id, 3, request, ct);
+
+        [HttpPost("{id:guid}/reject-closing/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Accounting Period Closing Level 3", Description = "Menolak penutupan periode di tingkat 3", AccessType = AccessTypes.Update, SortOrder = 7)]
+        [AccessPermission("AccountingPeriod", "ApproveLevel3")]
+        public Task<IActionResult> RejectClosingLevel3(Guid id, [FromBody] RejectPeriodClosingRequest request, CancellationToken ct)
+            => TolakPenutupanTingkatAsync(id, 3, request, ct);
+
+        [HttpGet("{id:guid}/account-group-locks")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat kunci grup akun periode", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLocks(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetAccountGroupLocksAsync(id, ct));
+
+        [HttpGet("{id:guid}/account-group-locks/history")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat riwayat kunci grup akun", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLockHistory(Guid id, CancellationToken ct)
+            => ToActionResult(await _service.GetAccountGroupLockHistoryAsync(id, ct));
+
+        [HttpGet("{id:guid}/account-group-locks/{accountId:guid}/pending-journals")]
+        [AccessAction("Read", "Read Accounting Period", Description = "Melihat jurnal dalam proses pada grup akun", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("AccountingPeriod", "Read")]
+        public async Task<IActionResult> GetAccountGroupLockPendingJournals(Guid id, Guid accountId, CancellationToken ct)
+            => ToActionResult(await _service.GetPendingJournalsAsync(id, accountId, ct));
+
+        [HttpPost("{id:guid}/account-group-locks")]
+        [AccessAction("Close", "Close Accounting Period", Description = "Mengunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("AccountingPeriod", "Close")]
+        public async Task<IActionResult> LockAccountGroup(Guid id, [FromBody] LockAccountGroupRequest request, CancellationToken ct)
         {
             var actor = GetCurrentUserId();
             if (actor == Guid.Empty) return IdentitasTidakValid();
 
-            var hasil = await _closingService.RejectClosingAsync(id, request, actor, ct);
+            var hasil = await _service.LockAccountGroupAsync(id, request, actor, ct);
+            await CatatAsync("AccountingPeriod.LockAccountGroup", hasil, new { PeriodId = id, request.AccountId });
 
-            // Alasan penolakan wajib tercatat di jejak audit.
-            await CatatAsync("AccountingPeriod.RejectClosing", hasil, new { id, request.Reason, actor });
+            return ToActionResult(hasil);
+        }
+
+        [HttpPost("{id:guid}/account-group-locks/{accountId:guid}/unlock")]
+        [AccessAction("Reopen", "Reopen Accounting Period", Description = "Membuka kunci grup akun untuk periode", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("AccountingPeriod", "Reopen")]
+        public async Task<IActionResult> UnlockAccountGroup(Guid id, Guid accountId, [FromBody] UnlockAccountGroupRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.UnlockAccountGroupAsync(id, accountId, request, actor, ct);
+            await CatatAsync("AccountingPeriod.UnlockAccountGroup", hasil, new { PeriodId = id, AccountId = accountId });
 
             return ToActionResult(hasil);
         }
@@ -208,6 +264,57 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingP
         // ------------------------------------------------------------------
         // Pembantu
         // ------------------------------------------------------------------
+
+        private async Task<IActionResult> SetujuiPenutupanTingkatAsync(
+            Guid id,
+            int tingkat,
+            ApprovePeriodClosingRequest request,
+            CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _closingService.ApproveClosingAsync(id, tingkat, request, actor, ct);
+            await CatatAsync("AccountingPeriod.ApproveClosing", hasil, new { PeriodId = id });
+
+            return ToActionResult(hasil);
+        }
+
+        private async Task<IActionResult> TolakPenutupanTingkatAsync(
+            Guid id,
+            int tingkat,
+            RejectPeriodClosingRequest request,
+            CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _closingService.RejectClosingAsync(id, tingkat, request, actor, ct);
+
+            // Alasan penolakan wajib tercatat di jejak audit.
+            var pesanLog = hasil.Success
+                ? $"{hasil.Message} Alasan: {request.Reason?.Trim()}"
+                : hasil.Message;
+
+            await (hasil.Success
+                ? _loggerService.InfoAsync(LogCategory, "AccountingPeriod.RejectClosing", pesanLog, new { PeriodId = id })
+                : _loggerService.WarningAsync(LogCategory, "AccountingPeriod.RejectClosing", pesanLog, new { PeriodId = id }));
+
+            return ToActionResult(hasil);
+        }
+
+        private async Task<PeriodClosingActorPermissions> AmbilIzinPenutupanAsync()
+        {
+            async Task<bool> Boleh(string aksi)
+                => await _accessPermissionService.HasAccessAsync(User, "AccountingPeriod", aksi);
+
+            return new PeriodClosingActorPermissions(
+                CanClose: await Boleh("Close"),
+                CanApprove: await Boleh("Approve"),
+                CanApproveLevel2: await Boleh("ApproveLevel2"),
+                CanApproveLevel3: await Boleh("ApproveLevel3"),
+                ActorUserId: GetCurrentUserId());
+        }
 
         private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
         {

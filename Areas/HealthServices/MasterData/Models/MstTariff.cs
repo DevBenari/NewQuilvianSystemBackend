@@ -26,12 +26,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         public Guid? DrugId { get; set; }
 
         /// <summary>
-        /// Tarif pemakaian alat per kelas — <c>keperawatan</c> kontrak <c>0.6.0</c> kamus data 12.14
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public Guid? MedicalEquipmentId { get; set; }
-
-        /// <summary>
         /// Komponen biaya operasi yang ditagih Kamar Operasi — <c>episode-rawat-inap</c> kontrak
         /// <c>0.10.0</c> (<c>BE-RWI-172</c>, migration <c>E4</c>). Bawaan <c>None</c> untuk seluruh
         /// tarif lama, sehingga nilai tarif tindakan dan obat tidak berubah (<c>RWI-DEC-193</c>).
@@ -61,6 +55,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
 
         public decimal NormalPrice { get; set; }
 
+        /// <summary>
+        /// Persentase keuntungan (markup di atas Unit Cost, bukan margin), mis. <c>25</c> berarti 25%. Dipakai hanya untuk
+        /// tarif yang <see cref="ProcedureId"/>-nya memiliki Tarif UC aktif (<see cref="MstUnitCostTariff"/>): harga normal
+        /// harus <c>&gt;= Unit Cost + Unit Cost x persentase / 100</c> (lihat <c>TariffPricingService</c>). <c>null</c> = tarif lama
+        /// yang belum pernah diberi persentase; nilainya tidak pernah diisi otomatis dan tidak mengubah <see cref="NormalPrice"/>.
+        /// </summary>
+        public decimal? ProfitPercentage { get; set; }
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
 
@@ -78,6 +80,5 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         public MstPatientClass? PatientClass { get; set; }
         public MstProcedure? Procedure { get; set; }
         public MstDrug? Drug { get; set; }
-        public MstMedicalEquipment? MedicalEquipment { get; set; }
     }
 }

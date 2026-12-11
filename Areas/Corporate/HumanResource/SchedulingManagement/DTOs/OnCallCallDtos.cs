@@ -105,6 +105,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
         public int? ResponseMinutes { get; set; }
         public Guid RowVersion { get; set; }
 
+        /// <summary>Batas jawab jenis siaga penugasan ini (menit); null bila belum ditetapkan pada master jenis siaga (BE-HRD-472).</summary>
+        public int? AnswerTimeoutMinutes { get; set; }
+
+        /// <summary>Jam panggil + batas jawab (UTC). Sebelum jam ini panggilan belum boleh ditandai kedaluwarsa (VR-PK-10); null bila batas jawab belum ditetapkan.</summary>
+        public DateTime? AnswerDeadlineAt { get; set; }
+
         /// <summary>Terisi sesudah Declined/Expired: cadangan berikutnya yang belum dipanggil pada penugasan ini (HRD-DEC-205).</summary>
         public OnCallNextBackupResponse? NextBackup { get; set; }
 
