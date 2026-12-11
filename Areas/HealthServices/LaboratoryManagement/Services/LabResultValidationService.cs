@@ -43,19 +43,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly ClinicalDocumentIntegrityService _integrityService;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly LoggerService _loggerService;
+        private readonly LabCriticalEventOpener _criticalEventOpener;
 
         public LabResultValidationService(
             ApplicationDbContext dbContext,
             LabClinicalPrivilegeResolver privilegeResolver,
             ClinicalDocumentIntegrityService integrityService,
             IHttpContextAccessor httpContextAccessor,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            LabCriticalEventOpener criticalEventOpener)
         {
             _dbContext = dbContext;
             _privilegeResolver = privilegeResolver;
             _integrityService = integrityService;
             _httpContextAccessor = httpContextAccessor;
             _loggerService = loggerService;
+            _criticalEventOpener = criticalEventOpener;
         }
 
         /// <summary>
@@ -288,13 +291,24 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             examination.UpdateBy = actorUserId;
             examination.Version += 1;
 
+            // (8) S5 — hasil kritis membuka kejadian DI DALAM unit kerja rilis (INV-89, AC-404).
+            // Penandanya sudah beku sejak simpan hasil (INV-101); pembuka tidak menyimpan sendiri.
+            var kejadianKritis = await _criticalEventOpener.OpenForExaminationAsync(
+                examination, discipline, examination.LabOrder!, now, actorUserId, cancellationToken);
+
             AddHistory(examination, "LabExamination.ReleaseResult", "Validated", "Released",
                 reason?.ReasonCode, reason is null ? null : note, actorUserId, now);
 
-            // Satu SaveChangesAsync: rilis, riwayat, dan dokumen rekam medis berhasil bersama atau
-            // gagal bersama. Rilis ganda bersamaan ditolak token Version atau index unik
-            // (DocumentKind, DocumentId) milik Rekam Medis — keduanya dijawab 409.
+            // Satu SaveChangesAsync: rilis, riwayat, dokumen rekam medis, dan kejadian kritis
+            // berhasil bersama atau gagal bersama. Rilis ganda bersamaan ditolak token Version,
+            // index unik (DocumentKind, DocumentId) milik Rekam Medis, atau index unik kejadian —
+            // ketiganya dijawab 409.
             await SaveAsync(cancellationToken);
+
+            if (kejadianKritis is not null)
+            {
+                await _criticalEventOpener.AuditOpenedAsync(kejadianKritis);
+            }
 
             await _loggerService.AuditAsync(
                 LogCategory,
@@ -661,6 +675,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             catch (DbUpdateConcurrencyException)
             {
                 throw new LabExaminationConflictException(LabExaminationService.ResultConcurrencyMessage);
+            }
+            catch (DbUpdateException exception)
+                when (LabCriticalEventOpener.IsEventUniqueViolation(exception))
+            {
+                // VAL-204 — perilis lain baru saja membuka kejadian untuk hasil ini.
+                throw new LabExaminationConflictException(LabCriticalEventOpener.ConcurrencyMessage);
             }
             catch (DbUpdateException exception)
                 when (exception.InnerException is Npgsql.PostgresException { SqlState: "23505" })

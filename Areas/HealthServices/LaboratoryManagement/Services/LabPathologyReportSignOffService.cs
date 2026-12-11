@@ -47,6 +47,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly LabPathologyReportService _reportService;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly LoggerService _loggerService;
+        private readonly LabCriticalEventOpener _criticalEventOpener;
 
         public LabPathologyReportSignOffService(
             ApplicationDbContext dbContext,
@@ -54,7 +55,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             ClinicalDocumentIntegrityService integrityService,
             LabPathologyReportService reportService,
             IHttpContextAccessor httpContextAccessor,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            LabCriticalEventOpener criticalEventOpener)
         {
             _dbContext = dbContext;
             _privilegeResolver = privilegeResolver;
@@ -62,6 +64,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             _reportService = reportService;
             _httpContextAccessor = httpContextAccessor;
             _loggerService = loggerService;
+            _criticalEventOpener = criticalEventOpener;
         }
 
         // =================================================================
@@ -277,7 +280,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             AddOrderHistory(order, "PathologyReport.Release", "Validated", "Released", null, null, actorUserId, now);
 
+            // S5 — laporan bertemuan Kritis membuka kejadian DI DALAM unit kerja rilis (INV-89,
+            // AC-404). Pembuka tidak menyimpan sendiri.
+            var kejadianKritis = await _criticalEventOpener.OpenForPathologyReportAsync(
+                report, order, now, actorUserId, cancellationToken);
+
             await SaveAsync(cancellationToken);
+
+            if (kejadianKritis is not null)
+            {
+                await _criticalEventOpener.AuditOpenedAsync(kejadianKritis);
+            }
 
             await _loggerService.AuditAsync(
                 LogCategory,
@@ -477,6 +490,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             catch (DbUpdateConcurrencyException)
             {
                 throw new LabPathologyReportConflictException(ConcurrencyMessage);
+            }
+            catch (DbUpdateException exception)
+                when (LabCriticalEventOpener.IsEventUniqueViolation(exception))
+            {
+                // VAL-204 — perilis lain baru saja membuka kejadian untuk laporan ini.
+                throw new LabPathologyReportConflictException(LabCriticalEventOpener.ConcurrencyMessage);
             }
             catch (DbUpdateException exception)
                 when (exception.InnerException is Npgsql.PostgresException { SqlState: "23505" })
