@@ -1115,6 +1115,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                         "DUPLICATE_IDENTITY_NUMBER"
                     ));
                 }
+                catch (InvalidOperationException ex) when (ex.Message.StartsWith("IDENTITY_IN_ONBOARDING"))
+                {
+                    await transaction.RollbackAsync();
+                    return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                        StatusCodes.Status409Conflict,
+                        ex.Message["IDENTITY_IN_ONBOARDING:".Length..].Trim(),
+                        "IDENTITY_IN_ONBOARDING"
+                    ));
+                }
 
                 var workforceProfile = profileResult.Profile;
 

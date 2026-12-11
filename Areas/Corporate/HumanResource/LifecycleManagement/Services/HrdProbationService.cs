@@ -676,6 +676,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     probation.RowVersion = Guid.NewGuid();
                     probation.UpdateDateTime = DateTime.UtcNow;
                     probation.UpdateBy = deciderUserId;
+
+                    // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING keputusan 4: status kepegawaian Masa Percobaan → Aktif Bekerja.
+                    await OnboardingEmployeeMasterService.ApplyProbationPassedAsync(_dbContext, probation.WorkforceProfileId, deciderUserId, cancellationToken);
                 }
                 else if (assessment.Result == ProbationResult.Fail)
                 {

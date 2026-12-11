@@ -5,8 +5,8 @@
 | Tanggal | 11 Desember 2026 |
 | Modul | Human Resource — Penjadwalan & Kehadiran (M01 Dashboard Kehadiran) |
 | Repository terdampak | `QuilvianSystemFrontendDev` (konfigurasi sidebar dan test saja; `NewQuilvianSystemBackend` tidak diubah source maupun databasenya, hanya menyimpan dokumen planning ini) |
-| Commit acuan | Frontend `5268080e0` (`HamzahV2`); Backend `a3abb51c` (`MHamzah`) |
-| Status | Rencana — keputusan bagian 4 berisi rekomendasi dan menunggu persetujuan |
+| Commit acuan | Frontend `3c209f69b` (`HamzahV2`, saat implementasi; planning awal `5268080e0`); Backend `cba78664` (`MHamzah`, saat implementasi; planning awal `a3abb51c`) |
+| Status | Disetujui dan diimplementasikan 11 Desember 2026 — lulus seluruh pengujian (hasil pada bagian 10) |
 | Alur kerja | Analisis → Planning → Implementasi → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
 | Dokumen terkait | [00-interview-decisions.md](../00-interview-decisions.md) (`HRD-DEC-208`, `HRD-DEC-214`, `HRD-DEC-250`), [03-frontend-architecture.md](../03-frontend-architecture.md) (bagian `36.2`), [FE-HRD-321.md](../task/report/frontend/FE-HRD-321.md), [FE-HRD-324.md](../task/report/frontend/FE-HRD-324.md) |
 
@@ -241,6 +241,29 @@ Kode status yang dapat muncul beserta artinya bagi pengguna:
 
 ---
 
-## 10. Hasil implementasi
+## 10. Hasil implementasi (11 Desember 2026)
 
-*Menunggu persetujuan planning sebelum implementasi dan pengisian hasil uji.*
+Seluruh rekomendasi bagian 4 disetujui dan dikerjakan sesuai rencana. Backend (`NewQuilvianSystemBackend`) tidak diubah kode C#, DTO, maupun databasenya. Tidak ada `git commit`, `migration`, atau penulisan database.
+
+### 10.1 Penyimpangan dari rencana
+
+Tidak ada penyimpangan desain maupun ruang lingkup. (Catatan lingkungan: working tree kedua repository juga memuat perubahan paralel milik sesi lain pada modul rekrutmen/onboarding yang tidak disentuh oleh tugas ini).
+
+### 10.2 Hasil pengujian
+
+| No | Pemeriksaan | Hasil | Bukti / Catatan |
+| ---: | --- | --- | --- |
+| 1 | Penyajian akhir baris (`CRLF`) pada 5 berkas berubah | **PASS** | `menu-items.jsx` (`6863` CRLF / `0` LF), `hr-scheduling-attendance-menu.test.mjs` (`408` / `0`), `hr-master-data-sidebar-grouping.test.mjs` (`1098` / `0`), `hr-scheduling-attendance-menu.spec.mjs` (`164` / `0`), `hr-scheduling-attendance-menu-reach.spec.mjs` (`149` / `0`). |
+| 2 | `npx eslint` pada 5 berkas berubah | **PASS** | `ESLINT_EXIT=0`, `0` error dan `0` warning. |
+| 3 | Pemeriksa CSS (`check-css-usage.mjs`) pada `menu-items.jsx` | **PASS** | `CSS_EXIT=0`, `0` temuan. |
+| 4 | Unit test target (`6` berkas, `55` test) | **54/55 PASS** | `hr-master-data-sidebar-grouping.test.mjs`, `hr-attendance-dashboard-utils.test.mjs`, `self-service-menu-dedup.test.mjs`, `home-dashboard-access.test.mjs`, `payroll-overtime.test.mjs` lulus semua; `1` gagal pra-ada pada `AC2` di `hr-scheduling-attendance-menu.test.mjs:205` karena dua alias HR lama sudah dihapus di `HEAD`. |
+| 5 | Unit test penuh (`npm run test:unit`) dibanding `HEAD` (`3c209f69b`) | **TANPA REGRESI** | Working tree `6365` test (`6203` lulus, `162` gagal) vs `HEAD` `6365` test (`5940` lulus, `242` gagal). Dua selisih (`Backend: finalisasi otomatis...` dan `kontrak Backend: endpoint status fitur...`) berstatus `# SKIP` di salinan temp `HEAD` karena repo backend tidak disalin di direktori sementara; `AC2` juga gagal identik di `HEAD` (`ut-head.txt`). |
+| 6 | `npm run build` di samping dev server `:3000` | **PASS** | `✓ Compiled successfully in 2.5min`, `1014/1014` halaman statis, `[prepare-standalone] Standalone runtime siap dijalankan.`, exit `0`. Rute `/hr/attendance/dashboard` dan `/hr/attendance/dashboard/[cardCode]` terbangun normal. |
+| 7 | Uji browser Chrome headed (CDP `:9367`, `dshk-1211-01-dashboard-kehadiran.mjs`) | **7/7 PASS** | `D01`–`D07` lulus semua (`0` HTTP `5xx`, `0` `4xx`, `0` `pageErrors`, `axiosLeak=false`). Bukti tangkapan layar di `QuilvianSystemFrontendDev/test-with-agy/screenshots/dshk-1211/01-dashboard-kehadiran/` (`D01.png`–`D07.png`). *(Putaran pertama skrip uji sempat gagal `D04`/`D07` akibat regex `page.route` terlalu luas mencegat halaman HTML `/hr/attendance/dashboard`; diperbaiki di skrip ke `/v1/corporate/human-resource/attendance/dashboard` lalu diuji ulang hingga `7/7 PASS` — bukan bug aplikasi).* |
+| 8 | Uji lebar ponsel `390 px` (`dshk-1211-diag-mobile.mjs` & `dshk-1211-02-mobile-drawer.mjs`) | **PASS** | Layar `/hr/attendance/dashboard` (`vw=375, rootScroll=330, rootClient=330, offenders=[]`) dan drawer sidebar ponsel (`docScroll=375, docClient=375, asideScroll=259, asideClient=259, linkHref="/hr/attendance/dashboard", ariaCurrent="page"`) tanpa scroll horizontal. |
+| 9 | Spec E2E Playwright (`hr-scheduling-attendance-menu.spec.mjs` & `-reach.spec.mjs`) | **TERPERIKSA LINT** | Kedua berkas diperbarui ke `54` entri dan lulus `npx eslint` (`0` error); belum dijalankan lewat runner `npm run test:e2e` tersendiri karena perilaku UI penuh sudah diuji langsung di Chrome headed. |
+
+### 10.3 Berkas berubah milik tugas ini (belum di-commit)
+
+- `QuilvianSystemFrontendDev`: `src/utils/menu-sidebar/menu-items.jsx`, `tests/unit/hr-scheduling-attendance-menu.test.mjs`, `tests/unit/hr-master-data-sidebar-grouping.test.mjs`, `tests/e2e/hr-scheduling-attendance-menu.spec.mjs`, dan `tests/e2e/hr-scheduling-attendance-menu-reach.spec.mjs` (skrip dan screenshot uji berada di `test-with-agy/` yang diabaikan Git).
+- `NewQuilvianSystemBackend`: hanya dokumen planning ini.

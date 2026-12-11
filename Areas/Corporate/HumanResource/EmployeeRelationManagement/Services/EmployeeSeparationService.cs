@@ -24,7 +24,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             // PLAN-REPAIR-018 M12: pegawai wajib ada; sebelumnya ID yang tidak ada baru ditolak FK basis data (409 umum).
-            var employeeExists = await _uow.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken);
+            // PLAN-REPAIR-032 M4: ambil juga profil tenaga kerja pegawai; sebelumnya WorkforceProfileId diisi MstEmployee.Id.
+            var employeeProfileId = await _uow.Employees
+                .Where(x => x.Id == request.EmployeeId)
+                .Select(x => (Guid?)x.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+            var employeeExists = employeeProfileId.HasValue;
             if (!employeeExists)
             {
                 throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih pegawai kembali.");
@@ -42,6 +47,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 throw new InvalidOperationException($"Pegawai ini sudah memiliki proses terminasi aktif dengan nomor '{existingActive.SeparationNumber}' (status: {existingActive.SeparationStatus}). Tidak dapat membuat terminasi ganda.");
             }
+
+            // PLAN-REPAIR-032 M4: tanggal dari form (YYYY-MM-DD) ber-Kind Unspecified; kolom NoticeDate dan
+            // target_completion_date bertipe timestamptz yang hanya menerima UTC (sebelumnya inisiasi PHK 500).
+            var noticeDate = DateTime.SpecifyKind(request.NoticeDate.Date, DateTimeKind.Utc);
+            var effectiveDate = DateTime.SpecifyKind(request.EffectiveDate.Date, DateTimeKind.Utc);
 
             // VR-EMP-19: Notice resign sukarela minimal 30 hari sebelum effective date
             if (string.Equals(request.SeparationReason, "VoluntaryResign", StringComparison.OrdinalIgnoreCase))
@@ -67,11 +77,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 Id = Guid.NewGuid(),
                 SeparationNumber = separationNumber,
                 EmployeeId = request.EmployeeId,
-                WorkforceProfileId = request.EmployeeId,
+                WorkforceProfileId = employeeProfileId!.Value,
                 SeparationType = request.SeparationReason.Trim(),
-                RequestDate = request.NoticeDate,
-                NoticeDate = request.NoticeDate,
-                EffectiveSeparationDate = request.EffectiveDate,
+                RequestDate = noticeDate,
+                NoticeDate = noticeDate,
+                EffectiveSeparationDate = effectiveDate,
                 ResignationLetterUrl = request.ResignationLetterUrl?.Trim(),
                 ApprovalStatus = "Pending",
                 SeparationStatus = "Initiated",
@@ -89,7 +99,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 SeparationId = separation.Id,
                 EmployeeId = request.EmployeeId,
                 InitiatedDate = DateTime.UtcNow,
-                TargetCompletionDate = request.EffectiveDate,
+                TargetCompletionDate = effectiveDate,
                 OverallClearanceStatus = "InProgress",
                 IsFinalPayrollUnlocked = false,
                 CreateDateTime = DateTime.UtcNow

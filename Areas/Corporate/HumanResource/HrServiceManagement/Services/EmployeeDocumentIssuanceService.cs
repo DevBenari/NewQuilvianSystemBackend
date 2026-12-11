@@ -13,6 +13,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Services
@@ -415,7 +416,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             issuance.FileSizeBytes = fileSizeBytes;
             issuance.FileChecksum = fileChecksum;
             issuance.IssuanceStatus = "Issued";
-            issuance.DocumentSnapshotJson = renderedHtml;
+            issuance.DocumentSnapshotJson = ToSnapshotJson(renderedHtml);
             issuance.UpdateBy = authorizedSignerUserId;
             issuance.UpdateDateTime = now;
 
@@ -636,9 +637,31 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
 
             // Fallback jika file fisik belum ter-render: kembalikan snapshot HTML as bytes
-            var snapshotContent = issuance.DocumentSnapshotJson ?? "<html><body><h3>Naskah Dinas Belum Siap</h3></body></html>";
+            var snapshotContent = ReadSnapshotHtml(issuance.DocumentSnapshotJson) ?? "<html><body><h3>Naskah Dinas Belum Siap</h3></body></html>";
             var fallbackBytes = Encoding.UTF8.GetBytes(snapshotContent);
             return (fallbackBytes, "text/html", $"{issuance.OfficialDocumentNumber}.html");
+        }
+
+        // PLAN-REPAIR-032 M3: kolom DocumentSnapshotJson bertipe jsonb, jadi HTML naskah tidak boleh disimpan mentah
+        // (PostgreSQL 22P02 "invalid input syntax for type json" → otorisasi terbit 500). Disimpan sebagai { "html": ... }.
+        private static string ToSnapshotJson(string html) => JsonSerializer.Serialize(new { html });
+
+        private static string? ReadSnapshotHtml(string? snapshot)
+        {
+            if (string.IsNullOrWhiteSpace(snapshot)) return null;
+            try
+            {
+                using var json = JsonDocument.Parse(snapshot);
+                if (json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("html", out var html))
+                    return html.GetString();
+                if (json.RootElement.ValueKind == JsonValueKind.String)
+                    return json.RootElement.GetString();
+            }
+            catch (JsonException)
+            {
+                // Data lama berupa teks biasa.
+            }
+            return snapshot;
         }
 
         public async Task<EmployeeDocumentIssuanceDto> RevokeDocumentAsync(

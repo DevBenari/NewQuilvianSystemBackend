@@ -221,6 +221,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 probation.RowVersion = Guid.NewGuid();
                 probation.UpdateDateTime = DateTime.UtcNow;
 
+                // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING keputusan 4: lulus otomatis → status kepegawaian Aktif Bekerja.
+                await OnboardingEmployeeMasterService.ApplyProbationPassedAsync(_dbContext, probation.WorkforceProfileId, Guid.Empty, cancellationToken);
+
                 // Tutup penilaian terbuka yang belum sempat diputus (ClosedOnExpiry)
                 foreach (var assessment in probation.Assessments.Where(a => !a.IsDelete &&
                     (a.AssessmentStatus == ProbationAssessmentStatus.Submitted || a.AssessmentStatus == ProbationAssessmentStatus.Returned)))

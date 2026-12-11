@@ -1401,6 +1401,9 @@ try
     // BE-HRD-074: Kasus Onboarding dari Serah Terima
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IHrdOnboardingCaseService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdOnboardingCaseService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdOnboardingCaseService>();
+    // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING: data master pegawai + sinkronisasi data rekrutmen saat hadir hari pertama
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IRecruitmentDataSyncService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.RecruitmentDataSyncService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IOnboardingEmployeeMasterService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.OnboardingEmployeeMasterService>();
 
     // BE-HRD-073: Pendampingan Klinis
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IHrdClinicalPreceptorshipService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdClinicalPreceptorshipService>();

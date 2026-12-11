@@ -115,7 +115,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organiz
 
             if (asOfDate.HasValue)
             {
-                var targetDate = asOfDate.Value.Date;
+                // PLAN-REPAIR-032 M2: tanggal acuan dari query string ber-Kind Unspecified; kolom timestamptz hanya menerima UTC.
+                var targetDate = DateTime.SpecifyKind(asOfDate.Value.Date, DateTimeKind.Utc);
                 query = query.Where(x =>
                     x.EffectiveStartDate.Date <= targetDate &&
                     (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value.Date >= targetDate));
@@ -199,7 +200,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organiz
 
         public async Task<JobDescriptionDetailResponse?> GetEffectiveByPositionAsync(Guid positionId, DateTime? asOfDate)
         {
-            var targetDate = (asOfDate ?? DateTime.UtcNow).Date;
+            // PLAN-REPAIR-032 M2: tanggal acuan dari query string ber-Kind Unspecified; kolom timestamptz hanya menerima UTC.
+            var targetDate = DateTime.SpecifyKind((asOfDate ?? DateTime.UtcNow).Date, DateTimeKind.Utc);
 
             var entity = await _dbContext.MstJobDescriptions
                 .AsNoTracking()

@@ -6,7 +6,7 @@
 | Modul | Sumber Daya Manusia — Siklus Kepegawaian (6 grup, 39 layar) |
 | Repository terdampak | Tidak ada perubahan kode yang direncanakan. Kode hanya diubah bila uji menemukan masalah (lewat Plan & Repair). Skrip uji di `QuilvianSystemFrontendDev/test-with-agy/` (di-gitignore) |
 | Lingkungan | Frontend `http://localhost:3000` (branch `HamzahV2`, HEAD `5268080e0`), backend `https://localhost:7184` (branch `MHamzah`, HEAD `a3abb51c`, proses `bin\Debug` milik pengguna), DB dev `QuilvianNewDevHamzah` |
-| Status | Rencana — keputusan bagian 4 menunggu persetujuan |
+| Status | Dijalankan 11 Desember 2026 — 37 dari 40 langkah PASS, 3 terblokir (S-12, S-30, S-37); lihat bagian 10 |
 | Alur kerja | Analisis → Planning → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
 
 ---
@@ -406,4 +406,89 @@ Nama izin dibaca dari atribut `[AccessPermission]` tiap controller pada 11 Des 2
 
 ## 10. Hasil implementasi
 
-Belum dijalankan.
+Dijalankan 11 Desember 2026 di Chrome headed (CDP 9344) dengan akun nyata yudha (pembuat), hartini (penyetuju), endang/kepala unit, dan superadmin (wawancara klinis dan petugas bagian clearance, karena belum ada akun uji per bagian). Backend :7184 diganti agen beberapa kali dengan build berisi perbaikan (terakhir `%TEMP%\qbe-skc-1211g`).
+
+### 10.1 Hasil per langkah
+
+| Langkah | Hasil | Bukti (data nyata di DB dev) |
+| --- | :---: | --- |
+| S-01–S-08 Rekrutmen & Seleksi | PASS 8/8 | JRQ-000002 (kursi #1 REQ-000001), VAC-000002 + VAC-000001 terbit, CAN-20261211-0001..0005, 4 lolos seleksi/Dodi gugur, wawancara HR + klinis, OFR-20261211-0001..0003 disetujui hartini 2 tahap (persetujuan sendiri ditolak 403), MCU-20261211-0001..0003 Laik, Bima ke Talent Pool |
+| S-09 Serah terima | PASS sesudah [PLAN-REPAIR-030](plan-repair/plan-repair-030-serah-terima-onboarding-gagal-akun-departemen-kosong.md) | ONB-2026-000001..3, CTR-2026-000001..3 |
+| S-10 Butir onboarding | PASS 19/19 sesudah [PLAN-REPAIR-031](plan-repair/plan-repair-031-onboarding-butir-otomatis-template-dan-kepala-unit.md) | Kepala unit IGD/Farmasi + izin onboarding (disetujui pengguna) |
+| S-11 Akses, preceptor, daftar kerja | PASS | — |
+| S-12 Nyatakan Mandiri | **Terblokir** | Hanya Kepala Unit (HRD-DEC-087); Kepala Ruangan belum punya izin `WorkforcePreceptorship` — menunggu persetujuan izin |
+| S-13 Kontrak pertama | PASS | 3 kontrak Aktif + pindaian; masa percobaan Rani s.d. 10 Mar 2027 |
+| S-14 Siap Kerja | PASS | 3 kasus Siap Kerja; data master pegawai EMP-RSMMC-00061..00063 lewat [PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING.md](PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING.md) |
+| S-15–S-17 | PASS | Template TPL-UJI-1211 dibuat + 2 butir lalu dinonaktifkan |
+| S-18 Masa percobaan | PASS | PBA-2026-000002, Rani Lulus |
+| S-19 / S-20 Keputusan kontrak | PASS | CDA-2026-000005 → CTR-2026-000002-R1 (Wulan perpanjang); CDA-2026-000006 → CTR-2026-000003-R1 (Hadi diangkat PKWTT) |
+| S-21 Batch kontrak awal | PASS | Draf + batal ICB-2026-000003 |
+| S-22 Perpindahan Unit | PASS | SK-RSMMC-20261211-0001 Diterapkan: Rani IGD → Instalasi Rawat Inap |
+| S-23 Rotasi & Promosi | PASS | SK-…-0002 Rotasi (Perawat IGD → Perawat Rawat Inap), SK-…-0003 Promosi (→ Kepala Ruangan) |
+| S-24 Atasan Langsung | PASS | SK-…-0004 Perubahan Atasan Rani → Cahyo Pamungkas (Kepala Keperawatan; Endang sudah atasan sebelumnya); layar Atasan Langsung menampilkan relasi baru |
+| S-25 Uraian Tugas | PASS sesudah [PLAN-REPAIR-032](plan-repair/plan-repair-032-pemilih-pegawai-25-pertama-dan-uraian-tugas-500.md) M1/M2 | Jabatan efektif tampil; master uraian tugas Kepala Ruangan memang belum ada |
+| S-26 Batch Penempatan Awal | PASS | Rani/Wulan/Hadi "Dilewati – sudah memiliki jabatan aktif"; batch tetap 2 |
+| S-27 SK umum | PASS | SK-…-0005 Penugasan Sementara (Plt) Hadi Diterapkan |
+| S-28 Surat Tugas | PASS sesudah PLAN-REPAIR-032 M1 | SPT-000001 Disahkan (14 Des 08.00 – 15 Des 16.00 WIB) |
+| S-29 Surat Keterangan | PASS sesudah PLAN-REPAIR-032 M3 | SK-AKTIF/RSQ-SDM/XII/2026/00002 Terbit + PDF |
+| S-30 Perubahan Data | **Terblokir** | EPC-RSMMC-20261211-0001 tersimpan **Draft**; tombol "Mulai Verifikasi HRD" hanya untuk status Diajukan; aksi keputusan verifikasi/setujui/terapkan belum ada di layar (lihat 10.3 B) |
+| S-31 Dokumen Administrasi | PASS (temuan minor) | SK, Surat Tugas, Surat Keterangan tampil; nomor SK tertulis "Draf SK (belum bernomor)" |
+| S-32 Penempatan Organisasi | PASS (catatan) | Riwayat tampil; daftar tidak punya kolom unit sehingga IGD → Rawat Inap tidak terlihat |
+| S-33 / S-34 | PASS | Riwayat jabatan dan peristiwa mutasi/rotasi/promosi tercatat |
+| S-35 Akhir Kontrak | PASS | Kontrak & keputusan Wulan/Hadi tampil |
+| S-36 Pengunduran Diri | PASS | RES-20261211101048-… Handoff Selesai → SEP-20261211101119-… (Resignation, efektif 11 Jan 2027) + EXC draf |
+| S-37 Serah Terima Pekerjaan | **Terblokir** | Berkas serah terima hanya terbentuk dari Template Offboarding; master itu kosong dan tidak punya layar/endpoint (lihat 10.3 C) |
+| S-38 Pensiun | PASS | RET-202612-0001 Handoff Selesai → SEP-202612-0003 (Retirement, efektif 31 Jan 2027) + EXC-202612-0001 |
+| S-39 PHK | PASS sesudah PLAN-REPAIR-032 M4 | SEP-202612-0005 (PHK setelah SP 3, efektif 10 Jan 2027), clearance 5 bagian, pesangon Rp 6.678.571,43 disahkan keuangan |
+| S-40 Clearance | PASS 3/3 | Wulan (matriks 5 tanda tangan bagian → Selesai, kunci payroll terbuka), Rani & Hadi (aspek departemen → disahkan hartini → Selesai). Penandatanganan oleh akun tanpa hak bagian ditolak 403 (aturan benar) |
+
+**Ringkasan: 37 PASS, 3 terblokir, 0 gagal terbuka.** Status pegawai Rani/Wulan/Hadi masih ACTIVE karena tanggal efektif pemberhentian Januari 2027 — perubahan status pada tanggal efektif belum bisa diverifikasi hari ini.
+
+### 10.2 Masalah yang diperbaiki selama uji
+
+| Masalah | Penyebab | Perbaikan | Hasil uji ulang |
+| --- | --- | --- | --- |
+| Serah terima onboarding 409 | Akun pegawai baru dibuat dengan departemen `Guid.Empty` | [PLAN-REPAIR-030](plan-repair/plan-repair-030-serah-terima-onboarding-gagal-akun-departemen-kosong.md) | 3/3 PASS |
+| Onboarding tidak bisa Siap Kerja | Butir otomatis template tidak dinilai; unit tanpa kepala unit/izin | [PLAN-REPAIR-031](plan-repair/plan-repair-031-onboarding-butir-otomatis-template-dan-kepala-unit.md) | 19/19 PASS |
+| Pegawai baru tidak muncul di form SK/Resign/Pensiun/PHK | Rekrutmen tidak pernah membuat data master pegawai | [PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING.md](PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING.md) (disetujui pengguna) | Lihat bagian 10 dokumen itu |
+| Pegawai baru tidak bisa dipilih di Surat Tugas / Uraian Tugas / Surat Keterangan | Pemilih hanya memuat 25 pegawai pertama, tanpa pencarian server | PLAN-REPAIR-032 M1 | S-25, S-28, S-29 PASS |
+| Uraian Tugas 500 | Tanggal acuan Kind Unspecified ke kolom timestamptz | PLAN-REPAIR-032 M2 | S-25 PASS |
+| Surat Keterangan tidak bisa terbit (500) | HTML disimpan ke kolom `jsonb` | PLAN-REPAIR-032 M3 | S-29 PASS |
+| PHK tidak bisa diajukan (500) | Tanggal Kind Unspecified ke timestamptz; `WorkforceProfileId` diisi ID pegawai | PLAN-REPAIR-032 M4 | S-39 PASS |
+
+### 10.3 Temuan sedang (belum diperbaiki — perlu keputusan pengguna)
+
+| No | Temuan | Penyebab | Usulan |
+| --- | --- | --- | --- |
+| A | Sesudah SK Mutasi, penempatan **jabatan** Rani tetap ber-unit IGD (Uraian Tugas menampilkan IGD); SK Rotasi/Promosi menyalin unit lama itu | `WorkforceCore/Services/HrdPersonnelActionOrderService.cs:721` memakai `activePos.OrganizationUnitId` sebagai cadangan, bukan unit penempatan organisasi aktif; SK Mutasi tidak memperbarui penempatan jabatan. Sudah ada di HEAD | Plan & Repair: unit/departemen penempatan jabatan baru mengikuti penempatan organisasi aktif/baru; Mutasi tanpa perubahan jabatan ikut menutup & membuka penempatan jabatan dengan unit baru |
+| B | Perubahan Data atas nama pegawai tersimpan Draft dan tidak bisa dilanjutkan dari layar SDM | `EmployeeProfileChangeService.CreateOnBehalfDraftAsync` menyimpan `Draft`; layar hanya punya "Mulai Verifikasi HRD", padahal HRD-DEC-052 / `PROFILE_CHANGE_IS_TRANSACTION_PAGE` meminta Verifikasi, Setujui, Tolak, Minta Revisi, Terapkan | Plan & Repair: on-behalf langsung diajukan lewat integrasi workflow + aksi transaksi di modal rincian (endpoint backend sudah ada) |
+| C | Serah Terima Pekerjaan tidak pernah terbentuk | `ResignationLifecycleHandoffService` hanya membuat checklist bila ada `MstOffboardingTemplate`; tabel kosong dan tidak ada layar/endpoint pengelolanya | Pilih: (1) layar master Template Offboarding, atau (2) checklist bawaan saat template tidak ada |
+| D | S-12 Nyatakan Mandiri | Kepala Ruangan tidak punya izin `WorkforcePreceptorship` | Tambah izin lewat Akses Role (butuh persetujuan pengguna) |
+
+### 10.4 Temuan minor (dicatat, uji tetap berjalan)
+
+1. Opsi Permintaan Rekrutmen di form lowongan tidak menampilkan nomor JRQ.
+2. Teks "skema rubrik backend tertunda" dan kode "(VR-REC-16 …)" tampil ke pengguna.
+3. Tombol Setujui offer tampil untuk pembuatnya (server menolak 403); nama penyetuju tersimpan sebagai email; dua tahap persetujuan offer bisa oleh orang yang sama.
+4. Toast "FitDenganCatatan" dan "Pendampingan klinis: NotAssigned" (nilai enum mentah).
+5. Tanggal akhir PKWT kontrak +1 hari dibanding offer (2027-12-11 vs 2027-12-10).
+6. Label butir preceptor template "Pegawai / Atasan Langsung"; template onboarding tidak bisa dihapus; "Nyatakan Mandiri" tampil untuk SDM padahal ditolak server.
+7. `JobRequisitionService.cs:173` menghitung kursi terisi; Batal Bergabung hanya sebelum hadir (keputusan 10 planning pegawai otomatis tidak berlaku).
+8. SK Penugasan Sementara (Plt) tanpa unit/jabatan tujuan tetap diterima dan "Diterapkan" tanpa perubahan apa pun.
+9. Dokumen Administrasi: SK bernomor tampil "Draf SK (belum bernomor)", NIK "-", judul "Penempatan" — `administrative-documents-view.jsx:124` membaca `orderNumber`/`employeeCode`/`targetPositionTitle`, DTO mengirim `actionOrderNumber`/`profileCode`/`targetPositionName`.
+10. Penempatan Organisasi tanpa kolom unit; penempatan yang diganti di hari yang sama tampil "11 Des 2026 – 10 Des 2026".
+11. Riwayat Kepegawaian menampilkan "TemporaryAssignment"/"ManagerChange" dan "Perubahan Status: Tidak tercatat"; Surat Tugas menampilkan status "Cancelled".
+12. Nomor Surat Keterangan …/00001 dan SEP-202612-0004 terpakai oleh percobaan yang gagal sebelum perbaikan (nomor dinaikkan di luar transaksi).
+13. Nomor resign/pemberhentian/clearance jalur resign berbentuk `RES-/SEP-/EXC-yyyyMMddHHmmss-<guid>`, berbeda dengan jalur pensiun/PHK (`SEP-202612-0003`).
+14. Tanggal pensiun normal di form terisi 11 Mar 2026 padahal daftar calon 12 Mar 2026 (konversi `toISOString` UTC).
+15. Inisiasi PHK oleh akun tanpa izin (yudha) ditolak 403 tanpa pesan apa pun di modal; alasan "PHK Setelah SP 3" tidak memeriksa adanya SP 3.
+16. Daftar PHK: kolom Pegawai/NIP "-" (API daftar pemisahan tidak mengirim nama); status persetujuan PHK tetap "Menunggu" walau pesangon disahkan dan clearance selesai; tombol Clearance di daftar PHK tidak memilih berkas yang diklik.
+17. Banner "Gembok Payroll: TERBUKA – clearance selesai 100%" tampil sebelum clearance selesai; ada dua sistem clearance (matriks PHK dan Exit Clearance Karyawan) dengan aturan berbeda.
+
+### 10.5 Perubahan data, izin, dan server selama uji
+
+- **Izin (disetujui pengguna):** Kepala Ruangan & Kepala Instalasi Farmasi + `WorkforceOnboardingCase: Read, CompleteItem` dan `Employee: Read`.
+- **Data penempatan (disetujui pengguna):** penempatan kepala unit apt. Wulan Sari Dewi → Departemen Farmasi; Ns. Endang Purwanti → IGD.
+- **Data uji di DB dev** (semua ber-nama "Uji Siklus"/nomor 11 Des 2026): lowongan VAC-000002, 5 pelamar, 3 offer/MCU, 3 kasus onboarding, 3 profil + pegawai EMP-RSMMC-00061..00063 beserta salinan STR/dokumen/MCU/alamat, kontrak & keputusan, SK-RSMMC-20261211-0001..0005, SPT-000001, surat keterangan, EPC-RSMMC-20261211-0001 (Draft), resign/pensiun/PHK + clearance, template TPL-UJI-1211 (nonaktif). Pembersihan perlu rencana dan izin tulis DB terpisah sebelum go-live.
+- **Berkas unggahan uji:** `Storage/uploads/human-resource/workforce/…`, `uploads/human-resource/lifecycle/…`, `App_Data/human-resource-attachments/…` (tidak dilacak git; sebaiknya ditambahkan ke `.gitignore`, bukan dihapus manual).
+- **Server milik agen:** backend :7184 dari `%TEMP%\qbe-skc-1211g`, frontend `npm run dev` :3000.

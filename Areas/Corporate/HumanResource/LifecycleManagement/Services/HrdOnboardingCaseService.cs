@@ -35,6 +35,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         private readonly IHrdClinicalPreceptorshipService _preceptorshipService;
         private readonly AccessPermissionService? _permissionService;
         private readonly HrdUnitScopeService? _unitScopeService;
+        private readonly IOnboardingEmployeeMasterService? _employeeMasterService;
 
         public HrdOnboardingCaseService(
             ApplicationDbContext dbContext,
@@ -44,7 +45,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             IHrdLifecycleAttachmentService attachmentService,
             IHrdClinicalPreceptorshipService preceptorshipService,
             AccessPermissionService? permissionService = null,
-            HrdUnitScopeService? unitScopeService = null)
+            HrdUnitScopeService? unitScopeService = null,
+            IOnboardingEmployeeMasterService? employeeMasterService = null)
         {
             _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
             _numberSeriesService = numberSeriesService ?? throw new ArgumentNullException(nameof(numberSeriesService));
@@ -54,6 +56,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             _preceptorshipService = preceptorshipService ?? throw new ArgumentNullException(nameof(preceptorshipService));
             _permissionService = permissionService;
             _unitScopeService = unitScopeService;
+            _employeeMasterService = employeeMasterService;
         }
 
         private sealed record ActorCapabilities(
@@ -629,7 +632,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             return RecruitmentResult<OnboardingCaseDetailResponse>.Ok(
-                await MapToDetailResponseAsync(c, actor, cancellationToken),
+                await MapDetailWithEmployeeMasterAsync(c, actor, cancellationToken),
                 "Detail kasus onboarding berhasil diambil.");
         }
 
@@ -770,6 +773,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 }
             }
 
+            // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING: hari pertama hadir = menjadi pegawai. Data master pegawai dibuat dari
+            // data rekrutmen dan STR/dokumen/MCU/alamat/bukti orientasi ikut tersalin, dalam transaksi yang sama.
+            if (_employeeMasterService != null)
+            {
+                var employeeResult = await _employeeMasterService.EnsureEmployeeForCaseAsync(c, request.AttendedDate, actor.UserId, request.StrNumber, cancellationToken);
+                if (!employeeResult.Success)
+                {
+                    if (tx != null) await tx.RollbackAsync(cancellationToken);
+                    return employeeResult.StatusCode == 409
+                        ? RecruitmentResult<OnboardingCaseDetailResponse>.Conflict(employeeResult.ErrorMessage!)
+                        : RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable(employeeResult.ErrorMessage!);
+                }
+            }
+
             try
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -781,6 +798,71 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 return RecruitmentResult<OnboardingCaseDetailResponse>.Conflict(
                     "Konflik pembaruan konkuren terdeteksi saat mencatat hadir hari pertama. Muat ulang halaman lalu coba kembali.");
             }
+
+            return await GetByIdInternalAsync(c.Id, actor, cancellationToken);
+        }
+
+        /// <summary>
+        /// Jadikan Pegawai untuk kasus lama yang sudah hadir hari pertama tetapi belum punya data master pegawai
+        /// (sebelum PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING diterapkan). Idempoten.
+        /// </summary>
+        public async Task<RecruitmentResult<OnboardingCaseDetailResponse>> CreateEmployeeMasterAsync(
+            Guid caseId,
+            CreateEmployeeMasterRequest request,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken = default)
+        {
+            var actor = await ResolveActorAsync(user, cancellationToken);
+            if (!actor.CanCompleteItem || !actor.IsHrOperator)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.Forbidden(
+                    "Menjadikan pegawai hanya berhak dilakukan oleh petugas HRD berwenang.");
+            }
+            if (_employeeMasterService == null)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable("Layanan data pegawai onboarding belum tersedia.");
+            }
+
+            var c = await _dbContext.HrdOnboardingCases
+                .Include(x => x.Items)
+                .FirstOrDefaultAsync(x => x.Id == caseId && !x.IsDelete, cancellationToken);
+            if (c == null)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.NotFound("Kasus onboarding tidak ditemukan.");
+            }
+            if (request?.RowVersion is Guid rv && rv != Guid.Empty && rv != c.RowVersion)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.Conflict(
+                    "Data kasus onboarding telah berubah oleh pengguna lain. Muat ulang data lalu coba kembali.");
+            }
+            if (c.CaseStatus == OnboardingCaseStatus.Cancelled)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable("Kasus onboarding sudah dibatalkan (batal bergabung).");
+            }
+            if (!c.FirstDayAttendedOn.HasValue)
+            {
+                return RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable(
+                    "Pegawai belum tercatat hadir hari pertama. Gunakan Catat Hadir Hari Pertama — data pegawai dibuat otomatis saat itu.");
+            }
+
+            await using var tx = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            var result = await _employeeMasterService.EnsureEmployeeForCaseAsync(c, c.FirstDayAttendedOn.Value, actor.UserId, request?.StrNumber, cancellationToken);
+            if (!result.Success)
+            {
+                if (tx != null) await tx.RollbackAsync(cancellationToken);
+                return result.StatusCode == 409
+                    ? RecruitmentResult<OnboardingCaseDetailResponse>.Conflict(result.ErrorMessage!)
+                    : RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable(result.ErrorMessage!);
+            }
+
+            c.RowVersion = Guid.NewGuid();
+            c.UpdateDateTime = DateTime.UtcNow;
+            c.UpdateBy = actor.UserId;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (tx != null) await tx.CommitAsync(cancellationToken);
 
             return await GetByIdInternalAsync(c.Id, actor, cancellationToken);
         }
@@ -872,6 +954,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                         appUser.UpdateDateTime = DateTime.UtcNow;
                     }
                 }
+            }
+
+            // Data pegawai & data rekrutmen yang tersalin saat hadir hari pertama dikembalikan (keputusan 9).
+            if (_employeeMasterService != null)
+            {
+                await _employeeMasterService.RevertForCancelledAttendanceAsync(c, actor.UserId, cancellationToken);
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -1056,6 +1144,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             c.RowVersion = Guid.NewGuid();
             c.UpdateDateTime = DateTime.UtcNow;
             c.UpdateBy = actor.UserId;
+
+            // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING B11: bukti butir yang diselesaikan sesudah hari pertama ikut menjadi dokumen pegawai.
+            if (_employeeMasterService != null && !string.IsNullOrWhiteSpace(newlySavedStoragePath))
+            {
+                await _employeeMasterService.SyncEvidenceAfterCompletionAsync(c, item, actor.UserId, cancellationToken);
+            }
 
             try
             {
@@ -1744,8 +1838,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             return RecruitmentResult<OnboardingCaseDetailResponse>.Ok(
-                await MapToDetailResponseAsync(c, actor, cancellationToken),
+                await MapDetailWithEmployeeMasterAsync(c, actor, cancellationToken),
                 "Detail kasus onboarding berhasil diambil.");
+        }
+
+        /// <summary>Rincian kasus + ringkasan data master pegawai (PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING).</summary>
+        private async Task<OnboardingCaseDetailResponse> MapDetailWithEmployeeMasterAsync(
+            HrdOnboardingCase c,
+            ActorCapabilities actor,
+            CancellationToken cancellationToken)
+        {
+            var response = await MapToDetailResponseAsync(c, actor, cancellationToken);
+            if (_employeeMasterService != null && c.CaseStatus != OnboardingCaseStatus.Cancelled)
+            {
+                response.EmployeeMasterPreview = await _employeeMasterService.BuildPreviewAsync(c, cancellationToken);
+                response.CanCreateEmployeeMaster = actor.CanCompleteItem
+                    && actor.IsHrOperator
+                    && c.FirstDayAttendedOn.HasValue
+                    && response.EmployeeMasterPreview != null
+                    && !response.EmployeeMasterPreview.Exists;
+            }
+            return response;
         }
 
         private async Task<OnboardingContractSnapshot?> ResolveHandoffContractAsync(

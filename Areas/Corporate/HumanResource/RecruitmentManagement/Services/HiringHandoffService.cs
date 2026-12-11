@@ -395,7 +395,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
 
             if (profileToUse == null)
             {
-                var userType = vacancy.IsClinical ? UserType.PermanentDoctor : UserType.Employee;
+                // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING keputusan 8: hasil rekrutmen selalu bertipe Pegawai; perawat/apoteker dari
+                // lowongan klinis dulu tercatat "dokter tetap". Peran dokter diurus lewat modul Kredensial/Master Dokter.
+                var userType = UserType.Employee;
                 profileToUse = new MstWorkforceProfile
                 {
                     Id = Guid.NewGuid(),

@@ -571,7 +571,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 ResponsibleRoleLabel = "HRD / Staf Administrasi Kepegawaian",
                 Summary = employeeData.HasMasterRecord
                     ? $"{employeeData.CompletedGroupCount} dari {employeeData.ApplicableGroupCount} kelompok data terisi pada profil pegawai."
-                    : $"Profil tenaga kerja aktif ({employeeData.ProfileCode}) tercatat; {employeeData.CompletedGroupCount} kelompok data terisi. Master data pegawai resmi dilengkapi terpisah.",
+                    : $"Profil tenaga kerja ({employeeData.ProfileCode}) tercatat; data master pegawai dibuat otomatis saat Catat Hadir Hari Pertama beserta STR, dokumen, MCU, dan alamat dari rekrutmen.",
                 NextActionLabel = "Lengkapi Data Pegawai",
                 NextActionHint = "Lengkapi alamat, keluarga, kontak darurat, pendidikan, rekening payroll, dan sertifikasi pada modul Master Data Pegawai / Employee 360.",
                 Blockers = ForStage("employeeData"),
