@@ -116,44 +116,49 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
             try
             {
                 using var sha256 = SHA256.Create();
-                await using var inputStream = file.OpenReadStream();
-                await using var outputStream = new FileStream(
+                long totalWritten = 0;
+
+                // PLAN-REPAIR-027 M1: berkas sementara ditulis dan DITUTUP di blok sendiri sebelum File.Move. Dulu stream
+                // (FileShare.None) baru ditutup di akhir blok try, sesudah File.Move; Windows menolak memindahkan berkas
+                // yang masih terbuka ("being used by another process") sehingga setiap unggahan gagal 500.
+                await using (var inputStream = file.OpenReadStream())
+                await using (var outputStream = new FileStream(
                     temporaryPath,
                     FileMode.CreateNew,
                     FileAccess.Write,
                     FileShare.None,
                     81920,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan);
-
-                var buffer = new byte[81920];
-                long totalWritten = 0;
-
-                while (true)
+                    FileOptions.Asynchronous | FileOptions.SequentialScan))
                 {
-                    var bytesRead = await inputStream.ReadAsync(
-                        buffer.AsMemory(0, buffer.Length),
-                        cancellationToken);
+                    var buffer = new byte[81920];
 
-                    if (bytesRead == 0)
+                    while (true)
                     {
-                        break;
+                        var bytesRead = await inputStream.ReadAsync(
+                            buffer.AsMemory(0, buffer.Length),
+                            cancellationToken);
+
+                        if (bytesRead == 0)
+                        {
+                            break;
+                        }
+
+                        totalWritten += bytesRead;
+                        if (totalWritten > MaximumFileSizeBytes)
+                        {
+                            throw new InvalidDataException(
+                                "Ukuran file melebihi batas maksimum yang diizinkan.");
+                        }
+
+                        sha256.TransformBlock(buffer, 0, bytesRead, null, 0);
+                        await outputStream.WriteAsync(
+                            buffer.AsMemory(0, bytesRead),
+                            cancellationToken);
                     }
 
-                    totalWritten += bytesRead;
-                    if (totalWritten > MaximumFileSizeBytes)
-                    {
-                        throw new InvalidDataException(
-                            "Ukuran file melebihi batas maksimum yang diizinkan.");
-                    }
-
-                    sha256.TransformBlock(buffer, 0, bytesRead, null, 0);
-                    await outputStream.WriteAsync(
-                        buffer.AsMemory(0, bytesRead),
-                        cancellationToken);
+                    sha256.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+                    await outputStream.FlushAsync(cancellationToken);
                 }
-
-                sha256.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                await outputStream.FlushAsync(cancellationToken);
 
                 File.Move(temporaryPath, physicalPath, false);
 

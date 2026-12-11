@@ -33,8 +33,6 @@ public partial class InpDischargeService
         if (departedAt > now || departedAt < episode.DischargeDecidedAt) return InpEpisodeOperationResult.Invalid("Waktu kepergian tidak sah.");
         var placement = await _dbContext.Set<InpBedPlacement>().Include(x => x.Bed).FirstOrDefaultAsync(x => x.EpisodeId == episodeId && x.EndDateTime == null && !x.IsDelete, cancellationToken);
         if (placement == null || placement.Id != request?.ExpectedPlacementId) throw new InpBedOperationException(409, "STALE_PLACEMENT", "Penempatan asal berubah."); if (placement != null && departedAt < placement.StartDateTime) return InpEpisodeOperationResult.Invalid("Waktu keluar mendahului penempatan tempat tidur.");
-        if (await _dbContext.Set<QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models.CliEquipmentUsage>().AnyAsync(x => x.InpEpisodeId == episodeId && x.Status == QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Enums.CliEquipmentUsageStatus.Running && !x.IsDelete && x.StartedAt > departedAt, cancellationToken))
-            return InpEpisodeOperationResult.Invalid("Waktu keluar mendahului pemakaian alat yang masih berjalan.");
         var observed = await _billingClearanceAdapter.GetStatusAsync(episode.EncounterId, cancellationToken);
         if ((!observed.IsReadable || observed.Status != "CLEARED") && request?.ClearanceWarningAcknowledged != true)
             return InpEpisodeOperationResult.FromStatus(InpEpisodeOperationStatus.Conflict,

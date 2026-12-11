@@ -392,16 +392,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
 
             // Resolusi identitas profil pejabat pengesah (MstWorkforceProfile)
+            // PLAN-REPAIR-028 M10 (VR-PK-36): pemutus selalu profil pegawai akun login; isian approverWorkforceProfileId dari
+            // klien tidak lagi dipakai (dulu dapat mencatat nama pejabat lain sebagai penyetuju).
             Guid? approverWfpId = null;
-            if (request.ApproverWorkforceProfileId.HasValue && request.ApproverWorkforceProfileId.Value != Guid.Empty)
-            {
-                var isExplicitWfpValid = await _context.Set<MstWorkforceProfile>().AsNoTracking()
-                    .AnyAsync(w => w.Id == request.ApproverWorkforceProfileId.Value && !w.IsDelete, cancellationToken);
-                if (isExplicitWfpValid)
-                {
-                    approverWfpId = request.ApproverWorkforceProfileId.Value;
-                }
-            }
 
             if (!approverWfpId.HasValue)
             {
@@ -499,7 +492,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Surat tugas dinas luar {DutyId} ({AssignmentNumber}) disetujui oleh {ApproverId}. Status kehadiran OnDuty diaktifkan.",
-                entity.Id, entity.AssignmentOrderNumber, request.ApproverWorkforceProfileId);
+                entity.Id, entity.AssignmentOrderNumber, approverWfpId);
 
             return await GetByIdAsync(entity.Id, cancellationToken);
         }
@@ -540,16 +533,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
 
             // Resolusi identitas profil pejabat penolak (MstWorkforceProfile)
+            // PLAN-REPAIR-028 M10 (VR-PK-36): pemutus selalu profil pegawai akun login; isian approverWorkforceProfileId dari
+            // klien tidak lagi dipakai (dulu dapat mencatat nama pejabat lain sebagai penyetuju).
             Guid? approverWfpId = null;
-            if (request.ApproverWorkforceProfileId.HasValue && request.ApproverWorkforceProfileId.Value != Guid.Empty)
-            {
-                var isExplicitWfpValid = await _context.Set<MstWorkforceProfile>().AsNoTracking()
-                    .AnyAsync(w => w.Id == request.ApproverWorkforceProfileId.Value && !w.IsDelete, cancellationToken);
-                if (isExplicitWfpValid)
-                {
-                    approverWfpId = request.ApproverWorkforceProfileId.Value;
-                }
-            }
 
             if (!approverWfpId.HasValue)
             {
@@ -575,7 +561,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Surat tugas dinas luar {DutyId} ({AssignmentNumber}) ditolak oleh {ApproverId}. Alasan: {Reason}",
-                entity.Id, entity.AssignmentOrderNumber, request.ApproverWorkforceProfileId, request.RejectionReason);
+                entity.Id, entity.AssignmentOrderNumber, approverWfpId, request.RejectionReason);
 
             return await GetByIdAsync(entity.Id, cancellationToken);
         }

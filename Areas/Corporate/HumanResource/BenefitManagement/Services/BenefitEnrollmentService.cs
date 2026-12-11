@@ -1,3 +1,4 @@
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -432,6 +433,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
 
             if (parentEnrollment == null)
             {
+                // PLAN-REPAIR-028 M4: kepesertaan induk wajib punya paket (FK BenefitPlanId). Dulu placeholder dibuat tanpa paket
+                // sehingga tambah tanggungan selalu 409 bagi pegawai yang belum terdaftar program benefit (58 dari 63 di DB dev).
+                // Pakai paket bawaan aktif; bila SDM belum menetapkannya, tolak dengan pesan yang dapat ditindaklanjuti.
+                var defaultPlanId = await _dbContext.MstBenefitPlans
+                    .AsNoTracking()
+                    .Where(p => p.IsDefault && p.IsActive && !p.IsDelete)
+                    .OrderBy(p => p.BenefitPlanCode)
+                    .Select(p => (Guid?)p.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (!defaultPlanId.HasValue)
+                {
+                    throw new InvalidOperationException("Anda belum terdaftar sebagai peserta program benefit dan paket benefit bawaan belum ditetapkan. Hubungi Bagian SDM untuk pendaftaran kepesertaan sebelum menambah tanggungan.");
+                }
+
                 // Buat placeholder parent enrollment jika belum ada. Nomor kepesertaan memakai deret yang sama
                 // dengan EmployeeBenefitEnrollmentService (BEN-000001), bukan angka acak (QBE-CODE-003).
                 var enrollmentNumber = await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
@@ -446,6 +461,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 {
                     Id = enrollmentId,
                     WorkforceProfileId = workforceProfileId,
+                    BenefitPlanId = defaultPlanId.Value,
                     EnrollmentNumber = enrollmentNumber,
                     EnrollmentStatus = "Submitted",
                     EnrollmentDate = DateTime.UtcNow,
@@ -469,11 +485,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 IdentityNumber = nik,
                 FamilyCardNumber = noKk,
                 RelationshipType = normalizedRel,
-                BirthDate = request.BirthDate,
+                // PLAN-REPAIR-028 M4: tanggal tanpa zona (Kind=Unspecified) dulu ditolak Npgsql → 500; dibaca sebagai WIB lalu ke UTC.
+                BirthDate = AppDateTimeHelper.ToUtc(request.BirthDate),
                 GenderSnapshot = request.Gender ?? "Unknown",
                 IsActiveStudent = request.IsActiveStudent,
                 StudentVerificationLetterPath = request.StudentVerificationLetterPath,
-                StudentVerificationExpiryDate = request.StudentVerificationExpiryDate,
+                StudentVerificationExpiryDate = request.StudentVerificationExpiryDate.HasValue
+                    ? AppDateTimeHelper.ToUtc(request.StudentVerificationExpiryDate.Value)
+                    : null,
                 VerificationStatus = "Submitted", // Masuk antrean verifikasi HR
                 DependentStatus = "Requested",
                 RequestedAt = DateTime.UtcNow,

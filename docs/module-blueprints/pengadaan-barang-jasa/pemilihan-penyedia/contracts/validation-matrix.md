@@ -2,10 +2,10 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PS-VAL` · `last_changed_in: 1.0` · status `approved` (`PBJ-DEC-095`) |
+| Kontrak | `PBJ-PS-VAL` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); versi 1.0 `approved` (`PBJ-DEC-095`, 2026-11-26). `PBJ-VAL-150` berlaku di server sejak `BE-PBJ-PS-016` ✅ (3 Desember 2026, uji runtime 11/11) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-26` |
-| Masukan | `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-PS-STATE` 1.0 |
-| Kompatibilitas | Kode baru `PBJ-VAL-120`..`149`. Kode bersama yang dipakai ulang: `PBJ-VAL-071` (hapus master terpakai, `PBJ-DEC-041`), `PBJ-VAL-090` (data basi), `PBJ-VAL-091` (alur persetujuan belum dikonfigurasi) |
+| Masukan | `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; `PBJ-PS-STATE` 1.0. Versi 1.1: `PBJ-DEC-107`, `PBJ-AC-037` |
+| Kompatibilitas | Kode baru `PBJ-VAL-120`..`149`; versi 1.1 menambah `PBJ-VAL-150` (aditif, satu aturan baru pada simpan evaluator). Kode bersama yang dipakai ulang: `PBJ-VAL-071` (hapus master terpakai, `PBJ-DEC-041`), `PBJ-VAL-090` (data basi), `PBJ-VAL-091` (alur persetujuan belum dikonfigurasi) |
 
 Galat anotasi DTO (`[Required]`, `[MaxLength]`, `[Range]`) dijawab 400 `ValidationProblemDetails` sebelum aturan bisnis,
 mengikuti konvensi `PBJ-VD-API` 1.1. Aturan bisnis dijawab dengan `errors.code` di bawah.
@@ -44,6 +44,7 @@ mengikuti konvensi `PBJ-VD-API` 1.1. Aturan bisnis dijawab dengan `errors.code` 
 | Batal setelah PO | Batalkan paket | Paket `ORDERED` (`PBJ-DEC-077`) | "Paket yang sudah dipesan tidak dapat dibatalkan di Pengadaan." | 409 `PBJ-VAL-147` |
 | Alasan wajib | Batal, pecah, buka ulang, RFQ gagal, perpanjang, cabut, batalkan catatan penawaran | Alasan kosong | "Tuliskan alasannya." | 422 `PBJ-VAL-148` |
 | HPS terkunci | Ubah HPS/metode | Paket sudah `READY_FOR_RFQ` atau sesudahnya (`PBJ-DEC-073`) | "HPS sudah disetujui. Buka ulang persiapan untuk mengubahnya." | 409 `PBJ-VAL-149` |
+| Evaluator bukan calon (`PBJ-DEC-107`, versi 1.1) | Simpan evaluator paket | Akun yang **baru ditambahkan** ke daftar tidak memegang `ProcurementTechnicalEvaluation : Evaluate` lewat penempatannya (unit × jabatan; aktif, tidak batal, masih berlaku). Evaluator lama tidak diperiksa ulang | "{nama} bukan calon evaluator: jabatannya belum diberi izin Evaluasi Teknis." Beberapa akun disebut berurutan, dipisah koma | 422 `PBJ-VAL-150` |
 
 **Contoh:** HPS PKT-000012 Rp 42.750.000; penawaran terendah sah Rp 44.000.000 (termasuk PPN). Andi mengajukan penetapan tanpa
 alasan → 422 `PBJ-VAL-141`. Setelah negosiasi turun ke Rp 41.250.000 → pengajuan diterima.
@@ -55,3 +56,5 @@ alasan → 422 `PBJ-VAL-141`. Setelah negosiasi turun ke Rp 41.250.000 → penga
 | Paket di luar cakupan unit pengguna, atau evaluator membuka paket yang tidak ditugaskan | 404 (tidak membocorkan keberadaan paket) |
 | Tanpa izin endpoint | 403 dari mesin hak akses |
 | `Idempotency-Key` sama dengan isi berbeda | 409 sesuai konvensi `PBJ-PP-API` |
+
+**Contoh `PBJ-VAL-150` (versi 1.1):** Tim Pengadaan menugaskan Dedi (Teknisi Elektromedis IPSRS, jabatannya diberi izin Evaluasi Teknis) dan Sari (Staf Gudang, tanpa izin) → 422 `PBJ-VAL-150` "Sari Wulandari bukan calon evaluator: jabatannya belum diberi izin Evaluasi Teknis.", tidak ada evaluator yang disimpan. Urutan pemeriksaan simpan evaluator: cakupan paket (404) → status persiapan (409 `PBJ-VAL-128`) → versi data (409 `PBJ-VAL-090`) → akun aktif (400) → calon (422 `PBJ-VAL-150`).

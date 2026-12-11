@@ -30,13 +30,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
 
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<AttendanceCorrectionWorkflowLifecycleService> _logger;
+        private readonly AttendanceProcessingService _processingService;
 
         public AttendanceCorrectionWorkflowLifecycleService(
             ApplicationDbContext dbContext,
-            ILogger<AttendanceCorrectionWorkflowLifecycleService> logger)
+            ILogger<AttendanceCorrectionWorkflowLifecycleService> logger,
+            AttendanceProcessingService processingService)
         {
             _dbContext = dbContext;
             _logger = logger;
+            _processingService = processingService;
         }
 
         public async Task<WorkflowReferenceLifecycleSynchronizationResult> SynchronizeAsync(
@@ -452,14 +455,45 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
+                // PLAN-REPAIR-028 M9: koreksi jam masuk/pulang dihitung ulang lewat prosesor (jam koreksi dipertahankan),
+                // sehingga status mengikuti aturan yang sama dengan absen biasa — termasuk "masih dalam shift" (tidak lagi
+                // langsung "Belum Lengkap" bila koreksi disetujui sebelum jam pulang).
+                var attendanceStatusAfterApply = daily.AttendanceStatus;
+                var dailyIdAfterApply = daily.Id;
+                if (daily.WorkforceProfileId.HasValue &&
+                    correctedFields.All(x => x.Equals("FirstCheckInAt", StringComparison.OrdinalIgnoreCase) ||
+                                             x.Equals("LastCheckOutAt", StringComparison.OrdinalIgnoreCase)))
+                {
+                    try
+                    {
+                        var reprocess = await _processingService.ProcessSingleAsync(
+                            new ProcessAttendanceSingleRequest
+                            {
+                                WorkforceProfileId = daily.WorkforceProfileId.Value,
+                                WorkDate = daily.AttendanceDate,
+                                ForceReprocess = true,
+                                CorrelationId = $"ACR-APPLY-{request.Id:N}",
+                                Notes = $"Hitung ulang sesudah koreksi {request.RequestNumber} diterapkan."
+                            },
+                            actorUserId,
+                            cancellationToken);
+                        attendanceStatusAfterApply = reprocess.Data?.Items.FirstOrDefault()?.AttendanceStatus ?? attendanceStatusAfterApply;
+                    }
+                    catch (Exception ex)
+                    {
+                        // Koreksi sudah tersimpan; sapuan penjadwal tetap akan menghitung ulang rekap ini.
+                        _logger.LogWarning(ex, "Hitung ulang rekap {AttendanceDailyId} sesudah koreksi {RequestNumber} gagal.", dailyIdAfterApply, request.RequestNumber);
+                    }
+                }
+
                 return AttendanceCorrectionServiceResult<AttendanceCorrectionApplyResponse>.Ok(
                     new AttendanceCorrectionApplyResponse
                     {
                         AttendanceCorrectionRequestId = request.Id,
-                        AttendanceDailyId = daily.Id,
+                        AttendanceDailyId = dailyIdAfterApply,
                         PreviousRequestStatus = previousStatus,
                         CurrentRequestStatus = request.RequestStatus,
-                        AttendanceStatus = daily.AttendanceStatus,
+                        AttendanceStatus = attendanceStatusAfterApply,
                         AppliedDetailCount = appliedCount,
                         ClosedExceptionCount = closedExceptionCount,
                         AppliedAt = now

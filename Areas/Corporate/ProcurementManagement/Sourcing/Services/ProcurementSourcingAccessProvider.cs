@@ -104,6 +104,26 @@ public sealed class ProcurementSourcingAccessProvider
             : ProcurementDocumentAccessLevel.None;
     }
 
+    /// <summary>
+    /// Hak baca penetapan <c>PBJ_PACKAGE_AWARD</c> untuk linimasa persetujuannya (amandemen BE-PBJ-PS-013, 2 Desember 2026):
+    /// <c>Read</c> bila pengguna memegang <c>ProcurementPackageAward : Read</c> dan paket penetapan dalam cakupan unitnya —
+    /// cakupan yang sama dengan <c>GET /procurement-package-awards/{id}</c>. Tidak pernah <c>Edit</c>.
+    /// </summary>
+    public async Task<ProcurementDocumentAccessLevel> GetAwardAccessAsync(
+        ClaimsPrincipal user, Guid awardId, CancellationToken cancellationToken)
+    {
+        var packageId = await _dbContext.PrcPackageAwards.AsNoTracking()
+            .Where(x => x.Id == awardId && !x.IsDelete && !x.Package!.IsDelete)
+            .Select(x => (Guid?)x.PackageId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (packageId == null) return ProcurementDocumentAccessLevel.None;
+
+        return await HasAsync(user, ProcurementPermissions.PackageAwardResource, ProcurementPermissions.ReadAction) &&
+               await _packageService.IsInScopeAsync(user, packageId.Value, cancellationToken)
+            ? ProcurementDocumentAccessLevel.Read
+            : ProcurementDocumentAccessLevel.None;
+    }
+
     private async Task<bool> CanEditRfqAsync(ClaimsPrincipal user) =>
         await HasAsync(user, ProcurementPermissions.RfqResource, ProcurementPermissions.UpdateAction) ||
         await HasAsync(user, ProcurementPermissions.QuotationResource, ProcurementPermissions.CreateAction) ||
@@ -146,6 +166,29 @@ public sealed class RfqAttachmentAccessProvider : IProcurementDocumentAccessProv
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetRfqAccessAsync(user, documentId, cancellationToken);
+}
+
+/// <summary>
+/// Penyedia akses penetapan <c>PBJ_PACKAGE_AWARD</c> untuk linimasa persetujuan (amandemen BE-PBJ-PS-013, 2 Desember 2026).
+/// </summary>
+/// <remarks>
+/// Hanya membuka baca linimasa lewat <see cref="ProcurementApprovalTimelineService"/>. Penetapan tidak punya lampiran
+/// (kontrak <c>PBJ-PS-API</c> 1.0), jadi lampiran jenis ini tetap tertutup: daftar kosong, unduhan 404, unggah ditolak karena
+/// aksesnya tidak pernah <c>Edit</c>.
+/// </remarks>
+public sealed class AwardApprovalAccessProvider : IProcurementDocumentAccessProvider
+{
+    private readonly ProcurementSourcingAccessProvider _provider;
+
+    public AwardApprovalAccessProvider(ProcurementSourcingAccessProvider provider) => _provider = provider;
+
+    public string DocumentType => ProcurementDocumentTypes.PackageAward;
+
+    public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetAwardAccessAsync(user, documentId, cancellationToken);
+
+    public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
 }
 
 /// <summary>

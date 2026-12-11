@@ -82,6 +82,23 @@ public sealed class MyScheduleTests : IDisposable
         _p[nama] = (id, user);
     }
 
+    // Penempatan hanya berisi departemen, tanpa unit (seperti data pegawai roster trial, PLAN-REPAIR-024 J3).
+    private void PegawaiDepartemen(string nama, Guid departemen)
+    {
+        using var ctx = _db.CreateContext();
+        var id = Guid.NewGuid();
+        var user = Guid.NewGuid();
+        ctx.MstWorkforceProfiles.Add(new MstWorkforceProfile { Id = id, ProfileCode = nama, DisplayName = nama, UserType = UserType.Employee, IsActive = true });
+        ctx.Users.Add(new ApplicationUser { Id = user, UserName = nama, UserCode = user.ToString("N")[..8].ToUpperInvariant(), DisplayName = nama, UserType = UserType.Employee, WorkforceProfileId = id, IsActive = true });
+        ctx.WfpOrganizationAssignments.Add(new WfpOrganizationAssignment
+        {
+            WorkforceProfileId = id, OrganizationUnitId = null, DepartmentId = departemen, PositionId = Guid.NewGuid(), AssignmentType = "Primary", IsPrimary = true,
+            EffectiveStartDate = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc), IsActive = true,
+        });
+        ctx.SaveChanges();
+        _p[nama] = (id, user);
+    }
+
     private Guid Shift(string nama, Guid roster, DateOnly tanggal, Guid shift, int mulai, int jam = 7)
     {
         using var ctx = _db.CreateContext();
@@ -110,6 +127,15 @@ public sealed class MyScheduleTests : IDisposable
             new IdentityErrorDescriber(), null!, NullLogger<UserManager<ApplicationUser>>.Instance);
         var setelan = new AttendanceSettingService(ctx, NullLogger<AttendanceSettingService>.Instance);
         return new MyScheduleSelfService(ctx, new HumanResourceContextService(ctx, new HttpContextAccessor(), um), new AttendanceScheduleResolverService(ctx, setelan));
+    }
+
+    // Shift libur roster (SHF-OFF "Hari Libur / Lepas Jaga"): TrxShiftAssignment.IsDayOff = true.
+    private void Libur(string nama, Guid roster, DateOnly tanggal)
+    {
+        var id = Shift(nama, roster, tanggal, _pagi, 0, 0);
+        using var ctx = _db.CreateContext();
+        ctx.TrxShiftAssignments.Single(x => x.Id == id).IsDayOff = true;
+        ctx.SaveChanges();
     }
 
     private void CutiBudi(DateOnly tanggal)
@@ -301,5 +327,76 @@ public sealed class MyScheduleTests : IDisposable
         Assert.Equal(pesan, (await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "2027-04" }, Sekarang)).Message);
         Assert.Equal("Format bulan harus yyyy-MM.", (await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "Februari" }, Sekarang)).Message);
         Assert.True((await Svc().GetMyUnitRosterAsync(rina, new MyUnitRosterQueryRequest { Month = "2026-11" }, Sekarang)).Success);
+    }
+
+    // PLAN-REPAIR-026 T5: shift libur roster tampil "Libur" (bukan "Dinas") dan tidak dikirim di Roster Unit. 12 Feb 2027 = Jumat.
+    [Fact]
+    public async Task Shift_libur_roster_tampil_Libur_dan_tidak_dikirim_di_roster_unit()
+    {
+        Shift("Rina", _rosterFeb, F(12), _pagi, 7);
+        Libur("Rina", _rosterFeb, F(13));
+
+        var r = await Svc().GetMyScheduleAsync(_p["Rina"].User, new MyScheduleQueryRequest { FromDate = F(12), ToDate = F(13) }, Sekarang);
+        Assert.True(r.Success, r.Message);
+        var jumat = r.Data!.Single(x => x.Date == F(12));
+        Assert.Equal(("Scheduled", "Dinas"), (jumat.DayStatus, jumat.DayStatusLabel));
+        Assert.False(Assert.Single(jumat.Shifts).IsDayOff);
+        var sabtu = r.Data!.Single(x => x.Date == F(13));
+        Assert.Equal(("RestDay", "Libur"), (sabtu.DayStatus, sabtu.DayStatusLabel));
+        Assert.True(Assert.Single(sabtu.Shifts).IsDayOff);
+
+        var unit = await Svc().GetMyUnitRosterAsync(_p["Rina"].User, new MyUnitRosterQueryRequest { Month = "2027-02" }, Sekarang);
+        Assert.True(unit.Success, unit.Message);
+        var saya = unit.Data!.Units.Single().Members.Single(x => x.IsMe);
+        Assert.Equal(new[] { F(12) }, saya.Days.Select(x => x.Date).ToArray());
+    }
+
+    // PLAN-REPAIR-026 T6: roster terbit per departemen tanpa unit (roster trial) tampil sebagai "Departemen {nama}" untuk
+    // rekan satu departemen; departemen lain tidak tampil; shift libur tetap tidak dikirim.
+    [Fact]
+    public async Task Roster_per_departemen_tanpa_unit_tampil_untuk_rekan_satu_departemen()
+    {
+        var keperawatan = Guid.NewGuid();
+        var farmasi = Guid.NewGuid();
+        var rosterKep = Guid.NewGuid();
+        var rosterFar = Guid.NewGuid();
+        using (var ctx = _db.CreateContext())
+        {
+            ctx.MstDepartments.AddRange(
+                new MstDepartment { Id = keperawatan, DepartmentCode = "KEP", DepartmentName = "Keperawatan", IsActive = true },
+                new MstDepartment { Id = farmasi, DepartmentCode = "FAR", DepartmentName = "Farmasi", IsActive = true });
+            foreach (var (id, dept) in new[] { (rosterKep, keperawatan), (rosterFar, farmasi) })
+            {
+                ctx.TrxRosterPeriods.Add(new TrxRosterPeriod
+                {
+                    Id = id, OrganizationUnitId = null, DepartmentId = dept, RosterPeriodCode = "RD-" + id.ToString()[..4], RosterPeriodName = "Trial",
+                    RosterStatus = "Published", IsPublished = true, VersionNumber = 1, PeriodStartDate = F(1), PeriodEndDate = F(28), IsActive = true,
+                });
+            }
+            ctx.SaveChanges();
+        }
+        PegawaiDepartemen("Novi", keperawatan);
+        PegawaiDepartemen("Sinta", keperawatan);
+        PegawaiDepartemen("Mira", farmasi);
+        Shift("Novi", rosterKep, F(15), _pagi, 7);
+        Shift("Sinta", rosterKep, F(15), _siang, 14);
+        Libur("Sinta", rosterKep, F(13));
+        Shift("Mira", rosterFar, F(15), _pagi, 7);
+
+        var r = await Svc().GetMyUnitRosterAsync(_p["Novi"].User, new MyUnitRosterQueryRequest { Month = "2027-02" }, Sekarang);
+        Assert.True(r.Success, r.Message);
+        var departemen = Assert.Single(r.Data!.Units);
+        Assert.Equal("Department", departemen.ScopeType);
+        Assert.Null(departemen.OrganizationUnitId);
+        Assert.Equal(keperawatan, departemen.DepartmentId);
+        Assert.Equal("Departemen Keperawatan", departemen.OrganizationUnitName);
+        Assert.Equal(new[] { "Novi", "Sinta" }, departemen.Members.Select(x => x.DisplayName).ToArray());
+        Assert.True(departemen.Members.Single(x => x.DisplayName == "Novi").IsMe);
+        Assert.Equal(new[] { F(15) }, departemen.Members.Single(x => x.DisplayName == "Sinta").Days.Select(x => x.Date).ToArray());   // libur 13 Feb tidak dikirim
+        Assert.DoesNotContain(departemen.Members, x => x.DisplayName == "Mira");
+
+        // Pegawai berunit (Rina, ICU) tidak mendapat kelompok departemen lain.
+        var rina = await Svc().GetMyUnitRosterAsync(_p["Rina"].User, new MyUnitRosterQueryRequest { Month = "2027-02" }, Sekarang);
+        Assert.All(rina.Data!.Units, x => Assert.Equal("Unit", x.ScopeType));
     }
 }

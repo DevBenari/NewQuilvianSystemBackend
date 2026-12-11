@@ -17,7 +17,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Sourcing.C
 /// Paket pengadaan — bagian draf (BE-PBJ-PS-005; PBJ-PS-API 1.0 §Procurement Package): metadata saringan, ringkasan, daftar,
 /// baris PR siap paket, buat, detail, riwayat, tambah baris, lepas baris; persiapan (BE-PBJ-PS-007): ubah persiapan, saran
 /// metode, kriteria teknis, evaluator; persetujuan persiapan (BE-PBJ-PS-008): ajukan, tarik, buka ulang, linimasa, sinkron
-/// ulang <c>Wfl</c>. Pecah, batal, dan nomor PO menyusul di BE-PBJ-PS-014..015.
+/// ulang <c>Wfl</c>; nomor PO BLM dan ringkasan untuk layar PR (BE-PBJ-PS-014); pecah dan batal paket (BE-PBJ-PS-015).
 /// </summary>
 /// <remarks>
 /// Transaksi ber-lifecycle, bukan master data: tidak ada <c>GET /options</c>, <c>PATCH /{id}/status</c>, atau
@@ -39,17 +39,23 @@ public sealed class ProcurementPackagesController : ControllerBase
     private readonly ProcurementPackagePreparationService _preparation;
     private readonly ProcurementPackageApprovalService _approval;
     private readonly ProcurementApprovalTimelineService _approvalTimeline;
+    private readonly ProcurementPackageOrderService _order;
+    private readonly ProcurementPackageSplitService _split;
 
     public ProcurementPackagesController(
         ProcurementPackageService service,
         ProcurementPackagePreparationService preparation,
         ProcurementPackageApprovalService approval,
-        ProcurementApprovalTimelineService approvalTimeline)
+        ProcurementApprovalTimelineService approvalTimeline,
+        ProcurementPackageOrderService order,
+        ProcurementPackageSplitService split)
     {
         _service = service;
         _preparation = preparation;
         _approval = approval;
         _approvalTimeline = approvalTimeline;
+        _order = order;
+        _split = split;
     }
 
     [HttpGet("filters/metadata")]
@@ -73,6 +79,19 @@ public sealed class ProcurementPackagesController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> Get([FromQuery] PackageQuery request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.GetPagedAsync(User, request, cancellationToken), "Daftar paket berhasil diambil.");
+
+    /// <summary>
+    /// Ringkasan paket per baris PR untuk layar PR unit peminta (PBJ-DEC-079, 080): nomor, judul, status paket, vendor terpilih,
+    /// dan nomor PO; tanpa harga. PR di luar cakupan unit pengguna dijawab 404.
+    /// </summary>
+    [HttpGet("request-summary")]
+    [AccessAction(ProcurementPermissions.ReadSummaryAction, "Read Procurement Package Summary", Description = "Membaca ringkasan paket dari layar permintaan pembelian, tanpa harga", AccessType = AccessTypes.Read, SortOrder = 7)]
+    [AccessPermission(Resource, ProcurementPermissions.ReadSummaryAction)]
+    [ProducesResponseType(typeof(ApiResponse<List<PackageRequestSummary>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetRequestSummary([FromQuery] Guid purchaseRequestId, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _order.GetRequestSummaryAsync(User, purchaseRequestId, cancellationToken), "Ringkasan paket berhasil diambil.");
 
     /// <summary>Baris PR <c>APPROVED</c> yang belum masuk paket, dalam cakupan unit pengguna (PBJ-PP-INT 1.2 §2).</summary>
     [HttpGet("packageable-request-lines")]
@@ -160,8 +179,22 @@ public sealed class ProcurementPackagesController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> UpdateEvaluators(Guid id, [FromBody] UpdateEvaluatorsRequest request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _preparation.UpdateEvaluatorsAsync(User, id, request, cancellationToken), "Evaluator paket berhasil disimpan.");
+
+    /// <summary>
+    /// Calon evaluator teknis (amandemen BE-PBJ-PS-007, 2 Desember 2026): akun aktif pemegang
+    /// <c>ProcurementTechnicalEvaluation : Evaluate</c> menurut Akses Role, beserta unit dan jabatannya; evaluator aktif paket
+    /// selalu ikut. Dijaga izin yang sama dengan <c>PUT /{id}/evaluators</c>.
+    /// </summary>
+    [HttpGet("{id:guid}/evaluator-options")]
+    [AccessAction(ProcurementPermissions.UpdateAction, "Update Procurement Package", AccessType = AccessTypes.Update, SortOrder = 3)]
+    [AccessPermission(Resource, ProcurementPermissions.UpdateAction)]
+    [ProducesResponseType(typeof(ApiResponse<List<PackageEvaluatorOptionResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> GetEvaluatorOptions(Guid id, [FromQuery] string? search, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _preparation.GetEvaluatorOptionsAsync(User, id, search, cancellationToken), "Calon evaluator berhasil diambil.");
 
     /// <summary>Ajukan persiapan ke <c>Wfl</c>; nomor <c>PKT-…</c> dialokasikan saat pertama diajukan.</summary>
     [HttpPost("{id:guid}/preparation/submit")]
@@ -209,6 +242,20 @@ public sealed class ProcurementPackagesController : ControllerBase
     public Task<IActionResult> SynchronizeWorkflow(Guid id, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _approval.SynchronizeWorkflowAsync(User, id, cancellationToken), "Status persetujuan paket berhasil disinkronkan.");
 
+    /// <summary>
+    /// Catat nomor PO BLM (PBJ-ASM-009) pada paket <c>AWARDED</c>; paket menjadi <c>ORDERED</c>. Nomor yang sudah tercatat di paket
+    /// lain → 409 <c>PBJ-VAL-145</c>; penetapan belum disetujui → 409 <c>PBJ-VAL-146</c>.
+    /// </summary>
+    [HttpPost("{id:guid}/purchase-order")]
+    [AccessAction(ProcurementPermissions.RecordOrderAction, "Record Purchase Order", Description = "Mencatat nomor PO BLM pada paket yang penetapannya sudah disetujui", AccessType = AccessTypes.Update, SortOrder = 6)]
+    [AccessPermission(Resource, ProcurementPermissions.RecordOrderAction)]
+    [ProducesResponseType(typeof(ApiResponse<PackageResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public Task<IActionResult> RecordPurchaseOrder(Guid id, [FromBody] RecordPurchaseOrderRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _order.RecordPurchaseOrderAsync(User, id, request, cancellationToken), "Nomor PO berhasil dicatat.");
+
     [HttpPost("{id:guid}/lines")]
     [AccessAction(ProcurementPermissions.UpdateAction, "Update Procurement Package", AccessType = AccessTypes.Update, SortOrder = 3)]
     [AccessPermission(Resource, ProcurementPermissions.UpdateAction)]
@@ -230,6 +277,35 @@ public sealed class ProcurementPackagesController : ControllerBase
     public Task<IActionResult> RemoveSource(
         Guid id, Guid sourceId, [FromQuery] RemovePackageSourceQuery request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.RemoveSourceAsync(User, id, sourceId, request, cancellationToken), "Baris permintaan berhasil dilepas dari paket.");
+
+    /// <summary>
+    /// Pecah paket (BE-PBJ-PS-015; PBJ-DEC-083): barang terpilih pindah ke paket baru bermetode sama beserta sumber, kriteria,
+    /// penawaran, dan hasil evaluasinya. Hanya sebelum penetapan diajukan; bukan semua barang (409 <c>PBJ-VAL-144</c>).
+    /// </summary>
+    [HttpPost("{id:guid}/split")]
+    [AccessAction(ProcurementPermissions.UpdateAction, "Update Procurement Package", AccessType = AccessTypes.Update, SortOrder = 3)]
+    [AccessPermission(Resource, ProcurementPermissions.UpdateAction)]
+    [ProducesResponseType(typeof(ApiResponse<SplitPackageResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Split(Guid id, [FromBody] SplitPackageRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _split.SplitAsync(User, id, request, cancellationToken), "Paket berhasil dipecah.");
+
+    /// <summary>
+    /// Batalkan paket (BE-PBJ-PS-015; PBJ-DEC-077): baris PR dan komitmen pagu dilepas; paket <c>ORDERED</c> ditolak
+    /// (409 <c>PBJ-VAL-147</c>); alasan wajib (422 <c>PBJ-VAL-148</c>).
+    /// </summary>
+    [HttpPost("{id:guid}/cancel")]
+    [AccessAction(ProcurementPermissions.CancelAction, "Cancel Procurement Package", Description = "Membatalkan paket pengadaan sebelum nomor PO dicatat", AccessType = AccessTypes.Update, SortOrder = 9)]
+    [AccessPermission(Resource, ProcurementPermissions.CancelAction)]
+    [ProducesResponseType(typeof(ApiResponse<PackageResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public Task<IActionResult> Cancel(Guid id, [FromBody] CancelPackageRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.CancelAsync(User, id, request, cancellationToken), "Paket berhasil dibatalkan.");
 
     private async Task<IActionResult> ExecuteAsync<T>(Func<Task<T>> command, string message, int successStatus = StatusCodes.Status200OK)
     {

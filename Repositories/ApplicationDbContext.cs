@@ -1024,8 +1024,6 @@ namespace QuilvianSystemBackend.Repositories
         // Finishing Rawat Inap keperawatan K9 (BE-RWI-165, BE-RWI-168, BE-RWI-169, BE-RWI-170).
         public DbSet<CliWsdDrain> CliWsdDrains { get; set; }
         public DbSet<CliWsdReading> CliWsdReadings { get; set; }
-        public DbSet<CliEquipmentUsage> CliEquipmentUsages { get; set; }
-        public DbSet<CliEquipmentUsageRevision> CliEquipmentUsageRevisions { get; set; }
         public DbSet<CliSurgicalSiteSurveillance> CliSurgicalSiteSurveillances { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntry> CliSurgicalSiteSurveillanceEntries { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntryRevision> CliSurgicalSiteSurveillanceEntryRevisions { get; set; }
@@ -1090,12 +1088,6 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstClinicalAssessmentPolicy> MstClinicalAssessmentPolicies { get; set; }
 
         public DbSet<MstInpatientClearanceItem> MstInpatientClearanceItems { get; set; }
-
-        /// <summary>
-        /// Master jenis alat medis — keperawatan kontrak 0.6.0 kamus data 12.13
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public DbSet<MstMedicalEquipment> MstMedicalEquipments { get; set; }
 
         /// <summary>
         /// Master butir persiapan bedah — episode-rawat-inap kontrak 0.10.0 kamus data 19.7
@@ -1606,6 +1598,25 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstProcurementMethod> MstProcurementMethods { get; set; }
         public DbSet<MstProcurementPackageDocumentType> MstProcurementPackageDocumentTypes { get; set; }
         public DbSet<MstProcurementPackageDocumentRequirement> MstProcurementPackageDocumentRequirements { get; set; }
+
+        // BE-PBJ-KP-001: kontrak dan pelaksanaan — master aturan SPK/Kontrak.
+        public DbSet<MstProcurementContractTypeRule> MstProcurementContractTypeRules { get; set; }
+
+        // BE-PBJ-KP-003: kontrak dan pelaksanaan — kontrak, tahap, termin, addendum, kendala, pemeriksaan, BAST, NCR.
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContract> PrcContracts { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractUnit> PrcContractUnits { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractItem> PrcContractItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractStage> PrcContractStages { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractStageItem> PrcContractStageItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractScheduleChange> PrcContractScheduleChanges { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractTerm> PrcContractTerms { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractAddendum> PrcContractAddenda { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractAddendumItem> PrcContractAddendumItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcContractIssue> PrcContractIssues { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcInspection> PrcInspections { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcInspectionItem> PrcInspectionItems { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcBast> PrcBasts { get; set; }
+        public DbSet<QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Contract.Models.PrcNonConformance> PrcNonConformances { get; set; }
 
         // BE-PBJ-PS-004: pemilihan penyedia — paket, RFQ, penawaran, evaluasi teknis, negosiasi, penetapan.
         public DbSet<PrcPackage> PrcPackages { get; set; }
