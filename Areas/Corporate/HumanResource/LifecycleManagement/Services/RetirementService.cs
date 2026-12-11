@@ -573,6 +573,96 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 
             _dbContext.TrxEmployeeSeparations.Add(separation);
 
+            // PLAN-REPAIR-035 FIX-HRD-035-04 (K-035-02): Bentuk otomatis berkas Serah Terima Pekerjaan untuk jalur Pensiun
+            var template = await _dbContext.MstOffboardingTemplates
+                .AsNoTracking()
+                .Where(x => x.IsActive && !x.IsDelete &&
+                    (x.SeparationType == "Retirement" || x.SeparationType == "General") &&
+                    (!x.EffectiveStartDate.HasValue || x.EffectiveStartDate.Value <= now) &&
+                    (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= now))
+                .OrderByDescending(x => x.SeparationType == "Retirement")
+                .ThenByDescending(x => x.IsDefault)
+                .ThenByDescending(x => x.Version)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var managerProfileId = await _dbContext.WfpManagerAssignments
+                .AsNoTracking()
+                .Where(x => x.WorkforceProfileId == retirement.WorkforceProfileId &&
+                    x.IsActive && !x.IsDelete && x.IsPrimaryManager &&
+                    x.EffectiveStartDate <= now &&
+                    (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= now))
+                .OrderByDescending(x => x.EffectiveStartDate)
+                .Select(x => (Guid?)x.ManagerWorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var checklistNumber = await AllocateNumberAsync(
+                OffboardingHandoverService.OffboardingChecklistSequenceKey,
+                OffboardingHandoverService.OffboardingChecklistPrefix,
+                NumberSeriesResetPolicies.Monthly,
+                actorUserId,
+                cancellationToken);
+
+            var checklist = new WfpOffboardingChecklist
+            {
+                Id = Guid.NewGuid(),
+                WorkforceProfileId = retirement.WorkforceProfileId,
+                EmployeeId = retirement.EmployeeId,
+                OffboardingTemplateId = template?.Id,
+                EmployeeSeparationId = separation.Id,
+                ChecklistNumber = checklistNumber,
+                OffboardingType = "Retirement",
+                PlannedStartDate = now,
+                PlannedCompletionDate = effectiveDate,
+                ChecklistStatus = "Active",
+                ManagerWorkforceProfileId = managerProfileId,
+                Notes = template == null
+                    ? $"Dibuat otomatis dengan daftar tugas serah terima standar RS dari kasus pensiun {retirement.RetirementNumber}."
+                    : $"Dibuat otomatis dari kasus pensiun {retirement.RetirementNumber}.",
+                IsActive = true,
+                CreateDateTime = now,
+                CreateBy = actorUserId
+            };
+
+            List<WfpOffboardingTask> handoverTasks;
+            if (template != null)
+            {
+                var templateTasks = await _dbContext.MstOffboardingTemplateTasks
+                    .AsNoTracking()
+                    .Where(x => x.OffboardingTemplateId == template.Id && x.IsActive && !x.IsDelete)
+                    .OrderBy(x => x.SortOrder)
+                    .ToListAsync(cancellationToken);
+
+                handoverTasks = templateTasks.Count > 0
+                    ? templateTasks.Select(t => new WfpOffboardingTask
+                    {
+                        Id = Guid.NewGuid(),
+                        OffboardingChecklistId = checklist.Id,
+                        OffboardingTemplateTaskId = t.Id,
+                        TaskCode = t.TaskCode,
+                        TaskName = t.TaskName,
+                        TaskCategory = t.TaskCategory,
+                        Description = t.Description,
+                        DueDate = effectiveDate.AddDays(t.DueDayOffset),
+                        TaskStatus = "Pending",
+                        IsRequired = t.IsRequired,
+                        RequiresDocument = t.RequiresDocument,
+                        SortOrder = t.SortOrder,
+                        IsActive = true,
+                        CreateDateTime = now,
+                        CreateBy = actorUserId
+                    }).ToList()
+                    : OffboardingHandoverService.BuildDefaultHandoverTasks(checklist.Id, effectiveDate, actorUserId, now);
+            }
+            else
+            {
+                handoverTasks = OffboardingHandoverService.BuildDefaultHandoverTasks(checklist.Id, effectiveDate, actorUserId, now);
+            }
+
+            checklist.TotalTask = handoverTasks.Count;
+            checklist.RequiredTask = handoverTasks.Count(t => t.IsRequired);
+            _dbContext.WfpOffboardingChecklists.Add(checklist);
+            _dbContext.WfpOffboardingTasks.AddRange(handoverTasks);
+
             // Inisiasi Exit Clearance jika belum ada
             var exitClearance = new TrxExitClearance
             {
@@ -581,6 +671,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 EmployeeSeparationId = separation.Id,
                 WorkforceProfileId = retirement.WorkforceProfileId,
                 EmployeeId = retirement.EmployeeId,
+                OffboardingChecklistId = checklist.Id,
                 StartDate = now,
                 DueDate = effectiveDate,
                 ClearanceStatus = "Draft",

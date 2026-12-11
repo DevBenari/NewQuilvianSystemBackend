@@ -2,27 +2,37 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Dtos;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Services;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services
 {
     public class ResignationLifecycleHandoffService
     {
+        private const string ExitClearanceSequenceKey = "HRD_LC_EXIT_CLEARANCE";
+        private const string ExitClearancePrefix = "EXC";
+        private const int SequenceDigits = 4;
+
         private readonly ApplicationDbContext _dbContext;
         private readonly FinanceReceivableClearanceService _financeClearanceService;
         private readonly FinanceReceivableSeparationNoticeService _separationNoticeService;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
 
         public ResignationLifecycleHandoffService(
             ApplicationDbContext dbContext,
             FinanceReceivableClearanceService financeClearanceService,
-            FinanceReceivableSeparationNoticeService separationNoticeService)
+            FinanceReceivableSeparationNoticeService separationNoticeService,
+            NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _dbContext = dbContext;
             _financeClearanceService = financeClearanceService;
             _separationNoticeService = separationNoticeService;
+            _numberSeriesAllocator = numberSeriesAllocator;
         }
 
         public async Task<ResignationServiceResult<ResignationHandoffResponse>> HandoffAsync(
@@ -60,10 +70,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             var now = DateTime.UtcNow;
+            var separationNumber = await AllocateNumberAsync(
+                EmployeeRelationNumberSeries.Keys.Separation,
+                EmployeeRelationNumberSeries.Prefixes.Separation,
+                EmployeeRelationNumberSeries.ResetPolicies.Separation,
+                actorUserId,
+                cancellationToken);
             var separation = new TrxEmployeeSeparation
             {
                 Id = Guid.NewGuid(),
-                SeparationNumber = GenerateNumber("SEP"),
+                SeparationNumber = separationNumber,
                 WorkforceProfileId = resignation.WorkforceProfileId,
                 EmployeeId = resignation.EmployeeId,
                 SeparationType = "Resignation",
@@ -79,6 +95,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 LastWorkingDate = resignation.ProposedLastWorkingDate,
                 NoticePeriodDays = resignation.NoticePeriodDays,
                 SeparationStatus = "Approved",
+                ApprovalStatus = "Approved",
                 IsEligibleForRehire = request.IsEligibleForRehire,
                 ApprovedByUserId = resignation.ApprovedByUserId ?? actorUserId,
                 ReasonText = resignation.ResignationReason,
@@ -107,11 +124,46 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                         "Offboarding template tidak ditemukan atau tidak aktif.");
                 }
 
+                // PLAN-REPAIR-035 FIX-HRD-035-01: Jika Master Template Offboarding belum diisi (template == null),
+                // tetap bentuk berkas serah terima menggunakan 3 butir standar RS agar S-37 tidak pernah kosong.
+                var managerProfileId = await ResolvePrimaryManagerAsync(
+                    resignation.WorkforceProfileId,
+                    cancellationToken);
+
+                var checklistNumber = await AllocateNumberAsync(
+                    OffboardingHandoverService.OffboardingChecklistSequenceKey,
+                    OffboardingHandoverService.OffboardingChecklistPrefix,
+                    NumberSeriesResetPolicies.Monthly,
+                    actorUserId,
+                    cancellationToken);
+
+                checklist = new WfpOffboardingChecklist
+                {
+                    Id = Guid.NewGuid(),
+                    WorkforceProfileId = resignation.WorkforceProfileId,
+                    EmployeeId = resignation.EmployeeId,
+                    OffboardingTemplateId = template?.Id,
+                    EmployeeSeparationId = separation.Id,
+                    ChecklistNumber = checklistNumber,
+                    OffboardingType = "Resignation",
+                    PlannedStartDate = now,
+                    PlannedCompletionDate = resignation.ProposedLastWorkingDate,
+                    ChecklistStatus = "Active",
+                    CompletedTask = 0,
+                    CompletedRequiredTask = 0,
+                    ProgressPercentage = 0,
+                    ManagerWorkforceProfileId = managerProfileId,
+                    Notes = template == null
+                        ? $"Dibuat otomatis dengan daftar tugas serah terima standar RS dari pengunduran diri {resignation.RequestNumber}."
+                        : $"Created from resignation request {resignation.RequestNumber}.",
+                    IsActive = true,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                };
+
+                List<WfpOffboardingTask> tasksToCreate;
                 if (template != null)
                 {
-                    var managerProfileId = await ResolvePrimaryManagerAsync(
-                        resignation.WorkforceProfileId,
-                        cancellationToken);
                     var templateTasks = await _dbContext.MstOffboardingTemplateTasks
                         .AsNoTracking()
                         .Where(x =>
@@ -121,35 +173,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                         .OrderBy(x => x.SortOrder)
                         .ToListAsync(cancellationToken);
 
-                    checklist = new WfpOffboardingChecklist
-                    {
-                        Id = Guid.NewGuid(),
-                        WorkforceProfileId = resignation.WorkforceProfileId,
-                        EmployeeId = resignation.EmployeeId,
-                        OffboardingTemplateId = template.Id,
-                        EmployeeSeparationId = separation.Id,
-                        ChecklistNumber = GenerateNumber("OFB"),
-                        OffboardingType = "Resignation",
-                        PlannedStartDate = now,
-                        PlannedCompletionDate = resignation.ProposedLastWorkingDate,
-                        ChecklistStatus = "Active",
-                        TotalTask = templateTasks.Count,
-                        RequiredTask = templateTasks.Count(x => x.IsRequired),
-                        CompletedTask = 0,
-                        CompletedRequiredTask = 0,
-                        ProgressPercentage = 0,
-                        ManagerWorkforceProfileId = managerProfileId,
-                        Notes = $"Created from resignation request {resignation.RequestNumber}.",
-                        IsActive = true,
-                        CreateDateTime = now,
-                        CreateBy = actorUserId
-                    };
-
-                    _dbContext.WfpOffboardingChecklists.Add(checklist);
-
-                    foreach (var templateTask in templateTasks)
-                    {
-                        _dbContext.WfpOffboardingTasks.Add(new WfpOffboardingTask
+                    tasksToCreate = templateTasks.Count > 0
+                        ? templateTasks.Select(templateTask => new WfpOffboardingTask
                         {
                             Id = Guid.NewGuid(),
                             OffboardingChecklistId = checklist.Id,
@@ -166,11 +191,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                             IsActive = true,
                             CreateDateTime = now,
                             CreateBy = actorUserId
-                        });
-                    }
-
-                    createdTaskCount = templateTasks.Count;
+                        }).ToList()
+                        : OffboardingHandoverService.BuildDefaultHandoverTasks(
+                            checklist.Id,
+                            resignation.ProposedLastWorkingDate,
+                            actorUserId,
+                            now);
                 }
+                else
+                {
+                    tasksToCreate = OffboardingHandoverService.BuildDefaultHandoverTasks(
+                        checklist.Id,
+                        resignation.ProposedLastWorkingDate,
+                        actorUserId,
+                        now);
+                }
+
+                checklist.TotalTask = tasksToCreate.Count;
+                checklist.RequiredTask = tasksToCreate.Count(x => x.IsRequired);
+
+                _dbContext.WfpOffboardingChecklists.Add(checklist);
+                _dbContext.WfpOffboardingTasks.AddRange(tasksToCreate);
+                createdTaskCount = tasksToCreate.Count;
             }
 
             // BE-FIN-112: Inisiasi Exit Clearance dan evaluasi gerbang Finance (INT-HR-FIN-002 §P.4)
@@ -181,10 +223,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 isFinanceCleared = financeClearance.IsCleared;
             }
 
+            var clearanceNumber = await AllocateNumberAsync(
+                ExitClearanceSequenceKey,
+                ExitClearancePrefix,
+                NumberSeriesResetPolicies.Monthly,
+                actorUserId,
+                cancellationToken);
+
             var exitClearance = new TrxExitClearance
             {
                 Id = Guid.NewGuid(),
-                ClearanceNumber = GenerateNumber("EXC"),
+                ClearanceNumber = clearanceNumber,
                 EmployeeSeparationId = separation.Id,
                 WorkforceProfileId = resignation.WorkforceProfileId,
                 EmployeeId = resignation.EmployeeId,
@@ -386,10 +435,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             // 2. Buat TrxEmployeeSeparation
+            var sepNumber = await AllocateNumberAsync(
+                EmployeeRelationNumberSeries.Keys.Separation,
+                EmployeeRelationNumberSeries.Prefixes.Separation,
+                EmployeeRelationNumberSeries.ResetPolicies.Separation,
+                actorUserId,
+                cancellationToken);
             var separation = new TrxEmployeeSeparation
             {
                 Id = Guid.NewGuid(),
-                SeparationNumber = GenerateNumber("SEP"),
+                SeparationNumber = sepNumber,
                 WorkforceProfileId = workforceProfileId,
                 EmployeeId = employeeId,
                 SeparationType = separationType,
@@ -398,6 +453,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 EffectiveSeparationDate = lastWorkingDateTime,
                 LastWorkingDate = lastWorkingDateTime,
                 SeparationStatus = "Approved",
+                ApprovalStatus = "Approved",
                 ApprovedByUserId = actorUserId,
                 ReasonText = NormalizeText(reasonText) ?? $"Pemisahan {separationType}",
                 Notes = NormalizeText(notes),
@@ -417,10 +473,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             // 4. Buat TrxExitClearance
+            var excNumber = await AllocateNumberAsync(
+                ExitClearanceSequenceKey,
+                ExitClearancePrefix,
+                NumberSeriesResetPolicies.Monthly,
+                actorUserId,
+                cancellationToken);
             var exitClearance = new TrxExitClearance
             {
                 Id = Guid.NewGuid(),
-                ClearanceNumber = GenerateNumber("EXC"),
+                ClearanceNumber = excNumber,
                 EmployeeSeparationId = separation.Id,
                 WorkforceProfileId = workforceProfileId,
                 EmployeeId = employeeId,
@@ -469,10 +531,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 $"Pemisahan {separationType} berhasil dibuat dan exit clearance dibuka.");
         }
 
-        private static string GenerateNumber(string prefix)
+        private Task<string> AllocateNumberAsync(
+            string sequenceKey,
+            string prefix,
+            string resetPolicy,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
         {
-            var value = $"{prefix}-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
-            return value.Length <= 50 ? value : value[..50];
+            if (_numberSeriesAllocator != null)
+            {
+                return _numberSeriesAllocator.AllocateAsync(
+                    new NumberAllocationRequest(
+                        SequenceKey: sequenceKey,
+                        Prefix: prefix,
+                        ResetPolicy: resetPolicy,
+                        SequenceDigits: SequenceDigits,
+                        ActorUserId: actorUserId,
+                        Instant: DateTimeOffset.UtcNow),
+                    cancellationToken);
+            }
+
+            return Task.FromResult($"{prefix}-{DateTime.UtcNow:yyyyMM}-{Guid.NewGuid():N}"[..16]);
         }
     }
 }

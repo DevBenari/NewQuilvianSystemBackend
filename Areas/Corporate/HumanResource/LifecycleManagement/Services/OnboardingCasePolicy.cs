@@ -678,7 +678,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 Status = stage5Status,
                 ResponsibleRoleLabel = "HRD & Kepala Unit (Terpisah per Butir)",
                 Summary = c.IsClinical
-                    ? $"{progress.ProgressLabel}. Pendampingan klinis: {preceptorship?.PreceptorshipStatus ?? "NotAssigned"}."
+                    ? $"{progress.ProgressLabel}. Pendampingan klinis: {FormatPreceptorshipStatusLabel(preceptorship?.PreceptorshipStatus)}."
                     : $"{progress.ProgressLabel}.",
                 NextActionLabel = isCompleted ? "Kelola Butir Opsional" : "Selesaikan Checklist Orientasi",
                 NextActionHint = isCompleted
@@ -775,6 +775,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 stage1, stage2, stage3, stage4, stage5, stage6, stage7
             };
         }
+
+        private static string FormatPreceptorshipStatusLabel(string? status) => status switch
+        {
+            null or "" or "NotAssigned" or "0" => "Belum Ditentukan",
+            "PreceptorAssigned" or "1" => "Preceptor Ditunjuk",
+            "Accompanied" or "2" => "Didampingi",
+            "Independent" or "3" => "Mandiri",
+            "Cancelled" or "4" => "Dibatalkan",
+            _ => status
+        };
 
         private static TimeZoneInfo ResolveJakartaTimeZone()
         {

@@ -1646,7 +1646,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             if (c.FirstDayAttendedOn.HasValue)
             {
                 return RecruitmentResult<OnboardingCaseDetailResponse>.Unprocessable(
-                    "Pembatalan bergabung hanya dapat diproses sebelum pegawai hadir hari pertama. Pegawai yang sudah hadir harus melalui proses pemisahan resmi (VR-ONB-16).");
+                    "Pembatalan bergabung hanya dapat diproses sebelum pegawai tercatat hadir hari pertama. Bila kontrak pertama belum disahkan dan pencatatan hadir perlu dibatalkan, jalankan aksi 'Batalkan Hadir Hari Pertama' terlebih dahulu; bila kontrak sudah sah, gunakan proses pemisahan resmi.");
             }
 
             await using var tx = _dbContext.Database.IsRelational()

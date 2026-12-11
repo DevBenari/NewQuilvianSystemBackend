@@ -369,8 +369,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             // Cek apakah sudah dipakai oleh kasus onboarding aktif
-            var isUsed = await _dbContext.HrdOnboardingCaseItems
-                .AnyAsync(i => template.Tasks.Select(t => t.Id).Contains(i.SourceTemplateTaskId ?? Guid.Empty) && !i.IsDelete, cancellationToken);
+            var taskIds = template.Tasks.Select(t => t.Id).ToList();
+            var isUsed = taskIds.Count > 0 && await _dbContext.HrdOnboardingCaseItems
+                .AnyAsync(i => i.SourceTemplateTaskId.HasValue && taskIds.Contains(i.SourceTemplateTaskId.Value) && !i.IsDelete, cancellationToken);
 
             if (isUsed)
             {

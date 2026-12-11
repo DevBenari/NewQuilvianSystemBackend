@@ -39,14 +39,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             Guid? targetPositionId,
             Guid? targetManagerProfileId)
         {
-            if (!string.Equals(actionCategory, ManagerChangeCategory, StringComparison.Ordinal))
+            if (string.Equals(actionCategory, ManagerChangeCategory, StringComparison.Ordinal))
+            {
+                if (!targetManagerProfileId.HasValue || targetManagerProfileId.Value == Guid.Empty)
+                    throw new ArgumentException("Perubahan atasan wajib memilih atasan langsung baru.");
+
+                if (targetOrganizationUnitId.HasValue || targetDepartmentId.HasValue || targetPositionId.HasValue)
+                    throw new ArgumentException("Perubahan atasan hanya mengubah atasan langsung. Perubahan unit atau jabatan diajukan sebagai Mutasi/Rotasi/Promosi.");
+
                 return;
+            }
 
-            if (!targetManagerProfileId.HasValue || targetManagerProfileId.Value == Guid.Empty)
-                throw new ArgumentException("Perubahan atasan wajib memilih atasan langsung baru.");
+            // PLAN-REPAIR-037 FIX-HRD-037-08: SK penempatan/mutasi/rotasi/promosi/demosi/Plt wajib mengubah minimal satu target penempatan.
+            var hasPlacementTarget =
+                (targetOrganizationUnitId.HasValue && targetOrganizationUnitId.Value != Guid.Empty) ||
+                (targetDepartmentId.HasValue && targetDepartmentId.Value != Guid.Empty) ||
+                (targetPositionId.HasValue && targetPositionId.Value != Guid.Empty);
 
-            if (targetOrganizationUnitId.HasValue || targetDepartmentId.HasValue || targetPositionId.HasValue)
-                throw new ArgumentException("Perubahan atasan hanya mengubah atasan langsung. Perubahan unit atau jabatan diajukan sebagai Mutasi/Rotasi/Promosi.");
+            if (!hasPlacementTarget)
+                throw new ArgumentException("SK penempatan, mutasi, rotasi, promosi, demosi, atau penugasan sementara (Plt) wajib memilih minimal satu tujuan (unit kerja, departemen, atau jabatan).");
+        }
+
+        private static DateTime ComputeClosedEndDate(DateTime existingStartDate, DateTime newEffectiveDate)
+        {
+            var start = existingStartDate.Date;
+            var eff = newEffectiveDate.Date;
+            return eff > start ? eff.AddDays(-1) : start;
         }
 
         public HrdPersonnelActionOrderService(ApplicationDbContext dbContext, NumberSeriesAllocator numberSeriesAllocator)
@@ -673,12 +691,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 .Where(x => x.WorkforceProfileId == profileId && x.IsPrimary && x.IsActive && !x.IsDelete)
                 .FirstOrDefaultAsync(ct);
 
+            // PLAN-REPAIR-033 FIX-HRD-033-01: Resolusi unit & departemen efektif satu kali agar WfpOrganizationAssignment,
+            // WfpPositionAssignment, WfpEmploymentHistory, dan MstWorkforceProfile selalu sinkron.
+            Guid? derivedUnitDepartmentId = null;
+            if (order.TargetOrganizationUnitId.HasValue)
+            {
+                var targetUnit = await _dbContext.MstOrganizationUnits
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == order.TargetOrganizationUnitId.Value && !u.IsDelete, ct);
+                derivedUnitDepartmentId = targetUnit?.DepartmentId;
+            }
+
+            var resolvedOrgUnitId = order.TargetOrganizationUnitId ?? activeOrg?.OrganizationUnitId ?? activePos?.OrganizationUnitId;
+            var resolvedDeptId = order.TargetDepartmentId ?? derivedUnitDepartmentId ?? activeOrg?.DepartmentId ?? activePos?.DepartmentId;
+            var orgChanged = order.TargetOrganizationUnitId.HasValue || order.TargetDepartmentId.HasValue;
+
             // 1. Organization Assignment
-            if (order.TargetOrganizationUnitId.HasValue || order.TargetDepartmentId.HasValue)
+            if (orgChanged)
             {
                 if (activeOrg != null)
                 {
-                    activeOrg.EffectiveEndDate = effectiveDate.AddDays(-1);
+                    activeOrg.EffectiveEndDate = ComputeClosedEndDate(activeOrg.EffectiveStartDate, effectiveDate);
                     activeOrg.IsActive = false;
                     activeOrg.UpdateBy = userId;
                     activeOrg.UpdateDateTime = DateTime.UtcNow;
@@ -687,9 +720,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 var newOrg = new WfpOrganizationAssignment
                 {
                     WorkforceProfileId = profileId,
-                    OrganizationUnitId = order.TargetOrganizationUnitId ?? activeOrg?.OrganizationUnitId,
-                    DepartmentId = order.TargetDepartmentId ?? activeOrg?.DepartmentId ?? Guid.Empty,
-                    PositionId = order.TargetPositionId ?? activeOrg?.PositionId ?? Guid.Empty,
+                    OrganizationUnitId = resolvedOrgUnitId,
+                    DepartmentId = resolvedDeptId ?? Guid.Empty,
+                    PositionId = order.TargetPositionId ?? activeOrg?.PositionId ?? activePos?.PositionId ?? Guid.Empty,
                     AssignmentType = "Primary",
                     IsPrimary = true,
                     EffectiveStartDate = effectiveDate,
@@ -703,12 +736,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 _dbContext.WfpOrganizationAssignments.Add(newOrg);
             }
 
-            // 2. Position Assignment
-            if (order.TargetPositionId.HasValue)
+            // 2. Position Assignment (ikut diperbarui saat unit/departemen bermutasi meski jabatan tetap — FIX-HRD-033-01)
+            if (order.TargetPositionId.HasValue || (orgChanged && activePos != null))
             {
                 if (activePos != null)
                 {
-                    activePos.EffectiveEndDate = effectiveDate.AddDays(-1);
+                    activePos.EffectiveEndDate = ComputeClosedEndDate(activePos.EffectiveStartDate, effectiveDate);
                     activePos.IsActive = false;
                     activePos.UpdateBy = userId;
                     activePos.UpdateDateTime = DateTime.UtcNow;
@@ -717,10 +750,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 var newPos = new WfpPositionAssignment
                 {
                     WorkforceProfileId = profileId,
-                    PositionId = order.TargetPositionId.Value,
-                    OrganizationUnitId = order.TargetOrganizationUnitId ?? activePos?.OrganizationUnitId,
-                    DepartmentId = order.TargetDepartmentId ?? activePos?.DepartmentId,
-                    AssignmentType = "Substantive",
+                    PositionId = order.TargetPositionId ?? activePos!.PositionId,
+                    OrganizationUnitId = resolvedOrgUnitId,
+                    DepartmentId = resolvedDeptId,
+                    AssignmentType = order.TargetPositionId.HasValue ? "Substantive" : (activePos?.AssignmentType ?? "Substantive"),
                     IsPrimary = true,
                     EffectiveStartDate = effectiveDate,
                     PersonnelActionOrderId = order.Id,
@@ -742,7 +775,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
 
                 if (activeMgr != null)
                 {
-                    activeMgr.EffectiveEndDate = effectiveDate.AddDays(-1);
+                    activeMgr.EffectiveEndDate = ComputeClosedEndDate(activeMgr.EffectiveStartDate, effectiveDate);
                     activeMgr.IsActive = false;
                     activeMgr.UpdateBy = userId;
                     activeMgr.UpdateDateTime = DateTime.UtcNow;
@@ -785,9 +818,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                     OldPositionId = activePos?.PositionId,
                     NewPositionId = order.TargetPositionId ?? activePos?.PositionId,
                     OldDepartmentId = activeOrg?.DepartmentId,
-                    NewDepartmentId = order.TargetDepartmentId ?? activeOrg?.DepartmentId,
+                    NewDepartmentId = resolvedDeptId,
                     OldOrganizationUnitId = activeOrg?.OrganizationUnitId,
-                    NewOrganizationUnitId = order.TargetOrganizationUnitId ?? activeOrg?.OrganizationUnitId,
+                    NewOrganizationUnitId = resolvedOrgUnitId,
                     EffectiveDate = effectiveDate,
                     Reason = order.ReasonText,
                     ReferenceType = "PersonnelActionOrder",
@@ -814,15 +847,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 {
                     profile.PrimaryDepartmentId = order.TargetDepartmentId.Value;
                 }
-                else if (order.TargetOrganizationUnitId.HasValue)
+                else if (derivedUnitDepartmentId.HasValue)
                 {
-                    var targetUnit = await _dbContext.MstOrganizationUnits
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(u => u.Id == order.TargetOrganizationUnitId.Value && !u.IsDelete, ct);
-                    if (targetUnit?.DepartmentId != null)
-                    {
-                        profile.PrimaryDepartmentId = targetUnit.DepartmentId;
-                    }
+                    profile.PrimaryDepartmentId = derivedUnitDepartmentId.Value;
                 }
                 profile.UpdateDateTime = DateTime.UtcNow;
                 profile.UpdateBy = userId;

@@ -679,6 +679,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 CandidateResponseDate = o.CandidateResponseDate,
                 CandidateResponseNotes = o.CandidateResponseNotes,
                 RowVersion = o.RowVersion,
+                CreateBy = o.CreateBy,
                 CreateDateTime = o.CreateDateTime,
                 UpdateDateTime = o.UpdateDateTime
             };

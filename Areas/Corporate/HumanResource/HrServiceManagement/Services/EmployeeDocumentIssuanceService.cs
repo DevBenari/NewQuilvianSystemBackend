@@ -336,97 +336,121 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
 
             var now = DateTime.UtcNow;
-
-            // 1. Generate nomor naskah dinas resmi gapless (BE-HRD-194)
-            var officialDocNumber = await _numberingService.GenerateOfficialDocumentNumberAsync(
-                docType.Id, cancellationToken);
-
-            // 2. Generator SHA-256 Verification Hash (BE-HRD-203)
-            var rawHashSource = $"{issuance.IssuanceNumber}_{officialDocNumber}_{issuance.WorkforceProfileId}_{now.Ticks}_QUILVIAN_HRD_SALT";
-            var verificationHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawHashSource))).ToLowerInvariant();
-            var verificationUrl = BuildVerificationUrl(verificationHash);
-            // BE-HRD-381: identitas rumah sakit (nama, alamat, kontak, kota) dari Master Lokasi RS, bukan teks tertanam.
+            // BE-HRD-381 / PLAN-REPAIR-037 FIX-HRD-037-12: ambil identitas RS sebelum alokasi nomor & transaksi
+            // agar kegagalan konfigurasi master tidak membuang nomor urut.
             var hospital = await ResolveHospitalIdentityAsync(cancellationToken);
 
-            // 3. Generator QR Code PNG via QRCoder (BE-HRD-203)
-            var qrCodeRelPath = GenerateAndSaveQrCode(verificationUrl, verificationHash);
-
-            // 4. Pengelolaan PIN Keamanan Finansial 4-Digit (BE-HRD-203 & VR-HRS-09)
+            string officialDocNumber = string.Empty;
+            string verificationUrl = string.Empty;
             string? rawSecurityPin = null;
-            if (issuance.IsFinancialSensitive)
+
+            async Task ExecuteAtomicIssuanceAsync()
             {
-                rawSecurityPin = !string.IsNullOrWhiteSpace(request.CustomSecurityPin)
-                    ? request.CustomSecurityPin
-                    : RandomNumberGenerator.GetInt32(1000, 10000).ToString();
+                // 1. Generate nomor naskah dinas resmi gapless (BE-HRD-194)
+                officialDocNumber = await _numberingService.GenerateOfficialDocumentNumberAsync(
+                    docType.Id, cancellationToken);
 
-                var salt = Guid.NewGuid().ToString("N");
-                var pinHash = HashPinWithSalt(rawSecurityPin, salt);
-                issuance.SecurityPinHash = $"{salt}:{pinHash}";
+                // 2. Generator SHA-256 Verification Hash (BE-HRD-203)
+                var rawHashSource = $"{issuance.IssuanceNumber}_{officialDocNumber}_{issuance.WorkforceProfileId}_{now.Ticks}_QUILVIAN_HRD_SALT";
+                var verificationHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawHashSource))).ToLowerInvariant();
+                verificationUrl = BuildVerificationUrl(verificationHash);
 
-                _logger.LogInformation("[FIN-PIN-GUARD] Generated 4-digit PIN hash for financial document {DocNumber}", officialDocNumber);
-            }
+                // 3. Generator QR Code PNG via QRCoder (BE-HRD-203)
+                var qrCodeRelPath = GenerateAndSaveQrCode(verificationUrl, verificationHash);
 
-            // 5. Mesin Rendering Naskah Dinas PDF berbasis Token Dinamis (BE-HRD-202)
-            var renderedHtml = RenderDocumentTemplate(docType, issuance, officialDocNumber, verificationUrl, request.SignerName, request.SignerTitle, now, hospital);
-            var (pdfFilePath, fileSizeBytes, fileChecksum) = SaveRenderedDocumentFile(renderedHtml, officialDocNumber);
-
-            // INT-HR-66: Pengarsipan Abadi ke Repositori Digital E-Dossier Sub-02 (WfpDocument)
-            if (issuance.WorkforceProfileId.HasValue)
-            {
-                var wfpDoc = new QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models.WfpDocument
+                // 4. Pengelolaan PIN Keamanan Finansial 4-Digit (BE-HRD-203 & VR-HRS-09)
+                if (issuance.IsFinancialSensitive)
                 {
-                    Id = Guid.NewGuid(),
-                    WorkforceProfileId = issuance.WorkforceProfileId.Value,
-                    DocumentType = docType.DocumentTypeCode,
-                    DocumentName = docType.DocumentTypeName,
-                    DocumentNumber = officialDocNumber,
-                    IssueDate = now,
-                    ExpiredDate = issuance.ValidUntil,
-                    IssuingAuthority = hospital.Name,
-                    FilePath = pdfFilePath,
-                    FileContentType = "application/pdf",
-                    StoredFileName = Path.GetFileName(pdfFilePath),
-                    OriginalFileName = issuance.DocumentFileName,
-                    FileSizeBytes = fileSizeBytes,
-                    FileChecksum = fileChecksum,
-                    IsConfidential = issuance.IsFinancialSensitive,
-                    IsVerified = true,
-                    VerifiedAt = now,
-                    VerifiedByUserId = authorizedSignerUserId,
-                    VerificationNote = $"Pengarsipan otomatis E-Dossier Sub-02 (Nomor Dokumen: {officialDocNumber})",
-                    IsActive = true,
-                    CreateBy = authorizedSignerUserId,
-                    CreateDateTime = now
-                };
-                _dbContext.WfpDocuments.Add(wfpDoc);
-                issuance.EDossierDocumentId = wfpDoc.Id;
-                issuance.WorkforceDocumentId = wfpDoc.Id;
+                    rawSecurityPin = !string.IsNullOrWhiteSpace(request.CustomSecurityPin)
+                        ? request.CustomSecurityPin
+                        : RandomNumberGenerator.GetInt32(1000, 10000).ToString();
+
+                    var salt = Guid.NewGuid().ToString("N");
+                    var pinHash = HashPinWithSalt(rawSecurityPin, salt);
+                    issuance.SecurityPinHash = $"{salt}:{pinHash}";
+
+                    _logger.LogInformation("[FIN-PIN-GUARD] Generated 4-digit PIN hash for financial document {DocNumber}", officialDocNumber);
+                }
+
+                // 5. Mesin Rendering Naskah Dinas PDF berbasis Token Dinamis (BE-HRD-202)
+                var renderedHtml = RenderDocumentTemplate(docType, issuance, officialDocNumber, verificationUrl, request.SignerName, request.SignerTitle, now, hospital);
+                var (pdfFilePath, fileSizeBytes, fileChecksum) = SaveRenderedDocumentFile(renderedHtml, officialDocNumber);
+
+                // INT-HR-66: Pengarsipan Abadi ke Repositori Digital E-Dossier Sub-02 (WfpDocument)
+                if (issuance.WorkforceProfileId.HasValue)
+                {
+                    var wfpDoc = new QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models.WfpDocument
+                    {
+                        Id = Guid.NewGuid(),
+                        WorkforceProfileId = issuance.WorkforceProfileId.Value,
+                        DocumentType = docType.DocumentTypeCode,
+                        DocumentName = docType.DocumentTypeName,
+                        DocumentNumber = officialDocNumber,
+                        IssueDate = now,
+                        ExpiredDate = issuance.ValidUntil,
+                        IssuingAuthority = hospital.Name,
+                        FilePath = pdfFilePath,
+                        FileContentType = "application/pdf",
+                        StoredFileName = Path.GetFileName(pdfFilePath),
+                        OriginalFileName = issuance.DocumentFileName,
+                        FileSizeBytes = fileSizeBytes,
+                        FileChecksum = fileChecksum,
+                        IsConfidential = issuance.IsFinancialSensitive,
+                        IsVerified = true,
+                        VerifiedAt = now,
+                        VerifiedByUserId = authorizedSignerUserId,
+                        VerificationNote = $"Pengarsipan otomatis E-Dossier Sub-02 (Nomor Dokumen: {officialDocNumber})",
+                        IsActive = true,
+                        CreateBy = authorizedSignerUserId,
+                        CreateDateTime = now
+                    };
+                    _dbContext.WfpDocuments.Add(wfpDoc);
+                    issuance.EDossierDocumentId = wfpDoc.Id;
+                    issuance.WorkforceDocumentId = wfpDoc.Id;
+                }
+
+                // 6. Pembaruan entitas resmi
+                issuance.OfficialDocumentNumber = officialDocNumber;
+                issuance.DigitallySignedByUserId = authorizedSignerUserId;
+                issuance.IsDigitallySigned = true;
+                issuance.DigitallySignedAt = now;
+                issuance.SignerName = request.SignerName;
+                issuance.SignerTitle = request.SignerTitle;
+                issuance.VerificationHash = verificationHash;
+                issuance.QrCodeImagePath = qrCodeRelPath;
+                issuance.PdfFilePath = pdfFilePath;
+                issuance.FileSizeBytes = fileSizeBytes;
+                issuance.FileChecksum = fileChecksum;
+                issuance.IssuanceStatus = "Issued";
+                issuance.DocumentSnapshotJson = ToSnapshotJson(renderedHtml);
+                issuance.UpdateBy = authorizedSignerUserId;
+                issuance.UpdateDateTime = now;
+
+                issuance.EmployeeDocumentRequest!.RequestStatus = "Completed";
+                issuance.EmployeeDocumentRequest.CompletedAt = now;
+                issuance.EmployeeDocumentRequest.ProcessedByUserId = authorizedSignerUserId;
+                issuance.EmployeeDocumentRequest.UpdateBy = authorizedSignerUserId;
+                issuance.EmployeeDocumentRequest.UpdateDateTime = now;
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
             }
 
-            // 6. Pembaruan entitas resmi
-            issuance.OfficialDocumentNumber = officialDocNumber;
-            issuance.DigitallySignedByUserId = authorizedSignerUserId;
-            issuance.IsDigitallySigned = true;
-            issuance.DigitallySignedAt = now;
-            issuance.SignerName = request.SignerName;
-            issuance.SignerTitle = request.SignerTitle;
-            issuance.VerificationHash = verificationHash;
-            issuance.QrCodeImagePath = qrCodeRelPath;
-            issuance.PdfFilePath = pdfFilePath;
-            issuance.FileSizeBytes = fileSizeBytes;
-            issuance.FileChecksum = fileChecksum;
-            issuance.IssuanceStatus = "Issued";
-            issuance.DocumentSnapshotJson = ToSnapshotJson(renderedHtml);
-            issuance.UpdateBy = authorizedSignerUserId;
-            issuance.UpdateDateTime = now;
-
-            issuance.EmployeeDocumentRequest!.RequestStatus = "Completed";
-            issuance.EmployeeDocumentRequest.CompletedAt = now;
-            issuance.EmployeeDocumentRequest.ProcessedByUserId = authorizedSignerUserId;
-            issuance.EmployeeDocumentRequest.UpdateBy = authorizedSignerUserId;
-            issuance.EmployeeDocumentRequest.UpdateDateTime = now;
-
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            // PLAN-REPAIR-037 FIX-HRD-037-12: bungkus alokasi nomor + simpan penerbitan dalam 1 transaksi atomik
+            // agar kegagalan penyimpanan tidak meninggalkan nomor urut yang terbuang.
+            if (_dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null)
+            {
+                var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
+                await executionStrategy.ExecuteAsync(async () =>
+                {
+                    await using var tx = await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                    await ExecuteAtomicIssuanceAsync();
+                    await tx.CommitAsync(cancellationToken);
+                });
+            }
+            else
+            {
+                await ExecuteAtomicIssuanceAsync();
+            }
 
             _logger.LogInformation("[DOCUMENT-ISSUED] Surat naskah dinas resmi {DocNumber} berhasil diterbitkan & ditandatangani digital oleh {Signer}.",
                 officialDocNumber, request.SignerName);

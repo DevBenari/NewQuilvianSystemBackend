@@ -20,6 +20,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.DTOs
         public Guid? LegalEntityId { get; set; }
         public Guid? HospitalSiteId { get; set; }
         public Guid? OrganizationUnitId { get; set; }
+        public string? OrganizationUnitName { get; set; }
         public Guid DepartmentId { get; set; }
         public string DepartmentName { get; set; } = string.Empty;
         public Guid PositionId { get; set; }

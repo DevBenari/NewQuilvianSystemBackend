@@ -67,6 +67,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             return Ok(ApiResponse<HandoverChecklistDetailResponse>.Ok(result, "Detail serah terima berhasil diambil."));
         }
 
+        [HttpPost]
+        [ProducesResponseType(typeof(ApiResponse<HandoverChecklistDetailResponse>), StatusCodes.Status201Created)]
+        [AccessAction("ManageTasks", "Membuka Berkas Serah Terima", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("OffboardingHandoverAdministration", "ManageTasks")]
+        public async Task<IActionResult> CreateFromSeparation(
+            [FromBody] CreateHandoverChecklistRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (!TryGetUserId(out var actorUserId)) return UnauthorizedResponse();
+            try
+            {
+                var result = await _service.CreateFromSeparationAsync(request, actorUserId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created, ApiResponse<HandoverChecklistDetailResponse>.Ok(result, "Berkas serah terima pekerjaan berhasil dibuka."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
+        }
+
         [HttpPost("{id:guid}/tasks")]
         [AccessAction("ManageTasks", "Menambah Tugas Serah Terima", AccessType = AccessTypes.Update, SortOrder = 2)]
         [AccessPermission("OffboardingHandoverAdministration", "ManageTasks")]

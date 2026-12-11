@@ -70,6 +70,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             CancellationToken cancellationToken)
         {
             var result = await _service.GetByIdAsync(id, cancellationToken);
+            if (result.Success && result.Data != null)
+            {
+                var sub = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? User.FindFirst("sub")?.Value;
+                if (Guid.TryParse(sub, out var currentUserId) && currentUserId != Guid.Empty)
+                {
+                    result.Data.CanCurrentUserApprove = result.Data.CreateBy != currentUserId;
+                }
+            }
             return ToActionResult(result);
         }
 

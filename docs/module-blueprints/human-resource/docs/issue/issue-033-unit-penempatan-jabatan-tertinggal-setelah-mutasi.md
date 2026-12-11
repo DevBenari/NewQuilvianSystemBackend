@@ -7,7 +7,7 @@ submodule: null
 layar: "Penempatan, Mutasi & Promosi — Surat Keputusan Kepegawaian (SK), Penempatan Jabatan, dan Uraian Tugas Pegawai"
 sumber_laporan: "PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md bagian 10.3 butir A (11 Desember 2026)"
 tanggal_issue: "2026-12-11"
-status: TERBUKA
+status: SELESAI
 keparahan_tertinggi: High
 source_sha_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 source_sha_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"

@@ -3,10 +3,10 @@
 ```yaml
 plan_id: PLAN-REPAIR-HRD-037
 issue: ../issue/issue-037-tujuh-belas-temuan-minor-siklus-kepegawaian.md
-status_rencana: MENUNGGU_PERSETUJUAN
+status_rencana: SELESAI
 tanggal_rencana: "2026-12-11"
-diputuskan_oleh: null
-tanggal_keputusan: null
+diputuskan_oleh: "Pengguna"
+tanggal_keputusan: "2026-12-11"
 basis_source_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 ```
@@ -17,25 +17,25 @@ basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-037-17` | `ISS-HRD-037-17` | Perbaiki pembacaan `isFinalPayrollUnlocked` pada banner Gembok Payroll (plus tindak lanjut konsolidasi clearance sesuai `K-037-05`) | FE (+ arsitektur via `K-037-05`) | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-05` | `ISS-HRD-037-05` | Samakan rumus akhir PKWT & probation kontrak memakai `.AddMonths(n).AddDays(-1)` | BE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-14` | `ISS-HRD-037-14` | Ganti konversi `toISOString().slice(0, 10)` di form Pensiun dengan helper tanggal lokal | FE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-16` | `ISS-HRD-037-16` | Kirim nama/NIP pegawai di daftar PHK, perbarui `ApprovalStatus` PHK saat otorisasi/clearance selesai, dan baca `?separationId=` di layar Clearance | BE + FE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-09` | `ISS-HRD-037-09` | Cocokkan pembacaan field DTO SK (`actionOrderNumber`, `profileCode`, `targetPositionName`) di Dokumen Administrasi | FE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-08` | `ISS-HRD-037-08` | Wajibkan minimal 1 target penempatan pada SK Penugasan Sementara (Plt)/Mutasi/Rotasi/Promosi | BE + FE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-10` | `ISS-HRD-037-10` | Tambahkan kolom Unit Kerja (`organizationUnitName`) di daftar Penempatan Organisasi | FE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-12` | `ISS-HRD-037-12` | Bungkus alokasi nomor & simpan Surat Keterangan dan PHK dalam satu transaksi database | BE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-13` | `ISS-HRD-037-13` | Seragamkan penomoran jalur Resign (`RES`/`SEP`/`OFB`/`EXC`) menggunakan `NumberSeriesAllocator` | BE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-03` | `ISS-HRD-037-03` | Sembunyikan tombol Setujui offer untuk pembuat, simpan nama lengkap penyetuju, dan tegakkan aturan 2 penyetuju berbeda (sesuai `K-037-01`) | BE + FE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-07` | `ISS-HRD-037-07` | Kecualikan kursi sudah terisi pada hitung kuota requisition + perjelas alur Batal Bergabung (sesuai `K-037-03`) | BE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-15` | `ISS-HRD-037-15` | Guard izin & alert galat 403 di dalam modal inisiasi PHK + validasi SP 3 sesuai `K-037-04` | FE + BE | 2 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-01` | `ISS-HRD-037-01` | Tampilkan nomor `JRQ` pada opsi pilihan Permintaan Rekrutmen di form lowongan | FE | 3 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-02` | `ISS-HRD-037-02` | Bersihkan teks teknis internal (`BLOCKED_SCHEMA_AND_POLICY_GATE`, `VR-REC-16`, "skema rubrik backend tertunda") ke bahasa pengguna RS | FE + BE | 3 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-04` | `ISS-HRD-037-04` | Petakan enum `FitDenganCatatan` dan `NotAssigned` ke label Bahasa Indonesia | FE | 3 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-06` | `ISS-HRD-037-06` | Perbaiki label dialog preceptor template + endpoint hapus lunak template onboarding belum terpakai (sesuai `K-037-02`) | FE + BE | 3 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-037-11` | `ISS-HRD-037-11` | Lengkapi label Indonesia `TemporaryAssignment`/`ManagerChange`, ganti "Tidak tercatat" pada kolom status tak relevan, dan petakan `Cancelled` di Surat Tugas | FE | 3 | — | BELUM DIKERJAKAN | — |
+| `FIX-HRD-037-17` | `ISS-HRD-037-17` | Perbaiki pembacaan `isFinalPayrollUnlocked` pada banner Gembok Payroll + keterangan jalur tab (`K-037-05` = Opsi 1) | FE | 1 | `PLAN-REPAIR-037` | ✅ SELESAI | `exit-clearance-matrix-view.jsx`, `check-css-usage.mjs` 0 temuan, ESLint/Build PASS |
+| `FIX-HRD-037-05` | `ISS-HRD-037-05` | Samakan rumus akhir PKWT & probation kontrak memakai `.AddMonths(n).AddDays(-1)` | BE | 1 | `PLAN-REPAIR-037` | ✅ SELESAI | `HrdEmploymentContractService.cs` (`101`, `110`), `dotnet build` 0 error, QBE PASS |
+| `FIX-HRD-037-14` | `ISS-HRD-037-14` | Ganti konversi `toISOString().slice(0, 10)` di form Pensiun dengan helper tanggal lokal | FE | 1 | `PLAN-REPAIR-037` | ✅ SELESAI | `retirement-list-view.jsx`, CSS 0 temuan, ESLint/Build PASS |
+| `FIX-HRD-037-16` | `ISS-HRD-037-16` | Kirim nama/NIP pegawai di daftar PHK, perbarui `ApprovalStatus` PHK saat otorisasi/clearance selesai, dan baca `?separationId=` di layar Clearance | BE + FE | 1 | `PLAN-REPAIR-037` | ✅ SELESAI | `EmployeeRelationDtos.cs`, `EmployeeSeparationService.cs`, `SeveranceCalculationEngine.cs`, `ExitClearanceService.cs`, `termination-list-view.jsx`, `exit-clearance-matrix-view.jsx`, `exit-clearance/page.jsx`; xUnit `PlanRepair037_15_Dan_16` PASS, ESLint/Build PASS |
+| `FIX-HRD-037-09` | `ISS-HRD-037-09` | Cocokkan pembacaan field DTO SK (`actionOrderNumber`, `profileCode`, `targetPositionName`) di Dokumen Administrasi | FE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `administrative-documents-view.jsx`, CSS 0 temuan, ESLint/Build PASS |
+| `FIX-HRD-037-08` | `ISS-HRD-037-08` | Wajibkan minimal 1 target penempatan pada SK Penugasan Sementara (Plt)/Mutasi/Rotasi/Promosi | BE + FE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `HrdPersonnelActionOrderService.cs`, `personnel-action-order-create-view.jsx`; xUnit `PlanRepair037_08_SkPltTanpaTargetPenempatan_Ditolak` PASS, ESLint/Build PASS |
+| `FIX-HRD-037-10` | `ISS-HRD-037-10` | Tambahkan kolom Unit Kerja (`organizationUnitName`) di daftar Penempatan Organisasi | BE + FE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `WfpOrganizationAssignmentDtos.cs`, `WfpPositionAssignmentDtos.cs`, `WorkforceCoreCrossEmployeeQueryService.cs`, `organization-assignments-view.jsx`; build & lint PASS |
+| `FIX-HRD-037-12` | `ISS-HRD-037-12` | Bungkus alokasi nomor & simpan Surat Keterangan dalam transaksi atomik dan jalankan seluruh validasi PHK sebelum alokasi nomor | BE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `DocumentAutoNumberingService.cs`, `EmployeeDocumentIssuanceService.cs`, `EmployeeSeparationService.cs`; `dotnet build` 0 error, QBE PASS |
+| `FIX-HRD-037-13` | `ISS-HRD-037-13` | Seragamkan penomoran jalur Resign (`RES`/`SEP`/`OFB`/`EXC`) menggunakan `NumberSeriesAllocator` | BE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `ResignationRequestService.cs`, `ResignationLifecycleHandoffService.cs`, `OffboardingHandoverService.cs`; `dotnet build` 0 error, QBE PASS |
+| `FIX-HRD-037-03` | `ISS-HRD-037-03` | Sembunyikan tombol Setujui offer untuk pembuat/penyetuju tahap sebelumnya, simpan nama lengkap penyetuju, dan tegakkan 2 penyetuju berbeda (`K-037-01` = Opsi 1) | BE + FE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `JobOfferDtos.cs`, `JobOfferService.cs`, `JobOfferController.cs`, `JobOfferApprovalService.cs`, `job-offer-detail-view.jsx`; xUnit `PlanRepair037_03` PASS, ESLint/Build PASS |
+| `FIX-HRD-037-07` | `ISS-HRD-037-07` | Kecualikan kursi sudah terisi/dibatalkan pada hitung kuota requisition + perjelas pesan 2 langkah Batal Bergabung (`K-037-03` = Opsi 1) | BE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `JobRequisitionService.cs`, `HrdOnboardingCaseService.cs`; `dotnet build` 0 error, QBE PASS |
+| `FIX-HRD-037-15` | `ISS-HRD-037-15` | Guard izin & alert galat 403 di dalam modal inisiasi PHK + soft-warning SP 3 (`K-037-04` = Opsi 2) | FE + BE | 2 | `PLAN-REPAIR-037` | ✅ SELESAI | `EmployeeSeparationService.cs`, `EmployeeRelationDtos.cs`, `termination-list-view.jsx`; xUnit `PlanRepair037_15_Dan_16` PASS, ESLint/Build PASS |
+| `FIX-HRD-037-01` | `ISS-HRD-037-01` | Tampilkan nomor `JRQ` + jabatan + unit pada opsi pilihan Permintaan Rekrutmen di form lowongan | FE | 3 | `PLAN-REPAIR-037` | ✅ SELESAI | `recruitment-constants.js` (`REQUISITION_SELECT_RESOURCE.getLabel`), ESLint/Build PASS |
+| `FIX-HRD-037-02` | `ISS-HRD-037-02` | Bersihkan teks teknis internal (`BLOCKED_SCHEMA_AND_POLICY_GATE`, `VR-REC-16`, `"skema rubrik backend tertunda"`, `"EF Core"`) ke bahasa pengguna RS | FE + BE | 3 | `PLAN-REPAIR-037` | ✅ SELESAI | `evaluation-rubrics-view.jsx`, `mcu-detail-view.jsx`, `vacancy-requirements-view.jsx`, `CandidateEvaluationWorkspace.jsx`, `JobOfferApprovalService.cs`; grep rekrutmen = 0 temuan, CSS/ESLint/Build PASS |
+| `FIX-HRD-037-04` | `ISS-HRD-037-04` | Petakan enum `FitDenganCatatan` dan `NotAssigned` ke label Bahasa Indonesia | FE + BE | 3 | `PLAN-REPAIR-037` | ✅ SELESAI | `OnboardingCasePolicy.cs` (`FormatPreceptorshipStatusLabel`), `lifecycle-constants.js`, `recruitment-constants.js`; build & lint PASS |
+| `FIX-HRD-037-06` | `ISS-HRD-037-06` | Perbaiki label dialog preceptor template + tombol & soft-delete template onboarding belum terpakai (`K-037-02` = Opsi 1) | FE + BE | 3 | `PLAN-REPAIR-037` | ✅ SELESAI | `HrdOnboardingTemplateService.cs`, `onboarding-wizard-dialogs.jsx`, `lifecycle-constants.js`, `lifecycle-service.js`, `onboarding-templates-list-view.jsx`; CSS 0 temuan, ESLint/Build PASS |
+| `FIX-HRD-037-11` | `ISS-HRD-037-11` | Lengkapi label Indonesia `TemporaryAssignment`/`ManagerChange`, ganti `"Tidak tercatat"` pada kolom status kosong menjadi `"-"`, dan petakan `Cancelled` di Surat Tugas | FE | 3 | `PLAN-REPAIR-037` | ✅ SELESAI | `employment-histories-view.jsx`, `official-duties-view.jsx`; CSS 0 temuan, ESLint/Build PASS |
 
-**Ringkasan: 0 dari 17 perbaikan selesai (catatan: sub-butir #6 Nyatakan Mandiri dan #10 tanggal terbalik sudah dicakup di `PLAN-REPAIR-036` dan `PLAN-REPAIR-033`).**
+**Ringkasan: 17 dari 17 perbaikan selesai (`K-037-01` s.d. `K-037-05` seluruhnya mengikuti rekomendasi yang disetujui pemilik). Catatan: `VISUAL CHECK: NOT FEASIBLE` (server lokal tidak aktif saat validasi).**
 
 ---
 
@@ -569,3 +569,4 @@ Pasca-Keputusan Arsitektur
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-11 | Rencana dibuat untuk seluruh 17 temuan minor bagian 10.4, menunggu persetujuan pemilik | `diagnose-module-issue` |
+| 2026-12-11 | Disetujui pemilik (`K-037-01`=Opsi 1, `K-037-02`=Opsi 1, `K-037-03`=Opsi 1, `K-037-04`=Opsi 2, `K-037-05`=Opsi 1) dan seluruh 17 perbaikan (`FIX-HRD-037-01` s.d. `17`) diimplementasikan & diverifikasi (`dotnet build` 0 error, xUnit 132/132 PASS, QBE PASS, CSS 0 temuan, ESLint 0 error, `npm run build` PASS) | `build-module-backend` & `build-module-frontend` |

@@ -98,7 +98,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 
             if (contractType != null && contractType.RequiresEndDate && offer.ContractDurationMonths.HasValue)
             {
-                endDate = startDate.AddMonths(offer.ContractDurationMonths.Value);
+                // PLAN-REPAIR-037 FIX-HRD-037-05: Konvensi inklusif 1 bulan = start.AddMonths(n).AddDays(-1),
+                // selaras dengan JobOfferDtos.cs:98 dan HrdFixedTermPolicyService.cs:234.
+                endDate = startDate.AddMonths(offer.ContractDurationMonths.Value).AddDays(-1);
                 // PLAN-REPAIR-019: kolom FixedTermSeriesStartDate bertipe timestamptz sehingga wajib DateTimeKind.Utc.
                 seriesStartDate = offer.ProposedJoinDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
             }
@@ -107,7 +109,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             // UU 27/2026 Pasal 86: Masa percobaan DILARANG untuk PKWT (RequiresEndDate)
             if (contractType != null && contractType.IsProbationApplicable && !contractType.RequiresEndDate)
             {
-                probationEndDate = startDate.AddMonths(contractType.DefaultDurationMonths ?? 3);
+                probationEndDate = startDate.AddMonths(contractType.DefaultDurationMonths ?? 3).AddDays(-1);
             }
 
             var newContract = new WfpContractHistory

@@ -69,6 +69,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         public string? VerificationNote { get; set; }
     }
 
+    public class CreateHandoverChecklistRequest
+    {
+        [Required] public Guid EmployeeSeparationId { get; set; }
+        public Guid? OffboardingTemplateId { get; set; }
+        [MaxLength(1000)] public string? Notes { get; set; }
+    }
+
     public class AddHandoverTaskRequest
     {
         [Required, MaxLength(250)] public string TaskName { get; set; } = string.Empty;

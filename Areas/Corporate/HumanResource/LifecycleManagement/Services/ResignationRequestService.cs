@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -10,11 +12,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 {
     public class ResignationRequestService
     {
-        private readonly ApplicationDbContext _dbContext;
+        private const string ResignationSequenceKey = "HRD_LC_RESIGNATION";
+        private const string ResignationPrefix = "RES";
+        private const int SequenceDigits = 4;
 
-        public ResignationRequestService(ApplicationDbContext dbContext)
+        private readonly ApplicationDbContext _dbContext;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
+
+        public ResignationRequestService(
+            ApplicationDbContext dbContext,
+            NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _dbContext = dbContext;
+            _numberSeriesAllocator = numberSeriesAllocator;
         }
 
         public ResignationFilterMetadataResponse GetFilterMetadata()
@@ -172,10 +182,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             var now = DateTime.UtcNow;
+            var requestNumber = await AllocateRequestNumberAsync(actorUserId, cancellationToken);
             var entity = new TrxResignationRequest
             {
                 Id = Guid.NewGuid(),
-                RequestNumber = GenerateRequestNumber(),
+                RequestNumber = requestNumber,
                 WorkforceProfileId = workforceProfileId,
                 EmployeeId = NormalizeGuid(employeeId),
                 RequestReasonId = NormalizeGuid(request.RequestReasonId),
@@ -425,10 +436,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
 
             var now = DateTime.UtcNow;
+            var requestNumber = await AllocateRequestNumberAsync(actorUserId, cancellationToken);
             var entity = new TrxResignationRequest
             {
                 Id = Guid.NewGuid(),
-                RequestNumber = GenerateRequestNumber(),
+                RequestNumber = requestNumber,
                 WorkforceProfileId = request.WorkforceProfileId,
                 EmployeeId = NormalizeGuid(employeeId),
                 RequestReasonId = NormalizeGuid(request.RequestReasonId),
@@ -750,10 +762,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
 
-        private static string GenerateRequestNumber()
+        private Task<string> AllocateRequestNumberAsync(Guid actorUserId, CancellationToken cancellationToken)
         {
-            var value = $"RES-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
-            return value.Length <= 50 ? value : value[..50];
+            if (_numberSeriesAllocator != null)
+            {
+                return _numberSeriesAllocator.AllocateAsync(
+                    new NumberAllocationRequest(
+                        SequenceKey: ResignationSequenceKey,
+                        Prefix: ResignationPrefix,
+                        ResetPolicy: NumberSeriesResetPolicies.Monthly,
+                        SequenceDigits: SequenceDigits,
+                        ActorUserId: actorUserId,
+                        Instant: DateTimeOffset.UtcNow),
+                    cancellationToken);
+            }
+
+            return Task.FromResult($"RES-{DateTime.UtcNow:yyyyMM}-{Guid.NewGuid():N}"[..16]);
         }
     }
 }

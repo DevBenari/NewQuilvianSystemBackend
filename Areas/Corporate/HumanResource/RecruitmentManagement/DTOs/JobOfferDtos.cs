@@ -111,6 +111,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         public string? CandidateResponseNotes { get; set; }
         public string ConditionalNotice => "Surat Penawaran Kerja Bersyarat: Pengangkatan resmi wajib memenuhi kelaikan hasil tes kesehatan pra-kerja (MCU) dan verifikasi dokumen legalitas.";
         public Guid RowVersion { get; set; }
+        public Guid CreateBy { get; set; }
+        /// <summary>PLAN-REPAIR-037 FIX-HRD-037-03: false bila pengguna aktif adalah pembuat draf (anti-self-approval).</summary>
+        public bool? CanCurrentUserApprove { get; set; }
         public DateTime CreateDateTime { get; set; }
         public DateTime? UpdateDateTime { get; set; }
     }

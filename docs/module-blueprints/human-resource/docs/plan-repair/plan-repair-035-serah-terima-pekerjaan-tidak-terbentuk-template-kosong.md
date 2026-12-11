@@ -3,10 +3,10 @@
 ```yaml
 plan_id: PLAN-REPAIR-HRD-035
 issue: ../issue/issue-035-serah-terima-pekerjaan-tidak-terbentuk-template-kosong.md
-status_rencana: MENUNGGU_PERSETUJUAN
+status_rencana: SELESAI
 tanggal_rencana: "2026-12-11"
-diputuskan_oleh: null
-tanggal_keputusan: null
+diputuskan_oleh: "Pengguna"
+tanggal_keputusan: "2026-12-11"
 basis_source_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 ```
@@ -17,12 +17,12 @@ basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-035-01` | `ISS-HRD-035-01` | Fallback checklist serah terima bawaan saat `MstOffboardingTemplate` kosong + aksi buat berkas serah terima manual dari pemisahan aktif | BE + FE | 1 | — | ⛔ TERBLOKIR — menunggu K-035-01 | — |
-| `FIX-HRD-035-02` | `ISS-HRD-035-02` | Buat API CRUD Master Template Offboarding & butir tugasnya (`MstOffboardingTemplate` / `MstOffboardingTemplateTask`) | BE | 2 | — | ⛔ TERBLOKIR — menunggu K-035-01 | — |
-| `FIX-HRD-035-03` | `ISS-HRD-035-02` | Buat layar Master Template Offboarding di frontend (daftar, form tambah/ubah, kelola daftar tugas template, aktif/nonaktif) | FE | 2 | — | ⛔ TERBLOKIR — menunggu K-035-01 | — |
-| `FIX-HRD-035-04` | `ISS-HRD-035-T1` | Integrasikan pembentukan berkas serah terima untuk jalur Pensiun (dan opsional PHK) menggunakan helper bersama | BE | 3 | — | ⛔ TERBLOKIR — menunggu K-035-02 | — |
+| `FIX-HRD-035-01` | `ISS-HRD-035-01` | Fallback 3 tugas serah terima standar RS saat `MstOffboardingTemplate` kosong + endpoint & modal buat berkas serah terima manual dari pemisahan aktif | BE + FE | 1 | `PLAN-REPAIR-035` | ✅ SELESAI | `OffboardingHandoverService.cs`, `OffboardingHandoverController.cs`, `ResignationLifecycleHandoffService.cs`, `handover-list-view.jsx`, `separation-service.js`; xUnit `PlanRepair035` PASS, CSS 0 temuan, ESLint/Build PASS |
+| `FIX-HRD-035-02` | `ISS-HRD-035-02` | Buat API CRUD Master Template Offboarding & butir tugasnya (`MstOffboardingTemplate` / `MstOffboardingTemplateTask`) | BE | 2 | `PLAN-REPAIR-035` | ✅ SELESAI | `OffboardingTemplateDtos.cs`, `IOffboardingTemplateService.cs`, `OffboardingTemplateService.cs`, `OffboardingTemplateController.cs`, `Program.cs`; `dotnet build` 0 error, xUnit PASS, QBE PASS |
+| `FIX-HRD-035-03` | `ISS-HRD-035-02` | Buat layar Master Template Offboarding di frontend (`/hr/separation/offboarding-templates`) | FE | 2 | `PLAN-REPAIR-035` | ✅ SELESAI | `src/app/hr/separation/offboarding-templates/page.jsx`, `offboarding-templates-view.jsx`, `separation-service.js`; CSS 0 temuan, ESLint 0 error, `npm run build` PASS |
+| `FIX-HRD-035-04` | `ISS-HRD-035-T1` | Integrasikan pembentukan berkas serah terima otomatis pada handoff Pensiun + opsi buka manual untuk PHK | BE | 3 | `PLAN-REPAIR-035` | ✅ SELESAI | `RetirementService.cs` (`HandoffAsync`), `OffboardingHandoverService.cs` (`CreateFromSeparationAsync`), `dotnet build` 0 error, QBE PASS |
 
-**Ringkasan: 0 dari 4 perbaikan selesai (menunggu keputusan pemilik `K-035-01` dan `K-035-02`).**
+**Ringkasan: 4 dari 4 perbaikan selesai (`K-035-01` = Opsi A, `K-035-02` = Opsi 1). Catatan: `VISUAL CHECK: NOT FEASIBLE` (server lokal tidak aktif saat validasi); admin perlu memberi hak akses `OffboardingTemplate` (`Read`/`Create`/`Update`) pada Akses Role saat go-live.**
 
 ---
 
@@ -307,3 +307,4 @@ K-035-01 (pilih Opsi A / B / C)
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-11 | Rencana dibuat, 4 perbaikan, menunggu keputusan `K-035-01` dan `K-035-02` | `diagnose-module-issue` |
+| 2026-12-11 | Disetujui pemilik (`K-035-01` = Opsi A, `K-035-02` = Opsi 1) dan seluruh 4 perbaikan (`FIX-HRD-035-01` s.d. `04`) diimplementasikan & diverifikasi (`dotnet build` 0 error, xUnit PASS, QBE PASS, CSS 0 temuan, ESLint 0 error, `npm run build` PASS) | `build-module-backend` & `build-module-frontend` |

@@ -383,6 +383,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public Guid SeparationId { get; set; }
         public string SeparationNumber { get; set; } = string.Empty;
         public Guid EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
+        public string? EmployeeNumber { get; set; }
         public string SeparationReason { get; set; } = string.Empty;
         public DateTime NoticeDate { get; set; }
         public DateTime EffectiveDate { get; set; }
@@ -390,6 +392,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string? TerminationDecisionNumber { get; set; }
         public string ApprovalStatus { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string? WarningMessage { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 

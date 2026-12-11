@@ -55,6 +55,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         public string? EvidenceFileName { get; set; }
         public string? AssessmentNote { get; set; }
         public Guid RowVersion { get; set; }
+        // PLAN-REPAIR-036 FIX-HRD-036-02: Kapabilitas kontekstual berbasis cakupan unit kepala unit (HRD-DEC-087)
+        public bool CanChangePreceptor { get; set; }
+        public bool CanDeclareIndependent { get; set; }
         public List<ClinicalPreceptorHistoryItemResponse> Preceptors { get; set; } = new();
     }
 

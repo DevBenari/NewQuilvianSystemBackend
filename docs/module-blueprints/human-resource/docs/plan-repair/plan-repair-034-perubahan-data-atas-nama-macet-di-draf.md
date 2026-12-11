@@ -3,10 +3,10 @@
 ```yaml
 plan_id: PLAN-REPAIR-HRD-034
 issue: ../issue/issue-034-perubahan-data-atas-nama-macet-di-draf.md
-status_rencana: MENUNGGU_PERSETUJUAN
+status_rencana: SELESAI
 tanggal_rencana: "2026-12-11"
-diputuskan_oleh: null
-tanggal_keputusan: null
+diputuskan_oleh: "Pengguna"
+tanggal_keputusan: "2026-12-11"
 basis_source_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 ```
@@ -17,11 +17,11 @@ basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-034-01` | `ISS-HRD-034-01` | Ajukan otomatis pada `POST .../on-behalf` via workflow integration + tambahkan endpoint `POST /{id}/submit` untuk berkas `Draft`/`NeedRevision` | BE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-034-02` | `ISS-HRD-034-02` | Tambahkan wrapper service frontend untuk submit, verifikasi bukti, keputusan workflow (`approval-inbox/{assignmentId}`), terapkan, sinkronkan, dan unduh bukti ber-token | FE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-034-03` | `ISS-HRD-034-02`, `ISS-HRD-034-03`, `ISS-HRD-034-T1` | Lengkapi modal transaksi `employee-profile-changes-view.jsx` (Ajukan, Mulai Verifikasi, Verifikasi per item, Setujui/Tolak/Minta Revisi, Terapkan, unduh blob, dan guard anti-self-approval akurat) | FE | 2 | — | BELUM DIKERJAKAN | — |
+| `FIX-HRD-034-01` | `ISS-HRD-034-01` | Ajukan otomatis pada `POST .../on-behalf` via workflow integration (cleanup atomik bila workflow gagal) + endpoint `POST /{id}/submit` | BE | 1 | `PLAN-REPAIR-034` | ✅ SELESAI | `EmployeeProfileChangeController.cs`, `EmployeeProfileChangeService.cs` (`DiscardOrphanOnBehalfRequestAsync`), `dotnet build` 0 error, QBE PASS |
+| `FIX-HRD-034-02` | `ISS-HRD-034-02` | Tambahkan wrapper service frontend untuk submit, verifikasi bukti, keputusan workflow, terapkan, sinkronkan, dan unduh bukti ber-token | FE | 1 | `PLAN-REPAIR-034` | ✅ SELESAI | `workforce-core-cross-employee-service.js`, `npm run lint:errors` 0 error, `npm run build` PASS |
+| `FIX-HRD-034-03` | `ISS-HRD-034-02`, `ISS-HRD-034-03`, `ISS-HRD-034-T1` | Lengkapi modal transaksi `employee-profile-changes-view.jsx` (Ajukan, Mulai Verifikasi, Verifikasi per item, Setujui/Tolak/Minta Revisi, Terapkan, unduh blob JWT, dan guard anti-self-approval) | FE | 2 | `PLAN-REPAIR-034` | ✅ SELESAI | `employee-profile-changes-view.jsx`, `check-css-usage.mjs` 0 temuan, `npm run lint:errors` 0 error, `npm run build` PASS |
 
-**Ringkasan: 0 dari 3 perbaikan selesai.**
+**Ringkasan: 3 dari 3 perbaikan selesai (`K-034-01` = Opsi 1). Catatan: `VISUAL CHECK: NOT FEASIBLE` (server lokal tidak aktif saat validasi).**
 
 ---
 
@@ -307,3 +307,4 @@ Tidak ada perubahan keputusan produk — perbaikan ini justru menyelaraskan impl
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-11 | Rencana dibuat, 3 perbaikan, menunggu persetujuan pemilik | `diagnose-module-issue` |
+| 2026-12-11 | Disetujui pemilik (`K-034-01` = Opsi 1) dan seluruh 3 perbaikan (`FIX-HRD-034-01` s.d. `03`) diimplementasikan & diverifikasi (`dotnet build` 0 error, QBE PASS, CSS 0 temuan, ESLint 0 error, `npm run build` PASS) | `build-module-backend` & `build-module-frontend` |

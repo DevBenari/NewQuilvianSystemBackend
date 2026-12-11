@@ -169,8 +169,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     "Headcount Request tidak valid atau belum berstatus siap untuk rekrutmen (ReadyForRecruitment). Pembuatan requisition ditolak (VR-REC-01).");
             }
 
-            // VR-REC-02: Validasi kuota kursi eksternal yang tersedia
-            var externalSeatsCount = headcount.Seats.Count(s => !s.IsDelete && s.FulfilmentSource == HeadcountFulfilmentSource.External);
+            // VR-REC-02 / PLAN-REPAIR-037 FIX-HRD-037-07: Validasi kuota kursi eksternal yang masih tersedia (kecualikan yang sudah Fulfilled/Cancelled)
+            var externalSeatsCount = headcount.Seats.Count(s =>
+                !s.IsDelete &&
+                s.FulfilmentSource == HeadcountFulfilmentSource.External &&
+                s.SeatStatus != HeadcountSeatStatus.Fulfilled &&
+                s.SeatStatus != HeadcountSeatStatus.Cancelled);
             if (externalSeatsCount == 0)
             {
                 return RecruitmentResult<JobRequisitionResponse>.Unprocessable(

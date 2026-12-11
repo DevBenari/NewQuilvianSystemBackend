@@ -639,6 +639,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             }
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-034 FIX-HRD-034-01 (K-034-01): Membersihkan permohonan on-behalf yang baru dibuat
+        /// apabila pengajuan otomatis ke Workflow Engine gagal agar tidak meninggalkan draf yatim pemblokir.
+        /// </summary>
+        public async Task DiscardOrphanOnBehalfRequestAsync(
+            Guid id,
+            Guid actorUserId,
+            CancellationToken cancellationToken = default)
+        {
+            var entity = await _dbContext.Set<TrxEmployeeProfileChangeRequest>()
+                .Include(x => x.Details)
+                .Include(x => x.Verifications)
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete && x.IsSubmittedOnBehalf, cancellationToken);
+
+            if (entity == null)
+                return;
+
+            var now = DateTime.UtcNow;
+            entity.RequestStatus = "Cancelled";
+            entity.IsDelete = true;
+            entity.IsCancel = true;
+            entity.DeleteBy = actorUserId;
+            entity.DeleteDateTime = now;
+            entity.UpdateBy = actorUserId;
+            entity.UpdateDateTime = now;
+
+            SoftDeleteChildren(entity.Details, actorUserId, now);
+            SoftDeleteChildren(entity.Verifications, actorUserId, now);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
 public async Task<EmployeeProfileChangeServiceResult<EmployeeProfileChangeResponse>> CreateDraftAsync(
             CreateEmployeeProfileChangeRequest request,
             Guid actorUserId,

@@ -3,10 +3,10 @@
 ```yaml
 plan_id: PLAN-REPAIR-HRD-033
 issue: ../issue/issue-033-unit-penempatan-jabatan-tertinggal-setelah-mutasi.md
-status_rencana: MENUNGGU_PERSETUJUAN
+status_rencana: SELESAI
 tanggal_rencana: "2026-12-11"
-diputuskan_oleh: null
-tanggal_keputusan: null
+diputuskan_oleh: "Pengguna"
+tanggal_keputusan: "2026-12-11"
 basis_source_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 ```
@@ -17,10 +17,10 @@ basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-033-01` | `ISS-HRD-033-01`, `ISS-HRD-033-02` | Sinkronkan unit & departemen `WfpPositionAssignment` dengan penempatan organisasi aktif/baru saat SK diterapkan | BE | 1 | — | BELUM DIKERJAKAN | — |
-| `FIX-HRD-033-02` | `ISS-HRD-033-T1` | Jaga batas bawah `EffectiveEndDate` saat penutupan penempatan di hari yang sama & rapikan tie-breaker urutan Uraian Tugas | BE | 2 | — | BELUM DIKERJAKAN | — |
+| `FIX-HRD-033-01` | `ISS-HRD-033-01`, `ISS-HRD-033-02` | Sinkronkan unit & departemen `WfpPositionAssignment` dengan penempatan organisasi aktif/baru saat SK diterapkan | BE | 1 | `PLAN-REPAIR-033` | ✅ SELESAI | `HrdPersonnelActionOrderService.cs` (`ApplyOrderAssignmentsAsync`), `dotnet build` 0 error, xUnit `PlanRepair033_SkMutasiUnit_MemperbaruiUnitPenempatanJabatan_DanTanggalTutupTidakTerbalik` PASS, QBE PASS (0 violation) |
+| `FIX-HRD-033-02` | `ISS-HRD-033-T1` | Jaga batas bawah `EffectiveEndDate` saat penutupan penempatan di hari yang sama & rapikan tie-breaker urutan Uraian Tugas | BE | 2 | `PLAN-REPAIR-033` | ✅ SELESAI | `HrdPersonnelActionOrderService.cs` (`ComputeClosedEndDate`), `WorkforceCoreCrossEmployeeQueryService.cs` (`GetEmployeeEffectiveJobDescriptionAsync`), xUnit PASS, QBE PASS |
 
-**Ringkasan: 0 dari 2 perbaikan selesai.**
+**Ringkasan: 2 dari 2 perbaikan selesai (`K-033-01` = Opsi 1, berlaku maju). Catatan: `VISUAL CHECK: NOT FEASIBLE` (server lokal tidak aktif saat validasi).**
 
 ---
 
@@ -206,3 +206,4 @@ Tidak ada — perbaikan ini merupakan `BUG` agar source kembali sesuai dengan `H
 | Tanggal | Perubahan | Oleh |
 | --- | --- | --- |
 | 2026-12-11 | Rencana dibuat, 2 perbaikan, menunggu persetujuan pemilik | `diagnose-module-issue` |
+| 2026-12-11 | Disetujui pemilik (`K-033-01` = Opsi 1) dan seluruh perbaikan (`FIX-HRD-033-01`, `FIX-HRD-033-02`) diimplementasikan & diverifikasi (`dotnet build` 0 error, xUnit PASS, QBE PASS) | `build-module-backend` |

@@ -61,6 +61,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
 
             var query = _dbContext.Set<WfpOrganizationAssignment>().AsNoTracking()
                 .Include(x => x.WorkforceProfile)
+                .Include(x => x.OrganizationUnit)
                 .Include(x => x.Department)
                 .Include(x => x.Position)
                 .Where(x => !x.IsDelete);
@@ -82,6 +83,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 query = query.Where(x =>
                     (x.AssignmentNumber != null && x.AssignmentNumber.ToLower().Contains(keyword)) ||
                     (x.AssignmentType != null && x.AssignmentType.ToLower().Contains(keyword)) ||
+                    (x.OrganizationUnit != null && x.OrganizationUnit.UnitName.ToLower().Contains(keyword)) ||
                     (x.Department != null && x.Department.DepartmentName.ToLower().Contains(keyword)) ||
                     (x.Position != null && x.Position.PositionName.ToLower().Contains(keyword)) ||
                     (x.WorkforceProfile != null && (x.WorkforceProfile.ProfileCode.ToLower().Contains(keyword) || x.WorkforceProfile.DisplayName.ToLower().Contains(keyword))));
@@ -103,6 +105,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 LegalEntityId = x.LegalEntityId,
                 HospitalSiteId = x.HospitalSiteId,
                 OrganizationUnitId = x.OrganizationUnitId,
+                OrganizationUnitName = x.OrganizationUnit?.UnitName,
                 DepartmentId = x.DepartmentId,
                 DepartmentName = x.Department?.DepartmentName ?? string.Empty,
                 PositionId = x.PositionId,
@@ -178,6 +181,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
 
             var query = _dbContext.Set<WfpPositionAssignment>().AsNoTracking()
                 .Include(x => x.WorkforceProfile)
+                .Include(x => x.OrganizationUnit)
                 .Include(x => x.Position)
                 .Include(x => x.Department)
                 .Where(x => !x.IsDelete);
@@ -220,6 +224,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 LegalEntityId = x.LegalEntityId,
                 HospitalSiteId = x.HospitalSiteId,
                 OrganizationUnitId = x.OrganizationUnitId,
+                OrganizationUnitName = x.OrganizationUnit?.UnitName,
                 DepartmentId = x.DepartmentId,
                 DepartmentName = x.Department?.DepartmentName,
                 PositionId = x.PositionId,
@@ -765,6 +770,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                             x.EffectiveStartDate <= targetDate &&
                             (x.EffectiveEndDate == null || x.EffectiveEndDate >= targetDate))
                 .OrderByDescending(x => x.EffectiveStartDate)
+                .ThenByDescending(x => x.IsActive)
+                .ThenByDescending(x => x.CreateDateTime)
                 .FirstOrDefaultAsync(ct);
 
             var positionId = effectivePos?.PositionId;

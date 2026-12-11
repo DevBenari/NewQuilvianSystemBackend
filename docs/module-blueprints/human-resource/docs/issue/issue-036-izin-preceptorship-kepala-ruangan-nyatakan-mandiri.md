@@ -7,7 +7,7 @@ submodule: null
 layar: "Penerimaan & Onboarding — Pendampingan Klinis (Clinical Preceptorship)"
 sumber_laporan: "PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md bagian 10.1 langkah S-12, bagian 10.3 butir D, dan bagian 10.4 butir 6 (11 Desember 2026)"
 tanggal_issue: "2026-12-11"
-status: TERBUKA
+status: DALAM_PERBAIKAN
 keparahan_tertinggi: Blocker
 source_sha_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 source_sha_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"

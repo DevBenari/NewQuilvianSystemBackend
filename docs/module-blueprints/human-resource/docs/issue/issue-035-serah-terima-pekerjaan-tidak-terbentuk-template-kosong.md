@@ -7,7 +7,7 @@ submodule: null
 layar: "Pemberhentian & Pensiun — Serah Terima Pekerjaan (Handover) dan Pengunduran Diri (Handoff)"
 sumber_laporan: "PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md bagian 10.1 langkah S-37 dan bagian 10.3 butir C (11 Desember 2026)"
 tanggal_issue: "2026-12-11"
-status: TERBUKA
+status: SELESAI
 keparahan_tertinggi: Blocker
 source_sha_backend: "c619a8671117d75744dd4aeebb837ab147783a10 (MHamzah)"
 source_sha_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"

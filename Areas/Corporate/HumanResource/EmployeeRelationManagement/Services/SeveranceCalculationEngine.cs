@@ -221,6 +221,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 calc.Status = "ApprovedByFinanceDirector";
                 calc.IsApprovedByFinanceDirector = true;
                 calc.ApprovedAt = DateTime.UtcNow;
+
+                // PLAN-REPAIR-037 FIX-HRD-037-16: sinkronkan status persetujuan pada induk terminasi agar tidak menggantung di "Pending".
+                var separation = await _uow.Separations.FirstOrDefaultAsync(x => x.Id == separationId, cancellationToken);
+                if (separation != null &&
+                    (string.Equals(separation.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(separation.ApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase)))
+                {
+                    separation.ApprovalStatus = "Approved";
+                    separation.UpdateDateTime = DateTime.UtcNow;
+                }
             }
 
             calc.FinanceApprovalNotes = request.Notes?.Trim();
