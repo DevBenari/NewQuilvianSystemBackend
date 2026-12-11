@@ -1072,6 +1072,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                 ));
             }
 
+            var initialPlacementValidation = await ValidateInitialPlacementSiteUnitAsync(
+                request.HospitalSiteId,
+                request.OrganizationUnitId);
+            if (!initialPlacementValidation.IsValid)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    initialPlacementValidation.ErrorMessage ?? "Rumah sakit atau unit penempatan tidak valid."
+                ));
+            }
+
             var now = DateTime.UtcNow;
             var userId = GetCurrentUserId();
 
@@ -1168,6 +1179,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     WorkforceProfileId = workforceProfile.Id,
                     DepartmentId = entity.PrimaryDepartmentId,
                     PositionId = entity.PrimaryPositionId,
+                    HospitalSiteId = initialPlacementValidation.HospitalSiteId,
+                    OrganizationUnitId = initialPlacementValidation.OrganizationUnitId,
                     IsPrimary = true,
                     IsActive = true,
                     EffectiveStartDate = entity.JoinDate.Date,
@@ -2371,6 +2384,62 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             return (true, null);
         }
 
+        private async Task<(bool IsValid, string? ErrorMessage, Guid? HospitalSiteId, Guid? OrganizationUnitId)>
+            ValidateInitialPlacementSiteUnitAsync(Guid? hospitalSiteId, Guid? organizationUnitId)
+        {
+            var normalizedSiteId = NormalizeNullableGuid(hospitalSiteId);
+            var normalizedUnitId = NormalizeNullableGuid(organizationUnitId);
+
+            if (!normalizedSiteId.HasValue && !normalizedUnitId.HasValue)
+            {
+                return (true, null, null, null);
+            }
+
+            if (normalizedSiteId.HasValue)
+            {
+                var siteExists = await _dbContext.Set<MstHospitalSite>()
+                    .AsNoTracking()
+                    .AnyAsync(x => x.Id == normalizedSiteId.Value && x.IsActive && !x.IsDelete);
+                if (!siteExists)
+                {
+                    return (false, "Rumah sakit tidak ditemukan atau tidak aktif.", null, null);
+                }
+            }
+
+            if (normalizedUnitId.HasValue)
+            {
+                var unit = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == normalizedUnitId.Value && x.IsActive && !x.IsDelete);
+                if (unit == null)
+                {
+                    return (false, "Unit/ruangan tidak ditemukan atau tidak aktif.", null, null);
+                }
+
+                if (normalizedSiteId.HasValue)
+                {
+                    if (unit.HospitalSiteId != normalizedSiteId.Value)
+                    {
+                        return (false, "Unit tidak berada di rumah sakit yang dipilih.", null, null);
+                    }
+                }
+                else if (unit.HospitalSiteId.HasValue)
+                {
+                    var unitSiteExists = await _dbContext.Set<MstHospitalSite>()
+                        .AsNoTracking()
+                        .AnyAsync(x => x.Id == unit.HospitalSiteId.Value && x.IsActive && !x.IsDelete);
+                    if (!unitSiteExists)
+                    {
+                        return (false, "Rumah sakit tidak ditemukan atau tidak aktif.", null, null);
+                    }
+
+                    normalizedSiteId = unit.HospitalSiteId.Value;
+                }
+            }
+
+            return (true, null, normalizedSiteId, normalizedUnitId);
+        }
+
         private async Task EnsureWorkforcePrimaryOrganizationAssignmentAsync(
     MstEmployee employee,
     DateTime now,
@@ -2869,7 +2938,39 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         private static List<EmployeeFormFieldMetadataResponse> BuildCreateEmployeeFieldMetadata()
         {
-            return BuildEmployeeFieldMetadata(isUpdate: false);
+            var fields = BuildEmployeeFieldMetadata(isUpdate: false);
+
+            // PLANNING_PELENGKAPAN_DATA_SELURUH_PEGAWAI Fase 6: RS & unit penempatan awal (opsional, khusus tambah pegawai).
+            fields.Add(new EmployeeFormFieldMetadataResponse
+            {
+                Name = "hospitalSiteId",
+                Label = "Rumah Sakit",
+                Section = "Organisasi",
+                InputType = "select",
+                IsRequiredOnCreate = false,
+                IsRequiredOnUpdate = false,
+                RequiredType = "Optional",
+                OptionsSource = "organization.hospitalSites.options",
+                Description = "Rumah sakit penempatan awal (opsional).",
+                SortOrder = 303
+            });
+
+            fields.Add(new EmployeeFormFieldMetadataResponse
+            {
+                Name = "organizationUnitId",
+                Label = "Unit / Ruangan",
+                Section = "Organisasi",
+                InputType = "select",
+                IsRequiredOnCreate = false,
+                IsRequiredOnUpdate = false,
+                RequiredType = "Optional",
+                DependsOn = "hospitalSiteId",
+                OptionsSource = "organization.organizationUnits.options",
+                Description = "Unit atau ruangan penempatan awal (opsional, difilter menurut rumah sakit).",
+                SortOrder = 304
+            });
+
+            return fields;
         }
 
         private static List<EmployeeFormFieldMetadataResponse> BuildUpdateEmployeeFieldMetadata()

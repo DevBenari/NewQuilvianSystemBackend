@@ -220,6 +220,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                     prev.RowVersion = Guid.NewGuid();
                 }
 
+                // Flush penonaktifan IsCurrent lama dulu agar unique partial index PostgreSQL tidak bentrok saat order UPDATE terbalik.
+                if (previousCurrentContracts.Count > 0)
+                {
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
                 contract.ContractStatus = "Active";
                 contract.IsCurrent = true;
             }
