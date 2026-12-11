@@ -649,6 +649,57 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums
     }
 
     /// <summary>
+    /// Keadaan kejadian kritis (<c>LAB-STATE-v1</c> <c>r15</c> 17.2). <b>Hanya di respons</b> —
+    /// diturunkan saat dibaca dari laporan baca ulang, eskalasi, dan <c>DueAt</c> tingkat 1; tidak
+    /// pernah disimpan.
+    /// </summary>
+    public enum LabCriticalEventState
+    {
+        /// <summary>Dibuka, belum lewat batas waktu tingkat 1 (atau tanpa batas waktu).</summary>
+        [Display(Name = "Open")]
+        Open = 1,
+
+        /// <summary>Waktu melewati <c>DueAt</c> tingkat 1 dan belum ada eskalasi tercatat.</summary>
+        [Display(Name = "Overdue")]
+        Overdue = 2,
+
+        /// <summary>Sedikitnya satu eskalasi tercatat, belum ada laporan baca ulang.</summary>
+        [Display(Name = "Escalated")]
+        Escalated = 3,
+
+        /// <summary>Laporan baca ulang tercatat (<c>INV-92</c>).</summary>
+        [Display(Name = "Resolved")]
+        Resolved = 4
+    }
+
+    /// <summary>
+    /// Keadaan persetujuan batas kritis PK satu batas nilai (<c>LAB-DEC-334</c>,
+    /// <c>LAB-DEC-335</c>; <c>LAB-API-v1</c> <c>r53</c> 48.6). Dihitung saat dibaca dari riwayat
+    /// bertanggal berlaku, tidak disimpan.
+    /// </summary>
+    public enum LabCriticalApprovalState
+    {
+        /// <summary>Batas nilai ini tidak punya batas kritis maupun pilihan bertanda kritis.</summary>
+        [Display(Name = "None")]
+        None = 0,
+
+        /// <summary>
+        /// Ada batas kritis tersimpan yang belum pernah disetujui, misalnya nilai yang diisi saat
+        /// batas dibuat sebelum <c>S5</c>. Nilai itu tidak menandai hasil sampai disahkan.
+        /// </summary>
+        [Display(Name = "Unapproved")]
+        Unapproved = 1,
+
+        /// <summary>Seluruh batas kritis yang tersimpan sudah disetujui dan sedang berlaku.</summary>
+        [Display(Name = "Approved")]
+        Approved = 2,
+
+        /// <summary>Ada perubahan yang sudah disetujui dan baru berlaku pada tanggal mendatang.</summary>
+        [Display(Name = "Scheduled")]
+        Scheduled = 3
+    }
+
+    /// <summary>
     /// Jenis perubahan sebuah nilai keselamatan yang diajukan (<c>LAB-DEC-335</c>): setelan batas
     /// waktu, kondisi kritis PA, dan aturan kritis MB memakai pola pengajuan yang sama.
     /// </summary>
