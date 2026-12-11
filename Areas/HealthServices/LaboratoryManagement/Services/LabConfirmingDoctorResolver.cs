@@ -66,6 +66,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new KeyNotFoundException("Pemeriksaan laboratorium tidak ditemukan.");
 
+            return await ResolveForEncounterAsync(encounterId, search, cancellationToken);
+        }
+
+        /// <summary>
+        /// Menyusun pilihan bagi satu kunjungan — dipakai juga pilihan penerima laporan kejadian
+        /// kritis (<c>BE-LAB-119</c>), yang kejadian PA-nya tidak berpangkal pada satu pemeriksaan.
+        /// </summary>
+        public async Task<LabConfirmingDoctorOptionsResponse> ResolveForEncounterAsync(
+            Guid encounterId,
+            string? search = null,
+            CancellationToken cancellationToken = default)
+        {
             var now = DateTime.UtcNow;
 
             var response = new LabConfirmingDoctorOptionsResponse

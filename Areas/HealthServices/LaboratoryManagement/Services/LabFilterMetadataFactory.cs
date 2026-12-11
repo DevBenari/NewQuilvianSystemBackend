@@ -178,6 +178,140 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             };
 
         // =================================================================
+        // Lab Critical Sla (BE-LAB-115, r53 48.3)
+        // =================================================================
+
+        /// <summary>Daftar pantau kejadian kritis (<c>r53</c> 48.2, <c>BE-LAB-119</c>).</summary>
+        public static LabCriticalEventFilterMetadataResponse LabCriticalEvent() =>
+            new()
+            {
+                Disciplines = Opsi<LabDiscipline>(LabelDisiplin),
+                States = new()
+                {
+                    new() { Value = "Unresolved", Label = "Belum tuntas" },
+                    new() { Value = "Open", Label = "Terbuka" },
+                    new() { Value = "Overdue", Label = "Lewat batas waktu" },
+                    new() { Value = "Escalated", Label = "Tereskalasi" },
+                    new() { Value = "Resolved", Label = "Tuntas" },
+                    new() { Value = "All", Label = "Semua" }
+                },
+                DefaultState = "Unresolved",
+                SortOptions = new()
+                {
+                    new() { Value = "openedAt", Label = "Saat dibuka" },
+                    new() { Value = "orderNumber", Label = "Nomor order" }
+                },
+                SortDirections = new(ArahUrut),
+                PageSizeOptions = new() { 10, 20, 50, 100 },
+                ReportChannels = Opsi<LabCriticalReportChannel>(x => x switch
+                {
+                    LabCriticalReportChannel.Telephone => "Telepon",
+                    LabCriticalReportChannel.InPerson => "Langsung",
+                    LabCriticalReportChannel.Other => "Lainnya",
+                    _ => x.ToString()
+                }),
+                WhatsAppOutcomes = new()
+                {
+                    new() { Value = "Sent", Label = "Terkirim" },
+                    new() { Value = "Failed", Label = "Gagal" }
+                },
+                QueryParameters = new()
+                {
+                    new() { Name = "discipline", Type = "enum", Description = "ClinicalPathology, Microbiology, atau AnatomicalPathology. Kosong = ketiganya.", Example = "ClinicalPathology" },
+                    new() { Name = "state", Type = "string", Description = "Unresolved (bawaan), Open, Overdue, Escalated, Resolved, atau All.", Example = "Unresolved" },
+                    new() { Name = "search", Type = "string", Description = "Nomor order, nomor RM, atau nama pasien.", Example = "LAB-RSMMC-000028" },
+                    new() { Name = "openedFrom", Type = "datetime", Description = "Kejadian yang dibuka sejak saat ini (UTC).", Example = "2026-12-01T00:00:00Z" },
+                    new() { Name = "openedTo", Type = "datetime", Description = "Kejadian yang dibuka sampai saat ini (UTC).", Example = "2026-12-31T23:59:59Z" },
+                    new() { Name = "sortBy", Type = "string", Description = "openedAt (bawaan) atau orderNumber.", Example = "openedAt" },
+                    new() { Name = "sortDirection", Type = "string", Description = "asc (bawaan — paling lama dibuka di atas) atau desc.", Example = "asc" },
+                    new() { Name = "page", Type = "integer", Description = "Halaman, mulai 1. pageNumber diterima sebagai nama lain.", Example = "1" },
+                    new() { Name = "pageSize", Type = "integer", Description = "1..100; bawaan 20.", Example = "20" }
+                }
+            };
+
+        public static LabCriticalSlaFilterMetadataResponse LabCriticalSla() =>
+            new()
+            {
+                Disciplines = Opsi<LabDiscipline>(LabelDisiplin),
+                RequestStatuses = Opsi<LabBoundChangeStatus>(LabelStatusPengajuan),
+                RecipientKinds = Opsi<LabCriticalSlaRecipientKind>(x => x switch
+                {
+                    LabCriticalSlaRecipientKind.Position => "Jabatan",
+                    LabCriticalSlaRecipientKind.User => "Pengguna tertentu",
+                    _ => x.ToString()
+                }),
+                ChangeKinds = Opsi<LabSafetyChangeKind>(x => x switch
+                {
+                    LabSafetyChangeKind.Add => "Setelan pertama",
+                    LabSafetyChangeKind.Replace => "Mengganti setelan",
+                    LabSafetyChangeKind.Retire => "Menghapus setelan",
+                    _ => x.ToString()
+                }),
+                PageSizeOptions = new(UkuranHalaman),
+                QueryParameters = new()
+                {
+                    new()
+                    {
+                        Name = "discipline",
+                        Type = "enum",
+                        Required = "No",
+                        Description = "ClinicalPathology, AnatomicalPathology, atau Microbiology. Kosong = ketiganya.",
+                        Example = "ClinicalPathology"
+                    },
+                    new()
+                    {
+                        Name = "requestStatus",
+                        Type = "enum",
+                        Required = "No",
+                        Description = "Submitted, Approved, Rejected, atau Withdrawn. Kosong = semuanya.",
+                        Example = "Submitted"
+                    },
+                    new() { Name = "pageNumber", Type = "int", Required = "No", Description = "Mulai 1.", Example = "1" },
+                    new() { Name = "pageSize", Type = "int", Required = "No", Description = "1..100; bawaan 25.", Example = "25" }
+                }
+            };
+
+        // =================================================================
+        // Lab Pathology Critical Condition (r53 48.5)
+        // =================================================================
+
+        public static LabPathologyCriticalConditionFilterMetadataResponse LabPathologyCriticalCondition() =>
+            new()
+            {
+                RequestStatuses = Opsi<LabBoundChangeStatus>(LabelStatusPengajuan),
+                ChangeKinds = Opsi<LabSafetyChangeKind>(x => x switch
+                {
+                    LabSafetyChangeKind.Add => "Kondisi baru",
+                    LabSafetyChangeKind.Replace => "Mengganti kondisi",
+                    LabSafetyChangeKind.Retire => "Mempensiunkan kondisi",
+                    _ => x.ToString()
+                }),
+                PageSizeOptions = new(UkuranHalaman),
+                QueryParameters = new()
+                {
+                    new()
+                    {
+                        Name = "requestStatus",
+                        Type = "enum",
+                        Required = "No",
+                        Description = "Submitted, Approved, Rejected, atau Withdrawn. Kosong = semuanya.",
+                        Example = "Submitted"
+                    },
+                    new()
+                    {
+                        Name = "inForceOnly",
+                        Type = "bool",
+                        Required = "No",
+                        Description = "true = hanya kondisi yang disetujui dan berlaku saat ini.",
+                        Example = "true"
+                    },
+                    new() { Name = "search", Type = "string", Required = "No", Description = "Potongan kode atau nama kondisi.", Example = "KEGANASAN" },
+                    new() { Name = "pageNumber", Type = "int", Required = "No", Description = "Mulai 1.", Example = "1" },
+                    new() { Name = "pageSize", Type = "int", Required = "No", Description = "1..100; bawaan 25.", Example = "25" }
+                }
+            };
+
+        // =================================================================
         // Lab Rejection Reason
         // =================================================================
 

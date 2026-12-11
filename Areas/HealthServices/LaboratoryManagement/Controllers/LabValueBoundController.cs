@@ -83,6 +83,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
                 "Daftar batas nilai laboratorium berhasil diambil."));
         }
 
+        // Batas nilai aktif yang batas kritisnya tersimpan tetapi belum disetujui (LAB-DEC-334),
+        // untuk disahkan sekali jalan lewat pengajuan bernilai sama. Dijaga izin pembaca
+        // pengajuan batas kritis, bukan izin pembaca batas nilai, karena pemakainya penyetuju.
+        [HttpGet("critical-approval-backlog")]
+        [ProducesResponseType(typeof(ApiResponse<List<LabCriticalApprovalBacklogItemResponse>>), StatusCodes.Status200OK)]
+        [AccessAction("Read", "Read Lab Value Bound", Description = "Melihat batas nilai yang batas kritisnya belum disetujui", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("LabCriticalBound", "Read")]
+        public async Task<IActionResult> GetCriticalApprovalBacklog(CancellationToken cancellationToken = default)
+        {
+            var result = await _labValueBoundService.GetCriticalApprovalBacklogAsync(cancellationToken);
+
+            return Ok(ApiResponse<List<LabCriticalApprovalBacklogItemResponse>>.Ok(
+                result,
+                "Daftar batas kritis yang belum disetujui berhasil diambil."));
+        }
+
         // Detail satu batas nilai beserta daftar pilihannya.
         [HttpGet("{id:guid}")]
         [ProducesResponseType(typeof(ApiResponse<LabValueBoundDetailResponse>), StatusCodes.Status200OK)]
