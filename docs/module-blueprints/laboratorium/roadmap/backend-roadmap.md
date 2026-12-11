@@ -49,14 +49,14 @@
 |---|---:|---|
 | Nomor task backend | **126** | `BE-LAB-01`..`BE-LAB-120` (120) dan `BE-EXT-01`, `02`, `03`, `04`, `04b`, `05` (6) |
 | **Selesai** | **113** | Seluruh nomor lain |
-| Selesai — batas verifikasi | **1** | `BE-LAB-113` — kode dan migration selesai, harness 7/7; migration **belum diterapkan** ke devYoga (menunggu izin penerapan + uji kering `ROLLBACK`). Sebelumnya nol sejak 2026-12-10: `BE-LAB-109`, `111` naik ke *Selesai* sesudah UAT dua akun Sp.PA pada `LAB-RSMMC-000009`; `BE-LAB-108`, `110`, `112` sesudah UAT lanjutan pada `LAB-RSMMC-000033` (6ay.6). Sebelumnya nol sejak `BE-LAB-105` dan `BE-LAB-107` naik ke *Selesai* 2026-12-03 |
+| Selesai — batas verifikasi | **7** | `BE-LAB-113` — kode dan migration selesai, harness 7/7; migration **diterapkan** ke devYoga 2026-12-11 sesudah uji kering `ROLLBACK` (riwayat 467). `BE-LAB-114` (2026-12-11) — build + harness 17/17 + kontrol negatif; uji HTTP dua akun di devYoga belum dijalankan. `BE-LAB-115` (2026-12-11) — build + harness 34/34 + enam kontrol negatif; startup backend dan HTTP devYoga belum dijalankan. `BE-LAB-116` (2026-12-11) — build + harness 26/26 + enam kontrol negatif; regresi 114/115; startup backend dan HTTP devYoga belum dijalankan. `BE-LAB-117` (2026-12-11) — build + harness 29/29 + delapan kontrol negatif (termasuk penilai yang mengabaikan `ApprovedByUserId`); regresi 114/115/116; startup backend dan HTTP devYoga belum dijalankan. `BE-LAB-118` (2026-12-11) — build + harness 24/24 + enam kontrol negatif (termasuk penjaga order dan pembuka di luar transaksi); regresi 114..117; startup backend dan HTTP devYoga belum dijalankan. `BE-LAB-119` (2026-12-11) — build + harness 32/32 + empat kontrol negatif (termasuk menerima `readBackConfirmed=false`); regresi 114..118; startup backend dan HTTP devYoga belum dijalankan. Sebelumnya nol sejak 2026-12-10: `BE-LAB-109`, `111` naik ke *Selesai* sesudah UAT dua akun Sp.PA pada `LAB-RSMMC-000009`; `BE-LAB-108`, `110`, `112` sesudah UAT lanjutan pada `LAB-RSMMC-000033` (6ay.6). Sebelumnya nol sejak `BE-LAB-105` dan `BE-LAB-107` naik ke *Selesai* 2026-12-03 |
 | Selesai — dengan temuan | **1** | `BE-LAB-49` |
 | Tertahan | **0** | — `BE-LAB-41` dibuka 2026-11-27 (6aw.4) |
 | Dilebur | **2** | `BE-LAB-45` → `BE-LAB-53`; `BE-LAB-89` → `BE-LAB-90` |
 | Dibatalkan | **2** | `BE-LAB-23`, `BE-LAB-46` |
-| **Siap dikerjakan** | **7** | `BE-LAB-114`..`BE-LAB-120` — gelombang `MVP-20` (6az), berurutan menurut dependency; uji HTTP-nya butuh migration `BE-LAB-113` sudah diterapkan. Sebelumnya: gelombang `MVP-19` (6ay) selesai pada kode 2026-12-10. Sebelumnya gelombang `MVP-18` (2026-12-08) tidak membawa task backend (6ax). Sebelumnya backend `MVP-17` selesai; langkah rilis `MVP-17e` tuntas 2026-12-02 (6aw.6) |
+| **Siap dikerjakan** | **1** | `BE-LAB-120` — gelombang `MVP-20` (6az), berurutan menurut dependency; migration `BE-LAB-113` sudah diterapkan ke devYoga 2026-12-11. Sebelumnya: gelombang `MVP-19` (6ay) selesai pada kode 2026-12-10. Sebelumnya gelombang `MVP-18` (2026-12-08) tidak membawa task backend (6ax). Sebelumnya backend `MVP-17` selesai; langkah rilis `MVP-17e` tuntas 2026-12-02 (6aw.6) |
 
-113 + 1 + 1 + 0 + 2 + 2 + 7 = **126**.
+113 + 7 + 1 + 0 + 2 + 2 + 1 = **126**.
 
 Gelombang `MVP-18` (`S21-1`, 2026-12-08) **tidak menambah nomor task backend**: jalur simpan berizin
 `POST …/patients/admin` dan pencarian `patient-search` Laboratorium dipakai apa adanya (6ax). Seluruh pekerjaannya ada di
@@ -184,13 +184,13 @@ Gelombang `MVP-18` (`S21-1`, 2026-12-08) **tidak menambah nomor task backend**: 
 | `BE-LAB-110` | Antrean berbutir laporan PA, Beranda, penyelesaian order PA | `MVP-19b` | **Selesai** | Harness `AC399` ×2 + kontrol negatif cito; antrean berbutir laporan dan penjaga penyelesaian order PA terbukti lewat HTTP 2026-12-10 — [laporan](../task/report/backend/BE-LAB-110.md) |
 | `BE-LAB-111` | Pembaca berkas rekam medis laporan PA | `MVP-19b` | **Selesai** | Harness `AC398` + kontrol negatif; uji rekam medis 19/19; linimasa devYoga memuat laporan rilis 2026-12-10 — [laporan](../task/report/backend/BE-LAB-111.md) |
 | `BE-LAB-112` | Penyerahan hasil PA kepada pasien | `MVP-19c` | **Selesai** | Harness `AC400` ×2, `AC401` (PdfPig); `T-S4E-08` lulus di devYoga 2026-12-10 — [laporan](../task/report/backend/BE-LAB-112.md) |
-| `BE-LAB-113` | Skema `S5`, enum, izin, seeder | `MVP-20a` | **Selesai — batas verifikasi** | Build + harness 7/7 (DDL PostgreSQL, seeder + kontrol negatif); migration dibuat 2026-12-10, **belum diterapkan** ke devYoga |
-| `BE-LAB-114` | Batas kritis PK: berlaku mulai, pengesahan nilai lama, keadaan persetujuan | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-113` |
-| `BE-LAB-115` | Aturan pengajuan bersama dan setelan batas waktu kritis | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-113` |
-| `BE-LAB-116` | Aturan kritis Mikrobiologi dan kondisi kritis PA berpengajuan | `MVP-20b` | **Siap dikerjakan** | Sesudah `BE-LAB-115` |
-| `BE-LAB-117` | Penilai penanda kritis, kondisi PA pada laporan, urutan antrean | `MVP-20c` | **Siap dikerjakan** | Sesudah `BE-LAB-114`, `116` |
-| `BE-LAB-118` | Kejadian kritis saat rilis, penentu penerima, penjaga penyelesaian | `MVP-20d` | **Siap dikerjakan** | Sesudah `BE-LAB-115`, `117` |
-| `BE-LAB-119` | `lab-critical-events`: daftar pantau, laporan baca ulang, catatan tambahan, WhatsApp | `MVP-20d` | **Siap dikerjakan** | Sesudah `BE-LAB-118` |
+| `BE-LAB-113` | Skema `S5`, enum, izin, seeder | `MVP-20a` | **Selesai — batas verifikasi** | Build + harness 7/7 (DDL PostgreSQL, seeder + kontrol negatif); migration dibuat 2026-12-10, **diterapkan** ke devYoga 2026-12-11 (riwayat 467) |
+| `BE-LAB-114` | Batas kritis PK: berlaku mulai, pengesahan nilai lama, keadaan persetujuan | `MVP-20b` | **Selesai — batas verifikasi** | Build + harness 17/17 + kontrol negatif (terapkan-terjadwal-seketika tertangkap); Swagger sesuai; uji HTTP dua akun di devYoga belum — [laporan](../task/report/backend/BE-LAB-114.md) |
+| `BE-LAB-115` | Aturan pengajuan bersama dan setelan batas waktu kritis | `MVP-20b` | **Selesai — batas verifikasi** | Build + harness 34/34 + enam kontrol negatif (terjadwal-seketika tertangkap); regresi `BE-LAB-114` 17/17; startup dan HTTP devYoga belum — [laporan](../task/report/backend/BE-LAB-115.md) |
+| `BE-LAB-116` | Aturan kritis Mikrobiologi dan kondisi kritis PA berpengajuan | `MVP-20b` | **Selesai — batas verifikasi** | Build + harness 26/26 + enam kontrol negatif (berlaku-sebelum-waktunya, tanpa pengakhiran, `VAL-200` MB/PA, pemisahan isolat, `/options`); regresi 17/17 dan 34/34; startup dan HTTP devYoga belum — [laporan](../task/report/backend/BE-LAB-116.md) |
+| `BE-LAB-117` | Penilai penanda kritis, kondisi PA pada laporan, urutan antrean | `MVP-20c` | **Selesai — batas verifikasi** | Build + harness 29/29 + delapan kontrol negatif (penilai mengabaikan `ApprovedByUserId`, kolom batas tak disetujui, isolat *hanya kuman*, penjaga rilis, pembacaan MB pada waktu baca, `VAL-201` simpan/final, urutan antrean); regresi 114/115/116; startup dan HTTP devYoga belum — [laporan](../task/report/backend/BE-LAB-117.md) |
+| `BE-LAB-118` | Kejadian kritis saat rilis, penentu penerima, penjaga penyelesaian | `MVP-20d` | **Selesai — batas verifikasi** | Build + harness 24/24 + enam kontrol negatif (penjaga order `VAL-202`, pembuka di luar transaksi, idempotensi, `DueAt` kumulatif, dedup akun, urutan dokter pemesan); regresi 114..117; startup dan HTTP devYoga belum — [laporan](../task/report/backend/BE-LAB-118.md) |
+| `BE-LAB-119` | `lab-critical-events`: daftar pantau, laporan baca ulang, catatan tambahan, WhatsApp | `MVP-20d` | **Selesai — batas verifikasi** | Build + harness 32/32 + empat kontrol negatif (`readBackConfirmed=false` diterima, `Version` tidak naik, cek sepesanan dicabut, `VAL-191` dicabut); regresi 114..118; startup dan HTTP devYoga belum — [laporan](../task/report/backend/BE-LAB-119.md) |
 | `BE-LAB-120` | Pekerja latar: kirim pemberitahuan, eskalasi, terapkan terjadwal | `MVP-20e` | **Siap dikerjakan** | Sesudah `BE-LAB-114`, `118` |
 
 ### 0.3 Pekerjaan backend tanpa nomor task
@@ -6708,7 +6708,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-113` |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan sebelum perubahan); harness 17/17; kontrol negatif tertangkap, termasuk mutasi terapkan-terjadwal-seketika; rute backlog `401` tanpa login dan bentuk Swagger sesuai. Tanpa migration baru. Batas: uji HTTP dua akun (pengusul ≠ penyetuju) di devYoga belum dijalankan. Laporan: [`task/report/backend/BE-LAB-114.md`](../task/report/backend/BE-LAB-114.md) |
 | **Gelombang** | `MVP-20b` |
 | **Outcome** | `POST /lab-value-bounds` menolak batas kritis (`VAL-189`); pengajuan membawa `effectiveFrom` (`VAL-190`); pengajuan bernilai sama diterima bila nilainya *belum disetujui*; persetujuan menulis riwayat ber-`EffectiveAt` dan menerapkan seketika atau menjadwalkan; rincian membawa `criticalApprovalState`; `GET /lab-value-bounds/critical-approval-backlog` |
 | **Requirement/decision** | `FR-25.11`; `LAB-DEC-334`, `335`; 37.10 butir 3 |
@@ -6724,7 +6724,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-113` |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan baseline); harness 34/34; kontrol negatif tertangkap, termasuk mutasi terjadwal-dipakai-seketika; aturan `BE-LAB-114` dipindah ke `LabSafetyProposalRules` (regresi 17/17). Tanpa migration baru. Batas: startup backend (seeder izin `LabCriticalSla` menulis ke devYoga), Swagger, dan uji HTTP dua akun belum dijalankan. Laporan: [`task/report/backend/BE-LAB-115.md`](../task/report/backend/BE-LAB-115.md) |
 | **Gelombang** | `MVP-20b` |
 | **Outcome** | `LabSafetyProposalRules` (pengusul ≠ penyetuju, berlaku mulai, waktu efektif); `LabCriticalSlaService` + `LabCriticalSlaController` (delapan endpoint `r53` 48.3); `GetInForceAsync(discipline, at)` untuk opener |
 | **Requirement/decision** | `FR-25.12`; `LAB-DEC-327`, `329`, `335`; 37.10 butir 1, 10 |
@@ -6738,7 +6738,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-115` (memakai `LabSafetyProposalRules`) |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan baseline); harness 26/26; enam kontrol negatif tertangkap; regresi `BE-LAB-114` 17/17 dan `BE-LAB-115` 34/34. Tanpa migration baru. Aturan MB lama hasil migration `BE-LAB-113` berhenti menandai sampai disetujui ulang. Batas: startup backend (seeder izin `LabPathologyCriticalCondition` menulis ke devYoga), Swagger, dan uji HTTP dua akun belum dijalankan. Laporan: [`task/report/backend/BE-LAB-116.md`](../task/report/backend/BE-LAB-116.md) |
 | **Gelombang** | `MVP-20b` |
 | **Outcome** | Tulis aturan MB menjadi pengajuan `Add`/`Replace`/`Retire` + approve/reject/withdraw; `IsCritical(…, at)` dan `IsIsolateCritical(organism, at)` hanya membaca baris disetujui yang berlaku; `LabPathologyCriticalConditionService` + controller (48.5) termasuk `GET /options` |
 | **Requirement/decision** | `FR-25.13`, `FR-25.2` (data induk); `LAB-DEC-103`, `327`, `336` |
@@ -6753,7 +6753,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-114` dan `BE-LAB-116` |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan baseline); harness 29/29; delapan kontrol negatif tertangkap, termasuk kontrol wajib *penilai yang mengabaikan `ApprovedByUserId`*; regresi `BE-LAB-114`, `115`, `116`. Tanpa migration baru. Delta: `criticalEvent?`/`criticalEvents[]`/`VAL-202` tetap di `BE-LAB-118`; `LoadCriticalBoundsAtAsync` di `LabCriticalFlagEvaluator`; hasil MB sebelum `S5` tanpa penanda isolat/baris. Batas: startup backend, Swagger, dan uji HTTP dua akun belum dijalankan. Laporan: [`task/report/backend/BE-LAB-117.md`](../task/report/backend/BE-LAB-117.md) |
 | **Gelombang** | `MVP-20c` |
 | **Outcome** | `LabCriticalFlagEvaluator` dipanggil saat simpan PK dan MB; `LoadCriticalBoundsAtAsync`; penanda dibekukan sesudah rilis; respons hasil membawa ruas penanda; MB per isolat dan per baris dinilai pada `CriticalEvaluatedAt`; laporan PA `criticalConditionIds` + `VAL-201`; antrean `isCritical` dan urutan kritis → cito → menunggu |
 | **Requirement/decision** | `FR-25.1`..`25.3`; `LAB-DEC-331`, `334`, `335`, `336`; 37.10 butir 4, 6 |
@@ -6769,7 +6769,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-115` dan `BE-LAB-117` |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan baseline); harness 24/24; enam kontrol negatif tertangkap, termasuk kedua kontrol wajib (*penjaga order* dan *pembuka di luar transaksi*); regresi `BE-LAB-114`..`117`. Tanpa migration baru. Delta: `examinationId` butir kritis PA = pemeriksaan PA pertama pesanan; penginput-dokter lewat `WorkforceProfileId`; pemetaan `23505` → `VAL-204` hanya terbukti statis. Peringatan: sesudah versi ini, order dengan kejadian kritis tertahan sampai `BE-LAB-119` mencatat laporan baca ulang. Batas: startup backend, Swagger, dan uji HTTP dua akun belum dijalankan. Laporan: [`task/report/backend/BE-LAB-118.md`](../task/report/backend/BE-LAB-118.md) |
 | **Gelombang** | `MVP-20d` |
 | **Outcome** | `LabCriticalEventOpener` di `LabResultValidationService` dan `LabPathologyReportSignOffService`, satu transaksi dengan rilis; salinan tingkat dari setelan berlaku saat rilis; `LabCriticalRecipientResolver` (`LAB-DEC-338`; `INT-13` + `LAB-OPEN-060` 37.10 butir 7) menulis percobaan *Pending*/*NoAccount*; `ReadCompletionBlockersAsync` + `CriticalEventUnreported` (`VAL-202`); ringkas kejadian pada order dan hasil |
 | **Requirement/decision** | `FR-25.4`, `FR-25.10`; `LAB-DEC-330`, `338`; BR-161 butir 2, 7, 10 |
@@ -6785,7 +6785,7 @@ flowchart LR
 
 | Butir | Isi |
 |---|---|
-| **Status** | **Siap dikerjakan** sesudah `BE-LAB-118` |
+| **Status** | **Selesai — batas verifikasi** (2026-12-11) — build 0 error (634 warning, sama dengan baseline); harness 32/32; empat kontrol negatif tertangkap, termasuk kontrol wajib (*menerima `readBackConfirmed=false`*); regresi `BE-LAB-114`..`118`. Tanpa migration baru. Sepuluh endpoint 48.2; order dengan kejadian kritis kini dapat diselesaikan sesudah laporan baca ulang. Delta: `page` dan `pageNumber` sama-sama diterima; bentuk ringkasan/metadata/pilihan penerima ditetapkan saat implementasi; `channel`/`outcome` teks; `by-order` pesanan tak ada `404`; pemetaan `23505` laporan → `VAL-204` hanya terbukti statis. Batas: startup backend, Swagger, dan uji HTTP dua akun belum dijalankan. Laporan: [`task/report/backend/BE-LAB-119.md`](../task/report/backend/BE-LAB-119.md) |
 | **Gelombang** | `MVP-20d` |
 | **Outcome** | `LabCriticalEventService` + `LabCriticalEventController` sepuluh endpoint `r53` 48.2; laporan berkelompok sepesanan (37.10 butir 5); teks WhatsApp 37.10 butir 9; `isRead`/`readAt` dari `HrdNotification` |
 | **Requirement/decision** | `FR-25.7`..`25.9`; `LAB-DEC-177`, `332`, `333`, `137`, `328` |
