@@ -12,7 +12,7 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`.
 
-**Status task (10 Desember 2026):** 17 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend selesai, frontend 6 dari 8. Prasyarat lintas sub-modul
+**Status task (11 Desember 2026):** 19 dari 19 task selesai (11 backend, 8 frontend); seluruh task backend dan frontend selesai. Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -113,6 +113,20 @@ task di roadmap `pemilihan-penyedia`.
   aktor tanpa izin NCR (`AT-KP-25`, NCR susulan barang dan jasa, 409 `PBJ-VAL-160` dari pemeriksaan yang dibatalkan); ESLint 13
   berkas exit 0. Build pengguna `PASS` atas versi akhir
   (14.24.27), 10 Desember 2026. Laporan [FE-PBJ-KP-006](../task/report/frontend/FE-PBJ-KP-006.md).
+- `FE-PBJ-KP-007` ✅ — butir Perubahan Kontrak di menu 7: daftar `-05` dengan saringan jenis perubahan dan status pada satu
+  baris; Buat Addendum dari tab Addendum `-03` ("+ Addendum" hanya bila tidak ada addendum berjalan; barang kontrak saja, tanpa
+  tambah barang); Detail Addendum dengan ringkasan, pratinjau komitmen per unit bertanda "Melewati pagu", perbandingan barang,
+  jadwal, termin, Ajukan, persetujuan, dan riwayat; `-17` jenis Addendum Kontrak. Uji layar dengan Tim Pengadaan, penyetuju, dan
+  pembaca kontrak tanpa izin addendum, matriks `Wfl` uji `PBJ-KTR-ADD` dengan langkah bersyarat (`AT-KP-30`, `31`, `33`, `34`,
+  `UAT-KP-08`, `09`, regresi `-17`); ESLint dan `lint:errors` exit 0. Build pengguna `PASS` atas versi akhir
+  (15.55.38), 10 Desember 2026. Laporan [FE-PBJ-KP-007](../task/report/frontend/FE-PBJ-KP-007.md).
+- `FE-PBJ-KP-008` ✅ — butir Penyelesaian di menu "Serah Terima Hasil" (`-01` kontrak berjalan, saringan awal Aktif, lima
+  kartu penutupan); Selesaikan di `-03` (belum lengkap diterima → ditahan; NCR kritis terbuka → pengecualian beralasan; selain itu
+  langsung Selesai) dan Putuskan beralasan; pesan empat status penutupan; tab Persetujuan per proses; `-17` jenis Penyelesaian
+  Kontrak dan Pemutusan Kontrak. Uji layar 17/17 `PASS` dengan Manajer Pengadaan, penyetuju, dan pembaca kontrak, matriks `Wfl`
+  uji `PBJ-KTR-SELESAI`/`PBJ-KTR-PUTUS` (`AT-KP-40`..`44`, `UAT-KP-10`, `11`); keterjangkauan 20 butir menu lewat sidebar dengan
+  tangkapan layar per butir dan layar anak dari induknya (`AT-KP-63`); ESLint dan `lint:errors` exit 0. Build pengguna `PASS` atas
+  versi akhir (09.05.50), 11 Desember 2026. Laporan [FE-PBJ-KP-008](../task/report/frontend/FE-PBJ-KP-008.md).
 
 ## 1. Functional requirement → task
 

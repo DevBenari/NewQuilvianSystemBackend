@@ -72,7 +72,7 @@ Blok 4 — addendum:
 ```text
 FE-PBJ-KP-003 ✅ ──────┐
                        │
-BE-PBJ-KP-010 ✅ [BE] ─┴─> FE-PBJ-KP-007
+BE-PBJ-KP-010 ✅ [BE] ─┴─> FE-PBJ-KP-007 ✅
 ```
 
 Blok 5 — penyelesaian, pemutusan, keterjangkauan seluruh layar:
@@ -82,9 +82,9 @@ FE-PBJ-KP-004 ✅ ───┐
                     │
 FE-PBJ-KP-006 ✅ ───┴─┐
                       │
-FE-PBJ-KP-007 ────────┴─┐
+FE-PBJ-KP-007 ✅ ─────┴─┐
                         │
-BE-PBJ-KP-011 ✅ [BE] ──┴─> FE-PBJ-KP-008
+BE-PBJ-KP-011 ✅ [BE] ──┴─> FE-PBJ-KP-008 ✅
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja.
@@ -99,9 +99,9 @@ Jumlah pasangan prasyarat → task: **17** (blok 1: 5, blok 2: 2, blok 3: 4, blo
 | 3 | `FE-PBJ-KP-002` ✅, `BE-PBJ-KP-006` ✅ | `FE-PBJ-KP-003` ✅ |
 | 4 | `FE-PBJ-KP-003` ✅, `BE-PBJ-KP-007` ✅ | `FE-PBJ-KP-004` ✅ |
 | 4 | `FE-PBJ-KP-003` ✅, `BE-PBJ-KP-008` ✅ | `FE-PBJ-KP-005` ✅ |
-| 4 | `FE-PBJ-KP-003` ✅, `BE-PBJ-KP-010` ✅ | `FE-PBJ-KP-007` |
+| 4 | `FE-PBJ-KP-003` ✅, `BE-PBJ-KP-010` ✅ | `FE-PBJ-KP-007` ✅ |
 | 5 | `FE-PBJ-KP-005` ✅, `BE-PBJ-KP-009` ✅ | `FE-PBJ-KP-006` ✅ |
-| 6 | `FE-PBJ-KP-004` ✅, `FE-PBJ-KP-006` ✅, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` ✅ | `FE-PBJ-KP-008` |
+| 6 | `FE-PBJ-KP-004` ✅, `FE-PBJ-KP-006` ✅, `FE-PBJ-KP-007` ✅, `BE-PBJ-KP-011` ✅ | `FE-PBJ-KP-008` ✅ |
 
 Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampai task backend-nya ✅. Tiga task gelombang 4
 boleh paralel, tetapi `FE-PBJ-KP-007` biasanya mulai paling akhir karena `BE-PBJ-KP-010` berada di gelombang backend 7.
@@ -119,8 +119,8 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 | `FE-PBJ-KP-004` | Monitoring pelaksanaan dan termin | `-01` (Monitoring Pesanan), `-08`, `-09`, `-10`, `-04`; tab Jadwal dan Kendala `-03` | API `stages`, `schedule-changes`, `issues`, `terms`, `reschedule`, `progress`; `ProcurementContract : Monitor` | `procurement-list-filter`, `DataTable` | `FE-PBJ-KP-003`, `BE-PBJ-KP-007` | `AT-KP-10`, `11`, `13` (layar); `UAT-KP-04`, `05`; jatuh tempo ≤ 3 hari | Playwright Tim Pengadaan | ✅ SELESAI (10 Desember 2026): kriteria (1)–(5) terbukti, uji layar 20/20 `PASS`, ESLint exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-004.md) |
 | `FE-PBJ-KP-005` | Pemeriksaan, BAST, dan tampilan baca PO/GR | `-12`, `-13`, `-14`, `-07`, `-11`; tab Pemeriksaan & BAST `-03` | API §Inspection, §BAST, `purchasing-references`; `ProcurementInspection : *` | `DataTable`, form baris, `procurement-history-panel` | `FE-PBJ-KP-003`, `BE-PBJ-KP-008` | `AT-KP-20`, `21`, `22`, `52` (layar); `UAT-KP-06`, `07` | Playwright pemeriksa, pencatat kontrak, aktor dengan dan tanpa izin Finance | ✅ SELESAI (10 Desember 2026): kriteria (1)–(6) terbukti, uji layar 16/16 `PASS`, ESLint exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-005.md) |
 | `FE-PBJ-KP-006` | Ketidaksesuaian dicatat dan ditutup | `-15`; tab NCR `-03` | API §Non Conformance; `ProcurementNonConformance : *` | `DataTable`, `procurement-history-panel` | `FE-PBJ-KP-005`, `BE-PBJ-KP-009` | `AT-KP-25` (layar); NCR susulan | Playwright pemeriksa | ✅ SELESAI (10 Desember 2026): kriteria (1)–(3) terbukti, uji layar `PASS` sesudah uji ulang selektor, ESLint exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-006.md) |
-| `FE-PBJ-KP-007` | Addendum diajukan dan diputus | `-05`, `-06`; tab Addendum `-03`; `-17` (addendum) | API §Contract Addendum; `ProcurementContractAddendum : *` | `procurement-approval-panel`, form baris | `FE-PBJ-KP-003`, `BE-PBJ-KP-010` | `AT-KP-30`, `31`, `33`, `34` (layar); `UAT-KP-08`, `09` | Playwright Tim Pengadaan dan penyetuju; matriks `Wfl` uji | Belum dikerjakan |
-| `FE-PBJ-KP-008` | Penyelesaian, pemutusan, dan keterjangkauan seluruh layar | `-01` (Penyelesaian); aksi `-03`; `-17` (penyelesaian, pemutusan) | API `complete`, `terminate`; `ProcurementContract : Complete, Terminate` | `procurement-approval-panel`, modal konfirmasi | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` | `AT-KP-40`..`44` (layar), `63`; `UAT-KP-10`, `11` | Playwright per butir menu; Manajer dan penyetuju | Belum dikerjakan |
+| `FE-PBJ-KP-007` | Addendum diajukan dan diputus | `-05`, `-06`; tab Addendum `-03`; `-17` (addendum) | API §Contract Addendum; `ProcurementContractAddendum : *` | `procurement-approval-panel`, form baris | `FE-PBJ-KP-003`, `BE-PBJ-KP-010` | `AT-KP-30`, `31`, `33`, `34` (layar); `UAT-KP-08`, `09` | Playwright Tim Pengadaan dan penyetuju; matriks `Wfl` uji | ✅ SELESAI (10 Desember 2026): kriteria (1)–(6) dan regresi Antrean Persetujuan terbukti di layar, ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-007.md) |
+| `FE-PBJ-KP-008` | Penyelesaian, pemutusan, dan keterjangkauan seluruh layar | `-01` (Penyelesaian); aksi `-03`; `-17` (penyelesaian, pemutusan) | API `complete`, `terminate`; `ProcurementContract : Complete, Terminate` | `procurement-approval-panel`, modal konfirmasi | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` | `AT-KP-40`..`44` (layar), `63`; `UAT-KP-10`, `11` | Playwright per butir menu; Manajer dan penyetuju | ✅ SELESAI (11 Desember 2026): kriteria (1)–(5) terbukti, uji layar 17/17 `PASS` (20 butir menu), ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-008.md) |
 
 ## Kartu task
 
@@ -202,7 +202,7 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 | DoD | Kriteria + laporan |
 | **Status** | ✅ Selesai — 10 Desember 2026. Kriteria (1)–(3) terbukti di layar dengan aktor non-SuperAdmin pemeriksa unit IGD (`ProcurementNonConformance : Read, Create, Close`), pembaca (`Read`), dan Tim Pengadaan tanpa izin NCR: tutup tanpa catatan → galat "Tuliskan tindak lanjut yang sudah dilakukan." di isian tanpa request, dengan catatan → "Ditutup" (`AT-KP-25`; server 422 `PBJ-VAL-179` juga diuji); NCR susulan hanya menawarkan pemeriksaan berlaku, pemeriksaan yang dibatalkan sesudah dipilih → 409 `PBJ-VAL-160` di dialog, NCR susulan barang dan jasa tercatat; baris saringan `-15` satu baris dan seluruh kolom terlihat pada 1600 px; detail NCR dengan riwayat; fixture lewat API dibersihkan (soft-delete), matriks Wfl uji dicabut. Playwright: jalan 1 10/16 `PASS` (enam `FAIL` karena selektor skrip), diulang 5/5 `PASS`, tata letak 1/1 `PASS`. ESLint 13 berkas exit 0; grep anti-regresi bersih. `npm run build` pengguna `PASS` 10 Desember 2026 14.24.27 atas versi akhir, termasuk penggabungan kolom daftar `-15` (F-8; build pertama 14.06.16 juga `PASS`); route `handovers/nonconformances` dan `[slug]` ada di keluaran build. Tidak ada butir DoD yang dikecualikan; riwayat per pemeriksaan tetap belum tampil (F-9), data basi saat tutup dan kontrak berstatus akhir hanya review kode. [Laporan](../task/report/frontend/FE-PBJ-KP-006.md) |
 
-### `FE-PBJ-KP-007` — Addendum
+### `FE-PBJ-KP-007` ✅ — Addendum
 
 | Aspek | Isi |
 | --- | --- |
@@ -213,9 +213,9 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 | Acceptance criteria | (1) `AT-KP-30`: termin belum disesuaikan → galat dari server. (2) `AT-KP-31` dan `UAT-KP-08`: kenaikan melewati sisa pagu menampilkan tanda di form dan di tugas penyetuju; sesudah disetujui nilai kontrak berubah. (3) `AT-KP-33` dan `UAT-KP-09`: kuantitas di bawah yang sudah diterima → ditolak. (4) `AT-KP-34`: tombol "+ Addendum" tidak tersedia selama addendum lain berjalan; 409 dari server tetap ditangani. (5) Barang baru tidak dapat ditambahkan (`PBJ-DEC-133`). (6) Baris filter satu baris di `-05` |
 | Verifikasi | Playwright Tim Pengadaan dan penyetuju; matriks `Wfl` uji `PBJ-KTR-ADD` dengan langkah bersyarat |
 | DoD | Kriteria + regresi Antrean Persetujuan + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ Selesai — 10 Desember 2026. Kriteria (1)–(6) terbukti di layar dengan aktor non-SuperAdmin Tim Pengadaan (`ProcurementContractAddendum : Read, Create, Update, Submit`), penyetuju (`ApprovalInbox` + `ProcurementContractAddendum : Read`), dan pembaca kontrak tanpa izin addendum, memakai matriks `Wfl` uji `PBJ-KTR-ADD` (langkah 01 + langkah bersyarat 02 `PBJ_OVER_BUDGET`): termin belum disesuaikan → 422 `PBJ-VAL-166` di kartu Termin (`AT-KP-30`); kursi roda 10 → 12 melewati sisa pagu Rp 2.025.000 → badge "Melewati sisa pagu", catatan langkah bersyarat, dan pratinjau komitmen "Melewati pagu" di Detail Addendum, antrean `-17` memuat langkah 2 "Persetujuan perubahan melewati sisa pagu", sesudah dua langkah disetujui nilai `SPK` menjadi Rp 34.390.000 (`AT-KP-31`, `UAT-KP-08`); kursi 7 di bawah 8 yang diterima → 422 `PBJ-VAL-170` di kartu Barang (`AT-KP-33`, `UAT-KP-09`); "+ Addendum" diganti catatan selama addendum berjalan dan 409 `PBJ-VAL-168` tampil di form (`AT-KP-34`); tanpa tombol tambah barang (`PBJ-DEC-133`); baris saringan `-05` satu baris; regresi `-17` Persiapan Paket disetujui; fixture lewat API dibersihkan (soft-delete), matriks `Wfl` uji dicabut. Playwright: `proc` 6/8, cek ulang 1/1, `appr` 3/4, `after` 4/4, `ro` 1/1, `applied` 1/1 `PASS`; setiap `FAIL` berasal dari skrip (selektor peka huruf, ekspektasi tanda di baris draf, selektor `main`) dan unsurnya terbukti lewat cek ulang atau tangkapan layar. ESLint 21 berkas dan `npm run lint:errors` exit 0; grep anti-regresi bersih. `npm run build` pengguna `PASS` 10 Desember 2026 15.55.38 atas versi akhir, termasuk perbandingan jadwal/termin bertumpuk dan keterangan "sudah diterapkan" (F-4, F-5; build pertama 15.06.33 juga `PASS`); route `contracts/addenda`, `addenda/new`, `addenda/[slug]` ada di keluaran build. Tidak ada butir DoD yang dikecualikan; Ubah draf, Tarik pengajuan, Sinkronkan, dan data basi hanya review kode; potret nilai sebelum addendum belum ada di backend (temuan). [Laporan](../task/report/frontend/FE-PBJ-KP-007.md) |
 
-### `FE-PBJ-KP-008` — Penyelesaian, pemutusan, dan keterjangkauan
+### `FE-PBJ-KP-008` ✅ — Penyelesaian, pemutusan, dan keterjangkauan
 
 | Aspek | Isi |
 | --- | --- |
@@ -226,7 +226,7 @@ Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan 
 | Acceptance criteria | (1) `AT-KP-40`: masih ada yang belum diterima → pesan "belum lengkap diterima". (2) `AT-KP-41`: kontrak selesai tanpa tombol aksi. (3) `AT-KP-42` dan `UAT-KP-10`: pengecualian disetujui → selesai. (4) `AT-KP-43`, `44` dan `UAT-KP-11`: pemutusan disetujui → Diputus dan termin "Tidak berlaku"; ditolak → kembali berjalan. (5) `AT-KP-63`: setiap layar `-01`..`-17` terjangkau dari butir menu atau layar induknya; tangkapan layar per butir menu |
 | Verifikasi | Playwright Manajer Pengadaan dan penyetuju; Playwright per butir menu; matriks `Wfl` uji dicabut sesudahnya |
 | DoD | Kriteria + laporan |
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ Selesai — 11 Desember 2026. Kriteria (1)–(5) terbukti di layar dengan aktor non-SuperAdmin Manajer Pengadaan (`ProcurementContract : Complete, Terminate` beserta izin baca dan pantau), penyetuju (`ApprovalInbox`), dan pembaca kontrak (`ProcurementContract : Read` saja, tanpa tombol Selesaikan/Putuskan), memakai matriks `Wfl` uji `PBJ-KTR-SELESAI` dan `PBJ-KTR-PUTUS`: kursi roda baru 5/15 diterima → dialog "Barang belum lengkap diterima … sisa 10" tanpa isian alasan dan tombol nonaktif (`AT-KP-40`); SPK diterima penuh tanpa NCR kritis → langsung Selesai, hero hanya Kembali dan 0 tombol aksi di 11 tab (`AT-KP-41`); NCR kritis terbuka → "Ajukan Pengecualian" lalu disetujui di `-17` jenis Penyelesaian Kontrak → Selesai (`AT-KP-42`, `UAT-KP-10`); Putuskan beralasan → ditolak penyetuju → kembali Aktif dengan termin tetap (`AT-KP-44`), diajukan lagi dan disetujui di `-17` jenis Pemutusan Kontrak → Diputus, termin 2 "Tidak berlaku", komitmen Rp 4.750.000 = nilai ber-BAST (`AT-KP-43`, `UAT-KP-11`); 20 butir menu dibuka lewat sidebar dengan satu tangkapan layar per butir dan layar anak `-02`, `-03`, `-13`, detail `-14`/`-15` dijangkau dari induknya (`AT-KP-63`). Uji layar 17/17 `PASS` (dua butir lewat cek ulang selektor huruf kapital CSS). ESLint 12 berkas dan `npm run lint:errors` exit 0; build pengguna `PASS` 11 Desember 2026 09.05.50 atas versi akhir. Matriks `Wfl` uji dinonaktifkan, alasan tolak uji dihapus, data uji dibersihkan (soft-delete). Delta: daftar tanpa tanda siap ditutup (F-1); Tolak tetap di Kotak Masuk Terpadu (F-2). Tidak diuji di layar: Tarik pengajuan penutupan, data basi, tolakan server di dialog, kontrak jasa. [Laporan](../task/report/frontend/FE-PBJ-KP-008.md) |
 
 ## Tidak masuk roadmap ini
 
