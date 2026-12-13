@@ -32,6 +32,13 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
             entity.Property(x => x.ActionNote)
                 .HasMaxLength(500);
 
+            entity.Property(x => x.ApprovalRound)
+                .HasDefaultValue(0)
+                .IsRequired();
+
+            entity.Property(x => x.ApprovalLevel)
+                .IsRequired(false);
+
             entity.Property(x => x.CreateDateTime)
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -68,6 +75,14 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
                 .HasFilter("\"IsDelete\" = false");
 
             entity.HasIndex(x => x.ActionBy);
+
+            entity.HasIndex(x => new { x.AccountingPeriodId, x.ApprovalRound, x.ApprovalLevel })
+                .IsUnique()
+                .HasFilter("\"Action\" = 2 AND \"ApprovalRound\" > 0");
+
+            entity.HasIndex(x => new { x.AccountingPeriodId, x.ApprovalRound, x.ActionBy })
+                .IsUnique()
+                .HasFilter("\"Action\" = 2 AND \"ApprovalRound\" > 0");
         }
     }
 }

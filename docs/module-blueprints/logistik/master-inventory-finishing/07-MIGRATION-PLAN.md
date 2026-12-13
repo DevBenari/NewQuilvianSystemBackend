@@ -113,3 +113,23 @@ Mengikuti 04 (validasi data baru, pemetaan, verification gate, constraint final,
 | Index baru | unik kode `MstCategoryType` (bersaring); (`IsActive`, nama); `MstDrugCategory.CategoryTypeId` | 3 |
 
 Inventaris total menjadi **10 tabel, 12 kolom pada tabel existing, 11 FK, dan 25 index**. Peringatan rilis terkoordinasi berlaku juga untuk `MstDrugCategory`: query kategori gagal (`42703`) bila aplikasi berjalan sebelum kolom ini ada. Data awal diisi lewat seeder `CategoryTypeSeeder` (`Seeders:RunCategoryTypeSeed=true`) setelah migrasi.
+
+### Addendum Keputusan 5 (2026-12-04): tabel Barang Medis dan Barang Umum
+
+| Jenis | Isi | Jumlah |
+|---|---|---|
+| Tabel baru | `MstMedicalItem`, `MstGeneralItem` | 2 |
+| Foreign key baru | masing-masing ke `MstDrugCategory`, `MstMeasurement`, `MstManufacturer` (Restrict) | 6 |
+| Index baru | unik `ItemCode` (bersaring `IsDelete = false`), `ItemCategoryId`, `BaseUnitMeasurementId`, `ManufacturerId`, (`IsActive`, `ItemName`) per tabel | 10 |
+
+Inventaris total menjadi **12 tabel, 12 kolom pada tabel existing, 17 FK, dan 35 index**. Tabel baru tanpa data awal; kode diterbitkan deret nomor `MST_MEDICAL_ITEM` dan `MST_GENERAL_ITEM`. Izin `MedicalItem` dan `GeneralItem` perlu diberikan ke role terkait.
+
+### Addendum Keputusan 6 (2026-12-04): master kategori barang medis/umum
+
+| Jenis | Isi | Jumlah |
+|---|---|---|
+| Tabel baru | `MstMedicalItemCategory`, `MstGeneralItemCategory` | 2 |
+| Index baru | unik `CategoryCode` (bersaring), (`IsActive`, `CategoryName`) per tabel | 4 |
+| FK diganti | `MstMedicalItem`/`MstGeneralItem`.`ItemCategoryId` dari `MstDrugCategory` ke tabel kategori masing-masing | 2 |
+
+Inventaris total menjadi **14 tabel, 12 kolom pada tabel existing, 17 FK, dan 39 index**. Data: salin kategori `LGC-MED-*`/`LGC-GEN-*` ke tabel baru (atau jalankan seeder), pindahkan rujukan barang berdasarkan kode, lalu nonaktifkan kategori `LGC-*` di `MstDrugCategory`.

@@ -9,6 +9,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.S
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.Models;
 using QuilvianSystemBackend.Repositories;
 using System.Data;
 using System.Text.Json;
@@ -556,16 +557,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             }
 
             var effectiveDate = cancellation.EffectiveCancellationDate ?? cancellation.LeaveRequest.StartDate;
-            var reverse = await ReverseAsync(
-                cancellation.LeaveRequestId,
-                new ReverseLeaveExecutionRequest
-                {
-                    Reason = cancellation.CancellationReason,
-                    EffectiveDate = effectiveDate,
-                    RestoreDays = cancellation.RestoredDays > 0 ? cancellation.RestoredDays : null
-                },
-                actorUserId,
-                cancellationToken);
+
+            // PLAN-REPAIR-028 M1: catatan eksekusi cuti baru dibuat pada hari cuti dimulai (StartDate <= hari ini). Dulu
+            // pembatalan yang disetujui untuk cuti yang BELUM dimulai selalu gagal "Leave execution tidak ditemukan" secara
+            // diam-diam: status tetap Approved, saldo tidak kembali, tanggal cuti tidak berubah.
+            var hasExecution = await _dbContext.Set<TrxLeaveExecution>()
+                .AsNoTracking()
+                .AnyAsync(x => x.LeaveRequestId == cancellation.LeaveRequestId && !x.IsDelete, cancellationToken);
+
+            var reverse = hasExecution
+                ? await ReverseAsync(
+                    cancellation.LeaveRequestId,
+                    new ReverseLeaveExecutionRequest
+                    {
+                        Reason = cancellation.CancellationReason,
+                        EffectiveDate = effectiveDate,
+                        RestoreDays = cancellation.RestoredDays > 0 ? cancellation.RestoredDays : null
+                    },
+                    actorUserId,
+                    cancellationToken)
+                : await ApplyCancellationBeforeExecutionAsync(cancellation, effectiveDate, actorUserId, cancellationToken);
 
             if (!reverse.Success)
             {
@@ -580,6 +591,121 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             return reverse;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-028 M1: menerapkan pembatalan cuti yang disetujui sebelum cuti dijalankan (belum ada TrxLeaveExecution).
+        /// Seluruh rentang (tanggal efektif ≤ mulai cuti) → cuti Cancelled; sebagian → tanggal selesai dipendekkan.
+        /// Saldo dikembalikan lewat jalur yang sama dengan reversal eksekusi; shift roster yang ditandai cuti dikembalikan.
+        /// </summary>
+        private async Task<LeaveRequestServiceResult<LeaveExecutionActionResponse>> ApplyCancellationBeforeExecutionAsync(
+            TrxLeaveCancellationRequest cancellation,
+            DateOnly effectiveDate,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var leave = cancellation.LeaveRequest!;
+
+            if (leave.LeaveRequestStatus != LeaveRequestValueConstants.Status.Approved)
+            {
+                return LeaveRequestServiceResult<LeaveExecutionActionResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    $"Pembatalan hanya dapat diterapkan pada cuti berstatus Approved yang belum berjalan (status saat ini: {leave.LeaveRequestStatus}).");
+            }
+
+            if (leave.IsPayrollClosed)
+            {
+                return LeaveRequestServiceResult<LeaveExecutionActionResponse>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Operasi ditolak: periode payroll cuti ini telah ditutup (VR-LEV-20, HRD-DEC-115).");
+            }
+
+            if (effectiveDate > leave.EndDate)
+            {
+                return LeaveRequestServiceResult<LeaveExecutionActionResponse>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Tanggal efektif pembatalan berada di luar rentang cuti.");
+            }
+
+            var isFull = effectiveDate <= leave.StartDate;
+            var cancelledFrom = isFull ? leave.StartDate : effectiveDate;
+            var originalEndDate = leave.EndDate;
+            var fullDays = leave.CalculatedWorkingDays > 0 ? leave.CalculatedWorkingDays : leave.RequestedDays;
+            var restoreDays = cancellation.RestoredDays > 0 ? cancellation.RestoredDays : (isFull ? fullDays : 0m);
+
+            if (restoreDays > 0)
+            {
+                var restore = await _balanceService.RestoreAsync(
+                    leave.Id,
+                    restoreDays,
+                    actorUserId,
+                    cancellation.CancellationReason,
+                    // SourceType = "LeaveRequestRestore" + akhiran (kolom maks 50) → akhiran pendek seperti reversal eksekusi.
+                    $"CANCEL-{effectiveDate:yyyyMMdd}",
+                    cancellationToken);
+
+                if (!restore.Success)
+                {
+                    return LeaveRequestServiceResult<LeaveExecutionActionResponse>.Fail(restore.StatusCode, restore.Message);
+                }
+            }
+
+            var now = DateTime.UtcNow;
+            if (isFull)
+            {
+                leave.LeaveRequestStatus = LeaveRequestValueConstants.Status.Cancelled;
+                leave.CancelledAt ??= now;
+                leave.CancelledByUserId ??= actorUserId == Guid.Empty ? null : actorUserId;
+            }
+            else
+            {
+                leave.EndDate = effectiveDate.AddDays(-1);
+                leave.RequestedDays = Math.Max(0, leave.RequestedDays - restoreDays);
+                leave.CalculatedWorkingDays = Math.Max(0, leave.CalculatedWorkingDays - restoreDays);
+                leave.EstimatedBalanceDeduction = Math.Max(0, leave.EstimatedBalanceDeduction - restoreDays);
+                leave.EstimatedBalanceAfterRequest = leave.BalanceBeforeRequest - leave.EstimatedBalanceDeduction;
+            }
+
+            leave.UpdateDateTime = now;
+            leave.UpdateBy = actorUserId;
+
+            // Shift roster yang ditandai cuti pada tanggal yang dibatalkan kembali dijadwalkan (INT-HR-46).
+            var shifts = await _dbContext.Set<TrxShiftAssignment>()
+                .Where(x =>
+                    !x.IsDelete &&
+                    !x.IsCancel &&
+                    x.WorkforceProfileId == leave.WorkforceProfileId &&
+                    x.ShiftDate >= cancelledFrom &&
+                    x.ShiftDate <= originalEndDate &&
+                    (x.HasLeaveConflict || x.AssignmentStatus == "OnLeave"))
+                .ToListAsync(cancellationToken);
+
+            foreach (var shift in shifts)
+            {
+                shift.HasLeaveConflict = false;
+                shift.AssignmentStatus = "Scheduled";
+                shift.UpdateBy = actorUserId;
+                shift.UpdateDateTime = now;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            var message = isFull
+                ? "Cuti yang belum berjalan berhasil dibatalkan dan saldo dikembalikan."
+                : "Cuti yang belum berjalan berhasil diperpendek dan sisa hari dikembalikan ke saldo.";
+
+            return LeaveRequestServiceResult<LeaveExecutionActionResponse>.Ok(
+                new LeaveExecutionActionResponse
+                {
+                    LeaveRequestId = leave.Id,
+                    LeaveExecutionId = null,
+                    RequestNumber = leave.RequestNumber,
+                    LeaveRequestStatus = leave.LeaveRequestStatus,
+                    ExecutionStatus = null,
+                    IsIdempotent = false,
+                    Message = message
+                },
+                message);
         }
 
         private async Task<LeaveRequestServiceResult<LeaveExecutionActionResponse>> EnsureExecutionAsync(

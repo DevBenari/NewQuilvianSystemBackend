@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using PayrollFinanceHandoffGuard = QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services.PayrollFinanceHandoffGuard;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.Services
 {
@@ -44,6 +45,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 throw new KeyNotFoundException($"Batch siklus penggajian dengan ID {payrollRunId} tidak ditemukan.");
             }
 
+            // Penahan yang sama dengan jalur instruksi pembayaran (PAY-BE-FIX-048): run yang ditahan tidak lolos lewat jalur lama ini.
+            if (PayrollFinanceHandoffGuard.IsHeld(run.PolicySnapshotJson))
+            {
+                throw new InvalidOperationException(PayrollFinanceHandoffGuard.HeldMessage);
+            }
+
             // 1. Validasi Status Batch Penggajian (Hanya batch Approved / disetujui Direktur yang dapat diserahkan ke Finance)
             var normalizedStatus = run.RunStatus.Trim();
             if (!string.Equals(normalizedStatus, "Approved", StringComparison.OrdinalIgnoreCase) &&
@@ -65,25 +72,33 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 throw new InvalidOperationException("Batch penggajian tidak memiliki baris data pegawai dengan nominal transfer gaji bersih valid.");
             }
 
-            // 2. Susun baris transfer rekening bank per pegawai (Disbursement Lines)
+            // 2. Susun baris transfer rekening bank per pegawai (Disbursement Lines). Rekening hanya diambil dari master rekening yang
+            // aktif, ditandai rekening payroll, dan terverifikasi; tidak ada rekening cadangan. Satu penerima tanpa rekening sah menolak
+            // seluruh berkas, sehingga tidak ada pegawai yang diam-diam terlewat.
+            var bankIds = activeEmployees.Where(e => e.BankAccountId.HasValue).Select(e => e.BankAccountId!.Value).Distinct().ToList();
+            var banks = await _dbContext.WfpBankAccounts.AsNoTracking()
+                .Where(b => bankIds.Contains(b.Id) && !b.IsDelete && b.IsActive && b.IsPayrollAccount && b.IsVerified)
+                .ToDictionaryAsync(b => b.Id, cancellationToken);
+
             var disbursementLines = new List<PayrollDisbursementLineDto>();
+            var withoutAccount = new List<string>();
             foreach (var emp in activeEmployees)
             {
                 var nik = !string.IsNullOrWhiteSpace(emp.EmployeeNumberSnapshot)
                     ? emp.EmployeeNumberSnapshot
                     : $"EMP-{emp.Id.ToString()[..8].ToUpper()}";
 
-                var bankCode = !string.IsNullOrWhiteSpace(emp.BankNameSnapshot)
-                    ? emp.BankNameSnapshot.Trim().ToUpper()
-                    : "MANDIRI";
+                if (!emp.BankAccountId.HasValue || !banks.TryGetValue(emp.BankAccountId.Value, out var account)
+                    || string.IsNullOrWhiteSpace(account.BankName) || string.IsNullOrWhiteSpace(account.AccountNumber)
+                    || string.IsNullOrWhiteSpace(account.AccountHolderName))
+                {
+                    withoutAccount.Add(emp.EmployeeNameSnapshot);
+                    continue;
+                }
 
-                var bankAccount = !string.IsNullOrWhiteSpace(emp.BankAccountNumberSnapshot)
-                    ? emp.BankAccountNumberSnapshot.Trim()
-                    : "1370000000000";
-
-                var accountHolder = !string.IsNullOrWhiteSpace(emp.BankAccountHolderSnapshot)
-                    ? emp.BankAccountHolderSnapshot.Trim()
-                    : emp.EmployeeNameSnapshot;
+                var bankCode = account.BankName.Trim().ToUpper();
+                var bankAccount = account.AccountNumber.Trim();
+                var accountHolder = account.AccountHolderName.Trim();
 
                 var amount = Math.Round(emp.NetPay, 2, MidpointRounding.AwayFromZero);
 
@@ -99,6 +114,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                     TransferAmount = amount,
                     PaymentReference = $"PAY-{run.PeriodStartDateSnapshot:yyyyMM}-{nik}"
                 });
+            }
+
+            if (withoutAccount.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{withoutAccount.Count} penerima belum memiliki rekening payroll aktif dan terverifikasi sehingga berkas serah terima tidak dibuat: "
+                    + $"{string.Join("; ", withoutAccount.Take(10))}{(withoutAccount.Count > 10 ? "; ..." : string.Empty)}");
             }
 
             // 3. Penghitungan Checksum SHA-256 Integritas Data (VR-PAY-21, INT-HR-53)
@@ -120,7 +142,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 PeriodMonth = run.PeriodStartDateSnapshot.Month,
                 BatchNumber = batchNumber,
                 PaymentMethod = "BankTransferBatch",
-                SourceBankAccountId = "RS-OPERASIONAL-MANDIRI-01",
+                // Rekening sumber tidak ditentukan Payroll; Finance memilihnya saat membayar.
                 TotalEmployees = disbursementLines.Count,
                 TotalGrossAmount = totalGross,
                 TotalDeductionsAmount = totalDeductions,

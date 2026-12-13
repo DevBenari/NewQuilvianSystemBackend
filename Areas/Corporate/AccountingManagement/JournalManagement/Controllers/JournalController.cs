@@ -55,7 +55,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         [AccessAction("Read", "Read Journal", Description = "Mencari jurnal", AccessType = AccessTypes.Read, SortOrder = 1)]
         [AccessPermission("Journal", "Read")]
         public async Task<IActionResult> GetPaged([FromQuery] JournalPagedQuery query, CancellationToken ct)
-            => ToActionResult(await _service.GetPagedAsync(query, ct));
+        {
+            var izin = query.AwaitingMyAction == true ? await AmbilIzinTingkatAsync() : null;
+
+            return ToActionResult(await _service.GetPagedAsync(query, GetCurrentUserId(), izin, ct));
+        }
 
         [HttpGet("{id:guid}")]
         [AccessAction("Read", "Read Journal", Description = "Melihat rincian jurnal", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -132,17 +136,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         [HttpPost("{id:guid}/approve")]
         [AccessAction("Approve", "Approve Journal", Description = "Menyetujui jurnal", AccessType = AccessTypes.Update, SortOrder = 6)]
         [AccessPermission("Journal", "Approve")]
-        public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
-        {
-            var actor = GetCurrentUserId();
-            if (actor == Guid.Empty) return IdentitasTidakValid();
-
-            var hasil = await _service.ApproveAsync(id, actor, await AmbilIzinAsync(), ct);
-
-            await CatatAsync("Journal.Approve", hasil, id);
-
-            return ToActionResult(hasil);
-        }
+        public Task<IActionResult> Approve(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 1, ct);
 
         /// <remarks>
         /// Memakai permission <c>Journal : Approve</c>, bukan permission tersendiri —
@@ -151,12 +146,51 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         [HttpPost("{id:guid}/reject")]
         [AccessAction("Approve", "Approve Journal", Description = "Menolak jurnal beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 6)]
         [AccessPermission("Journal", "Approve")]
-        public async Task<IActionResult> Reject(Guid id, [FromBody] RejectJournalRequest request, CancellationToken ct)
+        public Task<IActionResult> Reject(Guid id, [FromBody] RejectJournalRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 1, request, ct);
+
+        [HttpPost("{id:guid}/approve/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Journal Level 2", Description = "Menyetujui jurnal di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 9)]
+        [AccessPermission("Journal", "ApproveLevel2")]
+        public Task<IActionResult> ApproveLevel2(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 2, ct);
+
+        [HttpPost("{id:guid}/reject/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Journal Level 2", Description = "Menolak jurnal di tingkat 2 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 9)]
+        [AccessPermission("Journal", "ApproveLevel2")]
+        public Task<IActionResult> RejectLevel2(Guid id, [FromBody] RejectJournalRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 2, request, ct);
+
+        [HttpPost("{id:guid}/approve/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Journal Level 3", Description = "Menyetujui jurnal di tingkat 3", AccessType = AccessTypes.Update, SortOrder = 10)]
+        [AccessPermission("Journal", "ApproveLevel3")]
+        public Task<IActionResult> ApproveLevel3(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 3, ct);
+
+        [HttpPost("{id:guid}/reject/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Journal Level 3", Description = "Menolak jurnal di tingkat 3 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 10)]
+        [AccessPermission("Journal", "ApproveLevel3")]
+        public Task<IActionResult> RejectLevel3(Guid id, [FromBody] RejectJournalRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 3, request, ct);
+
+        private async Task<IActionResult> SetujuiTingkatAsync(Guid id, int tingkat, CancellationToken ct)
         {
             var actor = GetCurrentUserId();
             if (actor == Guid.Empty) return IdentitasTidakValid();
 
-            var hasil = await _service.RejectAsync(id, request, actor, await AmbilIzinAsync(), ct);
+            var hasil = await _service.ApproveAsync(id, tingkat, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Journal.Approve", hasil, id);
+
+            return ToActionResult(hasil);
+        }
+
+        private async Task<IActionResult> TolakTingkatAsync(Guid id, int tingkat, RejectJournalRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.RejectAsync(id, tingkat, request, actor, await AmbilIzinAsync(), ct);
 
             await CatatAsync("Journal.Reject", hasil, id);
 
@@ -224,8 +258,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
                 CanSubmit: await Boleh("Submit"),
                 CanApprove: await Boleh("Approve"),
                 CanPost: await Boleh("Post"),
-                CanReverse: await Boleh("Reverse"));
+                CanReverse: await Boleh("Reverse"),
+                CanApproveLevel2: await Boleh("ApproveLevel2"),
+                CanApproveLevel3: await Boleh("ApproveLevel3"));
         }
+
+        private async Task<JournalActorPermissions> AmbilIzinTingkatAsync()
+            => JournalActorPermissions.Kosong with
+            {
+                CanApprove = await _accessPermissionService.HasAccessAsync(User, "Journal", "Approve"),
+                CanApproveLevel2 = await _accessPermissionService.HasAccessAsync(User, "Journal", "ApproveLevel2"),
+                CanApproveLevel3 = await _accessPermissionService.HasAccessAsync(User, "Journal", "ApproveLevel3")
+            };
 
         private IActionResult ToActionResult<T>(AccountingServiceResult<T> result)
         {

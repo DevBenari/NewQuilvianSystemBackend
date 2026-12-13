@@ -25,6 +25,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         public string? SortBy { get; set; }
 
         public string? SortDirection { get; set; }
+
+        public bool? AwaitingMyAction { get; set; }
     }
 
     public class JournalListResponse
@@ -46,6 +48,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         public decimal TotalDebit { get; set; }
 
         public decimal TotalCredit { get; set; }
+
+        public int? CurrentApprovalLevel { get; set; }
+
+        public int? RequiredApprovalLevels { get; set; }
     }
 
     public class JournalDetailResponse
@@ -128,6 +134,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
 
         public List<JournalApprovalResponse> Approvals { get; set; } = new();
 
+        public JournalApprovalProgressResponse ApprovalProgress { get; set; } = new();
+
         /// <summary>
         /// Tindakan yang masih mungkin atas jurnal ini.
         /// </summary>
@@ -181,6 +189,79 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         public string? ActionByName { get; set; }
 
         public DateTime ActionAt { get; set; }
+
+        public string? Reason { get; set; }
+
+        public int ApprovalRound { get; set; }
+
+        public int? ApprovalLevel { get; set; }
+    }
+
+    public class JournalApprovalProgressResponse
+    {
+        public int CurrentRound { get; set; }
+
+        public int? CurrentLevel { get; set; }
+
+        public int? RequiredLevels { get; set; }
+
+        public bool HasSnapshot { get; set; }
+
+        public List<JournalApprovalRoundResponse> Rounds { get; set; } = new();
+    }
+
+    public class JournalApprovalRoundResponse
+    {
+        public int RoundNumber { get; set; }
+
+        public Guid JournalTypeId { get; set; }
+
+        public string JournalTypeCode { get; set; } = string.Empty;
+
+        public string JournalTypeName { get; set; } = string.Empty;
+
+        public decimal BasisAmount { get; set; }
+
+        public decimal? RuleStartAmount { get; set; }
+
+        public int RequiredLevels { get; set; }
+
+        public Guid SubmittedBy { get; set; }
+
+        public string? SubmittedByName { get; set; }
+
+        public DateTime SubmittedAt { get; set; }
+
+        public JournalApprovalRoundOutcome Outcome { get; set; }
+
+        public string OutcomeName { get; set; } = string.Empty;
+
+        public int? RejectedLevel { get; set; }
+
+        public Guid? RejectedBy { get; set; }
+
+        public string? RejectedByName { get; set; }
+
+        public DateTime? RejectedAt { get; set; }
+
+        public string? RejectionReason { get; set; }
+
+        public List<JournalApprovalLevelResponse> Levels { get; set; } = new();
+    }
+
+    public class JournalApprovalLevelResponse
+    {
+        public int Level { get; set; }
+
+        public JournalApprovalLevelState State { get; set; }
+
+        public string StateName { get; set; } = string.Empty;
+
+        public Guid? ActionBy { get; set; }
+
+        public string? ActionByName { get; set; }
+
+        public DateTime? ActionAt { get; set; }
 
         public string? Reason { get; set; }
     }
@@ -247,9 +328,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
     /// </summary>
     public class RejectJournalRequest
     {
-        [Required]
-        [MaxLength(500)]
-        public string Reason { get; set; } = string.Empty;
+        public string? Reason { get; set; }
     }
 
     /// <summary>
@@ -298,11 +377,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         bool CanSubmit,
         bool CanApprove,
         bool CanPost,
-        bool CanReverse)
+        bool CanReverse,
+        bool CanApproveLevel2,
+        bool CanApproveLevel3)
     {
         /// <summary>Dipakai jalur yang belum menilai hak akses; menghasilkan daftar tindakan kosong.</summary>
         public static readonly JournalActorPermissions Kosong =
-            new(false, false, false, false, false, false);
+            new(false, false, false, false, false, false, false, false);
+
+        public bool BolehTingkat(int tingkat) => tingkat switch
+        {
+            1 => CanApprove,
+            2 => CanApproveLevel2,
+            3 => CanApproveLevel3,
+            _ => false
+        };
     }
 
     public class CreateJournalLineRequest

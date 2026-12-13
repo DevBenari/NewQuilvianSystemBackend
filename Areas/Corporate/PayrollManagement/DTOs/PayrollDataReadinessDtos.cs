@@ -83,6 +83,15 @@ public sealed class PayrollDataReadinessItemResponse
 
     /// <summary>Catatan yang tidak menghalangi, mis. profil akan disiapkan otomatis atau tetapan PPh dan iuran belum ditetapkan.</summary>
     public List<string> Notes { get; set; } = new();
+
+    /// <summary>
+    /// "Lengkap" atau "Belum lengkap" untuk data iuran BPJS (kepesertaan dan tarif). Null bila tanggal mulai iuran belum diisi.
+    /// Tidak memengaruhi <see cref="IsComplete"/>: run tetap dapat dihitung, tetapi dasar PPh orang itu ditandai belum lengkap.
+    /// </summary>
+    public string? BpjsStatus { get; set; }
+
+    /// <summary>Program yang kepesertaannya belum dicatat atau tarifnya belum diisi; kalimatnya sama dengan yang muncul pada payroll run.</summary>
+    public List<string> BpjsIssues { get; set; } = new();
 }
 
 public sealed class PayrollDataReadinessSummaryResponse
@@ -123,4 +132,19 @@ public sealed class PayrollDataReadinessSummaryResponse
     public bool TaxPolicyApproved { get; set; }
     public string? TaxPolicyVersion { get; set; }
     public string TaxPolicyStatusLabel { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Tanggal penilaian data BPJS (hari ini, atau tanggal mulai iuran bila masih di depan). Null bila tanggal mulai belum diisi;
+    /// saat itu seluruh kolom BPJS tidak dinilai.
+    /// </summary>
+    public DateOnly? BpjsAssessmentDate { get; set; }
+
+    /// <summary>Orang yang kepesertaan atau tarif BPJS-nya belum lengkap.</summary>
+    public int BpjsIncomplete { get; set; }
+
+    /// <summary>
+    /// Nama Jenis Tunjangan dan Kebijakan Transportasi yang belum ditandai masuk atau tidak masuk dasar upah. Dinilai sekali untuk
+    /// seluruh rumah sakit, bukan per orang, dan tidak termasuk dalam <see cref="BpjsIncomplete"/>.
+    /// </summary>
+    public List<string> BpjsUnclassifiedAllowances { get; set; } = new();
 }

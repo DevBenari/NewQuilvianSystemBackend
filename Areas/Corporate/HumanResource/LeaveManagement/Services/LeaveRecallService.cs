@@ -79,6 +79,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                 return LeaveRequestServiceResult<LeaveLifecyclePagedResponse<LeaveRecallResponse>>.Fail(actor.StatusCode, actor.Message);
 
             request.WorkforceProfileId = actor.Data.WorkforceProfileId;
+            // PLAN-REPAIR-028 M13: tiket panggilan SDM yang sudah disetujui (termasuk yang disetujui sebelum perbaikan ini)
+            // diturunkan dulu supaya tampil dan dapat dikonfirmasi pegawai.
+            await LeaveRecallEmployeeProjection.EnsureAsync(_dbContext, actor.Data.WorkforceProfileId, null, actorUserId, cancellationToken);
             return await GetPagedAsync(request, cancellationToken);
         }
 

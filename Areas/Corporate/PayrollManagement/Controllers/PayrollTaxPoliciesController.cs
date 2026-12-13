@@ -107,6 +107,19 @@ public sealed class PayrollTaxPoliciesController : ControllerBase
             () => _service.UpdateAsync(id, request, PayrollControllerSupport.CurrentUserId(User), caller, cancellationToken), "Draf kebijakan tarif PPh berhasil diperbarui.");
     }
 
+    /// <summary>Mengisi formula tenaga ahli yang masih kosong; formula yang sudah terisi diganti lewat revisi (409).</summary>
+    [HttpPut("{id:guid}/non-employee-formula")]
+    [AccessAction("Update", "Update Payroll Tax Policy", Description = "Mengubah draf kebijakan tarif PPh yang belum diajukan", AccessType = AccessTypes.Update, SortOrder = 3)]
+    [AccessPermission("PayrollTaxPolicy", "Update")]
+    public async Task<IActionResult> CompleteNonEmployeeFormula(
+        Guid id, [FromBody] PayrollTaxNonEmployeeFormulaRequest request, CancellationToken cancellationToken)
+    {
+        var caller = await ResolveCallerAsync();
+        return await PayrollControllerSupport.RunAsync(
+            () => _service.CompleteNonEmployeeFormulaAsync(id, request, PayrollControllerSupport.CurrentUserId(User), caller, cancellationToken),
+            "Formula tenaga ahli berhasil disimpan.");
+    }
+
     [HttpPost("{id:guid}/revise")]
     [AccessAction("Create", "Create Payroll Tax Policy", Description = "Menyusun draf kebijakan tarif PPh", AccessType = AccessTypes.Create, SortOrder = 2)]
     [AccessPermission("PayrollTaxPolicy", "Create")]
@@ -300,8 +313,8 @@ internal static class PayrollStatutoryPolicyMetadataFactory
             },
             NonEmployeeMethodOptions = new List<PayrollStatutoryPolicyOptionResponse>
             {
-                new() { Value = TaxNonEmployeeMethods.PerPayment, Label = "Per pembayaran" },
-                new() { Value = TaxNonEmployeeMethods.Cumulative, Label = "Kumulatif tahun berjalan" }
+                // Cara kumulatif tidak ditawarkan lagi (K-04); versi lama yang memakainya tetap dihitung apa adanya.
+                new() { Value = TaxNonEmployeeMethods.PerPayment, Label = "Per masa pajak (pembayaran sebulan digabung)" }
             },
             ProgramOptions = new List<PayrollStatutoryPolicyOptionResponse>
             {

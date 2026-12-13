@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Logging;
@@ -42,13 +45,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
 
         private readonly ApplicationDbContext _dbContext;
         private readonly LoggerService _loggerService;
+        private readonly IEmployeeEmploymentRecordService _employmentRecordService;
 
         public WfpContractHistoryController(
             ApplicationDbContext dbContext,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            IEmployeeEmploymentRecordService employmentRecordService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
+            _employmentRecordService = employmentRecordService;
         }
 
         [HttpGet("filters/metadata")]
@@ -290,6 +296,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                     DocumentPath = x.DocumentPath,
                     Description = x.Description,
                     IsActive = x.IsActive,
+                    IsManagedByLifecycle =
+                        (x.SourceDocumentType != null && x.SourceDocumentType != string.Empty) ||
+                        _dbContext.Set<HrdContractDecision>().Any(d => !d.IsDelete && (d.ContractHistoryId == x.Id || d.FollowUpContractHistoryId == x.Id)) ||
+                        _dbContext.Set<HrdContractCorrection>().Any(c => !c.IsDelete && c.ContractHistoryId == x.Id) ||
+                        _dbContext.Set<HrdProbation>().Any(p => !p.IsDelete && p.ContractHistoryId == x.Id),
                     CreateDateTime = x.CreateDateTime,
                     CreateBy = x.CreateBy == Guid.Empty ? null : x.CreateBy,
                     CreateByName = x.CreateBy == Guid.Empty
@@ -360,6 +371,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                     DocumentPath = x.DocumentPath,
                     Description = x.Description,
                     IsActive = x.IsActive,
+                    IsManagedByLifecycle =
+                        (x.SourceDocumentType != null && x.SourceDocumentType != string.Empty) ||
+                        _dbContext.Set<HrdContractDecision>().Any(d => !d.IsDelete && (d.ContractHistoryId == x.Id || d.FollowUpContractHistoryId == x.Id)) ||
+                        _dbContext.Set<HrdContractCorrection>().Any(c => !c.IsDelete && c.ContractHistoryId == x.Id) ||
+                        _dbContext.Set<HrdProbation>().Any(p => !p.IsDelete && p.ContractHistoryId == x.Id),
                     RenewalCount = x.Renewals.Count(r => !r.IsDelete),
                     CreateDateTime = x.CreateDateTime,
                     CreateBy = x.CreateBy == Guid.Empty ? null : x.CreateBy,
@@ -403,10 +419,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             [FromBody] CreateWfpContractHistoryRequest request,
             CancellationToken cancellationToken)
         {
-            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
-                StatusCodes.Status409Conflict,
-                "Kontrak dikelola lewat menu Onboarding & Kontrak.",
-                "CONTRACT_MANAGED_BY_LIFECYCLE"));
             if (!await WorkforceProfileExistsAsync(workforceProfileId, cancellationToken))
             {
                 return NotFound(ApiResponse<object>.Fail(
@@ -427,6 +439,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                     validation.ErrorMessage ?? "Data riwayat kontrak workforce tidak valid."));
             }
 
+            if (request.IsCurrent && await HasLifecycleCurrentContractAsync(workforceProfileId, null, cancellationToken))
+            {
+                return LifecycleConflict(CurrentOwnedByLifecycleMessage);
+            }
+
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
             var normalizedStatus = NormalizeContractStatus(request.ContractStatus);
@@ -438,6 +455,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 if (request.IsCurrent)
                 {
                     await UnsetOtherCurrentAsync(workforceProfileId, null, now, actorUserId, cancellationToken);
+                    // Disimpan dulu supaya indeks unik "satu kontrak berjalan" tidak bentrok.
+                    await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
                 var entity = new WfpContractHistory
@@ -456,7 +475,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                     EndDate = request.EndDate?.Date,
                     SignedDate = request.SignedDate?.Date,
                     ProbationEndDate = request.ProbationEndDate?.Date,
-                    TerminatedAt = request.TerminatedAt,
+                    TerminatedAt = ToUtcOrNull(request.TerminatedAt),
                     RenewalSequence = request.RenewalSequence,
                     IsCurrent = request.IsCurrent,
                     DocumentPath = NormalizeNullableText(request.DocumentPath),
@@ -470,6 +489,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
 
                 _dbContext.Set<WfpContractHistory>().Add(entity);
                 await _dbContext.SaveChangesAsync(cancellationToken);
+                await SyncEmploymentRecordAsync(entity, actorUserId, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 await _loggerService.InfoAsync(
@@ -510,10 +530,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             [FromBody] UpdateWfpContractHistoryRequest request,
             CancellationToken cancellationToken)
         {
-            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
-                StatusCodes.Status409Conflict,
-                "Kontrak dikelola lewat menu Onboarding & Kontrak.",
-                "CONTRACT_MANAGED_BY_LIFECYCLE"));
             var entity = await _dbContext.Set<WfpContractHistory>()
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
@@ -526,6 +542,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 return NotFound(ApiResponse<object>.Fail(
                     StatusCodes.Status404NotFound,
                     "Riwayat kontrak workforce tidak ditemukan."));
+            }
+
+            if (await IsManagedByLifecycleAsync(entity, cancellationToken))
+            {
+                return LifecycleConflict(ManagedByLifecycleMessage);
             }
 
             var validation = await ValidateRequestAsync(
@@ -541,6 +562,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                     validation.ErrorMessage ?? "Data riwayat kontrak workforce tidak valid."));
             }
 
+            if (request.IsCurrent && await HasLifecycleCurrentContractAsync(workforceProfileId, id, cancellationToken))
+            {
+                return LifecycleConflict(CurrentOwnedByLifecycleMessage);
+            }
+
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
             var normalizedStatus = NormalizeContractStatus(request.ContractStatus);
@@ -552,6 +578,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 if (request.IsCurrent)
                 {
                     await UnsetOtherCurrentAsync(workforceProfileId, id, now, actorUserId, cancellationToken);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
                 entity.PreviousContractHistoryId = NormalizeNullableGuid(request.PreviousContractHistoryId);
@@ -566,16 +593,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 entity.EndDate = request.EndDate?.Date;
                 entity.SignedDate = request.SignedDate?.Date;
                 entity.ProbationEndDate = request.ProbationEndDate?.Date;
-                entity.TerminatedAt = request.TerminatedAt;
+                entity.TerminatedAt = ToUtcOrNull(request.TerminatedAt);
                 entity.RenewalSequence = request.RenewalSequence;
                 entity.IsCurrent = request.IsCurrent && request.IsActive && normalizedStatus == "Active";
                 entity.DocumentPath = NormalizeNullableText(request.DocumentPath);
                 entity.Description = NormalizeNullableText(request.Description);
                 entity.IsActive = request.IsActive;
+                entity.RowVersion = Guid.NewGuid();
                 entity.UpdateDateTime = now;
                 entity.UpdateBy = actorUserId;
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+                await SyncEmploymentRecordAsync(entity, actorUserId, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 await _loggerService.InfoAsync(
@@ -616,10 +645,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             [FromBody] UpdateWfpContractHistoryStatusRequest request,
             CancellationToken cancellationToken)
         {
-            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
-                StatusCodes.Status409Conflict,
-                "Kontrak dikelola lewat menu Onboarding & Kontrak.",
-                "CONTRACT_MANAGED_BY_LIFECYCLE"));
             var entity = await _dbContext.Set<WfpContractHistory>()
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
@@ -632,6 +657,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 return NotFound(ApiResponse<object>.Fail(
                     StatusCodes.Status404NotFound,
                     "Riwayat kontrak workforce tidak ditemukan."));
+            }
+
+            if (await IsManagedByLifecycleAsync(entity, cancellationToken))
+            {
+                return LifecycleConflict(ManagedByLifecycleMessage);
             }
 
             var normalizedStatus = NormalizeContractStatus(request.ContractStatus);
@@ -686,7 +716,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             entity.ContractStatus = normalizedStatus;
             entity.IsActive = request.IsActive;
             entity.EndDate = request.EndDate?.Date ?? entity.EndDate;
-            entity.TerminatedAt = normalizedStatus == "Terminated" ? request.TerminatedAt : entity.TerminatedAt;
+            entity.TerminatedAt = normalizedStatus == "Terminated" ? ToUtcOrNull(request.TerminatedAt) : entity.TerminatedAt;
             entity.TerminationReasonId = normalizedStatus == "Terminated"
                 ? NormalizeNullableGuid(request.TerminationReasonId)
                 : entity.TerminationReasonId;
@@ -695,6 +725,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             if (!request.IsActive || normalizedStatus != "Active")
                 entity.IsCurrent = false;
 
+            entity.RowVersion = Guid.NewGuid();
             entity.UpdateDateTime = DateTime.UtcNow;
             entity.UpdateBy = GetCurrentUserId();
 
@@ -717,10 +748,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             [FromBody] SetWfpContractHistoryCurrentRequest request,
             CancellationToken cancellationToken)
         {
-            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
-                StatusCodes.Status409Conflict,
-                "Kontrak dikelola lewat menu Onboarding & Kontrak.",
-                "CONTRACT_MANAGED_BY_LIFECYCLE"));
             var entity = await _dbContext.Set<WfpContractHistory>()
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
@@ -733,6 +760,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 return NotFound(ApiResponse<object>.Fail(
                     StatusCodes.Status404NotFound,
                     "Riwayat kontrak workforce tidak ditemukan."));
+            }
+
+            if (await IsManagedByLifecycleAsync(entity, cancellationToken))
+            {
+                return LifecycleConflict(ManagedByLifecycleMessage);
+            }
+
+            if (request.IsCurrent && await HasLifecycleCurrentContractAsync(workforceProfileId, id, cancellationToken))
+            {
+                return LifecycleConflict(CurrentOwnedByLifecycleMessage);
             }
 
             if (request.IsCurrent && (!entity.IsActive || entity.ContractStatus != "Active"))
@@ -752,13 +789,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 if (request.IsCurrent)
                 {
                     await UnsetOtherCurrentAsync(workforceProfileId, id, now, actorUserId, cancellationToken);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
                 entity.IsCurrent = request.IsCurrent;
+                entity.RowVersion = Guid.NewGuid();
                 entity.UpdateDateTime = now;
                 entity.UpdateBy = actorUserId;
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+                await SyncEmploymentRecordAsync(entity, actorUserId, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 return Ok(ApiResponse<object>.Ok(
@@ -796,10 +836,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             Guid id,
             CancellationToken cancellationToken)
         {
-            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
-                StatusCodes.Status409Conflict,
-                "Kontrak dikelola lewat menu Onboarding & Kontrak.",
-                "CONTRACT_MANAGED_BY_LIFECYCLE"));
             var entity = await _dbContext.Set<WfpContractHistory>()
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
@@ -812,6 +848,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 return NotFound(ApiResponse<object>.Fail(
                     StatusCodes.Status404NotFound,
                     "Riwayat kontrak workforce tidak ditemukan."));
+            }
+
+            if (await IsManagedByLifecycleAsync(entity, cancellationToken))
+            {
+                return LifecycleConflict(ManagedByLifecycleMessage);
             }
 
             var hasRenewals = await _dbContext.Set<WfpContractHistory>()
@@ -850,6 +891,76 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             return Ok(ApiResponse<object>.Ok(
                 null,
                 "Riwayat kontrak workforce berhasil dihapus."));
+        }
+
+        private const string ManagedByLifecycleMessage =
+            "Kontrak ini berasal dari atau sedang dipakai proses Onboarding & Kontrak, jadi hanya bisa diubah lewat menu Perjanjian Kerja.";
+
+        private const string CurrentOwnedByLifecycleMessage =
+            "Sudah ada kontrak berjalan dari proses Onboarding & Kontrak. Simpan tanpa mencentang Kontrak berjalan, atau akhiri kontrak itu lewat menu Perjanjian Kerja.";
+
+        private ObjectResult LifecycleConflict(string message)
+        {
+            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                StatusCodes.Status409Conflict,
+                message,
+                "CONTRACT_MANAGED_BY_LIFECYCLE"));
+        }
+
+        // Kontrak yang lahir dari dokumen resmi (offer, batch data awal) atau dirujuk keputusan,
+        // koreksi, dan masa percobaan tidak boleh diubah diam-diam dari profil.
+        private async Task<bool> IsManagedByLifecycleAsync(
+            WfpContractHistory contract,
+            CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrWhiteSpace(contract.SourceDocumentType))
+                return true;
+
+            var id = contract.Id;
+
+            return await _dbContext.Set<HrdContractDecision>().AsNoTracking()
+                       .AnyAsync(x => !x.IsDelete && (x.ContractHistoryId == id || x.FollowUpContractHistoryId == id), cancellationToken)
+                   || await _dbContext.Set<HrdContractCorrection>().AsNoTracking()
+                       .AnyAsync(x => !x.IsDelete && x.ContractHistoryId == id, cancellationToken)
+                   || await _dbContext.Set<HrdProbation>().AsNoTracking()
+                       .AnyAsync(x => !x.IsDelete && x.ContractHistoryId == id, cancellationToken);
+        }
+
+        private async Task<bool> HasLifecycleCurrentContractAsync(
+            Guid workforceProfileId,
+            Guid? exceptId,
+            CancellationToken cancellationToken)
+        {
+            var current = await _dbContext.Set<WfpContractHistory>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.WorkforceProfileId == workforceProfileId &&
+                    x.IsCurrent &&
+                    x.IsActive &&
+                    !x.IsDelete,
+                    cancellationToken);
+
+            if (current == null || current.Id == exceptId)
+                return false;
+
+            return await IsManagedByLifecycleAsync(current, cancellationToken);
+        }
+
+        // Sama dengan jalur resmi: hanya kontrak berjalan berstatus Active yang disalin ke data pegawai/dokter.
+        private async Task SyncEmploymentRecordAsync(
+            WfpContractHistory contract,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            if (!contract.IsCurrent || contract.ContractStatus != "Active")
+                return;
+
+            await _employmentRecordService.SyncFromContractAsync(contract, actorUserId, cancellationToken);
+        }
+
+        private static DateTime? ToUtcOrNull(DateTime? value)
+        {
+            return value.HasValue ? AppDateTimeHelper.ToUtc(value.Value) : null;
         }
 
         private IQueryable<WfpContractHistory> BuildBaseQuery(Guid workforceProfileId)

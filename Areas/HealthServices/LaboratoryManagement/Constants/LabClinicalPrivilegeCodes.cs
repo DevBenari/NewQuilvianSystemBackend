@@ -33,13 +33,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Consta
         public const string ReleaseMicrobiology = "LAB-REL-MB";
 
         /// <summary>
+        /// Validasi laporan Patologi Anatomi (<c>S4e</c>, <c>LAB-DEC-174</c>, <c>LAB-DEC-319</c>). <b>Usulan</b> —
+        /// final lewat <c>LAB-REQ-027</c>. Hanya dicatat pada Sp.PA (<c>LAB-DEC-314</c>).
+        /// </summary>
+        public const string ValidationAnatomicalPathology = "LAB-VAL-PA";
+
+        /// <summary>Rilis laporan Patologi Anatomi (<c>S4e</c>). <b>Usulan</b>, sama dengan di atas.</summary>
+        public const string ReleaseAnatomicalPathology = "LAB-REL-PA";
+
+        /// <summary>
         /// Kode yang dicari untuk satu disiplin dan satu jenis tindakan. Disiplinnya disiplin
         /// <b>pemeriksaan</b> yang ditindak, bukan jabatan pelaku — pemegang kode Patologi Klinik
         /// karena itu <b>tidak</b> dapat memvalidasi Mikrobiologi (<c>INV-45</c> per disiplin,
         /// <c>AC-241</c>).
         ///
-        /// Mengembalikan <c>null</c> bagi disiplin yang belum punya kode — hari ini Patologi Anatomi
-        /// (<c>S4e</c>). Resolver lalu menolak <c>NotAppointed</c>, sehingga seandainya penjaga
+        /// Mengembalikan <c>null</c> bagi disiplin yang belum punya kode — sejak <c>S4e</c> ketiga
+        /// disiplin punya kode, sehingga hanya disiplin kosong atau tak dikenal. Resolver lalu menolak <c>NotAppointed</c>, sehingga seandainya penjaga
         /// disiplin pada service terlewat, tidak ada jalan pintas (fail-closed berlapis).
         /// </summary>
         public static string? For(LabDiscipline discipline, LabPrivilegeKind kind) => (discipline, kind) switch
@@ -48,6 +57,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Consta
             (LabDiscipline.ClinicalPathology, LabPrivilegeKind.Release) => ReleaseClinicalPathology,
             (LabDiscipline.Microbiology, LabPrivilegeKind.Validation) => ValidationMicrobiology,
             (LabDiscipline.Microbiology, LabPrivilegeKind.Release) => ReleaseMicrobiology,
+            (LabDiscipline.AnatomicalPathology, LabPrivilegeKind.Validation) => ValidationAnatomicalPathology,
+            (LabDiscipline.AnatomicalPathology, LabPrivilegeKind.Release) => ReleaseAnatomicalPathology,
             _ => null
         };
     }

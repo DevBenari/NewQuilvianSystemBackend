@@ -26,6 +26,17 @@ public sealed class ApproveDiscountRequest
     [MaxLength(500)] public string? DoctorDiscountMemoFile { get; set; }
 }
 
+/// <summary>Dokter menyatakan berapa rupiah dari diskon item yang ia tanggung (K-19). 0 = seluruhnya rumah sakit.</summary>
+public sealed class SetDiscountDoctorPortionRequest
+{
+    public Guid ExpectedRowVersion { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+    public decimal DoctorPortionAmount { get; set; }
+
+    [Required, MaxLength(500)] public string Reason { get; set; } = string.Empty;
+}
+
 public sealed class CancelDiscountRequest
 {
     public Guid ExpectedRowVersion { get; set; }
@@ -48,6 +59,13 @@ public sealed class DiscountResponse
     public Guid? ApprovedBy { get; set; }
     public string Reason { get; set; } = string.Empty;
     public string? DoctorDiscountMemoFile { get; set; }
+
+    /// <summary>DOCTOR, HOSPITAL, atau SHARED. <c>null</c> pada baris lama.</summary>
+    public string? DiscountBearer { get; set; }
+
+    /// <summary>Nominal diskon yang ditanggung dokter dan mengurangi jasa dokter.</summary>
+    public decimal? DoctorServicePortionAmount { get; set; }
+
     public bool IsEffective { get; set; }
     public bool RequiresFinanceApproval { get; set; }
     public Guid InvoiceRowVersion { get; set; }

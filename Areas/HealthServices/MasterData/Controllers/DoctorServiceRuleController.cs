@@ -865,6 +865,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             if (request.RuleType == DoctorServiceRuleType.Procedure && !procedureId.HasValue)
                 return (false, "Procedure wajib dipilih untuk rule type Procedure.");
 
+            if (request.RuleType == DoctorServiceRuleType.Visit && !tariffId.HasValue && !procedureId.HasValue)
+                return (false, "Rule Visite wajib memilih tarif visite atau tindakan visite.");
+
             var doctorExists = await _dbContext.Set<MstDoctor>()
                 .AnyAsync(x => x.Id == request.DoctorId && x.IsActive && !x.IsDelete);
 

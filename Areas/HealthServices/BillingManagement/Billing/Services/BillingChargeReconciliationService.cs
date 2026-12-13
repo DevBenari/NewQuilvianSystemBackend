@@ -500,6 +500,7 @@ public sealed class BillingChargeReconciliationService
         BillingSourceContract.PrescriptionSourceContext => BillingBridgeSourceDomains.Pharmacy,
         BillingSourceContract.ConsultationSourceContext => BillingBridgeSourceDomains.Consultation,
         BillingSourceContract.OperatingRoomSourceContext => BillingBridgeSourceDomains.OperatingRoom,
+        BillingSourceContract.PhysicianVisitSourceContext => BillingBridgeSourceDomains.PhysicianVisit,
         _ => sourceContext.ToUpperInvariant()
     };
 

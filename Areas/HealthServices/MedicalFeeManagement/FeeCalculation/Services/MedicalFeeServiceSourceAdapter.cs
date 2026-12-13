@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.M
 using QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Billing.Models;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models;
+using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services;
 using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
@@ -142,12 +143,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 invoiceItems, primaryRole, roleByCodeMap, doctorByIdMap, periodStart, periodEnd);
             result.AddRange(adhocServices);
 
+            // 8. Adaptasi Konsultasi Poli (CONSULTATION) — satu dokter, peran utama (MF-DEC-022, MF-DEC-023)
+            var consultationServices = await ExtractConsultationServicesAsync(
+                invoiceItems, primaryRole, doctorByIdMap, ct);
+            result.AddRange(consultationServices);
+
+            // 9. Adaptasi Visite Dokter Rawat Inap (PHYSICIAN_VISIT) — dokter pelaksana, peran utama (MF-DEC-026)
+            var visitServices = await ExtractPhysicianVisitServicesAsync(
+                invoiceItems, primaryRole, doctorByIdMap, ct);
+            result.AddRange(visitServices);
+
             // CATATAN PENTING (T-38, MF-DEC-015):
             // Layanan Radiologi DIABAIKAN SEPENUHNYA — tidak ditarik, tidak dihitung, dan tidak dicatat ke unresolved.
 
             _logger.LogInformation(
-                "Penarikan layanan selesai. Total {Count} item diadaptasi (Kamar Operasi: {Opr}, Klinis: {Proc}, Lab: {Lab}, Optik: {Optical}, Adhoc: {Adhoc})",
-                result.Count, oprServices.Count, procedureServices.Count, labServices.Count, opticalServices.Count, adhocServices.Count);
+                "Penarikan layanan selesai. Total {Count} item diadaptasi (Kamar Operasi: {Opr}, Klinis: {Proc}, Lab: {Lab}, Optik: {Optical}, Adhoc: {Adhoc}, Konsultasi: {Consultation}, Visite: {Visit})",
+                result.Count, oprServices.Count, procedureServices.Count, labServices.Count, opticalServices.Count, adhocServices.Count,
+                consultationServices.Count, visitServices.Count);
 
             return result;
         }
@@ -310,6 +322,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         /// <summary>
         /// Menarik tindakan poliklinik dan rawat inap dari TrxPatientProcedure.
         /// Pelaksana tunggal (DoctorId) dengan peran utama (IsPrimaryRole = true) (MDF-INTEGRATION-1.0 §2.2).
+        /// Tindakan yang dibatalkan tidak dihitung. Status <c>Planned</c>/<c>Ordered</c> sengaja tetap dihitung: tindakan
+        /// poli baru menjadi <c>Completed</c> saat konsultasinya difinalkan (MF-DEC-031) dan data sebelum aturan itu
+        /// tetap <c>Planned</c>, sehingga menyaring <c>Completed</c> saja akan membuang jasa tindakan dokter.
         /// </summary>
         private async Task<List<AdaptedServiceItem>> ExtractProcedureServicesAsync(
             DateTime startUtc,
@@ -325,6 +340,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 .Include(p => p.Doctor)
                 .Include(p => p.Tariff)
                 .Where(p => !p.IsDelete &&
+                            !p.IsCancel &&
+                            p.ProcedureStatus != PatientProcedureStatus.Cancelled &&
                             !p.IsSurgeryRelated && // Tindakan operasi ditangani oleh modul Kamar Operasi
                             p.ProcedureDateTime >= startUtc &&
                             p.ProcedureDateTime <= endUtc)
@@ -723,6 +740,211 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     RoleCode = targetRole?.RoleCode,
                     RoleName = targetRole?.RoleName,
                     IsPrimaryRole = targetRole?.IsPrimaryRole ?? false,
+                    UnresolvedReason = unresolvedReason,
+                    UnresolvedReasonDetail = unresolvedReasonDetail
+                });
+            }
+
+            return items;
+        }
+
+        // =====================================================================
+        // 9. Sumber Visite Dokter Rawat Inap (PHYSICIAN_VISIT)
+        // =====================================================================
+
+        /// <summary>
+        /// Menarik jasa visite dokter yang sudah ditagihkan (<c>MF-DEC-026</c>, <c>MF-DEC-028</c>). Sama seperti
+        /// konsultasi, titik awalnya baris tagihan final. Satu baris tagihan mewakili satu dokter pada satu tanggal
+        /// perawatan; dokternya dibaca dari fakta klinis terakhir baris itu. Peran utama dipakai untuk seluruh
+        /// peran visite karena pemetaan peran (<c>MF-DEC-025</c>) belum dibangun.
+        /// </summary>
+        private async Task<List<AdaptedServiceItem>> ExtractPhysicianVisitServicesAsync(
+            List<BilInvoiceItem> invoiceItems,
+            MstMedicalFeeRole? primaryRole,
+            Dictionary<Guid, string> doctorByIdMap,
+            CancellationToken ct)
+        {
+            var items = new List<AdaptedServiceItem>();
+
+            var visitItems = invoiceItems
+                .Where(i => string.Equals(i.SourceDomain, MdfServiceSourceDomains.PhysicianVisit, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(i => i.SourceDetailId, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            if (visitItems.Count == 0)
+            {
+                return items;
+            }
+
+            var charges = await PhysicianVisitBillingSource.LoadAsync(
+                _dbContext,
+                visitItems
+                    .Select(i => Guid.TryParse(i.SourceDetailId, out var id) ? id : Guid.Empty)
+                    .Where(id => id != Guid.Empty)
+                    .ToList(),
+                ct);
+
+            foreach (var item in visitItems)
+            {
+                var charge = Guid.TryParse(item.SourceDetailId, out var dayKey)
+                    ? charges.GetValueOrDefault(dayKey)
+                    : null;
+
+                // Seluruh visite hari itu sudah dibatalkan: tidak ada hak jasa walau barisnya sudah terlanjur final.
+                if (charge is { IsCancelled: true })
+                {
+                    continue;
+                }
+
+                var serviceDate = charge != null
+                    ? PhysicianVisitBillingKey.ServiceDate(charge.VisitDateTime)
+                    : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(item.SourceOccurredAt, AsiaJakartaTimeZone).DateTime);
+
+                Guid? payeeReferenceId = charge != null && charge.DoctorId != Guid.Empty
+                    ? charge.DoctorId
+                    : null;
+
+                string? unresolvedReason = null;
+                string? unresolvedReasonDetail = null;
+
+                if (!payeeReferenceId.HasValue)
+                {
+                    unresolvedReason = MdfUnresolvedReasons.PerformerMissing;
+                    unresolvedReasonDetail = $"Catatan visite sumber untuk baris tagihan '{item.DescriptionSnapshot}' tidak ditemukan.";
+                }
+                else if (primaryRole == null)
+                {
+                    unresolvedReason = MdfUnresolvedReasons.RoleUnmapped;
+                    unresolvedReasonDetail = "Peran utama (IsPrimaryRole = true) belum dikonfigurasi pada data induk peran jasa medis.";
+                }
+
+                items.Add(new AdaptedServiceItem
+                {
+                    SourceDomain = MdfServiceSourceDomains.PhysicianVisit,
+                    SourceDetailId = item.SourceDetailId,
+                    InvoiceItemId = item.Id,
+                    TariffId = item.TariffId,
+                    TariffCategoryId = item.CategoryId,
+                    ServiceDescription = item.DescriptionSnapshot,
+                    ServiceDate = serviceDate,
+                    BaseAmount = item.Quantity * item.UnitPrice, // Nilai kotor sebelum diskon (MDF-DES-012)
+                    PayeeType = MdfPayeeTypes.Doctor,
+                    PayeeReferenceId = payeeReferenceId,
+                    PayeeName = payeeReferenceId.HasValue
+                        ? doctorByIdMap.GetValueOrDefault(payeeReferenceId.Value) ?? string.Empty
+                        : string.Empty,
+                    RoleId = primaryRole?.Id,
+                    RoleCode = primaryRole?.RoleCode,
+                    RoleName = primaryRole?.RoleName,
+                    IsPrimaryRole = true,
+                    UnresolvedReason = unresolvedReason,
+                    UnresolvedReasonDetail = unresolvedReasonDetail
+                });
+            }
+
+            return items;
+        }
+
+        // =====================================================================
+        // 8. Sumber Konsultasi Poli (CONSULTATION)
+        // =====================================================================
+
+        /// <summary>
+        /// Menarik jasa konsultasi dokter yang sudah ditagihkan (<c>MF-DEC-022</c> butir 1, <c>MF-DEC-023</c>).
+        /// Titik awalnya baris tagihan final, bukan konsultasinya: syarat "tagihan valid" terpenuhi dengan sendirinya,
+        /// dan konsultasi akhir bulan yang tagihannya baru final bulan berikutnya tetap terhitung pada periode tagihan itu
+        /// (<c>MF-DEC-010</c>). Billing hanya menerbitkan baris ini untuk rawat jalan non-IGD.
+        /// Satu konsultasi hanya punya satu dokter, sehingga dipakai peran utama tanpa pemetaan peran.
+        /// </summary>
+        private async Task<List<AdaptedServiceItem>> ExtractConsultationServicesAsync(
+            List<BilInvoiceItem> invoiceItems,
+            MstMedicalFeeRole? primaryRole,
+            Dictionary<Guid, string> doctorByIdMap,
+            CancellationToken ct)
+        {
+            var items = new List<AdaptedServiceItem>();
+
+            // Satu konsultasi hanya boleh menghasilkan satu jasa, walau baris tagihannya lebih dari satu.
+            var consultationItems = invoiceItems
+                .Where(i => string.Equals(i.SourceDomain, MdfServiceSourceDomains.Consultation, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(i => i.SourceDetailId, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            if (consultationItems.Count == 0)
+            {
+                return items;
+            }
+
+            var consultationIds = consultationItems
+                .Select(i => Guid.TryParse(i.SourceDetailId, out var id) ? id : Guid.Empty)
+                .Where(id => id != Guid.Empty)
+                .ToList();
+
+            var consultations = await _dbContext.TrxDoctorConsultations
+                .AsNoTracking()
+                .Where(c => !c.IsDelete && consultationIds.Contains(c.Id))
+                .Select(c => new { c.Id, c.DoctorId, c.ConsultationStatus, c.ConsultationDateTime, c.CompletedAt })
+                .ToDictionaryAsync(c => c.Id, ct);
+
+            foreach (var item in consultationItems)
+            {
+                var consultation = Guid.TryParse(item.SourceDetailId, out var consultationId)
+                    ? consultations.GetValueOrDefault(consultationId)
+                    : null;
+
+                // Konsultasi yang belum selesai atau dibatalkan belum menjadi hak jasa.
+                if (consultation != null && consultation.ConsultationStatus != DoctorConsultationStatus.Completed)
+                {
+                    continue;
+                }
+
+                var occurredAt = consultation != null
+                    ? new DateTimeOffset(DateTime.SpecifyKind(
+                        consultation.CompletedAt ?? consultation.ConsultationDateTime, DateTimeKind.Utc))
+                    : item.SourceOccurredAt;
+                var serviceDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(occurredAt, AsiaJakartaTimeZone).DateTime);
+
+                Guid? payeeReferenceId = consultation != null && consultation.DoctorId != Guid.Empty
+                    ? consultation.DoctorId
+                    : null;
+
+                string? unresolvedReason = null;
+                string? unresolvedReasonDetail = null;
+
+                if (!payeeReferenceId.HasValue)
+                {
+                    unresolvedReason = MdfUnresolvedReasons.PerformerMissing;
+                    unresolvedReasonDetail = consultation == null
+                        ? $"Konsultasi sumber untuk baris tagihan '{item.DescriptionSnapshot}' tidak ditemukan."
+                        : $"Konsultasi '{item.DescriptionSnapshot}' belum memiliki dokter.";
+                }
+                else if (primaryRole == null)
+                {
+                    unresolvedReason = MdfUnresolvedReasons.RoleUnmapped;
+                    unresolvedReasonDetail = "Peran utama (IsPrimaryRole = true) belum dikonfigurasi pada data induk peran jasa medis.";
+                }
+
+                items.Add(new AdaptedServiceItem
+                {
+                    SourceDomain = MdfServiceSourceDomains.Consultation,
+                    SourceDetailId = item.SourceDetailId,
+                    InvoiceItemId = item.Id,
+                    TariffId = item.TariffId,
+                    TariffCategoryId = item.CategoryId,
+                    ServiceDescription = item.DescriptionSnapshot,
+                    ServiceDate = serviceDate,
+                    BaseAmount = item.Quantity * item.UnitPrice, // Nilai kotor sebelum diskon (MDF-DES-012)
+                    PayeeType = MdfPayeeTypes.Doctor,
+                    PayeeReferenceId = payeeReferenceId,
+                    PayeeName = payeeReferenceId.HasValue
+                        ? doctorByIdMap.GetValueOrDefault(payeeReferenceId.Value) ?? string.Empty
+                        : string.Empty,
+                    RoleId = primaryRole?.Id,
+                    RoleCode = primaryRole?.RoleCode,
+                    RoleName = primaryRole?.RoleName,
+                    IsPrimaryRole = true,
                     UnresolvedReason = unresolvedReason,
                     UnresolvedReasonDetail = unresolvedReasonDetail
                 });

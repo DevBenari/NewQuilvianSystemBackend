@@ -5,7 +5,7 @@
 | Contract version | `LAB-STATE-v1` |
 | `r11` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 13: syarat alasan pada transisi batal pemeriksaan dan wadah; nol status, nol transisi baru |
 | `r13` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **`r13` — `approved`** 2026-11-27, bagian 15 (lifecycle versi dokumen, persetujuan, aktivasi; nol status pesanan baru). Sebelumnya: **`r12` — `approved`** 2026-11-25, bagian 14 (tindakan *Jadwal Ulang* tanpa perpindahan status). Sebelumnya: **`r11` `approved`** 2026-10-20 bagian 13; **`10` — `approved`** 2026-10-08, bagian 12 (syarat Proses dilonggarkan bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`9` — `approved`** 2026-10-08, bagian 11 (Proses wajib lolos pembayaran) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`8` — `approved`** 2026-10-07, bagian 10 (Konfirmasi juga sah pada `Accepted`; Proses wajib terkonfirmasi) — disetujui Yoga Aji Pratama. Sebelumnya: **`7` — `approved`** 2026-09-25, bagian 9 (penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`6` — `approved`** 2026-09-25, bagian 8 (`S4d-1` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 7 (`S4`: Tervalidasi dan Dirilis sebagai keadaan turunan). Terakhir `approved`: `4` — **`approved`** 2026-09-24, bagian 6 |
+| Revision | **`r15` — `approved`** 2026-12-10, bagian 17 (penanda kritis, keadaan turunan kejadian kritis, percobaan pemberitahuan, pengajuan nilai keselamatan; nol status pesanan baru, `S5`). Sebelumnya: **`r14` — `approved`** 2026-12-10, bagian 16 (keadaan turunan laporan PA, `S4e`). Sebelumnya: **`r13` — `approved`** 2026-11-27, bagian 15 (lifecycle versi dokumen, persetujuan, aktivasi; nol status pesanan baru). Sebelumnya: **`r12` — `approved`** 2026-11-25, bagian 14 (tindakan *Jadwal Ulang* tanpa perpindahan status). Sebelumnya: **`r11` `approved`** 2026-10-20 bagian 13; **`10` — `approved`** 2026-10-08, bagian 12 (syarat Proses dilonggarkan bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`9` — `approved`** 2026-10-08, bagian 11 (Proses wajib lolos pembayaran) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`8` — `approved`** 2026-10-07, bagian 10 (Konfirmasi juga sah pada `Accepted`; Proses wajib terkonfirmasi) — disetujui Yoga Aji Pratama. Sebelumnya: **`7` — `approved`** 2026-09-25, bagian 9 (penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`6` — `approved`** 2026-09-25, bagian 8 (`S4d-1` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 7 (`S4`: Tervalidasi dan Dirilis sebagai keadaan turunan). Terakhir `approved`: `4` — **`approved`** 2026-09-24, bagian 6 |
 | `r10` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"setuju keenam butir"* atas `LAB-REQ-020`, keenam butir |
 | `r9` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — `r2` dikunci 2026-09-02; **amandemen `r3` disetujui pemilik modul 2026-09-15** lewat `LAB-DEC-061` dan `LAB-DEC-063` |
@@ -730,3 +730,77 @@ tidak dapat membatalkannya (`LAB-DEC-183` butir 5).
 | Persetujuan per versi | `LAB-DEC-297` | `INV-74` | `AC-374`, `AC-375` |
 | Catatan tanpa transisi | `LAB-DEC-283`, `298` | `INV-75` | `AC-376` |
 | Aktivasi | `LAB-DEC-295` | `INV-80` | `AC-370`..`AC-372` |
+
+## 16. Amandemen `r14` — Validasi dan rilis Patologi Anatomi (`S4e`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **`r14`** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r52` |
+| `input_revision` | decisions rev 153; `LAB-DA-001` rev 14 A11.7 |
+
+**Nol status tersimpan baru** (`INV-36`). Keadaan laporan PA diturunkan dari fakta:
+
+| Dari | Tindakan | Ke | Pelaku | Penjaga |
+|---|---|---|---|---|
+| *Menunggu Validasi* (`FinalizedAt` ada) | `PathologyReport.Validate` | *Tervalidasi* | Pemegang `LAB-VAL-PA` (penulis boleh) | `VAL-183`, `VAL-125`, `VAL-128` |
+| *Tervalidasi* | `PathologyReport.Release` | *Dirilis* | Pemegang `LAB-REL-PA`, ≠ penulis, ≠ pemvalidasi | `VAL-133`, `VAL-184`..`VAL-186`, `VAL-137` |
+| *Tervalidasi* | `PathologyReport.Return` | *Draft* | Pemegang `LAB-VAL-PA` atau `LAB-REL-PA` | `VAL-134`, `VAL-135`, `VAL-138` |
+| *Tervalidasi* | Simpan / `PathologyReport.Reopen` | — ditolak | — | `VAL-181` |
+| *Dirilis* | Simpan / Reopen / Return | — ditolak | — | `VAL-182` |
+
+**Akibat lintas anggota:** `PathologyReport.Release` menulis, pada setiap pemeriksaan terhitung pesanan,
+`LabExamination.ReleaseByPathologyReport` — keadaan pemeriksaan *Dirilis* (`INV-87`). Pemeriksaan PA tidak punya transisi
+validasi/rilis sendiri (`INV-82`). Order PA mengikuti aturan penyelesaian `r36` apa adanya.
+
+## 17. Amandemen `r15` — Nilai kritis dan pelaporannya (`S5`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **`r15`** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r53` |
+| `input_revision` | decisions rev 156; `LAB-DA-001` rev 15 A12.7 |
+
+**Nol status tersimpan baru** pada pesanan, pemeriksaan, dan laporan PA (`LAB-DEC-080`, `INV-36`). Pemeriksaan kritis
+tetap *Dirilis*.
+
+### 17.1 Penanda kritis pada hasil
+
+| Keadaan hasil | Peristiwa | Akibat pada penanda |
+|---|---|---|
+| Belum dirilis | Simpan hasil PK/MB; simpan laporan PA | Dinilai ulang terhadap nilai yang berlaku saat simpan (`INV-98`, `INV-100`) |
+| Belum dirilis | *Kembalikan ke analis* / *Kembalikan ke penulis* | Tidak berubah sampai simpan berikutnya |
+| Dirilis | Perubahan batas, aturan, kondisi | **Tidak berubah** (`INV-101`) |
+
+### 17.2 Kejadian kritis — keadaan turunan
+
+| Dari | Peristiwa | Ke | Pelaku | Penjaga |
+|---|---|---|---|---|
+| — | Rilis hasil kritis | *Terbuka* (atau *Terbuka* tanpa batas waktu) | Perilis | `INV-89`, `INV-91`, `VAL-204` |
+| *Terbuka* | Waktu melewati `DueAt` tingkat 1 | *Lewat batas waktu* | (waktu) | — |
+| *Lewat batas waktu* / *Tereskalasi n* | Pekerja mencatat eskalasi tingkat *n+1* | *Tereskalasi n+1* | Pekerja | `INV-94` |
+| *Terbuka* / *Lewat batas waktu* / *Tereskalasi n* | `ReadBack.Record` | *Tuntas* | Pemegang `LabCriticalEvent : Report` | `VAL-191`..`VAL-196` |
+| *Tuntas* | `ReadBack.AddAddendum` | *Tuntas* (tetap) | Pemegang `Report` | `VAL-197` |
+| *Tuntas* | Eskalasi, laporan kedua | — ditolak / dilewati | — | `INV-93`, `INV-94`, `VAL-191` |
+| Apa pun | Percobaan WhatsApp manual, tanda *dibaca* | Tidak berubah | — | `INV-92` |
+
+*Ditutup — dikoreksi* milik `S6`, di luar `r15`.
+
+### 17.3 Percobaan pemberitahuan
+
+| Dari | Peristiwa | Ke |
+|---|---|---|
+| — | Kejadian dibuka / eskalasi dicatat, penerima berakun | `Pending` |
+| — | Penerima tanpa akun / jabatan tanpa pemegang | `NoAccount` (akhir) |
+| `Pending`, `Failed` | Pekerja berhasil mengirim | `Sent` (akhir) |
+| `Pending`, `Failed` | Pekerja gagal, percobaan < 5 | `Failed` |
+| `Failed` | Percobaan ke-5 gagal | `GaveUp` (akhir) |
+| — | Petugas mencatat WhatsApp manual | `Sent` atau `Failed` (akhir, tanpa kirim ulang) |
+
+### 17.4 Pengajuan nilai keselamatan (empat sasaran)
+
+| Dari | Peristiwa | Ke | Pelaku | Penjaga |
+|---|---|---|---|---|
+| — | Ajukan | `Submitted` | Pemegang izin ubah sasaran | `VAL-31`, `VAL-32`/`VAL-199`, `VAL-190` |
+| `Submitted` | Setujui | `Approved` — *terjadwal* bila waktu efektif > sekarang, lalu *berlaku* | `LabCriticalBound : Approve`, ≠ pengusul | `VAL-33`, `VAL-34` |
+| `Submitted` | Tolak | `Rejected` | Idem | `VAL-33`, `VAL-34` |
+| `Submitted` | Tarik | `Withdrawn` | Pengusul | `VAL-35` |
+| `Approved` berlaku | Pengganti/pensiun disetujui dan berlaku | *tidak berlaku* (`EffectiveUntil` terisi) | — | `INV-99` |

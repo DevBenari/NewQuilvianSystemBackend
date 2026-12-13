@@ -19,7 +19,7 @@
 | Commit frontend saat dikerjakan | `f1e568ec1` (branch `YogaV2`), perubahan belum di-commit |
 | Commit backend yang dijadikan rujukan | `06e5707c` (branch `yoga`) |
 | Tanggal | 2026-12-03 |
-| Status | Layar selesai dan terbukti dengan API tiruan. **Uji terhadap backend lokal dengan akun asli belum bisa** karena `BE-CRM-031`/`032` belum ada |
+| Status | Layar selesai dan terbukti dengan API tiruan. 2026-12-04 terbukti terhadap backend lokal dengan akun asli, termasuk tanda "Batal – Perlu Refund" pada data asli. Tanda "Tidak Sesuai" dan "Pembayaran Dibalik" pada data asli **terhalang**: tidak dapat dibuat lewat aplikasi (lihat pembaruan terakhir) |
 
 ---
 
@@ -224,3 +224,40 @@ ditunda ke uji dengan backend nyata yang menyaring sungguhan).
 | Interupsi | `NONE` |
 | Status Git | `M src/lib/state/store.jsx` (dari `FE-CRM-010`); `??` berkas baru `FE-CRM-010` dan `FE-CRM-012` (rute, view, hook, util tampilan, uji unit, spec E2E). Tidak di-commit |
 | Langkah berikutnya | `FE-CRM-011` (menu Rekap + perbaikan uji menu `FE-CRM-002`); uji nyata halaman ini setelah `BE-CRM-031`/`032` |
+
+## Pembaruan 2026-12-04 — uji terhadap backend lokal dengan akun asli
+
+Frontend `next dev` di `http://localhost:3000` (`.env.local` → backend lokal `https://localhost:7184`, devYoga, build berisi `BE-CRM-031` s.d. `041`). Login lewat layar dengan akun asli; penjaga tulis Playwright memblokir setiap permintaan API selain `GET` dan login (tercatat: nol diblokir). Skrip `scratchpad\uatfe035.mjs`, tangkapan layar `scratchpad\uatfe035\`, hasil 16 dari 16 lulus.
+
+| Skenario | Akun | Hasil |
+| --- | --- | --- |
+| Filter "Semua Jenis" + tanggal awal 1 Jan 2026 lewat kalender | `gilang.mahendra`, `citra.amelia` | Permintaan rekap `200`; 4 baris data asli (MBR-000001 s.d. 000004) |
+| Ringkasan dan total | `citra.amelia` | "4 pendaftaran · Nominal Rp 11.000.000 · Sudah dibayar Rp 0 · Sisa Rp 11.000.000", sama dengan respons backend |
+| Kolom status | `citra.amelia` | "Belum Ada Tagihan", "Dibatalkan", kategori "Salah input" pada MBR-000001 |
+| Nomor membership | `gilang.mahendra` / `citra.amelia` | Teks tanpa tautan bagi pemegang rekap saja; tautan ke detail bagi pemegang `Read` |
+| Rincian pembayaran (klik ganda baris) | `gilang.mahendra` | Dialog "Rincian Pembayaran — MBR-000004", status "Belum Ada Tagihan" |
+| Unduh Excel | `gilang.mahendra` | Berkas `rekap-iuran-membership_daftar_20260101-20261231.xlsx` dan pesan "Rekap iuran berhasil diunduh." |
+
+| Kriteria | Status baru |
+| --- | --- |
+| Uji terhadap backend lokal dengan akun asli | **Terpenuhi** untuk filter, total, kolom, tautan, rincian, dan unduh |
+| Tanda "Tidak Sesuai", "Batal – Perlu Refund", "Pembayaran Dibalik" pada data asli | **Belum**: devYoga tidak punya pendaftaran berdana yang dibatalkan maupun tender dibalik. Butuh alur Kasir (`AT-64`, `UAT-25`), yang menulis data devYoga dan belum diizinkan. Tanda terbukti dengan API tiruan dan harness backend |
+
+## Pembaruan 2026-12-04 (lanjutan) — tanda pada data asli sesudah alur Kasir
+
+Penulisan data devYoga lewat aplikasi diizinkan Yoga Aji Pratama. Dua pendaftaran Silver pasien Indra
+Gunawan (`MBR-000005`, `MBR-000006`) dibayar sebagian di Kasir lalu dibatalkan (rincian di laporan
+backend `BE-CRM-033` bagian 8). Skrip `C:\Users\Admin\AppData\Local\Temp\claude\s\977687982211\scratchpad\uatfe033.mjs`,
+tangkapan layar di folder `uatfe033\` di sebelahnya, 9 dari 9 lulus. Penjaga tulis hanya meloloskan
+satu `POST /cancel` (uji `FE-CRM-013`); nol permintaan lain yang diblokir.
+
+| Skenario | Akun | Hasil |
+| --- | --- | --- |
+| Rekap bawaan (Baru, Des 2026), baris `MBR-000005` | `citra.amelia` | "Dibayar Sebagian", "Dibatalkan", "Permintaan pasien", tanda "Batal – Perlu Refund Rp 200.000" dengan keterangan |
+| Baris `MBR-000006` sebelum dibatalkan | `citra.amelia` | "Dibayar Sebagian", "Menunggu Pembayaran", tanpa tanda (kontrol negatif) |
+| Filter tanda "Batal – Perlu Refund" | `gilang.mahendra` | Permintaan berisi `flag=RefundPending`; 2 baris (`MBR-000005` Rp 200.000, `MBR-000006` Rp 100.000); ringkasan "2 pendaftaran · Nominal Rp 1.000.000 · Sudah dibayar Rp 300.000 · Sisa Rp 700.000 · Perlu refund 2 (Rp 300.000)"; kartu Perlu Refund 2 / Rp 300.000 |
+
+| Kriteria | Status baru |
+| --- | --- |
+| Tanda "Batal – Perlu Refund" pada data asli | **Terpenuhi** |
+| Tanda "Tidak Sesuai" dan "Pembayaran Dibalik" pada data asli | **Terhalang**, tidak dapat dibuat lewat aplikasi. "Pembayaran Dibalik" dan "Tidak Sesuai" (b) butuh tender `REVERSED`; Billing belum punya jalur pembalikan (tidak ada adapter, webhook, atau endpoint Kasir yang menghasilkannya; laporan `BE-CRM-031`). "Tidak Sesuai" (a) butuh kabar lunas ke CRM yang gagal, yang tidak dapat dipicu dari layar. Keduanya tetap terbukti dengan API tiruan dan harness backend. Dicatat sebagai temuan tanpa kartu task |

@@ -37,9 +37,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
     {
         private readonly ApplicationDbContext _db;
 
-        public AccGeneralLedgerService(ApplicationDbContext db)
+        private readonly IReadOnlyList<IAccTaxTransactionSource> _taxSources;
+
+        private readonly IReadOnlyList<IAccTaxDepositSource> _depositSources;
+
+        public AccGeneralLedgerService(
+            ApplicationDbContext db,
+            IEnumerable<IAccTaxTransactionSource> taxSources,
+            IEnumerable<IAccTaxDepositSource> depositSources)
         {
             _db = db;
+            _taxSources = taxSources.ToList();
+            _depositSources = depositSources.ToList();
         }
 
         private static readonly string[] NamaBulan =

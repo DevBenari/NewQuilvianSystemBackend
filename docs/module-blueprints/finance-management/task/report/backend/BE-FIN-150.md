@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148`, `BE-FIN-149`, dan dokumen `BE-MDF-018`/`019` yang belum di-commit) |
 | Tanggal | 4 Desember 2026 (putaran 1: implementasi; putaran 2: keputusan pemilik dan efisiensi query GET) |
-| Status | 🟡 — source selesai; kriteria 1–6 terpenuhi menurut review. **Belum:** `dotnet build`, migration `BE-FIN-149` diterapkan, UAT `JM-UAT-01`..`03` dan `X.T1`..`X.T4` pada data uji. Saklar worker tetap `false` |
+| Status | 🟡 — source selesai; kriteria 1–6 terpenuhi menurut review. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). Migration `BE-FIN-149` diterapkan oleh pemilik (7 Desember 2026). **Belum:** UAT `JM-UAT-01`..`03` dan `X.T1`..`X.T4` pada data uji. Saklar worker tetap `false` |
 
 ## 1. Keputusan pemilik yang diterapkan (4 Desember 2026)
 
@@ -177,7 +177,7 @@ dengan `ReadPayeeIdentity`: `"payeeDisplayName": "Budi Santoso", "isPayeeNameMas
 | Panjang nama index baru | Semua ≤ 57 karakter (batas PostgreSQL 63) |
 | Designer `BE-FIN-149` = snapshot sesudah index ditambahkan | `PASS` (identik, perbandingan string penuh) |
 | `appsettings.json` valid | `PASS` |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | UAT `JM-UAT-01`..`03`, `X.T1`..`X.T4` | **NOT RUN** — butuh build, `BE-FIN-149` diterapkan, dan data uji |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

@@ -1525,6 +1525,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RegistrationManagement.Cont
                 Id = x.Id,
                 EncounterId = x.EncounterId,
                 EncounterNumber = encounter != null ? encounter.EncounterNumber : string.Empty,
+                EncounterType = encounter?.EncounterType ?? EncounterType.Unknown,
                 PatientId = x.PatientId,
                 PatientName = x.Patient != null ? x.Patient.FullName : string.Empty,
                 MedicalRecordNumber = x.Patient != null ? x.Patient.MedicalRecordNumber : string.Empty,

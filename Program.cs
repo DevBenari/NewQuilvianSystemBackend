@@ -452,6 +452,10 @@ try
     // Kebijakan regulasi penggajian berversi (tarif PPh): pembaca kebijakan yang disahkan, dipakai mesin hitung dan kelengkapan data.
     builder.Services.AddScoped<PayrollStatutoryPolicyResolver>();
     builder.Services.AddScoped<PayrollTaxPolicyService>();
+    // PAY-BE-FIX-043: master tarif iuran BPJS.
+    builder.Services.AddScoped<PayrollBpjsRateService>();
+    // PAY-BE-FIX-044: kepesertaan BPJS per orang.
+    builder.Services.AddScoped<PayrollBpjsMembershipService>();
     // Saldo awal PPh historis (PAY-BE-FIX-016): sumber berbasis tabel PrlOpeningTaxBalance (DDL diterapkan pemilik). Bila tabelnya belum ada,
     // sumber ini menyatakan dirinya TIDAK TERSEDIA (bukan saldo nol) dan payroll tetap berjalan; UnavailablePayrollOpeningTaxBalanceSource tidak dipakai lagi.
     builder.Services.AddScoped<IPayrollOpeningTaxBalanceSource, PayrollOpeningTaxBalanceStoreSource>();
@@ -530,6 +534,7 @@ try
     builder.Services.AddScoped<LabPathologyCategoryService>();
     builder.Services.AddScoped<LabProcedurePathologyCategoryService>();
     builder.Services.AddScoped<LabPathologyReportService>();
+    builder.Services.AddScoped<LabPathologyReportSignOffService>();
     builder.Services.AddScoped<LabOrganismService>();
     builder.Services.AddScoped<LabAntibioticService>();
     builder.Services.AddScoped<LabResultCorrectionReasonService>();
@@ -579,6 +584,13 @@ try
     builder.Services.AddScoped<RadSafetyRequirementService>();
     builder.Services.AddScoped<RadReportService>();
     builder.Services.AddScoped<RadReportNumberService>();
+
+    // RAD-OPEN-014 — Proses dengan AI pada Form Hasil (penyedia berformat OpenAI, bagian AiSettings).
+    // Batas waktu dikendalikan AiSettings:TimeoutSeconds lewat CancellationToken, bukan HttpClient.
+    builder.Services.Configure<QuilvianSystemBackend.Services.Ai.AiSettingsOptions>(
+        builder.Configuration.GetSection(QuilvianSystemBackend.Services.Ai.AiSettingsOptions.SectionName));
+    builder.Services.AddHttpClient(RadAiAnalysisService.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
+    builder.Services.AddScoped<RadAiAnalysisService>();
     builder.Services.AddScoped<RadOrderNumberService>();
     builder.Services.AddScoped<RadPhotoNumberService>();
     builder.Services.AddScoped<BillingFolioService>();
@@ -600,6 +612,8 @@ try
     // crm-membership: konfirmasi pelunasan iuran dari Billing (satu-satunya pintu aktivasi setelah bayar).
     builder.Services.AddScoped<PatientMembershipFeeLinkService>();
     builder.Services.AddScoped<PatientMembershipService>();
+    // crm-membership BE-CRM-031 — Rekap Iuran Membership (baca saja, INV-15).
+    builder.Services.AddScoped<PatientMembershipFeeRecapService>();
     // rawat-jalan Amendment RP (BE-RJP-005) — konfigurasi Reservasi Pasien Prioritas.
     builder.Services.Configure<PriorityReservationOptions>(
         builder.Configuration.GetSection(PriorityReservationOptions.SectionName));
@@ -762,6 +776,8 @@ try
     // dialokasikan service, tidak pernah oleh controller - QBE-CODE-002.
     builder.Services.AddScoped<PhysicianVisitNumberService>();
     builder.Services.AddScoped<PhysicianVisitService>();
+    // MF-DEC-026/028. Menyamakan tagihan visite dengan catatan visite.
+    builder.Services.AddScoped<PhysicianVisitBillingService>();
 
     // Modul Rekam Medis — keutuhan dokumen klinis
     builder.Services.AddScoped<ClinicalDocumentIntegrityService>();
@@ -947,16 +963,13 @@ try
     builder.Services.AddScoped<InpDischargeService>();
     builder.Services.AddScoped<CliWsdObservationService>();
     builder.Services.AddScoped<InpDietOrderAdapter>();
-    builder.Services.AddScoped<MedicalEquipmentService>();
     builder.Services.AddScoped<NosocomialRecordNumberService>();
     builder.Services.AddScoped<CliSurgicalSiteSurveillanceService>();
     builder.Services.AddScoped<CliTransfusionMonitoringService>();
     builder.Services.AddScoped<CliTransfusionReactionDeliveryService>();
     builder.Services.AddScoped<BbkTransfusionReactionNoticeService>();
-    builder.Services.AddScoped<CliEquipmentUsageService>();
     builder.Services.AddHostedService<CliSurgicalSiteSurveillanceWorker>();
     builder.Services.AddHostedService<CliTransfusionReactionNoticeWorker>();
-    builder.Services.AddHostedService<CliEquipmentUsageWorker>();
     builder.Services.AddScoped<InpCensusQueryService>();
 
     // BE-RWI-071 & BE-RWI-072 — Adapter posisi deposit dan tagihan episode dari Billing
@@ -1047,9 +1060,16 @@ try
     builder.Services.AddScoped<InventoryLocationService>();
     builder.Services.AddScoped<GenericService>();
     builder.Services.AddScoped<CategoryTypeService>();
+    // Barang medis & barang umum: tabel terpisah dari obat (permintaan analis 2026-12-04).
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItem>>();
+    builder.Services.AddScoped<LogisticItemService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItem>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstMedicalItemCategory>>();
+    builder.Services.AddScoped<LogisticItemCategoryService<QuilvianSystemBackend.Areas.HealthServices.MasterData.Models.MstGeneralItemCategory>>();
     builder.Services.AddScoped<ManufacturerService>();
-    // Master Unit Cost (komponen pembentuk Unit Cost). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
-    builder.Services.AddScoped<UnitCostComponentService>();
+    // Master Unit Cost (Tarif UC per tindakan/pelayanan beserta komponennya). Kode UC-RSMMC dari NumberSeriesAllocator (QBE-CODE-006).
+    builder.Services.AddScoped<UnitCostTariffService>();
+    // Harga tarif tindakan terhadap Unit Cost: Unit Cost + persentase keuntungan = tarif minimum (dipakai TariffController).
+    builder.Services.AddScoped<TariffPricingService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();
@@ -1225,6 +1245,7 @@ try
     builder.Services.AddScoped<IHrdPersonnelActionOrderService, HrdPersonnelActionOrderService>();
     builder.Services.AddScoped<IHrdEmployee360Service, HrdEmployee360Service>();
     builder.Services.AddScoped<IHrdWorkforceDashboardService, HrdWorkforceDashboardService>(); // Paket B BE-HRD-458: Dashboard SDM
+    builder.Services.AddScoped<HrdWorkforceDataReadinessService>(); // PLANNING_KESIAPAN_DATA_PEGAWAI: Kesiapan Data Pegawai
     builder.Services.AddScoped<IHrdInitialPlacementBatchService, HrdInitialPlacementBatchService>();
     // MSL-13 (register-masalah-hr.md, 18 Nov 2026): worker penjadwal SDM hanya berjalan pada Runtime:Role All/Worker.
     // Pada Blue-Green (BLUE/GREEN = Web, satu container Worker) pendaftaran tanpa gerbang membuat setiap worker berjalan tiga kali.
@@ -1504,9 +1525,13 @@ try
         builder.Configuration.GetSection("Accounting:AccountingEventScheduler"));
     builder.Services.AddScoped<AccAccountingEventService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Services.AccBudgetService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services.AccCostAllocationService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Services.AccJournalApprovalRuleService>();
 
     builder.Services.AddScoped<LeaveBalanceLedgerService>();
     builder.Services.AddScoped<LeaveEntitlementBalanceQueryService>();
+    // PLAN-REPAIR-024 putaran 3: buka periode hak cuti tahunan (periode, hak, saldo awal, buku besar).
+    builder.Services.AddScoped<LeaveEntitlementOpeningService>();
     builder.Services.AddScoped<LeaveAdjustmentPostingService>();
     builder.Services.AddScoped<LeaveAdjustmentWorkflowLifecycleService>();
     builder.Services.AddScoped<LeaveAdjustmentService>();
@@ -1937,6 +1962,8 @@ try
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
+    // PAY-BE-FIX-049: bruto PPh 21 jasa dokter untuk Finance (Rule 7.1: lewat layanan, bukan membaca tabel Medical Fee).
+    builder.Services.AddScoped<MedicalFeeTaxGrossReader>();
     builder.Services.AddScoped<MedicalFeeHandoffService>();
     builder.Services.AddScoped<MedicalFeeAccessGuard>();
 
@@ -3206,6 +3233,8 @@ try
         // BE-HRD-239 (10 Nov 2026): 5 aturan pelatihan wajib STARKES KPS 8 dipindah dari daftar in-memory service ke data awal database.
         await RunStartupSeederAsync("MandatoryTrainingRuleSeeder", () => MandatoryTrainingRuleSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("SuperAdminSeeder", () => SuperAdminSeeder.SeedAsync(app.Services));
+        // PLAN-REPAIR-024 putaran 3: aktor job otomatis (HumanResource:AttendanceScheduler:SystemActorUserId).
+        await RunStartupSeederAsync("SystemSchedulerAccountSeeder", () => SystemSchedulerAccountSeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("FinanceApprovalRoleSeeder", () => FinanceApprovalRoleSeeder.SeedAsync(app.Services));
         // Konsolidasi kode modul Farmasi WAJIB mendahului AccessMenuSeeder. Seeder registry
         // mengenali baris dari pasangan (ModuleId, ControllerName); kalau perpindahan modulnya
@@ -3233,6 +3262,10 @@ try
         // dan : Print, sekali jalan per aksi; Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("LabPatientResultPermissionSeeder",
             () => LabPatientResultPermissionSeeder.SeedAsync(app.Services));
+        // BE-LAB-113 / LAB-PERM-v1 rev 22 24.3: hak S5 nilai kritis disalin dari pemegang aksi sumber,
+        // sekali jalan per aksi; LabCriticalBound : Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
+        await RunStartupSeederAsync("LabCriticalEventPermissionSeeder",
+            () => LabCriticalEventPermissionSeeder.SeedAsync(app.Services));
         // BE-BKC-088 / BKC-DEC-162: hak akses awal Supervisor Kasir pada modul tinjauan void biaya admin. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("BillingSupersededItemReviewPermissionSeeder",
             () => BillingSupersededItemReviewPermissionSeeder.SeedAsync(app.Services));

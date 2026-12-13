@@ -272,8 +272,10 @@ public sealed class FinancePaymentTaxCorrectionService
         if (payeeTypes.Count != 1)
             throw new PaymentValidationException("Jenis penerima utang jasa medis pada pembayaran ini tidak dapat ditentukan.");
 
+        // Koreksi hanya melihat pembayaran yang sudah dibayar pada masa asal (gabungan sebulan, K-04).
         var tax = await _medicalServiceTaxService.CalculateAsync(
-            payeeTypes[0], payment.PayeeReferenceId, grossAmount, originalPeriodDate, payment.Id, cancellationToken);
+            payeeTypes[0], payment.PayeeReferenceId, grossAmount, originalPeriodDate, payment.Id,
+            includeUnpaidApproved: false, cancellationToken);
         if (!tax.IsValid)
             throw new PaymentValidationException("PPh 21 jasa medis belum dapat dihitung ulang: " + string.Join(" ", tax.Issues));
         if (tax.TaxAmount!.Value <= 0m) return null;

@@ -42,8 +42,15 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
 
         private static async Task<Guid> AddItemAsync(ApplicationDbContext context, string categoryCode, bool batchTracked, bool expiryTracked, Guid unitId)
         {
-            var categoryId = await context.Set<MstDrugCategory>()
-                .Where(c => c.DrugCategoryCode == categoryCode).Select(c => c.Id).SingleAsync();
+            // Data stok lama untuk barang non-obat di MstDrug (alur stok tahap 2 belum memakai tabel baru).
+            var typeCode = categoryCode.StartsWith("LGC-MED") ? "MEDICAL" : "GENERAL";
+            var typeId = await context.Set<MstCategoryType>().Where(t => t.CategoryTypeCode == typeCode).Select(t => t.Id).SingleAsync();
+            var categoryId = Guid.NewGuid();
+            context.Add(new MstDrugCategory
+            {
+                Id = categoryId, DrugCategoryCode = categoryCode + "-" + categoryId.ToString("N")[..4], DrugCategoryName = categoryCode,
+                CategoryTypeId = typeId, IsActive = true, CreateDateTime = DateTime.UtcNow, CreateBy = Actor
+            });
             var id = Guid.NewGuid();
             context.Add(new MstDrug
             {

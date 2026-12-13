@@ -1758,7 +1758,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// <para>
         /// <b>Patologi Anatomi</b> tidak berhasil per pemeriksaan (<c>LAB-DEC-085</c>): turunan yang
         /// sama diberi waktu laporan PA pesanan, sehingga belum ada laporan → <c>NotEntered</c>,
-        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>. Hasil Mikrobiologi
+        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>, divalidasi →
+        /// <c>Tervalidasi</c> (S4e, <c>r52</c> 47.5). Laporan terrilis tidak pernah menahan: rilisnya
+        /// mencap seluruh pemeriksaan terhitung (<c>INV-87</c>). Hasil Mikrobiologi
         /// <c>Sementara</c> tetap <c>Final</c> — kualifikasi, bukan keadaan (<c>LAB-DEC-114</c>).
         /// </para>
         /// </summary>
@@ -1799,12 +1801,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 var laporan = await _dbContext.LabPathologyReports
                     .AsNoTracking()
                     .Where(x => x.LabOrderId == order.Id && !x.IsDelete)
-                    .Select(x => new { x.CreateDateTime, x.FinalizedAt })
+                    .Select(x => new { x.CreateDateTime, x.FinalizedAt, x.ValidatedAt, x.ReleasedAt })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 keadaanLaporanPa = LabExaminationService.DeriveResultStatus(
-                    releasedAt: null,
-                    validatedAt: null,
+                    releasedAt: laporan?.ReleasedAt,
+                    validatedAt: laporan?.ValidatedAt,
                     finalizedAt: laporan?.FinalizedAt,
                     resultEnteredAt: laporan?.CreateDateTime);
             }

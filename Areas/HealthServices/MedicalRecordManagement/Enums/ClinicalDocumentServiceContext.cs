@@ -35,6 +35,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Enu
         /// tepat dari <see cref="Inpatient"/>, sehingga kedua penyaring bersama-sama selalu
         /// menjumlah menjadi <see cref="All"/>.
         /// </summary>
-        Outpatient = 2
+        Outpatient = 2,
+
+        /// <summary>
+        /// Hanya dokumen kunjungan IGD. Ditentukan dari keberadaan baris <c>EmgVisit</c> pada
+        /// kunjungan dokumen itu, bukan dari <c>EncounterType</c>: kunjungan IGD lama masih
+        /// bertipe rawat jalan (<c>IGD-DEC-109</c>). Merupakan bagian dari
+        /// <see cref="Outpatient"/>; catatan sesudah pasien dirawat inap berada di kunjungan
+        /// rawat inapnya sendiri dan tidak ikut di sini.
+        /// </summary>
+        Emergency = 3
     }
 }

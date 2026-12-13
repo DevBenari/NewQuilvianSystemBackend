@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148`..`150` dan dokumen `BE-MDF-018`/`019` yang belum di-commit) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — source selesai; kriteria 1–2 terpenuhi menurut review. **Belum:** `dotnet build` dan pembandingan angka pada data uji (butuh `BE-FIN-149` diterapkan dan intake `BE-FIN-150` dijalankan) |
+| Status | 🟡 — source selesai; kriteria 1–2 terpenuhi menurut review. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). **Belum:** pembandingan angka pada data uji (butuh `BE-FIN-149` diterapkan dan intake `BE-FIN-150` dijalankan) |
 
 ## Backend Governance Preflight
 
@@ -85,7 +85,7 @@ medis per akhir periode, dihitung dari buku mutasi yang ditulis intake (`BE-FIN-
 | Review diff dan scope | 2 berkas (+52/−12); tanpa endpoint, DTO, entity, migration |
 | Tempat lain yang masih menulis nol tetap untuk kelompok ini | Tidak ada (grep `FIN-DEC-122`/`MedicalServicePayables`) |
 | Pemakai kalkulator | `FinanceSubledgerSnapshotService` dan endpoint posisi di `FinanceAccountingEventsController` (baris 132) — keduanya kini menampilkan posisi utang jasa medis yang sama |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | Pembandingan angka data uji | **NOT RUN** — butuh build, `BE-FIN-149` diterapkan, dan intake `BE-FIN-150` |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

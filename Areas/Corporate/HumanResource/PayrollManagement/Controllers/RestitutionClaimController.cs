@@ -63,6 +63,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
         /// MSL-07 (18 Nov 2026): anti-persetujuan-diri ditegakkan server. Pegawai tidak boleh memutuskan klaim miliknya sendiri,
         /// dibandingkan lewat MstEmployee.Id (sebelumnya dibandingkan dengan ID akun sehingga tidak pernah cocok).
         /// </summary>
+        /// <summary>
+        /// PLAN-REPAIR-028 M3: keputusan pada status yang tidak sesuai (mis. review SDM sebelum atasan menyetujui) dulu menjadi
+        /// 500 karena InvalidOperationException tidak ditangkap. Kini 409 dengan pesan layanan; klaim tidak ada → 404.
+        /// </summary>
+        private async Task<IActionResult> DecideAsync(Func<Task<RestitutionClaimResponseDto>> decide)
+        {
+            try
+            {
+                return Ok(await decide());
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
+        }
+
         private async Task<IActionResult?> RejectOwnClaimDecisionAsync(Guid claimId, CancellationToken cancellationToken)
         {
             var claim = await _claimService.GetClaimByIdAsync(claimId, cancellationToken);
@@ -211,8 +231,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             var ownClaimBlock = await RejectOwnClaimDecisionAsync(id, cancellationToken);
             if (ownClaimBlock != null) return ownClaimBlock;
 
-            var result = await _claimService.ApproveBySupervisorAsync(id, request, GetCurrentUserId(), cancellationToken);
-            return Ok(result);
+            return await DecideAsync(() => _claimService.ApproveBySupervisorAsync(id, request, GetCurrentUserId(), cancellationToken));
         }
 
         /// <summary>
@@ -230,8 +249,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             var ownClaimBlock = await RejectOwnClaimDecisionAsync(id, cancellationToken);
             if (ownClaimBlock != null) return ownClaimBlock;
 
-            var result = await _claimService.ReviewByHrAsync(id, request, GetCurrentUserId(), cancellationToken);
-            return Ok(result);
+            return await DecideAsync(() => _claimService.ReviewByHrAsync(id, request, GetCurrentUserId(), cancellationToken));
         }
 
         /// <summary>
@@ -250,8 +268,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             var ownClaimBlock = await RejectOwnClaimDecisionAsync(id, cancellationToken);
             if (ownClaimBlock != null) return ownClaimBlock;
 
-            var result = await _claimService.FinalApproveAsync(id, request, GetCurrentUserId(), cancellationToken);
-            return Ok(result);
+            return await DecideAsync(() => _claimService.FinalApproveAsync(id, request, GetCurrentUserId(), cancellationToken));
         }
 
         /// <summary>
@@ -270,8 +287,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             var ownClaimBlock = await RejectOwnClaimDecisionAsync(id, cancellationToken);
             if (ownClaimBlock != null) return ownClaimBlock;
 
-            var result = await _claimService.RejectClaimAsync(id, request, GetCurrentUserId(), cancellationToken);
-            return Ok(result);
+            return await DecideAsync(() => _claimService.RejectClaimAsync(id, request, GetCurrentUserId(), cancellationToken));
         }
 
         /// <summary>

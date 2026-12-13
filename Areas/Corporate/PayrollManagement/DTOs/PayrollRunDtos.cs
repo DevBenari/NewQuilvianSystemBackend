@@ -336,7 +336,10 @@ public sealed class PayrollRunConditionalApprovalResponse
     public List<int> MissingTaxMonths { get; set; } = new();
     public bool FollowUpRequired { get; set; }
 
-    /// <summary>PENDING_HISTORY_COMPLETION sampai run dikembalikan, dihitung ulang dengan histori lengkap, dan diajukan ulang.</summary>
+    /// <summary>
+    /// PENDING_HISTORY_COMPLETION sampai run dikembalikan, dihitung ulang dengan histori lengkap, dan diajukan ulang.
+    /// PENDING_CONTRIBUTION_DATA (PAY-BE-FIX-045) bila yang tertunda hanya data iuran BPJS.
+    /// </summary>
     public string ReconciliationStatus { get; set; } = string.Empty;
     public string TaxFinalStatus { get; set; } = "BELUM_FINAL";
 }
@@ -550,6 +553,15 @@ public sealed class PayrollRunTaxResultResponse
 
     /// <summary>PAY-BE-FIX-030: PPh sementara, terpisah dari EmployeeAmount di atas (yang tetap resmi). Aditif.</summary>
     public PayrollRunProvisionalTaxResponse? Provisional { get; set; }
+
+    /// <summary>PAY-BE-FIX-042: lebih potong yang dikembalikan lewat payroll pada masa ini (positif). Aditif.</summary>
+    public decimal RefundAmount { get; set; }
+
+    /// <summary>PAY-BE-FIX-042: lebih potong yang ditahan karena dasar PPh belum lengkap (positif). Aditif.</summary>
+    public decimal HeldRefundAmount { get; set; }
+
+    /// <summary>PAY-BE-FIX-051: PPh ditanggung (Net) atau ditunjang (GrossUp) yang sudah termasuk dalam TaxableGross. Aditif.</summary>
+    public decimal TaxAllowance { get; set; }
 }
 
 public sealed class PayrollRunWageBaseItemResponse
@@ -679,6 +691,21 @@ public sealed class PayrollRunEmployeeDetailResponse : PayrollRunEmployeeRespons
     /// <summary>Kontribusi pemberi kerja: informasi saja, TIDAK mengurangi gaji bersih penerima.</summary>
     public decimal TotalEmployerInsuranceContribution { get; set; }
 
+    /// <summary>PAY-BE-FIX-042: pengembalian lebih potong PPh 21 pada run ini (positif, sudah termasuk dalam gaji bersih). Aditif.</summary>
+    public decimal TaxRefundAmount { get; set; }
+
+    /// <summary>
+    /// PAY-BE-FIX-045: kelengkapan dasar PPh dari data iuran BPJS masa ini. Null bila iuran belum aktif pada periode run atau
+    /// penerima belum dihitung. Aditif.
+    /// </summary>
+    public PayrollRunTaxBasisResponse? TaxBasis { get; set; }
+
+    /// <summary>
+    /// PAY-BE-FIX-045: iuran BPJS per program dan per sisi pembayar, termasuk yang nol sah dan yang belum diisi (Amount null).
+    /// Kosong bila iuran belum aktif pada periode run. Nominal sensitif. Aditif.
+    /// </summary>
+    public List<PayrollRunContributionResponse> Contributions { get; set; } = new();
+
     // ---- Pajak dan iuran ----
 
     /// <summary>Asal nominal PPh: konfigurasi HRD (Profil Pajak), tetapan lama profil payroll (cadangan bertanda), atau belum ada sumber yang sah.</summary>
@@ -702,12 +729,12 @@ public sealed class PayrollRunEmployeeDetailResponse : PayrollRunEmployeeRespons
     public PayrollRunInsuranceResultResponse? Insurance { get; set; }
 
     /// <summary>
-    /// True bila run ini ditahan dari Finance Handoff produksi sampai pemilik proses menetapkan aturan pengiriman Payroll tanpa iuran BPJS
-    /// (PayrollFinanceHandoffGuard). Bukan status persetujuan dan tidak mengubah status run.
+    /// True bila run ini ditahan dari Finance Handoff produksi: dihitung sebelum aturan kirim ke Finance dibuka, atau tanggal mulai potong
+    /// iuran BPJS belum diisi saat dihitung (PayrollFinanceHandoffGuard). Bukan status persetujuan dan tidak mengubah status run.
     /// </summary>
     public bool IsFinanceHandoffHeld { get; set; }
 
-    /// <summary>Alasan penahan (PENDING_OWNER_DECISION); null bila tidak ditahan.</summary>
+    /// <summary>Alasan penahan (PENDING_OWNER_DECISION atau BPJS_START_DATE_NOT_CONFIGURED); null bila tidak ditahan.</summary>
     public string? FinanceHandoffHoldReason { get; set; }
 
     // ---- Cicilan piutang ----
@@ -717,6 +744,42 @@ public sealed class PayrollRunEmployeeDetailResponse : PayrollRunEmployeeRespons
     /// tetap berisi angsuran pertama untuk kompatibilitas.
     /// </summary>
     public List<PayrollRunInstallmentLineResponse> Installments { get; set; } = new();
+}
+
+/// <summary>PAY-BE-FIX-045: kelengkapan dasar PPh satu penerima. Tidak lengkap = hanya dapat disahkan bersyarat.</summary>
+public sealed class PayrollRunTaxBasisResponse
+{
+    public bool Complete { get; set; }
+    public List<PayrollRunTaxBasisMissingResponse> Missing { get; set; } = new();
+}
+
+/// <summary>Satu data iuran yang belum diisi.</summary>
+public sealed class PayrollRunTaxBasisMissingResponse
+{
+    public string Program { get; set; } = string.Empty;
+
+    /// <summary>NOT_RECORDED | RATE_MISSING | WAGE_BASE_UNCLASSIFIED.</summary>
+    public string Reason { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+}
+
+/// <summary>PAY-BE-FIX-045: iuran BPJS satu program pada satu sisi pembayar.</summary>
+public sealed class PayrollRunContributionResponse
+{
+    public string Program { get; set; } = string.Empty;
+
+    /// <summary>Employee | Employer.</summary>
+    public string PaidBy { get; set; } = string.Empty;
+
+    /// <summary>RATE | OVERRIDE | NOT_RECORDED | NOT_PARTICIPATING | EXEMPT.</summary>
+    public string Source { get; set; } = string.Empty;
+    public decimal? WageBase { get; set; }
+
+    /// <summary>Persentase tarif; null bila nominal khusus atau tidak ikut.</summary>
+    public decimal? Rate { get; set; }
+
+    /// <summary>Null = belum diisi; nol = nol yang sah.</summary>
+    public decimal? Amount { get; set; }
 }
 
 /// <summary>Ringkasan pembayaran run (instruksi ke Finance dan hasil bank). Hanya terisi setelah handoff.</summary>
@@ -784,12 +847,21 @@ public sealed class PayrollRunDetailResponse : PayrollRunListItemResponse
     public string? PolicyVersion { get; set; }
 
     /// <summary>
-    /// True bila run ini ditahan dari Finance Handoff produksi sampai pemilik proses menetapkan aturan pengiriman Payroll tanpa iuran BPJS
-    /// (PayrollFinanceHandoffGuard). Bukan status persetujuan dan tidak mengubah status run.
+    /// PAY-BE-FIX-045: jumlah penerima yang dasar PPh-nya belum lengkap (data iuran BPJS). Lebih dari nol = pengesahan normal
+    /// ditolak; yang tersedia hanya pengesahan bersyarat. Selalu nol bila iuran belum aktif pada periode run. Aditif.
+    /// </summary>
+    public int IncompleteTaxBasisCount { get; set; }
+
+    /// <summary>PAY-BE-FIX-045: jumlah penerima yang pengembalian lebih potong PPh-nya ditahan pada run ini. Aditif.</summary>
+    public int HeldRefundCount { get; set; }
+
+    /// <summary>
+    /// True bila run ini ditahan dari Finance Handoff produksi: dihitung sebelum aturan kirim ke Finance dibuka, atau tanggal mulai potong
+    /// iuran BPJS belum diisi saat dihitung (PayrollFinanceHandoffGuard). Bukan status persetujuan dan tidak mengubah status run.
     /// </summary>
     public bool IsFinanceHandoffHeld { get; set; }
 
-    /// <summary>Alasan penahan (PENDING_OWNER_DECISION); null bila tidak ditahan.</summary>
+    /// <summary>Alasan penahan (PENDING_OWNER_DECISION atau BPJS_START_DATE_NOT_CONFIGURED); null bila tidak ditahan.</summary>
     public string? FinanceHandoffHoldReason { get; set; }
 
     /// <summary>

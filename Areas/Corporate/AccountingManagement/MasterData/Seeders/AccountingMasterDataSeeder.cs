@@ -101,7 +101,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 new JournalTypeDefinition("JP", "Jurnal Penyesuaian", "JP", true, false),
                 new JournalTypeDefinition("JB", "Jurnal Pembalik", "JB", true, true),
                 new JournalTypeDefinition("SA", "Saldo Awal", "SA", true, true),
-                new JournalTypeDefinition("JT", "Jurnal Tutup Tahun", "JT", true, true)
+                new JournalTypeDefinition("JT", "Jurnal Tutup Tahun", "JT", true, true),
+                new JournalTypeDefinition("JA", "Jurnal Alokasi", "JA", true, true)
             };
 
             var existingRows = await db.Set<AccJournalType>()

@@ -317,5 +317,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RadiologyManagement.Service
 
         /// <summary>Template hasil tidak ditemukan (<c>BE-RAD-26</c>).</summary>
         public const string TemplateNotFound = "RAD_TEMPLATE_NOT_FOUND";
+
+        /* ---------------------------------------------------------------- *
+         * Analisis AI Form Hasil (RAD-OPEN-014 — penyedia OpenAI, 2026-12-09)
+         * ---------------------------------------------------------------- */
+
+        /// <summary><c>AiSettings</c> belum lengkap — dijawab <c>503</c>.</summary>
+        public const string AiNotConfigured = "RAD_AI_NOT_CONFIGURED";
+
+        /// <summary>Penyedia AI tidak terjangkau, menolak, atau jawabannya tak terbaca — <c>503</c>.</summary>
+        public const string AiUnavailable = "RAD_AI_UNAVAILABLE";
+
+        /// <summary>Informasi klinis memuat identitas pasien; tidak dikirim keluar.</summary>
+        public const string AiIdentityDetected = "RAD_AI_IDENTITY_DETECTED";
+
+        /// <summary>Tidak ada gambar yang dapat dianalisis, atau pilihannya melebihi batas.</summary>
+        public const string AiImageSelectionInvalid = "RAD_AI_IMAGE_SELECTION_INVALID";
     }
 }

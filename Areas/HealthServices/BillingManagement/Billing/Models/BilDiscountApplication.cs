@@ -21,9 +21,21 @@ public sealed class BilDiscountApplication : IdentityModel
     [Required, MaxLength(500)] public string Reason { get; set; } = string.Empty;
     [MaxLength(500)] public string? DoctorDiscountMemoFile { get; set; }
 
+    // PAY-BE-FIX-049 / K-19: penanggung diskon dan nominal yang mengurangi jasa dokter. null = baris lama yang belum
+    // dicatat (jenis DOCTOR tetap dibaca sebagai ditanggung dokter seluruhnya, jenis lain ditanggung rumah sakit).
+    [MaxLength(20)] public string? DiscountBearer { get; set; }
+    public decimal? DoctorServicePortionAmount { get; set; }
+
     public BilInvoice Invoice { get; set; } = null!;
     public BilInvoiceItem? InvoiceItem { get; set; }
     public MstDiscountPolicy DiscountPolicy { get; set; } = null!;
+}
+
+public static class BillingDiscountBearers
+{
+    public const string Doctor = "DOCTOR";
+    public const string Hospital = "HOSPITAL";
+    public const string Shared = "SHARED";
 }
 
 public static class BillingDiscountApprovalStatuses

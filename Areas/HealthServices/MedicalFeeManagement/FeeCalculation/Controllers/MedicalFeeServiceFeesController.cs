@@ -457,6 +457,55 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         }
 
         // =====================================================================
+        // 13. PUT /{id}/tax-gross (Bruto PPh 21 dokter, manual) — PAY-BE-FIX-049
+        // =====================================================================
+
+        /// <summary>
+        /// Mengisi manual komponen jasa dokter dasar PPh 21 untuk rincian atau koreksi yang tidak dapat dihitung otomatis.
+        /// Nilai hak jasa tidak berubah.
+        /// </summary>
+        [HttpPut("{id:guid}/tax-gross")]
+        [ProducesResponseType(typeof(ApiResponse<List<ServiceFeeDetailBreakdownResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("SetTaxGross", "Set Medical Fee Doctor Tax Gross", Description = "Mengisi bruto PPh 21 jasa dokter yang tidak dapat dihitung otomatis", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("MedicalFeeServiceFees", "SetTaxGross")]
+        public async Task<IActionResult> SetTaxGross(
+            Guid id,
+            [FromBody] SetServiceFeeTaxGrossRequest request,
+            CancellationToken ct = default)
+        {
+            var actorUserId = GetCurrentUserId();
+            try
+            {
+                await _adjustmentService.SetTaxGrossAsync(id, request, actorUserId, ct);
+                var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+                var result = await _periodService.GetServiceFeeDetailsAsync(id, actorContext, ct);
+                await _loggerService.InfoAsync(LogCategory, "MedicalFeeServiceFee.SetTaxGross", $"Bruto PPh 21 hasil jasa {id} diisi manual.", new { id, lineCount = request.Lines.Count, actorUserId });
+                return Ok(ApiResponse<List<ServiceFeeDetailBreakdownResponse>>.Ok(result, "Bruto pajak jasa dokter berhasil disimpan."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                await _loggerService.WarningAsync(LogCategory, "MedicalFeeServiceFee.SetTaxGross", ex.Message, new { id, actorUserId });
+                return UnprocessableEntity(ApiResponse<object>.Fail(StatusCodes.Status422UnprocessableEntity, ex.Message));
+            }
+        }
+
+        // =====================================================================
         // Internal Helpers
         // =====================================================================
 

@@ -2055,3 +2055,91 @@ jenis pajak: isian **DPP** dan **Tarif (%)**; nilai potongan terisi otomatis = D
 | 2 | Tombol simpan, ajukan, koreksi tidak dapat ditekan dua kali |
 | 3 | Rincian hitung pajak hanya tampil bagi pengguna berhak lihat nominal |
 | 4 | Baris yang dikoreksi tetap tampil, bertanda "dikoreksi", bersama pembalik dan penggantinya |
+
+## 29. Amandemen 9 Desember 2026 (Revisi 25) — Setoran Pajak
+
+Status `approved` (Yasmin, 9 Desember 2026; `blueprint-manifest.md` Revisi 25). Kontrak fungsional; rupa (warna, jarak, ikon, susunan kartu, modal atau drawer) tetap `DEV_DISCRETION`.
+Desain: `02-backend-architecture.md` bagian Y; endpoint: `contracts/api-contract.md` bagian Y.
+
+### 29.1 Peta butir menu
+
+| Butir menu | Tingkat | Induk | Route | Layar | Hak akses penjaga | Keadaan |
+|---|---|---|---|---|---|---|
+| **Pajak** (grup) | 2 | Finance | — | — | Tampil bila ada butir anak yang boleh dilihat | **Baru — disetujui 9 Desember 2026** (`FIN-DES-159`) |
+| **Setoran Pajak** | 3 | Finance › Pajak | `/finance/tax-deposits` | Register setoran pajak dan ringkasan masa | `FinanceTaxDeposit : Read` | **Baru — disetujui 9 Desember 2026** |
+| (modal anak) Catat Setoran Pajak | — | Setoran Pajak | — | Form catat | `FinanceTaxDeposit : Create` | Baru; jalan masuk tombol di layar induk |
+| (modal anak) Detail Setoran | — | Setoran Pajak | — | Detail dan riwayat batal | `FinanceTaxDeposit : Read` | Baru; jalan masuk baris tabel |
+| (modal anak) Batalkan Setoran | — | Setoran Pajak | — | Konfirmasi beralasan | `FinanceTaxDeposit : Cancel` | Baru; jalan masuk aksi baris aktif |
+
+Kunci menu: grup `financeTax`, butir `financeTaxDeposit`, resource `FinanceTaxDeposit`.
+
+### 29.2 Skema layar Setoran Pajak
+
+```text
++------------------------------------------------------------------------------+
+| Setoran Pajak                          Masa [2027-08 v]   [Catat Setoran]    |
++------------------------------------------------------------------------------+
+| Ringkasan masa Agustus 2027 (dibaca: Agustus - Oktober 2027)                 |
+| +-----------+-----------+-----------+-----------+  +----------------------+  |
+| | PPh 21    | PPh 23    | PPh 4(2)  | PPh 26    |  | PPN (pembanding)     |  |
+| | Total 15jt| Total 1,2jt| ...      | ...       |  | Keluaran   40.000.000|  |
+| | Setor 15jt| Setor 0   |           |           |  | Masukan    25.000.000|  |
+| | [Disetor] | [Belum]   |           |           |  | Selisih    15.000.000|  |
+| +-----------+-----------+-----------+-----------+  | Disetor    15.000.000|  |
+| PPh 25: setor 5.000.000 | PPh 29: - | Pajak Lainnya: -   +----------------------+  |
++------------------------------------------------------------------------------+
+| Filter: Jenis [semua v]  Status [semua v]  Cari [nomor / NTPN]               |
+| No. Setoran | Jenis | Masa | Tgl Setor | NTPN | Nominal | Rekening | Status | Aksi |
++------------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber | Penjaga | Kosong / gagal |
+|---|---|---|---|---|
+| Pilih masa | Bulan-tahun, bawaan bulan lalu (masa yang lazim disetor bulan ini) | — | `Read` | — |
+| Kartu per jenis (PPh 21, 23, 4(2), 26) | Total pajak masa, rincian per modul (tooltip atau baris kecil), jumlah disetor, lencana status, tanggal dan NTPN setoran terakhir | `GET /tax-deposits/period-summary` | `Read` | Total tak dapat dihitung: tampilkan `totalEmptyReason` dan modul yang tidak tersedia, lencana kosong — **bukan** "Belum disetor" |
+| Baris PPh 25, PPh 29, Pajak Lainnya | Jumlah disetor saja | Sama | `Read` | "Belum ada setoran" |
+| Kartu PPN | PPN Keluaran, PPN Masukan, selisih (negatif = lebih bayar), jumlah setoran PPN; **tanpa** lencana status | Sama, `vat` | `Read` | Sumber tidak tersedia: angka "—" dan `emptyReason` |
+| Catatan jendela baca | "Koreksi yang dicatat sesudah {toPeriodCode} belum ikut dihitung" | `readWindow` | `Read` | — |
+| Tombol Catat Setoran | Membuka modal catat | — | `Create` | Tidak tampil tanpa hak |
+| Tabel setoran | Setoran masa terpilih, aktif dan batal; baris batal bertanda dan dicoret | `GET /tax-deposits` | `Read` | "Belum ada setoran untuk masa ini" |
+| Aksi baris | Lihat; Batalkan (hanya baris aktif) | `GET /{id}`, `POST /{id}/cancel` | `Read`, `Cancel` | 409: pesan backend + muat ulang tabel dan ringkasan |
+
+**Modal Catat Setoran Pajak**
+
+```text
++---------------------------------------------------+
+| Catat Setoran Pajak                               |
+| Jenis pajak     [PPh 21 v]                        |
+| Masa pajak      [2027-08 v]                       |
+| Tanggal setor   [10/09/2027]                      |
+| NTPN            [0A1B 2C3D 4E5F 6G7H]             |
+| Nominal (Rp)    [15.000.000]                      |
+| Rekening sumber [Bank ... ••••1234 v]             |
+| Catatan         [_____________________]           |
+| Pembanding masa ini: total PPh 21 Rp 15.000.000,  |
+| sudah disetor Rp 0                                |
+|                          [Batal] [Simpan Setoran] |
++---------------------------------------------------+
+```
+
+| Wilayah | Sumber | Aturan tampilan | Kosong / gagal |
+|---|---|---|---|
+| Jenis | Konstanta delapan jenis (label: PPh 21, PPh 23, PPh 4(2), PPh 26, PPh 25, PPh 29, PPN, Pajak Lainnya) | — | — |
+| Masa | Bawaan = masa terpilih di layar induk | — | — |
+| Rekening sumber | `GET /tax-deposits/source-bank-account-options` lewat pemilih yang menampilkan nama bank dan empat digit terakhir; pengguna tidak melihat ID | — | Tidak ada rekening aktif: pesan "Belum ada rekening bank aktif. Tambahkan di Master Data › Rekening Bank." dan Simpan nonaktif |
+| Pembanding | Kartu jenis yang sama dari ringkasan masa; untuk PPN tampilkan selisih Keluaran − Masukan | `period-summary` | Tidak tersedia: "Pembanding belum dapat dihitung" — tidak menahan simpan |
+| Galat | 400 per field di bawah isian; 409/422 di atas form apa adanya | Respons | — |
+
+**Modal Batalkan Setoran:** menampilkan nomor, jenis, masa, nominal, NTPN; isian alasan wajib 10–500 karakter; mengirim
+`expectedRowVersion` dari detail. Sesudah berhasil, tabel dan ringkasan dimuat ulang.
+
+### 29.3 Perilaku yang MUST benar
+
+| # | Perilaku |
+|---:|---|
+| 1 | Layar tidak menghitung status setor, total, maupun selisih PPN; semua angka dari backend |
+| 2 | Status kosong beralasan **tidak boleh** ditampilkan sebagai "Belum disetor" |
+| 3 | Tombol Simpan dan Batalkan tidak dapat ditekan dua kali selama permintaan berjalan |
+| 4 | Setoran batal tetap tampil (bertanda) dan tidak dapat dibatalkan ulang |
+| 5 | Sesudah catat atau batal, ringkasan masa dimuat ulang |
+| 6 | NTPN ditampilkan dalam kelompok empat karakter untuk dibaca, dikirim tanpa spasi |

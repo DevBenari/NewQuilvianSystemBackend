@@ -84,7 +84,7 @@ public sealed class PayrollSimulationTaxResponse
     public decimal? TerRatePercent { get; set; }
     public decimal TaxableGross { get; set; }
 
-    /// <summary>PPh yang dipotong dari pegawai (metode Gross).</summary>
+    /// <summary>PPh yang dipotong dari pegawai (metode Gross dan GrossUp).</summary>
     public decimal EmployeeAmount { get; set; }
 
     /// <summary>PPh yang ditanggung pemberi kerja (metode Net); tidak mengurangi gaji bersih.</summary>
@@ -115,7 +115,7 @@ public sealed class PayrollSimulationTaxResponse
     public List<string> Issues { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
 
-    /// <summary>Keterbatasan dasar hitung (mis. iuran BPJS tidak dihitung); hasil tidak boleh dinyatakan lengkap tanpa membacanya.</summary>
+    /// <summary>Keterbatasan dasar hitung (mis. iuran BPJS belum aktif untuk periode itu); hasil tidak boleh dinyatakan lengkap tanpa membacanya.</summary>
     public List<string> Limitations { get; set; } = new();
 }
 

@@ -43,7 +43,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
         public const string PaymentDueDaysConfigKey = "PatientMembership:PaymentDueDays";
         public const string RenewalWindowDaysConfigKey = "PatientMembership:RenewalWindowDays";
 
-        private const int DefaultPaymentDueDays = 7;
+        public const int DefaultPaymentDueDays = 7;
         private const int DefaultRenewalWindowDays = 30;
         private const string LogCategory = "HealthServices.PatientManagement.Membership";
 
@@ -261,7 +261,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
         /// Membatalkan membership (CRM-DEC-013, CRM-DEC-025, CRM-DEC-029). Alasan wajib dan riwayat
         /// tidak pernah dihapus.
         /// <list type="bullet">
-        /// <item>Menunggu Pembayaran → Dibatalkan; pembatalan tagihan iuran dicatat menunggu billing.</item>
+        /// <item>Menunggu Pembayaran → Dibatalkan; pembatalan tagihan iuran dicatat menunggu billing. Bila tagihan
+        /// sudah Dibayar Sebagian, pembatalan diteruskan dan dananya tercatat Perlu Refund (CRM-ASM-001,
+        /// CRM-DEC-046); tagihan Lunas atau pembayaran yang sedang diproses tetap ditolak 409 (VAL-27).</item>
         /// <item>Aktif + permintaan pasien → Dibatalkan tanpa refund; Terjadwal milik pasien ikut
         /// dibatalkan dengan permintaan refund penuh.</item>
         /// <item>Aktif + salah input → ditolak (fail-closed) sampai pemakaian manfaat dan refund
@@ -296,6 +298,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
 
             var now = _timeProvider.GetUtcNow();
             var fromStatus = membership!.MembershipStatus;
+            var successMessage = "Membership dibatalkan.";
+            var fundedLogNote = string.Empty;
 
             switch (fromStatus)
             {
@@ -308,16 +312,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
 
                 case MembershipStatus.PendingPayment:
                 {
-                    // CRM-DEC-029: tagihan iuran ikut dibatalkan. Ditolak bila uang sudah masuk atau sedang diproses
-                    // di Kasir; pengembalian dana tidak pernah dilakukan otomatis dari sini.
+                    // CRM-DEC-029: tagihan iuran ikut dibatalkan. Ditolak bila pembayaran sedang diproses di Kasir.
+                    // Pengembalian dana tidak pernah dilakukan otomatis dari sini.
                     var chargeOutcome = await _feeChargePort.CancelChargeAsync(
                         membership.Id, reason ?? "Membership dibatalkan.", actorUserId, cancellationToken);
-                    if (chargeOutcome == MembershipFeeCancelOutcome.PaymentReceived)
-                        return Fail(StatusCodes.Status409Conflict,
-                            "Iuran sudah diterima di Kasir. Sinkronkan pelunasan atau ajukan peninjauan refund; pembatalan tidak dapat diteruskan.");
                     if (chargeOutcome == MembershipFeeCancelOutcome.PaymentInProgress)
                         return Fail(StatusCodes.Status409Conflict,
                             "Ada pembayaran iuran yang sedang diproses di Kasir. Tunggu hingga selesai sebelum membatalkan.");
+
+                    if (chargeOutcome == MembershipFeeCancelOutcome.PaymentReceived)
+                    {
+                        // CRM-ASM-001, CRM-DEC-046 (BE-CRM-033): dana sebagian tidak lagi menahan pembatalan.
+                        // Tagihan dibiarkan Dibayar Sebagian dan dananya tercatat Perlu Refund. Lunas tetap 409 (VAL-27).
+                        var funded = await ReadReceivedFeeAsync(membership, cancellationToken);
+                        if (funded.Kind == ReceivedFeeKind.Paid)
+                            return Fail(StatusCodes.Status409Conflict, FeePaidActivationPendingMessage);
+                        if (funded.Kind != ReceivedFeeKind.PartiallyPaid)
+                            return Fail(StatusCodes.Status409Conflict, FeeUnreadableMessage);
+
+                        MarkCancelled(membership, request.Category, reason, actorUserId, now);
+                        AddHistory(membership.Id, fromStatus, MembershipStatus.Cancelled, "CANCELLED", actorUserId, now, reason);
+                        AddFundedRefundHistory(membership.Id, funded.ChargeId, actorUserId, now, MembershipChangeSource.Staff);
+                        successMessage = FundedCancelMessage(funded.PaidAmount);
+                        fundedLogNote = $" Dana {FormatRupiah(funded.PaidAmount)} di tagihan {funded.ChargeId} tercatat Perlu Refund.";
+                        break;
+                    }
 
                     MarkCancelled(membership, request.Category, reason, actorUserId, now);
                     AddHistory(membership.Id, fromStatus, MembershipStatus.Cancelled, "CANCELLED", actorUserId, now, reason);
@@ -359,9 +378,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
             await _loggerService.InfoAsync(
                 LogCategory,
                 "PatientMembership.Cancel",
-                $"Membership {membership.Id} dibatalkan dari {fromStatus} ({request.Category}).");
+                $"Membership {membership.Id} dibatalkan dari {fromStatus} ({request.Category}).{fundedLogNote}");
 
-            return new PatientMembershipCommandResult(StatusCodes.Status200OK, membership.Id, "Membership dibatalkan.");
+            return new PatientMembershipCommandResult(StatusCodes.Status200OK, membership.Id, successMessage);
         }
 
         /// <summary>
@@ -569,7 +588,57 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
         // Riwayat penanda bahwa tindakan uang menunggu billing; dibaca rekonsiliasi saat EPIC CRM-08 tersedia.
         private const string RefundRequestedAction = "REFUND_REQUESTED";
         private const string FeeChargeCancelRequestedAction = "FEE_CHARGE_CANCEL_REQUESTED";
-        private const string PendingBillingNote = "Menunggu proses refund kasir; penyetuju refund belum ditetapkan (DEC-CRM-001).";
+        private const string PendingBillingNote = "Menunggu proses refund kasir; pembatalan tagihan berdana dan refund menunggu keputusan billing (DEC-CRM-006).";
+
+        // Batal berdana (BE-CRM-033, `02-backend-architecture.md` §15.5). Riwayat refund tidak memuat nominal (INV-12):
+        // nominal selalu dibaca dari tagihan Billing.
+        private const string FundedRefundNote = "Dana iuran yang sudah diterima perlu dikembalikan lewat Kasir (CRM-DEC-046).";
+        private const string FeePaidActivationPendingMessage = "Iuran sudah lunas dan aktivasi sedang disinkronkan. Pembatalan tidak dapat diteruskan.";
+        private const string FeeUnreadableMessage = "Status pembayaran iuran di Kasir tidak dapat dibaca. Pembatalan tidak dapat diteruskan; coba lagi.";
+        private static readonly CultureInfo RupiahCulture = CultureInfo.GetCultureInfo("id-ID");
+
+        private enum ReceivedFeeKind
+        {
+            Unreadable = 0,
+            PartiallyPaid = 1,
+            Paid = 2
+        }
+
+        private sealed record ReceivedFee(ReceivedFeeKind Kind, Guid ChargeId, decimal PaidAmount);
+
+        // Dipanggil sesudah port menjawab PaymentReceived: membedakan Dibayar Sebagian (batal diteruskan) dari
+        // Lunas (aktivasi tertunda). Tagihan yang tidak dapat dibaca diperlakukan fail-closed.
+        private async Task<ReceivedFee> ReadReceivedFeeAsync(MstPatientMembership membership, CancellationToken cancellationToken)
+        {
+            if (membership.FeeChargeReferenceId is not { } chargeId)
+                return new ReceivedFee(ReceivedFeeKind.Unreadable, Guid.Empty, 0m);
+
+            var summaries = await _feeChargePort.GetSummariesAsync([chargeId], cancellationToken);
+            if (!summaries.TryGetValue(chargeId, out var summary))
+                return new ReceivedFee(ReceivedFeeKind.Unreadable, chargeId, 0m);
+
+            return summary.Status switch
+            {
+                MembershipFeeChargeStatusCodes.Paid => new ReceivedFee(ReceivedFeeKind.Paid, chargeId, summary.PaidAmount),
+                MembershipFeeChargeStatusCodes.PartiallyPaid when summary.PaidAmount > 0 =>
+                    new ReceivedFee(ReceivedFeeKind.PartiallyPaid, chargeId, summary.PaidAmount),
+                _ => new ReceivedFee(ReceivedFeeKind.Unreadable, chargeId, summary.PaidAmount)
+            };
+        }
+
+        private void AddFundedRefundHistory(Guid membershipId, Guid chargeId, Guid actorUserId, DateTimeOffset now, MembershipChangeSource source)
+        {
+            var history = NewHistory(membershipId, MembershipStatus.Cancelled, MembershipStatus.Cancelled, RefundRequestedAction, actorUserId, now);
+            history.Source = source;
+            history.ReferenceId = chargeId;
+            history.Reason = FundedRefundNote;
+            _dbContext.Set<PatMembershipStatusHistory>().Add(history);
+        }
+
+        private static string FundedCancelMessage(decimal paidAmount) =>
+            $"Membership dibatalkan. Dana {FormatRupiah(paidAmount)} yang sudah diterima tercatat Perlu Refund di Kasir.";
+
+        private static string FormatRupiah(decimal amount) => "Rp " + amount.ToString("#,##0.##", RupiahCulture);
 
         // Membership yang akan diubah: ada, belum dihapus, dan belum diubah petugas lain (VAL-17).
         private async Task<(MstPatientMembership? Membership, PatientMembershipCommandResult? Error)> LoadForChangeAsync(
@@ -905,17 +974,41 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
             if (membership == null || membership.MembershipStatus != MembershipStatus.PendingPayment || membership.PaymentDueAt > now)
                 return;
 
-            // Pembayaran yang sedang masuk menang atas pembatalan otomatis: tagihan dikunci di Billing, dan bila
-            // uang sudah diterima atau sedang diproses, pendaftaran dibiarkan Menunggu Pembayaran. Konfirmasi
-            // pelunasan (atau peninjauan manual) yang menentukan, bukan penyapu harian.
+            // Tagihan dikunci di Billing. Pembayaran yang sedang diproses, atau iuran yang sudah Lunas (aktivasi
+            // tertunda), menang atas pembatalan otomatis: pendaftaran dibiarkan Menunggu Pembayaran dan dicoba lagi
+            // pada putaran berikutnya. Dana sebagian tidak menahan pembatalan (CRM-DEC-040, CRM-DEC-046, BE-CRM-033).
             var chargeOutcome = await _feeChargePort.CancelChargeAsync(
                 membership.Id, "Iuran tidak dibayar sampai batas waktu.", Guid.Empty, cancellationToken);
-            if (chargeOutcome is MembershipFeeCancelOutcome.PaymentReceived or MembershipFeeCancelOutcome.PaymentInProgress)
+            if (chargeOutcome == MembershipFeeCancelOutcome.PaymentInProgress)
             {
-                await _loggerService.WarningAsync(
+                await SkipUnpaidCancelAsync(membership.Id, "ada pembayaran yang sedang diproses di Kasir");
+                return;
+            }
+
+            if (chargeOutcome == MembershipFeeCancelOutcome.PaymentReceived)
+            {
+                var funded = await ReadReceivedFeeAsync(membership, cancellationToken);
+                if (funded.Kind != ReceivedFeeKind.PartiallyPaid)
+                {
+                    await SkipUnpaidCancelAsync(membership.Id, funded.Kind == ReceivedFeeKind.Paid
+                        ? "iuran sudah lunas dan aktivasi menunggu sinkron"
+                        : "status pembayaran iuran di Kasir tidak dapat dibaca");
+                    return;
+                }
+
+                MarkCancelled(membership, MembershipCancellationCategory.Unpaid, "Iuran tidak dibayar sampai batas waktu.", Guid.Empty, now);
+                AddSystemHistory(membership.Id, MembershipStatus.PendingPayment, MembershipStatus.Cancelled, "UNPAID_CANCELLED", now, membership.CancellationReason);
+                AddFundedRefundHistory(membership.Id, funded.ChargeId, Guid.Empty, now, MembershipChangeSource.System);
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                await _loggerService.InfoAsync(
                     LogCategory,
-                    "PatientMembership.UnpaidCancelSkipped",
-                    $"Pembatalan otomatis membership {membership.Id} ditunda karena iuran {chargeOutcome}.");
+                    "PatientMembership.UnpaidCancelledFunded",
+                    $"Membership {membership.Id} dibatalkan otomatis karena iuran tidak lunas sampai batas waktu. Dana {FormatRupiah(funded.PaidAmount)} di tagihan {funded.ChargeId} tercatat Perlu Refund.");
+
+                result.UnpaidCancelled++;
                 return;
             }
 
@@ -929,6 +1022,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
 
             result.UnpaidCancelled++;
         }
+
+        private Task SkipUnpaidCancelAsync(Guid membershipId, string reason) =>
+            _loggerService.WarningAsync(
+                LogCategory,
+                "PatientMembership.UnpaidCancelSkipped",
+                $"Pembatalan otomatis membership {membershipId} ditunda karena {reason}.");
 
         // Pasien yang proyeksinya menyatakan member, atau yang punya membership Aktif, diselaraskan
         // dengan aturan tunggal. Termasuk pasien lama ber-IsMember = true tanpa membership apa pun.

@@ -162,6 +162,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                     (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value.Date >= date))
                 .ToListAsync(cancellationToken);
 
+            return SelectPolicyForActor(actor, policies);
+        }
+
+        /// <summary>
+        /// Memilih kebijakan cuti paling spesifik untuk pegawai dari kandidat yang sudah difilter jenis cuti dan
+        /// tanggal efektif. Dipisah dari <see cref="ResolvePolicyForActorAsync"/> supaya proses massal (buka periode
+        /// hak cuti) memakai aturan pencocokan yang sama tanpa satu query per pegawai.
+        /// </summary>
+        internal static MstLeavePolicy? SelectPolicyForActor(
+            LeaveRequestActorContext actor,
+            IEnumerable<MstLeavePolicy> policies)
+        {
             return policies
                 .Where(x => Matches(x.LegalEntityId, actor.LegalEntityId))
                 .Where(x => Matches(x.HospitalSiteId, actor.HospitalSiteId))

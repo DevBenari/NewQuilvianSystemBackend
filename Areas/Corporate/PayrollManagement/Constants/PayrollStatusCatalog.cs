@@ -63,7 +63,13 @@ public static class PayrollEngineComponentCodes
     public const string AttendanceDeduction = "PAY_ATTENDANCE_DEDUCTION";
     public const string UnpaidLeave = "PAY_UNPAID_LEAVE";
     public const string VariableDeduction = "PAY_VARIABLE_DEDUCTION";
+    /// <summary>
+    /// PAY-BE-FIX-051: tunjangan pajak metode GrossUp. Penghasilan yang sama besar dengan potongan PPh, sehingga gaji bersih tetap.
+    /// </summary>
+    public const string TaxAllowance = "PAY_TAX_ALLOWANCE";
     public const string Tax = "PAY_TAX";
+    /// <summary>PAY-BE-FIX-042: pengembalian lebih potong PPh 21. Jenis "Tax" dengan nominal NEGATIF.</summary>
+    public const string TaxRefund = "PAY_TAX_REFUND";
     public const string InsuranceEmployee = "PAY_INSURANCE_EMPLOYEE";
 }
 

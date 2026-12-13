@@ -29,6 +29,13 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
             entity.Property(x => x.Reason)
                 .HasMaxLength(500);
 
+            entity.Property(x => x.ApprovalRound)
+                .HasDefaultValue(0)
+                .IsRequired();
+
+            entity.Property(x => x.ApprovalLevel)
+                .IsRequired(false);
+
             entity.Property(x => x.CreateDateTime)
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -57,6 +64,14 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.Accounting
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(x => x.BudgetId);
+
+            entity.HasIndex(x => new { x.BudgetId, x.ApprovalRound, x.ApprovalLevel })
+                .IsUnique()
+                .HasFilter("\"ApprovalAction\" = 3 AND \"ApprovalRound\" > 0");
+
+            entity.HasIndex(x => new { x.BudgetId, x.ApprovalRound, x.ActionBy })
+                .IsUnique()
+                .HasFilter("\"ApprovalAction\" = 3 AND \"ApprovalRound\" > 0");
         }
     }
 }

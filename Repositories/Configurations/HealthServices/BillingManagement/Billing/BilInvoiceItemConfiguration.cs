@@ -29,6 +29,7 @@ public sealed class BilInvoiceItemConfiguration : IEntityTypeConfiguration<BilIn
         entity.Property(x => x.Quantity).HasPrecision(18, 4);
         entity.Property(x => x.UnitPrice).HasPrecision(18, 2);
         entity.Property(x => x.DoctorShare).HasPrecision(18, 2);
+        entity.Property(x => x.DoctorServiceAmount).HasPrecision(18, 2);
         entity.Property(x => x.IsFeeBearing).HasDefaultValue(false).IsRequired();
         entity.Property(x => x.PerformerType).HasMaxLength(20);
         entity.Property(x => x.PerformerReferenceId);

@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 |---|---|
-| Status | **`draft`** — menunggu gerbang desain Rizki |
+| Status | **`approved`** Rizki, 3 Desember 2026 (`GATE-DESAIN-1203`) |
 | Dasar | `ACC-DEC-165`, `225`..`235` |
 | Lingkup | Mengunci grup akun untuk satu bulan sesudah angkanya selesai diperiksa, akibatnya pada jurnal dan kejadian, dan cara membukanya untuk koreksi. Kunci periode (tutup sementara/permanen) **tidak** termasuk |
 

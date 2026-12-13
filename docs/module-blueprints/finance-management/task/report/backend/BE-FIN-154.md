@@ -17,7 +17,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `f46982485` (working tree memuat `BE-FIN-148`..`153` dan dokumen `BE-MDF-018`/`019` yang belum di-commit) |
 | Tanggal | 4 Desember 2026 |
-| Status | 🟡 — source selesai; kriteria 1–5 terpenuhi menurut review dan penelusuran angka. **Belum:** `dotnet build`, `BE-FIN-149` diterapkan, UAT `JM-UAT-04`..`06` dan `X.T5`/`X.T10`/`X.T11`/`X.T15` pada data uji. Go-live `MVP-J4` menunggu `FIN-OQ-152` |
+| Status | 🟡 — source selesai; kriteria 1–5 terpenuhi menurut review dan penelusuran angka. `dotnet build` Release dilaporkan lulus oleh pemilik (7 Desember 2026, 0 error). Migration `BE-FIN-149` diterapkan oleh pemilik (7 Desember 2026). **Belum:** UAT `JM-UAT-04`..`06` dan `X.T5`/`X.T10`/`X.T11`/`X.T15` pada data uji. Go-live `MVP-J4` menunggu `FIN-OQ-152` |
 
 ## Backend Governance Preflight
 
@@ -93,7 +93,7 @@ Jalur gagal:
 | Pembatalan | Pembayaran `PAID` tidak dapat dibatalkan (aturan lama); pembatalan sebelum lunas tidak menyentuh utang |
 | Designer `BE-FIN-149` = snapshot sesudah pelebaran kolom | `PASS` (identik) |
 | Penelusuran angka `JM-UAT-04` | `PASS` |
-| `dotnet restore` / `dotnet build` | **NOT RUN** — dilarang otomatis oleh pemilik |
+| `dotnet build` | **PASS** — dilaporkan pemilik 7 Desember 2026: `dotnet build` project aplikasi (`-c Release --no-restore`) berhasil, 0 error; total 6 warning, seluruhnya NU1902/NU1903 untuk paket `SixLabors.ImageSharp` 3.1.11 (kerentanan paket yang sudah ada, di luar task); tidak ada peringatan kompilasi |
 | UAT pada data uji | **NOT RUN** |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`

@@ -196,8 +196,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         ///
         /// <para>
         /// <b>Disiplin dibaca</b> (<c>r35</c>): kosong = seluruh disiplin yang dapat dirilis
-        /// (<see cref="LabReleasableDisciplines"/>); <c>ClinicalPathology</c> atau <c>Microbiology</c>
-        /// = satu disiplin; Patologi Anatomi, angka, atau nilai tak dikenal → <c>VAL-145</c>, bukan
+        /// (<see cref="LabReleasableDisciplines"/>, sejak S4e termasuk Patologi Anatomi — satu butir per
+        /// laporan); satu nama disiplin = disiplin itu saja; angka atau nilai tak dikenal → <c>VAL-145</c>, bukan
         /// dianggap kosong — nilai yang salah ketik tidak boleh diam-diam mengembalikan kedua disiplin.
         /// </para>
         ///
@@ -244,24 +244,88 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             var menungguValidasi = stage == LabValidationQueueStage.AwaitingValidation;
 
             var source = ValidationQueueSource(stage, disiplinDipilih);
+            var laporan = PathologyQueueSource(stage, disiplinDipilih);
 
             if (query.OnlyCito == true)
+            {
                 source = source.Where(x => x.Urgency == LabExaminationUrgency.Cito);
+                laporan = laporan.Where(r => r.LabOrder!.Examinations.Any(e =>
+                    !e.IsDelete &&
+                    e.ExaminationStatus != LabExaminationStatus.Voided &&
+                    e.ExaminationStatus != LabExaminationStatus.Cancelled &&
+                    e.Urgency == LabExaminationUrgency.Cito));
+            }
 
             // Penyaring disiplin daftar kerja (TerapkanPenyaringBersama) sengaja TIDAK dipakai: ia
             // menyaring disiplin ORDER saja, sedangkan antrean membaca disiplin seperti VAL-126.
             source = TerapkanPencarian(source, query.Search);
+            laporan = TerapkanPencarianLaporan(laporan, query.Search);
 
-            var totalData = await source.CountAsync(cancellationToken);
+            // S4e (r52 47.4): butir pemeriksaan dan butir laporan PA digabung SEBELUM diurutkan dan
+            // dipotong per halaman — cito lebih dulu, lalu yang paling lama menunggu, di atas gabungan.
+            var kunciPemeriksaan = menungguValidasi
+                ? source.Select(x => new QueueKey
+                {
+                    Id = x.Id,
+                    IsReport = false,
+                    IsCito = x.Urgency == LabExaminationUrgency.Cito,
+                    WaitingSince = x.FinalizedAt
+                })
+                : source.Select(x => new QueueKey
+                {
+                    Id = x.Id,
+                    IsReport = false,
+                    IsCito = x.Urgency == LabExaminationUrgency.Cito,
+                    WaitingSince = x.ValidatedAt
+                });
 
-            var terurut = menungguValidasi
-                ? source.OrderByDescending(x => x.Urgency).ThenBy(x => x.FinalizedAt)
-                : source.OrderByDescending(x => x.Urgency).ThenBy(x => x.ValidatedAt);
+            var kunciLaporan = menungguValidasi
+                ? laporan.Select(r => new QueueKey
+                {
+                    Id = r.Id,
+                    IsReport = true,
+                    IsCito = r.LabOrder!.Examinations.Any(e =>
+                        !e.IsDelete &&
+                        e.ExaminationStatus != LabExaminationStatus.Voided &&
+                        e.ExaminationStatus != LabExaminationStatus.Cancelled &&
+                        e.Urgency == LabExaminationUrgency.Cito),
+                    WaitingSince = r.FinalizedAt
+                })
+                : laporan.Select(r => new QueueKey
+                {
+                    Id = r.Id,
+                    IsReport = true,
+                    IsCito = r.LabOrder!.Examinations.Any(e =>
+                        !e.IsDelete &&
+                        e.ExaminationStatus != LabExaminationStatus.Voided &&
+                        e.ExaminationStatus != LabExaminationStatus.Cancelled &&
+                        e.Urgency == LabExaminationUrgency.Cito),
+                    WaitingSince = r.ValidatedAt
+                });
 
-            var rows = await terurut
+            var gabungan = kunciPemeriksaan.Concat(kunciLaporan);
+
+            var totalData = await gabungan.CountAsync(cancellationToken);
+
+            var halaman = await gabungan
+                .OrderByDescending(x => x.IsCito)
+                .ThenBy(x => x.WaitingSince)
                 .ThenBy(x => x.Id)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            if (halaman.Count == 0)
+            {
+                return Halaman(pageNumber, pageSize, totalData, new List<LabValidationQueueItemResponse>());
+            }
+
+            var examinationIds = halaman.Where(x => !x.IsReport).Select(x => x.Id).ToList();
+            var reportIds = halaman.Where(x => x.IsReport).Select(x => x.Id).ToList();
+
+            var rows = await _dbContext.LabExaminations
+                .AsNoTracking()
+                .Where(x => examinationIds.Contains(x.Id))
                 .Select(x => new
                 {
                     x.Id,
@@ -281,20 +345,71 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 })
                 .ToListAsync(cancellationToken);
 
-            if (rows.Count == 0)
-            {
-                return Halaman(pageNumber, pageSize, totalData, new List<LabValidationQueueItemResponse>());
-            }
+            var laporanRows = reportIds.Count == 0
+                ? []
+                : await _dbContext.LabPathologyReports
+                    .AsNoTracking()
+                    .Where(r => reportIds.Contains(r.Id))
+                    .Select(r => new
+                    {
+                        r.Id,
+                        r.LabOrderId,
+                        OrderNumber = r.LabOrder!.OrderNumber,
+                        EncounterId = r.LabOrder!.EncounterId,
+                        PatientId = r.LabOrder!.Encounter != null ? (Guid?)r.LabOrder.Encounter.PatientId : null,
+                        r.CreateDateTime,
+                        r.FinalizedAt,
+                        r.ValidatedAt,
+                        r.ValidatedByUserId,
+                        r.ReleasedAt
+                    })
+                    .ToListAsync(cancellationToken);
+
+            // Nama pemeriksaan terhitung per pesanan PA, urut pemesanan (r52 47.4).
+            var paOrderIds = laporanRows.Select(r => r.LabOrderId).Distinct().ToList();
+            var pemeriksaanPa = paOrderIds.Count == 0
+                ? []
+                : await _dbContext.LabExaminations
+                    .AsNoTracking()
+                    .Where(e =>
+                        paOrderIds.Contains(e.LabOrderId) &&
+                        !e.IsDelete &&
+                        e.ExaminationStatus != LabExaminationStatus.Voided &&
+                        e.ExaminationStatus != LabExaminationStatus.Cancelled)
+                    .OrderBy(e => e.CreateDateTime)
+                    .ThenBy(e => e.Id)
+                    .Select(e => new
+                    {
+                        e.LabOrderId,
+                        Name = e.ProcedureNameSnapshot ?? (e.Procedure != null ? e.Procedure.ProcedureName : null)
+                    })
+                    .ToListAsync(cancellationToken);
+
+            var namaPemeriksaanPa = pemeriksaanPa
+                .GroupBy(e => e.LabOrderId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => string.Join(", ", g.Select(e => e.Name).Where(n => !string.IsNullOrWhiteSpace(n))));
 
             // Pasien, nama pemvalidasi, dan penanda — masing-masing SATU kueri untuk seluruh halaman.
-            var patientIds = rows.Where(x => x.PatientId.HasValue).Select(x => x.PatientId!.Value).Distinct().ToList();
+            var patientIds = rows.Select(x => x.PatientId)
+                .Concat(laporanRows.Select(r => r.PatientId))
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .Distinct()
+                .ToList();
             var pasien = await _dbContext.MstPatients
                 .AsNoTracking()
                 .Where(p => patientIds.Contains(p.Id))
                 .Select(p => new { p.Id, p.FullName, p.MedicalRecordNumber })
                 .ToDictionaryAsync(p => p.Id, cancellationToken);
 
-            var validatorIds = rows.Where(x => x.ValidatedByUserId.HasValue).Select(x => x.ValidatedByUserId!.Value).Distinct().ToList();
+            var validatorIds = rows.Select(x => x.ValidatedByUserId)
+                .Concat(laporanRows.Select(r => r.ValidatedByUserId))
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .Distinct()
+                .ToList();
             var namaPemvalidasi = validatorIds.Count == 0
                 ? new Dictionary<Guid, string?>()
                 : await _dbContext.Users
@@ -306,7 +421,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             var penanda = await _labExaminationService.ResolveReferenceFlagsByIdAsync(
                 rows.Select(x => x.Id).ToList(), cancellationToken);
 
-            var items = rows.Select(x =>
+            var butirPemeriksaan = rows.Select(x =>
             {
                 var p = x.PatientId is Guid pid && pasien.TryGetValue(pid, out var ketemu) ? ketemu : null;
 
@@ -331,7 +446,45 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     ValidatedByName = x.ValidatedByUserId is Guid vid && namaPemvalidasi.TryGetValue(vid, out var nama) ? nama : null,
                     WaitingSince = menungguValidasi ? x.FinalizedAt : x.ValidatedAt
                 };
-            }).ToList();
+            }).ToDictionary(x => x.ExaminationId!.Value);
+
+            var butirLaporan = laporanRows.Select(r =>
+            {
+                var p = r.PatientId is Guid pid && pasien.TryGetValue(pid, out var ketemu) ? ketemu : null;
+                var kunci = halaman.First(k => k.IsReport && k.Id == r.Id);
+
+                return new LabValidationQueueItemResponse
+                {
+                    ExaminationId = null,
+                    PathologyReportId = r.Id,
+                    LabOrderId = r.LabOrderId,
+                    Discipline = LabDiscipline.AnatomicalPathology.ToString(),
+                    ResultQualifier = null,
+                    OrderNumber = r.OrderNumber,
+                    EncounterId = r.EncounterId,
+                    PatientName = p?.FullName,
+                    MedicalRecordNumber = p?.MedicalRecordNumber,
+                    ProcedureName = namaPemeriksaanPa.TryGetValue(r.LabOrderId, out var nama) ? nama : null,
+                    Urgency = (kunci.IsCito ? LabExaminationUrgency.Cito : LabExaminationUrgency.Routine).ToString(),
+                    ResultStatus = LabExaminationService
+                        .DeriveResultStatus(r.ReleasedAt, r.ValidatedAt, r.FinalizedAt, r.CreateDateTime)
+                        .ToString(),
+                    ReferenceFlag = null,
+                    FinalizedAt = r.FinalizedAt,
+                    ValidatedAt = r.ValidatedAt,
+                    ValidatedByName = r.ValidatedByUserId is Guid vid && namaPemvalidasi.TryGetValue(vid, out var namaV) ? namaV : null,
+                    WaitingSince = menungguValidasi ? r.FinalizedAt : r.ValidatedAt
+                };
+            }).ToDictionary(x => x.PathologyReportId!.Value);
+
+            // Urutan halaman = urutan gabungan, bukan urutan masing-masing kueri rincian.
+            var items = halaman
+                .Select(k => k.IsReport
+                    ? butirLaporan.GetValueOrDefault(k.Id)
+                    : butirPemeriksaan.GetValueOrDefault(k.Id))
+                .Where(x => x != null)
+                .Select(x => x!)
+                .ToList();
 
             return Halaman(pageNumber, pageSize, totalData, items);
         }
@@ -344,9 +497,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// pencarian, karena keduanya memakai <see cref="ValidationQueueSource"/> yang sama. Patologi
         /// Anatomi ikut dengan sendirinya begitu ditambahkan ke <see cref="LabReleasableDisciplines"/>.
         /// </summary>
-        public Task<int> CountAwaitingValidationAsync(CancellationToken cancellationToken = default) =>
-            ValidationQueueSource(LabValidationQueueStage.AwaitingValidation, ResolveQueueDisciplines(null))
-                .CountAsync(cancellationToken);
+        public async Task<int> CountAwaitingValidationAsync(CancellationToken cancellationToken = default)
+        {
+            var disiplin = ResolveQueueDisciplines(null);
+
+            return await ValidationQueueSource(LabValidationQueueStage.AwaitingValidation, disiplin)
+                    .CountAsync(cancellationToken) +
+                await PathologyQueueSource(LabValidationQueueStage.AwaitingValidation, disiplin)
+                    .CountAsync(cancellationToken);
+        }
 
         // =================================================================
         // Pembantu
@@ -362,6 +521,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             List<LabDiscipline?> disiplinDipilih)
         {
             var menungguValidasi = stage == LabValidationQueueStage.AwaitingValidation;
+
+            // S4e: hasil PA disahkan per LAPORAN (PathologyQueueSource), bukan per pemeriksaan —
+            // pemeriksaan PA tidak pernah menjadi butir antrean walaupun PA kini dapat dirilis.
+            disiplinDipilih = disiplinDipilih
+                .Where(d => d != LabDiscipline.AnatomicalPathology)
+                .ToList();
 
             // Disiplin dibaca sama dengan tindakan validasi (VAL-126): disiplin order, lalu jatuh ke
             // katalog pemeriksaan bagi order lama yang disiplinnya kosong.
@@ -380,6 +545,68 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     x.ResultQualifier != LabResultQualifier.Preliminary)
                 .Where(LabExaminationService.HasResultStatus(
                     menungguValidasi ? LabResultStatus.Final : LabResultStatus.Validated));
+        }
+
+        /// <summary>
+        /// Butir laporan Patologi Anatomi pada satu tahap (<c>r52</c> 47.4, <c>LAB-DEC-322</c>).
+        /// Tahap diturunkan dari fakta laporan dengan rumus yang sama dengan
+        /// <see cref="LabExaminationService.HasResultStatus"/>: menunggu validasi = final belum
+        /// divalidasi; menunggu rilis = tervalidasi belum dirilis. Pesanan batal keluar.
+        /// </summary>
+        private IQueryable<LabPathologyReport> PathologyQueueSource(
+            LabValidationQueueStage stage,
+            List<LabDiscipline?> disiplinDipilih)
+        {
+            var laporan = _dbContext.LabPathologyReports
+                .AsNoTracking()
+                .Where(r =>
+                    !r.IsDelete &&
+                    r.LabOrder != null &&
+                    !r.LabOrder.IsDelete &&
+                    r.LabOrder.OrderStatus != LabOrderStatus.Cancelled);
+
+            if (!disiplinDipilih.Contains(LabDiscipline.AnatomicalPathology))
+                return laporan.Where(r => false);
+
+            return stage == LabValidationQueueStage.AwaitingValidation
+                ? laporan.Where(r => r.ReleasedAt == null && r.ValidatedAt == null && r.FinalizedAt != null)
+                : laporan.Where(r => r.ReleasedAt == null && r.ValidatedAt != null);
+        }
+
+        /// <summary>
+        /// Pencarian antrean bagi butir laporan PA: cocok bila salah satu pemeriksaan terhitung
+        /// pesanannya cocok dengan aturan <see cref="TerapkanPencarian"/>.
+        /// </summary>
+        private static IQueryable<LabPathologyReport> TerapkanPencarianLaporan(
+            IQueryable<LabPathologyReport> source,
+            string? search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+            {
+                return source;
+            }
+
+            var kata = search.Trim();
+
+            return source.Where(r => r.LabOrder!.Examinations.Any(x =>
+                !x.IsDelete &&
+                x.ExaminationStatus != LabExaminationStatus.Voided &&
+                x.ExaminationStatus != LabExaminationStatus.Cancelled &&
+                ((x.ProcedureCodeSnapshot != null && x.ProcedureCodeSnapshot.Contains(kata)) ||
+                 (x.ProcedureNameSnapshot != null && x.ProcedureNameSnapshot.Contains(kata)) ||
+                 (x.Specimen != null && x.Specimen.SpecimenBarcode.Contains(kata)))));
+        }
+
+        /// <summary>Kunci urut gabungan antrean — satu bentuk bagi kedua jenis butir (UNION ALL).</summary>
+        private sealed class QueueKey
+        {
+            public Guid Id { get; set; }
+
+            public bool IsReport { get; set; }
+
+            public bool IsCito { get; set; }
+
+            public DateTime? WaitingSince { get; set; }
         }
 
         /// <summary>
@@ -423,8 +650,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
         /// <summary>
         /// Disiplin antrean validasi (<c>r35</c> 30.4, <c>VAL-145</c>). Kosong = seluruh disiplin yang
-        /// dapat dirilis. Nama disiplin yang dapat dirilis = disiplin itu saja. Patologi Anatomi,
-        /// angka, atau nilai tak dikenal → <c>422</c> — <b>tidak</b> diperlakukan sebagai kosong.
+        /// dapat dirilis. Nama disiplin yang dapat dirilis = disiplin itu saja. Angka atau nilai tak
+        /// dikenal → <c>422</c> — <b>tidak</b> diperlakukan sebagai kosong.
         /// Daftar bertipe nullable supaya dapat dibandingkan dengan disiplin order yang boleh kosong.
         /// </summary>
         private static List<LabDiscipline?> ResolveQueueDisciplines(string? discipline)
@@ -446,8 +673,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 !Enum.IsDefined(dipilih) ||
                 !LabReleasableDisciplines.Contains(dipilih))
             {
+                // VAL-145 bunyi r24 — sejak S4e Patologi Anatomi diterima.
                 throw new LabExaminationValidationException(
-                    "Antrean validasi hanya tersedia untuk Patologi Klinik dan Mikrobiologi.");
+                    "Disiplin antrean validasi tidak dikenal.");
             }
 
             return new List<LabDiscipline?> { dipilih };

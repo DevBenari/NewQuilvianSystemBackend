@@ -2496,6 +2496,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RegistrationManagement.Cont
                         x.Id == request.DoctorServiceRuleId.Value &&
                         x.IsActive &&
                         !x.IsDelete &&
+                        x.RuleType != DoctorServiceRuleType.Visit &&
                         (!request.DoctorId.HasValue || x.DoctorId == request.DoctorId.Value) &&
                         x.ServiceUnitId == request.ServiceUnitId);
 

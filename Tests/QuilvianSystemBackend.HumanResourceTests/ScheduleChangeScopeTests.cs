@@ -265,6 +265,23 @@ public sealed class ScheduleChangeScopeTests : IDisposable
         Assert.Equal(404, Status(await sari.UbahHr.Apply(Guid.NewGuid(), new ScheduleChangeApplyRequest(), default)));
     }
 
+    // PLAN-REPAIR-024 putaran 6: jam master shift adalah jam dinding WIB. Terapkan Perubahan Shift ke Malam
+    // (21.00–07.00, lintas hari) pada 20 Nov harus tersimpan 20 Nov 14:00Z s/d 21 Nov 00:00Z — bukan 21:00Z/07:00Z
+    // (dulu jam dicap langsung sebagai UTC sehingga tampil 7 jam lebih lambat).
+    [Fact]
+    public async Task Terapkan_perubahan_shift_menyimpan_jam_dinas_WIB_sebagai_UTC()
+    {
+        var hr = Sebagai(_uHr);
+
+        Assert.Equal(200, Status(await hr.UbahHr.Apply(_ubahIcu, new ScheduleChangeApplyRequest(), default)));
+
+        var (_, shift) = KeadaanUbah(_ubahIcu);
+        Assert.Equal(_malam, shift.ShiftId);
+        Assert.Equal(new DateTime(2026, 11, 20, 14, 0, 0, DateTimeKind.Utc), DateTime.SpecifyKind(shift.ScheduledStartAt, DateTimeKind.Utc));
+        Assert.Equal(new DateTime(2026, 11, 21, 0, 0, 0, DateTimeKind.Utc), DateTime.SpecifyKind(shift.ScheduledEndAt, DateTimeKind.Utc));
+        Assert.Equal(600, shift.PlannedWorkMinutes);
+    }
+
     // AC2 (Tukar Dinas): lintas ICU–IGD tanpa cakupan IGD → 403 tanpa perubahan; IGD–IGD → 403; ICU–ICU lolos.
     [Fact]
     public async Task Terapkan_tukar_dinas_butuh_kedua_unit_dalam_cakupan_kelola()

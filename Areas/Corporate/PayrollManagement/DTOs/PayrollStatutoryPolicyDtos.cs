@@ -29,6 +29,19 @@ public sealed class PayrollStatutoryPolicyReviseRequest
     public DateTime? EffectiveEndDate { get; set; }
 }
 
+/// <summary>Mengisi formula tenaga ahli yang masih kosong pada sebuah versi kebijakan PPh 21.</summary>
+public sealed class PayrollTaxNonEmployeeFormulaRequest
+{
+    /// <summary>Persen dasar pengenaan dari penghasilan bruto, lebih dari 0 dan paling banyak 100.</summary>
+    public decimal? BasisPercent { get; set; }
+
+    /// <summary>Cara penerapan tarif. Hanya PER_PAYMENT yang diterima.</summary>
+    public string? Method { get; set; }
+
+    /// <summary>Alasan pengisian; dicatat pada audit.</summary>
+    public string? Reason { get; set; }
+}
+
 /// <summary>Kemampuan pemanggil menurut Akses Role; bantuan tampilan, bukan pengaman (setiap aksi diperiksa ulang di Backend).</summary>
 public sealed class PayrollStatutoryPolicyActionsResponse
 {
@@ -38,6 +51,9 @@ public sealed class PayrollStatutoryPolicyActionsResponse
     public bool CanReject { get; set; }
     public bool CanRetire { get; set; }
     public bool CanDelete { get; set; }
+
+    /// <summary>True bila versi ini kebijakan tenaga ahli yang formulanya masih kosong dan boleh dilengkapi pemanggil.</summary>
+    public bool CanCompleteNonEmployeeFormula { get; set; }
 }
 
 public sealed class PayrollStatutoryPolicyListItemResponse
@@ -138,7 +154,13 @@ public sealed class SavePayrollTaxPolicyRequest
     /// <summary>Daftar program dipisah koma (JHT, JP); diisi otomatis dari referensi resmi bila UseOfficialReference = true.</summary>
     public string? PensionDeductionPrograms { get; set; }
 
+    /// <summary>
+    /// Persen dasar pengenaan bukan pegawai. Pada kategori tenaga ahli nilainya disimpan juga saat UseOfficialReference = true,
+    /// karena referensi resmi tidak memuatnya.
+    /// </summary>
     public decimal? NonEmployeeBasisPercent { get; set; }
+
+    /// <summary>Cara penerapan tarif bukan pegawai; hanya PER_PAYMENT yang diterima saat menyimpan.</summary>
     public string? NonEmployeeMethod { get; set; }
     public decimal? Pph26RatePercent { get; set; }
 

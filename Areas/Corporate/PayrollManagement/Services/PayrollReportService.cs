@@ -261,9 +261,8 @@ public sealed class PayrollReportService
     }
 
     /// <summary>
-    /// PPh 21 dan iuran/asuransi pegawai yang dipakai run yang sudah disahkan, beserta sumbernya. Run lama dapat memuat potongan BPJS
-    /// historis (komponen PAY_INS_BPJS_*); nilainya tetap dijumlahkan supaya laporan historis tidak kehilangan data sumber, tetapi
-    /// run baru tidak lagi memuat iuran BPJS.
+    /// PPh 21 dan iuran/asuransi pegawai yang dipakai run yang sudah disahkan, beserta sumbernya. Potongan BPJS (PAY_INS_BPJS_*)
+    /// dijumlahkan baik dari run lama maupun run sejak iuran berlaku lagi (PAY-BE-FIX-045).
     /// </summary>
     public async Task<PayrollTaxContributionPagedResult> GetTaxContributionAsync(PayrollTaxContributionQuery query, CancellationToken cancellationToken)
     {
@@ -293,13 +292,14 @@ public sealed class PayrollReportService
         var insuranceEmployeeCodes = new[]
         {
             PayrollEngineComponentCodes.InsuranceEmployee,
-            // Komponen BPJS HISTORIS pada run lama; mesin tidak lagi membuatnya.
             PayrollInsuranceComponentCodes.BpjsHealthEmployee,
             PayrollInsuranceComponentCodes.BpjsJhtEmployee,
             PayrollInsuranceComponentCodes.BpjsJpEmployee,
             PayrollInsuranceComponentCodes.PrivateEmployee
         };
-        var taxAndInsuranceCodes = insuranceEmployeeCodes.Append(PayrollEngineComponentCodes.Tax).ToArray();
+        // PAY-BE-FIX-042: PPh dilaporkan bersih, yaitu dipotong dikurangi pengembalian lebih potong (baris bernilai negatif).
+        var taxCodes = new[] { PayrollEngineComponentCodes.Tax, PayrollEngineComponentCodes.TaxRefund };
+        var taxAndInsuranceCodes = insuranceEmployeeCodes.Concat(taxCodes).ToArray();
         var componentQuery = _dbContext.PrlPayrollEmployeeComponents.AsNoTracking()
             .Where(c => !c.IsDelete && taxAndInsuranceCodes.Contains(c.ComponentCodeSnapshot)
                 && employeeQuery.Select(e => e.Id).Contains(c.PayrollRunEmployeeId));
@@ -310,8 +310,11 @@ public sealed class PayrollReportService
             .GroupBy(c => c.ComponentCodeSnapshot)
             .Select(g => new { Code = g.Key, Amount = g.Sum(x => x.Amount) })
             .ToListAsync(cancellationToken);
-        result.TotalTaxAmount = totals.Where(t => t.Code == PayrollEngineComponentCodes.Tax).Sum(t => t.Amount);
+        result.TotalTaxAmount = totals.Where(t => taxCodes.Contains(t.Code)).Sum(t => t.Amount);
         result.TotalInsuranceEmployeeAmount = totals.Where(t => insuranceEmployeeCodes.Contains(t.Code)).Sum(t => t.Amount);
+        // PAY-BE-FIX-051: PPh ditanggung perusahaan tidak punya komponen run, jadi dibaca dari snapshot pajak seluruh penerima.
+        var taxSnapshots = await employeeQuery.Select(e => e.TaxSnapshotJson).ToListAsync(cancellationToken);
+        result.TotalEmployerBorneTaxAmount = taxSnapshots.Sum(ReadEmployerBorneTax);
 
         var page = await employeeQuery
             .OrderBy(e => e.EmployeeNameSnapshot).ThenBy(e => e.EmployeeNumberSnapshot).ThenBy(e => e.Id)
@@ -337,7 +340,7 @@ public sealed class PayrollReportService
         var policyVersionByRun = runs.ToDictionary(r => r.Id, r => ReadPolicyVersion(r.PolicySnapshotJson));
 
         decimal TaxAmountOf(Guid employeeId) =>
-            pageAmounts.Where(a => a.PayrollRunEmployeeId == employeeId && a.ComponentCodeSnapshot == PayrollEngineComponentCodes.Tax).Sum(a => a.Amount);
+            pageAmounts.Where(a => a.PayrollRunEmployeeId == employeeId && taxCodes.Contains(a.ComponentCodeSnapshot)).Sum(a => a.Amount);
         decimal InsuranceAmountOf(Guid employeeId) =>
             pageAmounts.Where(a => a.PayrollRunEmployeeId == employeeId && insuranceEmployeeCodes.Contains(a.ComponentCodeSnapshot)).Sum(a => a.Amount);
 
@@ -359,38 +362,203 @@ public sealed class PayrollReportService
                 EmployeeName = e.EmployeeNameSnapshot,
                 CostCenterName = string.IsNullOrWhiteSpace(e.CostCenterNameSnapshot) ? "Tanpa Cost Center" : e.CostCenterNameSnapshot!,
                 TaxAmount = TaxAmountOf(e.Id),
+                EmployerBorneTaxAmount = ReadEmployerBorneTax(e.TaxSnapshotJson),
                 InsuranceEmployeeAmount = InsuranceAmountOf(e.Id),
                 Source = source,
                 PolicyVersion = taxPolicyVersion ?? policyVersionByRun[e.PayrollRunId],
-                TaxPolicyVersion = taxPolicyVersion
+                TaxPolicyVersion = taxPolicyVersion,
+                BasisComplete = taxSnap.BasisComplete
             };
         }).ToList();
 
         result.Note = "Nilai PPh 21 dan iuran pegawai bersumber dari snapshot kebijakan yang disahkan pada masing-masing payroll run. "
-            + "Potongan BPJS hanya muncul pada payroll run lama (data historis).";
+            + "PPh sudah dikurangi pengembalian lebih potong.";
+        if (result.TotalEmployerBorneTaxAmount > 0m)
+            result.Note += $" PPh yang ditanggung perusahaan (metode Net) sebesar Rp {result.TotalEmployerBorneTaxAmount:N0} tidak termasuk "
+                + "total potongan di atas, tetapi tetap harus disetor.";
         return result;
     }
 
-    private static (string? Source, string? PolicyVersion) ReadTaxSnapshotSummary(string? taxSnapshotJson)
+    private static decimal ReadEmployerBorneTax(string? taxSnapshotJson)
     {
-        if (string.IsNullOrWhiteSpace(taxSnapshotJson)) return (null, null);
+        if (string.IsNullOrWhiteSpace(taxSnapshotJson)) return 0m;
         try
         {
             using var doc = JsonDocument.Parse(taxSnapshotJson);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, null);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return 0m;
+            return (doc.RootElement.TryGetProperty("EmployerBorneAmount", out var borne)
+                    || doc.RootElement.TryGetProperty("employerBorneAmount", out borne))
+                && borne.ValueKind == JsonValueKind.Number
+                    ? borne.GetDecimal()
+                    : 0m;
+        }
+        catch (JsonException)
+        {
+            return 0m;
+        }
+    }
+
+    private static (string? Source, string? PolicyVersion, bool? BasisComplete) ReadTaxSnapshotSummary(string? taxSnapshotJson)
+    {
+        if (string.IsNullOrWhiteSpace(taxSnapshotJson)) return (null, null, null);
+        try
+        {
+            using var doc = JsonDocument.Parse(taxSnapshotJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, null, null);
             string? ReadStr(string prop) =>
                 doc.RootElement.TryGetProperty(prop, out var val) && val.ValueKind == JsonValueKind.String ? val.GetString() : null;
             var source = ReadStr("Source") ?? ReadStr("source");
             var calcMode = ReadStr("CalculationMode") ?? ReadStr("calculationMode");
             var policyVersion = ReadStr("PolicyVersion") ?? ReadStr("policyVersion");
+            bool? basisComplete =
+                (doc.RootElement.TryGetProperty("ContributionBasisComplete", out var basis)
+                    || doc.RootElement.TryGetProperty("contributionBasisComplete", out basis))
+                && basis.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? basis.GetBoolean()
+                    : null;
             if (string.Equals(source, PayrollTaxInsuranceSources.LegacyProfileAmount, StringComparison.OrdinalIgnoreCase))
-                return (PayrollTaxContributionSources.ProfileFixed, policyVersion);
-            return (calcMode, policyVersion);
+                return (PayrollTaxContributionSources.ProfileFixed, policyVersion, basisComplete);
+            return (calcMode, policyVersion, basisComplete);
         }
         catch (JsonException)
         {
-            return (null, null);
+            return (null, null, null);
         }
+    }
+
+    // ------------------------------------------------------------------------------------
+    // PAY-BE-FIX-046: rekap iuran BPJS per bulan (K-17: rekap saja; status setoran belum dilacak)
+    // ------------------------------------------------------------------------------------
+
+    private const string BpjsHealthBody = "BPJS_KESEHATAN";
+    private const string BpjsEmploymentBody = "BPJS_KETENAGAKERJAAN";
+
+    /// <summary>Komponen run per program: potongan pegawai (Amount) dan beban pemberi kerja (EmployerAmount). Sama dengan run lama.</summary>
+    private static readonly (string Program, string? EmployeeCode, string EmployerCode)[] BpjsComponentMap =
+    {
+        (PayrollBpjsPrograms.Health, PayrollInsuranceComponentCodes.BpjsHealthEmployee, PayrollInsuranceComponentCodes.BpjsHealthEmployer),
+        (PayrollBpjsPrograms.WorkAccident, null, PayrollInsuranceComponentCodes.BpjsJkkEmployer),
+        (PayrollBpjsPrograms.Death, null, PayrollInsuranceComponentCodes.BpjsJkmEmployer),
+        (PayrollBpjsPrograms.OldAge, PayrollInsuranceComponentCodes.BpjsJhtEmployee, PayrollInsuranceComponentCodes.BpjsJhtEmployer),
+        (PayrollBpjsPrograms.Pension, PayrollInsuranceComponentCodes.BpjsJpEmployee, PayrollInsuranceComponentCodes.BpjsJpEmployer)
+    };
+
+    private sealed record BpjsLine(Guid RunEmployeeId, string Code, decimal Amount, decimal EmployerAmount);
+
+    public async Task<PayrollBpjsContributionPagedResult> GetBpjsContributionAsync(
+        PayrollBpjsContributionQuery query, CancellationToken cancellationToken)
+    {
+        if (query.Year is not (>= 2000 and <= 2100) || query.Month is not (>= 1 and <= 12))
+            throw new ArgumentException("Pilih tahun dan bulan rekap iuran BPJS.");
+
+        var pageNumber = Math.Max(1, query.PageNumber);
+        var pageSize = Math.Clamp(query.PageSize, 1, MaxReportPageSize);
+        var result = new PayrollBpjsContributionPagedResult
+        {
+            PageNumber = pageNumber, PageSize = pageSize, Year = query.Year.Value, Month = query.Month.Value
+        };
+
+        // Bulan rekap = bulan akhir periode run, sama dengan penentu tarif dan saklar aktivasi iuran.
+        var monthStart = new DateTime(query.Year.Value, query.Month.Value, 1, 0, 0, 0, DateTimeKind.Utc);
+        var monthEnd = monthStart.AddMonths(1);
+        var runs = await _dbContext.PrlPayrollRuns.AsNoTracking()
+            .Where(x => !x.IsDelete && ApprovedRunStatuses.Contains(x.RunStatus)
+                && x.PeriodEndDateSnapshot >= monthStart && x.PeriodEndDateSnapshot < monthEnd)
+            .OrderBy(x => x.ApprovedAt).ThenBy(x => x.RunNumber)
+            .Select(x => new { x.Id, x.RunNumber })
+            .ToListAsync(cancellationToken);
+        if (runs.Count == 0)
+        {
+            result.Note = NoApprovedRunNote;
+            return result;
+        }
+
+        result.RunNumbers = runs.Select(r => r.RunNumber).ToList();
+        var runIds = runs.Select(r => r.Id).ToList();
+        var employeeCodes = BpjsComponentMap.Where(m => m.EmployeeCode is not null).Select(m => m.EmployeeCode!).ToArray();
+        var allCodes = employeeCodes.Concat(BpjsComponentMap.Select(m => m.EmployerCode)).ToArray();
+
+        var employeeQuery = _dbContext.PrlPayrollRunEmployees.AsNoTracking()
+            .Where(e => !e.IsDelete && runIds.Contains(e.PayrollRunId));
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLower();
+            employeeQuery = employeeQuery.Where(e =>
+                e.EmployeeNameSnapshot.ToLower().Contains(term)
+                || (e.EmployeeNumberSnapshot != null && e.EmployeeNumberSnapshot.ToLower().Contains(term)));
+        }
+
+        var lines = await _dbContext.PrlPayrollEmployeeComponents.AsNoTracking()
+            .Where(c => !c.IsDelete && allCodes.Contains(c.ComponentCodeSnapshot)
+                && (c.Amount != 0m || c.EmployerAmount != 0m)
+                && employeeQuery.Select(e => e.Id).Contains(c.PayrollRunEmployeeId))
+            .Select(c => new BpjsLine(c.PayrollRunEmployeeId, c.ComponentCodeSnapshot, c.Amount, c.EmployerAmount))
+            .ToListAsync(cancellationToken);
+
+        result.ProgramTotals = SumByProgram(lines);
+        result.BodyTotals = result.ProgramTotals
+            .GroupBy(p => p.Program == PayrollBpjsPrograms.Health ? BpjsHealthBody : BpjsEmploymentBody)
+            .Select(g => new PayrollBpjsContributionBodyResponse
+            {
+                Body = g.Key,
+                BodyName = g.Key == BpjsHealthBody ? "BPJS Kesehatan" : "BPJS Ketenagakerjaan",
+                EmployeeAmount = g.Sum(p => p.EmployeeAmount),
+                EmployerAmount = g.Sum(p => p.EmployerAmount),
+                TotalAmount = g.Sum(p => p.TotalAmount)
+            })
+            .OrderBy(b => b.Body)
+            .ToList();
+        result.TotalEmployeeAmount = result.ProgramTotals.Sum(p => p.EmployeeAmount);
+        result.TotalEmployerAmount = result.ProgramTotals.Sum(p => p.EmployerAmount);
+        result.TotalAmount = result.TotalEmployeeAmount + result.TotalEmployerAmount;
+
+        // Penerima tanpa satu pun baris iuran bernilai tidak dimuat (tidak ada yang disetor untuknya).
+        var withContribution = lines.Select(l => l.RunEmployeeId).Distinct().ToList();
+        var contributorQuery = employeeQuery.Where(e => withContribution.Contains(e.Id));
+        result.TotalData = withContribution.Count;
+        result.TotalPage = (int)Math.Ceiling(result.TotalData / (double)pageSize);
+        var page = await contributorQuery
+            .OrderBy(e => e.EmployeeNameSnapshot).ThenBy(e => e.EmployeeNumberSnapshot).ThenBy(e => e.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+            .Select(e => new { e.Id, e.PayrollRunId, e.EmployeeNumberSnapshot, e.EmployeeNameSnapshot, e.CostCenterNameSnapshot })
+            .ToListAsync(cancellationToken);
+
+        var runNumberById = runs.ToDictionary(r => r.Id, r => r.RunNumber);
+        var linesByEmployee = lines.ToLookup(l => l.RunEmployeeId);
+        result.Items = page.Select(e =>
+        {
+            var programs = SumByProgram(linesByEmployee[e.Id].ToList());
+            return new PayrollBpjsContributionRowResponse
+            {
+                RunNumber = runNumberById[e.PayrollRunId],
+                EmployeeNumber = e.EmployeeNumberSnapshot ?? string.Empty,
+                EmployeeName = e.EmployeeNameSnapshot,
+                CostCenterName = string.IsNullOrWhiteSpace(e.CostCenterNameSnapshot) ? "Tanpa Cost Center" : e.CostCenterNameSnapshot!,
+                Programs = programs,
+                EmployeeAmount = programs.Sum(p => p.EmployeeAmount),
+                EmployerAmount = programs.Sum(p => p.EmployerAmount),
+                TotalAmount = programs.Sum(p => p.TotalAmount)
+            };
+        }).ToList();
+
+        result.Note = $"Dari {runs.Count} run yang sudah disahkan. Rekap untuk penyetoran; status setoran belum dilacak di sistem.";
+        return result;
+    }
+
+    private static List<PayrollBpjsContributionAmountResponse> SumByProgram(IReadOnlyCollection<BpjsLine> lines)
+    {
+        var rows = new List<PayrollBpjsContributionAmountResponse>();
+        foreach (var (program, employeeCode, employerCode) in BpjsComponentMap)
+        {
+            var employee = employeeCode is null ? 0m : lines.Where(l => l.Code == employeeCode).Sum(l => l.Amount);
+            var employer = lines.Where(l => l.Code == employerCode).Sum(l => l.EmployerAmount);
+            if (employee == 0m && employer == 0m) continue;
+            rows.Add(new PayrollBpjsContributionAmountResponse
+            {
+                Program = program, EmployeeAmount = employee, EmployerAmount = employer, TotalAmount = employee + employer
+            });
+        }
+        return rows;
     }
 
     /// <summary>Periode dan run yang sudah disahkan untuk filter laporan. Salah satu filter wajib (400 bila keduanya kosong).</summary>

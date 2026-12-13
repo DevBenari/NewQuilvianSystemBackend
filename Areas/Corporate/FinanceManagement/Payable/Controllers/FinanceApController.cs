@@ -62,9 +62,9 @@ public sealed class FinanceApController : ControllerBase
     }
 
     // BE-FIN-078: metode, sumber dana, nomor rujukan, dan ProofId kini wajib (bentuk sama persis
-    // dengan BE-FIN-077) dan tersimpan di baris mutasi; ambang pembayaran langsung ditegakkan
-    // (FIN-DES-085, FIN-DES-086). PERUBAHAN MEMUTUS — lihat laporan task BE-FIN-078 bagian 7 untuk
-    // urutan rilis bersama FE-FIN-030.
+    // dengan BE-FIN-077) dan tersimpan di baris mutasi (FIN-DES-085). PERUBAHAN MEMUTUS — lihat
+    // laporan task BE-FIN-078 bagian 7 untuk urutan rilis bersama FE-FIN-030. Batas nominal
+    // pembayaran langsung dicabut oleh FIN-DEC-310 (10 Desember 2026).
     [HttpPost("payment")]
     [AccessAction("Payment", "Payment AP", AccessType = AccessTypes.Create, SortOrder = 2)]
     [AccessPermission("Finance.AP", "Payment")]

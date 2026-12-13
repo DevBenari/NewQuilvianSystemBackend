@@ -67,6 +67,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         public DateOnly? CurrentAttendanceDate { get; set; }
         public string? AttendanceStatus { get; set; }
         public string? AttendanceProcessingStatus { get; set; }
+        /// <summary>PLAN-REPAIR-028 M9: rekap CurrentAttendanceDailyId sudah dikoreksi (jam resmi bisa berbeda dari log mesin).</summary>
+        public bool IsAttendanceCorrected { get; set; }
+        /// <summary>PLAN-REPAIR-028 M9: jam masuk resmi pada rekap (memperhitungkan koreksi yang disetujui).</summary>
+        public DateTime? AttendanceFirstCheckInAt { get; set; }
+        /// <summary>PLAN-REPAIR-028 M9: jam pulang resmi pada rekap (memperhitungkan koreksi yang disetujui).</summary>
+        public DateTime? AttendanceLastCheckOutAt { get; set; }
         public bool GpsRequired { get; set; } = true;
         public bool IsGeolocationBypassActive { get; set; }
         public DateTime? GeolocationBypassUntil { get; set; }

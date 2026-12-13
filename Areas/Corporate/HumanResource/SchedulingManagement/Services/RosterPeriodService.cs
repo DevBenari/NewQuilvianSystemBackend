@@ -982,10 +982,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                     if (item == null || item.Shift == null) continue;
 
                     var shift = item.Shift;
-                    var startDateTime = curDate.ToDateTime(shift.StartTime);
-                    var endDateTime = shift.IsOvernight || shift.EndTime < shift.StartTime
+                    // Jam dinas adalah jam lokal rumah sakit; kolom timestamptz hanya menerima UTC. Tanpa ToUtc,
+                    // setiap Terapkan Pola gagal 500 "Cannot write DateTime with Kind=Unspecified" (PLAN-REPAIR-024
+                    // putaran 4) — samakan dengan AddAssignmentAsync dan perencanaan shift lain di service ini.
+                    var startDateTime = AppDateTimeHelper.ToUtc(curDate.ToDateTime(shift.StartTime));
+                    var endDateTime = AppDateTimeHelper.ToUtc(shift.IsOvernight || shift.EndTime < shift.StartTime
                         ? curDate.AddDays(1).ToDateTime(shift.EndTime)
-                        : curDate.ToDateTime(shift.EndTime);
+                        : curDate.ToDateTime(shift.EndTime));
 
                     var paidMinutes = shift.PaidWorkMinutes > 0
                         ? shift.PaidWorkMinutes

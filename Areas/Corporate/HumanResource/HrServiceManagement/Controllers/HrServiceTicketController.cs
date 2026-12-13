@@ -20,7 +20,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         Description = "Antrean helpdesk SDM, penugasan analis, pemrosesan tiket, dan riwayat perubahan profil",
         SortOrder = 12)]
     [Tags("HR Services - Tickets & Queue")]
-    [Authorize(Roles = "SuperAdmin,HRAdmin,HRManager,HRStaff")]
+    // PLAN-REPAIR-028 M4: hak diatur per Departemen x Jabatan lewat AccessPermission tiap aksi (petugas SDM tidak memegang
+    // peran Identity HRAdmin/HRStaff, sehingga dulu antrean tiket selalu 403 bagi Bagian SDM).
+    [Authorize]
     public class HrServiceTicketController : ControllerBase
     {
         private readonly IHrServiceTicketService _ticketService;

@@ -11,6 +11,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
         private readonly AttendanceSchedulerOptions _options;
         private readonly ILogger<AttendanceSchedulerHostedService> _logger;
         private readonly string _workerInstanceId;
+        private bool? _lastSystemActorReady;
 
         public AttendanceSchedulerHostedService(
             IServiceScopeFactory scopeFactory,
@@ -45,10 +46,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     var scheduler = scope.ServiceProvider.GetRequiredService<AttendanceSchedulerService>();
 
                     var now = DateTime.UtcNow;
+                    // Tanpa aktor sistem yang valid, job otomatis tidak dibuat dan job otomatis yang sudah ada
+                    // tidak diambil, sehingga worker tidak gagal berulang setiap siklus. Job manual (punya
+                    // TriggeredByUserId) tetap diproses atas nama pemicunya.
+                    var systemActorReady = (await scheduler.ResolveSystemActorAsync(stoppingToken)).HasValue;
+                    LogSystemActorState(systemActorReady);
+
                     await scheduler.RecoverStaleRunningJobsAsync(now, stoppingToken);
-                    await scheduler.EnsureAutomaticDailyJobsAsync(now, stoppingToken);
-                    await scheduler.ProcessScheduledPeriodClosuresAsync(now, stoppingToken);
-                    var job = await scheduler.ClaimNextJobAsync(_workerInstanceId, stoppingToken);
+                    if (systemActorReady)
+                    {
+                        await scheduler.EnsureAutomaticDailyJobsAsync(now, stoppingToken);
+                        await scheduler.ProcessScheduledPeriodClosuresAsync(now, stoppingToken);
+                    }
+
+                    var job = await scheduler.ClaimNextJobAsync(_workerInstanceId, systemActorReady, stoppingToken);
                     if (job != null)
                     {
                         await scheduler.ExecuteClaimedJobAsync(job.Id, stoppingToken);
@@ -75,6 +86,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
 
             _logger.LogInformation("Attendance scheduler stopped. Worker={WorkerInstanceId}.", _workerInstanceId);
+        }
+
+        /// <summary>Mencatat status aktor sistem hanya ketika berubah, bukan setiap siklus polling.</summary>
+        private void LogSystemActorState(bool systemActorReady)
+        {
+            if (_lastSystemActorReady == systemActorReady)
+            {
+                return;
+            }
+
+            _lastSystemActorReady = systemActorReady;
+            if (systemActorReady)
+            {
+                _logger.LogInformation(
+                    "Attendance scheduler: SystemActorUserId valid. Job presensi otomatis dibuat dan diproses.");
+            }
+            else
+            {
+                _logger.LogCritical(
+                    "Attendance scheduler: HumanResource:AttendanceScheduler:SystemActorUserId belum dikonfigurasi atau tidak menunjuk akun aktif. " +
+                    "Job presensi otomatis tidak dibuat dan job otomatis yang menunggu tidak diambil; job manual tetap diproses.");
+            }
         }
 
         private static string BuildWorkerInstanceId(string? configuredName)

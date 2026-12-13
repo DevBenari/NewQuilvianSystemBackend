@@ -7,6 +7,7 @@ using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalRecordManagement.Services;
+using QuilvianSystemBackend.Areas.HealthServices.OperatingRoomManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.PharmacyManagement.Services;
@@ -198,6 +199,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 consultation.Encounter.UpdateBy = actorUserId;
             }
 
+            var performedProcedures = await GetOutpatientDoctorProceduresAsync(consultation, now, cancellationToken);
+
             var finalizedProcedureCount = await _dbContext.Set<TrxPatientProcedure>()
                 .CountAsync(x => x.ConsultationId == consultationId && !x.IsDelete && !x.IsCancel && x.IsActive, cancellationToken);
 
@@ -240,6 +243,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 return ConsultationFinalizationOperationResult.Fail(
                     "Konsultasi tidak dapat diselesaikan karena pendaftaran catatan pada rekam " +
                     $"medis gagal: {pendaftaranGagal.Message}");
+            }
+
+            // MF-DEC-031. Tindakan yang dipilih dokter di poli dianggap sudah dikerjakan saat
+            // konsultasinya difinalkan. Penandaannya sama dengan endpoint execute: status Completed
+            // dan dokumen tindakan tertanda tangan pada SaveChanges yang sama, karena tindakan
+            // Completed tidak dapat disunting lagi.
+            foreach (var procedure in performedProcedures)
+            {
+                MarkAsPerformed(procedure, actorUserId, authorUserId, now);
+
+                try
+                {
+                    await _integrityService.RegisterSignedAsync(
+                        ClinicalDocumentKind.Procedure,
+                        procedure.Id,
+                        procedure.PatientId,
+                        procedure.EncounterId,
+                        authorUserId,
+                        signatureDeviceInfo,
+                        signatureIpAddress,
+                        now,
+                        cancellationToken);
+                }
+                catch (InvalidOperationException pendaftaranGagal)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+
+                    return ConsultationFinalizationOperationResult.Fail(
+                        $"Konsultasi tidak dapat diselesaikan karena pendaftaran tindakan {procedure.ProcedureNameSnapshot} " +
+                        $"pada rekam medis gagal: {pendaftaranGagal.Message}");
+                }
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -325,9 +359,34 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 // jembatan. Yang dilaporkan ke dokter kini hasil invoice yang sebenarnya.
                 var chargeState = await _chargeBridge.GetChargeStateAsync(
                     BillingSourceContract.PrescriptionSourceContext, prescription.Id, null, cancellationToken);
-                var chargeIssue = DescribeChargeIssue(chargeState);
+                var chargeIssue = DescribeChargeIssue(chargeState, "resep");
                 if (chargeIssue != null)
                     billingHandoffIssues.Add($"{prescription.PrescriptionNumber}: {chargeIssue}");
+            }
+
+            // MF-DEC-031. Fakta tindakan diterbitkan sesudah commit, sama seperti endpoint execute.
+            // Tindakan gratis atau tidak billable tetap diterbitkan; Billing yang tidak menagihnya.
+            foreach (var procedure in performedProcedures)
+            {
+                var emission = await _clinicalMilestoneFactProducer.EmitChargeEligibilityAsync(
+                    PatientProcedureExecutionService.BuildProcedureFactRequest(procedure, now),
+                    actorUserId,
+                    cancellationToken);
+
+                if (!emission.IsClinicallySafe)
+                {
+                    billingHandoffIssues.Add($"{procedure.ProcedureNameSnapshot}: {emission.Code}");
+                    continue;
+                }
+
+                if (!procedure.IsBillable || procedure.IsFreeOfCharge)
+                    continue;
+
+                var chargeState = await _chargeBridge.GetChargeStateAsync(
+                    BillingSourceContract.ProcedureSourceContext, procedure.Id, null, cancellationToken);
+                var chargeIssue = DescribeChargeIssue(chargeState, "tindakan");
+                if (chargeIssue != null)
+                    billingHandoffIssues.Add($"{procedure.ProcedureNameSnapshot}: {chargeIssue}");
             }
 
             return ConsultationFinalizationOperationResult.Success(new ConsultationFinalizationResponse
@@ -343,18 +402,69 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
         }
 
         /// <summary>
-        /// Kalimat keluhan penagihan resep untuk dokter, atau <c>null</c> bila tidak ada yang perlu
+        /// Tindakan pilihan dokter di rawat jalan yang diselesaikan bersama konsultasinya
+        /// (<c>MF-DEC-031</c>). Tindakan rawat inap, IGD, MCU, telemedisin, operasi, paket, dan
+        /// tindakan yang dijadwalkan nanti tidak ikut; masing-masing diselesaikan lewat alurnya
+        /// sendiri.
+        /// </summary>
+        private async Task<List<TrxPatientProcedure>> GetOutpatientDoctorProceduresAsync(
+            TrxDoctorConsultation consultation,
+            DateTime now,
+            CancellationToken cancellationToken)
+        {
+            if (consultation.Encounter?.EncounterType != EncounterType.Outpatient ||
+                consultation.InpEpisodeId.HasValue)
+            {
+                return new List<TrxPatientProcedure>();
+            }
+
+            return await _dbContext.Set<TrxPatientProcedure>()
+                .Where(x => x.ConsultationId == consultation.Id
+                    && !x.IsDelete && !x.IsCancel && x.IsActive
+                    && x.ProcedureSource == PatientProcedureSource.DoctorOrder
+                    && x.ProcedureStatus == PatientProcedureStatus.Planned
+                    && !x.IsExecuted
+                    && x.InpEpisodeId == null
+                    && !x.IsSurgeryRelated
+                    && !x.IsPackageProcedure
+                    && (x.ScheduledAt == null || x.ScheduledAt <= now)
+                    && (!x.IsNeedApproval || x.IsApproved)
+                    && !_dbContext.Set<OprCaseProcedure>()
+                        .Any(o => o.PatientProcedureId == x.Id && !o.IsDelete))
+                .ToListAsync(cancellationToken);
+        }
+
+        private static void MarkAsPerformed(
+            TrxPatientProcedure procedure,
+            Guid actorUserId,
+            Guid performerUserId,
+            DateTime now)
+        {
+            procedure.ProcedureStatus = PatientProcedureStatus.Completed;
+            procedure.IsExecuted = true;
+            procedure.ExecutedAt = now;
+            procedure.ExecutedByUserId = actorUserId;
+            procedure.PerformedAt = now;
+            procedure.PerformedByUserId = performerUserId;
+            procedure.StartedAt ??= now;
+            procedure.CompletedAt = now;
+            procedure.UpdateDateTime = now;
+            procedure.UpdateBy = actorUserId;
+        }
+
+        /// <summary>
+        /// Kalimat keluhan penagihan resep atau tindakan untuk dokter, atau <c>null</c> bila tidak ada yang perlu
         /// ditindaklanjuti. Resep rawat inap yang menunggu diserahkan (<c>NOT_CHARGED</c>) memang
         /// belum ditagih dan bukan keluhan.
         /// </summary>
-        private static string? DescribeChargeIssue(BillingSourceChargeState state) => state.State switch
+        private static string? DescribeChargeIssue(BillingSourceChargeState state, string subject) => state.State switch
         {
             BillingSourceChargeStates.NeedsReview =>
-                $"{state.Code ?? BillingBridgeCodes.SourceRejected} - {state.Message ?? "Tagihan resep perlu ditinjau Billing."}",
+                $"{state.Code ?? BillingBridgeCodes.SourceRejected} - {state.Message ?? $"Tagihan {subject} perlu ditinjau Billing."}",
             BillingSourceChargeStates.WaitingForBilling =>
-                $"{state.Code ?? BillingBridgeCodes.TransientFailure} - Tagihan resep belum masuk invoice dan akan dicoba ulang otomatis.",
+                $"{state.Code ?? BillingBridgeCodes.TransientFailure} - Tagihan {subject} belum masuk invoice dan akan dicoba ulang otomatis.",
             BillingSourceChargeStates.NotReceived or BillingSourceChargeStates.NotSent =>
-                "Tagihan resep belum diterima Billing.",
+                $"Tagihan {subject} belum diterima Billing.",
             _ => null
         };
 

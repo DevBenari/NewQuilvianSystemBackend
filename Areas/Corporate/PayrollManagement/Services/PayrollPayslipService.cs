@@ -166,9 +166,21 @@ public sealed class PayrollPayslipService
         if (deductionDifference != 0m)
             deductions.Add(new PayrollPayslipLine { Code = "TANPA_RINCIAN", Name = "Potongan lain (tanpa rincian komponen)", Amount = deductionDifference });
 
+        // Komponen pemberi kerja bernilai Amount 0; nominalnya ada di EmployerAmount dan hanya ditampilkan sebagai informasi.
+        var employerContributions = employee.Components
+            .Where(c => !c.IsDelete && IsType(c, PayrollInsuranceComponentCodes.TypeEmployerContribution) && c.EmployerAmount != 0m)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.ComponentCodeSnapshot)
+            .Select(c => new PayrollPayslipLine
+            {
+                Code = c.ComponentCodeSnapshot, Name = c.ComponentNameSnapshot, Amount = c.EmployerAmount, IsProrated = c.IsProrated
+            })
+            .ToList();
+
         var account = employee.BankAccountNumberSnapshot;
         return new PayrollPayslipSnapshot
         {
+            EmployerContributions = employerContributions.Count == 0 ? null : employerContributions,
+            TaxBasisNote = DescribeTaxBasis(employee.TaxSnapshotJson),
             PayslipNumber = payslipNumber,
             RunNumber = run.RunNumber,
             PeriodCode = run.PayrollPeriod?.PayrollPeriodCode ?? string.Empty,
@@ -196,6 +208,21 @@ public sealed class PayrollPayslipService
 
     private static bool IsType(PrlPayrollEmployeeComponent component, string type) =>
         string.Equals(component.ComponentTypeSnapshot, type, StringComparison.OrdinalIgnoreCase);
+
+    private static readonly JsonSerializerOptions TaxSnapshotJsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>PAY-BE-FIX-046: catatan slip dari snapshot PPh penerima; null pada run lama dan saat tidak ada yang tertunda.</summary>
+    private static string? DescribeTaxBasis(string? taxSnapshotJson)
+    {
+        if (string.IsNullOrWhiteSpace(taxSnapshotJson)) return null;
+        PayrollTaxSnapshot? tax;
+        try { tax = JsonSerializer.Deserialize<PayrollTaxSnapshot>(taxSnapshotJson, TaxSnapshotJsonOptions); }
+        catch (JsonException) { return null; }
+
+        if (tax is { HeldRefundAmount: > 0m })
+            return $"Pengembalian lebih potong PPh 21 sebesar Rp {tax.HeldRefundAmount:N0} ditahan sampai data iuran BPJS dilengkapi.";
+        return tax?.ContributionBasisComplete == false ? "Dasar PPh 21 bulan ini belum memuat seluruh data iuran BPJS." : null;
+    }
 
     // ------------------------------------------------------------------------------------
     // Terbit
@@ -354,6 +381,8 @@ public sealed class PayrollPayslipService
             detail.Snapshot.TotalEarning = 0m;
             detail.Snapshot.TotalDeduction = 0m;
             detail.Snapshot.NetPay = 0m;
+            foreach (var line in detail.Snapshot.EmployerContributions ?? new List<PayrollPayslipLine>()) line.Amount = 0m;
+            detail.Snapshot.TaxBasisNote = null;
         }
         return detail;
     }

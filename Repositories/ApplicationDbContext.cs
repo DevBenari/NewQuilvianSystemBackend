@@ -39,6 +39,7 @@ using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.PettyCash.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Purchasing.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.PatientRefund.Models;
+using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Tax.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalManagement.Models;
@@ -468,6 +469,10 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<PrlAllowancePolicy> PrlAllowancePolicies { get; set; }
         public DbSet<PrlAllowancePolicyGradeRate> PrlAllowancePolicyGradeRates { get; set; }
         public DbSet<PrlTaxPolicy> PrlTaxPolicies { get; set; }
+        // PAY-BE-FIX-043: tabel disiapkan pemilik lewat migration; mesin hitung hanya membacanya bila iuran BPJS sudah diaktifkan.
+        public DbSet<PrlBpjsProgramRate> PrlBpjsProgramRates { get; set; }
+        // PAY-BE-FIX-044: kepesertaan BPJS per orang dan program (tabel disiapkan pemilik).
+        public DbSet<PrlBpjsMembership> PrlBpjsMemberships { get; set; }
         // PAY-BE-FIX-016: tabel dibuat lewat DDL pemilik (PAY-BE-FIX-015 bagian 9.1). Hanya dibaca setelah keberadaannya diperiksa (PayrollOpeningTaxBalanceStoreSource).
         public DbSet<PrlOpeningTaxBalance> PrlOpeningTaxBalances { get; set; }
         public DbSet<PrlPayrollRun> PrlPayrollRuns { get; set; }
@@ -765,7 +770,7 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstTariffCategory> MstTariffCategories { get; set; }
         public DbSet<MstTariff> MstTariffs { get; set; }
 
-        /// <summary>Master komponen pembentuk Unit Cost (menu "Master Unit Cost"); kode UC-RSMMC dari NumberSeriesAllocator.</summary>
+        /// <summary>Child Tarif UC: komponen Unit Cost beserta tarif dan statusnya.</summary>
         public DbSet<MstUnitCostComponent> MstUnitCostComponents { get; set; }
         public DbSet<MstRoom> MstRooms { get; set; }
         public DbSet<MstBed> MstBeds { get; set; }
@@ -945,6 +950,10 @@ namespace QuilvianSystemBackend.Repositories
         // BE-FIN-148, FIN-DES-145: buku mutasi utang jasa tenaga medis (memenuhi FIN-DES-091).
         // Migration AddFinMedicalServicePayableMovementAndTaxDeductionDetail milik BE-FIN-149, belum dibuat.
         public DbSet<FinMedicalServicePayableMovement> FinMedicalServicePayableMovements { get; set; }
+        // BE-FIN-157, FIN-DES-151..154: register setoran pajak (blueprint Finance Revisi 25).
+        // Migration AddFinTaxDeposit milik BE-FIN-158, dibuat pemilik — belum ada. Belum dipakai
+        // service mana pun sampai BE-FIN-159.
+        public DbSet<FinTaxDeposit> FinTaxDeposits { get; set; }
         // BE-FIN-029, FIN-DES-037, FIN-DEC-045/051: PO, Tanda Terima Barang, Tukar Faktur, dan
         // Purchasing Invoice — awal siklus Purchasing/AP. Migration AddPurchasingApRumpun
         // (BE-FIN-031) belum dibuat/dijalankan.
@@ -1019,8 +1028,6 @@ namespace QuilvianSystemBackend.Repositories
         // Finishing Rawat Inap keperawatan K9 (BE-RWI-165, BE-RWI-168, BE-RWI-169, BE-RWI-170).
         public DbSet<CliWsdDrain> CliWsdDrains { get; set; }
         public DbSet<CliWsdReading> CliWsdReadings { get; set; }
-        public DbSet<CliEquipmentUsage> CliEquipmentUsages { get; set; }
-        public DbSet<CliEquipmentUsageRevision> CliEquipmentUsageRevisions { get; set; }
         public DbSet<CliSurgicalSiteSurveillance> CliSurgicalSiteSurveillances { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntry> CliSurgicalSiteSurveillanceEntries { get; set; }
         public DbSet<CliSurgicalSiteSurveillanceEntryRevision> CliSurgicalSiteSurveillanceEntryRevisions { get; set; }
@@ -1058,6 +1065,10 @@ namespace QuilvianSystemBackend.Repositories
         // migrasi oleh pihak berwenang (rencana: docs/module-blueprints/logistik/master-inventory-finishing).
         public DbSet<MstGeneric> MstGenerics { get; set; }
         public DbSet<MstCategoryType> MstCategoryTypes { get; set; }
+        public DbSet<MstMedicalItem> MstMedicalItems { get; set; }
+        public DbSet<MstGeneralItem> MstGeneralItems { get; set; }
+        public DbSet<MstMedicalItemCategory> MstMedicalItemCategories { get; set; }
+        public DbSet<MstGeneralItemCategory> MstGeneralItemCategories { get; set; }
         public DbSet<MstManufacturer> MstManufacturers { get; set; }
         public DbSet<MstDosageForm> MstDosageForms { get; set; }
         public DbSet<MstCompoundingInstruction> MstCompoundingInstructions { get; set; }
@@ -1081,12 +1092,6 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MstClinicalAssessmentPolicy> MstClinicalAssessmentPolicies { get; set; }
 
         public DbSet<MstInpatientClearanceItem> MstInpatientClearanceItems { get; set; }
-
-        /// <summary>
-        /// Master jenis alat medis — keperawatan kontrak 0.6.0 kamus data 12.13
-        /// (<c>BE-RWI-172</c>, migration <c>K8</c>).
-        /// </summary>
-        public DbSet<MstMedicalEquipment> MstMedicalEquipments { get; set; }
 
         /// <summary>
         /// Master butir persiapan bedah — episode-rawat-inap kontrak 0.10.0 kamus data 19.7
@@ -1321,6 +1326,29 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<LabResultCorrectionReason> LabResultCorrectionReasons { get; set; }
 
         public DbSet<LabFourEyesExceptionReason> LabFourEyesExceptionReasons { get; set; }
+
+        // BE-LAB-113 (S5): AGG-LAB-05 Kejadian Kritis dan nilai keselamatan berpengajuan.
+        public DbSet<LabCriticalEvent> LabCriticalEvents { get; set; }
+
+        public DbSet<LabCriticalEventLevel> LabCriticalEventLevels { get; set; }
+
+        public DbSet<LabCriticalNotificationAttempt> LabCriticalNotificationAttempts { get; set; }
+
+        public DbSet<LabCriticalReadBackReport> LabCriticalReadBackReports { get; set; }
+
+        public DbSet<LabCriticalReadBackAddendum> LabCriticalReadBackAddenda { get; set; }
+
+        public DbSet<LabCriticalEscalation> LabCriticalEscalations { get; set; }
+
+        public DbSet<LabCriticalSlaVersion> LabCriticalSlaVersions { get; set; }
+
+        public DbSet<LabCriticalSlaLevel> LabCriticalSlaLevels { get; set; }
+
+        public DbSet<LabCriticalSlaRecipient> LabCriticalSlaRecipients { get; set; }
+
+        public DbSet<LabPathologyCriticalCondition> LabPathologyCriticalConditions { get; set; }
+
+        public DbSet<LabPathologyReportCriticalCondition> LabPathologyReportCriticalConditions { get; set; }
 
         #endregion
 

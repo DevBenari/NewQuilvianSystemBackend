@@ -27,7 +27,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 /// penahan, bukan Rp0. PPh juga mendukung nominal manual yang sudah disetujui pengguna lain dan pengecualian berdasar. Versi kebijakan,
 /// dasar hitung, dan akumulasi tahun berjalan disimpan pada snapshot penerima. Tidak ada persentase atau tarif yang ditanam di kode.
 /// Tetapan lama PrlPayroll.TaxAmount hanya cadangan bertanda bila HRD belum mengonfigurasi. Iuran BPJS Kesehatan dan BPJS
-/// Ketenagakerjaan TIDAK dihitung (PAY-BE-FIX-007): tidak ada kebijakan tarif BPJS, dasar upah iuran, atau potongan/beban BPJS baru.
+/// Ketenagakerjaan (PAY-BE-FIX-045) dihitung hanya untuk periode sejak <c>Payroll:Policy:BpjsContributionStartDate</c>, dari tarif
+/// master berversi dan kepesertaan per orang; data yang belum diisi tidak menahan hitungan tetapi menandai dasar PPh belum lengkap.
 /// Asuransi swasta (opsional) tetap dihitung dari profil HRD. Kontribusi pemberi kerja dipisahkan dan tidak mengurangi gaji bersih.
 ///
 /// Berjalan di dalam transaksi pemanggil (PayrollRunService.CalculateAsync); tidak membuka transaksi dan tidak menyimpan perubahan.
@@ -70,31 +71,39 @@ public sealed class PayrollCalculationService
     private readonly PayrollPolicyOptions _policy;
     private readonly PayrollStatutoryPolicyResolver _policyResolver;
     private readonly IPayrollOpeningTaxBalanceSource _openingBalanceSource;
+    private readonly PayrollBpjsRateService _bpjsRates;
 
     /// <summary>
-    /// Keterbatasan dasar PPh yang dicatat pada rincian pajak otomatis: iuran BPJS tidak dihitung di Payroll sehingga premi BPJS pemberi kerja
-    /// dan iuran pensiun BPJS pegawai tidak ikut dalam dasar PPh. Status kesiapan BPJS pada payroll produksi menunggu keputusan pemilik.
+    /// Keterbatasan dasar PPh yang dicatat pada rincian pajak otomatis selama iuran BPJS belum aktif untuk periode run
+    /// (<see cref="PayrollPolicyOptions.BpjsContributionStartDate"/>): premi BPJS pemberi kerja dan iuran pensiun BPJS pegawai tidak ikut
+    /// dalam dasar PPh.
     /// </summary>
     private const string BpjsTaxBasisLimitation =
-        "Dasar PPh tidak memuat premi BPJS pemberi kerja dan tidak mengurangi iuran pensiun BPJS pegawai karena iuran BPJS tidak dihitung di Payroll; "
-        + "keputusan perlakuan premi/iuran pada payroll produksi masih menunggu pemilik proses.";
+        "Dasar PPh tidak memuat premi BPJS pemberi kerja dan tidak mengurangi iuran pensiun BPJS pegawai karena iuran BPJS belum aktif "
+        + "untuk periode ini di Payroll.";
 
     public PayrollCalculationService(
         ApplicationDbContext dbContext, IOptions<PayrollPolicyOptions> options, PayrollStatutoryPolicyResolver policyResolver,
-        IPayrollOpeningTaxBalanceSource openingBalanceSource)
+        IPayrollOpeningTaxBalanceSource openingBalanceSource, PayrollBpjsRateService bpjsRates)
     {
         _dbContext = dbContext;
         _policy = options.Value;
         _policyResolver = policyResolver;
         _openingBalanceSource = openingBalanceSource;
+        _bpjsRates = bpjsRates;
     }
+
+    /// <summary>Data iuran BPJS satu run: tarif berlaku per program dan kepesertaan per penerima yang beririsan dengan periode.</summary>
+    private sealed record BpjsContext(
+        IReadOnlyDictionary<string, PrlBpjsProgramRate> Rates,
+        IReadOnlyDictionary<Guid, List<PrlBpjsMembership>> Memberships);
 
     /// <summary>Hasil snapshot satu penerima pada payroll run final sebelumnya di tahun pajak yang sama.</summary>
     private sealed record PriorTaxRow(DateTime PeriodEnd, PayrollTaxSnapshot? Tax, PayrollInsuranceSnapshot? Insurance);
 
     /// <summary>Kebijakan regulasi berversi yang berlaku pada periode run dan akumulasi tahun berjalan seluruh penerima run.</summary>
     private sealed record StatutoryContext(
-        PayrollTaxPolicy? TaxPolicy,
+        PayrollTaxPolicySelector TaxPolicies,
         IReadOnlyDictionary<Guid, List<PriorTaxRow>> PriorRows,
         IReadOnlyDictionary<Guid, IReadOnlyList<PayrollOpeningTaxBalanceFacts>> OpeningBalances,
         bool OpeningBalanceAvailable);
@@ -156,7 +165,7 @@ public sealed class PayrollCalculationService
         PayrollTaxPolicy? policy, string? category, DateTime? joinDate, int taxYear, int taxMonth, bool isLastTaxPeriod = false)
     {
         var issues = new List<string>();
-        decimal gross = 0m, premium = 0m, pension = 0m, withheld = 0m;
+        decimal gross = 0m, premium = 0m, pension = 0m, withheld = 0m, employerBorne = 0m, ungrossedBorne = 0m;
         var months = new HashSet<int>();
         var openingMonths = new HashSet<int>();
         var missingBreakdown = false;
@@ -170,8 +179,14 @@ public sealed class PayrollCalculationService
                 continue;
             }
 
-            gross += row.Tax.TaxableGross.Value;
-            withheld += row.Tax.EmployeeAmount + row.Tax.EmployerBorneAmount;
+            // PAY-BE-FIX-051: PPh ditanggung pada run sebelum gross up belum ada di bruto snapshot-nya; run itu tidak diubah, nominalnya
+            // ditambahkan di sini supaya perhitungan setahun memuat seluruh penghasilan.
+            var notYetInGross = Math.Max(0m, row.Tax.EmployerBorneAmount - row.Tax.TaxAllowance);
+            gross += row.Tax.TaxableGross.Value + notYetInGross;
+            ungrossedBorne += notYetInGross;
+            // PAY-BE-FIX-042: pengembalian lebih potong mengurangi PPh yang sudah dipotong pada tahun berjalan.
+            withheld += row.Tax.EmployeeAmount + row.Tax.EmployerBorneAmount - row.Tax.RefundAmount;
+            employerBorne += row.Tax.EmployerBorneAmount;
             if (policy is null || row.Insurance is null) continue;
             foreach (var line in row.Insurance.Lines)
             {
@@ -240,7 +255,9 @@ public sealed class PayrollCalculationService
             MissingMonths = missingMonthsList,
             OpeningBalanceFeatureAvailable = openingFeatureAvailable,
             // PAY-BE-FIX-030: klasifikasi terstruktur, bukan pencocokan teks: satu-satunya masalah adalah bulan histori yang belum tercakup.
-            HistoryGapOnly = missingHistoryIssueAdded && issues.Count == 1
+            HistoryGapOnly = missingHistoryIssueAdded && issues.Count == 1,
+            PriorEmployerBorneTax = employerBorne,
+            PriorUngrossedBorneTax = ungrossedBorne
         };
     }
 
@@ -275,14 +292,15 @@ public sealed class PayrollCalculationService
         Guid Id, Guid WorkforceProfileId, string OrderNumber, string Category, DateTime EffectiveDate, Guid? LinkedSalaryAssignmentId);
 
     /// <summary>Snapshot kebijakan yang disalin ke run agar hasil dapat ditelusuri ke versi kebijakan yang dipakai.</summary>
-    public string BuildPolicySnapshotJson() => JsonSerializer.Serialize(new
+    public string BuildPolicySnapshotJson(DateTime periodEnd) => JsonSerializer.Serialize(new
     {
         engine = EngineVersion,
         policyVersion = _policy.PolicyVersion,
-        // Penahan Finance Handoff produksi dipertahankan sebagai aturan tersendiri (bukan lagi mode pengujian BPJS): run yang dihitung
-        // mesin ini tidak dapat dikirim ke Finance Handoff produksi sampai pemilik proses menetapkan aturan penggantinya.
-        financeHandoffHeld = true,
-        financeHandoffHoldReason = PayrollFinanceHandoffGuard.HoldReasonPendingOwnerDecision,
+        bpjsContributionStartDate = _policy.BpjsContributionStartDate,
+        bpjsContributionActive = _policy.IsBpjsContributionActive(periodEnd),
+        // PAY-BE-FIX-047 (K-16): penahan Finance Handoff diputuskan per perhitungan; lihat PayrollFinanceHandoffGuard.
+        financeHandoffHeld = PayrollFinanceHandoffGuard.HoldReasonForNewCalculation(_policy.BpjsContributionStartDate) is not null,
+        financeHandoffHoldReason = PayrollFinanceHandoffGuard.HoldReasonForNewCalculation(_policy.BpjsContributionStartDate),
         needsConfirmation = true,
         proration = "CalendarDays",
         salaryAssignmentSource = _policy.RequireApprovedSalaryAssignment
@@ -301,7 +319,10 @@ public sealed class PayrollCalculationService
         taxAutoRegulatory = "Dihitung dari kebijakan tarif PPh berversi berstatus APPROVED yang berlaku pada periode (PrlTaxPolicy); tanpa kebijakan atau tanpa formula yang sah menghasilkan penahan, bukan Rp0",
         taxSupportedModes = new[] { TaxCalculationModes.AutoRegulatory, TaxCalculationModes.ApprovedManualAmount, TaxCalculationModes.ExemptOrNotApplicable },
         taxManualAmountApproval = "Nominal manual dipakai hanya bila sudah disetujui pengguna lain (ManualAmountApprovalStatus = APPROVED)",
-        insuranceSource = "Asuransi swasta (opsional) dari profil HRD: peserta ACTIVE, program swasta aktif, berlaku pada periode. Iuran BPJS Kesehatan dan BPJS Ketenagakerjaan tidak dihitung",
+        insuranceSource = "Asuransi swasta (opsional) dari profil HRD: peserta ACTIVE, program swasta aktif, berlaku pada periode. "
+            + (_policy.IsBpjsContributionActive(periodEnd)
+                ? "Iuran BPJS dari kepesertaan (PrlBpjsMembership) dan tarif berlaku (PrlBpjsProgramRate), dasar upah sebulan penuh tanpa prorata"
+                : "Iuran BPJS belum aktif untuk periode ini"),
         taxableGrossBasis = "komponen penghasilan IsTaxable dikurangi potongan cuti tanpa gaji/mangkir dan potongan kehadiran (penghasilan yang tidak dibayarkan), ditambah premi pemberi kerja menurut kebijakan PPh (NEEDS CONFIRMATION)"
     });
 
@@ -428,6 +449,23 @@ public sealed class PayrollCalculationService
             await _openingBalanceSource.LoadApprovedAsync(workforceIds, periodEnd.Year, cancellationToken),
             _openingBalanceSource.IsAvailable);
 
+        // PAY-BE-FIX-045: tarif dan kepesertaan BPJS hanya dibaca bila iuran aktif untuk periode ini (K-14). Belum aktif = perhitungan
+        // sama seperti sebelumnya, termasuk lebih potong yang tetap menjadi penahan.
+        BpjsContext? bpjs = null;
+        if (_policy.IsBpjsContributionActive(periodEnd))
+        {
+            var rates = await _bpjsRates.LoadEffectiveAsync(DateOnly.FromDateTime(periodEnd), cancellationToken);
+            var firstDay = DateOnly.FromDateTime(periodStart);
+            var lastDay = DateOnly.FromDateTime(periodEnd);
+            var memberships = (await _dbContext.PrlBpjsMemberships.AsNoTracking()
+                    .Where(x => !x.IsDelete && workforceIds.Contains(x.WorkforceProfileId) && x.EffectiveStartDate <= lastDay
+                        && (x.EffectiveEndDate == null || x.EffectiveEndDate >= firstDay))
+                    .ToListAsync(cancellationToken))
+                .GroupBy(x => x.WorkforceProfileId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+            bpjs = new BpjsContext(rates, memberships);
+        }
+
         var identities = new Dictionary<Guid, IdentityInfo>();
         var employeeIdentities = await _dbContext.MstEmployees.AsNoTracking()
             .Where(x => !x.IsDelete && workforceIds.Contains(x.WorkforceProfileId))
@@ -463,7 +501,7 @@ public sealed class PayrollCalculationService
                 bankList ?? new List<WfpBankAccount>(), taxProfile, insuranceProfile, structureAllowances,
                 transportList ?? new List<PrlTransportAllowance>(),
                 workforceAllowanceList ?? new List<PrlWorkforceAllowance>(),
-                statutory, periodStart, periodEnd, totalDays, actorUserId, errors, warnings, blockers);
+                statutory, bpjs, periodStart, periodEnd, totalDays, actorUserId, errors, warnings, blockers);
 
             var label = employee.EmployeeNameSnapshot;
 
@@ -524,6 +562,7 @@ public sealed class PayrollCalculationService
         List<PrlTransportAllowance> transportAllowances,
         List<PrlWorkforceAllowance> workforceAllowances,
         StatutoryContext statutory,
+        BpjsContext? bpjs,
         DateTime periodStart,
         DateTime periodEnd,
         int totalDays,
@@ -756,15 +795,36 @@ public sealed class PayrollCalculationService
         // VALID_ZERO/EXEMPT/NOT_APPLICABLE adalah nol yang sah. Skema otomatis PPh dihitung dari kebijakan tarif berversi yang disahkan;
         // tanpa kebijakan atau tanpa formula yang sah hasilnya penahan, bukan Rp0 dan bukan formula kategori lain. PrlPayroll.TaxAmount
         // hanya cadangan bertanda bila HRD belum mengonfigurasi. ----
-        // Asuransi swasta (opsional): dinilai dari profil asuransi HRD yang berlaku pada periode. Tidak ada iuran BPJS, kebijakan tarif BPJS,
-        // atau dasar upah iuran, dan konfigurasi asuransi tidak pernah menahan pengajuan run (PAY-BE-FIX-007).
+        // Asuransi swasta (opsional): dinilai dari profil asuransi HRD yang berlaku pada periode dan tidak pernah menahan pengajuan run.
+        // Iuran BPJS (PAY-BE-FIX-045) digabungkan sesudahnya, hanya bila aktif untuk periode ini.
         var insuranceAssessment = PayrollTaxInsuranceRules.AssessInsurance(
             insuranceProfile is null ? null : PayrollInsuranceConfigFacts.From(insuranceProfile), periodStart, periodEnd);
 
         // PPh: bruto kena pajak dari komponen IsTaxable dikurangi penghasilan yang tidak dibayarkan (cuti tanpa gaji, mangkir, potongan
         // kehadiran), ditambah premi pemberi kerja dan dikurangi iuran pensiun menurut kebijakan PPh, dengan akumulasi tahun berjalan dari
         // snapshot payroll run final sebelumnya. Komponen jalur lama bertipe Deduction/Contribution sehingga tidak ikut sebagai penghasilan.
-        var taxPolicy = statutory.TaxPolicy;
+        // Kebijakan dipilih per penerima menurut jenis PPh dan kategorinya, bukan satu kebijakan untuk seluruh run (PAY-BE-FIX-040).
+        var taxArticle = PayrollTaxInsuranceRules.NormalizeCode(taxProfile?.TaxArticle);
+        var taxCategory = PayrollTaxInsuranceRules.NormalizeCode(taxProfile?.RecipientTaxCategory);
+        var taxPolicy = statutory.TaxPolicies.For(taxArticle, taxCategory);
+
+        // ---- Iuran BPJS: data yang kurang tidak menahan hitungan, tetapi menandai dasar PPh belum lengkap (K-02) dan tidak pernah
+        // menjadi Rp0 diam-diam. Tenaga ahli bukan pegawai tidak diwajibkan punya catatan kepesertaan. ----
+        var isNonEmployeeExpert = string.Equals(taxCategory, TaxRecipientCategories.NonEmployeeExpert, StringComparison.Ordinal);
+        PayrollBpjsContributionResult? bpjsResult = null;
+        if (bpjs is not null)
+        {
+            bpjs.Memberships.TryGetValue(employee.WorkforceProfileId, out var membershipList);
+            bpjsResult = PayrollBpjsContributionCalculator.Calculate(new PayrollBpjsContributionInput(
+                DateOnly.FromDateTime(periodStart), DateOnly.FromDateTime(periodEnd), MembershipRequired: !isNonEmployeeExpert,
+                membershipList ?? new List<PrlBpjsMembership>(), bpjs.Rates,
+                coveringAssignment?.BaseSalary ?? profile.BaseSalary,
+                BuildBpjsWageComponents(
+                    coveringAssignment, structureAllowances, workforceAllowances, employee.CurrencyCode, transportAllowances,
+                    periodStart, periodEnd, useProfileAllowanceFallback ? profile.TotalAllowance : 0m)));
+            insuranceAssessment = MergeBpjs(insuranceAssessment, bpjsResult);
+        }
+
         var manualTaxableEarning = employee.Components
             .Where(c => !c.IsDelete
                 && !c.ComponentCodeSnapshot.StartsWith(PayrollEngineComponentCodes.Prefix, StringComparison.Ordinal)
@@ -798,22 +858,54 @@ public sealed class PayrollCalculationService
         var taxMonth = periodEnd.Month;
         var isLastTaxPeriod = taxMonth == 12
             || (identity?.ResignDate is DateTime resignDate && resignDate.Date >= periodStart.Date && resignDate.Date <= periodEnd.Date);
-        var taxCategory = PayrollTaxInsuranceRules.NormalizeCode(taxProfile?.RecipientTaxCategory);
         statutory.PriorRows.TryGetValue(employee.WorkforceProfileId, out var priorRows);
         statutory.OpeningBalances.TryGetValue(employee.WorkforceProfileId, out var openingRows);
         var ytd = BuildYtd(
             priorRows ?? new List<PriorTaxRow>(), openingRows ?? Array.Empty<PayrollOpeningTaxBalanceFacts>(), statutory.OpeningBalanceAvailable,
             taxPolicy, taxCategory, identity?.JoinDate, taxYear, taxMonth, isLastTaxPeriod);
 
+        // Premi BPJS masa sebelum iuran aktif tidak tercatat pada run (M-19; cara melengkapinya K-15 belum diputuskan): akumulasi setahun
+        // dapat meleset ke dua arah, sehingga pada masa pajak terakhir lebih potong ditahan. Tidak menahan pengesahan karena belum ada
+        // jalur melengkapinya.
+        var monthsWithoutContributions = bpjsResult is null || !isLastTaxPeriod || isNonEmployeeExpert
+            ? new List<int>()
+            : (priorRows ?? new List<PriorTaxRow>())
+                .Where(r => r.Insurance?.Contributions is null)
+                .Select(r => r.PeriodEnd.Month)
+                .Distinct()
+                .OrderBy(m => m)
+                .ToList();
+
         var taxAssessment = PayrollTaxInsuranceRules.AssessTax(
             taxProfile is null ? null : PayrollTaxConfigFacts.From(taxProfile), profile.TaxAmount, periodStart, periodEnd,
-            new PayrollTaxRunContext(taxPolicy, taxYear, taxMonth, isLastTaxPeriod, taxableGross, employerPremium, employeePension, ytd));
-        // Keterbatasan dasar PPh (tanpa iuran BPJS) dicatat pada rincian hitung otomatis supaya tidak ada yang menganggap hasilnya lengkap.
-        if (taxAssessment.CalculationMode == TaxCalculationModes.AutoRegulatory && taxAssessment.Detail is not null)
+            new PayrollTaxRunContext(taxPolicy, taxYear, taxMonth, isLastTaxPeriod, taxableGross, employerPremium, employeePension, ytd)
+            {
+                PolicyMissingMessage = statutory.TaxPolicies.MissingMessage(taxArticle, taxCategory),
+                ContributionBasisComplete = bpjsResult is null ? null : bpjsResult.BasisComplete && monthsWithoutContributions.Count == 0
+            });
+
+        // Keterbatasan dasar PPh dicatat pada rincian hitung otomatis supaya tidak ada yang menganggap hasilnya lengkap.
+        var basisLimitations = new List<string>();
+        if (bpjsResult is null)
         {
-            var detailWithLimitations = new Dictionary<string, object?>(taxAssessment.Detail) { ["limitations"] = new[] { BpjsTaxBasisLimitation } };
+            basisLimitations.Add(BpjsTaxBasisLimitation);
+        }
+        else
+        {
+            if (!bpjsResult.BasisComplete)
+                basisLimitations.Add("Dasar PPh belum lengkap (iuran BPJS): " + string.Join("; ", bpjsResult.MissingMessages) + ".");
+            if (monthsWithoutContributions.Count > 0)
+                basisLimitations.Add(
+                    $"Premi BPJS masa pajak {string.Join(", ", monthsWithoutContributions)} tahun {taxYear} tidak tercatat pada payroll run; "
+                    + "PPh setahun dapat kurang atau lebih potong, sehingga lebih potong (bila ada) ditahan.");
+        }
+        if (taxAssessment.CalculationMode == TaxCalculationModes.AutoRegulatory && taxAssessment.Detail is not null && basisLimitations.Count > 0)
+        {
+            var detailWithLimitations = new Dictionary<string, object?>(taxAssessment.Detail) { ["limitations"] = basisLimitations.ToArray() };
             taxAssessment = taxAssessment with { Detail = detailWithLimitations };
         }
+        // Kekurangan data iuran dan premi yang tidak tercatat selalu terlihat sebagai peringatan penerima dan run.
+        if (bpjsResult is not null) warnings.AddRange(basisLimitations);
 
         // Dasar hitung dicatat pada SEMUA hasil (otomatis, manual, pengecualian): ia menjadi sumber akumulasi masa pajak berikutnya.
         taxAssessment = taxAssessment with
@@ -821,9 +913,12 @@ public sealed class PayrollCalculationService
             TaxYear = taxYear,
             TaxMonth = taxMonth,
             IsLastTaxPeriod = isLastTaxPeriod,
-            TaxableGross = taxableGross,
+            // PAY-BE-FIX-051: PPh yang ditanggung atau ditunjang perusahaan termasuk penghasilan bruto kena pajak.
+            TaxableGross = taxableGross + taxAssessment.TaxAllowance,
             EmployerPremium = employerPremium,
-            EmployeePension = employeePension
+            EmployeePension = employeePension,
+            // Kelengkapan data iuran masa ini; false menahan pengesahan normal (K-02).
+            ContributionBasisComplete = bpjsResult?.BasisComplete
         };
 
         // Alasan yang tidak menahan (mis. cadangan tetapan lama dipakai) tetap terlihat sebagai peringatan.
@@ -916,6 +1011,15 @@ public sealed class PayrollCalculationService
                 "nominal input variabel", new { line.Input.InputNumber, line.Input.InputType, line.Input.SourceType, line.Input.SourceId });
         }
 
+        // PAY-BE-FIX-051: metode GrossUp memberi tunjangan pajak yang tampil di slip dan dipotong kembali sebagai PPh, sehingga gaji bersih
+        // tetap. Metode Net tidak memakai baris ini: PPh-nya dibayar perusahaan di luar slip.
+        var taxAllowanceEarning = taxAssessment.Treatment == TaxTreatments.EmployeeDeduction ? taxAssessment.TaxAllowance : 0m;
+        Add(PayrollEngineComponentCodes.TaxAllowance,
+            taxAssessment.Article == TaxArticles.Pph26 ? "Tunjangan PPh 26" : "Tunjangan PPh 21", TypeEarning, "AutoRegulatory", "Tax",
+            taxProfile?.Id, taxAllowanceEarning, true, false, taxAllowanceEarning, 1m,
+            "tunjangan pajak gross up: sama dengan PPh atas bruto termasuk tunjangan ini",
+            new { taxAssessment.PolicyVersion, taxAssessment.PolicyId, taxAssessment.TaxYear, taxAssessment.TaxMonth });
+
         Add(PayrollEngineComponentCodes.AttendanceDeduction, "Potongan Kehadiran", TypeDeduction, "Computed", "Attendance", null,
             attendanceDeduction, false, false, attendanceDeduction, attendance.Count, "jumlah potongan kehadiran snapshot HRD", new { days = attendance.Count });
         Add(PayrollEngineComponentCodes.UnpaidLeave, "Potongan Cuti Tanpa Gaji / Mangkir", TypeDeduction, "Computed", "Attendance", null,
@@ -962,33 +1066,47 @@ public sealed class PayrollCalculationService
                 taxAssessment.TaxableGross
             });
 
-        // Asuransi swasta: satu komponen per sisi pembayar. Sisi pegawai bertipe Insurance (mengurangi gaji bersih); sisi pemberi kerja
-        // bertipe EmployerContribution dengan nominal di EmployerAmount (Amount 0) dan tidak tampil sebagai potongan di slip. Nominalnya
-        // tetap (kontribusi pada profil asuransi HRD), bukan persentase dari dasar upah.
+        // PAY-BE-FIX-042: pengembalian lebih potong sebagai baris tersendiri bernilai negatif bertipe "Tax", sehingga tidak menambah
+        // gaji bruto maupun dasar pajak. Hitung ulang mengganti baris ini (tidak menumpuk) seperti baris PPh.
+        var taxRefundAmount = taxAssessment.RefundAmount;
+        Add(PayrollEngineComponentCodes.TaxRefund, "Pengembalian lebih potong PPh 21", "Tax", "AutoRegulatory", "Tax", taxProfile?.Id,
+            -taxRefundAmount, false, false, -taxRefundAmount, 1m, "PPh sudah dipotong dikurangi PPh terutang setahun",
+            new { taxAssessment.PolicyVersion, taxAssessment.PolicyId, taxAssessment.TaxYear, taxAssessment.TaxMonth });
+
+        // Iuran BPJS dan asuransi swasta: satu komponen per program dan sisi pembayar. Sisi pegawai bertipe Insurance (mengurangi gaji
+        // bersih); sisi pemberi kerja bertipe EmployerContribution dengan nominal di EmployerAmount (Amount 0) dan tidak tampil sebagai
+        // potongan di slip. SourceId BPJS = kepesertaan, swasta = profil asuransi HRD.
         foreach (var line in insuranceAssessment.Lines)
         {
-            const string method = "Fixed";
-            const string formula = "nominal kontribusi asuransi swasta pada profil asuransi HRD";
+            var contribution = insuranceAssessment.Contributions?.FirstOrDefault(c => c.Program == line.Program);
+            var rated = contribution is not null && line.Rate > 0m;
+            var method = rated ? "Percentage" : "Fixed";
+            var formula = contribution is null
+                ? "nominal kontribusi asuransi swasta pada profil asuransi HRD"
+                : rated ? "dasar upah iuran x persen tarif BPJS" : "nominal khusus pada kepesertaan BPJS";
+            var sourceId = contribution is null ? insuranceProfile?.Id : contribution.MembershipId;
             var detail = new
             {
-                source = insuranceAssessment.Source,
+                source = contribution is null ? insuranceAssessment.Source : "BPJS",
                 line.Program,
                 paidBy = line.EmployeePaid ? "Employee" : "Employer",
                 line.Rate,
-                baseAmount = line.BaseAmount
+                baseAmount = line.BaseAmount,
+                membershipId = contribution?.MembershipId,
+                rateId = contribution?.RateId
             };
 
             if (line.EmployeePaid)
             {
-                Add(line.Code, line.Name, PayrollInsuranceComponentCodes.TypeInsurance, method, "Insurance", insuranceProfile?.Id, line.Amount,
+                Add(line.Code, line.Name, PayrollInsuranceComponentCodes.TypeInsurance, method, "Insurance", sourceId, line.Amount,
                     false, false, line.BaseAmount, 1m, formula, detail);
             }
             else if (line.Amount != 0m)
             {
                 UpsertComponent(employee, actorUserId, line.Code, line.Name, PayrollInsuranceComponentCodes.TypeEmployerContribution, method,
-                    "Insurance", insuranceProfile?.Id, 0m, false, false, line.BaseAmount, 1m, formula, JsonSerializer.Serialize(detail), sort,
+                    "Insurance", sourceId, 0m, false, false, line.BaseAmount, 1m, formula, JsonSerializer.Serialize(detail), sort,
                     employerAmount: line.Amount, displayOnPayslip: false);
-                produced.Add((line.Code, insuranceProfile?.Id));
+                produced.Add((line.Code, sourceId));
                 sort += 10;
             }
         }
@@ -1020,15 +1138,18 @@ public sealed class PayrollCalculationService
 
         employee.BaseSalary = baseAmount;
         employee.TotalRecurringEarning = Round(fixedAllowance + transportAmount + workforceAmount);
-        employee.TotalVariableEarning = variableEarning;
+        // Tunjangan pajak gross up ikut penghasilan variabel: layanan lain menghitung ulang gaji bruto dari kolom-kolom ringkasan ini.
+        employee.TotalVariableEarning = Round(variableEarning + taxAllowanceEarning);
         employee.TotalOvertimeAmount = overtimeAmount;
         employee.TotalAttendanceAllowance = attendanceAllowance;
-        employee.GrossPay = Round(baseAmount + fixedAllowance + transportAmount + workforceAmount + overtimeAmount + attendanceAllowance + variableEarning);
-        employee.TotalTax = taxAmount;
+        employee.GrossPay = Round(baseAmount + fixedAllowance + transportAmount + workforceAmount + overtimeAmount + attendanceAllowance
+            + variableEarning + taxAllowanceEarning);
+        // PPh bersih = dipotong dikurangi dikembalikan; bernilai negatif pada masa pengembalian lebih potong.
+        employee.TotalTax = Round(taxAmount - taxRefundAmount);
         employee.TotalEmployeeInsuranceContribution = insuranceAmount;
         // Kontribusi pemberi kerja: informasi, disimpan terpisah, dan TIDAK masuk potongan maupun gaji bersih pegawai.
         employee.TotalEmployerInsuranceContribution = employerInsuranceAmount;
-        employee.TotalDeduction = Round(taxAmount + insuranceAmount + otherDeductions);
+        employee.TotalDeduction = Round(employee.TotalTax + insuranceAmount + otherDeductions);
         employee.NetPay = Round(employee.GrossPay - employee.TotalDeduction);
 
         if (employee.GrossPay <= 0m)
@@ -1124,6 +1245,108 @@ public sealed class PayrollCalculationService
         existing.FormulaSnapshot = formula;
         existing.CalculationDetailJson = detailJson;
         existing.SortOrder = sortOrder;
+    }
+
+    /// <summary>
+    /// Tunjangan sebulan penuh untuk dasar upah iuran BPJS (K-09, tanpa prorata): baris struktur penetapan penutup periode, tunjangan
+    /// pegawai terbaru per jenis (saringan sama dengan pembayarannya), tunjangan transport bulanan jalur lama, dan, bila dipakai, angka
+    /// tunjangan profil. Klasifikasi diambil dari master apa adanya; null tetap null supaya ditandai belum lengkap.
+    /// </summary>
+    private static List<PayrollBpjsWageComponent> BuildBpjsWageComponents(
+        WfpSalaryAssignment? coveringAssignment,
+        IReadOnlyDictionary<Guid, List<MstSalaryStructureAllowance>> structureAllowances,
+        List<PrlWorkforceAllowance> workforceAllowances,
+        string currencyCode,
+        List<PrlTransportAllowance> transportAllowances,
+        DateTime periodStart,
+        DateTime periodEnd,
+        decimal profileAllowance)
+    {
+        static decimal Capped(decimal value, decimal? maximum) =>
+            maximum.HasValue && maximum.Value > 0m && value > maximum.Value ? maximum.Value : value;
+
+        var result = new List<PayrollBpjsWageComponent>();
+        var structureTypeIds = new HashSet<Guid>();
+        if (coveringAssignment is not null && structureAllowances.TryGetValue(coveringAssignment.SalaryStructureId, out var lines))
+        {
+            foreach (var line in lines)
+            {
+                var monthly = Capped(
+                    line.CalculationMethod == SalaryStructureAllowanceCalculationMethods.PercentageOfBaseSalary
+                        ? coveringAssignment.BaseSalary * line.Percentage / 100m
+                        : line.Amount,
+                    line.AllowanceType?.MaximumAmount);
+                if (monthly <= 0m) continue;
+                structureTypeIds.Add(line.AllowanceTypeId);
+                result.Add(new PayrollBpjsWageComponent(line.AllowanceType?.AllowanceTypeName ?? "Tunjangan Struktur", Round(monthly),
+                    line.AllowanceType?.IsFixedAllowance, line.AllowanceType?.IncludeInBpjsWageBase));
+            }
+        }
+
+        var assigned = workforceAllowances
+            .Where(a => a.AllowanceType is { IsDelete: false, IsActive: true }
+                && !structureTypeIds.Contains(a.AllowanceTypeId)
+                && (!string.Equals(a.AllowanceType.AllowanceCategory, "Transport", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AssignmentSource, WorkforceAllowanceAssignmentSources.Policy, StringComparison.Ordinal))
+                && string.Equals(a.CurrencyCode, currencyCode, StringComparison.OrdinalIgnoreCase)
+                && a.EffectiveStartDate.Date <= periodEnd.Date
+                && (!a.EffectiveEndDate.HasValue || a.EffectiveEndDate.Value.Date >= periodStart.Date))
+            .GroupBy(a => a.AllowanceTypeId)
+            .Select(g => g.OrderByDescending(a => a.EffectiveStartDate).ThenBy(a => a.Id).First());
+        foreach (var allowance in assigned)
+        {
+            decimal monthly;
+            if (allowance.CalculationMethod != SalaryStructureAllowanceCalculationMethods.PercentageOfBaseSalary)
+                monthly = Capped(allowance.Amount, allowance.MaximumAmount);
+            else if (coveringAssignment is not null)
+                monthly = Capped(coveringAssignment.BaseSalary * allowance.Percentage / 100m, allowance.MaximumAmount);
+            else
+                continue;
+            if (monthly <= 0m) continue;
+            result.Add(new PayrollBpjsWageComponent(allowance.AllowanceType!.AllowanceTypeName, Round(monthly),
+                allowance.AllowanceType.IsFixedAllowance, allowance.AllowanceType.IncludeInBpjsWageBase));
+        }
+
+        var transport = transportAllowances
+            .Where(t => t.TransportAllowancePolicy is { IsDelete: false, IsActive: true, IsIncludedInPayroll: true }
+                && string.Equals(t.TransportAllowancePolicy.CalculationMethod, TransportFixedMonthly, StringComparison.OrdinalIgnoreCase)
+                && (!t.EffectiveStartDate.HasValue || t.EffectiveStartDate.Value.Date <= periodEnd.Date)
+                && (!t.EffectiveEndDate.HasValue || t.EffectiveEndDate.Value.Date >= periodStart.Date))
+            .OrderByDescending(t => t.EffectiveStartDate)
+            .FirstOrDefault();
+        if (transport?.TransportAllowancePolicy is { } policy)
+        {
+            var monthly = transport.MonthlyAmount > 0m ? transport.MonthlyAmount : policy.FixedMonthlyAmount;
+            if (policy.MonthlyLimitAmount > 0m && monthly > policy.MonthlyLimitAmount) monthly = policy.MonthlyLimitAmount;
+            if (monthly > 0m)
+                result.Add(new PayrollBpjsWageComponent("Tunjangan Transportasi", Round(monthly), policy.IsFixedAllowance, policy.IncludeInBpjsWageBase));
+        }
+
+        if (profileAllowance > 0m)
+            result.Add(new PayrollBpjsWageComponent("Tunjangan Tetap (profil payroll)", Round(profileAllowance), null, null));
+
+        return result;
+    }
+
+    /// <summary>Menggabungkan baris dan total iuran BPJS ke penilaian asuransi swasta penerima yang sama.</summary>
+    private static PayrollInsuranceAssessment MergeBpjs(PayrollInsuranceAssessment privateAssessment, PayrollBpjsContributionResult bpjs)
+    {
+        var lines = bpjs.Lines.Concat(privateAssessment.Lines).ToList();
+        var configurationStatus = !bpjs.BasisComplete ? PayrollConfigurationStatuses.NotConfigured
+            : lines.Count > 0 ? PayrollConfigurationStatuses.Configured : PayrollConfigurationStatuses.NotRequired;
+        var resultStatus = lines.Count > 0 ? PayrollComponentResultStatuses.Calculated
+            : !bpjs.BasisComplete ? PayrollComponentResultStatuses.NotConfigured : PayrollComponentResultStatuses.NotApplicable;
+
+        return privateAssessment with
+        {
+            ConfigurationStatus = configurationStatus,
+            ResultStatus = resultStatus,
+            Source = lines.Count > 0 ? PayrollTaxInsuranceSources.HrdProfile : privateAssessment.Source,
+            EmployeeTotal = Round(lines.Where(l => l.EmployeePaid).Sum(l => l.Amount)),
+            EmployerTotal = Round(lines.Where(l => !l.EmployeePaid).Sum(l => l.Amount)),
+            Lines = lines,
+            Contributions = bpjs.Contributions
+        };
     }
 
     /// <summary>Satu baris hasil tunjangan struktur sebelum di-upsert sebagai komponen PAY_STRUCTURE_ALLOWANCE.</summary>

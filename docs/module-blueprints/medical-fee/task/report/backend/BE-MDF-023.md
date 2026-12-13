@@ -16,7 +16,7 @@
 | Model | Claude Sonnet 5.5 |
 | Commit backend saat dikerjakan | `7bca159b` (branch `Yasmina`) |
 | Tanggal | 3 Desember 2026 |
-| Status | 🟡 **Sebagian** — source selesai, lolos QBE Strict, dan build dijalankan pemilik 3 Desember 2026. Tersisa satu butir DoD: `MDF-UAT-J1`..`J3` dan T-113 belum dijalankan |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: 🟡 **Sebagian** — source selesai, lolos QBE Strict, dan build dijalankan pemilik 3 Desember 2026. Tersisa satu butir DoD: `MDF-UAT-J1`..`J3` dan T-113 belum dijalankan |
 
 ### Backend Governance Preflight
 
@@ -220,3 +220,12 @@ ORDER BY sf."FeeNumber";
 | Interupsi | `NONE` |
 | Status Git | `M` controller, DTO, service periode; `??` resolver (berkas `BE-MDF-022`, kini ditambah exception); ditambah perubahan `BE-MDF-020`..`022` dan dokumen blueprint yang belum di-commit. Tidak ada stage, commit, atau push |
 | Langkah berikutnya | (1) Build sudah dijalankan pemilik. (2) Pemilik menjalankan UAT J1–J3 (bagian 5.1); bila lulus, `BE-MDF-022` dan `BE-MDF-023` dapat naik ke ✅. (3) `BE-MDF-024` (Alihkan Jasa Pegawai ke Payroll) dapat mulai |
+
+## Pembaruan 8 Desember 2026 — status
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | `MDF-UAT-J1`..`J3` dan `T-113`. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi `MDF-UAT-J1`..`J3` dan `T-113` tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

@@ -206,6 +206,45 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// diisi — dan patolog pertama yang membukanya akan mengira sistemnya rusak.
         /// </summary>
         public string? FormUnavailableReason { get; set; }
+
+        /// <summary>
+        /// Keadaan turunan laporan: <c>NotEntered</c>, <c>Draft</c>, <c>Final</c>, <c>Validated</c>,
+        /// <c>Released</c> (<c>r52</c> 47.3). Bukan kolom tersimpan (<c>INV-36</c>).
+        /// </summary>
+        public string ResultStatus { get; set; } = string.Empty;
+
+        /// <summary>Nama penulis — pengguna yang memfinalkan laporan.</summary>
+        public string? FinalizedByName { get; set; }
+
+        /// <summary><see cref="ValidatedAt"/> terisi.</summary>
+        public bool IsValidated { get; set; }
+
+        /// <summary>Kapan laporan divalidasi.</summary>
+        public DateTime? ValidatedAt { get; set; }
+
+        /// <summary>Pemvalidasi — boleh penulisnya sendiri (<c>LAB-DEC-319</c>).</summary>
+        public Guid? ValidatedByUserId { get; set; }
+
+        /// <summary>Nama pemvalidasi.</summary>
+        public string? ValidatedByName { get; set; }
+
+        /// <summary>Jabatan pemvalidasi saat itu.</summary>
+        public string? ValidatedByPositionName { get; set; }
+
+        /// <summary><see cref="ReleasedAt"/> terisi. Sesudahnya laporan terkunci sampai koreksi.</summary>
+        public bool IsReleased { get; set; }
+
+        /// <summary>Kapan laporan dirilis.</summary>
+        public DateTime? ReleasedAt { get; set; }
+
+        /// <summary>Perilis — bukan penulis dan bukan pemvalidasi (<c>INV-83</c>).</summary>
+        public Guid? ReleasedByUserId { get; set; }
+
+        /// <summary>Nama perilis.</summary>
+        public string? ReleasedByName { get; set; }
+
+        /// <summary>Jabatan perilis saat itu.</summary>
+        public string? ReleasedByPositionName { get; set; }
     }
 
     /// <summary>Konteks klinis yang tersimpan pada satu pesanan.</summary>

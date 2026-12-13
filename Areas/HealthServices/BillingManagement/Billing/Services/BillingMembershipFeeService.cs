@@ -523,6 +523,13 @@ public sealed class BillingMembershipFeeService : IMembershipFeeChargePort
         var now = _timeProvider.GetUtcNow();
         var rows = await QueryRows().Where(r => ids.Contains(r.Charge.Id)).ToListAsync(cancellationToken);
         var lastPayments = await LoadLastPaymentsAsync(ids, cancellationToken);
+        // BE-CRM-030 (CRM-DEC-042): tagihan yang pernah dibalik ditandai untuk detail membership.
+        var reversedChargeIds = (await _dbContext.BilMembershipFeeAllocations.AsNoTracking()
+                .Where(x => ids.Contains(x.MembershipFeeChargeId) && !x.IsDelete && x.ReversesAllocationId != null)
+                .Select(x => x.MembershipFeeChargeId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
 
         return rows.ToDictionary(
             r => r.Charge.Id,
@@ -547,9 +554,69 @@ public sealed class BillingMembershipFeeService : IMembershipFeeChargePort
                     mapped.IsOverdue,
                     mapped.NeedsSync,
                     mapped.RequiresReview,
-                    mapped.ReviewReason);
+                    mapped.ReviewReason,
+                    reversedChargeIds.Contains(r.Charge.Id));
             });
     }
+
+    /// <summary>
+    /// Kueri baca rekap iuran CRM (BE-CRM-030, AG-05 kandidat 3). Hanya tabel Billing: CRM yang menggabungkan
+    /// dengan membership. Sengaja tidak memakai <see cref="QueryRows"/> karena kueri itu membaca tabel membership
+    /// (AG-06 tidak diperluas). Belum dieksekusi; tidak membuka transaksi.
+    /// </summary>
+    public IQueryable<MembershipFeeChargeRecapRow> QueryChargeRecapRows() =>
+        _dbContext.BilMembershipFeeCharges.AsNoTracking()
+            .Where(c => !c.IsDelete)
+            .Select(c => new MembershipFeeChargeRecapRow
+            {
+                ChargeId = c.Id,
+                MembershipId = c.MembershipId,
+                ChargeNumber = c.ChargeNumber,
+                FeeAmount = c.FeeAmount,
+                PaidAmount = c.PaidAmount,
+                Status = c.Status,
+                PaymentDueAt = c.PaymentDueAt,
+                SettledAt = c.SettledAt,
+                CancelledAt = c.CancelledAt,
+                HasReversal = c.Allocations.Any(a => !a.IsDelete && a.ReversesAllocationId != null)
+            });
+
+    /// <summary>
+    /// Rincian pembayaran untuk rekap CRM (BE-CRM-030, CRM-DEC-048): memakai ulang <see cref="GetPaymentsAsync"/>,
+    /// hanya tender yang merupakan pembayaran (berhasil, sedang diproses, dibalik), tanpa data kasir maupun
+    /// referensi penyedia. <c>ReversedAt</c> = waktu alokasi pembalik terakhir pada settlement tender itu.
+    /// </summary>
+    public async Task<IReadOnlyList<MembershipFeePaymentLine>> GetPaymentLinesAsync(Guid chargeId, CancellationToken cancellationToken)
+    {
+        var payments = await GetPaymentsAsync(chargeId, cancellationToken);
+
+        var reversals = await _dbContext.BilMembershipFeeAllocations.AsNoTracking()
+            .Where(x => x.MembershipFeeChargeId == chargeId && !x.IsDelete && x.ReversesAllocationId != null)
+            .Select(x => new { x.SettlementId, x.AllocatedAt })
+            .ToListAsync(cancellationToken);
+        var reversedAtBySettlement = reversals
+            .GroupBy(x => x.SettlementId)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.AllocatedAt));
+
+        return payments
+            .Where(p => PaymentLineStatuses.Contains(p.Status))
+            .Select(p => new MembershipFeePaymentLine(
+                p.TenderId,
+                p.SettledAt ?? p.AttemptedAt,
+                p.PaymentMethodName,
+                p.Amount,
+                p.KwitansiNumber,
+                p.Status,
+                p.Status == BillingTenderStatuses.Reversed
+                    && reversedAtBySettlement.TryGetValue(p.SettlementId, out var reversedAt)
+                    ? reversedAt
+                    : null))
+            .ToList();
+    }
+
+    private static readonly IReadOnlySet<string> PaymentLineStatuses = new HashSet<string>(
+        [BillingTenderStatuses.Succeeded, BillingTenderStatuses.Pending, BillingTenderStatuses.Reversed],
+        StringComparer.Ordinal);
 
     public async Task<MembershipFeeReconciliationResponse> GetReconciliationAsync(CancellationToken cancellationToken)
     {

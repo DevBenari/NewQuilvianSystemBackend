@@ -48,6 +48,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.DTOs
         public string? DocumentPath { get; set; }
         public string? Description { get; set; }
         public bool IsActive { get; set; }
+
+        /// <summary>True bila kontrak hanya boleh diubah lewat Onboarding &amp; Kontrak.</summary>
+        public bool IsManagedByLifecycle { get; set; }
         public DateTime CreateDateTime { get; set; }
         public Guid? CreateBy { get; set; }
         public string? CreateByName { get; set; }

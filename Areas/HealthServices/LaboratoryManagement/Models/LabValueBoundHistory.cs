@@ -64,6 +64,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
 
         public DateTime OccurredAt { get; set; }
 
+        /// <summary>
+        /// Waktu mulai berlakunya ruas kritis yang disetujui (<c>S5</c>, <c>LAB-DEC-335</c>).
+        /// Kosong pada ruas bukan kritis; persetujuan sebelum <c>S5</c> diisi <c>OccurredAt</c> oleh
+        /// migration karena berlaku seketika.
+        /// </summary>
+        public DateTime? EffectiveAt { get; set; }
+
         public LabValueBound? ValueBound { get; set; }
     }
 }

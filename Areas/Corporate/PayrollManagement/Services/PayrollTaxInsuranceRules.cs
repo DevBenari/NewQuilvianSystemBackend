@@ -48,7 +48,17 @@ public sealed record PayrollTaxRunContext(
     decimal TaxableGross,
     decimal EmployerPremium,
     decimal EmployeePension,
-    PayrollTaxYtd Ytd);
+    PayrollTaxYtd Ytd)
+{
+    /// <summary>Penahan khusus kategori bila <see cref="Policy"/> null padahal kebijakan kategori lain berlaku.</summary>
+    public string? PolicyMissingMessage { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-042: kelengkapan dasar PPh dari iuran BPJS. Null = fitur iuran belum aktif (lebih potong tetap menjadi penahan);
+    /// true = lengkap (lebih potong dikembalikan); false = belum lengkap (pengembalian ditahan, K-03).
+    /// </summary>
+    public bool? ContributionBasisComplete { get; init; }
+}
 
 /// <summary>
 /// Fakta konfigurasi asuransi swasta satu orang (PrlInsurance). Kolom BPJS pada PrlInsurance (IsBpjsKesehatanEnabled, IsBpjsKetenagakerjaanEnabled,
@@ -133,6 +143,23 @@ public sealed record PayrollTaxAssessment(
     /// </summary>
     public PayrollProvisionalTaxEstimate? ProvisionalEstimate { get; init; }
 
+    /// <summary>PAY-BE-FIX-042: lebih potong yang dikembalikan lewat payroll (positif). Terpisah dari <see cref="EmployeeAmount"/>.</summary>
+    public decimal RefundAmount { get; init; }
+
+    /// <summary>PAY-BE-FIX-042: lebih potong yang ditahan karena dasar PPh belum lengkap (positif).</summary>
+    public decimal HeldRefundAmount { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-051: PPh yang ditanggung (Net) atau ditunjang (GrossUp) perusahaan dan ikut menjadi bagian <see cref="TaxableGross"/>.
+    /// </summary>
+    public decimal TaxAllowance { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-045: kelengkapan data iuran BPJS masa pajak ini. Null = iuran belum aktif; false = ada program yang belum diisi
+    /// (rinciannya pada snapshot iuran). Nilai false menahan pengesahan normal (K-02).
+    /// </summary>
+    public bool? ContributionBasisComplete { get; init; }
+
     public PayrollTaxSnapshot ToSnapshot() => new(
         Source, ConfigurationStatus, ResultStatus, Article, RecipientCategory, CalculationMode, TaxMethod, PtkpStatus, PolicyVersion,
         Treatment, EmployeeAmount, EmployerBorneAmount, ConfigId, EffectiveStartDate, EffectiveEndDate, DecisionBasis, ExemptionReason,
@@ -149,13 +176,17 @@ public sealed record PayrollTaxAssessment(
         EmployeePension = EmployeePension,
         Detail = Detail?.ToDictionary(x => x.Key, x => x.Value),
         BlockCode = BlockCode,
-        Provisional = ProvisionalEstimate
+        Provisional = ProvisionalEstimate,
+        RefundAmount = RefundAmount,
+        HeldRefundAmount = HeldRefundAmount,
+        TaxAllowance = TaxAllowance,
+        ContributionBasisComplete = ContributionBasisComplete
     };
 }
 
 /// <summary>
-/// Hasil penilaian asuransi swasta satu penerima pada satu periode. Tidak memuat komponen BPJS: iuran BPJS tidak lagi dihitung.
-/// Tidak pernah menahan payroll run (asuransi swasta opsional), sehingga tidak ada penahan atau isu konfigurasi.
+/// Hasil penilaian asuransi swasta satu penerima pada satu periode; iuran BPJS (bila aktif) digabungkan oleh mesin hitung beserta
+/// <see cref="Contributions"/>. Tidak pernah menahan hitung payroll run; kekurangan data iuran ditandai pada snapshot PPh.
 /// </summary>
 public sealed record PayrollInsuranceAssessment(
     string ConfigurationStatus,
@@ -168,15 +199,21 @@ public sealed record PayrollInsuranceAssessment(
     IReadOnlyList<string> Warnings,
     Guid? ConfigId)
 {
+    /// <summary>PAY-BE-FIX-045: rincian iuran BPJS per program; null bila iuran tidak aktif pada periode run.</summary>
+    public IReadOnlyList<PayrollBpjsContributionSnapshot>? Contributions { get; init; }
+
     /// <summary>
-    /// Bentuk snapshot disimpan pada PrlPayrollRunEmployee.InsuranceSnapshotJson. Kolom khusus BPJS pada snapshot (program, versi
-    /// kebijakan, dasar upah, kelompok risiko JKK) dibiarkan kosong pada snapshot baru; snapshot lama tetap terbaca karena tipenya dipertahankan.
+    /// Bentuk snapshot disimpan pada PrlPayrollRunEmployee.InsuranceSnapshotJson. Kolom historis program, versi kebijakan, dasar upah
+    /// tunggal, dan kelompok risiko JKK dibiarkan kosong (dasar upah ada per program pada Contributions); snapshot lama tetap terbaca.
     /// </summary>
     public PayrollInsuranceSnapshot ToSnapshot() => new(
         Source, ConfigurationStatus, ResultStatus, ParticipationStatus, new List<string>(), null, 0m, EmployeeTotal,
         EmployerTotal,
         Lines.Select(l => new PayrollInsuranceSnapshotLine(l.Code, l.Program, l.EmployeePaid ? "Employee" : "Employer", l.BaseAmount, l.Rate, l.Amount)).ToList(),
-        new List<string>(), Warnings.ToList(), false, ConfigId);
+        new List<string>(), Warnings.ToList(), false, ConfigId)
+    {
+        Contributions = Contributions?.ToList()
+    };
 }
 
 /// <summary>Snapshot PPh yang disimpan pada PrlPayrollRunEmployee.TaxSnapshotJson. Tidak memuat NPWP atau data pribadi lain.</summary>
@@ -226,6 +263,21 @@ public sealed record PayrollTaxSnapshot(
     /// tahun berjalan dan tidak pernah menjadi nominal resmi.
     /// </summary>
     public PayrollProvisionalTaxEstimate? Provisional { get; init; }
+
+    /// <summary>PAY-BE-FIX-042: pengembalian lebih potong pada masa ini (positif). Snapshot lama bernilai 0.</summary>
+    public decimal RefundAmount { get; init; }
+
+    /// <summary>PAY-BE-FIX-042: pengembalian yang ditahan (positif). Snapshot lama bernilai 0.</summary>
+    public decimal HeldRefundAmount { get; init; }
+
+    /// <summary>
+    /// PAY-BE-FIX-051: bagian TaxableGross yang berasal dari PPh ditanggung atau ditunjang perusahaan. Snapshot lama bernilai 0, sehingga
+    /// PPh ditanggung pada run lama ditambahkan saat akumulasi tahun berjalan.
+    /// </summary>
+    public decimal TaxAllowance { get; init; }
+
+    /// <summary>PAY-BE-FIX-045: kelengkapan data iuran BPJS masa ini. Null pada snapshot lama dan saat iuran belum aktif.</summary>
+    public bool? ContributionBasisComplete { get; init; }
 }
 
 /// <summary>
@@ -237,9 +289,19 @@ public sealed record PayrollWageBaseItem(string Source, string Name, decimal Amo
 public sealed record PayrollInsuranceSnapshotLine(string Code, string Program, string PaidBy, decimal BaseAmount, decimal Rate, decimal Amount);
 
 /// <summary>
-/// Snapshot asuransi yang disimpan pada PrlPayrollRunEmployee.InsuranceSnapshotJson. Snapshot run lama dapat memuat baris BPJS, program,
-/// versi kebijakan, dasar upah, dan kelompok risiko JKK; tipe ini dipertahankan agar snapshot lama tetap terbaca (akumulasi PPh tahun berjalan
-/// dan laporan historis). Snapshot baru hanya memuat baris asuransi swasta.
+/// PAY-BE-FIX-045: hasil iuran BPJS satu program pada run beserta sumber nilainya. Status AMOUNT | ZERO | MISSING; Source OVERRIDE |
+/// RATE | NOT_PARTICIPATING | EXEMPT | NOT_RECORDED; Reason (null = lengkap) NOT_RECORDED | RATE_MISSING | WAGE_BASE_UNCLASSIFIED.
+/// Nama properti <c>RateId</c> dan <c>MembershipId</c> dipakai pemeriksaan "sudah dipakai run" pada master tarif dan kepesertaan.
+/// </summary>
+public sealed record PayrollBpjsContributionSnapshot(
+    string Program, string Status, string Source, Guid? MembershipId, Guid? RateId, decimal? WageBase,
+    decimal? EmployerRatePercent, decimal? EmployeeRatePercent, decimal? EmployerAmount, decimal? EmployeeAmount,
+    string? Reason, string? Message);
+
+/// <summary>
+/// Snapshot asuransi dan iuran yang disimpan pada PrlPayrollRunEmployee.InsuranceSnapshotJson. Snapshot run lama dapat memuat program,
+/// versi kebijakan, dasar upah, dan kelompok risiko JKK; tipe ini dipertahankan agar snapshot lama tetap terbaca (akumulasi PPh tahun
+/// berjalan dan laporan historis). Snapshot baru memuat baris asuransi swasta dan, bila iuran BPJS aktif, baris serta rincian BPJS.
 /// </summary>
 public sealed record PayrollInsuranceSnapshot(
     string Source,
@@ -264,6 +326,9 @@ public sealed record PayrollInsuranceSnapshot(
 
     /// <summary>Historis: dasar upah iuran BPJS per komponen pada snapshot lama. Tidak diisi snapshot baru.</summary>
     public List<PayrollWageBaseItem>? WageBaseItems { get; init; }
+
+    /// <summary>PAY-BE-FIX-045: rincian iuran BPJS per program; null pada snapshot sebelum iuran aktif.</summary>
+    public List<PayrollBpjsContributionSnapshot>? Contributions { get; init; }
 }
 
 /// <summary>Kesiapan konfigurasi PPh satu orang untuk layar kelengkapan data (tanpa periode run). Asuransi swasta dan iuran BPJS tidak menjadi syarat.</summary>
@@ -286,9 +351,12 @@ public sealed record PayrollTaxReadiness(
 ///   sah dengan dasar) dan ERROR (konfigurasi ada tetapi tidak dapat dihitung secara sah).
 /// - Tidak ada tarif atau angka regulasi di sini. Skema AUTO_REGULATORY dihitung oleh PayrollTaxPolicyEngine dari kebijakan tarif PPh
 ///   berversi yang disahkan (PrlTaxPolicy); tanpa kebijakan yang berlaku atau untuk kombinasi tanpa formula yang sah (pegawai tidak
-///   tetap, GrossUp) ia menghasilkan blocker, bukan Rp0. Nominal manual hanya dipakai bila sudah disetujui pengguna lain; pengecualian
+///   tetap) ia menghasilkan blocker, bukan Rp0. Nominal manual hanya dipakai bila sudah disetujui pengguna lain; pengecualian
 ///   wajib berdasar.
-/// - Iuran BPJS Kesehatan dan BPJS Ketenagakerjaan TIDAK dihitung, tidak divalidasi, dan tidak menjadi syarat kelengkapan (PAY-BE-FIX-007).
+/// - PPh yang ditanggung (Net) atau ditunjang (GrossUp) perusahaan adalah penghasilan pegawai: ditambahkan ke bruto kena pajak (gross up,
+///   PAY-BE-FIX-051, K-13).
+/// - Iuran BPJS Kesehatan dan BPJS Ketenagakerjaan tidak dinilai di sini: mesin hitung menggabungkannya lewat
+///   PayrollBpjsContributionCalculator sejak tanggal mulai berlaku (PAY-BE-FIX-045), dan kelengkapannya tercatat pada snapshot PPh.
 ///   Asuransi swasta tetap dihitung dari profil HRD dan bersifat opsional.
 /// - Tetapan PPh lama pada profil payroll (PrlPayroll.TaxAmount) hanya cadangan bila HRD belum mengonfigurasi; ditandai sebagai belum
 ///   dikonfigurasi dan tidak pernah mengalahkan konfigurasi HRD. Tetapan iuran lama (PrlPayroll.InsuranceAmount) tidak dipakai.
@@ -296,11 +364,11 @@ public sealed record PayrollTaxReadiness(
 public static class PayrollTaxInsuranceRules
 {
     /// <summary>
-    /// Kombinasi yang tidak punya formula pada mesin (pegawai tidak tetap, GrossUp). Skema otomatis untuk kombinasi lain mensyaratkan
+    /// Kombinasi yang tidak punya formula pada mesin (pegawai tidak tetap). Skema otomatis untuk kombinasi lain mensyaratkan
     /// kebijakan tarif PPh berversi yang disahkan dan berlaku pada periode run; tanpanya hasilnya penahan, bukan Rp0.
     /// </summary>
     public const string AutoRegulatoryUnavailable =
-        "Perhitungan otomatis PPh tidak tersedia untuk kombinasi ini: pegawai tidak tetap (harian/mingguan/satuan) dan metode GrossUp belum memiliki formula pada mesin. "
+        "Perhitungan otomatis PPh tidak tersedia untuk kombinasi ini: pegawai tidak tetap (harian/mingguan/satuan) belum memiliki formula pada mesin. "
         + "Gunakan skema Nominal Manual Disetujui atau Tidak Berlaku dengan dasar yang sah.";
 
     public const string AutoPolicyMissing =
@@ -308,20 +376,28 @@ public static class PayrollTaxInsuranceRules
         + "Penggajian memerlukan kebijakan tarif PPh yang berlaku sesuai tanggal periode.";
 
     public const string GrossUpUnavailable =
-        "Metode GrossUp belum memiliki formula yang sah; gunakan metode Gross atau Net.";
+        "Metode GrossUp hanya tersedia pada skema otomatis dari kebijakan tarif PPh; untuk nominal manual gunakan metode Gross atau Net.";
+
+    /// <summary>PPh ditanggung perusahaan (Net) atau ditunjang lewat tunjangan pajak (GrossUp): keduanya dihitung gross up.</summary>
+    public static bool IsTaxPaidByEmployer(string? method) =>
+        string.Equals(method, TaxMethodKinds.Net, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(method, TaxMethodKinds.GrossUp, StringComparison.OrdinalIgnoreCase);
 
     public const string LegacyTaxInsuranceBlockedMessage =
         "Kalkulasi PPh pada jalur lama dinonaktifkan: tarifnya tertanam atau berasal dari nilai bawaan yang belum diverifikasi. "
         + "Gunakan Payroll > Hitung Payroll Run, yang memakai kebijakan tarif PPh berversi yang sudah disahkan.";
 
     /// <summary>
-    /// Peringatan metode Net: PPh yang ditanggung pemberi kerja pada dasarnya penghasilan tambahan bagi pegawai (tunjangan pajak) kecuali
-    /// ada ketentuan yang mengecualikan (mis. PPh DTP). Mesin ini TIDAK menambahkannya ke bruto kena pajak (itu butuh perhitungan berulang
-    /// seperti Gross-Up yang belum didukung), sehingga hasil Net belum dapat dinyatakan sesuai regulasi tanpa keputusan pemilik pajak.
+    /// Keterangan metode Net pada hitung otomatis. PPh yang ditanggung pemberi kerja adalah penghasilan pegawai (K-13, keputusan pemilik
+    /// 11 Desember 2026), sehingga mesin menghitungnya gross up. PPh ditanggung pemerintah (DTP) bukan hal ini dan belum didukung.
     /// </summary>
     public const string NetEmployerBorneWarning =
-        "PPh ditanggung pemberi kerja (metode Net); tidak mengurangi gaji bersih pegawai. Perlakuan PPh yang ditanggung sebagai penghasilan kena pajak "
-        + "pegawai (tunjangan pajak) atau PPh DTP belum diverifikasi dan tidak ditambahkan ke bruto kena pajak; tetapkan perlakuannya sebelum payroll disahkan.";
+        "PPh ditanggung pemberi kerja (metode Net): tidak mengurangi gaji bersih pegawai dan ikut menambah penghasilan bruto kena pajak (gross up).";
+
+    /// <summary>Keterangan metode Net pada nominal manual: nominalnya ditambahkan apa adanya, tidak dihitung gross up oleh mesin.</summary>
+    public const string NetEmployerBorneManualWarning =
+        "PPh ditanggung pemberi kerja (metode Net) dengan nominal manual: tidak mengurangi gaji bersih dan ditambahkan ke penghasilan bruto kena "
+        + "pajak apa adanya. Pastikan nominalnya sudah dihitung gross up.";
 
     public const string LegacyPathDisabledMessage =
         "Jalur perhitungan payroll lama dinonaktifkan. Payroll Run resmi (Payroll > Payroll Run) adalah satu-satunya pemilik hasil gaji.";
@@ -374,11 +450,11 @@ public static class PayrollTaxInsuranceRules
 
     /// <summary>
     /// Apakah mesin punya formula untuk kombinasi jenis PPh, kategori penerima, dan metode. Tarif dan tabelnya selalu dari kebijakan
-    /// berversi yang disahkan (bukan dari kode). Tidak didukung: pegawai tidak tetap (harian/mingguan/satuan) dan metode GrossUp.
+    /// berversi yang disahkan (bukan dari kode). Tidak didukung: pegawai tidak tetap (harian/mingguan/satuan). Sejak PAY-BE-FIX-051
+    /// metode GrossUp didukung dengan formula yang sama seperti Net (<see cref="PayrollTaxPolicyEngine.ComputeGrossedUp"/>).
     /// </summary>
     public static bool IsAutoRegulatorySupported(string? article, string? category, string? method)
     {
-        if (string.Equals(method, TaxMethodKinds.GrossUp, StringComparison.OrdinalIgnoreCase)) return false;
         return article switch
         {
             TaxArticles.Pph21 => category is TaxRecipientCategories.PermanentEmployee or TaxRecipientCategories.NonEmployeeExpert,
@@ -542,17 +618,35 @@ public static class PayrollTaxInsuranceRules
             }
 
             if (run.Policy is null)
+            {
+                if (run.PolicyMissingMessage is { } missingForCategory)
+                    return TaxBlocked(cfg, PayrollConfigurationStatuses.Configured, PayrollComponentResultStatuses.Error, new[] { missingForCategory });
                 return TaxBlocked(cfg, PayrollConfigurationStatuses.Configured, PayrollComponentResultStatuses.Error, new[] { AutoPolicyMissing });
+            }
 
             if (cfg.IsNpwpRegistered != cfg.HasNpwpNumber)
                 return TaxBlocked(
                     cfg, PayrollConfigurationStatuses.Configured, PayrollComponentResultStatuses.Error,
                     new[] { "Status NPWP pada profil pajak tidak konsisten (terdaftar tanpa nomor, atau nomor tanpa status terdaftar). Lengkapi sebelum PPh dihitung otomatis." });
 
+            // PAY-BE-FIX-042: pengembalian otomatis hanya bila iuran aktif dan PPh sebelumnya seluruhnya dipotong dari pegawai (Gross).
+            // PPh yang ditanggung pemberi kerja bukan uang pegawai, sehingga kasus itu tetap penahan.
+            var overwithholding = run.ContributionBasisComplete is not { } basisComplete
+                    || string.Equals(method, TaxMethodKinds.Net, StringComparison.OrdinalIgnoreCase)
+                    || run.Ytd.PriorEmployerBorneTax != 0m
+                ? PayrollOverwithholdingHandling.Block
+                : basisComplete ? PayrollOverwithholdingHandling.Refund : PayrollOverwithholdingHandling.Hold;
+
             var input = new PayrollTaxInput(
                 article, category, ptkp, cfg.IsNpwpRegistered && cfg.HasNpwpNumber, run.TaxYear, run.TaxMonth, run.IsLastTaxPeriod,
-                run.TaxableGross, run.EmployerPremium, run.EmployeePension, run.Ytd, cfg.HasPreviousEmployer, cfg.TreatyRatePercent, cfg.TreatyBasis);
-            var computation = PayrollTaxPolicyEngine.Compute(run.Policy, input);
+                run.TaxableGross, run.EmployerPremium, run.EmployeePension, run.Ytd, cfg.HasPreviousEmployer, cfg.TreatyRatePercent, cfg.TreatyBasis)
+            {
+                Overwithholding = overwithholding
+            };
+            var paidByEmployer = IsTaxPaidByEmployer(method);
+            var computation = paidByEmployer
+                ? PayrollTaxPolicyEngine.ComputeGrossedUp(run.Policy, input)
+                : PayrollTaxPolicyEngine.Compute(run.Policy, input);
 
             PayrollTaxAssessment WithTrace(PayrollTaxAssessment assessment) => assessment with
             {
@@ -562,7 +656,8 @@ public static class PayrollTaxInsuranceRules
                 TaxYear = run.TaxYear,
                 TaxMonth = run.TaxMonth,
                 IsLastTaxPeriod = run.IsLastTaxPeriod,
-                TaxableGross = run.TaxableGross,
+                TaxableGross = run.TaxableGross + computation.TaxAllowance,
+                TaxAllowance = computation.TaxAllowance,
                 EmployerPremium = run.EmployerPremium,
                 EmployeePension = run.EmployeePension,
                 Detail = computation.Detail
@@ -578,7 +673,10 @@ public static class PayrollTaxInsuranceRules
                     var treatment = string.Equals(method, TaxMethodKinds.Net, StringComparison.OrdinalIgnoreCase)
                         ? TaxTreatments.EmployerBorne
                         : TaxTreatments.EmployeeDeduction;
-                    blocked = blocked with { ProvisionalEstimate = PayrollTaxPolicyEngine.EstimateProvisionalTerProxy(run.Policy, input, treatment) };
+                    blocked = blocked with
+                    {
+                        ProvisionalEstimate = PayrollTaxPolicyEngine.EstimateProvisionalTerProxy(run.Policy, input, treatment, paidByEmployer)
+                    };
                 }
 
                 return blocked;
@@ -598,7 +696,8 @@ public static class PayrollTaxInsuranceRules
             }
 
             return WithTrace(Result(
-                autoKind, autoAmount > 0m ? TaxTreatments.EmployeeDeduction : TaxTreatments.None, autoAmount, 0m, engineWarnings));
+                autoKind, autoAmount > 0m ? TaxTreatments.EmployeeDeduction : TaxTreatments.None, autoAmount, 0m, engineWarnings))
+                with { RefundAmount = Round(computation.RefundAmount), HeldRefundAmount = Round(computation.HeldRefundAmount) };
         }
 
         // APPROVED_MANUAL_AMOUNT: dipakai hanya bila sudah disetujui pengguna lain (persetujuan tersendiri, bukan izin menetapkan nominal).
@@ -627,14 +726,14 @@ public static class PayrollTaxInsuranceRules
 
         if (string.Equals(method, TaxMethodKinds.Net, StringComparison.OrdinalIgnoreCase))
         {
-            if (amount > 0m) manualWarnings.Add(NetEmployerBorneWarning);
+            if (amount > 0m) manualWarnings.Add(NetEmployerBorneManualWarning);
             return Result(
                 resultKind,
                 amount > 0m ? TaxTreatments.EmployerBorne : TaxTreatments.None,
                 0m,
                 amount,
                 manualWarnings.Count > 0 ? manualWarnings.ToArray() : null)
-                with { ManualAmountApprovalStatus = cfg.ManualAmountApprovalStatus };
+                with { ManualAmountApprovalStatus = cfg.ManualAmountApprovalStatus, TaxAllowance = amount };
         }
 
         return Result(

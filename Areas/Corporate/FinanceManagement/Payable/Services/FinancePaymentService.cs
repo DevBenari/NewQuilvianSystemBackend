@@ -161,13 +161,14 @@ public sealed class FinancePaymentService
             }
         }
 
-        // BE-FIN-154 (FIN-DES-147, MF-DEC-020): satu baris PPh 21 dihitung sistem dari jumlah alokasi (potongan lain tidak
-        // mengurangi DPP); dihitung ulang setiap draft disimpan.
+        // BE-FIN-154 (FIN-DES-147, MF-DEC-020): satu baris PPh 21 dihitung sistem dari bruto pajak alokasi (K-18; potongan
+        // lain tidak mengurangi DPP); dihitung ulang setiap draft disimpan.
         if (normalizedPaymentType == FinPaymentTypes.MedicalService)
         {
             EnsureNoTypedPph21(deductionEntities);
             var taxLine = await BuildMedicalServiceTaxLineAsync(
-                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payeeReferenceId, totalAmount, null, actorUserId, cancellationToken);
+                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payeeReferenceId, MedicalAllocationPairs(allocationEntities), null,
+                actorUserId, cancellationToken);
             if (taxLine is not null)
             {
                 deductionEntities.Add(taxLine);
@@ -255,6 +256,7 @@ public sealed class FinancePaymentService
             throw new PaymentBadRequestException($"Utang {duplicatePayable.Key} muncul lebih dari sekali dalam pembayaran ini.");
 
         // Bersihkan alokasi & potongan lama
+        var allocationsToRemove = payment.Allocations.ToHashSet();
         _dbContext.FinPaymentAllocations.RemoveRange(payment.Allocations);
         _dbContext.FinPaymentDeductions.RemoveRange(payment.Deductions);
 
@@ -329,7 +331,8 @@ public sealed class FinancePaymentService
         {
             EnsureNoTypedPph21(newDeductions);
             var taxLine = await BuildMedicalServiceTaxLineAsync(
-                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payment.PayeeReferenceId, totalAmount, payment.Id,
+                SingleMedicalServicePayeeType(medicalServicePayeeTypes), payment.PayeeReferenceId,
+                MedicalAllocationPairs(payment.Allocations.Where(a => !allocationsToRemove.Contains(a))), payment.Id,
                 actorUserId, cancellationToken);
             if (taxLine is not null)
             {
@@ -458,27 +461,47 @@ public sealed class FinancePaymentService
         if (!canApprove)
             throw new PaymentForbiddenException("Nominal pembayaran ini memerlukan persetujuan tingkat yang lebih tinggi.");
 
-        // BE-FIN-154 (FIN-DES-147, X.T10): PPh 21 sistem dihitung ulang dengan Kebijakan PPh yang berlaku saat disetujui,
-        // lalu DIBEKUKAN — sesudah APPROVED tidak ada jalur yang menghitung ulang (mark-paid memakai nilai ini apa adanya).
-        await RecalculateMedicalServiceTaxAsync(payment, actorUserId, cancellationToken);
-        if (payment.NetTransferAmount == 0m && payment.DepositAppliedAmount == 0m)
-            throw new PaymentValidationException(
-                "Seluruh jasa habis oleh potongan, sehingga tidak ada uang yang perlu ditransfer. Selesaikan lewat koreksi utang, bukan pembayaran.");
-
-        payment.Status = FinPaymentStatuses.Approved;
-        payment.ApprovedBy = actorUserId;
-        payment.ApprovedAt = DateTimeOffset.UtcNow;
-        payment.UpdateDateTime = DateTime.UtcNow;
-        payment.UpdateBy = actorUserId;
-        payment.RowVersion = Guid.NewGuid();
-
+        IDbContextTransaction? transaction = null;
         try
         {
+            // K-04: PPh jasa medis memperhitungkan pembayaran lain orang itu yang sudah disetujui. Persetujuan untuk penerima yang
+            // sama diantrekan; ReadCommitted supaya yang menunggu membaca persetujuan sebelumnya sesudah kunci didapat.
+            if (payment.PaymentType == FinPaymentTypes.MedicalService && _dbContext.Database.IsRelational())
+            {
+                transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+                await AcquireLockAsync($"FIN_MEDICAL_TAX_{payment.PayeeReferenceId:N}", cancellationToken);
+            }
+
+            // BE-FIN-154 (FIN-DES-147, X.T10): PPh 21 sistem dihitung ulang dengan Kebijakan PPh yang berlaku saat disetujui,
+            // lalu DIBEKUKAN — sesudah APPROVED tidak ada jalur yang menghitung ulang (mark-paid memakai nilai ini apa adanya).
+            await RecalculateMedicalServiceTaxAsync(payment, actorUserId, cancellationToken);
+            if (payment.NetTransferAmount == 0m && payment.DepositAppliedAmount == 0m)
+                throw new PaymentValidationException(
+                    "Seluruh jasa habis oleh potongan, sehingga tidak ada uang yang perlu ditransfer. Selesaikan lewat koreksi utang, bukan pembayaran.");
+
+            payment.Status = FinPaymentStatuses.Approved;
+            payment.ApprovedBy = actorUserId;
+            payment.ApprovedAt = DateTimeOffset.UtcNow;
+            payment.UpdateDateTime = DateTime.UtcNow;
+            payment.UpdateBy = actorUserId;
+            payment.RowVersion = Guid.NewGuid();
+
             await _dbContext.SaveChangesAsync(cancellationToken);
+            await CommitAsync(transaction, cancellationToken);
         }
         catch (DbUpdateConcurrencyException ex)
         {
+            await RollbackAsync(transaction);
             throw Stale(ex);
+        }
+        catch
+        {
+            await RollbackAsync(transaction);
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null) await transaction.DisposeAsync();
         }
 
         await AuditAsync("Approve", payment.Id, actorUserId);
@@ -1188,9 +1211,10 @@ public sealed class FinancePaymentService
     /// MedicalServiceTaxException (422 berkode); penahan lain dari mesin → 422.
     /// </summary>
     private async Task<FinPaymentDeduction?> BuildMedicalServiceTaxLineAsync(
-        string payeeType, Guid payeeReferenceId, decimal grossAmount, Guid? paymentId, Guid actorUserId, CancellationToken cancellationToken)
+        string payeeType, Guid payeeReferenceId, IReadOnlyList<(Guid PayableId, decimal Amount)> allocations, Guid? paymentId,
+        Guid actorUserId, CancellationToken cancellationToken)
     {
-        var tax = await CalculateMedicalServiceTaxAsync(payeeType, payeeReferenceId, grossAmount, paymentId, cancellationToken);
+        var tax = await CalculateMedicalServiceTaxAsync(payeeType, payeeReferenceId, allocations, paymentId, cancellationToken);
         if (tax.TaxAmount!.Value <= 0m) return null;
 
         var line = new FinPaymentDeduction
@@ -1207,11 +1231,21 @@ public sealed class FinancePaymentService
 
     private const string MedicalServiceTaxReason = "PPh 21 jasa medis bukan pegawai (dihitung sistem)";
 
+    private static List<(Guid PayableId, decimal Amount)> MedicalAllocationPairs(IEnumerable<FinPaymentAllocation> allocations) =>
+        allocations
+            .Where(a => !a.IsDelete && !a.IsReversal && a.MedicalServicePayableId.HasValue)
+            .Select(a => (a.MedicalServicePayableId!.Value, a.Amount))
+            .ToList();
+
     private async Task<MedicalServiceTaxResult> CalculateMedicalServiceTaxAsync(
-        string payeeType, Guid payeeReferenceId, decimal grossAmount, Guid? paymentId, CancellationToken cancellationToken)
+        string payeeType, Guid payeeReferenceId, IReadOnlyList<(Guid PayableId, decimal Amount)> allocations, Guid? paymentId,
+        CancellationToken cancellationToken)
     {
+        // K-18: dasar pajak dokter adalah komponen jasa dokter, bukan nominal yang dibayar.
+        var grossAmount = await _medicalServiceTaxService.ResolveTaxableGrossAsync(payeeType, allocations, cancellationToken);
         var tax = await _medicalServiceTaxService.CalculateAsync(
-            payeeType, payeeReferenceId, grossAmount, FinanceBusinessDate.Today(), paymentId, cancellationToken);
+            payeeType, payeeReferenceId, grossAmount, FinanceBusinessDate.Today(), paymentId,
+            includeUnpaidApproved: true, cancellationToken);
         if (!tax.IsValid)
             throw new PaymentValidationException("PPh 21 jasa medis belum dapat dihitung: " + string.Join(" ", tax.Issues));
         return tax;
@@ -1249,8 +1283,8 @@ public sealed class FinancePaymentService
             .ToListAsync(cancellationToken);
 
         var tax = await CalculateMedicalServiceTaxAsync(
-            SingleMedicalServicePayeeType(payeeTypes), payment.PayeeReferenceId, medicalAllocations.Sum(a => a.Amount), payment.Id,
-            cancellationToken);
+            SingleMedicalServicePayeeType(payeeTypes), payment.PayeeReferenceId, MedicalAllocationPairs(medicalAllocations),
+            payment.Id, cancellationToken);
 
         var systemLine = payment.Deductions.FirstOrDefault(d =>
             !d.IsDelete && d.IsSystemCalculated && !d.IsReversal && d.DeductionType == FinPaymentDeductionTypes.Pph21);

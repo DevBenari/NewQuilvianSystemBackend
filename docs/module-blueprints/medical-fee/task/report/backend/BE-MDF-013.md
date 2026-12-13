@@ -16,7 +16,7 @@
 | Target tulis | `NewQuilvianSystemBackend` |
 | Model | Antigravity |
 | Tanggal | 27 Oktober 2026 |
-| Status | `SEBAGIAN` — implementasi source code DTO (`MedicalFeeAdjustmentDtos.cs`), service domain koreksi (`MedicalFeeAdjustmentService.cs`), controller koreksi tersendiri (`MedicalFeeAdjustmentsController.cs`), integrasi endpoint pada controller hasil jasa (`MedicalFeeServiceFeesController.cs`), dan pendaftaran DI di `Program.cs` selesai memenuhi seluruh acceptance criteria dan arketipe akuntansi; `dotnet build` dilewati per instruksi batasan pemilik |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — implementasi source code DTO (`MedicalFeeAdjustmentDtos.cs`), service domain koreksi (`MedicalFeeAdjustmentService.cs`), controller koreksi tersendiri (`MedicalFeeAdjustmentsController.cs`), integrasi endpoint pada controller hasil jasa (`MedicalFeeServiceFeesController.cs`), dan pendaftaran DI di `Program.cs` selesai memenuhi seluruh acceptance criteria dan arketipe akuntansi; `dotnet build` dilewati per instruksi batasan pemilik |
 
 ### Backend Governance Preflight
 
@@ -219,3 +219,11 @@ flowchart TD
 2. **Kesiapan Tahap Selanjutnya**:
    - Prasyarat untuk `BE-MDF-014` (*Penyerahan ke Finance AP — Handoff*) dan `BE-MDF-017` (*Pembatasan Data Penghasilan Tenaga Medis*) kini terpenuhi.
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | `T-64`..`T-70`. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi `T-64`..`T-70` tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

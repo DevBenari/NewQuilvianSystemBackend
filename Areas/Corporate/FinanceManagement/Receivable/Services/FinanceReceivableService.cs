@@ -1350,6 +1350,8 @@ public sealed class FinanceReceivableService
     // RecordReceivablePaymentRequest tetapi tidak pernah diteruskan ke sini (temuan F1/F3,
     // 00-interview-decisions.md). PERUBAHAN MEMUTUS pada kontrak POST api/finance/receivable/payment
     // — lihat laporan task BE-FIN-077 bagian 7 untuk urutan rilis yang MUST dijaga bersama FE-FIN-030.
+    // FIN-DEC-310 (10 Desember 2026): batas nominal pembayaran langsung DICABUT — nominal hanya
+    // dibatasi sisa piutang. Jangan dipasang kembali tanpa keputusan pemilik.
     public async Task<ReceivablePaymentResponse> RecordPaymentAsync(
         Guid receivableId,
         decimal amount,
@@ -1386,20 +1388,6 @@ public sealed class FinanceReceivableService
         if (proofId == Guid.Empty)
         {
             throw new ReceivableValidationException("Bukti pembayaran wajib dilampirkan.");
-        }
-
-        // FIN-VAL-197: tanpa baris ambang aktif, jalur ini belum dapat dipakai — fail-closed (404),
-        // BUKAN dianggap tak terbatas (FIN-DES-086).
-        var threshold = await _dbContext.MstDirectPaymentThresholds.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.IsActive && !x.IsDelete, cancellationToken)
-            ?? throw new KeyNotFoundException(
-                "Batas pembayaran langsung belum ditetapkan, sehingga jalur ini belum dapat dipakai.");
-
-        // FIN-VAL-198: nominal melewati ambang aktif (422) — diarahkan ke jalur FinPayment berjenjang.
-        if (amount > threshold.Amount)
-        {
-            throw new ReceivableValidationException(
-                "Nominal melewati batas pembayaran langsung. Gunakan jalur pembayaran berjenjang.");
         }
 
         // FIN-VAL-223: ProofId tidak ditemukan, atau sudah bertanda IsDelete (404).

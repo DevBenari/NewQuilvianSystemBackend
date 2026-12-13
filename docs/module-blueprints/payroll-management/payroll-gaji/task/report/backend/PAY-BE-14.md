@@ -200,3 +200,11 @@ WHERE schemaname = 'public' AND tablename = 'MstSalaryStructureAllowance';
 | Interupsi | `NONE` |
 | Status Git | `M` 6 berkas (`PayrollStatusCatalog.cs`, `PrlPayrollVariableInput.cs`, `PayrollPolicyOptions.cs`, `ApplicationDbContextModelSnapshot.cs`, `ApplicationDbContext.cs`, `PrlPayrollVariableInputConfiguration.cs`); `??` 5 berkas (model, configuration, konstanta baru, dua berkas migration); ditambah dokumen laporan dan penandaan roadmap. Tidak ada yang di-stage atau di-commit |
 | Langkah berikutnya | Pemilik menjalankan langkah verifikasi bagian 5. Setelah build hijau, tanda task naik ke ✅. Task yang terbuka: `PAY-BE-16` dan `PAY-BE-19` (gelombang 2), dan task gelombang 1 lain (`PAY-BE-15`, `PAY-BE-22`, `PAY-BE-23`) |
+
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+
+Status task ini **tetap 🟡**. Bagian di atas yang menyebut `dotnet build` `NOT RUN` atau "kode belum dikompilasi" mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini; butir yang masih belum terpenuhi dicatat pada baris Status task ini di `roadmap/backend-roadmap.md`.

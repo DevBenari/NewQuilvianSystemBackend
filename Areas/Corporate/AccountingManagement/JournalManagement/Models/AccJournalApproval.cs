@@ -35,6 +35,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.JournalMana
         [MaxLength(500)]
         public string? Reason { get; set; }
 
+        public int ApprovalRound { get; set; }
+
+        public int? ApprovalLevel { get; set; }
+
         public AccJournal? Journal { get; set; }
     }
 }

@@ -62,6 +62,16 @@ public static class PayrollPayslipDocuments
                         row.ConstantItem(160).AlignRight().Text($"{slip.CurrencyCode} {slip.NetPay:N0}").Bold().FontSize(11);
                     });
 
+                    // PAY-BE-FIX-046: informasi saja, di bawah gaji bersih supaya tidak terbaca sebagai potongan.
+                    if (slip.EmployerContributions is { Count: > 0 } employer)
+                    {
+                        col.Item().PaddingTop(10).Text("Ditanggung Pemberi Kerja (informasi, tidak memengaruhi gaji bersih)").Bold().FontSize(10);
+                        col.Item().Element(c => Lines(c, employer, employer.Sum(l => l.Amount), "Total Ditanggung Pemberi Kerja"));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(slip.TaxBasisNote))
+                        col.Item().PaddingTop(8).Text(slip.TaxBasisNote).FontSize(8);
+
                     col.Item().PaddingTop(14).Text(
                         "Dokumen ini dihasilkan sistem dari data yang telah disahkan dan bersifat rahasia. "
                         + "Hubungi bagian Payroll bila terdapat ketidaksesuaian.").FontSize(8).Italic();

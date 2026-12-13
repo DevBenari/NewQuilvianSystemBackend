@@ -57,7 +57,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
             _loggerService = loggerService;
         }
 
-        // Klasifikasi dasar upah iuran BPJS (IsFixedAllowance, IncludeInBpjsWageBase) tidak lagi dikelola (PAY-BE-FIX-007): kolom dipertahankan sebagai data historis dan tidak dibaca, ditulis, maupun dikembalikan oleh kontrak ini.
+        // Klasifikasi dasar upah iuran BPJS (IsFixedAllowance, IncludeInBpjsWageBase) dikelola kembali (PAY-BE-FIX-044). Pada Update, kedua
+        // isian yang tidak dikirim mempertahankan nilai tersimpan; satu pengecualian: bila metode berubah menjadi berbasis kehadiran atau
+        // per hari, klasifikasi "tetap" yang tersimpan dikoreksi menjadi tidak tetap.
 
         [HttpGet("filters/metadata")]
         [AccessAction("Read", "Read Transport Allowance Policy", Description = "Melihat metadata filter transport allowance policy", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -409,6 +411,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                 IsAttendanceBased = request.IsAttendanceBased,
                 IsProrated = request.IsProrated,
                 IsTaxable = request.IsTaxable,
+                IsFixedAllowance = request.IsFixedAllowance,
+                IncludeInBpjsWageBase = request.IncludeInBpjsWageBase,
                 IsIncludedInPayroll = request.IsIncludedInPayroll,
                 IncludeBusinessTravelDay = request.IncludeBusinessTravelDay,
                 IncludePaidLeaveDay = request.IncludePaidLeaveDay,
@@ -543,6 +547,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
             entity.IsAttendanceBased = request.IsAttendanceBased;
             entity.IsProrated = request.IsProrated;
             entity.IsTaxable = request.IsTaxable;
+            if (request.IsFixedAllowance.HasValue)
+            {
+                entity.IsFixedAllowance = request.IsFixedAllowance;
+                entity.IncludeInBpjsWageBase = request.IncludeInBpjsWageBase;
+            }
+            else if (entity.IsFixedAllowance == true && !CanBeFixedAllowance(entity.CalculationMethod, entity.IsAttendanceBased))
+            {
+                entity.IsFixedAllowance = false;
+                entity.IncludeInBpjsWageBase = false;
+            }
             entity.IsIncludedInPayroll = request.IsIncludedInPayroll;
             entity.IncludeBusinessTravelDay = request.IncludeBusinessTravelDay;
             entity.IncludePaidLeaveDay = request.IncludePaidLeaveDay;
@@ -810,6 +824,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                 IsAttendanceBased = entity.IsAttendanceBased,
                 IsProrated = entity.IsProrated,
                 IsTaxable = entity.IsTaxable,
+                IsFixedAllowance = entity.IsFixedAllowance,
+                IncludeInBpjsWageBase = entity.IncludeInBpjsWageBase,
                 IsIncludedInPayroll = entity.IsIncludedInPayroll,
                 IncludeBusinessTravelDay = entity.IncludeBusinessTravelDay,
                 IncludePaidLeaveDay = entity.IncludePaidLeaveDay,
@@ -855,6 +871,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                 IsAttendanceBased = response.IsAttendanceBased,
                 IsProrated = response.IsProrated,
                 IsTaxable = response.IsTaxable,
+                IsFixedAllowance = response.IsFixedAllowance,
+                IncludeInBpjsWageBase = response.IncludeInBpjsWageBase,
                 IsIncludedInPayroll = response.IsIncludedInPayroll,
                 IncludeBusinessTravelDay = response.IncludeBusinessTravelDay,
                 IncludePaidLeaveDay = response.IncludePaidLeaveDay,
@@ -1006,6 +1024,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
             {
                 return (false, StatusCodes.Status400BadRequest, "PerAttendanceAmount harus lebih besar dari 0 untuk metode PerAttendance.");
             }
+
+            // Klasifikasi dasar upah BPJS: kedua isian ditetapkan bersamaan; hanya tunjangan tetap yang boleh masuk dasar upah.
+            if (request.IsFixedAllowance.HasValue != request.IncludeInBpjsWageBase.HasValue)
+                return (false, StatusCodes.Status400BadRequest, "Klasifikasi tunjangan tetap dan dasar upah BPJS harus diisi bersamaan (atau dikosongkan bersamaan).");
+            if (request.IncludeInBpjsWageBase == true && request.IsFixedAllowance != true)
+                return (false, StatusCodes.Status400BadRequest, "Hanya tunjangan tetap yang boleh masuk dasar upah BPJS.");
+            if (request.IsFixedAllowance == true && !CanBeFixedAllowance(calculationMethod, request.IsAttendanceBased))
+                return (false, StatusCodes.Status400BadRequest, "Transportasi berbasis kehadiran atau per hari bukan tunjangan tetap; hanya metode FixedMonthly tanpa dasar kehadiran yang dapat diklasifikasikan sebagai tunjangan tetap.");
 
             if (request.LegalEntityId.HasValue && request.LegalEntityId.Value != Guid.Empty &&
                 !await _dbContext.Set<MstLegalEntity>().AnyAsync(x =>
@@ -1197,6 +1223,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                 IsAttendanceBased = entity.IsAttendanceBased,
                 IsProrated = entity.IsProrated,
                 IsTaxable = entity.IsTaxable,
+                IsFixedAllowance = entity.IsFixedAllowance,
+                IncludeInBpjsWageBase = entity.IncludeInBpjsWageBase,
                 IsIncludedInPayroll = entity.IsIncludedInPayroll,
                 IncludeBusinessTravelDay = entity.IncludeBusinessTravelDay,
                 IncludePaidLeaveDay = entity.IncludePaidLeaveDay,
@@ -1307,6 +1335,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers
                 ? null
                 : value.Trim();
         }
+
+        private static bool CanBeFixedAllowance(string calculationMethod, bool isAttendanceBased) =>
+            !isAttendanceBased && string.Equals(calculationMethod, "FixedMonthly", StringComparison.OrdinalIgnoreCase);
 
         private static string NormalizeCalculationMethod(string value)
         {

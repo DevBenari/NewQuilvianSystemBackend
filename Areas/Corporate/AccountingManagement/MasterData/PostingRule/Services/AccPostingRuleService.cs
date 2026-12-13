@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.EventType.Enums;
@@ -504,6 +505,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                 .Where(x => idUnitBiaya.Contains(x.Id) && !x.IsDelete)
                 .ToDictionaryAsync(x => x.Id, ct);
 
+            var akunAlokasi = await AccCostAllocationService.IdAkunAlokasiAsync(_db, legalEntityId, ct);
+
             var hasil = new List<AccPostingRuleLine>();
 
             foreach (var baris in permintaan.OrderBy(x => x.LineNumber))
@@ -556,6 +559,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.
                         StatusCodes.Status409Conflict,
                         $"Baris ke-{n}: seluruh akun pada aturan posting harus berasal dari badan "
                         + $"hukum yang sama; akun {akun.AccountCode} milik badan hukum lain.");
+                }
+
+                if (akunAlokasi is { } alokasi && (akun.Id == alokasi.Keluar || akun.Id == alokasi.Masuk))
+                {
+                    return Tolak(
+                        StatusCodes.Status409Conflict,
+                        $"Akun {akun.AccountCode} {akun.AccountName} adalah akun alokasi biaya dan hanya dipakai Jurnal Alokasi (JA).");
                 }
 
                 // ACC-DEC-019.

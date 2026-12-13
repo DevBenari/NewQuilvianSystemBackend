@@ -50,10 +50,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Seeders
         /// </summary>
         private static async Task SeedLogisticCategoriesAsync(ApplicationDbContext db, Guid actorUserId, DateTime now, CancellationToken ct)
         {
-            var types = await db.Set<MstCategoryType>()
-                .Where(x => !x.IsDelete)
-                .ToDictionaryAsync(x => x.CategoryTypeCode, x => x.Id, StringComparer.OrdinalIgnoreCase, ct);
-
             var definitions = new (string Type, string Code, string Name, string? Description)[]
             {
                 (MstCategoryType.MedicalCode, "LGC-MED-BMHP", "Bahan Medis Habis Pakai (BMHP)", "Contoh: kasa, perban, kapas, plester"),
@@ -74,34 +70,33 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Seeders
                 (MstCategoryType.GeneralCode, "LGC-GEN-CTK", "Perlengkapan Percetakan", null)
             };
 
-            var codes = definitions.Select(d => d.Code).ToList();
-            var existingCodes = await db.Set<MstDrugCategory>()
-                .Where(x => codes.Contains(x.DrugCategoryCode))
-                .Select(x => x.DrugCategoryCode)
-                .ToListAsync(ct);
-            var existing = new HashSet<string>(existingCodes, StringComparer.OrdinalIgnoreCase);
+            // Sejak 2026-12-04 kategori barang medis/umum punya tabel sendiri; kategori obat
+            // (MstDrugCategory) tidak lagi diisi kategori logistik.
+            var medicalCodes = (await db.Set<MstMedicalItemCategory>().Where(x => !x.IsDelete).Select(x => x.CategoryCode).ToListAsync(ct))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var generalCodes = (await db.Set<MstGeneralItemCategory>().Where(x => !x.IsDelete).Select(x => x.CategoryCode).ToListAsync(ct))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var order = 0;
             foreach (var d in definitions)
             {
-                order += 10;
-                if (existing.Contains(d.Code) || !types.TryGetValue(d.Type, out var typeId))
-                    continue;
-
-                db.Set<MstDrugCategory>().Add(new MstDrugCategory
+                if (d.Type == MstCategoryType.MedicalCode)
                 {
-                    Id = Guid.NewGuid(),
-                    DrugCategoryCode = d.Code,
-                    DrugCategoryName = d.Name,
-                    DrugCategoryType = d.Type == MstCategoryType.MedicalCode ? "Consumable" : "Other",
-                    IsConsumable = d.Type == MstCategoryType.MedicalCode,
-                    CategoryTypeId = typeId,
-                    SortOrder = order,
-                    Description = d.Description,
-                    IsActive = true,
-                    CreateDateTime = now,
-                    CreateBy = actorUserId
-                });
+                    if (medicalCodes.Contains(d.Code)) continue;
+                    db.Set<MstMedicalItemCategory>().Add(new MstMedicalItemCategory
+                    {
+                        Id = Guid.NewGuid(), CategoryCode = d.Code, CategoryName = d.Name, Description = d.Description,
+                        IsActive = true, CreateDateTime = now, CreateBy = actorUserId
+                    });
+                }
+                else
+                {
+                    if (generalCodes.Contains(d.Code)) continue;
+                    db.Set<MstGeneralItemCategory>().Add(new MstGeneralItemCategory
+                    {
+                        Id = Guid.NewGuid(), CategoryCode = d.Code, CategoryName = d.Name, Description = d.Description,
+                        IsActive = true, CreateDateTime = now, CreateBy = actorUserId
+                    });
+                }
             }
 
             await db.SaveChangesAsync(ct);

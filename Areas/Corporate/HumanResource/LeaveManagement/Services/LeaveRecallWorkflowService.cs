@@ -102,6 +102,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
         }
 
         /// <summary>
+        /// PLAN-REPAIR-028 M8: profil pegawai (MstWorkforceProfile) milik akun pelaku, untuk kolom ber-FK profil pegawai.
+        /// </summary>
+        private async Task<Guid?> ResolveActorWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            var profileId = await _dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (!profileId.HasValue || profileId.Value == Guid.Empty)
+            {
+                return null;
+            }
+
+            var exists = await _dbContext.Set<MstWorkforceProfile>()
+                .AsNoTracking()
+                .AnyAsync(w => w.Id == profileId.Value && !w.IsDelete, cancellationToken);
+            return exists ? profileId : null;
+        }
+
+        /// <summary>
         /// Inisiasi tiket pemanggilan kembali cuti aktif oleh Kepala Ruangan / Kepala Unit (BE-HRD-126).
         /// </summary>
         public async Task<LeaveBalanceLedgerServiceResult<LeaveRecallDto>> InitiateRecallAsync(
@@ -122,6 +144,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             if (leave == null)
             {
                 return LeaveBalanceLedgerServiceResult<LeaveRecallDto>.Fail(StatusCodes.Status404NotFound, "Permohonan cuti tidak ditemukan.");
+            }
+
+            // PLAN-REPAIR-028 M8: RequestedByHeadUnitId ber-FK ke MstWorkforceProfile. Dulu diisi ID akun → 409 FK sehingga
+            // panggilan kembali cuti tidak pernah bisa dibuat. Pemanggil wajib akun yang terhubung data pegawai.
+            var headUnitProfileId = await ResolveActorWorkforceProfileIdAsync(headUnitUserId, cancellationToken);
+            if (!headUnitProfileId.HasValue)
+            {
+                return LeaveBalanceLedgerServiceResult<LeaveRecallDto>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Akun Anda belum terhubung dengan data pegawai, sehingga belum dapat memanggil kembali pegawai dari cuti.");
             }
 
             // Validasi status permohonan harus sedang aktif (Approved atau Taken) (VR-LEV-14, HRD-DEC-113)
@@ -182,7 +214,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                 EmergencyCategory = command.EmergencyCategory,
                 RecallReason = command.RecallReason.Trim(),
                 Status = "RequestedByHeadUnit",
-                RequestedByHeadUnitId = headUnitUserId,
+                RequestedByHeadUnitId = headUnitProfileId.Value,
                 RequestedAt = now,
                 IsActive = true,
                 CreateBy = headUnitUserId,
@@ -255,7 +287,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
 
             var now = DateTime.UtcNow;
             recall.Status = "ApprovedByHrManager";
-            recall.ApprovedByHrManagerId = hrManagerUserId;
+            recall.ApprovedByHrManagerId = await ResolveActorWorkforceProfileIdAsync(hrManagerUserId, cancellationToken);
             recall.ApprovedAt = now;
             recall.UpdateBy = hrManagerUserId;
             recall.UpdateDateTime = now;
@@ -291,6 +323,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             recall.LeaveRequest.UpdateDateTime = now;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // PLAN-REPAIR-028 M13: turunkan ke catatan yang dibaca menu pegawai "Panggilan Kembali Cuti" untuk dikonfirmasi.
+            await LeaveRecallEmployeeProjection.EnsureAsync(_dbContext, null, recall.Id, hrManagerUserId, cancellationToken);
 
             _logger.LogInformation("Recall {RecallNumber} disetujui resmi oleh HR Manager {UserId}. Saldo {Days} hari dipulihkan dan jadwal shift diaktifkan kembali.",
                 recall.RecallNumber, hrManagerUserId, recall.RestoredDays);
@@ -340,7 +375,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             var now = DateTime.UtcNow;
             recall.Status = "RejectedByHrManager";
             recall.RejectionReason = command.RejectionReason.Trim();
-            recall.ApprovedByHrManagerId = hrManagerUserId;
+            recall.ApprovedByHrManagerId = await ResolveActorWorkforceProfileIdAsync(hrManagerUserId, cancellationToken);
             recall.ApprovedAt = now;
             recall.UpdateBy = hrManagerUserId;
             recall.UpdateDateTime = now;

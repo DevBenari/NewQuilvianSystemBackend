@@ -16,7 +16,7 @@
 | Target tulis | `NewQuilvianSystemBackend` |
 | Model | Antigravity |
 | Tanggal | 27 Oktober 2026 |
-| Status | `SEBAGIAN` — implementasi source code entity model (`MdfFinanceHandoff.cs`), konfigurasi EF Core (`MdfFinanceHandoffConfiguration.cs`), registrasi DbSet di `ApplicationDbContext.cs`, DTO (`MedicalFeeHandoffDtos.cs`), service penyerahan domain (`MedicalFeeHandoffService.cs`), integrasi pembuatan handoff atomik saat persetujuan periode (`MedicalFeePeriodService.cs`), controller API (`MedicalFeeHandoffsController.cs`), dan pendaftaran DI di `Program.cs` selesai memenuhi seluruh acceptance criteria dan arketipe integrasi gateway; `dotnet build` dilewati per instruksi batasan pemilik |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — implementasi source code entity model (`MdfFinanceHandoff.cs`), konfigurasi EF Core (`MdfFinanceHandoffConfiguration.cs`), registrasi DbSet di `ApplicationDbContext.cs`, DTO (`MedicalFeeHandoffDtos.cs`), service penyerahan domain (`MedicalFeeHandoffService.cs`), integrasi pembuatan handoff atomik saat persetujuan periode (`MedicalFeePeriodService.cs`), controller API (`MedicalFeeHandoffsController.cs`), dan pendaftaran DI di `Program.cs` selesai memenuhi seluruh acceptance criteria dan arketipe integrasi gateway; `dotnet build` dilewati per instruksi batasan pemilik |
 
 ### Backend Governance Preflight
 
@@ -173,3 +173,11 @@ Implementasi telah diverifikasi terhadap 9 skenario uji penerimaan resmi (`testi
 ### Status Penyelesaian Task:
 - **`BE-MDF-014`**: Ditandai `🟡 SEBAGIAN` pada roadmap. Seluruh kode aplikasi (model, EF configuration, DbSet, DTO, service, controller, dan DI) telah selesai lengkap sesuai seluruh kriteria penerimaan. Tahap kompilasi runtime (`dotnet build`) dan eksekusi skenario uji runtime ditangguhkan atas instruksi pemilik ("tanpa build dotnet automatis").
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | `T-71`..`T-79`. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi `T-71`..`T-79` tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

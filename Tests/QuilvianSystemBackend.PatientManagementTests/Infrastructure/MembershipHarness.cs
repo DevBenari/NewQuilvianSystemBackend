@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QuilvianSystemBackend.Areas.Administrator.MasterData.Enums;
 using QuilvianSystemBackend.Areas.Administrator.MasterData.Models;
@@ -68,7 +70,9 @@ namespace QuilvianSystemBackend.Tests.PatientManagement.Infrastructure
         public PatientMembershipController Controller(ApplicationDbContext konteks)
         {
             var resolver = new PatientMembershipStatusResolver(konteks, Config(), new JamTetap(Sekarang));
-            var controller = new PatientMembershipController(konteks, Logger(), resolver, Service(konteks), PortTagihan);
+            var controller = new PatientMembershipController(
+                konteks, Logger(), resolver, Service(konteks), PortTagihan,
+                new PatientMembershipFeeRecapService(konteks, PortTagihan, resolver, Logger(), Config(), new JamTetap(Sekarang)));
             controller.ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext
@@ -111,11 +115,12 @@ namespace QuilvianSystemBackend.Tests.PatientManagement.Infrastructure
             MembershipStatus status,
             DateTime? mulai = null,
             DateTime? akhir = null,
-            MembershipRegistrationType jenis = MembershipRegistrationType.New)
+            MembershipRegistrationType jenis = MembershipRegistrationType.New,
+            Guid? id = null)
         {
             var m = new MstPatientMembership
             {
-                Id = Guid.NewGuid(), PatientId = pasien, MembershipTierId = tier,
+                Id = id ?? Guid.NewGuid(), PatientId = pasien, MembershipTierId = tier,
                 MemberNumber = "MBR-UJI-" + Guid.NewGuid().ToString("N")[..8],
                 MembershipStatus = status, RegistrationType = jenis,
                 JoinDate = new DateTime(2026, 10, 13), PeriodStartDate = mulai, ExpiredDate = akhir,
@@ -135,6 +140,26 @@ namespace QuilvianSystemBackend.Tests.PatientManagement.Infrastructure
         }
 
         private IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(Konfigurasi).Build();
+
+        /// <summary>
+        /// Service pelunasan/pembalikan iuran (INT-05, INT-09). Port tagihan tiruan dan pengaturan disediakan lewat
+        /// <see cref="IServiceProvider"/>, sama seperti DI aplikasi (BE-CRM-040).
+        /// </summary>
+        public PatientMembershipFeeLinkService FeeLink(ApplicationDbContext konteks, ILogger<LoggerService>? logger = null)
+        {
+            var config = Config();
+            var jam = new JamTetap(Sekarang);
+            var layanan = new ServiceCollection()
+                .AddSingleton<IMembershipFeeChargePort>(PortTagihan)
+                .AddSingleton(config)
+                .BuildServiceProvider();
+            return new PatientMembershipFeeLinkService(
+                konteks,
+                new PatientMembershipStatusResolver(konteks, config, jam),
+                new LoggerService(logger ?? NullLogger<LoggerService>.Instance, new HttpContextAccessor()),
+                jam,
+                layanan);
+        }
 
         private static LoggerService Logger() => new(NullLogger<LoggerService>.Instance, new HttpContextAccessor());
 

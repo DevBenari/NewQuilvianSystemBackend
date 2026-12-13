@@ -108,6 +108,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     $"Pesanan laboratorium berstatus {order.OrderStatus} tidak dapat menerima pemeriksaan baru.");
             }
 
+            // VAL-188.
+            if (await LabPathologyReportService.IsReleasedPathologyOrderAsync(_dbContext, order, cancellationToken))
+                throw new LabExaminationConflictException(LabPathologyReportService.ReleasedOrderClosedMessage);
+
             var specimen = await _dbContext.LabSpecimens
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == request.SpecimenId && !x.IsDelete, cancellationToken)

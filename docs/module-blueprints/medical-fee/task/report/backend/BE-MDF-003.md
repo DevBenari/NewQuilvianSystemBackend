@@ -17,7 +17,7 @@
 | Model | Antigravity |
 | Commit backend saat dikerjakan | `548785ac` (branch `Yasmina`) |
 | Tanggal | 26 Oktober 2026 |
-| Status | `SEBAGIAN` — berkas migration aditif telah selesai disusun dengan DDL `Up()` dan `Down()` lengkap, namun `dotnet build` dan eksekusi migration pada basis data belum dijalankan |
+| Status | `SELESAI` (8 Desember 2026) — berkas migration aditif lengkap (`Up()` 3 tabel, `Down()` bersih); `dotnet build` lulus menurut laporan pemilik; migration terapan di database uji menurut konfirmasi pemilik; checker QBE resmi dan skenario `T-01`..`T-13` `NOT RUN` |
 
 ### Backend Governance Preflight
 
@@ -172,3 +172,12 @@ Catatan: Status task ditandai sebagai `🟡 SEBAGIAN` karena berkas migrasi tela
    - `BE-MDF-007`: Perancangan entity periode, hasil jasa, rincian, koreksi, dan daftar belum terhitung (`MdfFeePeriod`, `MdfServiceFee`, `MdfServiceFeeDetail`, `MdfServiceFeeAdjustment`, `MdfUnresolvedService`).
    - `BE-MDF-008`: Pembuatan migration gelombang kedua `AddMedicalFeeCalculation` (setelah `BE-MDF-007`).
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Migration terapan di database uji | `PASS` (dikonfirmasi pemilik) | Pemilik menyatakan di sesi (8 Desember 2026) bahwa migration `20261026130000_AddMedicalFeeMasterData` sudah terapan di database uji. Pernyataan lisan: keluaran `dotnet ef` tidak dilampirkan, dan agent tidak menjalankan migration maupun mengakses database. |
+| Checker QBE resmi | `NOT RUN` | Mode berkas hanya menilai baris tambahan terhadap `HEAD`; berkas migration ini sudah ter-commit dan tidak berubah (`git status --short` kosong untuk berkas ini), sehingga hasilnya tidak bermakna. |
+
+Status task ini **naik ke ✅ (8 Desember 2026)**. Dua butir yang sebelumnya terbuka — `dotnet build` dan eksekusi migration — kini tercatat di atas, dengan sumber masing-masing (laporan pemilik dan konfirmasi pemilik). Bagian di atas yang menyebut `dotnet build` atau eksekusi migration `NOT RUN`, "belum dijalankan", atau status `SEBAGIAN` mencerminkan keadaan 26 Oktober 2026 dan digantikan oleh pembaruan ini. Skenario `T-01`..`T-13` tetap `NOT RUN`: skenario itu menguji penegakan oleh service/API (`BE-MDF-004`, `BE-MDF-006`), bukan butir verifikasi task migration ini.

@@ -161,32 +161,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
         [HttpPost("{id:guid}/approve")]
         [AccessAction("Approve", "Approve Budget", Description = "Menyetujui anggaran yang diajukan pengguna lain", AccessType = AccessTypes.Update, SortOrder = 4)]
         [AccessPermission("Budget", "Approve")]
-        public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
-        {
-            var actor = GetCurrentUserId();
-            if (actor == Guid.Empty) return IdentitasTidakValid();
-
-            var hasil = await _service.ApproveAsync(id, actor, await AmbilIzinAsync(), ct);
-
-            await CatatAsync("Budget.Approve", hasil.Success, hasil.StatusCode, hasil.Message, id);
-
-            return ToActionResult(hasil);
-        }
+        public Task<IActionResult> Approve(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 1, ct);
 
         [HttpPost("{id:guid}/reject")]
         [AccessAction("Approve", "Approve Budget", Description = "Menolak anggaran yang diajukan pengguna lain beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 4)]
         [AccessPermission("Budget", "Approve")]
-        public async Task<IActionResult> Reject(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
-        {
-            var actor = GetCurrentUserId();
-            if (actor == Guid.Empty) return IdentitasTidakValid();
+        public Task<IActionResult> Reject(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 1, request, ct);
 
-            var hasil = await _service.RejectAsync(id, request, actor, await AmbilIzinAsync(), ct);
+        [HttpPost("{id:guid}/approve/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Budget Level 2", Description = "Menyetujui anggaran di tingkat 2", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("Budget", "ApproveLevel2")]
+        public Task<IActionResult> ApproveLevel2(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 2, ct);
 
-            await CatatAsync("Budget.Reject", hasil.Success, hasil.StatusCode, hasil.Message, id);
+        [HttpPost("{id:guid}/reject/level-2")]
+        [AccessAction("ApproveLevel2", "Approve Budget Level 2", Description = "Menolak anggaran di tingkat 2 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 6)]
+        [AccessPermission("Budget", "ApproveLevel2")]
+        public Task<IActionResult> RejectLevel2(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 2, request, ct);
 
-            return ToActionResult(hasil);
-        }
+        [HttpPost("{id:guid}/approve/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Budget Level 3", Description = "Menyetujui anggaran di tingkat 3", AccessType = AccessTypes.Update, SortOrder = 7)]
+        [AccessPermission("Budget", "ApproveLevel3")]
+        public Task<IActionResult> ApproveLevel3(Guid id, CancellationToken ct)
+            => SetujuiTingkatAsync(id, 3, ct);
+
+        [HttpPost("{id:guid}/reject/level-3")]
+        [AccessAction("ApproveLevel3", "Approve Budget Level 3", Description = "Menolak anggaran di tingkat 3 beserta alasannya", AccessType = AccessTypes.Update, SortOrder = 7)]
+        [AccessPermission("Budget", "ApproveLevel3")]
+        public Task<IActionResult> RejectLevel3(Guid id, [FromBody] RejectBudgetRequest request, CancellationToken ct)
+            => TolakTingkatAsync(id, 3, request, ct);
 
         [HttpPost("{id:guid}/revise")]
         [AccessAction("Create", "Create Budget", Description = "Membuat versi revisi dari anggaran yang disetujui", AccessType = AccessTypes.Create, SortOrder = 2)]
@@ -218,6 +224,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
             return ToActionResult(hasil);
         }
 
+        private async Task<IActionResult> SetujuiTingkatAsync(Guid id, int tingkat, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.ApproveAsync(id, tingkat, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Approve", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
+        private async Task<IActionResult> TolakTingkatAsync(Guid id, int tingkat, RejectBudgetRequest request, CancellationToken ct)
+        {
+            var actor = GetCurrentUserId();
+            if (actor == Guid.Empty) return IdentitasTidakValid();
+
+            var hasil = await _service.RejectAsync(id, tingkat, request, actor, await AmbilIzinAsync(), ct);
+
+            await CatatAsync("Budget.Reject", hasil.Success, hasil.StatusCode, hasil.Message, id);
+
+            return ToActionResult(hasil);
+        }
+
         private async Task<BudgetActorPermissions> AmbilIzinAsync()
         {
             async Task<bool> Boleh(string aksi)
@@ -228,6 +258,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Cont
                 CanUpdate: await Boleh("Update"),
                 CanApprove: await Boleh("Approve"),
                 CanDelete: await Boleh("Delete"),
+                CanApproveLevel2: await Boleh("ApproveLevel2"),
+                CanApproveLevel3: await Boleh("ApproveLevel3"),
                 ActorUserId: GetCurrentUserId());
         }
 

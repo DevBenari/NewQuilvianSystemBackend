@@ -45,7 +45,67 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
         bool IsOverdue,
         bool NeedsSync,
         bool RequiresReview,
-        string? ReviewReason);
+        string? ReviewReason,
+        bool HasReversal = false);
+
+    /// <summary>
+    /// Kode status tagihan iuran yang dibaca CRM (BE-CRM-030, `02-backend-architecture.md` 15.1). Nilainya
+    /// wajib sama persis dengan konstanta status tagihan milik Billing; Billing boleh merujuk konstanta ini,
+    /// tetapi CRM tidak merujuk tipe Billing.
+    /// </summary>
+    public static class MembershipFeeChargeStatusCodes
+    {
+        public const string Unpaid = "UNPAID";
+        public const string PartiallyPaid = "PARTIALLY_PAID";
+        public const string Paid = "PAID";
+        public const string Cancelled = "CANCELLED";
+    }
+
+    /// <summary>
+    /// Satu baris tagihan iuran untuk Rekap Iuran Membership (BE-CRM-030, AG-05 kandidat 3). Kelas dengan
+    /// properti <c>init</c> agar dapat diproyeksikan EF Core dan digabung CRM dengan kueri membership.
+    /// </summary>
+    public sealed class MembershipFeeChargeRecapRow
+    {
+        public Guid ChargeId { get; init; }
+
+        /// <summary>Kunci gabung ke membership.</summary>
+        public Guid MembershipId { get; init; }
+
+        public string ChargeNumber { get; init; } = string.Empty;
+
+        public decimal FeeAmount { get; init; }
+
+        /// <summary>Dana bersih setelah pembalikan; tetap terisi walau tagihan Dibatalkan.</summary>
+        public decimal PaidAmount { get; init; }
+
+        /// <summary>Salah satu <see cref="MembershipFeeChargeStatusCodes"/>.</summary>
+        public string Status { get; init; } = string.Empty;
+
+        public DateTimeOffset PaymentDueAt { get; init; }
+
+        /// <summary>Waktu lunas; kosong bila tidak Lunas, termasuk sesudah pembalikan.</summary>
+        public DateTimeOffset? SettledAt { get; init; }
+
+        public DateTimeOffset? CancelledAt { get; init; }
+
+        /// <summary>Ada minimal satu alokasi pembalik pada tagihan ini.</summary>
+        public bool HasReversal { get; init; }
+    }
+
+    /// <summary>
+    /// Satu baris rincian pembayaran iuran (BE-CRM-030, CRM-DEC-048). Sengaja tanpa nama/ID kasir, catatan
+    /// kasir, dan referensi penyedia pembayaran. <c>Status</c>: <c>SUCCEEDED</c>, <c>PENDING</c>, atau
+    /// <c>REVERSED</c>; tender lain bukan pembayaran dan tidak dikembalikan.
+    /// </summary>
+    public sealed record MembershipFeePaymentLine(
+        Guid TenderId,
+        DateTimeOffset OccurredAt,
+        string PaymentMethodName,
+        decimal Amount,
+        string? KwitansiNumber,
+        string Status,
+        DateTimeOffset? ReversedAt);
 
     /// <summary>
     /// Pintu CRM ke Billing untuk tagihan iuran (`integration-contract.md` INT-06). Diimplementasikan oleh
@@ -73,5 +133,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.Membershi
         /// Aman diulang: konfirmasi bersifat idempotent. Mengembalikan jumlah tagihan yang berhasil disinkronkan.
         /// </summary>
         Task<int> RetryUnconfirmedAsync(CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Kueri baca tagihan iuran untuk rekap, <b>belum dieksekusi</b>: satu baris per tagihan yang tidak
+        /// dihapus. Hanya memakai tabel Billing; CRM yang menggabungkannya dengan membership (AG-05).
+        /// </summary>
+        IQueryable<MembershipFeeChargeRecapRow> QueryChargeRecapRows();
+
+        /// <summary>Rincian pembayaran satu tagihan, terbaru lebih dulu. Melempar <see cref="KeyNotFoundException"/> bila tagihan tidak ada.</summary>
+        Task<IReadOnlyList<MembershipFeePaymentLine>> GetPaymentLinesAsync(Guid chargeId, CancellationToken cancellationToken);
     }
 }

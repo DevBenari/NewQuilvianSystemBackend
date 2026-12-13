@@ -52,6 +52,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         [MaxLength(500)]
         public string Reason { get; set; } = string.Empty;
 
+        /// <summary>
+        /// PAY-BE-FIX-049: bagian bruto PPh 21 dari koreksi ini, bertanda (negatif untuk pengurangan bruto). Diisi manual;
+        /// <c>null</c> = belum ditetapkan sehingga pembayaran dokter bukan pegawai ditahan.
+        /// </summary>
+        public decimal? TaxGrossAmount { get; set; }
+
+        /// <summary>Alasan pengisian bruto pajak koreksi.</summary>
+        [MaxLength(500)]
+        public string? TaxGrossNote { get; set; }
+
         /// <summary>Status koreksi: Pending, Approved, Rejected (MdfAdjustmentStatuses).</summary>
         [Required]
         [MaxLength(30)]

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.DTOs;
@@ -40,14 +41,22 @@ public sealed record PayrollStatutoryPolicyCaller(bool CanUpdate, bool CanSubmit
 /// Siklus: HRD menyusun DRAFT dan mengajukannya (menyatakan isi sudah diverifikasi terhadap dasar peraturan) → Finance mengesahkan
 /// atau menolak → APPROVED dipakai mesin payroll pada periode yang masa berlakunya tercakup. Pengesah selalu pengguna yang berbeda
 /// dari pengaju. Kebijakan yang sudah disahkan tidak disunting: perubahan tarif dibuat sebagai revisi (versi baru) dan kebijakan lama
-/// dipensiunkan, sehingga payroll historis tetap menunjuk versi yang dipakainya. Dua kebijakan APPROVED tidak boleh beririsan masa
-/// berlakunya. Seluruh angka regulasi dimasukkan HRD; tidak ada nilai bawaan dari sistem. Nominal tarif tidak ditulis ke log.
+/// dipensiunkan, sehingga payroll historis tetap menunjuk versi yang dipakainya. Dua kebijakan APPROVED berjenis dan berkategori sama
+/// tidak boleh beririsan masa berlakunya. Seluruh angka regulasi dimasukkan HRD; tidak ada nilai bawaan dari sistem. Nominal tarif tidak ditulis ke log.
 /// </summary>
 public sealed class PayrollTaxPolicyService
 {
     private const string LogCategory = "Corporate.PayrollManagement.TaxPolicy";
     private const string LockKey = "PAYROLL_TAX_POLICY";
     private const int MaxPageSize = 100;
+
+    // Versi kebijakan terkunci sejak payroll run yang memakainya diajukan. Draf dan hasil hitung yang belum diajukan masih dapat dihitung
+    // ulang, sehingga belum mengunci.
+    private static readonly string[] LockingRunStatuses =
+    {
+        PayrollRunStatuses.Submitted, PayrollRunStatuses.Approved, PayrollRunStatuses.SentToFinance, PayrollRunStatuses.PartiallyPaid,
+        PayrollRunStatuses.Paid, PayrollRunStatuses.Posted, PayrollRunStatuses.Closed, PayrollRunStatuses.Reversed
+    };
 
     private readonly ApplicationDbContext _dbContext;
     private readonly LoggerService _loggerService;
@@ -160,24 +169,8 @@ public sealed class PayrollTaxPolicyService
                     throw new PayrollRunValidationException("Kebijakan PPh 21 belum lengkap atau tidak valid: " + string.Join(" ", issues));
             }
 
-            var start = entity.EffectiveStartDate;
-            var end = entity.EffectiveEndDate;
-            var sameScopePolicies = await _dbContext.PrlTaxPolicies.AsNoTracking()
-                .Where(x => !x.IsDelete && x.Id != entity.Id && x.PolicyStatus == StatutoryPolicyStatuses.Approved && x.IsActive
-                    && (x.EffectiveEndDate == null || x.EffectiveEndDate >= start))
-                .ToListAsync(cancellationToken);
-
-            var entityArticle = DetermineTaxArticle(entity);
-            var entityCategory = DetermineCalculationType(entity);
-
-            var overlapping = sameScopePolicies.FirstOrDefault(x =>
-                DetermineTaxArticle(x) == entityArticle &&
-                DetermineCalculationType(x) == entityCategory &&
-                (!end.HasValue || x.EffectiveStartDate <= end.Value));
-
-            if (overlapping is not null)
-                throw new PayrollRunConflictException(
-                    $"Masa berlaku beririsan dengan kebijakan {DetermineCategoryLabel(entityCategory)} yang aktif ({overlapping.PolicyVersion}). Pensiunkan kebijakan itu atau sesuaikan tanggal berlaku.");
+            EnsureNameMatchesSelection(request, entity);
+            await EnsureNoOverlapAsync(entity, replacedPolicyId: null, cancellationToken);
 
             entity.PolicyStatus = StatutoryPolicyStatuses.Approved;
             entity.DecidedAt = DateTime.UtcNow;
@@ -198,6 +191,8 @@ public sealed class PayrollTaxPolicyService
             if (entity.PolicyStatus == StatutoryPolicyStatuses.Retired || !entity.IsActive)
                 throw new PayrollInvalidTransitionException("Kebijakan yang sudah dipensiunkan atau nonaktif tidak dapat diubah.");
 
+            await EnsureNotUsedAsync(entity, "diubah; buat versi baru lewat Revisi", cancellationToken);
+
             // Validasi status editable bila berstatus draf: StatutoryPolicyStatuses.IsEditable(entity.PolicyStatus)
             await ApplyAsync(entity, request, cancellationToken);
 
@@ -210,24 +205,8 @@ public sealed class PayrollTaxPolicyService
                     throw new PayrollRunValidationException("Kebijakan PPh 21 belum lengkap atau tidak valid: " + string.Join(" ", issues));
             }
 
-            var start = entity.EffectiveStartDate;
-            var end = entity.EffectiveEndDate;
-            var sameScopePolicies = await _dbContext.PrlTaxPolicies.AsNoTracking()
-                .Where(x => !x.IsDelete && x.Id != entity.Id && x.PolicyStatus == StatutoryPolicyStatuses.Approved && x.IsActive
-                    && (x.EffectiveEndDate == null || x.EffectiveEndDate >= start))
-                .ToListAsync(cancellationToken);
-
-            var entityArticle = DetermineTaxArticle(entity);
-            var entityCategory = DetermineCalculationType(entity);
-
-            var overlapping = sameScopePolicies.FirstOrDefault(x =>
-                DetermineTaxArticle(x) == entityArticle &&
-                DetermineCalculationType(x) == entityCategory &&
-                (!end.HasValue || x.EffectiveStartDate <= end.Value));
-
-            if (overlapping is not null)
-                throw new PayrollRunConflictException(
-                    $"Masa berlaku beririsan dengan kebijakan {DetermineCategoryLabel(entityCategory)} yang aktif ({overlapping.PolicyVersion}). Pensiunkan kebijakan itu atau sesuaikan tanggal berlaku.");
+            EnsureNameMatchesSelection(request, entity);
+            await EnsureNoOverlapAsync(entity, replacedPolicyId: null, cancellationToken);
 
             entity.PolicyStatus = StatutoryPolicyStatuses.Approved;
             entity.DecidedAt = DateTime.UtcNow;
@@ -240,28 +219,63 @@ public sealed class PayrollTaxPolicyService
             return ToDetail(entity, caller);
         }, cancellationToken);
 
-    /// <summary>Membuat versi revisi dari kebijakan yang ada. Kebijakan revisi langsung aktif otomatis sesuai tanggal efektif.</summary>
+    /// <summary>
+    /// Membuat versi revisi dari kebijakan yang ada. Kebijakan revisi langsung aktif otomatis sesuai tanggal efektif; versi lama yang masih
+    /// berlaku ditutup pada sehari sebelum versi baru dimulai, dalam transaksi yang sama.
+    /// </summary>
     public Task<PayrollTaxPolicyDetailResponse> ReviseAsync(
         Guid id, PayrollStatutoryPolicyReviseRequest request, Guid actorUserId, PayrollStatutoryPolicyCaller caller, CancellationToken cancellationToken) =>
         PayrollTransactionRunner.RunAsync(_dbContext, LockKey, async () =>
         {
             var source = await LoadAsync(id, cancellationToken);
             var article = DetermineTaxArticle(source);
+            var calculationType = DetermineCalculationType(source);
+
+            // Cara kumulatif sudah ditutup (K-04), jadi tidak disalin diam-diam ke versi baru.
+            if (calculationType == TaxPolicyCalculationTypes.NonEmployeeExpert
+                && PayrollTaxInsuranceRules.NormalizeCode(source.NonEmployeeMethod) == TaxNonEmployeeMethods.Cumulative)
+                throw new PayrollRunValidationException(
+                    $"Versi {source.PolicyVersion} memakai cara kumulatif yang sudah tidak dipakai sehingga tidak dapat direvisi. "
+                    + "Pensiunkan versi itu, lalu buat kebijakan baru dengan cara per masa pajak.");
+
+            // Referensi resmi hanya memuat formula pegawai tetap; kategori lain disalin dari versi sumber.
+            var useOfficialReference = article == TaxArticles.Pph21 && calculationType == TaxPolicyCalculationTypes.PermanentEmployeeTer;
             var copy = new SavePayrollTaxPolicyRequest
             {
                 PolicyVersion = request.PolicyVersion,
                 Title = source.Title,
                 TaxArticle = article,
-                CalculationType = DetermineCalculationType(source),
+                CalculationType = calculationType,
                 LegalBasis = source.LegalBasis,
                 EffectiveStartDate = request.EffectiveStartDate,
                 EffectiveEndDate = request.EffectiveEndDate,
-                UseOfficialReference = article == TaxArticles.Pph21,
-                Notes = $"Revisi dari versi {source.PolicyVersion}."
+                UseOfficialReference = useOfficialReference,
+                // Penanda "PPH23" dipertahankan: jenis PPh dapat dibaca dari catatan.
+                Notes = article == TaxArticles.Pph23
+                    ? $"Revisi dari versi {source.PolicyVersion} (PPH23)."
+                    : $"Revisi dari versi {source.PolicyVersion}."
             };
 
             var entity = new PrlTaxPolicy { Id = Guid.NewGuid(), CreateDateTime = DateTime.UtcNow, CreateBy = actorUserId };
             await ApplyAsync(entity, copy, cancellationToken);
+            if (article == TaxArticles.Pph21) CopyFormula(source, entity, includeReferenceValues: !useOfficialReference);
+
+            var replacesSource = source.IsActive && source.PolicyStatus == StatutoryPolicyStatuses.Approved;
+            if (replacesSource)
+            {
+                if (entity.EffectiveStartDate <= source.EffectiveStartDate)
+                    throw new PayrollRunConflictException(
+                        $"Tanggal mulai versi revisi harus sesudah tanggal mulai versi {source.PolicyVersion} ({source.EffectiveStartDate:dd-MM-yyyy}).");
+
+                if (source.EffectiveEndDate is null || source.EffectiveEndDate >= entity.EffectiveStartDate)
+                {
+                    source.EffectiveEndDate = entity.EffectiveStartDate.AddDays(-1);
+                    source.UpdateDateTime = DateTime.UtcNow;
+                    source.UpdateBy = actorUserId;
+                }
+            }
+
+            await EnsureNoOverlapAsync(entity, replacesSource ? source.Id : null, cancellationToken);
 
             entity.PolicyStatus = StatutoryPolicyStatuses.Approved;
             entity.DecidedAt = DateTime.UtcNow;
@@ -271,6 +285,49 @@ public sealed class PayrollTaxPolicyService
             _dbContext.PrlTaxPolicies.Add(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
             await AuditAsync("TaxPolicy.Revise", "Membuat revisi kebijakan tarif PPh.", entity, actorUserId);
+            return ToDetail(entity, caller);
+        }, cancellationToken);
+
+    /// <summary>
+    /// Mengisi formula tenaga ahli (dasar pengenaan dan cara penerapan tarif) pada versi yang formulanya masih kosong. Boleh walaupun
+    /// versinya sudah dirujuk: tanpa formula, mesin payroll dan Finance menolak menghitung, sehingga versi itu belum pernah menghasilkan
+    /// angka pajak tenaga ahli. Formula yang sudah terisi hanya diganti lewat versi baru.
+    /// </summary>
+    public Task<PayrollTaxPolicyDetailResponse> CompleteNonEmployeeFormulaAsync(
+        Guid id, PayrollTaxNonEmployeeFormulaRequest request, Guid actorUserId, PayrollStatutoryPolicyCaller caller, CancellationToken cancellationToken) =>
+        PayrollTransactionRunner.RunAsync(_dbContext, LockKey, async () =>
+        {
+            var entity = await LoadAsync(id, cancellationToken);
+            if (!IsExpertPolicy(entity))
+                throw new PayrollRunValidationException("Formula ini hanya berlaku untuk kebijakan PPh 21 Tenaga Ahli (Dokter / Konsultan).");
+            if (entity.PolicyStatus == StatutoryPolicyStatuses.Retired || !entity.IsActive)
+                throw new PayrollInvalidTransitionException("Kebijakan yang sudah dipensiunkan atau nonaktif tidak dapat diubah.");
+            if (HasNonEmployeeFormula(entity))
+                throw new PayrollRunConflictException($"Formula versi {entity.PolicyVersion} sudah terisi, gunakan Revisi.");
+
+            var method = PayrollTaxInsuranceRules.NormalizeCode(request.Method);
+            var reason = Clean(request.Reason, 500);
+            var errors = new List<string>();
+            if (!request.BasisPercent.HasValue) errors.Add("Persen dasar pengenaan wajib diisi.");
+            if (method is null) errors.Add("Cara penerapan tarif wajib dipilih.");
+            ValidateNonEmployeeFormulaInput(request.BasisPercent, method, errors);
+            if (reason is null) errors.Add("Alasan pengisian formula wajib diisi.");
+            if (errors.Count > 0) throw new PayrollRunValidationException(string.Join(" ", errors));
+
+            entity.NonEmployeeBasisPercent = request.BasisPercent;
+            entity.NonEmployeeMethod = method;
+
+            // Lapisan tarif yang kosong akan menghasilkan PPh nol tanpa peringatan, jadi versinya harus tetap lengkap.
+            var issues = PayrollTaxPolicyEngine.ValidateCompleteness(PayrollTaxPolicy.FromEntity(entity));
+            if (issues.Count > 0)
+                throw new PayrollRunValidationException("Kebijakan PPh 21 belum lengkap atau tidak valid: " + string.Join(" ", issues));
+
+            entity.UpdateDateTime = DateTime.UtcNow;
+            entity.UpdateBy = actorUserId;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _loggerService.AuditAsync(LogCategory, "TaxPolicy.CompleteNonEmployeeFormula",
+                "Mengisi formula tenaga ahli pada kebijakan tarif PPh.",
+                new { entity.Id, entity.PolicyVersion, Reason = reason, ActorUserId = actorUserId });
             return ToDetail(entity, caller);
         }, cancellationToken);
 
@@ -343,6 +400,7 @@ public sealed class PayrollTaxPolicyService
         PayrollTransactionRunner.RunAsync(_dbContext, LockKey, async () =>
         {
             var entity = await LoadAsync(id, cancellationToken);
+            await EnsureNotUsedAsync(entity, "dihapus; pensiunkan bila tidak dipakai lagi", cancellationToken);
             entity.IsDelete = true;
             entity.IsActive = false;
             entity.DeleteDateTime = DateTime.UtcNow;
@@ -359,6 +417,124 @@ public sealed class PayrollTaxPolicyService
     private async Task<PrlTaxPolicy> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         await _dbContext.PrlTaxPolicies.FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete, cancellationToken)
         ?? throw new KeyNotFoundException("Kebijakan tarif PPh tidak ditemukan.");
+
+    private async Task EnsureNotUsedAsync(PrlTaxPolicy entity, string refusedAction, CancellationToken cancellationToken)
+    {
+        // Snapshot hasil hitung ditulis tanpa opsi serializer (nama properti "PolicyId") pada kolom jsonb, jadi dicari dengan containment.
+        var reference = JsonSerializer.Serialize(new { PolicyId = entity.Id });
+        var usedByPayroll = await _dbContext.PrlPayrollRunEmployees.AsNoTracking()
+            .AnyAsync(x => !x.IsDelete && x.TaxSnapshotJson != null && EF.Functions.JsonContains(x.TaxSnapshotJson, reference)
+                && x.PayrollRun != null && !x.PayrollRun.IsDelete && LockingRunStatuses.Contains(x.PayrollRun.RunStatus), cancellationToken);
+
+        // Pembayaran jasa medis Finance menyimpan nomor versi yang dipakai pada baris potongan PPh.
+        var usedByFinance = !usedByPayroll && await _dbContext.FinPaymentDeductions.AsNoTracking()
+            .AnyAsync(x => !x.IsDelete && x.TaxPolicyVersion == entity.PolicyVersion, cancellationToken);
+
+        if (!usedByPayroll && !usedByFinance) return;
+
+        var usedBy = usedByPayroll ? "payroll run" : "pembayaran jasa medis";
+        throw new PayrollRunConflictException($"Versi {entity.PolicyVersion} sudah dipakai {usedBy} sehingga tidak dapat {refusedAction}.");
+    }
+
+    /// <summary>Dua kebijakan APPROVED yang aktif untuk jenis dan kategori yang sama tidak boleh beririsan masa berlakunya.</summary>
+    private async Task EnsureNoOverlapAsync(PrlTaxPolicy entity, Guid? replacedPolicyId, CancellationToken cancellationToken)
+    {
+        var start = entity.EffectiveStartDate;
+        var end = entity.EffectiveEndDate;
+        var active = await _dbContext.PrlTaxPolicies.AsNoTracking()
+            .Where(x => !x.IsDelete && x.Id != entity.Id && x.PolicyStatus == StatutoryPolicyStatuses.Approved && x.IsActive
+                && (x.EffectiveEndDate == null || x.EffectiveEndDate >= start))
+            .ToListAsync(cancellationToken);
+
+        var entityArticle = DetermineTaxArticle(entity);
+        var entityCategory = DetermineCalculationType(entity);
+
+        // Versi yang digantikan dikecualikan di memori: tanggal akhirnya baru tersimpan bersama versi baru.
+        var overlapping = active.FirstOrDefault(x =>
+            x.Id != replacedPolicyId &&
+            DetermineTaxArticle(x) == entityArticle &&
+            DetermineCalculationType(x) == entityCategory &&
+            (!end.HasValue || x.EffectiveStartDate <= end.Value));
+
+        if (overlapping is not null)
+            throw new PayrollRunConflictException(
+                $"Masa berlaku beririsan dengan kebijakan {DetermineCategoryLabel(entityCategory)} yang aktif ({overlapping.PolicyVersion}). Pensiunkan kebijakan itu atau sesuaikan tanggal berlaku.");
+    }
+
+    /// <summary>
+    /// Jenis kebijakan dibaca dari nama dan catatan (belum ada kolom jenis). Pilihan di layar yang tidak sama dengan yang terbaca ditolak,
+    /// supaya kebijakan tidak diam-diam dipakai untuk kategori penerima yang salah.
+    /// </summary>
+    private static void EnsureNameMatchesSelection(SavePayrollTaxPolicyRequest request, PrlTaxPolicy entity)
+    {
+        var selectedType = request.CalculationType?.Trim().ToUpperInvariant();
+        var selectedPph23 = string.Equals(request.TaxArticle?.Trim(), TaxArticles.Pph23, StringComparison.OrdinalIgnoreCase)
+            || (selectedType?.StartsWith("PPH23", StringComparison.Ordinal) ?? false);
+
+        if (selectedPph23 != (DetermineTaxArticle(entity) == TaxArticles.Pph23))
+            throw new PayrollRunValidationException(selectedPph23
+                ? "Nama kebijakan PPh 23 harus memuat tulisan \"PPh 23\"."
+                : "Nama dan catatan kebijakan PPh 21 tidak boleh memuat tulisan \"PPh 23\" atau \"PPH23\".");
+
+        if (selectedPph23 || string.IsNullOrEmpty(selectedType)) return;
+
+        var readType = DetermineCalculationType(entity);
+        if (readType == selectedType) return;
+
+        var required = selectedType switch
+        {
+            TaxPolicyCalculationTypes.ContractEmployeeTer => "\"Kontrak\"",
+            TaxPolicyCalculationTypes.NonPermanentMonthly => "\"Tidak Tetap\"",
+            TaxPolicyCalculationTypes.NonPermanentDaily => "\"Harian\"",
+            TaxPolicyCalculationTypes.NonEmployeeHonorarium => "\"Bukan Pegawai\" atau \"Honorarium\"",
+            TaxPolicyCalculationTypes.NonEmployeeExpert => "\"Tenaga Ahli\" atau \"Dokter\"",
+            TaxPolicyCalculationTypes.Pph21Pasal17 => "\"Pasal 17\" tanpa \"TER\"",
+            _ => "\"Pegawai Tetap\""
+        };
+        throw new PayrollRunValidationException(
+            $"Nama kebijakan terbaca sebagai kategori {DetermineCategoryLabel(readType)}, berbeda dari kategori yang dipilih "
+            + $"({DetermineCategoryLabel(selectedType)}). Sesuaikan nama kebijakan: cantumkan {required}.");
+    }
+
+    // Referensi resmi tidak memuat formula bukan pegawai dan tarif PPh 26, jadi keduanya selalu disalin saat revisi.
+    private static void CopyFormula(PrlTaxPolicy source, PrlTaxPolicy target, bool includeReferenceValues)
+    {
+        target.NonEmployeeBasisPercent = source.NonEmployeeBasisPercent;
+        target.NonEmployeeMethod = source.NonEmployeeMethod;
+        target.Pph26RatePercent = source.Pph26RatePercent;
+        if (!includeReferenceValues) return;
+
+        target.PositionCostRatePercent = source.PositionCostRatePercent;
+        target.PositionCostMonthlyCap = source.PositionCostMonthlyCap;
+        target.PositionCostAnnualCap = source.PositionCostAnnualCap;
+        target.NoNpwpSurchargePercent = source.NoNpwpSurchargePercent;
+        target.PkpRoundingUnit = source.PkpRoundingUnit;
+        target.RoundTaxToWholeRupiah = source.RoundTaxToWholeRupiah;
+        target.EmployerPremiumPrograms = source.EmployerPremiumPrograms;
+        target.PensionDeductionPrograms = source.PensionDeductionPrograms;
+        target.PtkpJson = source.PtkpJson;
+        target.TerRatesJson = source.TerRatesJson;
+        target.BracketsJson = source.BracketsJson;
+    }
+
+    private static bool IsExpertPolicy(PrlTaxPolicy x) =>
+        DetermineTaxArticle(x) == TaxArticles.Pph21 && DetermineCalculationType(x) == TaxPolicyCalculationTypes.NonEmployeeExpert;
+
+    /// <summary>Syarat yang sama dengan mesin hitung: formula yang hanya terisi sebagian belum pernah menghasilkan angka.</summary>
+    private static bool HasNonEmployeeFormula(PrlTaxPolicy x) =>
+        x.NonEmployeeBasisPercent.HasValue && !string.IsNullOrWhiteSpace(x.NonEmployeeMethod);
+
+    /// <summary>Cara kumulatif ditutup untuk penyimpanan baru (K-04); mesin hitung tetap mengenalinya untuk versi lama.</summary>
+    private static void ValidateNonEmployeeFormulaInput(decimal? basisPercent, string? method, List<string> errors)
+    {
+        if (method == TaxNonEmployeeMethods.Cumulative)
+            errors.Add("Cara kumulatif tahun berjalan sudah tidak dipakai. Gunakan per masa pajak (PER_PAYMENT).");
+        else if (method is not null && method != TaxNonEmployeeMethods.PerPayment)
+            errors.Add("Cara penerapan tarif bukan pegawai tidak valid. Gunakan PER_PAYMENT.");
+
+        if (basisPercent is <= 0m or > 100m)
+            errors.Add("Persen dasar pengenaan bukan pegawai harus lebih dari 0 dan paling banyak 100.");
+    }
 
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value.Date, DateTimeKind.Utc);
 
@@ -459,13 +635,29 @@ public sealed class PayrollTaxPolicyService
             entity.RoundTaxToWholeRupiah = official.RoundTaxToWholeRupiah;
             entity.EmployerPremiumPrograms = official.EmployerPremiumPrograms;
             entity.PensionDeductionPrograms = official.PensionDeductionPrograms;
-            entity.NonEmployeeBasisPercent = null;
-            entity.NonEmployeeMethod = null;
             entity.Pph26RatePercent = null;
             entity.PtkpJson = PayrollTaxPolicyEngine.SerializeTable(official.Ptkp);
             entity.TerRatesJson = PayrollTaxPolicyEngine.SerializeTable(official.TerRates);
             entity.BracketsJson = PayrollTaxPolicyEngine.SerializeTable(official.Brackets);
             entity.Notes = Clean(request.Notes, 1000);
+
+            // Referensi resmi tidak memuat formula tenaga ahli, jadi nilainya berasal dari isian pengguna. Jenisnya dibaca dari nama
+            // dan catatan, sama seperti saat kebijakan dipakai menghitung. Bila keduanya tidak dikirim, formula tersimpan dipertahankan.
+            if (!IsExpertPolicy(entity))
+            {
+                entity.NonEmployeeBasisPercent = null;
+                entity.NonEmployeeMethod = null;
+                return;
+            }
+
+            var expertMethod = PayrollTaxInsuranceRules.NormalizeCode(request.NonEmployeeMethod);
+            if (!request.NonEmployeeBasisPercent.HasValue && expertMethod is null) return;
+
+            ValidateNonEmployeeFormulaInput(request.NonEmployeeBasisPercent, expertMethod, errors);
+            if (errors.Count > 0) throw new PayrollRunValidationException(string.Join(" ", errors));
+
+            entity.NonEmployeeBasisPercent = request.NonEmployeeBasisPercent;
+            entity.NonEmployeeMethod = expertMethod;
             return;
         }
 
@@ -485,9 +677,7 @@ public sealed class PayrollTaxPolicyService
         var pensionPrograms = PayrollTaxPolicyEngine.ParseProgramList(request.PensionDeductionPrograms);
 
         var nonEmployeeMethod = PayrollTaxInsuranceRules.NormalizeCode(request.NonEmployeeMethod);
-        if (nonEmployeeMethod is not null && !TaxNonEmployeeMethods.All.Contains(nonEmployeeMethod))
-            errors.Add("Cara penerapan tarif bukan pegawai tidak valid. Gunakan PER_PAYMENT atau CUMULATIVE.");
-        if (request.NonEmployeeBasisPercent is < 0m or > 100m) errors.Add("Persen dasar pengenaan bukan pegawai harus antara 0 dan 100.");
+        ValidateNonEmployeeFormulaInput(request.NonEmployeeBasisPercent, nonEmployeeMethod, errors);
         if (request.Pph26RatePercent is < 0m or > 100m) errors.Add("Tarif PPh Pasal 26 harus antara 0 dan 100.");
 
         var ptkp = (request.Ptkp ?? new List<PtkpEntry>())
@@ -523,39 +713,9 @@ public sealed class PayrollTaxPolicyService
         entity.Notes = Clean(request.Notes, 1000);
     }
 
-    private static string DetermineTaxArticle(PrlTaxPolicy x)
-    {
-        if (x.Title.Contains("PPh 23", StringComparison.OrdinalIgnoreCase) ||
-            x.Title.Contains("PPH23", StringComparison.OrdinalIgnoreCase) ||
-            (x.Notes != null && x.Notes.Contains("PPH23", StringComparison.OrdinalIgnoreCase)))
-        {
-            return TaxArticles.Pph23;
-        }
-        return TaxArticles.Pph21;
-    }
+    private static string DetermineTaxArticle(PrlTaxPolicy x) => PayrollTaxPolicyClassifier.Article(x);
 
-    private static string DetermineCalculationType(PrlTaxPolicy x)
-    {
-        var article = DetermineTaxArticle(x);
-        if (article == TaxArticles.Pph23)
-        {
-            if (x.Title.Contains("Outsourcing", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph23OutsourcingServices;
-            if (x.Title.Contains("Manajemen", StringComparison.OrdinalIgnoreCase) || x.Title.Contains("Konsultasi", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph23ManagementConsulting;
-            if (x.Title.Contains("Teknik", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph23TechnicalServices;
-            if (x.Title.Contains("Sewa", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph23RentAsset;
-            if (x.Title.Contains("Royalti", StringComparison.OrdinalIgnoreCase) || x.Title.Contains("Bunga", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph23RoyaltyInterest;
-            return TaxPolicyCalculationTypes.Pph23OtherServicesPmk141;
-        }
-
-        if (x.Title.Contains("Dokter", StringComparison.OrdinalIgnoreCase) || x.Title.Contains("Tenaga Ahli", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.NonEmployeeExpert;
-        if (x.Title.Contains("Honorarium", StringComparison.OrdinalIgnoreCase) || x.Title.Contains("Bukan Pegawai", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.NonEmployeeHonorarium;
-        if (x.Title.Contains("Kontrak", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.ContractEmployeeTer;
-        if (x.Title.Contains("Harian", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.NonPermanentDaily;
-        if (x.Title.Contains("Tidak Tetap", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.NonPermanentMonthly;
-        if (x.Title.Contains("Pasal 17", StringComparison.OrdinalIgnoreCase)) return TaxPolicyCalculationTypes.Pph21Pasal17;
-
-        return TaxPolicyCalculationTypes.PermanentEmployeeTer;
-    }
+    private static string DetermineCalculationType(PrlTaxPolicy x) => PayrollTaxPolicyClassifier.CalculationType(x);
 
     private static string DetermineCategoryLabel(string calculationType) => calculationType switch
     {
@@ -622,6 +782,8 @@ public sealed class PayrollTaxPolicyService
         var official = PayrollTaxOfficialReferenceProvider.GetStatus();
         var isPph23 = summary.TaxArticle == TaxArticles.Pph23;
         var completenessIssues = isPph23 ? new List<string>() : PayrollTaxPolicyEngine.ValidateCompleteness(view);
+        var actions = caller.ToTaxResponse(x.PolicyStatus);
+        actions.CanCompleteNonEmployeeFormula = actions.CanUpdate && x.IsActive && IsExpertPolicy(x) && !HasNonEmployeeFormula(x);
 
         return new PayrollTaxPolicyDetailResponse
         {
@@ -652,7 +814,7 @@ public sealed class PayrollTaxPolicyService
             Brackets = view.Brackets.ToList(),
             Notes = x.Notes,
             CompletenessIssues = completenessIssues,
-            Actions = caller.ToTaxResponse(x.PolicyStatus)
+            Actions = actions
         };
     }
 

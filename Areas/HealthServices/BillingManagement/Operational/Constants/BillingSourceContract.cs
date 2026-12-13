@@ -86,6 +86,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Operation
         public const string EquipmentUsageChargeEffectType = "EquipmentUsageCharge";
 
         /// <summary>
+        /// Sumber visite dokter rawat inap (<c>MF-DEC-026</c>, <c>MF-DEC-028</c>). Satu fakta per
+        /// dokter, perawatan, dan tanggal WIB: <c>SourceAggregateId</c> = perawatan rawat inap,
+        /// <c>SourceItemId</c> = kunci harian, sehingga visite kedua pada hari yang sama tidak dapat
+        /// menambah tagihan. Diterbitkan hanya setelah dokumentasi visite tertaut.
+        /// </summary>
+        public const string PhysicianVisitSourceContext = "PhysicianVisit";
+        public const string PhysicianVisitChargeEffectType = "PhysicianVisitCharge";
+
+        /// <summary>
         /// Sumber pemakaian obat/BMHP pasien <b>tanpa resep</b> (<c>PhmDrugUsage</c> tanpa
         /// <c>PrescriptionId</c>), terdaftar sejak <c>BE-BKC-FIX-017</c> atas keputusan pemilik
         /// K-04 (12 Oktober 2026, selaras <c>IGD-DEC-244</c>): BMHP ditagih per item saat pemakaian
@@ -136,6 +145,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.BillingManagement.Operation
                 [BloodBankSourceContext] = new[] { BloodBankChargeEffectType },
                 [ConsultationSourceContext] = new[] { ConsultationChargeEffectType },
                 [EquipmentUsageSourceContext] = new[] { EquipmentUsageChargeEffectType },
+                [PhysicianVisitSourceContext] = new[] { PhysicianVisitChargeEffectType },
                 [OperatingRoomSourceContext] = new[] { OperatingRoomChargeEffectType },
                 [DrugUsageSourceContext] = new[] { DrugUsageChargeEffectType },
                 [OpticalSourceContext] = new[] { OpticalExamChargeEffectType, OpticalItemChargeEffectType }

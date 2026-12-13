@@ -7892,3 +7892,188 @@ Migration `AddFinMedicalServicePayableMovementAndTaxDeductionDetail`: urutan ke-
 | Koreksi potongan yang otomatis membuat utang tambahan | Menggerakkan uang diam-diam; selisih diputuskan petugas lewat koreksi utang |
 | Penanda tahap 1/2 | `FIN-DEC-304`, `POST-MVP` |
 | PPh 23 untuk penerima jasa medis berbadan | Medical Fee belum punya jenis penerima badan |
+
+## Y. Amandemen 9 Desember 2026 (Revisi 25) — Register setoran pajak dan pembanding pajak masa
+
+| Field | Nilai |
+|---|---|
+| Status | **`approved`** — Yasmin, 9 Desember 2026 (`blueprint-manifest.md` Revisi 25). Tidak memberi wewenang migration maupun build |
+| Keputusan | `FIN-DEC-295`, `FIN-DEC-306`, `FIN-DEC-309`; asumsi `A-FIN-PJK-08` |
+| Kontrak lintas modul | Lampiran A = `accounting/contracts/cross-module-contract.md` bagian 14 (`ACC-XMOD-0.8`): `IAccTaxDepositSource`, `AccTaxDepositRow`, `AccountTaxType`; surat Finance 26 dan 27 |
+| Desain | `FIN-DES-151`..`FIN-DES-159` |
+| Menutup | Gerbang `{KONTRAK-REGISTER}` roadmap REV-26 (`BE-FIN-157`..`160`, `FE-FIN-112`) — **terbuka** 9 Desember 2026; roadmap REV-26 diperbarui pada hari yang sama |
+| Dampak skema | 1 tabel baru (`FinTaxDeposit`). Migration `AddFinTaxDeposit` (NOT GENERATED, NOT RUN; dibuat pemilik) |
+| Dampak runtime | Tanpa hosted service, tanpa saklar konfigurasi |
+| Dampak hak akses | Resource baru `FinanceTaxDeposit` (`Read`, `Create`, `Cancel`) |
+| Readiness | `requirement_readiness: NOT_ASSESSED` — kemampuan administrasi pajak korporat, bukan alur klinis; seluruh aturan bisnis sudah diputuskan pemilik (`FIN-DEC-295`, `306`) dan kontrak lintas modul sudah disetujui Accounting. `domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN` — satu aggregate di satu bounded context Finance, tanpa master data bersama baru, tanpa dampak billing atau keselamatan klinis |
+| Bukti source | Backend `0fd66f63`, frontend `0faba1dfa`. Pencarian `TaxDeposit`, `Ntpn`, `setoran pajak` pada source backend dan frontend: **nol** temuan — kemampuan ini `MISSING / NEW`, bukan duplikasi |
+
+**Catatan rujukan.** `FIN-DEC-295` menyebut "sembilan kode Bagan Akun" sebagai isian jenis. Isian itu dipersempit
+`A-FIN-PJK-08` menjadi **delapan jenis setoran** (PPh 21, PPh 23, PPh 4(2), PPh 26, PPh 25, PPh 29, PPN, Pajak Lainnya):
+PPh 22 tidak berlaku (`FIN-DEC-302`) dan PPN Masukan tidak pernah disetor rumah sakit (`FIN-DEC-306`). Revisi ini
+mengikuti delapan jenis.
+
+### Y.1 Keputusan desain
+
+| ID | Keputusan |
+|---|---|
+| `FIN-DES-151` | **Aggregate `FinTaxDeposit`: satu baris = satu setoran ber-NTPN.** Isian petugas: jenis setoran, masa pajak, tanggal setor, NTPN, nominal, rekening bank sumber, catatan. **Badan hukum tidak diisi petugas**: diisi server dari badan hukum utama (`AccountingLegalEntityGuard.AmbilBadanHukumUtamaAsync`), sama dengan badan hukum yang dicap Finance pada kejadian akuntansinya (`FIN-DEC-294`). Bila badan hukum utama tidak tepat satu, pencatatan ditolak 409 dengan pesan guard yang sudah ada. Ditempatkan di submodul baru `Areas/Corporate/FinanceManagement/Tax/` (prefix `Fin`, registry `Finance / Fin / ACTIVE`) karena register setoran bukan utang, bukan kas harian, dan akan menjadi rumah fitur pajak Finance berikutnya (mis. Lengkapi Nomor Bukti Potong) |
+| `FIN-DES-152` | **Delapan jenis setoran dan pemetaannya ke Lampiran A.** Kode `DepositTaxType`: `PPH21` → `TaxType 1`, `PPH23` → `3`, `PPH4_2` → `4`, `PPH26` → `5`, `PPH25` → `6`, `PPH29` → `6`, `PPN` → `8`, `OTHER` (Pajak Lainnya: PBB, pajak daerah) → `9` (`A-FIN-PJK-08`, `FIN-DEC-306` butir 3). PPh 25 dan 29 dipisah di register karena kode setorannya kelak berbeda (`ACC-DEC-259`), walaupun di antarmuka keduanya satu jenis |
+| `FIN-DES-153` | **Hanya catat dan batalkan.** Tidak ada ubah dan tidak ada hapus (`FIN-DEC-295`). Setoran keliru dibatalkan dengan alasan 10–500 karakter, memakai kolom batal `IdentityModel` (`IsCancel`, `CancelDateTime`, `CancelBy`) ditambah `CancelReason`; lalu petugas mencatat setoran baru. Setoran batal tetap tampil di riwayat dan tetap dikirim ke Accounting bertanda batal. Pembatalan memakai `expectedRowVersion` (409 bila data sudah berubah). Tanpa persetujuan berjenjang: satu petugas mencatat, petugas berhak batal membatalkan — lazim untuk register administrasi yang bukti utamanya NTPN dari bank |
+| `FIN-DES-154` | **Anti-ganda.** Satu NTPN tidak boleh tercatat dua kali untuk badan hukum, jenis, dan masa yang sama di antara setoran yang masih aktif: diperiksa service (409) dan dijaga unique index parsial. NTPN yang sama **boleh** dipakai pada jenis atau masa lain, karena satu pembayaran Coretax dapat dialokasikan ke lebih dari satu kewajiban (`FIN-OQ-157`, tidak memblokir). Tombol simpan di layar dinonaktifkan selama permintaan berjalan |
+| `FIN-DES-155` | **Nomor setoran** dialokasikan `NumberSeriesAllocator` platform dengan kunci `FIN_TAX_DEPOSIT`, awalan `SPJ`, reset harian, empat digit — pola yang sama dengan `FinanceReceivableNumberGenerator`. Tidak memakai Count/Max+1 |
+| `FIN-DES-156` | **Ringkasan masa dan status setor turunan** (`FinanceTaxPeriodSummaryService`, tidak disimpan). Untuk badan hukum utama dan satu masa `M`: (1) **Total pajak per jenis** = jumlah `TaxAmount` baris pajak yang `TaxPeriodCode = M` dan arahnya **1 atau 3** (yang wajib disetor RS; arah 2 disetor pihak lain), dengan `RowStatus` 1 dan 4 ditambahkan, 3 dikurangkan, 2 diabaikan. (2) Sumber: bagian Finance dibaca langsung dari pembaca internal Finance; modul lain lewat seluruh implementasi `IAccTaxTransactionSource` terdaftar **selain** `SourceModule = "Finance"` (mencegah pemanggilan diri sendiri). (3) **Jendela baca** = bulan `M` sampai dua bulan sesudahnya, atau sampai bulan berjalan bila lebih awal, karena tanggal pembukuan baris (mis. pengesahan gaji Juli pada 2 Agustus) dapat jatuh sesudah masanya (`A-FIN-PJK-10`). Koreksi yang dibukukan lebih lambat dari jendela tidak dihitung dan layar menyebutnya (`FIN-OQ-147`). (4) **Status setor** per jenis × masa untuk PPh 21, 23, 4(2), 26: `Belum disetor` bila tidak ada setoran aktif; `Disetor sebagian` bila jumlah setoran aktif < total; `Disetor` bila ≥ total (total nol dengan setoran aktif = `Disetor`). Tanggal setor dan NTPN yang dibawa = setoran aktif **terakhir** (tanggal setor terbaru, lalu waktu catat). (5) Bila salah satu modul `Available = false`, melempar galat, atau melewati batas waktu, status **kosong** dengan alasan "total pajak masa dari modul lain belum tersedia" — tidak menebak. (6) PPh 25, PPh 29, dan Pajak Lainnya tidak punya pembanding transaksi: totalnya kosong beralasan "pajak dibayar sendiri; jumlahnya mengikuti setoran". (7) **PPN** tidak diberi status (`FIN-DEC-306`); ringkasan menampilkan PPN Keluaran (jenis 8, arah 1), PPN Masukan (jenis 7, arah 2), selisih Keluaran − Masukan (negatif = lebih bayar), dan jumlah setoran PPN aktif |
+| `FIN-DES-157` | **`FinanceTaxDepositSource : IAccTaxDepositSource`** (`SourceModule` tidak ada di interface ini; Finance satu-satunya pemilik setoran). Mengembalikan setoran badan hukum yang diminta untuk **masa pajak** = `PeriodCode` (bukan tanggal setor), aktif maupun batal. `DepositId` = `Id` setoran (teks), `TaxType` menurut `FIN-DES-152`, `IsCancelled`/`CancelReason` dari kolom batal, kunci kejadian kosong (slice kejadian pajak belum ada). Badan hukum lain atau badan hukum utama tidak tepat satu → `Available = false` beralasan. Baca saja, 30 detik, `CancellationToken` |
+| `FIN-DES-158` | **Perubahan pada `FinanceTaxTransactionSource` (kelas `BE-FIN-156`).** (1) Baris setoran: setiap setoran `PPH25`, `PPH29`, `OTHER` yang tanggal setornya di bulan kueri → satu baris `TaxType` 6/9, `Direction 3`, `DocumentType` "Setoran pajak", `DocumentNumber` = nomor setoran, `BookingDate` = tanggal setor, `TaxPeriodCode` = masa, DPP dan tarif kosong "transaksi tidak memiliki DPP", `TaxAmount` = nominal, status setor `3` dengan tanggal dan NTPN setoran itu, butir 10 kosong "dibayar sendiri, tanpa bukti potong", butir 11 kosong "belum ada kejadian akuntansi", pihak = badan hukum sendiri (`PartyKind 1`, nama utuh, NPWP empat digit terakhir dari `MstLegalEntity.TaxIdentificationNumber`). Setoran yang dibatalkan: baris asal tetap ada dengan `IsCorrected = true`, ditambah baris **Pembalik** (`RowStatus 3`) bertanggal pembatalan (WIB) dengan masa asal. Setoran jenis lain **tidak** menjadi baris transaksi (hanya di sumber setoran). (2) Status setor baris Finance PPh 21, 23, 4(2), 26 arah 1 dan 3 diturunkan menurut `FIN-DES-156`; arah 2 kosong "disetor oleh pemotong"; PPN kosong "status setor PPN tidak diturunkan per baris (setoran dikompensasi)" |
+| `FIN-DES-159` | **Hak akses dan menu.** Resource `FinanceTaxDeposit` dengan action `Read` (daftar, detail, ringkasan masa), `Create` (catat setoran, opsi rekening sumber), `Cancel` (batalkan setoran). Butir menu baru **Setoran Pajak** di grup baru **Pajak** di bawah Keuangan (`/finance/tax-deposits`) — disetujui bersama Revisi 25 (9 Desember 2026). Grup terpisah dipilih karena setoran pajak bukan transaksi A/R maupun A/P, dan grup itu kelak menampung fitur pajak lain |
+
+**Asumsi desain yang dapat dikoreksi pemilik.**
+
+| ID | Asumsi | Dasar |
+|---|---|---|
+| `A-FIN-PJK-10` | Jendela baca total masa = bulan masa sampai dua bulan sesudahnya. Pengesahan gaji, finalisasi tagihan, dan koreksi rutin biasanya selesai sebelum batas setor tanggal 15 dan lapor tanggal 20 bulan berikutnya | Payroll membukukan baris pada tanggal pengesahan (`PAY-BE-28` kriteria 6); `FIN-OQ-147` belum dijawab |
+| `A-FIN-PJK-11` | Setoran dicatat sesudah bank menerbitkan NTPN. Tanggal setor tidak boleh mendahului awal masa pajaknya dan tidak boleh melewati hari ini | Setoran PPh 25 masa Agustus lazim dibayar Agustus atau paling lambat 15 September; setoran sebelum masanya dimulai tidak lazim |
+
+**Contoh.** PPh 21 masa Juli 2027: Payroll Rp 13.000.000 (run Juli disahkan 2 Agustus) dan pembayaran jasa dokter Finance
+Rp 2.000.000. Dodi mencatat setoran PPh 21 masa Juli Rp 15.000.000 tanggal 10 Agustus 2027, NTPN `0A1B2C3D4E5F6G7H`, dari
+rekening operasional. Ringkasan masa Juli membaca Juli sampai September, menemukan total Rp 15.000.000, dan menampilkan
+"Disetor 10 Agustus 2027". Bila Dodi keliru mengetik Rp 10.000.000, statusnya "Disetor sebagian"; ia membatalkan setoran
+itu dengan alasan "nominal salah ketik", statusnya kembali "Belum disetor", lalu ia mencatat ulang Rp 15.000.000.
+
+### Y.2 Tabel kepemilikan data
+
+| Kelompok data | Modul pemilik | Dipakai revisi ini | Dibuat ulang |
+|---|---|---|---|
+| Setoran pajak (`FinTaxDeposit`) | Finance | Ya — tulis | Baru |
+| Badan hukum (`MstLegalEntity`) | HR / Organisasi | Ya — baca (`IsDefault`, nama, NPWP) | Tidak |
+| Rekening bank (`MstBankAccount`) | Finance Master Data | Ya — baca (aktif) | Tidak |
+| Seri nomor | Platform `NumberSeriesManagement` | Ya — alokasi | Tidak |
+| Transaksi pajak Payroll dan Billing | Payroll, Billing | Ya — baca lewat `IAccTaxTransactionSource` (`PAY-BE-28`, `BE-BKC-094`) | Tidak — Finance tidak menyentuh tabel `Prl*`/`Bil*` |
+| Transaksi pajak Finance | Finance | Ya — baca lewat pembaca `BE-FIN-156` | Tidak |
+| Interface dan enum Lampiran A | Accounting | Ya — mengimplementasikan | Tidak |
+| Kejadian akuntansi setoran (`PEMBAYARAN-PAJAK-*`) | Finance → Accounting | **Tidak** — slice kejadian pajak (`FIN-OQ-156`) | — |
+
+### Y.3 Class diagram
+
+```mermaid
+classDiagram
+    class FinTaxDeposit {
+        +Guid Id
+        +string DepositNumber
+        +Guid LegalEntityId
+        +string DepositTaxType
+        +int TaxPeriodYear
+        +short TaxPeriodMonth
+        +DateOnly DepositDate
+        +string Ntpn
+        +decimal Amount
+        +Guid SourceBankAccountId
+        +string? Notes
+        +string? CancelReason
+        +Guid RowVersion
+    }
+    class MstLegalEntity
+    class MstBankAccount
+    class FinanceTaxDepositService {
+        +ListAsync()
+        +GetAsync()
+        +CreateAsync()
+        +CancelAsync()
+        +GetSourceBankAccountOptionsAsync()
+    }
+    class FinanceTaxPeriodSummaryService {
+        +GetPeriodSummaryAsync()
+        +GetDepositStatusesAsync()
+    }
+    class FinanceTaxDepositSource
+    class FinanceTaxTransactionSource
+    class IAccTaxDepositSource
+    class IAccTaxTransactionSource
+    FinTaxDeposit --> MstLegalEntity : LegalEntityId
+    FinTaxDeposit --> MstBankAccount : SourceBankAccountId
+    FinanceTaxDepositService --> FinTaxDeposit
+    FinanceTaxPeriodSummaryService --> FinTaxDeposit
+    FinanceTaxPeriodSummaryService ..> IAccTaxTransactionSource : modul lain
+    FinanceTaxDepositSource ..|> IAccTaxDepositSource
+    FinanceTaxTransactionSource ..|> IAccTaxTransactionSource
+    FinanceTaxTransactionSource --> FinanceTaxPeriodSummaryService : status setor
+    FinanceTaxDepositSource --> FinTaxDeposit
+```
+
+### Y.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi |
+|---|---|---|---|---|---|
+| `FinTaxDeposit` | Baru | `Areas/Corporate/FinanceManagement/Tax/Models/FinTaxDeposit.cs` | Aggregate setoran; konstanta `FinTaxDepositTypes` (delapan kode) di berkas yang sama | — | — |
+| `FinTaxDepositConfiguration` | Baru | `Repositories/Configurations/Corporate/FinanceManagement/Tax/FinTaxDepositConfiguration.cs` | Panjang kolom, check, FK `Restrict`, index, unique parsial, token konkurensi `RowVersion` | — | — |
+| `ApplicationDbContext` | Diperbarui | `Repositories/ApplicationDbContext.cs` | `DbSet<FinTaxDeposit> FinTaxDeposits` | — | — |
+| `FinanceTaxDepositNumberGenerator` | Baru | `.../Tax/Services/FinanceTaxDepositNumberGenerator.cs` | `FIN-DES-155` | `FinanceTaxDepositService` | Tidak (allocator mengelola sendiri) |
+| `FinanceTaxDepositService` | Baru | `.../Tax/Services/FinanceTaxDepositService.cs` | Daftar, detail, catat, batalkan, opsi rekening sumber; validasi `FIN-VAL-331`..`343`; audit | Controller | Ya — catat dan batalkan |
+| `FinanceTaxPeriodSummaryService` | Baru | `.../Tax/Services/FinanceTaxPeriodSummaryService.cs` | `FIN-DES-156`: total per jenis, status turunan, pembanding PPN | Controller, `FinanceTaxTransactionSource` | Tidak (baca) |
+| `FinanceTaxDepositSource` | Baru | `.../AccountingIntegration/Services/FinanceTaxDepositSource.cs` | `FIN-DES-157` | Accounting (DI) | Tidak (baca) |
+| `FinanceTaxTransactionSource` | Diperbarui (lahir di `BE-FIN-156`) | `.../AccountingIntegration/Services/FinanceTaxTransactionSource.cs` | `FIN-DES-158` | Accounting (DI) | Tidak (baca) |
+| `FinanceTaxDepositsController` | Baru | `.../Tax/Controllers/FinanceTaxDepositsController.cs` | Endpoint bagian Y kontrak API; `[AccessController(..., ControllerName = "FinanceTaxDeposit")]` | — | — |
+| DTO | Baru | `.../Tax/Dtos/FinanceTaxDepositDtos.cs` | `TaxDepositListQuery` (PagedQuery), `TaxDepositListItem`, `TaxDepositDetail` (Response), `CreateTaxDepositRequest` (Create), `CancelTaxDepositRequest` (Status), `TaxPeriodSummaryResponse`, `TaxSourceBankAccountOption` (Option) | — | — |
+| Registry hak akses | Baru | `.../Tax/FinanceTaxDepositExplicitPermissions.cs` (pola `FinanceMedicalServicePayableExplicitPermissions`) | Daftar action `Read`, `Create`, `Cancel` | — | — |
+| `Program.cs` | Diperbarui | Root | `AddScoped` service, generator, `IAccTaxDepositSource` | — | — |
+
+### Y.5 Arsitektur folder
+
+```text
+Areas/Corporate/FinanceManagement/
+├── Tax/                                              Baru (submodul)
+│   ├── Controllers/FinanceTaxDepositsController.cs   Baru
+│   ├── Dtos/FinanceTaxDepositDtos.cs                 Baru
+│   ├── Models/FinTaxDeposit.cs                       Baru
+│   ├── Services/
+│   │   ├── FinanceTaxDepositNumberGenerator.cs       Baru
+│   │   ├── FinanceTaxDepositService.cs               Baru
+│   │   └── FinanceTaxPeriodSummaryService.cs         Baru
+│   └── FinanceTaxDepositExplicitPermissions.cs       Baru
+└── AccountingIntegration/Services/
+    ├── FinanceTaxDepositSource.cs                    Baru
+    └── FinanceTaxTransactionSource.cs                Diperbarui (lahir di BE-FIN-156)
+Repositories/Configurations/Corporate/FinanceManagement/Tax/
+└── FinTaxDepositConfiguration.cs                     Baru
+```
+
+Penyimpangan yang ditemukan dan **tidak** ditiru: submodul Finance memakai dua ejaan folder DTO (`Dtos` di `Payable`,
+`DTOs` di `AccountingIntegration`). Submodul baru mengikuti `Dtos` seperti `Payable`; perapian ejaan lama bukan bagian
+revisi ini.
+
+### Y.6 Status model dan migration
+
+| Tabel | Status | Kolom berubah |
+|---|---|---|
+| `FinTaxDeposit` | Baru | Seluruh kolom — `data/data-dictionary.md` bagian Y |
+| `MstLegalEntity`, `MstBankAccount` | Sudah ada | Tidak berubah; hanya dirujuk FK |
+
+Migration `AddFinTaxDeposit` (NOT GENERATED, NOT RUN; dibuat dan diterapkan pemilik, `BE-FIN-158`). Tanpa henti
+layanan: satu tabel baru, tanpa mengubah tabel lama. Data lama: tidak ada (register baru); setoran sebelum go-live
+**tidak** dimigrasikan otomatis — bila pemilik ingin riwayat, petugas mencatatnya lewat layar. Mundur: `Down` menghapus
+tabel. Urutan rilis: migration diterapkan **sebelum** build yang memuat `FinanceTaxDepositService` dijalankan ke
+database bersama (tanpa tabel, endpoint register menghasilkan 503).
+
+### Y.7 Data master dan konfigurasi awal
+
+| Hal | Isi minimum | Jalur |
+|---|---|---|
+| Badan hukum utama | Tepat **satu** `MstLegalEntity` aktif dengan `IsDefault = true`, berisi NPWP (`TaxIdentificationNumber`) | HR › Master Data › Organisasi (badan hukum) |
+| Rekening bank sumber | Minimal satu `MstBankAccount` aktif (rekening operasional pembayar pajak) | Finance › Master Data › Rekening Bank |
+| Seri nomor `FIN_TAX_DEPOSIT` | Dialokasikan saat setoran pertama dicatat; builder memastikan perilaku allocator sama dengan kunci `FIN_RECEIVABLE_AR` (dibuat otomatis atau perlu didaftarkan) | Platform › Penomoran |
+| Hak akses | `FinanceTaxDeposit:Read/Create/Cancel` ke peran Finance yang mengurus pajak | Administrator › Akses Role |
+
+### Y.8 Yang sengaja tidak dibuat
+
+| Dipertimbangkan | Alasan ditolak |
+|---|---|
+| Mengubah atau menghapus setoran | `FIN-DEC-295`: setoran keliru dibatalkan beralasan lalu dicatat ulang, riwayat utuh |
+| Kolom status tersendiri (`Status`) | Batal sudah diwakili `IsCancel`/`CancelDateTime`/`CancelBy` milik `IdentityModel`; kolom kedua membuka peluang dua nilai yang bertentangan |
+| Menyimpan status setor turunan per transaksi | Status berubah setiap kali transaksi atau setoran berubah di modul mana pun; disimpan = cepat basi. Dihitung saat dibaca (`FIN-DES-156`) |
+| Status setor PPN per baris atau per masa dari kewajiban bersih | `FIN-DEC-306`; butuh amandemen kontrak tiga pemilik modul |
+| Badan hukum dipilih petugas | Hanya satu badan hukum yang boleh dibukukan sampai `ACC-DEP-008` selesai (`AccountingLegalEntityGuard`) |
+| Satu setoran untuk beberapa jenis atau masa | Satu baris = satu jenis × satu masa supaya status turunan sederhana; satu NTPN untuk beberapa kewajiban dicatat sebagai beberapa setoran (`FIN-DES-154`) |
+| Persetujuan berjenjang setoran | Prinsip sederhana; bukti utama adalah NTPN dari bank, dan pembatalan meninggalkan jejak |
+| Kejadian akuntansi `PEMBAYARAN-PAJAK-*` dan pembaliknya | Slice kejadian pajak (`FIN-DEC-309` butir 6, `FIN-OQ-156`). Saat slice itu dibangun, pembatalan setoran yang sudah berkejadian harus menerbitkan pembalik — dicatat sebagai syarat slice itu |
+| Impor setoran dari Coretax atau berkas bank | Belum diminta; dapat menjadi `POST-MVP` |
+| Mesin hitung pajak di register | Register hanya mencatat setoran; nominal pajak dihitung modul sumbernya |

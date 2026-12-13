@@ -1330,3 +1330,25 @@ PO BLM: 1 BOX produk A, `QuantityPerBaseUnit = 12`, `BaseUomCode = PCS`, `BaseQu
 | X.T14 | `FIN-VAL-324` | Koreksi kedua | 409 (service), ditolak unique parsial (DB) |
 | X.T15 | `FIN-VAL-329` | Setiap jalur yang mengubah sisa utang | Ada tepat satu mutasi |
 | X.T16 | Mundur | `Down` migration di database uji | Skema kembali; data lama utuh |
+
+## Y. Revisi 25 (9 Desember 2026) — Register setoran pajak
+
+| ID | Aturan | Skenario | Hasil |
+|---|---|---|---|
+| Y.T1 | `FR-FIN-295` | Catat setoran PPh 21 masa 2027-07, 10 Agustus 2027, NTPN `0A1B2C3D4E5F6G7H`, Rp 15.000.000 | 201; nomor `SPJ…`; badan hukum = badan hukum utama |
+| Y.T2 | `FIN-VAL-339` | Catat ulang NTPN yang sama untuk jenis dan masa yang sama | 409; ditolak juga oleh unique parsial |
+| Y.T3 | `FIN-DES-154` | NTPN sama untuk PPh 23 masa yang sama | 201 |
+| Y.T4 | `FIN-VAL-334` | Masa 2027-09, tanggal setor 31 Agustus 2027 | 400 |
+| Y.T5 | `FIN-VAL-333` | Tanggal setor besok | 400 |
+| Y.T6 | `FIN-VAL-335`, `336` | NTPN 15 karakter; nominal Rp 15.000.000,50 | 400 dengan pesan per field |
+| Y.T7 | `FIN-VAL-338` | Dua badan hukum bertanda utama | 409 pesan guard |
+| Y.T8 | `FR-FIN-296` | Batalkan setoran aktif dengan alasan sah | `IsCancel = true`, alasan dan pelaku tersimpan; tetap tampil di daftar `ALL` |
+| Y.T9 | `FIN-VAL-341`, `342` | Batalkan kedua kali; batalkan dengan versi lama | 409 |
+| Y.T10 | `FR-FIN-298` (`AC-PJK-02`) | Total PPh 21 Juli Rp 15.000.000; setoran Rp 15.000.000 / Rp 10.000.000 / tanpa setoran / setoran dibatalkan | `DEPOSITED` / `PARTIALLY_DEPOSITED` / `NOT_DEPOSITED` / `NOT_DEPOSITED` dan setoran lama tetap di riwayat |
+| Y.T11 | `FIN-DES-156` butir 3 | Run Payroll Juli disahkan 2 Agustus | Ringkasan masa Juli memuat PPh 21 Payroll (jendela Juli–September) |
+| Y.T12 | `FIN-DES-156` butir 5 | Sumber Payroll `Available = false` | `totalTaxAmount = null`, status kosong "total pajak masa dari modul lain belum tersedia" |
+| Y.T13 | `FR-FIN-299` (`AC-PJK-14`) | Agustus: PPN Keluaran Rp 40.000.000, Masukan Rp 25.000.000, setoran PPN Rp 15.000.000 | `netVatAmount` 15.000.000; tanpa status setor |
+| Y.T14 | `FR-FIN-300` | `GetTaxDepositsAsync` masa Agustus; setoran 10 September masa Agustus dan satu setoran batal | Keduanya terbaca; PPN `TaxType = 8`; batal `IsCancelled = true` beralasan |
+| Y.T15 | `FR-FIN-301` | Setoran PPh 25 Agustus Rp 5.000.000, lalu dibatalkan 3 September | Baris arah 3 `TaxType 6` di Agustus (`IsCorrected = true` setelah batal); baris Pembalik bertanggal 3 September masa Agustus |
+| Y.T16 | `FR-FIN-302` | Pengguna tanpa `FinanceTaxDeposit:Cancel` | 403; tombol Batalkan tidak tampil |
+| Y.T17 | Mundur | `Down` migration `AddFinTaxDeposit` di database uji | Tabel hilang; tabel lain utuh |

@@ -127,7 +127,7 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
         }
 
         [Fact]
-        public async Task Seeder_mengisi_tiga_tipe_dan_enam_belas_kategori_secara_idempoten()
+        public async Task Seeder_mengisi_tiga_tipe_dan_kategori_barang_di_tabel_sendiri_secara_idempoten()
         {
             using var database = TestDatabase.Create();
             var actor = Guid.NewGuid();
@@ -142,16 +142,14 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
             var types = await check.Set<MstCategoryType>().Select(x => x.CategoryTypeCode).OrderBy(x => x).ToListAsync();
             Assert.Equal(new[] { "DRUG", "GENERAL", "MEDICAL" }, types);
 
-            var categories = await check.Set<MstDrugCategory>().ToListAsync();
-            Assert.Equal(16, categories.Count);
-            Assert.All(categories, c => Assert.NotNull(c.CategoryTypeId));
-
-            var medicalId = await check.Set<MstCategoryType>().Where(x => x.CategoryTypeCode == "MEDICAL").Select(x => x.Id).SingleAsync();
-            Assert.Equal(4, categories.Count(c => c.CategoryTypeId == medicalId));
+            // Sejak 2026-12-04 kategori barang medis/umum di tabel sendiri; kategori obat tidak diisi.
+            Assert.Equal(0, await check.Set<MstDrugCategory>().CountAsync());
+            Assert.Equal(4, await check.Set<MstMedicalItemCategory>().CountAsync());
+            Assert.Equal(12, await check.Set<MstGeneralItemCategory>().CountAsync());
         }
 
         [Fact]
-        public async Task Satuan_bukan_untuk_obat_boleh_untuk_barang_umum_tetapi_ditolak_untuk_obat()
+        public async Task Master_obat_menolak_kategori_barang_umum_dan_satuan_bukan_obat()
         {
             using var database = TestDatabase.Create();
             var actor = Guid.NewGuid();
@@ -175,8 +173,15 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
             }
 
             await using var check = database.CreateContext();
-            var generalCategoryId = await check.Set<MstDrugCategory>()
-                .Where(c => c.DrugCategoryCode == "LGC-GEN-ATK").Select(c => c.Id).SingleAsync();
+            // Kategori obat yang (keliru) diberi tipe Umum tetap ditolak master obat.
+            var generalTypeId = await check.Set<MstCategoryType>().Where(x => x.CategoryTypeCode == "GENERAL").Select(x => x.Id).SingleAsync();
+            var generalCategoryId = Guid.NewGuid();
+            check.Add(new MstDrugCategory
+            {
+                Id = generalCategoryId, DrugCategoryCode = "DGC-UMUM", DrugCategoryName = "Umum", CategoryTypeId = generalTypeId,
+                IsActive = true, CreateDateTime = DateTime.UtcNow, CreateBy = actor
+            });
+            await check.SaveChangesAsync();
             var service = new DrugRegistrationService(check, null!);
 
             var generalRequest = Request(r =>
@@ -188,12 +193,9 @@ namespace QuilvianSystemBackend.Tests.Pharmacy
                 r.IsBatchTracked = false;
             });
             var general = await service.ValidateRequestAsync(null, generalRequest);
-            Assert.True(general.IsValid, general.ErrorMessage);
-            // Barang umum tidak boleh muncul di pencarian obat resep.
-            Assert.False(generalRequest.IsPrescribable);
-            Assert.False(generalRequest.IsNeedPrescription);
-            // Barang umum boleh tidak dilacak per batch (pilihan pengguna dipertahankan).
-            Assert.False(generalRequest.IsBatchTracked);
+            // Barang umum punya tabel sendiri (MstGeneralItem); master obat menolaknya.
+            Assert.False(general.IsValid);
+            Assert.Contains("Barang Umum", general.ErrorMessage);
 
             // Kategori lama tanpa tipe = kategori obat: satuan wajib bertanda untuk obat.
             var drugRequest = Request(r =>

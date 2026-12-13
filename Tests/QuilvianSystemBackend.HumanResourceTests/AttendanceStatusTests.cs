@@ -238,4 +238,122 @@ public sealed class AttendanceStatusTests : IDisposable
         Assert.True(dSari.IsHoliday);   // tanda libur tetap tercatat
         Assert.Equal(S.NoScan, dSari.AttendanceStatus);
     }
+
+    // PLAN-REPAIR-026 M1: tanpa jadwal & tanpa tap → Unprocessed, bukan IncompletePunch ("Hanya tercatat 1 tap").
+    // Dengan 1 tap tanpa jadwal → tetap IncompletePunch (pasangannya memang tidak ada).
+    [Fact]
+    public async Task Tanpa_jadwal_dan_tanpa_tap_bukan_rekap_belum_lengkap()
+    {
+        var kemarin = TanggalWib(DateTime.UtcNow.AddDays(-1));
+        var dodi = Pegawai("DodiTanpaJadwal");
+        var dKosong = await ProsesTanpaJadwal(dodi, kemarin);
+        Assert.Equal(AttendanceValueConstants.ScheduleSource.Unresolved, dKosong.ScheduleSource);
+        Assert.Equal(S.Unprocessed, dKosong.AttendanceStatus);
+        Assert.False(dKosong.HasMissingPunch);
+        Assert.Null(dKosong.IncompletePunchReason);
+
+        var eka = Pegawai("EkaTanpaJadwal");
+        Scan(eka, Wib(kemarin, 16, 3));
+        var dSatuTap = await ProsesTanpaJadwal(eka, kemarin);
+        Assert.Equal(S.IncompletePunch, dSatuTap.AttendanceStatus);
+        Assert.True(dSatuTap.HasMissingPunch);
+    }
+
+    // PLAN-REPAIR-026 T1: absen masuk saat shift berjalan → Hadir, bukan "Belum Lengkap", selama jendela absen pulang
+    // (jam selesai + 480 menit) terbuka; sapuan penjadwal baru menghitung ulang sesudah jendela itu tertutup.
+    [Fact]
+    public async Task Absen_masuk_saat_shift_berjalan_tetap_Hadir_sampai_jendela_pulang_tertutup()
+    {
+        var now = DateTime.UtcNow;
+        var novi = Pegawai("NoviBerjalan");
+        var hariIni = TanggalWib(now);
+        Shift(novi, hariIni, now.AddHours(-1), now.AddHours(6));
+        Scan(novi, now.AddMinutes(-55));
+
+        var d = await Proses(novi, hariIni);
+        Assert.Equal(S.Present, d.AttendanceStatus);
+        Assert.False(d.HasMissingPunch);
+        Assert.Null(d.IncompletePunchReason);
+        Assert.DoesNotContain(Aktif(d), x => x.ExceptionType == AttendanceValueConstants.AttendanceExceptionType.MissingCheckOut);
+        Assert.Contains("Menunggu absen pulang", d.ProcessingMessage);
+
+        var ctx = _db.CreateContext();
+        var setelan = new AttendanceSettingService(ctx, NullLogger<AttendanceSettingService>.Instance);
+        var proses = new AttendanceProcessingService(ctx, new AttendanceScheduleResolverService(ctx, setelan), setelan);
+        var penjadwal = new AttendanceSchedulerService(ctx, proses, new AttendancePeriodService(ctx, NullLogger<AttendancePeriodService>.Instance),
+            Options.Create(new AttendanceSchedulerOptions { Enabled = true, MaximumCatchUpDays = 7 }), NullLogger<AttendanceSchedulerService>.Instance, setelan);
+        Assert.Equal(0, await penjadwal.EnsureProvisionalStatusRecheckJobsAsync(now.AddHours(13)));                 // selesai + 7 jam: masih terbuka
+        Assert.Equal(1, await penjadwal.EnsureProvisionalStatusRecheckJobsAsync(now.AddHours(14).AddMinutes(1)));  // selesai + 8 jam 1 menit
+        using var baca = _db.CreateContext();
+        var job = baca.Set<HrdAttendanceSchedulerJob>().AsNoTracking().Single();
+        Assert.True(job.ForceReprocess);
+        Assert.Equal(novi, job.WorkforceProfileId);
+    }
+
+    // PLAN-REPAIR-026 T1: lupa absen pulang dan jendelanya sudah tertutup → tetap "Belum Lengkap" dengan MissingCheckOut;
+    // absen pulang mesin yang tertunda mengembalikannya ke Hadir tanpa alasan "Belum Lengkap" yang tertinggal.
+    [Fact]
+    public async Task Lupa_absen_pulang_sesudah_jendela_tertutup_tetap_Belum_Lengkap()
+    {
+        var rudi = Pegawai("RudiLupaPulang");
+        var kemarin = TanggalWib(DateTime.UtcNow.AddDays(-1));
+        Shift(rudi, kemarin, Wib(kemarin, 7), Wib(kemarin, 14));
+        Scan(rudi, Wib(kemarin, 6, 55));
+
+        var d = await Proses(rudi, kemarin);
+        Assert.Equal(S.IncompletePunch, d.AttendanceStatus);
+        Assert.True(d.HasMissingPunch);
+        Assert.NotNull(d.IncompletePunchReason);
+        Assert.Contains(Aktif(d), x => x.ExceptionType == AttendanceValueConstants.AttendanceExceptionType.MissingCheckOut);
+        Assert.DoesNotContain("Menunggu absen pulang", d.ProcessingMessage);
+
+        Scan(rudi, Wib(kemarin, 14, 5), "CheckOut");
+        var lengkap = await Proses(rudi, kemarin);
+        Assert.Equal(S.Present, lengkap.AttendanceStatus);
+        Assert.False(lengkap.HasMissingPunch);
+        Assert.Null(lengkap.IncompletePunchReason);
+    }
+
+    // PLAN-REPAIR-026 T2: jadwal tetap permanen libur Sabtu–Minggu (dulu Minggu menjadi "Tidak Ada Scan"); Jadwal Sementara
+    // (IsTemporary) tetap berlaku pada tanggalnya walau jatuh di akhir pekan. 21, 28 Nov 2026 = Sabtu; 29 Nov = Minggu.
+    [Fact]
+    public async Task Jadwal_tetap_permanen_libur_Sabtu_Minggu_jadwal_sementara_tetap_berlaku()
+    {
+        var dewi = Pegawai("DewiTetap");
+        using (var ctx = _db.CreateContext())
+        {
+            var kantor = new MstWorkSchedule { ScheduleCode = "DEFAULT", ScheduleName = "Jadwal Default", ScheduleType = "Shift", WorkStartTime = new TimeOnly(8, 0), WorkEndTime = new TimeOnly(17, 0), IsActive = true };
+            var sabtu = new MstWorkSchedule { ScheduleCode = "SABTU", ScheduleName = "Masuk Sabtu", ScheduleType = "NonShift", WorkStartTime = new TimeOnly(8, 0), WorkEndTime = new TimeOnly(13, 0), IsActive = true };
+            ctx.Set<MstWorkSchedule>().AddRange(kantor, sabtu);
+            ctx.Set<WfpWorkScheduleAssignment>().Add(new WfpWorkScheduleAssignment { WorkforceProfileId = dewi, WorkScheduleId = kantor.Id, EffectiveStartDate = new DateOnly(2026, 8, 24), IsPrimary = true, IsActive = true });
+            ctx.Set<WfpWorkScheduleAssignment>().Add(new WfpWorkScheduleAssignment { WorkforceProfileId = dewi, WorkScheduleId = sabtu.Id, EffectiveStartDate = new DateOnly(2026, 11, 21), EffectiveEndDate = new DateOnly(2026, 11, 21), IsTemporary = true, IsActive = true });
+            ctx.SaveChanges();
+        }
+
+        foreach (var akhirPekan in new[] { new DateOnly(2026, 11, 28), new DateOnly(2026, 11, 29) })
+        {
+            var d = await Proses(dewi, akhirPekan);
+            Assert.Equal(AttendanceValueConstants.ScheduleSource.FixedWorkSchedule, d.ScheduleSource);
+            Assert.Equal(S.RestDay, d.AttendanceStatus);
+            Assert.True(d.IsRestDay);
+            Assert.Empty(Aktif(d));
+        }
+
+        Assert.Equal(S.NoScan, (await Proses(dewi, new DateOnly(2026, 11, 30))).AttendanceStatus);   // Senin tetap hari kerja
+
+        var sementara = await Proses(dewi, new DateOnly(2026, 11, 21));
+        Assert.False(sementara.IsRestDay);
+        Assert.Equal(S.NoScan, sementara.AttendanceStatus);
+    }
+
+    // Jadwal yang tidak terselesaikan membuat ProcessingStatus=Error (Success=false), jadi tidak lewat Proses().
+    private async Task<HrdAttendanceDaily> ProsesTanpaJadwal(Guid pegawai, DateOnly tanggal)
+    {
+        var ctx = _db.CreateContext();
+        var setelan = new AttendanceSettingService(ctx, NullLogger<AttendanceSettingService>.Instance);
+        var svc = new AttendanceProcessingService(ctx, new AttendanceScheduleResolverService(ctx, setelan), setelan);
+        await svc.ProcessSingleAsync(new ProcessAttendanceSingleRequest { WorkforceProfileId = pegawai, WorkDate = tanggal, ForceReprocess = true }, _aktor);
+        using var baca = _db.CreateContext();
+        return baca.HrdAttendanceDailies.AsNoTracking().Single(d => d.WorkforceProfileId == pegawai && d.AttendanceDate == tanggal);
+    }
 }

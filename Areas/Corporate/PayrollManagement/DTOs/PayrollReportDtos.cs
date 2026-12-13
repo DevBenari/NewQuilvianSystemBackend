@@ -168,6 +168,9 @@ public sealed class PayrollTaxContributionRowResponse
     /// <summary>Komponen PAY_TAX run.</summary>
     public decimal TaxAmount { get; set; }
 
+    /// <summary>PAY-BE-FIX-051: PPh yang ditanggung perusahaan (metode Net); tidak termasuk <see cref="TaxAmount"/>. Aditif.</summary>
+    public decimal EmployerBorneTaxAmount { get; set; }
+
     /// <summary>Total komponen iuran/asuransi pegawai run (PAY_INS_PRIVATE_EE / PAY_INSURANCE_EMPLOYEE; run lama juga PAY_INS_BPJS_* historis).</summary>
     public decimal InsuranceEmployeeAmount { get; set; }
 
@@ -179,6 +182,72 @@ public sealed class PayrollTaxContributionRowResponse
 
     /// <summary>Versi kebijakan tarif PPh resmi yang dipakai pada snapshot pajak (kosong pada run lama/manual).</summary>
     public string? TaxPolicyVersion { get; set; }
+
+    /// <summary>
+    /// PAY-BE-FIX-046: apakah data iuran BPJS masa itu lengkap saat PPh dihitung. Null pada run lama dan saat iuran belum aktif. Aditif.
+    /// </summary>
+    public bool? BasisComplete { get; set; }
+}
+
+/// <summary>PAY-BE-FIX-046: rekap iuran BPJS dari run yang sudah disahkan pada satu bulan (akhir periode run).</summary>
+public sealed class PayrollBpjsContributionQuery
+{
+    public int? Year { get; set; }
+    public int? Month { get; set; }
+
+    /// <summary>Nama atau nomor pegawai.</summary>
+    public string? Search { get; set; }
+
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 25;
+}
+
+/// <summary>Iuran satu program. Employee = potongan pegawai; Employer = beban pemberi kerja.</summary>
+public sealed class PayrollBpjsContributionAmountResponse
+{
+    /// <summary>KES | JKK | JKM | JHT | JP.</summary>
+    public string Program { get; set; } = string.Empty;
+    public decimal EmployeeAmount { get; set; }
+    public decimal EmployerAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+}
+
+/// <summary>Total yang disetor ke satu badan penyelenggara.</summary>
+public sealed class PayrollBpjsContributionBodyResponse
+{
+    /// <summary>BPJS_KESEHATAN | BPJS_KETENAGAKERJAAN.</summary>
+    public string Body { get; set; } = string.Empty;
+    public string BodyName { get; set; } = string.Empty;
+    public decimal EmployeeAmount { get; set; }
+    public decimal EmployerAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+}
+
+/// <summary>Satu penerima pada satu run: rincian per program.</summary>
+public sealed class PayrollBpjsContributionRowResponse
+{
+    public string RunNumber { get; set; } = string.Empty;
+    public string EmployeeNumber { get; set; } = string.Empty;
+    public string EmployeeName { get; set; } = string.Empty;
+    public string CostCenterName { get; set; } = string.Empty;
+    public List<PayrollBpjsContributionAmountResponse> Programs { get; set; } = new();
+    public decimal EmployeeAmount { get; set; }
+    public decimal EmployerAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+}
+
+/// <summary>Daftar per penerima beserta total seluruh hasil filter (bukan hanya halaman yang tampil).</summary>
+public sealed class PayrollBpjsContributionPagedResult : QuilvianSystemBackend.Responses.PagedResult<PayrollBpjsContributionRowResponse>
+{
+    public int Year { get; set; }
+    public int Month { get; set; }
+    public List<string> RunNumbers { get; set; } = new();
+    public List<PayrollBpjsContributionAmountResponse> ProgramTotals { get; set; } = new();
+    public List<PayrollBpjsContributionBodyResponse> BodyTotals { get; set; } = new();
+    public decimal TotalEmployeeAmount { get; set; }
+    public decimal TotalEmployerAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public string Note { get; set; } = string.Empty;
 }
 
 /// <summary>PagedResult baku ditambah keterangan, supaya RPT-01 tersampaikan bersama daftar.</summary>
@@ -186,6 +255,9 @@ public sealed class PayrollTaxContributionPagedResult : QuilvianSystemBackend.Re
 {
     public string PeriodCode { get; set; } = string.Empty;
     public decimal TotalTaxAmount { get; set; }
+
+    /// <summary>PAY-BE-FIX-051: total PPh ditanggung perusahaan seluruh hasil filter; ikut disetor, di luar TotalTaxAmount. Aditif.</summary>
+    public decimal TotalEmployerBorneTaxAmount { get; set; }
     public decimal TotalInsuranceEmployeeAmount { get; set; }
     public string Note { get; set; } = string.Empty;
 }

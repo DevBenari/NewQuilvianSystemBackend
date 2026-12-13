@@ -105,3 +105,36 @@ Seeder `CategoryTypeSeeder` (aktif bila `Seeders:RunCategoryTypeSeed=true`) meng
 4. **Uji alur sesekali gagal di langkah "detail setelah ubah".** Ukuran yang baru disimpan tidak tampil dalam 30 detik. Yang sudah diperiksa: respons detail tanpa header cache, ID mentah di URL dikenali, dan state detail dibersihkan sebelum dimuat ulang. Hasilnya 2 dari 3 run gagal pada satu putaran, lalu 3 dari 3 dan 9 dari 9 run lulus. Penyebabnya belum ditemukan.
 5. **Sebelum dipakai di lingkungan lain:** beri izin `CategoryType` (Read/Create/Update) ke peran selain SuperAdmin di Akses Role, lalu jalankan seeder sekali (`Seeders:RunCategoryTypeSeed=true`).
 6. **Temuan untuk tim Finance (di luar lingkup).** Penerimaan barang dari pembelian (`FinanceGoodsReceiptService`) menyimpan nomor batch dan kedaluwarsa sebagai isian opsional untuk semua barang, termasuk obat, dan tidak membaca `IsBatchTracked`/`IsExpiryDateTracked`. Agar keputusan nomor 4 berlaku penuh, penerimaan pembelian perlu menegakkan aturan yang sama dengan `EnsureBatchAsync`.
+
+## 8. Keputusan 5 (2026-12-04): tabel Obat, Barang Medis, dan Barang Umum dipisah
+
+Analis meminta data obat dan barang medis tidak lagi berada di satu tabel. Keputusan 2 ("satu tabel `MstDrug`") **dicabut** untuk master:
+
+| Jenis | Tabel | Endpoint | Kode otomatis |
+|---|---|---|---|
+| Obat | `MstDrug` | `/api/v1/health-services/master-data/drugs` | `DRG-RSMMC00001` |
+| Barang Medis | `MstMedicalItem` | `/api/v1/health-services/master-data/medical-items` | `BMD-RSMMC00001` |
+| Barang Umum | `MstGeneralItem` | `/api/v1/health-services/master-data/general-items` | `BUM-RSMMC00001` |
+
+- Kategori tetap satu master (`MstDrugCategory` + Tipe Kategori). Barang medis hanya menerima kategori bertipe MEDICAL, barang umum hanya GENERAL, dan master obat kini **menolak** kategori MEDICAL/GENERAL.
+- Endpoint barang: daftar (`search`, `itemCategoryId`, `isActive`, paginasi), `summary`, `options`, detail, tambah, ubah, `PATCH {id}/status`. Izin: `MedicalItem` dan `GeneralItem` (Read/Create/Update).
+- Isian Barang Medis: nama, kategori, satuan dasar, merk, produsen, spesifikasi, ukuran, **Nomor Izin Edar** (baru), status sterilisasi, jenis penggunaan, maksimal penggunaan (hanya REUSABLE), dilacak per batch, memiliki kedaluwarsa, ketentuan penyimpanan, keterangan, status aktif. Barang Umum sama tanpa isian khusus medis.
+- Halaman Master Persediaan tetap satu. Pilihan **Jenis Barang** (Obat / Barang Medis / Barang Umum) menentukan endpoint yang dipanggil.
+- **Tahap 1 hanya master.** Alur stok (saldo awal, batch, permintaan unit, mutasi, opname, laporan) masih menunjuk `MstDrug.Id`; dukungan barang medis/umum di alur stok menjadi tahap 2.
+- Data lama: di DB lokal seluruh barang medis/umum di `MstDrug` adalah data uji yang sudah dihapus (soft delete), jadi tidak ada data yang perlu dipindah. Lingkungan lain wajib dicek dulu dengan query per tipe kategori sebelum migrasi.
+- Bukti: uji backend `LogisticItemTests` (7) + Katalog 317/317 lulus; uji frontend `logistic-item-adapter.test.mjs` (5) + 45/45 lulus.
+
+## 9. Keputusan 6 (2026-12-04): kategori barang medis dan umum punya master sendiri
+
+Mengikuti pemisahan tabel barang, kategori juga dipisah dari Kategori Obat (`MstDrugCategory`):
+
+| Master | Tabel | Endpoint | Menu |
+|---|---|---|---|
+| Kategori Barang Medis | `MstMedicalItemCategory` | `/api/v1/health-services/master-data/medical-item-categories` | Farmasi & Persediaan → Kategori Barang Medis |
+| Kategori Barang Umum | `MstGeneralItemCategory` | `/api/v1/health-services/master-data/general-item-categories` | Farmasi & Persediaan → Kategori Barang Umum |
+
+- Isian: kode (unik, huruf besar), nama, keterangan, status aktif. Tidak ada hapus. Izin `MedicalItemCategory` / `GeneralItemCategory`.
+- `MstMedicalItem.ItemCategoryId` → `MstMedicalItemCategory`; `MstGeneralItem.ItemCategoryId` → `MstGeneralItemCategory`. Barang medis menolak kategori umum dan sebaliknya.
+- Seeder `CategoryTypeSeeder` kini mengisi 4 kategori medis dan 12 kategori umum ke tabel baru; Kategori Obat tidak lagi diisi kategori logistik.
+- Migrasi lokal (`C:/tmp/ddlgen/item-categories.sql`): 2 tabel + 4 index, salin 16 kategori `LGC-*`, pindahkan rujukan barang berdasarkan kode, ganti 2 FK, nonaktifkan 16 kategori `LGC-*` di Kategori Obat. Lingkungan lain wajib menjalankan langkah yang sama setelah migrasi Keputusan 5.
+- Bukti: backend 318/318 (termasuk uji kode kembar per master); E2E halaman kategori + pilihan kategori di form Barang Medis lulus.

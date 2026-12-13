@@ -17,7 +17,7 @@
 | Model | Antigravity |
 | Commit backend saat dikerjakan | `548785ac` (branch `Yasmina`) |
 | Tanggal | 26 Oktober 2026 |
-| Status | `SEBAGIAN` — acceptance criteria terpetakan ke source, tetapi `dotnet build` dan uji `T-07`..`T-13` belum dijalankan |
+| Status | `SELESAI` (8 Desember 2026, **diterima pemilik**) — lihat "Pembaruan 8 Desember 2026" di akhir laporan. Status awal: `SEBAGIAN` — acceptance criteria terpetakan ke source, tetapi `dotnet build` dan uji `T-07`..`T-13` belum dijalankan |
 
 ### Backend Governance Preflight
 
@@ -170,3 +170,12 @@ Catatan: Status task ditandai sebagai `🟡 SEBAGIAN` karena kompilasi `dotnet b
    - `BE-MDF-007`: Perancangan entity periode, hasil jasa medis, rincian hasil jasa, penyesuaian koreksi, dan daftar layanan belum terhitung (`MdfFeePeriod`, `MdfServiceFee`, `MdfServiceFeeDetail`, `MdfServiceFeeAdjustment`, `MdfUnresolvedService`).
    - `BE-MDF-003`: Pembuatan migration `AddMedicalFeeMasterData` mencakup tabel `MstMedicalFeeRole`, `MdfSharingAgreement`, dan `MdfSharingRule`.
 
+## Pembaruan 8 Desember 2026 — bukti build
+
+| Butir | Hasil | Keterangan |
+|---|---|---|
+| `dotnet build` | `PASS` (dilaporkan pemilik) | *Build succeeded with 626 warning(s) in 306,6s* (8 Desember 2026), dilaporkan pemilik. Agent tidak menjalankan build. Keluaran yang ditempel ke percakapan hanya memuat peringatan CS1573 pada `DTOs/Auth/EffectivePermissionResponse.cs` dan `Filters/AccessPermissionFilter.cs`, yang bukan berkas task ini; jumlah error dan konfigurasi build tidak disebut selain "succeeded". |
+| Migration `BE-MDF-003` | Terapan di database uji (dikonfirmasi pemilik) | Pemilik menyatakan di sesi (8 Desember 2026) bahwa migration `20261026130000_AddMedicalFeeMasterData` sudah terapan di database uji; pernyataan lisan tanpa keluaran `dotnet ef`, dan agent tidak mengakses database. Kalimat "migration belum dibuat/belum ada" dan peringatan `PendingModelChangesWarning` di atas mencerminkan keadaan 26 Oktober 2026. Penegakan constraint pada basis data tetap belum diuji: `T-07`..`T-13` `NOT RUN`. |
+| Validasi yang dituntut task dan belum dijalankan | `NOT RUN` | `T-07`..`T-13`. Tetap `NOT RUN` sesudah status naik; tidak ada hasil yang dicatat sebagai `PASS` untuk butir ini. |
+
+Status task ini **naik ke ✅ (8 Desember 2026) atas penerimaan pemilik** (permintaan pemilik 8 Desember 2026: "update status task kuning lain di Medical Fee juga"). Ini **bukan** hasil eksekusi validasi yang disebut belum dijalankan: build lulus (laporan pemilik) dan kriteria penerimaan terpenuhi menurut penelusuran source, tetapi `T-07`..`T-13` tetap `NOT RUN`. Bagian di atas yang menyebut `dotnet build` `NOT RUN`, "kode belum dikompilasi", atau status `SEBAGIAN` mencerminkan keadaan saat laporan ini ditulis dan digantikan oleh pembaruan ini.

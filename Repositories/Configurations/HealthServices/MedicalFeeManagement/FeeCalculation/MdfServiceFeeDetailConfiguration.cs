@@ -15,7 +15,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             {
                 table.HasCheckConstraint("CK_MdfServiceFeeDetail_Percentage", "\"SharingPercentage\" >= 0 AND \"SharingPercentage\" <= 100");
                 table.HasCheckConstraint("CK_MdfServiceFeeDetail_Base", "\"BaseAmount\" >= 0");
-                table.HasCheckConstraint("CK_MdfServiceFeeDetail_Source", "\"SourceDomain\" IN ('OPERATING_ROOM','PROCEDURE','LABORATORY','ADHOC','ADHOC_CATALOG')");
+                table.HasCheckConstraint("CK_MdfServiceFeeDetail_Source", "\"SourceDomain\" IN ('OPERATING_ROOM','PROCEDURE','LABORATORY','ADHOC','ADHOC_CATALOG','OPTICAL','CONSULTATION','PHYSICIAN_VISIT')");
             });
 
             builder.HasKey(x => x.Id);
@@ -27,6 +27,9 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.BaseAmount).HasPrecision(18, 2).IsRequired();
             builder.Property(x => x.SharingPercentage).HasPrecision(5, 2).IsRequired();
             builder.Property(x => x.CalculatedAmount).HasPrecision(18, 2).IsRequired();
+            builder.Property(x => x.DoctorServiceGrossAmount).HasPrecision(18, 2);
+            builder.Property(x => x.DoctorDiscountAmount).HasPrecision(18, 2);
+            builder.Property(x => x.DoctorServiceNote).HasMaxLength(500);
             builder.Property(x => x.SharingRuleId).IsRequired();
             builder.Property(x => x.ServiceDate).HasColumnType("date").IsRequired();
 

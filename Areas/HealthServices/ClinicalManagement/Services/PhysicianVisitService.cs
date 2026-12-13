@@ -100,13 +100,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
     {
         private readonly ApplicationDbContext _dbContext;
         private readonly PhysicianVisitNumberService _numberService;
+        private readonly PhysicianVisitBillingService _billingService;
 
         public PhysicianVisitService(
             ApplicationDbContext dbContext,
-            PhysicianVisitNumberService numberService)
+            PhysicianVisitNumberService numberService,
+            PhysicianVisitBillingService billingService)
         {
             _dbContext = dbContext;
             _numberService = numberService;
+            _billingService = billingService;
         }
 
         /// <summary>
@@ -224,6 +227,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 throw;
             }
 
+            // MF-DEC-028: tertagih hanya bila dokumentasinya sudah tertaut sejak pencatatan.
+            await _billingService.SyncAsync(visit, actorUserId, cancellationToken);
+
             return PhysicianVisitResult.Ok(visit);
         }
 
@@ -277,6 +283,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
             visit.UpdateBy = actorUserId;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            await _billingService.SyncAsync(visit, actorUserId, cancellationToken);
 
             return PhysicianVisitResult.Ok(visit, isReplay: true);
         }
@@ -434,6 +442,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services
                 visit.UpdateBy = actorUserId;
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                await _billingService.SyncAsync(visit, actorUserId, cancellationToken);
             }
 
             return PhysicianVisitResult.Ok(visit, isReplay: true);

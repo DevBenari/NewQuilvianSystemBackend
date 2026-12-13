@@ -553,7 +553,8 @@ public partial class PatientBillingSummaryService
             {
                 "Prescription" => "PHARMACY", "Laboratory" => "LABORATORY", "Radiology" => "RADIOLOGY",
                 "BloodBank" => "BLOOD_BANK", "OperatingRoom" => "OPERATING_ROOM",
-                "EquipmentUsage" => "EQUIPMENT_USAGE", _ => fact.SourceContext.ToUpperInvariant()
+                "EquipmentUsage" => "EQUIPMENT_USAGE", "PhysicianVisit" => "PHYSICIAN_VISIT",
+                _ => fact.SourceContext.ToUpperInvariant()
             };
             var group = MapGroup(domain, null);
             if (linked != null && group != "SURGERY") continue;
@@ -593,6 +594,7 @@ public partial class PatientBillingSummaryService
                 "BloodBank" => "BLOOD_BANK",
                 "OperatingRoom" => "OPERATING_ROOM",
                 "EquipmentUsage" => "EQUIPMENT_USAGE",
+                "PhysicianVisit" => "PHYSICIAN_VISIT",
                 _ => fact.SourceContext.ToUpperInvariant()
             };
             var group = MapGroup(domain, null);

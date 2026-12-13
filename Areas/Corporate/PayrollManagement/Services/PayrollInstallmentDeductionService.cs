@@ -178,7 +178,8 @@ public sealed class PayrollInstallmentDeductionService
                 continue;
             }
 
-            var statutoryDeductions = employee.TotalTax + employee.TotalEmployeeInsuranceContribution;
+            // PAY-BE-FIX-042: TotalTax bisa negatif (pengembalian lebih potong). Pengembalian tidak menambah ruang potong cicilan.
+            var statutoryDeductions = Math.Max(0m, employee.TotalTax) + employee.TotalEmployeeInsuranceContribution;
             var otherPriorDeductions = employee.Components
                 .Where(c => !c.IsDelete
                     && c.ComponentTypeSnapshot == "Deduction"

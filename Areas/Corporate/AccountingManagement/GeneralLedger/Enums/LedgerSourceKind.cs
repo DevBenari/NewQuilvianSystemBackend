@@ -17,6 +17,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
         YearEnd = 4,
 
         [Display(Name = "Koreksi")]
-        Correction = 5
+        Correction = 5,
+
+        [Display(Name = "Alokasi Biaya")]
+        CostAllocation = 6
     }
 }

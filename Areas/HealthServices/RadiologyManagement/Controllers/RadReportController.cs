@@ -27,13 +27,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RadiologyManagement.Control
         private readonly RadReportService _radReportService;
         private readonly RadReportTemplateService _radReportTemplateService;
         private readonly RadStudyService _radStudyService;
+        private readonly RadAiAnalysisService _radAiAnalysisService;
 
         public RadReportController(
             RadReportService radReportService,
             RadReportTemplateService radReportTemplateService,
-            RadStudyService radStudyService)
+            RadStudyService radStudyService,
+            RadAiAnalysisService radAiAnalysisService)
         {
             _radStudyService = radStudyService;
+            _radAiAnalysisService = radAiAnalysisService;
             _radReportService = radReportService;
             _radReportTemplateService = radReportTemplateService;
         }
@@ -266,6 +269,35 @@ namespace QuilvianSystemBackend.Areas.HealthServices.RadiologyManagement.Control
                     exception.Message,
                     new { Code = RadErrorCodes.ConcurrencyConflict }));
             }
+        }
+
+        // Proses dengan AI — Form Hasil v1 (RAD-OPEN-014, penyedia OpenAI 2026-12-09). Mengirim gambar
+        // pesanan yang sudah diunggah (metadata dibuang) dan informasi klinis tanpa identitas; jawaban
+        // hanya draf, tidak disimpan. Hak terpisah supaya pengiriman data keluar diberikan secara sadar.
+        [HttpPost("by-order/{radOrderId:guid}/ai-analysis")]
+        [ProducesResponseType(typeof(ApiResponse<RadAiAnalysisResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+        [AccessAction("AnalyzeWithAi", "Analyze Rad Report With AI", Description = "Menganalisis gambar radiologi dengan AI (penyedia luar) sebagai draf hasil", AccessType = AccessTypes.Create, SortOrder = 8)]
+        [AccessPermission("RadReport", "AnalyzeWithAi")]
+        public async Task<IActionResult> AnalyzeWithAi(
+            Guid radOrderId,
+            [FromBody] RadAiAnalysisRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var hasil = await _radAiAnalysisService.AnalyzeAsync(radOrderId, request ?? new RadAiAnalysisRequest(), cancellationToken);
+
+            if (hasil.ErrorCode is RadErrorCodes.AiNotConfigured or RadErrorCodes.AiUnavailable)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, ApiResponse<object>.Fail(
+                    StatusCodes.Status503ServiceUnavailable,
+                    hasil.ErrorMessage ?? "Layanan AI tidak tersedia.",
+                    new { Code = hasil.ErrorCode }));
+            }
+
+            return await Execute(() => Task.FromResult(hasil), "Analisis AI selesai. Tinjau hasilnya sebelum disimpan.");
         }
 
         [HttpPost("by-study/{radStudyId:guid}/draft")]

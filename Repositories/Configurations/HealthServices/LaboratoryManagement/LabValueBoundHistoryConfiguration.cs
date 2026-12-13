@@ -43,6 +43,12 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             // Riwayat satu batas nilai hampir selalu dibaca berurutan waktu.
             builder.HasIndex(x => new { x.ValueBoundId, x.OccurredAt });
 
+            // S5: penilai mencari batas kritis yang BERLAKU pada saat simpan hasil — per batas,
+            // per ruas, urut waktu berlaku. EffectiveAt sengaja tidak dikunci SetAfterSaveBehavior
+            // di sini; kapan ia ditulis (saat setuju atau saat berlaku) diputuskan BE-LAB-114.
+            builder.Property(x => x.EffectiveAt).HasColumnType("timestamp with time zone");
+            builder.HasIndex(x => new { x.ValueBoundId, x.ChangedField, x.EffectiveAt });
+
             builder.HasOne(x => x.ValueBound)
                 .WithMany()
                 .HasForeignKey(x => x.ValueBoundId)
