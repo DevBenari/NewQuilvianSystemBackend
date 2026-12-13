@@ -3329,11 +3329,11 @@ dan tagihan tetap berjalan. Sampai Medical Fee memasang implementasinya (`BE-MDF
 ## Grafik Urutan Dependency
 
 ```text
-{OTORISASI-MIG-3 ⛔} ─> BE-BKC-089 ✅─┬─> BE-BKC-091 ─┬─> BE-BKC-092
-                                      │               │
-                                      │  BE-BKC-090 ✅┘
+{OTORISASI-MIG-3 ⛔} ─> BE-BKC-089 ✅─┬─> BE-BKC-091 🟡─┬─> BE-BKC-092 🟡
+                                      │                 │
+                                      │  BE-BKC-090 ✅──┘
                                       │
-                                      └─> BE-BKC-093
+                                      └─> BE-BKC-093 🟡
 ```
 
 `{OTORISASI-MIG-3 ⛔}` = otorisasi eksplisit pemilik untuk **membuat dan menjalankan** migration
@@ -3348,7 +3348,7 @@ Jumlah pasangan prasyarat→task: **5** (sama dengan isi kolom `Dependency`). Be
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
 | 1 | — | `BE-BKC-090` ✅ selesai 26 Oktober 2026 ([Laporan](../task/report/backend/BE-BKC-090.md)). Membuka `BE-MDF-016` di Medical Fee |
-| ⛔ | `{OTORISASI-MIG-3}` | `BE-BKC-089` ✅ selesai 26 Oktober 2026 ([Laporan](../task/report/backend/BE-BKC-089.md)), lalu `BE-BKC-091` dan `BE-BKC-093` (paralel), lalu `BE-BKC-092` (juga menunggu `BE-BKC-090`) |
+| ⛔ | `{OTORISASI-MIG-3}` | `BE-BKC-089` ✅ selesai 26 Oktober 2026 ([Laporan](../task/report/backend/BE-BKC-089.md)), lalu `BE-BKC-091` 🟡 dan `BE-BKC-093` 🟡 (paralel; source terpasang 5 Desember 2026, build dan uji dev belum — [Laporan](../task/report/backend/BE-BKC-091.md), [Laporan](../task/report/backend/BE-BKC-093.md)), lalu `BE-BKC-092` 🟡 (juga menunggu `BE-BKC-090`; source terpasang 5 Desember 2026, build dan uji dev belum — [Laporan](../task/report/backend/BE-BKC-092.md)) |
 
 ### Dependency keluar ke roadmap Medical Fee
 
@@ -3365,9 +3365,9 @@ Ditulis di sini sebagai informasi; roadmap Medical Fee **tidak** disunting oleh 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `BE-BKC-089` | Basis data menyimpan pelaksana dan asal `DoctorShare` pada baris tagihan | `FR-BKC-286`; `BKC-DEC-171`, `178`; `BKC-DES-097` | Kamus data revisi `2.4` | `BilInvoiceItem`, `BilInvoiceItemConfiguration` | Model, configuration, satu migration | `{OTORISASI-MIG-3}` | 4/4 terpenuhi | Analisis diff; kesesuaian snapshot & kamus data; migration Up/Down (build otomatis dilepas) | Sedang; Backend Engineering | ✅ Selesai 26 Okt 2026 ([Laporan](../task/report/backend/BE-BKC-089.md)) |
 | `BE-BKC-090` | Port ke Medical Fee tersedia dan terdaftar, dengan jawaban bawaan "tidak tersedia" | `FR-BKC-287`; `BKC-DEC-169`; `BKC-DES-093`, `094` | `BIL-INTEGRATION-1.9` `BIL-INT-023` | Preseden `IAdministrationFeeCalculationService` | Dua berkas baru, satu pendaftaran DI | — | 3/3 terpenuhi | Analisis diff; kesesuaian kontrak §25.5; DI TryAdd (build otomatis dilepas) | Rendah; Backend Engineering | ✅ Selesai 26 Okt 2026 ([Laporan](../task/report/backend/BE-BKC-090.md)) |
-| `BE-BKC-091` | Kasir dapat mencatat entri berjasa beserta pelaksananya; dua pelaksana tidak pernah tergabung | `FR-BKC-288`, `290`, `292` (bagian pelaksana); `BKC-DEC-171`, `172`, `176`, `178`; `BKC-DES-098`, `099`, `102`, `103` | `BIL-API-2.1`; `BIL-VALIDATION-2.1` `161`..`167` | `AddCatalogChargeAsync`, `AddOtherChargeAsync`, `UpsertChargeAsync`, `MapDetail` | DTO, validasi, hash, penggabungan, respons | `BE-BKC-089` | Rincian | QBE; diff; build; kontrak API; proses bisnis di dev | Sedang; Backend Engineering | Rincian |
-| `BE-BKC-092` | `DoctorShare` diisi dari Medical Fee lewat port, tanpa pernah menggagalkan pencatatan | `FR-BKC-289`, `292` (bagian asal nilai dan audit); `BKC-DEC-168`..`170`, `175`, `177`; `BKC-DES-095`..`097`, `100`, `101` | `BIL-INTEGRATION-1.9` `BIL-INT-023`; `BIL-VALIDATION-2.1` `168`; `BIL-PERMISSION-1.7` | `UpsertChargeAsync`, `ApplySource`, `BillingCalculationService.Money` | Pemanggilan sebelum transaksi, rumus, kolom jejak, audit, konfigurasi batas waktu | `BE-BKC-091`, `BE-BKC-090` | Rincian | QBE; diff; build; proses bisnis di dev dengan implementasi port pengganti | **Tinggi** (jalur pencatatan semua charge); Backend Engineering | Rincian |
-| `BE-BKC-093` | Salinan item (tinjauan item pengganti, retur obat) membawa kolom baru tanpa memanggil Medical Fee | `FR-BKC-291`; `BKC-DEC-177`; `BKC-DES-101` | Kamus data revisi `2.4` | `BillingSupersededItemReviewService`, `BillingDrugReturnService` | Dua titik salinan | `BE-BKC-089` | Rincian | QBE; diff; build; proses bisnis di dev | Rendah; Backend Engineering | Rincian |
+| `BE-BKC-091` | Kasir dapat mencatat entri berjasa beserta pelaksananya; dua pelaksana tidak pernah tergabung | `FR-BKC-288`, `290`, `292` (bagian pelaksana); `BKC-DEC-171`, `172`, `176`, `178`; `BKC-DES-098`, `099`, `102`, `103` | `BIL-API-2.1`; `BIL-VALIDATION-2.1` `161`..`167` | `AddCatalogChargeAsync`, `AddOtherChargeAsync`, `UpsertChargeAsync`, `MapDetail` | DTO, validasi, hash, penggabungan, respons | `BE-BKC-089` | Rincian | QBE; diff; build; kontrak API; proses bisnis di dev | Sedang; Backend Engineering | 🟡 Sebagian 5 Des 2026: cakupan 1–6 di source; build dan kriteria runtime NOT RUN ([Laporan](../task/report/backend/BE-BKC-091.md)) |
+| `BE-BKC-092` | `DoctorShare` diisi dari Medical Fee lewat port, tanpa pernah menggagalkan pencatatan | `FR-BKC-289`, `292` (bagian asal nilai dan audit); `BKC-DEC-168`..`170`, `175`, `177`; `BKC-DES-095`..`097`, `100`, `101` | `BIL-INTEGRATION-1.9` `BIL-INT-023`; `BIL-VALIDATION-2.1` `168`; `BIL-PERMISSION-1.7` | `UpsertChargeAsync`, `ApplySource`, `BillingCalculationService.Money` | Pemanggilan sebelum transaksi, rumus, kolom jejak, audit, konfigurasi batas waktu | `BE-BKC-091`, `BE-BKC-090` | Rincian | QBE; diff; build; proses bisnis di dev dengan implementasi port pengganti | **Tinggi** (jalur pencatatan semua charge); Backend Engineering | 🟡 Sebagian 5 Des 2026: cakupan 1–7 di source; build dan kriteria runtime NOT RUN ([Laporan](../task/report/backend/BE-BKC-092.md)) |
+| `BE-BKC-093` | Salinan item (tinjauan item pengganti, retur obat) membawa kolom baru tanpa memanggil Medical Fee | `FR-BKC-291`; `BKC-DEC-177`; `BKC-DES-101` | Kamus data revisi `2.4` | `BillingSupersededItemReviewService`, `BillingDrugReturnService` | Dua titik salinan | `BE-BKC-089` | Rincian | QBE; diff; build; proses bisnis di dev | Rendah; Backend Engineering | 🟡 Sebagian 5 Des 2026: cakupan di source, kriteria terbukti pembacaan kode; build dan uji dev NOT RUN ([Laporan](../task/report/backend/BE-BKC-093.md)) |
 
 ## Rincian Task
 
@@ -3403,10 +3403,11 @@ Ditulis di sini sebagai informasi; roadmap Medical Fee **tidak** disunting oleh 
 | Risiko / pemilik | Rendah. Pemilik: Backend Engineering. **Kontrak port dikunci oleh task ini**; perubahan bentuk sesudahnya butuh revisi kontrak karena Medical Fee mengimplementasikannya |
 | Definition of Done | Cakupan 1–3 terpasang; kriteria terbukti; build lulus; laporan tersusun; pemilik Medical Fee diberi tahu bahwa `BE-MDF-016` dapat dimulai |
 
-### `BE-BKC-091` — Entri kasir berjasa: DTO, validasi, hash, penggabungan, dan respons
+### 🟡 `BE-BKC-091` — Entri kasir berjasa: DTO, validasi, hash, penggabungan, dan respons
 
 | Field | Isi |
 | --- | --- |
+| Status | 🟡 **SEBAGIAN — 5 Desember 2026.** Cakupan 1–6 terpasang (`BillingInvoiceDtos.cs`, `BillingInvoiceService.cs`). Keenam kriteria terpetakan ke source; pembuktian runtime di PostgreSQL dev **NOT RUN**. Butir DoD `dotnet build` belum terpenuhi: tidak dijalankan atas instruksi tetap pemilik (tanpa build otomatis). Laporan: [`task/report/backend/BE-BKC-091.md`](../task/report/backend/BE-BKC-091.md) |
 | Outcome | `POST catalog-charges` dan `POST other-charges` menerima penanda berjasa dan pelaksana; data tersimpan dan tampil di detail invoice; dua pelaksana tidak pernah tergabung dalam satu baris |
 | Jejak | `FR-BKC-288`, `FR-BKC-290`, `FR-BKC-292` (field pelaksana dan nama tampilan); `BKC-DEC-171`, `172`, `176`, `178`; `BKC-DES-098`, `099`, `102`, `103` |
 | Kontrak | `BIL-API-2.1` (field request dan respons); `BIL-VALIDATION-2.1` `BIL-VAL-161`..`167` |
@@ -3418,10 +3419,11 @@ Ditulis di sini sebagai informasi; roadmap Medical Fee **tidak** disunting oleh 
 | Risiko / pemilik | Sedang: mengubah aturan penggabungan baris katalog yang sudah dipakai kasir, dan rumus hash yang dipakai idempotensi. Pemilik: Backend Engineering |
 | Definition of Done | Cakupan 1–6 terpasang; kriteria terbukti atau NOT RUN beralasan; build lulus; laporan tersusun |
 
-### `BE-BKC-092` — `DoctorShare` dari Medical Fee lewat port
+### 🟡 `BE-BKC-092` — `DoctorShare` dari Medical Fee lewat port
 
 | Field | Isi |
 | --- | --- |
+| Status | 🟡 **SEBAGIAN — 5 Desember 2026.** Cakupan 1–7 terpasang (`BillingInvoiceService.cs`, `BillingInvoiceDtos.cs`). Kedelapan kriteria terpetakan ke source; kriteria 7 terbukti lewat pembacaan kode; kriteria 1–6 dan 8 di PostgreSQL dev **NOT RUN** (butuh build dan port pengganti sementara). Butir DoD `dotnet build` belum terpenuhi: tidak dijalankan atas instruksi tetap pemilik. Catatan: `MedicalFeeDoctorShareResolver` (`BE-MDF-016`) sudah terdaftar di `Program.cs`, sehingga setelah build baris berjasa langsung mendapat nilai dari Medical Fee; risiko `BilApHandoff` terhadap `BKC-DEC-173` dicatat di laporan. Laporan: [`task/report/backend/BE-BKC-092.md`](../task/report/backend/BE-BKC-092.md) |
 | Outcome | Baris berjasa bertarif mendapat `DoctorShare` dari Medical Fee; ketiadaan atau kegagalan Medical Fee tidak pernah menggagalkan pencatatan; asal setiap nilai tercatat |
 | Jejak | `FR-BKC-289`, `FR-BKC-292` (asal nilai, audit); `BKC-DEC-168`, `169`, `170`, `175`, `177`; `BKC-DES-095`, `096`, `097`, `100`, `101`; `INV-MF-1`, `INV-MF-2`, `INV-MF-5` |
 | Kontrak | `BIL-INTEGRATION-1.9` `BIL-INT-023`; `BIL-VALIDATION-2.1` `BIL-VAL-168`; `BIL-PERMISSION-1.7` (peristiwa `BillingInvoice.DoctorShareUnavailable`, payload `CreateCharge`/`UpsertCharge`); `BIL-API-2.1` (`doctorShareResolution`) |
@@ -3433,10 +3435,11 @@ Ditulis di sini sebagai informasi; roadmap Medical Fee **tidak** disunting oleh 
 | Risiko / pemilik | **Tinggi**: `UpsertChargeAsync` adalah jalur bersama seluruh charge (kasir, katalog, jembatan klinis, MCU) dan baru diubah adendum §23. Kesalahan urutan dapat menggagalkan semua pencatatan tagihan. Pemilik: Backend Engineering |
 | Definition of Done | Cakupan 1–7 terpasang; kriteria terbukti atau NOT RUN beralasan; kriteria 7 **wajib** terbukti; build lulus; laporan tersusun |
 
-### `BE-BKC-093` — Salinan item membawa kolom pelaksana dan jejak
+### 🟡 `BE-BKC-093` — Salinan item membawa kolom pelaksana dan jejak
 
 | Field | Isi |
 | --- | --- |
+| Status | 🟡 **SEBAGIAN — 5 Desember 2026.** Cakupan terpasang (`BillingSupersededItemReviewService.cs`, `BillingDrugReturnService.cs`). Kriteria `BIL-AT-244` terbukti lewat pembacaan kode; uji proses bisnis di dev **NOT RUN**. Butir DoD `dotnet build` belum terpenuhi: tidak dijalankan atas instruksi tetap pemilik. Laporan: [`task/report/backend/BE-BKC-093.md`](../task/report/backend/BE-BKC-093.md) |
 | Outcome | Item salinan dari tinjauan item pengganti dan retur obat menyalin enam kolom baru dari item asal, tanpa memanggil Medical Fee |
 | Jejak | `FR-BKC-291`; `BKC-DEC-177`; `BKC-DES-101` |
 | Kontrak | Kamus data revisi `2.4` |

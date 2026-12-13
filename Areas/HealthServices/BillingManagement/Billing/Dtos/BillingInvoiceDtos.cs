@@ -72,6 +72,13 @@ public sealed class AddOtherChargeRequest
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true)]
     public decimal UnitPrice { get; set; }
+    // BE-BKC-091 / BIL-API-2.1: penanda layanan berjasa beserta pelaksananya. Seluruhnya opsional dengan bawaan
+    // "tidak berjasa", sehingga pemanggil lama tidak berubah. Sengaja tanpa atribut MaxLength: isian yang salah
+    // ditolak service dengan 422 sesuai BIL-VAL-161..166, bukan 400 dari model binding.
+    public bool IsFeeBearing { get; set; }
+    public string? PerformerType { get; set; }
+    public Guid? PerformerReferenceId { get; set; }
+    public string? PerformerRoleCode { get; set; }
     public Guid CorrelationId { get; set; }
     public Guid CausationId { get; set; }
 }
@@ -91,6 +98,13 @@ public sealed class AddCatalogChargeRequest
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true)]
     public decimal Quantity { get; set; }
+    // BE-BKC-091 / BIL-API-2.1: penanda layanan berjasa beserta pelaksananya. Seluruhnya opsional dengan bawaan
+    // "tidak berjasa", sehingga pemanggil lama tidak berubah. Sengaja tanpa atribut MaxLength: isian yang salah
+    // ditolak service dengan 422 sesuai BIL-VAL-161..166, bukan 400 dari model binding.
+    public bool IsFeeBearing { get; set; }
+    public string? PerformerType { get; set; }
+    public Guid? PerformerReferenceId { get; set; }
+    public string? PerformerRoleCode { get; set; }
     public Guid CorrelationId { get; set; }
     public Guid CausationId { get; set; }
 }
@@ -151,6 +165,14 @@ public sealed class UpsertChargeRequest
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true)]
     public decimal DoctorShare { get; set; }
+    // BE-BKC-091 / BIL-API-2.1: penanda layanan berjasa beserta pelaksananya. Seluruhnya opsional dengan bawaan
+    // "tidak berjasa", sehingga pemanggil lama tidak berubah. Pada from-source hanya
+    // diterima untuk SourceDomain ADHOC/ADHOC_CATALOG (BIL-VAL-166). Sengaja tanpa atribut MaxLength: isian yang salah
+    // ditolak service dengan 422 sesuai BIL-VAL-161..166, bukan 400 dari model binding.
+    public bool IsFeeBearing { get; set; }
+    public string? PerformerType { get; set; }
+    public Guid? PerformerReferenceId { get; set; }
+    public string? PerformerRoleCode { get; set; }
     [Required, MaxLength(30)] public string ContractVersion { get; set; } = string.Empty;
     public Guid CorrelationId { get; set; }
     public Guid CausationId { get; set; }
@@ -299,6 +321,17 @@ public sealed class InvoiceItemResponse
     public decimal UnitPrice { get; set; }
     public decimal DoctorShare { get; set; }
     public decimal GrossAmount { get; set; }
+    // BE-BKC-091 / BIL-API-2.1: pelaksana layanan berjasa. PerformerDisplayName = MstDoctor.FullName atau
+    // MstWorkforceProfile.DisplayName, dimuat sekali per detail invoice; null bila tidak berjasa atau rujukan
+    // sudah dihapus. DoctorShareSharingRuleId sengaja tidak dibawa (rujukan internal Medical Fee).
+    public bool IsFeeBearing { get; set; }
+    public string? PerformerType { get; set; }
+    public Guid? PerformerReferenceId { get; set; }
+    public string? PerformerRoleCode { get; set; }
+    public string? PerformerDisplayName { get; set; }
+    // BE-BKC-092 / BIL-API-2.1: asal DoctorShare — MEDICAL_FEE, NO_RULE, UNAVAILABLE, atau NOT_APPLICABLE; null untuk
+    // baris yang tercatat sebelum kolom ini ada. Persentase dan id aturan Medical Fee sengaja tidak dibawa.
+    public string? DoctorShareResolution { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? VoidReason { get; set; }
 }

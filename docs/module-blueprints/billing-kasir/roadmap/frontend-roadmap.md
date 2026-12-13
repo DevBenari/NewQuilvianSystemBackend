@@ -2065,9 +2065,9 @@ tanpa tanda = belum disentuh.
 ## Grafik Urutan Dependency
 
 ```text
-BE-BKC-084 [BE] ─> FE-BKC-045
+BE-BKC-084 [BE] ─> FE-BKC-045 🟡
 
-BE-BKC-088 [BE] ─> FE-BKC-046
+BE-BKC-088 [BE] ─> FE-BKC-046 🟡
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, gelombang Revisi 2.3 (cermin baca-saja; keduanya tertahan
@@ -2077,8 +2077,8 @@ BE-BKC-088 [BE] ─> FE-BKC-046
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
-| ✅ | `BE-BKC-084` [BE] (selesai terbukti) | `FE-BKC-045` |
-| ✅ | `BE-BKC-088` [BE] (selesai terbukti) | `FE-BKC-046` |
+| ⛔ | `BE-BKC-084` [BE] (tertahan otorisasi migration 1) | `FE-BKC-045` |
+| ⛔ | `BE-BKC-088` [BE] (tertahan otorisasi migration 1) | `FE-BKC-046` |
 
 Kerja paralel lebih awal **tidak** diizinkan: kontrak `BIL-API-2.0` sudah approved tetapi belum dikunci hash-nya, sehingga
 frontend menunggu backend yang mengimplementasikannya.
@@ -2086,15 +2086,25 @@ frontend menunggu backend yang mengimplementasikannya.
 ## Tabel Task
 
 | Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ✅ `FE-BKC-045` | Kasir melihat admin poli "Digantikan rawat inap", serta kredit, daftar asal, dan sisa kredit di ringkasan rawat inap | `FR-BKC-285`; `BKC-DEC-119`, `164` | `BIL-API-2.0` bagian A | `detail-invoice-billing-view.jsx`, `billing-inpatient-summary-panel.jsx` | Dua komponen yang ada | `BE-BKC-084` [BE] | `BIL-AT-225`, `226` | Lint, unit test passed (3 test case), laporan task | Rendah / Frontend | ✅ Selesai (17 Okt 2026) |
-| ✅ `FE-BKC-046` | Supervisor Kasir meninjau dan memutuskan void lama lewat `BIL-SCR-45` | `FR-BKC-284`; `BKC-DEC-162`, `165`, `166` | `BIL-API-2.0` bagian B; `BIL-PERMISSION-1.6` | Pola layar "Rekonsiliasi Tagihan Klinis" | Layar baru + butir menu | `BE-BKC-088` [BE] | `BIL-AT-227` + perilaku `03-frontend-architecture.md` §4 | Lint, unit test passed (6 test case), laporan task | Sedang / Frontend | ✅ Selesai (17 Okt 2026) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 🟡 `FE-BKC-045` | Kasir melihat admin poli "Digantikan rawat inap", serta kredit, daftar asal, dan sisa kredit di ringkasan rawat inap | `FR-BKC-285`; `BKC-DEC-119`, `164` | `BIL-API-2.0` bagian A | `detail-invoice-billing-view.jsx`, `billing-inpatient-summary-panel.jsx` | Dua komponen yang ada | `BE-BKC-084` [BE] | `BIL-AT-225`, `226` | Lint, build, verifikasi manual | Rendah / Frontend | 🟡 Sebagian — diturunkan 5 Des 2026 (sebelumnya ✅ 17 Okt 2026): `npm run build` belum dijalankan ([Laporan](../task/report/frontend/FE-BKC-045.md)) |
+| 🟡 `FE-BKC-046` | Supervisor Kasir meninjau dan memutuskan void lama lewat `BIL-SCR-45` | `FR-BKC-284`; `BKC-DEC-162`, `165`, `166` | `BIL-API-2.0` bagian B; `BIL-PERMISSION-1.6` | Pola layar "Rekonsiliasi Tagihan Klinis" | Layar baru + butir menu | `BE-BKC-088` [BE] | `BIL-AT-227` + perilaku `03-frontend-architecture.md` §4 | Lint, build, verifikasi manual | Sedang / Frontend | 🟡 Sebagian — diturunkan 5 Des 2026 (sebelumnya ✅ 17 Okt 2026): `npm run build` belum dijalankan; kriteria 2–5 belum terbukti di layar ([Laporan](../task/report/frontend/FE-BKC-046.md)) |
 
 ## Rincian Task
 
-### `FE-BKC-045` — Admin poli digantikan di Menu Pembayaran dan ringkasan rawat inap
+### 🟡 `FE-BKC-045` — Admin poli digantikan di Menu Pembayaran dan ringkasan rawat inap
 
-> **Status:** ✅ **SELESAI (17 Oktober 2026)** — Laporan lengkap di [`task/report/frontend/FE-BKC-045.md`](../task/report/frontend/FE-BKC-045.md).
+> **Status:** 🟡 **SEBAGIAN — diturunkan 5 Desember 2026.** Riwayat: ditandai ✅ SELESAI 17 Oktober 2026.
+> Ketiga kriteria terpetakan ke source (`detail-invoice-billing-view.jsx`, `billing-inpatient-summary-panel.jsx`).
+> Dijalankan ulang 5 Desember 2026: `billing-superseded-admin-fee.test.mjs` 3/3 lulus; `billing-inpatient-summary-panel.test.mjs`
+> 5/6 lulus — yang gagal (`FE-BKC-042 AC-6`) milik `FE-BKC-042`, gagal sejak panel ringkasan dilepas dari Menu Pembayaran
+> pada 28 Oktober 2026 (frontend `edfe49c6f`); panel tetap dirender di `detail-invoice-billing-view.jsx`, wilayah task ini.
+> **Belum terpenuhi:** butir DoD `npm run build` tidak pernah dijalankan (laporan: "tidak ada panggilan otomatis ke
+> `npm run build`") dan belum ada keputusan pemilik yang melepasnya. Uji manual tercatat hanya untuk kriteria 3 (tagihan
+> tanpa penggantian); kriteria 1–2 belum diuji di layar — bukti verifikasi mengizinkan NOT RUN beralasan, dan alasannya
+> ada: migration revisi 2.3 belum dijalankan (`{OTORISASI-MIG-1}` belum diberikan). Penandaan 17 Oktober sempat menulis ulang baris Bukti verifikasi dan
+> DoD ("lint dan unit test lulus"); keduanya dikembalikan ke rencana asli. Laporan:
+> [`task/report/frontend/FE-BKC-045.md`](../task/report/frontend/FE-BKC-045.md).
 
 | Field | Isi |
 | --- | --- |
@@ -2105,13 +2115,24 @@ frontend menunggu backend yang mengimplementasikannya.
 | Cakupan | Sesuai `03-frontend-architecture.md` amendment `2.3` bagian 2–3. Bunyi label adalah usulan desain; warna, ikon, dan tata letak `DEV_DISCRETION`. **Tanpa** baris item tarif admin (adendum `BKC-DES-092` dicabut) |
 | Dependency | `BE-BKC-084` [BE] |
 | Acceptance criteria | 1. (`BIL-AT-225`) Tagihan poli yang digantikan menampilkan baris admin Rp 0 berlabel, dengan nomor tagihan rawat inap; bila nomor gagal dimuat, label tetap tampil tanpa nomor.<br/>2. (`BIL-AT-226`) Panel ringkasan menampilkan kredit, daftar asal, dan sisa kredit; tidak ada lagi indikator "dibatalkan".<br/>3. Tagihan tanpa penggantian tampil persis seperti sebelumnya |
-| Bukti verifikasi | `npx eslint` 0 error/0 warning, `node --test tests/unit/billing-superseded-admin-fee.test.mjs` 3 tests passed, `tests/unit/billing-inpatient-summary-panel.test.mjs` 6 tests passed |
+| Bukti verifikasi | `npm run lint`, `npm run build`, verifikasi manual pada data dev (atau NOT RUN beralasan bila dev belum punya data rawat inap). Test unit opsional; layak hanya bila logika pemetaan perlakuan dipindah ke `src/utils` |
 | Risiko / pemilik | Rendah. Pemilik: Frontend Engineering |
-| Definition of Done | Kriteria terbukti; lint dan unit test lulus; laporan `task/report/frontend/FE-BKC-045.md` tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
+| Definition of Done | Kriteria terbukti; lint dan build lulus; laporan `task/report/frontend/` tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
 
-### `FE-BKC-046` — Layar `BIL-SCR-45` Tinjauan Void Biaya Administrasi
+### 🟡 `FE-BKC-046` — Layar `BIL-SCR-45` Tinjauan Void Biaya Administrasi
 
-> **Status:** ✅ **SELESAI (17 Oktober 2026)** — Laporan lengkap di [`task/report/frontend/FE-BKC-046.md`](../task/report/frontend/FE-BKC-046.md).
+> **Status:** 🟡 **SEBAGIAN — diturunkan 5 Desember 2026.** Riwayat: ditandai ✅ SELESAI 17 Oktober 2026.
+> Source layar, hook, dialog, dan butir menu ada; `superseded-item-review.test.mjs` dijalankan ulang 5 Desember 2026:
+> 6/6 lulus. **Belum terpenuhi:** (1) butir DoD `npm run build` tidak pernah dijalankan dan belum ada keputusan pemilik
+> yang melepasnya; (2) verifikasi manual dengan akun Supervisor Kasir dan akun Kasir belum terbukti — laporan menulis
+> `MANUAL TEST` PASS hanya untuk kesesuaian tata letak, log backend lokal 17 Oktober 2026 (537 request, termasuk
+> lalu lintas billing) tidak memuat satu pun request `superseded-item-reviews`, dan migration
+> `AddReferredAdminCreditAndSupersededItemReview` belum dijalankan (`{OTORISASI-MIG-1}` belum diberikan). Unit test
+> memeriksa sisi source kriteria 1–4 (teks keadaan kosong/gagal, butir menu ber-`requiredPermission`, kunci
+> `Idempotency-Key`, pemetaan `409`/`422`/`403`); kriteria 5 (nama pasien dan No. RM tidak masuk logger) tidak punya
+> test; tidak satu pun dari kelima kriteria diuji di layar terhadap backend. Penandaan 17 Oktober sempat menulis ulang
+> baris Bukti verifikasi dan DoD; keduanya dikembalikan ke rencana asli. Laporan:
+> [`task/report/frontend/FE-BKC-046.md`](../task/report/frontend/FE-BKC-046.md).
 
 | Field | Isi |
 | --- | --- |
@@ -2122,9 +2143,9 @@ frontend menunggu backend yang mengimplementasikannya.
 | Cakupan | Route usulan `/health-services/billing-management/billing/superseded-item-reviews`; butir menu dengan `requiredPermission: { resource: "BillingSupersededItemReview", action: "Read" }` (label, urutan, dan ikon menunggu persetujuan Frontend Owner — tidak menghalangi pembangunan); filter, tabel, dialog keputusan, dan aturan perilaku sesuai `03-frontend-architecture.md` amendment `2.3` bagian 4. **Tanpa** penanda "kategori tarif admin" (dicabut) |
 | Dependency | `BE-BKC-088` [BE] |
 | Acceptance criteria | 1. (`BIL-AT-227`) Keadaan kosong dan gagal muat tampil sesuai bunyi desain; tombol di luar `allowedDecisions` tidak tampil.<br/>2. Tanpa hak `Decide`, tombol keputusan tidak tampil; tanpa hak `Read`, butir menu tidak tampil.<br/>3. Tombol simpan nonaktif selama permintaan berjalan; menekan ulang setelah jaringan putus memakai `Idempotency-Key` yang sama.<br/>4. `409`/`422` ditampilkan sesuai desain, dan baris diperbarui dari response server.<br/>5. Nama pasien dan nomor RM tidak dikirim ke logger maupun pelacak galat |
-| Bukti verifikasi | `npx eslint` 0 error/0 warning, `node --import ./tests/helpers/register.mjs --test tests/unit/superseded-item-review.test.mjs` 6 tests passed |
+| Bukti verifikasi | `npm run lint`, `npm run build`, verifikasi manual dengan akun Supervisor Kasir dan akun Kasir. Test unit opsional; layak untuk penentuan tombol dari `allowedDecisions` bila dipisah ke `src/utils` |
 | Risiko / pemilik | Sedang: keputusan final tidak dapat dibatalkan, jadi dialog konfirmasi wajib jelas. Pemilik: Frontend Engineering; Frontend Owner untuk label menu |
-| Definition of Done | Kriteria terbukti; lint dan unit test lulus; layar terjangkau dari menu; laporan tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
+| Definition of Done | Kriteria terbukti; lint dan build lulus; layar terjangkau dari menu; laporan tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
 
 ---
 
@@ -2145,9 +2166,9 @@ tanpa tanda = belum disentuh.
 ## Grafik Urutan Dependency
 
 ```text
-BE-BKC-091 [BE] ─┬─> FE-BKC-047 ─> FE-BKC-048
+BE-BKC-091 [BE] ─┬─> FE-BKC-047 🟡 ─> FE-BKC-048 🟡
                  │
-                 └─> FE-BKC-049
+                 └─> FE-BKC-049 🟡
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, gelombang Revisi 2.4 (cermin baca-saja; tertahan `{OTORISASI-MIG-3}` lewat
@@ -2168,13 +2189,22 @@ Selama `BE-BKC-091` tertahan otorisasi migration, gelombang 1 ikut menunggu. Ker
 
 | Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `FE-BKC-047` | Kasir dapat menandai biaya lain-lain sebagai berjasa dan memilih dokter pelaksana | `FR-BKC-293`; `BKC-DEC-171`, `172` | `BIL-API-2.1` (`other-charges`); `BIL-VALIDATION-2.1` | Panel Tambah Biaya Lain-lain, `use-menu-pembayaran.js`, slice `addBillingOtherCharge` | `BIL-SCR-46` + isian pelaksana bersama | `BE-BKC-091` [BE] | Rincian | eslint; unit test; uji manual | Sedang; Frontend Engineering | Rincian |
-| `FE-BKC-048` | Kasir dapat menandai entri katalog sebagai berjasa dan memilih dokter pelaksana | `FR-BKC-293`; `BKC-DEC-171`, `172`; `BKC-DES-098` | `BIL-API-2.1` (`catalog-charges`) | Isian pelaksana dari `FE-BKC-047`; `use-create-manual-invoice.js`, slice `addCatalogCharge` | `BIL-SCR-47` | `FE-BKC-047` | Rincian | eslint; unit test; uji manual | Rendah; Frontend Engineering | Rincian |
-| `FE-BKC-049` | Nama pelaksana tampil pada item berjasa di Menu Pembayaran | `FR-BKC-293`; `BKC-DEC-171` | `BIL-API-2.1` (`InvoiceItemResponse`) | Daftar item `menu-pembayaran-view.jsx` | `BIL-SCR-48` | `BE-BKC-091` [BE] | Rincian | eslint; unit test; uji manual | Rendah; Frontend Engineering | Rincian |
+| 🟡 `FE-BKC-047` | Kasir dapat menandai biaya lain-lain sebagai berjasa dan memilih dokter pelaksana | `FR-BKC-293`; `BKC-DEC-171`, `172` | `BIL-API-2.1` (`other-charges`); `BIL-VALIDATION-2.1` | Panel Tambah Biaya Lain-lain, `use-menu-pembayaran.js`, slice `addBillingOtherCharge` | `BIL-SCR-46` + isian pelaksana bersama | `BE-BKC-091` [BE] | Rincian | eslint; unit test; uji manual | Sedang; Frontend Engineering | 🟡 Sebagian 5 Des 2026: source, eslint 0 error, unit test 19/19; uji manual NOT FEASIBLE; kriteria 5 diganti keputusan pemilik ([Laporan](../task/report/frontend/FE-BKC-047.md)) |
+| 🟡 `FE-BKC-048` | Kasir dapat menandai entri katalog sebagai berjasa dan memilih dokter pelaksana | `FR-BKC-293`; `BKC-DEC-171`, `172`; `BKC-DES-098` | `BIL-API-2.1` (`catalog-charges`) | Isian pelaksana dari `FE-BKC-047`; `use-create-manual-invoice.js`, slice `addCatalogCharge` | `BIL-SCR-47` | `FE-BKC-047` | Rincian | eslint; unit test; uji manual | Rendah; Frontend Engineering | 🟡 Sebagian 5 Des 2026: source, eslint 0 error, unit test 19/19; kriteria 2 butuh bukti layar ([Laporan](../task/report/frontend/FE-BKC-048.md)) |
+| 🟡 `FE-BKC-049` | Nama pelaksana tampil pada item berjasa di Menu Pembayaran | `FR-BKC-293`; `BKC-DEC-171` | `BIL-API-2.1` (`InvoiceItemResponse`) | Daftar item `menu-pembayaran-view.jsx` | `BIL-SCR-48` | `BE-BKC-091` [BE] | Rincian | eslint; unit test; uji manual | Rendah; Frontend Engineering | 🟡 Sebagian 5 Des 2026: source, eslint 0 error, unit test 19/19; uji manual NOT FEASIBLE ([Laporan](../task/report/frontend/FE-BKC-049.md)) |
 
 ## Rincian Task
 
-### `FE-BKC-047` — `BIL-SCR-46` Penanda berjasa pada Tambah Biaya Lain-lain, beserta isian pelaksana bersama
+### 🟡 `FE-BKC-047` — `BIL-SCR-46` Penanda berjasa pada Tambah Biaya Lain-lain, beserta isian pelaksana bersama
+
+> **Status:** 🟡 **SEBAGIAN — 5 Desember 2026.** Panel Tambah Biaya Lain-lain memakai isian pelaksana bersama
+> (`use-billing-charge-performer.js`, `billing-charge-performer-fields.jsx`); `addBillingOtherCharge` meneruskan field
+> pelaksana. `npx eslint` 0 error (2 warning lama di berkas yang disentuh, bukan dari task ini); unit test
+> `billing-charge-performer.test.mjs` 19/19; suite penuh 6196 test tanpa kegagalan baru (154 gagal sama dengan
+> baseline). Kriteria 1–4 terbukti di unit test, belum di layar: uji manual NOT FEASIBLE (`npm run dev` dilarang;
+> `BE-BKC-091` belum di-build; migration `BE-BKC-089` belum dijalankan). Kriteria 5 diganti keputusan pemilik
+> 5 Desember 2026: daftar dokter memakai `doctors/admin/options` (`Doctor : Read`), bukan `doctors/options`
+> (`KioskReadPolicy`). Laporan: [`task/report/frontend/FE-BKC-047.md`](../task/report/frontend/FE-BKC-047.md)
 
 | Field | Isi |
 | --- | --- |
@@ -2189,7 +2219,13 @@ Selama `BE-BKC-091` tertahan otorisasi migration, gelombang 1 ikut menunggu. Ker
 | Risiko / pemilik | Sedang: kriteria 5 bergantung pada kebijakan otorisasi HR. Pemilik: Frontend Engineering. Bentuk kontrol, urutan isian, dan teks bantuan `DEV_DISCRETION` |
 | Definition of Done | Kriteria terbukti; lint dan unit test lulus; laporan `task/report/frontend/FE-BKC-047.md` tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
 
-### `FE-BKC-048` — `BIL-SCR-47` Penanda berjasa pada form Buat Invoice Manual (katalog)
+### 🟡 `FE-BKC-048` — `BIL-SCR-47` Penanda berjasa pada form Buat Invoice Manual (katalog)
+
+> **Status:** 🟡 **SEBAGIAN — 5 Desember 2026.** Form Buat Invoice Manual memakai hook dan komponen pelaksana yang sama
+> dengan `FE-BKC-047` (kriteria 3 terbukti di unit test); `addCatalogCharge` meneruskan field pelaksana. `npx eslint`
+> 0 error; unit test 19/19. Kriteria 2 (dua baris untuk dua dokter, dibuktikan lewat layar) belum: uji manual NOT
+> FEASIBLE karena alasan yang sama dengan `FE-BKC-047`. Laporan:
+> [`task/report/frontend/FE-BKC-048.md`](../task/report/frontend/FE-BKC-048.md)
 
 | Field | Isi |
 | --- | --- |
@@ -2204,7 +2240,13 @@ Selama `BE-BKC-091` tertahan otorisasi migration, gelombang 1 ikut menunggu. Ker
 | Risiko / pemilik | Rendah. Pemilik: Frontend Engineering |
 | Definition of Done | Kriteria terbukti; lint dan unit test lulus; laporan tersusun dengan baris `MANUAL TEST` dan `AUTOMATED TEST` |
 
-### `FE-BKC-049` — `BIL-SCR-48` Nama pelaksana pada item tagihan
+### 🟡 `FE-BKC-049` — `BIL-SCR-48` Nama pelaksana pada item tagihan
+
+> **Status:** 🟡 **SEBAGIAN — 5 Desember 2026.** Tabel item Menu Pembayaran menampilkan "Pelaksana: <nama>" atau
+> "Pelaksana tidak ditemukan" untuk item berjasa lewat prop opsional `getItemPerformerLabel`; Edit Tagihan tidak
+> berubah; `doctorShare` dan `doctorShareResolution` tidak dibaca. `npx eslint` 0 error; unit test 19/19. Ketiga
+> kriteria terbukti di unit test, belum di layar: uji manual NOT FEASIBLE. Laporan:
+> [`task/report/frontend/FE-BKC-049.md`](../task/report/frontend/FE-BKC-049.md)
 
 | Field | Isi |
 | --- | --- |

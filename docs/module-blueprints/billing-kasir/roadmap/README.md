@@ -348,9 +348,9 @@ Dasar: blueprint revisi `2.4` approved 26 Oktober 2026; `BKC-DEC-168`..`178`; `B
 | :---: | --- | --- | :---: |
 | BE 1 | `BE-BKC-090` | Port `IBillingDoctorShareResolver` + implementasi bawaan | ✅ Selesai 26 Okt 2026 ([Laporan](../task/report/backend/BE-BKC-090.md)) |
 | BE ⛔ | `BE-BKC-089` | Enam kolom + empat constraint + migration | ✅ Selesai 26 Okt 2026 ([Laporan](../task/report/backend/BE-BKC-089.md)) |
-| BE ⛔ | `BE-BKC-091`, `BE-BKC-093` | Entri kasir berjasa; salinan item | ⛔ lewat `BE-BKC-089` |
-| BE ⛔ | `BE-BKC-092` | `DoctorShare` dari Medical Fee | ⛔ lewat `BE-BKC-091` |
-| FE 1–2 | `FE-BKC-047`, `FE-BKC-049`, lalu `FE-BKC-048` | `BIL-SCR-46`..`48` | ⛔ lewat `BE-BKC-091` |
+| BE ⛔ | `BE-BKC-091`, `BE-BKC-093` | Entri kasir berjasa; salinan item | 🟡 Sebagian 5 Des 2026: source terpasang, build dan uji dev belum ([Laporan 091](../task/report/backend/BE-BKC-091.md), [Laporan 093](../task/report/backend/BE-BKC-093.md)) |
+| BE ⛔ | `BE-BKC-092` | `DoctorShare` dari Medical Fee | 🟡 source terpasang 5 Des 2026; build dan uji runtime belum ([Laporan](../task/report/backend/BE-BKC-092.md)) |
+| FE 1–2 | `FE-BKC-047`, `FE-BKC-049`, lalu `FE-BKC-048` | `BIL-SCR-46`..`48` | 🟡 Sebagian 5 Des 2026: source, eslint 0 error, unit test 19/19; uji manual NOT FEASIBLE (backend belum di-build, migration belum dijalankan); daftar dokter memakai `doctors/admin/options` atas keputusan pemilik ([Laporan 047](../task/report/frontend/FE-BKC-047.md), [Laporan 048](../task/report/frontend/FE-BKC-048.md), [Laporan 049](../task/report/frontend/FE-BKC-049.md)) |
 
 **Satu migration** (`AddBilInvoiceItemPerformerAndDoctorShareTrace`), butuh otorisasi terpisah. `EPIC BKC-31` (`FR-BKC-294`)
 `OPEN DECISION` — tidak direncanakan. Dependency keluar: `BE-MDF-015` ← `BE-BKC-089`, `091`; `BE-MDF-016` ← `BE-BKC-090`.

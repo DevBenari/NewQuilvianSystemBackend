@@ -50,6 +50,10 @@ public sealed class BillingDrugReturnService(ApplicationDbContext db, BillingCal
                 CategoryId = original.CategoryId, TariffId = original.TariffId, DescriptionSnapshot = original.DescriptionSnapshot,
                 Quantity = request.Quantity, UnitPrice = request.UnitPrice,
                 DoctorShare = Math.Min(original.DoctorShare, request.Quantity * request.UnitPrice),
+                // BE-BKC-093 / BKC-DES-101: pelaksana dan asal DoctorShare disalin dari item asal, tanpa memanggil Medical Fee.
+                IsFeeBearing = original.IsFeeBearing, PerformerType = original.PerformerType,
+                PerformerReferenceId = original.PerformerReferenceId, PerformerRoleCode = original.PerformerRoleCode,
+                DoctorShareResolution = original.DoctorShareResolution, DoctorShareSharingRuleId = original.DoctorShareSharingRuleId,
                 LastIdempotencyKey = key, LastCorrelationId = request.CorrelationId, LastCausationId = request.CausationId,
                 SourcePayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToString("D")))),
                 CreateBy = actorId, CreateDateTime = now

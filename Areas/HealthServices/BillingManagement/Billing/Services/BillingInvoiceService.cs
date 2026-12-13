@@ -10,6 +10,7 @@ using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using QuilvianSystemBackend.Areas.HealthServices.ClinicalManagement.Services;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
 using QuilvianSystemBackend.Areas.HealthServices.InPatientManagement.Models;
@@ -29,6 +30,13 @@ public sealed class BillingInvoiceService
     private readonly BilConsumerHandoffService _consumerHandoffService;
     private readonly BillingInvoiceClosureService? _closureService;
 
+    // BE-BKC-092 / BKC-DES-093..096: port ke Medical Fee dan batas waktunya. Keduanya opsional di konstruktor agar
+    // pemanggil lama (DI dan konstruksi manual) tetap jalan; tanpa port, perilakunya sama dengan implementasi bawaan.
+    private const string DoctorShareTimeoutConfigKey = "BillingDoctorShare:TimeoutMilliseconds";
+    private const int DefaultDoctorShareTimeoutMilliseconds = 2000;
+    private readonly IBillingDoctorShareResolver _doctorShareResolver;
+    private readonly TimeSpan _doctorShareTimeout;
+
     public BillingInvoiceService(
         ApplicationDbContext dbContext,
         IBillingChargeSourceAdapter sourceAdapter,
@@ -37,7 +45,9 @@ public sealed class BillingInvoiceService
         LoggerService loggerService,
         InsuranceCoverageService insuranceCoverageService,
         BilConsumerHandoffService consumerHandoffService,
-        BillingInvoiceClosureService? closureService = null)
+        BillingInvoiceClosureService? closureService = null,
+        IBillingDoctorShareResolver? doctorShareResolver = null,
+        IConfiguration? configuration = null)
     {
         _dbContext = dbContext;
         _sourceAdapter = sourceAdapter;
@@ -47,6 +57,10 @@ public sealed class BillingInvoiceService
         _insuranceCoverageService = insuranceCoverageService;
         _consumerHandoffService = consumerHandoffService;
         _closureService = closureService;
+        _doctorShareResolver = doctorShareResolver ?? new NullBillingDoctorShareResolver();
+        var timeoutMilliseconds = configuration?.GetValue<int?>(DoctorShareTimeoutConfigKey);
+        _doctorShareTimeout = TimeSpan.FromMilliseconds(
+            timeoutMilliseconds is > 0 ? timeoutMilliseconds.Value : DefaultDoctorShareTimeoutMilliseconds);
     }
 
     // BKC-DEC-060: preview read-only, tanpa efek samping - dipakai layar entri sebelum item
@@ -1286,7 +1300,7 @@ public sealed class BillingInvoiceService
                 .FirstOrDefaultAsync(cancellationToken);
         if (currentVersion is not null) invoice.CalculationVersions.Add(currentVersion);
 
-        var response = MapDetail(invoice, false);
+        var response = await MapDetailAsync(invoice, false, cancellationToken);
         response.Patient = await LoadPatientSummaryAsync(invoice.EncounterId, cancellationToken);
 
         decimal patientAmount = currentVersion?.PatientAmount ?? 0m;
@@ -1538,6 +1552,11 @@ public sealed class BillingInvoiceService
         if (idempotencyKey == Guid.Empty)
             throw new BillingInvoiceValidationException("Idempotency-Key wajib diisi.");
 
+        // BE-BKC-091: bentuk ternormalisasi isian pelaksana, dipakai untuk pemeriksaan replay dan aturan gabung.
+        // Validasinya (BIL-VAL-161..166) tetap di UpsertChargeAsync, satu tempat untuk ketiga jalur.
+        var performer = NormalizePerformer(
+            request.IsFeeBearing, request.PerformerType, request.PerformerReferenceId, request.PerformerRoleCode);
+
         // Cek Idempotency Replay terlebih dahulu agar replay tidak menambah QTY berulang
         var priorReceipt = await _dbContext.BilChargeReceipts.AsNoTracking()
             .FirstOrDefaultAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken);
@@ -1546,7 +1565,12 @@ public sealed class BillingInvoiceService
             var replayInvoice = await LoadInvoiceByItemAsync(priorReceipt.InvoiceItemId, cancellationToken);
             if (replayInvoice.EncounterId != request.EncounterId)
                 throw new BillingInvoiceConflictException("Permintaan yang sama memiliki isi berbeda; gunakan permintaan baru.");
-            return MapDetail(replayInvoice, true);
+            // BIL-VAL-167: kunci yang sama harus membawa pelaksana yang sama dengan baris yang tercatat. Tanpa ini,
+            // kiriman ulang dengan dokter lain dijawab "berhasil" padahal jasanya tercatat atas dokter pertama.
+            var receiptItem = replayInvoice.Items.FirstOrDefault(x => x.Id == priorReceipt.InvoiceItemId);
+            if (receiptItem is null || !performer.Matches(receiptItem))
+                throw new BillingInvoiceConflictException("Permintaan yang sama memiliki isi berbeda; gunakan permintaan baru.");
+            return await MapDetailAsync(replayInvoice, true, cancellationToken);
         }
 
         var now = DateTime.UtcNow;
@@ -1571,12 +1595,16 @@ public sealed class BillingInvoiceService
             .FirstOrDefaultAsync(cancellationToken);
 
         var tariffName = tariff.TariffName.Trim();
+        // BKC-DES-098: baris hanya digabung bila penanda berjasa, jenis pelaksana, pelaksana, dan peran seluruhnya
+        // sama. Tanpa syarat ini entri dr. Rina dan dr. Budi untuk tarif yang sama menjadi satu baris atas nama
+        // dr. Rina, dan jasa dr. Budi hilang tanpa jejak. Entri tidak berjasa tetap digabung seperti sebelumnya.
         var existingItem = existingInvoice?.Items.FirstOrDefault(x =>
             !x.IsDelete
             && x.Status == BillingInvoiceItemStatuses.Active
             && (ambulanceCategoryId == null || x.CategoryId != ambulanceCategoryId)
             && (string.Equals(x.DescriptionSnapshot.Trim(), tariffName, StringComparison.OrdinalIgnoreCase)
-                || (x.TariffId.HasValue && x.TariffId == tariff.Id)));
+                || (x.TariffId.HasValue && x.TariffId == tariff.Id))
+            && performer.Matches(x));
 
         if (existingItem is not null)
         {
@@ -1596,7 +1624,14 @@ public sealed class BillingInvoiceService
                     DescriptionSnapshot = existingItem.DescriptionSnapshot,
                     Quantity = newQuantity,
                     UnitPrice = existingItem.UnitPrice,
-                    DoctorShare = existingItem.DoctorShare,
+                    // BKC-DES-100: jalur kasir selalu mengirim DoctorShare = 0. Baris tidak berjasa yang dapat menjadi
+                    // target gabung (kasir dan jembatan klinis) memang tercatat 0. Baris berjasa bertarif dihitung ulang
+                    // oleh ResolveDoctorShareAsync atas kuantitas gabungan, karena versi sumbernya naik (BKC-DES-101).
+                    DoctorShare = 0,
+                    IsFeeBearing = performer.IsFeeBearing,
+                    PerformerType = performer.Type,
+                    PerformerReferenceId = performer.ReferenceId,
+                    PerformerRoleCode = performer.RoleCode,
                     ContractVersion = ContractBillingChargeSourceAdapter.ContractVersion,
                     CorrelationId = request.CorrelationId,
                     CausationId = request.CausationId
@@ -1626,6 +1661,10 @@ public sealed class BillingInvoiceService
                 Quantity = request.Quantity,
                 UnitPrice = tariff.NormalPrice,
                 DoctorShare = 0,
+                IsFeeBearing = performer.IsFeeBearing,
+                PerformerType = performer.Type,
+                PerformerReferenceId = performer.ReferenceId,
+                PerformerRoleCode = performer.RoleCode,
                 ContractVersion = ContractBillingChargeSourceAdapter.ContractVersion,
                 CorrelationId = request.CorrelationId,
                 CausationId = request.CausationId
@@ -1685,6 +1724,11 @@ public sealed class BillingInvoiceService
                 Quantity = request.Quantity,
                 UnitPrice = request.UnitPrice,
                 DoctorShare = 0,
+                // BE-BKC-091: diteruskan apa adanya; dinormalisasi dan divalidasi di UpsertChargeAsync.
+                IsFeeBearing = request.IsFeeBearing,
+                PerformerType = request.PerformerType,
+                PerformerReferenceId = request.PerformerReferenceId,
+                PerformerRoleCode = request.PerformerRoleCode,
                 ContractVersion = "BIL-INTEGRATION-0.4",
                 CorrelationId = request.CorrelationId,
                 CausationId = request.CausationId
@@ -2170,7 +2214,19 @@ public sealed class BillingInvoiceService
     {
         ValidateRequest(request, idempotencyKey);
         var source = _sourceAdapter.ValidateAndNormalize(request);
-        var payloadHash = ComputePayloadHash(request, source);
+        // BE-BKC-091: pelaksana divalidasi sebelum transaksi dibuka (BIL-VAL-161..166). Pencarian master hanya
+        // terjadi untuk baris berjasa, jadi jalur lama (termasuk check-in MCU di dalam transaksi pemanggil) tidak
+        // mendapat query tambahan.
+        var performer = ValidatePerformer(request, source);
+        if (performer.IsFeeBearing)
+            await EnsurePerformerActiveAsync(performer, cancellationToken);
+        // BE-BKC-092 / BKC-DES-095: Medical Fee ditanya SEBELUM transaksi Billing dibuka. Di PostgreSQL satu perintah
+        // gagal di dalam transaksi membatalkan seluruh transaksi, sehingga kegagalan Medical Fee di dalamnya akan ikut
+        // menggagalkan baris tagihan (INV-MF-1). Hasilnya tidak ikut hash (BKC-DES-100) dan diabaikan bila ternyata replay.
+        var doctorShare = await ResolveDoctorShareAsync(request, performer, cancellationToken);
+        var payloadHash = ComputePayloadHash(request, source, performer);
+        // true hanya bila baris benar-benar ditulis dari permintaan ini (bukan replay), dipakai audit DoctorShareUnavailable.
+        var doctorShareWritten = false;
         IDbContextTransaction? transaction = null;
         try
         {
@@ -2198,7 +2254,7 @@ public sealed class BillingInvoiceService
                     throw new BillingInvoiceConflictException("Permintaan yang sama memiliki isi berbeda; gunakan permintaan baru.");
                 var replayInvoice = await LoadInvoiceByItemAsync(priorReceipt.InvoiceItemId, cancellationToken);
                 if (transaction is not null) await transaction.CommitAsync(cancellationToken);
-                return MapDetail(replayInvoice, true);
+                return await MapDetailAsync(replayInvoice, true, cancellationToken);
             }
 
             var encounter = await _dbContext.RegPatientEncounters.AsNoTracking()
@@ -2295,7 +2351,9 @@ public sealed class BillingInvoiceService
                             : request.DescriptionSnapshot.Trim();
                     }
 
-                    ApplySource(existingItem, request, source, payloadHash, idempotencyKey, actorUserId);
+                    // BKC-DES-101: versi sumber yang lebih baru menulis ulang DoctorShare dan kedua kolom jejaknya.
+                    ApplySource(existingItem, request, source, performer, doctorShare, payloadHash, idempotencyKey, actorUserId);
+                    doctorShareWritten = true;
                     invoice.RowVersion = Guid.NewGuid();
                     invoice.UpdateDateTime = DateTime.UtcNow;
                     invoice.UpdateBy = actorUserId;
@@ -2373,7 +2431,8 @@ public sealed class BillingInvoiceService
                         CreateDateTime = DateTime.UtcNow,
                         CreateBy = actorUserId
                     };
-                    ApplySource(item, request, source, payloadHash, idempotencyKey, actorUserId, false);
+                    ApplySource(item, request, source, performer, doctorShare, payloadHash, idempotencyKey, actorUserId, false);
+                    doctorShareWritten = true;
                     _dbContext.BilInvoiceItems.Add(item);
                     invoice.RowVersion = Guid.NewGuid();
                     needsCalculation = item.Status == BillingInvoiceItemStatuses.Active;
@@ -2421,7 +2480,11 @@ public sealed class BillingInvoiceService
             if (transaction is not null) await transaction.CommitAsync(cancellationToken);
             await AuditAsync(createdInvoice ? "BillingInvoice.CreateCharge" : "BillingInvoice.UpsertCharge",
                 invoice, item, request.CorrelationId, actorUserId, isReplay);
-            return MapDetail(invoice, isReplay);
+            // BIL-PERMISSION-1.7: satu peristiwa per baris yang tersimpan dengan DoctorShare 0 karena Medical Fee tidak
+            // terjangkau. NoRule dan NOT_APPLICABLE sengaja tanpa peristiwa (tersimpan permanen di kolom jejak).
+            if (doctorShareWritten && doctorShare.Resolution == BillingDoctorShareResolutions.Unavailable)
+                await AuditDoctorShareUnavailableAsync(invoice, item, doctorShare, request.CorrelationId, actorUserId);
+            return await MapDetailAsync(invoice, isReplay, cancellationToken);
         }
         catch (DbUpdateException exception)
         {
@@ -2486,7 +2549,7 @@ public sealed class BillingInvoiceService
                     throw new BillingInvoiceConflictException(
                         "Item sudah dibatalkan oleh permintaan yang berbeda.");
                 if (transaction is not null) await transaction.CommitAsync(cancellationToken);
-                return MapDetail(invoice, true);
+                return await MapDetailAsync(invoice, true, cancellationToken);
             }
 
             if (invoice.Status != BillingInvoiceStatuses.Open)
@@ -2572,7 +2635,7 @@ public sealed class BillingInvoiceService
                 afterGross,
                 request.CorrelationId,
                 actorUserId);
-            return MapDetail(invoice, false);
+            return await MapDetailAsync(invoice, false, cancellationToken);
         }
         catch (DbUpdateException exception)
         {
@@ -2664,6 +2727,9 @@ public sealed class BillingInvoiceService
             item.Quantity,
             item.UnitPrice,
             item.DoctorShare,
+            // BE-BKC-092 / BIL-PERMISSION-1.7: tanpa PerformerReferenceId.
+            item.IsFeeBearing,
+            item.DoctorShareResolution,
             CorrelationId = correlationId,
             ActorUserId = actorUserId,
             IsReplay = replay
@@ -2699,8 +2765,21 @@ public sealed class BillingInvoiceService
         });
 
     private static void ApplySource(BilInvoiceItem item, UpsertChargeRequest request, BillingChargeSourceSnapshot source,
-        string payloadHash, Guid idempotencyKey, Guid actorUserId, bool markUpdate = true)
+        ChargePerformer performer, DoctorShareOutcome doctorShare, string payloadHash, Guid idempotencyKey,
+        Guid actorUserId, bool markUpdate = true)
     {
+        // BE-BKC-091: pelaksana dari isian yang sudah tervalidasi.
+        // BE-BKC-092: DoctorShare beserta asal dan id aturannya berasal dari ResolveDoctorShareAsync, bukan dari
+        // request.DoctorShare untuk baris berjasa (BKC-DES-100). Pada pembaruan versi sumber ketiganya ditulis ulang
+        // bersama-sama (BKC-DES-101), sehingga pasangan MEDICAL_FEE <-> id aturan selalu konsisten.
+        item.IsFeeBearing = performer.IsFeeBearing;
+        item.PerformerType = performer.Type;
+        item.PerformerReferenceId = performer.ReferenceId;
+        item.PerformerRoleCode = performer.RoleCode;
+        item.DoctorShare = doctorShare.DoctorShare;
+        item.DoctorShareResolution = doctorShare.Resolution;
+        item.DoctorShareSharingRuleId = doctorShare.SharingRuleId;
+
         item.SourceDomain = source.SourceDomain;
         item.SourceDetailId = source.SourceDetailId;
         item.SourceVersion = request.SourceVersion;
@@ -2712,7 +2791,6 @@ public sealed class BillingInvoiceService
         item.DescriptionSnapshot = request.DescriptionSnapshot.Trim();
         item.Quantity = request.Quantity;
         item.UnitPrice = request.UnitPrice;
-        item.DoctorShare = request.DoctorShare;
         item.LastIdempotencyKey = idempotencyKey;
         item.LastCorrelationId = request.CorrelationId;
         item.LastCausationId = request.CausationId;
@@ -2722,6 +2800,246 @@ public sealed class BillingInvoiceService
             item.UpdateDateTime = DateTime.UtcNow;
             item.UpdateBy = actorUserId;
         }
+    }
+
+    /// <summary>
+    /// BE-BKC-092: hasil penentuan DoctorShare untuk satu baris yang ditulis UpsertChargeAsync.
+    /// <see cref="UnavailableCause"/> hanya terisi bila <see cref="Resolution"/> = UNAVAILABLE dan dipakai payload
+    /// audit BillingInvoice.DoctorShareUnavailable (NOT_INSTALLED, TIMEOUT, ERROR, UNAVAILABLE).
+    /// </summary>
+    private sealed record DoctorShareOutcome(decimal DoctorShare, string Resolution, Guid? SharingRuleId, string? UnavailableCause)
+    {
+        public static DoctorShareOutcome NotApplicable(decimal doctorShare) =>
+            new(doctorShare, BillingDoctorShareResolutions.NotApplicable, null, null);
+
+        public static DoctorShareOutcome NoRule() =>
+            new(0m, BillingDoctorShareResolutions.NoRule, null, null);
+
+        public static DoctorShareOutcome Unavailable(string cause) =>
+            new(0m, BillingDoctorShareResolutions.Unavailable, null, cause);
+    }
+
+    private static class DoctorShareUnavailableCauses
+    {
+        public const string NotInstalled = "NOT_INSTALLED";
+        public const string Timeout = "TIMEOUT";
+        public const string Error = "ERROR";
+        public const string Unavailable = "UNAVAILABLE";
+    }
+
+    /// <summary>
+    /// BE-BKC-092 / BKC-DES-093..096, 02-backend-architecture.md §25.5: tentukan DoctorShare sebuah baris.
+    /// <list type="bullet">
+    /// <item>Tidak berjasa, berjasa tanpa TariffId, atau pemanggil sudah memegang transaksi (jalur MCU) →
+    /// NOT_APPLICABLE; port tidak dipanggil dan nilai pemanggil dipakai apa adanya (perilaku lama).</item>
+    /// <item>Resolved → MEDICAL_FEE, DoctorShare dihitung dengan rumus BKC-DES-096.</item>
+    /// <item>NoRule → NO_RULE, DoctorShare 0.</item>
+    /// <item>Unavailable, batas waktu habis, exception, atau jawaban tidak sah → UNAVAILABLE, DoctorShare 0.
+    /// Baris tagihan tetap tersimpan (INV-MF-1).</item>
+    /// </list>
+    /// Untuk baris berjasa yang bertarif, request.DoctorShare tidak dipakai sama sekali (BKC-DES-100).
+    /// </summary>
+    private async Task<DoctorShareOutcome> ResolveDoctorShareAsync(
+        UpsertChargeRequest request, ChargePerformer performer, CancellationToken cancellationToken)
+    {
+        if (!performer.IsFeeBearing
+            || request.TariffId is not { } tariffId
+            || performer.Type is null
+            || performer.ReferenceId is not { } performerReferenceId)
+            return DoctorShareOutcome.NotApplicable(request.DoctorShare);
+
+        // BKC-DES-095: pemanggil yang memegang transaksi sendiri (MCU) tidak boleh menunggu Medical Fee di dalam
+        // transaksinya; baris itu tetap NOT_APPLICABLE.
+        if (_dbContext.Database.CurrentTransaction != null)
+            return DoctorShareOutcome.NotApplicable(request.DoctorShare);
+
+        var query = new BillingDoctorShareQuery(
+            performer.Type,
+            performerReferenceId,
+            tariffId,
+            DateOnly.FromDateTime(request.OccurredAt.ToOffset(AppTimezoneOffset).DateTime),
+            performer.RoleCode);
+
+        BillingDoctorShareResolution? resolution;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_doctorShareTimeout);
+        try
+        {
+            // Ditunggu sampai selesai, tidak ditinggal: implementasi Medical Fee (MedicalFeeDoctorShareResolver) memakai
+            // ApplicationDbContext scoped yang sama, jadi kueri yang masih berjalan tidak boleh bertabrakan dengan
+            // transaksi Billing sesudahnya. Batas waktu efektif karena port meneruskan token ke setiap kuerinya.
+            resolution = await _doctorShareResolver.ResolveAsync(query, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            await LogDoctorShareTimeoutAsync(request, performer);
+            return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.Timeout);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Kontrak port melarang exception; bila tetap terjadi, baris tagihan tidak boleh ikut gagal (INV-MF-1).
+            await _loggerService.ErrorAsync(LogCategory, "BillingInvoice.DoctorShareResolveFailed",
+                "Pemanggilan Medical Fee gagal; DoctorShare dicatat 0.", ex, new
+                {
+                    request.SourceDomain,
+                    PerformerType = performer.Type,
+                    request.CorrelationId
+                });
+            return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.Error);
+        }
+
+        // Permintaan dibatalkan pemanggilnya (bukan batas waktu): port mengubahnya menjadi Unavailable, tetapi
+        // pencatatan tidak boleh berlanjut seolah Medical Fee tidak terjangkau.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (resolution is not null)
+        {
+            if (resolution.Outcome == BillingDoctorShareOutcomes.Resolved
+                && resolution.SharingPercentage is { } percentage
+                && percentage >= 0m && percentage <= 100m
+                && resolution.SharingRuleId is { } sharingRuleId
+                && sharingRuleId != Guid.Empty)
+                return new DoctorShareOutcome(
+                    ComputeDoctorShare(request.Quantity, request.UnitPrice, percentage),
+                    BillingDoctorShareResolutions.MedicalFee,
+                    sharingRuleId,
+                    null);
+
+            if (resolution.Outcome == BillingDoctorShareOutcomes.NoRule)
+                return DoctorShareOutcome.NoRule();
+
+            if (resolution.Outcome == BillingDoctorShareOutcomes.Unavailable)
+            {
+                if (_doctorShareResolver is NullBillingDoctorShareResolver)
+                    return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.NotInstalled);
+
+                // Port mematuhi kontrak "tidak melempar": pembatalan karena batas waktu ia ubah sendiri menjadi
+                // Unavailable. Sebabnya tetap dicatat TIMEOUT bila batas waktu Billing yang memicunya.
+                if (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    await LogDoctorShareTimeoutAsync(request, performer);
+                    return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.Timeout);
+                }
+
+                return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.Unavailable);
+            }
+        }
+
+        // Resolved tanpa persentase/id aturan yang sah, persentase di luar 0..100, outcome tak dikenal, atau jawaban
+        // null. Disimpan sebagai UNAVAILABLE agar check constraint MEDICAL_FEE <-> id aturan tetap terjaga.
+        await _loggerService.ErrorAsync(LogCategory, "BillingInvoice.DoctorShareResolveFailed",
+            "Jawaban Medical Fee tidak sesuai kontrak; DoctorShare dicatat 0.", null, new
+            {
+                request.SourceDomain,
+                PerformerType = performer.Type,
+                Outcome = resolution?.Outcome,
+                request.CorrelationId
+            });
+        return DoctorShareOutcome.Unavailable(DoctorShareUnavailableCauses.Error);
+    }
+
+    private Task LogDoctorShareTimeoutAsync(UpsertChargeRequest request, ChargePerformer performer) =>
+        _loggerService.WarningAsync(LogCategory, "BillingInvoice.DoctorShareTimeout",
+            "Medical Fee tidak menjawab dalam batas waktu; DoctorShare dicatat 0.", new
+            {
+                request.SourceDomain,
+                PerformerType = performer.Type,
+                TimeoutMilliseconds = (int)_doctorShareTimeout.TotalMilliseconds,
+                request.CorrelationId
+            });
+
+    /// <summary>
+    /// BKC-DES-096: DoctorShare = Round(gross × persentase / 100, 2, AwayFromZero), lalu dibatasi tidak melebihi
+    /// gross yang dibulatkan ke bawah 2 desimal agar CK_BilInvoiceItem_Amounts (DoctorShare ≤ gross) tidak pernah
+    /// dilanggar. Contoh: 0,5 × 20.010,01 pada 100% → gross 10.005,005 → 10.005,01 → dibatasi 10.005,00.
+    /// </summary>
+    private static decimal ComputeDoctorShare(decimal quantity, decimal unitPrice, decimal percentage)
+    {
+        var gross = quantity * unitPrice;
+        var share = decimal.Round(gross * percentage / 100m, 2, MidpointRounding.AwayFromZero);
+        return Math.Min(share, decimal.Round(gross, 2, MidpointRounding.ToZero));
+    }
+
+    private Task AuditDoctorShareUnavailableAsync(BilInvoice invoice, BilInvoiceItem item, DoctorShareOutcome doctorShare,
+        Guid correlationId, Guid actorUserId) =>
+        // BIL-PERMISSION-1.7: tanpa nama pelaksana dan tanpa persentase.
+        _loggerService.AuditAsync(LogCategory, "BillingInvoice.DoctorShareUnavailable",
+            "Item berjasa tersimpan dengan DoctorShare 0 karena Medical Fee tidak terjangkau.", new
+            {
+                InvoiceId = invoice.Id,
+                InvoiceItemId = item.Id,
+                item.SourceDomain,
+                item.PerformerType,
+                Cause = doctorShare.UnavailableCause ?? DoctorShareUnavailableCauses.Unavailable,
+                CorrelationId = correlationId,
+                ActorUserId = actorUserId
+            });
+
+    /// <summary>
+    /// BE-BKC-091: isian pelaksana yang sudah dinormalisasi. Jenis dibuat huruf besar dan dipangkas; teks kosong dan
+    /// Guid.Empty dianggap tidak diisi. Bentuk inilah yang disimpan ke baris, dipakai hash, dan dibandingkan pada
+    /// aturan gabung (BKC-DES-098) serta pemeriksaan replay (BIL-VAL-167).
+    /// </summary>
+    private readonly record struct ChargePerformer(bool IsFeeBearing, string? Type, Guid? ReferenceId, string? RoleCode)
+    {
+        public bool HasAnyPerformerField => Type is not null || ReferenceId is not null || RoleCode is not null;
+
+        public bool Matches(BilInvoiceItem item) =>
+            item.IsFeeBearing == IsFeeBearing
+            && string.Equals(item.PerformerType, Type, StringComparison.Ordinal)
+            && item.PerformerReferenceId == ReferenceId
+            && string.Equals(item.PerformerRoleCode, RoleCode, StringComparison.Ordinal);
+    }
+
+    // BIL-VAL-165 / BKC-DES-103: bentuk saja (huruf besar, angka, garis bawah, maksimal 30); tidak dicocokkan ke
+    // master peran Medical Fee.
+    private static readonly Regex PerformerRoleCodePattern =
+        new("^[A-Z0-9_]{1,30}$", RegexOptions.CultureInvariant);
+
+    private static ChargePerformer NormalizePerformer(
+        bool isFeeBearing, string? performerType, Guid? performerReferenceId, string? performerRoleCode) =>
+        new(
+            isFeeBearing,
+            string.IsNullOrWhiteSpace(performerType) ? null : performerType.Trim().ToUpperInvariant(),
+            performerReferenceId is { } id && id != Guid.Empty ? id : null,
+            string.IsNullOrWhiteSpace(performerRoleCode) ? null : performerRoleCode.Trim());
+
+    /// <summary>
+    /// BIL-VAL-161..166 tanpa akses basis data. Permintaan tanpa penanda berjasa dan tanpa isian pelaksana (seluruh
+    /// pemanggil lama) langsung lolos tanpa perubahan perilaku.
+    /// </summary>
+    private static ChargePerformer ValidatePerformer(UpsertChargeRequest request, BillingChargeSourceSnapshot source)
+    {
+        var performer = NormalizePerformer(
+            request.IsFeeBearing, request.PerformerType, request.PerformerReferenceId, request.PerformerRoleCode);
+        if (!performer.IsFeeBearing && !performer.HasAnyPerformerField) return performer;
+
+        // BIL-VAL-166 / BKC-DES-102: sumber klinis belum boleh mengirim pelaksana sampai BKC-OQ-148 ditutup.
+        if (!IsManualEntrySource(source.SourceDomain))
+            throw new BillingInvoiceValidationException("Pelaksana untuk sumber layanan ini belum didukung.");
+        if (!performer.IsFeeBearing)
+            throw new BillingInvoiceValidationException("Pelaksana hanya diisi bila layanan ditandai berjasa."); // BIL-VAL-164
+        if (performer.Type is null || performer.ReferenceId is null)
+            throw new BillingInvoiceValidationException("Pilih tenaga medis pelaksana untuk layanan berjasa."); // BIL-VAL-161
+        if (performer.Type is not (BillingPerformerTypes.Doctor or BillingPerformerTypes.Workforce))
+            throw new BillingInvoiceValidationException("Jenis pelaksana tidak dikenal."); // BIL-VAL-162
+        if (performer.RoleCode is not null && !PerformerRoleCodePattern.IsMatch(performer.RoleCode))
+            throw new BillingInvoiceValidationException("Kode peran pelaksana tidak valid."); // BIL-VAL-165
+        return performer;
+    }
+
+    // BIL-VAL-163: pelaksana ada, tidak dihapus, dan aktif pada master sesuai jenisnya. Rujukan polimorfik tanpa FK
+    // (BKC-DEC-178), jadi pemeriksaan ini satu-satunya penjaga keberadaan pelaksana.
+    private async Task EnsurePerformerActiveAsync(ChargePerformer performer, CancellationToken cancellationToken)
+    {
+        var referenceId = performer.ReferenceId!.Value;
+        var exists = performer.Type == BillingPerformerTypes.Doctor
+            ? await _dbContext.MstDoctors.AsNoTracking()
+                .AnyAsync(x => x.Id == referenceId && !x.IsDelete && x.IsActive, cancellationToken)
+            : await _dbContext.MstWorkforceProfiles.AsNoTracking()
+                .AnyAsync(x => x.Id == referenceId && !x.IsDelete && x.IsActive, cancellationToken);
+        if (!exists)
+            throw new BillingInvoiceValidationException("Tenaga medis pelaksana tidak ditemukan atau sudah tidak aktif.");
     }
 
     private static void ValidateRequest(UpsertChargeRequest request, Guid idempotencyKey)
@@ -2769,7 +3087,8 @@ public sealed class BillingInvoiceService
 
     private static string ComputePayloadHash(
         UpsertChargeRequest request,
-        BillingChargeSourceSnapshot source)
+        BillingChargeSourceSnapshot source,
+        ChargePerformer performer)
     {
         string canonical;
 
@@ -2812,6 +3131,19 @@ public sealed class BillingInvoiceService
                 request.ContractVersion.Trim(),
                 request.CorrelationId.ToString("N"),
                 request.CausationId.ToString("N"));
+        }
+
+        // BKC-DES-099: ruas pelaksana ditambahkan HANYA untuk baris berjasa. Permintaan lama dan permintaan tidak
+        // berjasa menghasilkan hash yang persis sama dengan rumus sebelum revisi 2.4, sehingga tanda terima lama
+        // tetap cocok saat dikirim ulang dan tidak muncul 409 palsu.
+        if (performer.IsFeeBearing)
+        {
+            canonical = string.Join('|',
+                canonical,
+                "FEE_BEARING",
+                performer.Type ?? string.Empty,
+                performer.ReferenceId?.ToString("N") ?? string.Empty,
+                performer.RoleCode ?? string.Empty);
         }
 
         return Convert.ToHexString(
@@ -2878,7 +3210,9 @@ public sealed class BillingInvoiceService
     /// Include(Items).ThenInclude(Tariff).ThenInclude(Drug).ThenInclude(DispenseUnitMeasurement) -
     /// tanpa include kedua, Unit selalu null untuk item farmasi.
     /// </summary>
-    internal static List<InvoiceItemResponse> MapItems(IEnumerable<BilInvoiceItem> items) =>
+    internal static List<InvoiceItemResponse> MapItems(
+        IEnumerable<BilInvoiceItem> items,
+        IReadOnlyDictionary<(string Type, Guid Id), string>? performerNames = null) =>
         items.Where(x => !x.IsDelete)
             .OrderBy(x => x.CreateDateTime).Select(x => new InvoiceItemResponse
             {
@@ -2901,13 +3235,84 @@ public sealed class BillingInvoiceService
                 UnitPrice = x.UnitPrice,
                 DoctorShare = x.DoctorShare,
                 GrossAmount = x.Quantity * x.UnitPrice,
+                IsFeeBearing = x.IsFeeBearing,
+                PerformerType = x.PerformerType,
+                PerformerReferenceId = x.PerformerReferenceId,
+                PerformerRoleCode = x.PerformerRoleCode,
+                PerformerDisplayName = ResolvePerformerDisplayName(x, performerNames),
+                DoctorShareResolution = x.DoctorShareResolution,
                 Status = x.Status,
                 VoidReason = x.VoidReason
             }).ToList();
 
-    private static InvoiceDetailResponse MapDetail(BilInvoice invoice, bool isReplay)
+    private static string? ResolvePerformerDisplayName(
+        BilInvoiceItem item,
+        IReadOnlyDictionary<(string Type, Guid Id), string>? performerNames) =>
+        item.IsFeeBearing
+        && item.PerformerType is { } type
+        && item.PerformerReferenceId is { } id
+        && performerNames is not null
+        && performerNames.TryGetValue((type, id), out var name)
+            ? name
+            : null;
+
+    /// <summary>
+    /// BE-BKC-091: nama tampilan pelaksana untuk seluruh baris berjasa pada satu invoice, dimuat sekali per detail
+    /// (paling banyak satu query MstDoctor dan satu query MstWorkforceProfile), bukan per baris. Rujukan yang sudah
+    /// dihapus tidak ikut, sehingga namanya tampil null; pelaksana yang kemudian dinonaktifkan tetap bernama.
+    /// Mengembalikan null tanpa query bila invoice tidak punya baris berjasa.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<(string Type, Guid Id), string>?> LoadPerformerNamesAsync(
+        IEnumerable<BilInvoiceItem> items,
+        CancellationToken cancellationToken)
     {
-        var items = MapItems(invoice.Items);
+        var references = items
+            .Where(x => !x.IsDelete && x.IsFeeBearing && x.PerformerType != null && x.PerformerReferenceId != null)
+            .Select(x => (Type: x.PerformerType!, Id: x.PerformerReferenceId!.Value))
+            .Distinct()
+            .ToList();
+        if (references.Count == 0) return null;
+
+        var names = new Dictionary<(string Type, Guid Id), string>();
+
+        var doctorIds = references.Where(x => x.Type == BillingPerformerTypes.Doctor).Select(x => x.Id).ToList();
+        if (doctorIds.Count > 0)
+        {
+            var doctors = await _dbContext.MstDoctors.AsNoTracking()
+                .Where(x => doctorIds.Contains(x.Id) && !x.IsDelete)
+                .Select(x => new { x.Id, x.FullName })
+                .ToListAsync(cancellationToken);
+            foreach (var doctor in doctors)
+                names[(BillingPerformerTypes.Doctor, doctor.Id)] = doctor.FullName;
+        }
+
+        var workforceIds = references.Where(x => x.Type == BillingPerformerTypes.Workforce).Select(x => x.Id).ToList();
+        if (workforceIds.Count > 0)
+        {
+            var workforces = await _dbContext.MstWorkforceProfiles.AsNoTracking()
+                .Where(x => workforceIds.Contains(x.Id) && !x.IsDelete)
+                .Select(x => new { x.Id, x.DisplayName })
+                .ToListAsync(cancellationToken);
+            foreach (var workforce in workforces)
+                names[(BillingPerformerTypes.Workforce, workforce.Id)] = workforce.DisplayName;
+        }
+
+        return names;
+    }
+
+    // Seluruh respons InvoiceDetailResponse lewat jalur ini agar nama pelaksana selalu terisi (BIL-API-2.1).
+    private async Task<InvoiceDetailResponse> MapDetailAsync(
+        BilInvoice invoice,
+        bool isReplay,
+        CancellationToken cancellationToken) =>
+        MapDetail(invoice, isReplay, await LoadPerformerNamesAsync(invoice.Items, cancellationToken));
+
+    private static InvoiceDetailResponse MapDetail(
+        BilInvoice invoice,
+        bool isReplay,
+        IReadOnlyDictionary<(string Type, Guid Id), string>? performerNames)
+    {
+        var items = MapItems(invoice.Items, performerNames);
         var activeItems = items.Where(x => x.Status != BillingInvoiceItemStatuses.Voided).ToList();
         return new InvoiceDetailResponse
         {
