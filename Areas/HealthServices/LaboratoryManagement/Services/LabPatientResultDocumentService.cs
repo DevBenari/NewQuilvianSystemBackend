@@ -123,8 +123,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         }
 
         /// <summary>
-        /// Gerbang 34.4 urutan 1 — Patologi Anatomi di luar putaran ini (<c>LAB-DEC-288</c>); disiplin
-        /// kosong (pesanan lama) tidak ditebak. Pesan sama dengan <see cref="LabPatientDeliveryGate"/>.
+        /// Gerbang 34.4 urutan 1 — disiplin kosong (pesanan lama) atau tidak dikenal tidak ditebak.
+        /// Patologi Anatomi dilayani sejak S4e (<c>LAB-DEC-323</c>). Pesan sama dengan <see cref="LabPatientDeliveryGate"/>.
         /// </summary>
         internal static void EnsureDisciplineSupported(LabDiscipline? discipline)
         {
@@ -187,7 +187,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             if (order is null ||
                 order.OrderStatus != LabOrderStatus.Completed ||
-                order.Discipline is not (LabDiscipline.ClinicalPathology or LabDiscipline.Microbiology))
+                order.Discipline is not (LabDiscipline.ClinicalPathology
+                    or LabDiscipline.Microbiology
+                    or LabDiscipline.AnatomicalPathology))
             {
                 return false;
             }

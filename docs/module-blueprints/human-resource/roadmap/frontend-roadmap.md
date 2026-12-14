@@ -6,7 +6,8 @@
 module_id: human-resource
 blueprint_id: HRD-BP-001
 blueprint_shape: SINGLE
-roadmap_revision: 26
+roadmap_revision: 27
+amendment_layanan_mandiri_golive_024: "2026-12-07 — Repair go-live Layanan Mandiri SDM (bagian 39): FE-HRD-424 navigasi Cuti Saya dan FE-HRD-425 footer ponsel non-overlay; ISSUE-HRD-024 / PLAN-REPAIR-HRD-024"
 amendment_fin_menu03_rec: "2026-11-26 — Amandemen Pelamar Wizard, Recruitment Journey, Onboarding Wizard & Finishing Menu 03 (bagian 34 s.d. 37; nomor lama bagian 33 s.d. 36): FIN-HRD-REC-WIZ-02..04, FIN-HRD-REC-JRN-04..06, FIN-HRD-ONB-WIZ-03..06, FE-HRD-FIN-REC-001 s.d. FE-HRD-FIN-REC-027"
 amendment_org_menu_hrd_dec_257: "2026-11-24 (dinomori ulang 2026-11-27 saat merge QuilvianIntegrationBackEnd) — Amandemen Menu Organisasi (bagian 33; nomor lama bagian 32): FE-HRD-418 s.d. FE-HRD-422 (lama FE-HRD-410 s.d. FE-HRD-414), Grafik F100 (lama F99); HRD-DEC-257 s.d. 259 (lama HRD-DEC-248 s.d. 250); ISSUE-HRD-008 / PLAN-REPAIR-HRD-008; kontrak tetap v30"
 amendment_a52_b_v31: "2026-11-24 (digabungkan 2026-11-27 dari origin/QuilvianIntegrationBackEnd) — Amandemen A52-B Pembuka Task Tertahan Penjadwalan & Kehadiran (bagian 32, roadmap revisi 25): FE-HRD-410 s.d. FE-HRD-417, FE-HRD-100, FE-HRD-324, Grafik F99; kontrak v31 approved 24 November 2026 (HRD-DEC-248 s.d. 256)"
@@ -8344,3 +8345,57 @@ FE-HRD-423 ✅ (Setujui/Tolak di HR Izin) ─┴─> ulang UAT-PK-19 ✅, AT-HRD
 * **Verifikasi**: uji unit utilitas; ESLint; build; uji browser data asli devYoga (dr. Bima memutuskan izin gilang; dr. Bima mencoba izinnya sendiri → `403`), desktop dan ponsel.
 * **Risiko / pemilik**: akun superadmin tanpa profil pegawai → `approverWorkforceProfileId` kosong; tombol tetap tampil dan server menjawab — dicatat bila terjadi; UI Lead HR.
 * **DoD**: AC terbukti, laporan `task/report/frontend/FE-HRD-423.md`.
+
+---
+
+## 39. Repair Go-Live Layanan Mandiri SDM — Frontend (`FE-HRD-424` s.d. `FE-HRD-425`, 7 Desember 2026)
+
+> **Asal:** [`ISSUE-HRD-024`](../docs/issue/issue-024-layanan-mandiri-sdm-go-live.md) dan [`PLAN-REPAIR-HRD-024`](../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md), temuan `ESS-P1-001` dan `ESS-P4-006`. Instruksi pengguna 7 Desember 2026 menyetujui kedua repair source.
+
+### Grafik F102
+
+```text
+FE-HRD-424
+FE-HRD-425
+```
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| 1 | — | `FE-HRD-424`, `FE-HRD-425` — boleh paralel |
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `FE-HRD-424` | Cuti Saya selalu membuka URL ringkasan tanpa `form=baru` | `ISS-HRD-024-02`, `FIX-HRD-024-02` | `SELF_SERVICE_ROUTES.leave` existing | `goTo`, `isProfileMenuRouteActive`, App Router | Panel profil + unit test murni | — | 3 AC pada kartu | lint, unit, build, Chromium headed | Query route lain tidak boleh ikut terhapus; UI Lead HR | AC + laporan tracked |
+| `FE-HRD-425` | Footer ponsel tetap tersedia tanpa menutupi konten | `ISS-HRD-024-07`, `FIX-HRD-024-07` | Design token footer existing | `footer.css`, safe-area existing | CSS responsif + konsistensi test | — | 3 AC pada kartu | lint, unit, build, Chromium 375/390 px | Dampak global admin shell; UI Platform Owner | AC + laporan tracked |
+
+#### `FE-HRD-424` — Bersihkan query ketika membuka Cuti Saya
+
+- **Outcome:** dari `/self-services/human-resource/leave?form=baru`, klik **Cuti Saya** menghasilkan `/self-services/human-resource/leave` dan ringkasan saldo/riwayat; **Ajukan Cuti Baru** tetap menghasilkan `?form=baru`.
+- **Requirement / keputusan:** `ISS-HRD-024-02`, `FIX-HRD-024-02`.
+- **Kontrak:** route existing; tidak ada API baru.
+- **Reuse:** `SELF_SERVICE_ROUTES`, `isProfileMenuRouteActive`, `router.push`/`router.replace` App Router.
+- **Cakupan:** `user-profile-sidebar.jsx`, helper navigasi terdekat bila perlu, `tests/unit/self-service-side-menu.test.mjs`.
+- **Dependencies:** —.
+- **Acceptance Criteria:**
+  1. Same-path dari `?form=baru` ke target tanpa query membersihkan query dan menampilkan **Cuti Saya**.
+  2. Navigasi ringkasan ke **Ajukan Cuti Baru** menambahkan `?form=baru`.
+  3. Hanya satu item aktif pada masing-masing URL dan route panel lain tidak berubah.
+- **Verifikasi:** `npm run lint:errors`, `npm run test:unit`, `npm run build`, live browser akun Novi.
+- **Risiko / pemilik:** pembersihan query generik dapat menghapus filter route lain; implementasi dibatasi pada URL target canonical. Pemilik: UI Lead HR.
+- **DoD:** AC terbukti, laporan `task/report/frontend/FE-HRD-424.md`, status roadmap/traceability diperbarui.
+
+#### `FE-HRD-425` — Footer ponsel non-overlay
+
+- **Outcome:** pada viewport ponsel, footer berada setelah konten dan tidak menjadi lapisan tetap di atas kartu/tombol.
+- **Requirement / keputusan:** `ISS-HRD-024-07`, `FIX-HRD-024-07`.
+- **Kontrak:** token/isi/footer link existing tidak berubah.
+- **Reuse:** media query `max-width: 767.98px`, safe-area, dan base footer existing; tidak membuat component baru.
+- **Cakupan:** `src/style/components/features/footer.css`; test source/CSS terdekat bila bernilai.
+- **Dependencies:** —.
+- **Acceptance Criteria:**
+  1. Pada 375×812 dan 390×844, tidak ada konten/tombol tertutup footer pada posisi scroll mana pun.
+  2. Footer tetap terlihat setelah konten, link dapat difokuskan/ditekan, dan safe-area perangkat dihormati.
+  3. Tidak ada overflow horizontal; desktop ≥768 px mempertahankan footer fixed existing.
+- **Verifikasi:** `npm run lint:errors`, `npm run test:unit`, `npm run build`, screenshot Chromium headed dua viewport.
+- **Risiko / pemilik:** perubahan berlaku global untuk seluruh admin shell ponsel; regression sampling minimal Beranda Layanan Saya dan satu halaman tabel panjang. Pemilik: UI Platform Owner.
+- **DoD:** AC terbukti, laporan `task/report/frontend/FE-HRD-425.md`, status roadmap/traceability diperbarui.

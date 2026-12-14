@@ -35,6 +35,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// </summary>
         [MaxLength(1000)]
         public string RequestReason { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Berlaku mulai (<c>LAB-DEC-335</c>). Kosong berarti berlaku saat disetujui. Boleh di masa
+        /// depan; tidak boleh lebih awal dari saat diajukan dikurangi satu menit (<c>VAL-190</c>,
+        /// <c>422</c>). Nilai tanpa zona waktu dibaca sebagai WIB.
+        ///
+        /// Saat disetujui, nilai berlaku pada yang lebih akhir antara tanggal ini dan saat
+        /// keputusan. Bila jatuh di masa depan, batas kritis <b>belum</b> berubah sampai tanggal
+        /// itu: rincian batas nilai menampilkannya sebagai <c>Scheduled</c>, dan hasil yang
+        /// disimpan sebelum tanggal itu tetap dinilai dengan nilai lama.
+        /// </summary>
+        public DateTime? EffectiveFrom { get; set; }
     }
 
     /// <summary>Keputusan atas sebuah pengajuan: menyetujui atau menolak.</summary>
@@ -77,5 +89,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public DateTime? DecidedAt { get; set; }
 
         public string? DecisionNote { get; set; }
+
+        /// <summary>Berlaku mulai yang diminta pengaju; kosong berarti saat disetujui (<c>LAB-DEC-335</c>).</summary>
+        public DateTime? EffectiveFrom { get; set; }
+
+        /// <summary>
+        /// Saat nilai yang disetujui mulai berlaku: yang lebih akhir antara <c>effectiveFrom</c>
+        /// dan saat keputusan. Hanya terisi untuk pengajuan <c>Approved</c>.
+        /// </summary>
+        public DateTime? EffectiveAt { get; set; }
+
+        /// <summary>
+        /// Saat nilai disalin ke kolom batas nilai. Kosong selama persetujuan masih terjadwal, dan
+        /// kosong pula pada persetujuan sebelum <c>S5</c> (yang selalu diterapkan seketika).
+        /// </summary>
+        public DateTime? AppliedAt { get; set; }
+
+        /// <summary>Disetujui tetapi baru berlaku pada tanggal mendatang; batas kritis belum berubah.</summary>
+        public bool IsScheduled { get; set; }
     }
 }

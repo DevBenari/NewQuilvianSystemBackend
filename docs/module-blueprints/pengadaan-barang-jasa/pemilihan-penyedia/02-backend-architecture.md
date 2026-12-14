@@ -3,7 +3,7 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2, sub-modul `pemilihan-penyedia` (`PBJ-PS`) |
-| Status | `approved` — `PBJ-DEC-095`, Pengguna sesi, 2026-11-26 |
+| Status | `approved` — `PBJ-DEC-095`, Pengguna sesi, 2026-11-26. Amandemen bagian 13 `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03); penyelarasan as-built class diagram, bagian 7, dan bagian 10 `approved` (`PBJ-DEC-108`, 2026-12-03) |
 | Masukan | `PBJ-DEC-066`..`085`; `PBJ-ASM-005`..`009`; `PBJ-AC-022`..`036`; keputusan modul yang berlaku (`PBJ-DEC-006`, `007`, `009`, `011`, `022`..`025`, `028`, `031`, `038`, `045`..`047`, `052`, `054`); `PBJ-FE-004`; penilaian kelengkapan revisi 6 (`READY_FOR_DOMAIN_DESIGN` untuk `S-P1`..`S-P10`); capability map revisi 2 bagian 7 |
 | Arsitektur domain | `DOMAIN_ARCHITECTURE_NOT_RUN`: kemampuan administratif tanpa data klinis maupun tagihan pasien; lintas konteks (`perencanaan-permintaan`, `manajemen-vendor`, `Wfl`, Finance/BLM) sudah diputuskan eksplisit (`PBJ-DEC-071`, `076`, `078`, `082`, `011`) |
 | SHA | BE `d5fdc8fa`, FE `3e5386679` (branch `sukmagp` / `sukmagpV2`) |
@@ -84,7 +84,6 @@ classDiagram
         +int MinimumQuotationCount
         +bool RequiresTechnicalEvaluation
         +bool IsSample
-        +int SortOrder
         +bool IsActive
     }
     class MstProcurementPackageDocumentType {
@@ -232,6 +231,7 @@ classDiagram
     class PrcTechnicalCriterion {
         +Guid Id
         +Guid PackageItemId
+        +int CriterionNo
         +string CriterionText
     }
     class PrcTechnicalEvaluationResult {
@@ -497,6 +497,9 @@ Tidak ada penyimpangan pola baru. Utang teknis yang **tidak** ditiru: `PrcPurcha
 | 2 | `AddProcurementPurchaseRequestLinePackage` | 2 kolom di `PrcPurchaseRequestLine` | Ya | `Down` menghapus kolom; tidak ada data lama |
 | 3 | `AddProcurementSourcing` | 14 tabel `Prc*` Sourcing | Ya | `Down` menghapus 14 tabel; jalankan hanya sebelum data produksi ada |
 
+As-built (amandemen 3 Desember 2026, `approved` `PBJ-DEC-108`): ketiganya ada sebagai `20261126043027_AddProcurementSourcingMasterData`, `20261126080005_AddProcurementPurchaseRequestLinePackage`, `20261126091428_AddProcurementSourcing` dan sudah diterapkan di
+`QuilvianNewDevSukma`. Index, CHECK, dan kolom tanpa FK fisik dirinci di `data/data-dictionary.md` bagian 9.
+
 Urutan lintas sub-modul (setelah `AddProcurementVendorManagement`) dicatat di `../02-module-map.md` bagian 3.2. Ketiganya dapat
 digabung bila task backend menghendaki; urutan di atas mengikuti ketergantungan FK.
 
@@ -542,9 +545,9 @@ sudah bernomor langsung mendapat nomor baru saat dipecah, karena persiapannya su
 | --- | --- | --- |
 | `MstProcurementMethod` | **[NILAI AWAL, `IsSample = true`]** "Penunjukan Langsung (contoh)" ≤ Rp 50.000.000, min. 1 penawaran, tanpa evaluasi teknis; "Pembandingan Penawaran (contoh)" > Rp 50.000.000, min. 3 penawaran, wajib evaluasi teknis | SOP (`PBJ-OQ-005`); diganti admin sebelum produksi (`PBJ-DEC-069`) |
 | `MstProcurementPackageDocumentType` | KAK/TOR (`PREPARATION`), Spesifikasi Teknis (`PREPARATION`), Dasar HPS (`PREPARATION`, `IsPriceSensitive`), Surat Penawaran Harga (`QUOTATION`, `IsPriceSensitive`), Lampiran Teknis Penawaran (`QUOTATION`), Berita Acara Negosiasi (`NEGOTIATION`, `IsPriceSensitive`) | Turunan `PBJ-ASM-005`, `007`, `PBJ-DEC-086` |
-| `MstProcurementPackageDocumentRequirement` | KAK/TOR wajib untuk jenis Jasa; Spesifikasi Teknis wajib untuk jenis Aset; Dasar HPS wajib untuk semua metode contoh | `PBJ-ASM-007`, `PBJ-DEC-086` |
-| Definisi `Wfl` | `PBJ-PKT-PERSIAPAN` 1 langkah, `PBJ-PKT-PENETAPAN` 1 langkah + 1 langkah bersyarat `PBJ_OVER_HPS`; tidak aktif | `PBJ-OQ-019` |
-| Deret nomor | `PBJ_PACKAGE`, `PBJ_RFQ` | `PBJ-ASM-008` |
+| `MstProcurementPackageDocumentRequirement` | KAK/TOR wajib untuk jenis Jasa; Spesifikasi Teknis wajib untuk jenis Aset; Dasar HPS wajib untuk semua metode contoh (as-built: empat baris, karena Dasar HPS satu baris per metode contoh) | `PBJ-ASM-007`, `PBJ-DEC-086`; `BE-PBJ-PS-001` D-4 |
+| Definisi `Wfl` | `PBJ-PKT-PERSIAPAN` 1 langkah (as-built: ditambah 1 langkah bersyarat `PBJ_METHOD_OUT_OF_RANGE`, `BE-PBJ-PS-001` D-5), `PBJ-PKT-PENETAPAN` 1 langkah + 1 langkah bersyarat `PBJ_OVER_HPS`; tidak aktif | `PBJ-OQ-019` |
+| Deret nomor | `PBJ_PACKAGE`, `PBJ_RFQ` (as-built: tidak di-seed; dibuat `NumberSeriesAllocator` pada alokasi pertama, `BE-PBJ-PS-001` D-6) | `PBJ-ASM-008` |
 
 ## 11. Keamanan, privasi, dan pencatatan
 
@@ -569,3 +572,47 @@ sudah bernomor langsung mendapat nomor baru saat dipecah, karena persiapannya su
 | Wajib evaluasi teknis per kategori | `PBJ-DEC-089`, dibangun `POST-MVP`; selama MVP aturan cukup per metode |
 | Nomor sendiri untuk penetapan | `PBJ-ASM-008` |
 | Pembatalan pesanan setelah nomor PO | Milik BLM dan `kontrak-pelaksanaan` (`PBJ-DEC-077`) |
+
+## 13. Amandemen 3 Desember 2026 — penegakan calon evaluator (`PBJ-DEC-107`)
+
+Status: **`approved`** (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03) bersama `PBJ-PS-API` 1.2, `PBJ-PS-VAL` 1.1, `PBJ-PS-PERM` 1.1, dan `PBJ-PS-TEST` 1.2. Dikerjakan oleh `BE-PBJ-PS-016` ✅ (roadmap backend revisi 2; 3 Desember 2026, uji runtime 11/11). Source acuan: backend `c2e29200`, frontend `df22c4e92`.
+
+### 13.1 Masalah
+
+Layar Detail Paket hanya menawarkan calon dari `GET /procurement-packages/{id}/evaluator-options`, tetapi `PUT /procurement-packages/{id}/evaluators` menerima akun aktif mana pun. Klien API lain dapat menugaskan akun tanpa izin `ProcurementTechnicalEvaluation : Evaluate`. Akun itu tidak dapat membuka evaluasi, sehingga penawaran tetap `INCOMPLETE` dan penetapan tertahan (`BE-PBJ-PS-012` D-4). Tidak ada kebocoran data; yang terjadi adalah proses macet.
+
+### 13.2 Aturan
+
+| Hal | Aturan |
+| --- | --- |
+| Calon | Akun aktif yang punya penempatan (`AspNetUserOrganization`: aktif, tidak batal, `EffectiveStartDate` ≤ sekarang ≤ `EffectiveEndDate` bila diisi) dengan pasangan unit × jabatan yang diberi `SysAccessPolicy` aktif dan `IsAllowed` untuk aksi `Evaluate` milik controller `ProcurementTechnicalEvaluation` (aksi aktif, tidak terhapus, bukan `IsSystemOnly`). Sama persis dengan `GetEvaluatorOptionsAsync` |
+| Yang diperiksa | Hanya akun **baru**: ada di `evaluatorUserIds` tetapi belum menjadi `PrcPackageEvaluator` aktif paket itu |
+| Yang tidak diperiksa | Evaluator lama yang tetap disebut di daftar, walaupun izinnya sudah dicabut |
+| Penolakan | 422 `PBJ-VAL-150`, pesan menyebut nama setiap akun baru yang bukan calon; tidak ada baris yang disimpan |
+| Tanpa calon terdaftar | Aksi `Evaluate` tidak terdaftar atau tidak aktif → himpunan calon kosong → setiap akun baru ditolak (fail-closed) |
+| Tidak berubah | Cakupan (404), status persiapan (409 `PBJ-VAL-128`), versi data (409 `PBJ-VAL-090`), akun aktif (400), maksimal 20, evaluator yang dilepas dinonaktifkan, pencatat penawaran tetap tidak boleh menilai penawaran yang ia catat (`PBJ-VAL-135`) |
+
+### 13.3 Perubahan class
+
+| Class | Status | Lokasi file | Perubahan |
+| --- | --- | --- | --- |
+| `ProcurementPackagePreparationService` | Diperbarui | `Areas/Corporate/ProcurementManagement/Sourcing/Services/ProcurementPackagePreparationService.cs` | Kueri pemegang izin `Evaluate` di `GetEvaluatorOptionsAsync` dipindah ke satu metode privat (mis. `GetEvaluateHolderIdsAsync`) yang dipakai kedua metode, supaya daftar calon di layar dan penolakan di server tidak pernah berbeda. `UpdateEvaluatorsAsync` memanggilnya untuk akun baru sesudah pemeriksaan akun aktif dan sebelum perubahan apa pun, lalu melempar `ProcurementSourcingValidationException("PBJ-VAL-150", …)` bila ada akun baru di luar himpunan. Tidak membuka transaksi baru; satu `SaveChanges` seperti sekarang |
+| `ProcurementPackagesController` | Sudah ada | `Areas/Corporate/ProcurementManagement/Sourcing/Controllers/ProcurementPackagesController.cs` | Tidak berubah. `[AccessAction(Update)]` + `[AccessPermission("ProcurementPackage", "Update")]` tetap; pemetaan 422 sudah ada |
+| `UpdateEvaluatorsRequest`, `PackageEvaluatorOptionResponse` | Sudah ada | `Areas/Corporate/ProcurementManagement/Sourcing/DTOs/PackageDtos.cs` | Tidak berubah |
+| Konstanta kode validasi Sourcing | Diperbarui bila kode disimpan sebagai konstanta | Folder `Common/Constants` atau `Sourcing` yang sudah memuat `PBJ-VAL-120`..`149` | Tambah `PBJ-VAL-150` mengikuti pola yang ada |
+
+Catatan: bagian 4.2 menyebut persiapan di `ProcurementPackageService`; kode memakai `ProcurementPackagePreparationService` (`BE-PBJ-PS-007` D-1). Amandemen ini mengikuti kode.
+
+### 13.4 Data, migration, dan izin
+
+| Hal | Dampak |
+| --- | --- |
+| Tabel dan kolom | Tidak ada perubahan |
+| Migration | Tidak ada |
+| Resource dan aksi Akses Role | Tidak ada yang baru; aturan membaca izin `ProcurementTechnicalEvaluation : Evaluate` yang sudah ada |
+| Data lama | Penugasan evaluator yang sudah tersimpan tidak disentuh |
+| Frontend | Tidak wajib berubah: layar hanya mengirim calon. Pesan 422 ditampilkan lewat penanganan galat yang sudah ada |
+
+### 13.5 Uji dan mundur
+
+Bukti: `AT-PS-19` (`PBJ-PS-TEST` 1.2) dengan aktor non-SuperAdmin dan izin jabatan yang dipasang lewat API Akses Role, lalu dikembalikan. Regresi: `AT-PS-30` (pencatat ≠ penilai) dan pemilih evaluator layar `FE-PBJ-PS-003`. Mundur: kembalikan satu berkas service; tidak ada data yang perlu dipulihkan.

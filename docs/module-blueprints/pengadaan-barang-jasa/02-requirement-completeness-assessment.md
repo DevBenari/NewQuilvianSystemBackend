@@ -3,7 +3,7 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 1, `decision_revision 3` (`PBJ-DEC-001`..`026`) |
-| Revisi penilaian | `6` — revisi 6 (26 November 2026) menutup blocker `pemilihan-penyedia`, bagian 11 (`READY_FOR_DOMAIN_DESIGN`); revisi 5 menambah sub-modul `pemilihan-penyedia`, bagian 10 (`PARTIALLY_READY`); revisi 4 (17 November 2026) menutup blocker `manajemen-vendor`, bagian 9; revisi 3 menambah sub-modul `manajemen-vendor`, bagian 8; revisi 2 = blocker revisi 1 ditutup `PBJ-DEC-027`..`030` |
+| Revisi penilaian | `8` — revisi 8 (3 Desember 2026) menutup blocker `kontrak-pelaksanaan`, bagian 13 (`READY_FOR_DOMAIN_DESIGN`); revisi 7 revisi 7 (3 Desember 2026) menambah sub-modul `kontrak-pelaksanaan`, bagian 12 (`PARTIALLY_READY`, blocker `PBJ-OQ-053`); revisi 6 revisi 6 (26 November 2026) menutup blocker `pemilihan-penyedia`, bagian 11 (`READY_FOR_DOMAIN_DESIGN`); revisi 5 menambah sub-modul `pemilihan-penyedia`, bagian 10 (`PARTIALLY_READY`); revisi 4 (17 November 2026) menutup blocker `manajemen-vendor`, bagian 9; revisi 3 menambah sub-modul `manajemen-vendor`, bagian 8; revisi 2 = blocker revisi 1 ditutup `PBJ-DEC-027`..`030` |
 | Tanggal | 12 November 2026 |
 | Scope | Sub-modul `perencanaan-permintaan` (K-01..K-04) dan fondasi tingkat modul yang dibutuhkannya |
 | Bukti yang dipakai | (1) Jawaban pemilik pada `00-interview-decisions.md`, wewenang tertinggi; (2) BRD & PRD v1.0 DRAFT, berstatus **PROPOSAL** karena belum disahkan; (3) `01-existing-capability-map.md` revisi 1 @`100c011d`/`763d665b` untuk kemampuan yang sudah ada. SOP rumah sakit **belum diterima** (`PBJ-OQ-019`). Baseline `indonesia-hospital-domain-reference` tidak dipakai |
@@ -457,3 +457,159 @@ tiga metode integrasi (`PBJ-DEC-071`, `PBJ-CAP-019`..`021`), label "termasuk PPN
 
 **Handoff:** `design-business-module` untuk sub-modul `pemilihan-penyedia`, dengan `requirement_readiness:
 READY_FOR_DOMAIN_DESIGN` dan `domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN` (alasan di bagian 10.6).
+
+---
+
+## 12. Revisi 7 — sub-modul `kontrak-pelaksanaan` (3 Desember 2026)
+
+| Field | Nilai |
+| --- | --- |
+| Scope | Sub-modul `kontrak-pelaksanaan`: K-08 SPK, Kontrak, Termin, Addendum, Arsip; K-09 Monitoring Pelaksanaan; K-10 Pemeriksaan, Serah Terima, BAST, NCR, Penyelesaian; bagian kontrak menu 11.3 (`PBJ-DEC-109`) |
+| Bukti yang dipakai | (1) Jawaban pemilik di `00-interview-decisions.md`: scope pass `PBJ-DEC-109`..`114` dan closure pass `PBJ-DEC-115`..`125` (disetujui 3 Desember 2026), ditambah keputusan modul yang berlaku: `PBJ-DEC-001`, `007`, `009`, `011`, `012`, `013`, `024`, `044`, `054`, `070`, `074`, `077`, `079`, `084`, `090`; (2) BRD & PRD v1.0 DRAFT menu 7–9 (`00-business-overview.md` bagian 4), berstatus **PROPOSAL**; (3) `01-existing-capability-map.md` revisi 3 bagian 8 @`b6e8a7af`/`9e5b174e2` |
+| `indonesia-hospital-domain-reference` | Tidak dipakai: kontrak pengadaan RS swasta mengikuti SOP internal (`PBJ-DEC-006`, `112`), dan keputusan pemilik sudah rinci. Istilah lazim (jaminan pelaksanaan, uang muka, retensi, denda) hanya disebut sebagai usulan yang perlu konfirmasi, bukan kebijakan |
+| Verdict | **`PARTIALLY_READY`** |
+
+### 12.1 Slice yang dinilai
+
+| Slice | Isi | Keputusan pendukung |
+| --- | --- | --- |
+| `S-K1` | SPK/Kontrak dari paket `ORDERED`: jenis menurut aturan SOP, nilai awal = penetapan, satu kontrak per paket, persetujuan lewat `Wfl` | `PBJ-DEC-007`, `012`, `111`, `112`, `115`, `122` |
+| `S-K2` | Termin: jadwal, nilai/persen, syarat BAST, status bayar dari Finance | `PBJ-DEC-012`, `118` |
+| `S-K3` | Addendum nilai, waktu, lingkup; termin disesuaikan; langkah "melewati pagu"; komitmen penetapan diperbarui | `PBJ-DEC-009`, `116`, `117` |
+| `S-K4` | Arsip kontrak (lampiran) | `PBJ-DEC-012`; `PBJ-CAP-038` |
+| `S-K5` | Monitoring: pesanan (baca PO), jadwal kirim, perubahan jadwal, keterlambatan, progres jasa, kendala | `PBJ-DEC-114`, `119` |
+| `S-K6` | Pemeriksaan barang (nomor GR manual) dan jasa, serah terima pengerjaan, BAST | `PBJ-DEC-013`, `024`, `113`, `122`, `124` |
+| `S-K7` | NCR Kritis/Minor, tindak lanjut, penutupan, pengecualian | `PBJ-DEC-013`, `120` |
+| `S-K8` | Penyelesaian paket | `PBJ-DEC-121` |
+| `S-K9` | Tampilan baca PO/GR, hak akses, pemisahan tugas, data evaluasi vendor | `PBJ-DEC-044`, `122`, `125` |
+
+### 12.2 Temuan per dimensi
+
+| Dimensi | S-K1 | S-K2 | S-K3 | S-K4 | S-K5 | S-K6 | S-K7 | S-K8 | S-K9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 Tujuan | C | C | C | C | C | C | C | C | C |
+| 02 Aktor | C | C | C | C | P (G-K04) | C | C | C | C |
+| 03 Pemicu/prasyarat | C | C | C | C | C | C | C | C | C |
+| 04 Alur utama | P (G-K02) | C | C | C | P (G-K03, G-K04, G-K05) | P (G-K03) | C | C | C |
+| 05 Alur alternatif | **M (G-K01)**, P (G-K08) | C | P (G-K09) | — | C | P (G-K06) | C | **M (G-K01)** | — |
+| 06 Data minimum | P (G-K02) | C | C | C | P (G-K03) | P (G-K03) | C | C | C |
+| 07 Aturan/validasi | C | C | P (G-K10) | C | C | C | C | C | C |
+| 08 Status | **M (G-K01)** | C | C | — | C | P (G-K06) | C | **M (G-K01)** | — |
+| 09 Peran/otorisasi | P (G-K11) | P (G-K11) | P (G-K11) | P (G-K11) | C | C | C | C | C |
+| 10 Dependency | C (`PBJ-CAP-034`) | C | C | C | C | C | C | C | C |
+| 11 Integrasi | C | C | — | — | C | C | — | — | C |
+| 12 Hasil akhir | C | C | C | C | C | C | C | C | C |
+| 13 Batal/koreksi | **M (G-K01)**, P (G-K08) | C | P (G-K09) | C | C | P (G-K06) | C | C | — |
+| 14 Audit/histori | C | C | C | C | C | C | C | C | C |
+| 15 Notifikasi | P (G-K12) | — | P (G-K12) | — | P (G-K12) | — | — | — | — |
+| 16 Billing | — | C | C | — | — | — | — | **M (G-K01)** | — |
+| 17 Keselamatan klinis | — | — | — | — | — | P (G-K13) | P (G-K13) | — | — |
+| 18 Pelaporan | — | — | — | — | C | — | C | C | C |
+
+C = `CONFIRMED`, P = `PROPOSED`, M = `MISSING`, — = tidak berlaku secara material untuk slice itu.
+
+**Dimensi yang tidak berlaku secara material:**
+
+- **16 Billing.** Tidak ada tagihan pasien. Konsekuensi uang hanya komitmen pagu (`PBJ-DEC-117`) dan termin informatif
+  (`PBJ-DEC-118`); utang, faktur, dan pembayaran tetap di Finance (`PBJ-DEC-001`, `012`). Satu-satunya celah adalah nasib komitmen
+  bila kontrak diputus (`G-K01`).
+- **17 Keselamatan klinis.** Tidak ada data pasien. Titik sentuhnya: alkes/obat cacat yang lolos pemeriksaan dapat sampai ke
+  pasien. Ditangani NCR kritis yang menahan penyelesaian (`PBJ-DEC-013`, `120`) dan pemeriksa berizin (`PBJ-DEC-122`); lihat `G-K13`.
+- **11 Integrasi.** Integrasi BLM berjalan manual lewat nomor PO dan GR (`PBJ-DEC-011`, `113`); pencocokan otomatis menunggu
+  Finance (`FIN-OQ-141`, `PBJ-UNK-002`) dan tidak memblokir.
+- **18 Pelaporan.** Laporan menu 11 ditunda `POST-MVP` (K-13); yang wajib adalah data keterlambatan dan NCR untuk evaluasi vendor
+  (`PBJ-DEC-044`, `PBJ-CAP-041`).
+
+### 12.3 Gap dan dampaknya
+
+| Gap | Status | Dampak | Uraian |
+| --- | --- | --- | --- |
+| `G-K01` | `MISSING` | **`BLOCKING`** | **Pemutusan kontrak (vendor wanprestasi atau pekerjaan dihentikan).** BRD menu 7 dan 9 tidak menyebutnya, keputusan pemilik belum ada, dan paket `ORDERED` tidak dapat dibatalkan di Pengadaan (`PBJ-DEC-077`). Belum diputuskan: (a) apakah kontrak boleh diputus di MVP; (b) status kontrak dan paket sesudahnya (diputus, selesai sebagian); (c) komitmen pagu untuk sisa pekerjaan dilepas atau tetap; (d) baris PR yang belum terpenuhi dikembalikan agar dapat dipaketkan ulang atau tidak; (e) siapa yang menyetujui. Mengubah lifecycle, integritas komitmen, dan alur yang tidak dapat dibalik. **Contoh:** kontrak 15 kursi roda, vendor baru mengirim 5 lalu tutup usaha → 10 sisanya tidak punya jalan keluar di sistem |
+| `G-K02` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Data minimum kontrak.** Usulan: nomor sistem, nomor dokumen fisik, tanggal tanda tangan, tanggal mulai dan akhir, nilai, vendor, penanda tangan kedua pihak, ringkasan ketentuan. Jaminan pelaksanaan, uang muka, dan retensi **tidak** dicatat sebagai data di MVP; dokumennya boleh disimpan sebagai arsip |
+| `G-K03` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Bentuk jadwal kirim dan BAST.** Usulan: jadwal berisi tahap; tiap tahap punya tanggal janji serta barang dan kuantitas (barang) atau uraian pekerjaan (jasa). Satu kontrak boleh punya beberapa BAST, masing-masing untuk kuantitas yang diterima pada satu tahap. Selaras dengan termin bersyarat "BAST ke-n" (`PBJ-DEC-118`) dan syarat "seluruh kuantitas ber-BAST" (`PBJ-DEC-121`) |
+| `G-K04` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Progres jasa.** Usulan: persen progres per tahap pekerjaan, dicatat Tim Pengadaan dari laporan unit pemakai atau vendor, beserta tanggal dan catatan; serah terima pengerjaan tahap menutup tahap itu |
+| `G-K05` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Kendala.** Usulan: catatan kendala per kontrak (uraian, tanggal, status Terbuka/Selesai, tindak lanjut), dicatat Tim Pengadaan; tidak memengaruhi status kontrak |
+| `G-K06` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Koreksi BAST.** Usulan: BAST yang sudah dicatat tidak diubah; BAST salah dibatalkan beralasan selama paket belum selesai, lalu dibuat BAST baru. Pembatalan BAST membatalkan status "syarat terpenuhi" termin yang bergantung padanya |
+| `G-K08` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Kontrak ditolak, dikembalikan, atau ditarik di `Wfl`.** Usulan mengikuti pola penetapan (`PBJ-DEC-072`): dikembalikan → diperbaiki dan diajukan ulang; ditolak → kontrak `REJECTED` final dan paket tetap `ORDERED` tanpa kontrak aktif, sehingga kontrak baru dapat dibuat; ditarik pengaju → draf |
+| `G-K09` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Batas addendum.** Usulan: addendum hanya untuk kontrak yang disetujui dan paket belum selesai; satu addendum berjalan pada satu waktu; addendum ditolak tidak mengubah kontrak |
+| `G-K10` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Definisi "melewati sisa pagu"** untuk langkah bersyarat (`PBJ-DEC-116`). Usulan: sisa pagu garis = pagu berlaku − komitmen aktif lain (tidak termasuk komitmen paket ini); diperiksa per unit sumber; langkah aktif bila satu garis saja terlewati |
+| `G-K11` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Kerahasiaan nilai kontrak.** Usulan: nilai kontrak, termin, dan addendum ditutup bagi pengguna tanpa izin baca harga, pola `PBJ-DEC-079` (`ReadPrice`); unit peminta melihat status kontrak dan jadwal tanpa nilai; lampiran kontrak bernilai berkategori tertutup harga (`PBJ-CAP-038`) |
+| `G-K12` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Notifikasi.** Usulan: tugas persetujuan kontrak/addendum lewat notifikasi `Wfl` yang ada; tanda "jatuh tempo kirim ≤ 3 hari" dan "terlambat" tampil di daftar monitoring; notifikasi aktif lain menunggu `PBJ-OQ-015` |
+| `G-K13` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Kecukupan pemeriksaan alkes/obat.** Usulan: pemeriksa barang alkes/obat adalah pemegang izin pemeriksaan yang ditunjuk admin (bukan nama peran); temuan cacat wajib NCR Kritis; tanggal kedaluwarsa dan nomor batch tetap di GR BLM |
+| `G-K14` | `CONFIRMED` (nilai belum) | `CONFIGURABLE_DEFAULT` | Aturan SPK vs Kontrak dari SOP (`PBJ-DEC-112`, nilai `PBJ-OQ-042`) |
+| `G-K15` | `CONFIRMED` (nilai belum) | `CONFIGURABLE_DEFAULT` | Penyetuju kontrak, addendum, dan pengecualian NCR (`PBJ-DEC-007`, nilai `PBJ-OQ-019`) |
+| `G-K16` | `PROPOSED` | `NON_BLOCKING_STANDARD` | **Retensi arsip kontrak** mengikuti `PBJ-OQ-015`; selama belum diputuskan, arsip tidak dihapus otomatis |
+
+### 12.4 Log keputusan pemblokir
+
+| Decision ID | Pertanyaan | Slice terdampak | Bukti saat ini | Usulan baseline | Dampak | Pemilik | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-OQ-053` | Bolehkah kontrak diputus di MVP, dan apa akibatnya pada status kontrak/paket, komitmen pagu sisa, baris PR yang belum terpenuhi, serta siapa yang menyetujui? | `S-K1`, `S-K3`, `S-K8` (dan `S-K2` untuk termin sisa) | BRD menu 7–9 tidak menyebut pemutusan; `PBJ-DEC-077` menutup batal paket sesudah PO; `PBJ-DEC-121` hanya mengenal "Selesai" | Usulan agen (belum keputusan): pemutusan beralasan lewat persetujuan `Wfl`; kontrak "Diputus", paket "Selesai sebagian"; komitmen sisa dilepas; baris PR sisa tidak otomatis kembali (dipaketkan ulang lewat PR baru); NCR terbuka tetap tercatat | Lifecycle kontrak dan paket, integritas komitmen pagu, alur yang tidak dapat dibalik | Pengguna sesi | Terbuka — arahkan ke `grill-me` |
+
+### 12.5 Kesiapan per slice
+
+| Slice | Kesiapan | Alasan |
+| --- | --- | --- |
+| `S-K1` SPK/Kontrak | `BUSINESS_DECISION_REQUIRED` | `PBJ-OQ-053` (status akhir kontrak selain "Selesai") |
+| `S-K2` Termin | `READY_FOR_DOMAIN_DESIGN` | Termin sisa saat pemutusan mengikuti `PBJ-OQ-053`, tanpa mengubah struktur termin |
+| `S-K3` Addendum | `BUSINESS_DECISION_REQUIRED` | `PBJ-OQ-053` (addendum vs pemutusan untuk pengurangan lingkup besar) |
+| `S-K4` Arsip | `READY_FOR_DOMAIN_DESIGN` | — |
+| `S-K5` Monitoring | `READY_FOR_DOMAIN_DESIGN` | `G-K03`..`G-K05` standar |
+| `S-K6` Pemeriksaan dan BAST | `READY_FOR_DOMAIN_DESIGN` | `G-K03`, `G-K06`, `G-K13` standar |
+| `S-K7` NCR | `READY_FOR_DOMAIN_DESIGN` | — |
+| `S-K8` Penyelesaian | `BUSINESS_DECISION_REQUIRED` | `PBJ-OQ-053` ("Selesai sebagian") |
+| `S-K9` Tampilan baca, akses, data evaluasi | `READY_FOR_DOMAIN_DESIGN` | `G-K11` mengikuti pola yang ada |
+
+**Verdict sub-modul `kontrak-pelaksanaan`: `PARTIALLY_READY`.**
+
+- **Boleh lanjut ke desain:** `S-K2`, `S-K4`..`S-K7`, `S-K9`.
+- **Harus berhenti:** `S-K1`, `S-K3`, `S-K8` (`PBJ-OQ-053`).
+- **Ketergantungan:** kontrak (`S-K1`) adalah induk semua slice lain; mendesain monitoring dan serah terima tanpa lifecycle kontrak
+  yang lengkap berisiko merancang ulang status. Pola `pemilihan-penyedia` (bagian 10.5): tutup satu keputusan kecil itu lewat
+  `grill-me` lebih dulu, lalu seluruh sub-modul dirancang sekaligus.
+
+### 12.6 Handoff
+
+| Field | Nilai |
+| --- | --- |
+| Skill berikutnya | `grill-me` (closure pass lanjutan) untuk `PBJ-OQ-053`; sebaiknya sekaligus mengonfirmasi usulan `G-K02`, `G-K03`, `G-K08`, `G-K11` yang membentuk struktur data; lalu `design-business-module` untuk `kontrak-pelaksanaan` |
+| `hospital-domain-architect` | Tidak dipakai (`DOMAIN_ARCHITECTURE_NOT_RUN`): kemampuan administratif tanpa data klinis maupun billing pasien; batas lintas konteks (paket `pemilihan-penyedia`, pagu `perencanaan-permintaan`, PO/GR Finance/BLM, register aset, evaluasi vendor) sudah diputuskan eksplisit (`PBJ-DEC-001`, `044`, `109`, `117`, `124`) |
+| `requirement_readiness` | `PARTIALLY_READY` |
+| Butir tetap `PROPOSED` | `G-K02`..`G-K06`, `G-K08`..`G-K13`, `G-K16` |
+| Nilai dapat dikonfigurasi | Aturan SPK/Kontrak (`PBJ-OQ-042`), penyetuju (`PBJ-OQ-019`), retensi dan SLA (`PBJ-OQ-015`) |
+| Pertanyaan yang hanya memengaruhi layar | Tidak ada (`PBJ-DEC-114`, `125` sudah menetapkan menu 7–9) |
+| Prasyarat implementasi | Baris registry `ProcurementManagement / Contract` (`PBJ-DEC-123`); `GetOrderedAsync` di `pemilihan-penyedia` (`PBJ-CAP-034`) |
+| Standar layar | `PBJ-FE-004` berlaku untuk semua daftar sub-modul ini |
+
+---
+
+## 13. Revisi 8 — blocker `kontrak-pelaksanaan` ditutup (3 Desember 2026)
+
+| Decision ID | Ditutup oleh | Gap |
+| --- | --- | --- |
+| `PBJ-OQ-053` | `PBJ-DEC-126`, `127` | `G-K01` → `CONFIRMED` (pemutusan lewat persetujuan; kontrak Diputus, paket Selesai sebagian; komitmen dikurangi ke nilai ber-BAST; sisa kebutuhan lewat PR baru) |
+| — | `PBJ-DEC-128` | `G-K02` → `CONFIRMED` (data minimum kontrak; jaminan, uang muka, retensi hanya arsip) |
+| — | `PBJ-DEC-129` | `G-K03` → `CONFIRMED` (jadwal bertahap; banyak BAST per kontrak) |
+| — | `PBJ-DEC-130` | `G-K08` → `CONFIRMED` (pola penetapan untuk kontrak ditolak/dikembalikan/ditarik) |
+| — | `PBJ-DEC-131` | `G-K11` → `CONFIRMED` (nilai kontrak tertutup tanpa izin baca harga) |
+
+| Slice | Kesiapan revisi 8 |
+| --- | --- |
+| `S-K1` SPK/Kontrak | `READY_FOR_DOMAIN_DESIGN` |
+| `S-K3` Addendum | `READY_FOR_DOMAIN_DESIGN` |
+| `S-K8` Penyelesaian | `READY_FOR_DOMAIN_DESIGN` |
+| `S-K2`, `S-K4`..`S-K7`, `S-K9` | `READY_FOR_DOMAIN_DESIGN` (tidak berubah) |
+
+**Verdict sub-modul `kontrak-pelaksanaan`: `READY_FOR_DOMAIN_DESIGN`** untuk `S-K1`..`S-K9`.
+
+Butir yang tetap `PROPOSED` dan wajib tampil sebagai usulan di desain: `G-K04` (progres jasa), `G-K05` (kendala), `G-K06` (koreksi
+BAST), `G-K09` (batas addendum), `G-K10` (definisi melewati sisa pagu), `G-K12` (notifikasi), `G-K13` (pemeriksaan alkes/obat),
+`G-K16` (retensi arsip). Nilai yang dapat dikonfigurasi: aturan SPK/Kontrak (`PBJ-OQ-042`), penyetuju (`PBJ-OQ-019`), SLA dan
+retensi (`PBJ-OQ-015`).
+
+**Handoff:** `design-business-module` untuk sub-modul `kontrak-pelaksanaan`, dengan `requirement_readiness:
+READY_FOR_DOMAIN_DESIGN` dan `domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN` (alasan di bagian 12.6). Prasyarat
+implementasi tetap: baris registry `ProcurementManagement / Contract` (`PBJ-DEC-123`) dan `GetOrderedAsync` di `pemilihan-penyedia`
+(`PBJ-CAP-034`).
+
+**Catatan sesudah approval (3 Desember 2026).** Usulan yang di atas masih `PROPOSED` dikonfirmasi pemilik: `G-K04`, `G-K05`, `G-K12` (`PBJ-DEC-136`), `G-K06` (`PBJ-DEC-134`), `G-K09`, `G-K10` (`PBJ-DEC-137`), `G-K13`, `G-K16` (`PBJ-DEC-138`). Prasyarat registry terpenuhi (`PBJ-DEC-141`); `GetOrderedAsync` beserta tiga metode lain disetujui sebagai `PBJ-PS-INT` 1.2 (`PBJ-DEC-140`), belum dibangun.

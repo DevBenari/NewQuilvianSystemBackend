@@ -35,5 +35,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
             ClaimsPrincipal user,
             Guid documentId,
             CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Apakah pengguna yang boleh membaca dokumen juga boleh membaca isi lampirannya (BE-PBJ-015; PBJ-DEC-104).
+        /// Bawaan <c>true</c>, sehingga jenis dokumen lain tidak berubah. Bila <c>false</c>, daftar lampiran kosong dan
+        /// unduhan dijawab 404, sedangkan tab Persetujuan dokumen tetap terbuka. Contoh: lampiran RKB unit lain yang
+        /// angkanya masih tertutup bagi petugas Pengadaan tanpa <c>ReadAmount</c>.
+        /// </summary>
+        Task<bool> CanReadAttachmentsAsync(
+            ClaimsPrincipal user,
+            Guid documentId,
+            CancellationToken cancellationToken) => Task.FromResult(true);
     }
 }

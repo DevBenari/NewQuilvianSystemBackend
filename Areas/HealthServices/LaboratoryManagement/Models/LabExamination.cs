@@ -367,6 +367,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
         [MaxLength(200)]
         public string? ReleaseExceptionReasonNameSnapshot { get; set; }
 
+        /// <summary>
+        /// Penanda kritis baris ini (<c>LAB-DC-088</c>, <c>S5</c>), dinilai saat hasil disimpan
+        /// terhadap nilai keselamatan yang berlaku. Hasil yang dirilis sebelum <c>S5</c> tetap
+        /// <c>false</c> dan tidak membuka kejadian (BR-161 butir 10).
+        /// </summary>
+        public bool IsCritical { get; set; }
+
+        /// <summary>Dasar penanda; <c>None</c> bila tidak kritis.</summary>
+        public LabCriticalFlagSource CriticalSource { get; set; } = LabCriticalFlagSource.None;
+
+        /// <summary>Saat simpan yang dinilai — dasar penilaian ulang per baris MB.</summary>
+        public DateTime? CriticalEvaluatedAt { get; set; }
+
         public LabFourEyesExceptionReason? ValidationExceptionReason { get; set; }
 
         public LabFourEyesExceptionReason? ReleaseExceptionReason { get; set; }

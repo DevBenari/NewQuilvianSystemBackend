@@ -57,6 +57,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                 .Where(x =>
                     x.IsActive &&
                     !x.IsDelete &&
+                    // AnnualGrant diberikan sekaligus lewat Buka Periode Hak Cuti; Manual lewat penyesuaian.
+                    x.EntitlementMethod != LeaveValueConstants.EntitlementMethod.AnnualGrant &&
+                    x.EntitlementMethod != LeaveValueConstants.EntitlementMethod.Manual &&
                     x.LeavePolicy != null &&
                     x.LeavePolicy.IsActive &&
                     !x.LeavePolicy.IsDelete &&

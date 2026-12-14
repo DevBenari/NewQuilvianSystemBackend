@@ -4,7 +4,7 @@
 |---|---|
 | Contract version | `LAB-PERM-v1` |
 | Revision 19 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **20 — `approved`** 2026-12-08, bagian 22 (gerbang tampilan `Patient : Create` di Penerimaan; nol aksi baru, `S21-1`). Sebelumnya: **19 — `approved`** 2026-11-27, bagian 21 (`LabPatientResult : Send/Print/Approve`, `LabPatientDeliverySetting : Read/Update`). Sebelumnya: **18 — `approved`** 2026-11-25, bagian 20 (`LabOrder : Reschedule`). Sebelumnya: **revision 17 `approved`** 2026-10-20 bagian 19; **`16` — `approved`** 2026-10-08, bagian 18 (tiga endpoint ringkasan Beranda dijaga `LabOrder : Read`; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`15` — `approved`** 2026-10-08, bagian 17 (dua endpoint alur v1 dipetakan; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`14` — `approved`** 2026-10-07, bagian 16 (daftar dokter pemeriksa dijaga `LabOrder : Confirm`; nol aksi baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-10-07, bagian 15 (`LabOrder : Confirm`) — disetujui Yoga Aji Pratama. Sebelumnya: **`12` — `approved`** 2026-09-28, bagian 14 (`S16a`: resource `LabOperationalReport`) — disetujui Yoga Aji Pratama, termasuk `Export` terpisah dari `Read`. Sebelumnya: **`11` — `approved`** 2026-09-25, bagian 13 (`S4`: `Validate`, `Release`, `Return`, dua data induk alasan). Terakhir `approved`: `10` — **`approved`** 2026-09-24, bagian 12. *Baris ini sempat tertinggal di `7` sejak revision 8; dirapikan 2026-09-24* |
+| Revision | **22 — `approved`** 2026-12-10, bagian 24 (tiga resource baru `LabCriticalEvent`, `LabCriticalSla`, `LabPathologyCriticalCondition`; penyetuju `LabCriticalBound : Approve`, `S5`). Sebelumnya: **21 — `approved`** 2026-12-10, bagian 23 (tiga aksi `LabExaminationResult` pada laporan PA; nol aksi baru, `S4e`). Sebelumnya: **20 — `approved`** 2026-12-08, bagian 22 (gerbang tampilan `Patient : Create` di Penerimaan; nol aksi baru, `S21-1`). Sebelumnya: **19 — `approved`** 2026-11-27, bagian 21 (`LabPatientResult : Send/Print/Approve`, `LabPatientDeliverySetting : Read/Update`). Sebelumnya: **18 — `approved`** 2026-11-25, bagian 20 (`LabOrder : Reschedule`). Sebelumnya: **revision 17 `approved`** 2026-10-20 bagian 19; **`16` — `approved`** 2026-10-08, bagian 18 (tiga endpoint ringkasan Beranda dijaga `LabOrder : Read`; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`15` — `approved`** 2026-10-08, bagian 17 (dua endpoint alur v1 dipetakan; nol aksi baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`14` — `approved`** 2026-10-07, bagian 16 (daftar dokter pemeriksa dijaga `LabOrder : Confirm`; nol aksi baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-10-07, bagian 15 (`LabOrder : Confirm`) — disetujui Yoga Aji Pratama. Sebelumnya: **`12` — `approved`** 2026-09-28, bagian 14 (`S16a`: resource `LabOperationalReport`) — disetujui Yoga Aji Pratama, termasuk `Export` terpisah dari `Read`. Sebelumnya: **`11` — `approved`** 2026-09-25, bagian 13 (`S4`: `Validate`, `Release`, `Return`, dua data induk alasan). Terakhir `approved`: `10` — **`approved`** 2026-09-24, bagian 12. *Baris ini sempat tertinggal di `7` sejak revision 8; dirapikan 2026-09-24* |
 | Revision 18 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-25** — *"setuju semua sesuai rekomendasi, lanjut plan-module-delivery"* — atas keempat kontrak `S20-1` dan keenam butir `02-backend-architecture.md` 33.10 |
 | Revision 17 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 19: `LabCancellationReport` dan `LabOrderStatisticsReport`, masing-masing `Read`/`Export`; cetak memakai `Export` |
 | Revision 16 approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju 11 butir"* atas `LAB-REQ-021`, kesebelas butir |
@@ -1367,3 +1367,77 @@ Nol peristiwa audit Laboratorium baru. Pembuatan pasien dicatat Manajemen Pasien
 |---|---|---|
 | `LAB-DEC-301` | 22.2 | `AC-378` |
 | `LAB-DEC-307`, `LAB-DEC-309` | 22.2, 22.3 | `AC-384`, `AC-385` |
+
+## 23. Amandemen revision 21 — Validasi dan rilis Patologi Anatomi (`S4e`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **21** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r52` |
+| `input_revision` | decisions rev 153; `LAB-DA-001` rev 14 A11.8 |
+
+**Nol aksi dan nol resource baru.** Tiga aksi `LabExaminationResult` (revision 11) dipetakan ke tiga endpoint laporan PA:
+
+| Endpoint | Lapis jabatan | Lapis orang (kredensial Human Resource) | Audit |
+|---|---|---|---|
+| `POST …/pathology-report/validate` | `LabExaminationResult : Validate` | `LAB-VAL-PA` aktif | Riwayat `PathologyReport.Validate`; log audit tanpa isi laporan |
+| `POST …/pathology-report/release` | `LabExaminationResult : Release` | `LAB-REL-PA` aktif | Riwayat `PathologyReport.Release` + satu `LabExamination.ReleaseByPathologyReport` per pemeriksaan; dokumen rekam medis bertanda tangan perilis |
+| `POST …/pathology-report/return` | `LabExaminationResult : Return` | `LAB-VAL-PA` **atau** `LAB-REL-PA` | Riwayat `PathologyReport.Return` berkode alasan; catatan tidak masuk log |
+
+**Langkah rilis (bukan seeder):** tiga aksi diberikan lewat Role Access **hanya** kepada jabatan Sp.PA yang ditetapkan
+`LAB-REQ-028`; nol analis (`LAB-DEC-314`). Kode PA dicatat pada kredensial dua Sp.PA berbeda (`LAB-DEC-174` butir 5).
+
+## 24. Amandemen revision 22 — Nilai kritis dan pelaporannya (`S5`), 2026-12-10
+
+| Field | Nilai |
+|---|---|
+| Revision | **22** — **`approved`** 2026-12-10 bersama `LAB-API-v1` `r53` |
+| `input_revision` | decisions rev 156 (`LAB-DEC-327`, `332`, `337`); `LAB-DA-001` rev 15 A12.8 |
+
+### 24.1 Resource dan aksi baru
+
+| Resource | Aksi | Dipakai oleh | Pemegang yang dimaksud |
+|---|---|---|---|
+| `LabCriticalEvent` | `Read` | Daftar pantau, rincian, per pesanan (`r53` 48.2) | Petugas Lab |
+| `LabCriticalEvent` | `Report` | Laporan baca ulang, catatan tambahan, pilihan penerima, WhatsApp manual | Analis dan dokter lab (`LAB-DEC-332`) |
+| `LabCriticalSla` | `Read`, `Update` | Setelan batas waktu: baca; ajukan/tarik | Kepala Instalasi dan delegasinya |
+| `LabPathologyCriticalCondition` | `Read`, `Create`, `Update`, `Delete` | Kondisi kritis PA: baca; ajukan tambah/ganti/pensiun; tarik (`Create`) | Sp.PA penanggung jawab (`DR-LAB-003`) |
+
+### 24.2 Aksi yang dipakai ulang
+
+| Aksi | Pemakaian baru |
+|---|---|
+| `LabCriticalBound : Approve` | Menyetujui/menolak **keempat** sasaran pengajuan (37.10 butir 1) |
+| `LabCriticalBound : Read` | `GET /lab-value-bounds/critical-approval-backlog` |
+| `LabMicrobiologyCriticalRule : Create/Update/Delete` | Kini **mengajukan** tambah/ganti/pensiun; `Create` juga menarik |
+| `LabExamination : Read` | `GET /lab-pathology-critical-conditions/options` |
+| `LabValueBound : Create` | Tetap — kini tunduk `VAL-189` |
+
+**Lapis orang:** pelapor = akun login (`AC-408`); pengusul ≠ penyetuju (`VAL-33`). Menerima pemberitahuan tidak butuh
+izin Lab; **membacanya** butuh `HrdNotification : ViewOwn` milik Human Resource (`LAB-COORD-026`, `LAB-DEC-337`).
+
+### 24.3 Seeder
+
+`Seeders/LabCriticalEventPermissionSeeder.cs` — pola `LabPatientResultPermissionSeeder` (sekali per aksi, sesudah
+`AccessMenuSeeder`), menyalin pemegang jabatan sumber:
+
+| Aksi baru | Sumber |
+|---|---|
+| `LabCriticalEvent : Read` | `LabWorklist : Read` |
+| `LabCriticalEvent : Report` | `LabExaminationResult : Update` ∪ `LabExaminationResult : Validate` |
+| `LabCriticalSla : Read` / `Update` | `LabDisciplineSetting : Read` / `Update` |
+| `LabPathologyCriticalCondition : Read` / `Create` / `Update` / `Delete` | `LabPathologyParameter : Read` / `Create` / `Update` / `Update` |
+
+Nol pemberian `LabCriticalBound : Approve` lewat seeder — di devYoga dipegang nol jabatan (`CAP-P41-24`); diberikan lewat
+Role Access kepada Kepala Instalasi sebagai langkah rilis.
+
+### 24.4 Audit
+
+| Tindakan | Jejak tersimpan | Log audit (`LoggerService`) |
+|---|---|---|
+| Kejadian dibuka | Baris `LabCriticalEvent` + tingkat + percobaan | *"Kejadian kritis {id} dibuka untuk order {id}, {n} penerima"* — tanpa nilai |
+| Pemberitahuan dikirim/gagal | Kolom percobaan | Hitungan per putaran |
+| Eskalasi | `LabCriticalEscalation` | *"Eskalasi tingkat {n} kejadian {id}, {k} penerima"* |
+| Laporan baca ulang | `LabCriticalReadBackReport` | *"Kejadian {id} dilaporkan oleh {user} lewat {sarana}"* — tanpa teks baca ulang |
+| Catatan tambahan | `LabCriticalReadBackAddendum` | Id saja |
+| WhatsApp manual | Percobaan `WhatsAppManual` | Id dan hasil, tanpa nomor |
+| Pengajuan/keputusan | Baris pengajuan + riwayat bertanggal berlaku | Jenis sasaran, id, keputusan |

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.LeaveAndOvertime.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models;
@@ -128,6 +129,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                     Success = false,
                     Code = "ENTITLEMENT_POLICY_NOT_FOUND",
                     Message = "Entitlement policy aktif tidak ditemukan pada leave policy terpilih."
+                };
+            }
+
+            // Hak AnnualGrant diberikan sekaligus oleh LeaveEntitlementOpeningService (Buka Periode Hak Cuti) dan
+            // Manual lewat penyesuaian. Tanpa pengaman ini, AccrualAmountDays = 0 jatuh ke
+            // CalculateDefaultAccrualAmount = AnnualEntitlementDays sehingga saldo bertambah dua kali di akhir
+            // periode (PLAN-REPAIR-024 putaran 3).
+            if (entitlementPolicy.EntitlementMethod == LeaveValueConstants.EntitlementMethod.AnnualGrant ||
+                entitlementPolicy.EntitlementMethod == LeaveValueConstants.EntitlementMethod.Manual)
+            {
+                return new LeaveAccrualPolicyResolution
+                {
+                    Success = false,
+                    Code = "ENTITLEMENT_NOT_ACCRUED",
+                    Message = "Hak cuti metode AnnualGrant/Manual tidak diakrualkan; hak diberikan lewat Buka Periode Hak Cuti atau penyesuaian saldo."
                 };
             }
 

@@ -153,17 +153,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
     /// <summary>
     /// Satu hasil yang menunggu pemvalidasi atau perilis. Satuannya pemeriksaan, sama dengan daftar
-    /// kerja.
+    /// kerja — kecuali Patologi Anatomi: satu butir per <b>laporan</b> (<c>r52</c> 47.4).
     /// </summary>
     public class LabValidationQueueItemResponse
     {
-        public Guid ExaminationId { get; set; }
+        /// <summary>Kosong pada butir Patologi Anatomi — satuannya laporan, bukan pemeriksaan.</summary>
+        public Guid? ExaminationId { get; set; }
+
+        /// <summary>Terisi hanya pada butir Patologi Anatomi (<c>r52</c> 47.4).</summary>
+        public Guid? PathologyReportId { get; set; }
 
         public Guid LabOrderId { get; set; }
 
         /// <summary>
-        /// <c>ClinicalPathology</c> atau <c>Microbiology</c> (<c>r35</c> 30.4) — dibaca sama dengan tindakan
-        /// validasi: disiplin order, lalu katalog pemeriksaan bagi order lama.
+        /// <c>ClinicalPathology</c>, <c>Microbiology</c>, atau <c>AnatomicalPathology</c> — dibaca sama
+        /// dengan tindakan validasi: disiplin order, lalu katalog pemeriksaan bagi order lama.
         /// </summary>
         public string? Discipline { get; set; }
 
@@ -181,9 +185,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
         public string? MedicalRecordNumber { get; set; }
 
+        /// <summary>Butir Patologi Anatomi: nama pemeriksaan terhitung pesanan, dipisah koma, urut pemesanan.</summary>
         public string? ProcedureName { get; set; }
 
-        /// <summary><c>Routine</c> atau <c>Cito</c>.</summary>
+        /// <summary>
+        /// Penanda kritis (S5, 37.10 butir 4) — butir kritis diurutkan paling atas. Butir PK/Mikro: penanda
+        /// tersimpan pemeriksaan (dinilai saat simpan hasil dari batas kritis/aturan yang disetujui dan
+        /// berlaku saat itu). Butir Patologi Anatomi: tingkat temuan laporan <c>Critical</c>.
+        /// </summary>
+        public bool IsCritical { get; set; }
+
+        /// <summary><c>Routine</c> atau <c>Cito</c>. Butir Patologi Anatomi cito bila salah satu pemeriksaannya cito.</summary>
         public string Urgency { get; set; } = string.Empty;
 
         /// <summary><c>Final</c> pada tahap validasi, <c>Validated</c> pada tahap rilis — turunan yang sama dengan halaman hasil.</summary>

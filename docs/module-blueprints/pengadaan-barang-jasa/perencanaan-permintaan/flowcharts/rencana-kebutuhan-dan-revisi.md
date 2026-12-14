@@ -46,3 +46,53 @@ flowchart TD
 
 **Banding versi (2.5):** layar revisi menampilkan per baris jumlah dan nilai sebelum–sesudah, beserta alasan
 revisi.
+
+## Amendment 30 November 2026 — tiga tahap persetujuan dan koreksi Keuangan (`PBJ-DEC-098`..`102`)
+
+```mermaid
+flowchart TD
+  subgraph Unit["Departemen / Bagian"]
+    A[Susun rencana di menu Pengajuan] --> B[Simpan draf]
+    B --> C{Unit rencana sama dengan unit utama penyusun?}
+    C -- Tidak --> C1[Pengajuan ditolak, ajukan dari akun unit itu]
+    C -- Ya --> D[Ajukan]
+  end
+  subgraph Pengadaan["Petugas Pengadaan berizin"]
+    P1[Perbaiki atau batalkan draf / rencana dikembalikan]
+  end
+  subgraph Kadept["Kepala Departemen"]
+    E{Setujui?}
+  end
+  subgraph Keu["Keuangan"]
+    F[Review daftar barang dan angka] --> G{Perlu koreksi?}
+    G -- Ya --> G1[Koreksi jumlah atau harga satuan, alasan per baris] --> H
+    G -- Tidak --> H{Setujui?}
+  end
+  subgraph Terkait["Pihak terkait"]
+    I{Setujui?}
+  end
+  B -.-> P1
+  D --> E
+  E -- Kembalikan --> R[Kembali ke draf unit]
+  E -- Tolak --> X[Ditolak]
+  E -- Setuju --> F
+  H -- Kembalikan --> R
+  H -- Tolak --> X
+  H -- Setuju --> I
+  I -- Kembalikan --> R
+  I -- Tolak --> X
+  I -- Setuju --> Z[Rencana final, angka dirilis ke Pengadaan]
+  R -.-> P1
+```
+
+| Langkah | Pelaku | Masukan | Keluaran | Bila gagal |
+| --- | --- | --- | --- | --- |
+| Ajukan | Penyusun unit | Draf dengan minimal satu baris | Tugas ke Kepala Departemen unit itu | Unit utama penyusun berbeda → ajukan dari akun unit itu |
+| Persetujuan Kepala Departemen | Kepala Departemen | Rencana lengkap dengan angka | Rencana masuk halaman utama dan tahap Keuangan | Dikembalikan → penyusun atau Pengadaan memperbaiki draf |
+| Review dan koreksi Keuangan | Penyetuju Keuangan yang ditugaskan | Jumlah/harga baru dan alasan per baris | Angka terkoreksi; riwayat sebelum–sesudah | Data basi → muat ulang; bukan tahapnya → tunggu tugas |
+| Persetujuan pihak terkait | Jabatan diatur admin | Rencana setelah koreksi | Rencana final; Pengadaan melihat angka | Ditolak → rencana baru tahun itu boleh dibuat |
+| Edit/Hapus Pengadaan | Petugas Pengadaan berizin | Draf atau rencana dikembalikan | Draf terubah atau dibatalkan (tetap tercatat) | Rencana sedang menunggu persetujuan → tidak dapat diubah |
+
+**Contoh:** RKB IGD 2027 disetujui Kepala Departemen IGD. Keuangan mengoreksi kursi roda dari 10 @Rp 3.000.000
+menjadi 8 @Rp 2.900.000 ("harga kontrak 2026"). Direktur menyetujui. Selama tahap Keuangan, petugas Pengadaan
+hanya melihat daftar barang; setelah final, jumlah 8 dan nilai Rp 23.200.000 tampil.

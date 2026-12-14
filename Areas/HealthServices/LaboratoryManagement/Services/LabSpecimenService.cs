@@ -346,6 +346,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             DateTime now,
             CancellationToken cancellationToken)
         {
+            // VAL-188. Dijaga di sini supaya wadah pertama maupun wadah pengganti tertutup sama.
+            if (await LabPathologyReportService.IsReleasedPathologyOrderAsync(_dbContext, order, cancellationToken))
+                throw new LabSpecimenConflictException(LabPathologyReportService.ReleasedOrderClosedMessage);
+
             var dibuat = new List<LabExamination>(rencana.Count);
 
             foreach (var plan in rencana)

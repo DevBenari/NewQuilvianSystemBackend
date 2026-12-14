@@ -80,7 +80,62 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [NotMapped]
         public string CycleStatus { get => Status; set => Status = value; }
 
-        [NotMapped] public string? Description { get => CycleConfigurationJson; set => CycleConfigurationJson = value; }
+        /// <summary>
+        /// Keterangan siklus, disimpan sebagai properti <c>description</c> di dalam <see cref="CycleConfigurationJson"/>
+        /// (kolom jsonb). Dulu alias ini menulis teks mentah ke kolom jsonb sehingga setiap pembuatan siklus berisi
+        /// keterangan gagal dengan PostgreSQL 22P02 "invalid input syntax for type json" (PLAN-REPAIR-024 putaran 3).
+        /// Kunci konfigurasi lain di JSON yang sama tetap dipertahankan.
+        /// </summary>
+        [NotMapped]
+        public string? Description
+        {
+            get => ReadCycleConfigurationText(CycleConfigurationJson, "description");
+            set => CycleConfigurationJson = WriteCycleConfigurationText(CycleConfigurationJson, "description", value);
+        }
+
+        private static string? ReadCycleConfigurationText(string? json, string key)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try
+            {
+                return System.Text.Json.Nodes.JsonNode.Parse(json) is System.Text.Json.Nodes.JsonObject obj &&
+                       obj[key] is System.Text.Json.Nodes.JsonValue value &&
+                       value.TryGetValue<string>(out var text)
+                    ? text
+                    : null;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // Data lama yang bukan JSON (tidak mungkin tersimpan di jsonb, tetapi aman bila kolom berubah tipe).
+                return json;
+            }
+        }
+
+        private static string? WriteCycleConfigurationText(string? json, string key, string? text)
+        {
+            System.Text.Json.Nodes.JsonObject obj;
+            try
+            {
+                obj = string.IsNullOrWhiteSpace(json)
+                    ? new System.Text.Json.Nodes.JsonObject()
+                    : System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                obj = new System.Text.Json.Nodes.JsonObject();
+            }
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                obj.Remove(key);
+            }
+            else
+            {
+                obj[key] = text.Trim();
+            }
+
+            return obj.Count == 0 ? null : obj.ToJsonString();
+        }
 
 
         public Guid? MasterPerformanceCycleId { get; set; }

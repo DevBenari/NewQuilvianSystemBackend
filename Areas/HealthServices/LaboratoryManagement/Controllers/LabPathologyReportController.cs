@@ -26,8 +26,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
     /// <c>LabExamination</c>; konteks klinis memakai <c>LabOrder</c>, sebab penulisnya
     /// <b>dokter pemesan</b>, bukan patolog (<c>LAB-DEC-091</c>, <c>INV-40</c>).
     ///
-    /// <b>Yang TIDAK ada di sini:</b> memvalidasi, merilis, dan mengirim hasil. Ketiganya
-    /// <c>S4e</c>, tertahan <c>DEC-LAB-011</c>. Nol status hasil diperkenalkan (<c>INV-36</c>).
+    /// <b>S4e (<c>LAB-DEC-318</c>, <c>r52</c> bagian 47):</b> validasi, rilis, dan pengembalian
+    /// juga per laporan, di bawah hak <c>LabExaminationResult</c> yang sama dengan PK/Mikro.
+    /// Laporan tetap tanpa kolom status (<c>INV-36</c>); statusnya diturunkan dari fakta.
     /// </summary>
     [ApiController]
     [Authorize]
@@ -45,10 +46,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
     public class LabPathologyReportController : ControllerBase
     {
         private readonly LabPathologyReportService _labPathologyReportService;
+        private readonly LabPathologyReportSignOffService _labPathologyReportSignOffService;
 
-        public LabPathologyReportController(LabPathologyReportService labPathologyReportService)
+        public LabPathologyReportController(
+            LabPathologyReportService labPathologyReportService,
+            LabPathologyReportSignOffService labPathologyReportSignOffService)
         {
             _labPathologyReportService = labPathologyReportService;
+            _labPathologyReportSignOffService = labPathologyReportSignOffService;
         }
 
         // Membaca laporan beserta BENTUK FORMULIRNYA: ruas yang berlaku bagi pesanan ini, penanda
@@ -129,6 +134,69 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
                 () => _labPathologyReportService.ReopenAsync(labOrderId, request, cancellationToken),
                 "Laporan Patologi Anatomi berhasil dibuka kembali.");
 
+        // Memvalidasi laporan yang sudah final (S4e, VAL-181..183). Lapis jabatan = aksi Validate;
+        // lapis orang = kode LAB-VAL-PA, diperiksa service. Penulis laporan boleh memvalidasi
+        // laporannya sendiri (LAB-DEC-319); pemisahan tugas dijaga pada rilis.
+        [HttpPost("{labOrderId:guid}/pathology-report/validate")]
+        [ProducesResponseType(typeof(ApiResponse<LabPathologyReportResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+        [AccessAction("Validate", "Validate Lab Pathology Report", Description = "Memvalidasi laporan Patologi Anatomi yang sudah selesai ditulis", AccessType = AccessTypes.Update, SortOrder = 8)]
+        [AccessPermission("LabExaminationResult", "Validate")]
+        public Task<IActionResult> Validate(
+            Guid labOrderId,
+            CancellationToken cancellationToken = default) =>
+            ExecuteReportAsync(
+                () => _labPathologyReportSignOffService.ValidateAsync(labOrderId, cancellationToken),
+                "Laporan Patologi Anatomi divalidasi. Laporan ini belum dirilis.");
+
+        // Merilis laporan tervalidasi: dokumen klinis bertanda tangan di rekam medis, dan setiap
+        // pemeriksaan pesanan ikut tercap rilis dalam satu penyimpanan (INV-87). Perilis wajib
+        // berbeda dari penulis DAN pemvalidasi, tanpa jalur pengecualian (VAL-184..186).
+        [HttpPost("{labOrderId:guid}/pathology-report/release")]
+        [ProducesResponseType(typeof(ApiResponse<LabPathologyReportResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+        [AccessAction("Release", "Release Lab Pathology Report", Description = "Merilis laporan Patologi Anatomi yang sudah divalidasi", AccessType = AccessTypes.Update, SortOrder = 9)]
+        [AccessPermission("LabExaminationResult", "Release")]
+        public Task<IActionResult> Release(
+            Guid labOrderId,
+            [FromBody] LabResultSignOffRequest? request,
+            CancellationToken cancellationToken = default) =>
+            ExecuteReportAsync(
+                () => _labPathologyReportSignOffService.ReleaseAsync(
+                    labOrderId,
+                    request,
+                    deviceInfo: Request.Headers.UserAgent.ToString(),
+                    ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    cancellationToken),
+                "Laporan Patologi Anatomi dirilis dan tercatat pada rekam medis pasien.");
+
+        // Mengembalikan laporan tervalidasi yang belum dirilis kepada penulisnya (seperti PK/Mikro,
+        // LAB-DEC-320). Alasan wajib dari daftar alasan koreksi; laporan rilis ditolak 409 (VAL-182).
+        [HttpPost("{labOrderId:guid}/pathology-report/return")]
+        [ProducesResponseType(typeof(ApiResponse<LabPathologyReportResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+        [AccessAction("Return", "Return Lab Pathology Report", Description = "Mengembalikan laporan Patologi Anatomi tervalidasi yang belum dirilis kepada penulisnya", AccessType = AccessTypes.Update, SortOrder = 10)]
+        [AccessPermission("LabExaminationResult", "Return")]
+        public Task<IActionResult> Return(
+            Guid labOrderId,
+            [FromBody] LabResultReturnRequest? request,
+            CancellationToken cancellationToken = default) =>
+            ExecuteReportAsync(
+                () => _labPathologyReportSignOffService.ReturnAsync(labOrderId, request, cancellationToken),
+                "Laporan Patologi Anatomi dikembalikan kepada penulisnya.");
+
         // Membaca konteks klinis pesanan. Hak aksesnya LabOrder, bukan LabExamination.
         [HttpGet("{labOrderId:guid}/pathology-context")]
         [ProducesResponseType(typeof(ApiResponse<LabPathologyOrderContextResponse>), StatusCodes.Status200OK)]
@@ -189,6 +257,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
             {
                 return UnprocessableEntity(ApiResponse<object>.Fail(
                     StatusCodes.Status422UnprocessableEntity, exception.Message));
+            }
+            catch (LabExaminationForbiddenException exception)
+            {
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    ApiResponse<object>.Fail(StatusCodes.Status403Forbidden, exception.Message));
+            }
+            catch (LabPrivilegeReadException exception)
+            {
+                // Fail-closed: data kewenangan yang tidak terbaca tidak pernah dianggap izin.
+                return StatusCode(
+                    StatusCodes.Status503ServiceUnavailable,
+                    ApiResponse<object>.Fail(StatusCodes.Status503ServiceUnavailable, exception.Message));
             }
         }
 

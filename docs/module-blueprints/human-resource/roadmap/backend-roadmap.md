@@ -6,7 +6,8 @@
 module_id: human-resource
 blueprint_id: HRD-BP-001
 blueprint_shape: SINGLE
-roadmap_revision: 26
+roadmap_revision: 27
+amendment_layanan_mandiri_golive_024: "2026-12-07 — Repair go-live Layanan Mandiri SDM (bagian 39): BE-HRD-474 untuk fail-fast konfigurasi Attendance Scheduler; ISSUE-HRD-024 / PLAN-REPAIR-HRD-024; tanpa migration dan tanpa perubahan kontrak API"
 amendment_fin_menu03_rec_v32: "2026-11-26 — Amandemen Pelamar Wizard, Recruitment Journey, Onboarding Wizard & Finishing Menu 03 (bagian 34 s.d. 37; nomor lama bagian 33 s.d. 36): BE-HRD-FIN-REC-001 s.d. BE-HRD-FIN-REC-020, kontrak v32 Additive (api-contract.md bagian 38; tanpa breaking change)"
 amendment_org_menu_hrd_dec_257: "2026-11-24 (dinomori ulang 2026-11-27 saat merge QuilvianIntegrationBackEnd) — Amandemen Menu Organisasi (bagian 33; nomor lama bagian 32): BE-HRD-469 dan BE-HRD-470 (lama BE-HRD-463 dan BE-HRD-464), Grafik B103 (lama B102); HRD-DEC-257 s.d. 259 (lama HRD-DEC-248 s.d. 250); ISSUE-HRD-008 / PLAN-REPAIR-HRD-008; tanpa migration, kontrak tetap v30"
 amendment_a52_b_v31: "2026-11-24 (digabungkan 2026-11-27 dari origin/QuilvianIntegrationBackEnd) — Amandemen A52-B Pembuka Task Tertahan Penjadwalan & Kehadiran (bagian 32, roadmap revisi 25): BE-HRD-463 s.d. BE-HRD-468 dan BE-HRD-359, Grafik B102; kontrak v31 approved 24 November 2026 (HRD-DEC-248 s.d. 256)"
@@ -9664,3 +9665,41 @@ BE-HRD-470 ✅
 | `FIN-WFP-UAT-BE-003` | Peningkatan `GET /initial-formation-batches/template?hospitalSiteId=` menjadi `.xlsx` 4 sheet (`Formasi Awal`, `Referensi Unit`, `Referensi Jabatan`, `Petunjuk`) dengan `DataValidation.List` dropdown & penanda `[CONTOH - JANGAN DIIMPOR]`, penambahan `POST /initial-formation-batches/import-preview` baca-saja (tolak makro VBA, `externalLinks`, formula sel, zip-bomb, & duplikat ambigu), serta guard aktif/`HospitalSiteId` pada `CreateDraftAsync` & `UpdateDraftAsync`. | Pelengkap `BE-HRD-033`               | Langsung (Non-Schema)               | ✅ **IMPLEMENTED & VERIFIED (`Build & QBE PASS`, Live `7184` Template 4-Sheet & `POST /import-preview` Valid + `VR-WFP-11` PASS)**       | [FIN-WFP-UAT-BE-003](../task/report/backend/FIN-WFP-UAT-BE-003.md) |
 | `FIN-WFP-UAT-BE-004` | Penambahan filter opsional `sourceDocumentId`, `sourceType`, `includeScheduled`, `scheduledOnly` & field baca `EffectiveStatus` / `ReferenceDate` di `PositionFormation`, plus endpoint `GET /position-formations/{id:guid}` (guard `VR-WFP-38`) tanpa merusak perilaku default `Effective on Date`.                                                                                                                                                                                | Pelengkap `BE-HRD-032`               | Langsung (Non-Schema)               | ✅ **IMPLEMENTED & VERIFIED (`Build & QBE PASS`, Live `7184` Efektif/Terjadwal/Detail `[id]`/`403` RBAC PASS)**                          | [FIN-WFP-UAT-BE-004](../task/report/backend/FIN-WFP-UAT-BE-004.md) |
 | `FIN-WFP-UAT-BE-005` | Audit skema `HrdStaffingWorkloadInput` (tanpa kolom `WorkloadUnit`), penguatan validasi aktif FK Unit/Jabatan pada `PUT /staffing-workloads/{id}`, ekspos status jujur `WorkloadUnit = null` / `IsWorkloadUnitVerified = false` / `WorkloadUnitStatus = "Unverified"`, serta rancangan skema & kompatibilitas data lama (`1500`).                                                                                                                                                   | Pelengkap `BE-HRD-034`               | Partial Non-Schema + Gate Migration | 🟡 **PARTIAL (`IsWorkloadUnitVerified` & Validasi Selesai; Kolom Persisten DB `BLOCKED_MIGRATION_GATE`)**                                | [FIN-WFP-UAT-BE-005](../task/report/backend/FIN-WFP-UAT-BE-005.md) |
+
+---
+
+## 39. Repair Go-Live Layanan Mandiri SDM — Backend (`BE-HRD-474`, 7 Desember 2026)
+
+> **Asal:** [`ISSUE-HRD-024`](../docs/issue/issue-024-layanan-mandiri-sdm-go-live.md) dan [`PLAN-REPAIR-HRD-024`](../docs/plan-repair/plan-repair-024-layanan-mandiri-sdm-go-live.md), temuan `ESS-P0-000`. Instruksi pengguna 7 Desember 2026 menyetujui perbaikan source. Nilai akun service lingkungan tetap menunggu keputusan `K-01` dan tidak di-hardcode.
+
+### Grafik B104
+
+```text
+BE-HRD-474
+```
+
+| Gelombang | Boleh mulai setelah | Task |
+| ---: | --- | --- |
+| 1 | — | `BE-HRD-474` |
+
+| Task ID | Outcome | Requirement/decision | Kontrak | Reuse | Cakupan | Dependency | Acceptance criteria | Verifikasi | Risiko/pemilik | DoD |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BE-HRD-474` | Attendance Scheduler fail-fast bila aktor sistem kosong/tidak valid dan tidak membuat loop kegagalan | `ISS-HRD-024-01`, `FIX-HRD-024-01`; instruksi pengguna 7 Desember 2026 | Kontrak API tetap; konfigurasi `HumanResource:AttendanceScheduler:SystemActorUserId` | Pola `Guid? SystemActorUserId` scheduler existing; `AspNetUsers` aktif | Options, hosted service, service scheduler; tanpa entity/migration | — | 4 AC pada kartu | QBE preflight/conformance, review diff, `dotnet build`, runtime log | Salah konfigurasi menghentikan otomasi secara eksplisit; HR Technical Owner + Deployment Owner | AC terbukti, laporan tracked, status roadmap diperbarui |
+
+#### `BE-HRD-474` — Fail-fast konfigurasi aktor Attendance Scheduler
+
+- **Slice / MVP:** `S-B1` / Repair go-live 024.
+- **Outcome:** Worker memvalidasi `SystemActorUserId` sebelum menjalankan siklus otomatis. Key kosong, format salah, user tidak ada, nonaktif, atau terhapus membuat worker berhenti dengan satu pesan kritis yang dapat ditindaklanjuti; tidak ada job baru yang di-claim dan gagal setiap 30 detik. Job manual tetap memakai `TriggeredByUserId`.
+- **Requirement / keputusan:** `ISS-HRD-024-01`, `FIX-HRD-024-01`; K-01 hanya menentukan nilai environment, bukan bentuk source.
+- **Kontrak:** tidak mengubah route/DTO/response API; konfigurasi tetap `HumanResource:AttendanceScheduler:SystemActorUserId`.
+- **Reuse:** validasi user pada `ApplicationDbContext`; pola `Guid?` scheduler lain.
+- **Cakupan:** `AttendanceSchedulerOptions.cs`, `AttendanceSchedulerHostedService.cs`, `AttendanceSchedulerService.cs` bila diperlukan, dan DI tanpa menambah arsitektur baru.
+- **Dependencies:** —.
+- **Acceptance Criteria:**
+  1. `Enabled=true` dengan key kosong/format salah tidak mengklaim job dan mencatat satu pesan kritis saat startup worker, bukan exception berulang.
+  2. UUID yang tidak cocok dengan satu `AspNetUsers` aktif juga fail-fast tanpa menampilkan data pribadi user.
+  3. UUID user aktif memungkinkan worker menjalankan job otomatis dan tidak lagi gagal dengan pesan "belum dikonfigurasi".
+  4. Job manual yang mempunyai `TriggeredByUserId` tetap mencatat user pemicu.
+- **Verifikasi:** QBE preflight, review diff, `dotnet build QuilvianSystemBackend.csproj`; runtime lokal/UAT dengan key kosong lalu key user aktif. `AUTOMATED TEST: NOT APPLICABLE` sesuai `rules/backend/TEST_POLICY.md`.
+- **Risiko / pemilik:** deployment yang lupa key membuat worker sengaja tidak berjalan; pesan kritis dan checklist deployment menjadi alarm. Pemilik: HR Technical Owner dan Deployment Owner.
+- **DoD:** seluruh AC source/build terbukti; laporan `task/report/backend/BE-HRD-474.md`; konfigurasi environment dicatat terpisah dan tidak berisi secret.

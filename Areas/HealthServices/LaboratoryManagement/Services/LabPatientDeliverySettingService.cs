@@ -32,7 +32,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private static readonly LabDiscipline[] DeliverableDisciplines =
         {
             LabDiscipline.ClinicalPathology,
-            LabDiscipline.Microbiology
+            LabDiscipline.Microbiology,
+            // S4e (LAB-DEC-323): PA dapat diserahkan sesudah laporannya dirilis; bawaan nonaktif.
+            LabDiscipline.AnatomicalPathology
         };
 
         private readonly ApplicationDbContext _dbContext;
@@ -277,9 +279,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
         private static void EnsureDeliverableDiscipline(LabDiscipline discipline)
         {
-            if (discipline == LabDiscipline.AnatomicalPathology)
-                throw new LabPatientResultValidationException("Penyerahan hasil Patologi Anatomi belum tersedia.");
-
             if (!DeliverableDisciplines.Contains(discipline))
                 throw new LabPatientResultValidationException("Disiplin itu tidak dikenal.");
         }

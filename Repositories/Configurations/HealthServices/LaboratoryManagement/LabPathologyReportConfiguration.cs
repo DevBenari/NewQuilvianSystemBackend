@@ -27,6 +27,14 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             // status yang sengaja tidak ada (INV-36), sehingga penyaringnya perlu terindeks.
             builder.HasIndex(x => x.FinalizedAt);
 
+            // S4e (BE-LAB-108). Token konkurensi pengesahan — pola LabExamination.Version.
+            builder.Property(x => x.Version).HasDefaultValue(0).IsConcurrencyToken();
+            builder.Property(x => x.ValidatedByPositionNameSnapshot).HasMaxLength(200);
+            builder.Property(x => x.ReleasedByPositionNameSnapshot).HasMaxLength(200);
+
+            // Laporan terrilis dibaca berkas rekam medis dan dokumen hasil pasien.
+            builder.HasIndex(x => x.ReleasedAt);
+
             // Restrict. Laporan diagnostik adalah bagian riwayat pesanan; pesanan yang masih
             // dirujuk tidak boleh hilang dari bawahnya dan memutus penelusurannya.
             builder.HasOne(x => x.LabOrder)

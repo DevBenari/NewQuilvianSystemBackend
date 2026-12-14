@@ -33,6 +33,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public Guid? AnalystUserId { get; set; }
 
         /// <summary>
+        /// Kondisi kritis PA yang dipilih (<c>r53</c> 48.7, <c>VAL-201</c>). Diganti utuh setiap simpan;
+        /// kosong atau tidak dikirim = tanpa kondisi. Hanya kondisi yang <b>berlaku sekarang</b>
+        /// (<c>GET …/lab-pathology-critical-conditions/options</c>) yang diterima, dan hanya bila
+        /// tingkat temuan <c>Critical</c>. Tingkat temuan <c>Critical</c> wajib disertai sedikitnya satu
+        /// kondisi selama daftar kondisi berlaku tidak kosong (37.10 butir 6).
+        /// </summary>
+        public List<Guid>? CriticalConditionIds { get; set; }
+
+        /// <summary>
         /// Nilai per parameter. Boleh sebagian saat menyimpan; kelengkapannya baru diuji saat
         /// <c>finalize</c> (<c>VAL-95</c>).
         /// </summary>
@@ -167,6 +176,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
         public LabPathologyFindingStatus? FindingStatus { get; set; }
 
+        /// <summary>
+        /// Kondisi kritis yang tersimpan pada laporan (<c>r53</c> 48.7). Merujuk baris versi yang
+        /// berlaku saat disimpan, sehingga penggantian daftar kondisi sesudahnya tidak mengubahnya.
+        /// </summary>
+        public List<LabPathologyReportCriticalConditionResponse> CriticalConditions { get; set; } = new();
+
+        /// <summary>
+        /// Kejadian kritis laporan ini (<c>r53</c> 48.7) — dibuka saat rilis laporan bertemuan
+        /// Kritis; kosong selain itu. Keadaan diturunkan saat dibaca.
+        /// </summary>
+        public LabCriticalEventMarkerResponse? CriticalEvent { get; set; }
+
         public Guid? AnalystUserId { get; set; }
 
         /// <summary>
@@ -206,6 +227,45 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// diisi — dan patolog pertama yang membukanya akan mengira sistemnya rusak.
         /// </summary>
         public string? FormUnavailableReason { get; set; }
+
+        /// <summary>
+        /// Keadaan turunan laporan: <c>NotEntered</c>, <c>Draft</c>, <c>Final</c>, <c>Validated</c>,
+        /// <c>Released</c> (<c>r52</c> 47.3). Bukan kolom tersimpan (<c>INV-36</c>).
+        /// </summary>
+        public string ResultStatus { get; set; } = string.Empty;
+
+        /// <summary>Nama penulis — pengguna yang memfinalkan laporan.</summary>
+        public string? FinalizedByName { get; set; }
+
+        /// <summary><see cref="ValidatedAt"/> terisi.</summary>
+        public bool IsValidated { get; set; }
+
+        /// <summary>Kapan laporan divalidasi.</summary>
+        public DateTime? ValidatedAt { get; set; }
+
+        /// <summary>Pemvalidasi — boleh penulisnya sendiri (<c>LAB-DEC-319</c>).</summary>
+        public Guid? ValidatedByUserId { get; set; }
+
+        /// <summary>Nama pemvalidasi.</summary>
+        public string? ValidatedByName { get; set; }
+
+        /// <summary>Jabatan pemvalidasi saat itu.</summary>
+        public string? ValidatedByPositionName { get; set; }
+
+        /// <summary><see cref="ReleasedAt"/> terisi. Sesudahnya laporan terkunci sampai koreksi.</summary>
+        public bool IsReleased { get; set; }
+
+        /// <summary>Kapan laporan dirilis.</summary>
+        public DateTime? ReleasedAt { get; set; }
+
+        /// <summary>Perilis — bukan penulis dan bukan pemvalidasi (<c>INV-83</c>).</summary>
+        public Guid? ReleasedByUserId { get; set; }
+
+        /// <summary>Nama perilis.</summary>
+        public string? ReleasedByName { get; set; }
+
+        /// <summary>Jabatan perilis saat itu.</summary>
+        public string? ReleasedByPositionName { get; set; }
     }
 
     /// <summary>Konteks klinis yang tersimpan pada satu pesanan.</summary>
@@ -223,5 +283,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public DateOnly? LastMenstrualPeriod { get; set; }
 
         public string? ClinicalNote { get; set; }
+    }
+
+    /// <summary>Satu kondisi kritis terpilih pada laporan PA.</summary>
+    public class LabPathologyReportCriticalConditionResponse
+    {
+        /// <summary>Id baris versi kondisi (<c>LabPathologyCriticalCondition</c>).</summary>
+        public Guid Id { get; set; }
+
+        public string Code { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
     }
 }

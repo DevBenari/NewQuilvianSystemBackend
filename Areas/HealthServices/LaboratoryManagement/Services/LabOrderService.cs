@@ -658,6 +658,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 }
             }
 
+            // r53 48.7 (BE-LAB-118) — kejadian kritis pesanan, tuntas maupun belum; keadaan
+            // diturunkan saat dibaca. Tanpa ringkasan kritis (sensitif).
+            if (detail is not null)
+            {
+                detail.CriticalEvents = await LabCriticalEventReader.ReadByOrderAsync(
+                    _dbContext, detail.Id, unresolvedOnly: false, cancellationToken);
+            }
+
             return detail;
         }
 
@@ -1724,6 +1732,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             var penahan = await ReadCompletionBlockersAsync(entity, cancellationToken);
 
+            // VAL-146 dan/atau VAL-202 (INV-95) — satu 409 memuat kedua jenis butir.
             if (penahan.Count > 0)
             {
                 throw new LabOrderCompletionBlockedException(penahan);
@@ -1758,8 +1767,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// <para>
         /// <b>Patologi Anatomi</b> tidak berhasil per pemeriksaan (<c>LAB-DEC-085</c>): turunan yang
         /// sama diberi waktu laporan PA pesanan, sehingga belum ada laporan → <c>NotEntered</c>,
-        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>. Hasil Mikrobiologi
+        /// laporan belum difinalkan → <c>Draft</c>, difinalkan → <c>Final</c>, divalidasi →
+        /// <c>Tervalidasi</c> (S4e, <c>r52</c> 47.5). Laporan terrilis tidak pernah menahan: rilisnya
+        /// mencap seluruh pemeriksaan terhitung (<c>INV-87</c>). Hasil Mikrobiologi
         /// <c>Sementara</c> tetap <c>Final</c> — kualifikasi, bukan keadaan (<c>LAB-DEC-114</c>).
+        /// </para>
+        ///
+        /// <para>
+        /// <b>S5</b> (<c>VAL-202</c>, <c>INV-95</c>, <c>AC-402</c>; rancangan 37.5): sesudah butir
+        /// <c>NotReleased</c>, satu butir <c>CriticalEventUnreported</c> per kejadian kritis pesanan
+        /// yang belum punya laporan baca ulang, urut saat dibuka. Kejadian dibuka saat rilis,
+        /// sehingga butirnya selalu <c>Released</c>. Kejadian PA tidak berpemeriksaan: butirnya
+        /// menunjuk pemeriksaan terhitung pertama pesanan — yang distempel rilis laporan itu.
         /// </para>
         /// </summary>
         private async Task<List<LabOrderCompletionBlockedItem>> ReadCompletionBlockersAsync(
@@ -1784,11 +1803,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 })
                 .ToListAsync(cancellationToken);
 
-            if (rows.Count == 0)
-            {
-                return new List<LabOrderCompletionBlockedItem>();
-            }
-
+            // Tanpa pemeriksaan belum dirilis, butir NotReleased kosong — penahan kritis tetap dibaca.
             bool IsAnatomicalPathology(LabDiscipline? procedureDiscipline) =>
                 (order.Discipline ?? procedureDiscipline) == LabDiscipline.AnatomicalPathology;
 
@@ -1799,17 +1814,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 var laporan = await _dbContext.LabPathologyReports
                     .AsNoTracking()
                     .Where(x => x.LabOrderId == order.Id && !x.IsDelete)
-                    .Select(x => new { x.CreateDateTime, x.FinalizedAt })
+                    .Select(x => new { x.CreateDateTime, x.FinalizedAt, x.ValidatedAt, x.ReleasedAt })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 keadaanLaporanPa = LabExaminationService.DeriveResultStatus(
-                    releasedAt: null,
-                    validatedAt: null,
+                    releasedAt: laporan?.ReleasedAt,
+                    validatedAt: laporan?.ValidatedAt,
                     finalizedAt: laporan?.FinalizedAt,
                     resultEnteredAt: laporan?.CreateDateTime);
             }
 
-            return rows.Select(x =>
+            var penahan = rows.Select(x =>
             {
                 var keadaan = IsAnatomicalPathology(x.ProcedureDiscipline)
                     ? keadaanLaporanPa!.Value
@@ -1820,10 +1835,42 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     ExaminationId = x.Id,
                     ProcedureName = x.ProcedureName ?? string.Empty,
                     ResultStatus = keadaan.ToString(),
-                    Status = CompletionBlockedLabel(keadaan)
+                    Status = CompletionBlockedLabel(keadaan),
+                    Kind = LabOrderCompletionBlockedItem.KindNotReleased
                 };
             }).ToList();
+
+            // VAL-202 — kejadian kritis yang belum dilaporkan.
+            var kritis = await LabCriticalEventReader.ReadUnresolvedForCompletionAsync(_dbContext, order.Id, cancellationToken);
+            if (kritis.Count > 0)
+            {
+                Guid? pemeriksaanPertama = kritis.Any(x => x.ExaminationId is null)
+                    ? await _dbContext.LabExaminations
+                        .AsNoTracking()
+                        .Where(LabOrderResultProgressRules.Counted)
+                        .Where(x => x.LabOrderId == order.Id)
+                        .OrderBy(x => x.CreateDateTime)
+                        .ThenBy(x => x.Id)
+                        .Select(x => (Guid?)x.Id)
+                        .FirstOrDefaultAsync(cancellationToken)
+                    : null;
+
+                penahan.AddRange(kritis.Select(x => new LabOrderCompletionBlockedItem
+                {
+                    ExaminationId = x.ExaminationId ?? pemeriksaanPertama ?? Guid.Empty,
+                    ProcedureName = x.ProcedureName,
+                    ResultStatus = LabResultStatus.Released.ToString(),
+                    Status = CriticalEventUnreportedLabel,
+                    Kind = LabOrderCompletionBlockedItem.KindCriticalEventUnreported,
+                    CriticalEventId = x.EventId
+                }));
+            }
+
+            return penahan;
         }
+
+        // Label butir VAL-202 (r53 48.7).
+        private const string CriticalEventUnreportedLabel = "Kritis belum dilaporkan";
 
         // Label keadaan pemeriksaan LAB-DEC-156. Satu-satunya pemakaiannya di backend adalah
         // rincian VAL-146; di layar, label ini milik frontend.
@@ -2524,8 +2571,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
     /// sedangkan penolakan ini wajib menyebut <b>setiap</b> pemeriksaan yang menahan.
     /// </summary>
     public sealed class LabOrderCompletionBlockedException(IReadOnlyList<LabOrderCompletionBlockedItem> details)
-        : Exception("Order belum dapat diselesaikan karena masih terdapat pemeriksaan yang belum dirilis.")
+        : Exception(MessageFor(details))
     {
+        /// <summary><c>VAL-146</c> — juga bila bersama butir <c>VAL-202</c> (<c>r53</c> 48.7).</summary>
+        public const string NotReleasedMessage =
+            "Order belum dapat diselesaikan karena masih terdapat pemeriksaan yang belum dirilis.";
+
+        /// <summary><c>VAL-202</c> — hanya bila seluruh butir kejadian kritis.</summary>
+        public const string CriticalEventUnreportedMessage =
+            "Order belum dapat diselesaikan karena masih ada hasil kritis yang belum dilaporkan.";
+
+        private static string MessageFor(IReadOnlyList<LabOrderCompletionBlockedItem> details) =>
+            details.Count > 0 && details.All(x => x.Kind == LabOrderCompletionBlockedItem.KindCriticalEventUnreported)
+                ? CriticalEventUnreportedMessage
+                : NotReleasedMessage;
+
         public string Code { get; } = "LAB_ORDER_COMPLETION_BLOCKED";
 
         public IReadOnlyList<LabOrderCompletionBlockedItem> Details { get; } = details;

@@ -15,7 +15,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
     /// (<c>VAL-167</c>):
     /// </para>
     /// <list type="number">
-    /// <item><c>DisciplineNotSupported</c> — Patologi Anatomi, atau disiplin kosong (fail-closed).</item>
+    /// <item><c>DisciplineNotSupported</c> — disiplin kosong atau tidak dikenal (fail-closed). Patologi
+    /// Anatomi dilayani sejak S4e (<c>LAB-DEC-323</c>, <c>VAL-180</c> <c>r24</c>).</item>
     /// <item><c>OrderNotCompleted</c> — order bukan <c>Completed</c>.</item>
     /// <item><c>DocumentNotReady</c> — order Selesai tetapi versi berlaku belum terbit.</item>
     /// <item><c>DeliveryNotActivated</c> — disiplin belum diaktifkan Kepala Instalasi.</item>
@@ -42,10 +43,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     DisciplineNotSupported, "Disiplin order ini belum ditetapkan; hasil tidak dapat diserahkan.");
             }
 
-            if (snapshot.Discipline is not (LabDiscipline.ClinicalPathology or LabDiscipline.Microbiology))
+            if (snapshot.Discipline is not (LabDiscipline.ClinicalPathology
+                or LabDiscipline.Microbiology
+                or LabDiscipline.AnatomicalPathology))
             {
                 return LabPatientDeliveryVerdict.Blocked(
-                    DisciplineNotSupported, "Penyerahan hasil Patologi Anatomi belum tersedia.");
+                    DisciplineNotSupported, "Disiplin order ini tidak dikenal; hasil tidak dapat diserahkan.");
             }
 
             if (snapshot.OrderStatus != LabOrderStatus.Completed)

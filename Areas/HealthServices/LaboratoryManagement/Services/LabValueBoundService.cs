@@ -227,7 +227,100 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     x.RequestStatus == LabBoundChangeStatus.Submitted,
                     cancellationToken);
 
-            return MapDetail(entity, hasPending);
+            // Keadaan persetujuan batas kritis (r53 48.6) dibaca dari riwayat bertanggal berlaku,
+            // dengan aturan yang sama dipakai daftar belum disetujui dan persetujuan pengajuan.
+            var now = DateTime.UtcNow;
+            var inForce = await LabCriticalBoundApprovalReader.LoadInForceAsync(_dbContext, [id], now, cancellationToken);
+            var scheduled = await LabCriticalBoundApprovalReader.LoadScheduledAsync(_dbContext, [id], now, cancellationToken);
+            var snapshot = LabCriticalBoundApprovalReader.Evaluate(entity, inForce, scheduled.GetValueOrDefault(id));
+
+            return MapDetail(entity, hasPending, snapshot);
+        }
+
+        /// <summary>
+        /// Batas nilai aktif yang batas kritisnya tersimpan tetapi belum disetujui
+        /// (<c>LAB-DEC-334</c>), untuk disahkan Kepala Instalasi sekali jalan. Tanpa halaman: isinya
+        /// terbatas pada batas yang ada sebelum <c>S5</c> dan menyusut menuju nol, karena batas
+        /// baru tidak dapat lagi dibuat bersama batas kritis (<c>VAL-189</c>).
+        ///
+        /// Batas nonaktif tidak ikut: ia tidak dipakai menilai hasil mana pun.
+        /// </summary>
+        public async Task<List<LabCriticalApprovalBacklogItemResponse>> GetCriticalApprovalBacklogAsync(
+            CancellationToken cancellationToken = default)
+        {
+            var kandidat = await _dbContext.LabValueBounds
+                .AsNoTracking()
+                .Include(x => x.Procedure)
+                .Include(x => x.AgeCategory)
+                .Include(x => x.Options)
+                .Where(x =>
+                    !x.IsDelete &&
+                    x.IsActive &&
+                    (x.CriticalLow != null ||
+                     x.CriticalHigh != null ||
+                     x.Options.Any(o => !o.IsDelete && o.IsCritical)))
+                .ToListAsync(cancellationToken);
+
+            if (kandidat.Count == 0) return new();
+
+            var ids = kandidat.Select(x => x.Id).ToList();
+            var now = DateTime.UtcNow;
+
+            var inForce = await LabCriticalBoundApprovalReader.LoadInForceAsync(_dbContext, ids, now, cancellationToken);
+            var scheduled = await LabCriticalBoundApprovalReader.LoadScheduledAsync(_dbContext, ids, now, cancellationToken);
+
+            var menunggu = (await _dbContext.LabValueBoundChangeRequests
+                    .AsNoTracking()
+                    .Where(x =>
+                        ids.Contains(x.ValueBoundId) &&
+                        !x.IsDelete &&
+                        x.RequestStatus == LabBoundChangeStatus.Submitted)
+                    .Select(x => x.ValueBoundId)
+                    .Distinct()
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+
+            return kandidat
+                .Select(x => new
+                {
+                    Bound = x,
+                    Snapshot = LabCriticalBoundApprovalReader.Evaluate(x, inForce, scheduled.GetValueOrDefault(x.Id))
+                })
+                .Where(x => x.Snapshot.UnapprovedFields.Count > 0)
+                .OrderBy(x => x.Bound.Procedure?.ProcedureName)
+                .ThenBy(x => x.Bound.GenderScope)
+                .ThenBy(x => x.Bound.AgeCategory?.AgeCategoryName)
+                .Select(x => new LabCriticalApprovalBacklogItemResponse
+                {
+                    ValueBoundId = x.Bound.Id,
+                    ProcedureId = x.Bound.ProcedureId,
+                    ProcedureCode = x.Bound.Procedure?.ProcedureCode ?? string.Empty,
+                    ProcedureName = x.Bound.Procedure?.ProcedureName ?? string.Empty,
+                    ResultForm = x.Bound.ResultForm.ToString(),
+                    Unit = x.Bound.Unit,
+                    GenderScope = x.Bound.GenderScope.ToString(),
+                    AgeCategoryName = x.Bound.AgeCategory?.AgeCategoryName,
+                    NormalLow = x.Bound.NormalLow,
+                    NormalHigh = x.Bound.NormalHigh,
+                    CriticalLow = x.Bound.CriticalLow,
+                    CriticalHigh = x.Bound.CriticalHigh,
+                    CriticalOptionCodes = KodePilihanKritis(x.Bound),
+                    UnapprovedFields = x.Snapshot.UnapprovedFields,
+                    HasPendingCriticalChangeRequest = menunggu.Contains(x.Bound.Id),
+                    HasScheduledChange = x.Snapshot.ScheduledRequest != null
+                })
+                .ToList();
+        }
+
+        private static string? KodePilihanKritis(LabValueBound bound)
+        {
+            var kode = bound.Options
+                .Where(x => !x.IsDelete && x.IsCritical)
+                .OrderBy(x => x.SortOrder)
+                .Select(x => x.OptionCode)
+                .ToList();
+
+            return kode.Count == 0 ? null : string.Join(",", kode);
         }
 
         public async Task<List<LabValueBoundHistoryResponse>> GetHistoryAsync(
@@ -310,6 +403,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             if (!Enum.IsDefined(request.GenderScope))
                 throw new ArgumentException("Pembatas jenis kelamin tidak dikenal.");
+
+            // VAL-189 (LAB-DEC-334). Batas kritis — angka maupun pilihan bertanda kritis — hanya
+            // masuk lewat pengajuan yang disetujui pihak kedua. Batas yang diisi saat dibuat akan
+            // tersimpan tanpa penyetuju — persis asal batas kritis yang kini berstatus belum
+            // disetujui. Ditolak, bukan diabaikan: membuang isian diam-diam akan membuat pengguna
+            // mengira batas kritisnya sudah berlaku.
+            if (request.CriticalLow.HasValue ||
+                request.CriticalHigh.HasValue ||
+                request.Options.Any(x => x.IsCritical))
+            {
+                throw new LabValueBoundValidationException(
+                    "Batas kritis dan pilihan bertanda kritis diisi lewat pengajuan perubahan batas kritis sesudah batas nilai disimpan.");
+            }
 
             var procedure = await _dbContext.Set<MstProcedure>()
                 .AsNoTracking()
@@ -778,8 +884,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             return Guid.TryParse(value, out var userId) ? userId : Guid.Empty;
         }
 
-        private static LabValueBoundDetailResponse MapDetail(LabValueBound entity, bool hasPending)
+        private static LabValueBoundDetailResponse MapDetail(
+            LabValueBound entity,
+            bool hasPending,
+            LabCriticalBoundApprovalReader.Snapshot snapshot)
         {
+            var terjadwal = snapshot.ScheduledRequest;
+
             return new LabValueBoundDetailResponse
             {
                 Id = entity.Id,
@@ -799,6 +910,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 IsActive = entity.IsActive,
                 OptionCount = entity.Options.Count(x => !x.IsDelete),
                 HasPendingCriticalChangeRequest = hasPending,
+                CriticalApprovalState = snapshot.State.ToString(),
+                CriticalEffectiveAt = snapshot.EffectiveAt,
+                ScheduledChange = terjadwal == null
+                    ? null
+                    : new LabCriticalScheduledChangeResponse
+                    {
+                        RequestId = terjadwal.Id,
+                        EffectiveAt = terjadwal.EffectiveFrom!.Value,
+                        ProposedCriticalLow = terjadwal.ProposedCriticalLow,
+                        ProposedCriticalHigh = terjadwal.ProposedCriticalHigh,
+                        ProposedCriticalOptionCodes = terjadwal.ProposedCriticalOptionCodes,
+                        DecidedAt = terjadwal.DecidedAt
+                    },
                 Options = entity.Options
                     .Where(x => !x.IsDelete)
                     .OrderBy(x => x.SortOrder)

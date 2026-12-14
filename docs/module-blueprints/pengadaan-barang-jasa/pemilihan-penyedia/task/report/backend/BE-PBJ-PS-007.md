@@ -209,3 +209,50 @@ uji di `App_Data`. Master PL sempat bernilai 45 juta di antara `T-12` dan `T-13`
 | Perubahan sampingan | `NONE` di source. Di DB uji: fixture dihapus lunak; `Wfl` uji dicabut; master PL dikembalikan |
 | Status Git | Belum di-commit. Baru: `ProcurementPackagePreparationService.cs`, laporan ini. Diubah: `ProcurementPackageService.cs`, `ProcurementSourcingExceptions.cs`, `PackageDtos.cs`, `ProcurementPackagesController.cs`, `ProcurementMethodService.cs`, DI, roadmap backend, traceability, `MODULE-STATUS.md`. Ditambah perubahan `BE-PBJ-PS-005`, `006` yang juga belum di-commit |
 | Langkah berikutnya | `BE-PBJ-PS-008` (persetujuan persiapan lewat `Wfl`: ajukan/tarik/buka ulang, penerap `PBJ_PACKAGE`, kondisi `PBJ_METHOD_OUT_OF_RANGE`, nomor `PKT`) — gelombang 7. **Butuh keputusan `PBJ-VAL-091` (409 atau 422) lebih dulu.** `FE-PBJ-PS-001` boleh paralel |
+
+---
+
+## 8. Amandemen 2 Desember 2026 — calon evaluator
+
+| Field | Nilai |
+| --- | --- |
+| Dasar | Keputusan pemilik 2 Desember 2026 atas delta F-1 `FE-PBJ-PS-003`: pilihan "Endpoint calon evaluator (Recommended)". Kontrak `PBJ-PS-API` 1.0 hanya punya `PUT /{id}/evaluators` (daftar id akun) tanpa sumber calon evaluator, sehingga evaluator tidak dapat dipilih dari layar |
+| Status amandemen | ✅ Selesai, 2 Desember 2026. QBE Strict `PASS` (3 berkas, 0 temuan); `dotnet build` pengguna berhasil 2 Desember 2026 (`QuilvianSystemBackend.dll` 14.18); uji runtime `E1`, `E2`, `E4` (API) dan `E3` (layar) `PASS` |
+| Wewenang | Menambah permukaan teknis (feed options khusus) untuk kemampuan yang sudah disetujui (`PBJ-DEC-074`); aturan "calon = pemegang izin evaluasi" diputuskan pemilik. Tanpa migration. `PUT /{id}/evaluators` **tidak** diubah: server tetap menerima akun aktif mana pun (lihat risiko) |
+| Preflight | `Corporate` / `ProcurementManagement` / `Sourcing`; registry `Sourcing · Prc · ACTIVE`; `TOUCHED LEGACY` (tiga berkas yang sudah ada); QBE `QBE-NAM-001`, `QBE-NAM-002`, `QBE-SVC-001`, `QBE-CODE-004` |
+
+### 8.1 Perubahan
+
+| Berkas | Isi |
+| --- | --- |
+| `Sourcing/DTOs/PackageDtos.cs` | `PackageEvaluatorOptionResponse` (`userId`, `displayName`, `departmentName`, `positionName`, `isAssigned`, `hasEvaluatePermission`) |
+| `Sourcing/Services/ProcurementPackagePreparationService.cs` | `GetEvaluatorOptionsAsync`. Calon adalah akun aktif yang penempatannya (unit × jabatan; aktif, tidak batal, masih berlaku) diberi `ProcurementTechnicalEvaluation : Evaluate` dan diizinkan di `SysAccessPolicy`, dengan penyaring yang sama persis dengan `AccessPermissionService.HasAccessAsync`, tanpa daftar peran, unit, atau jabatan di kode. Evaluator aktif paket selalu ikut, walau izinnya sudah dicabut (`hasEvaluatePermission = false`). Paling banyak 100 baris, urut nama; `search` mencari di nama |
+| `Sourcing/Controllers/ProcurementPackagesController.cs` | `GET /{id}/evaluator-options` — `[AccessAction(Update)]` + `[AccessPermission("ProcurementPackage", "Update")]`, sama dengan `PUT /{id}/evaluators`; paket di luar cakupan → 404 |
+
+### 8.2 Endpoint
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/api/v1/corporate/procurement-management/procurement-packages/{id}/evaluator-options` | Calon evaluator teknis paket | `ProcurementPackage : Update` | `search` (opsional) | `ApiResponse<List<PackageEvaluatorOptionResponse>>` | 200, 403, 404 |
+
+Contoh respons: `[{ "userId": "…", "displayName": "Dedi Kurniawan", "departmentName": "IPSRS", "positionName": "Teknisi Elektromedis", "isAssigned": false, "hasEvaluatePermission": true }]`.
+
+### 8.3 Verifikasi
+
+| Perintah atau skenario | Hasil | Klasifikasi |
+| --- | --- | --- |
+| QBE Strict, 3 berkas | 0 `VIOLATION`, 0 `REVIEW`, 0 `INFO` | `PASS` |
+| `dotnet build` | Dijalankan pengguna, dilaporkan berhasil 2 Desember 2026; tidak dijalankan agen | `PASS` (pengguna) |
+| `E1` Calon berizin `Evaluate` tampil dengan nama, unit, jabatan; akun tanpa izin dan pengaju tidak | 1 calon; `isAssigned=false`, `hasEvaluatePermission=true` | `PASS` |
+| `E2` Tanpa `ProcurementPackage : Update` → 403; `search` menyaring nama | 403; hanya nama cocok | `PASS` |
+| `E3` Layar: calon dipilih dan disimpan lewat `PUT /{id}/evaluators`, lalu tidak ditawarkan lagi | Sesuai | `PASS` |
+| `E4` Izin dicabut lewat API Akses Role → evaluator tersimpan tetap ikut dengan `hasEvaluatePermission=false`; sesudah dilepas tidak ditawarkan | Sesuai | `PASS` |
+
+Backend `https://localhost:7184`, `QuilvianNewDevSukma`, fixture run `20261202142146` lewat API, dibersihkan dengan hapus lunak (rincian di laporan `FE-PBJ-PS-003` bagian 6).
+
+### 8.4 Risiko dan catatan
+
+| Hal | Isi |
+| --- | --- |
+| Penegakan di `PUT /{id}/evaluators` | Tidak ditambah: API masih menerima akun aktif yang bukan calon. Layar hanya menawarkan calon. Penegakan di server mengubah aturan yang sudah teruji (`T-*` laporan ini) dan perlu keputusan terpisah |
+| Kontrak | `contracts/api-contract.md` belum memuat endpoint ini; perlu amandemen kontrak oleh pemilik desain (`design-business-module`). Delta dicatat di sini dan di laporan `FE-PBJ-PS-003` |

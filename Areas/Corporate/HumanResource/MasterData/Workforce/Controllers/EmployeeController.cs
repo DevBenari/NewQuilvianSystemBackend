@@ -1755,6 +1755,140 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             ));
         }
 
+        /// <summary>
+        /// Buat akun login untuk pegawai lama yang belum punya akun (Kesiapan Data Pegawai, tombol cepat). Aturannya sama dengan
+        /// pembuatan akun saat pegawai baru dibuat: email dan tanggal lahir wajib, email belum dipakai akun lain, dan satu profil
+        /// hanya punya satu akun. Sandi awal tidak dikirim balik; pegawai memakai tanggal lahir (ddMMMyyyy) dan wajib menggantinya.
+        /// </summary>
+        [HttpPost("{id:guid}/user-account")]
+        [ProducesResponseType(typeof(ApiResponse<EmployeeLoginAccountResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [AccessAction(
+            "Update",
+            "Update Employee",
+            Description = "Membuat akun login untuk employee yang belum memiliki akun",
+            AccessType = AccessTypes.Update,
+            SortOrder = 3
+        )]
+        [AccessPermission("Employee", "Update")]
+        public async Task<IActionResult> CreateEmployeeUserAccount(
+            Guid id, [FromBody] CreateEmployeeUserAccountRequest? request)
+        {
+            request ??= new CreateEmployeeUserAccountRequest();
+
+            if (request.IsFingerprintRegistrationEnabled &&
+                string.IsNullOrWhiteSpace(request.FingerprintRegistrationReason))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Alasan fingerprint registration wajib diisi jika fingerprint registration diaktifkan."
+                ));
+            }
+
+            var employee = await _dbContext.Set<MstEmployee>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete);
+
+            if (employee == null)
+            {
+                return NotFound(ApiResponse<object>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Employee tidak ditemukan."
+                ));
+            }
+
+            if (!employee.IsActive)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Employee tidak aktif, sehingga akun login tidak dapat dibuat."
+                ));
+            }
+
+            var alreadyHasAccount = await _dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.EmployeeId == employee.Id ||
+                    x.WorkforceProfileId == employee.WorkforceProfileId);
+
+            if (alreadyHasAccount)
+            {
+                return Conflict(ApiResponse<object>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Pegawai ini sudah punya akun login."
+                ));
+            }
+
+            var userId = GetCurrentUserId();
+
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            try
+            {
+                var accountResult = await CreateLoginAccountForEmployeeAsync(
+                    employee: employee,
+                    isFingerprintRegistrationEnabled: request.IsFingerprintRegistrationEnabled,
+                    fingerprintRegistrationReason: request.FingerprintRegistrationReason,
+                    actorUserId: userId
+                );
+
+                if (!accountResult.IsSuccess || accountResult.Response == null)
+                {
+                    await transaction.RollbackAsync();
+
+                    return BadRequest(ApiResponse<object>.Fail(
+                        StatusCodes.Status400BadRequest,
+                        accountResult.ErrorMessage ?? "Akun login employee gagal dibuat."
+                    ));
+                }
+
+                await SyncUserOrganizationProjectionAsync(employee.WorkforceProfileId, userId);
+                await _dbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                var response = accountResult.Response;
+                response.InitialPassword = null;
+                response.Message = "Akun login berhasil dibuat. Sandi awal = tanggal lahir pegawai (format ddMMMyyyy, mis. 04Apr1995) dan wajib diganti saat login pertama.";
+
+                await _loggerService.InfoAsync(
+                    LogCategory,
+                    "Employee.CreateEmployeeUserAccount",
+                    "Akun login employee lama berhasil dibuat.",
+                    new
+                    {
+                        EmployeeId = employee.Id,
+                        employee.WorkforceProfileId,
+                        response.UserId,
+                        response.UserCode,
+                        response.UserName
+                    }
+                );
+
+                return Ok(ApiResponse<EmployeeLoginAccountResponse>.Ok(response, response.Message));
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                await _loggerService.ErrorAsync(
+                    LogCategory,
+                    "Employee.CreateEmployeeUserAccount",
+                    "Gagal membuat akun login employee.",
+                    ex
+                );
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    ApiResponse<object>.Fail(
+                        StatusCodes.Status500InternalServerError,
+                        "Terjadi kesalahan saat membuat akun login employee."
+                    )
+                );
+            }
+        }
+
         [HttpDelete("{id:guid}")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]

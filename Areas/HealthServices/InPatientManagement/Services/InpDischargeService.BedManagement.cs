@@ -35,20 +35,6 @@ public partial class InpDischargeService
                 ClearanceObservedAt = episode.DepartureClearanceObservedAt!.Value };
         }
         outcome.Departure!.OperationMeta = meta;
-        if (!meta.IsReplay)
-        {
-            try
-            {
-                using var scope = _scopeFactory.CreateScope();
-                outcome.Departure.RunningEquipmentUsageClosedCount = await scope.ServiceProvider.GetRequiredService<CliEquipmentUsageService>()
-                    .CloseRunningForDepartureAsync(episodeId, outcome.Departure.PhysicallyLeftAt, actorUserId, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _dischargeLogger.LogError(ex, "Penutupan alat sesudah keluar ruangan gagal untuk {EpisodeId}.", episodeId);
-                outcome.Departure.FollowUpWarnings.Add("Kepergian tersimpan. Penutupan alat perlu ditindaklanjuti.");
-            }
-        }
         return outcome;
     }
 }

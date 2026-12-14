@@ -7,6 +7,9 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.DTOs;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Enums;
@@ -577,87 +580,232 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.
         {
             var userId = GetCurrentUserId(user);
 
-            using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+            HrdManpowerPlan? entity;
+            ManpowerPlanStatus previousStatus;
+            Guid? previousSubmittedByUserId;
+            DateTime? previousSubmittedAt;
+            Guid? previousWorkflowInstanceId;
+            Guid snapshotId;
+            string planNumber;
+            Guid planRowVersion;
+
+            var ownTransaction = _dbContext.Database.IsRelational() && _dbContext.Database.CurrentTransaction == null;
+            await using (var transaction = ownTransaction
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null)
+            {
+                try
+                {
+                    entity = await _dbContext.HrdManpowerPlans
+                        .Include(p => p.Lines.Where(l => !l.IsDelete))
+                        .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == id, cancellationToken);
+
+                    if (entity == null)
+                    {
+                        return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Data tidak ditemukan.", 404);
+                    }
+
+                    if (entity.PlanStatus != ManpowerPlanStatus.Draft &&
+                        entity.PlanStatus != ManpowerPlanStatus.Returned)
+                    {
+                        return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf atau rencana yang dikembalikan yang dapat diajukan.", 400);
+                    }
+
+                    // Validasi baris rencana (VR-WFP-18, VR-WFP-19)
+                    foreach (var line in entity.Lines)
+                    {
+                        if (line.SalaryGradeId == Guid.Empty)
+                        {
+                            return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
+                                $"Baris unit {line.OrganizationUnitId} jabatan {line.PositionId} wajib memilih kelas gaji (SalaryGradeId).", 422);
+                        }
+
+                        if (line.RecommendedQuantity.HasValue &&
+                            line.ProposedFormationQuantity != line.RecommendedQuantity.Value &&
+                            string.IsNullOrWhiteSpace(line.DeviationReason))
+                        {
+                            return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
+                                $"Usulan formasi ({line.ProposedFormationQuantity}) berbeda dari rekomendasi ({line.RecommendedQuantity.Value}) pada suatu baris tanpa mencantumkan alasan penyimpangan.", 422);
+                        }
+                    }
+
+                    previousStatus = entity.PlanStatus;
+                    previousSubmittedByUserId = entity.SubmittedByUserId;
+                    previousSubmittedAt = entity.SubmittedAt;
+                    previousWorkflowInstanceId = entity.WorkflowInstanceId;
+                    planNumber = entity.PlanNumber;
+
+                    // Rekam potret gap pengajuan (BE-HRD-039)
+                    snapshotId = await _snapshotService.CaptureSubmissionSnapshotAsync(
+                        entity.HospitalSiteId,
+                        null,
+                        PositionFormationSourceType.ManpowerPlan,
+                        entity.Id,
+                        entity.ReferenceDate,
+                        userId,
+                        cancellationToken);
+
+                    entity.PlanStatus = ManpowerPlanStatus.Submitted;
+                    entity.SubmittedByUserId = userId;
+                    entity.SubmittedAt = DateTime.UtcNow;
+                    entity.UpdateDateTime = DateTime.UtcNow;
+                    entity.UpdateBy = userId;
+                    entity.RowVersion = Guid.NewGuid();
+                    planRowVersion = entity.RowVersion;
+
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+
+                    if (transaction != null)
+                    {
+                        await transaction.CommitAsync(cancellationToken);
+                    }
+                }
+                catch (Exception)
+                {
+                    if (transaction != null)
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None);
+                    }
+
+                    _dbContext.ChangeTracker.Clear();
+                    throw;
+                }
+            }
+
+            // WorkflowService membuka transaksinya sendiri (IsolationLevel.Serializable);
+            // panggil di luar transaksi lokal lalu kompensasi gagal-tertutup bila ditolak atau error.
+            var submitComment = string.IsNullOrWhiteSpace(request?.Note)
+                ? "Pengajuan Rencana Formasi Kebutuhan Tenaga"
+                : request.Note.Trim();
+
+            WorkflowServiceResult<WorkflowInstanceDetailResponse> workflowResult;
             try
             {
-                var entity = await _dbContext.HrdManpowerPlans
-                    .Include(p => p.Lines.Where(l => !l.IsDelete))
-                    .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == id, cancellationToken);
-
-                if (entity == null)
+                if (previousStatus == ManpowerPlanStatus.Returned && previousWorkflowInstanceId.HasValue)
                 {
-                    return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Data tidak ditemukan.", 404);
-                }
+                    var existingInstance = await _dbContext.TrxWorkflowInstances
+                        .AsNoTracking()
+                        .Where(w => w.Id == previousWorkflowInstanceId.Value && !w.IsDelete)
+                        .Select(w => new { w.Id, w.WorkflowStatus })
+                        .FirstOrDefaultAsync(cancellationToken);
 
-                if (entity.PlanStatus != ManpowerPlanStatus.Draft &&
-                    entity.PlanStatus != ManpowerPlanStatus.Returned)
-                {
-                    return WorkforcePlanningResult<ManpowerPlanResponse>.Fail("Hanya draf atau rencana yang dikembalikan yang dapat diajukan.", 400);
-                }
-
-                // Validasi baris rencana (VR-WFP-18, VR-WFP-19)
-                foreach (var line in entity.Lines)
-                {
-                    if (line.SalaryGradeId == Guid.Empty)
+                    if (existingInstance != null &&
+                        (string.Equals(existingInstance.WorkflowStatus, WorkflowValueConstants.WorkflowStatus.RevisionRequested, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(existingInstance.WorkflowStatus, WorkflowValueConstants.WorkflowStatus.Returned, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(existingInstance.WorkflowStatus, WorkflowValueConstants.WorkflowStatus.Draft, StringComparison.OrdinalIgnoreCase)))
                     {
-                        return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
-                            $"Baris unit {line.OrganizationUnitId} jabatan {line.PositionId} wajib memilih kelas gaji (SalaryGradeId).", 422);
+                        workflowResult = await _workflowService.ResubmitWorkflowAsync(
+                            existingInstance.Id,
+                            submitComment,
+                            cancellationToken);
                     }
-
-                    if (line.RecommendedQuantity.HasValue &&
-                        line.ProposedFormationQuantity != line.RecommendedQuantity.Value &&
-                        string.IsNullOrWhiteSpace(line.DeviationReason))
+                    else
                     {
-                        return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
-                            $"Usulan formasi ({line.ProposedFormationQuantity}) berbeda dari rekomendasi ({line.RecommendedQuantity.Value}) pada suatu baris tanpa mencantumkan alasan penyimpangan.", 422);
+                        workflowResult = await _workflowService.StartWorkflowAsync(new StartWorkforcePlanningWorkflowRequest
+                        {
+                            WorkflowDefinitionCode = WorkforcePlanningValueConstants.WorkflowDefinitionCodes.ManpowerPlanAndInitialFormation,
+                            ReferenceType = WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceManpowerPlan,
+                            ReferenceId = id,
+                            DocumentNumber = planNumber,
+                            IdempotencyKey = $"hrd-manpower-plan:{id:N}:{planRowVersion:N}",
+                            SubmitComment = submitComment,
+                            AutoSubmit = true
+                        }, cancellationToken);
                     }
                 }
-
-                // Rekam potret gap pengajuan (BE-HRD-039)
-                await _snapshotService.CaptureSubmissionSnapshotAsync(
-                    entity.HospitalSiteId,
-                    null,
-                    PositionFormationSourceType.ManpowerPlan,
-                    entity.Id,
-                    entity.ReferenceDate,
-                    userId,
-                    cancellationToken);
-
-                // Inisiasi alur workflow persetujuan T10
-                var workflowResult = await _workflowService.StartWorkflowAsync(new StartWorkforcePlanningWorkflowRequest
+                else
                 {
-                    WorkflowDefinitionCode = "T10",
-                    ReferenceType = WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceManpowerPlan,
-                    ReferenceId = entity.Id,
-                    DocumentNumber = entity.PlanNumber,
-                    SubmitComment = "Pengajuan Rencana Formasi Kebutuhan Tenaga",
-                    AutoSubmit = true
-                }, cancellationToken);
-
-                if (!workflowResult.Success)
-                {
-                    return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
-                        $"Gagal mendaftarkan alur persetujuan rencana: {workflowResult.Message}", workflowResult.StatusCode);
+                    workflowResult = await _workflowService.StartWorkflowAsync(new StartWorkforcePlanningWorkflowRequest
+                    {
+                        WorkflowDefinitionCode = WorkforcePlanningValueConstants.WorkflowDefinitionCodes.ManpowerPlanAndInitialFormation,
+                        ReferenceType = WorkforcePlanningValueConstants.WorkflowReferenceTypes.WorkforceManpowerPlan,
+                        ReferenceId = id,
+                        DocumentNumber = planNumber,
+                        IdempotencyKey = $"hrd-manpower-plan:{id:N}:{planRowVersion:N}",
+                        SubmitComment = submitComment,
+                        AutoSubmit = true
+                    }, cancellationToken);
                 }
-
-                entity.WorkflowInstanceId = workflowResult.Data?.Id;
-                entity.PlanStatus = ManpowerPlanStatus.Submitted;
-                entity.SubmittedByUserId = userId;
-                entity.SubmittedAt = DateTime.UtcNow;
-                entity.UpdateDateTime = DateTime.UtcNow;
-                entity.UpdateBy = userId;
-                entity.RowVersion = Guid.NewGuid();
-
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                return await GetByIdAsync(entity.Id, user, cancellationToken);
             }
             catch (Exception)
             {
-                await transaction.RollbackAsync(cancellationToken);
+                await CompensateFailedSubmissionAsync(
+                    id,
+                    snapshotId,
+                    previousStatus,
+                    previousSubmittedByUserId,
+                    previousSubmittedAt,
+                    userId,
+                    CancellationToken.None);
                 throw;
             }
+
+            if (!workflowResult.Success || workflowResult.Data == null)
+            {
+                await CompensateFailedSubmissionAsync(
+                    id,
+                    snapshotId,
+                    previousStatus,
+                    previousSubmittedByUserId,
+                    previousSubmittedAt,
+                    userId,
+                    cancellationToken);
+
+                return WorkforcePlanningResult<ManpowerPlanResponse>.Fail(
+                    $"Gagal mendaftarkan alur persetujuan rencana: {workflowResult.Message}",
+                    workflowResult.StatusCode);
+            }
+
+            var submittedEntity = await _dbContext.HrdManpowerPlans
+                .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == id, cancellationToken);
+
+            if (submittedEntity != null)
+            {
+                submittedEntity.WorkflowInstanceId = workflowResult.Data.Id;
+                submittedEntity.WorkflowDefinitionId = workflowResult.Data.WorkflowDefinitionId;
+                submittedEntity.UpdateDateTime = DateTime.UtcNow;
+                submittedEntity.UpdateBy = userId;
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            return await GetByIdAsync(id, user, cancellationToken);
+        }
+
+        private async Task CompensateFailedSubmissionAsync(
+            Guid planId,
+            Guid snapshotId,
+            ManpowerPlanStatus previousStatus,
+            Guid? previousSubmittedByUserId,
+            DateTime? previousSubmittedAt,
+            Guid userId,
+            CancellationToken cancellationToken)
+        {
+            _dbContext.ChangeTracker.Clear();
+
+            var plan = await _dbContext.HrdManpowerPlans
+                .FirstOrDefaultAsync(p => !p.IsDelete && p.Id == planId, cancellationToken);
+
+            if (plan != null)
+            {
+                plan.PlanStatus = previousStatus;
+                plan.SubmittedByUserId = previousSubmittedByUserId;
+                plan.SubmittedAt = previousSubmittedAt;
+                plan.UpdateDateTime = DateTime.UtcNow;
+                plan.UpdateBy = userId;
+                plan.RowVersion = Guid.NewGuid();
+            }
+
+            var snapshot = await _dbContext.HrdStaffingGapSnapshots
+                .FirstOrDefaultAsync(s => s.Id == snapshotId && !s.IsDelete, cancellationToken);
+
+            if (snapshot != null)
+            {
+                snapshot.IsDelete = true;
+                snapshot.DeleteDateTime = DateTime.UtcNow;
+                snapshot.DeleteBy = userId;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         public async Task<WorkforcePlanningResult<ManpowerPlanResponse>> FinanceAdjustmentAsync(
