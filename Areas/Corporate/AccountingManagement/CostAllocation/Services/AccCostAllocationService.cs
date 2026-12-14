@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Models;
@@ -927,9 +928,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocat
 
             if (diAturanPosting) return true;
 
-            return await _db.Set<AccRecurringJournalTemplateLine>()
+            var diTemplateBerulang = await _db.Set<AccRecurringJournalTemplateLine>()
                 .AsNoTracking()
                 .AnyAsync(x => x.AccountId == accountId && !x.IsDelete, ct);
+
+            if (diTemplateBerulang) return true;
+
+            return await _db.Set<AccBudgetLine>()
+                .AsNoTracking()
+                .AnyAsync(x => x.AccountId == accountId
+                               && !x.IsDelete
+                               && _db.Set<AccBudget>().Any(b => b.Id == x.BudgetId && !b.IsDelete), ct);
         }
 
         private async Task<CostAllocationSettingResponse> SusunPengaturanAsync(Guid legalEntityId, CancellationToken ct)
