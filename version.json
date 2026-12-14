@@ -1,19 +1,15 @@
 {
-  "releaseName": "Quilvian 0.37.0 - Laboratory Management and Patient Management Enhancement",
-  "description": "Release 0.37.0 enhances Laboratory Management, Patient Management capabilities. Includes improvements across Microbiology Workflow, Result Validation.",
+  "backendVersion": "0.38.0",
+  "description": "Release 0.38.0 enhances Laboratory Management capabilities.",
+  "releaseName": "Quilvian 0.38.0 - Laboratory Management Enhancement",
   "releaseMetadata": {
-    "generatedAt": "2026-12-11T09:39:43",
-    "modules": [
-      "Laboratory Management",
-      "Patient Management"
-    ],
+    "generatedBy": "Quilvian Release Generator",
     "migrations": [],
+    "features": [],
+    "generatedAt": "2026-12-14T08:35:47",
     "migrationCount": 0,
-    "features": [
-      "Microbiology Workflow",
-      "Result Validation"
-    ],
-    "generatedBy": "Quilvian Release Generator"
-  },
-  "backendVersion": "0.37.0"
+    "modules": [
+      "Laboratory Management"
+    ]
+  }
 }
