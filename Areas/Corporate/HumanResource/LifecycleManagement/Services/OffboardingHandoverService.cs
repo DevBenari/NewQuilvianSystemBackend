@@ -450,6 +450,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 .FirstOrDefaultAsync(c => c.Id == checklistId && !c.IsDelete, cancellationToken)
                 ?? throw new KeyNotFoundException("Berkas checklist serah terima tidak ditemukan.");
 
+            if (checklist.ChecklistStatus is "Completed" or "Cancelled")
+            {
+                throw new InvalidOperationException("Berkas serah terima sudah ditutup. Tugas baru tidak dapat ditambahkan.");
+            }
+
             var now = DateTime.UtcNow;
             var seq = checklist.Tasks.Count(t => !t.IsDelete);
             var taskCode = $"TSK-{seq + 1:D2}";

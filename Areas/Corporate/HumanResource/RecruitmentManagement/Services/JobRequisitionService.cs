@@ -8,6 +8,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Enums;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Models;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
@@ -24,6 +25,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         {
             _dbContext = dbContext;
             _numberSeriesAllocator = numberSeriesAllocator;
+        }
+
+        private static bool IsActiveExternalSeat(HrdHeadcountRequestSeat seat) =>
+            !seat.IsDelete &&
+            seat.FulfilmentSource == HeadcountFulfilmentSource.External &&
+            seat.SeatStatus != HeadcountSeatStatus.Cancelled;
+
+        /// <summary>
+        /// PLAN-REPAIR-038 M8: sisa kursi = yang terkecil antara kursi yang masih terbuka dan kursi luar yang belum
+        /// dialokasikan ke requisition. Rumus ini sama dengan RemainingExternalSeats di daftar Pengajuan Kebutuhan Tenaga.
+        /// Kursi terisi tidak boleh dikeluarkan dari total lalu dikurangi lagi lewat requisition-nya (terhitung dua kali).
+        /// </summary>
+        private async Task<int> CountRemainingExternalSeatsAsync(
+            HrdHeadcountRequest headcount,
+            Guid? excludedRequisitionId,
+            CancellationToken cancellationToken)
+        {
+            var allocated = await _dbContext.HrdJobRequisitions
+                .Where(r => r.HeadcountRequestId == headcount.Id &&
+                            (!excludedRequisitionId.HasValue || r.Id != excludedRequisitionId.Value) &&
+                            !r.IsDelete &&
+                            r.Status != JobRequisitionStatus.Cancelled)
+                .SumAsync(r => (int?)r.RequestedSeats, cancellationToken) ?? 0;
+            var external = headcount.Seats.Where(IsActiveExternalSeat).ToList();
+            var open = external.Count(s => s.SeatStatus == HeadcountSeatStatus.Open);
+            return Math.Max(0, Math.Min(open, external.Count - allocated));
         }
 
         public async Task<RecruitmentResult<PagedResult<JobRequisitionListItemResponse>>> GetPagedAsync(
@@ -169,24 +196,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     "Headcount Request tidak valid atau belum berstatus siap untuk rekrutmen (ReadyForRecruitment). Pembuatan requisition ditolak (VR-REC-01).");
             }
 
-            // VR-REC-02 / PLAN-REPAIR-037 FIX-HRD-037-07: Validasi kuota kursi eksternal yang masih tersedia (kecualikan yang sudah Fulfilled/Cancelled)
-            var externalSeatsCount = headcount.Seats.Count(s =>
-                !s.IsDelete &&
-                s.FulfilmentSource == HeadcountFulfilmentSource.External &&
-                s.SeatStatus != HeadcountSeatStatus.Fulfilled &&
-                s.SeatStatus != HeadcountSeatStatus.Cancelled);
-            if (externalSeatsCount == 0)
+            // VR-REC-02 / PLAN-REPAIR-037 FIX-HRD-037-07: Validasi kuota kursi eksternal yang masih tersedia
+            if (!headcount.Seats.Any(IsActiveExternalSeat))
             {
                 return RecruitmentResult<JobRequisitionResponse>.Unprocessable(
                     "Headcount Request ini tidak memiliki alokasi kursi pemenuhan eksternal untuk rekrutmen.");
             }
 
-            // Hitung kursi yang sudah dialokasikan ke requisition lain yang aktif
-            var alreadyAllocatedSeats = await _dbContext.HrdJobRequisitions
-                .Where(r => r.HeadcountRequestId == request.HeadcountRequestId && !r.IsDelete && r.Status != JobRequisitionStatus.Cancelled)
-                .SumAsync(r => (int?)r.RequestedSeats, cancellationToken) ?? 0;
-
-            var remainingExternalSeats = externalSeatsCount - alreadyAllocatedSeats;
+            var remainingExternalSeats = await CountRemainingExternalSeatsAsync(headcount, null, cancellationToken);
             if (request.RequestedSeats > remainingExternalSeats)
             {
                 return RecruitmentResult<JobRequisitionResponse>.Unprocessable(
@@ -255,12 +272,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
 
             if (headcount != null)
             {
-                var externalSeatsCount = headcount.Seats.Count(s => !s.IsDelete && s.FulfilmentSource == HeadcountFulfilmentSource.External);
-                var otherAllocatedSeats = await _dbContext.HrdJobRequisitions
-                    .Where(r => r.HeadcountRequestId == entity.HeadcountRequestId && r.Id != id && !r.IsDelete && r.Status != JobRequisitionStatus.Cancelled)
-                    .SumAsync(r => (int?)r.RequestedSeats, cancellationToken) ?? 0;
-
-                var remainingSeats = externalSeatsCount - otherAllocatedSeats;
+                var remainingSeats = await CountRemainingExternalSeatsAsync(headcount, id, cancellationToken);
                 if (request.RequestedSeats > remainingSeats)
                 {
                     return RecruitmentResult<JobRequisitionResponse>.Unprocessable(

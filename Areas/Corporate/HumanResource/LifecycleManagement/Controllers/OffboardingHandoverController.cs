@@ -107,6 +107,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 var result = await _service.AddTaskAsync(id, request, actorUserId, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created, ApiResponse<HandoverTaskResponse>.Ok(result, "Tugas serah terima berhasil ditambahkan."));
             }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));

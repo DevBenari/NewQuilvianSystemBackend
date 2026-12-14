@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji ulang live PLAN-REPAIR-033 s.d. 037 (sebelumnya `VISUAL CHECK: NOT FEASIBLE`) |
 | Planning asal | [PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md](../PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md) langkah S-12, S-30, S-37 |
 | Repository terdampak | QuilvianSystemFrontendDev (M2–M4, M6, M7), NewQuilvianSystemBackend (M1, M5, M6). Tanpa migration |
-| Status | Selesai, lulus uji ulang live 14 Desember 2026 (belum di-commit). M6 opsi A dan pemasangan izin disetujui pengguna 14 Desember 2026 |
+| Status | Selesai dua putaran, lulus uji ulang live 14 Desember 2026 (belum di-commit); T1–T4 menunggu keputusan. M6 opsi A dan pemasangan izin disetujui pengguna 14 Desember 2026 |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -92,7 +92,44 @@ Dipasang lewat Akses Role sebagai superadmin. Endpoint-nya menimpa seluruh izin 
 | Kepala Bagian SDM | `OffboardingTemplate`: Read, Create, Update | 1068 → 1071 |
 | Staf Administrasi Kepegawaian | `OffboardingHandoverAdministration`: SubmitAllTasks | 1023 → 1024 |
 
-## 5. Belum diuji live
+## 5. Putaran 2 — uji live 9 butir 037 yang tersisa (14 Desember 2026)
 
-- Perbaikan 037 butir 01–07, 12, dan 13 (baru lulus test/build).
-- Backend masih menerima tambah tugas pada berkas serah terima yang sudah selesai bila endpoint dipanggil langsung; di layar tombolnya sudah disembunyikan.
+Alur nyata baru: REQ-000003 (2 kursi Perawat IGD) → JRQ-000003 → VAC-000003 → Bima fast-track dari Talent Pool → OFR-20261214-0001 → MCU-20261214-0001 → ONB-2026-000004 / CTR-2026-000004 → hadir (EMP-RSMMC-00064) → resign.
+
+### 5.1 Hasil
+
+| Butir 037 | Hasil live |
+| --- | --- |
+| 01 Nomor JRQ di form lowongan | PASS — "JRQ-000003 — Perawat IGD (Instalasi Gawat Darurat)" |
+| 02 Teks teknis | PASS — 21 layar rekrutmen bersih. Pesan galat server belum (temuan T3) |
+| 03 Dua penyetuju offer | PASS — tombol hilang untuk pembuat dan penyetuju tahap 1, server juga menolak 403; tersimpan nama lengkap dua orang berbeda |
+| 04 Label MCU & pendampingan | PASS sesudah M9 |
+| 05 Akhir PKWT | PASS — 14 Des 2026 s.d. 13 Des 2027 di DB dan layar |
+| 06 Template onboarding | PASS sesudah M10 — label "Tenaga Kesehatan Preceptor"; dialog hapus dibuka lalu dibatalkan. Aturan hapus diuji di database sementara (2 test), **tidak dijalankan di DB dev** |
+| 07 Sisa kursi & Batal Bergabung | PASS sesudah M8 — permintaan kedua diterima saat kursi pertama terisi, ketiga ditolak; pesan Batal Bergabung menyebut dua langkah |
+| 12 Nomor tidak bocor | PASS — Surat Keterangan 00002 → 00003; PHK yang ditolak tidak memakan nomor SEP. Penggulungan nomor saat penyimpanan gagal belum dipaksa terjadi |
+| 13 Nomor jalur resign | PASS — RES-202612-0001, SEP-202612-0006, OFB-202612-0002, EXC-202612-0002; 3 tugas serah terima terbentuk otomatis |
+
+Tambahan: Catat Hadir Hari Pertama yang membuat data pegawai otomatis (PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING) terbukti live di jalur utamanya untuk pertama kali.
+
+### 5.2 Perbaikan putaran 2
+
+| No | Masalah | Penyebab | Perbaikan | Status |
+| --- | --- | --- | --- | :---: |
+| M8 | Formasi yang sebagian kursinya sudah terisi menolak permintaan rekrutmen baru walau layar menampilkan sisa kursi; form ubah memakai rumus lama | Perbaikan 037-07 mengeluarkan kursi terisi dari total, lalu mengurangkannya lagi lewat requisition-nya | `JobRequisitionService.CountRemainingExternalSeatsAsync` dipakai buat dan ubah, rumus sama dengan daftar formasi; 4 test | ✅ |
+| M9 | Tahap 5 onboarding menampilkan `NotAssigned`, tahap 2 `Employee`; hasil MCU yang sama disebut "batasan" dan "catatan" | Nilai enum ditampilkan langsung; dua label untuk satu nilai | Memakai peta label yang sudah ada | ✅ |
+| M10 | Dialog Hapus Template Onboarding tidak menyebut template mana dan syaratnya | `ConfirmModal` mengabaikan `message` bila punya isi lain | Penjelasan ditulis di isi dialog | ✅ |
+| M11 | Berkas serah terima yang sudah ditutup masih bisa ditambah tugas lewat endpoint | Tidak ada pemeriksaan status | Ditolak 409 | ✅ |
+
+### 5.3 Temuan baru (belum diperbaiki, perlu keputusan)
+
+| No | Temuan | Akibat | Usulan |
+| --- | --- | --- | --- |
+| T1 | Penawaran dari fast-track Talent Pool tidak punya jenis & lama kontrak, dan layar rincian tidak punya tombol ubah | Draf kontrak tanpa jenis dan tanpa tanggal akhir | Tambah Jenis Kontrak, Durasi, dan Tanggal Masuk di form promosi |
+| T2 | Hasil MCU "Laik dengan catatan" buntu: tidak ada konfirmasi SDM dan tidak bisa dicatat ulang di layar | Kandidat tidak bisa dilanjutkan maupun dikoreksi | Tombol "Konfirmasi SDM" dengan catatan penyesuaian tugas, lalu penawaran menjadi final |
+| T3 | Sekitar 76 pesan galat server (Rekrutmen 29, Siklus Kepegawaian 45, Hubungan Kerja 2) memuat kode aturan, misalnya "(VR-REC-02)" | Membingungkan pengguna | Kode dibuang di satu tempat sebelum pesan dikirim |
+| T4 | Sekitar 37 dialog modul SDM mengirim `message` yang tidak pernah tampil karena `ConfirmModal` mengabaikannya | Peringatan penting hilang, misalnya blokir massal STR kedaluwarsa | `ConfirmModal` menampilkan pesan yang dikirim eksplisit di atas isi dialog (komponen bersama semua modul) |
+
+### 5.4 Pemeriksaan akhir
+
+Backend 43/43 test lulus (csproj scratch, tanpa `A52PermissionRegistryTests` yang lulus di putaran 1) dan build 0 error; frontend ESLint 0 error, CSS 0 temuan, unit test terkait 26/26, `npm run build` berhasil.
