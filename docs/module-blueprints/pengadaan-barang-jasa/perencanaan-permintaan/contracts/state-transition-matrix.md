@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-STATE` · `last_changed_in: 1.0` · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-STATE` · `last_changed_in: 1.1` (`PBJ-DEC-098`..`100`, 2026-11-30, bagian 2) · status `approved` (`PBJ-DEC-034`) |
 | Pemilik | Pengguna sesi (Product Owner Pengadaan) · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `PBJ-DEC-007`, `014`, `016`, `019`, `027`..`030`; `02-backend-architecture.md` revisi 2 |
 | Dampak kompatibilitas | Kontrak baru; tidak mengubah status modul lain |
@@ -82,6 +82,23 @@ gap `PROPOSED` (`G-04`, `G-05`) dan wajib dikonfirmasi saat approval.
 | `PENDING_APPROVAL` | Ditolak / dikembalikan `Wfl` | `REJECTED` / `RETURNED` | Penyetuju | — | — |
 | `APPROVED` (berlaku) | Buat revisi | versi baru `DRAFT` | Penyusun atau Tim Pengadaan (`ProcurementNeedPlan : Revise`) | Belum ada revisi lain yang belum final; alasan revisi wajib | 409 `PBJ-VAL-041` |
 | `DRAFT` | Batalkan | `CANCELLED` | Penyusun | — | — |
+| `RETURNED` (1.1) | Batalkan | `CANCELLED` | Penyusun unit atau petugas Pengadaan berizin `Update` + `ReadAllUnits` (`PBJ-DEC-100`) | Instance `Wfl` yang dikembalikan ditutup lebih dulu | 409 `PBJ-VAL-093` |
+| `PENDING_APPROVAL` tahap `PBJ-RKB-02` (1.1) | Koreksi Keuangan | sama (versi sama) | Penyetuju langkah Keuangan yang ditugaskan, izin `FinanceCorrect`, bukan pengusul (`PBJ-DEC-099`) | `ExpectedRowVersion`; alasan per baris | 409 `PBJ-VAL-046`/`090`, 403 `PBJ-VAL-046`/`049` |
+
+**Tahap persetujuan (1.1, `PBJ-DEC-098`).** Satu instance `Wfl` tiga langkah; status dokumen tetap
+`PENDING_APPROVAL` sampai instance selesai. Tahap dibaca dari kode langkah yang berjalan, bukan status baru.
+
+| Tahap bisnis | Status dokumen | Langkah `Wfl` |
+| --- | --- | --- |
+| Draf | `DRAFT` | — |
+| Menunggu Kepala Departemen | `PENDING_APPROVAL` | `PBJ-RKB-01` berjalan |
+| Review dan koreksi Keuangan | `PENDING_APPROVAL` | `PBJ-RKB-02` berjalan |
+| Persetujuan pihak terkait | `PENDING_APPROVAL` | `PBJ-RKB-03` berjalan |
+| Final, angka dirilis ke Pengadaan | `APPROVED` | Instance selesai |
+| Dikembalikan / ditolak | `RETURNED` / `REJECTED` | Langkah mana pun mengembalikan/menolak |
+
+"Sudah lewat Kepala Departemen" = `APPROVED`/`SUPERSEDED`, atau `PENDING_APPROVAL`/`REJECTED` dengan langkah
+`PBJ-RKB-01` instance berjalan sudah disetujui. `RETURNED` selalu dianggap kembali ke tahap pengajuan.
 
 **Tidak sah:**
 - Mengubah baris versi `APPROVED` atau `SUPERSEDED`. Perubahan harus lewat revisi.

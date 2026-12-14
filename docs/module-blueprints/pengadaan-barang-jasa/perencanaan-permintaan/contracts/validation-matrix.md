@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.2` (`PBJ-DEC-055`, 2026-11-17) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.3` (`PBJ-DEC-098`, `099`, 2026-11-30; `PBJ-VAL-045`..`049`) · status `approved` (`PBJ-DEC-034`) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `PBJ-DEC-007`..`030`; state matrix `PBJ-PP-STATE` 1.0 |
 
@@ -59,6 +59,11 @@ tanda dan kode kondisi `PBJ_OVER_BUDGET`.
 | `PBJ-VAL-042` | Revisi tidak di bawah pemakaian | Ajukan revisi | Kuantitas baris < kuantitas yang dipakai PR aktif, atau < yang dialokasikan ke rencana paket aktif | "Baris {barang}: sudah dipakai {terpakai} {satuan}, tidak bisa diturunkan ke {baru}." | 422 |
 | `PBJ-VAL-043` | Tahun anggaran wajar | Buat | Tahun < tahun berjalan − 1 atau > tahun berjalan + 2 | "Tahun rencana harus antara {min} dan {maks}." | 422 |
 | `PBJ-VAL-044` | Barang unik per rencana | Simpan | Barang yang sama muncul dua kali | "Barang {kode} sudah ada di rencana ini. Gabungkan jumlahnya." | 422 |
+| `PBJ-VAL-045` (1.3) | Unit rencana = unit HR utama pemohon (`PBJ-DEC-098`) | Ajukan rencana | Departemen rencana berbeda dari departemen utama pemohon pada data kepegawaian. **Contoh:** Rina unit utama IGD mengajukan rencana Rawat Inap | "Unit rencana ({unit}) berbeda dengan unit utama Anda di data kepegawaian. Ajukan dari akun yang unit utamanya {unit} agar persetujuan masuk ke Kepala Departemen yang benar." | 422 |
+| `PBJ-VAL-046` (1.3) | Koreksi hanya di tahap Keuangan oleh penyetuju ditugaskan (`PBJ-DEC-099`) | Koreksi Keuangan | Langkah berjalan bukan `PBJ-RKB-02` (409), atau pengguna tidak memegang tugas terbuka di langkah itu (403) | "Koreksi Keuangan hanya dapat dilakukan saat rencana berada di tahap Review Keuangan." / "Anda bukan penyetuju Keuangan yang ditugaskan pada rencana ini." | 409 / 403 |
+| `PBJ-VAL-047` (1.3) | Alasan koreksi wajib per baris | Koreksi Keuangan | `reason` kosong | "Alasan koreksi baris {n} wajib diisi." | 422 |
+| `PBJ-VAL-048` (1.3) | Koreksi harus mengubah nilai | Koreksi Keuangan | Kuantitas dan harga satuan sama dengan nilai sekarang | "Baris {n} tidak berubah. Hapus baris itu dari koreksi." | 422 |
+| `PBJ-VAL-049` (1.3) | Pengusul tidak mengoreksi rencananya sendiri | Koreksi Keuangan | Pengguna = pemohon instance `Wfl` | "Anda tidak dapat mengoreksi rencana yang Anda ajukan sendiri." | 403 |
 | `PBJ-VAL-050` | Alokasi tidak melebihi rencana | Simpan, Ajukan rencana paket | Σ alokasi untuk satu baris rencana (semua rencana paket aktif) > kuantitas baris. **Contoh:** baris 10, paket A 6, paket B 5 | "Alokasi {barang} unit {unit} melebihi rencana ({rencana}), sudah dialokasikan {terpakai}." | 422 |
 | `PBJ-VAL-051` | Satu jenis per rencana paket | Simpan | Baris dengan jenis pengadaan berbeda dari kepala paket | "Semua baris paket harus berjenis {jenis}." | 422 |
 | `PBJ-VAL-060` | Pagu unik per kunci | Buat | Sudah ada pagu aktif untuk tahun × unit × kategori × sumber dana yang sama | "Pagu untuk kombinasi ini sudah ada. Buat revisi." | 409 |

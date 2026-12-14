@@ -35,15 +35,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly ApplicationDbContext _dbContext;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly LoggerService _loggerService;
+        private readonly LabCriticalFlagEvaluator _criticalFlagEvaluator;
 
         public LabExaminationService(
             ApplicationDbContext dbContext,
             IHttpContextAccessor httpContextAccessor,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            LabCriticalFlagEvaluator criticalFlagEvaluator)
         {
             _dbContext = dbContext;
             _httpContextAccessor = httpContextAccessor;
             _loggerService = loggerService;
+            _criticalFlagEvaluator = criticalFlagEvaluator;
         }
 
         // =================================================================
@@ -750,8 +753,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         // Pengisian hasil — slice S4a (LAB-DEC-005, LAB-DEC-076, LAB-API-v1 r21)
         //
         // BATAS YANG PALING PENTING: method ini MENGISI hasil. Ia tidak memvalidasi, tidak
-        // merilis, tidak menandai nilai kritis, dan tidak mengoreksi — keempatnya tertahan
-        // LAB-SIGN-001 lewat LAB-DEC-003, LAB-DEC-004, dan LAB-DEC-007.
+        // merilis, dan tidak mengoreksi — tertahan LAB-SIGN-001 lewat LAB-DEC-003, LAB-DEC-004, dan
+        // LAB-DEC-007. Sejak S5 (BE-LAB-117) ia menilai penanda kritis dari batas kritis yang
+        // DISETUJUI dan berlaku saat simpan (INV-98), di unit kerja yang sama.
         //
         // Nol status hasil disentuh. "Hasil sudah diisi" dibaca dari ResultEnteredAt != null —
         // sebuah fakta yang tercatat, bukan janji tentang apa yang terjadi berikutnya.
@@ -871,6 +875,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // diterapkan di sini dengan menulis null.
             examination.ResultEnteredByUserId = actorUserId == Guid.Empty ? null : actorUserId;
 
+            // S5 (INV-98): penanda kritis dinilai terhadap batas yang DISETUJUI dan berlaku pada saat
+            // simpan ini, lalu ikut tersimpan pada unit kerja yang sama.
+            await _criticalFlagEvaluator.EvaluateClinicalPathologyAsync(
+                examination, bound.Id, examination.ResultNumeric, option, now, cancellationToken);
+
             examination.UpdateDateTime = now;
             examination.UpdateBy = actorUserId;
             examination.Version += 1;
@@ -880,7 +889,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             await _loggerService.AuditAsync(
                 LogCategory,
                 "LabExamination.SetResult",
-                "Hasil pemeriksaan diisi.",
+                $"Hasil pemeriksaan {examination.Id} pada pesanan {examination.LabOrderId} diisi; penanda kritis {examination.CriticalSource}.",
                 new
                 {
                     examination.Id,
@@ -909,7 +918,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     bound.NormalLow,
                     bound.NormalHigh,
                     examination.ResultNumeric,
-                    option?.IsOutOfReference)?.ToString()
+                    option?.IsOutOfReference)?.ToString(),
+                IsCritical = examination.IsCritical,
+                CriticalSource = examination.CriticalSource.ToString(),
+                CriticalEvaluatedAt = examination.CriticalEvaluatedAt
             };
         }
 
@@ -1020,6 +1032,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             public string? ReleasedByPositionNameSnapshot { get; init; }
             public Guid? ReleaseExceptionReasonId { get; init; }
             public string? ReleaseExceptionReasonNameSnapshot { get; init; }
+            // S5 (r53 48.7) — penanda tersimpan, tidak dinilai ulang saat dibaca.
+            public bool IsCritical { get; init; }
+            public LabCriticalFlagSource CriticalSource { get; init; }
+            public DateTime? CriticalEvaluatedAt { get; init; }
         }
 
         private static IQueryable<ResultFormRow> ProjectResultFormRows(IQueryable<LabExamination> source) =>
@@ -1057,7 +1073,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     ReleasedByUserId = x.ReleasedByUserId,
                     ReleasedByPositionNameSnapshot = x.ReleasedByPositionNameSnapshot,
                     ReleaseExceptionReasonId = x.ReleaseExceptionReasonId,
-                    ReleaseExceptionReasonNameSnapshot = x.ReleaseExceptionReasonNameSnapshot
+                    ReleaseExceptionReasonNameSnapshot = x.ReleaseExceptionReasonNameSnapshot,
+                    IsCritical = x.IsCritical,
+                    CriticalSource = x.CriticalSource,
+                    CriticalEvaluatedAt = x.CriticalEvaluatedAt
                 });
 
         /// <summary>
@@ -1131,6 +1150,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             var flags = await ResolveReferenceFlagsAsync(rows, cancellationToken);
 
+            // r53 48.7 (BE-LAB-118) — penunjuk kejadian kritis, satu kueri untuk seluruh baris yang
+            // kritis dan sudah dirilis; kejadian hanya dibuka saat rilis.
+            var kejadianIds = rows.Where(x => x.IsCritical && x.ReleasedAt is not null).Select(x => x.Id).ToList();
+            var kejadian = await LabCriticalEventReader.ReadByExaminationsAsync(_dbContext, kejadianIds, cancellationToken);
+
             // BE-LAB-76. Nama pemvalidasi dan perilis dibaca BERKELOMPOK — satu kueri untuk seluruh
             // baris, dilewati bila tidak satu pun baris tervalidasi. Halaman 18 baris tidak boleh
             // menjadi 18 kueri nama.
@@ -1193,7 +1217,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     ReopenCount = row.ReopenCount,
                     IsConsulted = row.ConsultedAt is not null,
                     ConsultedToName = row.ConsultedToName,
-                    ConsultedAt = row.ConsultedAt
+                    ConsultedAt = row.ConsultedAt,
+                    IsCritical = row.IsCritical,
+                    CriticalSource = row.CriticalSource.ToString(),
+                    CriticalEvaluatedAt = row.CriticalEvaluatedAt,
+                    CriticalEvent = kejadian.GetValueOrDefault(row.Id)
                 };
 
                 if (row.ExaminationStatus is LabExaminationStatus.Voided or LabExaminationStatus.Cancelled)

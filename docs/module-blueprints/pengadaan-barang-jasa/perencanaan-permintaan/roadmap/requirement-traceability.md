@@ -3,8 +3,8 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `2` · `draft` · 12 November 2026; rev 2 17 November 2026 |
-| Kontrak | set `1.0` (`approved`) |
+| Revisi roadmap | `4` · `draft` · 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (`BE-PBJ-016`, `FE-PBJ-012`); rev 4 11 Desember 2026 (`BE-PBJ-017`, `BE-PBJ-018` ⛔; `PBJ-DEC-144`) |
+| Kontrak | set `1.0` (`approved`); rev 3: `PBJ-PP-API` 1.6, `PBJ-PP-TEST` 1.5 (`approved` 2026-12-07) |
 | SHA | BE `100c011d`, FE `763d665b` |
 | Hash masukan | `../blueprint-manifest.md` |
 
@@ -21,7 +21,7 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | FR-PBJ-002 langkah bersyarat | `PBJ-DEC-030` | Arsitektur §8; kamus §6 | `BE-PBJ-001` ✅ | — | `AT-PP-25`, `26` `PASS` runtime ([BE-PBJ-008](../task/report/backend/BE-PBJ-008.md)) |
 | FR-PBJ-003 HR tidak berubah | `PBJ-DEC-019` | — | `BE-PBJ-001` ✅ | — | `AT-PP-35` `PASS` dengan dokumen HR pengganti `WorkforceStaffingStandard` (cuti/lembur: master dev kosong); `UAT-16` menunggu master cuti ([BE-PBJ-001](../task/report/backend/BE-PBJ-001.md)) |
 | FR-PBJ-010..012 katalog dan master | `PBJ-DEC-022`, `024`, `033` | API §Master Data; VAL-070..072 | `BE-PBJ-003` ✅ | `FE-PBJ-001` ✅ | `AT-PP-50`, `51`, `64` `PASS` runtime ([BE-PBJ-003](../task/report/backend/BE-PBJ-003.md)); layar: `KTL-000013` dari server, `PBJ-VAL-070`/`071` terbaca ([FE-PBJ-001](../task/report/frontend/FE-PBJ-001.md)) |
-| FR-PBJ-020..021 lampiran | `PBJ-DEC-023` | API §Attachment; VAL-080..083 | `BE-PBJ-004` ✅ | `FE-PBJ-002` ✅ | `AT-PP-53`..`56` `PASS` runtime ([BE-PBJ-004](../task/report/backend/BE-PBJ-004.md)); layar: unggah, ganti versi, `PBJ-VAL-081`, `readOnly` ([FE-PBJ-002](../task/report/frontend/FE-PBJ-002.md)) |
+| FR-PBJ-020..021 lampiran | `PBJ-DEC-023`, `144` | API §Attachment; VAL-080..083 | `BE-PBJ-004` ✅; rev 4: `BE-PBJ-017` ✅ 11 Desember 2026, `BE-PBJ-018` ⛔ | `FE-PBJ-002` ✅ | `AT-PP-53`..`56` `PASS` runtime ([BE-PBJ-004](../task/report/backend/BE-PBJ-004.md)); layar: unggah, ganti versi, `PBJ-VAL-081`, `readOnly` ([FE-PBJ-002](../task/report/frontend/FE-PBJ-002.md)); 11 Desember 2026: unggah 201, 409/422 dengan `errors.code` `PBJ-VAL-080`..`083`, 404 tanpa kode; ulangan `AT-PP-53`..`56`, `79`, `80` `PASS`; layar PR, paket, kontrak 3/3 `PASS` ([BE-PBJ-017](../task/report/backend/BE-PBJ-017.md)) |
 | FR-PBJ-022 riwayat dokumen | — | PERM §5 | `BE-PBJ-002` ✅ (+ setiap task aksi) | `FE-PBJ-003` ✅, `004` ✅ | `AT-PP-01`, `10`, `31` `PASS` ([BE-PBJ-002](../task/report/backend/BE-PBJ-002.md)); layar: tab Riwayat ([FE-PBJ-003](../task/report/frontend/FE-PBJ-003.md)) |
 | FR-PBJ-030 nomor saat diajukan | `PBJ-DEC-025`, `031` | Arsitektur §9 | `BE-PBJ-006` ✅, `007` ✅ | `FE-PBJ-004` ✅ | `AT-PP-01`, `10` `PASS` ([BE-PBJ-007](../task/report/backend/BE-PBJ-007.md)); layar: PR-000014 tampil setelah Ajukan ([FE-PBJ-004](../task/report/frontend/FE-PBJ-004.md)) |
 | FR-PBJ-031..032 dalam/luar rencana, kunci bersamaan | `PBJ-DEC-014`, `029` | STATE §1; VAL-009, 012 | `BE-PBJ-007` ✅ | `FE-PBJ-004` ✅ | `AT-PP-04`..`07` `PASS` ([BE-PBJ-007](../task/report/backend/BE-PBJ-007.md)); layar: baris rencana + sisa, galat luar rencana di baris ([FE-PBJ-004](../task/report/frontend/FE-PBJ-004.md)) |
@@ -39,6 +39,10 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | Registry dan konformitas | `PBJ-OQ-002` → `PBJ-DEC-035` | Arsitektur §5 | `BE-PBJ-002` ✅ | — | `AT-PP-60` — QBE Strict `PASS` 53 berkas, 0 temuan (16 Nov 2026) |
 | Standar layar daftar: baris filter satu baris, saringan tanggal/periode, hero tanpa tombol | `PBJ-FE-004`, `PBJ-DEC-055`..`057` | API 1.4; VAL-094; FE §4.7 | `BE-PBJ-012` ✅ | `FE-PBJ-009` ✅ | `AT-PP-65` 13/13 `PASS` runtime ([BE-PBJ-012](../task/report/backend/BE-PBJ-012.md)); `AT-PP-66` 81/81 `PASS` uji layar ([FE-PBJ-009](../task/report/frontend/FE-PBJ-009.md)) — 17 Nov 2026 |
 | Build dan skema | — | Kamus data §8 | semua task BE | semua task FE ✅ | `AT-PP-61` BE `PASS`; `AT-PP-62` `PASS` ([BE-PBJ-011](../task/report/backend/BE-PBJ-011.md)); FE: `npm run lint:errors` dan `npm run build` `PASS` 16 Nov 2026 |
+| Revisi RKB: tiga tahap persetujuan, visibilitas bertahap, Edit/Hapus Pengadaan (screenshot task 2026-11-30) | `PBJ-DEC-098`, `100`, `101`, `102` | API 1.5; STATE 1.1; VAL-045; PERM 1.4 | `BE-PBJ-013` | `FE-PBJ-010` | `AT-PP-67`..`71`, `75`..`77` `PASS` 30 November 2026; laporan [BE-PBJ-013](../task/report/backend/BE-PBJ-013.md) ✅, [FE-PBJ-010](../task/report/frontend/FE-PBJ-010.md) ✅ |
+| Revisi RKB: lampiran tertutup sampai final; penyetuju berbasis matriks per unit dan jabatan | `PBJ-DEC-103`, `104` | PERM 1.5; TEST 1.4 | `BE-PBJ-015` ✅ | — (tanpa perubahan layar) | `AT-PP-79`, `80` `PASS` 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-015.md)) |
+| Revisi RKB: koreksi Keuangan berjejak audit | `PBJ-DEC-099` | API 1.5 `finance-corrections`; VAL-046..049; PERM 1.4 | `BE-PBJ-014` | `FE-PBJ-011` | `AT-PP-72`..`74`, `78` `PASS` 30 November 2026; laporan [BE-PBJ-014](../task/report/backend/BE-PBJ-014.md) ✅, [FE-PBJ-011](../task/report/frontend/FE-PBJ-011.md) ✅ |
+| Rencana Kebutuhan Tahunan per bagian dan per baris: dua tab, status turunan per barang lintas versi, layar anak rincian bagian | `PBJ-DEC-145`, `146`, `147`; `PBJ-AC-046`..`048` | API 1.6 (`units`, `lines`, `lines/summary`); TEST 1.5; arsitektur BE/FE "Amendment 7 Desember 2026" | `BE-PBJ-016` | `FE-PBJ-012` | `AT-PP-81`..`86` `PASS` 7 Desember 2026 (`AT-PP-86`: uji layar Playwright 9/9, diulang sesudah pengerjaan ulang tabel); laporan [BE-PBJ-016](../task/report/backend/BE-PBJ-016.md) ✅, [FE-PBJ-012](../task/report/frontend/FE-PBJ-012.md) ✅ |
 
 ## 2. Keputusan → task
 
@@ -61,6 +65,9 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | `PBJ-DEC-033` | `BE-PBJ-002`, `003`, `007`, `009`, `010`, `011` |
 | `PBJ-DEC-055` | `BE-PBJ-012` |
 | `PBJ-FE-004`, `PBJ-DEC-056`, `057`, `058` | `FE-PBJ-009` |
+| `PBJ-DEC-145` | `FE-PBJ-012` (isi layar), `BE-PBJ-016` (data ringkasan) |
+| `PBJ-DEC-146`, `147` | `BE-PBJ-016`, `FE-PBJ-012` |
+| `PBJ-DEC-144` | `BE-PBJ-017` ✅ (F-1, kode status dan `errors.code` lampiran); `BE-PBJ-018` ⛔ (F-2, sebab penolakan unggah; menunggu kontrak) |
 
 ## 3. Gap traceability
 
@@ -75,4 +82,6 @@ layar Playwright dengan aktor non-SuperAdmin; tangkapan layar tercatat pada lapo
 | ~~Delta kolom daftar PR~~ | Ditutup `PBJ-DEC-040`: `urgencyDeadline`, aksi terakhir, urutan `urgency`. Kolom "Langkah saat ini" di `-16` tetap lewat tab Persetujuan | — |
 | ~~`PBJ-VAL-071`~~ | Ditutup `PBJ-DEC-041` (17 November 2026): tetap 400 sesuai standar master data, ditambah `errors.code` `PBJ-VAL-071`; `validation-matrix.md` 1.1 dan `AT-PP-51` diselaraskan. Runtime 5/5 `PASS` ([BE-PBJ-003](../task/report/backend/BE-PBJ-003.md)) | — |
 | ~~Sisa pagu untuk pengusul~~ | Ditutup `PBJ-DEC-042` (17 November 2026): `GET purchase-requests/budget-remaining` ber-izin PR. `AT-PP-11` backend 9/9 dan layar 4/4 `PASS` ([BE-PBJ-010](../task/report/backend/BE-PBJ-010.md), [FE-PBJ-004](../task/report/frontend/FE-PBJ-004.md)) | — |
+| Kode status lampiran tanpa `AT-PP` | `PBJ-PP-TEST` belum punya skenario untuk unggah 201 dan `errors.code` pada 409/422 (`PBJ-DEC-144` F-1). Acceptance `BE-PBJ-017` diambil langsung dari `PBJ-PP-API` 1.6 §Attachment dan ulangan `AT-PP-53`, `54` | Tambahkan `AT-PP` baru pada amandemen `PBJ-PP-TEST` bersama F-2 (`design-business-module`) |
+| `PBJ-DEC-144` F-2 tanpa kontrak | Kode dan pesan bagi pengguna tanpa hak ubah atas dokumen yang belum final, dan bagi dokumen belum final yang jendela unggahnya tertutup, belum ada di `PBJ-PP-API`/`PBJ-PP-VAL` | `BE-PBJ-018` ⛔ sampai `design-business-module` dan approval pemilik |
 | Requirement tanpa task | Tidak ada. K-13 (dashboard/laporan) dan integrasi stok sengaja `POST-MVP` (`04-prd-to-mvp.md` §8) | — |

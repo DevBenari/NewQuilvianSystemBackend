@@ -5,7 +5,7 @@
 | Field | Nilai |
 | --- | --- |
 | Produk / modul | Quilvian · Pengadaan Barang & Jasa (`PBJ-BP-001`) · sub-modul `pemilihan-penyedia` (`PBJ-PS`) |
-| Kontrak | `PBJ-PS-MVP` · `last_changed_in: 1.0` · status `approved` (`PBJ-DEC-095`, Pengguna sesi, 2026-11-26) |
+| Kontrak | `PBJ-PS-MVP` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-095`, Pengguna sesi, 2026-11-26). Versi 1.1 (3 Desember 2026): teks bagian 19 dan 20 diselaraskan dengan `PBJ-DEC-105`, tanpa perubahan scope |
 | Repository target | `NewQuilvianSystemBackend` @`d5fdc8fa`, `V2QuilvianSystemFrontendDev` @`3e5386679` |
 | Cakupan | K-05 Persiapan Pengadaan dan K-07 Penawaran & Pemilihan Penyedia: dari baris PR yang disetujui sampai nomor PO BLM tercatat pada paket |
 
@@ -203,7 +203,7 @@ pemilihan vendor (siapa mencatat, mengevaluasi, menyetujui, kapan, alasan) dan k
 | Batal dan cabut melepas komitmen dan baris PR | ya / belum (`AT-PS-52`, `55`) |
 | Pecah paket tidak menurunkan metode | ya / belum (`AT-PS-53`) |
 | Seeder idempoten; master terisi | ya / belum (`AT-PS-64`) |
-| Setiap layar terjangkau dari menu atau layar induk | ya / belum (`AT-PS-63`; menunggu `PBJ-OQ-038`) |
+| Setiap layar terjangkau dari menu atau layar induk | ya / belum (`AT-PS-63`; label menu final `PBJ-DEC-105`) |
 | Build backend dan frontend sukses; skema sesuai kamus data | ya / belum (`AT-PS-61`, `62`) |
 | Regresi `perencanaan-permintaan` (PR, verifikasi, pagu) lulus setelah perubahan baris PR dan lampiran | ya / belum |
 
@@ -219,7 +219,7 @@ pemilihan vendor (siapa mencatat, mengevaluasi, menyetujui, kapan, alasan) dan k
 
 | Pertanyaan | Pemilik | Memblokir |
 | --- | --- | --- |
-| `PBJ-OQ-038` nama 11 submenu menu 4 dan 6 | Pengguna sesi | Desain frontend saja (label menu); **tidak** memblokir `MVP-PS0`..`PS3` backend |
+| ~~`PBJ-OQ-038` nama 11 submenu menu 4 dan 6~~ | Pengguna sesi | Ditutup `PBJ-DEC-105` (3 Desember 2026): label usulan menjadi final |
 | `PBJ-OQ-005` metode dan batas nilai SOP | Pengguna sesi | Pemakaian nyata, bukan development |
 | `PBJ-OQ-019` penyetuju persiapan dan penetapan | Pengguna sesi + admin `Wfl` | Pemakaian nyata |
 | ~~Usulan `G-P08`, `G-P09`, `G-P15`~~ | Pengguna sesi | Ditutup `PBJ-DEC-092`..`094` |

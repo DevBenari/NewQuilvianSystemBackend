@@ -46,16 +46,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly ApplicationDbContext _dbContext;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly LoggerService _loggerService;
+        private readonly LabPathologyCriticalConditionService _criticalConditionService;
 
         public LabPathologyReportService(
             ApplicationDbContext dbContext,
             IHttpContextAccessor httpContextAccessor,
-            LoggerService loggerService)
+            LoggerService loggerService,
+            LabPathologyCriticalConditionService criticalConditionService)
         {
             _dbContext = dbContext;
             _httpContextAccessor = httpContextAccessor;
             _loggerService = loggerService;
+            _criticalConditionService = criticalConditionService;
         }
+
+        /// <summary><c>VAL-201</c> bunyi pertama.</summary>
+        public const string CriticalConditionRequiredMessage = "Pilih kondisi kritis yang sesuai untuk temuan Kritis.";
+
+        /// <summary><c>VAL-201</c> bunyi kedua.</summary>
+        public const string CriticalConditionNotCriticalMessage = "Kondisi kritis hanya dipilih bila tingkat temuan Kritis.";
 
         // =================================================================
         // Laporan — baca
@@ -136,6 +145,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 throw new LabPathologyReportValidationException(
                     "Isian ini tidak dipakai pada jenis pemeriksaan tersebut.");
             }
+
+            // VAL-201 (S5) — diperiksa sebelum satu baris pun ditulis.
+            var kondisiDipilih = await ValidateCriticalConditionsAsync(
+                request.FindingStatus, request.CriticalConditionIds, cancellationToken);
 
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
@@ -222,6 +235,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 row.DeleteDateTime = now;
                 row.DeleteBy = actorUserId;
             }
+
+            await ReplaceCriticalConditionsAsync(report.Id, kondisiDipilih, now, actorUserId, cancellationToken);
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -319,6 +334,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             {
                 throw new LabPathologyReportValidationException(
                     $"Laporan belum dapat diselesaikan. Isian berikut masih kosong: {string.Join(", ", missing)}.");
+            }
+
+            // VAL-201 (S5). Kondisi yang tersimpan merujuk versi yang berlaku saat disimpan dan tidak
+            // diperiksa ulang keberlakuannya; yang diperiksa: temuan Kritis tanpa kondisi padahal daftar
+            // kondisi berlaku tidak kosong, atau kondisi pada temuan bukan Kritis.
+            var jumlahKondisi = await _dbContext.LabPathologyReportCriticalConditions
+                .AsNoTracking()
+                .CountAsync(x => x.LabPathologyReportId == report.Id && !x.IsDelete, cancellationToken);
+
+            if (report.FindingStatus != LabPathologyFindingStatus.Critical && jumlahKondisi > 0)
+                throw new LabPathologyReportValidationException(CriticalConditionNotCriticalMessage);
+
+            if (report.FindingStatus == LabPathologyFindingStatus.Critical && jumlahKondisi == 0 &&
+                (await _criticalConditionService.GetOptionsAsync(cancellationToken)).Count > 0)
+            {
+                throw new LabPathologyReportValidationException(CriticalConditionRequiredMessage);
             }
 
             var now = DateTime.UtcNow;
@@ -645,10 +676,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             string? NamaDari(Guid? id) => id is Guid g && nama.TryGetValue(g, out var n) ? n : null;
 
+            var kondisi = report == null
+                ? new List<LabPathologyReportCriticalConditionResponse>()
+                : await _dbContext.LabPathologyReportCriticalConditions
+                    .AsNoTracking()
+                    .Where(x => x.LabPathologyReportId == report.Id && !x.IsDelete)
+                    .OrderBy(x => x.LabPathologyCriticalCondition!.ConditionCode)
+                    .Select(x => new LabPathologyReportCriticalConditionResponse
+                    {
+                        Id = x.LabPathologyCriticalConditionId,
+                        Code = x.LabPathologyCriticalCondition!.ConditionCode,
+                        Name = x.LabPathologyCriticalCondition!.Name
+                    })
+                    .ToListAsync(cancellationToken);
+
+            // r53 48.7 (BE-LAB-118) — kejadian hanya dibuka saat rilis laporan bertemuan Kritis.
+            var kejadian = report?.ReleasedAt is not null && report.FindingStatus == LabPathologyFindingStatus.Critical
+                ? await LabCriticalEventReader.ReadByPathologyReportAsync(_dbContext, report.Id, cancellationToken)
+                : null;
+
             return new LabPathologyReportResponse
             {
                 LabOrderId = order.Id,
                 Id = report?.Id,
+                CriticalConditions = kondisi,
+                CriticalEvent = kejadian,
                 ResultStatus = DeriveReportStatus(report).ToString(),
                 FinalizedByName = NamaDari(report?.FinalizedByUserId),
                 IsValidated = report?.ValidatedAt != null,
@@ -680,6 +732,82 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     ? "Jenis pemeriksaan pada pesanan ini belum digolongkan ke kategori Patologi Anatomi. Hubungi kepala instalasi."
                     : null
             };
+        }
+
+        // =================================================================
+        // Kondisi kritis (S5, r53 48.7)
+        // =================================================================
+
+        /// <summary>
+        /// <c>VAL-201</c>. Mengembalikan id kondisi terpilih tanpa duplikat.
+        /// <list type="bullet">
+        /// <item>Kondisi dipilih pada temuan bukan <c>Critical</c> → bunyi kedua.</item>
+        /// <item>Kondisi yang tidak berlaku sekarang (diajukan, terjadwal, ditolak, sudah diakhiri,
+        /// atau tak dikenal) → bunyi pertama.</item>
+        /// <item>Temuan <c>Critical</c> tanpa kondisi padahal daftar kondisi berlaku tidak kosong →
+        /// bunyi pertama. Selama daftarnya kosong patolog tetap dapat menandai Kritis (37.10 butir 6).</item>
+        /// </list>
+        /// </summary>
+        private async Task<List<Guid>> ValidateCriticalConditionsAsync(
+            LabPathologyFindingStatus? findingStatus,
+            List<Guid>? criticalConditionIds,
+            CancellationToken cancellationToken)
+        {
+            var dipilih = (criticalConditionIds ?? new List<Guid>()).Distinct().ToList();
+            var kritis = findingStatus == LabPathologyFindingStatus.Critical;
+
+            if (!kritis && dipilih.Count > 0)
+                throw new LabPathologyReportValidationException(CriticalConditionNotCriticalMessage);
+
+            if (!kritis) return dipilih;
+
+            var berlaku = (await _criticalConditionService.GetOptionsAsync(cancellationToken))
+                .Select(x => x.Id)
+                .ToHashSet();
+
+            if (dipilih.Any(x => !berlaku.Contains(x)))
+                throw new LabPathologyReportValidationException(CriticalConditionRequiredMessage);
+
+            if (dipilih.Count == 0 && berlaku.Count > 0)
+                throw new LabPathologyReportValidationException(CriticalConditionRequiredMessage);
+
+            return dipilih;
+        }
+
+        /// <summary>
+        /// Mengganti utuh kondisi terpilih laporan: yang tidak lagi dipilih dicabut (soft delete), yang
+        /// baru ditambahkan, yang tetap dibiarkan. Ikut unit kerja penyimpanan laporan.
+        /// </summary>
+        private async Task ReplaceCriticalConditionsAsync(
+            Guid reportId,
+            List<Guid> dipilih,
+            DateTime now,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var lama = await _dbContext.LabPathologyReportCriticalConditions
+                .Where(x => x.LabPathologyReportId == reportId && !x.IsDelete)
+                .ToListAsync(cancellationToken);
+
+            foreach (var baris in lama.Where(x => !dipilih.Contains(x.LabPathologyCriticalConditionId)))
+            {
+                baris.IsDelete = true;
+                baris.DeleteDateTime = now;
+                baris.DeleteBy = actorUserId;
+            }
+
+            var sudahAda = lama.Select(x => x.LabPathologyCriticalConditionId).ToHashSet();
+
+            foreach (var id in dipilih.Where(x => !sudahAda.Contains(x)))
+            {
+                _dbContext.LabPathologyReportCriticalConditions.Add(new LabPathologyReportCriticalCondition
+                {
+                    LabPathologyReportId = reportId,
+                    LabPathologyCriticalConditionId = id,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                });
+            }
         }
 
         // =================================================================
