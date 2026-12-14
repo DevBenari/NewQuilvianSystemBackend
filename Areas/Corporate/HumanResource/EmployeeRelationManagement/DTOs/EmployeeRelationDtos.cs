@@ -393,6 +393,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string ApprovalStatus { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string? WarningMessage { get; set; }
+
+        /// <summary>Waktu pegawai dan akun loginnya dinonaktifkan otomatis; kosong bila tanggal keluar belum lewat.</summary>
+        public DateTime? AccessClosedAt { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 

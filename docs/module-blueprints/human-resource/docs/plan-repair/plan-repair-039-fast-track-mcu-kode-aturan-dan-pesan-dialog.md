@@ -8,7 +8,7 @@
 | Planning asal | [PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md](../PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md) |
 | Repository terdampak | NewQuilvianSystemBackend (M1–M3), QuilvianSystemFrontendDev (M1, M2, M4). Tanpa migration |
 | Persetujuan | Pengguna, 14 Desember 2026: keempat temuan diperbaiki |
-| Status | Selesai, lulus uji ulang live 14 Desember 2026 (belum di-commit). Temuan baru T5 menunggu keputusan |
+| Status | Selesai, lulus uji ulang live 14 Desember 2026, sudah di-commit. Temuan T5 diselesaikan di [PLAN-REPAIR-040](plan-repair-040-penutupan-otomatis-akun-mantan-pegawai.md) |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -133,6 +133,6 @@ Data nyata: kandidat **Sari Uji Siklus** (CAN-20261214-0001), lowongan VAC-00000
 
 | No | Temuan | Akibat | Usulan |
 | --- | --- | --- | --- |
-| **T5** | Tidak ada proses yang menonaktifkan pegawai dan akun loginnya saat tanggal keluar tiba. `EffectiveSeparationDate` hanya dibaca untuk pengingat dan perhitungan; penonaktifan akun hanya ada untuk skorsing (`EmployeeRelationWorkers.cs:450`) dan pembatalan onboarding | Mantan pegawai masih bisa login dan tetap terhitung aktif sampai HR menonaktifkannya manual di Data Pegawai | Worker harian: pemisahan yang final dan tanggalnya sudah lewat → status pegawai nonaktif, akun dikunci, tercatat di log. **Sebaiknya selesai sebelum go-live** |
+| **T5** | Tidak ada proses yang menonaktifkan pegawai dan akun loginnya saat tanggal keluar tiba. `EffectiveSeparationDate` hanya dibaca untuk pengingat dan perhitungan; penonaktifan akun hanya ada untuk skorsing (`EmployeeRelationWorkers.cs:450`) dan pembatalan onboarding | Mantan pegawai masih bisa login dan tetap terhitung aktif sampai HR menonaktifkannya manual di Data Pegawai | Worker harian: pemisahan yang final dan tanggalnya sudah lewat → status pegawai nonaktif, akun dikunci, tercatat di log. ✅ Selesai di [PLAN-REPAIR-040](plan-repair-040-penutupan-otomatis-akun-mantan-pegawai.md) |
 | T6 | 34 teks statis di frontend masih menampilkan kode aturan, misalnya "Tata Kelola Data Sensitif (HRD-DEC-052)" di Data Induk Pegawai dan Pengaturan Payroll | Kosmetik | Dihapus sekali jalan; 1 unit test ikut disesuaikan |
 | T7 | Layar Wawancara menampilkan status tahap mentah, misalnya `ScreeningPassed` | Kosmetik | Pakai peta label tahap yang sudah ada |

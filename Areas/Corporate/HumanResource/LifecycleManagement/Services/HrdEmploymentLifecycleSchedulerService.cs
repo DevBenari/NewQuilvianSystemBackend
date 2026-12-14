@@ -83,20 +83,36 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             CancellationToken cancellationToken)
         {
             DateOnly today;
+            DateTime wibNow;
             if (testDate.HasValue)
             {
                 today = testDate.Value;
+                wibNow = today.ToDateTime(new TimeOnly(23, 59));
             }
             else
             {
                 var wibZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
-                var wibNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, wibZone);
+                wibNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, wibZone);
                 today = DateOnly.FromDateTime(wibNow);
             }
             var todayDateTime = today.ToDateTime(TimeOnly.MinValue);
             var processedCount = 0;
 
             _logger.LogInformation("Menjalankan langkah harian siklus hidup kepegawaian untuk tanggal {Today}", today);
+
+            // 0. PLAN-REPAIR-040: pegawai yang tanggal keluarnya sudah lewat dinonaktifkan beserta akun loginnya.
+            // Dijalankan lebih dulu dan terpisah, supaya galat pada langkah lain tidak menunda penutupan akses.
+            try
+            {
+                var closure = await _serviceProvider.GetRequiredService<ISeparationClosureService>()
+                    .CloseDueSeparationsAsync(wibNow, cancellationToken);
+                processedCount += closure.Closed;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Penutupan pegawai yang tanggal keluarnya sudah lewat gagal dijalankan.");
+                _dbContext.ChangeTracker.Clear();
+            }
 
             // 1. Pengaktifan Kontrak Lanjutan Berjalan pada Tanggal Mulai (AUD-08-01)
             var contractsToActivate = await _dbContext.WfpContractHistories

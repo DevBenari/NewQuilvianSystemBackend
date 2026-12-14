@@ -267,6 +267,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 TerminationDecisionNumber = entity.TerminationDecisionNumber,
                 ApprovalStatus = entity.ApprovalStatus,
                 Status = entity.SeparationStatus,
+                AccessClosedAt = entity.CompletedAt,
                 CreatedAt = entity.CreateDateTime
             };
         }

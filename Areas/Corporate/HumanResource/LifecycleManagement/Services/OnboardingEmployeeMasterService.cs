@@ -264,6 +264,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 employee.ProbationEndDate = ctx.ProbationEndDate;
                 employee.ContractStartDate = ctx.Contract?.StartDate;
                 employee.ContractEndDate = ctx.Contract?.EndDate;
+                // PLAN-REPAIR-040: tanggal keluar masa kerja lama membuat payroll menghitung nol hari kerja bagi pegawai yang kembali.
+                employee.ResignDate = null;
+                employee.ResignReason = null;
                 employee.IsActive = true;
             }
 

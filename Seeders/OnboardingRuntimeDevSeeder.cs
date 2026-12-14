@@ -95,6 +95,7 @@ namespace QuilvianSystemBackend.Seeders
                 ("PROBATION", "Masa Percobaan (Probation)", true, true, true),
                 ("ACTIVE", "Aktif Bekerja (Active)", true, true, true),
                 ("RESIGNED", "Mengundurkan Diri (Resigned)", false, false, false),
+                ("RETIRED", "Pensiun (Retired)", false, false, false),
                 ("TERMINATED", "Pemberhentian Hubungan Kerja (Terminated)", false, false, false)
             };
 

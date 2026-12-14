@@ -528,7 +528,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 var user = await db.Users.FirstOrDefaultAsync(u => u.Id == openLock.UserId, ct);
                 if (user == null) continue;
 
-                user.IsActive = openLock.WasActiveBefore;
+                // PLAN-REPAIR-040: pegawai yang keluar atau dinonaktifkan selama skorsing tidak hidup kembali saat skorsing berakhir.
+                var isProfileInactive = user.WorkforceProfileId.HasValue &&
+                    await db.MstWorkforceProfiles.AnyAsync(p => p.Id == user.WorkforceProfileId.Value && !p.IsActive, ct);
+
+                user.IsActive = openLock.WasActiveBefore && !isProfileInactive;
                 user.LockoutEnd = null;
 
                 db.HrdSuspensionAccessActions.Add(new HrdSuspensionAccessAction
@@ -540,9 +544,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     ActionType = HrdSuspensionAccessAction.ActionRestored,
                     WasActiveBefore = openLock.WasActiveBefore,
                     ActionAt = now,
-                    Notes = openLock.WasActiveBefore
+                    Notes = user.IsActive
                         ? "Akun dipulihkan otomatis karena skorsing berakhir atau pegawai direhabilitasi."
-                        : "Skorsing berakhir; akun dibiarkan nonaktif karena sudah nonaktif sebelum skorsing.",
+                        : isProfileInactive
+                            ? "Skorsing berakhir; akun dibiarkan nonaktif karena pegawai sudah tidak aktif."
+                            : "Skorsing berakhir; akun dibiarkan nonaktif karena sudah nonaktif sebelum skorsing.",
                     CreateDateTime = now
                 });
 
@@ -553,8 +559,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     "EmployeeDisciplinary",
                     "ManageSuspension",
                     new HrdNotificationRequest(
-                        Title: "Akses aplikasi pegawai dipulihkan pasca skorsing",
-                        Body: $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai dipulihkan otomatis ke keadaan semula.",
+                        Title: user.IsActive
+                            ? "Akses aplikasi pegawai dipulihkan pasca skorsing"
+                            : "Skorsing berakhir, akun tetap nonaktif",
+                        Body: user.IsActive
+                            ? $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai dipulihkan otomatis ke keadaan semula."
+                            : $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai tetap nonaktif karena pegawai atau akunnya sudah tidak aktif.",
                         Category: HrdNotificationCategories.Discipline,
                         Priority: HrdNotificationPriorities.Normal,
                         DeepLinkUrl: $"/hrd/employee-relations/suspensions/{openLock.SuspensionId}",

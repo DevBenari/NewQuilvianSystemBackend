@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
 {
     public class EmployeeUserAccountService : IEmployeeUserAccountService
     {
+        /// <summary>Aturan sandi awal yang sama dengan pembuatan akun di Data Pegawai, contoh 04Apr1995.</summary>
+        private const string InitialPasswordFormat = "ddMMMyyyy";
+
+        // Tanggal bawaan .NET (0001-01-01) berarti belum diisi.
+        private const int MinimumBirthYear = 1900;
+
         private readonly ApplicationDbContext _dbContext;
         private readonly UserManager<ApplicationUser> _userManager;
 
@@ -47,7 +54,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 : $"{workforceProfile.ProfileCode.ToLower()}@quilvian.local";
 
             var fullName = employee?.FullName ?? workforceProfile.DisplayName;
-            var birthDate = employee?.BirthDate ?? new DateTime(1990, 1, 1);
 
             var existingByEmail = await _userManager.FindByEmailAsync(email);
             if (existingByEmail != null)
@@ -99,7 +105,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 return (false, "Departemen dan jabatan pegawai belum dapat ditentukan, sehingga akun login belum dibuat. Lengkapi jabatan pegawai lalu ulangi lewat Permintaan Akses IT.", null, null);
             }
 
-            var initialPassword = $"Quilvian@{birthDate:ddMMyyyy}";
+            var birthDate = await ResolveBirthDateAsync(workforceProfileId, employee, cancellationToken);
+            if (birthDate == null)
+            {
+                return (false, "Tanggal lahir pegawai belum terisi, sehingga akun login belum dibuat. Lengkapi tanggal lahir lalu ulangi lewat Permintaan Akses IT.", null, null);
+            }
+
+            var initialPassword = birthDate.Value.ToString(InitialPasswordFormat, CultureInfo.InvariantCulture);
             var now = DateTime.UtcNow;
 
             var userCount = await _dbContext.Users.CountAsync(cancellationToken);
@@ -151,6 +163,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             }
 
             return (true, "Akun login berhasil dibuat.", user, initialPassword);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-041: akun pegawai hasil rekrutmen dibuat saat serah terima, sebelum data master pegawainya ada, jadi
+        /// tanggal lahirnya diambil dari data pelamar. Tanggal yang tidak diketahui tidak diganti nilai bawaan, karena sandi
+        /// awal semua pegawai baru akan sama dan mudah ditebak.
+        /// </summary>
+        private async Task<DateTime?> ResolveBirthDateAsync(Guid workforceProfileId, MstEmployee? employee, CancellationToken cancellationToken)
+        {
+            if (employee != null && employee.BirthDate.Year >= MinimumBirthYear)
+            {
+                return employee.BirthDate;
+            }
+
+            var candidateBirthDate = await _dbContext.HrdCandidateHiringHandoffs
+                .AsNoTracking()
+                .Where(h => h.WorkforceProfileId == workforceProfileId && !h.IsDelete && h.Candidate != null)
+                .OrderByDescending(h => h.CreateDateTime)
+                .Select(h => (DateOnly?)h.Candidate!.BirthDate)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return candidateBirthDate?.Year >= MinimumBirthYear
+                ? candidateBirthDate.Value.ToDateTime(TimeOnly.MinValue)
+                : null;
         }
 
         public async Task<(bool Success, string Message)> ActivateAsync(
