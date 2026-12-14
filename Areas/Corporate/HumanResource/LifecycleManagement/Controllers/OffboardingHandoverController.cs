@@ -59,7 +59,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         [AccessPermission("OffboardingHandoverAdministration", "Read")]
         public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _service.GetByIdAsync(id, cancellationToken);
+            var actorUserId = TryGetUserId(out var userId) ? userId : (Guid?)null;
+            var result = await _service.GetByIdAsync(id, cancellationToken, actorUserId, User);
             if (result == null)
             {
                 return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Berkas serah terima tidak ditemukan."));
@@ -126,6 +127,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             {
                 var result = await _service.SubmitTaskAsync(id, taskId, request, actorUserId, User, cancellationToken);
                 return Ok(ApiResponse<HandoverTaskResponse>.Ok(result, "Tugas serah terima berhasil diserahkan untuk verifikasi."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
             catch (KeyNotFoundException ex)
             {

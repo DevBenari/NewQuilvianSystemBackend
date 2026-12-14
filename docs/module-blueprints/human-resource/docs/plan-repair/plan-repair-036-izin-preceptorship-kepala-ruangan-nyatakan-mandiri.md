@@ -17,10 +17,10 @@ basis_source_frontend: "2bd11a4f3d818a60186e5189209922cf161e9390 (HamzahV2)"
 
 | ID perbaikan | Menutup | Ringkasan | Area | Prioritas | Task ID | Status | Bukti |
 | --- | --- | --- | --- | :---: | --- | --- | --- |
-| `FIX-HRD-036-01` | `ISS-HRD-036-01` | Tambahkan izin `WorkforcePreceptorship: Read, Manage` untuk Kepala Ruangan & Kepala Instalasi Farmasi via Akses Role (`SysAccessPolicy`) | Konfigurasi Akses Role / DB | 1 | `PLAN-REPAIR-036` | ⛔ TERBLOKIR — menunggu server lokal aktif & otorisasi target DB (`QuilvianNewDevHamzah` / `QuilvianNewDevMaster`) | Kebijakan disetujui (`K-036-01` = Opsi 1); eksekusi `POST /api/v1/administrator/setting/role-access/policies` tidak dapat dijalankan tanpa server backend aktif dan otorisasi tulis DB terpisah |
+| `FIX-HRD-036-01` | `ISS-HRD-036-01` | Tambahkan izin `WorkforcePreceptorship: Read, Manage` untuk Kepala Ruangan & Kepala Instalasi Farmasi via Akses Role (`SysAccessPolicy`) | Konfigurasi Akses Role / DB | 1 | `PLAN-REPAIR-036` | ✅ SELESAI di `QuilvianNewDevHamzah` (14 Des 2026, izin pengguna; lihat PLAN-REPAIR-038 bagian 4). `QuilvianNewDevMaster` belum | Kebijakan disetujui (`K-036-01` = Opsi 1); eksekusi `POST /api/v1/administrator/setting/role-access/policies` tidak dapat dijalankan tanpa server backend aktif dan otorisasi tulis DB terpisah |
 | `FIX-HRD-036-02` | `ISS-HRD-036-02` | Kembalikan flag `canChangePreceptor` & `canDeclareIndependent` dari backend berdasarkan cakupan unit kepala unit, lalu pakai di `clinical-preceptorship-detail-view.jsx` | BE + FE | 2 | `PLAN-REPAIR-036` | ✅ SELESAI | `ClinicalPreceptorshipDtos.cs`, `HrdClinicalPreceptorshipService.cs`, `clinical-preceptorship-detail-view.jsx`; xUnit `PlanRepair036_PreceptorshipDetail_CanDeclareIndependentHanyaTrueUntukKepalaUnit` PASS, CSS 0 temuan, ESLint 0 error, `npm run build` PASS |
 
-**Ringkasan: 1 dari 2 perbaikan selesai (`FIX-HRD-036-02`), 1 terblokir di eksekusi konfigurasi Akses Role live (`FIX-HRD-036-01`). Catatan: `VISUAL CHECK: NOT FEASIBLE`.**
+**Ringkasan: 2 dari 2 perbaikan selesai dan lulus uji live 14 Desember 2026 (PLAN-REPAIR-038).**
 
 ---
 

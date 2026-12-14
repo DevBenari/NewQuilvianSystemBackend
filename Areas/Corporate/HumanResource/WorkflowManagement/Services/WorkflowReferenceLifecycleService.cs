@@ -680,6 +680,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
             var previousStatus = request.RequestStatus;
             var targetStatus = MapProfileChangeStatus(workflow.WorkflowStatus);
 
+            // PLAN-REPAIR-038 M1: sinkronisasi ulang sesudah data diterapkan tidak boleh memundurkan "Applied" menjadi
+            // "Approved" — tombol Terapkan muncul lagi dan selalu gagal 409 karena butirnya sudah diterapkan.
+            if (request.AppliedAt.HasValue &&
+                string.Equals(
+                    workflow.WorkflowStatus,
+                    WorkflowValueConstants.WorkflowStatus.Completed,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                targetStatus = "Applied";
+            }
+
             if (string.Equals(
                     workflow.WorkflowStatus,
                     WorkflowValueConstants.WorkflowStatus.InProgress,

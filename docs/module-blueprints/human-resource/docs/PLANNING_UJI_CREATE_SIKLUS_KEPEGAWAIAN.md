@@ -6,7 +6,7 @@
 | Modul | Sumber Daya Manusia — Siklus Kepegawaian (6 grup, 39 layar) |
 | Repository terdampak | Tidak ada perubahan kode yang direncanakan. Kode hanya diubah bila uji menemukan masalah (lewat Plan & Repair). Skrip uji di `QuilvianSystemFrontendDev/test-with-agy/` (di-gitignore) |
 | Lingkungan | Frontend `http://localhost:3000` (branch `HamzahV2`, HEAD `5268080e0`), backend `https://localhost:7184` (branch `MHamzah`, HEAD `a3abb51c`, proses `bin\Debug` milik pengguna), DB dev `QuilvianNewDevHamzah` |
-| Status | Dijalankan 11 Desember 2026 — 37 dari 40 langkah PASS, 3 terblokir (S-12, S-30, S-37); lihat bagian 10 |
+| Status | Selesai — 40 dari 40 langkah PASS (37 pada 11 Desember 2026, sisanya 14 Desember 2026; lihat bagian 10.6) |
 | Alur kerja | Analisis → Planning → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
 
 ---
@@ -492,3 +492,15 @@ Dijalankan 11 Desember 2026 di Chrome headed (CDP 9344) dengan akun nyata yudha 
 - **Data uji di DB dev** (semua ber-nama "Uji Siklus"/nomor 11 Des 2026): lowongan VAC-000002, 5 pelamar, 3 offer/MCU, 3 kasus onboarding, 3 profil + pegawai EMP-RSMMC-00061..00063 beserta salinan STR/dokumen/MCU/alamat, kontrak & keputusan, SK-RSMMC-20261211-0001..0005, SPT-000001, surat keterangan, EPC-RSMMC-20261211-0001 (Draft), resign/pensiun/PHK + clearance, template TPL-UJI-1211 (nonaktif). Pembersihan perlu rencana dan izin tulis DB terpisah sebelum go-live.
 - **Berkas unggahan uji:** `Storage/uploads/human-resource/workforce/…`, `uploads/human-resource/lifecycle/…`, `App_Data/human-resource-attachments/…` (tidak dilacak git; sebaiknya ditambahkan ke `.gitignore`, bukan dihapus manual).
 - **Server milik agen:** backend :7184 dari `%TEMP%\qbe-skc-1211g`, frontend `npm run dev` :3000.
+
+### 10.6 Uji ulang langkah terblokir (14 Desember 2026)
+
+Temuan A–D dan 17 temuan minor diperbaiki lewat PLAN-REPAIR-033 s.d. 037, lalu diuji ulang live. Rincian: [PLAN-REPAIR-038](plan-repair/plan-repair-038-uji-ulang-live-perbaikan-033-037.md).
+
+| Langkah | Hasil |
+| --- | --- |
+| S-30 Perubahan Data | PASS — diajukan, diverifikasi, disetujui, dan langsung Diterapkan |
+| S-37 Serah Terima Pekerjaan | PASS — OFB-202612-0001 Selesai 100%; petugas SDM menyerahkan atas nama Rani, hartini memverifikasi |
+| S-12 Nyatakan Mandiri | PASS — Rani (oleh endang) dan Wulan (oleh kepala instalasi farmasi) Siap Mandiri |
+
+**Seluruh 40 langkah kini PASS.**

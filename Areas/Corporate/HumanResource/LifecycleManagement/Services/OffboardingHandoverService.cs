@@ -192,7 +192,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             };
         }
 
-        public async Task<HandoverChecklistDetailResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        public async Task<HandoverChecklistDetailResponse?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default,
+            Guid? actorUserId = null,
+            System.Security.Claims.ClaimsPrincipal? user = null)
         {
             var x = await _dbContext.WfpOffboardingChecklists
                 .AsNoTracking()
@@ -211,6 +215,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 .FirstOrDefaultAsync(c => c.Id == id && !c.IsDelete, cancellationToken);
 
             if (x == null) return null;
+
+            var actorProfileId = actorUserId.HasValue
+                ? await GetUserWorkforceProfileIdAsync(actorUserId.Value, cancellationToken)
+                : null;
+            var canSubmitAll = user != null && await CanSubmitAllTasksAsync(user);
 
             var taskResponses = x.Tasks
                 .Where(t => !t.IsDelete && t.IsActive)
@@ -237,7 +246,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     OriginalFileName = t.OriginalFileName,
                     SortOrder = t.SortOrder,
                     CompletionNote = t.CompletionNote,
-                    VerificationNote = t.VerificationNote
+                    VerificationNote = t.VerificationNote,
+                    CanSubmit = IsSubmittableStatus(t) &&
+                        (IsTaskOwner(t, x.WorkforceProfileId, actorUserId, actorProfileId) ||
+                         (canSubmitAll && IsOwnedByDepartingEmployee(t, x.WorkforceProfileId))),
+                    SubmitOnBehalf = IsSubmittableStatus(t) &&
+                        canSubmitAll && IsOwnedByDepartingEmployee(t, x.WorkforceProfileId) &&
+                        !IsTaskOwner(t, x.WorkforceProfileId, actorUserId, actorProfileId),
+                    IsSubmittedOnBehalf = t.CompletedByUserId.HasValue &&
+                        !IsTaskOwner(t, x.WorkforceProfileId, t.CompletedByUserId, t.CompletedByUser?.WorkforceProfileId)
                 })
                 .ToList();
 
@@ -524,6 +541,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     cancellationToken);
         }
 
+        private static bool IsSubmittableStatus(WfpOffboardingTask task) =>
+            string.Equals(task.TaskStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(task.TaskStatus, "Returned", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// BE-HRD-365: pemilik tugas = penanggung jawab; tugas tanpa penanggung jawab dimiliki pegawai yang keluar.
+        /// </summary>
+        private static bool IsTaskOwner(
+            WfpOffboardingTask task,
+            Guid departingProfileId,
+            Guid? actorUserId,
+            Guid? actorProfileId)
+        {
+            if (task.AssignedToUserId.HasValue && actorUserId.HasValue && task.AssignedToUserId.Value == actorUserId.Value)
+                return true;
+            if (!actorProfileId.HasValue || actorProfileId.Value == Guid.Empty)
+                return false;
+            if (task.AssignedToWorkforceProfileId.HasValue)
+                return task.AssignedToWorkforceProfileId.Value == actorProfileId.Value;
+            return !task.AssignedToUserId.HasValue && departingProfileId == actorProfileId.Value;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-038 M6: hanya tugas milik pegawai yang keluar yang boleh diserahkan petugas atas namanya.
+        /// Tugas yang ditugaskan ke orang lain tetap diserahkan orang itu sendiri.
+        /// </summary>
+        private static bool IsOwnedByDepartingEmployee(WfpOffboardingTask task, Guid departingProfileId) =>
+            !task.AssignedToUserId.HasValue &&
+            (!task.AssignedToWorkforceProfileId.HasValue || task.AssignedToWorkforceProfileId.Value == departingProfileId);
+
+        private Task<bool> CanSubmitAllTasksAsync(System.Security.Claims.ClaimsPrincipal user) =>
+            _accessPermissionService.HasAccessAsync(
+                user, "OffboardingHandoverAdministration", LifecycleExitPermissions.SubmitAllHandoverTasks);
+
+        private async Task<Guid?> GetUserWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            await _dbContext.Users
+                .AsNoTracking()
+                .Where(x => x.Id == userId)
+                .Select(x => x.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+
         public async Task<HandoverTaskResponse> SubmitTaskAsync(
             Guid checklistId,
             Guid taskId,
@@ -542,25 +600,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 throw new InvalidOperationException("Item tugas serah terima sudah berstatus 'Completed' dan tidak dapat diserahkan kembali.");
             }
 
-            // BE-HRD-365: hanya pemilik tugas yang menyerahkan. Tugas tanpa penanggung jawab diserahkan oleh
-            // pegawai yang keluar sendiri.
-            var actorProfileId = await _dbContext.Users
-                .AsNoTracking()
-                .Where(x => x.Id == actorUserId)
-                .Select(x => x.WorkforceProfileId)
-                .FirstOrDefaultAsync(cancellationToken);
+            // BE-HRD-365: hanya pemilik tugas yang menyerahkan; tugas tanpa penanggung jawab milik pegawai yang keluar.
+            // PLAN-REPAIR-038 M6: petugas berhak SubmitAllTasks boleh menyerahkan atas nama pegawai yang keluar, wajib
+            // dengan catatan. Penyerah tercatat di CompletedByUserId dan tetap tidak boleh memverifikasi tugas ini.
+            var actorProfileId = await GetUserWorkforceProfileIdAsync(actorUserId, cancellationToken);
+            var departingProfileId = task.OffboardingChecklist?.WorkforceProfileId ?? Guid.Empty;
 
-            var isAssignee =
-                (task.AssignedToUserId.HasValue && task.AssignedToUserId.Value == actorUserId) ||
-                (task.AssignedToWorkforceProfileId.HasValue && actorProfileId.HasValue && task.AssignedToWorkforceProfileId.Value == actorProfileId.Value);
-            var isUnassignedOwner =
-                !task.AssignedToUserId.HasValue && !task.AssignedToWorkforceProfileId.HasValue &&
-                task.OffboardingChecklist != null && actorProfileId.HasValue &&
-                task.OffboardingChecklist.WorkforceProfileId == actorProfileId.Value;
-
-            if (!isAssignee && !isUnassignedOwner)
+            if (!IsTaskOwner(task, departingProfileId, actorUserId, actorProfileId))
             {
-                throw new UnauthorizedAccessException("Tugas serah terima hanya dapat diserahkan oleh penanggung jawab tugas tersebut.");
+                if (!IsOwnedByDepartingEmployee(task, departingProfileId) || user == null || !await CanSubmitAllTasksAsync(user))
+                {
+                    throw new UnauthorizedAccessException("Tugas serah terima hanya dapat diserahkan oleh penanggung jawabnya, atau oleh petugas berhak atas nama pegawai yang keluar.");
+                }
+
+                if (string.IsNullOrWhiteSpace(request?.CompletionNote))
+                {
+                    throw new ArgumentException("Catatan wajib diisi saat menyerahkan tugas atas nama pegawai yang keluar.");
+                }
             }
 
             var now = DateTime.UtcNow;

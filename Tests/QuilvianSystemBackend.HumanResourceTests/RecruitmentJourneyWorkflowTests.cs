@@ -582,8 +582,10 @@ public sealed class RecruitmentJourneyWorkflowTests : IDisposable
         Assert.Equal(403, selfApprove.StatusCode);
 
         // Setujui seluruh step T13 (2 step) oleh approver berbeda
+        // (PLAN-REPAIR-037 K-037-01: tahap 2 wajib oleh pejabat lain; penyetuju tahap 1 ditolak 403)
         Assert.True((await approvalSvc.ApproveOfferStepAsync(offerId, new ApproveJobOfferRequest(), approver)).Success);
-        Assert.True((await approvalSvc.ApproveOfferStepAsync(offerId, new ApproveJobOfferRequest(), approver)).Success);
+        Assert.Equal(403, (await approvalSvc.ApproveOfferStepAsync(offerId, new ApproveJobOfferRequest(), approver)).StatusCode);
+        Assert.True((await approvalSvc.ApproveOfferStepAsync(offerId, new ApproveJobOfferRequest(), super)).Success);
 
         // Bug fix: Approved tapi belum SentConditional → CandidateRespond MUST FAIL 422!
         var prematureResp = await offerSvc.CandidateRespondAsync(offerId, new CandidateOfferResponseRequest
@@ -1024,7 +1026,7 @@ public sealed class RecruitmentJourneyWorkflowTests : IDisposable
         }, super);
         Assert.True(o1.Success, o1.Message);
         Assert.True((await approvalSvc.ApproveOfferStepAsync(o1.Data!.Id, new ApproveJobOfferRequest(), approver)).Success);
-        Assert.True((await approvalSvc.ApproveOfferStepAsync(o1.Data.Id, new ApproveJobOfferRequest(), approver)).Success);
+        Assert.True((await approvalSvc.ApproveOfferStepAsync(o1.Data.Id, new ApproveJobOfferRequest(), MakePrincipal(_recruiterRestrictedUserId, "Approver 2"))).Success);
         Assert.True((await offerSvc.SendConditionalOfferAsync(o1.Data.Id, new SendConditionalOfferRequest(), super)).Success);
         Assert.True((await offerSvc.CandidateRespondAsync(o1.Data.Id, new CandidateOfferResponseRequest { ResponseStatus = JobOfferStatus.ConditionalAccepted }, super)).Success);
 
