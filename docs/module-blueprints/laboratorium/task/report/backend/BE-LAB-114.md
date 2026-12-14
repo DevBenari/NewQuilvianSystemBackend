@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`, upstream `origin/yoga`) |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai** — build lulus, harness 17/17 lulus, kontrol negatif tertangkap. Uji HTTP berakun dua orang di devYoga belum dijalankan (lihat bagian 5) |
+| Status | ✅ **Selesai** — build lulus, harness 17/17 lulus, kontrol negatif tertangkap. Uji HTTP berakun dua orang di devYoga lulus 2026-12-14 lewat layar `FE-LAB-72` (bagian 5) |
 
 ---
 
@@ -220,14 +220,12 @@ Tolak dan tarik tidak berubah perilakunya; responsnya ikut membawa empat ruas ba
 | Pemulihan sesudah mutasi (tulis ulang berkas, `mtime` baru, build ulang) | Nol sisa `if (false` di source; harness **17/17** lagi | `PASS` | `grep` + `dotnet test` |
 | Startup backend lokal terhadap devYoga + `GET …/critical-approval-backlog` tanpa login | `/health` 200; rute terdaftar dan menjawab **`401`** (bukan `404`) | `PASS` | `curl` 2026-12-11 |
 | Bentuk kontrak di Swagger grup *04 - Health Services* | `200`; `GET …/critical-approval-backlog` ada di tag *Lab Value Bound* tanpa `summary` (sesuai aturan tanpa deskripsi endpoint); rincian +`criticalApprovalState`/`criticalEffectiveAt`/`scheduledChange`; `LabCriticalScheduledChangeResponse` 6 ruas dan butir backlog 16 ruas sesuai DTO; `SubmitCriticalBoundChangeRequest` +`effectiveFrom`; `LabBoundChangeRequestResponse` +`effectiveFrom`/`effectiveAt`/`appliedAt`/`isScheduled` | `PASS` | `swagger/health-services/swagger.json` dari backend lokal 2026-12-11 |
-| HTTP devYoga dua akun (pengusul ≠ penyetuju): ajukan → setujui → baca rincian | Tidak dijalankan | `NOT RUN` | Menulis ke DB bersama; butuh izin tulis dan dua akun (37.12) |
+| HTTP devYoga dua akun (pengusul ≠ penyetuju): ajukan → setujui → baca rincian | Dijalankan 2026-12-14 lewat layar `FE-LAB-72` atas izin pemilik modul: `GET …/critical-approval-backlog` `200` (10 batas lama), dr. Nabila `POST …/critical-change-requests` `200` (Kalium 2,5/6,5, `effectiveFrom` 2026-12-15 07.00 WIB; tanggal lampau ditolak layar), dr. Bima `POST …/approve` `200`, rincian `Scheduled`; baris DB `EffectiveFrom` 2026-12-15 00.00 UTC, pengaju ≠ penyetuju, `AppliedAt` kosong, kolom tetap | `PASS` | [`FE-LAB-72.md`](../frontend/FE-LAB-72.md) bagian 5 |
 
-Uji manual: `NOT FEASIBLE` dalam task ini — layar `FE-LAB-72` belum ada.
+Uji manual: dijalankan 2026-12-14 lewat layar `FE-LAB-72` (baris terakhir tabel di atas).
 
 **Tidak dijalankan:**
 
-- Uji HTTP berakun di devYoga — menulis pengajuan dan riwayat ke DB bersama, perlu izin tulis tersendiri dan dua
-  akun berbeda.
 - Penegakan index unik di PostgreSQL — task ini tidak menambah index.
 - Penilaian hasil memakai riwayat bertanggal berlaku — itu `LoadCriticalBoundsAtAsync` milik `BE-LAB-117`. Di
   sini hanya dibuktikan bahwa riwayat yang ditulis sudah benar waktunya: baca *sekarang* = nilai lama, baca

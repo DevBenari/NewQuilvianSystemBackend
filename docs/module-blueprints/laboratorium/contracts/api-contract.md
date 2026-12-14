@@ -3,7 +3,8 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-API-v1` |
-| Revision | **`53` — `approved`** 2026-12-10, bagian 48 (nilai kritis dan pelaporannya `S5`). Sebelumnya: **`52` — `approved`** 2026-12-10, bagian 47 (validasi dan rilis Patologi Anatomi `S4e`). Sebelumnya: **`51` — `approved`** 2026-11-27, bagian 46 (penyerahan hasil kepada pasien `S17-1`). Sebelumnya: **`50` — `approved`** 2026-11-25, bagian 45 (penjadwalan ulang `S20-1`). Sebelumnya: **`49` — `approved`** 2026-10-20, bagian 44 (Laporan Pembatalan dan Statistik Pesanan `S16b-1`/`S16b-2`; `VAL-155` pada batal pemeriksaan/wadah). Sebelumnya: **`48` — `approved`** 2026-10-14, bagian 43 (kartu informasi halaman hasil v1: delapan ruas baca aditif di `LabOrderDetailResponse` dan `resultEnteredByName` di `LabExaminationResultFormResponse`; nol endpoint/izin/migration; persetujuan susulan atas kode 2026-10-13) — disetujui Yoga Aji Pratama lewat `LAB-REQ-025`. Sebelumnya: **`47` — `approved`** 2026-10-09, bagian 42 (kolom tabel v1 pada daftar pantau: delapan ruas baca aditif di `LabMonitoringItemResponse`; nol endpoint/izin/migration) — disetujui Yoga Aji Pratama lewat `LAB-REQ-024`. Sebelumnya: **`46` — `approved`** 2026-10-09, bagian 41 (rencana ulang sesudah wadah dibatalkan; pendahulu tanpa penanda membaca permintaan) — disetujui Yoga Aji Pratama lewat `LAB-REQ-023`. Sebelumnya: **`45` — `approved`** 2026-10-09, bagian 40 (CITO dari pemesanan sampai ke pemeriksaan: perilaku `urgency` saat rencana wadah dan ambil ulang, perbaikan data lama; nol endpoint/ruas baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-022`. Sebelumnya: **`44` — `approved`** 2026-10-08, bagian 39 (data ringkasan Beranda Lab, BR-140: tiga endpoint baca baru `dashboard/today`, `dashboard/yearly`, `dashboard/recent-orders`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`43` — `approved`** 2026-10-08, bagian 38 (lingkup kunci Lunas: nilai `paymentStatus` `Deferred`, `start-process` lolos bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`42` — `approved`** 2026-10-08, bagian 37 (alur Lab dari kiosk sampai hasil mengikuti FE v1, BR-141) — dua endpoint baca baru, enam ruas respons, dua `409` `start-process` — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`41` — `approved`** 2026-10-07, bagian 36 (daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian pesanan, BR-139) — satu endpoint baca baru dan satu perbaikan kesesuaian `r13`, disetujui Yoga Aji Pratama. Sebelumnya: **`40` — `approved`** 2026-10-07, bagian 35 (Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1, BR-138) — dua perubahan perilaku dan satu perubahan hak akses, disetujui Yoga Aji Pratama. Sebelumnya: **`39` — `approved`** 2026-10-06, bagian 34 (Spesifik Specimen pada respons specimen, `LAB-DEC-167`) — aditif pada respons dan satu perubahan perilaku penggantian, disetujui Yoga Aji Pratama. Sebelumnya: **`38` — `approved`** 2026-10-01, bagian 33 (identitas pasien pada rincian order, `LAB-DEC-166`) — aditif, disetujui Yoga Aji Pratama. Sebelumnya: **`37` — `approved`** 2026-09-28, bagian 32 (`S16a` tiga laporan operasional) — disetujui Yoga Aji Pratama beserta kedelapan butir `02-backend-architecture.md` 23.10. Sebelumnya: **`36` — `approved`** 2026-09-25, bagian 31 (penjaga penyelesaian order, `LAB-DEC-154`) — disetujui Yoga Aji Pratama beserta keempat butir `02-backend-architecture.md` 22.7. Sebelumnya: **`35` — `approved`** 2026-09-25, bagian 30 (`S4d-1` validasi dan rilis Mikrobiologi) — disetujui Yoga Aji Pratama beserta kelima butir `02-backend-architecture.md` 21.10, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`34` — `approved`** 2026-09-25, bagian 29 (`S4` validasi dan rilis Patologi Klinik) — disetujui Yoga Aji Pratama beserta kesepuluh butir `02-backend-architecture.md` 20.10. Terakhir `approved`: `33` — **`approved`** 2026-09-24, bagian 28. *Baris ini sempat tertinggal di `r25` sejak `r26`; dirapikan 2026-09-24* |
+| Revision | **`54` — `approved`** 2026-12-14, bagian 49 (pilihan penerima setelan batas waktu kritis, `LAB-DEC-339`). Sebelumnya: **`53` — `approved`** 2026-12-10, bagian 48 (nilai kritis dan pelaporannya `S5`). Sebelumnya: **`52` — `approved`** 2026-12-10, bagian 47 (validasi dan rilis Patologi Anatomi `S4e`). Sebelumnya: **`51` — `approved`** 2026-11-27, bagian 46 (penyerahan hasil kepada pasien `S17-1`). Sebelumnya: **`50` — `approved`** 2026-11-25, bagian 45 (penjadwalan ulang `S20-1`). Sebelumnya: **`49` — `approved`** 2026-10-20, bagian 44 (Laporan Pembatalan dan Statistik Pesanan `S16b-1`/`S16b-2`; `VAL-155` pada batal pemeriksaan/wadah). Sebelumnya: **`48` — `approved`** 2026-10-14, bagian 43 (kartu informasi halaman hasil v1: delapan ruas baca aditif di `LabOrderDetailResponse` dan `resultEnteredByName` di `LabExaminationResultFormResponse`; nol endpoint/izin/migration; persetujuan susulan atas kode 2026-10-13) — disetujui Yoga Aji Pratama lewat `LAB-REQ-025`. Sebelumnya: **`47` — `approved`** 2026-10-09, bagian 42 (kolom tabel v1 pada daftar pantau: delapan ruas baca aditif di `LabMonitoringItemResponse`; nol endpoint/izin/migration) — disetujui Yoga Aji Pratama lewat `LAB-REQ-024`. Sebelumnya: **`46` — `approved`** 2026-10-09, bagian 41 (rencana ulang sesudah wadah dibatalkan; pendahulu tanpa penanda membaca permintaan) — disetujui Yoga Aji Pratama lewat `LAB-REQ-023`. Sebelumnya: **`45` — `approved`** 2026-10-09, bagian 40 (CITO dari pemesanan sampai ke pemeriksaan: perilaku `urgency` saat rencana wadah dan ambil ulang, perbaikan data lama; nol endpoint/ruas baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-022`. Sebelumnya: **`44` — `approved`** 2026-10-08, bagian 39 (data ringkasan Beranda Lab, BR-140: tiga endpoint baca baru `dashboard/today`, `dashboard/yearly`, `dashboard/recent-orders`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`43` — `approved`** 2026-10-08, bagian 38 (lingkup kunci Lunas: nilai `paymentStatus` `Deferred`, `start-process` lolos bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`42` — `approved`** 2026-10-08, bagian 37 (alur Lab dari kiosk sampai hasil mengikuti FE v1, BR-141) — dua endpoint baca baru, enam ruas respons, dua `409` `start-process` — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`41` — `approved`** 2026-10-07, bagian 36 (daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian pesanan, BR-139) — satu endpoint baca baru dan satu perbaikan kesesuaian `r13`, disetujui Yoga Aji Pratama. Sebelumnya: **`40` — `approved`** 2026-10-07, bagian 35 (Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1, BR-138) — dua perubahan perilaku dan satu perubahan hak akses, disetujui Yoga Aji Pratama. Sebelumnya: **`39` — `approved`** 2026-10-06, bagian 34 (Spesifik Specimen pada respons specimen, `LAB-DEC-167`) — aditif pada respons dan satu perubahan perilaku penggantian, disetujui Yoga Aji Pratama. Sebelumnya: **`38` — `approved`** 2026-10-01, bagian 33 (identitas pasien pada rincian order, `LAB-DEC-166`) — aditif, disetujui Yoga Aji Pratama. Sebelumnya: **`37` — `approved`** 2026-09-28, bagian 32 (`S16a` tiga laporan operasional) — disetujui Yoga Aji Pratama beserta kedelapan butir `02-backend-architecture.md` 23.10. Sebelumnya: **`36` — `approved`** 2026-09-25, bagian 31 (penjaga penyelesaian order, `LAB-DEC-154`) — disetujui Yoga Aji Pratama beserta keempat butir `02-backend-architecture.md` 22.7. Sebelumnya: **`35` — `approved`** 2026-09-25, bagian 30 (`S4d-1` validasi dan rilis Mikrobiologi) — disetujui Yoga Aji Pratama beserta kelima butir `02-backend-architecture.md` 21.10, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`34` — `approved`** 2026-09-25, bagian 29 (`S4` validasi dan rilis Patologi Klinik) — disetujui Yoga Aji Pratama beserta kesepuluh butir `02-backend-architecture.md` 20.10. Terakhir `approved`: `33` — **`approved`** 2026-09-24, bagian 28. *Baris ini sempat tertinggal di `r25` sejak `r26`; dirapikan 2026-09-24* |
+| `r54` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-14** — *"Endpoint pilihan Lab (Recommended)"* — endpoint pilihan penerima setelan batas waktu kritis milik Laboratorium (`LAB-DEC-339`, bagian 49) |
 | `r51` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
 | `r50` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-25** — *"setuju semua sesuai rekomendasi, lanjut plan-module-delivery"* — atas keempat kontrak `S20-1` dan keenam butir `02-backend-architecture.md` 33.10 |
 | `r49` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — *"Setuju keenam butir (Direkomendasikan)"* — pilihan pemilik modul pada sesi 2026-10-20 atas keempat kontrak dan keenam butir `02-backend-architecture.md` 32.10 |
@@ -5610,7 +5611,8 @@ Base URL: `api/v1/health-services/laboratory-management/lab-critical-sla-version
 `retire` (bool — `true` = mengajukan **penghapusan** setelan disiplin, `levels` kosong), `levels[]` { `levelNumber`
 1..5 berurutan, `delayMinutes` 1..1440, `recipients[]` { `kind`: `Position`|`User`, `departmentId?`, `positionId?`,
 `userId?` } ≥ 1 }. Pilihan departemen, jabatan, dan pengguna memakai endpoint pilihan **admin** berizin yang sudah ada,
-bukan `/options` kiosk.
+bukan `/options` kiosk. **Diganti `r54` bagian 49 (`LAB-DEC-339`):** pilihannya dari `GET /recipient-options` milik
+Laboratorium.
 
 **`LabCriticalSlaVersionResponse`**: `id`, `discipline`, `versionNumber`, `changeKind`, `requestStatus`, `effectiveFrom?`,
 `effectiveAt?` (= `max(effectiveFrom, decidedAt)`), `effectiveUntil?`, `isInForce`, `isScheduled`, `proposalReason`,
@@ -5712,3 +5714,68 @@ Contoh `409` (samaran; bentuk bagian 31.3):
 | WhatsApp manual | `LAB-DEC-137`, `328` | `INV-97` | `AC-405` |
 | Setelan, aturan MB, kondisi PA, batas PK | `LAB-DEC-327`, `334`, `335` | `INV-99` | `AC-410`, `AC-412`, `AC-413` |
 | Penjaga penyelesaian | `LAB-DEC-330` | `INV-95` | `AC-402` |
+
+## 49. Amandemen `r54` — Pilihan penerima setelan batas waktu kritis (`F23-6`), 2026-12-14
+
+> ### ✅ STATUS: `approved` — 2026-12-14
+>
+> | Butir | Isi |
+> |---|---|
+> | Status | **`approved`** — boleh diturunkan ke roadmap |
+> | `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-14** — *"Endpoint pilihan Lab (Recommended)"* atas pertanyaan penutupan celah pemilih penerima saat mengerjakan `FE-LAB-73` |
+> | `input_revision` | decisions **rev 157** (`LAB-DEC-339`); `r53` 48.3 |
+> | Sifat | **Aditif** — satu endpoint baca baru; nol perubahan perilaku pada endpoint yang ada |
+> | Migration | Tidak ada |
+> | Permission | `LAB-PERM-v1` revision 22 **tidak berubah** — memakai aksi `LabCriticalSla : Update` yang sudah ada |
+
+### 49.1 Kenapa amandemen ini ada
+
+`r53` 48.3 meminta pemilih departemen, jabatan, dan pengguna memakai *endpoint pilihan admin berizin yang sudah ada*.
+Saat `FE-LAB-73` dikerjakan ternyata tidak ada endpoint seperti itu yang dapat dipakai pengusul setelan:
+
+| Kebutuhan | Keadaan 2026-12-14 |
+|---|---|
+| Departemen dan jabatan | `GET /corporate/human-resource/master-data/organization/{departments,positions}/options` dijaga `Organization : Read`; di devYoga hanya dipegang Manajer HR dan Manajer Finance — bukan Kepala Instalasi Laboratorium |
+| Pengguna | Tidak ada endpoint pilihan yang mengembalikan id akun (`AspNetUsers.Id`); pilihan karyawan dan dokter membawa id pegawai dan profil tenaga kerja, sedangkan penerima `User` wajib `userId` akun |
+
+`LAB-DEC-339` menutup celah itu dengan endpoint pilihan milik Laboratorium, sehingga data HR tidak perlu dibuka ke jabatan Lab.
+
+### 49.2 Endpoint baru pada `[Tags("Health Services / Laboratory Management / Lab Critical Sla")]`
+
+Base URL: `api/v1/health-services/laboratory-management/lab-critical-sla-versions`
+Contract version: `LAB-API-v1` `r54` — status `approved` 2026-12-14
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Status |
+|---|---|---|---|---|---|---|
+| `GET` | `/recipient-options` | Pilihan penerima eskalasi: jabatan aktif atau pengguna aktif | `LabCriticalSla : Update` | `LabCriticalSlaRecipientOptionQuery` | `ApiResponse<PagedResult<LabCriticalSlaRecipientOptionResponse>>` | **Tersedia** — `r54`, `BE-LAB-121` (2026-12-14) |
+
+**`LabCriticalSlaRecipientOptionQuery`**: `kind` (`Position`|`User`, wajib — kosong `422` *"Pilih jenis penerima."*),
+`search?` (jabatan: nama departemen atau jabatan; pengguna: nama tampilan, nama pengguna, atau email; tanpa beda huruf
+besar-kecil), `pageNumber` (bawaan 1), `pageSize` (bawaan 25; di luar 1..100 kembali ke 25).
+
+**`LabCriticalSlaRecipientOptionResponse`**: `kind`, `departmentId?`, `positionId?`, `userId?`, `name`, `departmentName?`,
+`positionName?`, `userName?`. `name` sama persis dengan nama yang disalin saat pengajuan (`Departemen — Jabatan`, atau nama
+tampilan dengan cadangan nama pengguna). Urut menurut `name`.
+
+| Aturan | Isi |
+|---|---|
+| Jabatan | Aktif dan tidak terhapus, departemennya aktif dan tidak terhapus — aturan yang sama dengan pemeriksaan keberadaan saat pengajuan (`VAL-198`), sehingga pilihan apa pun lolos pemeriksaan itu |
+| Pengguna | Akun `IsActive` |
+| Hak akses | `LabCriticalSla : Update` — hanya pengusul yang mengisi penerima; pembaca setelan melihat nama penerima dari respons versi |
+| Kode validasi | Tidak ada `VAL-*` baru; `kind` kosong ditolak sebagai bentuk kueri |
+
+**Contoh.** `GET …/recipient-options?kind=Position&search=lab` → `200`, butir
+`{ "kind": "Position", "departmentId": "…", "positionId": "…", "name": "Penunjang Medis — Kepala Instalasi Laboratorium", … }`.
+
+### 49.3 Kompatibilitas
+
+| Perubahan | Sifat | Konsumen terdampak |
+|---|---|---|
+| `GET /recipient-options` | Aditif | Nol — konsumen pertamanya `FE-LAB-73` |
+| Kalimat pemilih pada 48.3 | Diganti bagian ini | `FE-LAB-73` |
+
+### 49.4 Traceability
+
+| Yang dikontrakkan | Keputusan | AC |
+|---|---|---|
+| Pilihan penerima setelan batas waktu | `LAB-DEC-339`, `LAB-DEC-327` | `AC-410` |
