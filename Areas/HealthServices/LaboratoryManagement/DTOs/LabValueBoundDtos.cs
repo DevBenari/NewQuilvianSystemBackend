@@ -71,6 +71,99 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// Selama bernilai benar, batas kritisnya sedang menunggu keputusan pihak klinis.
         /// </summary>
         public bool HasPendingCriticalChangeRequest { get; set; }
+
+        /// <summary>
+        /// Keadaan persetujuan batas kritis (<c>LAB-DEC-334</c>, <c>LAB-DEC-335</c>):
+        /// <c>None</c> — tanpa batas kritis maupun pilihan kritis; <c>Unapproved</c> — ada nilai
+        /// tersimpan yang belum pernah disetujui, dan nilai itu <b>tidak</b> menandai hasil;
+        /// <c>Approved</c> — seluruh nilai kritis disetujui dan berlaku; <c>Scheduled</c> — ada
+        /// perubahan disetujui yang baru berlaku pada tanggal mendatang (lihat
+        /// <c>scheduledChange</c>).
+        ///
+        /// Dibaca dari riwayat bertanggal berlaku, bukan dari kolom batas. Contoh: Kalium dengan
+        /// batas kritis 2,5–6,5 yang diisi saat batas dibuat dan belum pernah diajukan tampil
+        /// <c>Unapproved</c>; sesudah pengajuan bernilai sama disetujui ia menjadi
+        /// <c>Approved</c>.
+        /// </summary>
+        public string CriticalApprovalState { get; set; } = string.Empty;
+
+        /// <summary>Saat persetujuan batas kritis terbaru yang sedang dipakai mulai berlaku. Kosong bila belum ada.</summary>
+        public DateTime? CriticalEffectiveAt { get; set; }
+
+        /// <summary>Perubahan batas kritis yang sudah disetujui dan baru berlaku kelak. Kosong bila tidak ada.</summary>
+        public LabCriticalScheduledChangeResponse? ScheduledChange { get; set; }
+    }
+
+    /// <summary>
+    /// Perubahan batas kritis yang sudah disetujui tetapi belum berlaku (<c>LAB-DEC-335</c>).
+    /// Selama menunggu, kolom batas nilai masih menunjukkan nilai lama.
+    /// </summary>
+    public class LabCriticalScheduledChangeResponse
+    {
+        /// <summary>Pengajuan yang disetujui.</summary>
+        public Guid RequestId { get; set; }
+
+        /// <summary>Saat nilai baru mulai berlaku.</summary>
+        public DateTime EffectiveAt { get; set; }
+
+        public decimal? ProposedCriticalLow { get; set; }
+
+        public decimal? ProposedCriticalHigh { get; set; }
+
+        /// <summary>Usulan pilihan kritis; <c>-</c> berarti tidak ada satu pun pilihan kritis.</summary>
+        public string? ProposedCriticalOptionCodes { get; set; }
+
+        public DateTime? DecidedAt { get; set; }
+    }
+
+    /// <summary>
+    /// Satu batas nilai aktif yang batas kritisnya tersimpan tetapi belum disetujui
+    /// (<c>LAB-DEC-334</c>), untuk disahkan Kepala Instalasi sekali jalan lewat pengajuan bernilai
+    /// sama. Selama belum disahkan, nilai itu tidak menandai hasil.
+    /// </summary>
+    public class LabCriticalApprovalBacklogItemResponse
+    {
+        public Guid ValueBoundId { get; set; }
+
+        public Guid ProcedureId { get; set; }
+
+        public string ProcedureCode { get; set; } = string.Empty;
+
+        public string ProcedureName { get; set; } = string.Empty;
+
+        /// <summary>Bentuk hasil: <c>Numeric</c> atau <c>Choice</c>.</summary>
+        public string ResultForm { get; set; } = string.Empty;
+
+        public string? Unit { get; set; }
+
+        public string GenderScope { get; set; } = string.Empty;
+
+        public string? AgeCategoryName { get; set; }
+
+        public decimal? NormalLow { get; set; }
+
+        public decimal? NormalHigh { get; set; }
+
+        /// <summary>Batas kritis bawah yang tersimpan.</summary>
+        public decimal? CriticalLow { get; set; }
+
+        /// <summary>Batas kritis atas yang tersimpan.</summary>
+        public decimal? CriticalHigh { get; set; }
+
+        /// <summary>Kode pilihan yang tersimpan bertanda kritis, dipisah koma menurut urutan skala.</summary>
+        public string? CriticalOptionCodes { get; set; }
+
+        /// <summary>
+        /// Ruas yang belum disetujui: <c>CriticalLow</c>, <c>CriticalHigh</c>, dan/atau
+        /// <c>CriticalOptions</c>. Ruas yang sudah disetujui tidak ikut disebut.
+        /// </summary>
+        public List<string> UnapprovedFields { get; set; } = new();
+
+        /// <summary>Sudah ada pengajuan yang menunggu keputusan; pengajuan baru akan ditolak <c>VAL-32</c>.</summary>
+        public bool HasPendingCriticalChangeRequest { get; set; }
+
+        /// <summary>Sudah ada perubahan disetujui yang menunggu tanggal berlakunya.</summary>
+        public bool HasScheduledChange { get; set; }
     }
 
     public class LabValueOptionResponse
@@ -103,6 +196,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// <summary>
         /// Penanda pilihan kritis. Pada <c>PUT</c> ruas ini dijaga <c>VAL-28</c>: mengubahnya
         /// berarti mengubah batas kritis, dan itu hanya boleh lewat pengajuan yang disetujui.
+        /// Pada <c>POST</c> wajib <c>false</c> (<c>VAL-189</c>, <c>422</c>): pilihan kritis
+        /// diajukan sesudah batas nilai disimpan (<c>LAB-DEC-334</c>).
         /// </summary>
         public bool IsCritical { get; set; }
 
@@ -125,8 +220,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
         public decimal? NormalHigh { get; set; }
 
+        /// <summary>
+        /// Wajib kosong (<c>VAL-189</c>, <c>422</c>). Batas kritis diajukan lewat
+        /// <c>…/{valueBoundId}/critical-change-requests</c> sesudah batas nilai disimpan
+        /// (<c>LAB-DEC-334</c>). Ruasnya tetap diterima supaya isian lama dapat dikenali dan
+        /// ditolak, bukan diabaikan diam-diam.
+        /// </summary>
         public decimal? CriticalLow { get; set; }
 
+        /// <summary>Wajib kosong (<c>VAL-189</c>, <c>422</c>) — lihat <c>criticalLow</c>.</summary>
         public decimal? CriticalHigh { get; set; }
 
         public LabGenderScope GenderScope { get; set; } = LabGenderScope.All;

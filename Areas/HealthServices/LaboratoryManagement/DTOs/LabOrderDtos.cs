@@ -542,6 +542,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public string? RescheduleBlockReason { get; set; }
 
         /// <summary>
+        /// Kejadian kritis pesanan ini, tuntas maupun belum, urut saat dibuka (<c>r53</c> 48.7).
+        /// Keadaan diturunkan saat dibaca; ringkasan kritis tidak dimuat.
+        /// </summary>
+        public List<LabOrderCriticalEventResponse> CriticalEvents { get; set; } = new();
+
+        /// <summary>
         /// Dokter atau petugas yang meminta pemeriksaan ini.
         ///
         /// <para>
@@ -677,8 +683,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// <summary><c>NotEntered</c>, <c>Draft</c>, <c>Final</c>, atau <c>Validated</c> — tidak pernah <c>Released</c>.</summary>
         public string ResultStatus { get; set; } = string.Empty;
 
-        /// <summary>Label <c>LAB-DEC-156</c>: <i>Menunggu Hasil</i>, <i>Draft</i>, <i>Menunggu Validasi</i>, <i>Tervalidasi</i>.</summary>
+        /// <summary>Label <c>LAB-DEC-156</c>: <i>Menunggu Hasil</i>, <i>Draft</i>, <i>Menunggu Validasi</i>, <i>Tervalidasi</i>; butir kritis: <i>Kritis belum dilaporkan</i>.</summary>
         public string Status { get; set; } = string.Empty;
+
+        public const string KindNotReleased = "NotReleased";
+        public const string KindCriticalEventUnreported = "CriticalEventUnreported";
+
+        /// <summary>
+        /// <c>NotReleased</c> (<c>VAL-146</c>) atau <c>CriticalEventUnreported</c> (<c>VAL-202</c>,
+        /// <c>r53</c> 48.7). Butir kritis ber-<c>resultStatus</c> <c>Released</c>.
+        /// </summary>
+        public string Kind { get; set; } = KindNotReleased;
+
+        /// <summary>Kejadian kritis yang belum dilaporkan; hanya pada butir <c>CriticalEventUnreported</c>.</summary>
+        public Guid? CriticalEventId { get; set; }
     }
 
     /// <summary>

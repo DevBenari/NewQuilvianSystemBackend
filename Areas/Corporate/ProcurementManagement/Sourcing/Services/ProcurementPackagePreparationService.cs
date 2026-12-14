@@ -102,6 +102,59 @@ public sealed class ProcurementPackagePreparationService
         };
     }
 
+    /// <summary>
+    /// Calon evaluator teknis paket (amandemen BE-PBJ-PS-007, keputusan pemilik 2 Desember 2026; delta F-1 FE-PBJ-PS-003): akun
+    /// aktif yang penempatannya (unit × jabatan, aktif, tidak batal, dan masih berlaku) diberi izin
+    /// <c>ProcurementTechnicalEvaluation : Evaluate</c> di Akses Role. Penyaringnya sama dengan
+    /// <see cref="AccessPermissionService.HasAccessAsync"/>, tanpa daftar peran, unit, atau jabatan di kode. Evaluator aktif paket
+    /// selalu ikut (ditandai <c>IsAssigned</c>) walau izinnya sudah dicabut. Maksimal 100 baris, urut nama; <paramref name="search"/>
+    /// mencari di nama. Contoh: Dedi (IPSRS, jabatan berizin Evaluate) tampil; Andi (Pengadaan, tanpa izin) tidak.
+    /// </summary>
+    public async Task<List<PackageEvaluatorOptionResponse>> GetEvaluatorOptionsAsync(
+        ClaimsPrincipal user, Guid id, string? search, CancellationToken cancellationToken)
+    {
+        if (!await _packageService.IsInScopeAsync(user, id, cancellationToken))
+            throw new KeyNotFoundException(NotFoundMessage);
+
+        var holderIds = await GetEvaluateHolderIdsAsync(cancellationToken);
+
+        var assignedIds = await _dbContext.PrcPackageEvaluators.AsNoTracking()
+            .Where(x => x.PackageId == id && x.IsActive && !x.IsDelete)
+            .Select(x => x.EvaluatorUserId)
+            .ToListAsync(cancellationToken);
+
+        var candidateIds = holderIds.Union(assignedIds).ToList();
+        var term = search?.Trim().ToUpper();
+        var users = await _dbContext.Users.AsNoTracking()
+            .Where(u => candidateIds.Contains(u.Id) && u.IsActive && (string.IsNullOrEmpty(term) || u.DisplayName.ToUpper().Contains(term)))
+            .OrderBy(u => u.DisplayName)
+            .Take(100)
+            .Select(u => new { u.Id, u.DisplayName })
+            .ToListAsync(cancellationToken);
+
+        var userIds = users.Select(u => u.Id).ToList();
+        var placements = await _dbContext.ApplicationUserOrganizations.AsNoTracking()
+            .Where(o => userIds.Contains(o.UserId) && o.IsActive && !o.IsDelete && !o.IsCancel)
+            .OrderByDescending(o => o.IsPrimary)
+            .Select(o => new { o.UserId, DepartmentName = o.Department!.DepartmentName, PositionName = o.Position!.PositionName })
+            .ToListAsync(cancellationToken);
+        var placementOf = placements.GroupBy(p => p.UserId).ToDictionary(g => g.Key, g => g.First());
+
+        return users.Select(u =>
+        {
+            placementOf.TryGetValue(u.Id, out var placement);
+            return new PackageEvaluatorOptionResponse
+            {
+                UserId = u.Id,
+                DisplayName = u.DisplayName,
+                DepartmentName = placement?.DepartmentName,
+                PositionName = placement?.PositionName,
+                IsAssigned = assignedIds.Contains(u.Id),
+                HasEvaluatePermission = holderIds.Contains(u.Id)
+            };
+        }).ToList();
+    }
+
     // ------------------------------------------------------------------ tulis
 
     /// <summary>Ubah judul, spesifikasi dan HPS satuan barang, metode, dan alasan di luar rentang.</summary>
@@ -237,6 +290,10 @@ public sealed class ProcurementPackagePreparationService
     /// <summary>
     /// Ganti evaluator aktif paket (PBJ-DEC-074). Evaluator yang tidak disebut dinonaktifkan; yang baru ditambahkan dengan
     /// pemberi tugas = pengguna login. Contoh: [Dedi (IPSRS)] → Dedi dapat membaca lampiran non-harga paket ini.
+    /// <para><b>Hanya calon</b> (PBJ-DEC-107, BE-PBJ-PS-016): akun yang <b>baru</b> ditambahkan wajib calon menurut aturan yang
+    /// sama dengan <see cref="GetEvaluatorOptionsAsync"/>; bila tidak → 422 <c>PBJ-VAL-150</c> menyebut namanya, dan tidak ada
+    /// yang disimpan. Evaluator lama tidak diperiksa ulang walau izinnya sudah dicabut. Contoh: [Dedi (berizin), Sari (tanpa
+    /// izin)] → ditolak menyebut Sari; [Dedi (izinnya sudah dicabut, evaluator lama), Budi (berizin)] → diterima.</para>
     /// </summary>
     public async Task<PackageResponse> UpdateEvaluatorsAsync(
         ClaimsPrincipal user, Guid id, UpdateEvaluatorsRequest request, CancellationToken cancellationToken)
@@ -246,7 +303,7 @@ public sealed class ProcurementPackagePreparationService
         var ids = (request.EvaluatorUserIds ?? []).Where(x => x != Guid.Empty).Distinct().ToList();
         var known = await _dbContext.Users.AsNoTracking()
             .Where(u => ids.Contains(u.Id) && u.IsActive)
-            .Select(u => u.Id)
+            .Select(u => new { u.Id, u.DisplayName })
             .ToListAsync(cancellationToken);
         if (known.Count != ids.Count)
             throw new ProcurementSourcingBadRequestException("Evaluator tidak ditemukan atau akunnya tidak aktif.");
@@ -255,6 +312,17 @@ public sealed class ProcurementPackagePreparationService
         var active = await _dbContext.PrcPackageEvaluators
             .Where(x => x.PackageId == id && x.IsActive && !x.IsDelete)
             .ToListAsync(cancellationToken);
+        var added = ids.Where(x => active.All(a => a.EvaluatorUserId != x)).ToList();
+        if (added.Count > 0)
+        {
+            var holderIds = (await GetEvaluateHolderIdsAsync(cancellationToken)).ToHashSet();
+            var nameOf = known.ToDictionary(u => u.Id, u => u.DisplayName);
+            var rejected = added.Where(x => !holderIds.Contains(x)).Select(x => nameOf[x]).ToList();
+            if (rejected.Count > 0)
+                throw new ProcurementSourcingValidationException("PBJ-VAL-150",
+                    $"{string.Join(", ", rejected)} bukan calon evaluator: jabatannya belum diberi izin Evaluasi Teknis.");
+        }
+
         var removed = active.Where(x => !ids.Contains(x.EvaluatorUserId)).ToList();
         foreach (var row in removed)
         {
@@ -262,7 +330,6 @@ public sealed class ProcurementPackagePreparationService
             row.UpdateBy = actorUserId;
             row.UpdateDateTime = now.UtcDateTime;
         }
-        var added = ids.Where(x => active.All(a => a.EvaluatorUserId != x)).ToList();
         foreach (var evaluatorId in added)
         {
             _dbContext.PrcPackageEvaluators.Add(new PrcPackageEvaluator
@@ -284,6 +351,40 @@ public sealed class ProcurementPackagePreparationService
     }
 
     // ------------------------------------------------------------------ bantuan
+
+    /// <summary>
+    /// Akun pemegang <c>ProcurementTechnicalEvaluation : Evaluate</c> lewat penempatannya (unit × jabatan; aktif, tidak batal,
+    /// masih berlaku) menurut Akses Role, dengan penyaring yang sama dengan <see cref="AccessPermissionService.HasAccessAsync"/>.
+    /// Satu-satunya sumber calon evaluator: dipakai daftar calon (<see cref="GetEvaluatorOptionsAsync"/>) dan penolakan
+    /// <c>PBJ-VAL-150</c> (<see cref="UpdateEvaluatorsAsync"/>), sehingga keduanya tidak pernah berbeda (PBJ-DEC-107). Aksi
+    /// <c>Evaluate</c> tidak terdaftar atau tidak aktif → daftar kosong (fail-closed).
+    /// </summary>
+    private async Task<List<Guid>> GetEvaluateHolderIdsAsync(CancellationToken cancellationToken)
+    {
+        var action = await _dbContext.SysActionAccesses.AsNoTracking()
+            .Where(x => x.ActionName == ProcurementPermissions.EvaluateAction && x.IsActive && !x.IsDelete && !x.IsSystemOnly
+                && x.ControllerAccess != null && x.ControllerAccess.ControllerName == ProcurementPermissions.TechnicalEvaluationResource
+                && x.ControllerAccess.IsActive && !x.ControllerAccess.IsDelete && !x.ControllerAccess.IsSystemOnly)
+            .Select(x => new { x.Id, x.ControllerAccessId })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (action == null)
+            return [];
+
+        var now = DateTime.UtcNow;
+        return await (
+            from organization in _dbContext.ApplicationUserOrganizations.AsNoTracking()
+            join policy in _dbContext.SysAccessPolicies.AsNoTracking()
+                on new { organization.DepartmentId, organization.PositionId } equals new { policy.DepartmentId, policy.PositionId }
+            where organization.IsActive && !organization.IsDelete && !organization.IsCancel
+                  && (!organization.EffectiveStartDate.HasValue || organization.EffectiveStartDate.Value <= now)
+                  && (!organization.EffectiveEndDate.HasValue || organization.EffectiveEndDate.Value >= now)
+                  && policy.ControllerAccessId == action.ControllerAccessId
+                  && policy.ActionAccessId == action.Id
+                  && policy.IsAllowed && policy.IsActive && !policy.IsDelete
+            select organization.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
 
     private async Task<PrcPackage> LoadForPreparationAsync(
         ClaimsPrincipal user, Guid id, Guid expectedRowVersion, bool isHpsOrMethodChange, CancellationToken cancellationToken)

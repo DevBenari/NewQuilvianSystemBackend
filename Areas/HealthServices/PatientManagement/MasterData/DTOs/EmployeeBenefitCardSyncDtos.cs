@@ -43,6 +43,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterDat
         public string OwnerStaffNumber { get; set; } = string.Empty;
         public string OwnerType { get; set; } = string.Empty; // EMPLOYEE / DOCTOR
         public string PlanName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Nama grade gaji dari penugasan gaji (WfpSalaryAssignment) pemilik benefit yang berlaku hari ini; null bila belum ada.
+        /// </summary>
+        public string? SalaryGradeName { get; set; }
+
+        /// <summary>
+        /// Nama grade karyawan yang berlaku hari ini: penugasan posisi, lalu penugasan organisasi, lalu penugasan gaji
+        /// (grade karyawan atau grade karyawan milik grade gaji), terakhir isian grade pada data karyawan/dokter.
+        /// </summary>
+        public string? EmployeeGradeName { get; set; }
+
+        /// <summary>
+        /// Nama level karyawan (job level) yang berlaku hari ini: level pada penugasan posisi, atau level milik grade karyawan.
+        /// </summary>
+        public string? JobLevelName { get; set; }
+
         public string Status { get; set; } = string.Empty;
         public string? ReasonCode { get; set; }
         public string? ReasonLabel { get; set; }

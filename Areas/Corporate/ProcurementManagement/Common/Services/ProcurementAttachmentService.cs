@@ -93,6 +93,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
         {
             var documentType = NormalizeDocumentType(query.DocumentType);
             await RequireAccessAsync(user, documentType, query.DocumentId, ProcurementDocumentAccessLevel.Read, cancellationToken);
+            // PBJ-DEC-104: isi lampiran ditutup bersama angka dokumen; keberadaannya tidak dibocorkan.
+            if (!await CanReadAttachmentsAsync(user, documentType, query.DocumentId, cancellationToken))
+                return new List<ProcurementAttachmentResponse>();
 
             var rows = _dbContext.PrcAttachments.AsNoTracking()
                 .Where(x => x.DocumentType == documentType && x.DocumentId == query.DocumentId && !x.IsDelete);
@@ -325,6 +328,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
                 ?? throw new KeyNotFoundException("Lampiran tidak ditemukan.");
             await RequireAccessAsync(user, entity.DocumentType, entity.DocumentId, ProcurementDocumentAccessLevel.Read, cancellationToken);
             await EnsureVisibleAsync(user, entity, "Lampiran tidak ditemukan.", cancellationToken);
+            if (!await CanReadAttachmentsAsync(user, entity.DocumentType, entity.DocumentId, cancellationToken))
+                throw new KeyNotFoundException("Lampiran tidak ditemukan.");
 
             var physicalPath = ResolvePhysicalPath(entity.RelativePath);
             if (!File.Exists(physicalPath))
@@ -373,6 +378,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
 
             if (access < required)
                 throw new ProcurementAttachmentConflictException("PBJ-VAL-083", "Dokumen sudah final; lampiran tidak dapat diubah.");
+        }
+
+        /// <summary>Hak baca isi lampiran dari penyedia dokumen (PBJ-DEC-104); tanpa penyedia sudah ditolak <see cref="RequireAccessAsync"/>.</summary>
+        private Task<bool> CanReadAttachmentsAsync(
+            ClaimsPrincipal user, string documentType, Guid documentId, CancellationToken cancellationToken)
+        {
+            var provider = _accessProviders.FirstOrDefault(x => string.Equals(x.DocumentType, documentType, StringComparison.Ordinal));
+            return provider == null ? Task.FromResult(false) : provider.CanReadAttachmentsAsync(user, documentId, cancellationToken);
         }
 
         private IProcurementAttachmentCategoryPolicy? FindCategoryPolicy(string documentType) =>

@@ -65,10 +65,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// <summary>
         /// Apakah nilainya di luar rentang normal batas yang berlaku.
         ///
-        /// <b>Ini keterangan, bukan penandaan nilai kritis.</b> Nilai kritis beserta kewajiban
-        /// pelaporannya adalah <c>LAB-DEC-004</c>, yang tertahan <c>LAB-SIGN-001</c> — dan
-        /// menandainya di sini akan menjanjikan alur pelaporan yang belum diputuskan.
-        /// Kosong berarti batasnya tidak menyatakan rentang normal.
+        /// <b>Ini keterangan rentang normal, bukan penanda nilai kritis</b> — penanda kritis ada di
+        /// <see cref="IsCritical"/>. Kosong berarti batasnya tidak menyatakan rentang normal.
         /// </summary>
         public bool? IsOutOfNormalRange { get; set; }
 
@@ -78,6 +76,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// <see cref="IsOutOfNormalRange"/> tetap dikirim demi konsumen lama.
         /// </summary>
         public string? ReferenceFlag { get; set; }
+
+        /// <summary>
+        /// Penanda kritis yang tersimpan saat hasil terakhir disimpan (<c>r53</c> 48.7, <c>INV-98</c>):
+        /// dinilai terhadap batas kritis yang <b>disetujui dan berlaku saat itu</b>, dan tidak berubah
+        /// oleh perubahan batas sesudahnya.
+        /// </summary>
+        public bool IsCritical { get; set; }
+
+        /// <summary>
+        /// <c>None</c>, <c>ClinicalPathologyNumeric</c>, <c>ClinicalPathologyOption</c>,
+        /// <c>MicrobiologyIsolate</c>, atau <c>MicrobiologySusceptibility</c>.
+        /// </summary>
+        public string CriticalSource { get; set; } = "None";
+
+        /// <summary>Saat penanda dinilai; kosong bila hasilnya belum pernah disimpan sejak <c>S5</c>.</summary>
+        public DateTime? CriticalEvaluatedAt { get; set; }
+
+        /// <summary>
+        /// Kejadian kritis hasil ini (<c>r53</c> 48.7) — dibuka saat rilis hasil kritis; kosong bila
+        /// belum dirilis atau tidak kritis. Keadaan diturunkan saat dibaca.
+        /// </summary>
+        public LabCriticalEventMarkerResponse? CriticalEvent { get; set; }
     }
 
     /// <summary>
@@ -156,6 +176,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public string? ConsultedToName { get; set; }
 
         public DateTime? ConsultedAt { get; set; }
+
+        /// <summary>
+        /// Penanda kritis yang tersimpan saat hasil terakhir disimpan (<c>r53</c> 48.7, <c>INV-98</c>):
+        /// dinilai terhadap batas kritis yang <b>disetujui dan berlaku saat itu</b>, dan tidak berubah
+        /// oleh perubahan batas sesudahnya.
+        /// </summary>
+        public bool IsCritical { get; set; }
+
+        /// <summary>
+        /// <c>None</c>, <c>ClinicalPathologyNumeric</c>, <c>ClinicalPathologyOption</c>,
+        /// <c>MicrobiologyIsolate</c>, atau <c>MicrobiologySusceptibility</c>.
+        /// </summary>
+        public string CriticalSource { get; set; } = "None";
+
+        /// <summary>Saat penanda dinilai; kosong bila hasilnya belum pernah disimpan sejak <c>S5</c>.</summary>
+        public DateTime? CriticalEvaluatedAt { get; set; }
+
+        /// <summary>
+        /// Kejadian kritis hasil ini (<c>r53</c> 48.7) — dibuka saat rilis hasil kritis; kosong bila
+        /// belum dirilis atau tidak kritis. Keadaan diturunkan saat dibaca.
+        /// </summary>
+        public LabCriticalEventMarkerResponse? CriticalEvent { get; set; }
 
         // Ruas di bawah ditambahkan r34 29.3 (BE-LAB-76) — sama dengan respons kelengkapan.
 

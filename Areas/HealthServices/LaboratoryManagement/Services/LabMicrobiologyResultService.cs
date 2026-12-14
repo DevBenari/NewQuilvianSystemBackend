@@ -12,8 +12,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
     /// Pengisian dan pembacaan hasil Mikrobiologi berstruktur (<c>BE-LAB-48</c>, slice
     /// <c>S4b</c>).
     ///
-    /// <b>Mengisi hasil saja.</b> Nol memvalidasi, nol merilis, nol menandai nilai kritis, dan
-    /// nol mengoreksi hasil terrilis — keempatnya milik <c>S4d</c>, <c>S5</c>, dan <c>S6</c>.
+    /// <b>Mengisi hasil saja.</b> Nol memvalidasi, nol merilis, dan nol mengoreksi hasil terrilis —
+    /// milik <c>S4d</c> dan <c>S6</c>. Sejak <c>S5</c> (BE-LAB-117) simpan hasil juga menilai penanda
+    /// kritis lewat <see cref="LabCriticalFlagEvaluator"/> di unit kerja yang sama.
     /// </summary>
     public class LabMicrobiologyResultService
     {
@@ -25,6 +26,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         private readonly LabSusceptibilityInterpreter _interpreter;
         private readonly LabProcedureMicrobiologyProfileService _profileService;
         private readonly LabMicrobiologyCriticalRuleService _criticalRuleService;
+        private readonly LabCriticalFlagEvaluator _criticalFlagEvaluator;
 
         public LabMicrobiologyResultService(
             ApplicationDbContext dbContext,
@@ -32,8 +34,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             LoggerService loggerService,
             LabSusceptibilityInterpreter interpreter,
             LabProcedureMicrobiologyProfileService profileService,
-            LabMicrobiologyCriticalRuleService criticalRuleService)
+            LabMicrobiologyCriticalRuleService criticalRuleService,
+            LabCriticalFlagEvaluator criticalFlagEvaluator)
         {
+            _criticalFlagEvaluator = criticalFlagEvaluator;
             _dbContext = dbContext;
             _httpContextAccessor = httpContextAccessor;
             _loggerService = loggerService;
@@ -110,7 +114,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             try
             {
-                await ReplaceIsolatesAsync(examination, request, now, actorUserId, cancellationToken);
+                var isolatDinilai = await ReplaceIsolatesAsync(examination, request, now, actorUserId, cancellationToken);
+
+                // S5 (INV-100): penanda dinilai terhadap aturan yang DISETUJUI dan berlaku pada saat
+                // simpan ini, lalu ikut tersimpan di transaksi yang sama.
+                await _criticalFlagEvaluator.EvaluateMicrobiologyAsync(examination, isolatDinilai, now, cancellationToken);
 
                 examination.MicrobiologyFinding = request.MicrobiologyFinding;
                 examination.ResultQualifier = request.ResultQualifier;
@@ -144,7 +152,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             await _loggerService.AuditAsync(
                 LogCategory,
                 "LabExamination.SetMicrobiologyResult",
-                "Hasil Mikrobiologi diisi.",
+                $"Hasil Mikrobiologi {examination.Id} pada pesanan {examination.LabOrderId} diisi ({request.Isolates.Count} isolat); penanda kritis {examination.CriticalSource}.",
                 new
                 {
                     examination.Id,
@@ -156,7 +164,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             return await GetResultAsync(examinationId, cancellationToken);
         }
 
-        private async Task ReplaceIsolatesAsync(
+        private async Task<List<LabMicrobiologyIsolateFact>> ReplaceIsolatesAsync(
             LabExamination examination,
             LabMicrobiologyResultRequest request,
             DateTime now,
@@ -181,8 +189,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             {
                 // AC-111. Nol pertumbuhan adalah hasil yang SAH — biakan yang tidak
                 // menumbuhkan apa pun menyingkirkan dugaan infeksi bakteri.
-                return;
+                return [];
             }
+
+            // Bahan penilai penanda kritis: kuman dan interpretasi akhir tiap baris yang disimpan.
+            var fakta = new List<LabMicrobiologyIsolateFact>();
 
             var organismIds = request.Isolates.Select(x => x.LabOrganismId).Distinct().ToList();
 
@@ -243,6 +254,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     isolatRequest.LabOrganismId, cancellationToken);
 
                 var antibiotikTerpakai = new HashSet<Guid>();
+                var barisDinilai = new List<(Guid LabAntibioticId, LabSusceptibilityResult Result)>();
+                fakta.Add(new LabMicrobiologyIsolateFact(isolatRequest.LabOrganismId, barisDinilai));
 
                 foreach (var kepekaanRequest in isolatRequest.Susceptibilities)
                 {
@@ -315,8 +328,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                         CreateDateTime = now,
                         CreateBy = actorUserId
                     });
+
+                    barisDinilai.Add((kepekaanRequest.LabAntibioticId, verdict.Result));
                 }
             }
+
+            return fakta;
         }
 
         /// <summary>
@@ -413,9 +430,32 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             // Seluruh aturan kritis ditarik SEKALI, lalu dicocokkan di memori terhadap setiap
             // baris antibiogram — satu antibiogram lazim memuat dua puluh baris lebih.
-            var ruleSet = await _criticalRuleService.LoadRuleSetAsync(cancellationToken);
+            //
+            // S5 (r53 48.8, INV-101): aturan yang dipakai adalah yang berlaku SAAT HASIL DISIMPAN
+            // (CriticalEvaluatedAt), bukan saat dibaca. Hasil yang belum pernah dinilai sejak S5 tidak
+            // ditandai; ketersediaan aturan lalu dibaca pada saat ini.
+            var dinilai = examination.CriticalEvaluatedAt.HasValue;
+            // Waktu penilaian selalu ditulis dari DateTime.UtcNow. Kind ditegaskan Utc supaya provider
+            // yang membacanya tanpa Kind tidak membuat LoadRuleSetAtAsync menganggapnya waktu WIB
+            // (bergeser 7 jam → aturan yang berlaku saat simpan tampak belum berlaku).
+            var ruleSet = await _criticalRuleService.LoadRuleSetAtAsync(
+                examination.CriticalEvaluatedAt is DateTime dinilaiPada
+                    ? DateTime.SpecifyKind(dinilaiPada, DateTimeKind.Utc)
+                    : DateTime.UtcNow,
+                cancellationToken);
 
             response.CriticalRuleAvailable = ruleSet.Available;
+            response.IsCritical = examination.IsCritical;
+            response.CriticalSource = examination.CriticalSource.ToString();
+            response.CriticalEvaluatedAt = examination.CriticalEvaluatedAt;
+
+            // r53 48.7 (BE-LAB-118) — kejadian dibuka saat rilis hasil kritis.
+            if (examination.IsCritical && examination.ReleasedAt is not null)
+            {
+                response.CriticalEvent = (await LabCriticalEventReader.ReadByExaminationsAsync(
+                        _dbContext, new[] { examination.Id }, cancellationToken))
+                    .GetValueOrDefault(examination.Id);
+            }
 
             foreach (var isolat in isolates)
             {
@@ -425,6 +465,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     LabOrganismId = isolat.LabOrganismId,
                     OrganismName = isolat.OrganismNameSnapshot,
                     IsSusceptibilityTested = isolat.IsSusceptibilityTested,
+                    IsCritical = dinilai && ruleSet.IsIsolateCritical(isolat.LabOrganismId),
                     BreakpointAvailable = await _interpreter.HasAnyBreakpointAsync(
                         isolat.LabOrganismId, cancellationToken),
                     Note = isolat.Note,
@@ -446,10 +487,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                             Result = s.Result,
                             IsResultOverridden = s.IsResultOverridden,
 
-                            // Dihitung saat dibaca, nol disimpan: aturan kritis dapat berubah,
-                            // dan nilai tersimpan akan membekukan penilaian lama sebagai
-                            // kalau-kalau fakta.
-                            IsCritical = ruleSet.IsCritical(isolat.LabOrganismId, s.LabAntibioticId, s.Result),
+                            // Dinilai pada CriticalEvaluatedAt — aturan sesudahnya tidak mengubahnya.
+                            IsCritical = dinilai && ruleSet.IsCritical(isolat.LabOrganismId, s.LabAntibioticId, s.Result),
 
                             ResultOverrideReason = s.ResultOverrideReason,
                             Note = s.Note

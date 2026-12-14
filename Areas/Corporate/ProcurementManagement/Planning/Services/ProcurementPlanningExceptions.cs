@@ -21,4 +21,8 @@ public sealed class ProcurementPlanningConflictException(string code, string mes
 }
 
 /// <summary>Kewenangan yang melekat pada data tidak terpenuhi (HTTP 403).</summary>
-public sealed class ProcurementPlanningForbiddenException(string message) : Exception(message);
+public sealed class ProcurementPlanningForbiddenException(string message, string? code = null) : Exception(message)
+{
+    /// <summary>Kode validasi opsional untuk penolakan 403 yang dapat dikenali klien, mis. <c>PBJ-VAL-049</c>.</summary>
+    public string? Code { get; } = code;
+}

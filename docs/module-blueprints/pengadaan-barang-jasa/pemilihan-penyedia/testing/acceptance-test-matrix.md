@@ -2,8 +2,8 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PS-TEST` · `last_changed_in: 1.1` · status `approved` (`PBJ-DEC-095`, Pengguna sesi, 2026-11-26; 1.1 `PBJ-DEC-097`, 2026-11-27) |
-| Masukan | `PBJ-AC-006`, `011`, `013`, `022`..`036`; `PBJ-PS-STATE`, `-VAL`, `-PERM`, `-INT` 1.0 |
+| Kontrak | `PBJ-PS-TEST` · `last_changed_in: 1.2` · status `approved` (`PBJ-DEC-107`, Pengguna sesi, 2026-12-03) — versi 1.2 menambah `AT-PS-19`; versi sebelumnya `approved` (`PBJ-DEC-095`, Pengguna sesi, 2026-11-26; 1.1 `PBJ-DEC-097`, 2026-11-27) |
+| Masukan | `PBJ-AC-006`, `011`, `013`, `022`..`037`; `PBJ-PS-STATE`, `-VAL`, `-PERM`, `-INT` 1.0 |
 | Lingkungan uji | `QuilvianNewDevSukma`; aktor non-SuperAdmin dibuat lewat API; matriks `Wfl` uji dipasang lalu dibersihkan (pola `AT-PP`/`AT-VD`) |
 
 Jenis test: **API** = panggilan endpoint + pemeriksaan DB baca-saja; **Layar** = uji layar dengan aktor berizin; **Build** =
@@ -33,6 +33,7 @@ build/QBE/EF.
 | `AT-PS-16` | `PBJ-AC-002` | Pengaju menyetujui persiapannya sendiri | API | Ditolak; tidak ada tugas bagi pengaju |
 | `AT-PS-17` | `PBJ-AC-023` | Ubah rentang HPS metode di master setelah paket memilihnya | API | Salinan metode di paket tidak berubah |
 | `AT-PS-18` | `PBJ-AC-022` | Ubah HPS paket `READY_FOR_RFQ` | API | 409 `PBJ-VAL-149`; lewat buka ulang → `DRAFT` |
+| `AT-PS-19` | `PBJ-AC-037` (`PBJ-DEC-107`, versi 1.2) | Simpan evaluator paket `DRAFT`: (a) Dedi (jabatan berizin Evaluate) + Sari (tanpa izin); (b) Dedi saja; (c) izin jabatan Dedi dicabut lewat Akses Role, lalu Dedi + Budi (berizin); (d) daftar `GET /{id}/evaluator-options` dibandingkan dengan hasil (a)..(c) | API | (a) 422 `PBJ-VAL-150` menyebut Sari, evaluator aktif tetap kosong; (b) 200, Dedi aktif; (c) 200, Dedi tetap aktif, Budi ditambah; (d) setiap akun yang diterima sebagai akun baru tampil `hasEvaluatePermission: true`, Dedi pada (c) tampil `isAssigned: true`, `hasEvaluatePermission: false` |
 
 ## 3. RFQ dan penawaran
 

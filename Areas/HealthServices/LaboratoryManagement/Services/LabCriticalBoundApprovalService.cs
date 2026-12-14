@@ -110,14 +110,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         {
             await LoadBoundAsync(valueBoundId, tracking: false, cancellationToken);
 
-            return await _dbContext.LabValueBoundChangeRequests
+            var baris = await _dbContext.LabValueBoundChangeRequests
                 .AsNoTracking()
                 .Include(x => x.ValueBound)
                 .ThenInclude(x => x!.Procedure)
                 .Where(x => x.ValueBoundId == valueBoundId && !x.IsDelete)
                 .OrderByDescending(x => x.RequestedAt)
-                .Select(x => MapProjection(x))
                 .ToListAsync(cancellationToken);
+
+            var now = DateTime.UtcNow;
+
+            return baris.Select(x => MapProjection(x, now)).ToList();
         }
 
         // =================================================================
@@ -137,6 +140,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             if (string.IsNullOrWhiteSpace(request.RequestReason))
                 throw new LabCriticalBoundValidationException(
                     "Jelaskan alasan perubahan batas kritis ini.");
+
+            var now = DateTime.UtcNow;
+
+            // VAL-190 (LAB-DEC-335) — aturan bersama keempat sasaran pengajuan.
+            var effectiveFrom = LabSafetyProposalRules.NormalizeEffectiveFrom(request.EffectiveFrom, now);
 
             var optionCodes = Normalize(request.ProposedCriticalOptionCodes);
 
@@ -170,8 +178,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 throw new LabCriticalBoundConflictException(
                     "Masih ada pengajuan yang belum diputuskan untuk batas nilai ini.");
 
-            var now = DateTime.UtcNow;
-
+            // Usulan bernilai SAMA dengan nilai tersimpan sengaja tidak ditolak (VAL-32 r25,
+            // LAB-DEC-334): itulah cara mengesahkan batas kritis lama yang belum disetujui.
+            // Pengesahannya terjadi saat disetujui — riwayat ditulis walau angkanya tidak berubah.
             var entity = new LabValueBoundChangeRequest
             {
                 ValueBoundId = valueBoundId,
@@ -182,6 +191,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 RequestReason = request.RequestReason.Trim(),
                 RequestedByUserId = actorUserId,
                 RequestedAt = now,
+                EffectiveFrom = effectiveFrom,
                 CreateDateTime = now,
                 CreateBy = actorUserId
             };
@@ -201,6 +211,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     entity.ProposedCriticalLow,
                     entity.ProposedCriticalHigh,
                     entity.ProposedCriticalOptionCodes,
+                    entity.EffectiveFrom,
                     RequestedByUserId = actorUserId
                 });
 
@@ -230,60 +241,118 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // yang sehat pun ikut terhitung kritis.
             EnsureProposedBoundsMakeSense(bound, entity.ProposedCriticalLow, entity.ProposedCriticalHigh);
 
-            // Batas kritis yang baru mulai berlaku tepat di sini, dan tidak di tempat lain mana
-            // pun. Setiap perubahannya menerbitkan riwayat beserta penyetujunya, sehingga
-            // AC-34 terpenuhi untuk jalur yang memang memerlukan persetujuan.
-            if (entity.ProposedCriticalLow.HasValue && entity.ProposedCriticalLow != bound.CriticalLow)
-            {
-                AppendHistory(
-                    bound, nameof(LabValueBound.CriticalLow),
-                    Format(bound.CriticalLow), Format(entity.ProposedCriticalLow),
-                    entity.RequestedByUserId, actorUserId, entity.RequestReason, now);
+            // LAB-DEC-335: waktu berlaku = yang lebih akhir antara berlaku mulai yang diminta dan
+            // saat keputusan ini. Berlaku mulai yang sudah lewat ketika akhirnya disetujui
+            // (diajukan untuk besok, baru diputuskan lusa) tidak boleh berlaku surut.
+            var effectiveAt = LabSafetyProposalRules.EffectiveAt(entity.EffectiveFrom, now);
 
-                bound.CriticalLow = entity.ProposedCriticalLow;
+            // Berlaku sekarang → kolom batas diubah di sini juga. Berlaku kelak → kolom batas
+            // TIDAK disentuh: riwayat bertanggal berlakulah yang menentukan nilai mana dipakai
+            // menilai hasil pada saat tertentu (LoadCriticalBoundsAtAsync, BE-LAB-117), dan
+            // penyalinan ke kolom tampilan menjadi tugas pekerja latar (BE-LAB-120). Menyalinnya
+            // sekarang akan membuat hasil yang disimpan sebelum tanggal berlaku tampil dengan
+            // batas yang belum berlaku (AC-413).
+            var applyNow = effectiveAt <= now;
+
+            // Persetujuan yang sedang berlaku per ruas — penentu apakah sebuah nilai yang SAMA
+            // dengan kolomnya tetap perlu ditulis sebagai pengesahan (LAB-DEC-334).
+            var inForce = await LabCriticalBoundApprovalReader.LoadInForceAsync(
+                _dbContext, [bound.Id], now, cancellationToken);
+
+            // Setiap ruas yang diusulkan menerbitkan riwayat beserta penyetujunya (AC-34) bila
+            // nilainya berubah ATAU belum pernah disetujui. Yang kedua adalah pengesahan nilai
+            // lama: angkanya tidak bergerak, tetapi baru sejak riwayat ini ia boleh menandai.
+            if (entity.ProposedCriticalLow.HasValue)
+            {
+                var berubah = entity.ProposedCriticalLow != bound.CriticalLow;
+                var perluPengesahan = !IsApprovedValue(inForce, bound.Id, LabCriticalBoundApprovalReader.FieldCriticalLow, entity.ProposedCriticalLow);
+
+                if (berubah || perluPengesahan)
+                {
+                    AppendHistory(
+                        bound, LabCriticalBoundApprovalReader.FieldCriticalLow,
+                        Format(bound.CriticalLow), Format(entity.ProposedCriticalLow),
+                        entity.RequestedByUserId, actorUserId, entity.RequestReason, now, effectiveAt);
+
+                    if (applyNow) bound.CriticalLow = entity.ProposedCriticalLow;
+                }
             }
 
-            if (entity.ProposedCriticalHigh.HasValue && entity.ProposedCriticalHigh != bound.CriticalHigh)
+            if (entity.ProposedCriticalHigh.HasValue)
             {
-                AppendHistory(
-                    bound, nameof(LabValueBound.CriticalHigh),
-                    Format(bound.CriticalHigh), Format(entity.ProposedCriticalHigh),
-                    entity.RequestedByUserId, actorUserId, entity.RequestReason, now);
+                var berubah = entity.ProposedCriticalHigh != bound.CriticalHigh;
+                var perluPengesahan = !IsApprovedValue(inForce, bound.Id, LabCriticalBoundApprovalReader.FieldCriticalHigh, entity.ProposedCriticalHigh);
 
-                bound.CriticalHigh = entity.ProposedCriticalHigh;
+                if (berubah || perluPengesahan)
+                {
+                    AppendHistory(
+                        bound, LabCriticalBoundApprovalReader.FieldCriticalHigh,
+                        Format(bound.CriticalHigh), Format(entity.ProposedCriticalHigh),
+                        entity.RequestedByUserId, actorUserId, entity.RequestReason, now, effectiveAt);
+
+                    if (applyNow) bound.CriticalHigh = entity.ProposedCriticalHigh;
+                }
             }
 
             if (entity.ProposedCriticalOptionCodes != null)
             {
-                ApplyCriticalOptions(bound, entity, actorUserId, now);
+                ApplyCriticalOptions(bound, entity, actorUserId, now, effectiveAt, applyNow, inForce);
             }
 
-            bound.UpdateDateTime = now;
-            bound.UpdateBy = actorUserId;
+            if (applyNow)
+            {
+                bound.UpdateDateTime = now;
+                bound.UpdateBy = actorUserId;
+            }
 
             entity.RequestStatus = LabBoundChangeStatus.Approved;
             entity.DecidedByUserId = actorUserId;
             entity.DecidedAt = now;
             entity.DecisionNote = Normalize(request.DecisionNote);
+            // Kosong selama terjadwal; diisi pekerja latar saat nilainya disalin (BE-LAB-120).
+            entity.AppliedAt = applyNow ? now : null;
             entity.UpdateDateTime = now;
             entity.UpdateBy = actorUserId;
             entity.Version++;
 
             await SaveDecisionAsync(cancellationToken);
 
+            // Isi penting ditaruh di teks pesan: payload log tidak selalu tersimpan.
             await _loggerService.InfoAsync(
                 LogCategory,
                 "LabCriticalBound.Approve",
-                "Menyetujui perubahan batas kritis.",
+                applyNow
+                    ? $"Menyetujui perubahan batas kritis {entity.Id}; berlaku seketika {effectiveAt:O}. Pengaju {entity.RequestedByUserId}, penyetuju {actorUserId}."
+                    : $"Menyetujui perubahan batas kritis {entity.Id}; terjadwal berlaku {effectiveAt:O}. Pengaju {entity.RequestedByUserId}, penyetuju {actorUserId}.",
                 new
                 {
                     entity.Id,
                     entity.ValueBoundId,
                     entity.RequestedByUserId,
-                    DecidedByUserId = actorUserId
+                    DecidedByUserId = actorUserId,
+                    EffectiveAt = effectiveAt,
+                    IsScheduled = !applyNow
                 });
 
             return await ReadBackAsync(entity.Id, cancellationToken);
+        }
+
+        /// <summary>
+        /// Benar bila ruas ini sudah punya persetujuan yang berlaku dengan nilai yang sama persis
+        /// dengan usulan. Dibandingkan sebagai angka, bukan teks: kolom <c>numeric</c> dapat
+        /// terbaca <c>6.50</c> sementara usulan tertulis <c>6.5</c>.
+        /// </summary>
+        private static bool IsApprovedValue(
+            IReadOnlyDictionary<(Guid ValueBoundId, string Field), LabCriticalBoundApprovalReader.ApprovedField> inForce,
+            Guid valueBoundId,
+            string field,
+            decimal? proposed)
+        {
+            if (!inForce.TryGetValue((valueBoundId, field), out var disetujui)) return false;
+
+            return decimal.TryParse(disetujui.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var nilai) &&
+                   proposed.HasValue &&
+                   nilai == proposed.Value;
         }
 
         public async Task<LabBoundChangeRequestResponse> RejectAsync(
@@ -405,11 +474,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             if (entity.RequestStatus != LabBoundChangeStatus.Submitted)
                 throw new LabCriticalBoundConflictException("Pengajuan ini sudah diputuskan.");
 
-            // VAL-33 — inti seluruh task ini. Ditulis di sini, bukan diserahkan kepada sistem
+            // VAL-33 — inti seluruh task ini. Ditulis di kode, bukan diserahkan kepada sistem
             // permission, karena sistem itu tidak pernah membandingkan pelaku sebelumnya.
-            if (entity.RequestedByUserId == actorUserId)
-                throw new LabCriticalBoundForbiddenException(
-                    "Pengaju tidak boleh menyetujui pengajuannya sendiri.");
+            LabSafetyProposalRules.EnsureNotProposer(entity.RequestedByUserId, actorUserId);
 
             return entity;
         }
@@ -509,24 +576,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             LabValueBound bound,
             LabValueBoundChangeRequest entity,
             Guid actorUserId,
-            DateTime now)
+            DateTime now,
+            DateTime effectiveAt,
+            bool applyNow,
+            IReadOnlyDictionary<(Guid ValueBoundId, string Field), LabCriticalBoundApprovalReader.ApprovedField> inForce)
         {
             var usulan = entity.ProposedCriticalOptionCodes == NoCriticalOptions
                 ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                : entity.ProposedCriticalOptionCodes!
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                : LabCriticalBoundApprovalReader.ParseOptionCodes(entity.ProposedCriticalOptionCodes);
 
             var pilihan = bound.Options.Where(x => !x.IsDelete).ToList();
 
             var lama = string.Join(",", pilihan.Where(x => x.IsCritical).OrderBy(x => x.SortOrder).Select(x => x.OptionCode));
-            var baru = string.Join(",", pilihan.Where(x => usulan.Contains(x.OptionCode)).OrderBy(x => x.SortOrder).Select(x => x.OptionCode));
+            var kodeBaru = pilihan.Where(x => usulan.Contains(x.OptionCode)).OrderBy(x => x.SortOrder).Select(x => x.OptionCode).ToList();
+            var baru = string.Join(",", kodeBaru);
 
-            if (lama == baru) return;
+            // Sama dengan pola angka: riwayat ditulis bila daftar berubah ATAU daftar ini belum
+            // pernah disetujui (pengesahan nilai lama, LAB-DEC-334). Dibandingkan sebagai
+            // himpunan supaya urutan penulisan tidak memunculkan riwayat ganda.
+            var berubah = lama != baru;
+            var perluPengesahan =
+                !inForce.TryGetValue((bound.Id, LabCriticalBoundApprovalReader.FieldCriticalOptions), out var disetujui) ||
+                !LabCriticalBoundApprovalReader.ParseOptionCodes(disetujui.Value).SetEquals(kodeBaru);
+
+            if (!berubah && !perluPengesahan) return;
 
             AppendHistory(
-                bound, "CriticalOptions", lama.Length == 0 ? null : lama, baru.Length == 0 ? null : baru,
-                entity.RequestedByUserId, actorUserId, entity.RequestReason, now);
+                bound, LabCriticalBoundApprovalReader.FieldCriticalOptions, lama.Length == 0 ? null : lama, baru.Length == 0 ? null : baru,
+                entity.RequestedByUserId, actorUserId, entity.RequestReason, now, effectiveAt);
+
+            // Terjadwal: penanda pilihan dibiarkan seperti sekarang sampai tanggal berlakunya.
+            if (!applyNow) return;
 
             foreach (var option in pilihan)
             {
@@ -548,7 +628,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             Guid actorUserId,
             Guid approvedByUserId,
             string? changeReason,
-            DateTime now)
+            DateTime now,
+            DateTime effectiveAt)
         {
             _dbContext.LabValueBoundHistories.Add(new LabValueBoundHistory
             {
@@ -565,6 +646,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 ApprovedByUserId = approvedByUserId,
                 ChangeReason = changeReason,
                 OccurredAt = now,
+                // Kapan nilai ini mulai dipakai menilai hasil (LAB-DEC-335). Bisa lebih akhir
+                // dari OccurredAt bila persetujuannya terjadwal.
+                EffectiveAt = effectiveAt,
                 CreateDateTime = now,
                 CreateBy = approvedByUserId
             });
@@ -616,11 +700,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 .ThenInclude(x => x!.Procedure)
                 .FirstAsync(x => x.Id == requestId, cancellationToken);
 
-            return MapProjection(hasil);
+            return MapProjection(hasil, DateTime.UtcNow);
         }
 
-        private static LabBoundChangeRequestResponse MapProjection(LabValueBoundChangeRequest x) =>
-            new()
+        private static LabBoundChangeRequestResponse MapProjection(LabValueBoundChangeRequest x, DateTime now)
+        {
+            var disetujui = x.RequestStatus == LabBoundChangeStatus.Approved;
+
+            // max(effectiveFrom, decidedAt) — rumus yang sama dengan saat menyetujui.
+            DateTime? effectiveAt = !disetujui || !x.DecidedAt.HasValue
+                ? null
+                : LabSafetyProposalRules.EffectiveAt(x.EffectiveFrom, x.DecidedAt.Value);
+
+            return new()
             {
                 Id = x.Id,
                 ValueBoundId = x.ValueBoundId,
@@ -638,8 +730,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 RequestedAt = x.RequestedAt,
                 DecidedByUserId = x.DecidedByUserId,
                 DecidedAt = x.DecidedAt,
-                DecisionNote = x.DecisionNote
+                DecisionNote = x.DecisionNote,
+                EffectiveFrom = x.EffectiveFrom,
+                EffectiveAt = effectiveAt,
+                AppliedAt = x.AppliedAt,
+                // Pengajuan disetujui sebelum S5 tidak punya EffectiveFrom dan selalu diterapkan
+                // seketika, sehingga tidak pernah terhitung terjadwal walau AppliedAt-nya kosong.
+                IsScheduled = disetujui && x.AppliedAt == null && effectiveAt.HasValue &&
+                              x.EffectiveFrom.HasValue && effectiveAt.Value > now
             };
+        }
 
         private static string? Normalize(string? value) =>
             string.IsNullOrWhiteSpace(value) ? null : value.Trim();
