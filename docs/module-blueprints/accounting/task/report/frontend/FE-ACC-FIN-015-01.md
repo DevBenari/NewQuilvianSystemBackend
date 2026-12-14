@@ -15,10 +15,10 @@
 | Task mode | `FRONTEND` — perintah Rizki 14 Desember 2026 (`build-module-frontend FE-ACC-FIN-015-01`); laporan ini di backend lewat wewenang sempit laporan task |
 | Target tulis | `QuilvianSystemFrontendDev` branch `RizkiV2` (`src/**`); skrip uji `test-with-agy/accounting/fe-015-01-20261214/` (tidak dilacak) |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
-| Commit frontend saat dikerjakan | `26abb332b` (`RizkiV2`) |
+| Commit frontend saat dikerjakan | `26abb332b` (`RizkiV2`); perubahan task ini di-commit `3f52fd02e` dan di-push atas perintah Rizki 14 Desember 2026 |
 | Commit backend yang dijadikan rujukan | `ba7b30e6` (`rizkiG`) + kode `BE-ACC-FIN-015-01` yang belum di-commit (DLL berjalan di server Rizki) |
 | Tanggal | 14 Desember 2026 |
-| Status | ✅ **SELESAI (development)** — AC-1..AC-10 terbukti 14 Desember 2026. Uji layar Playwright 16 skenario terhadap `next dev` dan backend Rizki: putaran 2 15 `PASS` + 1 `FAIL` (L02, asersi kartu peka huruf di skrip); penilaian ulang `01b` 2/2 `PASS`. `npx eslint` 10 berkas tersentuh 0 galat; `npm run lint` penuh 0 galat (1284 peringatan lama, nol dari berkas tersentuh); rute `200`. `npm run build` `NOT RUN` (milik Rizki). UAT milik tim UAT |
+| Status | ✅ **SELESAI (development)** — AC-1..AC-10 terbukti 14 Desember 2026. Uji layar Playwright 16 skenario terhadap `next dev` dan backend Rizki: putaran 2 15 `PASS` + 1 `FAIL` (L02, asersi kartu peka huruf di skrip); penilaian ulang `01b` 2/2 `PASS`. `npx eslint` 10 berkas tersentuh 0 galat; `npm run lint` penuh 0 galat (1284 peringatan lama, nol dari berkas tersentuh); rute `200`. `npm run build` dijalankan Rizki 14 Desember 2026 (berhasil menurut Rizki). UAT milik tim UAT |
 
 ## 1. Masalah yang diperbaiki
 
@@ -119,7 +119,7 @@ Kedua keputusan tidak mengubah perilaku bawaan base component, sehingga dijalank
 | `npx eslint` 10 berkas tersentuh (9 JS/JSX + CSS) | `PASS` — 0 galat; CSS hanya "File ignored" | Keluaran terminal |
 | `npm run lint` | `PASS` — 0 galat, 1284 peringatan lama; nol peringatan dari berkas tersentuh | `02-npm-run-lint.log` |
 | Kompilasi `next dev` (server Rizki) | `/expense-budget-actuals`, `/revenue-targets`, `/income-statement`, `/unit-income-statement`, `/balance-sheet`, `/tax-account-summary`, `/budgets` → `200` | `curl` |
-| `npm run build` | `NOT RUN` — milik Rizki | — |
+| `npm run build` | Dijalankan Rizki 14 Desember 2026 — berhasil menurut Rizki | Pernyataan Rizki |
 | `AUTOMATED TEST` | `SKIPPED (opsional)` — atas perintah pemilik (tanpa unit test) | — |
 
 **MANUAL TEST** (Playwright msedge, `ignoreHTTPSErrors` + geolokasi kantor, `next dev` dan backend Rizki, 14 Desember 2026; skrip
@@ -182,6 +182,6 @@ Setiap pemeriksaan tabel membandingkan sel layar lawan JSON `GET` yang sama.
 | Catatan uji lapis 2 | `AccountingPeriod : Read` ditambahkan sementara bersama `GeneralLedger : Read`. Tanpa hak itu, daftar periode sudah `403` lebih dulu, sehingga penolakan tidak terbukti berasal dari ketiadaan `Budget : Read` |
 | Dependency backend | Tidak ada delta kontrak. Catatan: `Content-Disposition` tidak diekspos CORS (bagian 3.2), sama untuk semua unduhan laporan |
 | Data uji | Tidak ada data bisnis yang ditulis. Satu-satunya tulisan: policy role-access sementara (dicadangkan di `01-cadangan-policy.json`, dipulihkan persis 9/9). Simulasi peramban: daftar unit (L11) dan respons tertunda (L12) |
-| Status Git frontend | Berkas task ini: `M` tiga berkas, baru enam berkas/folder (bagian 3.1) — belum di-commit. Berkas lain yang ber-`M`/`??` di working tree (Anggaran, rekonsiliasi pajak, jurnal, dll.) bukan milik task ini dan tidak disentuh |
-| Langkah Rizki | `npm run build` di `QuilvianSystemFrontendDev`; commit bila setuju |
+| Status Git frontend | Sepuluh berkas task ini (bagian 3.1) di-commit `3f52fd02e` di `RizkiV2` dan di-push 14 Desember 2026. Berkas lain yang ber-`M`/`??` di working tree (Anggaran, rekonsiliasi pajak, jurnal, dll.) bukan milik task ini, tidak disentuh, dan tidak ikut commit |
+| Langkah Rizki | Merge ke integration (pemeriksaan read-only: merge-tree bersih, nol migration) |
 | Langkah berikutnya | `BE-ACC-FIN-015-02` (penjagaan akun alokasi) → `FE-ACC-FIN-015-02` |
