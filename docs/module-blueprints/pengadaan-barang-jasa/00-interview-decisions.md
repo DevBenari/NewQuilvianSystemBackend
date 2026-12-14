@@ -424,6 +424,22 @@ Sumber: draf `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 (11 Desember 2026, `design-b
 | --- | --- | --- | --- | --- | --- | --- |
 | `PBJ-DEC-148` | Decision | **`PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 disetujui apa adanya.** `PBJ-KP-API` 1.1 mencatat 57 endpoint yang sudah berjalan di backend `a0aa1f32` (23 kontrak, 10 addendum, 6 pemeriksaan, 3 BAST, 6 NCR, 9 master aturan jenis dokumen) sebagai tersedia, beserta kode status, nama DTO, isian request, nilai kode dan label, serta 21 baris delta 1.0 → 1.1 dari laporan `BE-PBJ-KP-001`..`011`. `PBJ-KP-PERM` 1.1 menambah bagian 4.1 jendela unggah lampiran per jenis dokumen (`PBJ-DEC-142`, `143`) tanpa mengubah resource, aksi, penanda data, atau bundel peran. Tanpa perubahan kode, entity, migration, atau izin. Teks `PBJ-KP-VAL` dan `PBJ-KP-STATE` tidak ikut diamandemen (kontrak API bagian 7). **Contoh:** klien baru yang membaca 1.1 tahu bahwa `GET /procurement-contracts/{id}/approval?process=TERMINATION` menjawab 200 dengan `data` kosong bila pemutusan belum pernah diajukan, dan `?process=CLOSE` menjawab 400 | Pengguna sesi | `approved` | Pengguna sesi, 2026-12-11 | Jawaban "setujui PBJ-KP-API 1.1 dan PBJ-KP-PERM 1.1" atas draf agen |
 
+### Amendment pass `kontrak-pelaksanaan` — tempat lampiran addendum, pemeriksaan, dan NCR di layar — 11 Desember 2026
+
+Sumber: gerbang `FE-PBJ-KP-010` ⛔ `{03-FE §4 Lampiran}` pada roadmap frontend `kontrak-pelaksanaan` revisi 2, dan jawaban pengguna sesi atas pilihan agen saat `design-business-module` (11 Desember 2026). Batas scope: letak wilayah Lampiran di layar sub-modul `kontrak-pelaksanaan`. Jendela unggah, kategori, dan izin sudah diputuskan `PBJ-DEC-142`, `143` dan disetujui sebagai `PBJ-KP-PERM` 1.1 bagian 4.1 (`PBJ-DEC-148`); keputusan ini tidak mengubahnya.
+
+| ID | Jenis | Isi | Pemilik | Status | Disetujui | Bukti |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-DEC-149` | Decision | **Lampiran pemeriksaan tampil di tab Pemeriksaan & BAST Detail Kontrak dan di Detail BAST.** Lampiran `PBJ_INSPECTION` (kategori `BAST`, `FOTO`, `LAINNYA`) dibuka dari setiap baris pemeriksaan di tab Pemeriksaan & BAST Detail Kontrak (`-03`), sehingga pemeriksaan tanpa BAST pun terjangkau. Panel yang sama tampil di Detail BAST (`-14`) untuk pemeriksaan asalnya, karena di sanalah BAST diunduh, ditandatangani, lalu diunggah kembali. Tidak ada layar Detail Pemeriksaan baru, dan peta butir menu tidak berubah. Lampiran addendum tinggal di Detail Addendum (`-06`), lampiran NCR di Detail NCR (`-15`). Bentuk panel (dialog, baris yang dibentangkan, atau bagian) tetap `DEV_DISCRETION`. **Ditolak:** layar Detail Pemeriksaan baru (layar dan route baru, peta menu modul ikut berubah) dan Detail BAST saja (pemeriksaan yang seluruhnya ditolak tidak punya tempat lampiran). **Contoh:** PMR-000007 menerima 8 kursi roda dan menolak 2. Pemeriksa membuka BAST-000004, mengunduhnya, meminta tanda tangan penerima dan vendor, lalu mengunggah berkasnya berkategori `BAST` dari Detail BAST. Foto rangka yang bengkok diunggah ke NCR-000003 | Pengguna sesi | `approved` | Pengguna sesi, 2026-12-11 | Jawaban "Tab -03 + Detail BAST (Direkomendasikan)" atas pilihan agen saat `design-business-module` (gerbang `FE-PBJ-KP-010`) |
+
+### Amendment pass `kontrak-pelaksanaan` — approval set kontrak 1.2 — 14 Desember 2026
+
+Sumber: draf set kontrak 1.2 `kontrak-pelaksanaan` (11 Desember 2026, `design-business-module`, gerbang `FE-PBJ-KP-010`) dan jawaban pengguna sesi "saya setujui dan lanjutkan". Blueprint `kontrak-pelaksanaan` sudah `approved` (`PBJ-DEC-140`); keputusan ini amandemen, bukan penimpaan.
+
+| ID | Jenis | Isi | Pemilik | Status | Disetujui | Bukti |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-DEC-150` | Decision | **Set kontrak `kontrak-pelaksanaan` 1.2 disetujui apa adanya.** Isinya: `03-frontend-architecture.md` amandemen A-1 (bagian 4.4 wilayah Lampiran di Detail Addendum, tab Pemeriksaan & BAST dan Detail BAST, serta Detail NCR, menurut `PBJ-KP-PERM` 1.1 bagian 4.1 dan `PBJ-DEC-149`); `PBJ-KP-MVP` 1.2 (`FR-KP-063`..`065`, `UAT-KP-13`..`15`); `PBJ-KP-TEST` 1.2 (`AT-KP-65`..`68`); `PBJ-KP-API` 1.2 dan `PBJ-KP-PERM` 1.2 (jawaban lampiran `Common` di luar jendela kini 409 `PBJ-VAL-083`, sesudah `BE-PBJ-017`); satu baris "Lampirkan berkas" pada flowchart pemeriksaan. Tanpa perubahan endpoint, model, migration, izin, atau bundel peran. `PBJ-KP-STATE`, `-VAL`, `-INT`, kamus data, dan arsitektur backend tetap `last_changed_in: 1.0`. Gerbang `{03-FE §4 Lampiran}` task `FE-PBJ-KP-010` terbuka. **Contoh:** builder `FE-PBJ-KP-010` kini punya skema layar yang menyebut tombol Lampiran di baris PMR-000007 dan wilayah Lampiran pemeriksaan di Detail BAST-000004 | Pengguna sesi | `approved` | Pengguna sesi, 2026-12-14 | Jawaban "saya setujui dan lanjutkan" atas draf agen |
+
 ## 4. Kewenangan keputusan frontend
 
 | ID | Area | Pemilik | Status | Rentang yang diizinkan | Bukti |
@@ -685,3 +701,20 @@ Sumber: draf `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 (11 Desember 2026, `design-b
 - **Pertanyaan terbuka:** tidak ada yang baru. `PBJ-OQ-042`, `PBJ-OQ-019` (nilai SOP), `PBJ-OQ-015` (retensi arsip) tetap terbuka.
 - **Blocker desain:** tidak ada. Syarat kesiapan `K-6` tertutup.
 - **Langkah berikutnya:** tidak ada task baru karena tanpa perubahan kode. Syarat kesiapan tersisa `K-1`..`K-5` dan `K-8`.
+
+### Amendment pass `kontrak-pelaksanaan` — tempat lampiran di layar — 11 Desember 2026
+
+- **Keputusan baru:** `PBJ-DEC-149` (`approved`) — lampiran pemeriksaan di tab Pemeriksaan & BAST Detail Kontrak dan di Detail BAST; addendum di Detail Addendum; NCR di Detail NCR.
+- **Bentuk blueprint:** tidak berubah (`COMPOSITE`, sub-modul `kontrak-pelaksanaan`).
+- **Kontrak terdampak (draf set 1.2):** `03-frontend-architecture.md` amandemen A-1 (bagian 4.4 baru), `PBJ-KP-MVP` (`FR-KP-063`..`065`, `UAT-KP-13`..`15`), `PBJ-KP-TEST` (`AT-KP-65`..`68`), serta kalimat riwayat 409 di `PBJ-KP-API` dan `PBJ-KP-PERM` (kini 409 `PBJ-VAL-083`, `BE-PBJ-017`). Tanpa perubahan endpoint, model, migration, izin, atau bundel peran.
+- **Pertanyaan terbuka:** tidak ada yang baru.
+- **Blocker desain:** tidak ada. **Langkah berikutnya:** approval pemilik atas draf set 1.2, lalu `plan-module-delivery` untuk membuka `FE-PBJ-KP-010`.
+
+### Amendment pass `kontrak-pelaksanaan` — approval set kontrak 1.2 — 14 Desember 2026
+
+- **Keputusan baru:** `PBJ-DEC-150` (`approved`) — set kontrak `kontrak-pelaksanaan` 1.2 disetujui apa adanya.
+- **Bentuk blueprint:** tidak berubah (`COMPOSITE`, sub-modul `kontrak-pelaksanaan`).
+- **Kontrak terdampak:** set naik ke 1.2 — `PBJ-KP-API`, `-PERM`, `-TEST`, `-MVP` `last_changed_in: 1.2`; `03-frontend-architecture.md` amandemen A-1. `PBJ-KP-STATE`, `-VAL`, `-INT` tetap 1.0.
+- **Pertanyaan terbuka:** tidak ada yang baru.
+- **Blocker desain:** tidak ada. Gerbang `{03-FE §4 Lampiran}` terbuka.
+- **Langkah berikutnya:** `plan-module-delivery` melengkapi kartu `FE-PBJ-KP-010` (roadmap frontend revisi 3).

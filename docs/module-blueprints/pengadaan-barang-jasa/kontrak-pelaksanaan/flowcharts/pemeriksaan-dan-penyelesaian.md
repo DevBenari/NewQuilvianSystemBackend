@@ -1,6 +1,7 @@
 # Kontrak & Pelaksanaan — Pemeriksaan, BAST, NCR, Penyelesaian
 
-Status: **`approved`** (`PBJ-DEC-140`). Mencakup pemeriksaan barang (nomor GR) dan jasa, penolakan dan NCR, pembatalan pemeriksaan, dan
+Status: **`approved`** (`PBJ-DEC-140`); baris "Lampirkan berkas" pada tabel langkah adalah amandemen A-1 **`approved`** (`PBJ-DEC-150`,
+14 Desember 2026; `PBJ-DEC-143`, `149`). Mencakup pemeriksaan barang (nomor GR) dan jasa, penolakan dan NCR, pembatalan pemeriksaan, dan
 penyelesaian dengan atau tanpa pengecualian.
 
 ```mermaid
@@ -39,6 +40,7 @@ flowchart TD
 | Periksa jasa | Pemeriksa | Hasil pekerjaan tahap | Serah terima pengerjaan | — |
 | BAST | Pemeriksa + penerima unit + petugas Pengadaan | Kuantitas diterima | BAST ke-n; termin bersyarat "BAST ke-n" terpenuhi | Kuantitas melebihi sisa kontrak → periksa ulang angka |
 | NCR | Pemeriksa | Barang/pekerjaan tidak sesuai | NCR Kritis atau Minor | Seluruhnya ditolak tanpa NCR kritis → tambahkan NCR kritis |
+| Lampirkan berkas (A-1) | Pemeriksa | Foto kiriman, BAST yang sudah ditandatangani, foto ketidaksesuaian | Berkas melekat pada pemeriksaan atau NCR-nya | Pemeriksaan sudah batal, NCR sudah ditutup, atau kontrak sudah final → berkas lama tetap dapat dilihat dan diunduh, berkas baru tidak dapat ditambah (`PBJ-DEC-143`) |
 | Tutup NCR | Pemeriksa | Bukti tindak lanjut | NCR ditutup | Catatan tindak lanjut kosong → isi |
 | Batalkan pemeriksaan | Pemeriksa | Alasan | Pemeriksaan dan BAST batal; termin dihitung ulang | NCR pemeriksaan itu masih terbuka → tutup dulu |
 | Selesaikan | Tim Pengadaan | Semua tahap ber-BAST | Kontrak selesai | Masih ada yang belum diserahterimakan → lanjutkan pemeriksaan |

@@ -2,16 +2,17 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-KP-PERM` · `last_changed_in: 1.1` · status **`approved`** (`PBJ-DEC-148`, Pengguna sesi, 2026-12-11) |
-| Pemilik | Pengguna sesi · keamanan: **belum ditetapkan** (sama dengan sub-modul lain). Versi 1.0: `approved_by` pengguna sesi, `approved_at` 2026-12-03 (`PBJ-DEC-140`). Versi 1.1: `approved_by` pengguna sesi, `approved_at` 2026-12-11 (`PBJ-DEC-148`) |
-| Masukan | **1.1:** versi 1.0; `PBJ-DEC-142`, `143`, `144`; laporan `BE-PBJ-KP-005` (D-1..D-6) dan `BE-PBJ-KP-008` (D-15); source `ProcurementContractAccessProvider` dan `ProcurementContractAttachmentCategoryPolicy` di `a0aa1f32`; `testing/readiness-report.md` (11 Desember 2026, syarat `K-6`). **1.0:** `PBJ-DEC-007`, `079`, `122`, `125`, `126`, `131`; `PBJ-KP-API` 1.0 |
-| Kompatibilitas | Tidak ada resource, action, penanda data, atau bundel peran yang berubah. Versi 1.1 hanya menuliskan jendela unggah lampiran yang sudah ditegakkan server |
+| Kontrak | `PBJ-KP-PERM` · `last_changed_in: 1.2` · status **`approved`** (`PBJ-DEC-150`, Pengguna sesi, 2026-12-14). Versi 1.1 `approved` (`PBJ-DEC-148`, Pengguna sesi, 2026-12-11) |
+| Pemilik | Pengguna sesi · keamanan: **belum ditetapkan** (sama dengan sub-modul lain). Versi 1.0: `approved_by` pengguna sesi, `approved_at` 2026-12-03 (`PBJ-DEC-140`). Versi 1.1: `approved_by` pengguna sesi, `approved_at` 2026-12-11 (`PBJ-DEC-148`). Versi 1.2: `approved_by` pengguna sesi, `approved_at` 2026-12-14 (`PBJ-DEC-150`) |
+| Masukan | **1.2:** versi 1.1; laporan `BE-PBJ-017` (`perencanaan-permintaan`, D-2); `PBJ-DEC-149`. **1.1:** versi 1.0; `PBJ-DEC-142`, `143`, `144`; laporan `BE-PBJ-KP-005` (D-1..D-6) dan `BE-PBJ-KP-008` (D-15); source `ProcurementContractAccessProvider` dan `ProcurementContractAttachmentCategoryPolicy` di `a0aa1f32`; `testing/readiness-report.md` (11 Desember 2026, syarat `K-6`). **1.0:** `PBJ-DEC-007`, `079`, `122`, `125`, `126`, `131`; `PBJ-KP-API` 1.0 |
+| Kompatibilitas | Tidak ada resource, action, penanda data, atau bundel peran yang berubah. Versi 1.1 hanya menuliskan jendela unggah lampiran yang sudah ditegakkan server. Versi 1.2 hanya menyamakan satu baris "Akibat yang terlihat pengguna" di bagian 4.1 dengan jawaban server sesudah `BE-PBJ-017`, dan menunjuk letak panelnya di layar |
 
 ## Riwayat versi
 
 | Versi | Tanggal | Status | Isi |
 | --- | --- | --- | --- |
 | 1.0 | 3 Desember 2026 | `approved` (`PBJ-DEC-140`) | Matriks awal: resource, action, bundel peran, kewenangan di luar mesin izin, audit, kolom sensitif |
+| 1.2 | 11 Desember 2026 | `approved` (`PBJ-DEC-150`, 14 Desember 2026) | Bagian 4.1: unggah ke pemeriksaan `CANCELLED` kini 409 `PBJ-VAL-083` (`BE-PBJ-017` ✅); kalimat penutup menunjuk letak panel di layar (`03-frontend-architecture.md` bagian 4.4, `PBJ-DEC-149`). Bagian lain tidak berubah |
 | 1.1 | 11 Desember 2026 | `approved` (`PBJ-DEC-148`) | Bagian 4.1 baru: jendela unggah dan kategori lampiran per jenis dokumen (`PBJ-DEC-142`, `143`; `BE-PBJ-KP-005` D-1..D-6). Baris "Nilai tertutup" di bagian 4 menyebut kategori bawaan addendum. Bagian 1, 2, 3, 5, dan 6 tidak berubah |
 
 ## 1. Cara kerja hak akses
@@ -76,12 +77,17 @@ Akibat yang terlihat pengguna:
 | --- | --- |
 | Kategori kosong pada pemeriksaan atau NCR, atau kategori di luar daftar | 422 `PBJ-VAL-080`, pesan menyebut kategori yang boleh |
 | Pengguna tanpa `ProcurementContract : ReadPrice` | Kategori `KONTRAK`, `JAMINAN`, `ADDENDUM` tidak muncul di daftar lampiran dan unduhannya 404 |
-| Unggah ke pemeriksaan yang sudah `CANCELLED` | 409 tanpa `errors.code` dari controller lampiran `Common` (`BE-PBJ-KP-008` D-15, temuan F-1). Perbaikannya milik `perencanaan-permintaan` (`PBJ-DEC-144`) |
+| Unggah, ganti versi, atau tarik di luar jendela, termasuk ke pemeriksaan yang sudah `CANCELLED` | 409 dengan `errors.code` `PBJ-VAL-083` (sejak `BE-PBJ-017` ✅, 11 Desember 2026; sampai 1.1 tercatat 409 tanpa `errors.code`, `BE-PBJ-KP-008` D-15, temuan F-1 `PBJ-DEC-144`). Bunyi pesannya bagi pengguna tanpa hak ubah pada dokumen draf masih "sudah final" (temuan F-2, `BE-PBJ-018` ⛔ di `perencanaan-permintaan`) |
 
 Contoh: Tim Pengadaan memegang `ProcurementContract : Update` dan `ProcurementAttachment : Upload`. Saat kontrak SPK-000004
 masih `PENDING_APPROVAL`, tombol unggah arsip tertutup. Sesudah disetujui (`ACTIVE`), jaminan pelaksanaan yang baru datang
 boleh diunggah dengan kategori `JAMINAN`. Sesudah kontrak `COMPLETED`, arsip hanya dapat dibaca. Pemeriksa yang tidak memegang
 `ReadPrice` melihat arsip itu hanya bila kategorinya `LAINNYA`.
+
+Letak panel lampiran di layar (1.2): arsip kontrak di tab Lampiran Detail Kontrak; addendum di Detail Addendum; pemeriksaan
+dari baris pemeriksaan tab Pemeriksaan & BAST Detail Kontrak dan dari Detail BAST (`PBJ-DEC-149`); NCR di Detail NCR
+(`03-frontend-architecture.md` bagian 4.1 dan 4.4). Layar hanya menyembunyikan tombol di luar jendela; server tetap yang
+memutuskan.
 
 ## 5. Audit
 

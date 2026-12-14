@@ -5,9 +5,16 @@
 | Field | Nilai |
 | --- | --- |
 | Produk / modul | Quilvian · Pengadaan Barang & Jasa (`PBJ-BP-001`) · sub-modul `kontrak-pelaksanaan` (`PBJ-KP`) |
-| Kontrak | `PBJ-KP-MVP` · `last_changed_in: 1.0` · status **`approved`** · `approved_by` pengguna sesi · `approved_at` 2026-12-03 (`PBJ-DEC-140`) |
+| Kontrak | `PBJ-KP-MVP` · `last_changed_in: 1.2` · status **`approved`** · `approved_by` pengguna sesi · `approved_at` 2026-12-14 (`PBJ-DEC-150`). Versi 1.0: `approved`, `approved_by` pengguna sesi, `approved_at` 2026-12-03 (`PBJ-DEC-140`) |
 | Repository target | `NewQuilvianSystemBackend` @`b6e8a7af`, `V2QuilvianSystemFrontendDev` @`9e5b174e2` |
 | Cakupan | K-08 SPK/Kontrak/Termin/Addendum/Arsip, K-09 Monitoring, K-10 Pemeriksaan/BAST/NCR/Penyelesaian: dari paket "Sudah dipesan" sampai paket selesai atau diputus |
+
+### Riwayat versi
+
+| Versi | Tanggal | Status | Isi |
+| --- | --- | --- | --- |
+| 1.0 | 3 Desember 2026 | `approved` (`PBJ-DEC-140`) | PRD awal |
+| 1.2 | 11 Desember 2026 | `approved` (`PBJ-DEC-150`, 14 Desember 2026) | `EPIC KP-07`: `FR-KP-062` menyebut jendela unggah arsip (`PBJ-DEC-142`); `FR-KP-063`..`065` baru untuk lampiran addendum, pemeriksaan, dan NCR di layar (`PBJ-DEC-143`, `149`; `PBJ-KP-PERM` 1.1 bagian 4.1). `UAT-KP-13`..`15`, satu butir Definition of Done, dan catatan pengiriman di bagian 20. Masukan: `03-frontend-architecture.md` amandemen A-1. Tanpa kemampuan, entity, endpoint, atau izin baru. Nomor versi mengikuti set kontrak; isi PRD tidak berubah di 1.1 |
 
 ## 2. Ringkasan eksekutif
 
@@ -123,7 +130,16 @@ tindak lanjutnya, dan berapa komitmen pagu yang tersisa.
 
 - **FR-KP-060** Nilai tertutup tanpa izin baca harga, di respons server (`PBJ-DEC-131`).
 - **FR-KP-061** Tampilan baca PO dan GR di Pengadaan; tautan Finance hanya bila berizin (`PBJ-DEC-125`).
-- **FR-KP-062** Arsip kontrak dengan kategori tetap; kategori bernilai tertutup harga.
+- **FR-KP-062** Arsip kontrak dengan kategori tetap; kategori bernilai tertutup harga. Unggah dan tarik selama kontrak Draf,
+  Dikembalikan, atau Aktif; selain itu hanya baca (`PBJ-DEC-142`; teks 1.2, perilaku sudah dikirim `FE-PBJ-KP-009`).
+- **FR-KP-063** (1.2) Naskah addendum dan berkas pendukungnya dapat dilampirkan di Detail Addendum selama addendum Draf atau
+  Dikembalikan dan kontraknya Aktif, oleh pemegang `ProcurementContractAddendum : Update`. Kategori Naskah addendum tertutup
+  harga (`PBJ-DEC-131`). Disposisi `EXTEND` (panel lampiran `Common`; backend sudah tersedia di `BE-PBJ-KP-005`).
+- **FR-KP-064** (1.2) Foto, BAST bertanda tangan, dan berkas lain dapat dilampirkan ke pemeriksaan dari baris pemeriksaan di
+  tab Pemeriksaan & BAST Detail Kontrak dan dari Detail BAST, selama pemeriksaan Tercatat dan kontraknya belum final, oleh
+  pemegang `ProcurementInspection : Create` (`PBJ-DEC-143`, `149`). Disposisi `EXTEND`.
+- **FR-KP-065** (1.2) Foto dan berkas lain dapat dilampirkan di Detail NCR selama NCR Terbuka dan kontraknya belum final, oleh
+  pemegang `ProcurementNonConformance : Create` (`PBJ-DEC-143`). Disposisi `EXTEND`.
 
 ## 11. Model status yang diusulkan
 
@@ -178,6 +194,9 @@ penyelesaian kecuali pengecualian disetujui (`PBJ-DEC-013`, `120`).
 | `UAT-KP-10` | KP-06 | Berhasil | Menyelesaikan kontrak dengan NCR kritis terbuka lewat pengecualian | Pengecualian disetujui; kontrak selesai |
 | `UAT-KP-11` | KP-06 | Berhasil | Memutus kontrak sesudah 5 dari 15 unit diterima | Kontrak diputus; komitmen menjadi nilai 5 unit |
 | `UAT-KP-12` | KP-07 | Berhasil | Unit peminta membuka kontraknya | Status dan jadwal tampil tanpa nilai |
+| `UAT-KP-13` | KP-07 | Berhasil | Teknisi melampirkan BAST bertanda tangan dari Detail BAST-000004 dan dua foto rangka bengkok ke NCR-000003 yang masih terbuka | Berkas tersimpan dan tampil di lampiran pemeriksaan PMR-000007 dan di NCR-000003 |
+| `UAT-KP-14` | KP-07 | Gagal | Teknisi mencoba menambah foto ke NCR yang sudah ditutup, dan ke pemeriksaan sesudah kontrak Selesai | Tombol unggah tidak tersedia; lampiran lama tetap dapat diunduh |
+| `UAT-KP-15` | KP-07 | Berhasil | Tim Pengadaan melampirkan naskah addendum bertanda tangan ke addendum draf, lalu mengajukannya | Naskah tersimpan; sesudah diajukan, lampiran hanya dapat dibaca |
 
 ## 19. Definition of Done
 
@@ -191,6 +210,7 @@ penyelesaian kecuali pengecualian disetujui (`PBJ-DEC-013`, `120`).
 | Nilai tertutup tanpa izin baca harga | ya / belum (`AT-KP-50`) |
 | Seeder idempoten; aturan contoh terisi | ya / belum (`AT-KP-64`) |
 | Setiap layar terjangkau dari menu atau layar induk | ya / belum (`AT-KP-63`) |
+| Lampiran addendum, pemeriksaan, dan NCR dapat diunggah dari layar selama jendela unggah terbuka, dan hanya dibaca di luarnya (1.2) | ya / belum (`AT-KP-65`..`68`) |
 | Build backend dan frontend sukses; skema sesuai kamus data | ya / belum (`AT-KP-61`, `62`) |
 | Regresi `pemilihan-penyedia` sesudah empat metode integrasi baru | ya / belum |
 
@@ -203,6 +223,9 @@ penyelesaian kecuali pengecualian disetujui (`PBJ-DEC-013`, `120`).
 | `MVP-KP2` | `KP-03`, `KP-04` | `MVP-KP1` |
 | `MVP-KP3` | `KP-05`, `KP-06` | `MVP-KP2` |
 | `POST-MVP` | Bagian 8 | — |
+
+Amandemen 1.2: `FR-KP-063`..`065` termasuk `KP-07` (`MVP-KP1`), tetapi dikirim sesudah `MVP-KP3` lewat `FE-PBJ-KP-010`,
+seperti `FE-PBJ-KP-009` untuk `FR-KP-062`. Set 1.2 disetujui 14 Desember 2026 (`PBJ-DEC-150`); backend sudah tersedia sejak `BE-PBJ-KP-005`.
 
 | Pertanyaan | Pemilik | Memblokir |
 | --- | --- | --- |

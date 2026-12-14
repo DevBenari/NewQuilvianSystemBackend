@@ -22,7 +22,7 @@ input_revision_hash: BRD-PRD-PBJ-1.0-DRAFT-2026-11-12   # dokumen BRD & PRD v1.0
 decision_revision: 29         # PBJ-DEC-001..148, PBJ-ASM-001..009, PBJ-FE-004 (27: 142..144 jendela unggah kontrak-pelaksanaan dan temuan lampiran Common, 2026-12-04; 28: 145..147 Rencana Kebutuhan Tahunan perencanaan-permintaan, 2026-12-07; 29: 148 kontrak PBJ-KP-API/PERM 1.1 kontrak-pelaksanaan, 2026-12-11)
 contract_versions: per sub-modul (lihat manifest sub-modul)
 active_dependency_ids: [PBJ-DEP-001, PBJ-DEP-002, PBJ-DEP-003, PBJ-DEP-004, PBJ-DEP-005]
-active_roadmap_revision: perencanaan-permintaan/roadmap rev 4 (2026-12-11; 29/30 ✅ — BE-PBJ-017 ✅ 2026-12-11, BE-PBJ-018 ⛔); manajemen-vendor/roadmap rev 1 (2026-11-17; 13/13 ✅ 2026-11-19); pemilihan-penyedia/roadmap rev 3 (2026-12-03; 25/25 ✅ — BE-PBJ-PS-017 ✅ 2026-12-03); kontrak-pelaksanaan/roadmap rev 2 (2026-12-11; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11, FE-PBJ-KP-010 ⛔)
+active_roadmap_revision: perencanaan-permintaan/roadmap rev 4 (2026-12-11; 29/30 ✅ — BE-PBJ-017 ✅ 2026-12-11, BE-PBJ-018 ⛔); manajemen-vendor/roadmap rev 1 (2026-11-17; 13/13 ✅ 2026-11-19); pemilihan-penyedia/roadmap rev 3 (2026-12-03; 25/25 ✅ — BE-PBJ-PS-017 ✅ 2026-12-03); kontrak-pelaksanaan/roadmap rev 3 (2026-12-14; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11, FE-PBJ-KP-010 belum dikerjakan, gerbang dicabut PBJ-DEC-150)
 supersedes: null
 submodules:
   - slug: perencanaan-permintaan
@@ -59,16 +59,16 @@ submodules:
     status: approved
     approved_by: Pengguna sesi
     approved_at: 2026-12-03   # PBJ-DEC-140; registry Contract PBJ-DEC-141; usulan PBJ-DEC-132..139
-    contract_versions: "1.1 (API 1.1, PERM 1.1 — PBJ-DEC-148, 2026-12-11; STATE, VAL, INT, TEST, MVP tetap 1.0); bersama PBJ-PS-INT 1.2"
+    contract_versions: "1.2 (API, PERM, TEST, MVP 1.2 dan 03-FE amandemen A-1 — PBJ-DEC-150, 2026-12-14; API dan PERM 1.1 PBJ-DEC-148; STATE, VAL, INT tetap 1.0); bersama PBJ-PS-INT 1.2"
     manifest: kontrak-pelaksanaan/blueprint-manifest.md
     requirement_readiness: READY_FOR_DOMAIN_DESIGN   # penilaian revisi 8 bagian 13; PBJ-OQ-053 ditutup PBJ-DEC-126/127
-    roadmap: kontrak-pelaksanaan/roadmap rev 2 (2026-12-11; 11 BE, 10 FE; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11; FE-PBJ-KP-010 ⛔ gerbang {03-FE §4 Lampiran})
-    readiness: READY_WITH_CONDITIONS   # 2026-12-11 audit pertama atas roadmap rev 1; 39/39 AT-KP, 0/12 UAT-KP; terbuka K-1..K-5, K-8; K-6 (PBJ-DEC-148) dan K-7 selesai; roadmap rev 2 belum diaudit
+    roadmap: kontrak-pelaksanaan/roadmap rev 3 (2026-12-14; 11 BE, 10 FE; 20/21 ✅ — FE-PBJ-KP-009 ✅ 2026-12-11; FE-PBJ-KP-010 belum dikerjakan, gerbang {03-FE §4 Lampiran} dicabut PBJ-DEC-150)
+    readiness: READY_WITH_CONDITIONS   # 2026-12-11 audit pertama atas roadmap rev 1; 39/39 AT-KP, 0/12 UAT-KP; terbuka K-1..K-5, K-8; K-6 (PBJ-DEC-148) dan K-7 selesai; roadmap rev 2 dan 3 serta set kontrak 1.2 belum diaudit
     readiness_report: kontrak-pelaksanaan/testing/readiness-report.md
     blocked_by: null
 requirement_readiness: READY_FOR_DOMAIN_DESIGN   # perencanaan-permintaan saja; 02-requirement-completeness-assessment.md rev 2
 domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN   # alasan di 02-requirement-completeness-assessment.md bagian 6
-module_readiness: READY_WITH_CONDITIONS   # diturunkan dari sub-modul terlemah 2026-12-11: keempat sub-modul READY_WITH_CONDITIONS; 0 kemampuan yatim, 0 tabel bertuan ganda (kontrak-pelaksanaan/testing/readiness-report.md bagian 5). Catatan: bukti kesiapan perencanaan-permintaan belum mencakup amandemen 2026-12-07 (BE-PBJ-016, FE-PBJ-012) dan BE-PBJ-017; bukti kontrak-pelaksanaan belum mencakup roadmap rev 2 (FE-PBJ-KP-009 ✅, FE-PBJ-KP-010 ⛔)
+module_readiness: READY_WITH_CONDITIONS   # diturunkan dari sub-modul terlemah 2026-12-11: keempat sub-modul READY_WITH_CONDITIONS; 0 kemampuan yatim, 0 tabel bertuan ganda (kontrak-pelaksanaan/testing/readiness-report.md bagian 5). Catatan: bukti kesiapan perencanaan-permintaan belum mencakup amandemen 2026-12-07 (BE-PBJ-016, FE-PBJ-012) dan BE-PBJ-017; bukti kontrak-pelaksanaan belum mencakup roadmap rev 2 dan 3 (FE-PBJ-KP-009 ✅; FE-PBJ-KP-010 belum dikerjakan) serta set kontrak 1.2 (PBJ-DEC-150)
 ```
 
 ## Catatan identitas

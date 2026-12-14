@@ -2,9 +2,16 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-KP-TEST` · `last_changed_in: 1.0` · status **`approved`** · `approved_by` pengguna sesi · `approved_at` 2026-12-03 (`PBJ-DEC-140`) |
-| Masukan | `PBJ-AC-038`..`045`; `PBJ-KP-STATE`, `-VAL`, `-PERM`, `-INT` 1.0 |
+| Kontrak | `PBJ-KP-TEST` · `last_changed_in: 1.2` · status **`approved`** · `approved_by` pengguna sesi · `approved_at` 2026-12-14 (`PBJ-DEC-150`). Versi 1.0: `approved`, `approved_by` pengguna sesi, `approved_at` 2026-12-03 (`PBJ-DEC-140`) |
+| Masukan | `PBJ-AC-038`..`045`; `PBJ-KP-STATE`, `-VAL`, `-PERM`, `-INT` 1.0. **1.2:** `PBJ-KP-PERM` 1.1 bagian 4.1; `PBJ-DEC-142`, `143`, `149`; `FR-KP-063`..`065`; `03-frontend-architecture.md` amandemen A-1 bagian 4.4 |
 | Lingkungan uji | `QuilvianNewDevSukma`; aktor non-SuperAdmin dibuat lewat API; matriks `Wfl` uji dipasang lalu dikembalikan (pola `AT-PS`); paket `ORDERED` disiapkan lewat alur `pemilihan-penyedia` |
+
+## Riwayat versi
+
+| Versi | Tanggal | Status | Isi |
+| --- | --- | --- | --- |
+| 1.0 | 3 Desember 2026 | `approved` (`PBJ-DEC-140`) | `AT-KP-01`..`64` |
+| 1.2 | 11 Desember 2026 | `approved` (`PBJ-DEC-150`, 14 Desember 2026) | Bagian 7 baru: `AT-KP-65`..`68` lampiran addendum, pemeriksaan, dan NCR di layar. Bagian 1–6 tidak berubah. Isi tidak berubah di 1.1 |
 
 Jenis test: **API** = panggilan endpoint + pemeriksaan DB baca-saja; **Layar** = uji layar dengan aktor berizin; **Build** =
 build/QBE/EF.
@@ -77,3 +84,17 @@ build/QBE/EF.
 | `AT-KP-62` | Kamus data | Skema 15 tabel cocok dengan `data/data-dictionary.md` | Build | Migration + snapshot; index dan CHECK bagian 7 |
 | `AT-KP-63` | `PBJ-FE-001`, `PBJ-DEC-114` | Setiap layar `-01`..`-17` terjangkau dari butir menu atau layar induk | Layar | Tangkapan layar per butir menu |
 | `AT-KP-64` | — | Seeder aturan contoh dan empat definisi `Wfl` idempoten | API + DB | Dua kali jalan tanpa duplikat |
+
+## 7. Lampiran dokumen pelaksanaan (1.2)
+
+Fixture lewat API dengan aktor non-SuperAdmin: Tim Pengadaan (`ProcurementContractAddendum : Update`, `ProcurementAttachment :
+Read, Upload`, `ReadPrice`), pemeriksa (`ProcurementInspection : Create`, `ProcurementNonConformance : Create`,
+`ProcurementAttachment : Read, Upload`, tanpa `ReadPrice`), dan pembaca tanpa `ReadPrice`. Kontrak `ACTIVE` lewat matriks
+`Wfl` uji yang dipasang lalu dicabut; data uji dibersihkan (soft-delete).
+
+| ID | Requirement | Skenario | Jenis | Bukti yang diharapkan |
+| --- | --- | --- | --- | --- |
+| `AT-KP-65` | `FR-KP-063`, `PBJ-KP-PERM` 1.1 bagian 4.1 | Addendum draf dari kontrak `ACTIVE`: Tim Pengadaan mengunggah naskah berkategori `ADDENDUM` di Detail Addendum, lalu mengajukan; pembaca tanpa `ReadPrice` membuka addendum yang sama | Layar | Unggah 201 dan berkas tampil; sesudah diajukan panel hanya baca; pembaca tanpa `ReadPrice` hanya ditawari Lainnya dan tidak melihat naskah |
+| `AT-KP-66` | `FR-KP-064`, `PBJ-DEC-149` | Pemeriksaan `RECORDED`: pemeriksa mengunggah `FOTO` dari tombol Lampiran baris pemeriksaan di tab Pemeriksaan & BAST, lalu `BAST` dari Detail BAST; pemeriksaan yang seluruhnya ditolak (tanpa BAST) membuka Lampiran dari tab | Layar | Unggah 201 ×2; daftar lampiran pemeriksaan sama di `-03` dan `-14`; pemeriksaan tanpa BAST punya tombol Lampiran |
+| `AT-KP-67` | `FR-KP-065`, `PBJ-DEC-143` | NCR `OPEN`: pemeriksa mengunggah dua `FOTO` di Detail NCR, lalu menutup NCR | Layar | Unggah 201 ×2; sesudah ditutup panel hanya baca dan kedua foto tetap dapat diunduh |
+| `AT-KP-68` | `FR-KP-063`..`065`, `PBJ-FE-003` | Jendela tertutup dan tolakan server: (a) pemeriksaan `CANCELLED` dan kontrak `COMPLETED` → panel `-03`, `-14`, `-15` hanya baca; (b) Tim Pengadaan tanpa `ProcurementInspection : Create` membuka pemeriksaan `RECORDED` → hanya baca; (c) berkas palsu → 422 `PBJ-VAL-081`; (d) pemeriksaan dibatalkan di tab lain lalu unggah dari layar yang masih terbuka → 409 `PBJ-VAL-083` | Layar | (a), (b) tanpa tombol Unggah, Ganti versi, Tarik; unduh 200. (c), (d) pesan server tampil di panel; sesudah 409 dokumen dimuat ulang dan panel menjadi hanya baca |

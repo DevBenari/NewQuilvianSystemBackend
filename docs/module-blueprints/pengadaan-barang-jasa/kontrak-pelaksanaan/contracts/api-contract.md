@@ -2,17 +2,18 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-KP-API` · `last_changed_in: 1.1` · status **`approved`** (`PBJ-DEC-148`, Pengguna sesi, 2026-12-11). Seluruh isi 1.1 tersedia di backend `a0aa1f32` |
-| Pemilik | Pengguna sesi (Product Owner Pengadaan). Versi 1.0: `approved_by: Pengguna sesi`, `approved_at: 2026-12-03` (`PBJ-DEC-140`). Versi 1.1: `approved_by: Pengguna sesi`, `approved_at: 2026-12-11` (`PBJ-DEC-148`) |
-| Masukan | **1.1:** versi 1.0; laporan task `BE-PBJ-KP-001`..`011` (tabel delta `D-*`); laporan task `FE-PBJ-KP-001`..`008` (butir `F-*` yang menyangkut bentuk API); `PBJ-DEC-142`, `143`, `144`; `testing/readiness-report.md` (11 Desember 2026, syarat `K-6`). **1.0:** `02-backend-architecture.md` (approved); `PBJ-KP-STATE` 1.0; `PBJ-KP-VAL` 1.0; konvensi `PBJ-PS-API` 1.2 |
+| Kontrak | `PBJ-KP-API` · `last_changed_in: 1.2` · status **`approved`** (`PBJ-DEC-150`, Pengguna sesi, 2026-12-14). Versi 1.1 `approved` (`PBJ-DEC-148`, Pengguna sesi, 2026-12-11); seluruh isi 1.1 tersedia di backend `a0aa1f32`, dan isi 1.2 di backend `246836c8b` |
+| Pemilik | Pengguna sesi (Product Owner Pengadaan). Versi 1.0: `approved_by: Pengguna sesi`, `approved_at: 2026-12-03` (`PBJ-DEC-140`). Versi 1.1: `approved_by: Pengguna sesi`, `approved_at: 2026-12-11` (`PBJ-DEC-148`). Versi 1.2: `approved_by: Pengguna sesi`, `approved_at: 2026-12-14` (`PBJ-DEC-150`) |
+| Masukan | **1.2:** versi 1.1; laporan `BE-PBJ-017` (`perencanaan-permintaan`, D-2, 11 Desember 2026); `PBJ-PP-API` 1.6 §Common / Attachment. **1.1:** versi 1.0; laporan task `BE-PBJ-KP-001`..`011` (tabel delta `D-*`); laporan task `FE-PBJ-KP-001`..`008` (butir `F-*` yang menyangkut bentuk API); `PBJ-DEC-142`, `143`, `144`; `testing/readiness-report.md` (11 Desember 2026, syarat `K-6`). **1.0:** `02-backend-architecture.md` (approved); `PBJ-KP-STATE` 1.0; `PBJ-KP-VAL` 1.0; konvensi `PBJ-PS-API` 1.2 |
 | Source yang dicocokkan | Backend `a0aa1f32` (branch `sukmagp`; kode Contract sama dengan `774e9ec8` yang diaudit): 5 controller Contract dan 1 controller master, 57 endpoint. Frontend `f1916a786` (branch `sukmagpV2`): `contract-service.js`, `addendum-service.js`, `inspection-service.js`, `nonconformance-service.js`, `contract-type-rule-service.js`, `procurement-approval-service.js` |
-| Kompatibilitas | Tidak ada endpoint yang dihapus atau ditambah, dan tidak ada perilaku baru. Versi 1.1 menyamakan teks kontrak dengan perilaku yang sudah berjalan dan sudah dipakai frontend. Bagi klien yang ditulis dari teks 1.0, lima hal berbeda: (a) daftar kode status per endpoint lebih lengkap (400, 403, dan 422 periode); (b) nama DTO metadata dan ringkasan berakhiran `Response`; (c) `GET /procurement-contracts/{id}/approval` menerima `?process=`; (d) kendala dan NCR susulan tidak mengirim `expectedRowVersion`; (e) `POST` aturan jenis dokumen menjawab 200, bukan 201 |
+| Kompatibilitas | **1.2:** tanpa endpoint, DTO, atau perilaku kontrak baru. Hanya kalimat riwayat lampiran `Common` di bagian 6 dan 7 yang disamakan dengan perilaku sesudah `BE-PBJ-017`: unggah ke pemeriksaan batal kini 409 dengan `errors.code` `PBJ-VAL-083`, bukan 409 tanpa kode. **1.1:** tidak ada endpoint yang dihapus atau ditambah, dan tidak ada perilaku baru. Versi 1.1 menyamakan teks kontrak dengan perilaku yang sudah berjalan dan sudah dipakai frontend. Bagi klien yang ditulis dari teks 1.0, lima hal berbeda: (a) daftar kode status per endpoint lebih lengkap (400, 403, dan 422 periode); (b) nama DTO metadata dan ringkasan berakhiran `Response`; (c) `GET /procurement-contracts/{id}/approval` menerima `?process=`; (d) kendala dan NCR susulan tidak mengirim `expectedRowVersion`; (e) `POST` aturan jenis dokumen menjawab 200, bukan 201 |
 
 ## Riwayat versi
 
 | Versi | Tanggal | Status | Isi |
 | --- | --- | --- | --- |
 | 1.0 | 3 Desember 2026 | `approved` (`PBJ-DEC-140`) | Kontrak awal. Seluruh endpoint berlabel "Rencana (belum tersedia)" |
+| 1.2 | 11 Desember 2026 | `approved` (`PBJ-DEC-150`, 14 Desember 2026) | Bagian 6 baris `Common` dan bagian 7: jawaban lampiran di luar jendela kini 409 `PBJ-VAL-083`, unggah 201, berkas ditolak 422 `PBJ-VAL-080`..`082` (`BE-PBJ-017` ✅, `PBJ-DEC-144` F-1). Bagian 10 baru. Bagian lain tidak berubah |
 | 1.1 | 11 Desember 2026 | `approved` (`PBJ-DEC-148`) | Seluruh 57 endpoint tersedia. Kode status, nama DTO, isian request, nilai kode, dan perilaku disamakan dengan source `a0aa1f32` serta delta laporan `BE-PBJ-KP-001`..`011`. Tanpa endpoint baru, tanpa perubahan izin |
 
 ---
@@ -338,12 +339,12 @@ memuatnya.
 | Endpoint/metode | Pemilik | Perubahan |
 | --- | --- | --- |
 | `ProcurementPackageService.GetOrderedAsync`, `ListOrderedAsync`; `ProcurementAwardService.PreviewCommitmentReallocationAsync`, `ReallocateCommitmentAsync` | `pemilihan-penyedia` | Metode server `PBJ-PS-INT` 1.2 (approved `PBJ-DEC-140`), dibangun `BE-PBJ-PS-017` ✅; tanpa endpoint publik baru. Kontrak jasa membagi nilai tahap ber-BAST ke barang kontrak sebanding nilai barang saat realokasi pemutusan (`BE-PBJ-KP-011` D-8) |
-| `GET /attachments`, `POST /attachments`, unduh, tarik (Common) | `perencanaan-permintaan` | Mengenal tujuh jenis dokumen kontrak. Empat jenis berlampiran dengan kategori tetap (`PBJ_CONTRACT`, `PBJ_CONTRACT_ADDENDUM`, `PBJ_INSPECTION`, `PBJ_NCR`); tiga jenis hanya membuka riwayat atau linimasa tanpa lampiran (`PBJ_BAST`, `PBJ_CONTRACT_COMPLETION`, `PBJ_CONTRACT_TERMINATION`). Jendela unggah dan kategori bawaan diatur `PBJ-KP-PERM` 1.1 bagian 4 (`PBJ-DEC-142`, `143`; `BE-PBJ-KP-005` D-1..D-6). Unggah ke pemeriksaan batal dijawab 409 tanpa `errors.code` (`BE-PBJ-KP-008` D-15, temuan F-1 `Common`, `PBJ-DEC-144`) |
+| `GET /attachments`, `POST /attachments`, unduh, tarik (Common) | `perencanaan-permintaan` | Mengenal tujuh jenis dokumen kontrak. Empat jenis berlampiran dengan kategori tetap (`PBJ_CONTRACT`, `PBJ_CONTRACT_ADDENDUM`, `PBJ_INSPECTION`, `PBJ_NCR`); tiga jenis hanya membuka riwayat atau linimasa tanpa lampiran (`PBJ_BAST`, `PBJ_CONTRACT_COMPLETION`, `PBJ_CONTRACT_TERMINATION`). Jendela unggah dan kategori bawaan diatur `PBJ-KP-PERM` 1.1 bagian 4 (`PBJ-DEC-142`, `143`; `BE-PBJ-KP-005` D-1..D-6). Sejak `BE-PBJ-017` ✅ (11 Desember 2026, `PBJ-PP-API` 1.6): unggah berhasil 201; unggah, ganti versi, atau tarik di luar jendela, termasuk ke pemeriksaan batal, 409 dengan `errors.code` `PBJ-VAL-083`; berkas ditolak 422 `PBJ-VAL-080`..`082`; dokumen tidak ada atau di luar cakupan 404 tanpa kode. Sampai 1.1 tercatat 409 tanpa `errors.code` (`BE-PBJ-KP-008` D-15, temuan F-1, `PBJ-DEC-144`). Pesan 409 bagi pengguna tanpa hak ubah pada dokumen draf masih berbunyi "sudah final" (temuan F-2, `BE-PBJ-018` ⛔ di `perencanaan-permintaan`) |
 | `GET /{dokumen}/{id}/approval` (Common, linimasa) dan kotak masuk | `perencanaan-permintaan` | Mengenal jenis dokumen kontrak, addendum, penyelesaian, dan pemutusan. Tolak hanya tersedia lewat kotak masuk terpadu (`POST /approval-inbox/{id}/reject`), karena penolakan butuh alasan baku `Wfl` (`FE-PBJ-KP-003` F-6, `FE-PBJ-KP-007` F-9, `FE-PBJ-KP-008` F-2) |
 
 ---
 
-## 7. Yang sengaja tidak masuk 1.1
+## 7. Yang sengaja tidak masuk 1.1 dan 1.2
 
 | Hal | Alasan | Diarahkan ke |
 | --- | --- | --- |
@@ -354,7 +355,8 @@ memuatnya.
 | `rowVersion` dan rincian barang pada baris pemeriksaan dan NCR di Detail Kontrak (`FE-PBJ-KP-005` F-4, `FE-PBJ-KP-006` F-3, F-6) | Layar membaca `GET /procurement-inspections/{id}` atau `GET /procurement-nonconformances/{id}` sebelum aksi | — |
 | Barang dan harga di `orderable-packages` (`FE-PBJ-KP-002` F-2) | Disengaja tanpa nilai (bagian 2.1); layar membaca `GET /procurement-packages/{id}` | — |
 | Penyesuaian teks `validation-matrix.md` dan `state-transition-matrix.md` (mis. 400 data minimum saat diajukan, 409 `160` untuk tahap yang sudah diserahterimakan, `withdraw` penyelesaian/pemutusan) | Kode status per endpoint sudah tercatat di sini; matriks VAL/STATE tidak disunting dalam amandemen API ini | Amandemen `PBJ-KP-VAL`/`PBJ-KP-STATE` tersendiri bila pemilik menghendaki |
-| Perbaikan 409 tanpa kode saat unggah ke pemeriksaan batal (`PBJ-DEC-144`) | Milik controller lampiran `Common` | Task tersendiri di `perencanaan-permintaan` |
+| Perbaikan 409 tanpa kode saat unggah ke pemeriksaan batal (`PBJ-DEC-144` F-1) | Milik controller lampiran `Common`; selesai di `BE-PBJ-017` ✅ (11 Desember 2026) dan dicatat di bagian 6 sejak 1.2 | — |
+| Pesan 409 `PBJ-VAL-083` yang menyebut sebab sebenarnya bagi pengguna tanpa hak ubah (`PBJ-DEC-144` F-2) | Milik layanan lampiran `Common`; butuh amandemen `PBJ-PP-API`/`PBJ-PP-VAL` | `BE-PBJ-018` ⛔ di roadmap `perencanaan-permintaan` |
 
 ---
 
@@ -392,3 +394,15 @@ memuatnya.
 | 19 | Label kode | Tidak ditetapkan | Bagian 2.4 | `BE-PBJ-KP-004` D-9, `BE-PBJ-KP-008` D-13 |
 | 20 | Master aturan jenis dokumen | Ringkasan sembilan endpoint | Tabel lengkap; `POST` 200; `MethodOptions` di metadata; saringan `includeGeneral`; 422 isian; 409 kode ganda dan rentang tumpang tindih | `BE-PBJ-KP-002` D-1..D-3; controller `a0aa1f32` |
 | 21 | Sub-modul lain | Metode `PBJ-PS-INT` 1.2 direncanakan; jenis lampiran empat | Metode sudah dibangun; tujuh jenis dokumen; jendela unggah di `PBJ-KP-PERM` 1.1; 409 tanpa kode pada pemeriksaan batal; tolak lewat kotak masuk terpadu | `BE-PBJ-PS-017`; `BE-PBJ-KP-005` D-1..D-6; `BE-PBJ-KP-008` D-15; `PBJ-DEC-142`..`144`; `FE-PBJ-KP-008` F-2 |
+
+---
+
+## 10. Delta 1.1 → 1.2 dan sumbernya
+
+| No | Area | 1.1 | 1.2 | Sumber |
+| ---: | --- | --- | --- | --- |
+| 1 | Lampiran `Common` (bagian 6, 7) | Unggah ke pemeriksaan batal: 409 tanpa `errors.code` | 409 `PBJ-VAL-083`; unggah 201; 422 `PBJ-VAL-080`..`082`; 404 tanpa kode | `BE-PBJ-017` ✅ D-2 (`perencanaan-permintaan`); `PBJ-PP-API` 1.6 |
+
+Contoh: pemeriksa membuka PMR-000007 yang baru saja dibatalkan petugas lain, lalu mengunggah foto. Server menjawab 409 dengan
+`errors.code` `PBJ-VAL-083`, dan layar menampilkan pesan itu lalu memuat ulang pemeriksaan (`03-frontend-architecture.md`
+bagian 4.4.1 butir 2).

@@ -6,7 +6,7 @@ parent_blueprint_id: PBJ-BP-001
 parent_revision: 2
 id_prefix: PBJ-KP
 entity_prefix: Prc                 # PBJ-DEC-035; submodule ProcurementManagement / Contract ACTIVE (PBJ-DEC-141, 2026-12-03)
-status: approved                   # PBJ-DEC-140; usulan PBJ-DEC-132..139; kontrak API dan izin 1.1 PBJ-DEC-148
+status: approved                   # PBJ-DEC-140; usulan PBJ-DEC-132..139; kontrak API dan izin 1.1 PBJ-DEC-148; set kontrak 1.2 (lampiran di layar, PBJ-DEC-149) PBJ-DEC-150, 2026-12-14
 owners:
   product_domain: Pengguna sesi (Product Owner Pengadaan, PBJ-DEC-017)
   pemilihan_penyedia: Pengguna sesi — menyetujui amandemen PBJ-PS-INT 1.1 → 1.2 (PBJ-DEC-140; GetOrderedAsync, ListOrderedAsync, Preview/ReallocateCommitmentAsync)
@@ -16,50 +16,50 @@ owners:
   frontend_authority: PBJ-FE-001 (menu 7 dan 9 nama SOURCE; menu 8 label final PBJ-DEC-114), PBJ-FE-004 (approved), PBJ-FE-002 (DEV_DISCRETION)
 approved_by: Pengguna sesi
 approved_at: 2026-12-03
-backend_commit_sha: db69255bb8148d8c0ba0f4935cf53dbf252c90de   # branch sukmagp HEAD 2026-12-11 sore, bersih; db69255bb hanya dokumen (laporan FE-PBJ-KP-009, roadmap frontend dan traceability rev 2). Kode Contract tetap sama dengan 774e9ec8 yang diaudit; Common berubah hanya di ProcurementAttachmentsController (BE-PBJ-017, 09ec69f08). Dampak merge integrasi: impact_2026_12_11. Sebelumnya a0aa1f32
+backend_commit_sha: db69255bb8148d8c0ba0f4935cf53dbf252c90de   # branch sukmagp; HEAD 2026-12-14 = 246836c8b (merge 8fe2e3df8 manifest + 06ff9780b integrasi; tanpa perubahan ProcurementManagement), set kontrak 1.2 dan roadmap rev 3 belum di-commit. Nilai ini tetap snapshot 2026-12-11 sore, bersih; db69255bb hanya dokumen (laporan FE-PBJ-KP-009, roadmap frontend dan traceability rev 2). Kode Contract tetap sama dengan 774e9ec8 yang diaudit; Common berubah hanya di ProcurementAttachmentsController (BE-PBJ-017, 09ec69f08). Dampak merge integrasi: impact_2026_12_11. Sebelumnya a0aa1f32
 frontend_commit_sha: 1bf6888617b62f5a6b3e07e895d9e2e7ce9d3340  # branch sukmagpV2 HEAD 2026-12-11 sore, bersih; FE-PBJ-KP-009 di c9029b3bd (2 berkas, sama dengan versi yang di-build pengguna 16.15 dan diuji 9/9); merge 1bf688861 datang sesudah build, dampaknya di impact_2026_12_11. Sebelumnya f1916a786
 last_verified_at: 2026-12-11       # verify-module-readiness audit pertama atas roadmap rev 1 (read-only: git, hash, SELECT dev, 39/39 AT-KP dipetakan ke laporan task), testing/readiness-report.md. Penyegaran status/metadata sesudah roadmap rev 2 (manage-module-blueprint, 2026-12-11 sore) bukan audit ulang
-readiness: READY_WITH_CONDITIONS   # 2026-12-11 atas roadmap rev 1: 19/19 task ✅, 57/57 endpoint berizin, 39/39 AT-KP, DoD 10/10 di dev, 0/12 UAT-KP; terbuka K-1..K-5, K-8 (K-7 selesai: commit a0aa1f32 / f1916a786; K-6 selesai: PBJ-DEC-148). Roadmap rev 2 (FE-PBJ-KP-009 ✅, FE-PBJ-KP-010 ⛔) datang sesudah audit dan belum diaudit; verdict tidak diubah di sini (wewenang verify-module-readiness)
+readiness: READY_WITH_CONDITIONS   # 2026-12-11 atas roadmap rev 1: 19/19 task ✅, 57/57 endpoint berizin, 39/39 AT-KP, DoD 10/10 di dev, 0/12 UAT-KP; terbuka K-1..K-5, K-8 (K-7 selesai: commit a0aa1f32 / f1916a786; K-6 selesai: PBJ-DEC-148). Roadmap rev 2 (FE-PBJ-KP-009 ✅, FE-PBJ-KP-010 saat itu ⛔) dan rev 3 (2026-12-14, gerbang FE-PBJ-KP-010 dicabut, set kontrak 1.2 PBJ-DEC-150) datang sesudah audit dan belum diaudit; verdict tidak diubah di sini (wewenang verify-module-readiness)
 readiness_report: testing/readiness-report.md
 requirement_readiness: READY_FOR_DOMAIN_DESIGN    # 02-requirement-completeness-assessment.md rev 8 bagian 13 (S-K1..S-K9)
 domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN   # administratif; alasan di penilaian bagian 12.6
 contract_versions:
-  set: "1.1"                         # PBJ-DEC-148 (2026-12-11): PBJ-KP-API dan PBJ-KP-PERM naik ke 1.1; berkas kontrak lain tetap last_changed_in 1.0
-  api-contract: PBJ-KP-API 1.1 (approved, PBJ-DEC-148, 2026-12-11) — 57 endpoint tersedia, kode/DTO as-built a0aa1f32, delta D-* BE-PBJ-KP-001..011 dan F-* FE-PBJ-KP-002..008; tanpa endpoint baru. 1.0 approved PBJ-DEC-140
+  set: "1.2"                         # PBJ-DEC-150 (2026-12-14): PBJ-KP-API, -PERM, -TEST, -MVP last_changed_in 1.2 dan 03-frontend-architecture.md amandemen A-1; STATE, VAL, INT tetap 1.0. Sebelumnya 1.1 (PBJ-DEC-148, 2026-12-11)
+  api-contract: PBJ-KP-API 1.2 (approved, PBJ-DEC-150, 2026-12-14) — bagian 6 dan 7 kalimat lampiran Common menjadi 409 PBJ-VAL-083 (BE-PBJ-017), bagian 10 delta 1.1 → 1.2. 1.1 approved PBJ-DEC-148 (57 endpoint tersedia, as-built a0aa1f32); 1.0 approved PBJ-DEC-140
   state-transition-matrix: PBJ-KP-STATE 1.0 (approved)
   validation-matrix: PBJ-KP-VAL 1.0 (approved; PBJ-VAL-160..179)
   integration-contract: PBJ-KP-INT 1.0 (approved) — bersama amandemen PBJ-PS-INT 1.1 → 1.2 (approved, PBJ-DEC-140)
-  permission-audit-matrix: PBJ-KP-PERM 1.1 (approved, PBJ-DEC-148, 2026-12-11) — bagian 4.1 jendela unggah PBJ-DEC-142/143; tanpa perubahan resource/aksi/bundel. 1.0 approved PBJ-DEC-140
-  acceptance-test-matrix: PBJ-KP-TEST 1.0 (approved; AT-KP-01..64)
-  prd-to-mvp: PBJ-KP-MVP 1.0 (approved)
+  permission-audit-matrix: PBJ-KP-PERM 1.2 (approved, PBJ-DEC-150, 2026-12-14) — bagian 4.1 baris pemeriksaan CANCELLED menjadi 409 PBJ-VAL-083 dan letak panel di layar (PBJ-DEC-149); tanpa perubahan resource/aksi/bundel. 1.1 approved PBJ-DEC-148 (jendela unggah PBJ-DEC-142/143); 1.0 approved PBJ-DEC-140
+  acceptance-test-matrix: PBJ-KP-TEST 1.2 (approved, PBJ-DEC-150; AT-KP-01..68, bagian 7 lampiran di layar). 1.0 approved PBJ-DEC-140 (AT-KP-01..64)
+  prd-to-mvp: PBJ-KP-MVP 1.2 (approved, PBJ-DEC-150) — FR-KP-063..065, FR-KP-062 menyebut jendela arsip, UAT-KP-13..15, satu butir DoD. 1.0 approved PBJ-DEC-140
 input_revisions:
-  00-interview-decisions.md: decision_revision 29 (PBJ-DEC-001..148; sub-modul ini 109..143 dan 148; 144 temuan lampiran Common milik perencanaan-permintaan; 145..147 milik perencanaan-permintaan)
+  00-interview-decisions.md: decision_revision 31 (PBJ-DEC-001..150; sub-modul ini 109..143, 148..150; 144 temuan lampiran Common milik perencanaan-permintaan; 145..147 milik perencanaan-permintaan)
   01-existing-capability-map.md: rev 3 (impact scan kontrak-pelaksanaan, bagian 8)
   02-requirement-completeness-assessment.md: rev 8 (bagian 12–13)
   02-module-map.md: rev 2 (bagian kontrak-pelaksanaan approved 2026-12-03; status dibangun 2026-12-11)
-input_hashes:            # SHA256 dipotong 16 karakter, dihitung ulang 11 Desember 2026 (15/17 tidak berubah sejak 3 Desember 2026)
-  00-interview-decisions.md: b2f15bde74445c0d   # sebelumnya 680608bff1ae0ffd; bergeser karena PBJ-DEC-148
+input_hashes:            # SHA256 dipotong 16 karakter, dihitung ulang 14 Desember 2026 (approval set 1.2 dan roadmap rev 3)
+  00-interview-decisions.md: ccaae05d67ba0e19   # bergeser karena PBJ-DEC-149, 150; sebelumnya b2f15bde74445c0d (PBJ-DEC-148), 680608bff1ae0ffd
   01-existing-capability-map.md: 3de4f5d6607a4b06
   02-requirement-completeness-assessment.md: 5e634a12558f7ff6
   02-module-map.md: efdee03fca6d9013   # sebelumnya f08c8e5d9633bd33; 2026-12-11 hanya status K-08..K-10, migration urutan 11–12, status modul (manage-module-blueprint)
-artifact_hashes:         # dicek ulang 2026-12-11 sore sesudah roadmap rev 2: 17/17 masukan dan artefak cocok; tiga berkas roadmap ditambahkan
+artifact_hashes:         # dihitung ulang 2026-12-14 sesudah approval set 1.2 (PBJ-DEC-150) dan roadmap rev 3; nilai lama di komentar = versi approved sebelumnya
   02-backend-architecture.md: e9cc2f26b1d8b8ff
-  03-frontend-architecture.md: 50a335271637a948
-  04-prd-to-mvp.md: 75ca1cde133810d1
+  03-frontend-architecture.md: aa8820ef707da8d0     # revisi 2 + amandemen A-1 (PBJ-DEC-150); revisi 2 saja: 50a335271637a948
+  04-prd-to-mvp.md: 912b79039b315992                # 1.2 PBJ-DEC-150; 1.0: 75ca1cde133810d1
   data/data-dictionary.md: 67951b93f7aecb7d
-  contracts/api-contract.md: da6d00908808ffb3          # 1.1 approved PBJ-DEC-148; 1.0: 34cfe89a98e71fd9
+  contracts/api-contract.md: dd94d687d5793c1d          # 1.2 PBJ-DEC-150; 1.1: da6d00908808ffb3; 1.0: 34cfe89a98e71fd9
   contracts/state-transition-matrix.md: 3cdac11ad9e35f18
   contracts/validation-matrix.md: 5b67a104974c9da2
   contracts/integration-contract.md: 9dec9906ee3e1138
-  contracts/permission-audit-matrix.md: c7f3b59a4010d461   # 1.1 approved PBJ-DEC-148; 1.0: 182fe596c18e4432
-  testing/acceptance-test-matrix.md: 2fc347c9b19ba202
+  contracts/permission-audit-matrix.md: 353f217f311be680   # 1.2 PBJ-DEC-150; 1.1: c7f3b59a4010d461; 1.0: 182fe596c18e4432
+  testing/acceptance-test-matrix.md: 6db8d39aebe7a894   # 1.2 PBJ-DEC-150; 1.0: 2fc347c9b19ba202
   flowcharts/00-alur-utama.md: b520528b442dd58f
   flowcharts/kontrak-dan-addendum.md: f72b7ccd794dc1c2
-  flowcharts/pemeriksaan-dan-penyelesaian.md: 32ba9c2c1213a87b
+  flowcharts/pemeriksaan-dan-penyelesaian.md: ae40a770c0a5afaa   # baris A-1 PBJ-DEC-150; sebelumnya 32ba9c2c1213a87b
   roadmap/backend-roadmap.md: 304349de57053224            # rev 1 (2026-12-03), 11/11 ✅
-  roadmap/frontend-roadmap.md: ed8906bf559730be           # rev 2 (2026-12-11), commit db69255bb
-  roadmap/requirement-traceability.md: ae03b277bea8e2d5   # rev 2 (2026-12-11), commit db69255bb
-roadmap: roadmap/backend-roadmap.md (rev 1), roadmap/frontend-roadmap.md (rev 2), roadmap/requirement-traceability.md (rev 2). Rev 1 2026-12-03 — 11 task BE, 8 task FE, 19/19 ✅ (backend 4–9 Desember 2026, frontend s.d. 11 Desember 2026). Rev 2 2026-12-11 (PBJ-DEC-142/143, PBJ-KP-PERM 1.1 bagian 4.1) — FE-PBJ-KP-009 ✅ 11 Desember 2026 (unggah, ganti versi, dan tarik arsip kontrak saat Aktif; uji layar 9/9, build pengguna PASS; task/report/frontend/FE-PBJ-KP-009.md) dan FE-PBJ-KP-010 ⛔ (lampiran addendum, pemeriksaan, NCR di layar; gerbang {03-FE §4 Lampiran}). Total 21 task (11 BE, 10 FE) — 20 ✅, 1 ⛔. Prasyarat BE-PBJ-PS-017 ✅ 3 Desember 2026 di roadmap pemilihan-penyedia rev 3
+  roadmap/frontend-roadmap.md: ee2b166ff2217ef2           # rev 3 (2026-12-14); rev 2: ed8906bf559730be
+  roadmap/requirement-traceability.md: 822a3c916bcdfb0c   # rev 3 (2026-12-14); rev 2: ae03b277bea8e2d5
+roadmap: roadmap/backend-roadmap.md (rev 1), roadmap/frontend-roadmap.md (rev 3), roadmap/requirement-traceability.md (rev 3). Rev 1 2026-12-03 — 11 task BE, 8 task FE, 19/19 ✅ (backend 4–9 Desember 2026, frontend s.d. 11 Desember 2026). Rev 2 2026-12-11 (PBJ-DEC-142/143, PBJ-KP-PERM 1.1 bagian 4.1) — FE-PBJ-KP-009 ✅ 11 Desember 2026 (unggah, ganti versi, dan tarik arsip kontrak saat Aktif; uji layar 9/9, build pengguna PASS; task/report/frontend/FE-PBJ-KP-009.md) dan FE-PBJ-KP-010 (lampiran addendum, pemeriksaan, NCR di layar; saat itu terblokir gerbang {03-FE §4 Lampiran}). Rev 3 2026-12-14 — gerbang dicabut sesudah set kontrak 1.2 approved (PBJ-DEC-150); kartu FE-PBJ-KP-010 dilengkapi (AT-KP-65..68, UAT-KP-13..15) dengan prasyarat FE-PBJ-KP-009 ✅ dan BE-PBJ-017 ✅ [PP], belum dikerjakan. Total 21 task (11 BE, 10 FE) — 20 ✅, 1 belum dikerjakan. Prasyarat BE-PBJ-PS-017 ✅ 3 Desember 2026 di roadmap pemilihan-penyedia rev 3
 dependencies:
   - pemilihan-penyedia: PrcPackage, PrcPackageItem, PrcPackageAward (baca, FK); amandemen PBJ-PS-INT 1.2 (empat metode)
   - perencanaan-permintaan: ProcurementBudgetCommitmentService dan ProcurementBudgetService.GetRemainingByCategoryAsync (lewat pemilihan-penyedia); Common (gateway Wfl, lampiran, riwayat, cakupan, linimasa)
@@ -99,8 +99,8 @@ open_items:                        # dari testing/readiness-report.md (2026-12-1
   - K-8 NFR-KP-005 (daftar ≤ 2 detik untuk 1.000 kontrak) belum diukur — Product Owner (lingkungan data) + verify-module-readiness
   - G-09 Temuan lampiran Common (PBJ-DEC-144), roadmap perencanaan-permintaan rev 4 — F-1 SELESAI — BE-PBJ-017 ✅ 2026-12-11 (POST /attachments 201; 409/422 membawa errors.code PBJ-VAL-080..083; uji API 16/16, layar 3/3). F-2 masih BE-PBJ-018 ⛔, menunggu amandemen PBJ-PP-API/VAL lewat design-business-module perencanaan-permintaan; tidak memblokir
   - G-11 Salinan registry skill suite 1.18.0 tanpa baris Procurement; registry repository backend benar — pemilik registry/skill suite; tidak memblokir
-  - FE-PBJ-KP-010 ⛔ Lampiran addendum, pemeriksaan, dan NCR di layar (PBJ-DEC-143; PBJ-KP-PERM 1.1 bagian 4.1). Backend sudah membuka unggah, tetapi skema layar -06, -13/-14, -15 tidak punya wilayah Lampiran. Gerbang {03-FE §4 Lampiran} dibuka lewat design-business-module kontrak-pelaksanaan (amandemen 03-frontend-architecture.md bagian 4 dan FR EPIC KP-07) dan approval Product Owner, lalu plan-module-delivery. Unggah lewat API tetap berfungsi; tidak memblokir
-  - Kalimat riwayat PBJ-KP-PERM 1.1 bagian 4.1 dan PBJ-KP-API 1.1 bagian 6 (unggah ke pemeriksaan CANCELLED = 409 tanpa errors.code). Sejak BE-PBJ-017 ✅ jawabannya 409 PBJ-VAL-083. Disesuaikan pada amandemen kontrak berikutnya (design-business-module, bersama FE-PBJ-KP-010); tidak memblokir
+  - FE-PBJ-KP-010 Lampiran addendum, pemeriksaan, dan NCR di layar — gerbang {03-FE §4 Lampiran} dicabut 2026-12-14 (set kontrak 1.2 approved PBJ-DEC-150; letak panel pemeriksaan PBJ-DEC-149). Roadmap frontend rev 3 melengkapi kartu (AT-KP-65..68, UAT-KP-13..15); task belum dikerjakan, siap untuk build-module-frontend. Unggah lewat API tetap berfungsi; tidak memblokir
+  - SELESAI 2026-12-14 — kalimat riwayat 409 tanpa errors.code di PBJ-KP-PERM/API 1.1 dikoreksi menjadi 409 PBJ-VAL-083 di PBJ-KP-PERM 1.2 dan PBJ-KP-API 1.2 (PBJ-DEC-150)
   - Uji ulang di layar sesudah merge integrasi (impact_2026_12_11) — tautan "Buka di Finance" -07/-11 ke /purchasing/*, keterjangkauan menu, dan persetujuan addendum/pemutusan — sebaiknya bersama K-5; tidak memblokir
   - Coverage gap FR-KP-062, NFR-KP-001, 003, 004 terbukti lewat laporan task (readiness-report bagian 3); FR-KP-062 kini juga dijangkau layar saat kontrak Aktif (FE-PBJ-KP-009 ✅); NFR-KP-005 = K-8
   - PBJ-OQ-015 SLA, notifikasi aktif, retensi arsip — POST-MVP
