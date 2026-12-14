@@ -170,6 +170,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public int TotalFees { get; set; }
         public int VerifiedCount { get; set; }
         public int AlreadyVerifiedCount { get; set; }
+
+        /// <summary>Hasil jasa yang dilewati karena tertahan ACC dokter atau sanggahan terbuka (tidak diverifikasi).</summary>
+        public int BlockedCount { get; set; }
     }
 
     /// <summary>

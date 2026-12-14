@@ -1966,6 +1966,8 @@ try
     builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
     builder.Services.AddScoped<MedicalFeePaymentRouteResolver>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
+    // ACC dokter + sanggahan atas draf hasil jasa (gerbang verifikasi/pengesahan periode). Harus terdaftar sebelum dipakai MedicalFeePeriodService.
+    builder.Services.AddScoped<MedicalFeeDoctorReviewService>();
     builder.Services.AddScoped<MedicalFeePeriodService>();
     builder.Services.AddScoped<MedicalFeeAdjustmentService>();
     // PAY-BE-FIX-049: bruto PPh 21 jasa dokter untuk Finance (Rule 7.1: lewat layanan, bukan membaca tabel Medical Fee).

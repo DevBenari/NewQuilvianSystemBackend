@@ -25,15 +25,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<MedicalFeePeriodService> _logger;
         private readonly MedicalFeePaymentRouteResolver _paymentRouteResolver;
+        private readonly MedicalFeeDoctorReviewService _doctorReviewService;
 
         public MedicalFeePeriodService(
             ApplicationDbContext dbContext,
             ILogger<MedicalFeePeriodService> logger,
-            MedicalFeePaymentRouteResolver paymentRouteResolver)
+            MedicalFeePaymentRouteResolver paymentRouteResolver,
+            MedicalFeeDoctorReviewService doctorReviewService)
         {
             _dbContext = dbContext;
             _logger = logger;
             _paymentRouteResolver = paymentRouteResolver;
+            _doctorReviewService = doctorReviewService;
         }
 
         // =====================================================================
@@ -428,6 +431,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 throw new DbUpdateConcurrencyException("Data periode telah diperbarui oleh pengguna lain. Silakan muat ulang halaman.");
             }
 
+            // Gerbang ACC dokter: sanggahan terbuka menahan seluruh periode; bila ACC diwajibkan, setiap penerima harus
+            // sudah disetujui/dikecualikan pada versi yang berlaku (keputusan pemilik 14 Des 2026). Baca-saja, tanpa menulis.
+            await _doctorReviewService.EnsurePeriodGateAsync(id, ct);
+
             // Validasi Rule 4.7 (T-55): Seluruh MdfServiceFee periode itu sudah Verified
             var fees = await _dbContext.MdfServiceFees
                 .Where(sf => sf.PeriodId == id && !sf.IsDelete)
@@ -571,6 +578,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             await using var tx = await _dbContext.Database.BeginTransactionAsync(ct);
             try
             {
+                // Gerbang ACC dokter diperiksa ulang saat pengesahan: sanggahan baru atau perubahan nilai sejak verifikasi menahan periode.
+                await _doctorReviewService.EnsurePeriodGateAsync(id, ct);
+
                 var now = DateTime.UtcNow;
 
                 // Update status seluruh MdfServiceFee ke Approved
@@ -1026,6 +1036,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 throw new DbUpdateConcurrencyException("Data hasil jasa telah diperbarui oleh pengguna lain. Silakan muat ulang halaman.");
             }
 
+            // Gerbang ACC dokter per penerima (sanggahan terbuka / belum ACC / versi berubah).
+            await _doctorReviewService.EnsurePayeeGateAsync(sf.PeriodId, sf.PayeeType, sf.PayeeReferenceId, ct);
+
             var now = DateTime.UtcNow;
             sf.Status = MdfServiceFeeStatuses.Verified;
             sf.VerifiedBy = userId;
@@ -1128,12 +1141,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 .Where(sf => sf.PeriodId == periodId && !sf.IsDelete)
                 .ToListAsync(ct);
 
+            // Penerima yang tertahan ACC dokter/sanggahan dilewati (bukan menggagalkan seluruh batch) dan dilaporkan jumlahnya.
+            var blockedPayees = await _doctorReviewService.GetBlockedPayeesAsync(periodId, ct);
+
             var now = DateTime.UtcNow;
             int verifiedCount = 0;
             int alreadyVerifiedCount = 0;
+            int blockedCount = 0;
 
             foreach (var sf in fees)
             {
+                if (sf.Status == MdfServiceFeeStatuses.Calculated && blockedPayees.Contains((sf.PayeeType, sf.PayeeReferenceId)))
+                {
+                    blockedCount++;
+                    continue;
+                }
+
                 if (sf.Status == MdfServiceFeeStatuses.Calculated)
                 {
                     sf.Status = MdfServiceFeeStatuses.Verified;
@@ -1163,7 +1186,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 PeriodId = periodId,
                 TotalFees = fees.Count,
                 VerifiedCount = verifiedCount,
-                AlreadyVerifiedCount = alreadyVerifiedCount
+                AlreadyVerifiedCount = alreadyVerifiedCount,
+                BlockedCount = blockedCount
             };
         }
 

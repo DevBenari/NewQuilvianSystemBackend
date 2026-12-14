@@ -1677,6 +1677,11 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<MdfServiceFeeAdjustment> MdfServiceFeeAdjustments { get; set; }
         public DbSet<MdfUnresolvedService> MdfUnresolvedServices { get; set; }
         public DbSet<MdfFinanceHandoff> MdfFinanceHandoffs { get; set; }
+        // Review (ACC) dokter atas draf hasil jasa dan sanggahan (dimensi status terpisah dari status perhitungan).
+        public DbSet<MdfDoctorReviewSetting> MdfDoctorReviewSettings { get; set; }
+        public DbSet<MdfServiceFeeReview> MdfServiceFeeReviews { get; set; }
+        public DbSet<MdfServiceFeeReviewEvent> MdfServiceFeeReviewEvents { get; set; }
+        public DbSet<MdfServiceFeeDispute> MdfServiceFeeDisputes { get; set; }
         #endregion MEDICAL FEE MANAGEMENT
 
         #region NURSE VIEW MANAGEMENT

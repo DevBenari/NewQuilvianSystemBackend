@@ -89,6 +89,39 @@ namespace QuilvianSystemBackend.Seeders
                 }
             }
 
+            // 3b. Master Sumber Tenaga Kerja (MstWorkerSource) - pilihan dropdown "Sumber tenaga kerja" pada Riwayat Kontrak.
+            // Tidak ada halaman master dan tidak ada seeder lain, sehingga tanpa ini dropdown kosong. Hanya menambah kode yang belum ada.
+            var workerSources = new List<(string Code, string Name, string SourceType, string Description, bool IsExternal, bool RequiresVendor, int SortOrder)>
+            {
+                ("INTERNAL", "Rekrutmen Internal", "InternalRecruitment", "Direkrut langsung oleh rumah sakit.", false, false, 10),
+                ("REFERRAL", "Referensi / Rujukan", "Referral", "Direkomendasikan oleh pegawai atau dokter yang sudah ada.", false, false, 20),
+                ("PARTNERSHIP", "Kemitraan / Mitra Dokter", "Partnership", "Dokter atau tenaga mitra dengan perjanjian kerja sama.", true, false, 30),
+                ("VENDOR", "Vendor / Outsourcing", "Vendor", "Tenaga yang disediakan pihak ketiga.", true, true, 40),
+                ("OTHER", "Lainnya", "Other", "Sumber lain di luar daftar.", false, false, 99)
+            };
+
+            foreach (var ws in workerSources)
+            {
+                var existingSource = await dbContext.MstWorkerSources
+                    .FirstOrDefaultAsync(t => t.WorkerSourceCode == ws.Code && !t.IsDelete);
+                if (existingSource == null)
+                {
+                    dbContext.MstWorkerSources.Add(new MstWorkerSource
+                    {
+                        Id = Guid.NewGuid(),
+                        WorkerSourceCode = ws.Code,
+                        WorkerSourceName = ws.Name,
+                        SourceType = ws.SourceType,
+                        Description = ws.Description,
+                        IsExternal = ws.IsExternal,
+                        RequiresVendorInformation = ws.RequiresVendor,
+                        SortOrder = ws.SortOrder,
+                        IsActive = true,
+                        CreateDateTime = now
+                    });
+                }
+            }
+
             // 4. Master Status Kepegawaian (MstEmploymentStatus)
             var statuses = new List<(string Code, string Name, bool IsActiveEmp, bool IsSchedulable, bool IsPayroll)>
             {

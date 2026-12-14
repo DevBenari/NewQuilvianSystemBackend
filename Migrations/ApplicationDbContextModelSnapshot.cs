@@ -118998,6 +118998,71 @@ namespace QuilvianSystemBackend.Migrations
                     b.ToTable("McuResume", "public");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfDoctorReviewSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRequired")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MdfDoctorReviewSetting_PeriodId")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("MdfDoctorReviewSetting", "public");
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfFeePeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -119585,6 +119650,328 @@ namespace QuilvianSystemBackend.Migrations
                             t.HasCheckConstraint("CK_MdfServiceFeeDetail_Percentage", "\"SharingPercentage\" >= 0 AND \"SharingPercentage\" <= 100");
 
                             t.HasCheckConstraint("CK_MdfServiceFeeDetail_Source", "\"SourceDomain\" IN ('OPERATING_ROOM','PROCEDURE','LABORATORY','ADHOC','ADHOC_CATALOG','OPTICAL','CONSULTATION','PHYSICIAN_VISIT')");
+                        });
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeDispute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PayeeReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayeeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RaisedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RaisedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Open");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MdfServiceFeeDispute_Review_Open")
+                        .HasFilter("\"Status\" = 'Open' AND \"IsDelete\" = false");
+
+                    b.HasIndex("PeriodId", "Status")
+                        .HasDatabaseName("IX_MdfServiceFeeDispute_Period_Status");
+
+                    b.ToTable("MdfServiceFeeDispute", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MdfServiceFeeDispute_PayeeType", "\"PayeeType\" IN ('Doctor','Workforce')");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeDispute_Resolved", "(\"Status\" = 'Open' AND \"ResolvedBy\" IS NULL AND \"ResolvedAt\" IS NULL) OR (\"Status\" <> 'Open' AND \"ResolvedBy\" IS NOT NULL AND \"ResolvedAt\" IS NOT NULL AND \"ResolutionNote\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeDispute_Status", "\"Status\" IN ('Open','Rejected','Corrected')");
+                        });
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AdjustmentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("FinalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("GrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PayeeReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayeeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("PendingReview");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("VersionNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayeeType", "PayeeReferenceId", "IsCurrent")
+                        .HasDatabaseName("IX_MdfServiceFeeReview_Payee");
+
+                    b.HasIndex("PeriodId", "PayeeType", "PayeeReferenceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MdfServiceFeeReview_Payee_Current")
+                        .HasFilter("\"IsCurrent\" = true AND \"IsDelete\" = false");
+
+                    b.HasIndex("PeriodId", "Status", "IsCurrent")
+                        .HasDatabaseName("IX_MdfServiceFeeReview_Period_Status");
+
+                    b.HasIndex("PeriodId", "PayeeType", "PayeeReferenceId", "VersionNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MdfServiceFeeReview_Payee_Version")
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("MdfServiceFeeReview", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MdfServiceFeeReview_Current", "NOT (\"IsCurrent\" AND \"Status\" = 'Superseded')");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeReview_FinalAmount", "\"FinalAmount\" = \"GrossAmount\" + \"AdjustmentAmount\"");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeReview_PayeeType", "\"PayeeType\" IN ('Doctor','Workforce')");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeReview_Status", "\"Status\" IN ('PendingReview','Approved','Disputed','Exempted','Superseded')");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeReview_VersionNo", "\"VersionNo\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReviewEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CancelBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeleteBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeleteDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PayeeReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayeeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UpdateBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdateDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId", "OccurredAt")
+                        .HasDatabaseName("IX_MdfServiceFeeReviewEvent_Review");
+
+                    b.HasIndex("PeriodId", "PayeeType", "PayeeReferenceId", "OccurredAt")
+                        .HasDatabaseName("IX_MdfServiceFeeReviewEvent_Payee");
+
+                    b.ToTable("MdfServiceFeeReviewEvent", "public", t =>
+                        {
+                            t.HasCheckConstraint("CK_MdfServiceFeeReviewEvent_EventType", "\"EventType\" IN ('Requested','VersionCreated','Superseded','Approved','Disputed','DisputeRejected','DisputeCorrected','Exempted')");
+
+                            t.HasCheckConstraint("CK_MdfServiceFeeReviewEvent_PayeeType", "\"PayeeType\" IN ('Doctor','Workforce')");
                         });
                 });
 
@@ -166886,6 +167273,17 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("ReopenedByDoctor");
                 });
 
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfDoctorReviewSetting", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfFeePeriod", "Period")
+                        .WithMany()
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Period");
+                });
+
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfFinanceHandoff", b =>
                 {
                     b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFee", "ServiceFee")
@@ -166951,6 +167349,39 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("SharingRule");
 
                     b.Navigation("Tariff");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeDispute", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReview", "Review")
+                        .WithMany("Disputes")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReview", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfFeePeriod", "Period")
+                        .WithMany()
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Period");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReviewEvent", b =>
+                {
+                    b.HasOne("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReview", "Review")
+                        .WithMany("Events")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfUnresolvedService", b =>
@@ -173157,6 +173588,13 @@ namespace QuilvianSystemBackend.Migrations
                     b.Navigation("Details");
 
                     b.Navigation("FinanceHandoff");
+                });
+
+            modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models.MdfServiceFeeReview", b =>
+                {
+                    b.Navigation("Disputes");
+
+                    b.Navigation("Events");
                 });
 
             modelBuilder.Entity("QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models.MdfSharingAgreement", b =>
