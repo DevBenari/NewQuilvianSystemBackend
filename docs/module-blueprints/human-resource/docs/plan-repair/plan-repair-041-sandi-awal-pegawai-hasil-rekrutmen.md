@@ -7,7 +7,7 @@
 | Ditemukan saat | [PLAN-REPAIR-040](plan-repair-040-penutupan-otomatis-akun-mantan-pegawai.md) §6 (T8) |
 | Repository terdampak | NewQuilvianSystemBackend, QuilvianSystemFrontendDev. Tanpa migration, tanpa izin baru |
 | Persetujuan | Pengguna, 14 Desember 2026: sandi awal memakai tanggal lahir asli dari data pelamar |
-| Status | Selesai, lulus uji live 14 Desember 2026 (belum di-commit) |
+| Status | Selesai, lulus uji live 14 Desember 2026, backend sudah di-commit |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -63,5 +63,5 @@ Akun yang sudah ada tidak diubah. Di DB dev, akun uji Rani, Hadi, dan Bima masih
 
 | No | Temuan | Akibat | Usulan |
 | --- | --- | --- | --- |
-| **T12** | Tanda "wajib ganti sandi" disimpan server dan dikirim saat login, tetapi tidak ada yang menegakkannya. Frontend hanya menyimpannya (`self-service-profile.jsx:54`), dan server tetap menerima semua permintaan | Pegawai bisa terus memakai sandi tanggal lahir. Siapa pun yang tahu tanggal lahirnya bisa masuk. **Sebaiknya selesai sebelum go-live** | Sesudah login, pegawai diarahkan ke halaman ganti sandi dan menu lain baru terbuka sesudah sandinya diganti; server menolak permintaan lain selama tanda itu masih ada |
+| **T12** | Tanda "wajib ganti sandi" disimpan server dan dikirim saat login, tetapi tidak ada yang menegakkannya. Frontend hanya menyimpannya (`self-service-profile.jsx:54`), dan server tetap menerima semua permintaan | Pegawai bisa terus memakai sandi tanggal lahir. Siapa pun yang tahu tanggal lahirnya bisa masuk. | ✅ Selesai di [PLAN-REPAIR-042](plan-repair-042-wajib-ganti-sandi-awal.md) |
 | T13 | Server menerima tanggal Catat Hadir yang belum tiba; hanya layar yang membatasinya | Kecil, karena hanya bisa lewat permintaan langsung ke server | Tolak tanggal sesudah hari ini di server |

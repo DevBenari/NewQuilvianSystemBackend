@@ -3620,6 +3620,9 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
 
+    // PLAN-REPAIR-042 — sesudah otorisasi agar sesi yang tidak sah tetap dijawab 401.
+    app.UseMiddleware<InitialPasswordMiddleware>();
+
     // BE-KSK-002 — setelah autentikasi agar partisi membaca user perangkat Kiosk.
     app.UseRateLimiter();
 
