@@ -22,16 +22,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
     {
         public Guid? HospitalSiteId { get; set; }
 
-        [Range(8, 24, ErrorMessage = "VR-SCH-80: Jeda istirahat minimal antar shift harus antara 8 dan 24 jam.")]
+        [Range(8, 24, ErrorMessage = "Jeda istirahat minimal antar shift harus antara 8 dan 24 jam.")]
         public int MinRestHoursBetweenShifts { get; set; } = 11;
 
-        [Range(1, 14, ErrorMessage = "VR-SCH-80: Batas maksimal hari kerja berturut-turut harus antara 1 dan 14 hari.")]
+        [Range(1, 14, ErrorMessage = "Batas maksimal hari kerja berturut-turut harus antara 1 dan 14 hari.")]
         public int MaxConsecutiveWorkDays { get; set; } = 6;
 
-        [Range(1, 7, ErrorMessage = "VR-SCH-80: Batas maksimal shift malam berturut-turut harus antara 1 dan 7 hari.")]
+        [Range(1, 7, ErrorMessage = "Batas maksimal shift malam berturut-turut harus antara 1 dan 7 hari.")]
         public int MaxConsecutiveNightShifts { get; set; } = 2;
 
-        [Range(0, 30, ErrorMessage = "VR-SCH-80: Batas maksimal toleransi koreksi mundur harus antara 0 dan 30 hari.")]
+        [Range(0, 30, ErrorMessage = "Batas maksimal toleransi koreksi mundur harus antara 0 dan 30 hari.")]
         public int RetroactiveCorrectionWindowDays { get; set; } = 3;
 
         public bool RestHoursEscalatedToBlock { get; set; }

@@ -83,7 +83,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         public Guid ApplicationId { get; set; }
 
         [Required]
-        [MinLength(2, ErrorMessage = "Panel Mitra Bestari wajib beranggotakan minimal 2 orang reviewer sebidang (HRD-DEC-147).")]
+        [MinLength(2, ErrorMessage = "Panel Mitra Bestari wajib beranggotakan minimal 2 orang reviewer sebidang.")]
         public List<Guid> ReviewerWorkforceProfileIds { get; set; } = new List<Guid>();
 
         [MaxLength(1000)]

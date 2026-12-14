@@ -115,21 +115,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-431: aktor bukan pemilik peran (bukan anggota panel, menilai diri sendiri) → 403.
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // Status permohonan tidak lagi mengizinkan aksi ini (mis. bukan InReview, sudah menilai) → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -152,7 +152,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -190,21 +190,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-431: aktor bukan pemilik peran (bukan anggota panel, menilai diri sendiri) → 403.
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // Status permohonan tidak lagi mengizinkan aksi ini (mis. bukan InReview, sudah menilai) → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -248,21 +248,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-431: aktor bukan pemilik peran (bukan anggota panel, menilai diri sendiri) → 403.
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // Status permohonan tidak lagi mengizinkan aksi ini (mis. bukan InReview, sudah menilai) → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -295,21 +295,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-431: aktor bukan pemilik peran (bukan anggota panel, menilai diri sendiri) → 403.
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // Status permohonan tidak lagi mengizinkan aksi ini (mis. bukan InReview, sudah menilai) → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -339,16 +339,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // BE-HRD-432: SPK sudah disahkan / bukan Draf → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -380,16 +380,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (CredentialingConflictException ex)
             {
                 // BE-HRD-432: SPK sudah disahkan / bukan Draf → 409.
-                return Conflict(new { message = ex.Message });
+                return Conflict(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -412,7 +412,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -435,7 +435,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -459,7 +459,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 

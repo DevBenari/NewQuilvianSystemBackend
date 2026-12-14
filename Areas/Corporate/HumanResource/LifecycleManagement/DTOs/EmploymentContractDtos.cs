@@ -51,7 +51,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         [Required(ErrorMessage = "Tanggal penandatanganan wajib diisi.")]
         public DateTime SignedDate { get; set; } = DateTime.UtcNow;
 
-        [Required(ErrorMessage = "Berkas scan kontrak bertanda tangan wajib dilampirkan (VR-ONB-30).")]
+        [Required(ErrorMessage = "Berkas scan kontrak bertanda tangan wajib dilampirkan.")]
         public IFormFile SignedScanFile { get; set; } = null!;
     }
 
@@ -237,7 +237,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         [MaxLength(2000)]
         public string ReasonText { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Berkas bukti dokumen kontrak perbaikan wajib dilampirkan (VR-ONB-43).")]
+        [Required(ErrorMessage = "Berkas bukti dokumen kontrak perbaikan wajib dilampirkan.")]
         public IFormFile EvidenceFile { get; set; } = null!;
     }
 

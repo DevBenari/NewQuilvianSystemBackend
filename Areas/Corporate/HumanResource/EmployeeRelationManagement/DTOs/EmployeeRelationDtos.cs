@@ -28,7 +28,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string JustCultureClassification { get; set; } = "HumanError"; // HumanError, AtRiskBehavior, RecklessMisconduct
 
         [Required]
-        [MinLength(50, ErrorMessage = "Deskripsi insiden minimal 50 karakter sesuai aturan VR-EMP-01")]
+        [MinLength(50, ErrorMessage = "Deskripsi insiden minimal 50 karakter")]
         public string Description { get; set; } = string.Empty;
 
         public string? ReporterType { get; set; } = "Superior";

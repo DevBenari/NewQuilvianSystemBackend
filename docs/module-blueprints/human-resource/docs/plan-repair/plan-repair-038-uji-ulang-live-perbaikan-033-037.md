@@ -7,7 +7,7 @@
 | Ditemukan saat | Uji ulang live PLAN-REPAIR-033 s.d. 037 (sebelumnya `VISUAL CHECK: NOT FEASIBLE`) |
 | Planning asal | [PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md](../PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md) langkah S-12, S-30, S-37 |
 | Repository terdampak | QuilvianSystemFrontendDev (M2–M4, M6, M7), NewQuilvianSystemBackend (M1, M5, M6). Tanpa migration |
-| Status | Selesai dua putaran, lulus uji ulang live 14 Desember 2026 (belum di-commit); T1–T4 menunggu keputusan. M6 opsi A dan pemasangan izin disetujui pengguna 14 Desember 2026 |
+| Status | Selesai dua putaran, lulus uji ulang live 14 Desember 2026 dan sudah di-commit; T1–T4 selesai di [PLAN-REPAIR-039](plan-repair-039-fast-track-mcu-kode-aturan-dan-pesan-dialog.md). M6 opsi A dan pemasangan izin disetujui pengguna 14 Desember 2026 |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -121,7 +121,7 @@ Tambahan: Catat Hadir Hari Pertama yang membuat data pegawai otomatis (PLANNING_
 | M10 | Dialog Hapus Template Onboarding tidak menyebut template mana dan syaratnya | `ConfirmModal` mengabaikan `message` bila punya isi lain | Penjelasan ditulis di isi dialog | ✅ |
 | M11 | Berkas serah terima yang sudah ditutup masih bisa ditambah tugas lewat endpoint | Tidak ada pemeriksaan status | Ditolak 409 | ✅ |
 
-### 5.3 Temuan baru (belum diperbaiki, perlu keputusan)
+### 5.3 Temuan baru (selesai di [PLAN-REPAIR-039](plan-repair-039-fast-track-mcu-kode-aturan-dan-pesan-dialog.md))
 
 | No | Temuan | Akibat | Usulan |
 | --- | --- | --- | --- |

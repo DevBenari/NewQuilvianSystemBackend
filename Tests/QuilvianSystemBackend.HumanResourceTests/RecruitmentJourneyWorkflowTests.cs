@@ -945,6 +945,168 @@ public sealed class RecruitmentJourneyWorkflowTests : IDisposable
         Assert.Equal("Evaluate", (string)permAttr.Arguments[1]);
     }
 
+    // PLAN-REPAIR-039 T1: penawaran hasil fast-track wajib membawa syarat kontrak, sama dengan penawaran biasa.
+    [Fact]
+    public async Task FastTrack_Menyimpan_Jenis_Lama_Kontrak_Dan_Tanggal_Masuk()
+    {
+        using var ctx = _db.CreateContext();
+        var super = MakePrincipal(_superUserId, "Super");
+        var poolSvc = new TalentPoolService(ctx);
+        var pkwttId = Guid.NewGuid();
+        ctx.MstContractTypes.Add(new MstContractType
+        {
+            Id = pkwttId,
+            ContractTypeCode = "PKWTT",
+            ContractTypeName = "Perjanjian Kerja Waktu Tidak Tertentu",
+            RequiresEndDate = false,
+            IsActive = true
+        });
+
+        var (candId, _) = SeedApplication(ctx, clinical: true, nik: "3174010101900777");
+        var pool = new HrdTalentPool
+        {
+            Id = Guid.NewGuid(),
+            CandidateId = candId,
+            OriginalVacancyId = _vacClinicalId,
+            QualificationSummary = "Cadangan",
+            RankingScore = 88m,
+            RankingPosition = 1,
+            Status = TalentPoolStatus.Active,
+            RetentionExpiryDate = DateTime.UtcNow.AddMonths(3)
+        };
+        ctx.HrdTalentPools.Add(pool);
+        ctx.SaveChanges();
+
+        var joinDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        FastTrackPromoteRequest Permintaan(Guid contractTypeId, int? months, DateOnly? join) => new()
+        {
+            TargetVacancyId = _vacNonClinicalId,
+            SalaryGradeId = _salaryGradeId,
+            OfferedBasicSalary = 9000000m,
+            ContractTypeId = contractTypeId,
+            ContractDurationMonths = months,
+            ProposedJoinDate = join,
+            Notes = "Siap masuk bulan depan"
+        };
+
+        Assert.Equal(404, (await poolSvc.FastTrackPromoteAsync(pool.Id, Permintaan(Guid.Empty, null, joinDate), super)).StatusCode);
+        Assert.Equal(422, (await poolSvc.FastTrackPromoteAsync(pool.Id, Permintaan(_contractTypePkwtId, null, joinDate), super)).StatusCode);
+        Assert.Equal(422, (await poolSvc.FastTrackPromoteAsync(pool.Id, Permintaan(pkwttId, 12, joinDate), super)).StatusCode);
+        Assert.Equal(422, (await poolSvc.FastTrackPromoteAsync(pool.Id, Permintaan(_contractTypePkwtId, 12, joinDate.AddDays(-60)), super)).StatusCode);
+        Assert.Empty(ctx.HrdJobOffers.AsNoTracking().ToList());
+
+        var ok = await poolSvc.FastTrackPromoteAsync(pool.Id, Permintaan(_contractTypePkwtId, 12, joinDate), super);
+        Assert.True(ok.Success, ok.Message);
+
+        var offer = ctx.HrdJobOffers.AsNoTracking().Include(o => o.Application).Single();
+        Assert.Equal(_contractTypePkwtId, offer.ContractTypeId);
+        Assert.Equal(12, offer.ContractDurationMonths);
+        Assert.Equal(joinDate, offer.ProposedJoinDate);
+        Assert.EndsWith("Siap masuk bulan depan", offer.Application!.Notes);
+    }
+
+    // PLAN-REPAIR-039 T2: hasil "Laik dengan Catatan" dilanjutkan lewat konfirmasi SDM, dan konfirmasi gugur bila hasil
+    // dicatat ulang sebagai Laik dengan Catatan.
+    [Fact]
+    public async Task Mcu_Laik_Dengan_Catatan_Dikonfirmasi_Sdm_Lalu_Bisa_Serah_Terima()
+    {
+        using var ctx = _db.CreateContext();
+        var super = MakePrincipal(_superUserId, "Super");
+        var dokter = MakePrincipal(_medicalDoctorUserId, "K3RS");
+        var offerSvc = new JobOfferService(ctx);
+        var mcuSvc = new McuClearanceService(ctx, Pelaku.Izin(ctx));
+        var journeySvc = new RecruitmentJourneyService(ctx, Pelaku.Izin(ctx));
+        var handoffSvc = new HiringHandoffService(ctx, new StubOnboardingService(ctx));
+
+        var (_, appId) = SeedApplication(ctx, clinical: false, nik: "3174010101900888");
+        ctx.HrdCandidateScreenings.Add(new HrdCandidateScreening { Id = Guid.NewGuid(), ApplicationId = appId, Status = ScreeningStatus.Passed, ClinicalScreeningResult = ClinicalScreeningResult.NotApplicable });
+        ctx.HrdCandidateEvaluations.Add(new HrdCandidateEvaluation { Id = Guid.NewGuid(), ApplicationId = appId, EvaluationType = EvaluationType.HrInterview, EvaluatorUserId = _superUserId, Score = 85m, Recommendation = EvaluationRecommendation.Recommended, UpdateDateTime = DateTime.UtcNow });
+        var offerId = Guid.NewGuid();
+        ctx.HrdJobOffers.Add(new HrdJobOffer
+        {
+            Id = offerId,
+            ApplicationId = appId,
+            OfferNumber = "OFR-UJI-888",
+            SalaryGradeId = _salaryGradeId,
+            OfferedBasicSalary = 9000000m,
+            MaximumGradeSalary = 12000000m,
+            OfferedPositionTitle = "Staf Administrasi Medis",
+            ContractTypeId = _contractTypePkwtId,
+            ContractDurationMonths = 12,
+            ProposedJoinDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+            OfferDate = DateTime.UtcNow,
+            ExpiryDate = DateTime.UtcNow.AddDays(7),
+            Status = JobOfferStatus.ConditionalAccepted
+        });
+        ctx.SaveChanges();
+
+        async Task<(McuClearanceResponse? Data, bool Success, int StatusCode, string Message)> Catat(Guid mcuId, McuClearanceResult hasil)
+        {
+            var r = await mcuSvc.RecordResultAsync(mcuId, new RecordMcuResultRequest
+            {
+                ClearanceResult = hasil,
+                ExaminingDoctorName = "dr. K3RS",
+                CheckDate = DateTime.UtcNow,
+                DoctorNotes = "RAHASIA_KLINIS"
+            }, dokter);
+            return (r.Data, r.Success, r.StatusCode, r.Message);
+        }
+
+        async Task<(JobOfferResponse? Data, bool Success, int StatusCode, string Message)> Konfirmasi(string catatan)
+        {
+            var r = await offerSvc.ConfirmMcuRestrictionsAsync(offerId, new ConfirmMcuRestrictionsRequest { AdjustmentNotes = catatan }, super);
+            return (r.Data, r.Success, r.StatusCode, r.Message);
+        }
+
+        async Task<JourneyStageDto> Tahap(string key) =>
+            (await journeySvc.GetApplicationJourneyAsync(appId, super)).Data!.Stages.Single(s => s.StageKey == key);
+
+        const string penyesuaian = "Tidak bertugas malam selama 3 bulan";
+
+        // Belum ada hasil MCU
+        Assert.Equal(422, (await Konfirmasi(penyesuaian)).StatusCode);
+
+        var mcuId = (await mcuSvc.RegisterMcuAsync(new RegisterMcuRequest { OfferId = offerId, ClinicOrFacility = "Klinik K3RS" }, super)).Data!.Id;
+        var tercatat = await Catat(mcuId, McuClearanceResult.FitWithRestrictions);
+        Assert.True(tercatat.Success, tercatat.Message);
+        Assert.True(tercatat.Data!.IsRestrictionConfirmationPending);
+        Assert.True(tercatat.Data.CanCorrectResult);
+        Assert.Null(tercatat.Data.RestrictionAdjustmentNotes);
+        Assert.Equal(RecruitmentJourneyStageStatuses.Blocked, (await Tahap(RecruitmentJourneyStageKeys.PreEmploymentMcu)).Status);
+
+        // Catatan wajib bermakna
+        Assert.Equal(400, (await Konfirmasi("  ok  ")).StatusCode);
+
+        var konfirmasi = await Konfirmasi(penyesuaian);
+        Assert.True(konfirmasi.Success, konfirmasi.Message);
+        Assert.Equal(JobOfferStatus.FinalAccepted, konfirmasi.Data!.Status);
+        Assert.Equal(409, (await Konfirmasi(penyesuaian)).StatusCode);
+
+        var sesudah = (await mcuSvc.GetByIdAsync(mcuId, MakePrincipal(_hrNoMcuNotesUserId, "HR"))).Data!;
+        Assert.False(sesudah.IsRestrictionConfirmationPending);
+        Assert.Equal(penyesuaian, sesudah.RestrictionAdjustmentNotes);
+        Assert.DoesNotContain("RAHASIA_KLINIS", sesudah.DoctorNotes);
+        Assert.Equal(RecruitmentJourneyStageStatuses.Completed, (await Tahap(RecruitmentJourneyStageKeys.PreEmploymentMcu)).Status);
+        Assert.Equal(RecruitmentJourneyStageStatuses.Waiting, (await Tahap(RecruitmentJourneyStageKeys.HandoffOnboarding)).Status);
+
+        // Dicatat ulang dengan pembatasan → konfirmasi lama tidak berlaku lagi
+        Assert.True((await Catat(mcuId, McuClearanceResult.FitWithRestrictions)).Data!.IsRestrictionConfirmationPending);
+        Assert.Equal(JobOfferStatus.ConditionalAccepted, ctx.HrdJobOffers.AsNoTracking().Single(o => o.Id == offerId).Status);
+        Assert.Equal(422, (await handoffSvc.GenerateHandoffAsync(new GenerateHiringHandoffRequest { OfferId = offerId, HeadcountRequestSeatId = _seatOpenId }, super)).StatusCode);
+
+        // Dikoreksi menjadi Laik penuh → tidak ada yang perlu dikonfirmasi
+        Assert.False((await Catat(mcuId, McuClearanceResult.Fit)).Data!.IsRestrictionConfirmationPending);
+        Assert.Equal(422, (await Konfirmasi(penyesuaian)).StatusCode);
+
+        // Kembali dengan catatan, dikonfirmasi, lalu serah terima berhasil dan hasil MCU terkunci
+        Assert.True((await Catat(mcuId, McuClearanceResult.FitWithRestrictions)).Success);
+        Assert.True((await Konfirmasi(penyesuaian)).Success);
+        var handoff = await handoffSvc.GenerateHandoffAsync(new GenerateHiringHandoffRequest { OfferId = offerId, HeadcountRequestSeatId = _seatOpenId }, super);
+        Assert.True(handoff.Success, handoff.Message);
+        Assert.False((await mcuSvc.GetByIdAsync(mcuId, super)).Data!.CanCorrectResult);
+        Assert.Equal(409, (await Catat(mcuId, McuClearanceResult.Fit)).StatusCode);
+    }
+
     [Fact]
     public async Task Finishing_Journey_ConditionalAccepted_Mcu_Handoff_Dan_TalentPool_Eligibility_Konsisten()
     {

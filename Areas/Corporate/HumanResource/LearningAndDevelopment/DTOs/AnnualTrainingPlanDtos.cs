@@ -62,16 +62,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         public bool IsExternalTraining { get; set; } = false;
 
-        [Range(1, 10000, ErrorMessage = "Target jumlah peserta minimal 1 orang (VR-TRN-13).")]
+        [Range(1, 10000, ErrorMessage = "Target jumlah peserta minimal 1 orang.")]
         public int PlannedParticipantCount { get; set; }
 
-        [Range(1.0, 10000000000.0, ErrorMessage = "Estimasi anggaran wajib lebih besar dari 0 (VR-TRN-13).")]
+        [Range(1.0, 10000000000.0, ErrorMessage = "Estimasi anggaran wajib lebih besar dari 0.")]
         public decimal EstimatedCost { get; set; }
 
         [MaxLength(10)]
         public string CurrencyCode { get; set; } = "IDR";
 
-        [Required(ErrorMessage = "Target tujuan pembelajaran dan kompetensi (Objectives) wajib diisi (VR-TRN-13).")]
+        [Required(ErrorMessage = "Target tujuan pembelajaran dan kompetensi (Objectives) wajib diisi.")]
         [MaxLength(3000)]
         public string Objectives { get; set; } = string.Empty;
 

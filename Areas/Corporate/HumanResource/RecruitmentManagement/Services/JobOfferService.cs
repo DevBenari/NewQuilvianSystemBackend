@@ -299,27 +299,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             // Validasi Kontrak VR-ONB-50 & VR-ONB-51
-            var contractType = await _dbContext.MstContractTypes
-                .FirstOrDefaultAsync(c => c.Id == request.ContractTypeId && !c.IsDelete, cancellationToken);
-
-            if (contractType == null)
+            var contractTerms = await RecruitmentJourneyPolicy.EvaluateContractTermsAsync(
+                _dbContext, request.ContractTypeId, request.ContractDurationMonths, cancellationToken);
+            if (!contractTerms.IsValid)
             {
-                return RecruitmentResult<JobOfferResponse>.NotFound("Master Jenis Kontrak (Contract Type) tidak ditemukan (VR-ONB-50).");
-            }
-
-            if (contractType.RequiresEndDate)
-            {
-                if (!request.ContractDurationMonths.HasValue || request.ContractDurationMonths.Value < 1 || request.ContractDurationMonths.Value > 60)
-                {
-                    return RecruitmentResult<JobOfferResponse>.Unprocessable("Tawaran kerja dengan jenis kontrak berkala (PKWT) wajib mengisi lama kontrak antara 1 sampai 60 bulan (VR-ONB-51).");
-                }
-            }
-            else
-            {
-                if (request.ContractDurationMonths.HasValue && request.ContractDurationMonths.Value > 0)
-                {
-                    return RecruitmentResult<JobOfferResponse>.Unprocessable("Tawaran kerja dengan jenis kontrak waktu tidak tertentu (PKWTT) tidak boleh mengisi lama kontrak (VR-ONB-51).");
-                }
+                return RecruitmentResult<JobOfferResponse>.Fail(contractTerms.BlockingMessage!, contractTerms.HttpStatusCode);
             }
 
             // Ambil master skala upah untuk evaluasi plafon gaji
@@ -410,27 +394,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             // Validasi Kontrak VR-ONB-50 & VR-ONB-51
-            var contractType = await _dbContext.MstContractTypes
-                .FirstOrDefaultAsync(c => c.Id == request.ContractTypeId && !c.IsDelete, cancellationToken);
-
-            if (contractType == null)
+            var contractTerms = await RecruitmentJourneyPolicy.EvaluateContractTermsAsync(
+                _dbContext, request.ContractTypeId, request.ContractDurationMonths, cancellationToken);
+            if (!contractTerms.IsValid)
             {
-                return RecruitmentResult<JobOfferResponse>.NotFound("Master Jenis Kontrak (Contract Type) tidak ditemukan (VR-ONB-50).");
-            }
-
-            if (contractType.RequiresEndDate)
-            {
-                if (!request.ContractDurationMonths.HasValue || request.ContractDurationMonths.Value < 1 || request.ContractDurationMonths.Value > 60)
-                {
-                    return RecruitmentResult<JobOfferResponse>.Unprocessable("Tawaran kerja dengan jenis kontrak berkala (PKWT) wajib mengisi lama kontrak antara 1 sampai 60 bulan (VR-ONB-51).");
-                }
-            }
-            else
-            {
-                if (request.ContractDurationMonths.HasValue && request.ContractDurationMonths.Value > 0)
-                {
-                    return RecruitmentResult<JobOfferResponse>.Unprocessable("Tawaran kerja dengan jenis kontrak waktu tidak tertentu (PKWTT) tidak boleh mengisi lama kontrak (VR-ONB-51).");
-                }
+                return RecruitmentResult<JobOfferResponse>.Fail(contractTerms.BlockingMessage!, contractTerms.HttpStatusCode);
             }
 
             var salaryGrade = await _dbContext.MstSalaryGrades
@@ -609,6 +577,81 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             offer.UpdateBy = userId;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+            return await GetByIdAsync(offer.Id, cancellationToken);
+        }
+
+        /// <summary>
+        /// Konfirmasi SDM atas hasil MCU "Laik dengan Catatan" (HRD-DEC-078): penyesuaian tugas atau kontrak dicatat,
+        /// lalu penawaran menjadi final sehingga kandidat bisa diserahterimakan ke onboarding.
+        /// </summary>
+        public async Task<RecruitmentResult<JobOfferResponse>> ConfirmMcuRestrictionsAsync(
+            Guid id,
+            ConfirmMcuRestrictionsRequest request,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = GetUserId(user);
+            if (userId == Guid.Empty)
+            {
+                return RecruitmentResult<JobOfferResponse>.Fail("Identitas user pada token tidak valid.", 401);
+            }
+
+            var adjustmentNotes = request.AdjustmentNotes?.Trim() ?? string.Empty;
+            if (adjustmentNotes.Length < ConfirmMcuRestrictionsRequest.MinimumNotesLength)
+            {
+                return RecruitmentResult<JobOfferResponse>.Fail(
+                    $"Catatan penyesuaian kerja wajib diisi minimal {ConfirmMcuRestrictionsRequest.MinimumNotesLength} karakter.", 400);
+            }
+
+            var offer = await _dbContext.HrdJobOffers
+                .Include(o => o.Application)
+                .Include(o => o.MedicalCheck)
+                .FirstOrDefaultAsync(o => o.Id == id && !o.IsDelete, cancellationToken);
+
+            if (offer == null)
+            {
+                return RecruitmentResult<JobOfferResponse>.NotFound("Surat penawaran kerja tidak ditemukan.");
+            }
+
+            if (offer.MedicalCheck == null || offer.MedicalCheck.IsDelete || offer.MedicalCheck.ClearanceResult != McuClearanceResult.FitWithRestrictions)
+            {
+                return RecruitmentResult<JobOfferResponse>.Unprocessable(
+                    "Konfirmasi penyesuaian kerja hanya untuk kandidat dengan hasil MCU Laik dengan Catatan.");
+            }
+
+            if (offer.Status == JobOfferStatus.FinalAccepted)
+            {
+                return RecruitmentResult<JobOfferResponse>.Conflict("Penyesuaian kerja kandidat ini sudah dikonfirmasi.");
+            }
+
+            if (offer.Status != JobOfferStatus.ConditionalAccepted || offer.Application == null || offer.Application.IsDelete)
+            {
+                return RecruitmentResult<JobOfferResponse>.Unprocessable(
+                    "Penyesuaian kerja belum bisa dikonfirmasi karena penawaran kandidat tidak lagi aktif.");
+            }
+
+            var now = DateTime.UtcNow;
+            offer.Status = JobOfferStatus.FinalAccepted;
+            offer.RowVersion = Guid.NewGuid();
+            offer.UpdateDateTime = now;
+            offer.UpdateBy = userId;
+
+            offer.Application.CurrentStage = ApplicationStage.Handoff;
+            offer.Application.StageStatus = "McuRestrictionsConfirmedReadyForHandoff";
+            offer.Application.Notes = ConfirmMcuRestrictionsRequest.ApplicationNotePrefix + adjustmentNotes;
+            offer.Application.RowVersion = Guid.NewGuid();
+            offer.Application.UpdateDateTime = now;
+            offer.Application.UpdateBy = userId;
+
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return RecruitmentResult<JobOfferResponse>.Conflict("Data penawaran kerja telah diperbarui oleh pengguna lain.");
+            }
+
             return await GetByIdAsync(offer.Id, cancellationToken);
         }
 

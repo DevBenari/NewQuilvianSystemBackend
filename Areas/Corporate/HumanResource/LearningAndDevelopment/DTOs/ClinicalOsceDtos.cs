@@ -35,7 +35,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         public decimal PassingScore { get; set; } = 80.00m;
 
-        [Required(ErrorMessage = "Tanda tangan digital dokter assessor wajib disertakan (VR-TRN-06).")]
+        [Required(ErrorMessage = "Tanda tangan digital dokter assessor wajib disertakan.")]
         public string DigitalSignatureHash { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "ID Dokter Assessor penguji wajib diisi.")]
