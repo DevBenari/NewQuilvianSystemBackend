@@ -12,8 +12,8 @@
 Kolom **Bukti** merujuk `../testing/acceptance-test-matrix.md` (`AT-KP-*`) dan `../04-prd-to-mvp.md` (`UAT-KP-*`). `[PS]` =
 task di roadmap `pemilihan-penyedia`; `[PP]` = task di roadmap `perencanaan-permintaan`.
 
-**Status task (14 Desember 2026):** 20 dari 21 task selesai (11 backend, 9 frontend). Revisi 2 menambah dua task frontend:
-`FE-PBJ-KP-009` ✅ dan `FE-PBJ-KP-010`; revisi 3 mencabut gerbang `FE-PBJ-KP-010`, yang kini belum dikerjakan. Prasyarat lintas sub-modul
+**Status task (14 Desember 2026):** 21 dari 21 task selesai (11 backend, 10 frontend). Revisi 2 menambah dua task frontend:
+`FE-PBJ-KP-009` ✅ dan `FE-PBJ-KP-010` ✅; revisi 3 mencabut gerbang `FE-PBJ-KP-010`, yang selesai 14 Desember 2026. Prasyarat lintas sub-modul
 `BE-PBJ-PS-017` ✅ [PS] (3 Desember 2026).
 
 - `BE-PBJ-KP-001` ✅ — model, konfigurasi, konstanta, dua seeder, migration `AddProcurementContractMasterData` (susun tangan,
@@ -134,9 +134,13 @@ task di roadmap `pemilihan-penyedia`; `[PP]` = task di roadmap `perencanaan-perm
   atas SPK Draf, Menunggu Persetujuan, Aktif, dan Selesai (unggah Jaminan 201, ganti versi, tarik, hanya baca di luar
   jendela, 422 `PBJ-VAL-081` tampil di panel); ESLint dan `lint:errors` exit 0; build pengguna `PASS` atas versi akhir, 11 Desember 2026.
   Laporan [FE-PBJ-KP-009](../task/report/frontend/FE-PBJ-KP-009.md).
-- `FE-PBJ-KP-010` — belum dikerjakan. Gerbang `{03-FE §4 Lampiran}` dicabut 14 Desember 2026 (`PBJ-DEC-150`, revisi 3):
-  skema layar lampiran addendum, pemeriksaan, dan NCR approved di `03-frontend-architecture.md` amandemen A-1 bagian 4.4.
-  Prasyarat `FE-PBJ-KP-009` ✅ dan `BE-PBJ-017` ✅ [PP] terpenuhi.
+- `FE-PBJ-KP-010` ✅ — lampiran addendum (tab Lampiran `-06`), pemeriksaan (tombol Lampiran per baris `-03` dan bagian
+  "Lampiran pemeriksaan" `-14`), dan NCR (`-15`) selama jendela unggah `PBJ-KP-PERM` 1.2 bagian 4.1 terbuka; tersembunyi tanpa
+  `ProcurementAttachment : Read`; 409 `PBJ-VAL-083` memuat ulang dokumen induk. Uji layar 21/21 `PASS` pada 14 Desember 2026 dengan
+  Tim Pengadaan, pemeriksa, staf tanpa `ReadPrice`, dan staf tanpa `ProcurementAttachment : Read` (`AT-KP-65`..`68`,
+  `UAT-KP-13`..`15`, regresi arsip kontrak dan lampiran paket); ESLint dan `lint:errors` exit 0. Build pengguna `PASS` atas versi akhir
+  (10.53.57–10.57.04), 14 Desember 2026.
+  Laporan [FE-PBJ-KP-010](../task/report/frontend/FE-PBJ-KP-010.md).
 
 ## 1. Functional requirement → task
 
@@ -163,9 +167,9 @@ task di roadmap `pemilihan-penyedia`; `[PP]` = task di roadmap `perencanaan-perm
 | FR-KP-060 nilai tertutup | `PBJ-DEC-131` | PERM §2, §6 | `BE-PBJ-KP-004`, `005`, `010` | `FE-PBJ-KP-003` | `AT-KP-50`; `UAT-KP-12` |
 | FR-KP-061 tampilan baca PO/GR | `PBJ-DEC-125` | API `purchasing-references` | `BE-PBJ-KP-008` | `FE-PBJ-KP-005` | `AT-KP-52` |
 | FR-KP-062 arsip kontrak | `PBJ-DEC-012`, `128`, `142` | PERM §4, §4.1 (1.1) | `BE-PBJ-KP-005` | `FE-PBJ-KP-003`, `009` | Kriteria kartu `BE-PBJ-KP-005` dan `FE-PBJ-KP-009` — **coverage gap** (bagian 6) |
-| FR-KP-063 lampiran addendum (1.2) | `PBJ-DEC-131`, `149`, `150` | 03-FE A-1 §4.4.2; PERM 1.2 §4.1 baris `PBJ_CONTRACT_ADDENDUM` | `BE-PBJ-KP-005` ✅ (D-3, D-4) | `FE-PBJ-KP-010` | `AT-KP-65`; `UAT-KP-15` |
-| FR-KP-064 lampiran pemeriksaan (1.2) | `PBJ-DEC-143`, `149`, `150` | 03-FE A-1 §4.4.3; PERM 1.2 §4.1 baris `PBJ_INSPECTION` | `BE-PBJ-KP-005` ✅ (D-2) | `FE-PBJ-KP-010` | `AT-KP-66`, `68`; `UAT-KP-13`, `14` |
-| FR-KP-065 lampiran NCR (1.2) | `PBJ-DEC-143`, `150` | 03-FE A-1 §4.4.4; PERM 1.2 §4.1 baris `PBJ_NCR` | `BE-PBJ-KP-005` ✅ (D-2) | `FE-PBJ-KP-010` | `AT-KP-67`, `68`; `UAT-KP-13`, `14` |
+| FR-KP-063 lampiran addendum (1.2) | `PBJ-DEC-131`, `149`, `150` | 03-FE A-1 §4.4.2; PERM 1.2 §4.1 baris `PBJ_CONTRACT_ADDENDUM` | `BE-PBJ-KP-005` ✅ (D-3, D-4) | `FE-PBJ-KP-010` ✅ | `AT-KP-65`; `UAT-KP-15` — layar `PASS` 14 Desember 2026 (`A1`..`A3`, `N1`) |
+| FR-KP-064 lampiran pemeriksaan (1.2) | `PBJ-DEC-143`, `149`, `150` | 03-FE A-1 §4.4.3; PERM 1.2 §4.1 baris `PBJ_INSPECTION` | `BE-PBJ-KP-005` ✅ (D-2) | `FE-PBJ-KP-010` ✅ | `AT-KP-66`, `68`; `UAT-KP-13`, `14` — layar `PASS` 14 Desember 2026 (`P1`..`P4`, `P6`..`P8`, `B1`) |
+| FR-KP-065 lampiran NCR (1.2) | `PBJ-DEC-143`, `150` | 03-FE A-1 §4.4.4; PERM 1.2 §4.1 baris `PBJ_NCR` | `BE-PBJ-KP-005` ✅ (D-2) | `FE-PBJ-KP-010` ✅ | `AT-KP-67`, `68`; `UAT-KP-13`, `14` — layar `PASS` 14 Desember 2026 (`P5`, `P6`) |
 
 ## 2. Keputusan approval desain → task
 
@@ -182,10 +186,10 @@ task di roadmap `pemilihan-penyedia`; `[PP]` = task di roadmap `perencanaan-perm
 | `PBJ-DEC-140` | Desain dan `PBJ-PS-INT` 1.2 | Seluruh task; `BE-PBJ-PS-017` [PS] |
 | `PBJ-DEC-141` | Registry `Contract` `ACTIVE` | `BE-PBJ-KP-001` (`AT-KP-60`) |
 | `PBJ-DEC-142` | Jendela unggah arsip kontrak `DRAFT`, `RETURNED`, `ACTIVE` | `BE-PBJ-KP-005` (D-1); `FE-PBJ-KP-009` ✅ |
-| `PBJ-DEC-143` | Jendela unggah lampiran pemeriksaan dan NCR | `BE-PBJ-KP-005` (D-2), `008`, `009`; `FE-PBJ-KP-010` |
+| `PBJ-DEC-143` | Jendela unggah lampiran pemeriksaan dan NCR | `BE-PBJ-KP-005` (D-2), `008`, `009`; `FE-PBJ-KP-010` ✅ |
 | `PBJ-DEC-148` | `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 approved | Dasar kontrak `FE-PBJ-KP-009`, `010` |
-| `PBJ-DEC-149` | Lampiran pemeriksaan di tab Pemeriksaan & BAST `-03` dan Detail BAST `-14`; tanpa layar Detail Pemeriksaan | `FE-PBJ-KP-010` |
-| `PBJ-DEC-150` | Set kontrak 1.2 approved (03-FE A-1, `PBJ-KP-API`, `-PERM`, `-TEST`, `-MVP` 1.2); gerbang `{03-FE §4 Lampiran}` dicabut | `FE-PBJ-KP-010` |
+| `PBJ-DEC-149` | Lampiran pemeriksaan di tab Pemeriksaan & BAST `-03` dan Detail BAST `-14`; tanpa layar Detail Pemeriksaan | `FE-PBJ-KP-010` ✅ |
+| `PBJ-DEC-150` | Set kontrak 1.2 approved (03-FE A-1, `PBJ-KP-API`, `-PERM`, `-TEST`, `-MVP` 1.2); gerbang `{03-FE §4 Lampiran}` dicabut | `FE-PBJ-KP-010` ✅ |
 
 ## 3. Matriks uji → task
 
@@ -207,7 +211,7 @@ task di roadmap `pemilihan-penyedia`; `[PP]` = task di roadmap `perencanaan-perm
 | `AT-KP-62` | `BE-PBJ-KP-001` (master), `003` | — |
 | `AT-KP-63` | — | `FE-PBJ-KP-008` |
 | `AT-KP-64` | `BE-PBJ-KP-001` | — |
-| `AT-KP-65`..`68` (1.2) | `BE-PBJ-KP-005` ✅ (jendela unggah server; tanpa task baru) | `FE-PBJ-KP-010` |
+| `AT-KP-65`..`68` (1.2) | `BE-PBJ-KP-005` ✅ (jendela unggah server; tanpa task baru) | `FE-PBJ-KP-010` ✅ (layar `PASS` 14 Desember 2026) |
 
 Seluruh 43 baris `AT-KP` punya task pemilik (revisi 3 menambah `AT-KP-65`..`68`).
 
@@ -222,7 +226,7 @@ Seluruh 43 baris `AT-KP` punya task pemilik (revisi 3 menambah `AT-KP-65`..`68`)
 | `UAT-KP-08`, `09` | `BE-PBJ-KP-010`; `FE-PBJ-KP-007` |
 | `UAT-KP-10`, `11` | `BE-PBJ-KP-011`; `FE-PBJ-KP-008` |
 | `UAT-KP-12` | `BE-PBJ-KP-004`; `FE-PBJ-KP-003` |
-| `UAT-KP-13`..`15` (1.2) | `BE-PBJ-KP-005`; `FE-PBJ-KP-010` |
+| `UAT-KP-13`..`15` (1.2) | `BE-PBJ-KP-005`; `FE-PBJ-KP-010` ✅ (skenario Playwright; uji pengguna nyata belum) |
 
 Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan pada `verify-module-readiness`.
 
@@ -238,7 +242,7 @@ Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan p
 | Nilai tertutup tanpa izin baca harga | `BE-PBJ-KP-004`, `005`, `010`; `FE-PBJ-KP-003` |
 | Seeder idempoten; aturan contoh terisi | `BE-PBJ-KP-001` |
 | Setiap layar terjangkau dari menu atau layar induk | `FE-PBJ-KP-008` |
-| Lampiran addendum, pemeriksaan, dan NCR dari layar selama jendela unggah terbuka (1.2) | `FE-PBJ-KP-010`; `BE-PBJ-KP-005` |
+| Lampiran addendum, pemeriksaan, dan NCR dari layar selama jendela unggah terbuka (1.2) | `FE-PBJ-KP-010` ✅; `BE-PBJ-KP-005` |
 | Build backend dan frontend; skema sesuai kamus data | Semua task; `BE-PBJ-KP-001`, `003` |
 | Regresi `pemilihan-penyedia` sesudah empat metode integrasi | `BE-PBJ-PS-017` [PS] |
 
@@ -255,9 +259,9 @@ Task membuktikan skenario dengan aktor uji. UAT oleh pengguna nyata dijalankan p
 | Status pelaksanaan di Detail Paket (`PBJ-DEC-132`) | Tanpa `AT-KP` | Kriteria (5) `FE-PBJ-KP-003` |
 | Hapus aturan terpakai (`PBJ-VAL-071`) | Tanpa `AT-KP` | Kriteria `BE-PBJ-KP-004` |
 | Arsip kontrak `ACTIVE` di layar (`PBJ-DEC-142`) | Temuan uji layar `BE-PBJ-017` (11 Desember 2026): panel Lampiran `-03` hanya baca saat `ACTIVE` karena frontend membuka panel hanya pada `DRAFT`/`RETURNED`. Backend sudah menerima unggah (`BE-PBJ-KP-005` D-1, `BE-PBJ-KP-006` `K6-07`, `BE-PBJ-017` D-1) | Ditutup: `FE-PBJ-KP-009` ✅ (revisi 2) — terbukti di layar 11 Desember 2026, uji 9/9 `PASS`, build pengguna `PASS` ([laporan](../task/report/frontend/FE-PBJ-KP-009.md)) |
-| Lampiran addendum, pemeriksaan, dan NCR tanpa layar (`PBJ-DEC-143`; PERM 1.1 §4.1) | Backend membuka unggah ketiga jenis dokumen, tetapi skema layar dan functional requirement-nya belum ada (revisi 2) | Ditutup di desain: set 1.2 approved 14 Desember 2026 (`PBJ-DEC-150`) — 03-FE A-1 bagian 4.4, `FR-KP-063`..`065`, `AT-KP-65`..`68`. Implementasi: `FE-PBJ-KP-010` (revisi 3, belum dikerjakan) |
+| Lampiran addendum, pemeriksaan, dan NCR tanpa layar (`PBJ-DEC-143`; PERM 1.1 §4.1) | Backend membuka unggah ketiga jenis dokumen, tetapi skema layar dan functional requirement-nya belum ada (revisi 2) | Ditutup di desain: set 1.2 approved 14 Desember 2026 (`PBJ-DEC-150`) — 03-FE A-1 bagian 4.4, `FR-KP-063`..`065`, `AT-KP-65`..`68`. Implementasi: `FE-PBJ-KP-010` ✅ — terbukti di layar 14 Desember 2026, uji 21/21 `PASS`, build pengguna `PASS` ([laporan](../task/report/frontend/FE-PBJ-KP-010.md)) |
 | Kalimat riwayat kontrak lampiran | `PBJ-KP-PERM` 1.1 bagian 4.1 dan `PBJ-KP-API` 1.1 bagian 6 menyebut 409 tanpa `errors.code`; sejak `BE-PBJ-017` ✅ jawabannya 409 `PBJ-VAL-083` | Ditutup: dikoreksi di `PBJ-KP-API` 1.2 dan `PBJ-KP-PERM` 1.2 (`PBJ-DEC-150`, 14 Desember 2026) |
-| Pembaca tanpa `ProcurementAttachment : Read` (1.2) | 03-FE bagian 4.4.1 butir 1 menyembunyikan wilayah Lampiran bagi mereka. Tab Lampiran kontrak yang sudah ada (`FE-PBJ-KP-003`, `009`) memanggil daftar lampiran tanpa memeriksa izin itu; dari review kode, bukan uji layar. Bundel Penyetuju (`PBJ-DEC-139`) tidak memuat `ProcurementAttachment : Read` | `FE-PBJ-KP-010` mencatatnya sebagai temuan bila terlihat; penambahan izin ke bundel Penyetuju adalah tindakan admin Akses Role, bukan task kode |
+| Pembaca tanpa `ProcurementAttachment : Read` (1.2) | 03-FE bagian 4.4.1 butir 1 menyembunyikan wilayah Lampiran bagi mereka. Tab Lampiran kontrak yang sudah ada (`FE-PBJ-KP-003`, `009`) memanggil daftar lampiran tanpa memeriksa izin itu; dari review kode, bukan uji layar. Bundel Penyetuju (`PBJ-DEC-139`) tidak memuat `ProcurementAttachment : Read` | Sebagian ditutup: `FE-PBJ-KP-010` ✅ menyembunyikan wilayah Lampiran addendum, pemeriksaan, dan NCR bagi pengguna tanpa izin itu (uji `X1`, 14 Desember 2026). Tetap terbuka: tab Lampiran arsip kontrak `-03` belum memeriksa `ProcurementAttachment : Read` (dikonfirmasi review kode `contract-detail-view.jsx`; perlu task kode tersendiri bila pemilik menghendaki); penambahan izin ke bundel Penyetuju adalah tindakan admin Akses Role, bukan task kode |
 | `PBJ-OQ-042`, `PBJ-OQ-019` | Nilai aturan SPK/Kontrak dan penyetuju dari SOP | Seeder memakai nilai contoh dan definisi tidak aktif; uji memakai matriks `Wfl` uji dev; pemakaian nyata menunggu SOP |
 | Bundel izin `PBJ-DEC-139` | Belum diterapkan ke jabatan nyata | Tindakan Admin Akses Role sebelum pemakaian nyata |
 | Pemilik keamanan | Belum ditunjuk untuk seluruh sub-modul Pengadaan | Syarat sign-off kesiapan, bukan task kode |
