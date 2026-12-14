@@ -14,7 +14,7 @@ blueprint_shape: COMPOSITE      # PBJ-DEC-004; sub-modul: perencanaan-permintaan
 shape_decided_by: USER_CONFIRMED
 created_at: 2026-11-12
 updated_at: 2026-12-14
-last_verified_at: 2026-12-14   # kontrak-pelaksanaan: audit ulang atas roadmap rev 3 dan set kontrak 1.2, tetap READY_WITH_CONDITIONS (kontrak-pelaksanaan/testing/readiness-report.md bagian 9). Sebelumnya 2026-12-11 audit pertama kontrak-pelaksanaan; 2026-12-03 pemilihan-penyedia (bagian 9 laporannya); PP dan VD terakhir dicek ulang 2026-11-26
+last_verified_at: 2026-12-14   # kontrak-pelaksanaan sore: audit ulang terbatas atas roadmap frontend rev 4 (22/22, G-12 ditutup; readiness-report bagian 10). Sebelumnya hari yang sama: audit ulang atas roadmap rev 3 dan set kontrak 1.2, tetap READY_WITH_CONDITIONS (kontrak-pelaksanaan/testing/readiness-report.md bagian 9). Sebelumnya 2026-12-11 audit pertama kontrak-pelaksanaan; 2026-12-03 pemilihan-penyedia (bagian 9 laporannya); PP dan VD terakhir dicek ulang 2026-11-26
 backend_source_sha: 48350d2bdab053461575799bb17ada417f664b0d   # branch sukmagp HEAD bersih 2026-12-14 sore (48350d2bd hanya dokumen FE-PBJ-KP-011 dan penyegaran/audit 14 Desember; dampak impact_2026_12_14b di manifest kontrak-pelaksanaan). Sebelumnya 74890eefb (dokumen FE-PBJ-KP-010; kode Pengadaan sama dengan db69255bb, terakhir berubah di 09ec69f08 BE-PBJ-017; merge 246836c8b hanya LaboratoryManagement, PatientManagement, Program.cs — dampak di manifest kontrak-pelaksanaan impact_2026_12_14). Sebelumnya db69255bb, a0aa1f32
 frontend_source_sha: 8e7c3c9d55674197d100f7f17bb76b07237c05ca  # branch sukmagpV2 HEAD bersih 2026-12-14 sore: 5bff611cb = FE-PBJ-KP-011 (build pengguna PASS 13.47–13.50 WIB); 6584500f6 = perubahan pengguna pada 6 berkas need-plan breakdown perencanaan-permintaan (14.28, di luar roadmap, sesudah build terakhir); merge 8e7c3c9d5 tanpa perubahan pohon. Sebelumnya cd09cce4c (FE-PBJ-KP-010), 1bf688861, f1916a786
 skill_suite_version: quilvian-engineering-skills 1.19.1
@@ -63,7 +63,7 @@ submodules:
     manifest: kontrak-pelaksanaan/blueprint-manifest.md
     requirement_readiness: READY_FOR_DOMAIN_DESIGN   # penilaian revisi 8 bagian 13; PBJ-OQ-053 ditutup PBJ-DEC-126/127
     roadmap: kontrak-pelaksanaan/roadmap rev 4 (2026-12-14; 11 BE, 11 FE; 22/22 ✅ — FE-PBJ-KP-010 ✅ 2026-12-14, uji layar 21/21; FE-PBJ-KP-011 ✅ 2026-12-14, tab Lampiran arsip kontrak mengikuti izin baca, uji layar 16/16; keduanya build pengguna PASS)
-    readiness: READY_WITH_CONDITIONS   # 2026-12-14 audit ulang atas roadmap rev 3 dan set kontrak 1.2: 21/21 task, 43/43 AT-KP, 0/15 UAT-KP; terbuka K-1..K-5, K-8; K-6, K-7 selesai; G-12, G-13 tidak memblokir; G-12 ditutup sebagai bukti task oleh FE-PBJ-KP-011 ✅ (belum diaudit ulang). Audit pertama 2026-12-11
+    readiness: READY_WITH_CONDITIONS   # 2026-12-14 audit ulang atas roadmap rev 3 dan set kontrak 1.2: 21/21 task, 43/43 AT-KP, 0/15 UAT-KP; terbuka K-1..K-5, K-8; K-6, K-7 selesai; G-12, G-13 tidak memblokir; G-12 ditutup oleh FE-PBJ-KP-011 ✅ dan dikonfirmasi audit ulang terbatas sore itu (laporan KP bagian 10). Audit pertama 2026-12-11
     readiness_report: kontrak-pelaksanaan/testing/readiness-report.md
     blocked_by: null
 requirement_readiness: READY_FOR_DOMAIN_DESIGN   # perencanaan-permintaan saja; 02-requirement-completeness-assessment.md rev 2
