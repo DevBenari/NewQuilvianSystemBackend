@@ -8,9 +8,9 @@
 | Masukan desain | Hash 16 dari 17 masukan dan artefak cocok dengan manifest. Yang bergeser hanya `00-interview-decisions.md` (`3d1972b73e4cfbc3` → `680608bff1ae0ffd`) karena keputusan baru `PBJ-DEC-142`..`147`. Dari keenamnya, `142`..`144` menyentuh sub-modul ini dan sudah dicakup laporan task; `145`..`147` milik `perencanaan-permintaan`. Desain inti tidak basi |
 | Source yang diaudit | Backend `774e9ec8` (branch `sukmagp`) + 4 berkas dokumen belum di-commit (laporan `FE-PBJ-KP-007`/`008`, `frontend-roadmap.md`, `requirement-traceability.md`). Frontend `785a92340` (branch `sukmagpV2`) + 13 berkas diubah dan 13 entri baru belum di-commit (seluruhnya `FE-PBJ-KP-007`/`008`). Manifest masih mencatat `b6e8a7af`/`9e5b174e2` |
 | Lingkungan uji | `QuilvianNewDevSukma`. Audit hanya menjalankan query `SELECT`. Data uji seluruh task sudah dibersihkan dengan soft-delete, dan matriks `Wfl` uji sudah dinonaktifkan |
-| Tanggal audit | 11 Desember 2026 |
+| Tanggal audit | 11 Desember 2026 (audit pertama, roadmap revisi 1); 14 Desember 2026 (audit ulang atas roadmap revisi 2–3 dan set kontrak 1.2, bagian 9; backend `74890eefb`, frontend `cd09cce4c`) |
 | Skill | `verify-module-readiness` (read-only terhadap source) |
-| Verdict sub-modul | **`READY_WITH_CONDITIONS`** |
+| Verdict sub-modul | **`READY_WITH_CONDITIONS`** (audit pertama; tetap pada audit ulang 14 Desember 2026: 21/21 task, 43/43 `AT-KP`, 0/15 `UAT-KP`) |
 | Verdict modul | **`READY_WITH_CONDITIONS`** — diturunkan dari sub-modul terlemah. Keempat sub-modul kini `READY_WITH_CONDITIONS`, dan dua pemeriksaan tingkat modul lulus (bagian 5) |
 
 ---
@@ -217,3 +217,147 @@ notifikasi, dan retensi arsip ditunda ke `POST-MVP` (`PBJ-OQ-015`).
 | 11 Desember 2026 | K-6 approval kontrak | Pengguna sesi menyetujui `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 apa adanya (`PBJ-DEC-148`, decision revision 29). Kedua berkas berstatus `approved`; manifest sub-modul mencatat set kontrak 1.1 dan hash baru | Pengguna sesi (approval); dicatat agen |
 
 K-6 dan K-7 selesai. K-1..K-5 dan K-8 masih terbuka. Verdict tetap `READY_WITH_CONDITIONS`.
+
+---
+
+## 9. Audit ulang 14 Desember 2026 — roadmap revisi 2–3 dan set kontrak 1.2
+
+Bagian ini menambah, bukan menggantikan, audit pertama di bagian 1–8. Bagian 1–8 tetap menjadi catatan atas roadmap
+revisi 1.
+
+### 9.1 Lingkup dan masukan
+
+| Field | Nilai |
+| --- | --- |
+| Yang baru sejak audit pertama | Roadmap frontend revisi 2 (`FE-PBJ-KP-009` ✅, 11 Desember 2026) dan revisi 3 (`FE-PBJ-KP-010` ✅, 14 Desember 2026). Kontrak set 1.1 (`PBJ-DEC-148`) dan set 1.2 (`PBJ-DEC-149`, `150`). `FR-KP-062` menyebut jendela arsip; `FR-KP-063`..`065`, `AT-KP-65`..`68`, `UAT-KP-13`..`15`, dan satu butir DoD baru |
+| Keputusan yang berlaku | `PBJ-DEC-109`..`143`, `148`..`150` untuk sub-modul ini; `PBJ-DEC-144` (lampiran `Common`) dikerjakan di `perencanaan-permintaan` |
+| Kontrak yang berlaku | Set 1.2: `PBJ-KP-API` 1.2, `-PERM` 1.2, `-TEST` 1.2 (43 skenario), `-MVP` 1.2, `03-frontend-architecture.md` amandemen A-1; `-STATE`, `-VAL`, `-INT` tetap 1.0 |
+| Source yang diaudit | Backend `74890eefb` (branch `sukmagp`) + 3 berkas dokumen belum di-commit (manifest sub-modul, manifest modul, `MODULE-STATUS.md`, hasil penyegaran 14 Desember 2026). Frontend `cd09cce4c` (branch `sukmagpV2`, bersih) |
+| Masukan desain | Hash 20 masukan dan artefak cocok dengan manifest sub-modul hasil penyegaran 14 Desember 2026. Dua berkas roadmap bergeser hari itu karena tanda status `FE-PBJ-KP-010`, dan nilai barunya sudah dicatat. Desain tidak basi |
+| Lingkungan | `QuilvianNewDevSukma`. Audit hanya menjalankan `SELECT`. Data uji `FE-PBJ-KP-009` dan `010` sudah di-soft-delete |
+
+### 9.2 Ringkasan untuk pembaca umum
+
+Sejak audit pertama, petugas kini dapat melampirkan dokumen langsung dari layar pada empat jenis dokumen:
+
+- **Arsip kontrak** (jaminan yang datang sesudah kontrak disetujui) selama kontrak Aktif.
+- **Naskah addendum** bertanda tangan selama addendum masih draf.
+- **Foto dan BAST bertanda tangan** pada pemeriksaan, dari tab Pemeriksaan & BAST maupun dari Detail BAST.
+- **Foto kerusakan** pada NCR yang masih terbuka.
+
+Di luar jendela itu lampiran tetap dapat dibaca dan diunduh, tetapi tidak dapat ditambah, diganti, atau ditarik.
+
+**Contoh:** teknisi memeriksa 5 kursi roda, menerima 4, dan menolak 1. Ia mengunggah BAST yang sudah ditandatangani dari
+Detail BAST, lalu dua foto rangka tergores ke NCR. Sesudah NCR ditutup, tombol unggah hilang, tetapi kedua foto tetap
+dapat diunduh.
+
+Hal yang membuat sub-modul belum bisa dipakai pengguna nyata **tidak berubah**. Pemeriksaan basis data hari ini:
+
+- keempat alur persetujuan `PBJ-KTR*` masih `Draft`, tidak aktif, dan tanpa matriks aktif;
+- 0 jabatan nyata punya izin atas 25 aksi kontrak dan lampiran;
+- aturan SPK/Kontrak masih 2 aturan contoh.
+
+Karena itu verdict tetap **`READY_WITH_CONDITIONS`**.
+
+### 9.3 Skor kesiapan per dimensi
+
+| Dimensi | Bobot | Skor | Bukti | Gap/blocker |
+| --- | ---: | ---: | --- | --- |
+| Fondasi | 20% | 5 / 7 | Sama dengan audit pertama. `SELECT` 14 Desember 2026: `PBJ-KTR`, `PBJ-KTR-ADD`, `PBJ-KTR-SELESAI`, `PBJ-KTR-PUTUS` = `Draft`, tidak aktif, 0 matriks aktif; 13 definisi `PBJ-*` seluruhnya tidak aktif; aturan SPK/Kontrak 2 / 2 aktif bertanda `IsSample` | G-01, G-02 |
+| Backend | 25% | 11 / 11 task; 57 / 57 endpoint berizin | `git diff db69255bb..74890eefb -- Areas/Corporate/ProcurementManagement` kosong. Kode `Contract` sama dengan `774e9ec8` yang diaudit; `Common` berubah hanya di `ProcurementAttachmentsController` (`BE-PBJ-017` ✅, `09ec69f08`). Jendela unggah empat jenis dokumen ditegakkan `ProcurementContractAccessProvider` (`BE-PBJ-KP-005` D-1..D-4). Galat lampiran membawa `errors.code` `PBJ-VAL-080`..`083` (`BE-PBJ-017`) | Pesan 409 `PBJ-VAL-083` belum menyebut sebab sebenarnya (`BE-PBJ-018` ⛔ [PP], G-09) |
+| Frontend | 20% | 10 / 10 task; 10 / 10 laporan | `FE-PBJ-KP-009`: uji layar 9 / 9, build pengguna `PASS` 11 Desember 2026. `FE-PBJ-KP-010`: uji layar 21 / 21, ESLint 12 berkas dan `lint:errors` exit 0, build pengguna `PASS` 14 Desember 2026 10.53–10.57 WIB atas `cd09cce4c` (mencakup merge `1bf688861`). Penanda jendela: `use-contract-addendum-detail.jsx:88`, `use-contract-bast-detail.jsx:72`, `use-contract-nonconformance-detail.jsx:72`; gerbang izin baca: `contract-addendum-detail-view.jsx:168`, `contract-bast-detail-view.jsx:155`, `contract-nonconformance-detail-view.jsx:161`, `contract-detail-view.jsx:487` | Tab Lampiran arsip kontrak `-03` belum memeriksa `ProcurementAttachment : Read` (G-12) |
+| Integrasi dan runtime | 15% | 6 / 6 terbukti di dev; lampiran 4 / 4 jenis dokumen terbukti di layar; 0 / 4 alur `Wfl` dikonfigurasi | Audit pertama, ditambah: lampiran `PBJ_CONTRACT` (`FE-PBJ-KP-009`), `PBJ_CONTRACT_ADDENDUM`, `PBJ_INSPECTION`, `PBJ_NCR` (`FE-PBJ-KP-010`) lewat `Common` milik `perencanaan-permintaan`. Sesudah merge integrasi, fixture `FE-PBJ-KP-010` lewat API melewati persetujuan `Wfl` pagu, PR, persiapan dan penetapan paket, serta kontrak | G-01, G-03; uji ulang sesudah merge belum lengkap (G-13) |
+| Verifikasi penerimaan | 20% | 43 / 43 `AT-KP`; 0 / 15 `UAT-KP`; 0 / 1 NFR performa | Bagian 9.4 | G-07, G-08 |
+
+**Kemajuan scaffold:** 21 / 21 task ✅ dan 21 / 21 laporan tracked ada. Grafik backend memuat 14 pasangan prasyarat dan
+grafik frontend 21 pasangan; keduanya sama dengan isi kolom `Dependency`. Setiap node bertanda ✅, sama dengan judul
+kartu, baris `Status`, tabel task, dan `requirement-traceability.md`.
+**Kesiapan ujung-ke-ujung di lingkungan nyata:** belum, karena K-1..K-3 belum terpenuhi.
+
+### 9.4 Uji penerimaan baru
+
+Denominator naik dari 39 ke 43 skenario (`PBJ-KP-TEST` 1.2 bagian 7). Keempat skenario baru diuji di layar dengan akun
+non-SuperAdmin: Tim Pengadaan, pemeriksa, staf tanpa `ReadPrice`, dan staf tanpa `ProcurementAttachment : Read`.
+
+| Skenario | Isi singkat | Bukti (`FE-PBJ-KP-010` bagian 6) | Status |
+| --- | --- | --- | --- |
+| `AT-KP-65` | Naskah addendum diunggah lalu addendum diajukan; pembaca tanpa `ReadPrice` | `A1` (201 `ADDENDUM`), `A2` (Ganti versi v2, Tarik 200), `A3` (Ajukan 200, lalu hanya baca), `N1` (hanya Lainnya, naskah tersembunyi) | Terbukti |
+| `AT-KP-66` | Foto dari baris `-03`, BAST dari `-14`, pemeriksaan tanpa BAST | `P1` (5 / 5 baris bertombol Lampiran, Foto 201), `P2` (BAST 201, daftar sama di `-03` dan `-14`), `P3` (pemeriksaan seluruhnya ditolak punya unggah) | Terbukti |
+| `AT-KP-67` | Dua foto NCR, lalu NCR ditutup | `P5` (201 ×2, Tutup NCR 200, hanya baca, unduh 200 ×2) | Terbukti |
+| `AT-KP-68` | (a) batal dan kontrak Selesai; (b) tanpa `ProcurementInspection : Create`; (c) berkas palsu; (d) balapan pembatalan | (a) `P4`, `P6`; (b) `B1`; (c) `P3` 422 `PBJ-VAL-081`; (d) `P7` di `-03` dan `P8` di `-14`, 409 `PBJ-VAL-083`, dokumen dimuat ulang | Terbukti |
+| **Total sub-modul** | | | **43 / 43** |
+
+`FR-KP-062` (arsip kontrak) kini juga terbukti di layar saat kontrak Aktif (`FE-PBJ-KP-009`, 9 / 9). Bukti backend
+`BE-PBJ-KP-005` `K5-01`..`K5-07` tetap berlaku.
+
+**UAT pengguna:** 0 dari 15. `UAT-KP-13`..`15` sudah dicakup skenario Playwright, tetapi UAT adalah penerimaan oleh
+pemilik proses.
+
+### 9.5 Definition of Done (`04-prd-to-mvp.md` 1.2 bagian 19)
+
+Sepuluh butir lama tetap terbukti (bagian 4). Butir baru dan butir build diperbarui:
+
+| Butir | Status | Bukti |
+| --- | --- | --- |
+| Lampiran addendum, pemeriksaan, dan NCR dapat diunggah dari layar selama jendela unggah terbuka, dan hanya dibaca di luarnya | Terbukti | `AT-KP-65`..`68` |
+| Build backend dan frontend sukses; skema sesuai kamus data | Terbukti | Frontend: build pengguna 14 Desember 2026 atas `cd09cce4c`. Backend: kode Pengadaan tidak berubah sejak build pengguna `BE-PBJ-017` (11 Desember 2026); tanpa migration baru. `AT-KP-62` tetap berlaku |
+
+11 dari 11 butir terbukti di dev.
+
+### 9.6 Status gap
+
+| ID | Status 14 Desember 2026 | Keterangan |
+| --- | --- | --- |
+| G-01 | Terbuka | `SELECT` hari ini: 0 / 4 definisi `PBJ-KTR*` aktif, 0 matriks aktif. Di 13 definisi `PBJ-*` tersisa 315 baris matriks uji (kode `UJI…`) yang sudah nonaktif; tidak ada baris non-uji. Sisa itu tidak memengaruhi routing, tetapi akan terlihat admin saat mengisi matriks SOP |
+| G-02 | Terbuka | 2 / 2 aturan aktif bertanda `IsSample` |
+| G-03 | Terbuka | 25 aksi terdaftar (`ProcurementContract` 9, `ProcurementContractAddendum` 4, `ProcurementInspection` 3, `ProcurementNonConformance` 3, `ProcurementContractTypeRule` 4, `ProcurementAttachment` 2); 0 kebijakan aktif. Catatan: bundel Penyetuju `PBJ-DEC-139` tidak memuat `ProcurementAttachment : Read`, sehingga penyetuju addendum tidak melihat naskah yang diunggah. Ini ikut diputuskan saat K-2 diterapkan |
+| G-04 | Terbuka | `owners.security` masih belum ditetapkan |
+| G-05 | **Ditutup** | `PBJ-KP-API` 1.1 lalu 1.2 (`PBJ-DEC-148`, `150`): 57 endpoint tersedia, 0 label "Rencana (belum tersedia)" di isi kontrak. `PBJ-KP-PERM` 1.1 dan 1.2 memuat jendela unggah bagian 4.1 |
+| G-06 | **Ditutup**, satu sisa kecil | Manifest sub-modul, manifest modul, dan `MODULE-STATUS.md` disegarkan 11 dan 14 Desember 2026. Sisa: baris `kontrak-pelaksanaan` di `02-module-map.md` bagian 1 masih menulis "roadmap revisi 1, 19/19". Mengubahnya menggeser hash masukan, jadi sebaiknya dirapikan bersama pembaruan peta modul berikutnya (`manage-module-blueprint`) |
+| G-07 | Terbuka | UAT 0 / 15 |
+| G-08 | Terbuka | Dev punya 0 kontrak aktif (48 baris uji sudah di-soft-delete). `NFR-KP-005` tetap belum dapat diukur |
+| G-09 | F-1 **ditutup**; F-2 terbuka | F-1: `BE-PBJ-017` ✅. F-2 (`BE-PBJ-018` ⛔) kini terlihat di layar: pada `FE-PBJ-KP-010` `P7` dan `P8`, pemeriksaan yang batal menghasilkan pesan "Dokumen sudah final; lampiran tidak dapat diubah." Penolakannya benar, tetapi sebabnya kurang tepat |
+| G-10 | **Ditutup**, sisa dokumen | Kode dan bukti sudah di-commit: `a0aa1f32`/`f1916a786`, lalu `74890eefb`/`cd09cce4c`. Yang belum di-commit: 3 berkas status hasil penyegaran 14 Desember 2026 dan laporan ini |
+| G-11 | Terbuka (tidak memblokir) | Tidak berubah |
+
+Gap baru:
+
+| ID | Kelompok | Gap | Dampak nyata | Arahkan ke |
+| --- | --- | --- | --- | --- |
+| G-12 | Frontend (konsistensi izin) | Tab Lampiran arsip kontrak di Detail Kontrak `-03` (`contract-detail-view.jsx:499`–`501`, `FE-PBJ-KP-003`/`009`) tampil tanpa memeriksa `ProcurementAttachment : Read`. Tiga layar lampiran lain sudah menyembunyikan wilayahnya (03-FE bagian 4.4.1 butir 1) | Tidak ada kebocoran data, karena `GET /attachments` dijaga `[AccessPermission("ProcurementAttachment", "Read")]` dan menjawab 403. **Contoh:** pengguna yang boleh membaca kontrak tetapi tidak memegang izin itu tetap melihat tab Lampiran; isinya gagal dimuat (dari review kode, belum diuji di layar), padahal di tiga layar lain wilayahnya tidak tampil | `plan-module-delivery`: satu task frontend kecil bila pemilik menghendaki |
+| G-13 | Integrasi/test | Sesudah merge integrasi `46ad1a832` dan `246836c8b`, sebagian jalur belum diuji ulang di layar: keputusan persetujuan addendum, pemutusan, persetujuan vendor, dan tautan "Buka di Finance" `-07`/`-11`. Merge `246836c8b` hanya menyentuh `LaboratoryManagement`, `PatientManagement`, dan `Program.cs` | Risiko rendah. Layanan `Wfl` bersama sudah terbukti untuk pagu, PR, paket, dan kontrak sesudah merge | Product Owner, bersama K-5 (UAT) |
+
+### 9.7 Pemeriksaan tingkat modul
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kemampuan yatim | 0. Set 1.2 tidak menambah kemampuan. `FR-KP-063`..`065` berada di `EPIC KP-07` milik K-08..K-10 `kontrak-pelaksanaan` |
+| Tabel bertuan ganda | 0. Tidak ada tabel baru. Lampiran tetap disimpan di tabel `Common` milik `perencanaan-permintaan`; sub-modul ini hanya menambah jenis dokumen dan kebijakan kategori |
+| Sub-modul lain | Tidak diaudit ulang. `perencanaan-permintaan`, `manajemen-vendor`, dan `pemilihan-penyedia` tetap `READY_WITH_CONDITIONS` menurut laporan terakhirnya |
+
+### 9.8 Syarat dan verdict
+
+Syarat tidak bertambah. K-6 dan K-7 tetap selesai. K-1..K-5 dan K-8 tetap terbuka dengan pemilik dan mitigasi seperti
+bagian 6. G-12 dan G-13 tidak menjadi syarat: risikonya terbatas, tidak ada data yang bocor, dan keduanya punya jalur.
+
+**Verdict sub-modul:** `READY_WITH_CONDITIONS` (tidak berubah).
+**Verdict modul:** `READY_WITH_CONDITIONS`, diturunkan dari sub-modul terlemah. Kedua pemeriksaan tingkat modul lulus.
+
+### 9.9 Langkah berikutnya
+
+1. **Pengguna:** commit 3 berkas status dan laporan ini.
+2. **Product Owner + admin `Wfl`:** isi matriks keempat alur `PBJ-KTR*` dari SOP, lalu aktifkan (K-1). Baris matriks uji
+   nonaktif boleh dihapus saat itu.
+3. **Admin Akses Role:** terapkan bundel `PBJ-DEC-139` (K-2). Putuskan juga apakah penyetuju diberi
+   `ProcurementAttachment : Read` agar bisa membaca naskah addendum.
+4. **Product Owner + admin Pengaturan Pengadaan:** ganti aturan contoh dengan aturan SOP (K-3).
+5. **Product Owner:** tunjuk pemilik keamanan (K-4), lalu jadwalkan `UAT-KP-01`..`15` (K-5). Masukkan jalur G-13 ke UAT.
+6. **`plan-module-delivery`** (opsional): task frontend kecil untuk G-12.
+7. **`design-business-module` di `perencanaan-permintaan`:** amandemen `PBJ-PP-API`/`VAL` untuk F-2, lalu `BE-PBJ-018` (G-09).
+8. Sesudah K-1..K-5 dan K-8: `verify-module-readiness` ulang untuk sign-off.
+
+### 9.10 Tindak lanjut sesudah audit ulang
+
+| Tanggal | Gap | Yang dikerjakan | Oleh |
+| --- | --- | --- | --- |
+| 14 Desember 2026 | G-12 | Pengguna sesi memilih task kode. Roadmap frontend revisi 4 menambah `FE-PBJ-KP-011`: tab Lampiran arsip kontrak hanya tampil bagi pemegang `ProcurementAttachment : Read`. Tanpa gerbang; selisih teks baris Lampiran `-03` di `03-frontend-architecture.md` dicatat sebagai delta dokumentasi. Task belum dikerjakan | `plan-module-delivery` |

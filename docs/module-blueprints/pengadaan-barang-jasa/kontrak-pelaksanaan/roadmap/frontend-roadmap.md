@@ -3,11 +3,11 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `kontrak-pelaksanaan` (`approved`, `PBJ-DEC-140`, 3 Desember 2026) |
-| Revisi roadmap | `3` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `FE-PBJ-KP-009` (arsip kontrak dapat diunggah saat `ACTIVE`, `PBJ-DEC-142`) dan `FE-PBJ-KP-010` (saat itu terblokir gerbang desain layar; lampiran addendum, pemeriksaan, dan NCR di layar). Rev 3 membuka `FE-PBJ-KP-010`: gerbang `{03-FE §4 Lampiran}` dicabut sesudah set kontrak 1.2 disetujui (`PBJ-DEC-150`); kartu dilengkapi |
-| Tanggal | Rev 1: 3 Desember 2026 · rev 2: 11 Desember 2026 · rev 3: 14 Desember 2026 |
+| Revisi roadmap | `4` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `FE-PBJ-KP-009` (arsip kontrak dapat diunggah saat `ACTIVE`, `PBJ-DEC-142`) dan `FE-PBJ-KP-010` (saat itu terblokir gerbang desain layar; lampiran addendum, pemeriksaan, dan NCR di layar). Rev 3 membuka `FE-PBJ-KP-010`: gerbang `{03-FE §4 Lampiran}` dicabut sesudah set kontrak 1.2 disetujui (`PBJ-DEC-150`); kartu dilengkapi. Rev 4 menambah `FE-PBJ-KP-011` (gap G-12 audit ulang 14 Desember 2026: tab Lampiran arsip kontrak hanya tampil bagi pemegang `ProcurementAttachment : Read`) |
+| Tanggal | Rev 1: 3 Desember 2026 · rev 2: 11 Desember 2026 · rev 3: 14 Desember 2026 · rev 4: 14 Desember 2026 |
 | Kontrak | Rev 1: set `1.0` (`approved`): `PBJ-KP-API`, `-PERM`, `-STATE`, `-VAL`; `03-frontend-architecture.md`. Rev 2: set `1.1` — `PBJ-KP-API` 1.1 dan `PBJ-KP-PERM` 1.1 (`approved`, `PBJ-DEC-148`), bagian 4.1 jendela unggah lampiran; `PBJ-PP-API` 1.6 §Common Attachment (unggah 201 dan `errors.code` sejak `BE-PBJ-017` [PP]). Rev 3: set `1.2` (`approved`, `PBJ-DEC-150`, 14 Desember 2026) — `03-frontend-architecture.md` amandemen A-1 bagian 4.4, `PBJ-KP-PERM` 1.2 bagian 4.1, `PBJ-KP-MVP` 1.2 (`FR-KP-063`..`065`, `UAT-KP-13`..`15`), `PBJ-KP-TEST` 1.2 (`AT-KP-65`..`68`), `PBJ-KP-API` 1.2 |
 | Kewenangan UI | `PBJ-FE-001` (nama menu 7 dan 9 dari SOURCE; menu 8 label final `PBJ-DEC-114`), `PBJ-FE-004` (standar layar daftar), `PBJ-FE-003` (invariant: nilai tertutup, tombol tersembunyi bukan pengganti cek server); route dan rupa lain `PBJ-FE-002` `DEV_DISCRETION` |
-| SHA | Rev 1: FE `9e5b174e2` (branch `sukmagpV2`), BE `b6e8a7af`. Rev 2: FE `f1916a786` (branch `sukmagpV2`, bersih), BE `09ec69f0` (branch `sukmagp`, bersih). Rev 3: FE `1bf688861` (bersih), BE `246836c8b` (dokumen set 1.2 belum di-commit) |
+| SHA | Rev 1: FE `9e5b174e2` (branch `sukmagpV2`), BE `b6e8a7af`. Rev 2: FE `f1916a786` (branch `sukmagpV2`, bersih), BE `09ec69f0` (branch `sukmagp`, bersih). Rev 3: FE `1bf688861` (bersih), BE `246836c8b` (dokumen set 1.2 belum di-commit). Rev 4: FE `cd09cce4c` (bersih), BE `74890eefb` (4 dokumen status dan audit belum di-commit) |
 | Repository target | `V2QuilvianSystemFrontendDev` |
 
 **Kebijakan uji frontend:** bukti utama verifikasi manual kontrol interaktif (Playwright dari scratchpad, aktor non-SuperAdmin),
@@ -43,6 +43,17 @@ Pemilik menyetujui set kontrak 1.2 pada 14 Desember 2026 (`PBJ-DEC-150`). Node g
 grafik dan diganti prasyarat nyata `BE-PBJ-017` ✅ [PP], karena kriteria tolakan server memakai 409 `PBJ-VAL-083` yang baru
 ada sejak task itu. Tidak ada task backend baru: ketiga jendela unggah sudah ditegakkan `BE-PBJ-KP-005` ✅.
 
+**Revisi 4 — tab Lampiran arsip kontrak mengikuti izin baca.** Audit ulang 14 Desember 2026 (`testing/readiness-report.md`
+bagian 9.6, G-12) menemukan tab Lampiran Detail Kontrak tetap tampil bagi pengguna tanpa `ProcurementAttachment : Read`.
+Panelnya lalu gagal memuat, karena server menjawab 403. Pengguna sesi memilih menjadikannya task frontend hari yang sama.
+Dasar kontraknya diperiksa lebih dulu. A-1 bagian 4.4.1 butir 1 secara harfiah berlaku untuk tiga layar lampiran baru,
+dan baris Lampiran Detail Kontrak di `03-frontend-architecture.md` bagian 4 hanya menyebut penjaga tombol unggah. Namun
+`PBJ-KP-PERM` 1.2 bagian 4 menetapkan bahwa membaca lampiran butuh `ProcurementAttachment : Read`, dan A-1 butir 1 sudah
+menetapkan cara sub-modul ini memperlakukan wilayah lampiran bagi pengguna tanpa izin itu: disembunyikan, bukan diganti pesan
+galat. Menyembunyikan tab tidak mengubah aturan bisnis, endpoint, izin, atau data yang terbaca. Karena itu `FE-PBJ-KP-011`
+tidak diberi gerbang. Selisih teks di baris Lampiran Detail Kontrak dicatat sebagai delta dokumentasi untuk amandemen
+`03-frontend-architecture.md` berikutnya (`requirement-traceability.md` bagian 6).
+
 ## Legenda tanda status
 
 | Tanda | Arti |
@@ -55,7 +66,7 @@ ada sejak task itu. Tidak ada task backend baru: ketiga jendela unggah sudah dit
 ## Grafik Urutan Dependency
 
 Enam blok. Node yang muncul lagi di blok berikutnya (`FE-PBJ-KP-003`, `004`, `006`, `007`, `008`) adalah node yang sama
-(sambungan), bukan task baru. Blok 6 ditambahkan pada revisi 2 dan disesuaikan pada revisi 3.
+(sambungan), bukan task baru. Blok 6 ditambahkan pada revisi 2, disesuaikan pada revisi 3, dan diperpanjang pada revisi 4.
 
 Blok 1 — Pengaturan, daftar dan buat kontrak, detail dan persetujuan:
 
@@ -105,14 +116,14 @@ FE-PBJ-KP-007 ✅ ─────┴─┐
 BE-PBJ-KP-011 ✅ [BE] ──┴─> FE-PBJ-KP-008 ✅
 ```
 
-Blok 6 — jendela unggah lampiran (revisi 2; revisi 3 mencabut gerbang `FE-PBJ-KP-010`):
+Blok 6 — jendela unggah lampiran (revisi 2; revisi 3 mencabut gerbang `FE-PBJ-KP-010`; revisi 4 menambah `FE-PBJ-KP-011`):
 
 ```text
 FE-PBJ-KP-008 ✅ ──────┐
                        │
 BE-PBJ-KP-005 ✅ [BE] ─┴─> FE-PBJ-KP-009 ✅ ─┐
                                              │
-BE-PBJ-017 ✅ [PP] ──────────────────────────┴─> FE-PBJ-KP-010 ✅
+BE-PBJ-017 ✅ [PP] ──────────────────────────┴─> FE-PBJ-KP-010 ✅ ─> FE-PBJ-KP-011 ✅
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. `[PP]` = task backend pada roadmap
@@ -121,7 +132,7 @@ BE-PBJ-017 ✅ [PP] ────────────────────
 Riwayat: pada revisi 2 prasyarat kedua `FE-PBJ-KP-010` adalah gerbang desain `{03-FE §4 Lampiran}`. Gerbang itu dicabut pada
 revisi 3 karena skema layarnya sudah approved (`03-frontend-architecture.md` amandemen A-1 bagian 4.4, `PBJ-DEC-150`).
 
-Jumlah pasangan prasyarat → task: **21** (blok 1: 5, blok 2: 2, blok 3: 4, blok 4: 2, blok 5: 4, blok 6: 4), sama dengan isi
+Jumlah pasangan prasyarat → task: **22** (blok 1: 5, blok 2: 2, blok 3: 4, blok 4: 2, blok 5: 4, blok 6: 5), sama dengan isi
 kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
@@ -136,15 +147,18 @@ kolom `Dependency`.
 | 6 | `FE-PBJ-KP-004` ✅, `FE-PBJ-KP-006` ✅, `FE-PBJ-KP-007` ✅, `BE-PBJ-KP-011` ✅ | `FE-PBJ-KP-008` ✅ |
 | 7 | `FE-PBJ-KP-008` ✅, `BE-PBJ-KP-005` ✅ | `FE-PBJ-KP-009` ✅ |
 | 8 | `FE-PBJ-KP-009` ✅, `BE-PBJ-017` ✅ [PP] | `FE-PBJ-KP-010` ✅ |
+| 9 | `FE-PBJ-KP-010` ✅ | `FE-PBJ-KP-011` ✅ |
 
 Gelombang dihitung dari prasyarat frontend; prasyarat `[BE]` menahan mulai sampai task backend-nya ✅. Tiga task gelombang 4
 boleh paralel, tetapi `FE-PBJ-KP-007` biasanya mulai paling akhir karena `BE-PBJ-KP-010` berada di gelombang backend 7.
-`FE-PBJ-KP-010` boleh mulai sekarang karena seluruh prasyaratnya sudah ✅ (revisi 3).
+`FE-PBJ-KP-010` boleh mulai sekarang karena seluruh prasyaratnya sudah ✅ (revisi 3). `FE-PBJ-KP-011` boleh mulai sekarang
+karena prasyaratnya sudah ✅ (revisi 4).
 
 **Pemetaan ke gelombang MVP:** `MVP-KP0` = `001`; `MVP-KP1` = `002`, `003`; `MVP-KP2` = `004`..`006`; `MVP-KP3` = `007`, `008`.
 Tampilan baca PO dan GR (`FR-KP-061`) ikut `FE-PBJ-KP-005` (`MVP-KP2`), sejalan dengan penyimpangan di `backend-roadmap.md`.
 Revisi 2: `FE-PBJ-KP-009` adalah koreksi arsip `KP-07` (`MVP-KP1`) yang dikirim sesudah `MVP-KP3`. Revisi 3:
 `FE-PBJ-KP-010` mengirim `FR-KP-063`..`065` (`KP-07`, `MVP-KP1`) sesudah `MVP-KP3`, sesuai `04-prd-to-mvp.md` 1.2 bagian 20.
+Revisi 4: `FE-PBJ-KP-011` merapikan tampilan arsip `FR-KP-062` (`KP-07`) sesudah `MVP-KP3`.
 
 ## Tabel task
 
@@ -160,6 +174,7 @@ Revisi 2: `FE-PBJ-KP-009` adalah koreksi arsip `KP-07` (`MVP-KP1`) yang dikirim 
 | `FE-PBJ-KP-008` | Penyelesaian, pemutusan, dan keterjangkauan seluruh layar | `-01` (Penyelesaian); aksi `-03`; `-17` (penyelesaian, pemutusan) | API `complete`, `terminate`; `ProcurementContract : Complete, Terminate` | `procurement-approval-panel`, modal konfirmasi | `FE-PBJ-KP-004`, `FE-PBJ-KP-006`, `FE-PBJ-KP-007`, `BE-PBJ-KP-011` | `AT-KP-40`..`44` (layar), `63`; `UAT-KP-10`, `11` | Playwright per butir menu; Manajer dan penyetuju | ✅ SELESAI (11 Desember 2026): kriteria (1)–(5) terbukti, uji layar 17/17 `PASS` (20 butir menu), ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-008.md) |
 | `FE-PBJ-KP-009` | Arsip kontrak dapat diunggah dan ditarik saat kontrak Aktif | Tab Lampiran `-03` | PERM 1.1 §4.1 baris `PBJ_CONTRACT`; `ProcurementContract : Update`, `ProcurementAttachment : Upload` | `ProcurementAttachmentPanel`, `useAttachmentCategoryOptions`, `use-contract-detail.jsx` | `FE-PBJ-KP-008`, `BE-PBJ-KP-005` | `PBJ-DEC-142` di layar: unggah `JAMINAN` saat `ACTIVE`; hanya baca saat menunggu persetujuan dan final; tanpa `Update` hanya baca; regresi `AT-KP-50` dan Ubah draf | Playwright Tim Pengadaan, pembaca tanpa `Update`, staf tanpa `ReadPrice`; matriks `Wfl` uji | ✅ SELESAI (11 Desember 2026): kriteria (1)–(7) terbukti, uji layar 9/9 `PASS`, ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-009.md) |
 | `FE-PBJ-KP-010` | Lampiran addendum, pemeriksaan, dan NCR dapat diunggah dari layar | `-06` (Detail Addendum); tombol Lampiran per baris di tab Pemeriksaan & BAST `-03`; `-14` (Detail BAST); `-15` (Detail NCR) | 03-FE A-1 bagian 4.4; PERM 1.2 §4.1 baris `PBJ_CONTRACT_ADDENDUM`, `PBJ_INSPECTION`, `PBJ_NCR`; `ProcurementAttachment : Read, Upload` + izin ubah dokumen | `ProcurementAttachmentPanel`, pola penanda jendela `FE-PBJ-KP-009`, `fetchInspection` | `FE-PBJ-KP-009`, `BE-PBJ-017` [PP] | `AT-KP-65`..`68`; `UAT-KP-13`..`15`; tanpa izin baca lampiran wilayah tersembunyi; regresi arsip kontrak | Playwright Tim Pengadaan, pemeriksa, pembaca tanpa `ReadPrice`, pengguna tanpa `ProcurementAttachment : Read` | ✅ SELESAI (14 Desember 2026): kriteria (1)–(7) terbukti, uji layar 21/21 `PASS`, ESLint dan `lint:errors` exit 0, build pengguna `PASS`. [Laporan](../task/report/frontend/FE-PBJ-KP-010.md) |
+| `FE-PBJ-KP-011` | Tab Lampiran arsip kontrak hanya tampil bagi pemegang izin baca lampiran | Tab Lampiran `-03` | PERM 1.2 §4 (membaca lampiran butuh `ProcurementAttachment : Read`); 03-FE A-1 §4.4.1 butir 1; `PBJ-FE-003` | `canReadAttachment` dan pola `visibleTabs` di `contract-detail-view.jsx` | `FE-PBJ-KP-010` | Tanpa `Read`: tab tidak tampil, 0 request daftar lampiran kontrak, `?tab=attachments` jatuh ke tab pertama; dengan `Read`: perilaku `FE-PBJ-KP-009` tetap | Playwright Tim Pengadaan, pembaca tanpa `ProcurementAttachment : Read`, pembaca dengan `Read` tanpa `Upload`, pemeriksa | ✅ 14 Desember 2026 — uji layar 16/16 `PASS`; build pengguna `PASS`; [FE-PBJ-KP-011](../task/report/frontend/FE-PBJ-KP-011.md) |
 
 ## Kartu task
 
@@ -302,6 +317,24 @@ Revisi 2: `FE-PBJ-KP-009` adalah koreksi arsip `KP-07` (`MVP-KP1`) yang dikirim 
 | Verifikasi | Playwright aktor non-SuperAdmin: Tim Pengadaan (`ProcurementContractAddendum : Update`, `ProcurementAttachment : Read, Upload`, `ReadPrice`), pemeriksa (`ProcurementInspection : Create, Cancel`, `ProcurementNonConformance : Create, Close`, `ProcurementAttachment : Read, Upload`, tanpa `ReadPrice`), pembaca tanpa `ReadPrice`, dan pengguna tanpa `ProcurementAttachment : Read`. Fixture lewat API: kontrak `ACTIVE` lewat matriks `Wfl` uji `PBJ-KTR`, addendum draf dan diajukan lewat `PBJ-KTR-ADD`, pemeriksaan dengan BAST dan NCR kritis, pemeriksaan yang seluruhnya ditolak, pemeriksaan batal, kontrak `COMPLETED`. Matriks uji dicabut dan data uji dibersihkan (soft-delete). ESLint berkas tersentuh dan `npm run lint:errors`; grep anti-regresi (warna literal, override typography); build oleh pengguna |
 | Risiko | (a) Penanda jendela keliru sehingga tombol muncul di luar jendela; server tetap menolak dengan 409 — mitigasi kriteria (4), (5). (b) Prop baru di panel bersama mengubah lampiran sub-modul lain — mitigasi: prop opsional, perilaku bawaan tetap, regresi kriteria (7). (c) Detail BAST memanggil satu endpoint tambahan; bila gagal panel hanya baca (tertutup bila ragu). Pemilik: builder frontend; wewenang UI: Pengguna sesi (`PBJ-FE-002`) |
 | DoD | Kriteria (1)–(7) + laporan `task/report/frontend/FE-PBJ-KP-010.md` + tanda status di roadmap ini dan `requirement-traceability.md` |
+
+### `FE-PBJ-KP-011` ✅ — Tab Lampiran arsip kontrak mengikuti izin baca lampiran
+
+| Aspek | Isi |
+| --- | --- |
+| **Status** | ✅ Selesai, 14 Desember 2026. Kriteria (1)–(5) terbukti di layar: uji layar 16/16 `PASS` satu jalan (aktor non-SuperAdmin `nr`, `ro`, `ru`, `proc`, `insp`; 0 request `GET /attachments` `PBJ_CONTRACT` tanpa izin baca, termasuk `?tab=attachments` muat penuh). ESLint berkas dan `npm run lint:errors` exit 0; grep anti-regresi bersih; data uji dibersihkan (soft-delete); `npm run build` pengguna `PASS` (13.47.57–13.50.47 WIB, 169,6 detik). Tanpa butir DoD yang dikecualikan. Laporan [FE-PBJ-KP-011](../task/report/frontend/FE-PBJ-KP-011.md). Tanpa gerbang; prasyarat `FE-PBJ-KP-010` ✅. Ditambahkan pada revisi 4 (14 Desember 2026) atas pilihan pengguna sesi |
+| Outcome | Pengguna yang boleh membaca kontrak tetapi tidak memegang `ProcurementAttachment : Read` tidak lagi melihat tab Lampiran yang pasti gagal dimuat. Pemegang izin tetap bekerja seperti sekarang. **Contoh:** staf IGD dengan bundel Unit Peminta (`ProcurementContract : Read` saja, `PBJ-DEC-139`) membuka SPK-000037 milik unitnya. Hari ini tab Lampiran tampil, lalu panelnya gagal memuat karena server menjawab 403. Sesudah task ini tab itu tidak ada, sama seperti wilayah Lampiran di Detail Addendum, tab Pemeriksaan & BAST, Detail BAST, dan Detail NCR. Tim Pengadaan tetap melihat tab Lampiran dan tetap dapat mengunggah jaminan selama kontrak Aktif |
+| Jejak | Gap G-12 (`testing/readiness-report.md` bagian 9.6, audit ulang 14 Desember 2026); `FR-KP-062`; `PBJ-KP-PERM` 1.2 bagian 4 ("Membaca lampiran butuh `ProcurementAttachment : Read`"); `03-frontend-architecture.md` A-1 bagian 4.4.1 butir 1; `PBJ-FE-003`; bundel `PBJ-DEC-139` (Penyetuju, Keuangan, dan Unit Peminta tanpa `ProcurementAttachment : Read`) |
+| Masalah sekarang | `contract-detail-view.jsx` (`cd09cce4c`): daftar `TABS` memuat `attachments` tanpa syarat; `visibleTabs` (baris 410) hanya menyaring tab Addendum; panel arsip (baris 499–501) dirender tanpa memeriksa `canReadAttachment`, padahal nilai itu sudah dibaca di baris 237 untuk lampiran pemeriksaan (`FE-PBJ-KP-010`). Route `contracts/[slug]/page.jsx` meneruskan `?tab=` sebagai `initialTab`, sehingga `?tab=attachments` dapat membuka tab itu langsung |
+| Cakupan | (a) Tab Lampiran disaring dari `visibleTabs` bila pengguna tanpa `ProcurementAttachment : Read`, memakai pola penyaring tab Addendum di berkas yang sama. (b) Panel arsip hanya dirender bila tab Lampiran terpilih **dan** pengguna memegang izin itu. (c) Tab awal: bila `initialTab` atau tab aktif adalah Lampiran sedangkan pengguna tanpa izin, layar menampilkan tab pertama yang terlihat; caranya `DEV_DISCRETION`. (d) Perilaku pemegang izin tidak berubah: jendela unggah arsip (`FE-PBJ-KP-009`), kategori tertutup harga, Ubah draf |
+| Di luar cakupan | Backend dan service lampiran; perubahan `ProcurementAttachmentPanel`; penambahan `ProcurementAttachment : Read` ke bundel Penyetuju, Keuangan, atau Unit Peminta (tindakan admin Akses Role, syarat K-2); panel lampiran di sub-modul lain yang juga belum memeriksa izin baca (Detail Paket, Detail RFQ, dokumen PR, dokumen vendor), milik roadmap sub-modul masing-masing; perbaikan teks baris Lampiran Detail Kontrak di `03-frontend-architecture.md` bagian 4 (delta dokumentasi, `requirement-traceability.md` bagian 6) |
+| Kontrak | Set 1.2 (`PBJ-DEC-150`), tanpa perubahan: `PBJ-KP-PERM` 1.2 bagian 4; `03-frontend-architecture.md` bagian 4 baris Lampiran Detail Kontrak dan A-1 bagian 4.4.1 butir 1; `PBJ-PP-API` 1.6 §Common Attachment (`GET /attachments` dijaga `ProcurementAttachment : Read`). Tanpa endpoint, field, atau izin baru |
+| Reuse | `usePermission(PROCUREMENT_PERMISSIONS.attachment, "Read")` (`canReadAttachment`, sudah ada), pola `visibleTabs`, `ProcurementAttachmentPanel` apa adanya. Gerbang keputusan base component dijalankan builder; diperkirakan seluruhnya `REUSE` |
+| Dependency | `FE-PBJ-KP-010` ✅ (perubahan terakhir pada `contract-detail-view.jsx`, `canReadAttachment`, dan pola gerbang izin baca lampiran) |
+| Acceptance criteria | (1) Pembaca kontrak tanpa `ProcurementAttachment : Read` membuka Detail Kontrak `ACTIVE` dan `DRAFT`: tidak ada tab Lampiran; 0 request `GET /attachments?documentType=PBJ_CONTRACT`; tab lain tetap berfungsi. (2) Pengguna yang sama membuka `?tab=attachments`: layar menampilkan tab pertama yang terlihat, tanpa panel lampiran dan tanpa pesan galat. (3) Tim Pengadaan (`ProcurementContract : Update`, `ProcurementAttachment : Read, Upload`, `ReadPrice`): tab Lampiran tampil; unggah Jaminan saat `ACTIVE` → 201; hanya baca saat `PENDING_APPROVAL` (regresi `FE-PBJ-KP-009`). (4) Pembaca dengan `ProcurementAttachment : Read` tanpa `Upload` atau tanpa `ProcurementContract : Update`: tab tampil hanya baca, Unduh 200. (5) Regresi: tombol Lampiran per baris di tab Pemeriksaan & BAST tetap tampil bagi pemeriksa dan tetap tersembunyi tanpa `ProcurementAttachment : Read` (`FE-PBJ-KP-010`); tab Addendum tetap tersembunyi tanpa `ProcurementContractAddendum : Read` |
+| Verifikasi | Playwright aktor non-SuperAdmin: Tim Pengadaan, pembaca kontrak tanpa `ProcurementAttachment : Read`, pembaca dengan `Read` tanpa `Upload`, dan pemeriksa. Fixture lewat API: kontrak `ACTIVE` dan `PENDING_APPROVAL` lewat matriks `Wfl` uji `PBJ-KTR` yang dipasang lalu dicabut; satu pemeriksaan tercatat; data uji dibersihkan (soft-delete). Request jaringan dihitung untuk kriteria (1). ESLint berkas tersentuh dan `npm run lint:errors`; grep anti-regresi; build oleh pengguna |
+| Risiko | (a) Penyaring tab ikut menyembunyikan tab lain, atau tab aktif menjadi kosong. Mitigasi: kriteria (1), (2), (5). (b) Pengguna yang selama ini melihat tab gagal muat kini tidak melihat tab sama sekali. Data yang terbaca tidak berubah, karena server sudah menolak dengan 403. Pemilik: builder frontend; wewenang UI: Pengguna sesi (`PBJ-FE-002`) |
+| DoD | Kriteria (1)–(5) + laporan `task/report/frontend/FE-PBJ-KP-011.md` + tanda status di roadmap ini dan `requirement-traceability.md` |
 
 ## Tidak masuk roadmap ini
 
