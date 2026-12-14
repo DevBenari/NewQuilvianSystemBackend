@@ -19,6 +19,51 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
     }
 
     /// <summary>
+    /// Penyaring pilihan penerima eskalasi (<c>r54</c> bagian 49, <c>LAB-DEC-339</c>). Pilihannya
+    /// tunduk pada aturan keberadaan yang sama dengan pemeriksaan saat pengajuan (<c>VAL-198</c>).
+    /// </summary>
+    public class LabCriticalSlaRecipientOptionQuery
+    {
+        /// <summary>Wajib: <c>Position</c> (jabatan pada departemen) atau <c>User</c> (satu pengguna).</summary>
+        public LabCriticalSlaRecipientKind? Kind { get; set; }
+
+        /// <summary>
+        /// Jabatan: nama departemen atau jabatan. Pengguna: nama tampilan, nama pengguna, atau email.
+        /// Tanpa beda huruf besar-kecil.
+        /// </summary>
+        public string? Search { get; set; }
+
+        public int PageNumber { get; set; } = 1;
+
+        /// <summary>Bawaan 25; di luar 1..100 kembali ke 25.</summary>
+        public int PageSize { get; set; } = 25;
+    }
+
+    public class LabCriticalSlaRecipientOptionResponse
+    {
+        /// <summary><c>Position</c> atau <c>User</c>.</summary>
+        public string Kind { get; set; } = string.Empty;
+
+        public Guid? DepartmentId { get; set; }
+
+        public Guid? PositionId { get; set; }
+
+        public Guid? UserId { get; set; }
+
+        /// <summary>
+        /// Sama persis dengan nama yang disalin saat pengajuan: <c>Departemen — Jabatan</c>, atau nama
+        /// tampilan pengguna dengan cadangan nama pengguna.
+        /// </summary>
+        public string Name { get; set; } = string.Empty;
+
+        public string? DepartmentName { get; set; }
+
+        public string? PositionName { get; set; }
+
+        public string? UserName { get; set; }
+    }
+
+    /// <summary>
     /// Mengajukan versi baru setelan batas waktu satu disiplin. Versi baru <b>menggantikan seluruh
     /// tingkat</b> versi sebelumnya; nilainya belum dipakai sampai disetujui pemegang
     /// <c>LabCriticalBound : Approve</c> yang bukan pengusulnya dan saat berlakunya tiba
