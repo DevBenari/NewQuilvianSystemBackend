@@ -107,6 +107,53 @@ public sealed class PublishedRosterTests : IDisposable
             ctx.TrxShiftAssignments.AsNoTracking().Where(s => s.RosterAssignment!.RosterPeriodId == periode).ToList());
     }
 
+    // PLAN-REPAIR-046 M1: pegawai yang sudah dimuat ke roster draf bisa diberi shift satu per satu dari kisi.
+    [Fact]
+    public async Task Tambah_shift_pada_draf_memakai_baris_pegawai_yang_sudah_dimuat()
+    {
+        var pertama = await Layanan().AddAssignmentAsync(_draf, Tambah(_budi, (T15, _pagi)), _sari);
+        Assert.True(pertama.Success, pertama.Message);
+        Assert.Equal(_pagi, Assert.Single(pertama.Data!.ShiftAssignments).ShiftId);
+        var kedua = await Layanan().AddAssignmentAsync(_draf, Tambah(_budi, (T15.AddDays(2), _malam)), _sari);
+        Assert.True(kedua.Success, kedua.Message);
+
+        using var ctx = _db.CreateContext();
+        var baris = Assert.Single(ctx.TrxRosterAssignments.AsNoTracking().Where(a => a.RosterPeriodId == _draf).ToList());
+        Assert.Equal(2, baris.PlannedShiftCount);
+        Assert.Equal(1020, baris.PlannedWorkMinutes);
+        Assert.Equal(1, baris.PlannedNightShiftCount);
+
+        var (periode, riwayat, shift) = Keadaan(_draf);
+        Assert.Equal("Draft", periode.RosterStatus);
+        Assert.Equal(1, periode.TotalAssignmentCount);
+        Assert.Empty(riwayat);
+        Assert.Equal(3, shift.Count);
+    }
+
+    [Fact]
+    public async Task Tambah_shift_pada_draf_untuk_pegawai_baru_membuat_satu_baris()
+    {
+        var r = await Layanan().AddAssignmentAsync(_draf, Tambah(_tono, (T14, _pagi), (T15, _pagi)), _sari);
+        Assert.True(r.Success, r.Message);
+
+        using var ctx = _db.CreateContext();
+        Assert.Equal(2, ctx.TrxRosterAssignments.Single(a => a.RosterPeriodId == _draf && a.WorkforceProfileId == _tono).PlannedShiftCount);
+        Assert.Equal(2, Keadaan(_draf).Periode.TotalAssignmentCount);
+    }
+
+    // PLAN-REPAIR-046 M2: jumlah staf pada ringkasan roster sama dengan jumlah barisnya.
+    [Fact]
+    public async Task Muat_staf_unit_tidak_menghitung_pegawai_dua_kali()
+    {
+        var r = await Layanan().PopulateEligibleStaffAsync(_draf, _sari);
+        Assert.True(r.Success, r.Message);
+
+        using var ctx = _db.CreateContext();
+        var baris = ctx.TrxRosterAssignments.Count(a => a.RosterPeriodId == _draf);
+        Assert.Equal(2, baris);
+        Assert.Equal(baris, Keadaan(_draf).Periode.TotalAssignmentCount);
+    }
+
     // AT-HRD-PK-05
     [Fact]
     public async Task Tambah_shift_pada_roster_terbit_tetap_Published_dan_menulis_riwayat_AddShift()

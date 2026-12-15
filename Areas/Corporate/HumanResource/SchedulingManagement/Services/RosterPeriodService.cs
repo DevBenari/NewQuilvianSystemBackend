@@ -449,22 +449,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 return await AddShiftsToPublishedAsync(period, workforce, req, currentUserId, cancellationToken);
             }
 
-            var assignment = new TrxRosterAssignment
+            // PLAN-REPAIR-046 M1: "Muat Staf Unit" sudah membuat baris pegawai ini dan satu periode hanya boleh punya satu
+            // baris per pegawai, jadi shift ditambahkan ke baris yang ada.
+            var now = DateTime.UtcNow;
+            var assignment = await _context.TrxRosterAssignments
+                .FirstOrDefaultAsync(a => a.RosterPeriodId == rosterPeriodId && a.WorkforceProfileId == req.WorkforceProfileId && !a.IsDelete, cancellationToken);
+            if (assignment == null)
             {
-                Id = Guid.NewGuid(),
-                RosterPeriodId = rosterPeriodId,
-                WorkforceProfileId = req.WorkforceProfileId,
-                PositionId = req.PositionId,
-                AssignmentStatus = "Draft",
-                Notes = req.Notes?.Trim(),
-                IsActive = true,
-                CreateBy = currentUserId,
-                CreateDateTime = DateTime.UtcNow
-            };
+                assignment = new TrxRosterAssignment
+                {
+                    Id = Guid.NewGuid(),
+                    RosterPeriodId = rosterPeriodId,
+                    WorkforceProfileId = req.WorkforceProfileId,
+                    PositionId = req.PositionId,
+                    AssignmentStatus = "Draft",
+                    Notes = req.Notes?.Trim(),
+                    IsActive = true,
+                    CreateBy = currentUserId,
+                    CreateDateTime = now
+                };
+                _context.TrxRosterAssignments.Add(assignment);
+                period.TotalAssignmentCount += 1;
+            }
+            else
+            {
+                assignment.PositionId ??= req.PositionId;
+                assignment.IsActive = true;
+                assignment.UpdateBy = currentUserId;
+                assignment.UpdateDateTime = now;
+            }
 
-            int totalMinutes = 0;
-            int nightCount = 0;
-            int onCallCount = 0;
+            var addedShifts = new List<TrxShiftAssignment>();
             var shiftNames = new Dictionary<Guid, string>();
 
             foreach (var shiftItem in req.Shifts)
@@ -488,10 +503,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
 
                 if (paidMinutes < 0) paidMinutes = 0;
 
-                totalMinutes += paidMinutes;
-                if (isNight) nightCount++;
-                if (isOnCall) onCallCount++;
-
                 var shiftAssignment = new TrxShiftAssignment
                 {
                     Id = Guid.NewGuid(),
@@ -511,20 +522,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                     IsDayOff = shift.IsOffShift,
                     IsActive = true,
                     CreateBy = currentUserId,
-                    CreateDateTime = DateTime.UtcNow
+                    CreateDateTime = now
                 };
 
-                assignment.ShiftAssignments.Add(shiftAssignment);
+                // Ditambahkan lewat DbSet, bukan koleksi navigasi: Id sudah terisi, sehingga pada baris yang sudah dilacak EF
+                // akan menganggapnya data lama (Modified).
+                _context.TrxShiftAssignments.Add(shiftAssignment);
+                addedShifts.Add(shiftAssignment);
+                assignment.PlannedShiftCount += 1;
+                assignment.PlannedWorkMinutes += paidMinutes;
+                if (isNight) assignment.PlannedNightShiftCount += 1;
+                if (isOnCall) assignment.PlannedOnCallCount += 1;
             }
 
-            assignment.PlannedShiftCount = assignment.ShiftAssignments.Count;
-            assignment.PlannedWorkMinutes = totalMinutes;
-            assignment.PlannedNightShiftCount = nightCount;
-            assignment.PlannedOnCallCount = onCallCount;
-
-            _context.TrxRosterAssignments.Add(assignment);
-
-            period.TotalAssignmentCount += 1;
             period.RosterStatus = "Draft";
             period.IsValidationPassed = false;
             period.IsRecheckPassed = false;
@@ -545,7 +555,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 ConflictCount = 0,
                 IsValidationPassed = false,
                 Notes = assignment.Notes,
-                ShiftAssignments = assignment.ShiftAssignments.Select(s => new ShiftAssignmentItemResponse
+                ShiftAssignments = addedShifts.Select(s => new ShiftAssignmentItemResponse
                 {
                     Id = s.Id,
                     ShiftDate = s.ShiftDate,
@@ -694,8 +704,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                         CreateDateTime = DateTime.UtcNow
                     };
 
+                    // PLAN-REPAIR-046 M2: EF sudah memasukkannya ke period.RosterAssignments; menambah lagi membuat jumlah staf dobel.
                     _context.TrxRosterAssignments.Add(newAssignment);
-                    period.RosterAssignments.Add(newAssignment);
                 }
 
                 populatedStaffNames.Add(cand.Profile.DisplayName);
@@ -804,7 +814,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                         CreateDateTime = DateTime.UtcNow
                     };
                     _context.TrxRosterAssignments.Add(targetAssign);
-                    targetPeriod.RosterAssignments.Add(targetAssign);
                 }
 
                 foreach (var srcShift in srcAssign.ShiftAssignments)
@@ -972,7 +981,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                         CreateDateTime = DateTime.UtcNow
                     };
                     _context.TrxRosterAssignments.Add(assign);
-                    period.RosterAssignments.Add(assign);
                 }
 
                 for (var curDate = startDate; curDate <= endDate; curDate = curDate.AddDays(1))
