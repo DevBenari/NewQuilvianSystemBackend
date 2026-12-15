@@ -8,7 +8,7 @@
 | Masukan | `00-interview-decisions.md` (`PBJ-DEC-001`..`030`), `01-existing-capability-map.md` revisi 1, `02-requirement-completeness-assessment.md` revisi 2 |
 | SHA | BE `100c011d`, FE `763d665b` |
 | Tanggal | 12 November 2026 |
-| Pembaruan terakhir | 11 Desember 2026 (`manage-module-blueprint`): `kontrak-pelaksanaan` dibangun 19/19 task ✅ dan diaudit `READY_WITH_CONDITIONS`; status K-08..K-10, migration urutan 11–12 diterapkan di dev, status modul diturunkan. Sebelumnya 3 Desember 2026: bagian `kontrak-pelaksanaan` disetujui (`PBJ-DEC-140`, registry `Contract` `PBJ-DEC-141`). Sebelumnya (`design-business-module`): bagian `kontrak-pelaksanaan` — registry, kepemilikan data, butir menu 7/8/9 dan 11.3, migration urutan 11–12, status K-08..K-10 (`draft`). Sebelumnya hari yang sama (`manage-module-blueprint`): butir menu 4 dan 6 final (`PBJ-DEC-105`) |
+| Pembaruan terakhir | 15 Desember 2026 (`manage-module-blueprint`): `perencanaan-permintaan` sesudah approval 15 Desember (`PBJ-DEC-151`, `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6) dan roadmap revisi 5 — status K-01..K-04 menjadi Dibangun (29/32 task ✅), bagian K-12 milik sub-modul ini dibangun, baris `kontrak-pelaksanaan` diselaraskan ke roadmap frontend revisi 4 (22/22 ✅). Sebelumnya 11 Desember 2026 (`manage-module-blueprint`): `kontrak-pelaksanaan` dibangun 19/19 task ✅ dan diaudit `READY_WITH_CONDITIONS`; status K-08..K-10, migration urutan 11–12 diterapkan di dev, status modul diturunkan. Sebelumnya 3 Desember 2026: bagian `kontrak-pelaksanaan` disetujui (`PBJ-DEC-140`, registry `Contract` `PBJ-DEC-141`). Sebelumnya (`design-business-module`): bagian `kontrak-pelaksanaan` — registry, kepemilikan data, butir menu 7/8/9 dan 11.3, migration urutan 11–12, status K-08..K-10 (`draft`). Sebelumnya hari yang sama (`manage-module-blueprint`): butir menu 4 dan 6 final (`PBJ-DEC-105`) |
 
 Dokumen ini hanya memuat empat hal yang tidak boleh punya lebih dari satu salinan di dalam modul:
 registry sub-modul, kepemilikan data, peta menu beserta urutan migration, dan pemetaan kemampuan.
@@ -20,12 +20,12 @@ Arsitektur, kontrak, dan PRD tinggal di folder masing-masing sub-modul.
 
 | Slug | Prefix ID dokumen | Rumpun kemampuan | Pemilik | Status desain | Keterangan |
 | --- | --- | --- | --- | --- | --- |
-| `perencanaan-permintaan` | `PBJ-PP` | K-01..K-04, ditambah fondasi modul (katalog, lampiran, riwayat dokumen, perluasan approval) | Pengguna sesi (Product Owner Pengadaan) | `approved` (2026-11-12, `PBJ-DEC-034`) | Dirancang pertama (`PBJ-DEC-018`) |
+| `perencanaan-permintaan` | `PBJ-PP` | K-01..K-04, ditambah fondasi modul (katalog, lampiran, riwayat dokumen, perluasan approval) | Pengguna sesi (Product Owner Pengadaan) | `approved` (2026-11-12, `PBJ-DEC-034`) | Dirancang pertama (`PBJ-DEC-018`). Dibangun 29/32 task ✅ (roadmap revisi 5, 15 Desember 2026; `BE-PBJ-018`, `BE-PBJ-019`, dan `FE-PBJ-013` belum dikerjakan); kesiapan `READY_WITH_CONDITIONS` (`perencanaan-permintaan/testing/readiness-report.md` bagian 11, 14 Desember 2026) |
 | `pemilihan-penyedia` | `PBJ-PS` | K-05, K-07 | Pengguna sesi | `approved` (`PBJ-DEC-095`, 2026-11-26) | Gerbang kelengkapan revisi 6 `READY_FOR_DOMAIN_DESIGN`; `PBJ-OQ-005` menjadi nilai konfigurasi (`PBJ-DEC-069`). Registry submodule `Sourcing` (`Prc`) `ACTIVE` 2026-11-26 (`PBJ-DEC-096`). Dibangun 23/23 task ✅ (3 Desember 2026); kesiapan `READY_WITH_CONDITIONS` (`pemilihan-penyedia/testing/readiness-report.md`) |
 | `manajemen-vendor` | `PBJ-VD` | K-06, K-11 (manual; evaluasi per kontrak `LATER SLICE`) | Pengguna sesi | `approved` (2026-11-17, `PBJ-DEC-062`) | Registry submodule `Vendor` `ACTIVE` (`PBJ-DEC-063`) |
-| `kontrak-pelaksanaan` | `PBJ-KP` | K-08..K-10 | Pengguna sesi | `approved` (`PBJ-DEC-140`, 3 Desember 2026) | Keputusan `PBJ-DEC-109`..`141`; gerbang kelengkapan revisi 8 `READY_FOR_DOMAIN_DESIGN`; registry submodule `Contract` (`Prc`) `ACTIVE` (`PBJ-DEC-141`); roadmap revisi 1 (11 BE, 8 FE) + `BE-PBJ-PS-017` di roadmap `pemilihan-penyedia`. Dibangun 19/19 task ✅ (11 Desember 2026); kesiapan `READY_WITH_CONDITIONS` (`kontrak-pelaksanaan/testing/readiness-report.md`) |
+| `kontrak-pelaksanaan` | `PBJ-KP` | K-08..K-10 | Pengguna sesi | `approved` (`PBJ-DEC-140`, 3 Desember 2026) | Keputusan `PBJ-DEC-109`..`141`; gerbang kelengkapan revisi 8 `READY_FOR_DOMAIN_DESIGN`; registry submodule `Contract` (`Prc`) `ACTIVE` (`PBJ-DEC-141`); roadmap backend revisi 1 dan frontend revisi 4 (11 BE, 11 FE) + `BE-PBJ-PS-017` di roadmap `pemilihan-penyedia`. Dibangun 22/22 task ✅ (14 Desember 2026); kesiapan `READY_WITH_CONDITIONS` (`kontrak-pelaksanaan/testing/readiness-report.md`) |
 
-**Status modul (diturunkan):** `approved` — keempat sub-modul `approved`. Kesiapan modul diturunkan dari sub-modul terlemah: `READY_WITH_CONDITIONS` (11 Desember 2026).
+**Status modul (diturunkan):** `approved` — keempat sub-modul `approved`. Kesiapan modul diturunkan dari sub-modul terlemah: `READY_WITH_CONDITIONS` (dicek 15 Desember 2026).
 
 **Prefix entity:** `Prc` (*Procurement*) dan Area `Areas/Corporate/ProcurementManagement/` **terdaftar
 `ACTIVE`** di registry pada 12 November 2026 (`PBJ-DEC-035`): baris `ProcurementManagement / Procurement`
@@ -141,18 +141,18 @@ arsitektur sub-modul), sehingga urutan 3 tidak bergantung pada urutan 4.
 
 | Kemampuan | ID | Sub-modul pemilik | Status |
 | --- | --- | --- | --- |
-| Rencana kebutuhan, konsolidasi, rencana paket, revisi | K-01 | `perencanaan-permintaan` | Dirancang |
-| Rencana anggaran | K-02 | `perencanaan-permintaan` | Dirancang |
-| PR, verifikasi, mendesak, riwayat | K-03 | `perencanaan-permintaan` | Dirancang |
-| Cek stok manual | K-04 | `perencanaan-permintaan` | Dirancang; integrasi stok `DEFERRED` (`PBJ-OQ-008`) |
+| Rencana kebutuhan, konsolidasi, rencana paket, revisi | K-01 | `perencanaan-permintaan` | Dibangun (`approved` `PBJ-DEC-034`; roadmap revisi 5 29/32 task ✅ 15 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| Rencana anggaran | K-02 | `perencanaan-permintaan` | Dibangun (`approved` `PBJ-DEC-034`; roadmap revisi 5 29/32 task ✅ 15 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| PR, verifikasi, mendesak, riwayat | K-03 | `perencanaan-permintaan` | Dibangun (`approved` `PBJ-DEC-034`; roadmap revisi 5 29/32 task ✅ 15 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| Cek stok manual | K-04 | `perencanaan-permintaan` | Dibangun (`approved` `PBJ-DEC-034`; roadmap revisi 5 29/32 task ✅ 15 Desember 2026; kesiapan `READY_WITH_CONDITIONS`); integrasi stok `DEFERRED` (`PBJ-OQ-008`) |
 | Persiapan pengadaan | K-05 | `pemilihan-penyedia` | Dibangun (`approved` `PBJ-DEC-095`; 23/23 task ✅ 3 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
 | Data vendor | K-06 | `manajemen-vendor` | Dirancang (`approved`) |
 | RFQ sampai penetapan penyedia | K-07 | `pemilihan-penyedia` | Dibangun (`approved` `PBJ-DEC-095`; 23/23 task ✅ 3 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
-| SPK, kontrak, termin, addendum, arsip | K-08 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 19/19 task ✅ 11 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
-| Monitoring pelaksanaan | K-09 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 19/19 task ✅ 11 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
-| Pemeriksaan, BAST, NCR, penyelesaian | K-10 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 19/19 task ✅ 11 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| SPK, kontrak, termin, addendum, arsip | K-08 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 22/22 task ✅ 14 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| Monitoring pelaksanaan | K-09 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 22/22 task ✅ 14 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
+| Pemeriksaan, BAST, NCR, penyelesaian | K-10 | `kontrak-pelaksanaan` | Dibangun (`approved` `PBJ-DEC-140`; 22/22 task ✅ 14 Desember 2026; kesiapan `READY_WITH_CONDITIONS`) |
 | Evaluasi vendor | K-11 | `manajemen-vendor` | Dirancang untuk penilaian berkala manual (`approved`); evaluasi per kontrak `DEFERRED` ke `S-V7` (`PBJ-DEC-044`) |
-| Persetujuan bertingkat | K-12 | Mesin `Wfl` + penangan per sub-modul; layar 1.2, 11.1, 11.2 milik `perencanaan-permintaan`; 11.3 milik sub-modul pemilik dokumennya | Dirancang untuk PR, rencana, rencana paket, pagu; dibangun untuk persiapan dan penetapan paket (`PBJ-PKT-PERSIAPAN`, `PBJ-PKT-PENETAPAN`, `pemilihan-penyedia`) |
+| Persetujuan bertingkat | K-12 | Mesin `Wfl` + penangan per sub-modul; layar 1.2, 11.1, 11.2 milik `perencanaan-permintaan`; 11.3 milik sub-modul pemilik dokumennya | Dibangun untuk PR, rencana kebutuhan, rencana paket, pagu (`perencanaan-permintaan`; konfigurasi definisi dan peran `Wfl` di lingkungan masih syarat K-1/K-A1) dan untuk persiapan dan penetapan paket (`PBJ-PKT-PERSIAPAN`, `PBJ-PKT-PENETAPAN`, `pemilihan-penyedia`) |
 | Dashboard dan laporan | K-13 | `perencanaan-permintaan` | `DEFERRED` ke `POST-MVP`: butuh data seluruh sub-modul. Pengganti selama MVP: daftar PR dan pagu dengan saringan |
 
 Tidak ada kemampuan tanpa pemilik.

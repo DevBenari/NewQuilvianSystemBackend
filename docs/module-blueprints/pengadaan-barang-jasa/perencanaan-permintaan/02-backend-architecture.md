@@ -597,3 +597,143 @@ selain itu versi terakhir yang memuatnya → `NOT_APPROVED` (`REJECTED`) atau `R
 | Menambah field ringkasan ke `GET /need-plans` | Satu baris ringkasan = bagian × tahun, bukan dokumen; daftar dokumen dan konsumennya tetap |
 | Tabel atau view ringkasan tersimpan | Status bergantung pada langkah `Wfl` dan pemakaian PR saat itu; disimpan akan basi |
 | Merangkai rincian di frontend dari `GET /{id}` per rencana | `PBJ-DEC-147`: satu request per rencana dan paginasi tidak akurat |
+
+## Amendment 14 Desember 2026 — sebab penolakan ubah lampiran (`PBJ-DEC-152`; `PBJ-DEC-144` F-2) · `approved` (Pengguna sesi, 2026-12-15)
+
+Status: `approved` (Pengguna sesi, 2026-12-15; jawaban "lanjutkan" atas pertanyaan approval 2026-12-15). Dasar: `PBJ-DEC-152` (approved 2026-12-14) dan
+`PBJ-ASM-010` (approved 2026-12-15). Kontrak yang ikut berubah: `PBJ-PP-API` amendment 1.7, `PBJ-PP-VAL` 1.4,
+`PBJ-PP-TEST` 1.6 (ketiganya approved 2026-12-15). Source acuan: backend `c07d3052a`.
+
+**Masalah as-is.** `IProcurementDocumentAccessProvider.GetAccessAsync` hanya menjawab `None`, `Read`, atau `Edit`.
+`ProcurementAttachmentService.RequireAccessAsync` mengubah setiap `Read` (saat butuh `Edit`) menjadi 409
+`PBJ-VAL-083` "Dokumen sudah final; lampiran tidak dapat diubah.". Padahal `Read` punya tiga sebab: dokumen sudah
+diputuskan, dokumen sedang diproses (di luar jendela unggah), atau pengguna tidak berhak mengubah dokumen yang masih
+dapat diubah. **Contoh:** pemeriksa membuka SPK draf lalu mengunggah; jawabannya "sudah final", padahal SPK masih draf.
+
+**Tabel kepemilikan data:** tidak ada tabel atau kolom baru. Tidak ada model yang berubah, tidak ada migration,
+tidak ada izin baru, dan tidak ada bundel peran yang berubah.
+
+### Rancangan
+
+Penyedia akses tetap satu-satunya pihak yang mengenal aturan dokumennya. Layanan lampiran tetap tidak mengenal status
+dokumen mana pun. Yang ditambahkan adalah satu pertanyaan lanjutan kepada penyedia, hanya pada jalur penolakan:
+"mengapa pengguna ini tidak boleh mengubah?".
+
+```mermaid
+classDiagram
+    class IProcurementDocumentAccessProvider {
+        <<interface>>
+        +string DocumentType
+        +GetAccessAsync(user, documentId, ct) ProcurementDocumentAccessLevel
+        +CanReadAttachmentsAsync(user, documentId, ct) bool
+        +GetEditDenialAsync(user, documentId, ct) ProcurementAttachmentEditDenial
+    }
+    class ProcurementAttachmentEditDenial {
+        <<record>>
+        +ProcurementAttachmentEditDenialReason Reason
+        +string Message
+        +ProcurementAttachmentEditDenial Final$
+    }
+    class ProcurementAttachmentEditDenialReason {
+        <<enum>>
+        DocumentFinal
+        OutsideUploadWindow
+        NotPermitted
+    }
+    class ProcurementAttachmentService {
+        -RequireAccessAsync(user, type, id, required, ct)
+    }
+    class ProcurementAttachmentForbiddenException
+    class ProcurementAttachmentConflictException
+    IProcurementDocumentAccessProvider ..> ProcurementAttachmentEditDenial
+    ProcurementAttachmentEditDenial --> ProcurementAttachmentEditDenialReason
+    ProcurementAttachmentService --> IProcurementDocumentAccessProvider
+    ProcurementAttachmentService ..> ProcurementAttachmentForbiddenException : NotPermitted
+    ProcurementAttachmentService ..> ProcurementAttachmentConflictException : DocumentFinal / OutsideUploadWindow
+```
+
+**Alur `RequireAccessAsync` sesudah amandemen:**
+
+1. Tanya `GetAccessAsync` seperti sekarang. `None` → 404 tanpa kode (tidak berubah).
+2. Tingkat cukup → lanjut (tidak berubah).
+3. Butuh `Edit` tetapi hanya `Read` → tanya `GetEditDenialAsync` pada penyedia yang sama:
+   - `NotPermitted` → `ProcurementAttachmentForbiddenException("PBJ-VAL-084", "Anda tidak berhak mengubah lampiran dokumen ini.")`
+     → 403 dengan `errors.code`.
+   - `DocumentFinal` atau `OutsideUploadWindow` → `ProcurementAttachmentConflictException("PBJ-VAL-083", denial.Message)`
+     → 409 dengan `errors.code`.
+4. Penolakan "ganti versi atas lampiran yang bukan versi berlaku" dan "tarik lampiran yang sudah tidak berlaku" tidak
+   melewati langkah 3 dan tetap 409 `PBJ-VAL-083` dengan pesan sekarang (`PBJ-DEC-152` butir d).
+
+**Urutan sebab (`PBJ-ASM-010`, approved 2026-12-15).** Penyedia memeriksa keadaan dokumen lebih dulu, baru hak pengguna. Dokumen yang
+sudah diputuskan atau sedang diproses selalu menjawab sebab keadaan, walaupun pengguna juga tidak berhak mengubah.
+`NotPermitted` hanya muncul bila dokumen berada **di dalam** jendela unggah.
+
+**Kompatibilitas bertahap.** `GetEditDenialAsync` punya implementasi bawaan di interface yang mengembalikan
+`ProcurementAttachmentEditDenial.Final` (`DocumentFinal`, pesan "Dokumen sudah final; lampiran tidak dapat diubah.").
+Penyedia yang belum diperbarui tetap menjawab persis seperti sekarang. Pola ini sama dengan `CanReadAttachmentsAsync`
+(bawaan `true`, `BE-PBJ-015`). Akibatnya, 17 penyedia di empat sub-modul tidak harus berubah dalam satu task.
+
+### Penjelasan class
+
+| Class | Status | Lokasi file | Peran |
+| --- | --- | --- | --- |
+| `IProcurementDocumentAccessProvider` | Diperbarui | `Areas/Corporate/ProcurementManagement/Common/Services/IProcurementDocumentAccessProvider.cs` | Method baru `Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken)` dengan implementasi bawaan `Final`. Hanya dipanggil layanan lampiran sesudah `GetAccessAsync` menjawab `Read` untuk aksi ubah. `GetAccessAsync` dan `CanReadAttachmentsAsync` tidak berubah |
+| `ProcurementAttachmentEditDenialReason` | Baru (enum) | File yang sama | `DocumentFinal` = 1, `OutsideUploadWindow` = 2, `NotPermitted` = 3. Tanpa nilai bawaan; selalu diisi penyedia |
+| `ProcurementAttachmentEditDenial` | Baru (record) | File yang sama | `Reason`, `Message` (Bahasa Indonesia, untuk pengguna). Pabrik statis `Final`, `OutsideWindow(string message)`, `NotPermitted`. `Message` dipakai hanya untuk sebab 409; sebab 403 memakai pesan tetap `PBJ-VAL-084` |
+| `ProcurementAttachmentForbiddenException` | Baru | `Common/Services/ProcurementAttachmentService.cs`, bersebelahan dengan dua exception lampiran yang sudah ada | `(string code, string message)`; dilempar hanya untuk `PBJ-VAL-084` |
+| `ProcurementAttachmentService` | Diperbarui | `Common/Services/ProcurementAttachmentService.cs` | `RequireAccessAsync` mengikuti alur di atas. Unggah, ganti versi, dan tarik memakai jalur yang sama. Baca daftar dan unduh tidak berubah. Tidak membuka transaksi baru; penolakan terjadi sebelum berkas disimpan |
+| `ProcurementAttachmentsController` | Diperbarui | `Common/Controllers/ProcurementAttachmentsController.cs` | `ExecuteAsync` menangkap `ProcurementAttachmentForbiddenException` → `403` dengan `ApiResponse<object>.Fail(403, message, new { code })`. `[ProducesResponseType]` unggah dan tarik ditambah 403. Atribut `[AccessPermission("ProcurementAttachment", "Upload")]` dan `[AccessAction]` tidak berubah |
+| Penyedia akses per jenis dokumen (17) | Diperbarui bertahap | Lokasi masing-masing (`Request/`, `Planning/`, `Sourcing/`, `Vendor/`, `Contract/` `Services/`) | Menimpa `GetEditDenialAsync` sesuai tabel sebab di bawah. Aturan siapa yang mendapat `Edit` **tidak** berubah |
+
+### Tabel sebab per jenis dokumen
+
+Sumber: penyedia akses di `c07d3052a`. "Diputuskan" = isi dokumen sudah dikunci keputusan (disetujui, ditolak,
+dibatalkan, selesai, digantikan). "Sedang diproses" = dokumen menunggu langkah berikutnya dan tidak dapat diubah saat
+itu. Bunyi pesan 409 ada di `PBJ-PP-VAL` 1.4 bagian 3.1.
+
+| Jenis dokumen | Sub-modul pemilik | Jendela unggah (tidak berubah) | `DocumentFinal` | `OutsideUploadWindow` | `NotPermitted` (di dalam jendela) |
+| --- | --- | --- | --- | --- | --- |
+| `PBJ_PR` | `perencanaan-permintaan` | `DRAFT`, `RETURNED`; pengusul | `APPROVED`, `FULFILLED_FROM_STOCK`, `CONVERTED_TO_PACKAGE`, `REJECTED`, `CANCELLED` | `SUBMITTED`, `PENDING_APPROVAL` | Bukan pengusul |
+| `PBJ_NEED_PLAN`, `PBJ_PACKAGE_PLAN`, `PBJ_BUDGET` | `perencanaan-permintaan` | `DRAFT`, `RETURNED`; siapa pun yang dapat membaca dokumen | `APPROVED`, `SUPERSEDED`, `REJECTED`, `CANCELLED` | `PENDING_APPROVAL` | Tidak terjadi (lihat catatan 1) |
+| `PBJ_PACKAGE` | `pemilihan-penyedia` | `DRAFT`, `PREPARATION_RETURNED`; `ProcurementPackage : Update` | `AWARDED`, `ORDERED`, `REJECTED`, `CANCELLED` | `PREPARATION_PENDING_APPROVAL`, `READY_FOR_RFQ`, `RFQ_OPEN`, `EVALUATION`, `AWARD_PENDING_APPROVAL` | Tanpa `Update`, termasuk evaluator yang ditugaskan |
+| `PBJ_RFQ` | `pemilihan-penyedia` | RFQ `DRAFT`/`SENT`/`CLOSED` dan paket `READY_FOR_RFQ`/`RFQ_OPEN`/`EVALUATION`; hak ubah RFQ/penawaran | RFQ `FAILED`/`CANCELLED`, atau paket `AWARDED`/`ORDERED`/`REJECTED`/`CANCELLED` | Paket di luar tiga status jendela dan belum diputuskan | Tanpa hak ubah RFQ/penawaran, termasuk evaluator |
+| `PBJ_PACKAGE_AWARD` | `pemilihan-penyedia` | Tidak pernah | — | Selalu (jenis ini tidak menerima lampiran) | — |
+| `PBJ_VENDOR_DOCUMENT` | `manajemen-vendor` | `PENDING`; pengunggah | `VERIFIED`, `REJECTED`, `CANCELLED` | — | Bukan pengunggah |
+| `PBJ_VENDOR_EVALUATION` | `manajemen-vendor` | `DRAFT`; `ProcurementVendorEvaluation : Update` | `FINAL`, `SUPERSEDED`, `CANCELLED` | — | Tanpa `Update` |
+| `PBJ_VENDOR_STATUS` | `manajemen-vendor` | `DRAFT`, `RETURNED`; pengusul | `APPROVED`, `REJECTED`, `CANCELLED` | `PENDING_APPROVAL` | Bukan pengusul |
+| `PBJ_CONTRACT` | `kontrak-pelaksanaan` | `DRAFT`, `RETURNED`, `ACTIVE`; `ProcurementContract : Update` (`PBJ-DEC-142`) | `COMPLETED`, `TERMINATED`, `REJECTED` | `PENDING_APPROVAL`, `COMPLETION_PENDING_APPROVAL`, `TERMINATION_PENDING_APPROVAL` | Tanpa `Update` |
+| `PBJ_CONTRACT_ADDENDUM` | `kontrak-pelaksanaan` | Addendum `DRAFT`/`RETURNED` dan kontrak `ACTIVE`; `ProcurementContractAddendum : Update` | Addendum `APPROVED`/`REJECTED`, atau kontrak `COMPLETED`/`TERMINATED`/`REJECTED` | Addendum `PENDING_APPROVAL`, atau kontrak menunggu persetujuan penyelesaian/pemutusan | Tanpa `Update` |
+| `PBJ_INSPECTION` | `kontrak-pelaksanaan` | Pemeriksaan `RECORDED` dan kontrak belum final; `ProcurementInspection : Create` (`PBJ-DEC-143`) | Pemeriksaan `CANCELLED`, atau kontrak `COMPLETED`/`TERMINATED`/`REJECTED` | — | Tanpa `Create` |
+| `PBJ_NCR` | `kontrak-pelaksanaan` | NCR `OPEN` dan kontrak belum final; `ProcurementNonConformance : Create` (`PBJ-DEC-143`) | NCR `CLOSED`, atau kontrak `COMPLETED`/`TERMINATED`/`REJECTED` | — | Tanpa `Create` |
+| `PBJ_BAST`, `PBJ_CONTRACT_COMPLETION`, `PBJ_CONTRACT_TERMINATION` | `kontrak-pelaksanaan` | Tidak pernah | — | Selalu (jenis ini tidak menerima lampiran) | — |
+
+**Catatan 1 — rencana, rencana paket, pagu.** Penyedia ketiganya memberi `Edit` kepada siapa pun yang dapat membaca
+dokumen `DRAFT`/`RETURNED` (pengguna unit sendiri, dan pemegang `Update` + `ReadAllUnits` sesuai `PBJ-DEC-100`). Jadi
+sebab `NotPermitted` tidak pernah muncul untuk ketiganya. Menambah syarat izin ubah di sana berarti mengubah siapa
+yang boleh melampirkan; itu di luar `PBJ-DEC-152` dan tidak dilakukan di amandemen ini.
+
+**Catatan 2 — "Diputuskan" untuk lampiran tidak sama dengan `ProcurementStatuses.PurchaseRequest.Final`.** Himpunan
+`Final` PR di kode (`REJECTED`, `CANCELLED`, `FULFILLED_FROM_STOCK`) dipakai untuk siklus hidup: PR `APPROVED` atau
+`CONVERTED_TO_PACKAGE` masih dapat berpindah status. Untuk lampiran, PR yang sudah disetujui sudah terkunci isinya,
+sehingga dijawab "Dokumen sudah final" (`PBJ-DEC-152`, contoh PR disetujui). Penyedia PR **tidak** boleh memakai
+himpunan `Final` siklus hidup untuk sebab ini.
+
+**Catatan 3 — pemeriksaan yang dibatalkan.** Pemeriksaan `CANCELLED` termasuk `DocumentFinal`, sehingga pesannya tetap
+"Dokumen sudah final; lampiran tidak dapat diubah." sesuai `PBJ-DEC-152` butir b. Temuan `kontrak-pelaksanaan`
+G-09 (`FE-PBJ-KP-010` P7, P8) menilai sebab itu "kurang tepat". Bila pemilik menginginkan pesan "Pemeriksaan sudah
+dibatalkan", keadaan itu harus dipindah ke `OutsideUploadWindow` saat approval amandemen ini. **Diputuskan 2026-12-15:** pemilik
+menyetujui amandemen seperti tertulis, sehingga pemeriksaan `CANCELLED` tetap `DocumentFinal`.
+
+### Yang sengaja tidak dibuat
+
+| Yang ditolak | Alasan |
+| --- | --- |
+| Mengganti tipe kembalian `GetAccessAsync` menjadi objek berisi tingkat dan sebab | Memaksa 17 penyedia dan `ProcurementApprovalTimelineService` berubah dalam satu task; tingkat hak juga dipakai linimasa persetujuan yang tidak butuh sebab |
+| Penyedia melempar exception sendiri | Peta galat ke HTTP harus tetap di satu tempat (layanan dan controller lampiran `Common`) |
+| Tingkat hak keempat (`ReadOnlyWindowClosed` dan sejenisnya) di enum `ProcurementDocumentAccessLevel` | Mencampur "boleh apa" dengan "mengapa tidak"; pembanding `access < required` di layanan menjadi rapuh |
+| Kode validasi berbeda per jenis dokumen | `PBJ-DEC-152` menetapkan satu kode per sebab (`083`, `084`); pembeda per jenis cukup di pesan |
+| Mengubah siapa yang mendapat `Edit` | Di luar `PBJ-DEC-152`; perubahan hak dicatat sebagai keputusan terpisah bila dibutuhkan |
+
+**Pengiriman.** Perubahan `Common` dan empat penyedia `perencanaan-permintaan` adalah inti `BE-PBJ-018`. Penyedia
+milik sub-modul lain dapat menyusul di task sub-modul pemiliknya tanpa merusak perilaku sekarang, berkat implementasi
+bawaan. Penempatan task diputuskan `plan-module-delivery`.

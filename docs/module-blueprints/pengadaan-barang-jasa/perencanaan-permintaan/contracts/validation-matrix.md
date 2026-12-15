@@ -2,9 +2,9 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.3` (`PBJ-DEC-098`, `099`, 2026-11-30; `PBJ-VAL-045`..`049`) · status `approved` (`PBJ-DEC-034`) |
+| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.4` (`PBJ-DEC-152`, 2026-12-14; `PBJ-VAL-083` per sebab, `PBJ-VAL-084` baru, `PBJ-ASM-010`) · status: isi sampai 1.3 `approved` (`PBJ-DEC-034`; 1.3 dari `PBJ-DEC-098`, `099`, 2026-11-30); 1.4 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
-| Masukan | `PBJ-DEC-007`..`030`; state matrix `PBJ-PP-STATE` 1.0 |
+| Masukan | `PBJ-DEC-007`..`030`; state matrix `PBJ-PP-STATE` 1.0. **1.4:** `PBJ-DEC-152`, `PBJ-ASM-010`; `02-backend-architecture.md` amendment 14 Desember 2026 (tabel sebab per jenis dokumen); penyedia akses lampiran di backend `c07d3052a` |
 
 Semua validasi dijalankan di **server**. Validasi di frontend hanya membantu pengguna, bukan penjaga.
 Kode HTTP: 422 untuk isian tidak memenuhi aturan, 409 untuk bentrok status atau data bersamaan, 404 untuk
@@ -81,3 +81,54 @@ tanda dan kode kondisi `PBJ_OVER_BUDGET`.
 | `PBJ-VAL-081` | Isi sesuai ekstensi | Tanda tangan berkas tidak cocok. **Contoh:** `penawaran.pdf` yang isinya HTML | "Isi berkas tidak sesuai dengan jenisnya." | 422 |
 | `PBJ-VAL-082` | Ukuran | > batas (bawaan 10 MB) | "Ukuran berkas maksimal {batas} MB." | 422 |
 | `PBJ-VAL-083` | Lampiran hanya pada dokumen yang masih bisa diubah | Unggah saat dokumen final | "Dokumen sudah final; lampiran tidak dapat ditambah." | 409 |
+| `PBJ-VAL-084` (1.4) | Hanya pengguna berhak ubah yang mengubah lampiran (`PBJ-DEC-152` a) | Unggah, ganti versi, atau tarik lampiran pada dokumen yang masih dalam jendela unggah oleh pengguna yang dapat membaca tetapi tidak berhak mengubahnya. **Contoh:** rekan satu unit mengunggah ke PR draf milik orang lain | "Anda tidak berhak mengubah lampiran dokumen ini." | 403, `errors.code` `PBJ-VAL-084` |
+
+### 3.1 Amendment 1.4 — sebab penolakan ubah lampiran (`PBJ-DEC-152`, 2026-12-14) · `approved` (Pengguna sesi, 2026-12-15)
+
+Status: `approved` (Pengguna sesi, 2026-12-15; jawaban "lanjutkan" atas pertanyaan approval 2026-12-15). Sejak disetujui, baris `PBJ-VAL-083` di atas dibaca bersama
+bagian ini. Bunyi pesan lama "… tidak dapat ditambah." pada baris itu sudah lama berbeda dari pesan server "… tidak
+dapat diubah."; pesan server yang berlaku.
+
+**Aturan.** Penolakan unggah, ganti versi, dan tarik lampiran `Common` dibedakan menurut sebab. Sebab ditentukan
+penyedia akses jenis dokumen (`02-backend-architecture.md` amendment 14 Desember 2026):
+
+| Sebab | Kapan | HTTP | `errors.code` | Pesan |
+| --- | --- | --- | --- | --- |
+| Dokumen sudah diputuskan | Isi dokumen sudah dikunci keputusan: disetujui, ditolak, dibatalkan, selesai, digantikan | 409 | `PBJ-VAL-083` | "Dokumen sudah final; lampiran tidak dapat diubah." (sama untuk semua jenis dokumen) |
+| Dokumen sedang diproses, atau jenisnya tidak menerima lampiran | Dokumen belum diputuskan tetapi berada di luar jendela unggah | 409 | `PBJ-VAL-083` | Pesan per jenis dokumen, tabel di bawah |
+| Pengguna tidak berhak mengubah | Dokumen di dalam jendela unggah; pengguna dapat membaca tetapi bukan pemegang hak ubahnya | 403 | `PBJ-VAL-084` | "Anda tidak berhak mengubah lampiran dokumen ini." |
+| Lampiran bukan versi berlaku (ganti versi) | Tidak berubah | 409 | `PBJ-VAL-083` | "Lampiran yang akan diganti bukan versi yang berlaku." |
+| Lampiran sudah tidak berlaku (tarik) | Tidak berubah | 409 | `PBJ-VAL-083` | "Lampiran ini sudah tidak berlaku." |
+| Dokumen tidak ada atau di luar cakupan baca | Tidak berubah | 404 | — | "Dokumen tidak ditemukan atau bukan milik unit Anda." |
+
+**Dua sebab sekaligus (`PBJ-ASM-010`, approved 2026-12-15 bersama 1.4).** Bila dokumen sudah diputuskan atau
+sedang diproses dan pengguna juga tidak berhak mengubah, jawabannya 409 `PBJ-VAL-083` dengan pesan sebab keadaan.
+**Contoh:** pemeriksa tanpa `ProcurementContract : Update` mengunggah ke SPK yang menunggu persetujuan → 409 dengan pesan
+arsip kontrak, bukan 403 `PBJ-VAL-084`.
+
+**Pesan 409 `PBJ-VAL-083` per jenis dokumen (sebab "sedang diproses").** Pesan disusun untuk pemilik setiap jenis
+dokumen dan disahkan bersama amendment ini. Keadaan diambil dari tabel sebab di `02-backend-architecture.md`.
+
+| Jenis dokumen | Sub-modul pemilik | Keadaan | Pesan |
+| --- | --- | --- | --- |
+| `PBJ_PR` | `perencanaan-permintaan` | `SUBMITTED`, `PENDING_APPROVAL` | "Pengajuan sedang diproses; lampiran hanya dapat diubah saat pengajuan Draf atau Dikembalikan." |
+| `PBJ_NEED_PLAN` | `perencanaan-permintaan` | `PENDING_APPROVAL` | "Rencana kebutuhan sedang menunggu persetujuan; lampiran hanya dapat diubah saat rencana Draf atau Dikembalikan." |
+| `PBJ_PACKAGE_PLAN` | `perencanaan-permintaan` | `PENDING_APPROVAL` | "Rencana paket sedang menunggu persetujuan; lampiran hanya dapat diubah saat rencana paket Draf atau Dikembalikan." |
+| `PBJ_BUDGET` | `perencanaan-permintaan` | `PENDING_APPROVAL` | "Pagu sedang menunggu persetujuan; lampiran hanya dapat diubah saat pagu Draf atau Dikembalikan." |
+| `PBJ_PACKAGE` | `pemilihan-penyedia` | `PREPARATION_PENDING_APPROVAL` sampai `AWARD_PENDING_APPROVAL` | "Dokumen persiapan paket hanya dapat diubah saat paket Draf atau Dikembalikan." |
+| `PBJ_RFQ` | `pemilihan-penyedia` | Paket di luar tahap RFQ/evaluasi dan belum diputuskan | "Lampiran RFQ hanya dapat diubah selama paket berada di tahap RFQ atau evaluasi." |
+| `PBJ_PACKAGE_AWARD` | `pemilihan-penyedia` | Selalu | "Penetapan pemenang tidak menerima lampiran." |
+| `PBJ_VENDOR_STATUS` | `manajemen-vendor` | `PENDING_APPROVAL` | "Pengajuan perubahan status vendor sedang menunggu persetujuan; lampiran hanya dapat diubah saat pengajuan Draf atau Dikembalikan." |
+| `PBJ_CONTRACT` | `kontrak-pelaksanaan` | `PENDING_APPROVAL`, `COMPLETION_PENDING_APPROVAL`, `TERMINATION_PENDING_APPROVAL` | "Arsip kontrak hanya dapat diubah saat kontrak Draf, Dikembalikan, atau Aktif." (`PBJ-DEC-152`) |
+| `PBJ_CONTRACT_ADDENDUM` | `kontrak-pelaksanaan` | Addendum `PENDING_APPROVAL`, atau kontrak menunggu persetujuan penyelesaian/pemutusan | "Lampiran addendum hanya dapat diubah saat addendum Draf atau Dikembalikan dan kontraknya Aktif." |
+| `PBJ_BAST` | `kontrak-pelaksanaan` | Selalu | "BAST tidak menerima lampiran. Unggah berkas BAST bertanda tangan ke pemeriksaannya." |
+| `PBJ_CONTRACT_COMPLETION`, `PBJ_CONTRACT_TERMINATION` | `kontrak-pelaksanaan` | Selalu | "Dokumen ini tidak menerima lampiran." |
+
+`PBJ_VENDOR_DOCUMENT`, `PBJ_VENDOR_EVALUATION`, `PBJ_INSPECTION`, dan `PBJ_NCR` tidak punya keadaan "sedang diproses":
+di luar jendela berarti sudah diputuskan. Pemeriksaan `CANCELLED` termasuk "sudah diputuskan" (catatan 3 di
+`02-backend-architecture.md`).
+
+**Contoh lengkap satu PR:** Rina (pengusul) menyimpan PR draf. Budi, rekan satu unit, mencoba mengunggah → 403
+`PBJ-VAL-084`. Rina mengajukan PR; Rina mengunggah → 409 `PBJ-VAL-083` "Pengajuan sedang diproses; …". PR disetujui;
+Rina mengunggah → 409 `PBJ-VAL-083` "Dokumen sudah final; lampiran tidak dapat diubah.". Pengguna unit lain
+mengunggah kapan pun → 404.

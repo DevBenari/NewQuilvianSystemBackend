@@ -3,10 +3,10 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `4` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `BE-PBJ-012` (`PBJ-DEC-055`); rev 3 menambah `BE-PBJ-016` (`PBJ-DEC-145`..`147`); rev 4 menambah `BE-PBJ-017` dan `BE-PBJ-018` ⛔ (`PBJ-DEC-144`) |
-| Tanggal | 12 November 2026; rev 2 17 November 2026 (BE `c6b86a6e`, FE `059b6c612`); rev 3 7 Desember 2026 (BE `6f50daea`, FE `9e5b174e2`); rev 4 11 Desember 2026 (BE `1175a580`, kode sama dengan `a0aa1f32`; FE `f1916a786`) |
+| Revisi roadmap | `5` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `BE-PBJ-012` (`PBJ-DEC-055`); rev 3 menambah `BE-PBJ-016` (`PBJ-DEC-145`..`147`); rev 4 menambah `BE-PBJ-017` dan `BE-PBJ-018` ⛔ (`PBJ-DEC-144`); rev 5 membuka `BE-PBJ-018` dan menambah `BE-PBJ-019` (`PBJ-DEC-152`, `PBJ-ASM-010`) |
+| Tanggal | 12 November 2026; rev 2 17 November 2026 (BE `c6b86a6e`, FE `059b6c612`); rev 3 7 Desember 2026 (BE `6f50daea`, FE `9e5b174e2`); rev 4 11 Desember 2026 (BE `1175a580`, kode sama dengan `a0aa1f32`; FE `f1916a786`); rev 5 15 Desember 2026 (BE `c07d3052a` + dokumen blueprint belum di-commit; FE `6448366a2`) |
 | Kontrak | set `1.0`: `PBJ-PP-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`) |
-| Keputusan | `PBJ-DEC-001`..`034` (`decision_revision 5`); rev 2: `PBJ-DEC-055`, `PBJ-FE-004` (`decision_revision 13`); kontrak `PBJ-PP-API` 1.4, `-VAL` 1.2, `-TEST` 1.2; rev 3: `PBJ-DEC-145`..`147` (approved 2026-12-07), kontrak `PBJ-PP-API` 1.6, `-TEST` 1.5 (approved 2026-12-07); rev 4: `PBJ-DEC-144` (approved 2026-12-04), kontrak `PBJ-PP-API` 1.6 §Attachment dan `PBJ-PP-VAL` 1.3 (`PBJ-VAL-080`..`083`) tanpa amandemen |
+| Keputusan | `PBJ-DEC-001`..`034` (`decision_revision 5`); rev 2: `PBJ-DEC-055`, `PBJ-FE-004` (`decision_revision 13`); kontrak `PBJ-PP-API` 1.4, `-VAL` 1.2, `-TEST` 1.2; rev 3: `PBJ-DEC-145`..`147` (approved 2026-12-07), kontrak `PBJ-PP-API` 1.6, `-TEST` 1.5 (approved 2026-12-07); rev 4: `PBJ-DEC-144` (approved 2026-12-04), kontrak `PBJ-PP-API` 1.6 §Attachment dan `PBJ-PP-VAL` 1.3 (`PBJ-VAL-080`..`083`) tanpa amandemen; rev 5: `PBJ-DEC-152` (approved 2026-12-14), `PBJ-ASM-010` (approved 2026-12-15), kontrak `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6 dan amandemen 14 Desember `02-backend-architecture.md` (approved 2026-12-15) |
 | SHA | BE `100c011d` (branch `sukmagp`), FE `763d665b` (branch `sukmagpV2`) |
 | Hash masukan | Lihat `../blueprint-manifest.md` (`input_hashes`, `artifact_hashes`) |
 | Repository target | `NewQuilvianSystemBackend` |
@@ -40,6 +40,7 @@ dan `BE-PBJ-011` pada blok 3, serta `BE-PBJ-009` pada blok 4 (revisi Rencana Keb
 adalah node yang sama dengan blok sebelumnya (sambungan), bukan task baru. `BE-PBJ-016` (ringkasan per bagian dan
 rincian per baris, `PBJ-DEC-145`..`147`) ada di blok 4; ia menunggu `BE-PBJ-013` dan `BE-PBJ-014`. Blok 5 (rev 4,
 `PBJ-DEC-144`) memuat perbaikan kode status lampiran `Common`: `BE-PBJ-004` di blok 5 adalah node yang sama dengan blok 1.
+Rev 5 menambah `BE-PBJ-019` di blok 5 dan menandai gerbang `{PBJ-DEC-144 F-2}` sudah dibuka.
 
 ```text
 {PBJ-OQ-002 ✅} ─> BE-PBJ-002 ✅ ─┬─> BE-PBJ-004 ✅
@@ -74,9 +75,9 @@ BE-PBJ-009 ✅ ─> BE-PBJ-013 ✅ ─┬─> BE-PBJ-014 ✅ ─┬─> BE-PBJ-0
 ```
 
 ```text
-BE-PBJ-004 ✅ ─> BE-PBJ-017 ✅ ─┬─> BE-PBJ-018 ⛔
+BE-PBJ-004 ✅ ─> BE-PBJ-017 ✅ ─┬─> BE-PBJ-018 ─> BE-PBJ-019
                                 │
-{PBJ-DEC-144 F-2} ──────────────┘
+{PBJ-DEC-144 F-2 ✅} ───────────┘
 ```
 
 `{PBJ-OQ-002}` = gerbang registry prefix `Prc` dan Area `Corporate / ProcurementManagement`
@@ -84,9 +85,10 @@ BE-PBJ-004 ✅ ─> BE-PBJ-017 ✅ ─┬─> BE-PBJ-018 ⛔
 
 `{PBJ-DEC-144 F-2}` = gerbang kontrak: perilaku target temuan F-2 (kode dan pesan bagi pengguna tanpa hak ubah atas
 dokumen yang belum final, dan bagi dokumen belum final yang jendela unggahnya tertutup) belum tertulis di `PBJ-PP-API`/
-`PBJ-PP-VAL` yang approved. Dibuka oleh `design-business-module` `perencanaan-permintaan` beserta approval pemilik.
+`PBJ-PP-VAL` yang approved. **Dibuka 15 Desember 2026:** `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6, dan amandemen
+14 Desember `02-backend-architecture.md` disetujui pemilik (Pengguna sesi).
 
-Jumlah pasangan prasyarat → task: **23**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -103,7 +105,8 @@ Jumlah pasangan prasyarat → task: **23**, sama dengan isi kolom `Dependency`.
 | 6 | `BE-PBJ-013` | `BE-PBJ-015` ✅ — 30 November 2026 |
 | 7 | `BE-PBJ-013`, `BE-PBJ-014` | `BE-PBJ-016` ✅ — 7 Desember 2026 |
 | 3 | `BE-PBJ-004` | `BE-PBJ-017` ✅ — 11 Desember 2026 |
-| — | `{PBJ-DEC-144 F-2}`, `BE-PBJ-017` | `BE-PBJ-018` ⛔ — tanpa gelombang sampai gerbang kontrak dibuka |
+| 4 | `{PBJ-DEC-144 F-2}` ✅ dibuka 2026-12-15, `BE-PBJ-017` | `BE-PBJ-018` |
+| 5 | `BE-PBJ-018` | `BE-PBJ-019` |
 
 Gerbang `PBJ-OQ-002` ditutup 12 November 2026: registry `Prc` disetujui (`PBJ-DEC-035`), sehingga `BE-PBJ-002` dapat dimulai.
 
@@ -139,7 +142,8 @@ MVP-2" pada PRD tidak terjadi.
 | `BE-PBJ-015` | Lampiran rencana tertutup bagi pembaca yang angkanya tertutup; seed sumber penyetuju `PBJ-RKB` berbasis matriks per unit dan jabatan | `PBJ-DEC-103`, `104` | PERM 1.5; API 1.5 (lampiran); TEST 1.4 (`AT-PP-79`, `80`) | `IProcurementDocumentAccessProvider`, `ProcurementAttachmentService`, `MstApprovalMatrix` | 1 interface (anggota bawaan), 2 service, seeder; tanpa migration | `BE-PBJ-013` | ✅ 30 November 2026 ([laporan](../task/report/backend/BE-PBJ-015.md)) |
 | `BE-PBJ-016` | Ringkasan per bagian × tahun dan rincian satu baris per barang lintas versi, dengan status turunan, progres pengadaan, dan hitungan sesuai saringan | `PBJ-DEC-145`, `146`, `147`; `PBJ-AC-047`, `048` | API 1.6 §Need Plan (Amendment 1.6: `units`, `lines`, `lines/summary`); TEST 1.5 | `NeedPlanReader`/`Visible`/`ApplyView`, riwayat `FINANCE_CORRECT`, `ProcurementPlanQuotaService.GetUsageAsync` | 1 service baru, 1 berkas DTO, 1 service + 1 controller diperbarui, DI; tanpa migration | `BE-PBJ-013`, `BE-PBJ-014` | ✅ 7 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-016.md); data uji dibersihkan 7 Desember 2026) |
 | `BE-PBJ-017` | Unggah lampiran menjawab 201 dan setiap penolakan 409/422 membawa `errors.code`, sesuai kontrak yang sudah approved | `PBJ-DEC-144` (F-1); FR-PBJ-020..021 | API 1.6 §Attachment (`AttachmentResponse (201)`; 422 `080`..`082`; 409 `083`); VAL 1.3 `080`..`083` | `ProcurementAttachmentValidationException.Code`, `ProcurementAttachmentConflictException.Code`; pola `ApiResponse<object>.Fail(..., new { code })` | 1 controller `Common`; tanpa migration, model, izin | `BE-PBJ-004` | ✅ 11 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-017.md); data uji dibersihkan 11 Desember 2026) |
-| `BE-PBJ-018` | Penolakan unggah menyebut sebab sebenarnya (tanpa hak ubah vs. dokumen terkunci), bukan selalu "Dokumen sudah final" | `PBJ-DEC-144` (F-2) | Belum ada: menunggu amandemen `PBJ-PP-API`/`PBJ-PP-VAL` | Ditetapkan desain | Ditetapkan desain | `{PBJ-DEC-144 F-2}`, `BE-PBJ-017` | ⛔ Terblokir: kontrak target F-2 belum ditulis dan disetujui |
+| `BE-PBJ-018` | Penolakan ubah lampiran menyebut sebab: 403 `PBJ-VAL-084` bagi pengguna tanpa hak ubah, 409 `PBJ-VAL-083` dengan pesan per sebab, untuk PR, rencana kebutuhan, rencana paket, dan pagu; mekanisme sebab di `Common` | `PBJ-DEC-144` (F-2), `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-AC-050` (bagian PR); FR-PBJ-020..021 | API 1.7 §Attachment; VAL 1.4 `084`, bagian 3.1; TEST 1.6 `AT-PP-88`..`91`; amandemen 14 Desember `02-backend` | Pola anggota bawaan `CanReadAttachmentsAsync` (`BE-PBJ-015`); `ProcurementAttachmentConflictException.Code`; peta galat `BE-PBJ-017` | 1 interface + 1 enum + 1 record, 1 service, 1 controller `Common`; 4 penyedia; tanpa migration, model, izin | `{PBJ-DEC-144 F-2}`, `BE-PBJ-017` | Belum dikerjakan; gerbang dibuka 15 Desember 2026 |
+| `BE-PBJ-019` | Penolakan ubah lampiran pada 13 jenis dokumen `kontrak-pelaksanaan`, `pemilihan-penyedia`, dan `manajemen-vendor` menyebut sebab sesuai `PBJ-PP-VAL` 1.4 bagian 3.1 | `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-AC-050` (bagian kontrak); temuan `kontrak-pelaksanaan` G-09 | API 1.7; VAL 1.4 bagian 3.1; TEST 1.6 `AT-PP-89`..`92`; tabel sebab dan catatan 3 amandemen 14 Desember `02-backend` | `GetEditDenialAsync` (`BE-PBJ-018`); himpunan jendela yang sudah ada di tiap penyedia | 13 penyedia di 5 berkas service; tanpa perubahan `Common`, migration, model, izin | `BE-PBJ-018` | Belum dikerjakan |
 
 ## Kartu task
 
@@ -344,7 +348,7 @@ engineering canonical.
 | Kontrak | `PBJ-PP-API` 1.6 §Common / Attachment (`POST /` → `AttachmentResponse (201)`; "Kode 422 `PBJ-VAL-080`..`082` untuk berkas ditolak; 409 `PBJ-VAL-083` bila dokumen sudah final") dan konvensi "422 aturan bisnis (`PBJ-VAL-*`)"; `PBJ-PP-VAL` 1.3 `PBJ-VAL-080`..`083`. Tanpa amandemen kontrak: task ini menyamakan kode dengan kontrak yang berlaku |
 | Reuse | Properti `Code` yang sudah ada pada `ProcurementAttachmentValidationException` dan `ProcurementAttachmentConflictException`; pola `ApiResponse<object>.Fail(status, message, new { code })` pada `ProcurementContractsController` dan `ProcurementContractTypeRulesController` |
 | Cakupan | **Diperbarui:** `Areas/Corporate/ProcurementManagement/Common/Controllers/ProcurementAttachmentsController.cs` — `POST /` menjawab 201; peta galat 409 dan 422 membawa `errors.code`; `[ProducesResponseType]` unggah menjadi 201, 404, 409, 422. **Tidak berubah:** `ProcurementAttachmentService` dan aturannya, ke-17 penyedia akses dokumen, jendela unggah (`PBJ-DEC-142`, `143`), pesan `PBJ-VAL-083`, `GET` dan unduh, model, migration, izin |
-| Di luar cakupan | Temuan F-2 (`BE-PBJ-018` ⛔); perubahan source frontend (tidak diperlukan, lihat Risiko) |
+| Di luar cakupan | Temuan F-2 (`BE-PBJ-018`; ⛔ sampai gerbang dibuka 15 Desember 2026); perubahan source frontend (tidak diperlukan, lihat Risiko) |
 | Acceptance criteria | (1) Unggah berkas sah → 201, isi `ApiResponse<ProcurementAttachmentResponse>` sama dengan sebelumnya. (2) `AT-PP-53` dan `AT-PP-54` diulang: berkas ditolak → 422 dengan `errors.code` `PBJ-VAL-080`, `081`, atau `082`, tanpa berkas tersimpan. (3) Unggah ke dokumen final, ganti versi yang bukan versi berlaku, dan tarik lampiran yang sudah tidak berlaku → 409 dengan `errors.code` `PBJ-VAL-083`. (4) Dokumen tidak ada atau di luar cakupan → tetap 404 tanpa kode. (5) Regresi: `AT-PP-55`, `AT-PP-56`, `AT-PP-79`, `AT-PP-80` `PASS`; jendela unggah kontrak (`BE-PBJ-KP-005` D-1..D-4) tetap. (6) Regresi konsumen: panel lampiran frontend (`procurement-attachment-service.js`, `use-procurement-attachments.jsx`) tetap menampilkan unggah berhasil dan pesan galat server di satu layar per sub-modul yang memakai lampiran (PR, paket, kontrak) |
 | Verifikasi | QBE preflight dan Strict; build oleh pengguna; uji runtime HTTP di `QuilvianNewDevSukma` dengan aktor non-SuperAdmin dan fixture lewat API, dibersihkan dengan soft-delete; uji layar Playwright untuk kriteria 6 tanpa mengubah source frontend |
 | Risiko / pemilik | Klien yang memeriksa status 200 secara persis akan menganggap 201 gagal. Frontend `f1916a786` tidak melakukannya (`readData` menerima semua 2xx; galat dibaca dari pesan); konsumen lain tidak ditemukan. Kalimat `PBJ-KP-API` 1.1 bagian 6 "409 tanpa `errors.code`" untuk pemeriksaan batal menjadi catatan riwayat sesudah task ini; dicatat di laporan task. Pemilik: builder backend |
@@ -354,19 +358,46 @@ engineering canonical.
 **Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
 engineering canonical.
 
-### ⛔ `BE-PBJ-018` — Sebab penolakan unggah yang tepat
+### `BE-PBJ-018` — Sebab penolakan unggah yang tepat (`Common` dan dokumen perencanaan-permintaan)
 
 | Aspek | Isi |
 | --- | --- |
-| **Status** | ⛔ **TERBLOKIR** oleh gerbang `{PBJ-DEC-144 F-2}`: perilaku target belum tertulis di kontrak yang approved |
-| Outcome (target) | Pengguna yang ditolak mengunggah lampiran membaca sebab yang sebenarnya. **Contoh dari temuan:** pemeriksa membuka SPK yang masih draf lalu mencoba unggah; hari ini pesannya "Dokumen sudah final; lampiran tidak dapat diubah.", padahal SPK belum final dan sebabnya adalah pemeriksa tidak memegang hak ubah |
-| Jejak | `PBJ-DEC-144` (temuan F-2, approved 2026-12-04) |
-| Blocker | `PBJ-PP-API` 1.6 hanya menyebut "409 `PBJ-VAL-083` bila dokumen sudah final", dan `PBJ-PP-VAL` 1.3 hanya punya pesan "Dokumen sudah final". Kontrak belum menetapkan kode dan pesan untuk dua keadaan: (a) pengguna tanpa hak ubah atas dokumen yang belum final, (b) dokumen belum final yang jendela unggahnya tertutup, misalnya kontrak menunggu persetujuan (`PBJ-DEC-142`). Membedakan keduanya juga menuntut penyedia akses melaporkan sebab, bukan hanya tingkat akses `None`/`Read`/`Edit`. `IProcurementDocumentAccessProvider` dipakai 17 penyedia di empat sub-modul, sehingga ini keputusan arsitektur `Common` |
-| Pembuka gerbang | `design-business-module` `perencanaan-permintaan`: amandemen `PBJ-PP-API`, `PBJ-PP-VAL`, `PBJ-PP-TEST`, dan arsitektur backend `Common`, lalu approval pemilik (Pengguna sesi). Sesudah itu `plan-module-delivery` melengkapi cakupan, kontrak, dan acceptance kartu ini |
-| Slice terdampak | Unggah dan tarik lampiran semua jenis dokumen Pengadaan |
-| Yang tetap bisa berjalan | `BE-PBJ-017` ✅ (selesai 11 Desember 2026) |
-| Dependency | `{PBJ-DEC-144 F-2}`, `BE-PBJ-017` ✅ (controller yang sama; dikerjakan berurutan agar regresi konsumen tidak bertumpuk) |
-| Cakupan, acceptance, DoD | Ditetapkan sesudah gerbang dibuka |
+| **Status** | Belum dikerjakan. Gerbang `{PBJ-DEC-144 F-2}` dibuka 15 Desember 2026 (kontrak 1.7/1.4/1.6 approved). Riwayat: ⛔ 11–14 Desember 2026 karena kontrak target belum ada |
+| Outcome | Pengguna yang ditolak mengubah lampiran membaca sebab yang sebenarnya, dan klien dapat membedakannya dari `errors.code`. **Contoh:** Budi, rekan satu unit Rina, mencoba mengunggah ke PR draf milik Rina → 403 `PBJ-VAL-084` "Anda tidak berhak mengubah lampiran dokumen ini."; Rina mengunggah sesudah PR diajukan → 409 `PBJ-VAL-083` "Pengajuan sedang diproses; …"; sesudah PR disetujui → 409 `PBJ-VAL-083` "Dokumen sudah final; lampiran tidak dapat diubah." Jenis dokumen sub-modul lain tetap menjawab seperti sekarang sampai `BE-PBJ-019` |
+| Jejak | `PBJ-DEC-144` (temuan F-2), `PBJ-DEC-152` a–d, `PBJ-ASM-010`; `PBJ-AC-050` (bagian PR); FR-PBJ-020..021 |
+| Kontrak | `PBJ-PP-API` 1.7 §Common / Attachment (Amendment 1.7: tabel kode status unggah dan tarik); `PBJ-PP-VAL` 1.4 baris `PBJ-VAL-084` dan bagian 3.1 (sebab, urutan sebab, pesan `PBJ_PR`, `PBJ_NEED_PLAN`, `PBJ_PACKAGE_PLAN`, `PBJ_BUDGET`); `PBJ-PP-TEST` 1.6 `AT-PP-88`..`91`; `02-backend-architecture.md` amandemen 14 Desember 2026 (rancangan, alur `RequireAccessAsync`, tabel sebab baris perencanaan-permintaan, catatan 1 dan 2). Semua `approved` 2026-12-15 |
+| Reuse | Pola anggota bawaan interface `CanReadAttachmentsAsync` (`BE-PBJ-015`); `ProcurementAttachmentConflictException(code, message)`; peta galat `ApiResponse<object>.Fail(status, message, new { code })` di `ProcurementAttachmentsController` (`BE-PBJ-017`); `ProcurementStatuses.Plan.IsEditable` dan `ProcurementPurchaseRequestService.IsEditableStatus` untuk jendela yang sudah ada |
+| Cakupan | **Diperbarui:** `Areas/Corporate/ProcurementManagement/Common/Services/IProcurementDocumentAccessProvider.cs` — method `GetEditDenialAsync` dengan implementasi bawaan `ProcurementAttachmentEditDenial.Final`, enum `ProcurementAttachmentEditDenialReason`, record `ProcurementAttachmentEditDenial`. `Common/Services/ProcurementAttachmentService.cs` — `ProcurementAttachmentForbiddenException` baru; `RequireAccessAsync` bertanya sebab hanya saat butuh `Edit` tetapi mendapat `Read`. `Common/Controllers/ProcurementAttachmentsController.cs` — 403 dengan `errors.code`; `[ProducesResponseType]` 403 pada unggah dan tarik. Penyedia `PurchaseRequestAttachmentAccessProvider` (`Request/Services/ProcurementPurchaseRequestService.cs`), `NeedPlanAttachmentAccessProvider`, `PackagePlanAttachmentAccessProvider`, `BudgetAttachmentAccessProvider` (`Planning/Services/`) menimpa `GetEditDenialAsync` sesuai tabel sebab. **Tidak berubah:** siapa yang mendapat `Edit`; `GetAccessAsync`; `CanReadAttachmentsAsync`; `ProcurementApprovalTimelineService`; `GET` dan unduh; 13 penyedia sub-modul lain; model, migration, izin, `[AccessPermission]`/`[AccessAction]` |
+| Di luar cakupan | 13 penyedia `kontrak-pelaksanaan`, `pemilihan-penyedia`, `manajemen-vendor` (`BE-PBJ-019`); source frontend (tidak diperlukan: panel menampilkan pesan server untuk setiap galat); kalimat kontrak `kontrak-pelaksanaan` (ditinjau sesudah `BE-PBJ-019`) |
+| Acceptance criteria | (1) `AT-PP-89` bagian PR: rekan satu unit pengusul yang memegang `ProcurementAttachment : Upload` mengunggah dan menarik lampiran PR draf milik pengusul → 403, `errors.code` `PBJ-VAL-084`, pesan tetap; `SELECT` `PrcAttachment` tidak bertambah dan lampiran yang ditarik tetap berlaku; daftar dan unduh tetap 200. (2) `AT-PP-90` bagian perencanaan-permintaan: PR `SUBMITTED` → 409 `PBJ-VAL-083` pesan PR sedang diproses; PR `APPROVED` → 409 `PBJ-VAL-083` "Dokumen sudah final; lampiran tidak dapat diubah."; rencana kebutuhan, rencana paket, dan pagu `PENDING_APPROVAL` → 409 `PBJ-VAL-083` dengan pesan masing-masing; ketiganya `APPROVED` → pesan final. (3) `AT-PP-91` bagian PR: rekan satu unit mengunggah ke PR `APPROVED` milik orang lain → 409 `PBJ-VAL-083`, bukan 403; pengguna unit lain → 404 tanpa kode. (4) `AT-PP-88` diulang: 201, 422 `PBJ-VAL-080`..`082`, 409 ganti versi bukan berlaku dan tarik tidak berlaku dengan pesan lama, 404 tanpa kode. (5) Implementasi bawaan terbukti: unggah oleh pemegang `ProcurementContract : Update` ke kontrak `PENDING_APPROVAL` tetap 409 `PBJ-VAL-083` "Dokumen sudah final; …" sebelum `BE-PBJ-019`. (6) Regresi `AT-PP-55`, `56`, `79`, `80` |
+| Verifikasi | QBE preflight dan Strict; build oleh pengguna; uji runtime HTTP di `QuilvianNewDevSukma` dengan aktor non-SuperAdmin, fixture lewat API, matriks `Wfl` uji dipasang lalu dicabut, data uji dihapus lunak; `SELECT` `PrcAttachment` sebelum dan sesudah setiap penolakan |
+| Risiko / pemilik | 403 baru memunculkan notifikasi Akses Ditolak global di frontend (`InstanceAxios`), selain pesan di panel; konsekuensi ini diterima `PBJ-DEC-152`. Panel tetap menampilkan pesan server karena `use-procurement-attachments.jsx` membaca galat lewat `readApiError` untuk semua status. Rencana, rencana paket, dan pagu tidak pernah menjawab 403 (catatan 1); itu bukan cacat task ini. Pemilik: builder backend |
+| DoD | Kriteria terbukti; laporan `task/report/backend/BE-PBJ-018.md`; tanda status roadmap dan `requirement-traceability.md` |
+| Dependency | `{PBJ-DEC-144 F-2}` ✅, `BE-PBJ-017` ✅ |
+
+**Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
+engineering canonical.
+
+### `BE-PBJ-019` — Sebab penolakan unggah untuk dokumen sub-modul lain
+
+| Aspek | Isi |
+| --- | --- |
+| **Status** | Belum dikerjakan |
+| Outcome | Pesan penolakan lampiran pada kontrak, addendum, pemeriksaan, NCR, BAST, penyelesaian, pemutusan, paket, RFQ, penetapan pemenang, dokumen vendor, penilaian vendor, dan pengajuan status vendor menyebut sebab yang sebenarnya. **Contoh:** pemeriksa tanpa `ProcurementContract : Update` membuka SPK draf lalu mengunggah → 403 `PBJ-VAL-084`; Tim Pengadaan pemegang `Update` mengunggah saat kontrak menunggu persetujuan → 409 `PBJ-VAL-083` "Arsip kontrak hanya dapat diubah saat kontrak Draf, Dikembalikan, atau Aktif." |
+| Jejak | `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-AC-050` (bagian kontrak); temuan `kontrak-pelaksanaan` G-09 (`FE-PBJ-KP-010` P7, P8); jendela unggah `PBJ-DEC-142`, `143` (tidak berubah) |
+| Kontrak | Sama dengan `BE-PBJ-018`, ditambah `PBJ-PP-VAL` 1.4 bagian 3.1 baris `pemilihan-penyedia`, `manajemen-vendor`, `kontrak-pelaksanaan`, dan tabel sebab amandemen 14 Desember `02-backend` baris yang sama beserta catatan 3 (pemeriksaan `CANCELLED` = `DocumentFinal`, diputuskan 2026-12-15) |
+| Penempatan | Kode berada di folder sub-modul lain, tetapi perubahannya dimiliki kontrak `perencanaan-permintaan` (`PBJ-PP-VAL` 1.4 bagian 3.1, layanan lampiran `Common`). Sesuai aturan task lintas sub-modul, task ditempatkan di sini; roadmap `kontrak-pelaksanaan`, `pemilihan-penyedia`, dan `manajemen-vendor` tidak menerima salinan task, dan tidak ada task di sana yang menunggu task ini |
+| Reuse | `GetEditDenialAsync` dan pabrik `ProcurementAttachmentEditDenial` dari `BE-PBJ-018`; himpunan jendela yang sudah ada: `ArchiveEditableStatuses`, `AddendumEditableStatuses`, `FinalStatuses` (`ProcurementContractAccessProvider`), `RfqEditableStatuses`, `RfqEditablePackageStatuses`, `ProcurementStatuses.Package.IsPreparationEditable` (`ProcurementSourcingAccessProvider`), aturan pengunggah/pengusul di penyedia vendor |
+| Cakupan | **Diperbarui:** `Areas/Corporate/ProcurementManagement/Contract/Services/ProcurementContractAccessProvider.cs` (7 penyedia: arsip kontrak, addendum, penyelesaian, pemutusan, pemeriksaan, BAST, NCR); `Sourcing/Services/ProcurementSourcingAccessProvider.cs` (paket, RFQ, penetapan pemenang); `Vendor/Services/ProcurementVendorDocumentService.cs`, `ProcurementVendorEvaluationService.cs`, `ProcurementVendorStatusService.cs` (satu penyedia per berkas). Setiap penyedia menimpa `GetEditDenialAsync` sesuai tabel sebab. **Tidak berubah:** siapa yang mendapat `Edit`; `Common`; aturan kategori lampiran (`ProcurementContractAttachmentCategoryPolicy`); model, migration, izin |
+| Di luar cakupan | Source frontend; amandemen kalimat `PBJ-KP-PERM` 1.2 bagian 4.1, `03-frontend-architecture.md` `kontrak-pelaksanaan` bagian 4.4.1 butir 2, dan baris F-2 `PBJ-KP-API` 1.2 (dicatat di laporan sebagai tindak lanjut `design-business-module` `kontrak-pelaksanaan`) |
+| Acceptance criteria | (1) `AT-PP-89` bagian SPK: pemeriksa (`ProcurementContract : Read` tanpa `Update`) mengunggah ke SPK `DRAFT` → 403 `PBJ-VAL-084`, tanpa berkas tersimpan. (2) `AT-PP-90` bagian kontrak: pemegang `ProcurementContract : Update` mengunggah ke kontrak `PENDING_APPROVAL` → 409 `PBJ-VAL-083` dengan pesan arsip kontrak. (3) `AT-PP-91` bagian kontrak: pemeriksa yang sama mengunggah ke kontrak `PENDING_APPROVAL` → 409 `PBJ-VAL-083`, bukan 403. (4) Setiap baris tabel sebab yang belum dicakup (1)–(3) punya sekurang-kurangnya satu skenario runtime: addendum `PENDING_APPROVAL`; pemeriksaan `CANCELLED` (pesan final); NCR `OPEN` tanpa `ProcurementNonConformance : Create` (403); BAST, penyelesaian, pemutusan, dan penetapan pemenang (pesan "tidak menerima lampiran"); paket `READY_FOR_RFQ` (pesan paket) dan paket draf tanpa `ProcurementPackage : Update` (403); RFQ dengan paket di luar tahap RFQ/evaluasi; dokumen vendor `PENDING` oleh bukan pengunggah (403) dan `VERIFIED` (final); penilaian vendor `DRAFT` tanpa `Update` (403); pengajuan status vendor `PENDING_APPROVAL`. Skenario yang fixture-nya tidak dapat dibuat lewat API dicatat beserta alasannya dan dihitung sebagai kriteria yang belum terbukti. (5) Regresi: jendela unggah sah tetap 201 (`BE-PBJ-KP-005` D-1..D-4, satu unggahan sah per sub-modul). (6) `AT-PP-92` lewat Playwright tanpa mengubah source frontend: 403 menampilkan pesan server di panel dan notifikasi Akses Ditolak, dokumen induk tidak dimuat ulang; 409 di layar `kontrak-pelaksanaan` tetap memuat ulang dokumen induk |
+| Verifikasi | Seperti `BE-PBJ-018`, ditambah uji layar Playwright untuk kriteria 6. 403 lewat layar dipicu dengan mencabut butir ubah dokumen dari peran aktor lewat API Akses Role sementara layar masih terbuka, lalu dipulihkan |
+| Risiko / pemilik | Permukaan regresi terbesar di rantai ini: 13 penyedia di tiga sub-modul. Diredam oleh implementasi bawaan (penyedia yang belum disentuh tetap seperti sekarang) dan skenario per jenis dokumen. Sesudah task ini, kalimat F-2 di kontrak `kontrak-pelaksanaan` menjadi riwayat. Pemilik: builder backend |
+| DoD | Kriteria terbukti; laporan `task/report/backend/BE-PBJ-019.md`; tanda status roadmap dan `requirement-traceability.md` |
+| Dependency | `BE-PBJ-018` |
+
+**Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
+engineering canonical.
 
 ## Tidak masuk roadmap ini
 

@@ -2,10 +2,10 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.6` (`PBJ-DEC-145`..`147`, 2026-12-07) · status: `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07) |
+| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.7` (`PBJ-DEC-152`, 2026-12-14) · status: isi sampai 1.6 `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07); amendment 1.7 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
-| Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0 |
-| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru) |
+| Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0. **1.7:** `PBJ-DEC-152`, `PBJ-ASM-010` (approved 2026-12-15); `02-backend-architecture.md` amendment 14 Desember 2026; `PBJ-PP-VAL` 1.4; laporan `BE-PBJ-017`; source backend `c07d3052a` |
+| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru). **1.7:** tanpa endpoint, DTO, atau izin baru; unggah dan tarik lampiran mendapat jawaban 403 `PBJ-VAL-084` baru, dan bunyi pesan 409 `PBJ-VAL-083` berbeda per sebab |
 
 **Semua endpoint di dokumen ini berstatus `Rencana (belum tersedia)`.**
 
@@ -321,6 +321,63 @@ Base URL: `api/v1/corporate/procurement-management/attachments`
 | `POST` | `/{id}/deactivate` | Tarik lampiran dari dokumen yang masih draft | `ProcurementAttachment : Upload` | — | `AttachmentResponse` |
 
 Kode 422 `PBJ-VAL-080`..`082` untuk berkas ditolak; 409 `PBJ-VAL-083` bila dokumen sudah final.
+
+#### Amendment 1.7 — sebab penolakan ubah lampiran (`PBJ-DEC-152`; `PBJ-DEC-144` F-2, 2026-12-14) · `approved` (Pengguna sesi, 2026-12-15)
+
+Status: `approved` (Pengguna sesi, 2026-12-15; jawaban "lanjutkan" atas pertanyaan approval 2026-12-15). Perilaku target ini `Rencana (belum tersedia)` sampai
+`BE-PBJ-018` selesai. Kalimat 1.6 di atas ("409 `PBJ-VAL-083` bila dokumen sudah final") digantikan tabel berikut
+saat amendment ini disetujui; kalimat lama tidak dihapus supaya riwayat terbaca.
+
+**Kompatibilitas.** Tidak ada endpoint, DTO, atau izin baru. Yang berubah bagi klien:
+
+- Unggah, ganti versi, dan tarik lampiran dapat menjawab **403** dengan `errors.code` `PBJ-VAL-084`. Sebelumnya keadaan
+  itu dijawab 409 `PBJ-VAL-083`.
+- Pesan 409 `PBJ-VAL-083` kini menyebut sebab sebenarnya. Kodenya tetap.
+- Klien yang membedakan sebab lewat `errors.code` (misalnya `isAttachmentWindowClosed` di frontend) tetap bekerja.
+  Klien yang menganggap setiap 403 sebagai "tidak memegang izin" akan menampilkan notifikasi Akses Ditolak global;
+  konsekuensi ini diterima `PBJ-DEC-152`.
+
+**Kode status yang berlaku untuk `POST /` dan `POST /{id}/deactivate`:**
+
+| Keadaan | HTTP | `errors.code` | Pesan | Contoh |
+| --- | --- | --- | --- | --- |
+| Berhasil | 201 (unggah, ganti versi) / 200 (tarik) | — | "Lampiran berhasil diunggah." | Pengusul mengunggah penawaran ke PR draf miliknya |
+| Tidak memegang `ProcurementAttachment : Upload` | 403 | — | Pesan gerbang izin bawaan | Staf tanpa butir Upload di Akses Role (tidak berubah) |
+| Dokumen tidak ada, terhapus, atau di luar cakupan baca | 404 | — | "Dokumen tidak ditemukan atau bukan milik unit Anda." | Pengguna unit lain mengunggah ke PR IGD (tidak berubah) |
+| Dapat membaca dokumen yang masih dalam jendela unggah, tetapi tidak berhak mengubahnya | **403** | **`PBJ-VAL-084`** | "Anda tidak berhak mengubah lampiran dokumen ini." | Rekan satu unit mengunggah ke PR draf milik orang lain; pemeriksa mengunggah ke SPK draf |
+| Dokumen sudah diputuskan | 409 | `PBJ-VAL-083` | "Dokumen sudah final; lampiran tidak dapat diubah." | Unggah ke PR yang sudah disetujui |
+| Dokumen sedang diproses atau jenisnya tidak menerima lampiran | 409 | `PBJ-VAL-083` | Pesan per jenis dokumen, `PBJ-PP-VAL` 1.4 bagian 3.1 | Kontrak menunggu persetujuan: "Arsip kontrak hanya dapat diubah saat kontrak Draf, Dikembalikan, atau Aktif." |
+| Ganti versi atas lampiran yang bukan versi berlaku | 409 | `PBJ-VAL-083` | "Lampiran yang akan diganti bukan versi yang berlaku." | Tidak berubah |
+| Tarik lampiran yang sudah tidak berlaku | 409 | `PBJ-VAL-083` | "Lampiran ini sudah tidak berlaku." | Tidak berubah |
+| Berkas ditolak (jenis, isi, ukuran, kategori) | 422 | `PBJ-VAL-080`..`082` | Sesuai `PBJ-PP-VAL` | Tidak berubah (as-built `BE-PBJ-017`) |
+
+**Dua sebab sekaligus (`PBJ-ASM-010`, approved 2026-12-15).** Bila dokumen sudah diputuskan atau sedang diproses **dan** pengguna juga
+tidak berhak mengubah, jawabannya 409 `PBJ-VAL-083`. Sebab keadaan dokumen didahulukan karena tidak seorang pun dapat
+mengubah dokumen itu. **Contoh:** pemeriksa (tanpa `ProcurementContract : Update`) mengunggah ke SPK yang menunggu
+persetujuan → 409 dengan pesan jendela arsip kontrak, bukan 403.
+
+**`GET /` dan `GET /{id}/download` tidak berubah:** 200, atau 404 tanpa kode.
+
+**Contoh respons 403:**
+
+```json
+{
+  "success": false,
+  "statusCode": 403,
+  "message": "Anda tidak berhak mengubah lampiran dokumen ini.",
+  "data": null,
+  "errors": { "code": "PBJ-VAL-084" }
+}
+```
+
+**Dampak ke sub-modul lain** (dicatat, tidak diubah di amendment ini):
+
+| Dokumen | Kalimat yang terdampak | Tindak lanjut |
+| --- | --- | --- |
+| `kontrak-pelaksanaan` `PBJ-KP-PERM` 1.2 bagian 4.1 | "Bunyi pesannya bagi pengguna tanpa hak ubah pada dokumen draf masih 'sudah final' (temuan F-2 …)" | Amandemen kecil sesudah `BE-PBJ-018`: tanpa hak ubah di dalam jendela → 403 `PBJ-VAL-084` |
+| `kontrak-pelaksanaan` `03-frontend-architecture.md` bagian 4.4.1 butir 2 | Belum menyebut 403 `PBJ-VAL-084`; kalimat "Selama `BE-PBJ-018` ⛔ …" | Tambah butir 403: pesan server tampil di panel, dokumen induk tidak dimuat ulang |
+| `kontrak-pelaksanaan` `PBJ-KP-API` 1.2 baris "Pesan 409 `PBJ-VAL-083` … (`PBJ-DEC-144` F-2)" | Menunjuk gerbang ini | Ditutup saat `BE-PBJ-018` selesai |
+| `pemilihan-penyedia`, `manajemen-vendor` | Kontrak tidak menyebut `PBJ-VAL-083`; hanya laporan task (`BE-PBJ-PS-006`, `BE-PBJ-VD-004`) yang mencatat perilaku lama | Tidak perlu amandemen kontrak; laporan lama tetap sebagai bukti historis |
 
 ---
 

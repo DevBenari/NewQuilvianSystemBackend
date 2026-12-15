@@ -3,10 +3,10 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `4` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`); rev 3 menambah `FE-PBJ-012` (`PBJ-DEC-145`..`147`); rev 4 (11 Desember 2026, `PBJ-DEC-144`) **tanpa task frontend baru**: perbaikan kode status lampiran `BE-PBJ-017` tidak mengubah bentuk yang dibaca `procurement-attachment-service.js` (`readData` menerima semua 2xx; galat dibaca dari pesan server), dan regresi panel lampiran dibuktikan di task itu. Kebutuhan frontend `BE-PBJ-018` ⛔ ditetapkan sesudah gerbang kontrak `{PBJ-DEC-144 F-2}` dibuka |
-| Tanggal | 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (FE `9e5b174e2`, BE `6f50daea`) |
-| Kontrak | set `1.0` (`PBJ-PP-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md`; rev 3: `PBJ-PP-API` 1.6 dan bagian "Amendment 7 Desember 2026" `03-frontend-architecture.md` (approved 2026-12-07) |
-| Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE, `approved`), `PBJ-DEC-032` (grup Pengaturan, `approved`), `PBJ-FE-002` (rupa: `DEV_DISCRETION`), `PBJ-FE-003` (invariant), `PBJ-FE-004` (standar layar daftar, `approved` 17 November 2026), `PBJ-DEC-145` (isi layar Rencana Kebutuhan Tahunan, `approved` 7 Desember 2026) |
+| Revisi roadmap | `5` · status `draft`. Rev 2 menambah `FE-PBJ-009` (`PBJ-FE-004`); rev 3 menambah `FE-PBJ-012` (`PBJ-DEC-145`..`147`); rev 4 (11 Desember 2026, `PBJ-DEC-144`) **tanpa task frontend baru**: perbaikan kode status lampiran `BE-PBJ-017` tidak mengubah bentuk yang dibaca `procurement-attachment-service.js` (`readData` menerima semua 2xx; galat dibaca dari pesan server), dan regresi panel lampiran dibuktikan di task itu. Kebutuhan frontend `BE-PBJ-018` ditetapkan sesudah gerbang kontrak `{PBJ-DEC-144 F-2}` dibuka. Rev 5 (15 Desember 2026) menambah `FE-PBJ-013` (validasi `PBJ-DEC-151`). Untuk `BE-PBJ-018`/`019` (`PBJ-DEC-152`) **tanpa task frontend**: `InstanceAxios` menampilkan notifikasi Akses Ditolak lalu tetap menolak promise pada 403, dan `use-procurement-attachments.jsx` menampilkan pesan server untuk setiap galat unggah/tarik; layar `kontrak-pelaksanaan` hanya memuat ulang dokumen induk pada 409 `PBJ-VAL-083` (`isAttachmentWindowClosed`). Regresi panel (`AT-PP-92`) dibuktikan di `BE-PBJ-019` |
+| Tanggal | 12 November 2026; rev 2 17 November 2026; rev 3 7 Desember 2026 (FE `9e5b174e2`, BE `6f50daea`); rev 5 15 Desember 2026 (FE `6448366a2`, BE `c07d3052a`) |
+| Kontrak | set `1.0` (`PBJ-PP-API`, `-PERM`, `-STATE`, `-VAL`); `03-frontend-architecture.md`; rev 3: `PBJ-PP-API` 1.6 dan bagian "Amendment 7 Desember 2026" `03-frontend-architecture.md` (approved 2026-12-07); rev 5: bagian "Amendment 14 Desember 2026" `03-frontend-architecture.md`, `PBJ-PP-TEST` 1.6 `AT-PP-86`, `87`, `PBJ-PP-API` 1.7 (approved 2026-12-15) |
+| Kewenangan UI | `PBJ-FE-001` (nama menu SOURCE, `approved`), `PBJ-DEC-032` (grup Pengaturan, `approved`), `PBJ-FE-002` (rupa: `DEV_DISCRETION`), `PBJ-FE-003` (invariant), `PBJ-FE-004` (standar layar daftar, `approved` 17 November 2026), `PBJ-DEC-145` (isi layar Rencana Kebutuhan Tahunan, `approved` 7 Desember 2026), `PBJ-DEC-151` (layar anak Rincian Kebutuhan Bagian dan letak tab, menggantikan sebagian `PBJ-DEC-145`, `approved` 14 Desember 2026) |
 | SHA | FE `763d665b` (branch `sukmagpV2`), BE `100c011d` |
 | Repository target | `V2QuilvianSystemFrontendDev` |
 
@@ -32,7 +32,7 @@ respons nyata berbeda dari kontrak, kontrak yang direvisi, bukan frontend yang m
 Empat blok karena jumlah node (24 > 15). `FE-PBJ-001` dan `FE-PBJ-002` pada blok 2, `FE-PBJ-005`, `007`, `008`
 pada blok 3, serta `FE-PBJ-006` pada blok 4 (revisi Rencana Kebutuhan Tahunan, `PBJ-DEC-098`..`102`) adalah node
 yang sama dengan blok sebelumnya (sambungan). `FE-PBJ-012` (dua tab dan rincian per bagian, `PBJ-DEC-145`..`147`)
-ada di blok 4.
+ada di blok 4; rev 5 menambah `FE-PBJ-013` (validasi `PBJ-DEC-151`) di blok yang sama.
 
 ```text
 BE-PBJ-003 [BE] ✅ ─> FE-PBJ-001 ✅ ─────┐
@@ -73,7 +73,7 @@ FE-PBJ-006 ✅ ──────────────┐                 BE-
                             │                                     │
 BE-PBJ-013 [BE] ✅ ─────────┴─> FE-PBJ-010 ✅ ─┬──────────────────┴─> FE-PBJ-011 ✅
                                                │
-                                               └──────────────────┬─> FE-PBJ-012 ✅
+                                               └──────────────────┬─> FE-PBJ-012 ✅ ─> FE-PBJ-013
                                                                   │
                                               BE-PBJ-016 [BE] ✅ ─┘
 ```
@@ -81,7 +81,7 @@ BE-PBJ-013 [BE] ✅ ─────────┴─> FE-PBJ-010 ✅ ─┬─�
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. Status backend per 17 November 2026: `BE-PBJ-001`..`012`
 ✅; `BE-PBJ-013`, `014` ✅ per 30 November 2026; `BE-PBJ-016` ✅ per 7 Desember 2026. Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
 
-Jumlah pasangan prasyarat → task: **26**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **27**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -97,6 +97,7 @@ Jumlah pasangan prasyarat → task: **26**, sama dengan isi kolom `Dependency`.
 | 3 | `FE-PBJ-006`, `BE-PBJ-013` | `FE-PBJ-010` ✅ — 30 November 2026 |
 | 4 | `FE-PBJ-010`, `BE-PBJ-014` | `FE-PBJ-011` ✅ — 30 November 2026 |
 | 4 | `FE-PBJ-010`, `BE-PBJ-016` | `FE-PBJ-012` ✅ — 7 Desember 2026 |
+| 5 | `FE-PBJ-012` | `FE-PBJ-013` |
 
 Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingga task backend-nya ✅. Per
 16 November 2026 seluruh prasyarat `[BE]` frontend sudah ✅.
@@ -117,6 +118,7 @@ Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingg
 | `FE-PBJ-010` | Submenu Pengajuan Rencana Kebutuhan Tahunan (tab Pengajuan dan Riwayat Pengajuan), halaman utama bertahap dengan Edit/Hapus Pengadaan, detail dengan tahap dan angka tertutup, perbaikan izin Batal | Pengajuan RKB, Rencana Kebutuhan Tahunan, detail rencana | API 1.5 §Need Plan; `ProcurementNeedPlan : Read/Create/Update` | `PlanDocumentListView`, `NeedPlanDetailView`, pola Riwayat PR | `FE-PBJ-006`, `BE-PBJ-013` | ✅ 30 November 2026 ([laporan](../task/report/frontend/FE-PBJ-010.md)) |
 | `FE-PBJ-011` | Halaman Review Keuangan: nilai awal vs koreksi, isian per baris, riwayat koreksi | Review Keuangan (layar anak detail rencana) | API 1.5 `finance-corrections`; `ProcurementNeedPlan : FinanceCorrect` | `DataTable`, `BaseInputField`, `ConfirmModal`, `ToastStack` | `FE-PBJ-010`, `BE-PBJ-014` | ✅ 30 November 2026 ([laporan](../task/report/frontend/FE-PBJ-011.md)) |
 | `FE-PBJ-012` | Rencana Kebutuhan Tahunan dua tab (Ringkasan Per Bagian, Seluruh Rincian Kebutuhan) dan layar anak Rincian Kebutuhan Bagian | Rencana Kebutuhan Tahunan (`-01`), Rincian Kebutuhan Bagian (layar anak) | API 1.6 `units`, `lines`, `lines/summary`; `ProcurementNeedPlan : Read` | base component daftar Pengadaan, `useScopedDepartmentFilter`, `FISCAL_YEAR_OPTIONS`, `MONTH_OPTIONS` | `FE-PBJ-010`, `BE-PBJ-016` | ✅ 7 Desember 2026 ([laporan](../task/report/frontend/FE-PBJ-012.md)) |
+| `FE-PBJ-013` | Tampilan Rencana Kebutuhan Tahunan, layar anak Rincian Kebutuhan Bagian, dan submenu Pengajuan yang dibangun pengguna terbukti sesuai `PBJ-DEC-151`; bukti layar `FE-PBJ-012` yang basi diganti | Rencana Kebutuhan Tahunan (`-01`), Rincian Kebutuhan Bagian (layar anak), Pengajuan Rencana Kebutuhan Tahunan | 03-FE "Amendment 14 Desember 2026"; API 1.6 `units`, `lines`, `lines/summary` (tanpa perubahan); TEST 1.6 `AT-PP-86`, `87`; `ProcurementNeedPlan : Read` | Source yang sudah ada (`6584500f6`, `e96ca9209`); `DataFilter` (`tabs`, `activeTab`, `onTabChange`), `SummaryGrid` | `FE-PBJ-012` | Belum dikerjakan |
 
 ## Kartu task
 
@@ -253,3 +255,21 @@ Ketentuan bersama untuk semua kartu:
 | Risiko / pemilik | `PlanDocumentListView` dipakai bersama varian Pengajuan dan Riwayat Pengajuan; perubahan dibatasi pada halaman ini agar varian lain tetap. Pemilik: builder frontend |
 | DoD | Kriteria terbukti; laporan `task/report/frontend/FE-PBJ-012.md` (di repository backend); tanda status roadmap dan `requirement-traceability.md` |
 | **Status** | ✅ **SELESAI 7 Desember 2026.** Putaran 1: ESLint 14 berkas 0/0, build pengguna berhasil (12:36), uji layar 9/9 `PASS` (`AT-PP-86`). Pengerjaan ulang tabel sesuai gambar pengguna (laporan bagian 10): ESLint 16 berkas 0/0, uji layar ulang 9/9 `PASS` dengan fixture run 3 (sudah dibersihkan), build pengguna berhasil (14:32), `UI GATE` 4 `EXTEND` opsional + 1 `COMPOSE`, tanpa `NEW`. Teks tebal di sel tabel mengikuti kontrak tabel global (pilihan 1 bagian 10.4). Unit test repository: 161 kegagalan lama di modul lain (`UNRELATED EXISTING ISSUE`). Laporan: [laporan](../task/report/frontend/FE-PBJ-012.md) |
+
+### `FE-PBJ-013` — Validasi tampilan Rencana Kebutuhan Tahunan sesuai `PBJ-DEC-151`
+
+| Aspek | Isi |
+| --- | --- |
+| **Status** | Belum dikerjakan |
+| Outcome | Tampilan yang dibangun pengguna di commit `6584500f6` dan `e96ca9209` terbukti sesuai kontrak yang sekarang berlaku: empat kartu ringkasan dan tab Semua/Barang/Jasa berjumlah di layar anak, tab halaman di dalam kartu saringan, pilihan Kebutuhan berjumlah di tab Seluruh Rincian, dan tab Pengajuan/Riwayat Pengajuan di dalam kartu saringan. **Contoh:** IGD 2027 dengan 3 barang dan 2 jasa menampilkan "Semua (5) · Barang (3) · Jasa (2)"; memilih Jasa mengubah kartu, tetapi angka tab tetap |
+| Jejak | `PBJ-DEC-151`, `PBJ-AC-049`; `PBJ-AC-046` (`AT-PP-86` diulang); laporan kesiapan `testing/readiness-report.md` bagian 11: G-B1 (ditutup oleh `PBJ-DEC-151`), G-B2 (perubahan pengguna tanpa task dan tanpa uji layar), syarat K-B2 |
+| Kontrak | `03-frontend-architecture.md` "Amendment 14 Desember 2026" (approved 2026-12-15); `PBJ-PP-API` 1.6 `need-plans/units`, `lines`, `lines/summary` tanpa perubahan; `PBJ-PP-TEST` 1.6 `AT-PP-86`, `AT-PP-87` |
+| Layar dan route | Tidak ada route, butir menu, atau layar baru. `/corporate/procurement/planning/need-plans` (tab di `?tab=`), layar anak `/corporate/procurement/planning/need-plans/units/{departmentId}?fiscalYear=`, submenu Pengajuan yang sudah ada |
+| Cakupan | Validasi lebih dulu: jalankan gerbang keputusan base component atas elemen yang sudah ada, ESLint atas berkas terkait, lalu uji layar `AT-PP-86` dan `AT-PP-87`. Perbaikan hanya bila ditemukan selisih dengan amandemen 14 Desember, terbatas pada `need-plan-breakdown-view.jsx`, `need-plan-unit-detail-view.jsx`, `need-plan-breakdown-filter.jsx`, `need-plan-breakdown-summary.jsx`, `use-need-plan-breakdown.jsx`, `need-plan-breakdown-utils.jsx`, `need-plan-submission-view.jsx`, `plan-document-list-view.jsx`, dan gaya terkait di `procurement.module.css`. Selisih yang menuntut keputusan produk dihentikan dan ditanyakan, bukan diputuskan builder |
+| Di luar cakupan | Endpoint dan backend; Rincian rencana dan isian baris rencana draf (`need-plan-detail-view.jsx`, termasuk perubahan pengguna yang belum di-commit di working tree `6448366a2`: isian Jumlah dan Harga, `procurement-constants.jsx`, `procurement-utils.jsx`) — builder tidak menyertakan dan tidak membatalkan perubahan itu; Review Keuangan; panel lampiran |
+| Reuse | `DataFilter` (props `tabs`, `activeTab`, `onTabChange`), `SummaryGrid`, `Hero`, `DataTable`, `FilterSelect`, `buildNeedTypeOptions`, `useNeedPlanBreakdownList` (`withNeedTypeCounts`), design token |
+| Acceptance criteria | (1) `AT-PP-87` seluruhnya. (2) `AT-PP-86` diulang dengan langkah 1.6 (kolom, hero, Buka Dokumen, Kembali, panel catatan pembahasan, baris total tetap). (3) `PBJ-AC-049`: angka kartu sama dengan respons `lines/summary` untuk saringan dan tab aktif; jumlah tab sama dengan `totalCount` tiga panggilan dan tidak berubah saat tab diganti; berubah saat Status atau Bulan diganti. (4) Submenu Pengajuan: tab di dalam kartu saringan; isi tab dan cakupan data `PBJ-DEC-102` tetap (regresi bagian layar `AT-PP-77`). (5) Keadaan: memuat menampilkan rangka kartu; ringkasan gagal menampilkan pesan galat sementara tabel tetap tampil; angka `null` tidak pernah "Rp 0"; 403 memakai gerbang Akses Ditolak |
+| Verifikasi | Gerbang keputusan base component dengan baris `UI GATE`; ESLint; build oleh pengguna; checklist konsistensi UI; uji layar Playwright dengan aktor non-SuperAdmin pada fixture lewat API (satu bagian dengan baris barang dan jasa serta status disetujui, menunggu, dan histori), matriks `Wfl` uji `PBJ-RKB` dipasang lalu dicabut, data uji dihapus lunak |
+| Risiko / pemilik | Fixture butuh baris disetujui, padahal konfigurasi `Wfl` dev untuk `PBJ-RKB` belum aktif (syarat K-1/K-A1); matriks uji dipasang lewat API lalu dicabut. Tiga panggilan `lines/summary` per perubahan saringan diterima `PBJ-DEC-151` butir e. Pemilik: builder frontend |
+| DoD | Kriteria terbukti; laporan `task/report/frontend/FE-PBJ-013.md` (di repository backend); tanda status roadmap dan `requirement-traceability.md` |
+| Dependency | `FE-PBJ-012` ✅ |

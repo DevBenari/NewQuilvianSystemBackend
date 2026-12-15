@@ -320,3 +320,103 @@ layar anak hanya dicapai dari "Lihat Rincian" dan punya tombol Kembali ke tab as
 saringan; angka `null` tampil "—" (bukan disetujui) atau "Tertutup" (ringkasan tertutup), tidak pernah "Rp 0".
 **Kewenangan UI:** isi kolom, saringan, aksi, dan hero diputuskan pengguna (`PBJ-DEC-145`); warna lencana, jarak,
 dan komponen mengikuti design token dan base component (`PBJ-FE-002`, `DEV_DISCRETION`).
+
+## Amendment 14 Desember 2026 — layar anak Rincian Kebutuhan Bagian dan letak tab (`PBJ-DEC-151`) · `approved` (Pengguna sesi, 2026-12-15)
+
+Status: `approved` (Pengguna sesi, 2026-12-15; jawaban "lanjutkan" atas pertanyaan approval 2026-12-15). Amandemen ini mengganti skema "Rincian Kebutuhan Bagian
+(layar anak)" dan baris tab pada skema "tab Ringkasan Per Bagian" di amandemen 7 Desember 2026. Isi lain amandemen 7
+Desember tetap berlaku: kolom tabel, hero, Buka Dokumen, Kembali, panel catatan pembahasan, baris total, kalimat
+keterangan hitungan di tab Seluruh Rincian, endpoint, dan izin. Peta butir menu tidak berubah: tidak ada butir menu,
+route, atau layar baru.
+
+Dasar: `PBJ-DEC-151` (approved, Pengguna sesi, 2026-12-14). Tampilan yang disahkan sudah dibangun pengguna di commit
+frontend `6584500f6` dan `e96ca9209` (snapshot `6448366a2`); amandemen ini menyamakan kontrak dengan tampilan itu.
+Kriteria penerimaan: `PBJ-AC-049`.
+
+### Yang berubah dibanding amandemen 7 Desember 2026
+
+| Wilayah | Sebelum (7 Desember) | Sesudah (`PBJ-DEC-151`) |
+| --- | --- | --- |
+| Tab halaman Rencana Kebutuhan Tahunan | Baris tab sendiri di antara hero dan saringan | Di dalam kartu saringan "Daftar Rencana Kebutuhan", di atas baris kontrol |
+| Pilihan Kebutuhan di tab Seluruh Rincian | Semua/Barang/Jasa tanpa angka | Semua (n) / Barang (n) / Jasa (n); jumlah baris yang lolos saringan lain |
+| Layar anak — ringkasan | Kalimat "a disetujui · b menunggu · c histori sesuai filter" | Empat kartu: Total Rincian, Disetujui, Menunggu, Histori |
+| Layar anak — jenis kebutuhan | Pilihan Kebutuhan di baris saringan | Tab Semua (n) / Barang (n) / Jasa (n) di dalam kartu saringan; pilihan Kebutuhan dihapus dari baris saringan |
+| Layar anak — ajakan klik | Di kalimat keterangan | Deskripsi kartu saringan |
+| Submenu Pengajuan | Tab Pengajuan / Riwayat Pengajuan di luar kartu saringan | Di dalam kartu saringan |
+
+### Skema — halaman Rencana Kebutuhan Tahunan (kedua tab)
+
+```text
+┌ Hero: Rencana Pengadaan · Rencana Kebutuhan Tahunan (tanpa tombol) ────────────────────────────┐
+├ Kartu saringan: Daftar Rencana Kebutuhan ─────────────────────────────────────────────────────┤
+│ Deskripsi tab aktif                                                                            │
+│ Tab: [Ringkasan Per Bagian] [Seluruh Rincian Kebutuhan]                                        │
+│ Kontrol (tab Ringkasan): Tahun Anggaran · Bulan kebutuhan · Bagian · Status · Cari bagian · Baris · ↻ │
+│ Kontrol (tab Rincian):  Tahun Anggaran · Bulan kebutuhan · Bagian · Kebutuhan: Semua (7) / Barang (5) / Jasa (2) · Status · Cari barang · Baris · ↻ │
+├ Tab Rincian saja: keterangan "a disetujui · b menunggu · c histori" (tetap) ───────────────────┤
+├ Tabel dan paginasi (tidak berubah) ───────────────────────────────────────────────────────────┤
+```
+
+| Wilayah | Isi | Endpoint | Hak akses | Kosong / gagal |
+| --- | --- | --- | --- | --- |
+| Kartu saringan | Judul "Daftar Rencana Kebutuhan"; deskripsi per tab: Ringkasan "Satu baris per bagian per tahun anggaran. Pilih Lihat Rincian untuk membuka rencana bagian."; Rincian "Satu baris per barang/jasa dari seluruh bagian, lengkap dengan status persetujuannya." | — | — | — |
+| Tab | Ringkasan Per Bagian / Seluruh Rincian Kebutuhan; pindah tab tetap membatalkan request lama dan menyimpan tab di URL (`?tab=`) | — | `ProcurementNeedPlan : Read` | — |
+| Pilihan Kebutuhan (tab Rincian) | Label berjumlah. Angka = `totalCount` dari tiga panggilan `lines/summary` (lihat "Cara hitung jumlah per jenis") | `GET need-plans/lines/summary` ×3 | `Read` | Angka belum termuat → label tanpa angka; gagal → label tanpa angka, keterangan hitungan menampilkan galat seperti sebelumnya |
+
+### Skema — Rincian Kebutuhan Bagian (layar anak)
+
+```text
+┌ Hero: Rincian Kebutuhan · {nama bagian}                          [Buka Dokumen] [Kembali] ┐
+├ Kartu ringkasan: [Total Rincian 5] [Disetujui 2] [Menunggu 1] [Histori 2] ─────────────────┤
+├ Kartu saringan: Daftar Rincian Kebutuhan ─────────────────────────────────────────────────┤
+│ Deskripsi: "Barang/jasa yang diajukan bagian ini, lengkap dengan status persetujuan dan     │
+│            progres pengadaannya. Klik nama barang/jasa untuk melihat catatan pembahasan."   │
+│ Tab: [Semua (5)] [Barang (3)] [Jasa (2)]                                                    │
+│ Kontrol: Tahun Anggaran · Bulan kebutuhan · Bagian · Status · Cari barang · Baris · ↻       │
+├ Tabel, baris total, panel rincian (tidak berubah) ─────────────────────────────────────────┤
+```
+
+| Wilayah | Isi | Endpoint | Hak akses | Kosong / gagal |
+| --- | --- | --- | --- | --- |
+| Kartu ringkasan | Total Rincian = `totalCount`; Disetujui = `approvedCount`; Menunggu = `pendingCount`; Histori = `historyCount`. Mengikuti saringan **dan** tab jenis kebutuhan yang aktif | `GET need-plans/lines/summary` | `Read` | Memuat → rangka kartu; gagal → pesan galat ringkasan di bawah kartu, tabel tetap tampil |
+| Tab jenis kebutuhan | Semua / Barang / Jasa, masing-masing dengan jumlah baris yang lolos saringan lain. Jumlah ketiga tab **tidak** berubah saat tab diganti; berubah saat saringan lain diganti | `GET need-plans/lines/summary` ×3 | `Read` | Angka belum termuat → label tanpa angka |
+| Kontrol saringan | Sama dengan tab Rincian **tanpa** pilihan Kebutuhan. Bagian terisi bagian ini; mengganti Bagian memperbarui judul hero dan URL; ↻ mengatur ulang saringan tetapi tetap di bagian yang sedang dibuka | — | — | — |
+| Tabel, total, panel | Tidak berubah dari amandemen 7 Desember 2026 | `GET need-plans/lines`, `lines/summary` | `Read` | "Belum ada rincian kebutuhan pada saringan ini." |
+
+### Skema — submenu Pengajuan Rencana Kebutuhan Tahunan
+
+```text
+┌ Hero (tidak berubah) ┐
+├ Kartu ringkasan (tidak berubah) ┤
+├ Kartu saringan ─────────────────────────────────────────────────────────────┤
+│ Tab: [Pengajuan] [Riwayat Pengajuan]                                       │
+│ Kontrol saringan (tidak berubah)                                           │
+├ Tabel (tidak berubah) ┤
+```
+
+Isi tab, cakupan data (`PBJ-DEC-102`), dan endpoint tidak berubah. Yang berubah hanya letak tab.
+
+### Cara hitung jumlah per jenis
+
+Frontend memanggil `GET need-plans/lines/summary` tiga kali dengan saringan yang sama **tanpa** `needType`, lalu
+dengan `needType=GOODS` dan `needType=SERVICE`. Angka tab Semua/Barang/Jasa diambil dari `totalCount` masing-masing.
+Kartu ringkasan memakai respons yang cocok dengan tab aktif, sehingga mengganti tab tidak memanggil ulang server.
+Mengganti saringan lain memanggil ulang ketiganya. Pindah halaman tabel tidak memanggil ulang ringkasan.
+
+**Contoh:** IGD 2027 punya 5 baris (3 barang, 2 jasa): 2 disetujui, 1 menunggu, 2 histori. Tab menunjukkan
+"Semua (5) · Barang (3) · Jasa (2)" dan kartu "Total Rincian 5 · Disetujui 2 · Menunggu 1 · Histori 2". Memilih tab
+Jasa mengubah kartu menjadi hitungan 2 baris jasa, misalnya "Total Rincian 2 · Disetujui 1 · Menunggu 0 · Histori 1".
+Angka tab tetap 5, 3, 2.
+
+API tidak berubah (`PBJ-DEC-151` butir e). Endpoint gabungan per jenis sengaja tidak dibuat: tiga panggilan baca
+ringan cukup untuk volume satu bagian × tahun, dan menambah endpoint berarti amandemen `PBJ-PP-API`.
+
+**Keadaan:** memuat menampilkan rangka kartu dan tabel; angka `null` tetap "—" atau "Tertutup", tidak pernah
+"Rp 0"; galat 403 memakai gerbang Akses Ditolak yang sama dengan amandemen 7 Desember.
+**Kewenangan UI:** isi kartu, letak tab, dan bunyi deskripsi diputuskan pengguna (`PBJ-DEC-151`). Warna, ikon kartu,
+jarak, dan komponen tetap mengikuti design token dan base component `SummaryGrid`/`DataFilter` (`tabs`,
+`activeTab`, `onTabChange`) (`PBJ-FE-002`, `DEV_DISCRETION`).
+
+**Dampak bukti.** Langkah uji `AT-PP-86` diselaraskan di `PBJ-PP-TEST` 1.6; `AT-PP-87` baru menguji
+`PBJ-AC-049`. Bukti `FE-PBJ-012` S1–S6b yang memotret susunan lama tetap sah untuk kolom, hero, dan panel, tetapi
+tidak lagi membuktikan letak tab dan ringkasan.
