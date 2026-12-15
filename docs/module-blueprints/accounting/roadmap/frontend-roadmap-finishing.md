@@ -72,7 +72,7 @@ flowchart LR
         BEACCFIN02802["✅ BE-ACC-FIN-028-02<br/>Jenjang anggaran: putaran, tingkat, tarik"]:::luar
         BEACCFIN02803["✅ BE-ACC-FIN-028-03<br/>Jenjang penutupan: putaran, tingkat, kunci"]:::luar
         BEACCFIN01501["✅ BE-ACC-FIN-015-01<br/>Laporan realisasi anggaran beban dan CSV"]:::luar
-        BEACCFIN01502["BE-ACC-FIN-015-02<br/>Akun alokasi dijaga anggaran dan pengaturan"]:::luar
+        BEACCFIN01502["✅ BE-ACC-FIN-015-02<br/>Akun alokasi dijaga anggaran dan pengaturan"]:::luar
     end
 
     FEACCFIN00501["✅ FE-ACC-FIN-005-01<br/>Buku besar bertelusur dan berunduh"]:::selesai
@@ -1961,7 +1961,7 @@ laporan; roadmap dan traceability diperbarui. `npm run build` milik Rizki.
 ## `FE-ACC-FIN-015-02` — Verifikasi layar Anggaran dan Pengaturan Akun Alokasi terhadap penjagaan akun alokasi
 
 **Status:** Belum dikerjakan. **Gelombang pengiriman:** `FIN-15`. **Pasangan backend:** `BE-ACC-FIN-015-02`.
-**Prasyarat:** `BE-ACC-FIN-015-02` (aturan tolak `VAL-BGT-18a`..`c` dan `VAL-ALC-14` yang diperluas), `FE-ACC-FIN-028-02` ✅ (Rincian
+**Prasyarat:** `BE-ACC-FIN-015-02` ✅ 15 Desember 2026 (aturan tolak `VAL-BGT-18a`..`c` dan `VAL-ALC-14` yang diperluas; [laporan](../task/report/backend/BE-ACC-FIN-015-02.md) — data `F213` Draft 2026 v3 tersedia, `F214` lewat revisi baru dari 2031 v6), `FE-ACC-FIN-028-02` ✅ (Rincian
 Anggaran berputaran, tempat pesan Ajukan `422` tampil; transitif penyunting Ubah Baris dan unggah CSV `FE-ACC-FIN-013-02` serta revisi
 `FE-ACC-FIN-013-04`), dan `FE-ACC-FIN-003-01` ✅ (wilayah Pengaturan Akun Alokasi, tempat `409` tampil). **Tidak** menunggu
 `FE-ACC-FIN-015-01`.
