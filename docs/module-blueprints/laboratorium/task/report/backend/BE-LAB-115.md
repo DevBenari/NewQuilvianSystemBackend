@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`) + working tree `BE-LAB-114` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus, harness 34/34 lulus, enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai — batas verifikasi**: build lulus, harness 34/34 lulus, enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17; **startup backend dan HTTP dua akun di devYoga lulus 2026-12-14** lewat UAT layar `FE-LAB-73`. Belum dijalankan: Swagger, rute `401`, index unik serentak (bagian 5) |
 
 ---
 
@@ -278,7 +278,8 @@ Contoh pengajuan:
 | Pemulihan sesudah mutasi (tulis ulang dengan `mtime` baru, build ulang) | Nol sisa `MUT-`/`if (false`; S115 **34/34**, S114 **17/17** | `PASS` | `grep` + `dotnet test` |
 | Regresi `BE-LAB-114` sesudah pemindahan ke aturan bersama | **17/17** | `PASS` | `S114Harness` |
 | Startup backend, Swagger, rute `401` | Tidak dijalankan | `NOT RUN` | Startup ke devYoga menjalankan `AccessMenuSeeder` dan `LabCriticalEventPermissionSeeder`: resource `LabCriticalSla` terdaftar dan izinnya disalin ke Role Access devYoga. Itu penulisan DB yang belum diizinkan dalam task ini |
-| HTTP devYoga dua akun (ajukan → setujui → rekap) | Tidak dijalankan | `NOT RUN` | Butuh izin tulis dan dua akun berbeda (37.12) |
+| HTTP devYoga dua akun (ajukan → setujui → rekap) — 2026-12-14 lewat UAT layar `FE-LAB-73` | dr. Nabila `POST /` `201` (PK, berlaku mulai 15 Des 07.00); dr. Bima `POST /{id}/approve` `200` → *Terjadwal*; `GET /summary` dan `GET /` `200`; Bima `POST /` MB `201` lalu `POST /{id}/withdraw` `200`; Setujui/Tolak nonaktif bagi pengusul. DB: PK `Approved`, `EffectiveFrom` 2026-12-15 00.00 UTC, pengusul ≠ penyetuju, tingkat 30/30, penerima jabatan + pengguna; MB `Withdrawn` | `PASS` | `scratchpad/uat73/fe-uji73.mjs`, kueri baca-saja |
+| Startup backend devYoga 2026-12-14 (`Runtime__Role=Web`) | Seeder Lab berjalan; startup butuh `Seeders__ContinueOnFailure=true` karena seeder Pengadaan gagal `42P01` (bukan Lab) | `PASS` | Log startup |
 | Penegakan index unik tersaring di PostgreSQL (dua pengusul serentak) | Tidak dijalankan | `NOT RUN` | SQLite melepas keunikan index tersaring. Index-nya diuji DDL oleh `BE-LAB-113`; jalur `409` service diuji lewat pemeriksaan awal |
 
 Uji manual: `NOT FEASIBLE` — layar `FE-LAB-73` belum ada.
