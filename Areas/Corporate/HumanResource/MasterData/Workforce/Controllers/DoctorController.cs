@@ -1744,6 +1744,60 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             ));
         }
 
+        /// <summary>
+        /// Mengembalikan sandi dokter yang lupa ke tanggal lahir dan mewajibkannya mengganti sandi saat login berikutnya
+        /// (PLAN-REPAIR-043). Sandinya tidak dikirim balik; petugas menyampaikan aturannya.
+        /// </summary>
+        [HttpPost("{id:guid}/user-account/reset-password")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction(
+            "Update",
+            "Update Doctor",
+            Description = "Mereset sandi akun login doctor",
+            AccessType = AccessTypes.Update,
+            SortOrder = 3
+        )]
+        [AccessPermission("Doctor", "Update")]
+        public async Task<IActionResult> ResetDoctorUserPassword(
+            Guid id, [FromServices] AccountPasswordResetService passwordResetService)
+        {
+            var doctor = await _dbContext.Set<MstDoctor>()
+                .AsNoTracking()
+                .Where(x => x.Id == id && !x.IsDelete)
+                .Select(x => new { x.WorkforceProfileId, x.BirthDate })
+                .FirstOrDefaultAsync();
+
+            if (doctor == null)
+            {
+                return NotFound(ApiResponse<object>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Dokter tidak ditemukan."
+                ));
+            }
+
+            var account = await _dbContext.Users.FirstOrDefaultAsync(x =>
+                x.DoctorId == id ||
+                x.WorkforceProfileId == doctor.WorkforceProfileId);
+
+            var result = await passwordResetService.ResetAsync(account, doctor.BirthDate, User);
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "Doctor.ResetUserPassword",
+                result.IsSuccess ? "Sandi akun login direset." : "Reset sandi akun login ditolak.",
+                new { DoctorId = id, UserId = account?.Id, ActorUserId = GetCurrentUserId(), result.StatusCode }
+            );
+
+            return StatusCode(
+                result.StatusCode,
+                result.IsSuccess
+                    ? ApiResponse<object>.Ok(null, result.Message)
+                    : ApiResponse<object>.Fail(result.StatusCode, result.Message));
+        }
+
         [HttpPatch("{id:guid}/user-account/geolocation-bypass")]
         [HttpPatch("admin/{id:guid}/user-account/geolocation-bypass")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
@@ -4131,7 +4185,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         private static string GenerateInitialPasswordFromBirthDate(DateTime birthDate)
         {
-            return birthDate.ToString("ddMMMyyyy", CultureInfo.InvariantCulture);
+            return InitialPasswordPolicy.FromBirthDate(birthDate);
         }
 
         private static (bool IsValid, string? ErrorMessage) ValidateRequiredDoctorRequest(CreateDoctorRequest request)

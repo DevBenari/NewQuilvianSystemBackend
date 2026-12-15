@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,14 +8,12 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.M
 using QuilvianSystemBackend.Enums;
 using QuilvianSystemBackend.Models;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Services
 {
     public class EmployeeUserAccountService : IEmployeeUserAccountService
     {
-        /// <summary>Aturan sandi awal yang sama dengan pembuatan akun di Data Pegawai, contoh 04Apr1995.</summary>
-        private const string InitialPasswordFormat = "ddMMMyyyy";
-
         // Tanggal bawaan .NET (0001-01-01) berarti belum diisi.
         private const int MinimumBirthYear = 1900;
 
@@ -111,7 +108,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 return (false, "Tanggal lahir pegawai belum terisi, sehingga akun login belum dibuat. Lengkapi tanggal lahir lalu ulangi lewat Permintaan Akses IT.", null, null);
             }
 
-            var initialPassword = birthDate.Value.ToString(InitialPasswordFormat, CultureInfo.InvariantCulture);
+            var initialPassword = InitialPasswordPolicy.FromBirthDate(birthDate.Value);
             var now = DateTime.UtcNow;
 
             var userCount = await _dbContext.Users.CountAsync(cancellationToken);

@@ -1778,6 +1778,60 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
         }
 
         /// <summary>
+        /// Mengembalikan sandi pegawai yang lupa ke tanggal lahir dan mewajibkannya mengganti sandi saat login berikutnya
+        /// (PLAN-REPAIR-043). Sandinya tidak dikirim balik; petugas menyampaikan aturannya.
+        /// </summary>
+        [HttpPost("{id:guid}/user-account/reset-password")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction(
+            "Update",
+            "Update Employee",
+            Description = "Mereset sandi akun login employee",
+            AccessType = AccessTypes.Update,
+            SortOrder = 3
+        )]
+        [AccessPermission("Employee", "Update")]
+        public async Task<IActionResult> ResetEmployeeUserPassword(
+            Guid id, [FromServices] AccountPasswordResetService passwordResetService)
+        {
+            var employee = await _dbContext.Set<MstEmployee>()
+                .AsNoTracking()
+                .Where(x => x.Id == id && !x.IsDelete)
+                .Select(x => new { x.WorkforceProfileId, BirthDate = (DateTime?)x.BirthDate })
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+            {
+                return NotFound(ApiResponse<object>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Pegawai tidak ditemukan."
+                ));
+            }
+
+            var account = await _dbContext.Users.FirstOrDefaultAsync(x =>
+                x.EmployeeId == id ||
+                x.WorkforceProfileId == employee.WorkforceProfileId);
+
+            var result = await passwordResetService.ResetAsync(account, employee.BirthDate, User);
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "Employee.ResetUserPassword",
+                result.IsSuccess ? "Sandi akun login direset." : "Reset sandi akun login ditolak.",
+                new { EmployeeId = id, UserId = account?.Id, ActorUserId = GetCurrentUserId(), result.StatusCode }
+            );
+
+            return StatusCode(
+                result.StatusCode,
+                result.IsSuccess
+                    ? ApiResponse<object>.Ok(null, result.Message)
+                    : ApiResponse<object>.Fail(result.StatusCode, result.Message));
+        }
+
+        /// <summary>
         /// Buat akun login untuk pegawai lama yang belum punya akun (Kesiapan Data Pegawai, tombol cepat). Aturannya sama dengan
         /// pembuatan akun saat pegawai baru dibuat: email dan tanggal lahir wajib, email belum dipakai akun lain, dan satu profil
         /// hanya punya satu akun. Sandi awal tidak dikirim balik; pegawai memakai tanggal lahir (ddMMMyyyy) dan wajib menggantinya.
@@ -4030,7 +4084,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         private static string GenerateInitialPasswordFromBirthDate(DateTime birthDate)
         {
-            return birthDate.ToString("ddMMMyyyy", CultureInfo.InvariantCulture);
+            return InitialPasswordPolicy.FromBirthDate(birthDate);
         }
 
 

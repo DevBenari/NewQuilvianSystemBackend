@@ -7,7 +7,7 @@
 | Ditemukan saat | [PLAN-REPAIR-041](plan-repair-041-sandi-awal-pegawai-hasil-rekrutmen.md) §5 (T12) |
 | Repository terdampak | NewQuilvianSystemBackend, QuilvianSystemFrontendDev. Tanpa migration, tanpa izin baru |
 | Persetujuan | Pengguna, 14 Desember 2026: wajib ganti sandi dikerjakan dan berlaku untuk semua akun yang bertanda |
-| Status | Selesai, lulus uji live 14 Desember 2026 (belum di-commit) |
+| Status | Selesai, lulus uji live 14 Desember 2026, sudah di-commit |
 | Alur | Testing → Masalah → Plan & Repair → Implementasi → Testing ulang |
 
 ---
@@ -75,4 +75,4 @@ Uji live memakai pegawai uji Bima (bertanda) dan Yudha (tidak bertanda):
 
 | No | Temuan | Akibat | Usulan |
 | --- | --- | --- | --- |
-| **T14** | Tidak ada cara mereset sandi pegawai atau dokter. Fitur reset hanya ada untuk perangkat | Sejak sandi awal wajib diganti, pegawai yang lupa sandi barunya tidak bisa masuk lagi dan SDM tidak punya jalan menolong. **Sebaiknya selesai sebelum go-live** | Tombol *Reset Sandi* di Data Pegawai dan Data Dokter untuk petugas berizin: sandi kembali ke tanggal lahir dan wajib diganti saat login berikutnya |
+| **T14** | Tidak ada cara mereset sandi pegawai atau dokter. Fitur reset hanya ada untuk perangkat | Sejak sandi awal wajib diganti, pegawai yang lupa sandi barunya tidak bisa masuk lagi dan SDM tidak punya jalan menolong. | ✅ Selesai di [PLAN-REPAIR-043](plan-repair-043-reset-sandi-pegawai-dan-dokter.md) |

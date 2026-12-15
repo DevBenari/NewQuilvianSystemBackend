@@ -514,6 +514,7 @@ try
     builder.Services.AddScoped<AccessPermissionService>();
     builder.Services.AddScoped<PermissionRegistryValidator>();
     builder.Services.AddScoped<OrganizationAuthorizationProjectionService>();
+    builder.Services.AddScoped<AccountPasswordResetService>();
     builder.Services.AddScoped<QueueVoiceService>();
     builder.Services.AddScoped<QueueRealtimeService>();
     // Sinyal perubahan data bisnis (Kasir/Finance/Payroll) lewat BusinessRealtimeHub. Registry dibangun sekali dari controller.
