@@ -107,7 +107,7 @@ public sealed class PublishedRosterTests : IDisposable
             ctx.TrxShiftAssignments.AsNoTracking().Where(s => s.RosterAssignment!.RosterPeriodId == periode).ToList());
     }
 
-    // PLAN-REPAIR-046 M1: pegawai yang sudah dimuat ke roster draf bisa diberi shift satu per satu dari kisi.
+    // PLAN-REPAIR-047 M1: pegawai yang sudah dimuat ke roster draf bisa diberi shift satu per satu dari kisi.
     [Fact]
     public async Task Tambah_shift_pada_draf_memakai_baris_pegawai_yang_sudah_dimuat()
     {
@@ -141,7 +141,7 @@ public sealed class PublishedRosterTests : IDisposable
         Assert.Equal(2, Keadaan(_draf).Periode.TotalAssignmentCount);
     }
 
-    // PLAN-REPAIR-046 M2: jumlah staf pada ringkasan roster sama dengan jumlah barisnya.
+    // PLAN-REPAIR-047 M2: jumlah staf pada ringkasan roster sama dengan jumlah barisnya.
     [Fact]
     public async Task Muat_staf_unit_tidak_menghitung_pegawai_dua_kali()
     {

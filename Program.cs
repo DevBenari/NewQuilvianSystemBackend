@@ -1253,6 +1253,9 @@ try
     // Pada Blue-Green (BLUE/GREEN = Web, satu container Worker) pendaftaran tanpa gerbang membuat setiap worker berjalan tiga kali.
     if (runBackgroundJobs) builder.Services.AddHostedService<QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Workers.PersonnelActionOrderScheduledApplyWorker>();
     builder.Services.AddScoped<WorkflowService>();
+    builder.Services.AddScoped<
+        QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services.IWorkflowCategoryService,
+        QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services.WorkflowCategoryService>();
     builder.Services.AddScoped<WorkflowFileStorageService>();
     builder.Services.AddScoped<WorkflowCommentService>();
     builder.Services.AddScoped<WorkflowAttachmentService>();
@@ -3334,12 +3337,16 @@ try
         // PBJ-BP-001, BE-PBJ-005, BE-PBJ-VD-001, BE-PBJ-PS-001, BE-PBJ-KP-001. Kerangka tiga belas definisi approval
         // Pengadaan pada mesin workflow bersama (termasuk PBJ-VND-BLOKIR/BUKA, PBJ-PKT-PERSIAPAN/PENETAPAN, dan PBJ-KTR*),
         // dibuat TIDAK AKTIF sampai admin mengisi jabatan penyetuju sesuai SOP (PBJ-OQ-019). Idempoten.
+        await RunStartupSeederAsync("WorkflowCategorySeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Seeders.WorkflowCategorySeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("ProcurementWorkflowDefinitionSeeder", () => QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Seeders.ProcurementWorkflowDefinitionSeeder.SeedAsync(app.Services));
 
         // HRD-BP-001, BE-HRD-374 (kontrak v28, HRD-DEC-224). Definisi workflow "Persetujuan Perjalanan Dinas"
         // dengan satu tahap atasan langsung pemohon, dibuat AKTIF karena tahap itu tidak butuh isian admin
         // (HRD-Q-222). Idempoten; definisi atau tahap yang diubah/dihapus admin tidak ditimpa.
         await RunStartupSeederAsync("BusinessTravelWorkflowDefinitionSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Seeders.BusinessTravelWorkflowDefinitionSeeder.SeedAsync(app.Services));
+        // PLAN-REPAIR-048. Master perjalanan dinas dan klaim, serta alur penyesuaian saldo cuti. Idempoten; isian admin tidak ditimpa.
+        await RunStartupSeederAsync("TravelMasterDataSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Seeders.TravelMasterDataSeeder.SeedAsync(app.Services));
+        await RunStartupSeederAsync("LeaveManagementDefaultsSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Seeders.LeaveManagementDefaultsSeeder.SeedAsync(app.Services));
 
         // MCU-BP-001, BE-MCU-004. Kategori kelayakan dan jenis Pemeriksaan MCU USULAN — bertanda
         // belum diratifikasi pada keterangannya (MCU-OQ-002/003). Idempoten; isian yang sudah

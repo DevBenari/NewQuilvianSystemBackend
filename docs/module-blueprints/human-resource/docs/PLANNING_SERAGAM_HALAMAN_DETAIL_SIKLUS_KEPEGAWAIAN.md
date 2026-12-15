@@ -304,10 +304,10 @@ Uji browser memakai data uji di database dev. Semua perintah tulis dicegat, sehi
 | 10 | Ponsel 390 piksel, 19 tampilan | Tidak ada halaman yang meluap. Tabel lebar digeser di dalam kartunya |
 | 11 | Regresi komponen bersama | `BaseDetailSection` lama dan baru dirender pada 256 kombinasi properti, 0 perbedaan. Detail Departemen, Surat Keputusan, dan Employee 360 dilihat langsung. Halaman layanan kesehatan dan aset tidak dibuka satu per satu |
 
-### 10.4 Temuan yang sudah ada sebelumnya dan tidak dikerjakan
+### 10.4 Temuan yang sudah ada sebelumnya
 
 | Temuan | Keterangan |
 | --- | --- |
-| Halaman Pelamar sempat menampilkan kotak merah "Data Journey Tidak Tersedia" selama data masih dimuat | Seharusnya pesan sedang memuat. Muncul sebentar lalu hilang |
-| Panel samping tidak menempel saat halaman digulir | Pengaturan gulir pada `body` dan `html` aplikasi, berlaku di semua modul |
-| Beberapa pesan akses memuat kode izin, contohnya "TalentPool:Read" | Teks lama, dipertahankan |
+| Halaman Pelamar sempat menampilkan kotak merah "Data Journey Tidak Tersedia" selama data masih dimuat | Diperbaiki di [PLAN-REPAIR-046](plan-repair/plan-repair-046-pesan-memuat-perjalanan-lamaran.md) |
+| Panel samping tidak menempel saat halaman digulir | Tidak dikerjakan. Pengaturan gulir pada `body` dan `html` aplikasi, berlaku di semua modul |
+| Beberapa pesan akses memuat kode izin, contohnya "TalentPool:Read" | Tidak dikerjakan. Teks lama, dipertahankan |

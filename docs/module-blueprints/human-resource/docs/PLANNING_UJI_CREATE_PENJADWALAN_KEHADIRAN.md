@@ -6,8 +6,8 @@
 | Modul | Sumber Daya Manusia — Penjadwalan & Kehadiran (12 grup menu) |
 | Repository terdampak | `QuilvianSystemFrontendDev` (tombol Buat Periode). `NewQuilvianSystemBackend` tidak diubah, kecuali uji menemukan masalah |
 | Lingkungan | Frontend `http://localhost:3000` (`HamzahV2`, HEAD `df2051f9a`), backend `https://localhost:7184` (`MHamzah`, HEAD `b0c51f9c`; tidak ada source yang lebih baru dari DLL yang berjalan), DB dev `QuilvianNewDevHamzah` |
-| Status | Rencana — keputusan bagian 4 berisi rekomendasi dan menunggu persetujuan |
-| Alur kerja | Analisis → Planning → Implementasi → Testing (bila ada masalah: Plan & Repair mulai nomor 046 → Implementasi → uji ulang) |
+| Status | Disetujui dan diimplementasikan 15 Desember 2026 — 22 dari 22 langkah lulus (bagian 10) |
+| Alur kerja | Analisis → Planning → Implementasi → Testing (bila ada masalah: Plan & Repair nomor 047 → Implementasi → uji ulang) |
 
 ---
 
@@ -122,7 +122,7 @@ Buat Periode November ─▶ Tutup ─▶ Buka Darurat     Buat Periode Desember
 | 8 | Pelaku | Yudha (pembuat), Hartini (kepala bagian), Endang (atasan), dr. Hendra (Direktur Utama, menyetujui standar tenaga). Superadmin hanya untuk memasang izin | Semua dengan superadmin |
 | 9 | Tokoh uji | Pegawai berakhiran "Uji Siklus" yang sudah ada (Dina, Lina, Rudi, Yoga, Rani). Untuk Dokter Jaga dipakai 3 dokter dev karena belum ada dokter uji; siaga tidak mengubah rekap presensi mereka | Membuat pegawai uji baru |
 | 10 | Data sesudah uji | Master uji dihapus; tugas belajar dan gangguan mesin berakhir Dibatalkan sebagai bagian uji; siaga berakhir Selesai. Jenis Siaga dan Periode Desember **dipertahankan**. Sisanya masuk daftar pembersihan, tidak dihapus tanpa izin | Semua dibiarkan |
-| 11 | Bila ada masalah | Tidak bisa simpan atau 5xx langsung diperbaiki (Plan & Repair 046 dst.) lalu uji dilanjutkan; masalah kecil dicatat. Yang butuh migration atau restart backend ditanyakan dulu | Berhenti di setiap kegagalan |
+| 11 | Bila ada masalah | Tidak bisa simpan atau 5xx langsung diperbaiki (Plan & Repair 047) lalu uji dilanjutkan; masalah kecil dicatat. Yang butuh migration atau restart backend ditanyakan dulu | Berhenti di setiap kegagalan |
 
 ---
 
@@ -216,7 +216,7 @@ laporan) cukup dibuka sekali untuk memastikan data baru tidak menimbulkan galat.
 | `QuilvianSystemFrontendDev/src/utils/hr/attendance/attendance-period-form-utils.js` | Isian otomatis dari bulan, validasi, dan isi kiriman |
 | `QuilvianSystemFrontendDev/tests/unit/hr-attendance-period-create.test.mjs` | Uji isian otomatis (termasuk Februari), validasi, dan isi kiriman |
 | `QuilvianSystemFrontendDev/test-with-agy/scripts/pkh-1215-*.mjs` dan `pkh-1215-data.json` | Skrip uji dan ID data yang terbentuk (di-gitignore) |
-| `NewQuilvianSystemBackend/docs/module-blueprints/human-resource/docs/plan-repair/plan-repair-046-*.md` dst. | Hanya bila uji menemukan masalah |
+| `NewQuilvianSystemBackend/docs/module-blueprints/human-resource/docs/plan-repair/plan-repair-047-uji-create-penjadwalan-kehadiran.md` | Masalah yang ditemukan uji dan perbaikannya |
 
 ### 6.2 File yang diubah
 
@@ -353,6 +353,86 @@ Base URL: `api/v1/corporate/human-resource/scheduling-management/roster-periods`
 
 ---
 
-## 10. Hasil implementasi
+## 10. Hasil implementasi (15 Desember 2026)
 
-Diisi sesudah pengerjaan.
+Seluruh 22 langkah lulus dengan data nyata di DB dev. Uji menemukan 5 masalah aplikasi, 4 di antaranya membuat sebuah menu
+tidak bisa dipakai sama sekali. Semuanya sudah diperbaiki dan lulus uji ulang.
+
+### 10.1 Hasil per langkah
+
+| Langkah | Hasil | Bukti |
+| --- | :---: | --- |
+| P-01 Jenis Shift, P-02 Pola Kerja, P-03 Kalender, P-04 Hari Libur | Lulus | `SFT-RSMMC-00002`, `SHP-RSMMC-00002`, `WCL-RSMMC-00003`, `UJI-2028-01`; nama dan kode ganda ditolak |
+| P-05 Mesin Absensi | Lulus | `UJI-PK-01`; port 70000 dan kode ganda ditolak |
+| P-06 Jadwal Bulanan | Lulus sesudah perbaikan M1, M2 | `ROST-202612-0022` s.d. `-0025`; Yudha ditolak 403 untuk unit di luar wewenangnya |
+| P-07 Piket Unit | Lulus | Siaga Dina tersimpan; siaga ganda diterima server (lihat 10.4) |
+| P-08 Dokter Jaga | Lulus sesudah perbaikan M3 | dr. Bambang dan dr. Rendy sampai Siaga Aktif |
+| P-09 Petugas Siaga | Lulus | Cadangan 1 dr. Maya, cadangan 2 dr. Nadia |
+| P-10 Pemanggilan On Call | Lulus | Kedaluwarsa → Ditolak → Selesai (respons 5 menit); kedaluwarsa sebelum 10 menit terkunci |
+| P-11 Catat Panggilan & Tiba | Lulus | Respons 25 menit dari target 30 |
+| P-12 Kegagalan Perangkat, P-13 Tugas Belajar | Lulus | Dibuat, diubah, dibatalkan; tumpang tindih ditolak 422 |
+| P-14 Dispensasi atas nama | Lulus | Hartini mencatat, Kepala Instalasi Farmasi menyetujui |
+| P-15 Koreksi atas nama | Lulus sesudah perbaikan M4, M5 | `ACR-OB-20261215091811-E99036` Diterapkan; rekap 08.00–17.00 WIB |
+| P-16 Tenaga Terjadwal | Lulus | 300 hari rawat; periode ganda ditolak 409 |
+| P-17 Kebutuhan Tenaga Per-shift, P-18 persetujuan | Lulus | `STD-000001`: 3 × 2 × 1,6 = 9,6 → 10; aktif sesudah disetujui Direktur Utama |
+| P-19 Kekurangan Personel | Lulus | Layar ini memakai formasi (3), bukan angka standar |
+| P-20 Periode Desember | Lulus | `ATP-202612-0001` Terbuka; pratinjau menyebut 6 penghalang; rekap Desember tidak berubah |
+| P-21 Tutup dan buka November | Lulus | `ATP-202611-0001`: 1 rekap terkunci, lalu kuncinya lepas |
+| P-22 Izin | Lulus | Endang tidak melihat tombol. Izin 4 jabatan klinis dicabut dan diperiksa di DB; masuk sebagai akun dokter tidak diuji (lihat 10.3) |
+| Menu baca-saja | 25/25 bersih | Tanpa 4xx/5xx |
+
+### 10.2 Pemeriksaan kode
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| ESLint dan pemeriksa CSS | 0 error, 0 temuan |
+| Unit test frontend | 6.410 uji, 164 gagal; semuanya sudah gagal sebelum pekerjaan ini (baseline 165). Tidak ada yang baru |
+| Unit test backend terkait | 76/76 lulus |
+| `npm run build` | Berhasil (kompilasi 86 detik, exit 0) |
+| Dialog Buat Periode di lebar 390 px | Tanpa scroll horizontal |
+
+### 10.3 Penyimpangan dari rencana
+
+| Hal | Rencana | Yang dikerjakan | Alasan |
+| --- | --- | --- | --- |
+| Cabut izin periode dari jabatan klinis | Lewat Akses Role | 28 baris dinonaktifkan lewat SQL, dengan cadangan | Menyimpan lewat Akses Role akan ikut menghapus 13–92 izin tersembunyi per jabatan. Disetujui pengguna |
+| Pegawai uji P-14, P-15 | Rani, disetujui Endang | Hadi, disetujui Kepala Instalasi Farmasi | Atasan Rani sudah berganti ke pegawai tanpa akun uji |
+| Roster P-06 | Satu roster | Empat roster | Dua dipakai menemukan M1, satu membuktikan audit menolak roster yang tidak aman |
+| Mesin absen uji | Dihapus | Dinonaktifkan | Sistem menolak menghapus mesin yang punya catatan gangguan |
+
+Pencabutan izin tidak berlaku untuk akun berperan SuperAdmin, dan 8 dari 9 akun dokter di DB dev memegang peran itu.
+Peran tersebut sengaja tidak disentuh.
+
+### 10.4 Temuan kecil, dicatat dan tidak dikerjakan
+
+| No | Temuan | Prioritas |
+| ---: | --- | :---: |
+| 1 | Orang yang sama bisa dijadwalkan siaga dua kali pada jam yang sama, dan jam siaga boleh di luar periode rosternya | P2 |
+| 2 | Roster tanpa satu shift pun bisa diterbitkan | P3 |
+| 3 | Kotak Persetujuan SDM tampil kosong, bukan "tidak punya akses", bagi kepala unit yang kotaknya ada di menu lain | P3 |
+| 4 | PIN Otorisasi pada persetujuan menerima 6 digit apa pun (sudah tercatat di FE-HRD-R21) | P2 |
+| 5 | Sisa istilah Inggris: status `Open`, `OnDuty`, `ATTENDANCE_CORRECTION`, "On-Behalf", dan beberapa pesan server | P4 |
+| 6 | Dokter yang baru dimasukkan ke urutan cadangan masih tampil di pilihan; memilihnya lagi tidak berpengaruh | P4 |
+| 7 | Form Pola Kerja meminta JSON (T8) | P3 |
+
+### 10.5 Data di DB dev sesudah uji
+
+| Data | Keadaan |
+| --- | --- |
+| Jenis Siaga (3), Periode Desember 2026 | **Dipertahankan** untuk dipakai |
+| Izin panggilan siaga dan pembatalan untuk jabatan SDM; pencabutan izin periode pada 4 jabatan klinis | Terpasang di DB dev; **ulangi saat go-live** |
+| Shift, pola, kalender, dan hari libur uji | Dihapus |
+| Mesin `UJI-PK-01` | Nonaktif |
+| 4 roster "Uji Jadwal …" Februari 2027 (3 terbit, 1 draf; 9 shift milik pegawai uji, 26 pegawai lain ikut termuat tanpa shift) | Perlu dibersihkan |
+| 4 siaga (Selesai), 4 panggilan, tugas belajar dan gangguan mesin (Dibatalkan) | Perlu dibersihkan |
+| `STD-000001` (aktif untuk Instalasi Rawat Inap) dan 1 angka beban | Perlu dibersihkan atau diganti standar sebenarnya |
+| Koreksi dan dispensasi Hadi 14 Des; koreksi Rani yang dibatalkan; Periode November (Dibuka Kembali) | Perlu dibersihkan |
+
+Cadangan izin dan skrip uji ada di `QuilvianSystemFrontendDev/test-with-agy/scripts/pkh-1215-*`.
+
+### 10.6 Yang perlu dilakukan sesudah ini
+
+1. Bangun ulang dan nyalakan lagi backend `:7184`. Sampai itu dilakukan, tambah shift di roster draf masih gagal dan
+   koreksi atas nama masih berhenti di Draf.
+2. Konfirmasi nilai 3 Jenis Siaga (bagian 5.1) ke rumah sakit.
+3. Putuskan pembersihan data uji pada bagian 10.5.

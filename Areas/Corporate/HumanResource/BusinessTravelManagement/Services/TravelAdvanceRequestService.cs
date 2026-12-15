@@ -85,6 +85,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                     "SPPD belum disetujui. Ajukan SPPD dan tunggu persetujuan sebelum mengajukan uang muka.");
             }
 
+            // PLAN-REPAIR-048 M4: satu SPPD hanya punya satu uang muka yang berjalan. Batas 80% dihitung per pengajuan, jadi tanpa
+            // penjaga ini dua pengajuan 80% mencairkan 160% dari anggaran.
+            if (travel.TravelStatus != BusinessTravelRequestStatuses.Approved)
+            {
+                throw new BusinessTravelRequestException(
+                    StatusCodes.Status409Conflict,
+                    "Uang muka hanya dapat diajukan untuk SPPD yang disetujui dan belum dipertanggungjawabkan.");
+            }
+
+            var existingNumber = await _context.TrxTravelAdvanceRequests
+                .Where(a => a.BusinessTravelRequestId == travel.Id && a.IsActive && !a.IsDelete && a.AdvanceStatus != "Rejected" && a.AdvanceStatus != "Cancelled")
+                .Select(a => a.AdvanceRequestNumber)
+                .FirstOrDefaultAsync();
+            if (existingNumber != null)
+            {
+                throw new BusinessTravelRequestException(
+                    StatusCodes.Status409Conflict,
+                    $"SPPD ini sudah punya uang muka {existingNumber}. Satu SPPD hanya dapat mengajukan satu uang muka.");
+            }
+
             // VR-TRV-02: Hard-cap maksimal 80% dari anggaran yang disetujui (HRD-DEC-189); anggaran disetujui = estimasi (HRD-DEC-226).
             var maxAllowedAdvance = travel.ApprovedBudgetAmount * 0.80m;
 
@@ -102,7 +122,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             {
                 Id = Guid.NewGuid(),
                 BusinessTravelRequestId = dto.BusinessTravelRequestId,
-                WorkforceProfileId = currentWorkforceProfileId,
+                WorkforceProfileId = travel.WorkforceProfileId,
                 AdvanceRequestNumber = advanceNumber,
                 RequestDate = DateOnly.FromDateTime(now),
                 RequestedAmount = dto.RequestedAmount,

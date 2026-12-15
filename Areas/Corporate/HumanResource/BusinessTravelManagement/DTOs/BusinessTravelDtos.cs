@@ -7,6 +7,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
     #region 1. Business Travel Requests DTOs
     public class CreateBusinessTravelRequestDto
     {
+        /// <summary>
+        /// Pegawai yang bertugas (PLAN-REPAIR-048 M2). Kosong berarti pegawai milik akun yang masuk.
+        /// </summary>
+        public Guid? WorkforceProfileId { get; set; }
+
         [Required, MaxLength(250)]
         public string TravelTitle { get; set; } = string.Empty;
 
@@ -444,7 +449,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         [Required, MaxLength(150)]
         public string AllowanceRateName { get; set; } = string.Empty;
 
-        [Required, Range(0, double.MaxValue)]
+        [Required, Range(1, double.MaxValue, ErrorMessage = "Nominal tarif harus lebih dari 0.")]
         public decimal RateAmount { get; set; }
 
         [MaxLength(10)]

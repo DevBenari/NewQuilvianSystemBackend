@@ -123,11 +123,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     "Klaim ini tidak berada dalam status eskalasi Direktur Pelayanan Medik atau sudah disetujui sebelumnya.");
             }
 
+            // PLAN-REPAIR-048 M11: kolom ini menunjuk profil pegawai. Dulu diisi ID akun, sehingga basis data selalu menolak otorisasi.
+            var directorProfileId = await ResolveWorkforceProfileIdAsync(directorUserId, cancellationToken);
+            if (!directorProfileId.HasValue)
+            {
+                return OvertimePlanningServiceResult<OvertimeApprovalResultDto>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Akun Anda belum terhubung dengan data pegawai, sehingga belum dapat memberi otorisasi lembur darurat.");
+            }
+
+            if (directorProfileId.Value == realization.WorkforceProfileId)
+            {
+                return OvertimePlanningServiceResult<OvertimeApprovalResultDto>.Fail(
+                    StatusCodes.Status403Forbidden,
+                    "Anda tidak dapat memberi otorisasi untuk lembur Anda sendiri.");
+            }
+
             var restHours = command.MandatoryRestHoursGranted > 0 ? command.MandatoryRestHoursGranted : 11;
             var prevStatus = realization.RealizationStatus;
 
             // Update status dan bukti otorisasi Direktur Medis (VR-OT-12, HRD-DEC-117)
-            realization.MedicalDirectorApprovedById = directorUserId;
+            realization.MedicalDirectorApprovedById = directorProfileId.Value;
             realization.IsMedicalDirectorEscalation = false; // Dispensasi diberikan
             realization.RealizationStatus = "WaitingVerification"; // Melanjutkan ke verifikasi biometrik HR
             realization.RealizationNotes = $"{realization.RealizationNotes} | Otorisasi Direktur Medis: {command.DispensatoryReason} (Mandatory Rest: {restHours} jam)";
@@ -169,6 +185,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     "Klaim realisasi lembur darurat medis cito tidak ditemukan.");
             }
 
+            if (!realization.IsMedicalDirectorEscalation || realization.MedicalDirectorApprovedById != null)
+            {
+                return OvertimePlanningServiceResult<OvertimeApprovalResultDto>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Klaim ini tidak lagi menunggu otorisasi Direktur Medik.");
+            }
+
             var prevStatus = realization.RealizationStatus;
             realization.RealizationStatus = "Rejected";
             realization.IsMedicalDirectorEscalation = false;
@@ -194,5 +217,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 "Eskalasi lembur darurat cito ditolak.",
                 StatusCodes.Status200OK);
         }
+
+        /// <summary>PLAN-REPAIR-048: kolom pejabat pada tabel lembur menunjuk profil pegawai, bukan ID akun.</summary>
+        private Task<Guid?> ResolveWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            _context.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
     }
 }

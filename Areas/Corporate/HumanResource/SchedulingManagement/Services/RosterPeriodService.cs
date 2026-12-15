@@ -449,7 +449,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 return await AddShiftsToPublishedAsync(period, workforce, req, currentUserId, cancellationToken);
             }
 
-            // PLAN-REPAIR-046 M1: "Muat Staf Unit" sudah membuat baris pegawai ini dan satu periode hanya boleh punya satu
+            // PLAN-REPAIR-047 M1: "Muat Staf Unit" sudah membuat baris pegawai ini dan satu periode hanya boleh punya satu
             // baris per pegawai, jadi shift ditambahkan ke baris yang ada.
             var now = DateTime.UtcNow;
             var assignment = await _context.TrxRosterAssignments
@@ -704,7 +704,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                         CreateDateTime = DateTime.UtcNow
                     };
 
-                    // PLAN-REPAIR-046 M2: EF sudah memasukkannya ke period.RosterAssignments; menambah lagi membuat jumlah staf dobel.
+                    // PLAN-REPAIR-047 M2: EF sudah memasukkannya ke period.RosterAssignments; menambah lagi membuat jumlah staf dobel.
                     _context.TrxRosterAssignments.Add(newAssignment);
                 }
 

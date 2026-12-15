@@ -18,6 +18,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         /// <summary>Menambahkan butir tanpa nota ke context tanpa menyimpan; pemanggil yang memanggil SaveChanges.</summary>
         Task StageItemsAsync(TrxBusinessTravelRequest travel, IReadOnlyCollection<MissingReceiptItemDto> items, Guid actorUserId);
 
+        /// <summary>Menambahkan butir bernota beserta foto struknya ke context tanpa menyimpan (PLAN-REPAIR-048 M3).</summary>
+        Task StageReceiptsAsync(TrxBusinessTravelRequest travel, IReadOnlyCollection<ActualExpenseItemDto> items, Guid actorUserId);
+
+        Task<List<ActualExpenseItemDto>> GetReceiptsAsync(Guid businessTravelRequestId);
         Task<List<MissingReceiptDeclarationDto>> GetDeclarationsAsync(Guid settlementId);
         Task<MissingReceiptDeclarationDto> DeclareAsync(Guid settlementId, MissingReceiptItemDto item, Guid actorUserId);
         Task<MissingReceiptDeclarationDto> ApproveAsync(Guid itemId, Guid actorUserId);
@@ -85,6 +89,71 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 _context.TrxTravelExpenseItems.Add(entity);
                 claim.ClaimedAmount += item.ClaimedAmount;
             }
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-048 M3: menyimpan pengeluaran bernota beserta foto struknya. Dulu hanya totalnya yang masuk ke settlement,
+        /// sehingga Keuangan memverifikasi tanpa melihat satu nota pun.
+        /// </summary>
+        public async Task StageReceiptsAsync(TrxBusinessTravelRequest travel, IReadOnlyCollection<ActualExpenseItemDto> items, Guid actorUserId)
+        {
+            if (items == null || items.Count == 0) return;
+
+            var defaultCategoryId = await _context.MstTravelExpenseCategories.AsNoTracking()
+                .Where(c => c.IsActive && !c.IsDelete)
+                .OrderByDescending(c => c.ExpenseType == "Other").ThenBy(c => c.SortOrder)
+                .Select(c => (Guid?)c.Id)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("Kategori biaya perjalanan belum tersedia di master data. Hubungi admin sistem.");
+
+            var claim = await GetOrCreateClaimAsync(travel, actorUserId);
+            var now = DateTime.UtcNow;
+            foreach (var item in items)
+            {
+                var receiptKey = string.IsNullOrWhiteSpace(item.ReceiptFilePath) ? null : item.ReceiptFilePath.Trim();
+                _context.TrxTravelExpenseItems.Add(new TrxTravelExpenseItem
+                {
+                    Id = Guid.NewGuid(),
+                    TravelExpenseClaimId = claim.Id,
+                    TravelExpenseCategoryId = item.TravelExpenseCategoryId is { } categoryId && categoryId != Guid.Empty ? categoryId : defaultCategoryId,
+                    ExpenseDate = item.ExpenseDate,
+                    ExpenseDescription = item.ExpenseDescription.Trim(),
+                    MerchantName = string.IsNullOrWhiteSpace(item.MerchantName) ? null : item.MerchantName.Trim(),
+                    ReceiptNumber = string.IsNullOrWhiteSpace(item.ReceiptNumber) ? null : item.ReceiptNumber.Trim(),
+                    ClaimedAmount = item.ClaimedAmount,
+                    UnitAmount = item.ClaimedAmount,
+                    BaseCurrencyAmount = item.ClaimedAmount,
+                    CurrencyCode = string.IsNullOrWhiteSpace(item.CurrencyCode) ? "IDR" : item.CurrencyCode,
+                    HasReceipt = receiptKey != null,
+                    ReceiptFilePath = receiptKey,
+                    IsMissingReceiptDeclared = false,
+                    ItemStatus = "Submitted",
+                    IsActive = true,
+                    CreateBy = actorUserId,
+                    CreateDateTime = now
+                });
+                claim.ClaimedAmount += item.ClaimedAmount;
+            }
+        }
+
+        public async Task<List<ActualExpenseItemDto>> GetReceiptsAsync(Guid businessTravelRequestId)
+        {
+            return await _context.TrxTravelExpenseItems.AsNoTracking()
+                .Where(i => !i.IsDelete && !i.IsMissingReceiptDeclared && i.TravelExpenseClaim != null
+                            && i.TravelExpenseClaim.BusinessTravelRequestId == businessTravelRequestId)
+                .OrderBy(i => i.ExpenseDate).ThenBy(i => i.CreateDateTime)
+                .Select(i => new ActualExpenseItemDto
+                {
+                    TravelExpenseCategoryId = i.TravelExpenseCategoryId,
+                    ExpenseDate = i.ExpenseDate,
+                    ExpenseDescription = i.ExpenseDescription,
+                    MerchantName = i.MerchantName,
+                    ReceiptNumber = i.ReceiptNumber,
+                    ClaimedAmount = i.ClaimedAmount,
+                    CurrencyCode = i.CurrencyCode,
+                    ReceiptFilePath = i.ReceiptFilePath
+                })
+                .ToListAsync();
         }
 
         public async Task<List<MissingReceiptDeclarationDto>> GetDeclarationsAsync(Guid settlementId)
@@ -199,8 +268,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         {
             var categoryId = item.TravelExpenseCategoryId
                 ?? await _context.MstTravelExpenseCategories.AsNoTracking()
-                    .Where(c => !c.IsDelete && c.AllowWithoutReceipt)
-                    .OrderBy(c => c.TravelExpenseCategoryCode)
+                    .Where(c => !c.IsDelete && c.IsActive && c.AllowWithoutReceipt)
+                    .OrderByDescending(c => c.ExpenseType == "Other").ThenBy(c => c.TravelExpenseCategoryCode)
                     .Select(c => (Guid?)c.Id)
                     .FirstOrDefaultAsync()
                 ?? throw new InvalidOperationException("Pilih kategori biaya perjalanan. Belum ada kategori yang mengizinkan biaya tanpa nota pada master data.");

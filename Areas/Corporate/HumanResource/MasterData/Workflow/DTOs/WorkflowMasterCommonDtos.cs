@@ -18,6 +18,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
     {
         public string Value { get; set; } = string.Empty;
         public string Label { get; set; } = string.Empty;
+        public string? ModuleCode { get; set; }
+        public bool? IsActive { get; set; }
+        public bool? IsIntegrated { get; set; }
     }
 
     public class UpdateWorkflowMasterStatusRequest
