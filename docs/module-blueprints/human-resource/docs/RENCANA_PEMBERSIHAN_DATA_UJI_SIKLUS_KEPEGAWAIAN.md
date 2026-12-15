@@ -7,6 +7,10 @@
 | Status | **Menunggu persetujuan.** Belum ada data yang dihapus; inventaris di bawah dibuat dengan sesi baca-saja |
 | Asal data | [PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md](PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md), [PLAN-REPAIR-038](plan-repair/plan-repair-038-uji-ulang-live-perbaikan-033-037.md), [PLAN-REPAIR-039](plan-repair/plan-repair-039-fast-track-mcu-kode-aturan-dan-pesan-dialog.md), [PLAN-REPAIR-040](plan-repair/plan-repair-040-penutupan-otomatis-akun-mantan-pegawai.md) |
 
+> **Tambahan 15 Desember 2026.** Uji lanjutan ([planning bagian 10.7](PLANNING_UJI_CREATE_SIKLUS_KEPEGAWAIAN.md)) menambah data yang **belum** masuk hitungan 480 baris di bawah:
+> pegawai EMP-RSMMC-00065 s.d. 00076 dan Yoga (semua bernama "… Uji Siklus"), REQ-000004, JRQ-000005, VAC-000005, BATCH-INIT-20261215-0001/0002, ICB-2026-000004/000005, serta kontrak, koreksi, SK, pensiun, dan pemberhentiannya.
+> Sebelum pembersihan, nomor-nomor ini harus ditambahkan ke daftar akar skrip inventaris, lalu inventaris dijalankan ulang.
+
 ---
 
 ## 1. Ringkasan

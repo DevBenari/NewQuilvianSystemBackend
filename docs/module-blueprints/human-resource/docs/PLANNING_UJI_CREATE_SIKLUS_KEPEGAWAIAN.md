@@ -6,7 +6,7 @@
 | Modul | Sumber Daya Manusia — Siklus Kepegawaian (6 grup, 39 layar) |
 | Repository terdampak | Tidak ada perubahan kode yang direncanakan. Kode hanya diubah bila uji menemukan masalah (lewat Plan & Repair). Skrip uji di `QuilvianSystemFrontendDev/test-with-agy/` (di-gitignore) |
 | Lingkungan | Frontend `http://localhost:3000` (branch `HamzahV2`, HEAD `5268080e0`), backend `https://localhost:7184` (branch `MHamzah`, HEAD `a3abb51c`, proses `bin\Debug` milik pengguna), DB dev `QuilvianNewDevHamzah` |
-| Status | Selesai — 40 dari 40 langkah PASS (37 pada 11 Desember 2026, sisanya 14 Desember 2026; lihat bagian 10.6) |
+| Status | Selesai — 40 dari 40 langkah PASS (bagian 10.6) dan uji lanjutan pilihan form yang belum tercakup PASS pada 15 Desember 2026 (bagian 10.7) |
 | Alur kerja | Analisis → Planning → Testing (bila ada masalah: Plan & Repair → Implementasi → uji ulang) |
 
 ---
@@ -504,3 +504,22 @@ Temuan A–D dan 17 temuan minor diperbaiki lewat PLAN-REPAIR-033 s.d. 037, lalu
 | S-12 Nyatakan Mandiri | PASS — Rani (oleh endang) dan Wulan (oleh kepala instalasi farmasi) Siap Mandiri |
 
 **Seluruh 40 langkah kini PASS.**
+
+### 10.7 Uji lanjutan pilihan form yang belum tercakup (15 Desember 2026)
+
+Dijalankan di Chrome headed dengan 12 pegawai uji baru (EMP-RSMMC-00065 s.d. 00076, tanpa akun login) dan satu pegawai hasil rekrutmen baru (Yoga). Pembuat yudha, penyetuju hartini, penilai endang. Skrip `test-with-agy/scripts/skc-1215-*.mjs`.
+
+| Menu | Yang diuji | Hasil | Bukti |
+| --- | --- | :---: | --- |
+| Batch Penempatan Awal | Buat → ajukan → setujui → eksekusi; pembuat tidak bisa menyetujui | PASS sesudah M1 | BATCH-INIT-20261215-0002 |
+| Batch Data Awal Kontrak | Buat → ajukan → setujui sampai kontrak terbentuk; pegawai berkontrak, pegawai di batch lain, dan baris ganda ditolak | PASS sesudah M2–M4 | ICB-2026-000004, ICB-2026-000005 |
+| Perjanjian Kerja | Koreksi Kontrak sampai diterapkan; koreksi tidak sah ditolak | PASS sesudah M5 | CCA-2026-000002 |
+| Akhir Kontrak | Tidak Diperpanjang sampai pemberhentian dan clearance selesai | PASS sesudah M6 | CDA-2026-000007, SEP-202612-0008, EXC-202612-0003 |
+| Masa Percobaan | Tidak Lulus sampai pemberhentian; tanpa bukti ditolak | PASS | PBA-2026-000003, SEP-202612-0017 |
+| Surat Keputusan | Demosi sampai diterapkan | PASS | SK-RSMMC-20261215-0001 |
+| Pensiun | Dini, Medis, Khusus sampai handoff | PASS sesudah M9 | RET-202612-0002 s.d. 0004 |
+| Pemberhentian | Mengundurkan Diri, Kontrak Berakhir, Pensiun, Pelanggaran Berat, Meninggal Dunia: inisiasi → pesangon → otorisasi; pemberitahuan < 30 hari dan pemberhentian ganda ditolak | PASS sesudah M6–M8 | SEP-202612-0010 s.d. 0014 |
+
+M1–M9 merujuk ke [PLAN-REPAIR-044](plan-repair/plan-repair-044-uji-create-lanjutan-batch-kontrak-clearance-pesangon.md).
+
+**Catatan jalannya uji:** koreksi pertama Dina (CCA-2026-000001, PKWT tanpa tanggal berakhir) adalah uji tolak yang ternyata diterima, lalu ikut disetujui oleh skrip. Kontraknya sudah dikembalikan lewat CCA-2026-000002.

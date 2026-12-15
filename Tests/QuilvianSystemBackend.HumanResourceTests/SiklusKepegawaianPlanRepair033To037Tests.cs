@@ -436,6 +436,11 @@ public sealed class SiklusKepegawaianPlanRepair033To037Tests : IDisposable
                 EmploymentStatusId = Guid.NewGuid(),
                 IsActive = true
             });
+            // PLAN-REPAIR-045: penghitung dan pengesah pesangon wajib akun yang dikenal dan berbeda orang.
+            foreach (var email in new[] { "hr@rs.test", "finance@rs.test" })
+            {
+                seed.Users.Add(new ApplicationUser { Id = Guid.NewGuid(), UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant(), UserCode = email[..2].ToUpperInvariant() + "XXXXXX", DisplayName = email, UserType = UserType.Employee, IsActive = true });
+            }
             seed.SaveChanges();
         }
 

@@ -23,6 +23,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public IQueryable<TrxEmployeeGrievance> Grievances => _context.TrxEmployeeGrievances;
         public IQueryable<HrdBipartiteNegotiationForum> BipartiteForums => _context.HrdBipartiteNegotiationForums;
         public IQueryable<TrxEmployeeSeparation> Separations => _context.TrxEmployeeSeparations;
+        public IQueryable<TrxRetirement> Retirements => _context.TrxRetirements;
         public IQueryable<HrdSeveranceCalculation> SeveranceCalculations => _context.HrdSeveranceCalculations;
         public IQueryable<HrdExitClearanceProcess> ExitClearances => _context.HrdExitClearanceProcesses;
         public IQueryable<HrdExitClearanceChecklist> ExitClearanceChecklists => _context.HrdExitClearanceChecklists;

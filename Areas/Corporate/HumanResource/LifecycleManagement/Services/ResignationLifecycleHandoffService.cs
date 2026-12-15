@@ -414,6 +414,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             var now = DateTime.UtcNow;
             var lastWorkingDateTime = lastWorkingDate.ToDateTime(TimeOnly.MinValue);
 
+            // PLAN-REPAIR-044 M6: pemanggil (keputusan kontrak, masa percobaan) hanya tahu profilnya. Tanpa EmployeeId, Finance tidak
+            // menerima pemberitahuan dan exit clearance tidak pernah dapat diselesaikan.
+            employeeId ??= await _dbContext.MstEmployees
+                .Where(e => e.WorkforceProfileId == workforceProfileId && !e.IsDelete)
+                .Select(e => (Guid?)e.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
             // 1. Cek idempoten: jika sudah ada pemisahan berstatus bukan delete dengan rujukan sama
             var existingSeparation = await _dbContext.TrxEmployeeSeparations
                 .FirstOrDefaultAsync(x =>

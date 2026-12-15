@@ -143,7 +143,7 @@ public sealed class ExitClearanceService
                 WorkforceProfileId = x.WorkforceProfileId,
                 EmployeeId = x.EmployeeId,
                 EmployeeNumber = x.Employee?.EmployeeNumber ?? string.Empty,
-                EmployeeName = x.Employee?.FullName ?? string.Empty,
+                EmployeeName = x.Employee?.FullName ?? x.WorkforceProfile?.DisplayName ?? string.Empty,
                 DepartmentName = string.Empty,
                 PositionName = string.Empty,
                 StartDate = x.StartDate,
@@ -188,6 +188,11 @@ public sealed class ExitClearanceService
         int openCount = 0;
         DateOnly? oldestDue = null;
 
+        if (await EnsureEmployeeLinkedAsync(clearance, cancellationToken))
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         if (clearance.EmployeeId.HasValue)
         {
             var financeClearance = await _financeClearanceService.GetAsync(clearance.EmployeeId.Value, cancellationToken);
@@ -219,6 +224,11 @@ public sealed class ExitClearanceService
         decimal outstanding = 0m;
         int openCount = 0;
         DateOnly? oldestDue = null;
+
+        if (await EnsureEmployeeLinkedAsync(clearance, cancellationToken))
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
 
         if (clearance.EmployeeId.HasValue)
         {
@@ -370,6 +380,7 @@ public sealed class ExitClearanceService
             .FirstOrDefaultAsync(x => x.Id == clearanceId && !x.IsDelete, cancellationToken)
             ?? throw new KeyNotFoundException($"ExitClearance dengan Id {clearanceId} tidak ditemukan.");
 
+        await EnsureEmployeeLinkedAsync(clearance, cancellationToken);
         if (!clearance.EmployeeId.HasValue)
         {
             throw new InvalidOperationException("Exit clearance tidak memiliki data pegawai yang valid.");
@@ -403,6 +414,27 @@ public sealed class ExitClearanceService
                 ? "Pegawai telah bebas dari seluruh kewajiban piutang Finance."
                 : $"Pegawai masih memiliki sisa piutang sebesar Rp {financeClearance.OutstandingAmount:N2} ({financeClearance.OpenReceivableCount} kartu piutang)."
         };
+    }
+
+    /// <summary>
+    /// PLAN-REPAIR-044 M6: clearance lama dari keputusan kontrak/masa percobaan tersimpan tanpa EmployeeId.
+    /// Pegawainya dicari lewat profil dan ikut dicatat ke pemberhentiannya.
+    /// </summary>
+    private async Task<bool> EnsureEmployeeLinkedAsync(TrxExitClearance clearance, CancellationToken cancellationToken)
+    {
+        if (clearance.EmployeeId.HasValue) return false;
+
+        var employee = await _dbContext.MstEmployees
+            .FirstOrDefaultAsync(e => e.WorkforceProfileId == clearance.WorkforceProfileId && !e.IsDelete, cancellationToken);
+        if (employee == null) return false;
+
+        clearance.EmployeeId = employee.Id;
+        clearance.Employee = employee;
+
+        var separation = await _dbContext.TrxEmployeeSeparations
+            .FirstOrDefaultAsync(s => s.Id == clearance.EmployeeSeparationId && !s.IsDelete, cancellationToken);
+        if (separation != null) separation.EmployeeId ??= employee.Id;
+        return true;
     }
 
     /// <summary>
@@ -442,6 +474,7 @@ public sealed class ExitClearanceService
         }
 
         // AC 1 & AC 2 (FIN-DEC-170, FIN-DEC-193): Verifikasi live status Finance
+        await EnsureEmployeeLinkedAsync(clearance, cancellationToken);
         if (clearance.EmployeeId.HasValue)
         {
             var liveClearance = await _financeClearanceService.GetAsync(clearance.EmployeeId.Value, cancellationToken);

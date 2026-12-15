@@ -54,11 +54,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
         /// baris batch tersebut (index unik baris hanya per BatchId + WorkforceProfileId), sehingga baris dikelompokkan
         /// per pegawai dan diambil batch paling awal; ToDictionaryAsync langsung gagal karena kunci ganda (BE-HRD-FIX-005).
         /// </summary>
-        private async Task<Dictionary<Guid, string>> GetApprovedBatchNumberByProfileAsync(List<Guid> profileIds, CancellationToken ct)
+        private async Task<Dictionary<Guid, string>> GetApprovedBatchNumberByProfileAsync(List<Guid> profileIds, CancellationToken ct, Guid? excludeBatchId = null)
         {
             var batchRows = await _dbContext.HrdInitialPlacementBatchRows
                 .AsNoTracking()
                 .Where(r => profileIds.Contains(r.WorkforceProfileId) &&
+                            (!excludeBatchId.HasValue || r.BatchId != excludeBatchId.Value) &&
                             (r.Batch!.BatchStatus == "Approved" || r.Batch.BatchStatus == "Executed") &&
                             !r.Batch.IsDelete)
                 .Select(r => new { r.WorkforceProfileId, r.Batch!.BatchNumber, BatchCreateDateTime = r.Batch.CreateDateTime })
@@ -249,7 +250,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             return result;
         }
 
-        public async Task<BatchValidationResultResponse> ValidateRowsAsync(List<CreateInitialBatchRowDto> rows, CancellationToken ct = default)
+        public Task<BatchValidationResultResponse> ValidateRowsAsync(List<CreateInitialBatchRowDto> rows, CancellationToken ct = default)
+            => ValidateRowsCoreAsync(rows, excludeBatchId: null, ct);
+
+        /// <param name="excludeBatchId">
+        /// PLAN-REPAIR-044 M1: batch yang sedang divalidasi/dieksekusi. Batch itu sendiri sudah berstatus Approved saat
+        /// dieksekusi, sehingga tidak boleh dihitung sebagai "batch lain yang sudah disetujui" (sebelumnya eksekusi selalu ditolak).
+        /// </param>
+        private async Task<BatchValidationResultResponse> ValidateRowsCoreAsync(
+            List<CreateInitialBatchRowDto> rows,
+            Guid? excludeBatchId,
+            CancellationToken ct)
         {
             if (rows == null || rows.Count == 0)
             {
@@ -317,7 +328,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 .ToDictionaryAsync(x => x.WorkforceProfileId, ct);
 
             // Check approved/executed initial placement batch rows (AUD-HRD07-15 / HRD-DEC-054)
-            var approvedBatchRows = await GetApprovedBatchNumberByProfileAsync(profileIds, ct);
+            var approvedBatchRows = await GetApprovedBatchNumberByProfileAsync(profileIds, ct, excludeBatchId);
 
             for (int i = 0; i < rows.Count; i++)
             {
@@ -747,7 +758,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 EffectiveStartDate = r.EffectiveStartDate
             }).ToList();
 
-            var validation = await ValidateRowsAsync(rowsDto, ct);
+            var validation = await ValidateRowsCoreAsync(rowsDto, batch.Id, ct);
             var now = DateTime.UtcNow;
 
             for (int i = 0; i < batch.Rows.Count; i++)
@@ -933,7 +944,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 EffectiveStartDate = r.EffectiveStartDate
             }).ToList();
 
-            var revalidation = await ValidateRowsAsync(rowsDto, ct);
+            var revalidation = await ValidateRowsCoreAsync(rowsDto, batch.Id, ct);
             if (!revalidation.IsAllValid)
             {
                 throw new InvalidOperationException($"Validasi integritas pra-eksekusi gagal: {string.Join("; ", revalidation.ValidationErrors.Take(3))}");

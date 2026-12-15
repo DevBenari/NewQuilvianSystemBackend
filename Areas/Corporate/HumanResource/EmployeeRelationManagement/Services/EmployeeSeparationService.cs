@@ -39,7 +39,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             // Cegah inisiasi ganda untuk pegawai yang memiliki terminasi aktif
             var existingActive = await _uow.Separations
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.EmployeeId == request.EmployeeId &&
+                .FirstOrDefaultAsync(x => (x.EmployeeId == request.EmployeeId ||
+                        // PLAN-REPAIR-044 M6: pemberhentian lama dari keputusan kontrak/masa percobaan hanya menyimpan profil.
+                        x.WorkforceProfileId == employeeInfo.WorkforceProfileId) &&
                     x.SeparationStatus != "FinalizedCompleted" &&
                     x.SeparationStatus != "Cancelled" &&
                     !x.IsDelete, cancellationToken);

@@ -14,6 +14,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         IQueryable<TrxEmployeeGrievance> Grievances { get; }
         IQueryable<HrdBipartiteNegotiationForum> BipartiteForums { get; }
         IQueryable<TrxEmployeeSeparation> Separations { get; }
+        IQueryable<TrxRetirement> Retirements { get; }
         IQueryable<HrdSeveranceCalculation> SeveranceCalculations { get; }
         IQueryable<HrdExitClearanceProcess> ExitClearances { get; }
         IQueryable<HrdExitClearanceChecklist> ExitClearanceChecklists { get; }

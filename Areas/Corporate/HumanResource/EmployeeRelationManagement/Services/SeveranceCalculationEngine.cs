@@ -4,8 +4,18 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManage
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services
 {
+    /// <summary>
+    /// Pesangon menurut UU No. 27 Tahun 2026 (berlaku 28 Oktober 2026), PLAN-REPAIR-045. Pasal 310: PP 35/2021 hanya
+    /// berlaku sepanjang tidak bertentangan, sehingga pengali pensiun dan SP 3 mengikuti undang-undang.
+    /// </summary>
     public class SeveranceCalculationEngine : ISeveranceCalculationEngine
     {
+        /// <summary>Nilai <c>TrxRetirement.RetirementType</c> untuk pensiun karena tidak mampu bekerja lebih dari 12 bulan.</summary>
+        private const string MedicalRetirementType = "Sakit/Medis";
+
+        private const string LegalReferenceText =
+            "UU No. 27 Tahun 2026 Pasal 88 dan Pasal 232 s.d. 249; PP No. 35 Tahun 2021 sepanjang tidak bertentangan; PP No. 68 Tahun 2009 (PPh 21 Final)";
+
         private readonly IEmployeeRelationUnitOfWork _uow;
 
         public SeveranceCalculationEngine(IEmployeeRelationUnitOfWork uow)
@@ -23,9 +33,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Proses terminasi dengan ID {request.SeparationId} tidak ditemukan.");
             }
 
-            var employeeId = separation.EmployeeId ?? separation.WorkforceProfileId;
-            var employee = await _uow.Employees.FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
-            var workforceProfile = await _uow.WorkforceProfiles.FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
+            // PLAN-REPAIR-044 M6: pemberhentian dari keputusan kontrak/masa percobaan bisa hanya menyimpan profil; tanpa ini
+            // masa kerja jatuh ke perkiraan 3 tahun.
+            var employee = await _uow.Employees.FirstOrDefaultAsync(
+                x => x.Id == separation.EmployeeId ||
+                     (separation.EmployeeId == null && x.WorkforceProfileId == separation.WorkforceProfileId && !x.IsDelete),
+                cancellationToken);
 
             // VR-EMP-20: Masa kerja dihitung dari HireDate sah ke EffectiveDate
             var hireDate = employee?.JoinDate ?? separation.RequestDate.AddYears(-3);
@@ -43,7 +56,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             var wage = request.BaseMonthlyWage;
             var reason = separation.SeparationType;
 
-            // Hitung UP Dasar (Pasal 40 ayat 2 PP 35/2021)
+            // UP dasar (UU 27/2026 Pasal 232 ayat 2)
             decimal baseUpFactor = serviceYears switch
             {
                 < 1 => 1m,
@@ -57,7 +70,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 _ => 9m // Maksimal 9 bulan upah
             };
 
-            // Hitung UPMK Dasar (Pasal 40 ayat 3 PP 35/2021)
+            // UPMK dasar (UU 27/2026 Pasal 232 ayat 3)
             decimal baseUpmkFactor = serviceYears switch
             {
                 < 3 => 0m,
@@ -71,37 +84,58 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 _ => 10m // 24 tahun ke atas = 10 bulan upah
             };
 
-            // Penerapan Pengali Alasan Pemutusan Hubungan Kerja (Pasal 43 s.d. 52 PP 35/2021)
-            if (string.Equals(reason, "VoluntaryResign", StringComparison.OrdinalIgnoreCase))
+            // Pengali per alasan (UU 27/2026 Pasal 242 s.d. 249)
+            // PLAN-REPAIR-044 M7: pemberhentian yang lahir otomatis memakai kode sendiri
+            // ("Resignation" dari Pengunduran Diri, "ContractNonRenewal" dari Keputusan Kontrak) dengan hak yang sama.
+            bool Is(params string[] codes) => codes.Contains(reason, StringComparer.OrdinalIgnoreCase);
+
+            if (Is("VoluntaryResign", "Resignation"))
             {
-                // Resign Sukarela: UP = 0, UPMK = 0, UPH cuti + Uang Pisah
+                // Mengundurkan diri (Pasal 242): UPH + uang pisah
                 upAmount = 0m;
                 upmkAmount = 0m;
-                uangPisahAmount = wage * 1m; // Sesuai PP/PKB RS MMC
+                uangPisahAmount = wage * 1m; // Paling sedikit 1 bulan upah (Pasal 233 ayat 2)
             }
-            else if (string.Equals(reason, "Retirement", StringComparison.OrdinalIgnoreCase))
+            else if (Is("Retirement"))
             {
-                // Pensiun Normal (Pasal 56): 1.75x UP + 1x UPMK
-                upAmount = 1.75m * baseUpFactor * wage;
-                upmkAmount = 1m * baseUpmkFactor * wage;
+                // Usia pensiun (Pasal 247): 2x UP + 1x UPMK. Pensiun Dini dan Khusus tidak diatur undang-undang dan
+                // disamakan (keputusan pengguna 15 Des 2026). Pensiun Medis mengikuti Pasal 246: 2x UP + 2x UPMK.
+                var isMedical = await _uow.Retirements.AnyAsync(
+                    r => r.EmployeeSeparationId == separation.Id && !r.IsDelete && r.RetirementType == MedicalRetirementType,
+                    cancellationToken);
+                upAmount = 2m * baseUpFactor * wage;
+                upmkAmount = (isMedical ? 2m : 1m) * baseUpmkFactor * wage;
             }
-            else if (string.Equals(reason, "ContractEnd", StringComparison.OrdinalIgnoreCase))
+            else if (Is("ContractEnd", "ContractNonRenewal"))
             {
-                // Kompensasi PKWT (Pasal 15-17 PP 35/2021, VR-EMP-21): (serviceMonthsTotal / 12) * wage
+                // Kompensasi PKWT (UU 27/2026 Pasal 88; rumus PP 35/2021 Pasal 15-17, VR-EMP-21): (bulan kerja / 12) x upah
                 upAmount = 0m;
                 upmkAmount = 0m;
                 uangPisahAmount = Math.Round(((decimal)totalMonths / 12m) * wage, 2);
             }
-            else if (string.Equals(reason, "DisciplinarySP3", StringComparison.OrdinalIgnoreCase))
+            else if (Is("SevereMisconduct"))
             {
-                // PHK Pelanggaran SP3 (Pasal 52 ayat 1): 0.5x UP + 1x UPMK
-                upAmount = 0.5m * baseUpFactor * wage;
+                // Pelanggaran mendesak/berat (HRD-DEC-174, PP 35/2021 Pasal 52 ayat 2): UPH + uang pisah
+                upAmount = 0m;
+                upmkAmount = 0m;
+                uangPisahAmount = wage * 1m; // Paling sedikit 1 bulan upah (Pasal 233 ayat 2)
+            }
+            else if (Is("Deceased"))
+            {
+                // Meninggal dunia (Pasal 249): 2x UP + 1x UPMK, dibayarkan ke ahli waris
+                upAmount = 2m * baseUpFactor * wage;
                 upmkAmount = 1m * baseUpmkFactor * wage;
+            }
+            else if (Is("ProbationFailed"))
+            {
+                // Tidak lulus masa percobaan: tanpa UP, UPMK, dan Uang Pisah; hanya UPH cuti bila ada
+                upAmount = 0m;
+                upmkAmount = 0m;
             }
             else
             {
-                // Pelanggaran Berat / Efisiensi Default: 0.5x UP + 1x UPMK
-                upAmount = 0.5m * baseUpFactor * wage;
+                // PHK setelah SP 3 (Pasal 244) dan alasan lain: 1x UP + 1x UPMK
+                upAmount = 1m * baseUpFactor * wage;
                 upmkAmount = 1m * baseUpmkFactor * wage;
             }
 
@@ -133,6 +167,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
 
             var netTotal = grossTotal - tax;
+            var actorUserId = await _uow.FindUserIdByEmailAsync(actorEmail, cancellationToken) ?? Guid.Empty;
 
             var existingCalc = await _uow.SeveranceCalculations.FirstOrDefaultAsync(x => x.SeparationId == request.SeparationId, cancellationToken);
             if (existingCalc == null)
@@ -141,9 +176,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 {
                     CalculationId = Guid.NewGuid(),
                     SeparationId = request.SeparationId,
-                    CreateDateTime = DateTime.UtcNow
+                    CreateDateTime = DateTime.UtcNow,
+                    CreateBy = actorUserId
                 };
                 await _uow.AddSeveranceCalculationAsync(existingCalc, cancellationToken);
+            }
+
+            else if (existingCalc.IsApprovedByFinanceDirector &&
+                     string.Equals(separation.SeparationStatus, "Initiated", StringComparison.OrdinalIgnoreCase))
+            {
+                // Dihitung ulang sesudah disahkan: pengesahan lama gugur, jadi persetujuan terminasinya kembali menunggu.
+                separation.ApprovalStatus = "Pending";
+                separation.UpdateDateTime = DateTime.UtcNow;
             }
 
             existingCalc.BaseMonthlyWage = wage;
@@ -158,7 +202,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             existingCalc.TotalSeveranceNet = Math.Round(netTotal, 2);
             existingCalc.Status = "Draft";
             existingCalc.IsApprovedByFinanceDirector = false;
+            existingCalc.ApprovedAt = null;
+            existingCalc.FinanceApprovalNotes = null;
             existingCalc.UpdateDateTime = DateTime.UtcNow;
+            existingCalc.UpdateBy = actorUserId; // Penghitung terakhir; pembanding pemisahan tugas saat pengesahan.
 
             await _uow.SaveChangesAsync(cancellationToken);
 
@@ -192,7 +239,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 Status = calc.Status,
                 IsApprovedByFinanceDirector = calc.IsApprovedByFinanceDirector,
                 SeparationReason = separation?.SeparationType ?? "Unknown",
-                LegalReference = "PP No. 35 Tahun 2021 Pasal 40 s.d. 59 & PP No. 68 Tahun 2009 (PPh 21 Final)",
+                LegalReference = LegalReferenceText,
                 CalculationFormulaNotes = $"Masa kerja sah {calc.ServiceYears} tahun {calc.ServiceMonths} bulan. UP: Rp {calc.SeverancePayAmount:N0}, UPMK: Rp {calc.ServiceAwardAmount:N0}, UPH: Rp {calc.RightsCompensationAmount:N0}, Uang Pisah: Rp {calc.SeparationAllowanceAmount:N0}.",
                 FinanceApprovalNotes = calc.FinanceApprovalNotes,
                 ApprovedAt = calc.ApprovedAt,
@@ -210,7 +257,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Lembar hitung pesangon untuk proses terminasi {separationId} tidak ditemukan.");
             }
 
-            // VR-EMP-23: Otorisasi Direktur Keuangan sebelum pesangon disahkan
+            // VR-EMP-23 (PLAN-REPAIR-045): SDM menghitung, Manajer Finance mengesahkan; orangnya wajib berbeda.
+            // UpdateBy hanya diisi saat menghitung, sehingga selalu menunjuk penghitung terakhir.
+            var actorUserId = await _uow.FindUserIdByEmailAsync(actorEmail, cancellationToken) ?? Guid.Empty;
+            if (calc.UpdateBy == Guid.Empty || actorUserId == Guid.Empty)
+            {
+                throw new InvalidOperationException("Penghitung pesangon ini tidak tercatat. Minta SDM menghitung ulang sebelum disahkan.");
+            }
+
+            if (calc.UpdateBy == actorUserId)
+            {
+                throw new InvalidOperationException("Anda yang menghitung pesangon ini, jadi pengesahannya harus dilakukan orang lain (Manajer Finance).");
+            }
+
             if (!request.IsApproved)
             {
                 calc.Status = "RejectedByFinanceDirector";

@@ -1262,6 +1262,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     return RecruitmentResult<ContractCorrectionResponse>.BadRequest(
                         "VR-ONB-42: Jenis kontrak tidak dapat dikoreksi karena sudah memiliki keputusan kontrak yang telah disetujui.");
                 }
+
+                if (await _dbContext.HrdProbations.AnyAsync(p => p.ContractHistoryId == contractId && !p.IsDelete, cancellationToken))
+                {
+                    return RecruitmentResult<ContractCorrectionResponse>.Unprocessable(
+                        "VR-ONB-42: Jenis kontrak tidak dapat dikoreksi karena sudah ada masa percobaan yang mengikutinya.");
+                }
+            }
+
+            // VR-ONB-44 (PLAN-REPAIR-044 M5): nilai sesudah koreksi wajib sah, diperiksa sebelum berkas disimpan.
+            var invalidReason = await ValidateCorrectionValuesAsync(
+                contract,
+                request.AfterContractNumber,
+                request.AfterContractTypeId,
+                request.AfterStartDate,
+                request.AfterEndDate,
+                cancellationToken);
+            if (invalidReason != null)
+            {
+                return RecruitmentResult<ContractCorrectionResponse>.Unprocessable(invalidReason);
             }
 
             // VR-ONB-43: Wajib bukti
@@ -1459,6 +1478,63 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             return RecruitmentResult<bool>.Ok(true, "Pengajuan koreksi kontrak berhasil ditarik.");
         }
 
+        /// <summary>VR-ONB-44: isi kontrak sesudah koreksi. Mengembalikan null bila sah.</summary>
+        private async Task<string?> ValidateCorrectionValuesAsync(
+            WfpContractHistory contract,
+            string afterContractNumber,
+            Guid afterContractTypeId,
+            DateOnly afterStartDate,
+            DateOnly? afterEndDate,
+            CancellationToken cancellationToken)
+        {
+            const string prefix = "VR-ONB-44: Isi kontrak sesudah koreksi tidak sah: ";
+
+            var afterType = await _dbContext.MstContractTypes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(ct => ct.Id == afterContractTypeId && !ct.IsDelete, cancellationToken);
+            if (afterType == null)
+            {
+                return prefix + "jenis kontrak tidak ditemukan.";
+            }
+
+            if (afterType.RequiresEndDate && !afterEndDate.HasValue)
+            {
+                return prefix + $"{afterType.ContractTypeName} wajib memiliki tanggal berakhir.";
+            }
+
+            if (!afterType.RequiresEndDate && afterEndDate.HasValue)
+            {
+                return prefix + $"{afterType.ContractTypeName} tidak memakai tanggal berakhir.";
+            }
+
+            if (afterEndDate.HasValue && afterEndDate.Value < afterStartDate)
+            {
+                return prefix + "tanggal mulai tidak boleh sesudah tanggal berakhir.";
+            }
+
+            if (afterType.RequiresEndDate && afterEndDate.HasValue)
+            {
+                // Batas kumulatif PKWT dihitung dari awal rangkaian; bila rangkaian berawal di kontrak ini, ikut tanggal mulai yang baru.
+                var seriesStart = contract.FixedTermSeriesStartDate.HasValue &&
+                                  contract.FixedTermSeriesStartDate.Value.Date < contract.StartDate.Date
+                    ? DateOnly.FromDateTime(contract.FixedTermSeriesStartDate.Value)
+                    : afterStartDate;
+                if (afterEndDate.Value >= seriesStart.AddMonths(HrdFixedTermPolicyService.LegacyMaxCumulativeMonths + 1))
+                {
+                    return prefix + "total masa PKWT melebihi batas 5 tahun.";
+                }
+            }
+
+            var number = afterContractNumber.Trim();
+            var numberUsed = await _dbContext.WfpContractHistories
+                .AnyAsync(c => c.WorkforceProfileId == contract.WorkforceProfileId &&
+                               c.Id != contract.Id &&
+                               c.ContractNumber == number &&
+                               !c.IsDelete, cancellationToken);
+
+            return numberUsed ? prefix + $"nomor {number} sudah dipakai kontrak lain pegawai ini." : null;
+        }
+
         public async Task<RecruitmentResult<bool>> ApplyCorrectionAsync(
             Guid correctionId,
             Guid deciderUserId,
@@ -1490,6 +1566,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             if (correction.CorrectionStatus == ContractCorrectionStatus.Withdrawn)
             {
                 return RecruitmentResult<bool>.BadRequest("Pengajuan koreksi berstatus ditarik dan tidak dapat diproses.");
+            }
+
+            if (isApproved)
+            {
+                // VR-ONB-44 berlaku juga saat menerapkan: keadaan kontrak bisa berubah selama menunggu persetujuan.
+                var target = await _dbContext.WfpContractHistories
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == correction.ContractHistoryId && !c.IsDelete, cancellationToken);
+                var invalidReason = target == null
+                    ? null
+                    : await ValidateCorrectionValuesAsync(
+                        target,
+                        correction.AfterContractNumber,
+                        correction.AfterContractTypeId,
+                        correction.AfterStartDate,
+                        correction.AfterEndDate,
+                        cancellationToken);
+                if (invalidReason != null)
+                {
+                    return RecruitmentResult<bool>.Unprocessable(invalidReason);
+                }
             }
 
             correction.CorrectionStatus = isApproved ? ContractCorrectionStatus.Approved : ContractCorrectionStatus.Rejected;

@@ -8033,6 +8033,7 @@ classDiagram
 * **`EMP-B5` — Penonaktifan Seketika Sesi Akses SIMRS & Fisik Saat Skorsing/PHK (`HRD-DEC-173`)**
   Penerbitan surat skorsing atau surat penetapan PHK secara otomatis menerbitkan event `INT-HR-88` yang mencabut sesi aktif token JWT SSO SIMRS/EMR/PACS dan memblokir izin akses kartu pintar (*smart card*) ke instalasi rawat inap, ICU, laboratorium, dan depo farmasi.
 * **`EMP-B6` — Deterministik Kalkulator Pesangon PP No. 35 Tahun 2021 (`HRD-DEC-174`)**
+  **Diamandemen 15 Desember 2026:** pengali mengikuti UU 27/2026 dan pengesah adalah Manajer Finance ([PLAN-REPAIR-045](docs/plan-repair/plan-repair-045-pesangon-uu-27-2026-dan-pemisahan-pengesahan.md)).
   Hak Uang Pesangon (UP), Uang Penghargaan Masa Kerja (UPMK), Uang Penggantian Hak (UPH), dan Uang Pisah dihitung otomatis berdasarkan formula regulasi:
   - Resign Sukarela: UPH + Uang Pisah (tanpa UP & UPMK).
   - Pensiun Normal: 1.75x UP + 1x UPMK + 1x UPH.

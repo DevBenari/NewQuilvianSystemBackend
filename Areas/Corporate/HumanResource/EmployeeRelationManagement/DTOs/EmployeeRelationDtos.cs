@@ -434,7 +434,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
     public class SeveranceCalculationDetailDto : SeveranceCalculationResponseDto
     {
         public string SeparationReason { get; set; } = string.Empty;
-        public string LegalReference { get; set; } = "PP No. 35 Tahun 2021 Pasal 40 s.d. 59";
+        public string LegalReference { get; set; } = string.Empty;
         public string CalculationFormulaNotes { get; set; } = string.Empty;
         public string? FinanceApprovalNotes { get; set; }
         public DateTime? ApprovedAt { get; set; }
