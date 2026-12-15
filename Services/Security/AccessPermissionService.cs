@@ -183,8 +183,15 @@ namespace QuilvianSystemBackend.Services.Security
 
             // PLAN-REPAIR-023: hak dasar layanan mandiri bagi setiap akun yang terhubung data pegawai aktif,
             // tanpa diatur per jabatan. Hanya pasangan milik-sendiri (lihat EmployeeSelfServiceBaseline).
-            return EmployeeSelfServiceBaseline.Contains(controllerName, actionName) &&
-                   await IsActiveEmployeeAsync(user);
+            if (EmployeeSelfServiceBaseline.Contains(controllerName, actionName) &&
+                await IsActiveEmployeeAsync(user))
+            {
+                return true;
+            }
+
+            // Jasa Medis penerima bagi akun dokter (termasuk dokter tamu) tanpa data pegawai.
+            return EmployeeSelfServiceBaseline.ContainsForDoctor(controllerName, actionName) &&
+                   await IsActiveDoctorAsync(user);
         }
 
         /// <summary>
@@ -346,6 +353,28 @@ namespace QuilvianSystemBackend.Services.Security
                     .Select(x => new EffectivePermission(x.Resource, x.Action)));
             }
 
+            // Jasa Medis penerima bagi akun dokter terhubung, persis seperti cabang yang sama pada HasAccessAsync.
+            if (await IsActiveDoctorAsync(user))
+            {
+                var resourceDokter = EmployeeSelfServiceBaseline.DoctorResources.ToList();
+                var dasarDokter = await terdaftar
+                    .Where(x =>
+                        !x.IsSystemOnly &&
+                        !x.ControllerAccess!.IsSystemOnly &&
+                        resourceDokter.Contains(x.ControllerAccess!.ControllerName))
+                    .Select(x => new
+                    {
+                        Resource = x.ControllerAccess!.ControllerName,
+                        Action = x.ActionName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                hasil.AddRange(dasarDokter
+                    .Where(x => EmployeeSelfServiceBaseline.ContainsForDoctor(x.Resource, x.Action))
+                    .Select(x => new EffectivePermission(x.Resource, x.Action)));
+            }
+
             // SuperAdmin dengan penegakan kebijakan klinis tetap memegang pasangan bertanda
             // system-only, persis seperti cabang yang sama pada HasAccessAsync.
             if (isSuperAdmin)
@@ -429,6 +458,22 @@ namespace QuilvianSystemBackend.Services.Security
                     !x.IsDelete &&
                     ((employeeId != null && x.Id == employeeId) ||
                      (workforceProfileId != null && x.WorkforceProfileId == workforceProfileId)));
+        }
+
+        /// <summary>
+        /// Akun terhubung ke dokter aktif (<c>ApplicationUser.DoctorId</c> → <c>MstDoctor</c>), termasuk dokter tamu
+        /// yang tidak punya <c>MstEmployee</c>. Hanya dipakai untuk hak dasar Jasa Medis penerima.
+        /// </summary>
+        private async Task<bool> IsActiveDoctorAsync(ApplicationUser user)
+        {
+            if (user.DoctorId is not { } doctorId || doctorId == Guid.Empty)
+            {
+                return false;
+            }
+
+            return await _dbContext.MstDoctors
+                .AsNoTracking()
+                .AnyAsync(d => d.Id == doctorId && d.IsActive && !d.IsDelete);
         }
 
         private static bool IsSuperAdminUser(ApplicationUser user, IEnumerable<string> roles)

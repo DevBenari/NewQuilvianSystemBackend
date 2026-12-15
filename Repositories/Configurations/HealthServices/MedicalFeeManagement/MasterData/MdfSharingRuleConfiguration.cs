@@ -15,6 +15,8 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             {
                 table.HasCheckConstraint("CK_MdfSharingRule_Percentage", "\"SharingPercentage\" >= 0 AND \"SharingPercentage\" <= 100");
                 table.HasCheckConstraint("CK_MdfSharingRule_Period", "\"EffectiveEnd\" IS NULL OR \"EffectiveEnd\" >= \"EffectiveStart\"");
+                table.HasCheckConstraint("CK_MdfSharingRule_PayerKind", "\"PayerKind\" IS NULL OR \"PayerKind\" IN ('CASH', 'INSURANCE', 'COMPANY_GUARANTOR')");
+                table.HasCheckConstraint("CK_MdfSharingRule_InsuranceProvider", "\"InsuranceProviderId\" IS NULL OR \"PayerKind\" = 'INSURANCE'");
             });
 
             builder.HasKey(x => x.Id);
@@ -24,6 +26,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.SharingPercentage).HasPrecision(5, 2).IsRequired();
             builder.Property(x => x.EffectiveStart).HasColumnType("date").IsRequired();
             builder.Property(x => x.EffectiveEnd).HasColumnType("date");
+            builder.Property(x => x.PayerKind).HasMaxLength(30);
             builder.Property(x => x.Notes).HasMaxLength(500);
 
             // Index pencarian aturan berdasarkan kesepakatan dan rentang waktu
@@ -31,6 +34,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.HasIndex(x => x.TariffId);
             builder.HasIndex(x => x.TariffCategoryId);
             builder.HasIndex(x => x.RoleId);
+            builder.HasIndex(x => x.InsuranceProviderId);
 
             // Relasi ke kesepakatan induk (Cascade)
             builder.HasOne(x => x.Agreement)
@@ -54,6 +58,12 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.HasOne(x => x.Role)
                 .WithMany(x => x.SharingRules)
                 .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Relasi ke perusahaan asuransi bila aturan khusus satu asuransi (Restrict)
+            builder.HasOne(x => x.InsuranceProvider)
+                .WithMany()
+                .HasForeignKey(x => x.InsuranceProviderId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Relasi self-referencing versi pengganti (Restrict)

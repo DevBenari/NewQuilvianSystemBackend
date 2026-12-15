@@ -211,6 +211,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     .ThenInclude(r => r.Tariff)
                 .Include(x => x.SharingRules)
                     .ThenInclude(r => r.TariffCategory)
+                .Include(x => x.SharingRules)
+                    .ThenInclude(r => r.InsuranceProvider)
                 .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete, ct);
 
             if (entity == null) return null;
@@ -245,6 +247,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     TariffName = r.Tariff?.TariffName,
                     TariffCategoryId = r.TariffCategoryId,
                     TariffCategoryName = r.TariffCategory?.TariffCategoryName,
+                    PayerKind = r.PayerKind,
+                    InsuranceProviderId = r.InsuranceProviderId,
+                    InsuranceProviderName = r.InsuranceProvider?.InsuranceProviderName,
                     RoleId = r.RoleId,
                     RoleCode = r.Role?.RoleCode ?? string.Empty,
                     RoleName = r.Role?.RoleName ?? string.Empty,
@@ -314,6 +319,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     TariffName = r.Tariff != null ? r.Tariff.TariffName : null,
                     TariffCategoryId = r.TariffCategoryId,
                     TariffCategoryName = r.TariffCategory != null ? r.TariffCategory.TariffCategoryName : null,
+                    PayerKind = r.PayerKind,
+                    InsuranceProviderId = r.InsuranceProviderId,
+                    InsuranceProviderName = r.InsuranceProvider != null ? r.InsuranceProvider.InsuranceProviderName : null,
                     RoleId = r.RoleId,
                     RoleCode = r.Role != null ? r.Role.RoleCode : string.Empty,
                     RoleName = r.Role != null ? r.Role.RoleName : string.Empty,
@@ -530,10 +538,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
             {
                 foreach (var item in request.Rules)
                 {
+                    var (itemPayerKind, itemInsuranceProviderId) = NormalizePayerScope(item.PayerKind, item.InsuranceProviderId);
+
                     var ruleValidation = await ValidateRuleAsync(
                         agreementId,
                         item.TariffId,
                         item.TariffCategoryId,
+                        itemPayerKind,
+                        itemInsuranceProviderId,
                         item.RoleId,
                         item.SharingPercentage,
                         item.EffectiveStart,
@@ -551,12 +563,46 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                             ruleValidation.ErrorCode);
                     }
 
+                    // Aturan 3.5 dan 3.6 antar baris baru: ValidateRuleAsync hanya membandingkan dengan baris tersimpan,
+                    // sedangkan baris lain pada permintaan ini belum tersimpan.
+                    var sameScopeRules = rulesToInsert
+                        .Where(r => r.TariffId == item.TariffId &&
+                                    r.TariffCategoryId == item.TariffCategoryId &&
+                                    r.PayerKind == itemPayerKind &&
+                                    r.InsuranceProviderId == itemInsuranceProviderId &&
+                                    (item.EffectiveEnd == null || r.EffectiveStart <= item.EffectiveEnd.Value) &&
+                                    (r.EffectiveEnd == null || r.EffectiveEnd.Value >= item.EffectiveStart))
+                        .ToList();
+
+                    if (sameScopeRules.Any(r => r.RoleId == item.RoleId))
+                    {
+                        return MedicalFeeServiceResult<SharingAgreementDetailResponse>.Fail(
+                            StatusCodes.Status422UnprocessableEntity,
+                            "Terdapat baris aturan tarif lain dengan lingkup dan peran yang sama yang masa berlakunya tumpang-tindih.",
+                            "MDF_RULE_OVERLAP");
+                    }
+
+                    var exceededAmongNewRules = FindExceededDay(
+                        sameScopeRules.Select(r => (r.SharingPercentage, r.EffectiveStart, r.EffectiveEnd)).ToList(),
+                        item.SharingPercentage,
+                        item.EffectiveStart);
+
+                    if (exceededAmongNewRules.HasValue)
+                    {
+                        return MedicalFeeServiceResult<SharingAgreementDetailResponse>.Fail(
+                            StatusCodes.Status422UnprocessableEntity,
+                            $"Jumlah persentase seluruh peran pada lingkup ini per {exceededAmongNewRules.Value.Day:yyyy-MM-dd} ({exceededAmongNewRules.Value.Total:F2}%) melebihi batas 100%.",
+                            "MDF_RULE_PERCENTAGE_EXCEEDED");
+                    }
+
                     rulesToInsert.Add(new MdfSharingRule
                     {
                         Id = Guid.NewGuid(),
                         AgreementId = agreementId,
                         TariffId = item.TariffId,
                         TariffCategoryId = item.TariffCategoryId,
+                        PayerKind = itemPayerKind,
+                        InsuranceProviderId = itemInsuranceProviderId,
                         RoleId = item.RoleId,
                         SharingPercentage = item.SharingPercentage,
                         EffectiveStart = item.EffectiveStart,
@@ -894,10 +940,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     "MDF_ROWVERSION_MISMATCH");
             }
 
+            var (payerKind, insuranceProviderId) = NormalizePayerScope(request.PayerKind, request.InsuranceProviderId);
+
             var validation = await ValidateRuleAsync(
                 agreementId,
                 request.TariffId,
                 request.TariffCategoryId,
+                payerKind,
+                insuranceProviderId,
                 request.RoleId,
                 request.SharingPercentage,
                 request.EffectiveStart,
@@ -922,6 +972,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 AgreementId = agreementId,
                 TariffId = request.TariffId,
                 TariffCategoryId = request.TariffCategoryId,
+                PayerKind = payerKind,
+                InsuranceProviderId = insuranceProviderId,
                 RoleId = request.RoleId,
                 SharingPercentage = request.SharingPercentage,
                 EffectiveStart = request.EffectiveStart,
@@ -943,6 +995,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 .Include(r => r.Role)
                 .Include(r => r.Tariff)
                 .Include(r => r.TariffCategory)
+                .Include(r => r.InsuranceProvider)
                 .FirstOrDefaultAsync(r => r.Id == ruleId, ct);
 
             return MedicalFeeServiceResult<SharingRuleResponse>.Ok(
@@ -1018,7 +1071,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
             // Aturan 3.6: Jumlah persentase seluruh peran tidak melebihi 100% pada hari mana pun di rentang aturan pengganti
             // (dari tanggal mulai baru sampai akhir aturan lama), bukan hanya pada tanggal mulai barunya.
             var exceeded = await FindPercentageExceededAsync(
-                agreementId, oldRule.TariffId, oldRule.TariffCategoryId, oldRule.Id,
+                agreementId, oldRule.TariffId, oldRule.TariffCategoryId, oldRule.PayerKind, oldRule.InsuranceProviderId, oldRule.Id,
                 request.SharingPercentage, request.EffectiveStart, oldRule.EffectiveEnd, ct);
 
             if (exceeded.HasValue)
@@ -1036,6 +1089,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 AgreementId = agreementId,
                 TariffId = oldRule.TariffId,
                 TariffCategoryId = oldRule.TariffCategoryId,
+                PayerKind = oldRule.PayerKind,
+                InsuranceProviderId = oldRule.InsuranceProviderId,
                 RoleId = oldRule.RoleId,
                 SharingPercentage = request.SharingPercentage,
                 EffectiveStart = request.EffectiveStart,
@@ -1075,11 +1130,140 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 .Include(r => r.Role)
                 .Include(r => r.Tariff)
                 .Include(r => r.TariffCategory)
+                .Include(r => r.InsuranceProvider)
                 .FirstOrDefaultAsync(r => r.Id == newRuleId, ct);
 
             return MedicalFeeServiceResult<SharingRuleResponse>.Ok(
                 MapToRuleResponse(createdRule!),
                 "Baris aturan tarif berhasil digantikan dengan versi baru.");
+        }
+
+        /// <summary>
+        /// Menghapus satu baris aturan tarif (soft delete) — DELETE /master-data/sharing-agreements/{id}/rules/{ruleId}.
+        /// Baris riwayat yang sudah digantikan dan baris yang sudah dipakai perhitungan jasa atau tagihan ditolak.
+        /// Bila yang dihapus adalah versi pengganti, versi sebelumnya dibuka kembali sehingga cakupannya tidak kosong.
+        /// </summary>
+        public async Task<MedicalFeeServiceResult<bool>> DeleteRuleAsync(
+            Guid agreementId,
+            Guid ruleId,
+            Guid? expectedRowVersion,
+            Guid actorUserId,
+            CancellationToken ct = default)
+        {
+            var agreement = await _dbContext.MdfSharingAgreements
+                .FirstOrDefaultAsync(x => x.Id == agreementId && !x.IsDelete, ct);
+
+            if (agreement == null)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Kesepakatan tarif sharing tidak ditemukan atau sudah dihapus.");
+            }
+
+            if (agreement.Status == MdfSharingAgreementStatuses.Terminated || agreement.Status == MdfSharingAgreementStatuses.Expired)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    $"Tidak dapat menghapus aturan pada kesepakatan berstatus {agreement.Status}.");
+            }
+
+            if (expectedRowVersion.HasValue && agreement.RowVersion != expectedRowVersion.Value)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Data kesepakatan telah diperbarui oleh pengguna lain.",
+                    "MDF_ROWVERSION_MISMATCH");
+            }
+
+            var rule = await _dbContext.MdfSharingRules
+                .FirstOrDefaultAsync(r => r.Id == ruleId && r.AgreementId == agreementId && !r.IsDelete, ct);
+
+            if (rule == null)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Baris aturan tarif tidak ditemukan atau sudah dihapus.");
+            }
+
+            if (rule.SupersededByRuleId.HasValue)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Baris aturan tarif ini sudah digantikan versi yang lebih baru dan disimpan sebagai riwayat, sehingga tidak dapat dihapus.",
+                    "MDF_RULE_SUPERSEDED");
+            }
+
+            // Baris yang sudah menghasilkan angka jasa harus tetap ada agar setiap rupiah dapat ditelusuri.
+            var isUsed =
+                await _dbContext.MdfServiceFeeDetails.AnyAsync(d => d.SharingRuleId == ruleId && !d.IsDelete, ct) ||
+                await _dbContext.BilInvoiceItems.AnyAsync(i => i.DoctorShareSharingRuleId == ruleId && !i.IsDelete, ct);
+
+            if (isUsed)
+            {
+                return MedicalFeeServiceResult<bool>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Baris aturan tarif ini sudah dipakai pada perhitungan jasa atau tagihan, sehingga tidak dapat dihapus. Gunakan Ganti Versi Tarif untuk mengubah persentasenya.",
+                    "MDF_RULE_IN_USE");
+            }
+
+            var previousRule = await _dbContext.MdfSharingRules
+                .FirstOrDefaultAsync(r => r.AgreementId == agreementId && r.SupersededByRuleId == ruleId && !r.IsDelete, ct);
+
+            // Kesepakatan aktif tidak boleh kehilangan seluruh aturannya (syarat yang sama dengan aktivasi).
+            if (previousRule == null && agreement.Status == MdfSharingAgreementStatuses.Active)
+            {
+                var hasOtherRule = await _dbContext.MdfSharingRules
+                    .AnyAsync(r => r.AgreementId == agreementId && r.Id != ruleId && !r.IsDelete, ct);
+
+                if (!hasOtherRule)
+                {
+                    return MedicalFeeServiceResult<bool>.Fail(
+                        StatusCodes.Status422UnprocessableEntity,
+                        "Kesepakatan aktif harus memiliki sekurang-kurangnya satu baris aturan tarif.",
+                        "MDF_AGREEMENT_NO_RULES");
+                }
+            }
+
+            var now = DateTime.UtcNow;
+
+            if (previousRule != null)
+            {
+                // Versi sebelumnya kembali menutupi rentang baris yang dihapus; batas 100% diperiksa ulang pada rentang itu.
+                var exceeded = await FindPercentageExceededAsync(
+                    agreementId, previousRule.TariffId, previousRule.TariffCategoryId, previousRule.PayerKind, previousRule.InsuranceProviderId, previousRule.Id,
+                    previousRule.SharingPercentage, rule.EffectiveStart, rule.EffectiveEnd, ct,
+                    alsoExcludeRuleId: rule.Id);
+
+                if (exceeded.HasValue)
+                {
+                    return MedicalFeeServiceResult<bool>.Fail(
+                        StatusCodes.Status422UnprocessableEntity,
+                        $"Versi sebelumnya tidak dapat diberlakukan kembali: jumlah persentase seluruh peran pada tanggal {exceeded.Value.Day:yyyy-MM-dd} menjadi {exceeded.Value.Total:F2}% (melebihi 100%).",
+                        "MDF_RULE_PERCENTAGE_EXCEEDED");
+                }
+
+                // Saat digantikan, akhir berlaku versi lama dipindahkan ke baris pengganti; di sini dikembalikan.
+                previousRule.EffectiveEnd = rule.EffectiveEnd;
+                previousRule.SupersededByRuleId = null;
+                previousRule.UpdateDateTime = now;
+                previousRule.UpdateBy = actorUserId;
+            }
+
+            rule.IsDelete = true;
+            rule.DeleteDateTime = now;
+            rule.DeleteBy = actorUserId;
+
+            agreement.RowVersion = Guid.NewGuid();
+            agreement.UpdateDateTime = now;
+            agreement.UpdateBy = actorUserId;
+
+            await _dbContext.SaveChangesAsync(ct);
+
+            return MedicalFeeServiceResult<bool>.Ok(
+                true,
+                previousRule != null
+                    ? "Versi aturan tarif dihapus. Versi sebelumnya berlaku kembali."
+                    : "Baris aturan tarif berhasil dihapus.");
         }
 
         /// <summary>
@@ -1383,6 +1567,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 }
             }
 
+            var (previewPayerKind, previewInsuranceProviderId) = NormalizePayerScope(query.PayerKind, query.InsuranceProviderId);
+
             var match = _ruleMatcher.MatchRule(
                 agreement.SharingRules,
                 role.Id,
@@ -1390,7 +1576,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 query.TariffId,
                 tariff.TariffCategoryId,
                 role.RoleCode,
-                agreementNumber: agreement.AgreementNumber);
+                agreementNumber: agreement.AgreementNumber,
+                payerKind: previewPayerKind,
+                insuranceProviderId: previewInsuranceProviderId);
 
             if (match.Status == MedicalFeeSharingRuleMatchStatus.NoRule)
             {
@@ -1413,6 +1601,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
             response.RuleScope = rule.TariffId.HasValue && rule.TariffId == query.TariffId ? "TARIFF"
                 : rule.TariffCategoryId.HasValue ? "CATEGORY"
                 : "ROLE_DEFAULT";
+            response.RulePayerScope = rule.InsuranceProviderId.HasValue
+                ? "INSURANCE_PROVIDER"
+                : (MdfSharingPayerKinds.Normalize(rule.PayerKind) ?? "ALL");
             response.SharingPercentage = rule.SharingPercentage;
             response.RuleEffectiveStart = rule.EffectiveStart;
             response.RuleEffectiveEnd = rule.EffectiveEnd;
@@ -1428,6 +1619,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
             Guid agreementId,
             Guid? tariffId,
             Guid? tariffCategoryId,
+            string? payerKind,
+            Guid? insuranceProviderId,
             Guid roleId,
             decimal sharingPercentage,
             DateOnly effectiveStart,
@@ -1487,6 +1680,28 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 }
             }
 
+            // Aturan 3.10: Jenis penjamin dikenal; perusahaan asuransi hanya untuk jenis INSURANCE dan harus ada
+            if (payerKind != null && !MdfSharingPayerKinds.All.Contains(payerKind))
+            {
+                return (false, StatusCodes.Status400BadRequest, "Jenis penjamin tidak dikenal. Pilih Pasien Umum (Tunai), Asuransi, atau Perusahaan Penjamin.", "MDF_RULE_PAYER_KIND_INVALID");
+            }
+
+            if (insuranceProviderId.HasValue)
+            {
+                if (payerKind != MdfSharingPayerKinds.Insurance)
+                {
+                    return (false, StatusCodes.Status400BadRequest, "Perusahaan asuransi hanya dapat dipilih bila jenis penjamin adalah Asuransi.", "MDF_RULE_PAYER_KIND_INVALID");
+                }
+
+                var providerExists = await _dbContext.MstInsuranceProviders
+                    .AnyAsync(p => p.Id == insuranceProviderId.Value && !p.IsDelete, ct);
+
+                if (!providerExists)
+                {
+                    return (false, StatusCodes.Status400BadRequest, "Perusahaan asuransi yang dipilih tidak ditemukan.", "MDF_RULE_INSURER_NOT_FOUND");
+                }
+            }
+
             // Aturan 3.9: Masa berlaku aturan harus berada di dalam masa berlaku kesepakatan
             if (effectiveStart < agreementStart ||
                 (agreementEnd.HasValue && (effectiveStart > agreementEnd.Value || (effectiveEnd.HasValue && effectiveEnd.Value > agreementEnd.Value))))
@@ -1502,19 +1717,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 r.RoleId == roleId &&
                 r.TariffId == tariffId &&
                 r.TariffCategoryId == tariffCategoryId &&
+                r.PayerKind == payerKind &&
+                r.InsuranceProviderId == insuranceProviderId &&
                 (effectiveEnd == null || r.EffectiveStart <= effectiveEnd.Value) &&
                 (r.EffectiveEnd == null || r.EffectiveEnd.Value >= effectiveStart), ct);
 
             if (hasOverlap)
             {
-                return (false, StatusCodes.Status422UnprocessableEntity, "Terdapat baris aturan tarif lain dengan lingkup dan peran yang sama yang masa berlakunya tumpang-tindih.", "MDF_RULE_OVERLAP");
+                return (false, StatusCodes.Status422UnprocessableEntity, "Terdapat baris aturan tarif lain dengan lingkup, penjamin, dan peran yang sama yang masa berlakunya tumpang-tindih.", "MDF_RULE_OVERLAP");
             }
 
             // Aturan 3.6: Jumlah persentase seluruh peran pada satu lingkup tidak melebihi 100% pada hari mana pun di dalam
             // masa berlaku aturan ini. Sebelumnya hanya tanggal mulai aturan baru yang diperiksa, sehingga aturan peran lain yang
             // baru mulai SESUDAH tanggal itu (tetapi masih di dalam rentang aturan baru) lolos dan jumlahnya dapat melebihi 100%.
             var exceeded = await FindPercentageExceededAsync(
-                agreementId, tariffId, tariffCategoryId, excludeRuleId, sharingPercentage, effectiveStart, effectiveEnd, ct);
+                agreementId, tariffId, tariffCategoryId, payerKind, insuranceProviderId, excludeRuleId, sharingPercentage, effectiveStart, effectiveEnd, ct);
 
             if (exceeded.HasValue)
             {
@@ -1526,7 +1743,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
 
         /// <summary>
         /// Mencari hari pertama pada masa berlaku sebuah aturan di mana jumlah persentase seluruh peran pada lingkup yang sama
-        /// (TariffId + TariffCategoryId identik) melebihi 100%. Jumlah hanya berubah pada tanggal mulai aturan itu atau pada tanggal
+        /// (TariffId + TariffCategoryId + penjamin identik) melebihi 100%. Jumlah hanya berubah pada tanggal mulai aturan itu atau pada tanggal
         /// mulai tiap aturan lain di dalam rentangnya, sehingga hanya titik-titik itu yang diperiksa. Mengembalikan null bila aman.
         /// Dipakai bersama oleh penambahan aturan dan penggantian versi agar keduanya tidak menyimpang.
         /// </summary>
@@ -1534,11 +1751,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
             Guid agreementId,
             Guid? tariffId,
             Guid? tariffCategoryId,
+            string? payerKind,
+            Guid? insuranceProviderId,
             Guid? excludeRuleId,
             decimal sharingPercentage,
             DateOnly effectiveStart,
             DateOnly? effectiveEnd,
-            CancellationToken ct)
+            CancellationToken ct,
+            Guid? alsoExcludeRuleId = null)
         {
             var scopeRules = await _dbContext.MdfSharingRules
                 .AsNoTracking()
@@ -1546,19 +1766,36 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     r.AgreementId == agreementId &&
                     !r.IsDelete &&
                     (excludeRuleId == null || r.Id != excludeRuleId.Value) &&
+                    (alsoExcludeRuleId == null || r.Id != alsoExcludeRuleId.Value) &&
                     r.TariffId == tariffId &&
                     r.TariffCategoryId == tariffCategoryId &&
+                    r.PayerKind == payerKind &&
+                    r.InsuranceProviderId == insuranceProviderId &&
                     (effectiveEnd == null || r.EffectiveStart <= effectiveEnd.Value) &&
                     (r.EffectiveEnd == null || r.EffectiveEnd.Value >= effectiveStart))
                 .Select(r => new { r.SharingPercentage, r.EffectiveStart, r.EffectiveEnd })
                 .ToListAsync(ct);
 
+            return FindExceededDay(
+                scopeRules.Select(r => (r.SharingPercentage, r.EffectiveStart, r.EffectiveEnd)).ToList(),
+                sharingPercentage,
+                effectiveStart);
+        }
+
+        // Hari pertama ketika jumlah persentase melebihi 100%. Jumlahnya hanya naik pada tanggal mulai sebuah aturan, jadi
+        // cukup tanggal mulai aturan yang diperiksa dan tanggal mulai aturan lain sesudahnya. `others` sudah disaring ke
+        // aturan selingkup yang masa berlakunya beririsan.
+        private static (DateOnly Day, decimal Total)? FindExceededDay(
+            IReadOnlyCollection<(decimal SharingPercentage, DateOnly EffectiveStart, DateOnly? EffectiveEnd)> others,
+            decimal sharingPercentage,
+            DateOnly effectiveStart)
+        {
             var checkpoints = new List<DateOnly> { effectiveStart };
-            checkpoints.AddRange(scopeRules.Where(r => r.EffectiveStart > effectiveStart).Select(r => r.EffectiveStart));
+            checkpoints.AddRange(others.Where(r => r.EffectiveStart > effectiveStart).Select(r => r.EffectiveStart));
 
             foreach (var day in checkpoints.Distinct().OrderBy(d => d))
             {
-                var existingSum = scopeRules
+                var existingSum = others
                     .Where(r => r.EffectiveStart <= day && (r.EffectiveEnd == null || r.EffectiveEnd.Value >= day))
                     .Sum(r => r.SharingPercentage);
 
@@ -1582,6 +1819,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 TariffName = r.Tariff?.TariffName,
                 TariffCategoryId = r.TariffCategoryId,
                 TariffCategoryName = r.TariffCategory?.TariffCategoryName,
+                PayerKind = r.PayerKind,
+                InsuranceProviderId = r.InsuranceProviderId,
+                InsuranceProviderName = r.InsuranceProvider?.InsuranceProviderName,
                 RoleId = r.RoleId,
                 RoleCode = r.Role?.RoleCode ?? string.Empty,
                 RoleName = r.Role?.RoleName ?? string.Empty,
@@ -1591,6 +1831,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                 SupersededByRuleId = r.SupersededByRuleId,
                 Notes = r.Notes
             };
+        }
+
+        /// <summary>
+        /// Merapikan isian penjamin: jenis dinormalkan ke huruf besar; memilih perusahaan asuransi tanpa jenis dianggap
+        /// jenis Asuransi. Nilai yang tidak sah dibiarkan apa adanya agar ditolak oleh <see cref="ValidateRuleAsync"/>.
+        /// </summary>
+        private static (string? PayerKind, Guid? InsuranceProviderId) NormalizePayerScope(string? payerKind, Guid? insuranceProviderId)
+        {
+            var kind = MdfSharingPayerKinds.Normalize(payerKind);
+            if (insuranceProviderId == Guid.Empty) insuranceProviderId = null;
+            if (kind == null && insuranceProviderId.HasValue) kind = MdfSharingPayerKinds.Insurance;
+            return (kind, insuranceProviderId);
         }
     }
 }

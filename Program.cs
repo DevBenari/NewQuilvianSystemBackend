@@ -1967,6 +1967,10 @@ try
     builder.Services.AddScoped<MedicalFeeServiceSourceAdapter>();
     builder.Services.AddScoped<MedicalFeeUnresolvedPayeeResolver>();
     builder.Services.AddScoped<MedicalFeePaymentRouteResolver>();
+    // Jejak penjamin/cakupan baca-saja atas baris tagihan sumber jasa; harus terdaftar sebelum layanan yang memakainya.
+    builder.Services.AddScoped<MedicalFeeInsuranceTraceReader>();
+    builder.Services.AddScoped<MedicalFeePayerScopeReader>();
+    builder.Services.AddScoped<MedicalFeeUnbilledServiceReader>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
     // ACC dokter + sanggahan atas draf hasil jasa (gerbang verifikasi/pengesahan periode). Harus terdaftar sebelum dipakai MedicalFeePeriodService.
     builder.Services.AddScoped<MedicalFeeDoctorReviewService>();

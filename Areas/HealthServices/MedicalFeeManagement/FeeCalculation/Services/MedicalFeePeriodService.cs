@@ -25,14 +25,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<MedicalFeePeriodService> _logger;
         private readonly MedicalFeePaymentRouteResolver _paymentRouteResolver;
+        private readonly MedicalFeeInsuranceTraceReader _insuranceTraceReader;
         private readonly MedicalFeeDoctorReviewService _doctorReviewService;
 
         public MedicalFeePeriodService(
             ApplicationDbContext dbContext,
             ILogger<MedicalFeePeriodService> logger,
             MedicalFeePaymentRouteResolver paymentRouteResolver,
-            MedicalFeeDoctorReviewService doctorReviewService)
+            MedicalFeeDoctorReviewService doctorReviewService,
+            MedicalFeeInsuranceTraceReader insuranceTraceReader)
         {
+            _insuranceTraceReader = insuranceTraceReader;
             _dbContext = dbContext;
             _logger = logger;
             _paymentRouteResolver = paymentRouteResolver;
@@ -823,8 +826,19 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
-                var search = query.Search.Trim().ToLower();
-                q = q.Where(sf => EF.Functions.ILike(sf.FeeNumber, $"%{search}%"));
+                // Dicari pada nomor jasa dan nama penerima. Sumber nama sama dengan EnrichPayeeNamesAsync,
+                // sehingga yang tampil di daftar juga yang bisa ditemukan.
+                var term = $"%{query.Search.Trim()}%";
+                var matchingDoctorIds = _dbContext.MstDoctors
+                    .Where(d => EF.Functions.ILike(d.FullName, term))
+                    .Select(d => d.Id);
+                var matchingWorkforceIds = _dbContext.MstWorkforceProfiles
+                    .Where(w => EF.Functions.ILike(w.DisplayName, term))
+                    .Select(w => w.Id);
+
+                q = q.Where(sf => EF.Functions.ILike(sf.FeeNumber, term)
+                    || (sf.PayeeType == MdfPayeeTypes.Doctor && matchingDoctorIds.Contains(sf.PayeeReferenceId))
+                    || (sf.PayeeType == MdfPayeeTypes.Workforce && matchingWorkforceIds.Contains(sf.PayeeReferenceId)));
             }
 
             var totalItems = await q.CountAsync(ct);
@@ -999,6 +1013,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     AgreementNumber = d.SharingRule != null && d.SharingRule.Agreement != null ? d.SharingRule.Agreement.AgreementNumber : string.Empty
                 })
                 .ToListAsync(ct);
+
+            // Penerima jasa yang dibatasi hanya melihat jenis penjamin dan alasan cakupan; nama penjamin, harga kontrak,
+            // serta nominal tagihan pasien hanya untuk petugas. Tanpa konteks pemanggil diperlakukan sebagai dibatasi.
+            var traces = await _insuranceTraceReader.ReadAsync(
+                details.Where(d => d.InvoiceItemId.HasValue).Select(d => d.InvoiceItemId!.Value).ToList(),
+                includeRestricted: actorContext?.IsUnrestricted == true,
+                ct);
+
+            foreach (var detail in details)
+            {
+                detail.Insurance = detail.InvoiceItemId.HasValue && traces.TryGetValue(detail.InvoiceItemId.Value, out var trace)
+                    ? trace
+                    : new MedicalFeeInsuranceTraceResponse();
+            }
 
             return details;
         }

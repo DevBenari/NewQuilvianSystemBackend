@@ -38,15 +38,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private const string LogCategory = "HealthServices.MedicalFeeManagement.FeeCalculation.Unresolved";
 
         private readonly MedicalFeeCalculationService _calculationService;
+        private readonly MedicalFeeUnbilledServiceReader _unbilledServiceReader;
         private readonly MedicalFeeAccessGuard _accessGuard;
         private readonly LoggerService _loggerService;
 
         public MedicalFeeUnresolvedServicesController(
             MedicalFeeCalculationService calculationService,
+            MedicalFeeUnbilledServiceReader unbilledServiceReader,
             MedicalFeeAccessGuard accessGuard,
             LoggerService loggerService)
         {
             _calculationService = calculationService;
+            _unbilledServiceReader = unbilledServiceReader;
             _accessGuard = accessGuard;
             _loggerService = loggerService;
         }
@@ -103,6 +106,39 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
             var result = await _calculationService.GetUnresolvedPagedAsync(query, actorContext.IsUnrestricted, ct);
             return Ok(ApiResponse<PagedResult<UnresolvedServiceItemResponse>>.Ok(result, "Daftar layanan medis belum terhitung berhasil diambil."));
+        }
+
+        // =====================================================================
+        // 3b. GET /unbilled (Tindakan Selesai yang Belum Ditagih pada Periode)
+        // =====================================================================
+
+        /// <summary>
+        /// Mengambil tindakan klinis yang sudah selesai dikerjakan pada rentang sebuah periode tetapi belum punya baris tagihan
+        /// final, sehingga belum dapat dihitung jasanya. Dibaca langsung dari catatan tindakan dan Billing (tidak disimpan),
+        /// baca-saja, dan tidak menahan penutupan periode. Pemanggil yang dibatasi hanya melihat tindakannya sendiri.
+        /// </summary>
+        [HttpGet("unbilled")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<UnbilledServiceItemResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("Read", "Read Medical Fee Unbilled Service List", Description = "Melihat tindakan selesai yang belum ditagih pada sebuah periode jasa medis", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeUnresolvedServices", AccessTypes.Read)]
+        public async Task<IActionResult> GetUnbilled([FromQuery] UnbilledServicePagedQuery query, CancellationToken ct = default)
+        {
+            try
+            {
+                var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+                var result = await _unbilledServiceReader.GetPagedAsync(query, actorContext, ct);
+                return Ok(ApiResponse<PagedResult<UnbilledServiceItemResponse>>.Ok(result, "Daftar tindakan yang belum ditagih berhasil diambil."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return UnprocessableEntity(ApiResponse<object>.Fail(StatusCodes.Status422UnprocessableEntity, ex.Message, new { errorCode = "MDF_PERIOD_REQUIRED" }));
+            }
         }
 
         // =====================================================================

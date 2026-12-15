@@ -17,6 +17,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public string? Status { get; set; }
         public string? SourceDomain { get; set; }
         public string? Search { get; set; }
+
+        /// <summary>CASH, INSURANCE, atau COMPANY_GUARANTOR menurut sumber pembayaran aktif kunjungan baris tagihannya.</summary>
+        public string? PayerType { get; set; }
+
+        /// <summary>Perusahaan asuransi pada kunjungan. Filter penjamin diabaikan bagi pemanggil yang dibatasi ke datanya sendiri.</summary>
+        public Guid? InsuranceProviderId { get; set; }
         public string? SortBy { get; set; } = "DetectedAt";
         public string? SortDirection { get; set; } = "desc";
         public int PageNumber { get; set; } = 1;
@@ -89,6 +95,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid? RelevantAgreementId { get; set; }
 
         public string? RelevantAgreementNumber { get; set; }
+
+        /// <summary>Jejak penjamin/cakupan baris tagihan. Null bagi pemanggil yang dibatasi ke datanya sendiri.</summary>
+        public MedicalFeeInsuranceTraceResponse? Insurance { get; set; }
     }
 
     /// <summary>

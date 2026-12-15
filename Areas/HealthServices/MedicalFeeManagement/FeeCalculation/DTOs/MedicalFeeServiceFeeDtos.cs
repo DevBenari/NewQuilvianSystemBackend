@@ -159,6 +159,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
         public Guid SharingRuleId { get; set; }
         public string AgreementNumber { get; set; } = string.Empty;
+
+        /// <summary>Jejak penjamin/cakupan baris tagihan sumber; tidak ikut menghitung <see cref="CalculatedAmount"/>.</summary>
+        public MedicalFeeInsuranceTraceResponse? Insurance { get; set; }
     }
 
     /// <summary>

@@ -45,6 +45,13 @@ public sealed class LayananSayaRepair023Tests : IDisposable
         Daftar(ctx, "OvertimePlan", "ViewSelf");
         Daftar(ctx, "OvertimePlan", "CancelSelf");
         Daftar(ctx, "MyOvertime", "Read", systemOnly: true);
+        // Jasa Medis: dua aksi penerima ikut hak dasar, aksi petugas tidak.
+        Daftar(ctx, "MedicalFeeDoctorReviews", "ViewMine");
+        Daftar(ctx, "MedicalFeeDoctorReviews", "Respond");
+        Daftar(ctx, "MedicalFeeDoctorReviews", "Monitor");
+        Daftar(ctx, "MedicalFeeServiceFees", "View");
+        Daftar(ctx, "MedicalFeeServiceFees", "Verify");
+        Daftar(ctx, "MedicalFeePeriods", "Read");
         ctx.SaveChanges();
     }
 
@@ -115,6 +122,36 @@ public sealed class LayananSayaRepair023Tests : IDisposable
     {
         Assert.False(await Boleh(_tanpaDataPegawai, "MyLeaveRequest", "Read"));
         Assert.False(await Boleh(_pegawaiNonaktif, "MyLeaveRequest", "Read"));
+    }
+
+    [Fact]
+    public async Task Menu_Jasa_Medis_penerima_tampil_bagi_pegawai_aktif_tanpa_membuka_aksi_petugas()
+    {
+        // Hasil Jasa Saya + Review Draf Jasa.
+        Assert.True(await Boleh(_pegawai, "MedicalFeeServiceFees", "View"));
+        Assert.True(await Boleh(_pegawai, "MedicalFeeDoctorReviews", "ViewMine"));
+        Assert.True(await Boleh(_pegawai, "MedicalFeeDoctorReviews", "Respond"));
+        Assert.True(await Boleh(_viaProfil, "MedicalFeeServiceFees", "View"));
+
+        // Menu petugas (Periode, Monitoring ACC) dan aksi verifikasi tetap diatur per jabatan.
+        Assert.False(await Boleh(_pegawai, "MedicalFeePeriods", "Read"));
+        Assert.False(await Boleh(_pegawai, "MedicalFeeDoctorReviews", "Monitor"));
+        Assert.False(await Boleh(_pegawai, "MedicalFeeServiceFees", "Verify"));
+
+        // Akun tanpa data pegawai aktif tidak ikut.
+        Assert.False(await Boleh(_tanpaDataPegawai, "MedicalFeeServiceFees", "View"));
+        Assert.False(await Boleh(_pegawaiNonaktif, "MedicalFeeDoctorReviews", "ViewMine"));
+
+        // Daftar izin efektif untuk sidebar harus sama dengan penjaga.
+        using var ctx = _db.CreateContext();
+        var set = await Pelaku.Izin(ctx).GetEffectivePermissionsAsync(Pelaku.Sebagai(_pegawai).HttpContext!.User);
+        var kunci = set.Permissions.Select(p => $"{p.Resource}:{p.Action}").ToHashSet();
+        Assert.Contains("MedicalFeeServiceFees:View", kunci);
+        Assert.Contains("MedicalFeeDoctorReviews:ViewMine", kunci);
+        Assert.Contains("MedicalFeeDoctorReviews:Respond", kunci);
+        Assert.DoesNotContain("MedicalFeePeriods:Read", kunci);
+        Assert.DoesNotContain("MedicalFeeDoctorReviews:Monitor", kunci);
+        Assert.DoesNotContain("MedicalFeeServiceFees:Verify", kunci);
     }
 
     [Fact]

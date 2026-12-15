@@ -462,6 +462,40 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         }
 
         // =====================================================================
+        // DELETE /{id}/rules/{ruleId} (Soft Delete Rule)
+        // =====================================================================
+
+        /// <summary>
+        /// Menghapus satu baris aturan tarif yang belum pernah dipakai perhitungan jasa atau tagihan.
+        /// Menghapus versi pengganti membuka kembali versi sebelumnya.
+        /// </summary>
+        [HttpDelete("{id:guid}/rules/{ruleId:guid}")]
+        [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("Delete", "Delete Medical Fee Sharing Agreement", Description = "Menghapus baris aturan tarif sharing", AccessType = AccessTypes.Delete, SortOrder = 4)]
+        [AccessPermission("MedicalFeeSharingAgreements", "Delete")]
+        public async Task<IActionResult> DeleteRule(
+            Guid id,
+            Guid ruleId,
+            [FromQuery] Guid? expectedRowVersion,
+            CancellationToken ct = default)
+        {
+            var actorUserId = GetCurrentUserId();
+            var result = await _service.DeleteRuleAsync(id, ruleId, expectedRowVersion, actorUserId, ct);
+
+            if (!result.Success)
+            {
+                await _loggerService.WarningAsync(LogCategory, "MedicalFeeSharingAgreement.DeleteRule", result.Message, new { id, ruleId, actorUserId });
+                return ToActionResult(result);
+            }
+
+            await _loggerService.InfoAsync(LogCategory, "MedicalFeeSharingAgreement.DeleteRule", result.Message, new { id, ruleId, actorUserId });
+            return ToActionResult(result);
+        }
+
+        // =====================================================================
         // 13. DELETE /{id} (Soft Delete Draft)
         // =====================================================================
 

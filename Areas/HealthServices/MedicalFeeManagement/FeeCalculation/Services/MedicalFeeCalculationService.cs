@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalcula
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Services;
+using QuilvianSystemBackend.Areas.HealthServices.RegistrationManagement.Enums;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 using System.Data;
@@ -22,6 +23,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private readonly MedicalFeeServiceSourceAdapter _sourceAdapter;
         private readonly MedicalFeeSharingRuleMatcher _ruleMatcher;
         private readonly MedicalFeeUnresolvedPayeeResolver _payeeResolver;
+        private readonly MedicalFeeInsuranceTraceReader _insuranceTraceReader;
+        private readonly MedicalFeePayerScopeReader _payerScopeReader;
         private readonly ILogger<MedicalFeeCalculationService> _logger;
 
         public MedicalFeeCalculationService(
@@ -29,12 +32,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             MedicalFeeServiceSourceAdapter sourceAdapter,
             MedicalFeeSharingRuleMatcher ruleMatcher,
             MedicalFeeUnresolvedPayeeResolver payeeResolver,
+            MedicalFeeInsuranceTraceReader insuranceTraceReader,
+            MedicalFeePayerScopeReader payerScopeReader,
             ILogger<MedicalFeeCalculationService> logger)
         {
             _dbContext = dbContext;
             _sourceAdapter = sourceAdapter;
             _ruleMatcher = ruleMatcher;
             _payeeResolver = payeeResolver;
+            _insuranceTraceReader = insuranceTraceReader;
+            _payerScopeReader = payerScopeReader;
             _logger = logger;
         }
 
@@ -118,6 +125,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 // =============================================================
                 var adaptedServices = await _sourceAdapter.ExtractServicesForPeriodAsync(
                     period.PeriodStart, period.PeriodEnd, ct);
+                await RemoveServicesCountedElsewhereAsync(adaptedServices, period.Id, ct);
 
                 // =============================================================
                 // 3. Pemuatan Kesepakatan Tarif & Aturan Aktif (MDF-DES-008, 009)
@@ -155,6 +163,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
                 // K-18 / M-21: komponen jasa dokter dan diskon yang ditanggung dokter, per baris tagihan.
                 var doctorFigures = await MedicalFeeDoctorServiceFigures.LoadAsync(_dbContext, adaptedServices, ct);
+
+                // Persentase jasa dokter dapat berbeda per penjamin: penjamin tiap baris tagihan dibaca sekali di sini.
+                var payerScopes = await _payerScopeReader.ReadAsync(
+                    adaptedServices.Where(s => s.InvoiceItemId.HasValue).Select(s => s.InvoiceItemId!.Value).ToList(), ct);
 
                 // =============================================================
                 // 4. Pemrosesan Setiap Layanan Medis
@@ -213,6 +225,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     }
 
                     // Kasus 5: Pencocokan Baris Aturan Tarif (T-41, T-102, MDF-DES-009, MDF-DES-020, MDF_VAL 5.3, 5.7)
+                    MedicalFeePayerScope? payerScope = null;
+                    if (item.InvoiceItemId.HasValue)
+                    {
+                        payerScopes.TryGetValue(item.InvoiceItemId.Value, out payerScope);
+                    }
+
                     var matchResult = _ruleMatcher.MatchRule(
                         activeAgreement.SharingRules,
                         item.RoleId!.Value,
@@ -221,7 +239,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                         item.TariffCategoryId,
                         item.RoleCode,
                         item.ServiceDescription,
-                        activeAgreement.AgreementNumber);
+                        activeAgreement.AgreementNumber,
+                        payerScope?.Kind,
+                        payerScope?.InsuranceProviderId);
 
                     if (matchResult.Status == MedicalFeeSharingRuleMatchStatus.NoRule)
                     {
@@ -396,6 +416,47 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 _logger.LogError(ex, "Kalkulasi jasa periode {PeriodId} gagal dibatalkan.", periodId);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Membuang layanan yang sudah dihitung pada periode lain, agar tidak dibayar dua kali. Rincian lama yang bernilai
+        /// Rp0 tanpa baris tagihan (lab atau operasi yang dulu dihitung sebelum tagihannya final) tidak dianggap sudah
+        /// dihitung; rincian lama bernilai dari harga master tanpa baris tagihan tetap dianggap sudah dihitung.
+        /// </summary>
+        private async Task RemoveServicesCountedElsewhereAsync(
+            List<AdaptedServiceItem> services,
+            Guid periodId,
+            CancellationToken ct)
+        {
+            var sourceIds = services.Select(s => s.SourceDetailId).Distinct().ToList();
+            if (sourceIds.Count == 0)
+            {
+                return;
+            }
+
+            var counted = await _dbContext.MdfServiceFeeDetails
+                .AsNoTracking()
+                .Where(d => !d.IsDelete &&
+                            sourceIds.Contains(d.SourceDetailId) &&
+                            (d.InvoiceItemId != null || d.CalculatedAmount > 0) &&
+                            _dbContext.MdfServiceFees.Any(sf => sf.Id == d.ServiceFeeId &&
+                                                                sf.PeriodId != periodId &&
+                                                                !sf.IsDelete &&
+                                                                _dbContext.MdfFeePeriods.Any(p => p.Id == sf.PeriodId && !p.IsDelete)))
+                .Select(d => new { d.SourceDomain, d.SourceDetailId })
+                .ToListAsync(ct);
+
+            if (counted.Count == 0)
+            {
+                return;
+            }
+
+            var countedKeys = counted
+                .Select(d => $"{d.SourceDomain}_{d.SourceDetailId}")
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var removed = services.RemoveAll(s => countedKeys.Contains($"{s.SourceDomain}_{s.SourceDetailId}"));
+
+            _logger.LogInformation("{Count} layanan sudah dihitung pada periode lain dan tidak dihitung ulang.", removed);
         }
 
         private static void AddUnresolved(
@@ -605,6 +666,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     (u.Tariff != null && EF.Functions.ILike(u.Tariff.TariffName, term)));
             }
 
+            baseQuery = ApplyPayerFilter(baseQuery, query, includePayeeIdentity);
+
             var totalData = await baseQuery.CountAsync(ct);
 
             var isDesc = string.Equals(query.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
@@ -665,6 +728,37 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         }
 
         /// <summary>
+        /// Menyaring menurut sumber pembayaran aktif kunjungan milik baris tagihan. Baris tanpa baris tagihan tidak punya
+        /// penjamin yang dapat dibuktikan, sehingga tidak ikut saat filter ini dipakai.
+        /// </summary>
+        private IQueryable<MdfUnresolvedService> ApplyPayerFilter(
+            IQueryable<MdfUnresolvedService> source,
+            UnresolvedServicePagedQuery query,
+            bool includeRestricted)
+        {
+            EncounterPaymentType? paymentType = query.PayerType?.Trim().ToUpperInvariant() switch
+            {
+                "CASH" => EncounterPaymentType.Cash,
+                "INSURANCE" => EncounterPaymentType.Insurance,
+                "COMPANY_GUARANTOR" => EncounterPaymentType.CompanyGuarantor,
+                _ => null
+            };
+            var providerId = query.InsuranceProviderId;
+
+            if (!includeRestricted || (paymentType == null && providerId == null))
+            {
+                return source;
+            }
+
+            return source.Where(u => u.InvoiceItemId != null && _dbContext.BilInvoiceItems.Any(i =>
+                i.Id == u.InvoiceItemId &&
+                _dbContext.RegPatientEncounterGuarantors.Any(g =>
+                    g.EncounterId == i.Invoice.EncounterId && g.IsActive && !g.IsDelete &&
+                    (paymentType == null || g.PaymentType == paymentType) &&
+                    (providerId == null || g.InsuranceProviderId == providerId))));
+        }
+
+        /// <summary>
         /// Melengkapi item dengan identitas pelaksana turunan (baca-saja) atau menandainya tidak berwenang.
         /// </summary>
         private async Task AttachPayeeIdentityAsync(
@@ -675,6 +769,18 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             if (includePayeeIdentity)
             {
                 await _payeeResolver.EnrichAsync(items, ct);
+
+                var traces = await _insuranceTraceReader.ReadAsync(
+                    items.Where(i => i.InvoiceItemId.HasValue).Select(i => i.InvoiceItemId!.Value).ToList(),
+                    includeRestricted: true,
+                    ct);
+
+                foreach (var item in items)
+                {
+                    item.Insurance = item.InvoiceItemId.HasValue && traces.TryGetValue(item.InvoiceItemId.Value, out var trace)
+                        ? trace
+                        : new MedicalFeeInsuranceTraceResponse();
+                }
             }
             else
             {

@@ -219,7 +219,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         }
 
         // =====================================================================
-        // LABORATORY — SourceDetailId = LabOrder.Id, pelaksana = ExaminerDoctorId (Doctor)
+        // LABORATORY — SourceDetailId = "{LabOrder.Id}/{id baris tagihan}" (baris lama: LabOrder.Id saja),
+        // pelaksana = ExaminerDoctorId (Doctor)
         // =====================================================================
         private async Task ResolveLaboratoryAsync(
             IReadOnlyCollection<UnresolvedServiceItemResponse> items,
@@ -229,7 +230,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             var rows = items.Where(i => IsDomain(i, MdfServiceSourceDomains.Laboratory)).ToList();
             if (rows.Count == 0) return;
 
-            var ids = rows.Select(r => TryGuid(r.SourceDetailId)).Where(g => g.HasValue).Select(g => g!.Value).Distinct().ToList();
+            static Guid? OrderId(string? sourceDetailId) => TryGuid((sourceDetailId ?? string.Empty).Split('/')[0]);
+
+            var ids = rows.Select(r => OrderId(r.SourceDetailId)).Where(g => g.HasValue).Select(g => g!.Value).Distinct().ToList();
             var doctorBySource = ids.Count == 0
                 ? new Dictionary<Guid, Guid?>()
                 : await _dbContext.LabOrders
@@ -240,7 +243,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
             foreach (var row in rows)
             {
-                var sourceId = TryGuid(row.SourceDetailId);
+                var sourceId = OrderId(row.SourceDetailId);
                 if (!sourceId.HasValue || !doctorBySource.TryGetValue(sourceId.Value, out var doctorId))
                 {
                     resolved[row.Id] = SourceNotFound();

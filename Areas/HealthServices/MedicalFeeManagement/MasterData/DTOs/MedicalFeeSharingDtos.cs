@@ -46,6 +46,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         public Guid? TariffId { get; set; }
         public Guid? TariffCategoryId { get; set; }
 
+        /// <summary>Jenis penjamin: CASH, INSURANCE, atau COMPANY_GUARANTOR. Kosong = berlaku untuk semua penjamin.</summary>
+        [MaxLength(30, ErrorMessage = "Jenis penjamin maksimal 30 karakter.")]
+        public string? PayerKind { get; set; }
+
+        /// <summary>Perusahaan asuransi tertentu. Hanya untuk jenis penjamin INSURANCE; kosong = semua asuransi.</summary>
+        public Guid? InsuranceProviderId { get; set; }
+
         [Required(ErrorMessage = "Peran pelaksana (RoleId) wajib diisi.")]
         public Guid RoleId { get; set; }
 
@@ -114,6 +121,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
     {
         public Guid? TariffId { get; set; }
         public Guid? TariffCategoryId { get; set; }
+
+        /// <summary>Jenis penjamin: CASH, INSURANCE, atau COMPANY_GUARANTOR. Kosong = berlaku untuk semua penjamin.</summary>
+        [MaxLength(30, ErrorMessage = "Jenis penjamin maksimal 30 karakter.")]
+        public string? PayerKind { get; set; }
+
+        /// <summary>Perusahaan asuransi tertentu. Hanya untuk jenis penjamin INSURANCE; kosong = semua asuransi.</summary>
+        public Guid? InsuranceProviderId { get; set; }
 
         [Required(ErrorMessage = "Peran pelaksana (RoleId) wajib diisi.")]
         public Guid RoleId { get; set; }
@@ -217,6 +231,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         public string? TariffName { get; set; }
         public Guid? TariffCategoryId { get; set; }
         public string? TariffCategoryName { get; set; }
+
+        /// <summary>CASH, INSURANCE, COMPANY_GUARANTOR; null = berlaku untuk semua penjamin.</summary>
+        public string? PayerKind { get; set; }
+        public string PayerLabel => MdfSharingPayerKinds.Label(PayerKind);
+        public Guid? InsuranceProviderId { get; set; }
+        public string? InsuranceProviderName { get; set; }
+
+        /// <summary>Penjamin yang dicakup, siap tampil: nama asuransi, jenis penjamin, atau "Semua Penjamin".</summary>
+        public string PayerScopeLabel => !string.IsNullOrWhiteSpace(InsuranceProviderName)
+            ? InsuranceProviderName!
+            : PayerLabel;
         public Guid RoleId { get; set; }
         public string RoleCode { get; set; } = string.Empty;
         public string RoleName { get; set; } = string.Empty;
@@ -372,6 +397,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         public Guid TariffId { get; set; }
         public DateOnly? ServiceDate { get; set; }
         public decimal BaseAmount { get; set; }
+
+        /// <summary>Penjamin layanan yang disimulasikan: CASH, INSURANCE, atau COMPANY_GUARANTOR. Kosong = tidak ditentukan.</summary>
+        public string? PayerKind { get; set; }
+
+        /// <summary>Perusahaan asuransi layanan yang disimulasikan (untuk INSURANCE).</summary>
+        public Guid? InsuranceProviderId { get; set; }
     }
 
     /// <summary>
@@ -403,6 +434,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
 
         /// <summary>TARIFF (tarif spesifik), CATEGORY (kategori tarif), ROLE_DEFAULT (semua tindakan untuk peran).</summary>
         public string? RuleScope { get; set; }
+
+        /// <summary>Penjamin yang dicakup aturan terpilih, siap tampil ("Semua Penjamin" bila aturan umum).</summary>
+        public string? RulePayerScope { get; set; }
         public decimal? SharingPercentage { get; set; }
         public DateOnly? RuleEffectiveStart { get; set; }
         public DateOnly? RuleEffectiveEnd { get; set; }
