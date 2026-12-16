@@ -61,6 +61,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         [Range(0, 36)]
         public int MinimumServiceMonths { get; set; } = 3;
 
+        /// <summary>Jumlah anggota keluarga yang boleh ditanggung; 0 berarti hanya pegawai sendiri (PLAN-REPAIR-049 M2).</summary>
+        [Range(0, 10, ErrorMessage = "Maksimal tanggungan 0 sampai 10 orang.")]
+        public int MaximumDependents { get; set; }
+
         [MaxLength(500)]
         public string? Description { get; set; }
 
@@ -96,6 +100,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         [Range(0, 36)]
         public int MinimumServiceMonths { get; set; } = 3;
 
+        /// <summary>Kosong berarti tidak mengubah batas yang tersimpan.</summary>
+        [Range(0, 10, ErrorMessage = "Maksimal tanggungan 0 sampai 10 orang.")]
+        public int? MaximumDependents { get; set; }
+
         [MaxLength(500)]
         public string? Description { get; set; }
 
@@ -123,6 +131,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         public decimal HospitalDiscountPercentage { get; set; }
         public bool RequiresBPJSPrimaryCOB { get; set; }
         public int MinimumServiceMonths { get; set; }
+        public int MaximumDependents { get; set; }
         public string? Description { get; set; }
         public bool IsDefault { get; set; }
         public bool IsActive { get; set; }

@@ -428,3 +428,17 @@ DataProtectionKeys/key-*.xml
 
 # PBJ-DEC-023 / BE-PBJ-004: lampiran Pengadaan dan berkas runtime lain di App_Data - jangan pernah di-commit.
 /App_Data/
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/hasil-batch.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/hasil-formasi.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/hasil-pengajuan.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/hasil-pengaturan.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/hasil-rencana.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/sekarang-batch.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/sekarang-formasi.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/sekarang-pengajuan.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/sekarang-pengaturan.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/sekarang-rencana.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/usulan-batch.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/usulan-formasi.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/usulan-pengajuan.png
+docs/module-blueprints/human-resource/docs/mockup/detail-perencanaan-strategis/usulan-ponsel-pengajuan.png

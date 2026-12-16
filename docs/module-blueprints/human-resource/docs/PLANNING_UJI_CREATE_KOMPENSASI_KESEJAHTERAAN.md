@@ -6,7 +6,7 @@
 | Modul | Sumber Daya Manusia — Kompensasi & Kesejahteraan (8 menu yang tampil) |
 | Repository terdampak | `NewQuilvianSystemBackend` dan `QuilvianSystemFrontendDev`. Tanpa migration |
 | Lingkungan | Frontend `http://localhost:3000` (`HamzahV2`, HEAD `8bc85d6d6`), backend `https://localhost:7184` (`MHamzah`, HEAD `d719b8b6`), DB dev `QuilvianNewDevHamzah` |
-| Status | Rencana — keputusan bagian 4 berisi rekomendasi dan menunggu persetujuan |
+| Status | Disetujui dan selesai diuji 16 Desember 2026: K-01 s.d. K-16 lulus di backend uji `:7185`. Hasil di bagian 10; perbaikan di [PLAN-REPAIR-049](plan-repair/plan-repair-049-uji-create-kompensasi-kesejahteraan.md) |
 | Alur kerja | Analisis → Planning → Implementasi → Testing (masalah dicatat di Plan & Repair nomor 049 → perbaikan → uji ulang) |
 
 ---
@@ -364,4 +364,70 @@ dibangun, uji menunggu dan Anda diberi tahu.
 
 ## 10. Hasil implementasi
 
-Diisi sesudah uji selesai.
+### 10.1 Hasil per langkah
+
+Semua langkah dijalankan di browser dengan akun jabatan sebenarnya. Uji tolak di bagian 5.3 ikut lulus.
+
+| No | Hasil | Catatan |
+| --- | :---: | --- |
+| K-01 | Lulus | Paket `PKT-RS-KONTRAK` tersimpan. Sebelumnya kode kembar dijawab galat server (M12) |
+| K-02 | Lulus | Dua paket menjadi 4 tanggungan; kepesertaan lama Endang langsung menampilkan 4 |
+| K-03 | Lulus | Rp8 juta → Rp9 juta → nonaktif. Sebelumnya aturan yang dinonaktifkan hilang (M13) |
+| K-04 | Lulus | Gaji Novi Rp8.500.000 dan Wulan Rp17.500.000. Sebelumnya form gaji tidak bisa disimpan (M14). Kartu 13 → **15** |
+| K-05 | Lulus | Rekening diverifikasi Hartini; Yudha ditolak. Tombol verifikasinya baru dibuat (M15). Rekening 10 → **12**, lengkap 10 → **12** |
+| K-06 | Lulus | Wulan aktif **Rp20.000.000**, Supervisory, Kelas 1. Endang ganda, Hadi yang baru masuk, dan tanggal terbalik ditolak |
+| K-07 | Lulus | Yudha disetujui mulai 1 Januari 2027, tidak bisa diaktifkan lebih awal, lalu dibatalkan |
+| K-08 | Lulus | Novi aktif **Rp15.000.000**; anaknya dikenali pendaftaran pasien |
+| K-09 | Lulus | Suami Endang terverifikasi Rp5 juta. Sebelumnya selalu gagal (M11, M18) |
+| K-10 | Lulus | Ditolak → Novi membaca alasannya → diajukan lagi → Rp5 juta. Data keluarga terbentuk otomatis |
+| K-11 | Lulus | Tanggungan suami Endang diakhiri; tanggungan aktif 1 → 0 |
+| K-12 | Lulus | Wulan Rp20 juta Kelas 1 diskon 30%; Novi Rp15 juta; Amanda "belum terdaftar" |
+| K-13 | Lulus | Total 10, aktif 7, dibatalkan 3, sama dengan DB |
+| K-14 | Lulus | Data tiruan; layar kosong, daftar, dan rincian tampil tanpa galat |
+| K-15 | Lulus | Kiriman setujui dan tolak dicegat dan sesuai kontrak; Yudha tidak melihat tombolnya |
+| K-16 | Lulus | 8 menu × 3 akun tanpa 5xx. Novi ditolak 403 pada data gaji dan rekening. Jabatan klinis diperiksa lewat DB |
+
+### 10.2 Penyimpangan dari rencana
+
+| Rencana | Kenyataan | Alasan |
+| --- | --- | --- |
+| Gaji dibuat Yudha lalu disetujui Hartini | Gaji langsung sah saat disimpan Yudha | Kebijakan Penggajian tidak mensyaratkan persetujuan (bawaan mati). Tombol Setujui sudah disiapkan dan diuji dengan data tiruan |
+| Dasbor: total 8, dibatalkan 1 | Total 10, dibatalkan 3 | Skrip uji dua kali salah memilih paket; keduanya dibatalkan lewat layar lalu diulang |
+| Tanggungan didaftarkan, lalu diajukan | Sekali tekan | Tombol Ajukan tidak pernah ada di layar (M11) |
+| Satu akun klinis ikut disapu | Izinnya diperiksa lewat DB: 0 baris tersisa | Sandi dua akun klinis tanpa peran SuperAdmin tidak tersedia untuk uji |
+
+### 10.3 Pemeriksaan kode
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| ESLint | 0 galat. Peringatan pada berkas profil pegawai sudah ada sebelumnya |
+| Pemeriksa CSS | Tidak ada kelas baru selain `mb-3` |
+| Unit test frontend | 6.430 uji, 169 gagal. 164 kegagalan lama; 5 test jumlah menu gagal karena menu Kategori Alur Kerja milik sesi lain |
+| Unit test backend SDM | 760 dari 771 lulus, termasuk 17 uji baru. 11 yang gagal sama persis dengan sebelum pekerjaan ini |
+| `npm run build` | Berhasil |
+| Ponsel | 8 layar dan dialog tanpa scroll horizontal |
+| Lima kepesertaan lama | Plafon dan sisanya tidak berubah |
+
+### 10.4 Data yang tertinggal di DB dev
+
+| Data | Keadaan |
+| --- | --- |
+| Paket `PKT-RS-KONTRAK` dan aturan golongannya (nonaktif) | Data uji |
+| Maksimal tanggungan 4 pada paket Staf dan Dokter | Dipakai seterusnya; angkanya perlu dikonfirmasi rumah sakit |
+| Gaji dan rekening Novi dan Wulan | Data uji. Nomor rekeningnya fiktif |
+| `BEN-000008` (Novi) dan `BEN-000013` (Wulan) | Aktif |
+| `BEN-000009`, `BEN-000010`, `BEN-000011` | Dibatalkan |
+| Suami Endang dan pasangan Novi | Orang dan NIK fiktif, ada di data keluarga dan tanggungan |
+| Izin dua jabatan SDM dan 112 izin klinis yang dicabut | Dipakai seterusnya. Cadangan di `test-with-agy/scripts/kpk-1216-policy-before.json` dan `kpk-1216-izin-klinis-backup.json` |
+
+### 10.5 Yang perlu dilakukan sebelum dipakai
+
+1. **Pakai backend versi baru.** Di lingkungan dev sudah menyala sejak 16 Desember 2026 pukul 11.55. Di server lain, layar
+   baru memakai field dan pesan yang belum ada di versi lama.
+2. **Siapkan tabel Kategori Alur Kerja.** Kode backend terbaru berhenti saat startup bila tabel `MstWorkflowCategory` belum
+   ada. Di dev, backend dinyalakan dengan `Seeders__ContinueOnFailure=true`. Pengaturan itu diabaikan di Production, jadi
+   tabelnya wajib ada sebelum go-live. Ini milik sesi yang mengerjakan master alur kerja.
+3. **Pasang izin bagian 5.2 di server go-live**, termasuk pencabutan dari jabatan klinis.
+4. **Konfirmasi aturan paket:** maksimal tanggungan, plafon per golongan, dan aturan untuk pegawai kontrak. Saat ini pegawai
+   kontrak memakai plafon paket, dan kelas kamarnya belum ditentukan.
+5. **Hapus data contoh** 2 Desember dan data uji pada bagian 10.4.

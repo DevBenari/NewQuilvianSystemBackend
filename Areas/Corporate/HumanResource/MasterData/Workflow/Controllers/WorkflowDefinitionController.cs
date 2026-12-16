@@ -1103,23 +1103,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 return (false, "Modul kategori workflow belum terintegrasi dengan Workflow Engine.");
 
             var isExistingCategory = false;
+            var isExistingRequestType = false;
             if (excludeId.HasValue)
             {
-                var currentCategory = await _dbContext.Set<MstWorkflowDefinition>()
+                var currentDefinition = await _dbContext.Set<MstWorkflowDefinition>()
                     .AsNoTracking()
                     .Where(x => x.Id == excludeId.Value && !x.IsDelete)
-                    .Select(x => x.WorkflowCategory)
+                    .Select(x => new { x.WorkflowCategory, x.RequestType })
                     .FirstOrDefaultAsync();
                 isExistingCategory = string.Equals(
-                    currentCategory,
+                    currentDefinition?.WorkflowCategory,
                     category.CategoryCode,
                     StringComparison.OrdinalIgnoreCase);
+                isExistingRequestType = isExistingCategory && string.Equals(
+                    currentDefinition?.RequestType,
+                    request.RequestType.Trim(),
+                    StringComparison.Ordinal);
             }
 
             if (!category.IsActive && !isExistingCategory)
                 return (false, "Workflow baru hanya dapat menggunakan kategori yang aktif.");
 
-            if (!WorkflowCategoryIntegrationRegistry.IsRequestTypeSupported(category.ModuleCode, request.RequestType))
+            if (!WorkflowCategoryIntegrationRegistry.IsRequestTypeSupported(category.ModuleCode, request.RequestType) &&
+                !isExistingRequestType)
                 return (false, "Request type tidak didukung oleh integrasi modul kategori workflow tersebut.");
 
             var legalEntityId = WorkflowMasterDataSupport.NormalizeGuid(request.LegalEntityId);

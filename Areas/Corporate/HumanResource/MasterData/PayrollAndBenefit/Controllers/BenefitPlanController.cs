@@ -367,6 +367,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 Id = Guid.NewGuid(),
                 BenefitPlanCode = await GenerateCodeAsync(),
                 BenefitTypeId = request.BenefitTypeId,
+                BenefitCategory = await ResolveBenefitCategoryAsync(request.BenefitTypeId),
                 LegalEntityId = NormalizeGuid(request.LegalEntityId),
                 HospitalSiteId = NormalizeGuid(request.HospitalSiteId),
                 OrganizationUnitId = NormalizeGuid(request.OrganizationUnitId),
@@ -605,6 +606,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 return (false, "Benefit plan dengan nama dan benefit type tersebut sudah digunakan.");
 
             return (true, null);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-049 M8: form Data Master tidak meminta lapisan manfaat, sehingga paketnya dulu selalu menjadi lapisan BPJS dan
+        /// hilang dari Katalog Paket Manfaat. Lapisan kini mengikuti jenis benefit.
+        /// </summary>
+        private async Task<string> ResolveBenefitCategoryAsync(Guid benefitTypeId)
+        {
+            var isHospitalCare = await _dbContext.Set<MstBenefitType>().AsNoTracking()
+                .AnyAsync(x => x.Id == benefitTypeId && x.BenefitCategory == "Medical" && !x.IsClaimBased);
+            return isHospitalCare ? "InHouse_HospitalCare" : "Private_Insurance";
         }
 
         private async Task<string> GenerateCodeAsync()
