@@ -31,13 +31,13 @@ FE-AST-001 [FE-REG] ─────────────────┴─> F
 ```text
                                          BE-AST-028 [BE] ─┐
                                                           │
-BE-AST-027 [BE] 🟡 ─┬─> FE-AST-020 ─┬─────────────────────┴─> FE-AST-021
-                    │               │
-     FE-AST-019 ✅ ─┘               │    BE-AST-030 [BE] ───┐
-                                    │                       │
-                                    │    BE-AST-029 [BE] ─┐ │
-                                    │                     │ │
-                                    └─────────────────────┴─┴─> FE-AST-023
+BE-AST-027 [BE] 🟡 ─┬─> FE-AST-020 ✅ ─┬──────────────────┴─> FE-AST-021
+                    │                  │
+     FE-AST-019 ✅ ─┘                  │ BE-AST-030 [BE] ───┐
+                                       │                    │
+                                       │ BE-AST-029 [BE] ─┐ │
+                                       │                  │ │
+                                       └──────────────────┴─┴─> FE-AST-023
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md` sub-modul ini · `[FE-REG]` = task frontend sub-modul
@@ -79,11 +79,11 @@ Pasangan prasyarat→task: **13** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 24 November 2026.** Tab Akun Kontrol (kode + nama akun, catatan per kelompok, galat `017` di field yang salah) dan Pusat Biaya (sumber Otomatis/Pemetaan/Belum Jelas, saringan belum jelas, petakan/ubah/hapus pemetaan dengan pilihan dari endpoint aset). ESLint 0/0. Playwright **20/20** bersama `FE-AST-011` (pusat biaya uji dibuat lalu dihapus). build ulang Rizki `BUILD_ID` 10:48:23 memuat perbaikan `pagination={false}` (cek perbaikan 3/3) — [`FE-AST-019.md`](../task/report/frontend/FE-AST-019.md) |
 | Acceptance criteria | 1. Bagian 3–4 `SCR-AST-NLI-06`. 2. Saringan "belum jelas" untuk unit. 3. Galat kode akun dari backend tampil per baris |
 
-### `FE-AST-020` — Data penyusutan
+### ✅ `FE-AST-020` — Data penyusutan
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 16 Desember 2026.** Layar `valuation/depreciation` (pratinjau periode berikut otomatis, galat/peringatan per butir dengan tautan perbaikan, tabel kelompok × pusat biaya, konfirmasi proses, riwayat bersaringan tahun dengan jam WIB dan status kirim) + rincian `valuation/depreciation/[slug]` (saringan kelompok, pusat biaya, penyesuaian, cari) + butir menu "Data Penyusutan"; `UI GATE` REUSE 11, COMPOSE 2, NEW 0; ESLint 13 berkas 0/0. Playwright **29/29** di server `next dev` Rizki + cek kartu ringkasan 3/3 (alur proses dan 409 memakai respons tiruan, DB tidak berubah; `UAT-NLI-04` 409 `011` lewat API). Build Rizki `BUILD_ID` 11:06:13 memuat kode akhir. Dikecualikan: `UAT-NLI-03` tidak dijalankan (menulis permanen) — [`FE-AST-020.md`](../task/report/frontend/FE-AST-020.md) |
 | Acceptance criteria | 1. Skema `03-frontend-architecture.md` §3.1. 2. Tombol Proses nonaktif bila ada galat. 3. Konfirmasi menyebut periode dan total. 4. Detail proses `SCR-AST-NLI-08` dari riwayat. 5. Butir menu "Data Penyusutan" |
 
 ### `FE-AST-021` — Perubahan nilai
