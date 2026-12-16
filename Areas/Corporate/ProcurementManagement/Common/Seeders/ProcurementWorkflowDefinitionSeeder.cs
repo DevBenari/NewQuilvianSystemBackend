@@ -168,15 +168,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.See
             var definitionAdded = 0;
             var stepAdded = 0;
 
-            var codes = Definitions.Select(x => x.Code).ToList();
+            // Muat seluruh identitas versi 1 agar bentuk legacy ber-underscore (PBJ_PR)
+            // dikenali sebagai definisi yang sama dengan kode kanonik ber-hyphen (PBJ-PR).
+            // Seeder tidak mengubah kode/ID yang sudah ada dan tidak membuat duplikat baru.
             var existing = await dbContext.Set<MstWorkflowDefinition>()
-                .Where(x => codes.Contains(x.WorkflowCode) && x.Version == 1)
+                .Where(x => x.Version == 1)
                 .Select(x => new { x.Id, x.WorkflowCode, x.IsDelete })
                 .ToListAsync(cancellationToken);
 
             foreach (var seed in Definitions)
             {
-                var found = existing.FirstOrDefault(x => x.WorkflowCode == seed.Code);
+                var seedIdentity = ProcurementWorkflowCodes.NormalizeStepCode(seed.Code);
+                var found = existing.FirstOrDefault(x =>
+                    ProcurementWorkflowCodes.NormalizeStepCode(x.WorkflowCode) == seedIdentity);
                 if (found is { IsDelete: true })
                 {
                     // Definisi yang sengaja dihapus admin tidak dihidupkan lagi.

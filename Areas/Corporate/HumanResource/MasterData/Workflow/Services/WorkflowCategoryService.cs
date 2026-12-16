@@ -247,8 +247,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 throw BadRequest("Kode kategori bawaan sistem atau yang sudah digunakan tidak dapat diubah.");
             }
 
-            if (used && !string.Equals(entity.ModuleCode, normalized.ModuleCode, StringComparison.OrdinalIgnoreCase))
-                throw BadRequest("Modul kategori yang sudah digunakan oleh definisi workflow tidak dapat diubah.");
+            if ((entity.IsSystemDefined || used) &&
+                !string.Equals(entity.ModuleCode, normalized.ModuleCode, StringComparison.OrdinalIgnoreCase))
+            {
+                throw BadRequest("Modul kategori bawaan sistem atau yang sudah digunakan tidak dapat diubah.");
+            }
 
             entity.CategoryCode = normalized.CategoryCode;
             entity.CategoryName = normalized.CategoryName;
@@ -453,7 +456,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 InactiveWorkflowDefinitionCount = Math.Max(0, total - active),
                 DraftWorkflowDefinitionCount = draft,
                 CanChangeCode = !isSystemDefined && total == 0,
-                CanChangeModule = total == 0,
+                CanChangeModule = !isSystemDefined && total == 0,
                 CanDelete = canDelete,
                 DeleteRestrictionReason = canDelete
                     ? null

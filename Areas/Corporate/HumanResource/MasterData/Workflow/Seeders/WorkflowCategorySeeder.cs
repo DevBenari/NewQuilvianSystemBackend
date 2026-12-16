@@ -37,7 +37,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
         {
             using var scope = serviceProvider.CreateScope();
             var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-            if (!configuration.GetValue<bool>("SeedDefaultData"))
+            if (!(configuration.GetValue<bool?>("SeedDefaultData:Enabled") ?? true))
                 return;
 
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

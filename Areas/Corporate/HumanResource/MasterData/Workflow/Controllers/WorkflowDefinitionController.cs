@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.DT
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Constants;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Repositories;
@@ -726,6 +727,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
             var hasWorkflowTransactions = await _dbContext.Set<TrxWorkflowInstance>()
                 .AsNoTracking()
                 .AnyAsync(x => x.WorkflowDefinitionId == id && !x.IsDelete);
+            var requestTypeChanged = !string.Equals(
+                entity.RequestType,
+                request.RequestType.Trim(),
+                StringComparison.Ordinal);
+            var categoryChanged = !string.Equals(
+                entity.WorkflowCategory,
+                request.WorkflowCategory.Trim(),
+                StringComparison.OrdinalIgnoreCase);
 
             if (!sameCodeIdentity && hasWorkflowTransactions)
             {
@@ -734,12 +743,48 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                     "Kode workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
             }
 
-            if (!string.Equals(entity.WorkflowCategory, request.WorkflowCategory.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                hasWorkflowTransactions)
+            if (!sameCodeIdentity && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kode definisi workflow Pengadaan existing tidak dapat diubah."));
+            }
+
+            if (categoryChanged && hasWorkflowTransactions)
             {
                 return BadRequest(ApiResponse<object>.Fail(
                     StatusCodes.Status400BadRequest,
                     "Kategori workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
+            }
+
+            if (categoryChanged && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kategori definisi workflow Pengadaan existing tidak dapat diubah."));
+            }
+
+            if (requestTypeChanged && hasWorkflowTransactions)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Request type workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
+            }
+
+            if (requestTypeChanged && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Request type definisi workflow Pengadaan existing tidak dapat diubah."));
             }
 
             // Pertahankan kode legacy ber-hyphen (mis. PBJ-PR). NormalizeCode hanya dipakai

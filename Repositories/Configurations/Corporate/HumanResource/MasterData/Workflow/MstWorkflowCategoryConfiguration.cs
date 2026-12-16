@@ -29,11 +29,12 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.HumanResou
             entity.Property(x => x.DeleteDateTime).HasColumnType("timestamp with time zone");
             entity.Property(x => x.CancelDateTime).HasColumnType("timestamp with time zone");
 
-            // PostgreSQL membandingkan text secara case-sensitive. Service menambahkan validasi
-            // case-insensitive; index ini tetap menjadi penjaga terakhir untuk simpan bersamaan
-            // dengan kapitalisasi yang sama. Migration resmi perlu menambahkan functional unique
-            // index lower("CategoryCode") WHERE "IsDelete" = false agar jaminan DB juga case-insensitive.
-            entity.HasIndex(x => x.CategoryCode)
+            // Shadow computed column menjaga uniqueness case-insensitive juga pada concurrent
+            // write. Kolom ini hanya kebutuhan persistence dan tidak menjadi kontrak entity/API.
+            entity.Property<string>("NormalizedCategoryCode")
+                .HasMaxLength(100)
+                .HasComputedColumnSql("lower(\"CategoryCode\")", stored: true);
+            entity.HasIndex("NormalizedCategoryCode")
                 .IsUnique()
                 .HasFilter("\"IsDelete\" = false")
                 .HasDatabaseName(CategoryCodeUniqueIndexName);
