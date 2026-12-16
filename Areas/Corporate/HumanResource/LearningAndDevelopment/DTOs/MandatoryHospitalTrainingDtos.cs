@@ -30,6 +30,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
     /// </summary>
     public class CreateMandatoryTrainingRuleRequestDto
     {
+        /// <summary>Diisi hanya saat mengubah aturan yang sudah ada; kosong berarti aturan baru.</summary>
+        public Guid? Id { get; set; }
+
         [Required(ErrorMessage = "Kode aturan pelatihan wajib diisi.")]
         [MaxLength(50)]
         public string RuleCode { get; set; } = string.Empty;

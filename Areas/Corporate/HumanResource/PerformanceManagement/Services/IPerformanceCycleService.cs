@@ -16,7 +16,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         Task<PerformanceCycleDto> CreateCycleAsync(CreatePerformanceCycleRequestDto dto, Guid createdBy, CancellationToken cancellationToken = default);
         Task<bool> TransitionCycleStatusAsync(Guid cycleId, string newStatus, Guid updatedBy, CancellationToken cancellationToken = default);
 
-        Task<List<KpiMetricCatalogDto>> GetKpiCatalogsAsync(string? category = null, string? targetProfession = null, CancellationToken cancellationToken = default);
+        Task<List<KpiMetricCatalogDto>> GetKpiCatalogsAsync(string? category = null, string? targetProfession = null, bool includeInactive = false, CancellationToken cancellationToken = default);
         Task<KpiMetricCatalogDto> CreateKpiCatalogAsync(CreateKpiMetricCatalogRequestDto dto, Guid createdBy, CancellationToken cancellationToken = default);
+        Task<KpiMetricCatalogDto> UpdateKpiCatalogAsync(Guid id, UpdateKpiMetricCatalogRequestDto dto, Guid updatedBy, CancellationToken cancellationToken = default);
     }
 }

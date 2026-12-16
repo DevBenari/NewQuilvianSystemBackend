@@ -36,6 +36,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new InvalidOperationException("Jumlah pembiayaan rumah sakit wajib bernilai lebih dari Rp 0 untuk menerbitkan ikatan dinas.");
             }
 
+            if (request.HospitalFinancedAmount > request.TotalTrainingCost)
+            {
+                throw new InvalidOperationException("Biaya yang ditanggung rumah sakit tidak boleh melebihi total biaya pelatihan.");
+            }
+
             var currentYear = DateTime.UtcNow.Year;
             var currentCount = await _context.Set<HrdTrainingBondContract>()
                 .CountAsync(c => c.CreateDateTime.Year == currentYear);

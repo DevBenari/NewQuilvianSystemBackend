@@ -1,9 +1,8 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Services
 {
@@ -12,48 +11,72 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     /// </summary>
     public class PerformanceDisputeService : IPerformanceDisputeService
     {
-        private readonly IPerformanceUnitOfWork _uow;
+        /// <summary>VR-PRF-12, HRD-DEC-169: sanggahan paling lambat 7 hari kalender sesudah nilai dirilis.</summary>
+        public const int SubmissionWindowDays = 7;
 
-        public PerformanceDisputeService(IPerformanceUnitOfWork uow)
+        private const int AdjudicationSlaDays = 14;
+        private const int EvidenceUrlMaxLength = 250;
+
+        private readonly IPerformanceUnitOfWork _uow;
+        private readonly NumberSeriesAllocator _numberAllocator;
+
+        public PerformanceDisputeService(IPerformanceUnitOfWork uow, NumberSeriesAllocator numberAllocator)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _numberAllocator = numberAllocator ?? throw new ArgumentNullException(nameof(numberAllocator));
         }
+
+        /// <summary>
+        /// Hari terakhir (WIB) mengajukan sanggahan, atau <c>null</c> bila hasil belum dirilis. Lembar berstatus RELEASED tidak
+        /// berubah lagi sampai diterima atau disanggah, jadi waktu perubahan terakhirnya adalah waktu rilis (PLAN-REPAIR-050 M8).
+        /// </summary>
+        public static DateTime? DeadlineOf(HrdPerformanceAppraisal appraisal) =>
+            appraisal.Status == "RELEASED" && appraisal.UpdateDateTime.HasValue
+                ? appraisal.UpdateDateTime.Value.AddHours(7).Date.AddDays(SubmissionWindowDays)
+                : null;
 
         public async Task<AppraisalDisputeDto> SubmitDisputeAsync(SubmitAppraisalDisputeRequestDto dto, Guid staffId, CancellationToken cancellationToken = default)
         {
-            var appraisal = await _uow.PerformanceAppraisals.FirstOrDefaultAsync(x => x.Id == dto.AppraisalId, cancellationToken);
-            if (appraisal == null)
-                throw new KeyNotFoundException($"Lembar evaluasi kinerja ID {dto.AppraisalId} tidak ditemukan.");
+            var appraisal = await _uow.PerformanceAppraisals.FirstOrDefaultAsync(x => x.Id == dto.AppraisalId, cancellationToken)
+                ?? throw new KeyNotFoundException("Lembar penilaian tidak ditemukan.");
 
             if (appraisal.WorkforceProfileId != staffId)
                 throw new UnauthorizedAccessException("Pegawai hanya dapat mengajukan sanggah banding atas nilai evaluasi kinerja miliknya sendiri.");
 
-            // VR-PRF-12: Batas Waktu Pengajuan Banding Maksimal 7 Hari Kalender Pasca Rilis
-            if (appraisal.PublishedDate.HasValue)
-            {
-                var daysSincePublished = (DateTime.UtcNow.Date - appraisal.PublishedDate.Value.Date).TotalDays;
-                if (daysSincePublished > 7)
-                {
-                    throw new InvalidOperationException($"Pengajuan sanggah banding ditolak: batas waktu pengajuan (maksimal 7 hari kalender pasca rilis nilai) telah berakhir ({daysSincePublished:F0} hari berlalu, VR-PRF-12, HRD-DEC-169).");
-                }
-            }
+            if (string.IsNullOrWhiteSpace(dto.DisputeReason))
+                throw new ArgumentException("Tuliskan alasan sanggahan.");
+
+            if (dto.CounterEvidenceUrl?.Length > EvidenceUrlMaxLength)
+                throw new ArgumentException($"Alamat berkas bukti paling panjang {EvidenceUrlMaxLength} huruf.");
+
+            if (await _uow.PerformanceAppraisalDisputes.AnyAsync(x => x.PerformanceAppraisalId == appraisal.Id, cancellationToken))
+                throw new InvalidOperationException("Nilai ini sudah pernah disanggah. Satu hasil penilaian hanya bisa disanggah sekali, dan putusan majelis bersifat akhir.");
+
+            if (appraisal.Status == "ACKNOWLEDGED")
+                throw new InvalidOperationException("Hasil penilaian ini sudah Anda terima, sehingga tidak bisa disanggah lagi.");
+
+            var deadline = DeadlineOf(appraisal)
+                ?? throw new InvalidOperationException("Sanggahan hanya bisa diajukan sesudah hasil penilaian dirilis.");
+            if (DateTime.UtcNow.AddHours(7).Date > deadline)
+                throw new InvalidOperationException($"Batas waktu sanggahan sudah lewat ({deadline:dd-MM-yyyy}). Sanggahan paling lambat {SubmissionWindowDays} hari sesudah nilai dirilis (VR-PRF-12, HRD-DEC-169).");
 
             var dispute = new HrdPerformanceAppraisalDispute
             {
                 Id = Guid.NewGuid(),
+                DisputeNumber = await _numberAllocator.AllocateAsync(
+                    PerformanceNumberSeries.Yearly(PerformanceNumberSeries.DisputeKey, PerformanceNumberSeries.DisputePrefix, staffId), cancellationToken),
                 PerformanceAppraisalId = appraisal.Id,
                 WorkforceProfileId = staffId,
-                DisputeReason = dto.DisputeReason,
-                CounterEvidenceUrl = dto.CounterEvidenceUrl,
+                GrievanceReason = dto.DisputeReason.Trim(),
+                EvidenceDocumentUrl = dto.CounterEvidenceUrl ?? string.Empty,
                 Status = "SUBMITTED",
-                SubmissionDate = DateTime.UtcNow,
+                DisputeDate = DateTime.UtcNow,
                 CreateBy = staffId,
                 CreateDateTime = DateTime.UtcNow,
                 UpdateBy = staffId,
                 UpdateDateTime = DateTime.UtcNow
             };
 
-            appraisal.HasDispute = true;
             appraisal.Status = "DISPUTED";
             appraisal.UpdateBy = staffId;
             appraisal.UpdateDateTime = DateTime.UtcNow;
@@ -62,96 +85,71 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             _uow.Update(appraisal);
             await _uow.SaveChangesAsync(cancellationToken);
 
-            return new AppraisalDisputeDto
-            {
-                Id = dispute.Id,
-                AppraisalId = dispute.PerformanceAppraisalId,
-                WorkforceProfileId = dispute.WorkforceProfileId,
-                DisputeReason = dispute.DisputeReason,
-                CounterEvidenceUrl = dispute.CounterEvidenceUrl,
-                Status = dispute.Status
-            };
+            return ToDto(dispute);
         }
 
-        public async Task<AppraisalDisputeDto> AdjudicateDisputeAsync(Guid disputeId, AdjudicateDisputeRequestDto dto, Guid directorId, CancellationToken cancellationToken = default)
+        /// <param name="decidedBy">Profil pegawai pemutus dari akun login; <c>null</c> bila akunnya tidak terhubung dengan data pegawai.</param>
+        public async Task<AppraisalDisputeDto> AdjudicateDisputeAsync(Guid disputeId, AdjudicateDisputeRequestDto dto, Guid? decidedBy, CancellationToken cancellationToken = default)
         {
-            var dispute = await _uow.PerformanceAppraisalDisputes.FirstOrDefaultAsync(x => x.Id == disputeId, cancellationToken);
-            if (dispute == null)
-                throw new KeyNotFoundException($"Berkas sanggah banding ID {disputeId} tidak ditemukan.");
+            var dispute = await _uow.PerformanceAppraisalDisputes.FirstOrDefaultAsync(x => x.Id == disputeId, cancellationToken)
+                ?? throw new KeyNotFoundException("Berkas sanggahan tidak ditemukan.");
 
-            var appraisal = await _uow.PerformanceAppraisals.FirstOrDefaultAsync(x => x.Id == dispute.PerformanceAppraisalId, cancellationToken);
-            if (appraisal == null)
-                throw new KeyNotFoundException($"Lembar evaluasi kinerja terkait tidak ditemukan.");
+            if (dispute.Status is not ("SUBMITTED" or "IN_MEDIATION"))
+                throw new InvalidOperationException("Sanggahan ini sudah diputus.");
 
-            // VR-PRF-13: SLA Majelis Banding Maksimal 14 Hari Kalender
-            var daysSinceSubmitted = (DateTime.UtcNow.Date - dispute.SubmissionDate.Date).TotalDays;
-            if (daysSinceSubmitted > 14)
-            {
-                // Tetap diproses tetapi diberi catatan pelanggaran SLA
-                dispute.InvestigationNotes = $"[CATATAN SLA: Putusan terbit H+{daysSinceSubmitted:F0} hari kalender] " + dto.ResolutionNotes;
-            }
-            else
-            {
-                dispute.InvestigationNotes = dto.ResolutionNotes;
-            }
+            if (string.IsNullOrWhiteSpace(dto.ResolutionNotes))
+                throw new ArgumentException("Tuliskan pertimbangan putusan.");
 
-            dispute.AdjudicatedById = directorId;
-            dispute.AdjudicatedDateTime = DateTime.UtcNow;
+            if (dto.ResolutionDecision is not ("UPHELD" or "REVISED" or "REJECTED"))
+                throw new ArgumentException("Putusan harus Nilai Tetap, Nilai Direvisi, atau Sanggahan Ditolak.");
 
-            if (dto.ResolutionDecision == "REVISED" && dto.NewFinalScore.HasValue)
-            {
-                dispute.Status = "ADJUDICATED";
-                dispute.FinalResolutionScore = dto.NewFinalScore.Value;
+            if (dto.ResolutionDecision == "REVISED" && dto.NewFinalScore is null or < 0m or > 100m)
+                throw new ArgumentException("Isi nilai akhir baru antara 0 dan 100.");
 
-                appraisal.FinalScore = dto.NewFinalScore.Value;
-                appraisal.FinalGrade = DetermineGrade(dto.NewFinalScore.Value);
-                appraisal.Status = "RELEASED";
-                appraisal.HasDispute = false;
-            }
-            else if (dto.ResolutionDecision == "UPHELD")
+            var appraisal = await _uow.PerformanceAppraisals.FirstOrDefaultAsync(x => x.Id == dispute.PerformanceAppraisalId, cancellationToken)
+                ?? throw new KeyNotFoundException("Lembar penilaian yang disanggah tidak ditemukan.");
+
+            var actorId = decidedBy ?? Guid.Empty;
+            // VR-PRF-13: putusan majelis paling lambat 14 hari; yang terlambat tetap diproses dengan catatan.
+            var daysSinceSubmitted = (DateTime.UtcNow.Date - dispute.DisputeDate.Date).TotalDays;
+            dispute.MediationNotes = daysSinceSubmitted > AdjudicationSlaDays
+                ? $"[CATATAN SLA: Putusan terbit H+{daysSinceSubmitted:F0} hari kalender] {dto.ResolutionNotes.Trim()}"
+                : dto.ResolutionNotes.Trim();
+            dispute.DecidedBy = decidedBy;
+            dispute.VerdictDeliveredAt = DateTime.UtcNow;
+            dispute.FinalVerdict = dto.ResolutionDecision;
+            dispute.Status = dto.ResolutionDecision == "REJECTED" ? "REJECTED" : "ADJUDICATED";
+            if (dto.ResolutionDecision == "REVISED")
             {
-                dispute.Status = "ADJUDICATED";
-                appraisal.Status = "RELEASED";
-                appraisal.HasDispute = false;
-            }
-            else
-            {
-                dispute.Status = "REJECTED";
-                appraisal.Status = "RELEASED";
-                appraisal.HasDispute = false;
+                dispute.AdjustedCompositeScore = dto.NewFinalScore!.Value;
+                appraisal.FinalCompositeScore = dto.NewFinalScore.Value;
+                appraisal.PerformanceBand = PerformanceScoreCalculator.Grade(dto.NewFinalScore.Value);
             }
 
-            dispute.UpdateBy = directorId;
-            dispute.UpdateDateTime = DateTime.UtcNow;
-            appraisal.UpdateBy = directorId;
-            appraisal.UpdateDateTime = DateTime.UtcNow;
+            appraisal.Status = "RELEASED";
+            dispute.UpdateBy = appraisal.UpdateBy = actorId;
+            dispute.UpdateDateTime = appraisal.UpdateDateTime = DateTime.UtcNow;
 
             _uow.Update(dispute);
             _uow.Update(appraisal);
             await _uow.SaveChangesAsync(cancellationToken);
 
-            return new AppraisalDisputeDto
-            {
-                Id = dispute.Id,
-                AppraisalId = dispute.PerformanceAppraisalId,
-                WorkforceProfileId = dispute.WorkforceProfileId,
-                DisputeReason = dispute.DisputeReason,
-                CounterEvidenceUrl = dispute.CounterEvidenceUrl,
-                Status = dispute.Status,
-                InvestigationNotes = dispute.InvestigationNotes,
-                FinalResolutionScore = dispute.FinalResolutionScore,
-                AdjudicatedById = dispute.AdjudicatedById,
-                AdjudicatedDateTime = dispute.AdjudicatedDateTime
-            };
+            return ToDto(dispute);
         }
 
-        private static string DetermineGrade(decimal score)
+        private static AppraisalDisputeDto ToDto(HrdPerformanceAppraisalDispute dispute) => new()
         {
-            if (score >= 90.0m) return "SANGAT_BAIK";
-            if (score >= 75.0m) return "BAIK";
-            if (score >= 65.0m) return "CUKUP";
-            if (score >= 50.0m) return "KURANG";
-            return "SANGAT_KURANG";
-        }
+            Id = dispute.Id,
+            DisputeNumber = dispute.DisputeNumber,
+            AppraisalId = dispute.PerformanceAppraisalId,
+            WorkforceProfileId = dispute.WorkforceProfileId,
+            DisputeReason = dispute.GrievanceReason,
+            CounterEvidenceUrl = dispute.EvidenceDocumentUrl,
+            Status = dispute.Status,
+            InvestigationNotes = dispute.MediationNotes,
+            FinalResolutionScore = dispute.AdjustedCompositeScore,
+            AdjudicatedById = dispute.DecidedBy,
+            AdjudicatedDateTime = dispute.VerdictDeliveredAt
+        };
     }
 }

@@ -158,7 +158,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 }
                 request.WorkforceProfileId = staffId.Value;
                 var currentUser = ResolveActorName();
-                var created = await _enrollmentService.SubmitEssEnrollmentAsync(request, currentUser, cancellationToken);
+                var created = await _enrollmentService.SubmitEssEnrollmentAsync(request, currentUser, cancellationToken, User.GetUserId());
 
                 return StatusCode(201, ApiResponse<TrainingEnrollmentDto>.Ok(created, "Permohonan pendaftaran pelatihan via ESS berhasil diajukan dan diteruskan ke atasan langsung."));
             }
@@ -201,7 +201,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             try
             {
                 var currentUser = ResolveActorName();
-                var updated = await _enrollmentService.ProcessApprovalWorkflowAsync(id, request, currentUser, cancellationToken, User.GetWorkforceProfileId());
+                var updated = await _enrollmentService.ProcessApprovalWorkflowAsync(id, request, currentUser, cancellationToken, User.GetWorkforceProfileId(), User.GetUserId());
 
                 return Ok(ApiResponse<TrainingEnrollmentDto>.Ok(updated, $"Persetujuan pendaftaran tahap {request.Stage} berhasil diproses dengan status {updated.RequestStatus}."));
             }

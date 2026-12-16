@@ -117,6 +117,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         [MaxLength(2000)]
         public string? Notes { get; set; }
+
+        /// <summary>Kosong berarti seluruh rumah sakit.</summary>
+        public Guid? DepartmentId { get; set; }
+
+        public Guid? MandatoryTrainingRuleId { get; set; }
     }
 
     public class ApproveTrainingPlanRequestDto

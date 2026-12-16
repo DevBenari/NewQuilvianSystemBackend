@@ -59,6 +59,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public Guid? CompetencyId { get; set; }
         public string? CompetencyName { get; set; }
         public string StationName { get; set; } = string.Empty;
+        public int AttemptNumber { get; set; } = 1;
         public decimal TotalScore { get; set; }
         public decimal PassingScore { get; set; } = 80.00m;
         public bool IsPassed { get; set; }

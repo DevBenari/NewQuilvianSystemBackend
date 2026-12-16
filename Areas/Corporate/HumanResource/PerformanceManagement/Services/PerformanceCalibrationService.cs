@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Services
@@ -17,14 +18,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     {
         private readonly IPerformanceUnitOfWork _uow;
         private readonly ApplicationDbContext _context;
+        private readonly NumberSeriesAllocator _numberAllocator;
 
         // PLAN-REPAIR-014 M3: hanya lembar yang sudah selesai ditinjau yang boleh dikalibrasi dan dirilis.
         private static readonly string[] ReviewedStatuses = { "SECOND_LINE_APPROVED", "CALIBRATED" };
 
-        public PerformanceCalibrationService(IPerformanceUnitOfWork uow, ApplicationDbContext context)
+        public PerformanceCalibrationService(IPerformanceUnitOfWork uow, ApplicationDbContext context, NumberSeriesAllocator numberAllocator)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _numberAllocator = numberAllocator ?? throw new ArgumentNullException(nameof(numberAllocator));
         }
 
         /// <summary>PLAN-REPAIR-014 M2: daftar sesi kalibrasi per siklus (sebelumnya hanya tersimpan di layar).</summary>
@@ -81,11 +84,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 .ToDictionaryAsync(x => x.Id, x => x.DepartmentName, cancellationToken);
             var profileById = profiles.ToDictionary(x => x.Id);
             var withoutSecondLine = await FindAppraisalsWithoutSecondLineAsync(appraisals, cancellationToken);
+            var appraisalIds = appraisals.Select(x => x.Id).ToList();
+            var disputedIds = (await _uow.PerformanceAppraisalDisputes
+                .Where(x => appraisalIds.Contains(x.PerformanceAppraisalId))
+                .Select(x => x.PerformanceAppraisalId)
+                .ToListAsync(cancellationToken)).ToHashSet();
 
             return appraisals
                 .Select(app =>
                 {
                     profileById.TryGetValue(app.WorkforceProfileId, out var profile);
+                    var (managerNote, secondLineNote) = PerformanceNotes.SplitFeedback(app.ManagerFeedbackNotes);
                     var unitName = profile?.PrimaryDepartmentId is Guid departmentId && departments.TryGetValue(departmentId, out var name) ? name : string.Empty;
                     return new PerformanceAppraisalDto
                     {
@@ -105,10 +114,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                         CalibratedScore = app.CalibratedScore,
                         FinalScore = app.FinalScore,
                         FinalGrade = app.FinalGrade,
-                        HasDispute = app.HasDispute,
-                        ManagerFeedbackNotes = app.ManagerFeedbackNotes,
-                        SecondLineReviewNotes = app.SecondLineReviewNotes,
-                        EmployeeAcknowledgmentNotes = app.EmployeeAcknowledgmentNotes,
+                        HasDispute = disputedIds.Contains(app.Id),
+                        ManagerFeedbackNotes = managerNote,
+                        SecondLineReviewNotes = secondLineNote,
                         IsReadyForCalibration = IsReadyForCalibration(app, withoutSecondLine)
                     };
                 })
@@ -151,8 +159,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
         public async Task<CalibrationDistributionMatrixDto> GetDistributionMatrixAsync(Guid cycleId, CancellationToken cancellationToken = default)
         {
+            // Lembar yang belum dinilai atasan belum punya nilai, jadi tidak dihitung sebagai Sangat Kurang.
             var appraisals = await _uow.PerformanceAppraisals
-                .Where(x => x.PerformanceCycleId == cycleId)
+                .Where(x => x.PerformanceCycleId == cycleId && x.FinalCompositeScore != null)
                 .ToListAsync(cancellationToken);
 
             int total = appraisals.Count;
@@ -195,15 +204,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
         public async Task<CalibrationSessionDto> CreateSessionAsync(CreateCalibrationSessionRequestDto dto, Guid createdBy, CancellationToken cancellationToken = default)
         {
+            var code = dto.SessionCode?.Trim() ?? string.Empty;
+            if (code.Length is 0 or > 50) throw new ArgumentException("Kode sesi wajib diisi, paling panjang 50 huruf.");
+            var codeLower = code.ToLower();
+            if (await _uow.PerformanceCalibrationSessions.AnyAsync(x => x.SessionNumber.ToLower() == codeLower, cancellationToken))
+                throw new InvalidOperationException($"Kode sesi {code} sudah dipakai. Gunakan kode lain.");
+            if (!await _uow.PerformanceCycles.AnyAsync(x => x.Id == dto.PerformanceCycleId, cancellationToken))
+                throw new KeyNotFoundException("Siklus penilaian kinerja tidak ditemukan.");
+
             var session = new HrdPerformanceCalibrationSession
             {
                 Id = Guid.NewGuid(),
                 PerformanceCycleId = dto.PerformanceCycleId,
-                SessionCode = dto.SessionCode,
+                SessionNumber = code,
                 SessionDate = dto.SessionDate,
-                CommitteeChairpersonId = dto.CommitteeChairpersonId,
+                // Ketua komite menunjuk data pegawai; Guid kosong ditolak basis data (PLAN-REPAIR-050 M4).
+                CompletedBy = dto.CommitteeChairpersonId == Guid.Empty ? null : dto.CommitteeChairpersonId,
                 Status = "SCHEDULED",
-                MinutesOfMeeting = dto.Notes,
+                MinutesOfMeetingUrl = MinutesText(dto.Notes),
                 CreateBy = createdBy,
                 CreateDateTime = DateTime.UtcNow,
                 UpdateBy = createdBy,
@@ -251,7 +269,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             appraisal.CalibratedScore = dto.CalibratedScore;
             appraisal.FinalScore = dto.CalibratedScore;
-            appraisal.FinalGrade = DetermineGrade(dto.CalibratedScore);
+            appraisal.FinalGrade = PerformanceScoreCalculator.Grade(dto.CalibratedScore);
             appraisal.CalibrationNotes = dto.OverrideJustificationNotes;
             appraisal.Status = "CALIBRATED";
             appraisal.UpdateBy = committeeMemberId;
@@ -283,7 +301,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             if (!alreadyFinalized)
             {
                 session.Status = "FINALIZED";
-                session.MinutesOfMeeting = dto.MinutesOfMeeting ?? session.MinutesOfMeeting;
+                session.CompletedAt = DateTime.UtcNow;
+                session.MinutesOfMeetingUrl = MinutesText(dto.MinutesOfMeeting) ?? session.MinutesOfMeetingUrl;
                 session.UpdateBy = finalizedBy;
                 session.UpdateDateTime = DateTime.UtcNow;
                 _uow.Update(session);
@@ -302,36 +321,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 foreach (var app in appraisals)
                 {
                     app.Status = "RELEASED";
-                    app.PublishedDate = DateTime.UtcNow;
                     app.UpdateBy = finalizedBy;
                     app.UpdateDateTime = DateTime.UtcNow;
                     _uow.Update(app);
 
                     // VR-PRF-08 & PRF-B7: Pemicu Otomatis Program PIP untuk Skor Akhir < 65.00
-                    if (app.FinalScore < 65.00m)
+                    if (app.FinalScore < PerformanceScoreCalculator.PipThreshold)
                     {
                         var hasPip = await _uow.PerformanceImprovementPlans
                             .AnyAsync(p => p.PerformanceAppraisalId == app.Id, cancellationToken);
 
                         if (!hasPip)
                         {
-                            var pip = new HrdPerformanceImprovementPlan
-                            {
-                                Id = Guid.NewGuid(),
-                                PerformanceAppraisalId = app.Id,
-                                WorkforceProfileId = app.WorkforceProfileId,
-                                MentorStaffId = app.ManagerId ?? finalizedBy,
-                                ImprovementObjectives = "Perbaikan kinerja klinis dan kepatuhan standar mutu RS berdasarkan hasil evaluasi kinerja di bawah ambang batas minimal 65.00.",
-                                StartDate = DateTime.UtcNow.Date,
-                                EndDate = DateTime.UtcNow.Date.AddDays(60), // PRF-B7: 60 hari kalender
-                                Status = "ACTIVE",
-                                BaselineScore = app.FinalScore,
-                                ExtensionCount = 0,
-                                CreateBy = finalizedBy,
-                                CreateDateTime = DateTime.UtcNow,
-                                UpdateBy = finalizedBy,
-                                UpdateDateTime = DateTime.UtcNow
-                            };
+                            var today = DateTime.UtcNow.Date;
+                            var pip = await PerformanceImprovementPlanService.CreatePipAsync(
+                                _numberAllocator,
+                                app,
+                                app.FirstLineManagerId,
+                                "Perbaikan kinerja klinis dan kepatuhan standar mutu RS berdasarkan hasil evaluasi kinerja di bawah ambang batas minimal 65.00.",
+                                today,
+                                today.AddDays(PerformanceImprovementPlanService.DurationDays), // PRF-B7: 60 hari kalender
+                                finalizedBy,
+                                cancellationToken);
                             await _uow.AddAsync(pip, cancellationToken);
                         }
                     }
@@ -342,13 +353,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return releasedCount;
         }
 
-        private static string DetermineGrade(decimal score)
+        private const int MinutesMaxLength = 250;
+
+        private static string? MinutesText(string? value)
         {
-            if (score >= 90.0m) return "SANGAT_BAIK";
-            if (score >= 75.0m) return "BAIK";
-            if (score >= 65.0m) return "CUKUP";
-            if (score >= 50.0m) return "KURANG";
-            return "SANGAT_KURANG";
+            var text = value?.Trim();
+            if (string.IsNullOrEmpty(text)) return null;
+            return text.Length > MinutesMaxLength ? throw new ArgumentException($"Notulen sidang paling panjang {MinutesMaxLength} huruf. Tulis ringkasannya saja.") : text;
         }
     }
 }

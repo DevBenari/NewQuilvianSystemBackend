@@ -42,7 +42,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 MetricName = catalogs.TryGetValue(g.MetricCatalogId, out var c2) ? c2.MetricName : string.Empty,
                 WeightPercentage = g.WeightPercentage,
                 TargetValue = g.TargetValue,
-                TargetPolarity = g.TargetPolarity,
+                TargetPolarity = catalogs.TryGetValue(g.MetricCatalogId, out var c3) ? c3.TargetPolarity : g.TargetPolarity,
+                ActualValue = g.ActualValue,
+                AchievementPercentage = g.AchievementPercentage,
                 ApprovedByManagerId = g.ApprovedByManagerId,
                 IsLocked = g.IsLocked
             }).ToList();
@@ -61,6 +63,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             {
                 throw new InvalidOperationException($"Akumulasi total bobot target sasaran kerja harus tepat 100.00%. Total saat ini: {totalWeight:F2}% (VR-PRF-04, PRF-B2).");
             }
+
+            await EnsureGoalsCanChangeAsync(dto, cancellationToken);
+            var metricIds = dto.Goals.Select(x => x.MetricCatalogId).ToList();
+            var metrics = await _uow.KpiMetricCatalogs.Where(x => metricIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
+            foreach (var item in dto.Goals)
+            {
+                if (!metrics.TryGetValue(item.MetricCatalogId, out var metric) || !metric.IsActive)
+                    throw new ArgumentException("Salah satu indikator tidak ditemukan atau sudah nonaktif. Pilih indikator lain.");
+                if (PerformanceScoreCalculator.IsBehavior(metric.ComponentType))
+                    throw new ArgumentException($"\"{metric.MetricName}\" adalah butir perilaku yang otomatis dinilai untuk semua pegawai. Sasaran hanya memuat indikator KPI.");
+                if (item.WeightPercentage <= 0m)
+                    throw new ArgumentException($"Bobot \"{metric.MetricName}\" harus lebih dari 0.");
+            }
+            if (metricIds.Distinct().Count() != metricIds.Count)
+                throw new ArgumentException("Satu indikator hanya boleh dipakai sekali.");
 
             // Validasi apakah target sudah terkunci
             var existingGoals = await _uow.PerformanceGoals
@@ -87,11 +104,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                     Id = Guid.NewGuid(),
                     PerformanceCycleId = dto.PerformanceCycleId,
                     WorkforceProfileId = dto.WorkforceProfileId,
-                    MetricCatalogId = item.MetricCatalogId,
+                    KpiMetricCatalogId = item.MetricCatalogId,
+                    GoalDescription = metrics[item.MetricCatalogId].MetricName,
                     WeightPercentage = item.WeightPercentage,
                     TargetValue = item.TargetValue,
-                    TargetPolarity = item.TargetPolarity,
-                    ApprovedByManagerId = managerId,
+                    // Penyetuju dicatat saat sasaran disetujui dan dikunci, bukan saat disusun (PLAN-REPAIR-050 M4).
                     IsLocked = false,
                     CreateBy = managerId,
                     CreateDateTime = DateTime.UtcNow,
@@ -123,7 +140,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             foreach (var g in goals)
             {
-                g.ApprovedByManagerId = managerId;
+                g.ApprovedBy = managerId == Guid.Empty ? null : managerId;
+                g.ApprovedAt = DateTime.UtcNow;
                 g.IsLocked = true;
                 g.UpdateBy = managerId;
                 g.UpdateDateTime = DateTime.UtcNow;
@@ -132,6 +150,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             await _uow.SaveChangesAsync(cancellationToken);
             return true;
+        }
+
+        /// <summary>Sasaran hanya bisa disusun pada siklus yang belum ditutup dan sebelum pegawai mengirim evaluasi mandirinya.</summary>
+        private async Task EnsureGoalsCanChangeAsync(CascadePerformanceGoalsRequestDto dto, CancellationToken cancellationToken)
+        {
+            var cycle = await _uow.PerformanceCycles.FirstOrDefaultAsync(x => x.Id == dto.PerformanceCycleId, cancellationToken)
+                ?? throw new KeyNotFoundException("Siklus penilaian kinerja tidak ditemukan.");
+            if (cycle.Status is "CLOSED" or "CANCELLED")
+                throw new InvalidOperationException("Siklus ini sudah ditutup atau dibatalkan, sehingga sasarannya tidak bisa diubah.");
+
+            var alreadyAssessed = await _uow.PerformanceAppraisals.AnyAsync(
+                x => x.WorkforceProfileId == dto.WorkforceProfileId && x.PerformanceCycleId == dto.PerformanceCycleId && x.Status != "DRAFT" && x.Status != "REVISION_REQUESTED",
+                cancellationToken);
+            if (alreadyAssessed)
+                throw new InvalidOperationException("Pegawai ini sudah mengirim evaluasi mandiri untuk siklus tersebut, sehingga sasarannya tidak bisa diubah.");
         }
     }
 }

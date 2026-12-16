@@ -33,12 +33,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (participant == null)
             {
+                // PLAN-REPAIR-050 M14: hanya pegawai yang pendaftarannya sudah disetujui. Dulu siapa saja bisa dicatat hadir lalu ikut ujian.
+                var enrollment = await _context.TrxTrainingEnrollmentRequests
+                    .AsNoTracking()
+                    .Where(r => r.TrainingSessionId == sessionId && r.WorkforceProfileId == request.WorkforceProfileId && r.RequestStatus == "Approved" && !r.IsDelete)
+                    .Select(r => new { r.Id, r.ManagerActionAt })
+                    .FirstOrDefaultAsync();
+                if (enrollment == null)
+                {
+                    throw new InvalidOperationException("Pegawai ini belum terdaftar di kelas tersebut, atau pendaftarannya belum disetujui Diklat.");
+                }
+
                 participant = new TrxTrainingParticipant
                 {
                     Id = Guid.NewGuid(),
                     TrainingPlanId = session.TrainingPlanId,
                     TrainingSessionId = sessionId,
                     WorkforceProfileId = request.WorkforceProfileId,
+                    EnrollmentRequestId = enrollment.Id,
+                    ApprovedAt = enrollment.ManagerActionAt,
                     ParticipantStatus = "Attending",
                     EnrollmentDate = DateTime.UtcNow,
                     IsMandatory = false,
@@ -68,7 +81,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                     WorkforceProfileId = request.WorkforceProfileId,
                     AttendanceDate = attDate,
                     CheckInAt = checkInTime,
-                    ScheduledMinutes = request.ScheduledMinutes > 0 ? request.ScheduledMinutes : 480,
+                    ScheduledMinutes = request.ScheduledMinutes > 0 ? request.ScheduledMinutes : DailyMinutes(session),
                     AttendedMinutes = 0,
                     AttendanceStatus = "Present",
                     AttendanceSource = string.IsNullOrWhiteSpace(request.AttendanceSource) ? "QRCode" : request.AttendanceSource,
@@ -149,6 +162,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new InvalidOperationException("Catatan Check-In untuk peserta ini tidak ditemukan pada sesi terkait.");
             }
 
+            if (request.AttendedMinutes > attendance.ScheduledMinutes)
+            {
+                throw new ArgumentException($"Lama hadir tidak boleh melebihi lama kelas ({attendance.ScheduledMinutes} menit).");
+            }
+
             attendance.CheckOutAt = checkOutTime;
             if (request.AttendedMinutes.HasValue && request.AttendedMinutes.Value > 0)
             {
@@ -157,7 +175,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             else if (attendance.CheckInAt.HasValue)
             {
                 var duration = (int)(checkOutTime - attendance.CheckInAt.Value).TotalMinutes;
-                attendance.AttendedMinutes = duration > 0 ? duration : 0;
+                attendance.AttendedMinutes = Math.Clamp(duration, 0, attendance.ScheduledMinutes);
             }
 
             if (!string.IsNullOrWhiteSpace(request.Notes))
@@ -260,11 +278,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var totalScheduledMinutes = attendances.Sum(a => a.ScheduledMinutes);
             var totalAttendedMinutes = attendances.Sum(a => a.AttendedMinutes);
 
-            if (totalScheduledMinutes == 0)
-            {
-                var durationHours = (session.EndDateTime - session.StartDateTime).TotalHours;
-                totalScheduledMinutes = durationHours > 0 ? (int)(durationHours * 60) : 480;
-            }
+            // Kelas beberapa hari dihitung seluruhnya: hadir satu dari dua hari berarti 50%, bukan 100%.
+            totalScheduledMinutes = Math.Max(totalScheduledMinutes, DailyMinutes(session) * SessionDays(session));
 
             decimal actualPercentage = 0m;
             if (totalScheduledMinutes > 0)
@@ -316,6 +331,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             return results;
         }
 
+        private const int FullDayMinutes = 480;
+
+        private static int SessionDays(TrxTrainingSession session) =>
+            Math.Max(1, (session.EndDateTime.AddHours(7).Date - session.StartDateTime.AddHours(7).Date).Days + 1);
+
+        /// <summary>Lama kelas per hari dari jadwal sesi (PLAN-REPAIR-050 M14). Kelas 08.00-12.00 berarti 240 menit, bukan 480.</summary>
+        private static int DailyMinutes(TrxTrainingSession session)
+        {
+            var minutes = SessionDays(session) == 1
+                ? (session.EndDateTime - session.StartDateTime).TotalMinutes
+                : (session.EndDateTime.AddHours(7).TimeOfDay - session.StartDateTime.AddHours(7).TimeOfDay).TotalMinutes;
+            return minutes is > 0 and <= 1440 ? (int)Math.Round(minutes) : FullDayMinutes;
+        }
+
         private async Task RecalculateParticipantAttendanceAsync(Guid sessionId, Guid workforceProfileId)
         {
             var participant = await _context.TrxTrainingParticipants
@@ -327,7 +356,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 .Where(a => a.TrainingSessionId == sessionId && a.WorkforceProfileId == workforceProfileId && !a.IsDelete)
                 .ToListAsync();
 
-            var totalScheduled = attendances.Sum(a => a.ScheduledMinutes);
+            var session = await _context.TrxTrainingSessions.AsNoTracking().FirstAsync(s => s.Id == sessionId);
+            var totalScheduled = Math.Max(attendances.Sum(a => a.ScheduledMinutes), DailyMinutes(session) * SessionDays(session));
             var totalAttended = attendances.Sum(a => a.AttendedMinutes);
 
             if (totalScheduled > 0)

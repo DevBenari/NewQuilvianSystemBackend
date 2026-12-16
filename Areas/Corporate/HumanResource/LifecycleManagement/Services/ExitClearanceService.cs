@@ -65,8 +65,10 @@ public sealed class ExitClearanceService
         ExitClearanceQuery query, CancellationToken cancellationToken)
     {
         var dbQuery = _dbContext.TrxExitClearances.AsNoTracking()
-            .Include(x => x.Employee)
-            .Include(x => x.WorkforceProfile)
+            .Include(x => x.Employee!.PrimaryDepartment)
+            .Include(x => x.Employee!.PrimaryPosition)
+            .Include(x => x.WorkforceProfile!.PrimaryDepartment)
+            .Include(x => x.WorkforceProfile!.PrimaryPosition)
             .Include(x => x.EmployeeSeparation)
             .Where(x => !x.IsDelete);
 
@@ -144,8 +146,8 @@ public sealed class ExitClearanceService
                 EmployeeId = x.EmployeeId,
                 EmployeeNumber = x.Employee?.EmployeeNumber ?? string.Empty,
                 EmployeeName = x.Employee?.FullName ?? x.WorkforceProfile?.DisplayName ?? string.Empty,
-                DepartmentName = string.Empty,
-                PositionName = string.Empty,
+                DepartmentName = ResolveDepartmentName(x),
+                PositionName = ResolvePositionName(x),
                 StartDate = x.StartDate,
                 DueDate = x.DueDate,
                 CompletedAt = x.CompletedAt,
@@ -176,8 +178,10 @@ public sealed class ExitClearanceService
     public async Task<ExitClearanceDetailResponse> GetDetailAsync(Guid id, CancellationToken cancellationToken)
     {
         var clearance = await _dbContext.TrxExitClearances
-            .Include(x => x.Employee)
-            .Include(x => x.WorkforceProfile)
+            .Include(x => x.Employee!.PrimaryDepartment)
+            .Include(x => x.Employee!.PrimaryPosition)
+            .Include(x => x.WorkforceProfile!.PrimaryDepartment)
+            .Include(x => x.WorkforceProfile!.PrimaryPosition)
             .Include(x => x.EmployeeSeparation)
             .Include(x => x.CompletedByUser)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete, cancellationToken)
@@ -214,8 +218,10 @@ public sealed class ExitClearanceService
     public async Task<ExitClearanceDetailResponse> GetBySeparationIdAsync(Guid separationId, CancellationToken cancellationToken)
     {
         var clearance = await _dbContext.TrxExitClearances
-            .Include(x => x.Employee)
-            .Include(x => x.WorkforceProfile)
+            .Include(x => x.Employee!.PrimaryDepartment)
+            .Include(x => x.Employee!.PrimaryPosition)
+            .Include(x => x.WorkforceProfile!.PrimaryDepartment)
+            .Include(x => x.WorkforceProfile!.PrimaryPosition)
             .Include(x => x.EmployeeSeparation)
             .Include(x => x.CompletedByUser)
             .FirstOrDefaultAsync(x => x.EmployeeSeparationId == separationId && !x.IsDelete, cancellationToken)
@@ -581,6 +587,16 @@ public sealed class ExitClearanceService
         clearance.ProgressPercentage = Math.Round((decimal)clearedCount / 6m * 100m, 2);
     }
 
+    private static string ResolveDepartmentName(TrxExitClearance x) =>
+        x.Employee?.PrimaryDepartment?.DepartmentName
+        ?? x.WorkforceProfile?.PrimaryDepartment?.DepartmentName
+        ?? string.Empty;
+
+    private static string ResolvePositionName(TrxExitClearance x) =>
+        x.Employee?.PrimaryPosition?.PositionName
+        ?? x.WorkforceProfile?.PrimaryPosition?.PositionName
+        ?? string.Empty;
+
     private static ExitClearanceDetailResponse MapToDetailResponse(
         TrxExitClearance x, decimal outstanding, int openCount, DateOnly? oldestDue)
     {
@@ -594,8 +610,8 @@ public sealed class ExitClearanceService
             EmployeeId = x.EmployeeId,
             EmployeeNumber = x.Employee?.EmployeeNumber ?? string.Empty,
             EmployeeName = x.Employee?.FullName ?? string.Empty,
-            DepartmentName = string.Empty,
-            PositionName = string.Empty,
+            DepartmentName = ResolveDepartmentName(x),
+            PositionName = ResolvePositionName(x),
             StartDate = x.StartDate,
             DueDate = x.DueDate,
             CompletedAt = x.CompletedAt,
