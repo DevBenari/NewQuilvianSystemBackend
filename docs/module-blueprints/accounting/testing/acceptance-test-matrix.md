@@ -713,3 +713,39 @@ penyetuju uji pada pasangan Departemen × Jabatan khusus uji; pengaturan dikemba
 | `F195` | `FR-FIN-152` | Daftar dan Rincian Anggaran: keterangan tingkat, jejak putaran (termasuk putaran Ditarik terlipat), tombol "Setujui Tingkat 2", `409` dari layar basi, tombol mati tanpa hak | Tombol memanggil `/approve/level-2`; `409` → pesan backend sekali + Muat Ulang; pengaju melihat tombol Setujui mati | Izin |
 | `F196` | `FR-FIN-153` | Daftar Periode dan Penutupan Periode: keterangan tingkat, tombol dari `availableActions`, jejak, riwayat bernama, `409` | Tombol "Setujui Penutupan Tingkat 2" memanggil `/approve-closing/level-2`; tidak ada lagi keputusan tombol dari `usePermission`; riwayat menampilkan nama, bukan Id | Izin |
 | `F197` | Regresi, `FR-FIN-154` | Rincian Jurnal bertingkat sesudah komponen jejak dipindah; anggaran tanpa pengaturan: Revisi, Hapus, CSV; periode: Tutup Permanen, Buka Kembali, kunci grup, tutup tahun dengan periode menunggu | Tampilan jejak jurnal sama dengan sebelum amendment; perilaku dan pesan anggaran/periode lama tidak berubah; tutup tahun tetap tertahan periode yang menunggu | Izin |
+
+
+## 15. Amendment ACC-FIN-015 Realisasi Anggaran Beban *(14 Desember 2026, **`approved`**, `GATE-DESAIN-1214`)*
+
+Diuji lewat API dan layar terhadap database dev, **tanpa SQL tulis** dan tanpa automated test (`ACC-DEC-081`). Data
+yang diharapkan sudah ada: 2026 v2 Disetujui (v1 Digantikan) dengan baris Beban berunit (antara lain 5-1001); jurnal
+`Posted` 2026; alokasi biaya November 2026 beserta dua akun alokasi uji dan jurnal `JA` (uji `fin-003`); 2020 berperiode
+tanpa anggaran. Bila baris anggaran Beban yang ada terlalu sedikit untuk membuktikan dua tanda dan dua unit, revisi
+anggaran uji dibuat dengan izin Rizki (`02-backend-architecture.md` bagian 36.17). Angka harapan ditulis sebagai
+rumus atas data saat uji, kecuali yang disebut.
+
+| Skenario | Requirement | Langkah | Hasil yang diharapkan | Data |
+|---|---|---|---|---|
+| `F198` | `FR-FIN-155` | `GET expense-budget-actuals` 2026-11, semua unit | `200`; kepala "Anggaran 2026 versi 2"; per akun: selisih = realisasi − anggaran; terpakai = realisasi ÷ anggaran × 100 dua desimal; anggaran kumulatif = jumlah Jan–Nov; setahun = jumlah Jan–Des; sisa = setahun − realisasi kumulatif | Tanpa izin |
+| `F199` | `FR-FIN-156` | Bandingkan `F198` dengan `GET income-statement` 2026-11 tanpa unit | `Total.MonthActual` = Total Beban periode; `Total.YearToDateActual` = Total Beban YTD; realisasi tiap akun Beban yang bukan akun alokasi sama dengan kolom Laba Rugi | Tanpa izin |
+| `F200` | `FR-FIN-156`, `157` | Pilih satu Pusat Laba yang menerima alokasi November 2026; bandingkan dengan `GET unit-income-statement` 2026-11 | `CostCenterCode` dan `CostCenterNotice` terisi; `Total.MonthActual` = Beban Langsung unit itu; anggaran hanya baris unit itu | Tanpa izin |
+| `F201` | `FR-FIN-156`, `VAL-RAB-12` | Periksa baris `F198` dan `F200` | Kedua akun alokasi uji tidak ada di `rows`; `AllocationNotice` menyebut kedua kodenya; realisasi unit penunjang yang dialokasikan tetap biaya langsungnya | Tanpa izin |
+| `F202` | `FR-FIN-158`, `VAL-RAB-09` | Akun dengan realisasi bulan > anggaran bulan; induknya; total | `monthFlag = 1` pada akun; pada induk dan total `1` hanya bila jumlahnya melebihi; `yearToDateFlag` dinilai terpisah | Izin bila data yang ada tidak memuat akun melebihi |
+| `F203` | `FR-FIN-158`, `VAL-RAB-08`, `09` | Akun Beban berealisasi tanpa baris anggaran | `monthBudget = 0`, `monthUsage = null`, `monthFlag = 2`; layar "—" dan "Tanpa anggaran" | Tanpa izin |
+| `F204` | `FR-FIN-159`, `VAL-RAB-06` | `GET` 2020-xx | `200`; `budgetAvailable = false`; alasan "Belum ada anggaran disetujui untuk 2020."; semua field anggaran, selisih, terpakai, tanda, sisa `null`; realisasi tetap | Tanpa izin |
+| `F205` | `FR-FIN-159`, `VAL-RAB-07`, `10`, `11` | Periksa `F198` | Versi 2 dipakai, v1 Digantikan tidak; akun Pendapatan tidak ada; akun nol di kelima nilai dasar tidak dikirim; induk menjumlah anak | Tanpa izin |
+| `F206` | `FR-FIN-157`, `VAL-RAB-04`, `13` | Unit nonaktif badan hukum ini; Guid unit badan hukum lain; Guid acak | `200` dengan data lama unit itu; `400` "Unit biaya tidak ditemukan pada badan hukum ini." ×2 | Tanpa izin (unit nonaktif bila ada) |
+| `F207` | `VAL-RAB-02`, `03` | `periodCode` `2026/11`; `2099-01` | `400`; `404` | Tanpa izin |
+| `F208` | `FR-FIN-160`, `VAL-RAB-05` | Akun tanpa `GeneralLedger : Read`; akun dengan `GeneralLedger : Read` tanpa `Budget : Read`; keduanya pada `/export` | `403` ×4 dengan pesan yang sama; log Warning lapis 2 | Izin (role-access dicadangkan dan dipulihkan) |
+| `F209` | `FR-FIN-161` | Layar: menu sesudah Target Pendapatan; pilih periode dan unit; klik realisasi bulan dan kumulatif; catatan tanpa anggaran → Buka Anggaran | Buku Besar terbuka tersaring akun, rentang, dan unit; tanda tertulis sebagai teks; persen "—" tidak ditulis 0 % | Tanpa izin |
+| `F210` | `FR-FIN-162` | Unduh CSV semua unit dan satu unit; cetak | Nama berkas sesuai; BOM, `;`, koma desimal; kolom tanda berisi teks; kepala memuat unit dan versi; cetakan tanpa filter dan tombol | Tanpa izin |
+| `F211` | `FR-FIN-162` | Periksa log sesudah `F198`, `F204`, `F206`, `F208`, `F210` | `FinancialStatement.ExpenseBudgetActual` (Info dan Warning) dan `GeneralLedger.Export`; teks memuat badan hukum, periode, unit, versi; tanpa nominal | Tanpa izin |
+| `F212` | `FR-FIN-163`, `VAL-BGT-18a` | Draft anggaran uji: simpan baris baru pada akun alokasi uji (layar, lalu CSV) | `400`; "Baris {n}: akun … adalah akun alokasi biaya dan tidak boleh dianggarkan." / bentuk CSV "Baris {n} kolom Kode Akun: …"; baris lama tidak berubah | Izin |
+| `F213` | `FR-FIN-163`, `VAL-BGT-18c` | Ajukan Draft yang memuat baris akun alokasi (bila ada Draft lama semacam itu); bila tidak ada, buktikan dari source | `422` menyebut "{kode} · {unit}" | Izin atau `SOURCE VERIFIED` |
+| `F214` | `FR-FIN-163`, `VAL-BGT-18b` | Revisi dari versi Disetujui yang memuat baris akun alokasi: simpan tanpa perubahan; nolkan bulan Terbuka; ubah bulan tertutup | `400` menyebut bulan Terbuka pertama; `200`; `422` `VAL-BGT-10` | Izin bila baris warisan ada di DB dev; bila tidak ada, `SOURCE VERIFIED` (baris warisan tidak dapat dibuat lewat API sesudah rilis) |
+| `F215` | `FR-FIN-164`, `VAL-ALC-14` | `PUT cost-allocation/settings` pada badan hukum yang belum terkunci `JA` dengan akun Beban yang sudah dianggarkan; lalu akun Beban baru yang belum pernah dipakai | `409` dengan teks lama; `200` | Izin; bila pengaturan terkunci `JA`, `VAL-ALC-15` mendahului → `SOURCE VERIFIED` |
+
+**Regresi.** Target Pendapatan `F69`..`F79` (respons dan teks penolakan hak lapis 2 tidak berubah walau pembantunya
+diperumum); anggaran `F53`..`F68` (simpan, impor, Ajukan, revisi tanpa akun alokasi tidak berubah); alokasi `F116`
+(teks `VAL-ALC-14` sama); Laba Rugi dan Laba Rugi per Unit tetap, karena `GetIncomeStatementAsync`, `SusunBagian`, dan
+jalur laporan per unit tidak disentuh.

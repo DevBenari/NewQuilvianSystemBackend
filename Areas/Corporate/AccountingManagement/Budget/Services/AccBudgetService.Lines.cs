@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.DTOs;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Models;
+using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.CostAllocation.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.ChartOfAccount.Models;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Services;
@@ -39,6 +41,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
         private sealed record AkunBaris(Guid Id, string AccountCode, AccountType AccountType, bool IsActive, bool IsPostable);
 
         private sealed record UnitBaris(Guid Id, Guid LegalEntityId, string CostCenterCode, bool IsActive);
+
+        private sealed record BarisAkunAlokasi(BarisSiap Baris, string AccountCode, int? BulanTerbuka);
 
         public async Task<(AccountingServiceResult<BudgetDetailResponse> Hasil, List<BudgetImportErrorResponse> Galat)> ReplaceLinesAsync(
             Guid id,
@@ -86,6 +90,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             }
 
             galat.AddRange(await ValidasiBarisAsync(anggaran.LegalEntityId, siap, false, ct));
+            galat.AddRange(await PeriksaAkunAlokasiAsync(anggaran, siap, false, ct));
 
             if (galat.Count > 0)
             {
@@ -199,6 +204,113 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             }
 
             return galat;
+        }
+
+        private async Task<List<BudgetImportErrorResponse>> PeriksaAkunAlokasiAsync(
+            AccBudget anggaran,
+            IReadOnlyList<BarisSiap> baris,
+            bool dariCsv,
+            CancellationToken ct)
+            => (await CariBarisAkunAlokasiAsync(anggaran, baris, ct))
+                .Select(x => x.BulanTerbuka is int indeks
+                    ? Galat(x.Baris.Nomor, dariCsv ? SingkatanBulan[indeks] : KolomNilai, dariCsv,
+                        $"akun {x.AccountCode} adalah akun alokasi biaya; nilai {NamaBulan[indeks]} yang masih Terbuka wajib 0.")
+                    : Galat(x.Baris.Nomor, KolomAkun, dariCsv,
+                        $"akun {x.AccountCode} adalah akun alokasi biaya dan tidak boleh dianggarkan."))
+                .ToList();
+
+        private async Task<AccountingServiceResult<BudgetDetailResponse>?> PeriksaAjukanAkunAlokasiAsync(
+            AccBudget anggaran,
+            IReadOnlyList<AccBudgetLine> barisTersimpan,
+            CancellationToken ct)
+        {
+            var baris = barisTersimpan
+                .Select((x, i) => new BarisSiap(i + 1, x.AccountId, x.CostCenterId, NilaiBulan(x)))
+                .ToList();
+
+            var langgar = await CariBarisAkunAlokasiAsync(anggaran, baris, ct);
+            if (langgar.Count == 0) return null;
+
+            var label = await LabelBarisAsync(
+                langgar.Select(x => (x.Baris.AccountId, x.Baris.CostCenterId ?? Guid.Empty)).Distinct().ToList(),
+                ct);
+            var disebut = string.Join(", ", label.Take(BatasBarisTerkunciDisebut));
+            var sisa = label.Count > BatasBarisTerkunciDisebut
+                ? $", dan {label.Count - BatasBarisTerkunciDisebut} baris lain"
+                : string.Empty;
+
+            return AccountingServiceResult<BudgetDetailResponse>.Fail(
+                StatusCodes.Status422UnprocessableEntity,
+                $"Anggaran tidak dapat diajukan karena memuat baris akun alokasi biaya: {disebut}{sisa}. Hapus baris itu, atau isi 0 untuk bulan yang masih Terbuka bila baris berasal dari versi sebelumnya.");
+        }
+
+        private async Task<List<BarisAkunAlokasi>> CariBarisAkunAlokasiAsync(
+            AccBudget anggaran,
+            IReadOnlyList<BarisSiap> baris,
+            CancellationToken ct)
+        {
+            var hasil = new List<BarisAkunAlokasi>();
+            if (baris.Count == 0) return hasil;
+
+            if (await AccCostAllocationService.IdAkunAlokasiAsync(_db, anggaran.LegalEntityId, ct) is not { } alokasi)
+                return hasil;
+
+            var idAlokasi = new[] { alokasi.Keluar, alokasi.Masuk };
+            var akunAlokasi = await _db.Set<AccChartOfAccount>()
+                .AsNoTracking()
+                .Where(x => idAlokasi.Contains(x.Id) && x.LegalEntityId == anggaran.LegalEntityId && !x.IsDelete)
+                .ToDictionaryAsync(x => x.Id, x => x.AccountCode, ct);
+
+            var kena = baris.Where(x => akunAlokasi.ContainsKey(x.AccountId)).ToList();
+            if (kena.Count == 0) return hasil;
+
+            var warisan = new HashSet<(Guid, Guid)>();
+            var terkunci = new HashSet<int>();
+
+            if (anggaran.SourceBudgetId is Guid sumber)
+            {
+                var acuanId = await _db.Set<AccBudget>()
+                    .AsNoTracking()
+                    .Where(x => !x.IsDelete
+                                && x.LegalEntityId == anggaran.LegalEntityId
+                                && x.FiscalYear == anggaran.FiscalYear
+                                && x.BudgetStatus == BudgetStatus.Approved
+                                && x.Id != anggaran.Id)
+                    .Select(x => x.Id)
+                    .FirstOrDefaultAsync(ct);
+
+                if (acuanId == Guid.Empty) acuanId = sumber;
+
+                var idAkunKena = kena.Select(x => x.AccountId).Distinct().ToList();
+                var barisAcuan = await _db.Set<AccBudgetLine>()
+                    .AsNoTracking()
+                    .Where(x => x.BudgetId == acuanId && !x.IsDelete && idAkunKena.Contains(x.AccountId))
+                    .Select(x => new { x.AccountId, x.CostCenterId })
+                    .ToListAsync(ct);
+
+                foreach (var a in barisAcuan)
+                    warisan.Add((a.AccountId, a.CostCenterId ?? Guid.Empty));
+
+                terkunci = (await AmbilBulanTerkunciAsync(anggaran.LegalEntityId, anggaran.FiscalYear, ct)).ToHashSet();
+            }
+
+            foreach (var b in kena)
+            {
+                var kode = akunAlokasi[b.AccountId];
+
+                if (!warisan.Contains((b.AccountId, b.CostCenterId ?? Guid.Empty)))
+                {
+                    hasil.Add(new BarisAkunAlokasi(b, kode, null));
+                    continue;
+                }
+
+                var indeks = Enumerable.Range(0, JumlahBulan)
+                    .FirstOrDefault(i => !terkunci.Contains(i + 1) && b.Nilai[i] != 0, -1);
+
+                if (indeks >= 0) hasil.Add(new BarisAkunAlokasi(b, kode, indeks));
+            }
+
+            return hasil;
         }
 
         private async Task<AccountingServiceResult<BudgetDetailResponse>> SimpanBarisAsync(

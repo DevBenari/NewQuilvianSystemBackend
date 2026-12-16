@@ -253,6 +253,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
             }
 
             galat.AddRange(await ValidasiBarisAsync(anggaran.LegalEntityId, siap, true, ct));
+            galat.AddRange(await PeriksaAkunAlokasiAsync(anggaran, siap, true, ct));
 
             if (galat.Count > 0)
             {

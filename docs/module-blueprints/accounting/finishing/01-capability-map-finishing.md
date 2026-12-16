@@ -125,9 +125,9 @@ path frontend relatif terhadap `QuilvianSystemFrontendDev/src`.
 | --- | --- | --- | --- | --- | --- | --- |
 | ACC-FIN-013 | Anggaran per COA dan unit biaya | ? | `ProcurementManagement/Planning/Models/PrcBudget` (tahun × departemen × kategori barang × sumber dana, `VersionNo`, `PreviousVersionId`, `IsCurrentVersion`, `WorkflowInstanceId`, `RowVersion`), `ProcurementBudgetService` | Conflict | Dimensi anggaran Pengadaan **berbeda** dari yang diminta PRD (akun COA × unit biaya × bulan). Harus diputuskan: satu anggaran dengan dua dimensi, atau dua anggaran yang saling terpetakan | Tinggi. Dua sumber anggaran yang tidak terpetakan menghasilkan realisasi yang tidak dapat direkonsiliasi |
 | ACC-FIN-014 | Perencanaan CAPEX | ? | `PrcNeedPlan`, `PrcPackagePlan`, `ProcurementPlanQuotaService` (rencana kebutuhan pengadaan) | Conflict | Rencana kebutuhan Pengadaan kemungkinan sudah memuat sebagian CAPEX. Tumpang tindih belum dipetakan | Sedang |
-| ACC-FIN-015 | Perencanaan OPEX | ? | Tidak ada | Missing | Bergantung pada keputusan `C-02` | Sedang |
+| ACC-FIN-015 | Perencanaan OPEX | ? | Tidak ada | Missing | Bergantung pada keputusan `C-02`. **Aturan bisnis diputuskan 14 Desember 2026 → `ACC-DEC-314`..`323`** (laporan Realisasi Anggaran Beban milik Accounting; turunan `ACC-DEC-324` disahkan bersama desain `GATE-DESAIN-1214`, 14 Desember 2026 — manifest revisi 30). Fakta sesudah impact scan `ba7b30e6`: baris anggaran Beban wajib unit biaya, sama dengan jurnal | Sedang |
 | ACC-FIN-016 | Konsolidasi anggaran | ? | `ProcurementPlanConsolidationService` (konsolidasi rencana pengadaan saja) | Missing | Laporan laba rugi anggaran, ringkasan CAPEX, klaster pendapatan: tidak ada | Sedang |
-| ACC-FIN-017 | Realisasi dan pengendalian anggaran | ? | Komitmen: `PrcBudgetCommitment` (`Amount`, `IsActive`, `ReleasedAt` — pelepasan komitmen sudah ada); realisasi: baris jurnal Posted per akun beban dan unit biaya (`AccJournalLine#CostCenterId`) | Conflict | Dua bahan sudah ada, sambungannya belum. Kebijakan lewat anggaran (peringatan atau blokir) belum diputuskan | Tinggi |
+| ACC-FIN-017 | Realisasi dan pengendalian anggaran | ? | Komitmen: `PrcBudgetCommitment` (`Amount`, `IsActive`, `ReleasedAt` — pelepasan komitmen sudah ada); realisasi: baris jurnal Posted per akun beban dan unit biaya (`AccJournalLine#CostCenterId`) | Conflict | Dua bahan sudah ada, sambungannya belum. Kebijakan lewat anggaran (peringatan atau blokir) belum diputuskan. **Batas ditetapkan 14 Desember 2026 → `ACC-DEC-323`:** bagian realisasi dipenuhi 008-05 dan ACC-FIN-015; bagian pengendalian menunggu `OQ-323-1` (kebijakan) dan `OQ-159-1` (komitmen Procurement) | Tinggi |
 
 ### Wave 5 — Inventory Accounting
 
@@ -206,7 +206,7 @@ satu.
 | `U-03` | Apakah rumah sakit sasaran wajib SAKTI (satuan kerja pemerintah)? | 021 | Pemilik proses akuntansi | Bergantung status kelembagaan |
 | `U-04` | Proses opname persediaan Farmasi/Logistik dan apakah harga perolehan akan disimpan per batch | 018, 019, 020 | Owner Farmasi, owner Logistik | Di luar wewenang Accounting |
 | `U-05` — **tertutup 25 Nov 2026 → `ACC-DEC-161`, `167`** | Pembeda aset lancar/tidak lancar untuk rasio likuiditas, dan daftar rasio yang diminta | 008 | Pemilik proses akuntansi | Tidak ada di COA |
-| `U-06` | Over budget: peringatan saja atau memblokir transaksi? | 017 | Pemilik proses akuntansi | Kebijakan |
+| `U-06` — **diteruskan 14 Desember 2026 → `OQ-323-1`** (`ACC-DEC-323`; tidak memblokir ACC-FIN-015) | Over budget: peringatan saja atau memblokir transaksi? | 017 | Pemilik proses akuntansi | Kebijakan |
 
 **Catatan 25 November 2026.** `U-07` (sumber data pajak; tercatat di decision log, bukan tabel di atas)
 tertutup arahnya → `ACC-DEC-160`, dengan `OQ-160-1` terbuka. Peta ini **tidak** diaudit ulang; fakta
