@@ -16,6 +16,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
     }
 
     /// <summary>
+    /// Sebab pengguna yang dapat membaca dokumen tidak boleh mengubah lampirannya (BE-PBJ-018; PBJ-DEC-152,
+    /// PBJ-PP-VAL 1.4 bagian 3.1). Penyedia memeriksa keadaan dokumen lebih dulu, baru hak pengguna (PBJ-ASM-010).
+    /// </summary>
+    public enum ProcurementAttachmentEditDenialReason
+    {
+        /// <summary>Isi dokumen sudah dikunci keputusan (disetujui, ditolak, dibatalkan, selesai, digantikan) → 409 PBJ-VAL-083.</summary>
+        DocumentFinal = 1,
+
+        /// <summary>Dokumen belum diputuskan tetapi di luar jendela unggah, atau jenisnya tidak menerima lampiran → 409 PBJ-VAL-083.</summary>
+        OutsideUploadWindow = 2,
+
+        /// <summary>Dokumen di dalam jendela unggah, tetapi pengguna bukan pemegang hak ubahnya → 403 PBJ-VAL-084.</summary>
+        NotPermitted = 3
+    }
+
+    /// <summary>
+    /// Jawaban penyedia atas pertanyaan "mengapa pengguna ini tidak boleh mengubah lampiran?" (BE-PBJ-018).
+    /// <see cref="Message"/> dipakai untuk sebab 409; sebab 403 selalu memakai <see cref="NotPermittedMessage"/>.
+    /// </summary>
+    /// <example>
+    /// PR yang sedang diproses: <c>OutsideWindow("Pengajuan sedang diproses; …")</c>. PR draf milik rekan: <c>NotPermitted</c>.
+    /// </example>
+    public sealed record ProcurementAttachmentEditDenial(ProcurementAttachmentEditDenialReason Reason, string Message)
+    {
+        public const string FinalMessage = "Dokumen sudah final; lampiran tidak dapat diubah.";
+        public const string NotPermittedMessage = "Anda tidak berhak mengubah lampiran dokumen ini.";
+
+        /// <summary>Dokumen sudah diputuskan; pesan sama untuk semua jenis dokumen.</summary>
+        public static ProcurementAttachmentEditDenial Final { get; } =
+            new(ProcurementAttachmentEditDenialReason.DocumentFinal, FinalMessage);
+
+        /// <summary>Pengguna tidak berhak mengubah dokumen yang masih di dalam jendela unggah.</summary>
+        public static ProcurementAttachmentEditDenial NotPermitted { get; } =
+            new(ProcurementAttachmentEditDenialReason.NotPermitted, NotPermittedMessage);
+
+        /// <summary>Dokumen sedang diproses; <paramref name="message"/> adalah pesan per jenis dokumen (PBJ-PP-VAL 1.4 bagian 3.1).</summary>
+        public static ProcurementAttachmentEditDenial OutsideWindow(string message) =>
+            new(ProcurementAttachmentEditDenialReason.OutsideUploadWindow, message);
+    }
+
+    /// <summary>
     /// Penentu hak atas dokumen induk lampiran (BE-PBJ-004). Setiap jenis dokumen
     /// (<c>ProcurementDocumentTypes</c>) mendaftarkan satu penyedia lewat DI pada task yang membuat
     /// dokumennya (BE-PBJ-006 untuk PR, BE-PBJ-009 untuk rencana, dst.).
@@ -46,5 +87,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
             ClaimsPrincipal user,
             Guid documentId,
             CancellationToken cancellationToken) => Task.FromResult(true);
+
+        /// <summary>
+        /// Sebab penolakan ubah lampiran (BE-PBJ-018; PBJ-DEC-152). Hanya dipanggil layanan lampiran sesudah
+        /// <see cref="GetAccessAsync"/> menjawab <see cref="ProcurementDocumentAccessLevel.Read"/> untuk unggah, ganti versi,
+        /// atau tarik. Bawaan <see cref="ProcurementAttachmentEditDenial.Final"/>, sehingga jenis dokumen yang belum
+        /// menimpanya tetap menjawab 409 "Dokumen sudah final; …" seperti sebelumnya. Penimpa tidak boleh mengubah siapa
+        /// yang mendapat <see cref="ProcurementDocumentAccessLevel.Edit"/>.
+        /// </summary>
+        Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(
+            ClaimsPrincipal user,
+            Guid documentId,
+            CancellationToken cancellationToken) => Task.FromResult(ProcurementAttachmentEditDenial.Final);
     }
 }

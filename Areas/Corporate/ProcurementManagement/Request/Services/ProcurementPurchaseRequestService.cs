@@ -55,6 +55,8 @@ public sealed class ProcurementPurchaseRequestService
 
     private const string InvalidTransitionMessage = "Status pengajuan tidak memungkinkan tindakan ini.";
     private const string StaleMessage = "Data sudah diubah orang lain. Muat ulang lalu ulangi perubahan Anda.";
+    private const string AttachmentInProcessMessage =
+        "Pengajuan sedang diproses; lampiran hanya dapat diubah saat pengajuan Draf atau Dikembalikan.";
 
     private readonly ApplicationDbContext _dbContext;
     private readonly ProcurementDataScopeService _scopeService;
@@ -319,6 +321,23 @@ public sealed class ProcurementPurchaseRequestService
         return IsEditableStatus(row.Status) && row.RequesterUserId == ProcurementDataScopeService.GetUserId(user)
             ? ProcurementDocumentAccessLevel.Edit
             : ProcurementDocumentAccessLevel.Read;
+    }
+
+    /// <summary>
+    /// Sebab penolakan ubah lampiran PR (BE-PBJ-018; PBJ-DEC-152, PBJ-PP-VAL 1.4 bagian 3.1). Keadaan diperiksa lebih
+    /// dulu (PBJ-ASM-010): diajukan atau menunggu persetujuan → sedang diproses; DRAFT/RETURNED → bukan pengusul;
+    /// selain itu → sudah final. "Final" di sini sengaja lebih luas dari <c>ProcurementStatuses.PurchaseRequest.Final</c>
+    /// siklus hidup: PR APPROVED atau CONVERTED_TO_PACKAGE sudah terkunci isinya (02-backend amandemen 14 Desember, catatan 2).
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
+    {
+        var query = await ScopedAsync(user, cancellationToken);
+        var status = await query.Where(x => x.Id == id).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
+        if (status == ProcurementStatuses.PurchaseRequest.Submitted || status == ProcurementStatuses.PurchaseRequest.PendingApproval)
+            return ProcurementAttachmentEditDenial.OutsideWindow(AttachmentInProcessMessage);
+        if (status != null && IsEditableStatus(status))
+            return ProcurementAttachmentEditDenial.NotPermitted;
+        return ProcurementAttachmentEditDenial.Final;
     }
 
     // ------------------------------------------------------------------ tulis
@@ -1082,4 +1101,8 @@ public sealed class PurchaseRequestAttachmentAccessProvider : IProcurementDocume
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran PR (BE-PBJ-018, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(user, documentId, cancellationToken);
 }

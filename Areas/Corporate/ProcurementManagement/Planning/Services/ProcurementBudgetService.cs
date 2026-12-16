@@ -31,6 +31,8 @@ public sealed class ProcurementBudgetService
     private const string NotFoundMessage = "Pagu tidak ditemukan atau bukan milik unit Anda.";
     private const string InvalidTransitionMessage = "Status pagu tidak memungkinkan tindakan ini.";
     private const string StaleMessage = "Data sudah diubah orang lain. Muat ulang lalu ulangi perubahan Anda.";
+    private const string AttachmentPendingApprovalMessage =
+        "Pagu sedang menunggu persetujuan; lampiran hanya dapat diubah saat pagu Draf atau Dikembalikan.";
 
     private readonly ApplicationDbContext _dbContext;
     private readonly ProcurementDataScopeService _scopeService;
@@ -263,6 +265,20 @@ public sealed class ProcurementBudgetService
         var status = await query.Where(x => x.Id == id).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
         if (status == null) return ProcurementDocumentAccessLevel.None;
         return ProcurementStatuses.Plan.IsEditable(status) ? ProcurementDocumentAccessLevel.Edit : ProcurementDocumentAccessLevel.Read;
+    }
+
+    /// <summary>
+    /// Sebab penolakan ubah lampiran pagu (BE-PBJ-018; PBJ-DEC-152, PBJ-PP-VAL 1.4 bagian 3.1): menunggu persetujuan →
+    /// sedang diproses; selain itu → sudah final. Tidak pernah "tidak berhak": hak ubah lampiran pagu tidak bergantung
+    /// pada pengguna (02-backend amandemen 14 Desember, catatan 1).
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
+    {
+        var query = await ScopedAsync(user, cancellationToken);
+        var status = await query.Where(x => x.Id == id).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
+        return status == ProcurementStatuses.Plan.PendingApproval
+            ? ProcurementAttachmentEditDenial.OutsideWindow(AttachmentPendingApprovalMessage)
+            : ProcurementAttachmentEditDenial.Final;
     }
 
     // ------------------------------------------------------------------ tulis
@@ -702,6 +718,10 @@ public sealed class BudgetAttachmentAccessProvider : IProcurementDocumentAccessP
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran pagu (BE-PBJ-018, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(user, documentId, cancellationToken);
 }
 
 /// <summary>

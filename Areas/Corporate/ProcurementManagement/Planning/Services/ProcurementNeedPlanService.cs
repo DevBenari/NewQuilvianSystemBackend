@@ -43,6 +43,8 @@ public sealed class ProcurementNeedPlanService
     private const string NotFoundMessage = "Rencana tidak ditemukan atau bukan milik unit Anda.";
     private const string InvalidTransitionMessage = "Status rencana tidak memungkinkan tindakan ini.";
     private const string StaleMessage = "Data sudah diubah orang lain. Muat ulang lalu ulangi perubahan Anda.";
+    private const string AttachmentPendingApprovalMessage =
+        "Rencana kebutuhan sedang menunggu persetujuan; lampiran hanya dapat diubah saat rencana Draf atau Dikembalikan.";
 
     private readonly ApplicationDbContext _dbContext;
     private readonly ProcurementDataScopeService _scopeService;
@@ -295,6 +297,20 @@ public sealed class ProcurementNeedPlanService
         var status = await Visible(reader).Where(x => x.Id == id).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
         if (status == null) return ProcurementDocumentAccessLevel.None;
         return ProcurementStatuses.Plan.IsEditable(status) ? ProcurementDocumentAccessLevel.Edit : ProcurementDocumentAccessLevel.Read;
+    }
+
+    /// <summary>
+    /// Sebab penolakan ubah lampiran rencana kebutuhan (BE-PBJ-018; PBJ-DEC-152, PBJ-PP-VAL 1.4 bagian 3.1): menunggu persetujuan →
+    /// sedang diproses; selain itu → sudah final. Tidak pernah "tidak berhak": hak ubah lampiran rencana kebutuhan tidak bergantung
+    /// pada pengguna (02-backend amandemen 14 Desember, catatan 1).
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
+    {
+        var reader = await ResolveReaderAsync(user, cancellationToken);
+        var status = await Visible(reader).Where(x => x.Id == id).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
+        return status == ProcurementStatuses.Plan.PendingApproval
+            ? ProcurementAttachmentEditDenial.OutsideWindow(AttachmentPendingApprovalMessage)
+            : ProcurementAttachmentEditDenial.Final;
     }
 
     // ------------------------------------------------------------------ tulis
@@ -1545,6 +1561,10 @@ public sealed class NeedPlanAttachmentAccessProvider : IProcurementDocumentAcces
     /// <summary>Lampiran mengikuti aturan angka rencana (PBJ-DEC-104, BE-PBJ-015).</summary>
     public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.CanReadValuesAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran rencana kebutuhan (BE-PBJ-018, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(user, documentId, cancellationToken);
 }
 
 /// <summary>Penerap status Wfl untuk rencana kebutuhan (<c>PBJ_NEED_PLAN</c>, BE-PBJ-009).</summary>

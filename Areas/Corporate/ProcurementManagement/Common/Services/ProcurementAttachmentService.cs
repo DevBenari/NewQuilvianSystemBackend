@@ -22,6 +22,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
         public string Code { get; } = code;
     }
 
+    /// <summary>
+    /// Pengguna dapat membaca dokumen yang masih di dalam jendela unggah, tetapi tidak berhak mengubah lampirannya
+    /// (HTTP 403, PBJ-VAL-084; BE-PBJ-018).
+    /// </summary>
+    public sealed class ProcurementAttachmentForbiddenException(string code, string message) : Exception(message)
+    {
+        public string Code { get; } = code;
+    }
+
     /// <summary>Lokasi berkas fisik untuk diunduh controller.</summary>
     public sealed record ProcurementAttachmentDownload(string PhysicalPath, string ContentType, string FileName);
 
@@ -362,8 +371,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
 
         /// <summary>
         /// Menilai hak atas dokumen induk. Tanpa penyedia, atau hak di bawah <c>Read</c> → 404
-        /// (keberadaan dokumen tidak dibocorkan). Hak <c>Read</c> saat butuh <c>Edit</c> → 409
-        /// PBJ-VAL-083 (dokumen sudah final atau bukan haknya untuk diubah).
+        /// (keberadaan dokumen tidak dibocorkan). Hak <c>Read</c> saat butuh <c>Edit</c> → penyedia yang sama
+        /// ditanya sebabnya (BE-PBJ-018; PBJ-DEC-152, PBJ-PP-VAL 1.4 bagian 3.1): tidak berhak mengubah → 403
+        /// PBJ-VAL-084; dokumen sudah final atau sedang diproses → 409 PBJ-VAL-083 dengan pesan dari penyedia.
+        /// Penolakan terjadi sebelum berkas disimpan.
         /// </summary>
         private async Task RequireAccessAsync(
             ClaimsPrincipal user, string documentType, Guid documentId, ProcurementDocumentAccessLevel required, CancellationToken cancellationToken)
@@ -376,8 +387,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Ser
             if (access == ProcurementDocumentAccessLevel.None)
                 throw new KeyNotFoundException("Dokumen tidak ditemukan atau bukan milik unit Anda.");
 
-            if (access < required)
-                throw new ProcurementAttachmentConflictException("PBJ-VAL-083", "Dokumen sudah final; lampiran tidak dapat diubah.");
+            if (access >= required)
+                return;
+
+            // Hak di atas None berarti penyedia ada; pertanyaan sebab hanya muncul di jalur penolakan.
+            var denial = await provider!.GetEditDenialAsync(user, documentId, cancellationToken)
+                ?? ProcurementAttachmentEditDenial.Final;
+
+            if (denial.Reason == ProcurementAttachmentEditDenialReason.NotPermitted)
+                throw new ProcurementAttachmentForbiddenException("PBJ-VAL-084", ProcurementAttachmentEditDenial.NotPermittedMessage);
+
+            throw new ProcurementAttachmentConflictException(
+                "PBJ-VAL-083",
+                string.IsNullOrWhiteSpace(denial.Message) ? ProcurementAttachmentEditDenial.FinalMessage : denial.Message);
         }
 
         /// <summary>Hak baca isi lampiran dari penyedia dokumen (PBJ-DEC-104); tanpa penyedia sudah ditolak <see cref="RequireAccessAsync"/>.</summary>

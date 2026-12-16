@@ -43,6 +43,7 @@ public sealed class ProcurementAttachmentsController : ControllerBase
     [AccessAction(ProcurementPermissions.UploadAction, "Upload Procurement Attachment", AccessType = AccessTypes.Create, SortOrder = 2)]
     [AccessPermission(Resource, ProcurementPermissions.UploadAction)]
     [ProducesResponseType(typeof(ApiResponse<ProcurementAttachmentResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
@@ -72,12 +73,15 @@ public sealed class ProcurementAttachmentsController : ControllerBase
     [AccessAction(ProcurementPermissions.UploadAction, "Upload Procurement Attachment", AccessType = AccessTypes.Create, SortOrder = 2)]
     [AccessPermission(Resource, ProcurementPermissions.UploadAction)]
     [ProducesResponseType(typeof(ApiResponse<ProcurementAttachmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     public Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.DeactivateAsync(User, id, CurrentUserId(), cancellationToken), "Lampiran berhasil ditarik.");
 
     // BE-PBJ-017 (PBJ-DEC-144 F-1): 409/422 membawa errors.code PBJ-VAL-080..083 (PBJ-PP-VAL 1.3);
     // 404 sengaja tanpa kode agar dokumen di luar cakupan tidak dapat dibedakan dari yang tidak ada.
+    // BE-PBJ-018 (PBJ-DEC-144 F-2, PBJ-DEC-152): 403 PBJ-VAL-084 bagi pengguna yang dapat membaca dokumen
+    // di dalam jendela unggah tetapi tidak berhak mengubahnya (PBJ-PP-VAL 1.4).
     private async Task<IActionResult> ExecuteAsync<T>(Func<Task<T>> command, string message, int successStatus = StatusCodes.Status200OK)
     {
         try
@@ -86,6 +90,7 @@ public sealed class ProcurementAttachmentsController : ControllerBase
             return successStatus == StatusCodes.Status200OK ? Ok(result) : StatusCode(successStatus, result);
         }
         catch (KeyNotFoundException exception) { return NotFound(ApiResponse<object>.Fail(404, exception.Message)); }
+        catch (ProcurementAttachmentForbiddenException exception) { return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(403, exception.Message, new { code = exception.Code })); }
         catch (ProcurementAttachmentConflictException exception) { return Conflict(ApiResponse<object>.Fail(409, exception.Message, new { code = exception.Code })); }
         catch (ProcurementAttachmentValidationException exception) { return UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message, new { code = exception.Code })); }
     }
