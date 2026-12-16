@@ -10,7 +10,7 @@
 | Frontend SHA | `9aba9929d` |
 | Contract version | Belum ada (blueprint belum punya kontrak target) |
 | Tanggal audit | 2026-10-13 |
-| Impact scan | 2026-10-13 terhadap BE `1aecf642` / FE `f1e5e273a`; 2026-12-03 (pass 5 rekap iuran) terhadap BE `06e5707c` / FE `f1e568ec1` (lihat bagian akhir) |
+| Impact scan | 2026-10-13 terhadap BE `1aecf642` / FE `f1e5e273a`; 2026-12-03 (pass 5 rekap iuran) terhadap BE `06e5707c` / FE `f1e568ec1`; 2026-12-15 (pass 6 perluasan modul CRM) terhadap BE `120cceed` / FE `e822eaef3` (lihat bagian akhir) |
 | Sifat | Read-only. Tidak ada source, database, atau runtime yang diubah atau dijalankan |
 
 ## Batas Audit
@@ -308,3 +308,144 @@ Settlement iuran memakai endpoint settlement Billing yang sudah ada dengan
 - `Areas/Corporate/FinanceManagement/BillingIntake/**`, `CashManagement/Services/CashierShiftRevenueReportService.cs`;
 - FE `src/utils/menu-sidebar/menu-items.jsx`, `patient-memberships/**`, `billing-management/membership-fee-charges/**`.
 
+## Impact Scan dan Audit 2026-12-15 — Pass 6 Perluasan Modul CRM (BE `06e5707c` → `120cceed`, FE `f1e568ec1` → `e822eaef3`)
+
+| Field | Nilai |
+|---|---|
+| Masukan | `00-interview-decisions.md` amendment pass 6 (`CRM-DEC-054` s.d. `069`, `CRM-ASM-005` s.d. `007`, bagian "Bahan audit untuk `/trace-existing-capabilities`" butir 1–10) |
+| Backend SHA | `120cceed` (branch `yoga`). Working tree: hanya dokumen blueprint (CRM dan Laboratorium) yang berubah, tidak ada source |
+| Frontend SHA | `e822eaef3` (branch `YogaV2`). Working tree: 5 berkas Laboratorium belum di-commit, tidak satu pun dipakai sebagai bukti |
+| Jenis | Impact scan membership (158 commit BE, 125 commit FE sejak audit lalu) + audit pertama untuk 8 menu baru |
+| Sifat | Read-only. Tidak ada source, database, atau runtime yang diubah atau dijalankan. **Database tidak diperiksa**, sehingga isi data (jabatan yang ada, jumlah pasien ber-WA, jumlah pasien bertanda meninggal) berstatus `Unknown` |
+| Contract version | Revisi 1b: API `v3`, kontrak lain `v2` (semuanya `approved`). Perluasan pass 6 belum punya kontrak |
+
+Singkatan bukti: `BE` = `NewQuilvianSystemBackend`, `FE` = `QuilvianSystemFrontendDev`. Tanpa SHA berarti
+SHA pada tabel di atas.
+
+### Ringkasan untuk pembaca umum
+
+1. **Membership aman.** Semua perubahan membership sejak audit lalu berasal dari task roadmap revisi 1b
+   (rekap iuran, batal berdana, pembalikan pembayaran). Tidak ada perubahan yang bertentangan dengan
+   keputusan pass 6. Yang terdampak pemindahan menu hanya letak menu, satu uji unit yang mengunci
+   letak lama, dan sekitar 15 tautan di dalam aplikasi.
+2. **Delapan menu baru memang belum ada.** Tidak ada data, endpoint, atau halaman untuk calon pasien,
+   interaksi, pengingat CRM, pengaduan pasien, survei kepuasan, kampanye, maupun persetujuan promosi.
+   Kata "Complaint" di source berarti **keluhan utama pasien saat diperiksa** (isi klinis), bukan
+   pengaduan. Nama ini perlu dihindari agar tidak tertukar.
+3. **Banyak bahan yang bisa dipakai ulang.** Pencarian pasien lewat NIK/telepon, riwayat kunjungan,
+   tanda kunjungan selesai, tanggal pulang rawat inap, kalender hari libur, unit organisasi dan atasan,
+   notifikasi dalam aplikasi untuk staf, pola tautan publik bertoken (cocok untuk survei), pola izin,
+   pola pekerjaan terjadwal, dan pola unduh Excel beraudit.
+4. **Belum ada gerbang WhatsApp/SMS otomatis.** Yang ada hanya email (SMTP) dan pola "WhatsApp manual
+   berbantu": sistem menyiapkan tautan `wa.me`, lalu petugas menekan kirim sendiri. Ini berbenturan
+   dengan rencana kirim otomatis untuk survei dan kampanye (`CRM-CONF-012`).
+5. **Belum ada modul Mutu/PMKP maupun pelaporan IKP.** Penerima tanda "Diduga IKP" harus berupa jabatan
+   yang ditunjuk, dan dikirim lewat notifikasi dalam aplikasi (menjawab sebagian `CRM-OQ-017`).
+6. **Tiga hal butuh keputusan owner:** kanal kirim pesan, kapan survei dikirim untuk kunjungan IGD yang
+   lanjut rawat inap (`CRM-CONF-013`), dan perlakuan pasien yang sudah meninggal (`CRM-CONF-014`).
+
+### Peta kemampuan pass 6 — impact scan membership
+
+| ID | Kebutuhan | Pemilik | Bukti | Status | Gap/adapter | Risiko |
+|---|---|---|---|---|---|---|
+| `CRM-CAP-034` | Membership revisi 1b tetap seperti keputusan | PatientManagement / Membership | BE commit `41cd2f7e` (batal berdana), `75091952` (rekap FE); `PatientMembershipFeeRecapService.cs`, `PatientMembershipFeeLinkService.cs`, `MembershipCancellationCategory.cs`; roadmap `BE-CRM-030` s.d. `041` ✅/⚠ | Ready to reuse | Tidak ada perubahan di luar roadmap revisi 1b. Data membership tetap di tempatnya (`CRM-DEC-055`) | Rendah |
+| `CRM-CAP-035` | Grup menu CRM pindah ke Perusahaan | FE menu | `FE/src/utils/menu-sidebar/menu-items.jsx:5795-5826` (`healthServicesCrm` di bawah `label-health-services` `:5250`); bagian Perusahaan `label-corporate` `:231` | Extend | Pindahkan blok grup ke bagian Perusahaan dan tambah 8 menu. `FE/tests/unit/crm-membership-menu.test.mjs` mengunci letak lama (grup setelah "Manajemen Pasien", sebelum "Rekam Medis") sehingga wajib diperbarui | Sedang: uji merah bila lupa |
+| `CRM-CAP-036` | Tautan lama dua halaman membership tetap berfungsi | FE | `FE/next.config.js#redirects (L419)`, contoh `getPayrollRouteRedirects (L327)`, `getPurchasingRouteRedirects (L359)`; halaman `redirect()` di `src/app/ess/payslips/page.jsx:13` | Ready to reuse | Hanya perlu bila URL halaman ikut pindah (`CRM-FE-008` `DEV_DISCRETION`) | Rendah |
+| `CRM-CAP-037` | Tautan dalam aplikasi ke halaman membership | FE | ±15 berkas memuat path `patient-management/master-data/patient-memberships` atau `membership-fee-recap`, termasuk `emergency-pre-arrival-constant.jsx` (IGD), `use-master-data-patient-detail.jsx`, 3 spec E2E CRM. Sebagian adalah path API yang sama segmennya | Extend | Bila URL halaman dipindah, tautan halaman (bukan path API) wajib diganti. Bila URL dipertahankan, tidak ada perubahan | Sedang: tautan path API tidak boleh ikut diganti |
+
+### Peta kemampuan pass 6 — delapan menu baru
+
+| ID | Kebutuhan | Pemilik | Bukti | Status | Gap/adapter | Risiko |
+|---|---|---|---|---|---|---|
+| `CRM-CAP-038` | Data calon pasien dan status konversinya (`CRM-DEC-058`, `CRM-ASM-006`) | CRM (baru) | Tidak ada kelas `Lead`/`Prospect` di `BE/Areas`, `Models`. Tidak ada halaman di `FE/src/app`. Yang ada: `PatientRegistrationSource.Marketing = 5` (`BE/Areas/HealthServices/MasterData/Enums/PatientRegistrationSource.cs`) | Missing | Entitas baru di modul CRM. `Marketing` pada sumber pendaftaran pasien dapat menjadi petunjuk saran tautan, bukan pengganti tautan manual | Rendah |
+| `CRM-CAP-039` | Catatan interaksi per pasien/calon pasien | CRM (baru) | Tidak ada kelas `Interaction` di BE | Missing | Entitas baru | Rendah |
+| `CRM-CAP-040` | Pengingat dan pemicunya (`CRM-DEC-063`) | CRM (baru) | Tidak ada entitas pengingat CRM. `AstStockTakeFollowUp` milik Aset dan menu tindak lanjut kinerja HR tidak berhubungan | Missing | Entitas baru. Pemicu memakai pola pekerjaan terjadwal (`CRM-CAP-058`) | Sedang: pemicu wajib idempoten (`AC-P6-10`) |
+| `CRM-CAP-041` | Pengaduan pasien, tingkat, target waktu, penerusan ke unit (`CRM-DEC-059` s.d. `061`, `068`) | CRM (baru) | Tidak ada entitas pengaduan pasien. `Complaint` di BE = keluhan klinis: `RegPatientEncounter.ChiefComplaint (L93)`, `TrxDoctorConsultation`, `TrxPatientAssessment`, `EmgVisit`. Pengaduan **staf** ada di HR: `EmployeeGrievanceService.cs`, `WhistleblowerCaseService.cs`; FE menu `menu-items.jsx:2412,2430` | Missing | Entitas baru. Pengaduan staf HR bukan bahan pakai ulang (aktor dan kerahasiaan berbeda, `CRM-DEC-054`) | Sedang: **jangan memakai nama `Complaint` polos** agar tidak tertukar dengan keluhan klinis |
+| `CRM-CAP-042` | Kuesioner survei berversi, jawaban per kunjungan (`CRM-DEC-062`) | CRM (baru) | Tidak ada `Survey`/`Questionnaire`/`Satisfaction`/`Nps`/`Ikm` sebagai entitas. `ClinicalInstrumentDefinitionEngine.cs` adalah instrumen klinis | Missing | Entitas baru. Mesin instrumen klinis **tidak** dipakai ulang karena milik ClinicalManagement dan berisi data klinis (`CRM-DEC-056`) | Rendah |
+| `CRM-CAP-043` | Kampanye, segmen, persetujuan empat mata, peserta (`CRM-DEC-064`) | CRM (baru) | Tidak ada `Campaign`. Kata "kampanye" di BE hanya "kampanye migrasi RSMMC" (`RsmmcIdentifierReservationProfile.cs:71`) | Missing | Entitas baru | Rendah |
+| `CRM-CAP-044` | Persetujuan promosi per orang beserta riwayat (`CRM-DEC-057`) | CRM (baru) | `MstPatient` hanya punya `PhoneNumber (L58)`, `WhatsAppNumber (L61)`, `Email (L64)`. Tidak ada kolom persetujuan promosi. `consent` di BE adalah persetujuan medis/admisi (rawat inap, billing) | Missing | Disimpan di modul CRM (`CRM-DEC-065`: data milik CRM), bukan di `MstPatient` | Sedang: hukum PDP |
+| `CRM-CAP-045` | Profil pasien: identitas dan kontak baca-saja (`CRM-DEC-056`, `065`) | PatientManagement | `BE/Areas/HealthServices/PatientManagement/MasterData/Models/MstPatient.cs`; preseden area Corporate merujuk pasien: `FinPatientRefundRequest.PatientId (L18)`, `FinanceReceivableBillingDataService.cs` | Reuse with adapter | Kueri baca CRM dengan izin CRM sendiri, hanya kolom identitas dan kontak | Rendah |
+| `CRM-CAP-046` | Riwayat kunjungan administratif tanpa isi klinis (`CRM-DEC-056`) | RegistrationManagement | `RegPatientEncounter`: `EncounterDate (L81)`, `EncounterType (L83)`, `ServiceUnitId (L29)`, `ClinicId (L31)`, `DoctorId (L40)`, `PaymentType (L102)`, `EncounterStatus (L90)`, `CompletedAt (L169)`, **tetapi juga `ChiefComplaint (L93)` dan `Notes (L186)`**. Endpoint yang ada `GET .../patient-encounters/admin` dijaga `PatientEncounter : Read` (`PatientEncounterController.cs:309-312`) | Reuse with adapter | Proyeksi baca CRM sendiri yang hanya memilih kolom administratif. Endpoint kunjungan yang ada tidak boleh dipakai langsung oleh layar CRM | **Tinggi** bila proyeksi lalai: keluhan utama bocor ke petugas non-klinis |
+| `CRM-CAP-047` | Saran pasien cocok lewat NIK/telepon untuk tautan calon pasien (`CRM-DEC-058`) | PatientManagement / Membership | `PatientMembershipService.LookupPatientsAsync` (`PatientMembershipService.cs:735-746`) mencari `MedicalRecordNumber`, `IdentityNumber`, `PhoneNumber` dengan `Contains`; endpoint `GET .../patient-memberships/admin/patient-lookup` dijaga `PatientMembership : Read` (`PatientMembershipController.cs:561`) | Reuse with adapter | Pakai ulang logika pencarian di balik izin CRM. `WhatsAppNumber` belum ikut dicari; calon pasien yang mencatat nomor WA tidak tercocokkan bila nomor itu hanya ada di `WhatsAppNumber` | Sedang |
+| `CRM-CAP-048` | Tanda "kunjungan selesai" untuk survei (`CRM-OQ-018`) | Registration / Billing / IGD | `EncounterStatus.Completed = 9` + `CompletedAt`. Ditulis oleh: `BillingFinalizationService.cs:906-907` (RJ, saat tagihan final), `EmergencyVisitService.cs:678` (IGD), `EmergencyDispositionService.AdmissionRequest.cs:1599-1600` (**IGD yang lanjut rawat inap juga ditandai Completed**), `EmergencyEncounterReconciliation.cs:188`, `PatientEncounterController.cs:1916` (ubah status manual). `KioskEncounterClosureService.cs:246` menandai `NoShow`, bukan Completed. Jenis kunjungan: `Outpatient`, `Emergency`, `Inpatient`, `MedicalCheckup`, `Telemedicine` (`EncounterType`) | Reuse with adapter | Tidak ada event "kunjungan selesai". CRM membaca `CompletedAt` lewat pekerjaan terjadwal. Kunjungan IGD yang lanjut rawat inap perlu dibedakan (`CRM-CONF-013`) | Sedang |
+| `CRM-CAP-049` | Tanggal pulang rawat inap untuk telepon pasca pulang (`CRM-DEC-063`) | InPatientManagement | `InpEpisode.PhysicallyLeftAt (L40)`, `ClosedAt (L135)`, `EpisodeStatus` (`Draft`, `Admitted`, `DischargePending`, `Closed`, `Cancelled`), `DischargeType` (`DoctorApproved`, `AgainstMedicalAdvice`, `Referred`; **nilai 4 dan 5 untuk meninggal dan kabur sengaja belum ada**, `InpDischargeType.cs:3`) | Reuse with adapter | Kueri baca tanggal keluar dan cara pulang saja | **Tinggi**: pulang meninggal belum tercatat sebagai cara pulang (`CRM-CONF-014`) |
+| `CRM-CAP-050` | Mengecualikan pasien yang sudah meninggal dari survei, pengingat, dan kampanye | PatientManagement | `MstPatient.IsDeceased (L127)`, `DeceasedDate (L129)`. Hanya diisi lewat ubah data pasien (`PatientController.cs:1050`) dan migrasi data lama (`RsmmcBulkPatientMapper.cs:168`); tidak ada proses yang mengisinya otomatis saat pasien meninggal di RS | Reuse with adapter | CRM dapat menyaring `IsDeceased`, tetapi tanda ini bergantung pada petugas yang ingat mengubahnya | **Tinggi** (`CRM-CONF-014`) |
+| `CRM-CAP-051` | Notifikasi dalam aplikasi untuk atasan, kepala unit, penyetuju kampanye, dan Tim Mutu | HR (Platform belum ada) | `UnifiedNotificationGatewayService.SendInstantNotificationToUserAsync (L98)` dengan `dedupKey`; tabel `HrdNotification` (kanal `InApp`, SignalR `/hubs/notifications`, `HrdNotification.cs:15-60`). Konsumen di luar HR: `LabCriticalNotificationDispatcher.cs` | Reuse with adapter | Penerima harus diselesaikan menjadi `UserId` oleh CRM (atasan, kepala unit, jabatan Tim Mutu). Tabel milik HR, dan blueprint `platform-notification` masih `draft` | Sedang: ketergantungan ke modul HR |
+| `CRM-CAP-052` | Kirim pesan ke pasien: WA, SMS, email (`CRM-DEC-057`, `062`, `063`, `064`) | Platform (belum ada) | **Tidak ada gerbang WA/SMS** di BE (`platform-notification/01-existing-capability-map.md` `NTF-CAP-18` Missing; tetap tidak ditemukan @`120cceed`). Ada: `Services/Notification/SmtpEmailSender.cs` (dipakai `OnlineRegistrationPublicService.cs:86`); pola WA manual berbantu `https://wa.me/{nomor}?text=…` di `LabCriticalEventService.cs:577`, `OutpatientPriorityReservationService`, dan FE `lab-patient-delivery-rules.js`, `priority-reservation.utils.js`; Lab menamai kanalnya `WhatsAppManual` (`LabPatientResultEnums.cs:21-26`) | Conflict | Lihat `CRM-CONF-012`. Email dapat dipakai lewat adapter. WA hanya manual per orang | **Tinggi** untuk kampanye massal |
+| `CRM-CAP-053` | Tautan survei publik tanpa login, sekali pakai (`CRM-DEC-062`) | Registration (preseden) | `PriorityReservationArrivalController.cs:11-30`: `[AllowAnonymous]`, kode acak 256 bit di path, `[EnableRateLimiting]` per IP, log path disamarkan; `Program.cs:2221 AddRateLimiter`. Halaman publik FE: `src/app/online-registration`, `src/app/verify` | Reuse with adapter | Controller publik survei baru meniru pola ini. Satu kunjungan satu jawaban ditegakkan di BE | Sedang: kode di path wajib tidak tercatat di log |
+| `CRM-CAP-054` | Penerima dan pelaporan IKP (`CRM-DEC-061`, `CRM-OQ-017`) | Mutu/PMKP (belum ada) | Tidak ada modul, entitas, menu, atau blueprint Mutu/PMKP/IKP di BE, FE, dan `docs/module-blueprints`. "Insiden" yang ada milik HR K3 (`menu-items.jsx:2626,2644`; `HrdDisciplinaryIncidentReport`). `hemodialisa` hanya mencatat rencana `FEAT-034` (Phase 2) | Missing | CRM hanya mengirim pemberitahuan lewat `CRM-CAP-051` ke jabatan yang ditunjuk dan menyimpan nomor rujukan teks bebas. Apakah jabatan Tim Mutu sudah ada di data: `Unknown` (database tidak diperiksa) | Sedang |
+| `CRM-CAP-055` | Hitung "N hari kerja" untuk target pengaduan (`CRM-DEC-059`) | HR master | `MstHoliday.cs`, `MstWorkCalendar.cs` (`Areas/Corporate/HumanResource/MasterData/AttendanceAndSchedule/Models`), endpoint `HolidayController`, `WorkCalendarController`. Konsumen hanya `AttendanceScheduleResolverService.cs` dan `HrdWorkforceDataReadinessService.cs`. Tidak ada fungsi bersama "tambah N hari kerja" | Reuse with adapter | CRM butuh penghitung hari kerja yang membaca master libur HR. Kalender mana yang dipakai bila ada lebih dari satu kalender kerja: ditetapkan saat desain | Sedang: salah hitung = tanda Terlambat keliru |
+| `CRM-CAP-056` | Unit penanggung jawab pengaduan dan kepala unitnya (`CRM-DEC-060`) | HR master / WorkforceCore | `MstOrganizationUnit.cs`, `MstDepartment.cs` (`Areas/Corporate/HumanResource/MasterData/Organization/Models`); atasan: `WfpManagerAssignment` (`OrganizationUnitId`, `DepartmentId`, `ManagerPositionId`, `IsPrimaryManager`, `CanApproveRequests`, masa berlaku). Hak akses per `(DepartmentId, PositionId)` (`SysAccessPolicies`) | Reuse with adapter | Pilihan "unit" = Department atau Organization Unit ditetapkan saat desain. Department selaras dengan pola izin, sehingga "unit hanya melihat pengaduan unitnya" dapat ditegakkan dari departemen pengguna | Sedang: akun tanpa `WfpManagerAssignment` tidak punya atasan untuk eskalasi |
+| `CRM-CAP-057` | Izin baru CRM per menu/aksi, termasuk izin unit, penyetuju kampanye, dashboard, laporan | Platform authorization | Pola `[AccessAction("…", …, AccessType = …)]` + `[AccessPermission("Resource","Action")]` (`PatientMembershipController.cs:64-74`); filter `AccessPermissionAttribute` (`BE/Attributes/AccessPermissionAttribute.cs:31`); FE `requiredPermission` + `filter-menu-items-by-permission.jsx` (grup hilang bila tidak ada anak yang lolos) | Ready to reuse | Resource baru (misalnya `CrmComplaint`) dan aksinya muncul di Role Access setelah dibangun | Rendah |
+| `CRM-CAP-058` | Pekerjaan terjadwal: pemicu pengingat, tanda Terlambat, pengiriman survei | Platform (pola) | `PatientMembershipLifecycleHostedService.cs:25`, `LabCriticalEventWorker.cs:15`, `EmployeeBenefitCardSyncSchedulerHostedService.cs:21` (`BackgroundService`) | Ready to reuse | Worker tidak berjalan pada proses ber-`Runtime__Role=Web` (catatan uji Lab), sehingga uji wajib memakai peran yang menjalankan worker | Rendah |
+| `CRM-CAP-059` | Unduh Excel laporan beraudit (`CRM-DEC-066`) | CRM Membership (pola) | `PatientMembershipFeeRecapWorkbook.cs`, endpoint `GET .../admin/fee-recap/export` (`PatientMembershipController.cs:662`), `BE-CRM-032` ✅ | Ready to reuse | `LoggerService.AuditAsync` tidak menyimpan objek payload, sehingga filter wajib ditulis di teks pesan audit | Rendah |
+| `CRM-CAP-060` | Folder modul CRM di area Corporate dan prefix baru (`CRM-DEC-055`, `CRM-OQ-016`) | Registry | `docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md`: tidak ada baris CRM atau prefix `Crm`, dan tidak ada prefix lain bernama `Crm` | Missing | Baris registry baru wajib disetujui Muhammad Hamzah sebelum model pertama (`QBE-MOD-002/003`) | Rendah |
+| `CRM-CAP-061` | Angka membership untuk Dashboard CRM | CRM Membership | `GET .../patient-memberships/admin/summary` (`PatientMembershipController.cs:168`) dan rekap iuran (`:602`) | Reuse with adapter | Dashboard memanggil ringkasan yang ada. Rincian bernama tetap dijaga izin membership (`CRM-DEC-066`) | Rendah |
+
+### Conflict baru
+
+| ID | Konflik | Bukti | Pemilik keputusan | Memblokir |
+|---|---|---|---|---|
+| `CRM-CONF-012` | `CRM-DEC-057`, `062`, `063`, `064` mengandaikan pesan ke pasien dikirim lewat platform notifikasi. Sistem belum punya gerbang WA/SMS, hanya email SMTP dan WA manual berbantu (petugas menekan kirim per orang). Survei sudah punya jalan keluar (QR/tablet dulu, `CRM-DEC-062`). Pengingat tidak terdampak karena dikerjakan petugas. **Kampanye massal (gelombang 3) tidak bisa dikirim lewat WA** tanpa gerbang. Contoh: kampanye ke 430 orang berarti petugas menekan tautan `wa.me` 430 kali | `CRM-CAP-052` | Yoga Aji Pratama (sisi CRM); pemilik `platform-notification` (gerbang) | `DESIGN` gelombang 3 (kampanye) dan pengiriman otomatis survei |
+| `CRM-CONF-013` | "Kunjungan selesai" (`CRM-DEC-062`) di source juga mencakup **kunjungan IGD yang dilanjutkan ke rawat inap**: `EmergencyDispositionService` menandainya `Completed` saat pasien dipindah. Bila dipakai apa adanya, pasien menerima survei IGD ketika masih dirawat. Jenis `MedicalCheckup` dan `Telemedicine` juga memakai status yang sama | `CRM-CAP-048` | Yoga Aji Pratama | `DESIGN` slice survei |
+| `CRM-CONF-014` | Survei, telepon pasca pulang, dan kampanye bisa sampai ke **keluarga pasien yang sudah meninggal**. Cara pulang "meninggal" belum ada di rawat inap (nilai 4 sengaja kosong), dan `MstPatient.IsDeceased` hanya diisi manual. Contoh: pasien meninggal di ICU 10 Des, cara pulang tercatat `Unknown`, `IsDeceased` belum diubah, lalu 13 Des sistem membuat pengingat "telepon pasca pulang" | `CRM-CAP-049`, `CRM-CAP-050` | Yoga Aji Pratama (aturan CRM); pemilik `rawat-inap` dan `patient-management` (penanda) | `DESIGN` slice pengingat pasca pulang, survei, kampanye |
+
+### Kontrak as-is tambahan
+
+Tidak ada kontrak as-is baru untuk 8 menu karena semuanya `Missing`. Endpoint yang ada dan akan dipakai
+ulang lewat adapter:
+
+```text
+GET /api/v1/health-services/patient-management/master-data/patient-memberships/admin/patient-lookup
+  Izin   : PatientMembership : Read
+  Query  : PatientMembershipLookupQuery (No. RM, NIK, atau No. Telp; minimal 3 karakter)
+  200    : ApiResponse<PagedResult<PatientMembershipLookupResponse>>
+           (Id, MedicalRecordNumber, FullName, BirthDate, IdentityNumber, PhoneNumber, status member)
+  400    : "Ketik minimal 3 karakter No. RM, NIK, atau No. Telp."
+  Catatan: tidak mencari WhatsAppNumber.
+
+GET /api/v1/health-services/patient-management/master-data/patient-memberships/admin/summary
+  Izin   : PatientMembership : Read
+
+GET /api/v1/health-services/registration-management/patient-encounters/admin
+  Izin   : PatientEncounter : Read
+  Catatan: entitas sumbernya membawa ChiefComplaint dan Notes. Tidak dipakai langsung oleh layar CRM.
+```
+
+### Jawaban atas bahan audit pass 6
+
+| No. | Pertanyaan | Jawaban | Bukti |
+|---|---|---|---|
+| 1 | Impact scan membership | Aman, hanya pekerjaan roadmap revisi 1b | `CRM-CAP-034` |
+| 2 | Apakah 8 menu sudah ada | Belum. Semuanya `Missing` | `CRM-CAP-038` s.d. `044` |
+| 3 | Arti kunjungan selesai dan tanggal pulang (`CRM-OQ-018`) | `EncounterStatus.Completed` + `CompletedAt` untuk RJ/IGD; `InpEpisode.PhysicallyLeftAt` untuk rawat inap. Perlu keputusan untuk IGD yang lanjut rawat inap | `CRM-CAP-048`, `049`, `CRM-CONF-013` |
+| 4 | Modul Mutu/PMKP dan IKP (`CRM-OQ-017`) | Tidak ada. Penerima = jabatan yang ditunjuk owner | `CRM-CAP-054` |
+| 5 | Kemampuan platform notifikasi | In-app untuk staf dan email SMTP. WA/SMS otomatis tidak ada | `CRM-CAP-051`, `052`, `CRM-CONF-012` |
+| 6 | Kalender hari kerja | Master libur HR ada, penghitung bersama belum ada | `CRM-CAP-055` |
+| 7 | Unit organisasi dan kepala unit | Ada di master HR dan `WfpManagerAssignment` | `CRM-CAP-056` |
+| 8 | Pola izin, atasan, worker, ekspor beraudit | Semua ada dan siap dipakai ulang | `CRM-CAP-057` s.d. `059` |
+| 9 | Pencarian pasien NIK/telepon | Ada di membership, perlu adapter izin dan `WhatsAppNumber` | `CRM-CAP-047` |
+| 10 | Tautan lama setelah menu pindah | Pola `redirects()` di `next.config.js` | `CRM-CAP-036`, `037` |
+
+### Pertanyaan penutup untuk owner
+
+1. **`CRM-CONF-012`:** sebelum gerbang WA/SMS ada, pesan kampanye dikirim lewat apa? Contoh pilihan:
+   email otomatis ditambah WA manual per orang, menunggu gerbang, atau kampanye gelombang 3 hanya
+   mencatat kegiatan dan peserta.
+2. **`CRM-CONF-013`:** kunjungan IGD yang lanjut rawat inap dikirimi survei IGD, atau cukup survei
+   rawat inap saat pulang? Apakah MCU dan Telemedicine ikut disurvei?
+3. **`CRM-CONF-014`:** bagaimana CRM melindungi keluarga pasien yang meninggal? Misalnya selalu
+   menyaring `IsDeceased`, menahan pengingat pasca pulang bila cara pulang `Unknown`, dan meminta
+   `rawat-inap` menambah cara pulang meninggal.
+4. **`CRM-OQ-017`:** jabatan mana yang menerima pemberitahuan Diduga IKP?
+5. Telepon pasca pulang (`CRM-DEC-063`) juga untuk pasien pulang atas permintaan sendiri (APS) dan
+   yang dirujuk keluar?
+
+### Pemicu impact scan berikutnya
+
+- Ada commit yang menyentuh `RegPatientEncounter`, `EncounterStatus`, `InpEpisode`/`InpDischargeType`,
+  `MstPatient` (kontak atau `IsDeceased`), `HrdNotification`/`UnifiedNotificationGatewayService`,
+  `MstHoliday`/`MstWorkCalendar`, `WfpManagerAssignment`, atau grup `healthServicesCrm` di FE.
+- Gerbang WA/SMS atau blueprint `platform-notification` disetujui.
+- Modul Mutu/PMKP mulai dirancang.
+- Baris registry CRM disetujui (`CRM-OQ-016`).

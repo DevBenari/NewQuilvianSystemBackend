@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-INT-v1` |
-| Revision | **`9` — `approved`** 2026-12-10, bagian 13 (`INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `S5`). Sebelumnya: **`8` — `approved`** 2026-12-10, bagian 12 (`INT-08` `PathologyAnatomyResult`, pembaca berkas PA, `S4e`). Sebelumnya: **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
+| Revision | **`10` — `draft`** 2026-12-16, bagian 14 (`INT-08` rekam medis diperluas — sebagian menunggu `RM-DEC`; `INT-12` dipakai ulang bagi lonceng koreksi, `S6-1`). Sebelumnya: **`9` — `approved`** 2026-12-10, bagian 13 (`INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `S5`). Sebelumnya: **`8` — `approved`** 2026-12-10, bagian 12 (`INT-08` `PathologyAnatomyResult`, pembaca berkas PA, `S4e`). Sebelumnya: **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
 | `r6` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — dikunci 2026-09-02; **amandemen `r4` disetujui 2026-09-25** (bagian 8); **amandemen `r5` disetujui 2026-09-25** (bagian 9) |
 | Batas penguncian | **Terkunci penuh sejak 2026-09-02.** `LAB-OPEN-021` dijawab: penamaan memakai prefix `Lab`, sehingga tidak ada lagi bagian yang dikecualikan |
@@ -569,3 +569,49 @@ bertahap menunggu `DEC-LAB-020`.
 
 `INT-01` Billing (nol fakta tagihan), `INT-08` rekam medis (kejadian **bukan** dokumen klinis), `S17-1` (penyerahan
 tertahan lewat `INV-95`). WhatsApp manual bukan integrasi (tautan `wa.me` di perangkat petugas).
+
+## 14. Amandemen `r10` — Koreksi hasil ke rekam medis dan lonceng koreksi (`S6-1`), 2026-12-16
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-INT-v1` |
+| Revision | **`r10`** |
+| Status | **`draft`** — bersama `LAB-API-v1` `r55`; bagian 14.1 butir riwayat versi dan addendum juga menunggu `RM-DEC` milik Rekam Medis (`LAB-COORD-027`) |
+| Owner | Yoga Aji Pratama (sisi Lab); pemilik modul Rekam Medis (sisi `BC-MRC`) |
+| `approved_by` / `approved_at` | — (menunggu) |
+| `input_revision` | decisions rev 159 (`LAB-DEC-343`, `349`); `LAB-DA-001` rev 16 A13.10 |
+
+### 14.1 `INT-08` rekam medis — diperluas
+
+| Butir | Arah | Isi | Status |
+|---|---|---|---|
+| Isi dokumen | `BC-LAB` → `BC-MRC` (pembaca sumber milik Lab, `RM-DEC-063`) | Isi = versi berlaku (kolom hasil); tidak berubah cara bacanya | Siap dirancang |
+| `IsCorrected` | Idem | `true` bila versi berlaku ≥ 2; hari ini terpaku `false` di empat tempat `LabMedicalRecordDocumentSource` | Siap dirancang; **go-live** menunggu `RM-DEC` (`INV-114`) |
+| Riwayat versi di berkas pasien | Idem | Nilai lama, alasan, pengaju, penyetuju, waktu dibaca dari `LabResultVersion` + `LabResultCorrectionRequest` (`AC-426`) | **Menunggu `RM-DEC`** — bentuk tampilan milik `BC-MRC` |
+| Addendum koreksi atas `LaboratoryResult`/`PathologyAnatomyResult` | `BC-MRC` | Ditolak oleh `BC-MRC` sesudah `RM-DEC` berlaku | **Menunggu `RM-DEC`** |
+| Pendaftaran keutuhan (`MrcClinicalDocumentIntegrity`) | — | **Tidak** diulang per versi; tetap satu per hasil | Tetap |
+
+**Saat gagal:** pembacaan, bukan kiriman — tidak ada antrean ulang. Pembaca gagal → perilaku `BC-MRC` yang ada.
+
+### 14.2 `INT-12` pusat pemberitahuan — dipakai ulang bagi lonceng koreksi tidak kritis
+
+| Butir | Isi |
+|---|---|
+| Pemicu | Koreksi disetujui dan versi baru **tidak** kritis (versi kritis memakai jalur `S5` bagian 13) |
+| Penerima | Dokter pemesan (urutan `LAB-DEC-338`) dan DPJP/unit aktif (`INT-13`) lewat `LabCriticalRecipientResolver`; akun sama tidak dikirimi dua kali |
+| Isi | Judul *Hasil laboratorium dikoreksi*; isi *"Hasil laboratorium untuk pasien Anda (No. order {nomor}) telah dikoreksi. Silakan buka hasil terbaru."* — tanpa nama pasien, pemeriksaan, nilai; prioritas `Normal`; kategori `LAB_CORRECTION`; tautan sama dengan `S5` (`ARCH-GAP-LAB-32`) |
+| Pengiriman | Pekerja `LabCriticalEventWorker` langkah ke-4, sesudah persetujuan tersimpan; `DedupKey = LAB-CORR:{id percobaan}` |
+| Saat gagal | `Failed` → dicoba ulang 1, 2, 4, 8 menit → `GaveUp` sesudah 5 kali; nol akun → `NoAccount` |
+| Dibaca dokter | Tertahan `LAB-COORD-026` (sama dengan `S5`) |
+
+### 14.3 Yang tidak berubah
+
+`INT-01` Billing — nol fakta tagihan (`INV-116`). `INT-13` DPJP — dipakai lewat penentu penerima yang sama. `S17-1`
+dokumen pasien — internal Lab (versi n+1, gerbang `CorrectionPending`), bukan integrasi.
+
+### 14.4 Traceability
+
+| Butir | Keputusan | Invariant | AC |
+|---|---|---|---|
+| `INT-08` diperluas | `LAB-DEC-349`; `LAB-COORD-027` | `INV-114` | `AC-426` |
+| `INT-12` lonceng koreksi | `LAB-DEC-343` | `INV-97`, `INV-106` | `AC-419` |

@@ -15,7 +15,7 @@
 | Model | Claude Opus 5.5 |
 | Commit frontend saat dikerjakan | `9d5a242a5` + working tree (belum di-commit) |
 | Tanggal | 2026-12-14 |
-| Status | **Selesai pada kode** — unit 16/16, E2E 7/7 API tiruan, enam kontrol mutasi tertangkap, lint nol galat baru, build lulus. UAT layar devYoga belum |
+| Status | ✅ **Selesai** — unit 16/16, E2E 7/7 API tiruan, enam kontrol mutasi tertangkap, lint nol galat baru, build lulus. UAT layar devYoga **lulus** 2026-12-15 untuk panel, *Lapor Kritis*, *Tambah Catatan*, WhatsApp manual, dan keadaan *Lewat Batas Waktu*; penolakan backend (`409`/`422`) hanya lewat E2E API tiruan |
 
 ---
 
@@ -63,6 +63,61 @@
 
 ## 5. UAT layar devYoga
 
-Belum dijalankan. Butuh kejadian kritis nyata: hasil PK di luar batas kritis yang **disetujui dan berlaku** (Kalium
-berlaku 15 Des 2026 07.00) lalu dirilis, sehingga `BE-LAB-118` membuka kejadian; setelan batas waktu PK juga berlaku
-15 Des. Akun pelapor: pemegang `LabCriticalEvent : Report`.
+Dijalankan 2026-12-15 di devYoga lewat FE dev 3000 dan backend lokal 7184 (build 14 Des 12.00 yang memuat S5; `Runtime__Role=Web` supaya worker SDM tidak menulis ke database, `Seeders__ContinueOnFailure=true` karena migration Pengadaan `20261204…ProcurementContract` belum diterapkan di devYoga), dengan akun asli: Gilang Mahendra (Analis Laboratorium) dan dr. Bima Prasetya, Sp.PK (Kepala Instalasi, satu-satunya pemegang `LAB-VAL-PK`/`LAB-REL-PK`). Data: pesanan **LAB-RSMMC-000002** (PK, pasien RM 00-00-00-13, satu pemeriksaan Kalium), batas kritis Kalium 2,5/6,5 mmol/L disetujui dan berlaku 15 Des 07.00, setelan batas waktu PK v1 (tingkat 1 30 menit ke Kepala Instalasi, tingkat 2 30 menit ke dr. Bima). Hasil akhir dicocokkan dengan kueri baca-saja.
+
+| Langkah | Hasil |
+| --- | --- |
+| dr. Bima merilis Kalium 7,2 | `BE-LAB-118` membuka kejadian `d86bd64a…` (ber-SLA, dua tingkat); panel tampil di halaman hasil: *1 kejadian belum dilaporkan ke dokter*, ringkasan *Kalium 7,2 mmol/L — di atas batas kritis 6,5*, **Terbuka**, *Dibuka 10.33*, *Batas waktu berikutnya 11.03*, pemberitahuan aplikasi ke dr. Rendy Pangalila (dokter pemesan) *Menunggu*, tombol *Laporkan* |
+| Gilang: *Lapor Kritis* | Pelapor *Gilang Mahendra* baca-saja; `recipient-options` `200` dengan keterangan *Jadwal jaga belum tersedia untuk jam ini…*; pilih *dr. Rendy Pangalila — Dokter pemesan* → peran terisi; waktu pelaporan bawaan sekarang, sarana bawaan *Telepon*; centang baca ulang + *Kalium 7,2 mmol/L* |
+| *Simpan Laporan* | `POST …/read-back-report` `200`; dialog tertutup, pesan *Laporan baca ulang kejadian kritis tercatat.*; kartu **Tuntas 10.40** berbingkai hijau berisi pelapor, penerima, waktu, sarana, dan teks dibacakan ulang; *Laporkan* hilang, tinggal *Tambah Catatan*; judul panel *Seluruh kejadian sudah dilaporkan* |
+| *Tambah Catatan* | Simpan kosong → *Isi dan alasan catatan tambahan wajib diisi.* tanpa `POST`; terisi → `POST …/addenda` `201`, catatan bertanggal tampil di kartu |
+
+Batas: dengan `Runtime__Role=Web` worker pengirim dan eskalasi tidak berjalan, sehingga pemberitahuan aplikasi ke dokter pemesan tetap *Menunggu* dan kolom eskalasi tidak terisi; keduanya tidak teruji di UAT ini. Penolakan `409`/`422` dari backend hanya diuji lewat E2E API tiruan (tidak dipaksakan pada data asli).
+
+**Susulan 2026-12-15 (pekerja hidup).** Eskalasi diuji ulang dengan `Runtime__Role=All` pada LAB-RSMMC-000038/000039:
+kartu *Tereskalasi*, keadaan *Tereskalasi 1/2*, kolom *Eskalasi Terakhir*, baris eskalasi di panel, dan status
+pemberitahuan *Menunggu* → *Terkirim* tampil sesuai data; laporan baca ulang menghentikan tingkat berikutnya. Rincian:
+laporan `BE-LAB-120` 5.1.
+
+**WhatsApp manual dan *Lewat Batas Waktu*.** Pesanan kedua **LAB-RSMMC-000034** (dibuat lewat API superadmin di kunjungan asuransi ENC-RSMMC-00168, pasien Indra Gunawan RM 00-00-00-16; wadah *Blood* diambil/diterima superadmin, dinyatakan layak + dikonfirmasi (pemeriksa dr. Aditya) + mulai diproses oleh Gilang): Kalium 7,4 diisi Gilang lewat layar, divalidasi + dirilis dr. Bima (*Shift tunggal*) → kejadian `a480857a…` terbuka 11.03, batas waktu 11.33, tanpa dokter pemesan.
+
+| Langkah | Hasil |
+| --- | --- |
+| Gilang: *Lapor Kritis* → pilih dr. Rina Kusuma, Sp.PA (tanpa nomor) | Pilihan penerima 19 dokter aktif (jadwal jaga belum ada); *Kirim WhatsApp* **nonaktif** dengan `VAL-203` *Nomor WhatsApp dokter ini belum tercatat. Laporkan lewat telepon.* |
+| Pilih dr. Rendy Pangalila (bernomor) → *Kirim WhatsApp* | `GET …/whatsapp-preparation?doctorId=` `200`; tab baru ke `wa.me/<nomor dr. Rendy>` dengan `opener` terputus; teks *Ada hasil laboratorium kritis untuk pasien Anda (No. order LAB-RSMMC-000034). Mohon segera hubungi Laboratorium.* — tanpa nama pasien dan nilai. Navigasi ke `wa.me` dicegat di peramban uji (satu permintaan, tidak keluar dari mesin) |
+| *Terkirim* | `POST …/whatsapp-attempts` `201` badan `{doctorId, outcome: "Sent", note: null}`; *Hasil WhatsApp tercatat: Terkirim.*; dialog tetap terbuka, nol `read-back-report`; sesudah *Batal* kejadian tetap **Terbuka** dan panel memuat pemberitahuan *WhatsApp manual — Terkirim* |
+| Menunggu sampai 11.34 | Panel: **Lewat Batas Waktu**, *Batas waktu berikutnya 11.33*, *Laporkan* tetap ada |
+| *Lapor Kritis* (dr. Rendy, peran diketik *Dokter jaga*, Telepon, *Kalium 7,4 mmol/L*) | `200` → **Tuntas 11.34**; *Selesaikan* pesanan `200` → *Selesai* |
+
+Temuan tampilan (tidak dijadikan task): baris pemberitahuan percobaan manual tertulis *dr. Rendy Pangalila · WhatsApp
+manual · WhatsApp manual Terkirim* — backend mencatat peran `WhatsAppManual` dan saluran `ManualWhatsApp`, dan
+`lab-critical-event-rules.js` memberi keduanya label yang sama, sehingga label tampil dua kali. Catatan di luar cakupan: untuk dr. Bima `GET
+lab-specimens/by-order` dijawab `403` (jabatan Kepala Instalasi tidak memegang izin spesimen); halaman tetap tampil.
+
+Temuan UAT `FE-LAB-68` PA (2026-12-15, LAB-RSMMC-000036; dicatat, tidak dijadikan task):
+
+- **Gejala.** *Lapor Kritis* yang dibuka di menit yang sama dengan rilis (12.08) ditolak `422` `VAL-195` *Waktu
+  pelaporan harus di antara saat hasil dirilis dan saat ini.*
+- **Sebab.** `datetime-local` tidak berdetik, sehingga nilai bawaan dikirim sebagai 12.08.00. Pemeriksaan layar
+  sengaja membandingkan pada menit yang sama (`Math.floor(opened / 60000)`). Backend (`LabCriticalEventService`)
+  menolak `reportedAt < OpenedAt` dengan presisi detik.
+- **Akibat.** Pesan server tampil dan dialog tetap terbuka. Diulang pada 12.09 → `200`.
+- **Diperbaiki di layar** 2026-12-15 (keputusan Yoga: bulatkan ke atas):
+  - Fungsi baru `resolveReportedAtForPayload` di `lab-critical-event-rules.js`, dipakai `buildReadBackPayload`.
+  - Waktu yang dikirim dibulatkan ke akhir menit yang dipilih, tidak melewati saat kirim, dan tidak lebih awal dari
+    awal menit yang dipilih.
+  - Contoh: pada menit rilis yang sedang berjalan, yang terkirim adalah saat kirim, sehingga selalu ≥ saat kejadian
+    dibuka.
+  - Backend tidak diubah.
+- **Verifikasi.**
+  - Unit `lab-critical-event-fe69-rules` 17/17, termasuk satu uji baru. Harapan payload lama berubah dari
+    `02:45:00.000Z` menjadi `02:45:59.999Z`.
+  - Kontrol mutasi: pembulatan dicabut → 2 uji gagal, lalu dipulihkan.
+  - Unit Lab-kritis 64/64; E2E `lab-critical-event` + `lab-order-complete-critical` 10/10 (API tiruan, dev 3711).
+  - Lint bersih.
+  - Diulang di devYoga 2026-12-15 dengan pesanan baru **LAB-RSMMC-000037** (Kalium 7,3; ENC-RSMMC-00168):
+    - Gilang mengisi dan menyelesaikan lewat layar; dr. Bima memvalidasi dan merilis (alasan SHIFT-TUNGGAL).
+    - Kejadian `73f60b63…` dibuka 14.04.02 WIB; Gilang melapor lewat daftar pantau pukul 14.04.07, menit yang sama.
+    - Isian waktu pelaporan bawaan 14.04; yang terkirim `07:04:07.860Z` (saat kirim, ≥ saat dibuka); dulu terkirim
+      `07:04:00Z` dan ditolak 422 VAL-195.
+    - `POST read-back-report` 200, kejadian *Tuntas*, pesanan diselesaikan (`PUT complete` 200).
