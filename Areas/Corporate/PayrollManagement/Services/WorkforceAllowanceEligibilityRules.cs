@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
 using QuilvianSystemBackend.Repositories;
 
@@ -24,6 +25,21 @@ public static class WorkforceAllowanceEligibilityRules
     private static readonly string[] AllowedMethodsLower = { "fixed", "percentage" };
     private static readonly string[] PolicyCategoriesLower = { "shift", "oncall", "hazard", "transport", "variable" };
 
+    // Kata pada nama yang menandakan uang transport, huruf kecil. "transpor" mencakup transport dan transportasi.
+    private const string KeywordTransport = "transpor";
+    private const string KeywordFuelBensin = "bensin";
+    private const string KeywordFuelBbm = "bbm";
+    private const string KeywordTravelMoney = "uang jalan";
+    private static readonly string[] TransportKeywords = { KeywordTransport, KeywordFuelBensin, KeywordFuelBbm, KeywordTravelMoney };
+
+    /// <summary>
+    /// Nama jenis tunjangan atau komponen payroll yang menandakan uang transport. Jenis seperti itu wajib berkategori Transportasi:
+    /// bila diberi kategori lain, ia dapat dibayar sebagai tunjangan tetap di samping Kebijakan Transportasi (terbayar dua kali).
+    /// </summary>
+    public static bool LooksLikeTransport(string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && TransportKeywords.Any(keyword => name.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Kategori master yang dihitung dari aktivitas atau kebijakan, bukan dari penetapan tetap per pegawai.</summary>
     public static readonly HashSet<string> PolicyCategories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -47,22 +63,32 @@ public static class WorkforceAllowanceEligibilityRules
     /// <summary>
     /// Menyaring <see cref="MstAllowanceType"/> di level query database SEBELUM pagination sehingga seluruh halaman opsi
     /// hanya memuat jenis tunjangan yang sah ditetapkan langsung kepada pegawai (aktif, belum dihapus, recurring, metode
-    /// Fixed/Percentage, bukan kategori kebijakan/aktivitas, tidak terkait kebijakan shift/on-call/hazard/transportasi aktif,
+    /// Fixed/Percentage, bukan kategori kebijakan/aktivitas, tidak terkait kebijakan shift/on-call/hazard aktif,
     /// dan komponen payroll terkait aktif bila diisi).
+    ///
+    /// Komponen payroll hanya pengelompokan penghasilan (mis. "Tunjangan") dan boleh dipakai bersama banyak jenis tunjangan,
+    /// termasuk yang juga dipakai kebijakan transportasi. Transportasi dikenali dari kategori dan nama (LooksLikeTransport).
     /// </summary>
     public static IQueryable<MstAllowanceType> ApplyEligibleForWorkforceAssignmentFilter(
         IQueryable<MstAllowanceType> query,
-        ApplicationDbContext dbContext)
+        ApplicationDbContext dbContext) =>
+        query.Where(EligibleForWorkforceAssignment());
+
+    private static Expression<Func<MstAllowanceType, bool>> EligibleForWorkforceAssignment()
     {
         var allowedMethods = AllowedMethodsLower;
         var policyCategories = PolicyCategoriesLower;
 
-        return query.Where(x =>
+        return x =>
             !x.IsDelete
             && x.IsActive
             && x.IsRecurring
             && allowedMethods.Contains(x.CalculationMethod.ToLower())
             && !policyCategories.Contains(x.AllowanceCategory.ToLower())
+            && !x.AllowanceTypeName.ToLower().Contains(KeywordTransport)
+            && !x.AllowanceTypeName.ToLower().Contains(KeywordFuelBensin)
+            && !x.AllowanceTypeName.ToLower().Contains(KeywordFuelBbm)
+            && !x.AllowanceTypeName.ToLower().Contains(KeywordTravelMoney)
             && !x.ShiftAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
             && !x.OnCallAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
             && !x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
@@ -70,8 +96,10 @@ public static class WorkforceAllowanceEligibilityRules
                 || (x.PayrollComponent != null
                     && x.PayrollComponent.IsActive
                     && !x.PayrollComponent.IsDelete
-                    && !dbContext.PrlTransportAllowancePolicies.Any(p =>
-                        p.PayrollComponentId == x.PayrollComponentId && p.IsActive && !p.IsDelete))));
+                    && !x.PayrollComponent.PayrollComponentName.ToLower().Contains(KeywordTransport)
+                    && !x.PayrollComponent.PayrollComponentName.ToLower().Contains(KeywordFuelBensin)
+                    && !x.PayrollComponent.PayrollComponentName.ToLower().Contains(KeywordFuelBbm)
+                    && !x.PayrollComponent.PayrollComponentName.ToLower().Contains(KeywordTravelMoney)));
     }
 
     /// <summary>
@@ -81,30 +109,11 @@ public static class WorkforceAllowanceEligibilityRules
     /// </summary>
     public static IOrderedQueryable<MstAllowanceType> OrderByWorkforceEligibilityFirst(
         IQueryable<MstAllowanceType> query,
-        ApplicationDbContext dbContext)
-    {
-        var allowedMethods = AllowedMethodsLower;
-        var policyCategories = PolicyCategoriesLower;
-
-        return query
-            .OrderByDescending(x =>
-                !x.IsDelete
-                && x.IsActive
-                && x.IsRecurring
-                && allowedMethods.Contains(x.CalculationMethod.ToLower())
-                && !policyCategories.Contains(x.AllowanceCategory.ToLower())
-                && !x.ShiftAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                && !x.OnCallAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                && !x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                && (x.PayrollComponentId == null
-                    || (x.PayrollComponent != null
-                        && x.PayrollComponent.IsActive
-                        && !x.PayrollComponent.IsDelete
-                        && !dbContext.PrlTransportAllowancePolicies.Any(p =>
-                            p.PayrollComponentId == x.PayrollComponentId && p.IsActive && !p.IsDelete))))
+        ApplicationDbContext dbContext) =>
+        query
+            .OrderByDescending(EligibleForWorkforceAssignment())
             .ThenBy(x => x.AllowanceTypeName)
             .ThenBy(x => x.AllowanceTypeCode);
-    }
 
     /// <summary>
     /// Mengevaluasi alasan ketidaklayakan satu jenis tunjangan untuk penetapan khusus pegawai.
@@ -117,7 +126,8 @@ public static class WorkforceAllowanceEligibilityRules
         bool isActive,
         bool isRecurring,
         bool hasActivePolicy,
-        bool hasInvalidPayrollComponent)
+        bool hasInvalidPayrollComponent,
+        string? payrollComponentName = null)
     {
         var safeName = string.IsNullOrWhiteSpace(name) ? "ini" : name.Trim();
         var safeCategory = (category ?? string.Empty).Trim();
@@ -138,8 +148,11 @@ public static class WorkforceAllowanceEligibilityRules
         if (PolicyCategories.Contains(safeCategory))
             return $"Tunjangan {safeName} dihitung dari kebijakan atau aktivitas kerja (kategori {BuildPolicyCategoryLabel(safeCategory)}). Kelola lewat kebijakannya, bukan sebagai tunjangan tetap pegawai.";
 
+        if (LooksLikeTransport(name) || LooksLikeTransport(payrollComponentName))
+            return $"Tunjangan {safeName} terindikasi uang transport. Ubah Kategori Tunjangan menjadi Transportasi di Master Tunjangan dan kelola lewat Kebijakan Transportasi agar tidak terbayar dua kali.";
+
         if (hasActivePolicy)
-            return $"Tunjangan {safeName} dihitung dari kebijakan tunjangan aktif yang sudah terhubung (Shift/On Call/Risiko/Transportasi). Kelola lewat kebijakannya agar tidak terhitung ganda.";
+            return $"Tunjangan {safeName} dihitung dari kebijakan tunjangan aktif yang sudah terhubung (Shift/On Call/Risiko). Kelola lewat kebijakannya agar tidak terhitung ganda.";
 
         if (!string.Equals(safeMethod, MasterFixed, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(safeMethod, MasterPercentage, StringComparison.OrdinalIgnoreCase))

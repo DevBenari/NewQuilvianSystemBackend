@@ -783,13 +783,11 @@ public sealed partial class PayrollWorkforceAllowanceService
                     x.Id, x.PayrollComponentId, x.AllowanceTypeCode, x.AllowanceTypeName, x.AllowanceCategory, x.CalculationMethod,
                     x.CurrencyCode, x.DefaultAmount, x.DefaultPercentage, x.MaximumAmount, x.IsRecurring, x.IsTaxable, x.IsProrated,
                     x.RequiresApproval, x.EffectiveStartDate, x.EffectiveEndDate),
+                PayrollComponentName = x.PayrollComponent != null ? x.PayrollComponent.PayrollComponentName : null,
                 HasActivePolicy =
                     x.ShiftAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
                     || x.OnCallAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                    || x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                    || (x.PayrollComponentId != null
-                        && _dbContext.PrlTransportAllowancePolicies.Any(p =>
-                            p.PayrollComponentId == x.PayrollComponentId && p.IsActive && !p.IsDelete)),
+                    || x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete),
                 HasInvalidPayrollComponent =
                     x.PayrollComponentId != null
                     && (x.PayrollComponent == null || !x.PayrollComponent.IsActive || x.PayrollComponent.IsDelete)
@@ -804,7 +802,8 @@ public sealed partial class PayrollWorkforceAllowanceService
             isActive: true,
             row.Facts.IsRecurring,
             row.HasActivePolicy,
-            row.HasInvalidPayrollComponent);
+            row.HasInvalidPayrollComponent,
+            row.PayrollComponentName);
 
         if (ineligibleReason is not null)
             throw new ArgumentException(ineligibleReason);

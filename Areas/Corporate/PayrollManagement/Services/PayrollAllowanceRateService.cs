@@ -65,23 +65,62 @@ public sealed class PayrollAllowanceRateService
         return Page(filtered, query.PageNumber, query.PageSize);
     }
 
+    /// <summary>
+    /// Seluruh Jenis Tunjangan aktif pada master. Yang tidak sah untuk tarif tetap tampil dengan alasannya, sehingga petugas tahu apa
+    /// yang harus dibetulkan di master. Penyimpanan tetap divalidasi ulang dengan aturan yang sama.
+    /// </summary>
     public async Task<List<PayrollAllowanceRateOptionResponse>> GetTypeOptionsAsync(string targetType, CancellationToken cancellationToken)
     {
         var target = RequireTargetType(targetType);
-        var query = WorkforceAllowanceEligibilityRules.ApplyEligibleForWorkforceAssignmentFilter(
-                _dbContext.MstAllowanceTypes.AsNoTracking(), _dbContext)
-            .Where(x => x.CalculationMethod == FixedMethod && !x.RequiresApproval);
-        var takenByOther = await _dbContext.PrlAllowanceTargetRates.AsNoTracking()
+        var master = _dbContext.MstAllowanceTypes.AsNoTracking().Where(x => !x.IsDelete && x.IsActive);
+        var eligible = (await WorkforceAllowanceEligibilityRules.ApplyEligibleForWorkforceAssignmentFilter(master, _dbContext)
+            .Select(x => x.Id)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var takenByOther = (await _dbContext.PrlAllowanceTargetRates.AsNoTracking()
             .Where(x => !x.IsDelete && x.TargetType != target)
             .Select(x => x.AllowanceTypeId)
             .Distinct()
-            .ToListAsync(cancellationToken);
-
-        return await query
-            .Where(x => !takenByOther.Contains(x.Id))
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var types = await master
             .OrderBy(x => x.AllowanceTypeName)
-            .Select(x => new PayrollAllowanceRateOptionResponse { Id = x.Id, Code = x.AllowanceTypeCode, Name = x.AllowanceTypeName })
+            .Select(x => new
+            {
+                x.Id,
+                x.AllowanceTypeCode,
+                x.AllowanceTypeName,
+                x.AllowanceCategory,
+                x.CalculationMethod,
+                x.IsRecurring,
+                x.RequiresApproval,
+                PayrollComponentName = x.PayrollComponent != null ? x.PayrollComponent.PayrollComponentName : null
+            })
             .ToListAsync(cancellationToken);
+        var otherLabel = target == AllowanceRateTargetTypes.Position ? "profesi" : "jabatan";
+
+        return types
+            .Select(x =>
+            {
+                var reason =
+                    !string.Equals(x.CalculationMethod, FixedMethod, StringComparison.OrdinalIgnoreCase) ? "metode hitung bukan nominal tetap"
+                    : x.RequiresApproval ? "memerlukan persetujuan per pegawai"
+                    : !x.IsRecurring ? "opsi Berulang nonaktif"
+                    : WorkforceAllowanceEligibilityRules.IsPolicyCategory(x.AllowanceCategory) ? "dihitung dari kebijakan (kategori)"
+                    : WorkforceAllowanceEligibilityRules.LooksLikeTransport(x.AllowanceTypeName)
+                        || WorkforceAllowanceEligibilityRules.LooksLikeTransport(x.PayrollComponentName) ? "uang transport, pakai kategori Transportasi"
+                    : !eligible.Contains(x.Id) ? "terhubung ke kebijakan atau komponen payroll nonaktif"
+                    : takenByOther.Contains(x.Id) ? $"sudah dipakai tarif {otherLabel}"
+                    : null;
+                return new PayrollAllowanceRateOptionResponse
+                {
+                    Id = x.Id,
+                    Code = x.AllowanceTypeCode,
+                    Name = x.AllowanceTypeName,
+                    IsSelectable = reason == null,
+                    UnselectableReason = reason
+                };
+            })
+            .OrderByDescending(x => x.IsSelectable)
+            .ToList();
     }
 
     public async Task<List<PayrollAllowanceRateOptionResponse>> GetTargetOptionsAsync(string targetType, CancellationToken cancellationToken)

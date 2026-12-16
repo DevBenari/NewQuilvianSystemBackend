@@ -282,10 +282,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                     HasActivePolicy = !eligibleForWorkforceAssignment && (
                         x.ShiftAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
                         || x.OnCallAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                        || x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)
-                        || (x.PayrollComponentId != null
-                            && _dbContext.PrlTransportAllowancePolicies.Any(p =>
-                                p.PayrollComponentId == x.PayrollComponentId && p.IsActive && !p.IsDelete))),
+                        || x.HazardAllowancePolicies.Any(p => p.IsActive && !p.IsDelete)),
                     HasInvalidPayrollComponent = !eligibleForWorkforceAssignment
                         && x.PayrollComponentId != null
                         && (x.PayrollComponent == null || !x.PayrollComponent.IsActive || x.PayrollComponent.IsDelete)
@@ -303,7 +300,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                         x.IsActive,
                         x.IsRecurring,
                         x.HasActivePolicy,
-                        x.HasInvalidPayrollComponent);
+                        x.HasInvalidPayrollComponent,
+                        x.PayrollComponentName);
 
                 var isPolicy = string.Equals(x.AllowanceCategory, "Transport", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.CalculationMethod, "PolicyBased", StringComparison.OrdinalIgnoreCase)
@@ -665,6 +663,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 return (false, "EffectiveEndDate tidak boleh lebih kecil dari EffectiveStartDate.");
             }
 
+            // Uang transport wajib berkategori Transportasi; kategori lain membuatnya bisa dibayar dua kali.
+            var isTransportCategory = request.AllowanceCategory.Trim().Equals("Transport", StringComparison.OrdinalIgnoreCase);
+            const string transportCategoryMessage =
+                "Nama jenis tunjangan atau komponen payroll menunjukkan uang transport. Pilih Kategori Tunjangan \"Transportasi\".";
+            if (!isTransportCategory && WorkforceAllowanceEligibilityRules.LooksLikeTransport(request.AllowanceTypeName))
+                return (false, transportCategoryMessage);
+
             var payrollComponentId = NormalizeGuid(request.PayrollComponentId);
 
             if (payrollComponentId.HasValue)
@@ -685,6 +690,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 {
                     return (false, "Payroll component untuk allowance harus bertipe Earning atau EmployerContribution.");
                 }
+
+                if (!isTransportCategory && WorkforceAllowanceEligibilityRules.LooksLikeTransport(component.PayrollComponentName))
+                    return (false, transportCategoryMessage);
             }
 
             var normalizedName = request.AllowanceTypeName.Trim().ToLower();

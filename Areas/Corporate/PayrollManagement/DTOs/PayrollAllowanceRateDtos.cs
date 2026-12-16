@@ -66,6 +66,11 @@ public sealed class PayrollAllowanceRateOptionResponse
     public Guid Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>Hanya dipakai pilihan Jenis Tunjangan: false berarti tampil di daftar tetapi tidak dapat dipilih.</summary>
+    public bool IsSelectable { get; set; } = true;
+
+    public string? UnselectableReason { get; set; }
 }
 
 public sealed class PayrollAllowanceRateRecipientQuery
