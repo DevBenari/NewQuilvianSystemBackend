@@ -468,6 +468,9 @@ namespace QuilvianSystemBackend.Repositories
         public DbSet<PrlWorkforceAllowance> PrlWorkforceAllowances { get; set; }
         public DbSet<PrlAllowancePolicy> PrlAllowancePolicies { get; set; }
         public DbSet<PrlAllowancePolicyGradeRate> PrlAllowancePolicyGradeRates { get; set; }
+        public DbSet<PrlAllowanceTargetRate> PrlAllowanceTargetRates { get; set; }
+        public DbSet<PrlFundingSource> PrlFundingSources { get; set; }
+        public DbSet<PrlComponentFundingSource> PrlComponentFundingSources { get; set; }
         public DbSet<PrlTaxPolicy> PrlTaxPolicies { get; set; }
         // PAY-BE-FIX-043: tabel disiapkan pemilik lewat migration; mesin hitung hanya membacanya bila iuran BPJS sudah diaktifkan.
         public DbSet<PrlBpjsProgramRate> PrlBpjsProgramRates { get; set; }

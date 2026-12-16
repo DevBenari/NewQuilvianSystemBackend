@@ -475,6 +475,9 @@ try
     builder.Services.AddScoped<PayrollPayslipService>();
     builder.Services.AddScoped<PayrollMedicalFeeIntakeService>();
     builder.Services.AddScoped<PayrollReportService>();
+    builder.Services.AddScoped<PayrollInsightService>();
+    builder.Services.AddScoped<PayrollFundingSourceService>();
+    builder.Services.AddScoped<PayrollAllowanceRateService>();
     // PAY-BE-15: batas gaji struktur di dalam rentang grade (SR-01..SR-04), murni baca.
     builder.Services.AddScoped<PayrollSalaryRangeRuleService>();
     // PAY-BE-16: tunjangan tetap per struktur gaji (SA-01..SA-07).

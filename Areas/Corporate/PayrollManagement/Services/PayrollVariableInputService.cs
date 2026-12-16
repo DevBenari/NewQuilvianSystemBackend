@@ -30,7 +30,9 @@ public sealed class PayrollVariableInputService
     private const string RunClosedMessage = "Run ini sudah tidak menerima penghasilan variabel.";
     private const string VersionConflictMessage = "Data ini baru saja diubah petugas lain. Muat ulang lalu coba lagi.";
     private const string AmountMessage = "Nominal harus lebih dari nol.";
-    private const string InputTypeMessage = "Jenis input harus Insentif, Bonus, atau Honor Tugas Tambahan.";
+    private const string InputTypeMessage = "Jenis input harus Insentif, Bonus, Honor Tugas Tambahan, atau Penyesuaian Remunerasi.";
+    private const string AdjustmentReasonMessage = "Penyesuaian remunerasi wajib menyebut alasannya.";
+    private const string AdjustmentImportMessage = "Penyesuaian remunerasi diinput satu per satu, tidak lewat impor.";
     private const string HonorariumNotesMessage = "Honor tugas tambahan wajib menyebut tugasnya.";
     private const string ReasonRequiredMessage = "Alasan wajib diisi.";
     private const string NotFoundMessage = "Penghasilan variabel tidak ditemukan pada run ini.";
@@ -106,6 +108,7 @@ public sealed class PayrollVariableInputService
                 .Take(pageSize))
             .ToListAsync(cancellationToken);
         foreach (var item in items) item.AvailableActions = AvailableActions(run.RunStatus, item.InputStatus);
+        await FillCorrectionAsync(items, cancellationToken);
 
         return new PagedResult<PayrollVariableInputResponse>
         {
@@ -142,10 +145,13 @@ public sealed class PayrollVariableInputService
 
         var content = await ValidateContentAsync(request.PayrollComponentId, request.InputType, request.Amount, request.Notes,
             request.AttachmentPath, cancellationToken);
+        var sourceId = await ResolveAdjustmentSourceAsync(content, request.AdjustmentCategory, request.CorrectedComponentId,
+            runEmployee.Id, request.Amount, excludeInputId: null, cancellationToken);
 
         var now = DateTime.UtcNow;
         var entity = NewInput(runEmployee.Id, runEmployee.CurrencyCode, content.ComponentId, content.InputType, request.Amount,
             content.Notes, content.AttachmentPath, await AllocateNumberAsync(actorUserId, cancellationToken), actorUserId, now);
+        entity.SourceId = sourceId;
 
         _dbContext.PrlPayrollVariableInputs.Add(entity);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -209,6 +215,7 @@ public sealed class PayrollVariableInputService
             if (componentReason is not null) reasons.Add(componentReason);
 
             reasons.AddRange(ContentReasons(row.InputType, row.Amount, row.Notes, attachmentPath: null, out var inputType, out var notes));
+            if (inputType == PayrollManualInputTypes.RemunerationAdjustment) reasons.Add(AdjustmentImportMessage);
 
             if (reasons.Count > 0)
             {
@@ -257,7 +264,10 @@ public sealed class PayrollVariableInputService
 
         var content = await ValidateContentAsync(request.PayrollComponentId, request.InputType, request.Amount, request.Notes,
             request.AttachmentPath, cancellationToken);
+        var sourceId = await ResolveAdjustmentSourceAsync(content, request.AdjustmentCategory, request.CorrectedComponentId,
+            entity.PayrollRunEmployeeId, request.Amount, entity.Id, cancellationToken);
 
+        entity.SourceId = sourceId;
         entity.PayrollComponentId = content.ComponentId;
         entity.InputType = content.InputType;
         entity.Amount = request.Amount;
@@ -395,6 +405,14 @@ public sealed class PayrollVariableInputService
             await ValidateContentAsync(entity.PayrollComponentId, entity.InputType, entity.Amount, entity.Notes, entity.AttachmentPath, cancellationToken);
         }
 
+        // Koreksi penghasilan: rujukan dan sisa nominalnya diperiksa lagi saat diajukan dan disetujui (run asal bisa dibalik,
+        // atau koreksi lain atas baris yang sama sudah dibuat).
+        if ((action == SubmitAction || action == ApproveAction)
+            && entity.InputType == PayrollManualInputTypes.RemunerationAdjustment && entity.SourceId.HasValue)
+        {
+            await EnsureCorrectableAsync(entity.PayrollRunEmployeeId, entity.SourceId.Value, entity.Amount, entity.Id, cancellationToken);
+        }
+
         var actor = actorUserId == Guid.Empty ? (Guid?)null : actorUserId;
         if (action == SubmitAction)
         {
@@ -437,7 +455,7 @@ public sealed class PayrollVariableInputService
 
     private sealed record ComponentInfo(Guid Id, string Code, bool IsActive, string ComponentType);
 
-    private sealed record ValidContent(Guid ComponentId, string InputType, string? Notes, string? AttachmentPath);
+    private sealed record ValidContent(Guid ComponentId, string ComponentType, string InputType, string? Notes, string? AttachmentPath);
 
     private async Task<ValidContent> ValidateContentAsync(
         Guid componentId, string? inputType, decimal amount, string? notes, string? attachmentPath, CancellationToken cancellationToken)
@@ -449,17 +467,177 @@ public sealed class PayrollVariableInputService
             .Where(x => x.Id == componentId && !x.IsDelete)
             .Select(x => new ComponentInfo(x.Id, x.PayrollComponentCode, x.IsActive, x.ComponentType))
             .FirstOrDefaultAsync(cancellationToken);
-        var componentReason = ComponentReason(component, component?.Code ?? componentId.ToString());
+        var componentReason = ComponentReason(component, component?.Code ?? componentId.ToString(), normalizedType);
         if (componentReason is not null) throw new ArgumentException(componentReason);
 
-        return new ValidContent(component!.Id, normalizedType!, normalizedNotes, NormalizeText(attachmentPath));
+        return new ValidContent(component!.Id, component.ComponentType, normalizedType!, normalizedNotes, NormalizeText(attachmentPath));
     }
 
-    /// <summary>VI-03: komponen harus ada, aktif, dan bertipe Earning (penghasilan).</summary>
-    private static string? ComponentReason(ComponentInfo? component, string code) =>
-        component is null || !component.IsActive || !string.Equals(component.ComponentType, "Earning", StringComparison.OrdinalIgnoreCase)
-            ? $"Komponen {code} tidak aktif atau bukan jenis penghasilan."
-            : null;
+    // ------------------------------------------------------------------------------------
+    // Kategori Penyesuaian Remunerasi pengurang dan rujukan koreksi penghasilan
+    // ------------------------------------------------------------------------------------
+
+    private static bool IsDeductionAdjustment(string inputType, string? componentType) =>
+        inputType == PayrollManualInputTypes.RemunerationAdjustment && Is(componentType, "Deduction");
+
+    /// <summary>
+    /// Kategori wajib dipilih untuk penyesuaian pengurang; tidak ada bawaan, supaya perlakuan pajak tidak terjadi diam-diam.
+    /// Mengembalikan SourceId: baris penghasilan yang dikoreksi, atau null untuk potongan gaji bersih dan input lain.
+    /// </summary>
+    private async Task<Guid?> ResolveAdjustmentSourceAsync(
+        ValidContent content, string? category, Guid? correctedComponentId, Guid runEmployeeId, decimal amount, Guid? excludeInputId,
+        CancellationToken cancellationToken)
+    {
+        if (!IsDeductionAdjustment(content.InputType, content.ComponentType))
+        {
+            if (!string.IsNullOrWhiteSpace(category) || correctedComponentId.HasValue)
+                throw new ArgumentException("Kategori dan rujukan koreksi hanya untuk penyesuaian remunerasi pengurang.");
+            return null;
+        }
+
+        var normalized = Canonical(PayrollAdjustmentCategories.All, category)
+            ?? throw new ArgumentException("Pilih kategori pengurang: Koreksi Penghasilan atau Potongan Gaji Bersih.");
+        if (normalized == PayrollAdjustmentCategories.NetPayDeduction)
+        {
+            if (correctedComponentId.HasValue)
+                throw new ArgumentException("Potongan gaji bersih tidak merujuk penghasilan yang dikoreksi.");
+            return null;
+        }
+
+        if (!correctedComponentId.HasValue || correctedComponentId.Value == Guid.Empty)
+            throw new ArgumentException("Koreksi penghasilan wajib memilih penghasilan yang dikoreksi.");
+        await EnsureCorrectableAsync(runEmployeeId, correctedComponentId.Value, amount, excludeInputId, cancellationToken);
+        return correctedComponentId.Value;
+    }
+
+    private static readonly string[] CorrectableRunStatuses =
+    {
+        PayrollRunStatuses.Approved, PayrollRunStatuses.SentToFinance, PayrollRunStatuses.PartiallyPaid,
+        PayrollRunStatuses.Paid, PayrollRunStatuses.Posted, PayrollRunStatuses.Closed
+    };
+
+    private sealed record CorrectionScope(Guid WorkforceProfileId, Guid PayrollRunId, DateTime PeriodEnd);
+
+    private async Task<CorrectionScope> LoadCorrectionScopeAsync(Guid runEmployeeId, CancellationToken cancellationToken) =>
+        await _dbContext.PrlPayrollRunEmployees.AsNoTracking()
+            .Where(x => x.Id == runEmployeeId && !x.IsDelete)
+            .Select(x => new CorrectionScope(x.WorkforceProfileId, x.PayrollRunId, x.PayrollRun!.PayrollPeriod!.EndDate))
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new ArgumentException("Pegawai tidak ada di run periode ini.");
+
+    /// <summary>
+    /// Yang bisa dikoreksi: penghasilan kena pajak pegawai yang sama, dari run lain yang sudah disahkan, pada tahun pajak yang sama
+    /// dan tidak sesudah periode run ini. Koreksi lintas tahun pajak adalah pembetulan, bukan pengurang run berjalan.
+    /// </summary>
+    private IQueryable<PrlPayrollEmployeeComponent> CorrectableLines(CorrectionScope scope)
+    {
+        var taxYear = scope.PeriodEnd.Year;
+        var periodEnd = scope.PeriodEnd;
+        return _dbContext.PrlPayrollEmployeeComponents.AsNoTracking()
+            .Where(c => !c.IsDelete && c.IsActive && c.IsTaxable
+                && (c.ComponentTypeSnapshot == "Earning" || c.ComponentTypeSnapshot == "Benefit")
+                && !c.PayrollRunEmployee!.IsDelete
+                && c.PayrollRunEmployee!.WorkforceProfileId == scope.WorkforceProfileId
+                && c.PayrollRunEmployee!.PayrollRunId != scope.PayrollRunId
+                && !c.PayrollRunEmployee!.PayrollRun!.IsDelete
+                && CorrectableRunStatuses.Contains(c.PayrollRunEmployee!.PayrollRun!.RunStatus)
+                && c.PayrollRunEmployee!.PayrollRun!.PayrollPeriod!.EndDate.Year == taxYear
+                && c.PayrollRunEmployee!.PayrollRun!.PayrollPeriod!.EndDate <= periodEnd);
+    }
+
+    private async Task<Dictionary<Guid, decimal>> CorrectedAmountsAsync(
+        IReadOnlyCollection<Guid> componentIds, Guid? excludeInputId, CancellationToken cancellationToken)
+    {
+        var rows = await _dbContext.PrlPayrollVariableInputs.AsNoTracking()
+            .Where(x => !x.IsDelete && x.SourceType == PayrollVariableInputSources.ManualInput
+                && x.InputType == PayrollManualInputTypes.RemunerationAdjustment
+                && x.SourceId != null && componentIds.Contains(x.SourceId.Value)
+                && (excludeInputId == null || x.Id != excludeInputId)
+                && x.InputStatus != PayrollManualInputStatuses.Cancelled
+                && x.InputStatus != PayrollManualInputStatuses.Rejected)
+            .Select(x => new { ComponentId = x.SourceId!.Value, x.Amount })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(x => x.ComponentId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+    }
+
+    private async Task EnsureCorrectableAsync(
+        Guid runEmployeeId, Guid componentId, decimal amount, Guid? excludeInputId, CancellationToken cancellationToken)
+    {
+        var scope = await LoadCorrectionScopeAsync(runEmployeeId, cancellationToken);
+        var line = await CorrectableLines(scope).Where(c => c.Id == componentId)
+            .Select(c => new { c.Amount })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new ArgumentException(
+                "Penghasilan yang dikoreksi tidak bisa dipakai. Pilih penghasilan kena pajak pegawai ini dari payroll run yang sudah "
+                + "disahkan pada tahun pajak yang sama.");
+        var corrected = await CorrectedAmountsAsync(new[] { componentId }, excludeInputId, cancellationToken);
+        // Pesan sengaja tanpa angka: nominal individual hanya lewat daftar yang berizin.
+        if (amount > line.Amount - corrected.GetValueOrDefault(componentId))
+            throw new ArgumentException("Nominal koreksi melebihi sisa penghasilan yang bisa dikoreksi.");
+    }
+
+    /// <summary>Daftar rujukan untuk form Koreksi Penghasilan. Saat mengubah, koreksi yang sedang diubah tidak ikut dihitung.</summary>
+    public async Task<List<PayrollCorrectableEarningResponse>> ListCorrectableEarningsAsync(
+        Guid runId, Guid payrollRunEmployeeId, Guid? excludeInputId, CancellationToken cancellationToken)
+    {
+        var scope = await LoadCorrectionScopeAsync(payrollRunEmployeeId, cancellationToken);
+        if (scope.PayrollRunId != runId) throw new ArgumentException("Pegawai tidak ada di run periode ini.");
+
+        var lines = await CorrectableLines(scope)
+            .OrderByDescending(c => c.PayrollRunEmployee!.PayrollRun!.PayrollPeriod!.EndDate)
+            .ThenBy(c => c.ComponentNameSnapshot)
+            .Select(c => new PayrollCorrectableEarningResponse
+            {
+                ComponentId = c.Id,
+                RunNumber = c.PayrollRunEmployee!.PayrollRun!.RunNumber,
+                PeriodCode = c.PayrollRunEmployee!.PayrollRun!.PayrollPeriod!.PayrollPeriodCode,
+                ComponentName = c.ComponentNameSnapshot,
+                Amount = c.Amount
+            })
+            .ToListAsync(cancellationToken);
+        var corrected = await CorrectedAmountsAsync(lines.Select(x => x.ComponentId).ToList(), excludeInputId, cancellationToken);
+        foreach (var line in lines)
+        {
+            line.CorrectedAmount = corrected.GetValueOrDefault(line.ComponentId);
+            line.RemainingAmount = Math.Max(0m, line.Amount - line.CorrectedAmount);
+        }
+        return lines.Where(x => x.RemainingAmount > 0m).ToList();
+    }
+
+    private async Task FillCorrectionAsync(IReadOnlyCollection<PayrollVariableInputResponse> items, CancellationToken cancellationToken)
+    {
+        foreach (var item in items.Where(x => IsDeductionAdjustment(x.InputType, x.ComponentType)))
+        {
+            item.AdjustmentCategory = item.CorrectedComponentId.HasValue
+                ? PayrollAdjustmentCategories.EarningCorrection
+                : PayrollAdjustmentCategories.NetPayDeduction;
+        }
+
+        var ids = items.Where(x => x.CorrectedComponentId.HasValue).Select(x => x.CorrectedComponentId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return;
+        var labels = await _dbContext.PrlPayrollEmployeeComponents.AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new { c.Id, c.ComponentNameSnapshot, c.PayrollRunEmployee!.PayrollRun!.RunNumber })
+            .ToDictionaryAsync(c => c.Id, c => $"{c.RunNumber} - {c.ComponentNameSnapshot}", cancellationToken);
+        foreach (var item in items.Where(x => x.CorrectedComponentId.HasValue))
+            item.CorrectedLabel = labels.GetValueOrDefault(item.CorrectedComponentId!.Value);
+    }
+
+    /// <summary>
+    /// VI-03: komponen harus ada, aktif, dan bertipe Earning (penghasilan). Penyesuaian Remunerasi juga boleh memakai komponen potongan
+    /// (Deduction) sebagai pengurang.
+    /// </summary>
+    private static string? ComponentReason(ComponentInfo? component, string code, string? inputType = null)
+    {
+        var isAdjustment = inputType == PayrollManualInputTypes.RemunerationAdjustment;
+        var allowed = component is not null && component.IsActive
+            && (string.Equals(component.ComponentType, "Earning", StringComparison.OrdinalIgnoreCase)
+                || (isAdjustment && string.Equals(component.ComponentType, "Deduction", StringComparison.OrdinalIgnoreCase)));
+        if (allowed) return null;
+        return isAdjustment
+            ? $"Komponen {code} tidak aktif atau bukan jenis penghasilan maupun potongan."
+            : $"Komponen {code} tidak aktif atau bukan jenis penghasilan.";
+    }
 
     /// <summary>VI-05, VI-04, VI-06 serta batas panjang kolom. Mengembalikan seluruh sebab (dipakai impor) dalam urutan tetap.</summary>
     private static List<string> ContentReasons(
@@ -472,6 +650,7 @@ public sealed class PayrollVariableInputService
         if (normalizedType is null) reasons.Add(InputTypeMessage);
         if (amount <= 0m) reasons.Add(AmountMessage);
         if (normalizedType == PayrollManualInputTypes.AdditionalDutyHonorarium && normalizedNotes is null) reasons.Add(HonorariumNotesMessage);
+        if (normalizedType == PayrollManualInputTypes.RemunerationAdjustment && normalizedNotes is null) reasons.Add(AdjustmentReasonMessage);
         if (normalizedNotes is { Length: > NotesMaxLength }) reasons.Add($"Catatan paling panjang {NotesMaxLength} karakter.");
         if (NormalizeText(attachmentPath) is { Length: > AttachmentMaxLength }) reasons.Add($"Lokasi lampiran paling panjang {AttachmentMaxLength} karakter.");
         return reasons;
@@ -506,6 +685,7 @@ public sealed class PayrollVariableInputService
         var item = await Project(ManualInputs(runId).AsNoTracking().Where(x => x.Id == id)).FirstOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException(NotFoundMessage);
         item.AvailableActions = AvailableActions(runStatus, item.InputStatus);
+        await FillCorrectionAsync(new[] { item }, cancellationToken);
         return item;
     }
 
@@ -520,11 +700,13 @@ public sealed class PayrollVariableInputService
             PayrollComponentId = x.PayrollComponentId,
             PayrollComponentCode = x.PayrollComponent != null ? x.PayrollComponent.PayrollComponentCode : string.Empty,
             PayrollComponentName = x.PayrollComponent != null ? x.PayrollComponent.PayrollComponentName : string.Empty,
+            ComponentType = x.PayrollComponent != null ? x.PayrollComponent.ComponentType : string.Empty,
             InputType = x.InputType,
             InputStatus = x.InputStatus,
             Amount = x.Amount,
             Notes = x.Notes,
             AttachmentPath = x.AttachmentPath,
+            CorrectedComponentId = x.InputType == PayrollManualInputTypes.RemunerationAdjustment ? x.SourceId : null,
             SubmittedAt = x.SubmittedAt,
             SubmittedByName = x.SubmittedByUser != null ? x.SubmittedByUser.DisplayName : null,
             ApprovedAt = x.ApprovedAt,

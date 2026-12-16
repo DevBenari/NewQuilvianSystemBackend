@@ -323,7 +323,7 @@ public sealed class PayrollCalculationService
             + (_policy.IsBpjsContributionActive(periodEnd)
                 ? "Iuran BPJS dari kepesertaan (PrlBpjsMembership) dan tarif berlaku (PrlBpjsProgramRate), dasar upah sebulan penuh tanpa prorata"
                 : "Iuran BPJS belum aktif untuk periode ini"),
-        taxableGrossBasis = "komponen penghasilan IsTaxable dikurangi potongan cuti tanpa gaji/mangkir dan potongan kehadiran (penghasilan yang tidak dibayarkan), ditambah premi pemberi kerja menurut kebijakan PPh (NEEDS CONFIRMATION)"
+        taxableGrossBasis = "komponen penghasilan IsTaxable dikurangi potongan cuti tanpa gaji/mangkir dan potongan kehadiran (penghasilan yang tidak dibayarkan) dan koreksi penghasilan, ditambah premi pemberi kerja menurut kebijakan PPh (NEEDS CONFIRMATION)"
     });
 
     public async Task<CalculationResult> CalculateRunAsync(
@@ -422,6 +422,14 @@ public sealed class PayrollCalculationService
             .GroupBy(x => x.WorkforceProfileId)
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.EffectiveStartDate).ThenBy(a => a.Id).ToList());
 
+        // Tarif Tunjangan Jabatan/Profesi: dibayar otomatis menurut jabatan atau profesi pegawai pada periode. Penetapan khusus pegawai
+        // untuk jenis yang sama didahulukan. Kosong selama tabel tarifnya belum ada (migration belum diterapkan).
+        // Dua jabatan utama yang sama-sama berlaku adalah konflik data HRD: menahan pengajuan, tidak dipilihkan.
+        var positionConflicts = new Dictionary<Guid, string>();
+        PayrollAllowanceRateProjector.Merge(workforceAllowances,
+            await PayrollAllowanceRateProjector.ProjectAsync(
+                _dbContext, workforceIds, periodStart, periodEnd, cancellationToken, positionConflicts));
+
         var bankAccounts = (await _dbContext.WfpBankAccounts.AsNoTracking()
                 .Where(x => !x.IsDelete && x.IsActive && workforceIds.Contains(x.WorkforceProfileId))
                 .ToListAsync(cancellationToken))
@@ -483,6 +491,7 @@ public sealed class PayrollCalculationService
             var errors = new List<string>();
             var warnings = new List<string>();
             var blockers = new List<string>();
+            if (positionConflicts.TryGetValue(employee.WorkforceProfileId, out var positionConflict)) blockers.Add(positionConflict);
 
             profiles.TryGetValue(employee.PayrollProfileId ?? Guid.Empty, out var profile);
             identities.TryGetValue(employee.WorkforceProfileId, out var identity);
@@ -832,7 +841,10 @@ public sealed class PayrollCalculationService
                 && string.Equals(c.ComponentTypeSnapshot, TypeEarning, StringComparison.OrdinalIgnoreCase)
                 && c.IsTaxable)
             .Sum(c => c.Amount);
-        var taxableGross = Math.Max(0m, Round(
+        // Penyesuaian pengurang berkategori Koreksi Penghasilan (merujuk baris penghasilan lama) mengurangi bruto kena pajak; potongan
+        // gaji bersih dan potongan variabel lain tidak (keputusan pemilik 16 Desember 2026).
+        var earningCorrection = variableDeductionLines.Where(l => IsEarningCorrection(l.Input)).Sum(l => l.Amount);
+        var taxableBeforeCorrection = Round(
             baseAmount
             + structureAllowanceLines.Where(l => l.Taxable).Sum(l => l.Amount)
             + (useProfileAllowanceFallback ? fixedAllowance : 0m)
@@ -841,7 +853,10 @@ public sealed class PayrollCalculationService
             + overtimeAmount + attendanceAllowance
             + variableEarningLines.Where(l => l.Taxable).Sum(l => l.Amount)
             + manualTaxableEarning
-            - unpaidLeaveDeduction - attendanceDeduction));
+            - unpaidLeaveDeduction - attendanceDeduction);
+        var taxableGross = Math.Max(0m, taxableBeforeCorrection - earningCorrection);
+        if (earningCorrection > Math.Max(0m, taxableBeforeCorrection))
+            warnings.Add("Koreksi penghasilan melebihi penghasilan kena pajak periode ini; selisihnya tidak mengurangi dasar PPh.");
 
         decimal employerPremium = 0m;
         decimal employeePension = 0m;
@@ -1029,7 +1044,8 @@ public sealed class PayrollCalculationService
         {
             Add(PayrollEngineComponentCodes.VariableDeduction, line.Input.PayrollComponent?.PayrollComponentName ?? "Potongan Variabel",
                 TypeDeduction, "Computed", "VariableInput", line.Input.Id, line.Amount, false, false, line.Amount, 1m,
-                "nominal input variabel", new { line.Input.InputNumber, line.Input.InputType });
+                IsEarningCorrection(line.Input) ? "koreksi penghasilan: mengurangi bruto PPh" : "nominal input variabel",
+                new { line.Input.InputNumber, line.Input.InputType, correctedComponentId = line.Input.SourceId });
         }
 
         // Pajak dan iuran memakai tipe "Tax"/"Insurance" (bukan "Deduction") supaya tidak terhitung ganda oleh layanan potongan cicilan,
@@ -1740,4 +1756,10 @@ public sealed class PayrollCalculationService
     private static DateTime MinDate(DateTime a, DateTime? b) => b.HasValue && b.Value.Date < a ? b.Value.Date : a;
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>Penyesuaian Remunerasi pengurang yang merujuk penghasilan yang dikoreksi (SourceId terisi).</summary>
+    private static bool IsEarningCorrection(PrlPayrollVariableInput input) =>
+        input.SourceId.HasValue
+        && string.Equals(input.SourceType, PayrollVariableInputSources.ManualInput, StringComparison.Ordinal)
+        && string.Equals(input.InputType, PayrollManualInputTypes.RemunerationAdjustment, StringComparison.Ordinal);
 }

@@ -1116,6 +1116,7 @@ public sealed class PayrollRunService
             if (seed.SkippedNoIdentity > 0)
                 notes.Add($"{seed.SkippedNoIdentity} profil payroll aktif dilewati karena identitas pegawai/dokter tidak ditemukan.");
             AddProvisioningNotes(notes, provision);
+            AddPositionConflictNote(notes, seed.PositionConflicts);
             run.ValidationSummaryJson = JsonSerializer.Serialize(new ValidationSummary(new List<string>(), notes));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -1128,19 +1129,20 @@ public sealed class PayrollRunService
         return await GetByIdAsync(runId, cancellationToken);
     }
 
-    private sealed record PayrollSeedResult(int Added, int SkippedNoIdentity, int Repaired);
+    private sealed record PayrollSeedResult(int Added, int SkippedNoIdentity, int Repaired, int PositionConflicts);
 
     /// <summary>
-    /// Nama departemen dan jabatan penempatan organisasi untuk snapshot baris pegawai. Sumbernya sama dengan Profil Penggajian
+    /// Nama departemen dan jabatan untuk snapshot baris pegawai. Jabatan mengikuti <see cref="PayrollPositionResolver"/> (penugasan
+    /// jabatan utama, lalu organisasi utama, pada tanggal <paramref name="asOf"/>). Departemen sumbernya sama dengan Profil Penggajian
     /// (PayrollCompensationService): penempatan yang tertaut pada profil payroll (<c>OrganizationAssignmentId</c>) lebih dulu, lalu
     /// penempatan primer aktif yang berlaku pada <paramref name="asOf"/>. Murni baca; nilai kosong bila HRD belum mengisinya.
     /// </summary>
-    private async Task<Dictionary<Guid, (string? Department, string? Position)>> ResolveOrganizationNamesAsync(
+    private async Task<(Dictionary<Guid, (string? Department, string? Position)> Names, int PositionConflicts)> ResolveOrganizationNamesAsync(
         IReadOnlyDictionary<Guid, Guid?> assignmentIdByWorkforce, DateTime asOf, CancellationToken cancellationToken)
     {
         var workforceIds = assignmentIdByWorkforce.Keys.ToList();
         var linkedIds = assignmentIdByWorkforce.Values.Where(x => x.HasValue).Select(x => x!.Value).ToList();
-        if (workforceIds.Count == 0) return new();
+        if (workforceIds.Count == 0) return (new(), 0);
 
         var rows = await _dbContext.WfpOrganizationAssignments.AsNoTracking()
             .Where(x => !x.IsDelete && x.IsActive && workforceIds.Contains(x.WorkforceProfileId)
@@ -1151,8 +1153,7 @@ public sealed class PayrollRunService
                 x.Id,
                 x.WorkforceProfileId,
                 x.EffectiveStartDate,
-                DepartmentName = x.Department != null ? x.Department.DepartmentName : null,
-                PositionName = x.Position != null ? x.Position.PositionName : null
+                DepartmentName = x.Department != null ? x.Department.DepartmentName : null
             })
             .ToListAsync(cancellationToken);
 
@@ -1162,9 +1163,28 @@ public sealed class PayrollRunService
             assignmentIdByWorkforce.TryGetValue(group.Key, out var linked);
             var pick = (linked.HasValue ? group.FirstOrDefault(x => x.Id == linked.Value) : null)
                 ?? group.OrderByDescending(x => x.EffectiveStartDate).First();
-            result[group.Key] = (pick.DepartmentName, pick.PositionName);
+            result[group.Key] = (pick.DepartmentName, null);
         }
-        return result;
+
+        var timelines = await PayrollPositionResolver.LoadAsync(_dbContext, workforceIds, asOf, asOf, cancellationToken);
+        var positionIds = timelines.Values.SelectMany(x => x.Windows).Select(x => x.PositionId).Distinct().ToList();
+        var positionNames = await _dbContext.MstPositions.AsNoTracking()
+            .Where(x => positionIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.PositionName, cancellationToken);
+        foreach (var (workforceId, timeline) in timelines)
+        {
+            if (timeline.Windows.Count == 0 || !positionNames.TryGetValue(timeline.Windows[0].PositionId, out var positionName)) continue;
+            result.TryGetValue(workforceId, out var current);
+            result[workforceId] = (current.Department, positionName);
+        }
+        return (result, timelines.Values.Count(x => x.Conflicts.Count > 0));
+    }
+
+    /// <summary>Konflik jabatan hanya disebut jumlahnya; jabatan pada run dikosongkan sampai HRD memperbaikinya.</summary>
+    private static void AddPositionConflictNote(List<string> target, int conflicts)
+    {
+        if (conflicts > 0)
+            target.Add($"{conflicts} pegawai punya lebih dari satu penugasan jabatan utama yang berlaku; perbaiki di HRD. Jabatan pada run tidak diisi otomatis.");
     }
 
     /// <summary>Catatan hasil penyiapan profil otomatis untuk ringkasan validasi run. Tanpa nama atau nominal.</summary>
@@ -1214,7 +1234,7 @@ public sealed class PayrollRunService
         var existingByWorkforce = existingRows.GroupBy(x => x.WorkforceProfileId).ToDictionary(g => g.Key, g => g.First());
 
         // Snapshot Departemen/Jabatan untuk baris baru, dan untuk baris lama yang masih kosong selama belum dibekukan.
-        var organizationNames = await ResolveOrganizationNamesAsync(
+        var (organizationNames, positionConflicts) = await ResolveOrganizationNamesAsync(
             chosen.ToDictionary(x => x.WorkforceProfileId, x => x.OrganizationAssignmentId), periodEnd, cancellationToken);
 
         var skipped = 0;
@@ -1290,7 +1310,7 @@ public sealed class PayrollRunService
                 CreateBy = actorUserId
             });
         }
-        return new PayrollSeedResult(added, skipped, repaired);
+        return new PayrollSeedResult(added, skipped, repaired, positionConflicts);
     }
 
     // ------------------------------------------------------------------------------------
@@ -1341,6 +1361,7 @@ public sealed class PayrollRunService
             if (seed.SkippedNoIdentity > 0)
                 warnings.Add($"{seed.SkippedNoIdentity} profil payroll aktif dilewati karena identitas pegawai/dokter tidak ditemukan.");
             AddProvisioningNotes(warnings, provision);
+            AddPositionConflictNote(warnings, seed.PositionConflicts);
             if (autoClaim.PendingWhilePathDisabledCount > 0)
                 warnings.Add($"{autoClaim.PendingWhilePathDisabledCount} jasa tenaga medis pegawai menunggu jalur Payroll: saklar PayrollPolicy:MedicalFeePayrollPathEnabled sedang dimatikan, jadi jasa itu tidak ikut run ini.");
 
@@ -2262,7 +2283,7 @@ public sealed class PayrollRunService
         if (!employee.IsSnapshotFrozen && (string.IsNullOrWhiteSpace(departmentName) || string.IsNullOrWhiteSpace(positionName)))
         {
             var asOf = period is null ? DateTime.UtcNow : PayrollDateNormalizer.ToUtcDate(period.EndDate);
-            var names = await ResolveOrganizationNamesAsync(
+            var (names, _) = await ResolveOrganizationNamesAsync(
                 new Dictionary<Guid, Guid?> { [employee.WorkforceProfileId] = employee.OrganizationAssignmentId }, asOf, cancellationToken);
             if (names.TryGetValue(employee.WorkforceProfileId, out var live))
             {

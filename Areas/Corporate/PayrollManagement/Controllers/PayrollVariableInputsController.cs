@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers;
 
@@ -29,9 +30,12 @@ public sealed class PayrollVariableInputsController : ControllerBase
 {
     private readonly PayrollVariableInputService _service;
 
-    public PayrollVariableInputsController(PayrollVariableInputService service)
+    private readonly AccessPermissionService _accessPermissionService;
+
+    public PayrollVariableInputsController(PayrollVariableInputService service, AccessPermissionService accessPermissionService)
     {
         _service = service;
+        _accessPermissionService = accessPermissionService;
     }
 
     private Guid CurrentUserId() => PayrollControllerSupport.CurrentUserId(User);
@@ -43,6 +47,24 @@ public sealed class PayrollVariableInputsController : ControllerBase
         PayrollControllerSupport.RunAsync(
             () => _service.ListAsync(runId, query, cancellationToken),
             "Penghasilan variabel berhasil dimuat.");
+
+    /// <summary>
+    /// Penghasilan yang bisa dikoreksi untuk satu pegawai di run ini. Memuat nominal individual, sehingga selain izin membuat input
+    /// juga memerlukan PayrollReport : ViewEmployeeAmount.
+    /// </summary>
+    [HttpGet("correctable-earnings")]
+    [AccessAction("Create", "Create Payroll Variable Input", Description = "Membuat penghasilan variabel manual berstatus Draft", AccessType = AccessTypes.Create, SortOrder = 2)]
+    [AccessPermission("PayrollVariableInput", "Create")]
+    public async Task<IActionResult> CorrectableEarnings(
+        Guid runId, [FromQuery] Guid payrollRunEmployeeId, [FromQuery] Guid? excludeInputId, CancellationToken cancellationToken)
+    {
+        if (!await _accessPermissionService.HasAccessAsync(User, "PayrollReport", "ViewEmployeeAmount"))
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(StatusCodes.Status403Forbidden,
+                "Koreksi penghasilan memerlukan izin melihat penghasilan individual (PayrollReport : ViewEmployeeAmount)."));
+        return await PayrollControllerSupport.RunAsync(
+            () => _service.ListCorrectableEarningsAsync(runId, payrollRunEmployeeId, excludeInputId, cancellationToken),
+            "Penghasilan yang bisa dikoreksi berhasil dimuat.");
+    }
 
     [HttpGet("{id:guid}")]
     [AccessAction("Read", "Read Payroll Variable Input", Description = "Melihat penghasilan variabel manual di payroll run", AccessType = AccessTypes.Read, SortOrder = 1)]

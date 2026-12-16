@@ -9,6 +9,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
 using PayrollDateNormalizer = QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services.PayrollDateNormalizer;
+using PayrollPositionResolver = QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services.PayrollPositionResolver;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.Services
 {
@@ -151,7 +152,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
             // 7. Populasi Daftar Pegawai Aktif Rumah Sakit
             var activeProfiles = await _context.MstWorkforceProfiles
                 .Include(p => p.PrimaryDepartment)
-                .Include(p => p.PrimaryPosition)
                 .Where(p => p.IsActive)
                 .ToListAsync(cancellationToken);
 
@@ -169,6 +169,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                 .GroupBy(s => s.WorkforceProfileId)
                 .ToDictionary(g => g.Key, g => g.First());
 
+            // Jabatan yang dibekukan mengikuti penugasan yang sah pada akhir periode (PayrollPositionResolver).
+            var cutoff = PayrollDateNormalizer.ToUtcDate(period.EndDate);
+            var timelines = await PayrollPositionResolver.LoadAsync(_context, profileIds, cutoff, cutoff, cancellationToken);
+            var positionIds = timelines.Values.SelectMany(x => x.Windows).Select(x => x.PositionId).Distinct().ToList();
+            var positionNames = await _context.MstPositions.AsNoTracking()
+                .Where(x => positionIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.PositionName, cancellationToken);
+
             var runEmployees = new List<PrlPayrollRunEmployee>();
             foreach (var profile in activeProfiles)
             {
@@ -184,7 +192,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
                     EmployeeNumberSnapshot = profile.ProfileCode,
                     EmployeeNameSnapshot = profile.DisplayName,
                     DepartmentNameSnapshot = profile.PrimaryDepartment?.DepartmentName,
-                    PositionNameSnapshot = profile.PrimaryPosition?.PositionName,
+                    PositionNameSnapshot = timelines.TryGetValue(profile.Id, out var timeline) && timeline.Windows.Count > 0
+                        ? positionNames.GetValueOrDefault(timeline.Windows[0].PositionId)
+                        : null,
                     SalaryStructureId = salaryAss?.SalaryStructureId,
                     SalaryGradeId = salaryAss?.SalaryGradeId,
                     SalaryAssignmentId = salaryAss?.Id,

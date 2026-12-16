@@ -30,11 +30,17 @@ public sealed class PayrollReportsController : ControllerBase
     private const string Resource = "PayrollReport";
 
     private readonly PayrollReportService _service;
+    private readonly PayrollInsightService _insightService;
+    private readonly PayrollFundingSourceService _fundingSourceService;
     private readonly AccessPermissionService _accessPermissionService;
 
-    public PayrollReportsController(PayrollReportService service, AccessPermissionService accessPermissionService)
+    public PayrollReportsController(
+        PayrollReportService service, PayrollInsightService insightService, PayrollFundingSourceService fundingSourceService,
+        AccessPermissionService accessPermissionService)
     {
         _service = service;
+        _insightService = insightService;
+        _fundingSourceService = fundingSourceService;
         _accessPermissionService = accessPermissionService;
     }
 
@@ -52,8 +58,21 @@ public sealed class PayrollReportsController : ControllerBase
     [HttpGet("reconciliation")]
     [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
     [AccessPermission("PayrollReport", "ViewAmount")]
-    public Task<IActionResult> GetReconciliation([FromQuery] Guid payrollRunId, CancellationToken cancellationToken) =>
-        PayrollControllerSupport.RunAsync(() => _service.GetReconciliationAsync(payrollRunId, cancellationToken), "Rekonsiliasi penggajian berhasil dimuat.");
+    public async Task<IActionResult> GetReconciliation([FromQuery] Guid payrollRunId, CancellationToken cancellationToken)
+    {
+        // Total run adalah agregat; rincian selisih menyebut nama dan nominal per orang.
+        var includePersonDetails = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewEmployeeAmount");
+        return await PayrollControllerSupport.RunAsync(async () =>
+        {
+            var report = await _service.GetReconciliationAsync(payrollRunId, cancellationToken);
+            if (!includePersonDetails)
+            {
+                foreach (var check in report.Checks.Where(x => x.Details.Count > 0))
+                    check.Details = new List<string> { "Rincian per orang memerlukan izin PayrollReport : ViewEmployeeAmount." };
+            }
+            return report;
+        }, "Rekonsiliasi penggajian berhasil dimuat.");
+    }
 
     /// <summary>
     /// PAY-BE-22: beban gaji per Cost Center per komponen dari run yang sudah disahkan (pengganti menu Jurnal). Memuat nominal,
@@ -67,8 +86,8 @@ public sealed class PayrollReportsController : ControllerBase
 
     /// <summary>PAY-BE-22: PPh 21 dan iuran/asuransi pegawai dari run yang sudah disahkan. Dijaga ViewAmount.</summary>
     [HttpGet("tax-contribution")]
-    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
-    [AccessPermission("PayrollReport", "ViewAmount")]
+    [AccessAction("ViewEmployeeAmount", "View Individual Payroll Amount", AccessType = AccessTypes.Read, SortOrder = 3)]
+    [AccessPermission("PayrollReport", "ViewEmployeeAmount")]
     public Task<IActionResult> GetTaxContribution([FromQuery] PayrollTaxContributionQuery query, CancellationToken cancellationToken) =>
         PayrollControllerSupport.RunAsync(() => _service.GetTaxContributionAsync(query, cancellationToken), "Laporan PPh dan iuran pegawai berhasil dimuat.");
 
@@ -77,8 +96,97 @@ public sealed class PayrollReportsController : ControllerBase
     /// disahkan. Dasar penyetoran oleh Finance; bukan jurnal dan bukan pelacakan setoran. Dijaga ViewAmount.
     /// </summary>
     [HttpGet("bpjs-contribution")]
-    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
-    [AccessPermission("PayrollReport", "ViewAmount")]
+    [AccessAction("ViewEmployeeAmount", "View Individual Payroll Amount", AccessType = AccessTypes.Read, SortOrder = 3)]
+    [AccessPermission("PayrollReport", "ViewEmployeeAmount")]
     public Task<IActionResult> GetBpjsContribution([FromQuery] PayrollBpjsContributionQuery query, CancellationToken cancellationToken) =>
         PayrollControllerSupport.RunAsync(() => _service.GetBpjsContributionAsync(query, cancellationToken), "Rekap iuran BPJS berhasil dimuat.");
+
+    /// <summary>Ringkasan, proses tertunda, komposisi remunerasi, dan tren biaya. Nominal hanya bagi pemilik ViewAmount.</summary>
+    [HttpGet("dashboard")]
+    [AccessAction("Read", "Read Payroll Recap", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("PayrollReport", "Read")]
+    public async Task<IActionResult> GetDashboard([FromQuery] PayrollDashboardQuery query, CancellationToken cancellationToken)
+    {
+        var includeAmounts = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewAmount");
+        return await PayrollControllerSupport.RunAsync(
+            () => _insightService.GetDashboardAsync(query, includeAmounts, cancellationToken), "Dashboard payroll berhasil dimuat.");
+    }
+
+    /// <summary>Lembur terverifikasi yang sudah diimpor ke payroll run; pencatatan dan persetujuan lembur tetap milik HRD.</summary>
+    [HttpGet("overtime-recap")]
+    [AccessAction("Read", "Read Payroll Recap", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("PayrollReport", "Read")]
+    public async Task<IActionResult> GetOvertimeRecap([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken)
+    {
+        // Baris per pegawai: nominalnya memerlukan izin penghasilan individual, bukan izin agregat.
+        var includeAmounts = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewEmployeeAmount");
+        return await PayrollControllerSupport.RunAsync(
+            () => _insightService.GetOvertimeRecapAsync(query, includeAmounts, cancellationToken), "Rekap lembur berhasil dimuat.");
+    }
+
+    /// <summary>Insentif, bonus, dan honor tugas tambahan lintas run. Penambahan dan persetujuan tetap di layar input variabel run.</summary>
+    [HttpGet("manual-inputs")]
+    [AccessAction("Read", "Read Payroll Recap", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("PayrollReport", "Read")]
+    public async Task<IActionResult> GetManualInputs([FromQuery] PayrollManualInputReportQuery query, CancellationToken cancellationToken)
+    {
+        // Baris per pegawai: nominalnya memerlukan izin penghasilan individual, bukan izin agregat.
+        var includeAmounts = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewEmployeeAmount");
+        return await PayrollControllerSupport.RunAsync(
+            () => _insightService.GetManualInputsAsync(query, includeAmounts, cancellationToken), "Daftar input manual berhasil dimuat.");
+    }
+
+    /// <summary>Hasil jasa Medical Fee yang sudah disetujui, per penerima. Baca-saja.</summary>
+    [HttpGet("service-fees")]
+    [AccessAction("ViewMedicalFeeAmount", "View Individual Medical Fee Amount", AccessType = AccessTypes.Read, SortOrder = 4)]
+    [AccessPermission("PayrollReport", "ViewMedicalFeeAmount")]
+    public Task<IActionResult> GetServiceFees([FromQuery] PayrollServiceFeeReportQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _insightService.GetServiceFeesAsync(query, cancellationToken), "Rekap jasa tenaga medis berhasil dimuat.");
+
+    /// <summary>Rincian layanan, peran, dan persentase dari hasil jasa Medical Fee yang sudah disetujui. Baca-saja.</summary>
+    [HttpGet("service-fee-lines")]
+    [AccessAction("ViewMedicalFeeAmount", "View Individual Medical Fee Amount", AccessType = AccessTypes.Read, SortOrder = 4)]
+    [AccessPermission("PayrollReport", "ViewMedicalFeeAmount")]
+    public Task<IActionResult> GetServiceFeeLines([FromQuery] PayrollServiceFeeReportQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _insightService.GetServiceFeeLinesAsync(query, cancellationToken), "Rincian layanan jasa berhasil dimuat.");
+
+    /// <summary>Komposisi penghasilan per pegawai dari run yang sudah disahkan.</summary>
+    [HttpGet("remuneration-details")]
+    [AccessAction("ViewEmployeeAmount", "View Individual Payroll Amount", AccessType = AccessTypes.Read, SortOrder = 3)]
+    [AccessPermission("PayrollReport", "ViewEmployeeAmount")]
+    public async Task<IActionResult> GetRemunerationDetails([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken)
+    {
+        var includeMedicalFee = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewMedicalFeeAmount");
+        return await PayrollControllerSupport.RunAsync(
+            () => _insightService.GetRemunerationDetailsAsync(query, includeMedicalFee, cancellationToken),
+            "Rincian remunerasi berhasil dimuat.");
+    }
+
+    /// <summary>Ringkasan remunerasi run yang menunggu persetujuan. Keputusan setuju/tolak tetap di Persetujuan Payroll.</summary>
+    [HttpGet("remuneration-approvals")]
+    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
+    [AccessPermission("PayrollReport", "ViewAmount")]
+    public Task<IActionResult> GetRemunerationApprovals([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _insightService.GetRemunerationApprovalsAsync(query, cancellationToken), "Ringkasan persetujuan remunerasi berhasil dimuat.");
+
+    /// <summary>Nilai komponen penghasilan run yang sudah disahkan per Sumber Dana (hanya pelaporan, tanpa jurnal).</summary>
+    [HttpGet("funding-sources")]
+    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
+    [AccessPermission("PayrollReport", "ViewAmount")]
+    public Task<IActionResult> GetFundingSourceSummary([FromQuery] Guid? payrollPeriodId, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _fundingSourceService.GetSummaryAsync(payrollPeriodId, cancellationToken), "Rekap sumber dana berhasil dimuat.");
+
+    /// <summary>Instruksi pembayaran lintas run beserta statusnya; nomor rekening disamarkan. Pelaksanaan bayar milik Finance.</summary>
+    [HttpGet("payments")]
+    [AccessAction("ViewEmployeeAmount", "View Individual Payroll Amount", AccessType = AccessTypes.Read, SortOrder = 3)]
+    [AccessPermission("PayrollReport", "ViewEmployeeAmount")]
+    public Task<IActionResult> GetPayments([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _insightService.GetPaymentsAsync(query, cancellationToken), "Daftar instruksi pembayaran berhasil dimuat.");
+
+    /// <summary>Nilai run yang sudah disahkan dan rujukan jurnal Accounting bila ada. Tidak membuat jurnal.</summary>
+    [HttpGet("journal-references")]
+    [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
+    [AccessPermission("PayrollReport", "ViewAmount")]
+    public Task<IActionResult> GetJournalReferences([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _insightService.GetJournalReferencesAsync(query, cancellationToken), "Rujukan jurnal berhasil dimuat.");
 }

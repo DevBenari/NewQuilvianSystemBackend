@@ -88,4 +88,6 @@ public static class PayrollEngineComponentSources
     public const string SalaryStructureAllowance = "SalaryStructureAllowance";
     public const string TransportAllowance = "TransportAllowance";
     public const string WorkforceAllowance = "WorkforceAllowance";
+    /// <summary>Baris dari input variabel (manual, jasa medis, dll.); SourceId = PrlPayrollVariableInput.Id.</summary>
+    public const string VariableInput = "VariableInput";
 }

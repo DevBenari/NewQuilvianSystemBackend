@@ -12,7 +12,29 @@ public static class PayrollManualInputTypes
     /// <summary>Honor tugas tambahan; wajib menyebut tugasnya di Notes (validasi VI-06).</summary>
     public const string AdditionalDutyHonorarium = "AdditionalDutyHonorarium";
 
-    public static readonly IReadOnlyList<string> All = new[] { Incentive, Bonus, AdditionalDutyHonorarium };
+    /// <summary>
+    /// Penyesuaian Remunerasi (keputusan pemilik 16 Desember 2026): penambah (komponen penghasilan) atau pengurang (komponen potongan)
+    /// pada payroll run berikutnya yang masih menerima input. Alasan wajib (Notes) dan mengikuti persetujuan input manual.
+    /// </summary>
+    public const string RemunerationAdjustment = "RemunerationAdjustment";
+
+    public static readonly IReadOnlyList<string> All = new[] { Incentive, Bonus, AdditionalDutyHonorarium, RemunerationAdjustment };
+}
+
+/// <summary>
+/// Kategori Penyesuaian Remunerasi pengurang (keputusan pemilik 16 Desember 2026): perlakuan pajak mengikuti substansi, bukan label
+/// "pengurang". Tanpa kolom baru: koreksi penghasilan dikenali dari SourceId yang menunjuk baris penghasilan yang dikoreksi.
+/// Pengurangan yang diakui peraturan pajak (iuran pensiun/hari tua) tidak diinput manual; sumbernya kepesertaan BPJS/asuransi.
+/// </summary>
+public static class PayrollAdjustmentCategories
+{
+    /// <summary>Penghasilan yang sebelumnya dibayar terlalu besar: mengurangi bruto PPh dan gaji bersih.</summary>
+    public const string EarningCorrection = "EarningCorrection";
+
+    /// <summary>Potongan pembayaran (pinjaman, koperasi, kewajiban pribadi): hanya mengurangi gaji bersih.</summary>
+    public const string NetPayDeduction = "NetPayDeduction";
+
+    public static readonly IReadOnlyList<string> All = new[] { EarningCorrection, NetPayDeduction };
 }
 
 /// <summary>

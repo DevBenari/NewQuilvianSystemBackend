@@ -30,6 +30,12 @@ public sealed class CreatePayrollVariableInputRequest
     public string? Notes { get; set; }
 
     public string? AttachmentPath { get; set; }
+
+    /// <summary>Wajib untuk Penyesuaian Remunerasi pengurang: EarningCorrection atau NetPayDeduction.</summary>
+    public string? AdjustmentCategory { get; set; }
+
+    /// <summary>Wajib untuk EarningCorrection: baris penghasilan run yang sudah disahkan yang dikoreksi.</summary>
+    public Guid? CorrectedComponentId { get; set; }
 }
 
 public sealed class UpdatePayrollVariableInputContentRequest
@@ -39,6 +45,8 @@ public sealed class UpdatePayrollVariableInputContentRequest
     public decimal Amount { get; set; }
     public string? Notes { get; set; }
     public string? AttachmentPath { get; set; }
+    public string? AdjustmentCategory { get; set; }
+    public Guid? CorrectedComponentId { get; set; }
     public string? ExpectedRowVersion { get; set; }
 }
 
@@ -107,11 +115,20 @@ public sealed class PayrollVariableInputResponse
     public Guid PayrollComponentId { get; set; }
     public string PayrollComponentCode { get; set; } = string.Empty;
     public string PayrollComponentName { get; set; } = string.Empty;
+    /// <summary>Earning atau Deduction; menentukan penambah atau pengurang pada Penyesuaian Remunerasi.</summary>
+    public string ComponentType { get; set; } = string.Empty;
     public string InputType { get; set; } = string.Empty;
     public string InputStatus { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public string? Notes { get; set; }
     public string? AttachmentPath { get; set; }
+
+    /// <summary>Hanya untuk Penyesuaian Remunerasi pengurang (<c>PayrollAdjustmentCategories</c>).</summary>
+    public string? AdjustmentCategory { get; set; }
+    public Guid? CorrectedComponentId { get; set; }
+
+    /// <summary>Run dan nama komponen yang dikoreksi, tanpa nominal.</summary>
+    public string? CorrectedLabel { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public string? SubmittedByName { get; set; }
     public DateTime? ApprovedAt { get; set; }
@@ -124,6 +141,18 @@ public sealed class PayrollVariableInputResponse
     public List<string> AvailableActions { get; set; } = new();
 
     public string RowVersion { get; set; } = string.Empty;
+}
+
+/// <summary>Baris penghasilan yang masih bisa dikoreksi. Nominal individual: hanya untuk PayrollReport : ViewEmployeeAmount.</summary>
+public sealed class PayrollCorrectableEarningResponse
+{
+    public Guid ComponentId { get; set; }
+    public string RunNumber { get; set; } = string.Empty;
+    public string PeriodCode { get; set; } = string.Empty;
+    public string ComponentName { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public decimal CorrectedAmount { get; set; }
+    public decimal RemainingAmount { get; set; }
 }
 
 /// <summary>Impor ditolak seluruhnya (VI-08). Dibawa ke controller agar daftar baris gagal ikut di <c>Errors</c> respons 400.</summary>
