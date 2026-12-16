@@ -335,4 +335,178 @@ pembayaran induknya dibalik. Butir `S2-R-07` kini `CONFIRMED`.
 Tidak ada keputusan pemblokir milik owner CRM yang tersisa. Sisa pemblokir seluruhnya milik owner
 lain dan menunggu surat `CRM-DECREQ-002`/`003`.
 
+## Revisi 2 (draft) — Perluasan Modul CRM, Pass 6 (2026-12-15)
 
+| Field | Nilai |
+|---|---|
+| Modul | `crm-membership`, perluasan menjadi modul CRM 10 menu di bagian Perusahaan (`CRM-DEC-054`, `CRM-ASM-005`: revisi 2 di blueprint yang sama) |
+| Masukan | `00-interview-decisions.md` pass 6, 6a, 6b (`CRM-DEC-054` s.d. `074`, `CRM-ASM-005` s.d. `007`, `AC-P6-01` s.d. `18`); `01-existing-capability-map.md` audit 2026-12-15 (`CRM-CAP-034` s.d. `061`, BE `120cceed`, FE `e822eaef3`); task ClickUp "Modul CRM" (bukti bisnis, bukan sumber teknis) |
+| Baseline rujukan | `indonesia-hospital-domain-reference` **tidak dipanggil**. Usulan berstatus `PROPOSED` di bawah berasal dari agent dan regulasi yang sudah dirujuk keputusan owner (UU 27/2022, Permenkes 4/2018, PMK 11/2017, Permenpan RB 14/2017, Permenkes 1787/2010). Tidak ada usulan yang dinaikkan menjadi `CONFIRMED` |
+| Status | `draft`. Penilaian, bukan keputusan |
+
+### R2.1 Scope penilaian
+
+Slice dinilai per menu dan dikelompokkan menurut gelombang `CRM-DEC-069`. Slice membership `S1`–`S6`
+tidak dinilai ulang. Impact scan menyatakan tidak ada perubahan di luar roadmap revisi 1b (`CRM-CAP-034`).
+
+| Slice | Kemampuan | Gelombang |
+|---|---|---|
+| `S7` | Pemindahan grup menu CRM ke Perusahaan dan penataan 10 menu | 1 |
+| `S8` | Pengaduan Pasien: terima, tingkat, target waktu, terusan ke unit, jawaban unit, tutup, Diduga IKP | 1 |
+| `S9` | Survei Kepuasan Pasien: kuesioner berversi, pemicu per kunjungan, pengisian lewat tautan email, QR/tablet, skor rendah | 1 |
+| `S10` | Calon Pasien & Interaksi: data calon pasien, status, sumber, interaksi, tautan ke No. RM | 2 |
+| `S11` | Profil & Hubungan Pasien: tampilan administratif, preferensi kontak, persetujuan promosi, label segmen, Perlu Pembaruan, Jangan dihubungi | 2 |
+| `S12` | Pengingat (Follow Up): pemicu otomatis, pengingat manual, Periksa cara pulang, penutupan | 2 |
+| `S13` | Program & Kampanye Kesehatan: susun, setujui, kirim (email + daftar kerja WA), peserta, hasil | 3 |
+| `S14` | Dashboard CRM dan Laporan & Analisis CRM | 4 |
+
+### R2.2 Temuan per dimensi
+
+Kode: **C** = `CONFIRMED`, **P** = `PROPOSED`, **M** = `MISSING`, **–** = tidak berlaku secara material
+(alasan di bawah tabel). Rujukan di sel adalah bukti utama.
+
+| Dimensi | `S7` Menu | `S8` Pengaduan | `S9` Survei | `S10` Calon pasien | `S11` Profil | `S12` Pengingat | `S13` Kampanye | `S14` Dashboard/Laporan |
+|---|---|---|---|---|---|---|---|---|
+| 01 Tujuan | C `054`, `067` | C `054`, `059` | C `062` | C `058` | C `056` | C `063` | C `064` | C `066` |
+| 02 Aktor | C `067` | C `060`, `068` | C `062` | C `058` | C `065` | C `063`; **P** pembagian tugas antarpetugas (G-07) | C `064` | C `066` |
+| 03 Pemicu/prasyarat | C | C `068` (saluran) | C `071` | C `058`, `ASM-006` | C | C `063`, `072`, `073` | C `064` | C |
+| 04 Alur utama | C `067` | C `060` | C `062`, `070`, `071`; **M** cara QR/tablet mengenali kunjungan (G-02) | C `058` | C | C `063` | C `064`, `070` | C `066` |
+| 05 Alternatif/exception | C tautan lama `067` | C kembali ke unit, anonim, IKP; **M** buka ulang setelah ditutup (G-01); **P** salah unit dan duplikat (G-04) | C sekali isi, IGD lanjut RI, meninggal `071`, `072`; **P** tautan kedaluwarsa (G-05) | **P** calon pasien ganda (G-08) | C `072` | C `072`, `073` | C cabut persetujuan, ditolak, batal `064`, `070` | – |
+| 06 Data minimum | – | C pelapor, saluran, tingkat `059`, `068`; **P** daftar kategori (G-06) | C IKM + NPS `062` | **P** isian minimum (G-08) | C `056`, `065` | C `063` | C `064` | C `056` |
+| 07 Aturan bisnis/validation | C | C `059`, `060`, `061` | C `062`, `071`, `ASM-007` | C `058` | C `057`, `065` | C | C `057`, `064`, `070` | C `056`, `066` |
+| 08 Status | – | C alur `060`; **M** status sesudah Selesai (G-01) | C | C `ASM-006` | C | C `063` | C `064` | – |
+| 09 Peran/authorization | C `067` | C `060`, `074`; **P** penerima eskalasi Merah dan Terlambat (G-03) | C `062` | C `058` | C `065` | C | C `064` | C `066` |
+| 10 Dependency antarmodul | C `CAP-036` | C `CAP-055`, `056`, `051` | C `CAP-048`, `049`, `053` | C `CAP-047` | C `CAP-045`, `046` | C `CAP-049`, `050`, `058` | C `CAP-052` | C `CAP-061` |
+| 11 Integrasi | – | C notifikasi in-app `074` | C email SMTP `070` | – | – | – | C email + WA manual `070` | C Excel `CAP-059` |
+| 12 Hasil akhir | C | C tutup `060`, `068` | C jawaban + pengingat skor rendah | C *Menjadi Pasien* | C | C Selesai/Dibatalkan | C Selesai + hasil | C |
+| 13 Batal/koreksi | C | C ubah tingkat `059`; **M** buka ulang (G-01); **P** koreksi isi (G-04) | – | C Tidak Berminat | C cabut persetujuan `057` | C `063` | C Ditolak/Dibatalkan `064` | – |
+| 14 Audit/histori | C | C `059`, `061` | C versi kuesioner `062` | **P** riwayat status (G-08) | C `057`, `072` | C `063` | C `070` | C unduh `066` |
+| 15 Notifikasi | – | C `059`, `061`, `074` | – | – | – | – | C ke penyetuju (`064`); **P** cara pemberitahuan (G-03) | – |
+| 16 Billing | – | – | – | – | – | – | – | – |
+| 17 Keselamatan klinis | – | C `056`, `061`, `074` | C `072` | – | C `056` | C `072`, `073` | C `072` | C `056` |
+| 18 Pelaporan/traceability | C | C ketepatan waktu `059` | C IKM per unit `062`; **P** rumus IKM (G-09) | C konversi `058` | – | – | C hasil kampanye | **P** daftar laporan (G-10) |
+| Lintas slice: data pribadi | – | – | – | **M** permintaan hapus/tarik data (G-11) | **M** idem (G-11) | – | – | – |
+
+**Dimensi yang tidak berlaku, beserta alasannya:**
+- **16 Billing** tidak berlaku di semua slice. Kampanye hanya merujuk paket dan tarif (`CRM-DEC-054`), dan iuran membership tetap di revisi 1b.
+- **11 Integrasi** tidak berlaku di `S10`–`S12`. Pengingat dikerjakan petugas, dan sumber datanya modul internal (dimensi 10).
+- **15 Notifikasi** tidak berlaku di `S9`–`S12`. Pengingat sendiri adalah daftar kerja, bukan pemberitahuan ke pihak lain.
+- **17 Keselamatan klinis** tidak berlaku di `S7` dan `S10`. Calon pasien belum menerima layanan.
+
+### R2.3 Gap material dan dampaknya
+
+| Gap | Slice | Status | Dampak | Uraian | Usulan (bukan keputusan) |
+|---|---|---|---|---|---|
+| `G-01` | `S8` | `MISSING` | `BLOCKING` → `DEC-CRM-011` | Apa yang terjadi bila pelapor tidak puas atau masalah terulang **sesudah** pengaduan ditutup? Jawabannya menentukan apakah status Selesai bersifat akhir, dan bagaimana ketepatan waktu dihitung | Lihat `DEC-CRM-011` |
+| `G-02` | `S9` | `MISSING` | `BLOCKING` → `DEC-CRM-012` | Survei lewat QR/tablet wajib tertaut ke satu kunjungan dan hanya sekali diisi (`CRM-DEC-062`). QR yang ditempel di dinding unit tidak tahu kunjungan mana yang dinilai | Lihat `DEC-CRM-012` |
+| `G-11` | `S10`, `S11` | `MISSING` | `BLOCKING` → `DEC-CRM-013` | UU 27/2022 memberi hak kepada orang untuk meminta datanya dihapus atau berhenti diproses. Belum diputuskan perlakuannya untuk data milik CRM (calon pasien, interaksi, preferensi, label) | Lihat `DEC-CRM-013` |
+| `G-03` | `S8`, `S13` | `PROPOSED` | `NON_BLOCKING_STANDARD` | "Atasan penanggung jawab" (Terlambat) dan "manajemen" (eskalasi Merah) belum disebut orangnya | Penerima ditentukan lewat izin khusus di Role Access, sama seperti penerima IKP (`CRM-DEC-074`), dengan pengaman bila tidak ada pemegang izin. Pemberitahuan ke penyetuju kampanye juga dalam aplikasi |
+| `G-04` | `S8` | `PROPOSED` | `NON_BLOCKING_STANDARD` | Salah meneruskan unit, pengaduan ganda, dan koreksi isi | Petugas CRM boleh mengalihkan unit dengan alasan selama unit belum menjawab; target waktu tidak direset. Pengaduan ganda ditautkan ke pengaduan induk lalu ditutup sebagai duplikat. Isi boleh dikoreksi dengan riwayat versi |
+| `G-05` | `S9` | `PROPOSED` | `CONFIGURABLE_DEFAULT` | Masa berlaku tautan survei dan jeda kirim setelah kunjungan selesai | Tautan berlaku 7 hari. Dikirim paling cepat 1 jam setelah selesai, pada pukul 08.00–20.00 WIB |
+| `G-06` | `S8` | `PROPOSED` | `CONFIGURABLE_DEFAULT` | Daftar kategori pengaduan | Master kategori yang dapat diubah, misalnya pelayanan petugas, waktu tunggu, fasilitas/kebersihan, biaya/tagihan, informasi, keselamatan, lainnya |
+| `G-07` | `S12` | `PROPOSED` | `NON_BLOCKING_STANDARD` | Siapa yang mengerjakan pengingat otomatis | Masuk antrean bersama petugas CRM. Petugas mengambil tugas, lalu nama pengambil tercatat. Kepala CRM dapat memindahkan tugas |
+| `G-08` | `S10` | `PROPOSED` | `NON_BLOCKING_STANDARD` | Isian minimum calon pasien dan calon pasien ganda | Wajib: nama, satu kontak, sumber. Opsional: layanan yang diminati dan catatan. Nomor yang sudah dipakai calon pasien lain memunculkan peringatan, bukan penolakan. Perubahan status tercatat riwayatnya |
+| `G-09` | `S9` | `PROPOSED` | `NON_BLOCKING_STANDARD` | Rumus nilai IKM | Mengikuti Permenpan RB 14/2017: rata-rata tertimbang 9 unsur dikali 25, dengan kategori mutu A–D |
+| `G-10` | `S14` | `PROPOSED` | `NON_BLOCKING_STANDARD` | Daftar laporan wajib | Pengaduan per tingkat/unit/kategori beserta ketepatan waktu; IKM dan NPS per unit/periode; konversi calon pasien per sumber; hasil kampanye (terkirim, peserta, calon pasien baru, konversi); membership aktif/baru/perpanjangan/habis; penyelesaian pengingat. Daftar dapat bertambah tanpa mengubah model |
+
+### R2.4 Decision Log pemblokir baru
+
+#### `DEC-CRM-011` — Pengaduan yang sudah ditutup
+
+| Field | Isi |
+|---|---|
+| Pertanyaan | Bila pelapor menyatakan belum puas, atau masalah yang sama terulang setelah pengaduan ditutup, apakah pengaduan lama dibuka ulang atau dibuat pengaduan baru yang ditautkan? |
+| Kemampuan terdampak | `S8` siklus hidup pengaduan, laporan ketepatan waktu (`AC-P6-05`, `06`) |
+| Bukti saat ini | `CRM-DEC-060` menetapkan penutupan oleh petugas CRM, tetapi tidak mengatur kejadian sesudah ditutup |
+| Usulan baseline | Status Selesai bersifat akhir. Keluhan lanjutan dicatat sebagai pengaduan baru yang ditautkan ke pengaduan lama, dengan target waktu sendiri. Contoh: pengaduan "AC kamar rusak" ditutup 14 Des, lalu pasien mengeluh lagi 16 Des. Dibuat pengaduan baru yang menunjuk ke pengaduan 14 Des |
+| Dampak | Siklus hidup, perhitungan ketepatan waktu, dan laporan |
+| Pemilik | Yoga Aji Pratama |
+| Status | `OPEN` |
+| Dampak domain | Siklus hidup `S8` terblokir. Penerimaan, tingkat, dan penerusan ke unit tidak berubah apa pun jawabannya |
+
+#### `DEC-CRM-012` — Survei lewat QR/tablet mengenali kunjungan
+
+| Field | Isi |
+|---|---|
+| Pertanyaan | Bagaimana survei yang diisi lewat QR atau tablet di unit diikat ke satu kunjungan, sesuai `CRM-DEC-062` (tertaut kunjungan, sekali isi)? |
+| Kemampuan terdampak | `S9` jalur QR/tablet. Ini satu-satunya jalur bagi pasien tanpa email sampai gerbang WA ada (`CRM-DEC-070`) |
+| Bukti saat ini | Pola tautan bertoken per orang sudah ada (`CRM-CAP-053`). Belum ada cetakan yang memuat kode per kunjungan |
+| Usulan baseline | (a) QR unik per kunjungan dicetak di bukti yang diterima pasien di akhir layanan, misalnya kuitansi kasir atau lembar pulang. Butuh titik sentuh ke modul pencetak (`billing-kasir` atau `rawat-inap`). (b) Di tablet, petugas memilih kunjungan pasien lalu menyerahkan tablet kepada pasien. (c) QR umum di dinding sebagai survei tak tertaut. Opsi (c) bertentangan dengan `CRM-DEC-062`, sehingga hanya sah bila keputusan itu diubah |
+| Dampak | Integrasi dengan modul pencetak, integritas data (satu jawaban per kunjungan), dan cakupan survei |
+| Pemilik | Yoga Aji Pratama; owner modul pencetak bila opsi (a) |
+| Status | `OPEN` |
+| Dampak domain | Jalur QR/tablet `S9` terblokir. Kuesioner berversi, pemicu, tautan email, dan pengingat skor rendah tidak bergantung pada keputusan ini |
+
+#### `DEC-CRM-013` — Permintaan hapus atau berhenti diproses atas data pribadi di CRM
+
+| Field | Isi |
+|---|---|
+| Pertanyaan | Bila calon pasien atau pasien meminta datanya dihapus atau tidak diproses lagi (UU 27/2022), apa yang dilakukan pada data milik CRM? |
+| Kemampuan terdampak | `S10`, `S11`; dampak tidak langsung ke `S13` (peserta kampanye) dan `S14` (angka laporan) |
+| Bukti saat ini | `CRM-DEC-057` hanya mengatur pencabutan persetujuan promosi. `CRM-DEC-072` (Jangan dihubungi) menghentikan pesan, tetapi tidak menghapus data. Rekam medis berada di luar CRM dan tunduk pada aturan retensi rekam medis |
+| Usulan baseline | Calon pasien yang belum menjadi pasien: identitas dan kontak dianonimkan (diganti "Data dihapus atas permintaan"), sementara angka statistik tetap terhitung. Pasien: tanda Jangan dihubungi dipasang permanen, dan preferensi, label, serta isi interaksi milik CRM dianonimkan. Pengaduan tidak dianonimkan karena menjadi bukti penanganan dan akreditasi. Permintaan dicatat beserta waktu, petugas, dan dasar permintaannya. Contoh: Budi (calon pasien dari pameran) meminta datanya dihapus 20 Des. Namanya berubah menjadi "Data dihapus", nomornya kosong, dan angka "calon pasien dari pameran: 35" tidak berubah |
+| Dampak | Model data (penanda anonim), integritas laporan, kepatuhan hukum |
+| Pemilik | Yoga Aji Pratama; konfirmasi kebijakan privasi RS bila ada pejabat perlindungan data |
+| Status | `OPEN` |
+| Dampak domain | Penanganan permintaan hapus di `S10`/`S11` terblokir. Fungsi inti calon pasien dan profil tetap dapat dirancang, asalkan model menyisakan tempat untuk anonimisasi |
+
+### R2.5 Kesiapan per slice
+
+| Slice | Kesiapan | Catatan |
+|---|---|---|
+| `S7` Menu | `READY_FOR_DOMAIN_DESIGN` | Tanpa gap |
+| `S8` Pengaduan | `BUSINESS_DECISION_REQUIRED` | `DEC-CRM-011`. `G-03`, `G-04`, `G-06` cukup sebagai usulan standar dan konfigurasi |
+| `S9` Survei | `PARTIALLY_READY` | Boleh: kuesioner, pemicu, tautan email, skor rendah, laporan IKM. Berhenti: jalur QR/tablet (`DEC-CRM-012`) |
+| `S10` Calon pasien | `PARTIALLY_READY` | Boleh: data, status, interaksi, tautan No. RM. Berhenti: penanganan permintaan hapus (`DEC-CRM-013`) |
+| `S11` Profil | `PARTIALLY_READY` | Boleh: tampilan administratif, preferensi, persetujuan promosi, Perlu Pembaruan, Jangan dihubungi. Berhenti: penanganan permintaan hapus (`DEC-CRM-013`) |
+| `S12` Pengingat | `READY_FOR_DOMAIN_DESIGN` | `G-07` sebagai usulan standar |
+| `S13` Kampanye | `READY_FOR_DOMAIN_DESIGN` | Bergantung pada data persetujuan dari `S11` (sudah boleh). Dampak tidak langsung `DEC-CRM-013` tidak mengubah alur kampanye |
+| `S14` Dashboard/Laporan | `READY_FOR_DOMAIN_DESIGN` | `G-10` daftar laporan sebagai usulan standar yang perlu dikonfirmasi owner saat review desain |
+
+**Kesiapan keseluruhan pass 6: `PARTIALLY_READY`.** Tiga keputusan owner (`DEC-CRM-011`, `012`, `013`)
+menahan bagian kecil dari `S8`, `S9`, `S10`, dan `S11`.
+
+### R2.6 Apa yang boleh berjalan dan apa yang berhenti
+
+**Boleh ke `hospital-domain-architect` sekarang:** `S7`, `S12`, `S13`, `S14`, beserta bagian yang
+disebut "boleh" pada `S9`, `S10`, `S11`. Usulan `G-03` s.d. `G-10` dibawa sebagai `PROPOSED`, bukan
+kebijakan terkonfirmasi.
+
+**Berhenti sampai diputuskan owner:**
+- seluruh siklus hidup `S8` (`DEC-CRM-011`);
+- jalur QR/tablet `S9` (`DEC-CRM-012`);
+- penanganan permintaan hapus `S10`/`S11` (`DEC-CRM-013`).
+
+Karena `S8` termasuk gelombang 1, arsitektur domain sebaiknya menunggu `DEC-CRM-011` agar gelombang 1
+dirancang utuh. Ketiga keputusan dapat ditutup dalam satu sesi `grill-me` singkat.
+
+**Prasyarat implementasi (bukan blocker desain):** `CRM-OQ-016` (registry prefix), `CRM-OQ-019`
+(penyetuju kampanye), dan `CRM-OQ-021` (penerima IKP).
+
+### R2.7 Langkah berikutnya
+
+1. `grill-me` closure untuk `DEC-CRM-011`, `012`, `013`. Bila dipilih, sekaligus konfirmasi usulan
+   `G-03` s.d. `G-10`.
+2. `hospital-domain-architect` untuk `S7`–`S14` setelah butir 1.
+3. `design-business-module` untuk blueprint revisi 2.
+
+### R2.8 Pembaruan closure pass 6d (2026-12-15)
+
+`DEC-CRM-011`, `012`, dan `013` ditutup Yoga Aji Pratama lewat `CRM-DEC-075`, `076`, dan `077`
+(`00-interview-decisions.md`). Kesiapan diperbarui:
+
+| Slice | Kesiapan sebelumnya | Kesiapan sekarang |
+|---|---|---|
+| `S8` Pengaduan | `BUSINESS_DECISION_REQUIRED` | `READY_FOR_DOMAIN_DESIGN` (`CRM-DEC-075`) |
+| `S9` Survei | `PARTIALLY_READY` | `READY_FOR_DOMAIN_DESIGN` (`CRM-DEC-076`; QR cetak per kunjungan menjadi amendment ke `billing-kasir` dan `rawat-inap`, tidak memblokir) |
+| `S10` Calon pasien | `PARTIALLY_READY` | `READY_FOR_DOMAIN_DESIGN` (`CRM-DEC-077`) |
+| `S11` Profil | `PARTIALLY_READY` | `READY_FOR_DOMAIN_DESIGN` (`CRM-DEC-077`) |
+| `S7`, `S12`, `S13`, `S14` | `READY_FOR_DOMAIN_DESIGN` | Tidak berubah |
+
+**Kesiapan keseluruhan pass 6: `READY_FOR_DOMAIN_DESIGN`** untuk `S7`–`S14`. Usulan `G-03` s.d. `G-10`
+**tetap `PROPOSED`**. Usulan itu dibawa ke arsitektur domain sebagai usulan standar atau bawaan yang dapat
+dikonfigurasi, dan wajib terlihat jelas saat review desain agar dapat dikonfirmasi atau diubah owner.
+Prasyarat implementasi (`CRM-OQ-016`, `019`, `021`) tidak berubah.
+
+Langkah berikutnya: `hospital-domain-architect` untuk `S7`–`S14`, lalu `design-business-module` untuk
+blueprint revisi 2.

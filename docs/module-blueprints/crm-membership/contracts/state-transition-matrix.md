@@ -103,3 +103,147 @@ dikosongkan, dan proyeksi pasien disegarkan dalam transaksi yang sama.
 | 2 Des 2026 10.00 | Transfer lunas | `Upgraded` | `Active` 2 Des 2026 s.d. 1 Des 2027 |
 | 4 Des 2026 14.00 | Transfer dibalik, kabar diterima | `Active` s.d. 30 Apr 2027 | `PendingPayment`, batas 11 Des 14.00 |
 | 6 Des 2026 11.00 | Lunas tunai | `Upgraded` | `Active` 6 Des 2026 s.d. 5 Des 2027 |
+
+---
+
+# Revisi `v3` — Modul Customer Relationship Management (2026-12-15)
+
+| Field | Nilai |
+|---|---|
+| Contract version | `v3`, status **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`). `v1`, `v2` tetap berlaku untuk membership |
+| Owner | Yoga Aji Pratama. `approved_by` — / `approved_at` — |
+| Masukan | `03-domain-architecture.md` revisi 2 bagian 2-G; `CRM-DEC-058` s.d. `077`, `CRM-ASM-006` |
+
+Perpindahan yang tidak tercantum di tabel "sah" ditolak **409** dengan pesan sesuai `VAL-42`, `51`, `52`,
+`54`, atau `61`. Setiap perpindahan sah menulis riwayat. Pengaduan menulis ke
+`CrmServiceComplaintEvent`, dan aggregate lain menulis ke `CrmStatusHistory`.
+
+## Pengaduan (`CrmComplaintStatus`)
+
+| Dari status | Tindakan | Ke status | Siapa yang boleh | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| (baru) | Catat | Diterima | `CrmServiceComplaint : Create` | `VAL-33` s.d. `39` | 400/409 |
+| Diterima | Teruskan | Diteruskan | `CrmServiceComplaint : Update` | Satu departemen aktif | 400 |
+| Diteruskan | Alihkan unit | Diteruskan (departemen lain) | `CrmServiceComplaint : Update` | Unit belum menjawab, alasan (`VAL-43`, `44`) | 409 |
+| Diteruskan | Unit menjawab | Dijawab | `CrmServiceComplaintUnit : Respond`, departemen sendiri | `VAL-65` | 404/409 |
+| Dijawab | Kembalikan jawaban | Diteruskan | `CrmServiceComplaint : Update` | Alasan (`VAL-44`) | 400 |
+| Dijawab | Terima jawaban | Dijawab (jawaban Diterima) | `CrmServiceComplaint : Update` | — | — |
+| Dijawab | Tutup | Selesai (`Resolved`) | `CrmServiceComplaint : Close` | Jawaban Diterima, dan hasil disampaikan atau keterangan anonim (`VAL-41`) | 409 |
+| Diterima, Diteruskan, Dijawab | Tutup sebagai duplikat | Selesai (`Duplicate`) | `CrmServiceComplaint : Close` | Menunjuk induk lain yang bukan dirinya | 400 |
+
+Tindakan berikut **tidak mengubah status** dan sah pada Diterima, Diteruskan, maupun Dijawab:
+
+- ubah tingkat (`VAL-40`, `44`);
+- pasang atau lepas Diduga IKP: memasangnya memaksa Merah;
+- catat rujukan IKP;
+- catat tanggapan awal;
+- catat penyampaian hasil;
+- koreksi isi.
+
+| Perpindahan tidak sah | Pesan | Kode |
+|---|---|---|
+| Selesai → status apa pun, termasuk ubah tingkat, koreksi, IKP | `VAL-42` | 409 |
+| Diterima → Dijawab (unit menjawab sebelum diteruskan) | "Pengaduan belum diteruskan ke unit Anda." | 404 |
+| Diteruskan → Selesai tanpa jawaban unit | "Tunggu jawaban unit sebelum menutup, atau tutup sebagai duplikat." | 409 |
+| Unit menutup pengaduan | Tidak ada endpoint | 404 |
+| Merah + IKP → tingkat lebih rendah | `VAL-40` | 409 |
+
+## Undangan survei (`CrmSurveyInvitationStatus`)
+
+| Dari | Tindakan | Ke | Siapa | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| (baru) | Bentuk dari kedatangan | Menunggu | Sistem | Bagian 26.1 `02-backend-architecture.md`, `DC-21` | Tidak dibentuk |
+| Menunggu | Email terkirim | Terkirim | Sistem | `ScheduledSendAt` lewat, email ada, `DC-21` lolos | Tetap Menunggu; percobaan Gagal tercatat |
+| Menunggu, Terkirim | Isi (email, tablet, QR) | Diisi | Pasien; tablet dibuka petugas `OpenOnTablet` | `VAL-45` s.d. `47` | 404/409/400 |
+| Menunggu, Terkirim | Lewat `ExpiresAt` | Kedaluwarsa | Sistem | — | — |
+| Menunggu, Terkirim | Subjek tidak boleh dihubungi | Dibatalkan | Sistem | Jangan dihubungi, `IsDeceased`, anonimisasi | — |
+| Terkirim | Kirim ulang | Terkirim (token baru) | `CrmSurvey : Read` | Belum kedaluwarsa | 409 |
+
+Tidak sah: Diisi, Kedaluwarsa, atau Dibatalkan → status apa pun (409/404, `VAL-45`). Undangan
+Menunggu tanpa email tetap dapat diisi lewat tablet.
+
+## Pengingat (`CrmFollowUpTaskStatus`)
+
+| Dari | Tindakan | Ke | Siapa | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| (baru) | Buat otomatis | Terbuka | Sistem | `TriggerKey` belum ada (`INV-CRM-16`) | Diabaikan tanpa galat |
+| (baru) | Buat manual | Terbuka | `CrmFollowUpTask : Create` | Subjek boleh dihubungi | 409 |
+| Terbuka | Ambil | Diambil | `CrmFollowUpTask : Update` | — | 409 bila sudah diambil |
+| Terbuka, Diambil | Pindahkan | Diambil (pengambil baru) | `CrmFollowUpTask : Reassign` | Alasan | 400 |
+| Terbuka, Diambil | Selesaikan | Selesai | Pengambil, atau pemegang `Reassign`; tugas Terbuka diambil otomatis | Hasil (`VAL-52`) | 400/409 |
+| Terbuka, Diambil | Batalkan | Dibatalkan | Seperti di atas | Alasan (`VAL-52`) | 400 |
+| Terbuka, Diambil | Batal otomatis | Dibatalkan (`IsCancelledBySystem`) | Sistem | Penyebab hilang (`DSN-CRM-08`) | — |
+
+Tidak sah: Selesai atau Dibatalkan → apa pun (409).
+
+## Calon pasien (`CrmLeadStatus`)
+
+| Dari | Tindakan | Ke | Siapa | Syarat |
+|---|---|---|---|---|
+| (baru) | Catat; atau peserta kampanye tanpa No. RM | Baru | `CrmLead : Create`, atau `CrmCampaign : Update` | `VAL-50` |
+| Baru | Interaksi pertama tercatat | Dihubungi | Sistem saat interaksi dicatat | — |
+| Baru, Dihubungi | Tandai tertarik | Tertarik | `CrmLead : Update` | — |
+| Baru, Dihubungi, Tertarik | Tautkan pasien | Menjadi Pasien | `CrmLead : Update` | `VAL-49` |
+| Baru, Dihubungi, Tertarik | Tidak berminat | Tidak Berminat | `CrmLead : Update` | Alasan (`VAL-51`) |
+
+Tidak sah: Menjadi Pasien atau Tidak Berminat → apa pun (409, `VAL-51`), dan tertarik → Baru.
+Anonimisasi tidak mengubah status.
+
+## Kampanye (`CrmCampaignStatus`)
+
+| Dari | Tindakan | Ke | Siapa | Syarat | Bila dilanggar |
+|---|---|---|---|---|---|
+| (baru) | Susun | Draf | `CrmCampaign : Create` | `VAL-55`, `57`, `58` | 400 |
+| Draf | Ajukan | Diajukan | `CrmCampaign : Update` | Pratinjau dihitung | 400 |
+| Diajukan | Setujui | Disetujui | `CrmCampaign : Approve`, bukan penyusun | `VAL-53` | 403 |
+| Diajukan | Tolak | Ditolak | `CrmCampaign : Approve`, bukan penyusun | Alasan | 400/403 |
+| Ditolak | Ubah | Draf | `CrmCampaign : Update` | — | — |
+| Disetujui | Mulai | Berjalan | `CrmCampaign : Update` | Penerima dibentuk | — |
+| Berjalan | Selesaikan | Selesai | `CrmCampaign : Update` | — | — |
+| Draf, Diajukan, Disetujui, Berjalan | Batalkan | Dibatalkan | `CrmCampaign : Update` | Alasan; penerima Menunggu menjadi Dikeluarkan | 400 |
+
+Tidak sah:
+
+- mengubah isi atau segmen sejak Diajukan (`VAL-54`);
+- Selesai atau Dibatalkan → apa pun;
+- Draf → Disetujui tanpa diajukan.
+
+Ketiganya ditolak 409.
+
+**Penerima kampanye** (`CrmCampaignRecipientStatus`):
+
+- Menunggu → Terkirim (email), Gagal (email), Terkirim manual (WA, `VAL-56`), atau Dikeluarkan (`DC-21`
+  gagal, atau kampanye batal);
+- Gagal → Terkirim atau Gagal lewat coba ulang;
+- Terkirim, Terkirim manual, dan Dikeluarkan adalah status akhir.
+
+## Kuesioner (`CrmQuestionnaireStatus`)
+
+Draf → Aktif (aktivasi; versi Aktif lama → Digantikan dalam transaksi yang sama, `INV-CRM-27`). Tidak sah:
+- Aktif → Draf;
+- Digantikan → Aktif;
+- mengubah versi yang punya jawaban (`VAL-48`).
+
+## Permintaan hapus (`CrmErasureStatus`)
+
+Dicatat → Diproses (`CrmDataErasure : Process`, `VAL-61`), atau Dicatat → Ditolak (alasan). Diproses dan
+Ditolak adalah status akhir. Anonimisasi tidak dapat dibatalkan (`INV-CRM-24`).
+
+## Tanda profil kontak
+
+| Tanda | Pasang | Lepas | Tidak sah |
+|---|---|---|---|
+| Jangan dihubungi | `CrmContactProfile : Update` + alasan; atau sistem lewat permintaan hapus (permanen) | `CrmContactProfile : Update` + alasan, hanya bila tidak permanen | Melepas tanda permanen (`VAL-60`, 409) |
+| Perlu Pembaruan | `CrmContactProfile : Update` + catatan (hanya pasien) | Otomatis saat kontak master berubah (`INV-CRM-06`), atau ditutup petugas dengan alasan | Memasang pada calon pasien (400) |
+
+## Contoh berurutan — pengaduan lanjutan
+
+1. 14 Des 09.00: petugas mencatat `PGD-000020` "AC kamar 305 rusak", Kuning, status Diterima. Target
+   selesai: Kamis 17 Des 23.59.
+2. 14 Des 09.10: pengaduan diteruskan ke departemen Teknik, sehingga statusnya Diteruskan.
+3. 14 Des 13.00: Teknik menjawab "AC sudah diperbaiki", sehingga statusnya Dijawab.
+4. 14 Des 15.00: CRM menerima jawaban, menelepon pelapor, lalu mencatat penyampaian hasil. Pengaduan
+   ditutup Selesai dan tercatat **tepat waktu**.
+5. 16 Des 08.00: pelapor mengeluh lagi. Petugas mencoba mengubah `PGD-000020` dan ditolak `VAL-42`.
+6. Petugas membuat `PGD-000031` dengan induk `PGD-000020`. Target baru dihitung dari 16 Des. Sejak saat
+   itu, `PGD-000020` menampilkan "ada keluhan lanjutan".

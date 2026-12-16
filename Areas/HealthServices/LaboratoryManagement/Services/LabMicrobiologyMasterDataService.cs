@@ -669,9 +669,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         public static string NormalizeCode(string? value) =>
             string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToUpperInvariant();
 
+        // Dikenali dari kode 23505, bukan teks pesan yang ikut lc_messages server.
         public static bool IsUniqueViolation(DbUpdateException exception) =>
-            exception.InnerException?.GetType().Name == "PostgresException" &&
-            exception.InnerException.Message.Contains("duplicate key value", StringComparison.OrdinalIgnoreCase);
+            exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation };
 
         public static PagedResult<T> Page<T>(int pageNumber, int pageSize, int totalData, List<T> items) =>
             new()

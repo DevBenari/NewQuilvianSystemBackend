@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`) + working tree `BE-LAB-114`/`115` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus, harness 26/26 lulus, enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17 dan `BE-LAB-115` 34/34. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-16: build lulus, harness 26/26 lulus, enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17 dan `BE-LAB-115` 34/34; HTTP dua akun devYoga 2026-12-15; Swagger, rute `401`, dan dua pengusul serentak di PostgreSQL devYoga 2026-12-16 (bagian 5a). Sebelumnya *Selesai — batas verifikasi* (2026-12-11) |
 
 ---
 
@@ -332,6 +332,19 @@ Contoh pengajuan:
 Uji manual: `NOT FEASIBLE` — layar aturan MB berpengajuan dan layar kondisi PA belum ada.
 
 ---
+
+## 5a. Verifikasi penutup 2026-12-15..16
+
+Butir `NOT RUN` di atas ditutup dengan bukti berikut. Skrip ada di scratchpad sesi `907146007384` (`s5/`).
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| Startup backend lokal ke devYoga (`Runtime__Role=Web`) 2026-12-16 | `/health` `200`; seeder Lab tanpa galat | `PASS` | `s5/be.log` |
+| Swagger grup *04 - Health Services* 2026-12-16 | 8 operasi *Lab Microbiology Critical Rule* dan 11 operasi *Lab Pathology Critical Condition* ada, tanpa `summary`; respons MB membawa `requestStatus`, `changeKind`, `supersedesRuleId`, `effectiveAt`, `effectiveUntil`, `isInForce`, `isScheduled`, `isOrganismOnly`, pengusul dan pemutus; PA membawa `conditionCode`, `supersedesConditionId`, dan ruas keberlakuan yang sama; `/options` membawa `id`, `conditionCode`, `name` | `PASS` | `s5/swag.cjs` |
+| Rute tanpa login 2026-12-16 | Seluruh 19 operasi `401` | `PASS` | `s5/r401.cjs` |
+| HTTP devYoga dua akun 2026-12-15 (persiapan UAT `FE-LAB-68`) | Aturan MB *Branhamella catarrhalis* + Ampicillin R diajukan dr. Nabila (DPJP Laboratorium), disetujui dr. Bima; kondisi PA `UJI-UAT-68` diajukan dr. Bima, disetujui superadmin; `GET …/options` `200` memuat kondisi itu di layar PA | `PASS` | `backend-roadmap.md` 6az.4; `FE-LAB-68` |
+| Dua pengusul serentak atas baris yang sama — uji kering `ROLLBACK` di PostgreSQL devYoga 2026-12-16 | Pengajuan penggantian kedua ditolak `23505` pada `IX_LabMicrobiologyCriticalRule_SupersedesRuleId_Submitted` dan `IX_LabPathologyCriticalCondition_SupersedesConditionId_Submitted`; nol perubahan tersimpan | `PASS` | `s5/bentrok.mjs`; `BE-LAB-113` 4a |
+| Pengenal bentrok bersama `LabSafetyProposalRules.IsUniqueViolation` diperbaiki ke `SqlState 23505` (lihat `BE-LAB-115` 5a) | Regresi S116 **26/26** sesudah perbaikan | `PASS` | `dotnet test` 2026-12-16 |
 
 ## 6. Acceptance criteria dan Definition of Done
 

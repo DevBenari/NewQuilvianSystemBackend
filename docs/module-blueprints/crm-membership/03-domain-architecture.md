@@ -15,6 +15,7 @@
 | Bukti keadaan saat ini | `01-existing-capability-map.md`: audit BE `36422a4d` / FE `9aba9929d`, impact scan BE `1aecf642` / FE `f1e5e273a` |
 | Baseline rujukan | Tidak dipakai |
 | **Kesiapan arsitektur** | **`DOMAIN_ARCHITECTURE_PARTIAL`** (lihat bagian N) |
+| Revisi 2 | 2026-12-15, **`approved`** oleh Yoga Aji Pratama (`CRM-DEC-080`). Perluasan modul CRM (slice `S7`–`S14`, keputusan `CRM-DEC-054` s.d. `077`), context baru `BC-CRM`, konsep `DC-17` s.d. `DC-38`. Kesiapan revisi 2: **`DOMAIN_ARCHITECTURE_READY`** (bagian 2-N) |
 | Revisi 1b | 2026-12-03, `draft`. Menambah slice `S6` (Rekap Iuran Membership) dan sisi CRM dari `S2a`/`S2b`/`S2c` dari gerbang revisi 1b. Keputusan `CRM-DEC-029` s.d. `050`. Bukti BE `06e5707c` / FE `f1e568ec1`. Kesiapan tetap `DOMAIN_ARCHITECTURE_PARTIAL` (lihat bagian akhir) |
 
 > Dokumen ini memodelkan **makna bisnis dan kepemilikan**, bukan tabel atau endpoint. Nama
@@ -511,3 +512,286 @@ tetap mengikat: status member tidak mengubah urutan penanganan medis.
 Slice yang siap berdiri sendiri. S6 hanya membaca. Batal berdana tidak membutuhkan perubahan
 Billing (tagihan otomatis tidak dapat dibayar). Penerima J6 dapat dibangun dan diuji dengan
 pengirim tiruan sebelum Billing menyetujui `DEC-CRM-007`.
+
+# Revisi 2 — Perluasan Modul CRM (Pass 6, 2026-12-15)
+
+> Bagian ini menambah, tidak mengganti, revisi 1 dan 1b. Konsep membership (`BC-MBR`, `DC-01` s.d.
+> `DC-16`) tidak berubah. Nama kelas yang disebut hanya menunjuk bukti keadaan saat ini. Nama fisik,
+> tabel, dan endpoint ditetapkan di `/design-business-module`.
+
+## 2-A. Identitas Arsitektur
+
+| Field | Nilai |
+|---|---|
+| Revision arsitektur | `2`, **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`). Usulan `DSN-CRM-06` s.d. `13` ikut disetujui |
+| Scope | Slice `S7`–`S14` dari `02-requirement-completeness-assessment.md` revisi 2 (R2.1) |
+| Kesiapan requirement | Seluruh slice `READY_FOR_DOMAIN_DESIGN` (R2.8, sesudah closure pass 6d) |
+| Keputusan yang dipakai | `CRM-DEC-054` s.d. `077`, `CRM-ASM-005` s.d. `007` (seluruhnya `approved`, Yoga Aji Pratama, 2026-12-15); AC `AC-P6-01` s.d. `21` |
+| Usulan yang dibawa (`PROPOSED`) | `G-03` s.d. `G-10` dari gerbang revisi 2, ditambah usulan desain baru `DSN-CRM-06` s.d. `13` (bagian 2-M). Tidak satu pun dinyatakan sebagai kebijakan terkonfirmasi |
+| Bukti keadaan saat ini | `01-existing-capability-map.md` audit 2026-12-15 (`CRM-CAP-034` s.d. `061`, BE `120cceed`, FE `e822eaef3`) ditambah satu fakta: kunjungan rawat inap hasil transfer menyimpan `RegPatientEncounter.SourceEncounterId` yang menunjuk kunjungan IGD asal (`RegPatientEncounter.cs` L211-215 @`120cceed`) |
+| Baseline rujukan | Tidak dipakai (`indonesia-hospital-domain-reference` tidak dipanggil) |
+| **Kesiapan arsitektur** | **`DOMAIN_ARCHITECTURE_READY`** untuk `S7`–`S14` (bagian 2-N) |
+
+## 2-B. Bahasa Bersama Tambahan
+
+| Istilah | Arti tunggal di modul CRM | Bukan |
+|---|---|---|
+| Subjek CRM | Orang yang dilayani CRM: **pasien** (punya No. RM) atau **calon pasien** (belum punya No. RM). Selalu tepat salah satu | Bukan karyawan, bukan penjamin |
+| Calon pasien | Orang yang menunjukkan minat pada layanan RS tetapi belum punya No. RM (`CRM-DEC-058`) | Bukan pasien baru yang sudah terdaftar |
+| Interaksi | Catatan kontak antara petugas CRM dan subjek: telepon, WA, tatap muka, email, beserta isinya | Bukan pesan otomatis sistem; bukan catatan klinis |
+| Pesan layanan | Pesan terkait layanan yang sedang atau pernah diterima: pengingat, undangan survei, kabar pengaduan (`CRM-DEC-057`) | Bukan promosi |
+| Pesan promosi | Pesan kampanye. Hanya untuk subjek yang setuju pada saluran itu | Bukan pesan layanan |
+| Boleh dihubungi | Hasil satu aturan yang menilai subjek, jenis pesan, saluran, dan waktu (`DC-21`) | Bukan sekadar "ada nomor telepon" |
+| Jangan dihubungi | Tanda milik CRM yang menghentikan semua pesan dan pengingat CRM ke seorang pasien (`CRM-DEC-072`) | Bukan `IsDeceased` milik master pasien |
+| Pengaduan | Keluhan atau ketidakpuasan pasien, keluarga, pengunjung, atau anonim tentang layanan RS (`CRM-DEC-059`, `068`) | **Bukan** "keluhan utama" (*chief complaint*) yang dicatat dokter/perawat (`CRM-CAP-041`). Nama fisik tidak boleh memakai kata `Complaint` polos |
+| Tingkat pengaduan | Hijau, Kuning, atau Merah, beserta target waktunya | Bukan level triage IGD |
+| Unit penanggung jawab | Satu unit organisasi tempat pengaduan diteruskan untuk dijawab (`CRM-DEC-060`) | Bukan unit petugas CRM |
+| Pengaduan lanjutan | Pengaduan baru yang menunjuk satu pengaduan induk yang sudah Selesai (`CRM-DEC-075`) | Bukan pembukaan ulang |
+| Diduga IKP | Penanda bahwa pengaduan mungkin insiden keselamatan pasien dan harus diketahui Tim Mutu (`CRM-DEC-061`) | Bukan laporan IKP itu sendiri. Laporan IKP di luar CRM |
+| Kedatangan | Satu rangkaian pelayanan yang berakhir dengan pasien pulang: kunjungan RJ, kunjungan IGD yang tidak dilanjutkan ke rawat inap, episode rawat inap, atau kunjungan MCU (`CRM-DEC-071`) | Bukan setiap baris kunjungan. Kunjungan IGD yang dilanjutkan ke rawat inap menjadi bagian dari kedatangan rawat inap |
+| Undangan survei | Hak satu kedatangan untuk diisi survei satu kali, lewat saluran apa pun | Bukan pesan email. Email hanya salah satu cara menyampaikan undangan |
+| Mode survei | Keadaan tablet yang hanya menampilkan formulir survei satu kedatangan (`CRM-DEC-076`) | Bukan login pasien |
+| Pengingat | Tugas tindak lanjut bagi petugas CRM, dengan jatuh tempo (`CRM-DEC-063`) | Bukan notifikasi ke staf lain |
+| Kampanye | Kegiatan bertanggal beserta pesan promosi, segmen, penyetuju, dan peserta (`CRM-DEC-064`) | Bukan paket tarif. Tarif milik Billing |
+| Segmen | Kriteria administratif untuk memilih subjek sasaran (`CRM-DEC-056`) | Tidak pernah memuat diagnosis, tindakan, resep, hasil, atau nilai tagihan |
+| Anonimisasi | Penggantian data pengenal milik CRM secara permanen atas permintaan subjek, sementara angka statistiknya tetap (`CRM-DEC-077`) | Bukan penghapusan baris, bukan perubahan data modul lain |
+
+## 2-C. Peta Context — Tambahan
+
+| ID | Context | Tanggung jawab | Konsep yang dimiliki | Hubungan |
+|---|---|---|---|---|
+| `BC-CRM` | **Customer Relationship** (Corporate / CRM, prefix baru menunggu `CRM-OQ-016`) | Calon pasien, interaksi, profil kontak dan persetujuan, pengingat, pengaduan, survei, kampanye, permintaan hapus, model baca dashboard/laporan | `DC-17` s.d. `DC-38` | Hilir dari `BC-PAT`, `BC-REG`, `BC-INP`, `BC-MBR`, `BC-ORG`. Memakai `BC-NTF`, `BC-MAIL`, `BC-AUTH`. Tidak menjadi hulu bagi context klinis mana pun |
+| `BC-MBR` | Patient Membership (tidak berubah) | Seperti revisi 1/1b | `DC-01` s.d. `DC-16` | Kini juga hulu bagi `BC-CRM` (masa berlaku, ringkasan). Menunya dipindah ke grup CRM (`S7`) tanpa perubahan kepemilikan (`CRM-DEC-055`) |
+| `BC-INP` (baru disebut) | Inpatient (Rawat Inap) | Episode rawat inap, waktu keluar fisik, cara pulang | — | Hulu bagi `BC-CRM` (baca saja) |
+| `BC-ORG` (baru disebut) | Organisasi dan kalender kerja (HR master, WorkforceCore) | Unit organisasi/departemen, atasan, hari libur | — | Hulu bagi `BC-CRM` (baca saja) |
+| `BC-NTF` (baru disebut) | Notifikasi dalam aplikasi (kini milik HR; blueprint `platform-notification` masih `draft`) | Kotak masuk staf, SignalR | — | Dipakai `BC-CRM` lewat gerbang yang ada (`CRM-CAP-051`) |
+| `BC-MAIL` (baru disebut) | Pengirim email SMTP (Platform) | Kirim email | — | Dipakai `BC-CRM` (`CRM-CAP-052`) |
+| `BC-QMS` (disebut, belum ada) | Mutu dan Keselamatan Pasien | Investigasi dan laporan IKP | — | Hilir dari `BC-CRM` hanya lewat notifikasi ke manusia. Belum ada di sistem (`CRM-CAP-054`) |
+
+**Alasan satu context `BC-CRM`, bukan satu context per menu.** Semua konsep CRM memakai satu pengertian
+"subjek" dan satu aturan "boleh dihubungi" (`DC-21`), serta dikelola satu kelompok petugas. Memecahnya
+per menu akan menggandakan aturan kontak. Di dalam `BC-CRM`, setiap menu tetap menjadi aggregate
+terpisah dengan batas konsistensinya sendiri (bagian 2-E).
+
+## 2-D. Katalog Konsep — Tambahan
+
+| ID | Nama | Klasifikasi | Ownership | Identitas | Peran / invariant utama | Bukti |
+|---|---|---|---|---|---|---|
+| `DC-17` | Calon pasien | `AGGREGATE_ROOT` | **New** | Nomor calon pasien buatan sistem | Status `ASM-006`. *Menjadi Pasien* hanya lewat tautan manual ke tepat satu pasien | `CRM-DEC-058`, `ASM-006`; `CRM-CAP-038` |
+| `DC-18` | Subjek CRM | `VALUE_OBJECT` | New | Rujukan pasien **atau** calon pasien, tepat satu | Dipakai interaksi, profil, pengingat, peserta, dan penerima kampanye | `CRM-DEC-058` |
+| `DC-19` | Profil kontak | `AGGREGATE_ROOT` | **New** | Satu per subjek | Preferensi saluran dan jam, label segmen, Jangan dihubungi (pasien), Perlu Pembaruan (pasien), status anonim. **Tidak menyimpan nomor atau email pasien**; dibaca dari `DC-06` | `CRM-DEC-065`, `072`, `077` |
+| `DC-20` | Riwayat persetujuan promosi | `ENTITY` (di dalam `DC-19`) | New | Urutan per subjek dan saluran | Hanya bertambah. Keadaan terkini = catatan terakhir per saluran. Tidak ikut dianonimkan | `CRM-DEC-057`, `077`; `CRM-CAP-044` |
+| `DC-21` | Penentu boleh dihubungi | Aturan domain (layanan baca) | **New**, satu-satunya aturan | — | Input: subjek, jenis pesan, saluran, waktu. Menolak bila `IsDeceased`, Jangan dihubungi, anonim, atau promosi tanpa persetujuan saluran itu. Dipanggil saat tugas/pesan dibuat **dan** saat dikirim | `CRM-DEC-057`, `070`, `072` |
+| `DC-22` | Interaksi | `AGGREGATE_ROOT` (kecil, hanya bertambah) | **New** | Id internal | Satu subjek, satu waktu, satu saluran, petugas, isi. Koreksi = catatan baru yang menunjuk catatan lama. Isi dapat dianonimkan | `CRM-DEC-058`, `077`; `CRM-CAP-039` |
+| `DC-23` | Pengaduan | `AGGREGATE_ROOT` | **New** | Nomor pengaduan buatan sistem | Lihat `AGG-CRM-03` | `CRM-DEC-059` s.d. `061`, `068`, `075`; `CRM-CAP-041` |
+| `DC-24` | Pelapor | `VALUE_OBJECT` (di dalam `DC-23`) | New | — | Jenis: pasien, keluarga/pengunjung, anonim. Keluarga membawa nama, hubungan, kontak, dan rujukan pasien bila ada | `CRM-DEC-068` |
+| `DC-25` | Kategori pengaduan; pengaturan target waktu | `REFERENCE_DATA` | New, dapat diubah | Kode | Kategori = usulan `G-06`. Target per tingkat = `CRM-DEC-059` | `G-06` `PROPOSED` |
+| `DC-26` | Penghitung hari kerja | Aturan domain (adapter) | **Adapter/View** atas `MstHoliday`/`MstWorkCalendar` | — | Menghitung jatuh tempo "N hari kerja". Satu tempat hitung untuk CRM | `CRM-CAP-055` |
+| `DC-27` | Kuesioner survei | `AGGREGATE_ROOT` | **New** | Kode + nomor versi | Versi yang pernah dipakai tidak dapat diubah. Satu versi aktif per jenis kedatangan | `CRM-DEC-062`, `071`; `CRM-CAP-042` |
+| `DC-28` | Kedatangan | `VALUE_OBJECT` | **Adapter/View** atas `RegPatientEncounter`/`InpEpisode` | Jenis + rujukan kunjungan atau episode | Lihat `J9` | `CRM-DEC-071`; `CRM-CAP-048`, `049` |
+| `DC-29` | Undangan survei | `AGGREGATE_ROOT` | **New** | Satu per kedatangan; token acak per undangan | Lihat `AGG-CRM-04` | `CRM-DEC-062`, `071`, `072`, `076` |
+| `DC-30` | Jawaban survei | `ENTITY` (di dalam `DC-29`, paling banyak satu) | New | — | Menyimpan versi kuesioner, saluran pengisian, waktu, skor. Tautan ke pasien dapat dilepas (`CRM-DEC-077`) | `CRM-DEC-062`, `077` |
+| `DC-31` | Pengingat | `AGGREGATE_ROOT` | **New** | Id internal + kunci kejadian unik untuk pengingat otomatis | Lihat `AGG-CRM-05` | `CRM-DEC-063`, `072`, `073` |
+| `DC-32` | Kampanye | `AGGREGATE_ROOT` | **New** | Nomor kampanye | Lihat `AGG-CRM-06` | `CRM-DEC-064`, `070` |
+| `DC-33` | Kriteria segmen | `VALUE_OBJECT` (di dalam `DC-32`) | New | — | Hanya kriteria administratif: umur, jenis kelamin, poli yang pernah dikunjungi beserta rentang waktu, tingkat member, wilayah, sumber calon pasien, label | `CRM-DEC-056`, `064` |
+| `DC-34` | Permintaan hapus data | `AGGREGATE_ROOT` | **New** | Nomor permintaan | Lihat `AGG-CRM-07` | `CRM-DEC-077` |
+| `DC-35` | Riwayat kunjungan administratif | **Adapter/View** atas `BC-REG`/`BC-INP` | — | — | Hanya tanggal, jenis, unit/poli, dokter, penjamin, status. **Tidak pernah** membawa `ChiefComplaint`, `Notes`, atau isi klinis | `CRM-DEC-056`; `CRM-CAP-046` |
+| `DC-36` | Model baca dashboard dan laporan | **Adapter/View** | — | — | Angka gabungan dari `DC-17` s.d. `DC-34` dan `BC-MBR`. Rincian bernama hanya bila pengguna punya izin baca menu sumber | `CRM-DEC-066`; `G-10` |
+| `DC-37` | Penerima berbasis izin | Aturan domain | New | — | Menyelesaikan "pemegang izin X" menjadi daftar pengguna aktif, untuk penerima IKP, eskalasi, dan penyetuju | `CRM-DEC-074`; `G-03` `PROPOSED` |
+| `DC-38` | Kejadian domain CRM | `DOMAIN_EVENT` | New | — | Lihat kolom kejadian di 2-E | — |
+| `DC-06` | Pasien | `REFERENCE_DATA` | **Existing** | No. RM | Dibaca: identitas, kontak, `IsDeceased`. Tidak diubah CRM (`CRM-DEC-065`) | `CRM-CAP-045`, `050` |
+
+## 2-E. Model Aggregate dan Invariant
+
+| Aggregate | Batas | Invariant | Tindakan bisnis | Kejadian |
+|---|---|---|---|---|
+| `AGG-CRM-01` Calon pasien (`DC-17`) | Data calon pasien, status, sumber, minat, tautan pasien | `INV-CRM-01`: *Menjadi Pasien* hanya lewat tautan manual; satu calon pasien tertaut ke paling banyak satu pasien. `INV-CRM-02`: *Menjadi Pasien* dan *Tidak Berminat* adalah status akhir. `INV-CRM-03`: setelah dianonimkan, data pengenal tidak dapat dipulihkan | Catat, ubah status, tautkan ke pasien, tandai Tidak Berminat (alasan wajib), anonimkan | `CalonPasienDicatat`, `CalonPasienDitautkan` |
+| `AGG-CRM-02` Profil kontak (`DC-19` + `DC-20`) | Preferensi, label, persetujuan, tanda | `INV-CRM-04`: riwayat persetujuan hanya bertambah. `INV-CRM-05`: Jangan dihubungi yang dipasang karena permintaan hapus tidak dapat dilepas. `INV-CRM-06`: Perlu Pembaruan hilang otomatis saat kontak di master pasien berubah | Ubah preferensi/label, beri/cabut persetujuan, pasang/lepas Jangan dihubungi (alasan wajib), tandai/tutup Perlu Pembaruan | `PersetujuanDicabut`, `JanganDihubungiDipasang` |
+| `AGG-CRM-03` Pengaduan (`DC-23`) | Pelapor, saluran, kategori, tingkat beserta riwayat, unit, jawaban unit, Diduga IKP, rujukan IKP, induk, penyampaian hasil, status | `INV-CRM-07`: target waktu dihitung dari waktu diterima dan tidak direset oleh perubahan tingkat atau pengalihan unit. `INV-CRM-08`: selama Diduga IKP terpasang, tingkat = Merah. `INV-CRM-09`: pengaduan bernama tidak dapat Selesai sebelum penyampaian hasil tercatat. `INV-CRM-10`: hanya petugas CRM yang menutup. `INV-CRM-11`: Selesai adalah status akhir; keluhan lanjutan = pengaduan baru dengan satu induk berstatus Selesai. `INV-CRM-12`: satu unit penanggung jawab pada satu waktu | Terima, ubah tingkat, teruskan, alihkan unit (`G-04`), jawab (unit), kembalikan ke unit, pasang/lepas Diduga IKP, catat rujukan IKP, catat tanggapan awal, catat penyampaian hasil, tutup, tutup sebagai duplikat (`G-04`), buat lanjutan | `PengaduanDiterima`, `PengaduanTerlambat`, `DugaanIkpDipasang`, `PengaduanSelesai` |
+| `AGG-CRM-04` Undangan survei (`DC-29` + `DC-30`) | Kedatangan, token, status, jawaban | `INV-CRM-13`: satu undangan per kedatangan. `INV-CRM-14`: paling banyak satu jawaban, dari saluran mana pun. `INV-CRM-15`: undangan tidak dibuat untuk kedatangan yang tidak memenuhi `CRM-DEC-071` atau subjek yang tidak boleh dihubungi (`DC-21`) | Buat (sistem), kirim email, buka di tablet (petugas berizin), isi, kedaluwarsa (`G-05`), batalkan | `SurveiDiisi`, `SkorSurveiRendah` |
+| `AGG-CRM-05` Pengingat (`DC-31`) | Jenis, subjek, kunci kejadian, jatuh tempo, pengambil, status, hasil | `INV-CRM-16`: satu kunci kejadian menghasilkan paling banyak satu pengingat otomatis. `INV-CRM-17`: Selesai wajib hasil, Dibatalkan wajib alasan. `INV-CRM-18`: pengingat pasca pulang hanya untuk `DoctorApproved`/`AgainstMedicalAdvice`; cara pulang `Unknown` menghasilkan jenis *Periksa cara pulang* | Buat (sistem/petugas), ambil (`G-07`), pindahkan (kepala CRM), selesaikan, batalkan | `PengingatDibuat`, `PengingatSelesai` |
+| `AGG-CRM-06` Kampanye (`DC-32`, `DC-33`, penerima, peserta) | Kegiatan, isi pesan per saluran, segmen, status, penyusun, penyetuju, penerima, peserta | `INV-CRM-19`: penyusun ≠ penyetuju. `INV-CRM-20`: isi dan segmen terkunci sejak Disetujui. `INV-CRM-21`: penerima dinilai ulang dengan `DC-21` tepat saat dikirim, termasuk saat petugas menekan tautan WA. `INV-CRM-22`: teks tautan WA = teks yang disetujui. `INV-CRM-23`: segmen tanpa kriteria klinis | Susun, ajukan, setujui, tolak, mulai, kirim email, kerjakan daftar WA, catat peserta, selesaikan, batalkan | `KampanyeDisetujui`, `PesanKampanyeTerkirim` |
+| `AGG-CRM-07` Permintaan hapus (`DC-34`) | Subjek, tanggal diterima, cara masuk, pemroses, status | `INV-CRM-24`: diproses sekali dan tidak dapat dibatalkan. `INV-CRM-25`: hanya data milik CRM yang disentuh; pengaduan dan riwayat persetujuan dipertahankan | Catat, proses (konfirmasi ulang), tolak (`DSN-CRM-12`) | `DataSubjekDianonimkan` |
+| `AGG-CRM-08` Kuesioner (`DC-27`) | Versi, pertanyaan, jenis kedatangan | `INV-CRM-26`: versi yang sudah punya jawaban tidak dapat diubah. `INV-CRM-27`: satu versi aktif per jenis kedatangan | Susun versi, aktifkan, gantikan | — |
+
+Interaksi (`DC-22`) sengaja menjadi aggregate kecil yang hanya bertambah. Interaksi tidak ditaruh di
+dalam calon pasien atau profil, karena interaksi tidak menjaga invariant keduanya dan jumlahnya terus
+tumbuh.
+
+## 2-F. Model Relasi
+
+| Sumber | Tujuan | Makna | Kardinalitas | Wajib? | Catatan hapus/arsip |
+|---|---|---|---|---|---|
+| Calon pasien | Pasien (`DC-06`) | Calon pasien menjadi pasien ini | 0..1 ke 1; satu pasien dapat menerima beberapa calon pasien lama | Opsional | Tautan tetap saat dianonimkan |
+| Profil kontak | Subjek | Profil milik subjek | 1 ke 1 | Wajib | Dibuat saat pertama diperlukan |
+| Interaksi | Subjek | Kontak dengan subjek | banyak ke 1 | Wajib | Isi dapat dianonimkan, baris tetap |
+| Interaksi | Interaksi | Koreksi atas catatan lama | 0..1 | Opsional | — |
+| Pengaduan | Pasien | Pengaduan menyangkut pasien ini | 0..1 | Opsional (anonim/pengunjung) | Tidak dianonimkan (`CRM-DEC-077`) |
+| Pengaduan | Unit organisasi (`BC-ORG`) | Unit penanggung jawab saat ini | banyak ke 1, berganti dengan riwayat | Wajib sejak diteruskan | — |
+| Pengaduan | Pengaduan | Lanjutan dari induk | 0..1 induk, banyak anak | Opsional | Induk wajib Selesai |
+| Pengaduan | Pengaduan | Duplikat dari induk (`G-04`) | 0..1 | Opsional | — |
+| Undangan survei | Kedatangan (`DC-28`) | Survei untuk kedatangan ini | 1 ke 1 | Wajib | Dilepas saat anonimisasi; unit, tanggal, jenis tetap (`DSN-CRM-11`) |
+| Jawaban | Kuesioner versi | Dijawab dengan versi ini | banyak ke 1 | Wajib | — |
+| Pengingat | Subjek | Tugas tentang subjek ini | banyak ke 1 | Wajib | Pengingat terbuka dibatalkan sistem saat Jangan dihubungi dipasang |
+| Pengingat | Sumber kejadian (membership, survei, pengaduan, calon pasien, kedatangan) | Penyebab otomatis | 0..1 | Opsional (manual tanpa sumber) | — |
+| Penerima kampanye | Subjek | Sasaran pesan per saluran | banyak ke 1 | Wajib | — |
+| Peserta kampanye | Subjek | Hadir di kegiatan | banyak ke 1 | Wajib; peserta tanpa No. RM menjadi calon pasien bersumber kampanye | — |
+| Permintaan hapus | Subjek | Permintaan atas data subjek | banyak ke 1 | Wajib | Tidak dihapus |
+
+## 2-G. Lifecycle / Status
+
+**Calon pasien** (`ASM-006`)
+
+| Dari | Ke | Aktor | Syarat |
+|---|---|---|---|
+| (baru) | Baru | Petugas CRM, atau sistem (peserta kampanye) | Nama, satu kontak, sumber (`G-08`) |
+| Baru | Dihubungi | Petugas CRM | Ada interaksi tercatat |
+| Baru, Dihubungi | Tertarik | Petugas CRM | — |
+| Baru, Dihubungi, Tertarik | Menjadi Pasien | Petugas CRM | Tautan ke satu pasien (`INV-CRM-01`) |
+| Baru, Dihubungi, Tertarik | Tidak Berminat | Petugas CRM | Alasan wajib |
+| Status apa pun | (tanda) Dianonimkan | Pemegang izin hapus | `AGG-CRM-07` |
+
+Status akhir: Menjadi Pasien dan Tidak Berminat. Orang yang kembali tertarik dicatat sebagai calon
+pasien baru dengan peringatan kontak ganda (`DSN-CRM-06`).
+
+**Pengaduan**
+
+| Dari | Ke | Aktor | Syarat / catatan |
+|---|---|---|---|
+| (baru) | Diterima | Petugas CRM | Pelapor, saluran, kategori, tingkat. Jam target mulai |
+| Diterima | Diteruskan | Petugas CRM | Satu unit |
+| Diteruskan | Diteruskan (unit lain) | Petugas CRM | Alasan; hanya sebelum unit menjawab (`G-04`); target tidak direset |
+| Diteruskan | Dijawab | Unit penanggung jawab | Penyebab, tindakan, penyelesaian |
+| Dijawab | Diteruskan | Petugas CRM | Dikembalikan dengan alasan (`CRM-DEC-060`) |
+| Dijawab | Selesai | Petugas CRM | Penyampaian hasil tercatat, atau keterangan anonim (`INV-CRM-09`) |
+| Diterima, Diteruskan, Dijawab | Selesai (duplikat) | Petugas CRM | Menunjuk induk (`G-04`) |
+
+Tanda di samping status: tingkat (berganti dengan riwayat), Diduga IKP, Terlambat (diturunkan dari
+waktu; pemberitahuan dikirim sekali per pelanggaran target), tanggapan awal (waktu tercatat), ada
+keluhan lanjutan. Selesai adalah status akhir (`CRM-DEC-075`).
+
+**Undangan survei**
+
+| Dari | Ke | Aktor | Syarat |
+|---|---|---|---|
+| (baru) | Menunggu | Sistem | Kedatangan memenuhi syarat dan subjek boleh dihubungi |
+| Menunggu | Terkirim | Sistem | Email terkirim (`CRM-DEC-070`) |
+| Menunggu, Terkirim | Diisi | Pasien lewat email, QR (kelak), atau tablet | Jawaban pertama (`INV-CRM-14`) |
+| Menunggu, Terkirim | Kedaluwarsa | Sistem | Lewat masa berlaku (`G-05`) |
+| Menunggu, Terkirim | Dibatalkan | Sistem | Subjek menjadi tidak boleh dihubungi |
+
+Status akhir: Diisi, Kedaluwarsa, dan Dibatalkan. Kegagalan kirim email tidak mengubah status. Kegagalan
+itu dicatat sebagai percobaan kirim, dan tablet tetap dapat dipakai.
+
+**Pengingat**: Terbuka → Diambil → Selesai; Terbuka/Diambil → Dibatalkan (petugas dengan alasan, atau
+sistem bila penyebabnya hilang, `DSN-CRM-08`). Status akhir: Selesai dan Dibatalkan.
+
+**Kampanye**: Draf → Diajukan → Disetujui → Berjalan → Selesai; Diajukan → Ditolak → Draf;
+Draf/Diajukan/Disetujui/Berjalan → Dibatalkan. Status akhir: Selesai dan Dibatalkan. Penerima per
+saluran: Menunggu → Terkirim (email), Terkirim manual (WA), Gagal (email), atau Dikeluarkan (tidak lagi
+boleh dihubungi).
+
+**Permintaan hapus**: Dicatat → Diproses, atau Dicatat → Ditolak (`DSN-CRM-12`). Keduanya status akhir.
+
+**Kuesioner**: Draf → Aktif → Digantikan.
+
+## 2-H. Tanggung Jawab Authorization
+
+Nama izin final ditetapkan saat desain, dan peran tidak dikarang. Setiap kelompok di bawah adalah izin
+terpisah yang dipasang di Role Access per departemen-posisi (`CRM-CAP-057`).
+
+| Kelompok izin | Isi wewenang | Dasar |
+|---|---|---|
+| Petugas CRM per menu | Baca/kelola calon pasien, interaksi, profil, pengingat, pengaduan, kuesioner survei, kampanye (menyusun) | `CRM-DEC-060`, `064` |
+| Unit pengaduan | Baca dan jawab pengaduan yang diteruskan ke **departemen pengguna sendiri** (`DSN-CRM-07`). Tidak dapat menutup | `CRM-DEC-060`; `AC-P6-07` |
+| Penyetuju kampanye | Setujui/tolak kampanye, kecuali susunan sendiri | `CRM-DEC-064`; `CRM-OQ-019` |
+| Penerima Diduga IKP | Menerima notifikasi IKP | `CRM-DEC-074`; `CRM-OQ-021` |
+| Kepala CRM | Memindahkan pengingat; menerima peringatan tanpa penerima IKP dan pemberitahuan Terlambat (`G-03`) | `CRM-DEC-074`; `G-03` `PROPOSED` |
+| Eskalasi Merah (manajemen) | Menerima pemberitahuan pengaduan Merah | `CRM-DEC-059`; `G-03` `PROPOSED` |
+| Petugas survei unit | Membuka mode survei di tablet untuk kedatangan unitnya | `CRM-DEC-076` |
+| Pemroses permintaan hapus | Memproses atau menolak permintaan hapus | `CRM-DEC-077` |
+| Dashboard; Laporan | Melihat angka gabungan; mengunduh laporan. Rincian bernama hanya dengan izin baca menu sumber, diperiksa di backend | `CRM-DEC-066` |
+| Membership | Tidak berubah (`PatientMembership : …`) | `CRM-DEC-055` |
+
+Akun kiosk dan halaman publik tidak memegang izin CRM. Halaman survei publik hanya dijaga token dan
+batas laju (`CRM-CAP-053`).
+
+## 2-I. Audit / Histori
+
+| Kejadian | Yang dicatat |
+|---|---|
+| Perubahan status calon pasien, pengaduan, pengingat, kampanye, permintaan hapus | Pelaku, waktu, dari-ke, alasan bila wajib |
+| Tingkat pengaduan, pengalihan unit, pengembalian ke unit, Diduga IKP pasang/lepas | Pelaku, waktu, nilai lama-baru, alasan |
+| Persetujuan promosi, Jangan dihubungi, Perlu Pembaruan | Pelaku, waktu, saluran, alasan; hanya bertambah |
+| Pengiriman pesan | Per penerima: saluran, waktu, hasil (terkirim, gagal, terkirim manual oleh siapa) |
+| Pembukaan mode survei di tablet | Petugas, waktu, kedatangan |
+| Anonimisasi | Pemroses, waktu, subjek, cara permintaan masuk. **Tanpa menyalin data yang dihapus** |
+| Unduhan laporan | Pelaku, waktu, laporan, filter (di teks pesan audit, `CRM-CAP-059`) |
+
+## 2-J. Model Integrasi
+
+| ID | Produsen → konsumen | Isi dan tujuan | Sinkron/asinkron | Idempotensi dan kegagalan |
+|---|---|---|---|---|
+| `J9` | `BC-REG`, `BC-INP` → `BC-CRM` | Kedatangan selesai. RJ/MCU = `EncounterStatus.Completed` + `CompletedAt`. IGD = sama, **kecuali** ada kunjungan lain yang `SourceEncounterId`-nya menunjuk kunjungan IGD itu (transfer ke rawat inap). Rawat inap = `PhysicallyLeftAt` + `DischargeType` | Asinkron: pekerjaan terjadwal CRM membaca dengan penanda waktu terakhir. Tidak ada event di produsen (`CRM-CAP-048`) | Kunci = jenis + id kunjungan/episode. Pemeriksaan transfer IGD dilakukan setelah jeda kirim (`G-05`), karena kunjungan rawat inap bisa terbentuk sesaat sesudah IGD Selesai |
+| `J10` | `BC-MBR` → `BC-CRM` | Membership Aktif yang berakhir dalam N hari tanpa perpanjangan | Asinkron, terjadwal | Kunci = id membership + tanggal akhir |
+| `J11` | `BC-CRM` → `BC-NTF` | Notifikasi staf: IKP, Terlambat, eskalasi Merah, pengajuan kampanye | Asinkron sesudah commit | `dedupKey` per kejadian (`CRM-CAP-051`). Tanpa penerima → peringatan di data CRM (`CRM-DEC-074`) |
+| `J12` | `BC-CRM` → `BC-MAIL` | Email undangan survei dan kampanye | Asinkron sesudah commit | Satu percobaan kirim per penerima per pesan. Gagal → status Gagal dan dapat dicoba ulang |
+| `J13` | `BC-CRM` → WA manual | Tautan `wa.me` dengan teks yang disetujui | Ditekan petugas | Tercatat "terkirim manual" saat tautan dibuka dari daftar kerja. `DC-21` dinilai ulang saat itu |
+| `J14` | Publik → `BC-CRM` | Halaman survei lewat token | Sinkron | Token acak 256 bit, batas laju, path tidak dicatat di log (`CRM-CAP-053`). Isian kedua ditolak |
+| `J15` | `BC-PAT` → `BC-CRM` | Identitas, kontak, `IsDeceased`; saran pasien cocok lewat NIK, telepon, **dan** nomor WA | Sinkron baca | Adapter atas pencarian yang ada (`CRM-CAP-047`) dengan izin CRM |
+| `J16` | `BC-ORG` → `BC-CRM` | Daftar unit, atasan, hari libur | Sinkron baca | — |
+| `J17` | `BC-CRM` → modul lain | Amendment tanpa blokir: QR per kunjungan di cetakan (`billing-kasir`, `rawat-inap`); cara pulang meninggal (`rawat-inap`); `IsDeceased` otomatis dan tanda Perlu Pembaruan di pendaftaran (`patient-management`); gerbang WA (`platform-notification`) | — | Dicatat sebagai amendment |
+
+Pengirim WA/SMS otomatis **tidak** dibuat di `BC-CRM` (`CRM-DEC-054`, `070`).
+
+## 2-K. Dampak Billing
+
+**Tidak ada dampak charge yang diketahui** untuk `S7`–`S14`. Kampanye hanya merujuk paket atau tarif
+sebagai teks dan tidak membuat, mengubah, atau membatalkan tagihan. Rekap iuran tetap seperti revisi 1b.
+Dashboard tidak menampilkan nilai tagihan pasien (`CRM-DEC-056`).
+
+## 2-L. Dampak Keselamatan Klinis
+
+| Slice | Klasifikasi | Penjelasan |
+|---|---|---|
+| `S8` Pengaduan | **Relevan terhadap keselamatan** | Penanda Diduga IKP wajib sampai ke penerima (`INV-CRM-08`, `J11`, `CRM-DEC-074`). CRM tidak menilai isi klinis. Investigasi milik `BC-QMS` (belum ada) |
+| `S9`, `S12`, `S13` | Non-klinis, dengan perlindungan keluarga pasien meninggal | `DC-21` dan `INV-CRM-18` mencegah kontak ke keluarga pasien yang meninggal (`CRM-DEC-072`) |
+| `S7`, `S10`, `S11`, `S14` | Non-klinis | Tanpa isi klinis (`CRM-DEC-056`). `DC-35` adalah satu-satunya jalan baca riwayat kunjungan |
+
+Tidak ada keputusan keselamatan klinis yang terbuka.
+
+## 2-M. Celah Arsitektur dan Usulan Desain
+
+Seluruh butir di bawah **tidak memblokir**. Butir berstatus `PROPOSED` wajib tampil saat review desain
+agar dikonfirmasi atau diubah owner.
+
+| ID | Isi | Status |
+|---|---|---|
+| `DSN-CRM-06` | Calon pasien *Tidak Berminat* tetap status akhir. Orang yang kembali tertarik dicatat sebagai calon pasien baru dengan peringatan kontak ganda (`G-08`) | `PROPOSED` |
+| `DSN-CRM-07` | "Unit penanggung jawab" = **Departemen**, karena hak akses dipasang per departemen-posisi, sehingga unit hanya melihat pengaduan departemennya sendiri (`CRM-CAP-056`) | `PROPOSED` |
+| `DSN-CRM-08` | Pengingat otomatis dibatalkan sistem bila penyebabnya hilang sebelum dikerjakan, misalnya membership sudah diperpanjang, pengaduan sudah Selesai, atau subjek Jangan dihubungi | `PROPOSED` |
+| `DSN-CRM-09` | Tanggapan awal 1×24 jam (`CRM-DEC-059`) **tidak berlaku** untuk pengaduan anonim, karena pelapor tidak dapat dihubungi, dan tidak dihitung di laporan tanggapan awal | `PROPOSED` |
+| `DSN-CRM-10` | Kalender kerja yang dipakai penghitung hari kerja (`DC-26`): kalender kerja utama RS bila `MstWorkCalendar` memuat lebih dari satu | `PROPOSED`, dipastikan saat desain dari data |
+| `DSN-CRM-11` | Anonimisasi jawaban survei melepas rujukan pasien **dan** kedatangan, tetapi mempertahankan unit, tanggal, jenis kedatangan, versi kuesioner, dan skor. Rujukan kedatangan saja sudah cukup untuk mengenali orangnya | `PROPOSED` |
+| `DSN-CRM-12` | Permintaan hapus boleh *Ditolak* dengan alasan, misalnya identitas peminta tidak dapat dipastikan | `PROPOSED` |
+| `DSN-CRM-13` | Mode survei di tablet hanya untuk kedatangan yang selesai pada hari yang sama di unit petugas. Undangan yang sudah Kedaluwarsa tidak dapat dibuka di tablet | `PROPOSED` |
+| `G-03` s.d. `G-10` | Dari gerbang revisi 2 | `PROPOSED` |
+| `CRM-OQ-016`, `019`, `021` | Registry prefix, jabatan penyetuju kampanye, jabatan penerima IKP | Prasyarat implementasi |
+
+## 2-N. Kesiapan Arsitektur
+
+**`DOMAIN_ARCHITECTURE_READY`** untuk revisi 2 (`S7`–`S14`).
+
+| Slice | Kesiapan | Ke `/design-business-module`? |
+|---|---|---|
+| `S7` Menu | Siap. Tidak ada konsep domain baru, hanya perubahan menu dan pengalihan tautan (`CRM-CAP-035` s.d. `037`) | Ya |
+| `S8` Pengaduan | Siap (`AGG-CRM-03`) | Ya |
+| `S9` Survei | Siap (`AGG-CRM-04`, `AGG-CRM-08`, `J9`, `J12`, `J14`) | Ya |
+| `S10` Calon pasien | Siap (`AGG-CRM-01`, `DC-22`) | Ya |
+| `S11` Profil | Siap (`AGG-CRM-02`, `DC-21`, `DC-35`) | Ya |
+| `S12` Pengingat | Siap (`AGG-CRM-05`, `J9`, `J10`) | Ya |
+| `S13` Kampanye | Siap (`AGG-CRM-06`, `J12`, `J13`) | Ya |
+| `S14` Dashboard/Laporan | Siap (`DC-36`) | Ya |
+
+Kesiapan revisi 1/1b untuk membership tidak berubah (bagian N dan 1b-N). Revisi 2 tidak bergantung pada
+slice membership yang terblokir (`S2b`/`S2c` sisi Billing, `S2d`).

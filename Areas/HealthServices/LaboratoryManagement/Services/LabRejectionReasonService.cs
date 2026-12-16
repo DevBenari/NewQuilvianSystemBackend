@@ -437,10 +437,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             }
         }
 
+        // Dikenali dari kode 23505, bukan teks pesan yang ikut lc_messages server.
         private static bool IsUniqueViolation(DbUpdateException exception)
         {
-            return exception.InnerException?.GetType().Name == "PostgresException" &&
-                   exception.InnerException.Message.Contains("duplicate key value", StringComparison.OrdinalIgnoreCase);
+            return exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation };
         }
 
         private static string? Normalize(string? value) =>
