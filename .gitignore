@@ -423,6 +423,13 @@ DataProtectionKeys/key-*.xml
 /Tests/QuilvianSystemBackend.HumanResourceTests/bin/
 /Tests/QuilvianSystemBackend.HumanResourceTests/obj/
 
+# Begitu pula CRM revisi 2 (`BE-CRM-102`): pemindai privasi DTO `AT-75` wajib dijalankan setiap task
+# CRM yang menambah DTO respons, dan uji layanan bersama serta seeder hanya tetap terjaga bila
+# ujinya ikut masuk repositori.
+!/Tests/QuilvianSystemBackend.CrmTests/
+/Tests/QuilvianSystemBackend.CrmTests/bin/
+/Tests/QuilvianSystemBackend.CrmTests/obj/
+
 # RJ-DOC-REV-BE-019: surat rujukan pasien (data kesehatan) di penyimpanan privat - jangan pernah di-commit.
 /Storage/private/
 

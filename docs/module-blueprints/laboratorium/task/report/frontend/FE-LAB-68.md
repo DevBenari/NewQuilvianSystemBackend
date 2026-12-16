@@ -15,7 +15,7 @@
 | Model | Claude Opus 5.5 |
 | Commit frontend saat dikerjakan | `9d5a242a5` + working tree (belum di-commit) |
 | Tanggal | 2026-12-14 |
-| Status | **Selesai pada kode** — unit 18/18 baru (+ satu uji lama diperbarui), E2E 7/7 API tiruan, tujuh kontrol mutasi tertangkap, lint nol galat baru, build lulus. UAT layar devYoga belum |
+| Status | ✅ **Selesai** 2026-12-15 — unit 18/18 baru (+ satu uji lama diperbarui), E2E 7/7 API tiruan, tujuh kontrol mutasi tertangkap, lint nol galat baru, build lulus. UAT layar devYoga 2026-12-15 lulus untuk **PK, MB, dan PA** (halaman hasil PK, Set Bakteri MB, laporan PA, Antrean Validasi) |
 
 ---
 
@@ -69,5 +69,65 @@
 
 ## 5. UAT layar devYoga
 
-Belum dijalankan. Butuh data: hasil PK di luar batas kritis yang **disetujui dan berlaku** (Kalium terjadwal 15 Des —
-memori izin Lab), aturan MB berlaku (aturan UAT `FE-LAB-74` sudah dipensiunkan), dan kondisi PA berlaku (belum ada).
+Dijalankan 2026-12-15 di devYoga lewat FE dev 3000 dan backend lokal 7184 (build 14 Des 12.00 yang memuat S5; `Runtime__Role=Web` supaya worker SDM tidak menulis ke database, `Seeders__ContinueOnFailure=true` karena migration Pengadaan `20261204…ProcurementContract` belum diterapkan di devYoga), dengan akun asli: Gilang Mahendra (Analis Laboratorium) dan dr. Bima Prasetya, Sp.PK (Kepala Instalasi, satu-satunya pemegang `LAB-VAL-PK`/`LAB-REL-PK`). Data: pesanan **LAB-RSMMC-000002** (PK, pasien RM 00-00-00-13, satu pemeriksaan Kalium), batas kritis Kalium 2,5/6,5 mmol/L disetujui dan berlaku 15 Des 07.00, setelan batas waktu PK v1 (tingkat 1 30 menit ke Kepala Instalasi, tingkat 2 30 menit ke dr. Bima). Hasil akhir dicocokkan dengan kueri baca-saja.
+
+| Langkah | Hasil |
+| --- | --- |
+| Gilang: Daftar Kerja → *Buka hasil Kalium* → isi `7,2` → *Simpan* | `PUT …/result` `200`, `isCritical: true`; baris menampilkan **H 7,2 KRITIS** (satu lencana) |
+| Gilang: *Pemeriksaan Selesai* | `200`; *Menunggu Validasi*, lencana tetap; panel kejadian belum tampil (belum dirilis) |
+| dr. Bima: Antrean Validasi | Kalium di urutan pertama (kritis lebih dulu dari Histopatologi 000032) dengan **KRITIS** di atas *H di atas nilai rujukan*; *Hanya Kritis* menyisakan baris Kalium saja tanpa permintaan baru |
+| dr. Bima: Validasi → Rilis (*Shift tunggal*) | `200`/`200`; lencana KRITIS bertahan sampai *Dirilis* |
+
+### 5.1 MB dan PA
+
+Lanjutan 2026-12-15, lingkungan sama. Bahan uji disiapkan lewat API dengan akun asli:
+
+- **Aturan kritis MB uji**: *Branhamella catarrhalis* + Ampicillin + **R**. Diajukan dr. Nabila Rahmawati, Sp.MK (DPJP
+  Laboratorium), disetujui dr. Bima.
+- **Kondisi kritis PA** `UJI-UAT-68` *Keganasan tak terduga (uji UAT 68)*. Diajukan dr. Bima, disetujui superadmin
+  sebagai penyetuju kedua.
+- Keduanya berlaku sejak 15 Des.
+
+Pesanan uji, keduanya kunjungan asuransi ENC-RSMMC-00168 (RM 00-00-00-16):
+
+- **LAB-RSMMC-000035** (MB, *GO KUL PUS KULTUR GO & RES*, wadah Pus, pemeriksa dr. Nabila).
+- **LAB-RSMMC-000036** (PA, *Histopatologi Biopsi Besar*, wadah Biopsi, pemeriksa dr. Citra Maharani, Sp.PA).
+
+**MB**
+
+| Langkah | Hasil |
+| --- | --- |
+| Gilang: Daftar Kerja → *Buka hasil* → *Input Hasil* (Positif, Definitif, Bakteri, Difusi Cakram) → *Set Bakteri*: *Tambah Isolat* *Branhamella catarrhalis*, baris Ampicillin *Resistant (R)* | Sebelum disimpan nol lencana |
+| *Simpan Draft* | `PUT …/result/microbiology` `200`; kolom *Kritis* baris Ampicillin **KRITIS** (R-S terisi `13-17` dari snapshot); judul *Input Hasil* **KRITIS**. Isolat tanpa lencana — benar, aturan berantibiotik menandai baris, bukan isolat |
+| *Pemeriksaan Selesai* | `finalize` `200`; *Menunggu Validasi*, lencana tetap |
+| dr. Nabila: Antrean Validasi | MB di urutan pertama dengan **KRITIS**, di atas Histopatologi 000032 tanpa lencana; *Hanya Kritis* menyisakan baris MB saja |
+| dr. Nabila: Validasi → Rilis (*Shift tunggal*; satu-satunya pemegang `LAB-VAL-MB`/`LAB-REL-MB`) | `200`/`200`; panel kejadian *GO KUL PUS KULTUR GO & RES — hasil uji kepekaan kritis* **Terbuka**, *Batas waktu belum disetel* (setelan batas waktu MB belum ada) |
+| Gilang: Daftar Pantau → *Buka hasil kritis* → *Lapor Kritis* | `read-back-report` `200` → **Tuntas**; `PUT …/complete` `200` |
+
+**PA**
+
+| Langkah | Hasil |
+| --- | --- |
+| dr. Rina Kusuma, Sp.PA: Daftar Kerja → *Buka hasil* (000036) → *Input Hasil*, isi tiga ruas templat | Sebelum *Kritis* dipilih: daftar kondisi tidak tampil, nol lencana |
+| *Tingkat temuan* → *Kritis* | Pilihan *Normal / Perlu Perhatian / Kritis*; daftar *Kondisi kritis* tampil berketerangan dengan satu kondisi berlaku `UJI-UAT-68 — Keganasan tak terduga (uji UAT 68)`; lencana belum menyala |
+| *Simpan* tanpa centang | `PUT …/pathology-report` `422` dengan `criticalConditionIds: []`; pesan `VAL-201` *Pilih kondisi kritis yang sesuai untuk temuan Kritis.* tampil; pilihan Kritis dan daftar tetap |
+| Centang `UJI-UAT-68` → *Simpan* | `200`, `criticalConditionIds: [79988e05…]`; lencana **KRITIS** di *Status Temuan*, kotak tercentang |
+| *Selesaikan* | `finalize` `200` |
+| dr. Rina: *Validasi*; dr. Citra: *Rilis* (empat mata, tanpa alasan) | `200`/`200`; panel kejadian *Laporan Patologi Anatomi — temuan Kritis: Keganasan tak terduga (uji UAT 68)* **Terbuka** |
+| Gilang: Daftar Pantau (kartu *Belum Tuntas* PA 1) → *Lapor Kritis*; `PUT …/complete` | Sebelum laporan `409` `CriticalEventUnreported`; sesudah laporan `200` |
+
+Hasil akhir dicocokkan dengan kueri baca-saja: empat kejadian kritis (PK 000002 dan 000034, MB 000035, PA 000036),
+masing-masing satu laporan baca ulang; 000035 dan 000036 *Completed*.
+
+Catatan:
+
+- **Antrean Validasi untuk PA.** Laporan yang sudah divalidasi keluar dari antrean, dan antrean dr. Citra hanya memuat
+  000032 tanpa lencana (kasus negatif). Lencana KRITIS butir PA di antrean teruji lewat E2E API tiruan saja. Jalur
+  layarnya sama dengan PK/MB (`readIsCritical`).
+- **Temuan tampilan, tidak dijadikan task.** Baris antibiotik MB yang baru ditambah dan belum disimpan menampilkan R-S
+  `undefined-undefined`, karena pemeriksaan `!== null` meloloskan `undefined`. Sesudah disimpan, kolom itu terisi
+  `13-17`.
+- **Data uji dipensiunkan** 2026-12-15 12.19 WIB:
+  - Aturan MB uji: pensiun diajukan dr. Nabila, disetujui dr. Bima.
+  - Kondisi `UJI-UAT-68`: pensiun diajukan dr. Bima, disetujui superadmin.
+  - Keduanya kini `isInForce: false`, dan `/options` PA kosong.

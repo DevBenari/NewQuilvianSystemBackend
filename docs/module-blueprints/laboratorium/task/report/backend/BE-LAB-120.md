@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `e0f4ee63` (branch `yoga`) |
 | Tanggal | 2026-12-14 |
-| Status | ✅ **Selesai — batas verifikasi**. Build lulus (0 error), harness 18/18, tiga mutasi kontrol negatif tertangkap (termasuk kontrol wajib *eskalasi tanpa cek tuntas*), regresi `BE-LAB-114`..`119` lulus. Belum dijalankan: startup backend dengan pekerja hidup dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-15 — UAT devYoga 2026-12-15 dengan pekerja hidup (`Runtime__Role=All`): LAB-RSMMC-000038/000039 (Kalium 7,5/7,6) → tingkat 1 tercatat 14.38.14 (jatuh tempo 14.37.4x) ke pemegang jabatan Kepala Instalasi Laboratorium (dr. Bima), pemberitahuan *Sent* 14.39.14; 000038 dilaporkan 14.39 → tanpa tingkat 2 (`INV-94`); 000039 tingkat 2 15.08.14 → *Sent* 15.09.14 → dilaporkan; pengesahan Kalium terjadwal diterapkan 14.07.14; pemberitahuan tertunda 000002 terkirim saat start (5.1). Sebelumnya 2026-12-14 *Selesai — batas verifikasi*: build lulus (0 error), harness 18/18, tiga mutasi kontrol negatif tertangkap, regresi `BE-LAB-114`..`119` lulus |
 
 ---
 
@@ -204,13 +204,46 @@ dengan `writeFileSync` (mtime baru), dibangun ulang, dan diuji ulang 18/18:
 
 Uji lain tetap lulus di bawah mutasi (14/18), sehingga setiap mutasi tertangkap oleh ujinya sendiri.
 
-**Batas verifikasi** (`BLOCKED_BY_ENVIRONMENT`, bukan cacat kode):
+**Batas verifikasi** saat dikerjakan 2026-12-14 (`BLOCKED_BY_ENVIRONMENT`, bukan cacat kode). Dua butir pertama **tertutup 2026-12-15** (5.1); butir ketiga tetap `POST-MVP`:
 
 | Butir | Kenapa belum | Yang dibutuhkan |
 | --- | --- | --- |
 | Startup backend dengan pekerja hidup terhadap devYoga | Pekerja **menulis** ke devYoga: mengirim pemberitahuan untuk percobaan *Pending* yang ada, mencatat eskalasi, menerapkan batas terjadwal. Belum ada izin tulis DB untuk itu | Izin tersendiri dari pemilik modul; sebaiknya bersama UAT `MVP-20g` (`T-S5-06`, `11`, `17`) |
 | HTTP devYoga: rilis kritis → lonceng dokter, eskalasi tingkat | Butuh setelan batas waktu disetujui, batas kritis disetujui, dua akun (pengusul ≠ penyetuju) — isi klinis `LAB-OPEN-047` belum ada | Isi uji `UJI-S5` atas izin tulis, atau isi klinis asli |
 | Pembacaan lonceng oleh dokter | `HrdNotification : ViewOwn` dipegang nol jabatan | `LAB-COORD-026` (`POST-MVP`); selama itu *Sent* = *terkirim ke kotak pemberitahuan* (`AC-415`) |
+
+### 5.1 Bukti devYoga dengan pekerja hidup (2026-12-15)
+
+Atas instruksi Yoga ("uji eskalasi kejadian kritis dengan worker"). Backend lokal 7184 dari build 14 Des yang memuat
+S5, `Runtime__Role=All` (pekerja hidup), `Seeders__ContinueOnFailure=true` (migration Pengadaan tertunda); FE dev 3000.
+Setelan batas waktu PK yang berlaku: tingkat 1 30 menit → jabatan *Penunjang Medis — Kepala Instalasi Laboratorium*,
+tingkat 2 30 menit → pengguna dr. Bima. Dua pesanan baru di ENC-RSMMC-00168 lewat API (wadah, layak, konfirmasi,
+mulai, hasil, selesai — Gilang; validasi + rilis dr. Bima dengan alasan SHIFT-TUNGGAL).
+
+| Langkah | Hasil | Status |
+| --- | --- | --- |
+| Putaran pertama sesudah start (14.07.15) | `1 terkirim, 1 batas terjadwal diterapkan`: pemberitahuan *Pending* LAB-RSMMC-000002 (dr. Rendy) terkirim; pengesahan Kalium `547840ee…` (2,5/6,5, `EffectiveFrom` 15 Des 00.00 UTC) `AppliedAt` 07:07:14Z | `PASS` |
+| Rilis LAB-RSMMC-000038 (Kalium 7,5) 14.07.39 dan 000039 (7,6) 14.07.44 | Kejadian terbuka, tingkat 1 jatuh tempo 14.37.39/44, tingkat 2 15.07.39/44 (penundaan berjenjang 30 + 30) | `PASS` |
+| Tingkat 1 | Kedua kejadian tercatat 14.38.14 (putaran pertama sesudah jatuh tempo); penerima terurai dari jabatan → dr. Bima (`RecipientCount` 1); percobaan *Pending* → *Sent* 14.39.14 (`HrdNotificationId` terisi, prioritas *Critical*, kategori `LAB_CRITICAL`) | `PASS` |
+| Layar sesudah tingkat 1 (dr. Bima) | Kartu *Tereskalasi* 2; daftar pantau *Tereskalasi 1*, *Eskalasi Terakhir* "Tingkat 1"; panel "Eskalasi Tingkat 1 — dicatat 14.38: dr. Bima" | `PASS` |
+| 000038 dilaporkan 14.39 (Gilang, layar) | Laporan `200`, tuntas, pesanan `PUT complete` `200`; dialog menawarkan "dr. Bima — Penerima eskalasi tingkat 1" di urutan teratas | `PASS` |
+| Sesudah 15.07.39 | 000038 **tanpa** tingkat 2 — eskalasi berhenti saat tuntas (`INV-94`) | `PASS` |
+| Tingkat 2 000039 | Tercatat 15.08.14 → *Sent* 15.09.14; layar: *Tereskalasi 2*, "Seluruh tingkat batas waktu sudah lewat", dua baris eskalasi di panel | `PASS` |
+| 000039 dilaporkan 15.09 | Laporan `200`, pesanan selesai `200`; nol kejadian belum tuntas di devYoga; putaran sesudahnya tanpa eskalasi baru | `PASS` |
+
+Pekerja modul lain ikut hidup selama ±63 menit; lognya hanya mencatat putaran tanpa perubahan (MCU 0 *Tidak Hadir*,
+scheduler kepegawaian 0 entitas, kursi 0, radar lisensi 0 tindakan).
+
+Temuan (dicatat, tanpa task baru):
+
+- Isi pemberitahuan eskalasi sama dengan pemberitahuan dokter pemesan — "Ada hasil laboratorium kritis untuk **pasien
+  Anda** …" — dan tautannya ke berkas rekam medis, padahal penerima tingkat adalah Kepala Instalasi.
+- Kotak pemberitahuan tetap tak terbaca: `GET /self-service/hr/notifications` `403` untuk dr. Bima (butir ketiga di
+  atas, `LAB-COORD-026`).
+- Membuka halaman hasil sebagai dr. Bima memanggil `lab-specimens/by-order` → `403` (jabatan tanpa izin baca wadah);
+  halaman tetap tampil.
+- Pesanan yang dibuat superadmin lewat API tanpa dokter pemesan berakun → nol percobaan penerima utama (data uji, bukan
+  cacat).
 
 ---
 
@@ -231,7 +264,7 @@ Uji lain tetap lulus di bawah mutasi (14/18), sehingga setiap mutasi tertangkap 
 
 | Field | Nilai |
 | --- | --- |
-| Status task | **Selesai — batas verifikasi** |
+| Status task | **Selesai** (2026-12-15, sesudah bukti devYoga 5.1) |
 | Migration | Tidak ada |
 | Langkah rilis | `MVP-20g` no. 6 — peran runtime `Worker` atau `All` di lingkungan tujuan |
 | Task terbuka berikutnya | `FE-LAB-68`..`FE-LAB-74` (`MVP-20f`) — seluruh task backend `MVP-20` kini selesai pada kode |

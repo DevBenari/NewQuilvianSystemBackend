@@ -14,6 +14,7 @@ using Microsoft.OpenApi.Models;
 using QuilvianSystemBackend.Areas.Administrator.MasterData.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingEvent.Services;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.AccountingPeriod.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.MasterData.Configuration.Services;
 using QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Reconciliation.Services;
@@ -1220,6 +1221,8 @@ try
     builder.Services.AddScoped<NvwPatientCallReconciliationService>();
 
     builder.Services.AddAssetManagement(builder.Configuration);
+    // crm-membership revisi 2, BE-CRM-101: modul CRM di Corporate, kosong-awal sampai BE-CRM-102.
+    builder.Services.AddCustomerRelationshipManagement(builder.Configuration);
 
     // Alokator nomor bisnis bersama milik Platform. Satu-satunya cara sah menerbitkan nomor
     // bisnis pada kode baru (QBE-CODE-006). Ia membuka koneksi sendiri lewat IDbContextFactory,
@@ -2005,6 +2008,10 @@ try
         builder.Services.Configure<PatientMembershipLifecycleOptions>(
             builder.Configuration.GetSection(PatientMembershipLifecycleOptions.SectionName));
         builder.Services.AddHostedService<PatientMembershipLifecycleHostedService>();
+        // crm-membership revisi 2 BE-CRM-104: scheduler CRM, satu putaran tiap
+        // CustomerRelationshipManagement:Scheduler:IntervalMinutes (bawaan 5). Opsi dan runner didaftarkan
+        // AddCustomerRelationshipManagement; langkah-langkahnya diisi task CRM berikutnya.
+        builder.Services.AddHostedService<QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Shared.Workers.CrmSchedulerHostedService>();
         // MCU-BP-001 BE-MCU-012: tutup hari MCU — Terjadwal yang tanggalnya lewat menjadi Tidak Hadir dan
         // kuotanya dilepas. Saat start lalu tiap 23.59 WIB; saklar MedicalCheckup:NoShowEnabled.
         builder.Services.Configure<McuNoShowOptions>(
@@ -3347,6 +3354,12 @@ try
         // OptSetting bawaan. Idempoten; nilai yang sudah diubah admin tidak disentuh. Bila migration
         // AddOpticalManagement belum diterapkan, pengaturan dilewati dengan peringatan (startup tidak mati).
         await RunStartupSeederAsync("OptReferenceDataSeeder", () => OptReferenceDataSeeder.SeedAsync(app.Services));
+
+        // crm-membership revisi 2, BE-CRM-101. Tujuh kategori pengaduan (G-06), tiga target tingkat (CRM-DEC-059),
+        // pengaturan DEFAULT, dan satu kuesioner Aktif per jenis kedatangan (9 unsur IKM Permenpan RB 14/2017, NPS,
+        // komentar). Idempoten; isian yang diubah atau dihapus admin tidak ditimpa. Bila migration
+        // AddCrmFoundationComplaintSurvey belum diterapkan, dilewati dengan peringatan (startup tidak mati).
+        await RunStartupSeederAsync("CrmMasterDataSeeder", () => QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.MasterData.Seeders.CrmMasterDataSeeder.SeedAsync(app.Services));
 
         // RM-BP-001, BE-37. Sebelas profil dokumen wajib awal (A4.8) — bukan SOP rumah sakit
         // (RM-DEC-047). Idempoten; profil yang sudah diubah petugas rekam medis tidak ditimpa.

@@ -122,3 +122,74 @@ erDiagram
 Arah panah: Billing merujuk membership (`MembershipId`), bukan sebaliknya. Membership hanya
 menyimpan `FeeChargeReferenceId` tanpa FK. Rekap menggabungkan keduanya di kode CRM lewat port,
 bukan lewat view basis data.
+
+## Revisi 2 — Context Customer Relationship (2026-12-15, `approved` `CRM-DEC-080`)
+
+Context baru `BC-CRM` (modul `Areas/Corporate/CustomerRelationshipManagement/`, prefix `Crm` menunggu
+`CRM-OQ-016`). Panah dari A ke B berarti A menyimpan rujukan ke data milik B. CRM hanya **merujuk**
+data modul lain. Tidak ada modul lain yang merujuk tabel CRM. Detail kolom ada di
+`erd/customer-relationship.md`. Backend SHA `120cceed`.
+
+```mermaid
+erDiagram
+    CrmServiceComplaint {
+        uuid Id PK
+        uuid PatientId FK "BC-PAT, opsional"
+        uuid ResponsibleDepartmentId FK "BC-ORG"
+    }
+    CrmSurveyInvitation {
+        uuid Id PK
+        uuid EncounterId FK "BC-REG"
+        uuid InpatientEpisodeId FK "BC-INP"
+        uuid ServiceUnitId FK "master layanan"
+    }
+    CrmContactProfile {
+        uuid Id PK
+        uuid PatientId FK "BC-PAT"
+        uuid LeadId FK "BC-CRM"
+    }
+    CrmLead {
+        uuid Id PK
+        uuid LinkedPatientId FK "BC-PAT"
+    }
+    CrmFollowUpTask {
+        uuid Id PK
+        uuid SourceId "membership, survei, pengaduan, episode; tanpa FK"
+    }
+    MstPatient {
+        uuid Id PK "BC-PAT"
+        boolean IsDeceased "dibaca DC-21"
+    }
+    RegPatientEncounter {
+        uuid Id PK "BC-REG"
+        uuid SourceEncounterId "penanda transfer IGD"
+    }
+    InpEpisode {
+        uuid Id PK "BC-INP"
+        int DischargeType
+    }
+    MstDepartment {
+        uuid Id PK "BC-ORG"
+    }
+    MstPatientMembership {
+        uuid Id PK "BC-MBR"
+        timestamp ExpiredDate "dibaca J10"
+    }
+    MstPatient |o--o{ CrmServiceComplaint : "0..1:N — CRM merujuk pasien"
+    MstDepartment ||--o{ CrmServiceComplaint : "1:N — unit penanggung jawab"
+    RegPatientEncounter |o--o| CrmSurveyInvitation : "0..1:0..1 — kedatangan RJ/IGD/MCU"
+    InpEpisode |o--o| CrmSurveyInvitation : "0..1:0..1 — kedatangan rawat inap"
+    MstPatient ||--o| CrmContactProfile : "1:0..1 — profil milik CRM"
+    MstPatient |o--o{ CrmLead : "0..1:N — tautan konversi"
+    MstPatientMembership ||--o{ CrmFollowUpTask : "1:N — pemicu berakhir, tanpa FK"
+```
+
+| Context | Entity yang dirujuk CRM | Status | Owner | Cara pakai |
+|---|---|---|---|---|
+| `BC-PAT` | `MstPatient` | Sudah ada | Patient Management | Baca identitas, kontak, `IsDeceased` (`J15`) |
+| `BC-REG` | `RegPatientEncounter` | Sudah ada | Registration | Baca kolom administratif dan `SourceEncounterId` (`J9`, `DC-35`) |
+| `BC-INP` | `InpEpisode` | Sudah ada | Inpatient | Baca `PhysicallyLeftAt`, `DischargeType` (`J9`) |
+| `BC-MBR` | `MstPatientMembership` | Sudah ada | Patient Membership | Baca masa berlaku (`J10`) dan ringkasan (`CRM-CAP-061`) |
+| `BC-ORG` | `MstDepartment`, `MstOrganizationUnit`, `AspNetUserOrganization`, `MstWorkCalendar`, `MstHoliday` | Sudah ada | HR master | Baca (`J16`, `DC-26`) |
+| `BC-NTF` | `HrdNotification` | Sudah ada | HR | Ditulis lewat `HrdNotificationService.NotifyUsersAsync` (`J11`), bukan langsung |
+| `BC-CRM` | 26 tabel `Crm*` dan `MstCrm*` | **Baru** | CRM | Pemilik |

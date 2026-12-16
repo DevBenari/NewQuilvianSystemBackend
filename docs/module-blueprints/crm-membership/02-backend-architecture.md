@@ -784,3 +784,904 @@ superadmin.
 | `DSN-CRM-03` | Index `(RegistrationType, JoinDate)` hanya bila uji beban menunjukkan perlu | Tidak |
 | `DSN-CRM-04` | Pembalikan lintas bulan menggeser total rekap bulan lama (rekap selalu menampilkan keadaan terkini), sedangkan Finance mencatat pembalikan di bulan pembalikan. Pencocokan AC 32 dilakukan atas keadaan terkini dan perlu dijelaskan ke Finance saat `DEC-CRM-009`. Contoh: lunas 30 Nov, dibalik 2 Des, tidak dibayar ulang. Rekap November kini Rp 0, sedangkan Finance mencatat +Rp 2.400.000 November dan −Rp 2.400.000 Desember | Tidak bagi CRM |
 | `RSK-CRM-01` | Pembatalan berdana tidak tahu ada tender kedua yang sedang berjalan, karena Billing memeriksa dana lebih dulu daripada tender berjalan (`CancelChargeAsync`). Bila tender itu berhasil sesudah membership batal, dana masuk ke tagihan, Billing menandainya untuk ditinjau, dan rekap menampilkan "Perlu Refund" sebesar dana penuh. Uang tidak hilang. Billing dapat menukar urutan pemeriksaan sebagai bagian `DEC-CRM-006` | Tidak |
+
+---
+
+# Revisi 2 — Perluasan Modul CRM (2026-12-15, `approved` `CRM-DEC-080`)
+
+> Bagian ini menambah, tidak mengganti, revisi 1 dan 1b. Seluruh rancangan membership (bagian 1–20)
+> tetap berlaku dan tidak dipindah (`CRM-DEC-055`). Revisi 2 merancang modul baru **Customer
+> Relationship Management** di area Corporate untuk slice `S7`–`S14`. Status seluruh isi bagian ini
+> `approved` oleh Yoga Aji Pratama, 2026-12-15 (`CRM-DEC-080`).
+
+| Field | Nilai |
+|---|---|
+| Revisi desain | `2`, **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`) |
+| Masukan keputusan | `CRM-DEC-054` s.d. `077`, `CRM-ASM-005` s.d. `007`, `AC-P6-01` s.d. `21`, `CRM-FE-007`, `CRM-FE-008` (`00-interview-decisions.md`, pass 6–6d) |
+| Masukan kemampuan | `CRM-CAP-034` s.d. `061` (`01-existing-capability-map.md`, audit 2026-12-15) |
+| Masukan arsitektur domain | `03-domain-architecture.md` revisi 2: `BC-CRM`, `DC-17` s.d. `38`, `AGG-CRM-01` s.d. `08`, `INV-CRM-01` s.d. `27`, `J9` s.d. `J17`, kesiapan **`DOMAIN_ARCHITECTURE_READY`** |
+| Usulan yang dibawa (`PROPOSED`) | `G-03` s.d. `G-10`, `DSN-CRM-06` s.d. `13`, ditambah usulan desain baru `DSN-CRM-14` s.d. `20` (bagian 30). Tidak satu pun diperlakukan sebagai keputusan |
+| Source SHA | BE `120cceed` (branch `yoga`), FE `e822eaef3` (branch `YogaV2`). Tidak berubah sejak audit pass 6 |
+| Prasyarat implementasi | `CRM-OQ-016` (registry prefix `Crm`) sebelum model pertama; `CRM-OQ-019`, `021` (jabatan pemegang izin) saat pengisian Role Access |
+
+## 21. Bounded Context dan Ownership — Revisi 2
+
+| Context | Modul fisik | Aggregate root | Batas transaksi | Rollback |
+|---|---|---|---|---|
+| `BC-CRM` | `Areas/Corporate/CustomerRelationshipManagement/` (prefix `Crm`, usulan, `CRM-OQ-016`) | `CrmLead`, `CrmContactProfile`, `CrmInteraction`, `CrmServiceComplaint`, `CrmSurveyInvitation`, `CrmSurveyQuestionnaire`, `CrmFollowUpTask`, `CrmCampaign`, `CrmDataErasureRequest` | Satu perintah = satu transaksi pada satu aggregate, ditambah riwayatnya (`CrmStatusHistory`, `CrmServiceComplaintEvent`, `CrmContactProfileEvent`). Pemberitahuan staf dan email dikirim **sesudah commit** | Transaksi gagal dibatalkan utuh. Nomor dokumen yang sudah terbit tetap hangus (pola `NumberSeriesAllocator`, `DEC-PLT-008`) |
+| `BC-MBR` | Tetap `Areas/HealthServices/PatientManagement/Membership/` | Seperti revisi 1/1b | Tidak berubah | Tidak berubah |
+
+Batas antar-aggregate di dalam `BC-CRM` dijaga dengan aturan berikut:
+
+1. Satu perintah tidak menulis dua aggregate dalam satu transaksi, **kecuali** tiga pengecualian yang
+   tercatat:
+   - tautan calon pasien yang ikut membuat profil kontak kosong pasien bila belum ada;
+   - penyelesaian tugas "Periksa cara pulang" yang memasang Jangan dihubungi;
+   - pemrosesan permintaan hapus.
+
+   Ketiganya menyentuh data milik CRM saja dan wajib atomik agar tidak setengah jadi.
+2. Akibat lintas aggregate yang boleh tertunda dikerjakan pekerjaan terjadwal yang idempoten. Contohnya:
+   - skor survei rendah membuat pengingat;
+   - Jangan dihubungi membatalkan pengingat terbuka.
+
+   Contoh lain: jawaban survei NPS 3 tersimpan pukul 10.00, lalu pengingat "Skor survei rendah"
+   terbentuk paling lambat pada putaran berikutnya. Bila pekerjaan itu berjalan dua kali, pengingat
+   tetap satu karena kunci kejadiannya unik (`INV-CRM-16`).
+
+Invariant `INV-CRM-01` s.d. `27` dijaga di service aggregate pemiliknya (bagian 23). Invariant yang
+bisa dijaga basis data juga dipasang sebagai index unik atau CHECK (bagian 29 dan `erd/data-dictionary.md`).
+
+## 22. Tabel Kepemilikan Data — Revisi 2
+
+| Kelompok data | Modul pemilik | Dipakai modul ini | Dibuat ulang di modul ini |
+| --- | --- | :---: | --- |
+| Pasien: identitas, kontak, `IsDeceased` | Patient Management (`MstPatient`) | Ya, baca saja (`J15`) | **Tidak**. CRM tidak menyimpan nomor atau email pasien (`CRM-DEC-065`) |
+| Kunjungan: tanggal, jenis, unit, dokter, penjamin, status | Registration (`RegPatientEncounter`) | Ya, lewat proyeksi administratif (`DC-35`) | **Tidak**. Proyeksi tidak pernah memilih `ChiefComplaint` maupun `Notes` |
+| Episode rawat inap: waktu keluar, cara pulang | Inpatient (`InpEpisode`) | Ya, baca saja (`J9`) | Tidak |
+| Membership, iuran, rekap | Patient Membership (`MstPatientMembership` dan revisi 1b) | Ya, baca saja (`J10`, Dashboard) | Tidak (`CRM-DEC-055`) |
+| Departemen, unit organisasi, penempatan pengguna | HR master (`MstDepartment`, `MstOrganizationUnit`, `AspNetUserOrganization`) | Ya, baca saja (`J16`) | Tidak |
+| Unit layanan (poli, IGD, bangsal) | Health Services master (`MstServiceUnit`) | Ya, baca saja | Tidak |
+| Kalender kerja dan hari libur | HR master (`MstWorkCalendar`, `MstHoliday`) | Ya, baca saja (`DC-26`) | Tidak |
+| Notifikasi staf dalam aplikasi | HR (`HrdNotification`, `HrdNotificationService`) | Ya, lewat adapter (`J11`) | Tidak |
+| Pengirim email | Platform (`SmtpEmailSender`) | Ya (`J12`) | Tidak. CRM hanya mencatat percobaan kirim miliknya (`CrmEmailAttempt`) |
+| Deret nomor dokumen | Platform (`NumberSeriesAllocator`) | Ya | Tidak |
+| Kebijakan izin | Platform (`SysAccessPolicies`, `[AccessPermission]`) | Ya | Tidak |
+| Pengaduan dan keluhan **staf** | HR (`EmployeeGrievance`, `WhistleblowerCase`) | **Tidak** | Tidak; aktor dan kerahasiaan berbeda (`CRM-CAP-041`) |
+| Instrumen klinis | Clinical (`ClinicalInstrumentDefinitionEngine`) | **Tidak** | Tidak; berisi data klinis (`CRM-CAP-042`, `CRM-DEC-056`) |
+| Laporan dan investigasi IKP | Mutu/PMKP (belum ada) | Tidak | Tidak. CRM menyimpan nomor rujukan teks saja (`CRM-DEC-061`) |
+| Calon pasien, interaksi, profil kontak, persetujuan promosi, tanda kontak | **CRM** | Ya | **Ya, baru** (`DC-17` s.d. `22`) |
+| Pengaduan pasien beserta riwayat dan jawaban unit | **CRM** | Ya | **Ya, baru** (`DC-23` s.d. `25`) |
+| Kuesioner, undangan, jawaban survei | **CRM** | Ya | **Ya, baru** (`DC-27`, `29`, `30`) |
+| Pengingat | **CRM** | Ya | **Ya, baru** (`DC-31`) |
+| Kampanye, penerima, peserta | **CRM** | Ya | **Ya, baru** (`DC-32`, `33`) |
+| Permintaan hapus data | **CRM** | Ya | **Ya, baru** (`DC-34`) |
+| Pengaturan CRM, kategori pengaduan, target tingkat, jenis kegiatan kampanye | **CRM** (master) | Ya | **Ya, baru** (`DC-25`, `G-06`, `DSN-CRM-15`) |
+
+## 23. Class Diagram — Revisi 2
+
+Diagram dipecah per kelompok proses agar setiap diagram muat dalam satu layar. Field yang tampil hanya
+kunci, status, dan field yang dipakai aturan bisnis. Field lengkap ada di `erd/data-dictionary.md`.
+
+### 23.1 Pengaduan
+
+```mermaid
+classDiagram
+    class CrmServiceComplaint {
+        +Guid Id
+        +string ComplaintNumber
+        +CrmComplaintReporterType ReporterType
+        +Guid? PatientId
+        +Guid CategoryId
+        +CrmComplaintLevel Level
+        +CrmComplaintStatus Status
+        +Guid? ResponsibleDepartmentId
+        +DateTime ReceivedAt
+        +DateTime? InitialResponseDueAt
+        +DateTime ResolutionDueAt
+        +bool IsSuspectedIncident
+        +Guid? ParentComplaintId
+        +Guid? DuplicateOfComplaintId
+        +Guid RowVersion
+    }
+    class CrmServiceComplaintEvent {
+        +Guid Id
+        +Guid ComplaintId
+        +CrmComplaintEventType EventType
+        +string FromValue
+        +string ToValue
+        +Guid? ActorUserId
+    }
+    class CrmServiceComplaintResponse {
+        +Guid Id
+        +Guid ComplaintId
+        +Guid DepartmentId
+        +CrmComplaintResponseReview ReviewOutcome
+    }
+    class MstCrmComplaintCategory {
+        +Guid Id
+        +string CategoryCode
+    }
+    class MstCrmComplaintLevelTarget {
+        +CrmComplaintLevel Level
+        +int ResolutionTargetValue
+        +CrmTargetUnit ResolutionTargetUnit
+    }
+    class CrmServiceComplaintService
+    class CrmServiceComplaintUnitService
+    class CrmWorkingDayCalculator
+    class CrmStaffNotifier
+    CrmServiceComplaint "1" --> "1..*" CrmServiceComplaintEvent : riwayat
+    CrmServiceComplaint "1" --> "0..*" CrmServiceComplaintResponse : jawaban unit
+    CrmServiceComplaint "0..*" --> "0..1" CrmServiceComplaint : lanjutan dari / duplikat dari
+    MstCrmComplaintCategory "1" --> "0..*" CrmServiceComplaint : kategori
+    CrmServiceComplaintService ..> CrmWorkingDayCalculator : hitung target
+    CrmServiceComplaintService ..> CrmStaffNotifier : IKP, eskalasi, Terlambat
+    CrmServiceComplaintUnitService ..> CrmServiceComplaint : jawab
+```
+
+### 23.2 Survei
+
+```mermaid
+classDiagram
+    class CrmSurveyQuestionnaire {
+        +Guid Id
+        +string QuestionnaireCode
+        +int VersionNumber
+        +CrmArrivalType ArrivalType
+        +CrmQuestionnaireStatus Status
+    }
+    class CrmSurveyQuestion {
+        +Guid Id
+        +Guid QuestionnaireId
+        +string QuestionCode
+        +CrmSurveyAnswerType AnswerType
+        +int? IkmElementNumber
+    }
+    class CrmSurveyInvitation {
+        +Guid Id
+        +CrmArrivalType ArrivalType
+        +Guid? EncounterId
+        +Guid? InpatientEpisodeId
+        +Guid? PatientId
+        +Guid QuestionnaireId
+        +string TokenHash
+        +CrmSurveyInvitationStatus Status
+        +DateTime ScheduledSendAt
+        +DateTime ExpiresAt
+    }
+    class CrmSurveyResponse {
+        +Guid Id
+        +Guid InvitationId
+        +CrmSurveyFillChannel FillChannel
+        +int? NpsScore
+        +decimal? IkmScore
+        +bool IsLowScore
+    }
+    class CrmSurveyAnswer {
+        +Guid ResponseId
+        +Guid QuestionId
+    }
+    class CrmArrivalReader
+    class CrmSurveyInvitationService
+    class CrmSurveyResponseService
+    CrmSurveyQuestionnaire "1" --> "1..*" CrmSurveyQuestion : berisi
+    CrmSurveyQuestionnaire "1" --> "0..*" CrmSurveyInvitation : dipakai
+    CrmSurveyInvitation "1" --> "0..1" CrmSurveyResponse : dijawab sekali
+    CrmSurveyResponse "1" --> "1..*" CrmSurveyAnswer : jawaban per pertanyaan
+    CrmSurveyInvitationService ..> CrmArrivalReader : kedatangan selesai
+    CrmSurveyResponseService ..> CrmSurveyInvitation : kunci sekali isi
+```
+
+### 23.3 Calon pasien, profil, interaksi, dan permintaan hapus
+
+```mermaid
+classDiagram
+    class CrmLead {
+        +Guid Id
+        +string LeadNumber
+        +CrmLeadSource Source
+        +CrmLeadStatus Status
+        +Guid? LinkedPatientId
+        +Guid? SourceCampaignId
+        +bool IsAnonymized
+    }
+    class CrmContactProfile {
+        +Guid Id
+        +CrmSubjectType SubjectType
+        +Guid? PatientId
+        +Guid? LeadId
+        +CrmContactChannel? PreferredChannel
+        +bool IsDoNotContact
+        +bool IsDoNotContactPermanent
+        +bool NeedsContactUpdate
+        +bool IsAnonymized
+    }
+    class CrmPromotionConsent {
+        +Guid ProfileId
+        +CrmContactChannel Channel
+        +bool IsGranted
+        +DateTime RecordedAt
+    }
+    class CrmContactProfileEvent {
+        +Guid ProfileId
+        +CrmContactProfileEventType EventType
+    }
+    class CrmContactProfileLabel {
+        +Guid ProfileId
+        +string Label
+    }
+    class CrmInteraction {
+        +Guid Id
+        +CrmSubjectType SubjectType
+        +Guid? PatientId
+        +Guid? LeadId
+        +CrmInteractionChannel Channel
+        +Guid? CorrectsInteractionId
+    }
+    class CrmDataErasureRequest {
+        +Guid Id
+        +string RequestNumber
+        +CrmSubjectType SubjectType
+        +CrmErasureStatus Status
+    }
+    class CrmContactEligibilityService
+    CrmContactProfile "1" --> "0..*" CrmPromotionConsent : riwayat persetujuan
+    CrmContactProfile "1" --> "0..*" CrmContactProfileEvent : riwayat tanda
+    CrmContactProfile "1" --> "0..*" CrmContactProfileLabel : label segmen
+    CrmLead "1" --> "0..1" CrmContactProfile : profil
+    CrmLead "1" --> "0..*" CrmInteraction : interaksi
+    CrmInteraction "0..*" --> "0..1" CrmInteraction : koreksi atas
+    CrmDataErasureRequest ..> CrmContactProfile : anonimkan
+    CrmContactEligibilityService ..> CrmContactProfile : boleh dihubungi
+```
+
+### 23.4 Pengingat dan kampanye
+
+```mermaid
+classDiagram
+    class CrmFollowUpTask {
+        +Guid Id
+        +CrmFollowUpTaskType TaskType
+        +CrmSubjectType? SubjectType
+        +Guid? PatientId
+        +Guid? LeadId
+        +string TriggerKey
+        +DateOnly DueDate
+        +CrmFollowUpTaskStatus Status
+        +Guid? ClaimedByUserId
+        +bool IsAgainstMedicalAdvice
+    }
+    class CrmCampaign {
+        +Guid Id
+        +string CampaignNumber
+        +Guid ActivityTypeId
+        +CrmCampaignStatus Status
+        +string SegmentCriteriaJson
+        +Guid? ApprovedByUserId
+    }
+    class CrmCampaignRecipient {
+        +Guid CampaignId
+        +CrmSubjectType SubjectType
+        +CrmCampaignChannel Channel
+        +CrmCampaignRecipientStatus Status
+    }
+    class CrmCampaignParticipant {
+        +Guid CampaignId
+        +Guid? PatientId
+        +Guid? LeadId
+    }
+    class MstCrmCampaignActivityType
+    class CrmCampaignSegmentService
+    class CrmCampaignDeliveryService
+    class CrmSchedulerHostedService
+    CrmCampaign "1" --> "0..*" CrmCampaignRecipient : penerima per saluran
+    CrmCampaign "1" --> "0..*" CrmCampaignParticipant : peserta
+    MstCrmCampaignActivityType "1" --> "0..*" CrmCampaign : jenis kegiatan
+    CrmCampaignDeliveryService ..> CrmContactEligibilityService : nilai ulang saat kirim
+    CrmSchedulerHostedService ..> CrmFollowUpTask : buat atau batalkan otomatis
+```
+
+### 23.5 Bersama dan master
+
+```mermaid
+classDiagram
+    class MstCrmSetting {
+        +string SettingCode
+        +int InitialResponseHours
+        +int SurveyLinkValidityDays
+        +int SurveySendDelayMinutes
+        +int LowNpsMax
+        +int LowIkmItemMax
+    }
+    class CrmStatusHistory {
+        +CrmStatusHistoryAggregate AggregateType
+        +Guid AggregateId
+        +int? FromStatus
+        +int ToStatus
+    }
+    class CrmEmailAttempt {
+        +CrmEmailSourceType SourceType
+        +Guid SourceId
+        +CrmEmailAttemptOutcome Outcome
+    }
+    class CrmJobCheckpoint {
+        +string JobName
+        +DateTime? LastProcessedAt
+    }
+    class CrmPatientReadService
+    class CrmRecipientResolver
+    class CrmEmailDispatcher
+    CrmEmailDispatcher ..> CrmEmailAttempt : catat percobaan
+    CrmStaffNotifier ..> CrmRecipientResolver : pemegang izin
+```
+
+## 24. Penjelasan Setiap Class — Revisi 2
+
+Seluruh path di bawah relatif terhadap root `NewQuilvianSystemBackend`. `CRM/` adalah singkatan untuk
+`Areas/Corporate/CustomerRelationshipManagement/`, dan `CFG/` untuk
+`Repositories/Configurations/Corporate/CustomerRelationshipManagement/`. Setiap model memiliki satu
+berkas configuration bernama `<Model>Configuration.cs` di `CFG/<Submodul>/`.
+
+### 24.1 Model master
+
+| Aspek | `MstCrmComplaintCategory` | `MstCrmComplaintLevelTarget` | `MstCrmCampaignActivityType` | `MstCrmSetting` |
+|---|---|---|---|---|
+| **Status** | `Baru` | `Baru` | `Baru` | `Baru` |
+| **Lokasi file** | `CRM/MasterData/Models/MstCrmComplaintCategory.cs` | `CRM/MasterData/Models/MstCrmComplaintLevelTarget.cs` | `CRM/MasterData/Models/MstCrmCampaignActivityType.cs` | `CRM/MasterData/Models/MstCrmSetting.cs` |
+| Kategori | Master | Master | Master | Master (satu baris) |
+| Tanggung jawab utama | Daftar kategori pengaduan yang dapat diubah (`G-06`) | Warna dan target selesai per tingkat (`CRM-DEC-059`). Tiga baris tetap: Hijau, Kuning, Merah | Daftar jenis kegiatan kampanye (`DSN-CRM-15`) | Seluruh angka yang dapat diatur: tanggapan awal, jeda dan jendela kirim survei, masa berlaku tautan, batas skor rendah, hari pemicu pengingat, kalender kerja |
+| Field penting | `CategoryCode`, `CategoryName`, `SortOrder`, `IsActive` | `Level` (unik), `DisplayName`, `ColorHex`, `ResolutionTargetValue`, `ResolutionTargetUnit`, `EscalateToManagement` | `ActivityTypeCode`, `ActivityTypeName`, `IsActive` | `SettingCode` (unik, `DEFAULT`), lihat kamus data |
+| Relasi | Dirujuk `CrmServiceComplaint.CategoryId` | Dibaca saat pengaduan diterima dan tingkatnya diubah | Dirujuk `CrmCampaign.ActivityTypeId` | Dibaca hampir semua service CRM |
+| Pemakaian dalam alur | Petugas CRM memilih kategori saat mencatat pengaduan | Sistem menghitung `ResolutionDueAt` | Penyusun kampanye memilih jenis | Admin CRM mengubah angka di layar pengaturan |
+| Catatan desain | Kategori nonaktif tidak bisa dipilih, tetapi tetap tampil di pengaduan lama | Nilai **MUST NOT** di-hardcode di controller atau frontend. Perubahan target hanya berlaku untuk pengaduan yang diterima sesudahnya | — | Satu baris. Perubahan tercatat di audit logger |
+| Ekuivalen model lama | — | — | — | — |
+
+Controller master `CRM/MasterData/Controllers/CrmMasterDataController.cs` (**Baru**) memakai
+`CrmMasterDataService` (**Baru**, `CRM/MasterData/Services/`). Service ini membuka transaksi per
+perintah ubah dan dipanggil controller master. Benih awal ditulis `CrmMasterDataSeeder` (**Baru**,
+`CRM/MasterData/Seeders/`, hosted service seperti `AssetMasterDataSeeder`, hanya menyisipkan baris yang
+belum ada).
+
+> **Catatan lokasi master.** `backend-structure-rules.md` menulis master di `Areas/<Domain>/MasterData/Models/`.
+> Area Corporate tidak punya folder `MasterData` tingkat area. Modul Corporate terbaru (Asset Management)
+> menaruh master di folder modulnya: `Areas/Corporate/AssetManagement/MasterData/Models/MstAsset*.cs`.
+> CRM mengikuti pola nyata Corporate ini. Penyimpangan ini tidak dianggap utang teknis baru.
+
+### 24.2 Model transaksi — Pengaduan
+
+| Aspek | `CrmServiceComplaint` | `CrmServiceComplaintEvent` | `CrmServiceComplaintResponse` |
+|---|---|---|---|
+| **Status** | `Baru` | `Baru` | `Baru` |
+| **Lokasi file** | `CRM/ServiceComplaint/Models/CrmServiceComplaint.cs` | `CRM/ServiceComplaint/Models/CrmServiceComplaintEvent.cs` | `CRM/ServiceComplaint/Models/CrmServiceComplaintResponse.cs` |
+| Kategori | Transaksi (aggregate root `AGG-CRM-03`) | Transaksi, hanya bertambah | Transaksi |
+| Tanggung jawab utama | Satu pengaduan dari diterima sampai Selesai: pelapor, saluran, kategori, tingkat, unit, target waktu, Diduga IKP, penyampaian hasil | Riwayat setiap perubahan: tingkat, unit, IKP, tanggapan awal, koreksi isi, penutupan, dan pemberitahuan terkirim | Satu jawaban unit. Bila dikembalikan CRM, unit menulis jawaban baru dan jawaban lama tetap tersimpan |
+| Field penting | Lihat diagram 23.1 dan kamus data | `EventType`, `FromValue`, `ToValue`, `Reason`, `ActorUserId`, `OccurredAt`, `PreviousContent` (hanya koreksi isi) | `DepartmentId`, `Cause`, `ActionTaken`, `Resolution`, `RespondedByUserId`, `ReviewOutcome`, `ReturnReason` |
+| Relasi | `PatientId` → `MstPatient` (opsional); `CategoryId` → `MstCrmComplaintCategory`; `ResponsibleDepartmentId` → `MstDepartment`; `ParentComplaintId`, `DuplicateOfComplaintId` → diri sendiri | `ComplaintId` → `CrmServiceComplaint` | `ComplaintId` → `CrmServiceComplaint`; `DepartmentId` → `MstDepartment` |
+| Pemakaian dalam alur | Dibuat petugas CRM saat pengaduan masuk; diubah sepanjang alur `CRM-DEC-060` | Ditulis otomatis oleh service setiap perintah | Ditulis unit dari kotak masuk unitnya |
+| Catatan desain | **Nama tidak memakai `Complaint` polos** (`CRM-CAP-041`): di source, kata itu berarti keluhan klinis. `ReceivedAt` tidak pernah berubah (`INV-CRM-07`). `InitialResponseDueAt` kosong untuk pelapor anonim (`DSN-CRM-09`). Tanda Terlambat **tidak disimpan**; dihitung dari waktu (bagian 25.2) | Tidak boleh diubah atau dihapus | Unit hanya dapat menulis jawaban untuk pengaduan berstatus Diteruskan di departemennya |
+| Ekuivalen model lama | — | — | — |
+
+### 24.3 Model transaksi — Survei
+
+| Aspek | `CrmSurveyQuestionnaire` | `CrmSurveyQuestion` | `CrmSurveyInvitation` | `CrmSurveyResponse` | `CrmSurveyAnswer` |
+|---|---|---|---|---|---|
+| **Status** | `Baru` | `Baru` | `Baru` | `Baru` | `Baru` |
+| **Lokasi file** | `CRM/Survey/Models/CrmSurveyQuestionnaire.cs` | `CRM/Survey/Models/CrmSurveyQuestion.cs` | `CRM/Survey/Models/CrmSurveyInvitation.cs` | `CRM/Survey/Models/CrmSurveyResponse.cs` | `CRM/Survey/Models/CrmSurveyAnswer.cs` |
+| Kategori | Transaksi berversi (`AGG-CRM-08`) | Bagian kuesioner | Transaksi (`AGG-CRM-04`) | Bagian undangan | Bagian jawaban |
+| Tanggung jawab utama | Satu versi kuesioner untuk satu jenis kedatangan | Satu pertanyaan: 9 unsur IKM (skala 1–4), NPS 0–10, atau isian bebas | Hak satu kedatangan untuk disurvei sekali | Satu-satunya jawaban untuk satu undangan, beserta skor hasil hitung | Nilai per pertanyaan |
+| Field penting | `QuestionnaireCode`, `VersionNumber`, `ArrivalType`, `Status` | `QuestionCode`, `QuestionText`, `AnswerType`, `IkmElementNumber`, `IsRequired`, `SortOrder` | `ArrivalType`, `EncounterId`/`InpatientEpisodeId`, `PatientId`, `ServiceUnitId`, `ArrivalCompletedAt`, `TokenHash`, `Status`, `ScheduledSendAt`, `ExpiresAt` | `FillChannel`, `SubmittedAt`, `OpenedByUserId`, `NpsScore`, `IkmScore`, `IsLowScore`, salinan `ArrivalType`/`ServiceUnitId`/`ArrivalDate` | `LikertValue`, `NpsValue`, `TextValue` |
+| Relasi | Punya banyak pertanyaan | Milik satu kuesioner | → `RegPatientEncounter` atau `InpEpisode`; → `MstPatient`; → kuesioner | → undangan (unik) | → jawaban, → pertanyaan |
+| Pemakaian dalam alur | Admin CRM menyusun versi baru lalu mengaktifkannya | — | Dibuat pekerjaan terjadwal setelah kedatangan selesai (`J9`) | Ditulis saat pasien mengirim survei lewat email atau tablet | — |
+| Catatan desain | Versi yang sudah punya jawaban tidak dapat diubah (`INV-CRM-26`). Satu versi Aktif per jenis kedatangan (`INV-CRM-27`, index unik tersaring) | Kode `U1`–`U9` untuk unsur IKM, `NPS`, `KOMENTAR` | Token **tidak disimpan**, hanya hash SHA-256-nya (`DSN-CRM-19`). Index unik tersaring per `EncounterId` dan per `InpatientEpisodeId` (`INV-CRM-13`). Anonimisasi mengosongkan `PatientId`, `EncounterId`, `InpatientEpisodeId` (`DSN-CRM-11`) | Index unik `InvitationId` (`INV-CRM-14`). Salinan unit, jenis, dan tanggal menjaga statistik tetap utuh setelah anonimisasi | Index unik `(ResponseId, QuestionId)` |
+| Ekuivalen model lama | — | — | — | — | — |
+
+### 24.4 Model transaksi — Pengingat, calon pasien, profil, kampanye, hapus
+
+| Model | **Status** | **Lokasi file** | Tanggung jawab utama | Catatan desain |
+|---|---|---|---|---|
+| `CrmFollowUpTask` | `Baru` | `CRM/FollowUp/Models/CrmFollowUpTask.cs` | Satu tugas tindak lanjut (`AGG-CRM-05`) | `TriggerKey` unik tersaring untuk tugas otomatis (`INV-CRM-16`). Subjek wajib, **kecuali** jenis `ComplaintDue` untuk pengaduan anonim (pengaduan menjadi sumbernya). `IsAgainstMedicalAdvice` menandai naskah APS (`CRM-DEC-073`) |
+| `CrmLead` | `Baru` | `CRM/Lead/Models/CrmLead.cs` | Calon pasien (`AGG-CRM-01`) | Nama, telepon, nomor WA, email **milik CRM** karena orang ini belum punya No. RM. `LinkedPatientId` diisi sekali (`INV-CRM-01`). Setelah dianonimkan, kolom pengenal ditimpa teks tetap |
+| `CrmContactProfile` | `Baru` | `CRM/ContactProfile/Models/CrmContactProfile.cs` | Profil kontak satu subjek (`AGG-CRM-02`) | Tepat satu dari `PatientId`/`LeadId` (CHECK). Unik per subjek. Tidak menyimpan nomor pasien. `ContactFingerprint` = hash nomor telepon, nomor WA, dan email master pasien saat tanda Perlu Pembaruan dipasang. Tanda hilang otomatis bila hash berubah (`INV-CRM-06`) |
+| `CrmContactProfileLabel` | `Baru` | `CRM/ContactProfile/Models/CrmContactProfileLabel.cs` | Label segmen administratif | Unik `(ProfileId, Label)`. Teks bebas pendek, contoh "Peserta senam jantung". Validasi menolak kata kunci klinis yang terdaftar di pengaturan (`VAL-58`) |
+| `CrmContactProfileEvent` | `Baru` | `CRM/ContactProfile/Models/CrmContactProfileEvent.cs` | Riwayat tanda dan preferensi | Hanya bertambah |
+| `CrmPromotionConsent` | `Baru` | `CRM/ContactProfile/Models/CrmPromotionConsent.cs` | Riwayat beri/cabut persetujuan promosi per saluran | Hanya bertambah (`INV-CRM-04`). Keadaan terkini = catatan terakhir per saluran. Tidak ikut dianonimkan |
+| `CrmInteraction` | `Baru` | `CRM/ContactProfile/Models/CrmInteraction.cs` | Satu catatan kontak (`DC-22`) | Tepat satu dari `PatientId`/`LeadId`. Koreksi = baris baru dengan `CorrectsInteractionId` |
+| `CrmDataErasureRequest` | `Baru` | `CRM/ContactProfile/Models/CrmDataErasureRequest.cs` | Permintaan hapus data (`AGG-CRM-07`) | Diproses sekali. Tidak menyalin data yang dihapus |
+| `CrmCampaign` | `Baru` | `CRM/Campaign/Models/CrmCampaign.cs` | Kampanye (`AGG-CRM-06`) | Isi pesan dan `SegmentCriteriaJson` terkunci sejak Disetujui (`INV-CRM-20`). `ApprovedByUserId` ≠ `CreateBy` (`INV-CRM-19`, diperiksa service dan CHECK) |
+| `CrmCampaignRecipient` | `Baru` | `CRM/Campaign/Models/CrmCampaignRecipient.cs` | Satu penerima per saluran | Unik `(CampaignId, SubjectType, SubjectId, Channel)`. Dibentuk saat kampanye dimulai, lalu dinilai ulang saat dikirim (`INV-CRM-21`) |
+| `CrmCampaignParticipant` | `Baru` | `CRM/Campaign/Models/CrmCampaignParticipant.cs` | Peserta yang hadir | Peserta tanpa No. RM dibuatkan `CrmLead` bersumber Kampanye (`CRM-DEC-064`) |
+
+### 24.5 Model bersama
+
+| Model | **Status** | **Lokasi file** | Tanggung jawab utama | Catatan desain |
+|---|---|---|---|---|
+| `CrmStatusHistory` | `Baru` | `CRM/Common/Models/CrmStatusHistory.cs` | Riwayat status calon pasien, pengingat, kampanye, permintaan hapus, dan kuesioner | Satu tabel bersama, dibedakan `AggregateType`. Pengaduan dan profil punya tabel riwayat sendiri karena isinya lebih kaya |
+| `CrmEmailAttempt` | `Baru` | `CRM/Common/Models/CrmEmailAttempt.cs` | Satu percobaan kirim email (undangan survei atau penerima kampanye) | Tidak menyimpan alamat email maupun isi pesan |
+| `CrmJobCheckpoint` | `Baru` | `CRM/Common/Models/CrmJobCheckpoint.cs` | Penanda waktu terakhir yang sudah diproses tiap pekerjaan terjadwal | Unik `JobName`. Membaca ulang dengan tumpang-tindih 10 menit, dan aman karena kunci kejadian unik |
+
+### 24.6 Service
+
+| Service | **Status** | **Lokasi file** | Fungsi utama | Dipanggil oleh | Membuka transaksi |
+|---|---|---|---|---|---|
+| `CrmContactEligibilityService` | Baru | `CRM/Common/Services/CrmContactEligibilityService.cs` | `DC-21`: menilai subjek × jenis pesan × saluran × waktu. Menolak bila `IsDeceased`, Jangan dihubungi, anonim, alamat kosong, atau promosi tanpa persetujuan saluran itu. Mengembalikan alasan (`CrmContactBlockReason`) | Survei, pengingat, kampanye, daftar kerja WA | Tidak (baca) |
+| `CrmWorkingDayCalculator` | Baru | `CRM/Common/Services/CrmWorkingDayCalculator.cs` | `DC-26`: tambah N hari kerja dari suatu waktu WIB memakai kalender kerja bawaan (`DSN-CRM-10`) | Pengaduan | Tidak |
+| `CrmRecipientResolver` | Baru | `CRM/Common/Services/CrmRecipientResolver.cs` | `DC-37`: daftar pengguna aktif pemegang `Resource : Action`, dari `SysAccessPolicies` × `AspNetUserOrganization` aktif dan berlaku. Penempatan sekunder ikut dihitung, sama seperti pemeriksaan izin | `CrmStaffNotifier` | Tidak |
+| `CrmStaffNotifier` | Baru | `CRM/Common/Services/CrmStaffNotifier.cs` | `J11`: memanggil `HrdNotificationService.NotifyUsersAsync` dengan `DedupKey` per kejadian, lalu mengembalikan jumlah penerima. Bila jumlahnya nol, pemanggil memasang peringatan dan mengirim ke `Supervise` (`CRM-DEC-074`) | Pengaduan, kampanye | Tidak (HR menulis sendiri) |
+| `CrmPatientReadService` | Baru | `CRM/Common/Services/CrmPatientReadService.cs` | `J15` dan `DC-35`: identitas dan kontak pasien baca-saja, pencarian No. RM/NIK/telepon/**nomor WA**, dan riwayat kunjungan administratif tanpa `ChiefComplaint`/`Notes` | Profil, calon pasien, pengaduan | Tidak |
+| `CrmArrivalReader` | Baru | `CRM/Common/Services/CrmArrivalReader.cs` | `DC-28` dan `J9`: kedatangan selesai sesuai `CRM-DEC-071` (aturan bagian 26.1) | Undangan survei, pengingat pasca pulang | Tidak |
+| `CrmEmailDispatcher` | Baru | `CRM/Common/Services/CrmEmailDispatcher.cs` | `J12`: kirim lewat `SmtpEmailSender` lalu catat `CrmEmailAttempt` | Survei, kampanye | Ya (catat percobaan) |
+| `CrmDepartmentScopeService` | Baru | `CRM/Common/Services/CrmDepartmentScopeService.cs` | Daftar departemen pengguna yang pasangan departemen-jabatannya memegang suatu izin. Dipakai kotak masuk unit (`DSN-CRM-07`) dan tablet survei (`DSN-CRM-13`) | Unit pengaduan, tablet | Tidak |
+| `CrmNumberingService` | Baru | `CRM/Common/Services/CrmNumberingService.cs` | Nomor `PGD-`, `CPS-`, `KMP-`, `PHD-` lewat `NumberSeriesAllocator` | Service pembuat | Tidak (di dalam transaksi pemanggil) |
+| `CrmStatusHistoryWriter` | Baru | `CRM/Common/Services/CrmStatusHistoryWriter.cs` | Menambah baris `CrmStatusHistory` | Service aggregate | Tidak |
+| `CrmServiceComplaintService` | Baru | `CRM/ServiceComplaint/Services/CrmServiceComplaintService.cs` | Seluruh perintah petugas CRM atas pengaduan (bagian 25) | `CrmServiceComplaintsController` | Ya |
+| `CrmServiceComplaintUnitService` | Baru | `CRM/ServiceComplaint/Services/CrmServiceComplaintUnitService.cs` | Kotak masuk dan jawaban unit, dibatasi departemen | `CrmServiceComplaintUnitController` | Ya |
+| `CrmServiceComplaintQueryService` | Baru | `CRM/ServiceComplaint/Services/CrmServiceComplaintQueryService.cs` | Daftar, detail, ringkasan, daftar Diduga IKP, daftar eskalasi; menghitung tanda Terlambat | Controller pengaduan | Tidak |
+| `CrmSurveyQuestionnaireService` | Baru | `CRM/Survey/Services/CrmSurveyQuestionnaireService.cs` | Susun, ubah draf, aktifkan, gantikan | `CrmSurveyQuestionnairesController` | Ya |
+| `CrmSurveyInvitationService` | Baru | `CRM/Survey/Services/CrmSurveyInvitationService.cs` | Bentuk undangan dari kedatangan, jadwalkan, kirim email, kedaluwarsakan, batalkan | Scheduler | Ya |
+| `CrmSurveyResponseService` | Baru | `CRM/Survey/Services/CrmSurveyResponseService.cs` | Terima jawaban dari tautan publik dan tablet; hitung NPS, IKM (`G-09`), skor rendah (`CRM-ASM-007`) | Controller publik dan tablet | Ya |
+| `CrmSurveyResultQueryService` | Baru | `CRM/Survey/Services/CrmSurveyResultQueryService.cs` | Hasil gabungan dan daftar bernama | `CrmSurveyResultsController` | Tidak |
+| `CrmFollowUpTaskService` | Baru | `CRM/FollowUp/Services/CrmFollowUpTaskService.cs` | Buat manual, ambil, pindahkan, selesaikan, batalkan; `EnsureAutomaticAsync(triggerKey, …)` untuk pemicu | Controller, scheduler | Ya |
+| `CrmFollowUpTriggerService` | Baru | `CRM/FollowUp/Services/CrmFollowUpTriggerService.cs` | Lima pemicu `CRM-DEC-063`, tugas Periksa cara pulang (`CRM-DEC-072`), pembatalan otomatis (`DSN-CRM-08`) | Scheduler | Ya, per tugas |
+| `CrmLeadService` | Baru | `CRM/Lead/Services/CrmLeadService.cs` | Catat, ubah, ubah status, saran pasien, tautkan, Tidak Berminat | `CrmLeadsController` | Ya |
+| `CrmInteractionService` | Baru | `CRM/ContactProfile/Services/CrmInteractionService.cs` | Catat dan koreksi interaksi; status calon pasien Baru → Dihubungi saat interaksi pertama | Controller calon pasien dan profil | Ya |
+| `CrmContactProfileService` | Baru | `CRM/ContactProfile/Services/CrmContactProfileService.cs` | Preferensi, label, persetujuan, Jangan dihubungi, Perlu Pembaruan, dan penyusunan profil pasien | `CrmContactProfilesController` | Ya |
+| `CrmDataErasureService` | Baru | `CRM/ContactProfile/Services/CrmDataErasureService.cs` | Catat, proses (anonimisasi `CRM-DEC-077`), tolak | `CrmDataErasureRequestsController` | Ya, satu transaksi untuk seluruh anonimisasi |
+| `CrmCampaignService` | Baru | `CRM/Campaign/Services/CrmCampaignService.cs` | Siklus hidup kampanye dan empat mata | `CrmCampaignsController` | Ya |
+| `CrmCampaignSegmentService` | Baru | `CRM/Campaign/Services/CrmCampaignSegmentService.cs` | Menerjemahkan kriteria administratif menjadi daftar subjek; pratinjau jumlah | Kampanye | Tidak |
+| `CrmCampaignDeliveryService` | Baru | `CRM/Campaign/Services/CrmCampaignDeliveryService.cs` | Bentuk penerima saat Mulai, kirim email per batch, daftar kerja WA, catat terkirim manual, coba ulang | Controller, scheduler | Ya, per batch atau per penerima |
+| `CrmDashboardService` | Baru | `CRM/Analytics/Services/CrmDashboardService.cs` | Angka gabungan (`DC-36`) | `CrmDashboardController` | Tidak |
+| `CrmReportService` | Baru | `CRM/Analytics/Services/CrmReportService.cs` | Laporan `G-10` | `CrmReportsController` | Tidak |
+| `CrmReportWorkbook` | Baru | `CRM/Analytics/Services/CrmReportWorkbook.cs` | Excel dengan baris keterangan filter (pola `PatientMembershipFeeRecapWorkbook`) | `CrmReportService` | Tidak |
+| `CrmSchedulerHostedService` | Baru | `CRM/Common/Workers/CrmSchedulerHostedService.cs` | Satu putaran tiap `IntervalMinutes` (bawaan 5): undangan survei, kirim email, kedaluwarsa, pemicu pengingat, tanda Terlambat dan pemberitahuan, pembatalan otomatis, email kampanye, hapus tanda Perlu Pembaruan | `Program.cs` dalam blok `runBackgroundJobs` | Ya, per langkah |
+| `CustomerRelationshipManagementServiceCollectionExtensions` | Baru | `CRM/CustomerRelationshipManagementServiceCollectionExtensions.cs` | `AddCustomerRelationshipManagement(configuration)`: mendaftarkan service `AddScoped`, options, seeder | `Program.cs` | — |
+| `HrdNotificationService` | Sudah ada | `Areas/Corporate/HumanResource/HrServiceManagement/Services/HrdNotificationService.cs` | Dipakai `NotifyUsersAsync` dengan `DedupKey` | `CrmStaffNotifier` | — |
+| `SmtpEmailSender` | Sudah ada | `Services/Notification/SmtpEmailSender.cs` | Dipakai apa adanya | `CrmEmailDispatcher` | — |
+| `NumberSeriesAllocator` | Sudah ada | `Areas/Platform/NumberSeriesManagement/Services/NumberSeriesAllocator.cs` | Dipakai apa adanya | `CrmNumberingService` | — |
+
+`HrdNotificationService.NotifyPermissionHoldersAsync` **tidak** dipakai. Fungsi itu hanya membaca
+penempatan utama pengguna (`PrimaryDepartmentId`/`PrimaryPositionId`), sehingga pemegang izin lewat
+penempatan sekunder tidak menerima pemberitahuan. Pemeriksaan izin di backend justru menghitung
+penempatan sekunder. `CrmRecipientResolver` memakai cara hitung yang sama dengan pemeriksaan izin,
+mengikuti `LabCriticalNotificationDispatcher`.
+
+### 24.7 Controller
+
+Semua controller berada di `CRM/<Submodul>/Controllers/`, memakai `[ApiController]`, `[Authorize]`,
+`[AccessController(...)]`, `[Tags(...)]`, serta `[AccessAction]` dan `[AccessPermission]` di setiap
+endpoint. Pengecualiannya controller survei publik.
+
+| Controller | **Status** | Lokasi | Service yang dipakai | `[Tags(...)]` | Resource izin |
+|---|---|---|---|---|---|
+| `CrmMasterDataController` | Baru | `CRM/MasterData/Controllers/` | `CrmMasterDataService` | `Corporate / Customer Relationship Management / Master Data` | `CrmMasterData` |
+| `CrmServiceComplaintsController` | Baru | `CRM/ServiceComplaint/Controllers/` | `CrmServiceComplaintService`, `CrmServiceComplaintQueryService` | `Corporate / Customer Relationship Management / Service Complaint` | `CrmServiceComplaint` |
+| `CrmServiceComplaintUnitController` | Baru | `CRM/ServiceComplaint/Controllers/` | `CrmServiceComplaintUnitService` | `Corporate / Customer Relationship Management / Service Complaint Unit Inbox` | `CrmServiceComplaintUnit` |
+| `CrmSurveyQuestionnairesController` | Baru | `CRM/Survey/Controllers/` | `CrmSurveyQuestionnaireService` | `Corporate / Customer Relationship Management / Survey Questionnaire` | `CrmSurvey` |
+| `CrmSurveyResultsController` | Baru | `CRM/Survey/Controllers/` | `CrmSurveyResultQueryService` | `Corporate / Customer Relationship Management / Survey Result` | `CrmSurvey` |
+| `CrmSurveyTabletController` | Baru | `CRM/Survey/Controllers/` | `CrmSurveyInvitationService`, `CrmSurveyResponseService` | `Corporate / Customer Relationship Management / Survey Tablet` | `CrmSurvey` |
+| `CrmSurveyPublicController` | Baru | `CRM/Survey/Controllers/` | `CrmSurveyResponseService` | `Corporate / Customer Relationship Management / Survey Public` | Tanpa izin. `[AllowAnonymous]`, `[EnableRateLimiting("CrmSurveyPublic")]`, path token disamarkan di log (pola `PriorityReservationArrivalController`) |
+| `CrmFollowUpTasksController` | Baru | `CRM/FollowUp/Controllers/` | `CrmFollowUpTaskService` | `Corporate / Customer Relationship Management / Follow Up Task` | `CrmFollowUpTask` |
+| `CrmLeadsController` | Baru | `CRM/Lead/Controllers/` | `CrmLeadService`, `CrmInteractionService` | `Corporate / Customer Relationship Management / Lead` | `CrmLead` |
+| `CrmContactProfilesController` | Baru | `CRM/ContactProfile/Controllers/` | `CrmContactProfileService`, `CrmInteractionService`, `CrmPatientReadService` | `Corporate / Customer Relationship Management / Contact Profile` | `CrmContactProfile` |
+| `CrmDataErasureRequestsController` | Baru | `CRM/ContactProfile/Controllers/` | `CrmDataErasureService` | `Corporate / Customer Relationship Management / Data Erasure Request` | `CrmDataErasure` |
+| `CrmCampaignsController` | Baru | `CRM/Campaign/Controllers/` | `CrmCampaignService`, `CrmCampaignSegmentService`, `CrmCampaignDeliveryService` | `Corporate / Customer Relationship Management / Campaign` | `CrmCampaign` |
+| `CrmDashboardController` | Baru | `CRM/Analytics/Controllers/` | `CrmDashboardService` | `Corporate / Customer Relationship Management / Dashboard` | `CrmDashboard` |
+| `CrmReportsController` | Baru | `CRM/Analytics/Controllers/` | `CrmReportService` | `Corporate / Customer Relationship Management / Report` | `CrmReport` |
+
+Seluruh endpoint, request, response, dan kode status ada di `contracts/api-contract.md` revisi `v4`.
+
+## 25. Aturan Kerja Pengaduan
+
+### 25.1 Menghitung target waktu
+
+1. `ReceivedAt` diisi petugas (bawaan: sekarang) dan tidak boleh lebih dari 7 hari ke belakang
+   (`VAL-37`). Contohnya pengaduan dari kotak saran yang baru dibuka.
+2. `InitialResponseDueAt = ReceivedAt + InitialResponseHours` (bawaan 24 jam), kecuali pelapor anonim,
+   yang nilainya kosong (`DSN-CRM-09`).
+3. `ResolutionDueAt` dihitung dari baris `MstCrmComplaintLevelTarget` untuk tingkat saat ini:
+   - satuan `Hours`: `ReceivedAt + nilai` jam;
+   - satuan `WorkingDays`: `CrmWorkingDayCalculator.AddWorkingDays(ReceivedAt, nilai)`. Hari pertama adalah
+     hari kerja **sesudah** tanggal diterima, sesuai contoh `CRM-DEC-059`. Hasilnya adalah akhir hari kerja
+     ke-N, pukul 23.59.59 WIB.
+4. Saat tingkat berubah, `ResolutionDueAt` dihitung ulang **dari `ReceivedAt`** (`INV-CRM-07`).
+   Pengalihan unit, pengembalian jawaban, dan koreksi isi tidak mengubah target.
+
+Contoh: pengaduan Kuning diterima Senin 14 Des 2026 pukul 10.00 WIB. Tanggapan awal paling lambat Selasa
+15 Des pukul 10.00, dan selesai paling lambat Kamis 17 Des pukul 23.59. Bila Selasa dinaikkan ke Merah,
+target selesai menjadi akhir hari kerja ke-7 sesudah Senin 14 Des, yaitu Rabu 23 Des pukul 23.59 (tanpa
+hari libur di rentang itu).
+
+### 25.2 Tanda Terlambat dan pemberitahuan
+
+Tanda Terlambat **dihitung, tidak disimpan**:
+
+- *Tanggapan awal terlambat*: `InitialResponseDueAt` ada, dan tanggapan awal belum tercatat sebelum
+  waktu itu.
+- *Penyelesaian terlambat*: belum Selesai dan sekarang > `ResolutionDueAt`, atau sudah Selesai dengan
+  `ClosedAt` > `ResolutionDueAt`.
+
+Pekerjaan terjadwal mengirim pemberitahuan **sekali per pelanggaran**. Satu pengaduan dapat menerima
+paling banyak tiga pemberitahuan: mendekati target, tanggapan awal terlambat, dan penyelesaian
+terlambat. Setiap pemberitahuan memakai `DedupKey` `crm-complaint:{id}:{jenis}`, dan setiap pengiriman
+tercatat sebagai `CrmServiceComplaintEvent`.
+
+| Kejadian | Penerima | Isi |
+|---|---|---|
+| Mendekati target selesai (`ComplaintDueSoonHours`, bawaan 4 jam, `DSN-CRM-14`) | Pengingat `ComplaintDue` untuk petugas CRM | Nomor, tingkat, unit, sisa waktu |
+| Tanggapan awal atau penyelesaian terlambat | Pemegang `CrmServiceComplaint : Supervise` (`G-03`) | Nomor, tingkat, unit, target yang dilanggar |
+| Pengaduan menjadi Merah | Pemegang `CrmServiceComplaint : ReceiveEscalation` (`G-03`) | Nomor, kategori, unit, target |
+| Diduga IKP dipasang | Pemegang `CrmServiceComplaint : ReceiveSuspectedIncident` (`CRM-DEC-074`) | Nomor, unit, waktu kejadian menurut pelapor, uraian pelapor. **Tanpa identitas pelapor** |
+| Diduga IKP tanpa penerima aktif | Pemegang `Supervise` | "Belum ada penerima IKP" beserta nomor pengaduan |
+
+Pemberitahuan tidak memuat nama pasien maupun kontak pelapor. Isi pemberitahuan IKP sesuai
+`CRM-DEC-061`.
+
+### 25.3 Wewenang unit
+
+Unit adalah **Departemen** (`DSN-CRM-07`). Kotak masuk unit menampilkan pengaduan dengan
+`ResponsibleDepartmentId` ∈ departemen pengguna yang pasangan departemen-jabatannya memegang
+`CrmServiceComplaintUnit : Read`, dan berstatus Diteruskan, Dijawab, atau Selesai. Pengaduan lain
+mengembalikan **404**, bukan 403, agar keberadaannya tidak terbuka (`AC-P6-07`). Superadmin melihat
+semuanya.
+
+Contoh: Nabila memegang izin unit di departemen Poli Anak. Ia membuka `PGD-000012` milik departemen
+Kebersihan dan mendapat 404. Ia tetap dapat menjawab `PGD-000010` milik Poli Anak.
+
+## 26. Aturan Kerja Survei, Pengingat, Kampanye, dan Hapus Data
+
+### 26.1 Kedatangan yang memenuhi syarat (`CrmArrivalReader`, `CRM-DEC-071`)
+
+| Jenis | Sumber | Syarat ikut | Dikecualikan |
+|---|---|---|---|
+| Rawat jalan | `RegPatientEncounter`, `EncounterType = Outpatient` | `EncounterStatus = Completed`, `CompletedAt` terisi | — |
+| IGD | `EncounterType = Emergency` | Sama, dan diperiksa **setelah jeda kirim** | Ada `RegPatientEncounter` lain dengan `SourceEncounterId` = kunjungan ini (lanjut rawat inap) |
+| Rawat inap | `InpEpisode` | `PhysicallyLeftAt` terisi dan `DischargeType` ∈ {`DoctorApproved`, `AgainstMedicalAdvice`, `Referred`} | `DischargeType = Unknown`: undangan tidak dibuat, diganti tugas `CheckDischargeType` (`CRM-DEC-072`) |
+| MCU | `EncounterType = MedicalCheckup` | `Completed` | — |
+| Telemedicine, Batal, Tidak Hadir | — | — | Selalu |
+
+Setiap kedatangan juga melewati `CrmContactEligibilityService` (pesan layanan, saluran email). Undangan
+tetap dibuat untuk pasien tanpa email, karena undangan itu masih bisa diisi lewat tablet. Undangan
+**tidak** dibuat untuk pasien `IsDeceased` atau bertanda Jangan dihubungi.
+
+Penjadwalan kirim: `ScheduledSendAt` = waktu selesai + `SurveySendDelayMinutes` (bawaan 60). Bila hasilnya
+di luar 08.00–20.00 WIB, kirim dimundurkan ke 08.00 hari berikutnya (`G-05`). `ExpiresAt` = waktu selesai
++ `SurveyLinkValidityDays` (bawaan 7 hari).
+
+### 26.2 Isi survei dan skor
+
+- Template bawaan setiap jenis kedatangan: `U1`–`U9` (skala 1–4), `NPS` (0–10), dan `KOMENTAR`
+  (opsional).
+- IKM unit = rata-rata nilai seluruh unsur dari seluruh jawaban dalam periode, dikali 25 (`G-09`).
+  Kategori mutu mengikuti Permenpan RB 14/2017: A 88,31–100; B 76,61–88,30; C 65,00–76,60; D 25,00–64,99.
+  `IkmScore` per jawaban = rata-rata unsur jawaban itu × 25, dan dipakai untuk rincian saja.
+- `IsLowScore` = NPS ≤ `LowNpsMax` (bawaan 6), atau sedikitnya satu unsur ≤ `LowIkmItemMax` (bawaan 2)
+  (`CRM-ASM-007`).
+
+### 26.3 Pemicu pengingat (`CrmFollowUpTriggerService`)
+
+| Jenis | Pemicu | `TriggerKey` | Jatuh tempo | Batal otomatis bila (`DSN-CRM-08`) |
+|---|---|---|---|---|
+| `MembershipExpiry` | Membership Aktif berakhir ≤ `MembershipExpiryReminderDays` (30) hari lagi, tanpa Menunggu Pembayaran atau Terjadwal berikutnya | `mbr:{membershipId}:{ExpiredDate}` | Hari ini | Perpanjangan dibuat |
+| `LowSurveyScore` | `CrmSurveyResponse.IsLowScore` | `srv:{responseId}` | Hari ini | — |
+| `ComplaintDue` | Mendekati target selesai | `cmp:{complaintId}:due` | Tanggal target | Pengaduan Selesai |
+| `LeadUncontacted` | Calon pasien Baru tanpa interaksi selama `LeadUncontactedDays` (3) hari. Aktif sejak `MVP-6`, saat data calon pasien tersedia (`CRM-DEC-078`) | `lead:{leadId}:uncontacted` | Hari ini | Status calon pasien bukan Baru |
+| `PostDischargeCall` | Rawat inap `DoctorApproved` atau `AgainstMedicalAdvice` (tanda APS) | `inp:{episodeId}:call` | `PhysicallyLeftAt` + `PostDischargeCallDay` (3) hari | — |
+| `CheckDischargeType` | Rawat inap `Unknown` | `inp:{episodeId}:check` | Hari ini | Cara pulang di `InpEpisode` diisi lalu diproses ulang |
+| `Manual` | Dibuat petugas | Kosong | Diisi petugas | — |
+
+Semua tugas otomatis melewati `CrmContactEligibilityService`, kecuali `ComplaintDue` dan
+`CheckDischargeType`, yang ditujukan ke petugas dan tidak menghubungi pasien. Bila subjek bertanda
+Jangan dihubungi atau `IsDeceased`, seluruh tugas terbukanya dibatalkan sistem dengan alasan
+"Subjek tidak boleh dihubungi".
+
+Penyelesaian `CheckDischargeType` memilih salah satu dari dua:
+
+- **Lanjutkan**: sistem membuat undangan survei dan, bila cara pulang memenuhi syarat, pengingat pasca
+  pulang. Petugas wajib memilih cara pulang yang ia konfirmasi.
+- **Jangan dihubungi**: tanda Jangan dihubungi dipasang dengan alasan wajib.
+
+Kedua pilihan berjalan dalam satu transaksi.
+
+### 26.4 Pengiriman kampanye
+
+1. **Mulai** (Disetujui → Berjalan): `CrmCampaignSegmentService` membentuk daftar subjek, lalu satu
+   `CrmCampaignRecipient` per subjek per saluran yang dipilih profilnya. Subjek tanpa preferensi saluran
+   diberi saluran email bila punya email dan WA bila punya nomor WA. Subjek yang tidak lolos `DC-21`
+   langsung dicatat `Excluded` beserta alasannya.
+2. **Email**: pekerjaan terjadwal mengirim per batch (`CampaignEmailBatchSize`, bawaan 50 per putaran).
+   Setiap penerima dinilai ulang dengan `DC-21` sebelum dikirim.
+3. **WA**: daftar kerja menampilkan penerima `Pending` bersaluran WA. Saat petugas menekan "Buka WA",
+   `POST .../whatsapp-opened` menilai ulang `DC-21`:
+   - bila lolos, status menjadi `SentManually` dan backend mengembalikan tautan
+     `https://wa.me/{nomor}?text={teks disetujui}`;
+   - bila tidak lolos, status menjadi `Excluded` dan tautan tidak diberikan (`INV-CRM-21`, `INV-CRM-22`).
+4. **Batal**: semua penerima `Pending` menjadi `Excluded` dengan alasan "Kampanye dibatalkan".
+
+### 26.5 Anonimisasi (`CrmDataErasureService.ProcessAsync`)
+
+Satu transaksi menjalankan langkah sesuai jenis subjek. Kedua jenis memakai konfirmasi ulang di request
+(`confirmationText` = nomor permintaan).
+
+**Calon pasien:**
+- `FullName` menjadi "Data dihapus atas permintaan";
+- telepon, WA, email, catatan, dan minat dikosongkan;
+- ringkasan interaksinya diganti teks yang sama;
+- profilnya dianonimkan;
+- `IsAnonymized = true`;
+- statistik (`Source`, `Status`, tanggal) tetap.
+
+**Pasien:**
+- profil dipasang Jangan dihubungi **permanen**;
+- preferensi saluran, jam, dan label dihapus;
+- ringkasan interaksi diganti teks tetap;
+- undangan survei dan jawaban yang tertaut dilepas: `PatientId`, `EncounterId`, dan
+  `InpatientEpisodeId` dikosongkan (`DSN-CRM-11`);
+- pengingat terbuka dibatalkan;
+- penerima kampanye `Pending` dikeluarkan.
+
+Untuk kedua jenis, **tidak disentuh**: pengaduan, riwayat persetujuan promosi, `MstPatient`, dan data
+modul lain.
+
+### 26.6 Jangan dihubungi di gelombang 1 (`CRM-DEC-078`, `079`)
+
+Di `MVP-5` menu Profil & Hubungan Pasien belum tampil. Tanda Jangan dihubungi dipasang dan dilepas
+lewat endpoint grup Contact Profile yang sama, tetapi dipanggil dari tiga layar gelombang 1:
+
+| Layar asal | Kapan tombolnya tersedia | Sumber `patientId` |
+|---|---|---|
+| Detail pengingat | Subjek tugas adalah pasien, semua jenis tugas | `CrmFollowUpTask.SubjectPatientId` |
+| Rincian jawaban survei | Jawaban masih tertaut pasien (belum dianonimkan) | `CrmSurveyResponse.PatientId` |
+| Detail pengaduan | Jenis pelapor Pasien | `CrmServiceComplaint.ReporterPatientId` |
+
+Aturan backend:
+
+1. Izin tetap `[AccessPermission("CrmContactProfile", "Update")]`. Izin baca layar asal tidak
+   menggantikannya, dan tanpa izin itu respons 403.
+2. `CrmContactProfileService.SetDoNotContactAsync` membuat `CrmContactProfile` pasien bila belum ada.
+   Perintah ini hanya menulis aggregate profil kontak (profil dan `CrmContactProfileEvent`), sehingga
+   bukan pengecualian transaksi di bagian 21. Dua pemasangan serentak untuk pasien tanpa profil
+   bertabrakan di index unik `PatientId`: satu berhasil, yang lain 409 "Muat ulang lalu coba lagi".
+3. Untuk profil yang sudah ada, `expectedRowVersion` wajib dikirim (`NFR-013`).
+4. Respons berupa `CrmContactFlagsResponse` (kontrak API `v4`), **bukan** profil lengkap.
+   Pemegang `Update` di gelombang 1 belum tentu memegang `CrmContactProfile : Read`, sehingga
+   respons tidak membawa identitas, kontak, ringkasan membership, atau riwayat.
+5. Detail pengingat, rincian jawaban survei, dan detail pengaduan membawa `patientContactFlags`
+   (`CrmContactFlagSummary`) agar layar dapat menampilkan tanda dan tombol yang benar. Alasan tidak
+   ikut di ringkasan ini.
+6. Dampak ke data lain dijalankan putaran scheduler berikutnya (`CrmFollowUpTriggerService`), bukan
+   dalam transaksi pemasangan:
+   - tugas otomatis yang menghubungi pasien (`MembershipExpiry`, `LowSurveyScore`, `PostDischargeCall`)
+     dibatalkan sistem (bagian 26.3);
+   - undangan survei Menunggu atau Terkirim dibatalkan (`state-transition-matrix.md`).
+
+   Sebelum putaran itu, tidak ada kontak yang lolos: `CrmContactEligibilityService` dinilai ulang saat
+   email dikirim, saat tugas diambil, dan saat tablet membuka kedatangan.
+7. Pengingat **manual** dan tugas yang ditujukan ke petugas (`ComplaintDue`, `CheckDischargeType`)
+   **tidak** dibatalkan sistem. Tugasnya tetap diselesaikan petugas, seperti contoh di `CRM-DEC-079`:
+   petugas membuat pengingat manual, memasang tanda, lalu menyelesaikan pengingat itu.
+8. Audit lewat `LoggerService`: "Jangan dihubungi dipasang/dilepas untuk pasien {No. RM} dari {layar
+   asal}". Alasan tidak ditulis ke log karena bertanda sensitif.
+
+## 27. Arsitektur Folder — Revisi 2
+
+Semua berkas di bawah berstatus **Baru**, kecuali yang ditandai lain.
+
+```text
+Areas/Corporate/CustomerRelationshipManagement/
+├── CustomerRelationshipManagementServiceCollectionExtensions.cs
+├── MasterData/
+│   ├── Controllers/CrmMasterDataController.cs
+│   ├── DTOs/CrmMasterDataDtos.cs
+│   ├── Enums/CrmMasterDataEnums.cs                 # CrmTargetUnit
+│   ├── Models/MstCrmComplaintCategory.cs
+│   ├── Models/MstCrmComplaintLevelTarget.cs
+│   ├── Models/MstCrmCampaignActivityType.cs
+│   ├── Models/MstCrmSetting.cs
+│   ├── Seeders/CrmMasterDataSeeder.cs
+│   └── Services/CrmMasterDataService.cs
+├── Common/
+│   ├── DTOs/CrmCommonDtos.cs                        # CrmSubjectRef, CrmPatientSummary, CrmVisitAdministrativeRow
+│   ├── Enums/CrmCommonEnums.cs                      # CrmSubjectType, CrmContactChannel, CrmMessageKind, CrmContactBlockReason, ...
+│   ├── Models/CrmStatusHistory.cs
+│   ├── Models/CrmEmailAttempt.cs
+│   ├── Models/CrmJobCheckpoint.cs
+│   ├── Options/CrmSchedulerOptions.cs
+│   ├── Services/CrmContactEligibilityService.cs
+│   ├── Services/CrmWorkingDayCalculator.cs
+│   ├── Services/CrmRecipientResolver.cs
+│   ├── Services/CrmStaffNotifier.cs
+│   ├── Services/CrmPatientReadService.cs
+│   ├── Services/CrmArrivalReader.cs
+│   ├── Services/CrmEmailDispatcher.cs
+│   ├── Services/CrmDepartmentScopeService.cs
+│   ├── Services/CrmNumberingService.cs
+│   ├── Services/CrmStatusHistoryWriter.cs
+│   ├── Services/CrmException.cs
+│   └── Workers/CrmSchedulerHostedService.cs
+├── ServiceComplaint/
+│   ├── Controllers/CrmServiceComplaintsController.cs
+│   ├── Controllers/CrmServiceComplaintUnitController.cs
+│   ├── DTOs/CrmServiceComplaintDtos.cs
+│   ├── Enums/CrmServiceComplaintEnums.cs
+│   ├── Models/CrmServiceComplaint.cs
+│   ├── Models/CrmServiceComplaintEvent.cs
+│   ├── Models/CrmServiceComplaintResponse.cs
+│   └── Services/CrmServiceComplaintService.cs, CrmServiceComplaintUnitService.cs, CrmServiceComplaintQueryService.cs
+├── Survey/
+│   ├── Controllers/CrmSurveyQuestionnairesController.cs, CrmSurveyResultsController.cs,
+│   │               CrmSurveyTabletController.cs, CrmSurveyPublicController.cs
+│   ├── DTOs/CrmSurveyDtos.cs
+│   ├── Enums/CrmSurveyEnums.cs
+│   ├── Models/CrmSurveyQuestionnaire.cs, CrmSurveyQuestion.cs, CrmSurveyInvitation.cs,
+│   │          CrmSurveyResponse.cs, CrmSurveyAnswer.cs
+│   └── Services/CrmSurveyQuestionnaireService.cs, CrmSurveyInvitationService.cs,
+│                CrmSurveyResponseService.cs, CrmSurveyResultQueryService.cs
+├── FollowUp/
+│   ├── Controllers/CrmFollowUpTasksController.cs
+│   ├── DTOs/CrmFollowUpDtos.cs
+│   ├── Enums/CrmFollowUpEnums.cs
+│   ├── Models/CrmFollowUpTask.cs
+│   └── Services/CrmFollowUpTaskService.cs, CrmFollowUpTriggerService.cs
+├── Lead/
+│   ├── Controllers/CrmLeadsController.cs
+│   ├── DTOs/CrmLeadDtos.cs
+│   ├── Enums/CrmLeadEnums.cs
+│   ├── Models/CrmLead.cs
+│   └── Services/CrmLeadService.cs
+├── ContactProfile/
+│   ├── Controllers/CrmContactProfilesController.cs, CrmDataErasureRequestsController.cs
+│   ├── DTOs/CrmContactProfileDtos.cs, CrmDataErasureDtos.cs
+│   ├── Enums/CrmContactProfileEnums.cs
+│   ├── Models/CrmContactProfile.cs, CrmContactProfileLabel.cs, CrmContactProfileEvent.cs,
+│   │          CrmPromotionConsent.cs, CrmInteraction.cs, CrmDataErasureRequest.cs
+│   └── Services/CrmContactProfileService.cs, CrmInteractionService.cs, CrmDataErasureService.cs
+├── Campaign/
+│   ├── Controllers/CrmCampaignsController.cs
+│   ├── DTOs/CrmCampaignDtos.cs
+│   ├── Enums/CrmCampaignEnums.cs
+│   ├── Models/CrmCampaign.cs, CrmCampaignRecipient.cs, CrmCampaignParticipant.cs
+│   └── Services/CrmCampaignService.cs, CrmCampaignSegmentService.cs, CrmCampaignDeliveryService.cs
+└── Analytics/
+    ├── Controllers/CrmDashboardController.cs, CrmReportsController.cs
+    ├── DTOs/CrmAnalyticsDtos.cs
+    └── Services/CrmDashboardService.cs, CrmReportService.cs, CrmReportWorkbook.cs
+
+Repositories/Configurations/Corporate/CustomerRelationshipManagement/
+├── MasterData/<Mst...>Configuration.cs              # 4 berkas
+├── Common/<Crm...>Configuration.cs                  # 3 berkas
+├── ServiceComplaint/<Crm...>Configuration.cs        # 3 berkas
+├── Survey/<Crm...>Configuration.cs                  # 5 berkas
+├── FollowUp/CrmFollowUpTaskConfiguration.cs
+├── Lead/CrmLeadConfiguration.cs
+├── ContactProfile/<Crm...>Configuration.cs          # 6 berkas
+└── Campaign/<Crm...>Configuration.cs                # 3 berkas
+
+Repositories/ApplicationDbContext.cs                 # Diperbarui: 26 DbSet baru
+Program.cs                                           # Diperbarui: AddCustomerRelationshipManagement(...),
+                                                     #   AddHostedService<CrmSchedulerHostedService>() di blok runBackgroundJobs,
+                                                     #   rate limiter "CrmSurveyPublic"
+appsettings.json                                     # Diperbarui: bagian CustomerRelationshipManagement:Scheduler
+docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md # Diperbarui oleh pemilik registry (CRM-OQ-016), bukan oleh task
+Migrations/<timestamp>_AddCrm...cs                   # Baru, lihat bagian 28
+```
+
+Folder `Controllers/` jamak dan nama domain `Corporate` mengikuti pola standar. Tidak ada utang teknis
+yang ditiru.
+
+## 28. Status Model, Rencana Migration, dan Data Master Awal — Revisi 2
+
+### 28.1 Status model
+
+| Model | Status | Gelombang | Dampak migration |
+|---|---|---|---|
+| `MstCrmComplaintCategory`, `MstCrmComplaintLevelTarget`, `MstCrmSetting` | Baru | `MVP-5` | Tabel baru |
+| `CrmStatusHistory`, `CrmEmailAttempt`, `CrmJobCheckpoint` | Baru | `MVP-5` | Tabel baru |
+| `CrmServiceComplaint`, `CrmServiceComplaintEvent`, `CrmServiceComplaintResponse` | Baru | `MVP-5` | Tabel baru |
+| `CrmSurveyQuestionnaire`, `CrmSurveyQuestion`, `CrmSurveyInvitation`, `CrmSurveyResponse`, `CrmSurveyAnswer` | Baru | `MVP-5` | Tabel baru |
+| `CrmFollowUpTask` | Baru | `MVP-5` (`CRM-DEC-078`) | Tabel baru |
+| `CrmContactProfile`, `CrmContactProfileEvent` | Baru | `MVP-5` (`CRM-DEC-078`, `079`: hanya tanda Jangan dihubungi dipakai; menu Profil baru tampil di `MVP-6`) | Tabel baru |
+| `CrmLead`, `CrmInteraction`, `CrmContactProfileLabel`, `CrmPromotionConsent`, `CrmDataErasureRequest` | Baru | `MVP-6` | Tabel baru |
+| `MstCrmCampaignActivityType`, `CrmCampaign`, `CrmCampaignRecipient`, `CrmCampaignParticipant` | Baru | `MVP-7` | Tabel baru |
+| — (Dashboard, Laporan) | — | `MVP-8` | Tanpa tabel |
+| `MstPatient`, `RegPatientEncounter`, `InpEpisode`, `MstPatientMembership`, `MstDepartment`, `MstOrganizationUnit`, `MstServiceUnit`, `MstWorkCalendar`, `MstHoliday`, `HrdNotification`, `AspNetUserOrganization`, `SysAccessPolicies` | **Sudah ada**, tidak diubah | — | Tidak ada |
+
+Revisi 2 **tidak mengubah satu kolom pun** pada tabel milik modul lain. Amendment ke `rawat-inap`,
+`patient-management`, `billing-kasir`, dan `platform-notification` (`J17`) tetap milik modul itu.
+
+### 28.2 Rencana migration
+
+Pembuatan dan eksekusi migration tetap memerlukan instruksi dan konfirmasi terpisah dari user
+(`CLAUDE.md`). Tabel di bawah hanya rencana.
+
+| Urutan | Nama (usulan) | Isi | Tanpa downtime | Pengisian data lama | Cara mundur |
+|---|---|---|---|---|---|
+| 1 | `AddCrmFoundationComplaintSurvey` | 17 tabel `MVP-5`: master (3), bersama (3), pengaduan (3), survei (5), pengingat (1), serta `CrmContactProfile` dan `CrmContactProfileEvent` (2) | Ya: hanya `CREATE TABLE` dan index baru, tanpa menyentuh tabel lain | Tidak ada. Undangan survei hanya dibentuk untuk kedatangan yang selesai **sesudah** modul aktif (`CrmJobCheckpoint` diisi waktu aktif) | `Down()` menghapus tabel baru. Aman selama belum ada data operasional; bila sudah ada, mundur dengan mematikan menu dan scheduler, tanpa menghapus tabel |
+| 2 | `AddCrmLeadAndProfile` | `CrmLead`, `CrmInteraction`, `CrmContactProfileLabel`, `CrmPromotionConsent`, `CrmDataErasureRequest`, ditambah FK `CrmContactProfile.LeadId` → `CrmLead` | Ya | Tidak ada | Sama |
+| 3 | `AddCrmCampaign` | `MstCrmCampaignActivityType`, `CrmCampaign`, `CrmCampaignRecipient`, `CrmCampaignParticipant`, ditambah FK `CrmLead.SourceCampaignId` | Ya | Tidak ada | Sama |
+
+Seluruh migration di atas bergantung pada `CRM-OQ-016` (registry) dan dijalankan sesudah seluruh migration
+yang tertunda di lingkungan itu.
+
+### 28.3 Data master awal
+
+| Master | Isi minimum | Sumber nilai |
+|---|---|---|
+| `MstCrmComplaintLevelTarget` | Hijau: `#2E7D32`, 24 `Hours`, tanpa eskalasi. Kuning: `#F9A825`, 3 `WorkingDays`, tanpa eskalasi. Merah: `#C62828`, 7 `WorkingDays`, eskalasi ke manajemen | `CRM-DEC-059`. Warna adalah usulan tampilan (`DEV_DISCRETION`) |
+| `MstCrmComplaintCategory` | `PLY` Pelayanan petugas; `WTG` Waktu tunggu; `FAS` Fasilitas dan kebersihan; `BYA` Biaya dan tagihan; `INF` Informasi; `KES` Keselamatan; `LLN` Lainnya | `G-06` (`PROPOSED`) |
+| `MstCrmSetting` (`DEFAULT`) | Tanggapan awal 24 jam; mendekati target 4 jam; tautan survei 7 hari; jeda kirim 60 menit; jendela 08.00–20.00 WIB; NPS rendah ≤ 6; unsur IKM rendah ≤ 2; pengingat membership 30 hari; calon pasien belum dihubungi 3 hari; telepon pasca pulang hari ke-3; batch email kampanye 50; kalender kerja kosong (= kalender bawaan) | `CRM-DEC-059`, `063`, `CRM-ASM-007`, `G-05`, `DSN-CRM-14` |
+| `CrmSurveyQuestionnaire` + `CrmSurveyQuestion` | Satu versi Aktif per jenis kedatangan (RJ, IGD, rawat inap, MCU): 9 unsur IKM Permenpan RB 14/2017 (persyaratan, prosedur, waktu, biaya/tarif, produk layanan, kompetensi petugas, perilaku petugas, sarana prasarana, penanganan pengaduan), NPS, dan komentar | `CRM-DEC-062`, `071`. Kuesioner MCU boleh diubah admin CRM sebelum dipakai |
+| `MstCrmCampaignActivityType` (`MVP-7`) | Penyuluhan; Skrining kesehatan; Promosi layanan; Seminar/talkshow; Bakti sosial; Lainnya | `DSN-CRM-15` (`PROPOSED`) |
+| Deret nomor (`NumberSeriesAllocator`) | `PGD-` 6 digit, `CPS-` 6 digit, `KMP-` 4 digit, `PHD-` 4 digit; tanpa reset | Usulan desain. Format bebas diubah sebelum `MVP-5` |
+| Role Access | Aksi izin bagian 29 dipasang ke jabatan: petugas CRM, kepala CRM, kepala unit, penyetuju kampanye (`CRM-OQ-019`), penerima IKP (`CRM-OQ-021`), manajemen, pemroses hapus data | Data izin rumah sakit; dipasang lewat layar Role Access, bukan seeder |
+
+Kategori, target, pengaturan, dan kuesioner bawaan disisipkan seeder **hanya bila belum ada**, sehingga
+perubahan admin tidak tertimpa saat aplikasi dinyalakan ulang.
+
+## 29. Izin — Ringkas
+
+String lengkap dan logger ada di `contracts/permission-audit-matrix.md` revisi `v3`.
+
+| Resource | Action | Kegunaan |
+|---|---|---|
+| `CrmMasterData` | `Read`, `Update` | Kategori, target tingkat, jenis kegiatan, pengaturan CRM |
+| `CrmServiceComplaint` | `Read`, `Create`, `Update`, `Close`, `FlagSuspectedIncident`, `Supervise`, `ReceiveEscalation`, `ReceiveSuspectedIncident` | Petugas CRM, kepala CRM, manajemen, dan penerima IKP |
+| `CrmServiceComplaintUnit` | `Read`, `Respond` | Kotak masuk unit, dibatasi departemen |
+| `CrmSurvey` | `Read`, `ManageQuestionnaire`, `OpenOnTablet` | Hasil bernama, kuesioner, dan mode tablet |
+| `CrmFollowUpTask` | `Read`, `Create`, `Update`, `Reassign` | Pengingat |
+| `CrmLead` | `Read`, `Create`, `Update` | Calon pasien dan interaksinya |
+| `CrmContactProfile` | `Read`, `Update` | Profil, interaksi pasien, persetujuan, tanda |
+| `CrmDataErasure` | `Read`, `Create`, `Process` | Permintaan hapus |
+| `CrmCampaign` | `Read`, `Create`, `Update`, `Approve` | Kampanye |
+| `CrmDashboard` | `Read` | Angka gabungan |
+| `CrmReport` | `Read`, `Export` | Laporan dan unduhan |
+
+Aksi yang hanya berfungsi sebagai **daftar penerima** (`Supervise`, `ReceiveEscalation`,
+`ReceiveSuspectedIncident`) tetap dideklarasikan di endpoint baca yang nyata, agar muncul di Role Access:
+
+| Aksi | Endpoint | Isi yang dilihat |
+|---|---|---|
+| `ReceiveSuspectedIncident` | `GET /service-complaints/suspected-incidents` | Pengaduan Diduga IKP tanpa identitas pelapor |
+| `ReceiveEscalation` | `GET /service-complaints/escalations` | Pengaduan Merah tanpa identitas pelapor |
+| `Supervise` | `GET /service-complaints/supervision` | Pengaduan Terlambat dan peringatan tanpa penerima IKP |
+
+## 30. Yang Sengaja Tidak Dibuat, Usulan Desain, dan Catatan — Revisi 2
+
+### 30.1 Yang sengaja tidak dibuat
+
+| Yang ditolak | Alasan |
+|---|---|
+| Tabel `CrmComplaint` atau `TrxComplaint` | Kata `Complaint` di source berarti keluhan klinis (`CRM-CAP-041`). Nama dipilih `CrmServiceComplaint` |
+| Salinan nomor telepon, WA, atau email pasien di CRM | `CRM-DEC-065`: CRM membaca master pasien. Calon pasien boleh menyimpan kontak karena belum punya No. RM |
+| Kolom persetujuan promosi di `MstPatient` | Data milik CRM (`CRM-CAP-044`) |
+| Memakai ulang `EmployeeGrievance` atau `WhistleblowerCase` HR | Aktor dan kerahasiaan berbeda (`CRM-CAP-041`) |
+| Memakai ulang `ClinicalInstrumentDefinitionEngine` untuk kuesioner | Milik Clinical dan berisi data klinis (`CRM-CAP-042`, `CRM-DEC-056`) |
+| Pengirim WA atau SMS otomatis | `CRM-DEC-054`, `070`. Daftar kerja `wa.me` dipakai sampai `platform-notification` menyediakan gerbang |
+| Event "kunjungan selesai" di Registration atau Inpatient | Mengubah modul lain. CRM membaca dengan pekerjaan terjadwal dan penanda waktu (`J9`) |
+| Tabel model baca untuk dashboard atau laporan | Angka dihitung langsung dari tabel CRM dengan `AsNoTracking`. Tabel ringkasan ditimbang ulang bila waktu muat melebihi `NFR-016` |
+| Endpoint rincian khusus dashboard | Rincian bernama dibuka di menu sumbernya, yang dijaga izin bacanya sendiri (`DSN-CRM-18`). Pemeriksaan izin terjadi di backend menu sumber |
+| `NotifyPermissionHoldersAsync` HR | Tidak menghitung penempatan sekunder (bagian 24.6) |
+| Status Terlambat tersimpan | Diturunkan dari waktu, sehingga tidak pernah basi |
+| Token survei tersimpan apa adanya | Hanya hash yang disimpan (`DSN-CRM-19`) |
+| Tabel riwayat terpisah untuk calon pasien, pengingat, kampanye, hapus data, kuesioner | Digabung dalam `CrmStatusHistory` |
+| Perubahan pada `MstPatient`, `RegPatientEncounter`, `InpEpisode`, cetakan kasir | Amendment ke modul pemiliknya (`J17`), tidak dikerjakan CRM |
+
+### 30.2 Usulan desain baru (semula `PROPOSED`; seluruhnya disetujui `CRM-DEC-080`, 2026-12-15)
+
+| ID | Isi | Dampak bila ditolak |
+|---|---|---|
+| `DSN-CRM-14` | "Mendekati target" pengaduan = 4 jam sebelum target selesai, dapat diubah di pengaturan | Angka lain, cukup ubah benih |
+| `DSN-CRM-15` | Jenis kegiatan kampanye sebagai master yang dapat diubah, dengan isi awal di 28.3 | Daftar lain, cukup ubah benih |
+| `DSN-CRM-16` | **Disetujui 2026-12-15 sebagai `CRM-DEC-078`. Tempat pemasangan manual Jangan dihubungi ditetapkan `CRM-DEC-079` (bagian 26.6).** Isi usulan semula: penyesuaian urutan `CRM-DEC-069`. Survei gelombang 1 membutuhkan pengingat, untuk skor rendah (`CRM-DEC-062`) dan Periksa cara pulang (`CRM-DEC-072`). Ia juga membutuhkan tanda Jangan dihubungi. Usulan: menu **Pengingat (Follow Up)** dan tindakan **Jangan dihubungi** ikut gelombang 1. Calon Pasien, Profil lengkap, dan persetujuan promosi tetap gelombang 2 | Bila ditolak, survei gelombang 1 tidak dapat memenuhi `AC-P6-09` dan `AC-P6-16`. Survei rawat inap dan pemicu skor rendah harus ditahan sampai gelombang 2 |
+| `DSN-CRM-17` | Hari kerja untuk target pengaduan = Senin–Jumat, dikurangi hari libur aktif pada kalender kerja `IsDefault` tahun itu (melengkapi `DSN-CRM-10`). Tanpa kalender bawaan, hanya Sabtu-Minggu yang dikecualikan, dan halaman pengaturan menampilkan peringatan | Bila Sabtu dihitung hari kerja, cukup ubah aturan kalkulator |
+| `DSN-CRM-18` | Angka dashboard dibuka ke daftar di menu sumber, tanpa endpoint rincian khusus | Perlu endpoint rincian yang memeriksa dua izin |
+| `DSN-CRM-19` | Token survei disimpan sebagai hash. Kirim ulang email membuat token baru, dan tautan lama mati | Bila tautan lama harus tetap hidup, token perlu disimpan terenkripsi |
+| `DSN-CRM-20` | Tablet keluar dari mode survei hanya lewat konfirmasi kata sandi petugas yang membukanya | Tanpa itu, pasien dapat kembali ke layar staf |
+
+### 30.3 Titik sambung yang menunggu pihak lain
+
+| Butir | Pemilik | Sifat |
+|---|---|---|
+| Baris registry `Corporate | CustomerRelationshipManagement / CRM | BUSINESS DOMAIN / MODULE | Crm | PLANNED` | Muhammad Hamzah (`CRM-OQ-016`) | Wajib sebelum model pertama |
+| Jabatan penyetuju kampanye | Yoga Aji Pratama (`CRM-OQ-019`) | Data Role Access, sebelum `MVP-7` dipakai |
+| Jabatan penerima Diduga IKP | Yoga Aji Pratama (`CRM-OQ-021`) | Data Role Access, sebelum `MVP-5` dipakai. Pengaman `CRM-DEC-074` menutup kekosongan |
+| Pemetaan `MstServiceUnit.OrganizationUnitId` → `MstOrganizationUnit.DepartmentId` | Admin master | Tablet survei menampilkan kedatangan unit petugas lewat pemetaan ini (`DSN-CRM-13`). Unit layanan tanpa pemetaan tidak muncul di tablet mana pun (aman-tertutup) dan dilaporkan di halaman pengaturan |
+| Amendment `J17` (QR cetak, cara pulang meninggal, `IsDeceased` otomatis, gerbang WA) | Pemilik modul masing-masing | Tidak memblokir |

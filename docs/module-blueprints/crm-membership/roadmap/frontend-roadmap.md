@@ -12,6 +12,7 @@
 | Masukan desain | `03-frontend-architecture.md` r1 |
 | Owner | Yoga Aji Pratama |
 | Revisi 1b | **`approved` (Yoga Aji Pratama, 2026-12-03)**: `FE-CRM-010` s.d. `014`, lihat bagian "Revisi 1b" di akhir. Bagian revision 1 tetap `approved` |
+| Revisi 2 | **`approved` (Yoga Aji Pratama, 2026-12-16)**: `MVP-5` s.d. `MVP-8` (`FE-CRM-100` s.d. `161`), lihat bagian "Revisi 2" di akhir. Blueprint revisi 2 `approved` (`CRM-DEC-080`) |
 
 > **Batas dokumen.**
 > 1. Bukan izin menulis kode. Setiap task dikerjakan lewat `build-module-frontend` dengan approval task eksplisit.
@@ -283,3 +284,289 @@ Selesai 2026-12-04: label `5` = "Induk dibalik" ditambahkan, pilihan kategori di
 | Verifikasi | Uji unit util label |
 | Risiko/pemilik | — |
 | DoD | Kriteria terbukti dan laporan task tertulis |
+
+---
+
+# Revisi 2 — `MVP-5` s.d. `MVP-8`: Modul CRM di Perusahaan (2026-12-15, `approved` 2026-12-16)
+
+| Field | Nilai |
+|---|---|
+| Status | **`approved` (Yoga Aji Pratama, 2026-12-16)**. Setiap task tetap disetujui satu per satu |
+| Blueprint | `crm-membership` revisi 2, **`approved`** (2026-12-15, `CRM-DEC-080`) |
+| Cakupan | `EPIC CRM-14` (menu) dan layar untuk `EPIC CRM-15` s.d. `CRM-22`, dalam empat gelombang |
+| SHA baseline | FE `e822eaef3` (branch `YogaV2`), BE `120cceed`. Diperiksa ulang 2026-12-15, tidak berubah |
+| Kontrak masukan | API `v4` `approved` (`CRM-DEC-080`), ber-hash. Kerja paralel dengan backend diizinkan memakai API tiruan. Uji terhadap backend lokal menunggu task backend pasangannya |
+| Masukan desain | `03-frontend-architecture.md` R2.1–R2.8, `04-prd-to-mvp.md` R2 |
+
+> **Batas tambahan revisi 2.**
+> 1. URL halaman baru, tata letak, kolom, filter tambahan, bentuk formulir (halaman/modal/drawer), letak pengaturan, dan letak tombol Jangan dihubungi adalah `DEV_DISCRETION` (`CRM-FE-008`). Pola folder yang ada: `src/app/corporate/<modul>/`, `src/lib/services/corporate/<modul>/`, `src/lib/hooks/...`, `src/components/view/...`.
+> 2. Yang **tidak** boleh diubah pengembang: letak dan urutan menu (`CRM-FE-007`), menu yang gelombangnya belum dirilis tidak tampil, tidak ada isi klinis, warna tingkat dari master, tanda Terlambat dari backend, tautan `wa.me` dari backend, kontak pasien baca-saja, mode tablet tanpa navigasi staf.
+> 3. Enum dari backend berupa **angka**. API tiruan di E2E wajib mengirim angka.
+> 4. Uji unit: `node --import ./tests/helpers/register.mjs --test tests/unit/`. E2E lewat server standalone dengan `UAT_BASE_URL` memakai `localhost`.
+> 5. Perubahan repository frontend hanya dikerjakan bila prompter memintanya.
+
+## Grafik Dependency — Revisi 2
+
+```text
+MVP-5: FE-CRM-100 (menu) ─┬─> FE-CRM-102 (pengaturan)          nyata: BE-CRM-103
+                          ├─> FE-CRM-110 ─> FE-CRM-111 ─┬─> FE-CRM-112   nyata: BE-CRM-110..113
+                          │                             └─> FE-CRM-113
+                          ├─> FE-CRM-120, FE-CRM-121, FE-CRM-122, FE-CRM-123   nyata: BE-CRM-120..124
+                          └─> FE-CRM-130 ─> FE-CRM-131 ◀─ 111, 121           nyata: BE-CRM-130..132
+MVP-6: FE-CRM-140, FE-CRM-141 ─> FE-CRM-142                 nyata: BE-CRM-141..144
+MVP-7: FE-CRM-150 ─> FE-CRM-151                             nyata: BE-CRM-150..153
+MVP-8: FE-CRM-160, FE-CRM-161                               nyata: BE-CRM-160, 161
+```
+
+| Gelombang | Task |
+|---|---|
+| `MVP-5` | `FE-CRM-100`, `102`, `110` s.d. `113`, `120` s.d. `123`, `130`, `131` |
+| `MVP-6` | `FE-CRM-140` s.d. `142` |
+| `MVP-7` | `FE-CRM-150`, `151` |
+| `MVP-8` | `FE-CRM-160`, `161` |
+
+## Ringkasan Task — Revisi 2
+
+| Task ID | Outcome | Epic | Dependency | Status |
+|---|---|---|---|---|
+| `FE-CRM-100` | Grup CRM pindah ke Perusahaan, 10 menu berurutan, menu per gelombang | CRM-14 | — | Belum mulai |
+| `FE-CRM-102` | Pengaturan CRM: kategori, target tingkat, pengaturan | CRM-15, CRM-23 | 100; nyata: `BE-CRM-103` | Belum mulai |
+| `FE-CRM-110` | Pengaduan: daftar dan formulir catat | CRM-15 | 100; nyata: `BE-CRM-110` | Belum mulai |
+| `FE-CRM-111` | Pengaduan: detail dan aksi koordinasi, IKP, tutup, lanjutan | CRM-15 | 110; nyata: `BE-CRM-111`, `113` | Belum mulai |
+| `FE-CRM-112` | Kotak masuk unit | CRM-15 | 111; nyata: `BE-CRM-112` | Belum mulai |
+| `FE-CRM-113` | Daftar Diduga IKP, eskalasi, dan pengawasan | CRM-15 | 111; nyata: `BE-CRM-113` | Belum mulai |
+| `FE-CRM-120` | Kuesioner berversi | CRM-16 | 100; nyata: `BE-CRM-120` | Belum mulai |
+| `FE-CRM-121` | Hasil survei, daftar jawaban, rincian, undangan | CRM-16 | 100; nyata: `BE-CRM-124` | Belum mulai |
+| `FE-CRM-122` | Mode tablet | CRM-16 | 100; nyata: `BE-CRM-123` | Belum mulai |
+| `FE-CRM-123` | Halaman survei publik | CRM-16 | nyata: `BE-CRM-122` | Belum mulai |
+| `FE-CRM-130` | Menu Pengingat: antrean, detail, aksi, manual, Periksa cara pulang | CRM-17 | 100; nyata: `BE-CRM-130`, `131` | Belum mulai |
+| `FE-CRM-131` | Jangan dihubungi di detail pengingat, rincian jawaban, dan detail pengaduan | CRM-19 | 111, 121, 130; nyata: `BE-CRM-132` | Belum mulai |
+| `FE-CRM-140` | Calon Pasien & Interaksi | CRM-18 | `MVP-5`; nyata: `BE-CRM-141`, `142` | Belum mulai |
+| `FE-CRM-141` | Profil & Hubungan Pasien | CRM-19 | `MVP-5`; nyata: `BE-CRM-142`, `143` | Belum mulai |
+| `FE-CRM-142` | Permintaan hapus data | CRM-19 | 141; nyata: `BE-CRM-144` | Belum mulai |
+| `FE-CRM-150` | Kampanye: daftar, formulir, pratinjau segmen, ajukan, setujui/tolak, jenis kegiatan | CRM-20 | `MVP-6`; nyata: `BE-CRM-150`, `151` | Belum mulai |
+| `FE-CRM-151` | Pengiriman kampanye: penerima, daftar kerja WA, peserta | CRM-20 | 150; nyata: `BE-CRM-152`, `153` | Belum mulai |
+| `FE-CRM-160` | Dashboard CRM | CRM-21 | `MVP-7`; nyata: `BE-CRM-160` | Belum mulai |
+| `FE-CRM-161` | Laporan & Analisis CRM | CRM-22 | `MVP-7`; nyata: `BE-CRM-161` | Belum mulai |
+
+## Rincian Task — Revisi 2
+
+### `FE-CRM-100` — Grup menu CRM di Perusahaan
+
+| Field | Isi |
+|---|---|
+| Outcome | Blok `healthServicesCrm` di `src/utils/menu-sidebar/menu-items.jsx` pindah ke bawah `label-corporate` dengan 10 menu sesuai `CRM-DEC-067`. Menu tampil per izin baca. Menu gelombang yang belum dirilis tidak dimuat (penanda gelombang di konfigurasi menu). Tautan lama dua halaman membership tetap |
+| Requirement/decision | `FR-CRM-140` s.d. `144`; `CRM-DEC-067`, `078`; `CRM-FE-007`, `008`; `AC-P6-01`, `AC-P6-22` |
+| Kontrak | `03-frontend-architecture.md` R2.2; izin `v3` (`requiredPermission` per menu) |
+| Reuse | Penyaringan menu per izin yang dipakai `FE-CRM-002`/`011` |
+| Cakupan | `menu-items.jsx`, `tests/unit/crm-membership-menu.test.mjs` |
+| Dependency | — |
+| Acceptance criteria | `AT-71`, `AT-72`, `AT-73`, `AT-74`; `UAT-28`, `UAT-29`, `UAT-58` (menu Pengingat tampil, Calon Pasien dan Profil belum) |
+| Verifikasi | Uji unit menu; E2E dua peran |
+| Risiko/pemilik | Penyorotan menu memakai awalan path; URL lama membership dipertahankan (usulan R2.2). Pemilik: Yoga Aji Pratama |
+| DoD | AT dan UAT tercantum lulus, laporan task tertulis |
+
+### `FE-CRM-102` — Pengaturan CRM
+
+| Field | Isi |
+|---|---|
+| Outcome | Layar kategori pengaduan, target tingkat beserta warna, dan pengaturan CRM beserta peringatan data |
+| Requirement/decision | `FR-CRM-165`, `241`; `G-06`; `DSN-CRM-17` |
+| Kontrak | API `v4` grup Master Data; `VAL-64`; izin `CrmMasterData : Read/Update` |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-103` |
+| Acceptance criteria | Ubah target dan pengaturan dengan pesan galat backend di dekat isian; tanpa `Update` tombol simpan tidak tampil |
+| Verifikasi | Uji unit aturan formulir; E2E API tiruan, lalu backend lokal |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-110` — Daftar dan catat pengaduan
+
+| Field | Isi |
+|---|---|
+| Outcome | Lapisan data pengaduan (service + hook), daftar dengan filter dan tanda (tingkat berwarna dari master, Terlambat, IKP, lanjutan), formulir catat tiga jenis pelapor dengan cari pasien |
+| Requirement/decision | `FR-CRM-150`, `151`; `CRM-DEC-059`, `068` |
+| Kontrak | API `v4` grup Service Complaint; `VAL-33` s.d. `38` |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-110` |
+| Acceptance criteria | Bagian catat `UAT-30`; pelapor anonim tidak menampilkan isian identitas; tombol simpan nonaktif selama permintaan berjalan |
+| Verifikasi | Uji unit; E2E API tiruan (enum angka); backend lokal |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-111` — Detail dan aksi pengaduan
+
+| Field | Isi |
+|---|---|
+| Outcome | Detail dengan linimasa, jawaban unit, induk dan lanjutan; aksi ubah tingkat, teruskan, alihkan, terima/kembalikan, tanggapan awal, IKP, nomor laporan IKP, penyampaian hasil, tutup, tutup duplikat, koreksi isi, buat lanjutan, masing-masing sesuai izin; konfirmasi untuk tutup dan IKP |
+| Requirement/decision | `FR-CRM-152`, `153`, `155` s.d. `158`, `161`, `163`, `164`; `CRM-DEC-060`, `061`, `075` |
+| Kontrak | API `v4`; `VAL-17`, `VAL-39` s.d. `44` |
+| Dependency | `FE-CRM-110`; nyata: `BE-CRM-111`, `113` |
+| Acceptance criteria | `UAT-30`, `UAT-31`, `UAT-33`, `UAT-34`, `UAT-35`; galat 409 `VAL-17` memuat ulang detail |
+| Verifikasi | E2E API tiruan dan backend lokal dengan akun petugas CRM |
+| DoD | UAT tercantum lulus |
+
+### `FE-CRM-112` — Kotak masuk unit
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar pengaduan departemen sendiri, detail tanpa kontak pelapor, formulir jawaban |
+| Requirement/decision | `FR-CRM-154`; `DSN-CRM-07` |
+| Kontrak | API `v4` grup Unit Inbox; `VAL-65` |
+| Dependency | `FE-CRM-111`; nyata: `BE-CRM-112` |
+| Acceptance criteria | `UAT-32` ("Pengaduan tidak ditemukan" tanpa menyebut departemen lain); tidak ada tombol tutup |
+| Verifikasi | E2E backend lokal dengan akun kepala unit |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-113` — Daftar IKP, eskalasi, pengawasan
+
+| Field | Isi |
+|---|---|
+| Outcome | Tiga daftar sesuai izin khusus, tanpa identitas pelapor pada IKP dan eskalasi; buka detail hanya bila juga memegang `Read`; peringatan "Belum ada penerima IKP" di pengawasan |
+| Requirement/decision | `FR-CRM-159` s.d. `162`; `CRM-DEC-074`; `G-03` |
+| Kontrak | API `v4` (`suspected-incidents`, `escalations`, `supervision`) |
+| Dependency | `FE-CRM-111`; nyata: `BE-CRM-113` |
+| Acceptance criteria | Akun penerima IKP saja melihat daftar IKP tanpa nama pelapor; tautan detail tidak tampil tanpa `Read` |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-120` — Kuesioner
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar versi per jenis kedatangan, buat/salin Draf, ubah Draf, aktifkan dengan konfirmasi |
+| Requirement/decision | `FR-CRM-176`; `INV-CRM-26`, `27` |
+| Kontrak | API `v4` grup Survey Questionnaire; `VAL-48` |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-120` |
+| Acceptance criteria | Versi yang sudah dijawab tampil baca-saja; galat 409 dari backend tampil jelas |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-121` — Hasil survei
+
+| Field | Isi |
+|---|---|
+| Outcome | Ringkasan IKM/kategori/NPS per filter, daftar jawaban dengan tanda skor rendah, rincian per pertanyaan, daftar undangan dan kirim ulang email |
+| Requirement/decision | `FR-CRM-177`, `179`; `G-09` |
+| Kontrak | API `v4` grup Survey Result |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-124` |
+| Acceptance criteria | Angka sama dengan respons backend (tidak dihitung ulang); kirim ulang menampilkan status baru |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-122` — Mode tablet
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar kedatangan hari ini → "Buka Survei" → formulir layar penuh tanpa navigasi staf → "Terima kasih" terkunci; keluar lewat kata sandi petugas (`DSN-CRM-20`); target sentuh ≥ 44 px, layar ≥ 768 px |
+| Requirement/decision | `FR-CRM-174`, `175`; `CRM-DEC-076`; `DSN-CRM-13`, `20` |
+| Kontrak | API `v4` grup Survey Tablet; `VAL-45`, `VAL-62` |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-123` |
+| Acceptance criteria | `AT-122`, `UAT-36`, `UAT-37`; tombol kembali browser tidak keluar dari mode survei |
+| Verifikasi | E2E backend lokal dengan akun `OpenOnTablet` di departemen terpetakan dan kedatangan Completed hari ini |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-123` — Halaman survei publik
+
+| Field | Isi |
+|---|---|
+| Outcome | Halaman tanpa login dari tautan email, ramah ponsel (≥ 360 px), label di setiap skala, NPS dapat dipilih dengan papan ketik, satu pesan netral untuk token tidak berlaku |
+| Requirement/decision | `FR-CRM-173`, `175` |
+| Kontrak | API `v4` grup Survey Public |
+| Dependency | nyata: `BE-CRM-122` |
+| Acceptance criteria | `UAT-38`; tidak ada nama pasien; token tidak dikirim ke analitik |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-130` — Menu Pengingat
+
+| Field | Isi |
+|---|---|
+| Outcome | Antrean dengan filter "Milik saya / Belum diambil", detail konteks sumber tanpa isi klinis, ambil, selesaikan dengan hasil, batalkan dengan alasan, pindahkan, buat manual, selesaikan Periksa cara pulang |
+| Requirement/decision | `FR-CRM-178`, `180` s.d. `186`; `CRM-DEC-063`, `072`, `078`; `AC-P6-22` |
+| Kontrak | API `v4` grup Follow Up Task; `VAL-52` |
+| Dependency | `FE-CRM-100`; nyata: `BE-CRM-130`, `131` |
+| Acceptance criteria | `AT-133` (E2E), `UAT-40`, `UAT-41`, `UAT-42` |
+| Verifikasi | E2E backend lokal dengan worker berjalan |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-131` — Jangan dihubungi di gelombang 1
+
+| Field | Isi |
+|---|---|
+| Outcome | Label dan tombol pasang/lepas Jangan dihubungi di detail pengingat, rincian jawaban survei, dan detail pengaduan berpelapor pasien, dengan dialog alasan; tombol hanya bagi pemegang `CrmContactProfile : Update`; tidak ada tombol Lepas untuk tanda permanen |
+| Requirement/decision | `FR-CRM-203`, `207`; `CRM-DEC-079`; `AC-P6-23` |
+| Kontrak | API `v4` (`CrmContactFlagsResponse`, `CrmContactFlagSummary`); `03-frontend-architecture.md` R2.3 "Jangan dihubungi di gelombang 1" |
+| Dependency | `FE-CRM-111`, `121`, `130`; nyata: `BE-CRM-132` |
+| Acceptance criteria | `AT-134`, `AT-135`; `UAT-56`, `UAT-57` |
+| Verifikasi | Uji unit penampilan tombol per izin; E2E dua akun |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-140` — Calon Pasien & Interaksi
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar dan detail calon pasien, catat dengan peringatan kontak ganda, ubah status, Tidak Berminat, saran pasien → tautkan, interaksi dan koreksi, persetujuan promosi |
+| Requirement/decision | `FR-CRM-190` s.d. `195`; `CRM-DEC-057`, `058` |
+| Kontrak | API `v4` grup Lead; `VAL-49` s.d. `51`, `59` |
+| Dependency | `MVP-5`; nyata: `BE-CRM-141`, `142` |
+| Acceptance criteria | `UAT-43`, `UAT-44` |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-141` — Profil & Hubungan Pasien
+
+| Field | Isi |
+|---|---|
+| Outcome | Cari pasien → profil: identitas dan kontak baca-saja, ringkasan membership, kunjungan administratif, interaksi, pengaduan, survei, pengingat, preferensi, label, persetujuan, Jangan dihubungi, Perlu Pembaruan |
+| Requirement/decision | `FR-CRM-195`, `200` s.d. `204`; `CRM-DEC-056`, `065` |
+| Kontrak | API `v4` grup Contact Profile; `VAL-58` s.d. `60` |
+| Dependency | `MVP-5`; nyata: `BE-CRM-142`, `143` |
+| Acceptance criteria | `UAT-45`, `UAT-46`; tidak ada tombol ubah kontak |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-142` — Permintaan hapus data
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar, catat, detail dengan pratinjau dampak, proses dengan mengetik nomor permintaan, tolak |
+| Requirement/decision | `FR-CRM-205`, `206`; `CRM-DEC-077` |
+| Kontrak | API `v4` grup Data Erasure Request; `VAL-61` |
+| Dependency | `FE-CRM-141`; nyata: `BE-CRM-144` |
+| Acceptance criteria | `UAT-47`, `UAT-48` |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-150` — Kampanye
+
+| Field | Isi |
+|---|---|
+| Outcome | Daftar, formulir Draf (jenis kegiatan, tanggal, teks email/WA, kriteria segmen administratif), pratinjau jumlah per saluran, ajukan, setujui/tolak; layar jenis kegiatan |
+| Requirement/decision | `FR-CRM-210` s.d. `213`, `219`; `CRM-DEC-064` |
+| Kontrak | API `v4` grup Campaign; `VAL-53` s.d. `55`, `57`, `58` |
+| Dependency | `MVP-6`; nyata: `BE-CRM-150`, `151` |
+| Acceptance criteria | `UAT-50`; isi terkunci setelah Disetujui |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-151` — Pengiriman kampanye
+
+| Field | Isi |
+|---|---|
+| Outcome | Mulai, penerima per saluran dan status, daftar kerja WA (Buka WA membuka tautan dari backend di tab baru, lalu memuat ulang daftar), coba ulang email, selesai, batal, catat peserta |
+| Requirement/decision | `FR-CRM-214` s.d. `218`; `CRM-DEC-070`; `INV-CRM-22` |
+| Kontrak | API `v4`; `VAL-56` |
+| Dependency | `FE-CRM-150`; nyata: `BE-CRM-152`, `153` |
+| Acceptance criteria | `UAT-49`, `UAT-51` |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-160` — Dashboard CRM
+
+| Field | Isi |
+|---|---|
+| Outcome | Kartu angka per periode ≤ 12 bulan; setiap angka bertautan ke menu sumber dengan filter; pesan izin bila menu sumber menolak |
+| Requirement/decision | `FR-CRM-220`, `221`; `DSN-CRM-18` |
+| Kontrak | API `v4` grup Dashboard; `VAL-63` |
+| Dependency | `MVP-7`; nyata: `BE-CRM-160` |
+| Acceptance criteria | `AT-106`, `UAT-52`, `UAT-53` |
+| DoD | Kriteria lulus |
+
+### `FE-CRM-161` — Laporan & Analisis CRM
+
+| Field | Isi |
+|---|---|
+| Outcome | Katalog dan tabel laporan dengan filter, unduh Excel bagi pemegang `Export` |
+| Requirement/decision | `FR-CRM-230` s.d. `232`; `G-10` |
+| Kontrak | API `v4` grup Report |
+| Dependency | `MVP-7`; nyata: `BE-CRM-161` |
+| Acceptance criteria | `UAT-54`, `UAT-55` |
+| DoD | Kriteria lulus |

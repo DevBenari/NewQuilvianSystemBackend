@@ -91,3 +91,80 @@ diuji sisi CRM saja di sini. Bukti sisi Billing/Finance menyusul keputusannya.
 | `AT-68` | AC 41, `CRM-DEC-052` | Perpanjangan Gold Aktif sejak 13 Okt 2027, dibalik 20 Okt, lunas ulang 22 Okt | Berhasil | Unit | Setelah dibalik: `PendingPayment`, batas 27 Okt, periode dan `ActivatedAt` kosong, pasien Reguler. Setelah lunas: periode 22 Okt 2027 s.d. 21 Okt 2028 |
 | `AT-69` | AC 41, `CRM-ASM-004` | Perpanjangan Terjadwal (mulai 13 Okt 2027) dibalik 10 Okt, lunas ulang 15 Okt | Berhasil | Unit | Periode baru 15 Okt 2027 s.d. 14 Okt 2028. Pasien Reguler 13–14 Okt |
 | `AT-70` | AC 42, `CRM-DEC-051`, `VAL-31` | Gold hasil upgrade Aktif, pasien punya perpanjangan Gold Menunggu yang sudah dibayar Rp 500.000. Pembayaran Gold dibalik 12 Nov 2027 | Berhasil | Unit | Dalam satu transaksi: perpanjangan `Cancelled` (`SupersededByReversal`) + riwayat `CANCELLED` dan `REFUND_REQUESTED` ber-`ReferenceId` Gold; Gold `PendingPayment` s.d. 19 Nov 2027; Silver lama dipulihkan bila belum lewat. Rekap: perpanjangan "Batal – Perlu Refund Rp 500.000". Hanya satu Menunggu Pembayaran per pasien |
+
+## Revisi 2 — Modul Customer Relationship Management (2026-12-15, `approved` `CRM-DEC-080`)
+
+Masukan: `AC-P6-01` s.d. `21` di `00-interview-decisions.md`, kontrak revisi 2 (API `v4`, lainnya
+`v3`). Jenis uji sama dengan revisi 1. Uji yang membutuhkan worker wajib dijalankan dengan peran
+`Runtime:Role` `All` atau `Worker`, karena pada `Web` scheduler tidak berjalan (`CRM-CAP-058`). Uji
+index unik tersaring wajib menegakkan kuncinya, sebab harness SQLite melepas `IsUnique` pada index
+bersaring. Bila tidak, uji itu dibuktikan di PostgreSQL.
+
+| ID | Requirement | Skenario | Jalur | Jenis | Bukti yang diharapkan |
+|---|---|---|---|---|---|
+| `AT-71` | `AC-P6-01`, `CRM-DEC-067` | Pengguna dengan seluruh izin CRM membuka sidebar | Berhasil | Unit FE + E2E | Grup CRM di bawah Perusahaan, 10 menu berurutan sesuai `CRM-DEC-067`. Tidak ada grup CRM di Pelayanan Kesehatan |
+| `AT-72` | `AC-P6-01` | Pengguna hanya `PatientMembership : ReadFeeRecap` | Berhasil | Unit FE | Grup CRM berisi Rekap Iuran Membership saja |
+| `AT-73` | `AC-P6-01` | Pengguna tanpa izin CRM | Gagal (tidak tampil) | Unit FE | Grup CRM tidak ada |
+| `AT-74` | `AC-P6-01`, `CRM-CAP-036` | Membuka tautan lama `/health-services/patient-management/membership-fee-recap` dan halaman daftar membership lama | Berhasil | E2E | Halaman rekap atau daftar terbuka (langsung, atau lewat pengalihan bila URL dipindah) |
+| `AT-75` | `AC-P6-02`, `CRM-DEC-056` | Pemindaian seluruh DTO respons CRM dan isi unduhan Excel | Gagal bila ada | Unit (refleksi DTO) + Integrasi | Tidak ada properti `ChiefComplaint`, `Notes`, diagnosis, ICD, tindakan, resep, hasil, atau nominal tagihan |
+| `AT-76` | `AC-P6-02`, `VAL-57` | Pratinjau segmen dengan field `diagnosisCodes` | Gagal | Integrasi | 400 "Kriteria segmen tidak dikenal" |
+| `AT-77` | `AC-P6-02`, `VAL-58` | Label profil "Pasien diabetes" | Gagal | Integrasi | 400 |
+| `AT-78` | `AC-P6-03`, `CRM-DEC-057` | Pasien setuju WA 1 Des, mencabut 10 Des. Kampanye mulai 9 Des, email/WA dikirim 12 Des | Gagal (dikeluarkan) | Integrasi | Penerima WA `Excluded`, alasan `NoPromotionConsent`. Pengingat layanan ke pasien yang sama tetap terbentuk |
+| `AT-79` | `AC-P6-03`, `INV-CRM-04` | Mencoba mengubah atau menghapus baris `CrmPromotionConsent` | Gagal | Unit | Tidak ada endpoint ubah/hapus. Pencabutan menambah baris baru |
+| `AT-80` | `AC-P6-04`, `CRM-DEC-058` | Dua pasien bernomor telepon sama dengan calon pasien | Berhasil | Integrasi | `patient-suggestions` mengembalikan keduanya. Status calon pasien tidak berubah sebelum ditautkan |
+| `AT-81` | `AC-P6-04`, `VAL-49` | Calon pasien yang sudah tertaut ditautkan ke pasien lain | Gagal | Integrasi | 409, tautan pertama tetap |
+| `AT-82` | `AC-P6-04`, `J15` | Calon pasien mencatat nomor yang hanya ada di `WhatsAppNumber` pasien | Berhasil | Integrasi | Pasien itu muncul di saran |
+| `AT-83` | `AC-P6-05`, `INV-CRM-07` | Kuning diterima Senin 14 Des 10.00, dinaikkan Merah Selasa | Berhasil | Unit | `ResolutionDueAt` = Rabu 23 Des 23.59 WIB, dihitung dari 14 Des (hari ke-1 = Selasa 15 Des) |
+| `AT-84` | `AC-P6-05`, `DC-26`, `DSN-CRM-17` | Kuning diterima Kamis sebelum hari libur Jumat | Berhasil | Unit | Target melompati Jumat libur dan akhir pekan |
+| `AT-85` | `AC-P6-05` | Waktu digeser melewati target tanggapan awal; scheduler jalan dua kali | Berhasil | Integrasi (worker) | Tanda Terlambat di daftar. Pemegang `Supervise` menerima **satu** notifikasi |
+| `AT-86` | `AC-P6-06`, `VAL-41` | Menutup pengaduan bernama tanpa penyampaian hasil | Gagal | Integrasi | 409 |
+| `AT-87` | `AC-P6-06`, `CRM-DEC-068` | Menutup pengaduan anonim dengan keterangan | Berhasil | Integrasi | Selesai, tanpa penyampaian hasil |
+| `AT-88` | `AC-P6-07` | Akun unit Poli Anak membuka pengaduan departemen Kebersihan | Gagal | Integrasi | 404 |
+| `AT-89` | `AC-P6-07` | Akun unit memanggil `POST /service-complaints/{id}/close` | Gagal | Integrasi | 403 (tanpa `CrmServiceComplaint : Close`) |
+| `AT-90` | `AC-P6-07` | Akun unit menjawab pengaduan departemennya; CRM mengembalikan; unit menjawab ulang | Berhasil | Integrasi | Dua baris jawaban; yang pertama `Returned` beserta alasan |
+| `AT-91` | `AC-P6-08`, `VAL-40` | Pasang Diduga IKP pada pengaduan Hijau, lalu coba turunkan ke Kuning | Gagal (turun) | Integrasi | Tingkat menjadi Merah. Penurunan 409 |
+| `AT-92` | `AC-P6-08`, `AC-P6-18` | Dua pemegang `ReceiveSuspectedIncident`; tanda dipasang, dilepas, lalu dipasang lagi | Berhasil | Integrasi | Masing-masing menerima **satu** notifikasi. Isi tanpa nama/kontak pelapor |
+| `AT-93` | `AC-P6-18` | Tidak ada pemegang `ReceiveSuspectedIncident` | Gagal (tanpa penerima) | Integrasi | `IncidentRecipientMissing = true`. Pemegang `Supervise` menerima "Belum ada penerima IKP" |
+| `AT-94` | `AC-P6-18`, `CrmRecipientResolver` | Penerima IKP memegang izin lewat penempatan **sekunder** | Berhasil | Integrasi | Ia menerima notifikasi |
+| `AT-95` | `AC-P6-09`, `VAL-45` | Jawaban lewat tautan email, lalu tablet membuka kedatangan yang sama | Gagal | Integrasi | Kedatangan tidak muncul di daftar tablet. `open` langsung 409 |
+| `AT-96` | `AC-P6-09` | Jawaban NPS 3; scheduler jalan dua kali | Berhasil | Integrasi (worker) | Satu pengingat `LowSurveyScore` |
+| `AT-97` | `AC-P6-09`, `INV-CRM-26` | Kuesioner versi 1 punya jawaban, admin mengubah versi 1 | Gagal | Integrasi | 409. Versi 2 dibuat dan diaktifkan; jawaban lama tetap menunjuk versi 1 |
+| `AT-98` | `AC-P6-10`, `INV-CRM-16` | Membership Gold berakhir 20 hari lagi; scheduler jalan tiga kali | Berhasil | Integrasi (worker) | Satu pengingat `MembershipExpiry` |
+| `AT-99` | `AC-P6-10`, `VAL-52` | Menyelesaikan pengingat tanpa hasil; membatalkan tanpa alasan | Gagal | Integrasi | 400 untuk keduanya |
+| `AT-100` | `DSN-CRM-08` | Pengingat membership terbuka, lalu perpanjangan dibuat | Berhasil | Integrasi (worker) | Pengingat Dibatalkan oleh sistem |
+| `AT-101` | `AC-P6-11`, `VAL-53` | Penyusun menyetujui kampanyenya sendiri | Gagal | Integrasi | 403 |
+| `AT-102` | `AC-P6-11`, `VAL-54` | Mengubah teks kampanye berstatus Disetujui | Gagal | Integrasi | 409 |
+| `AT-103` | `AC-P6-11` | Kampanye Berjalan dengan 10 penerima Menunggu dibatalkan | Berhasil | Integrasi | 10 penerima `Excluded`; tidak ada email terkirim sesudahnya |
+| `AT-104` | `AC-P6-12` | Mencari endpoint ubah kontak di Contact Profile | Gagal | Unit (refleksi rute) | Tidak ada rute yang menulis `MstPatient` |
+| `AT-105` | `AC-P6-12`, `INV-CRM-06` | Perlu Pembaruan dipasang, lalu nomor WA di master pasien diubah petugas pendaftaran | Berhasil | Integrasi (worker) | Tanda hilang; riwayat "hilang otomatis" |
+| `AT-106` | `AC-P6-13`, `DSN-CRM-18` | Pengguna hanya `CrmDashboard : Read` membuka angka "Pengaduan Poli Anak 9" | Gagal (rincian) | E2E + Integrasi | Dashboard 200 tanpa nama. Daftar pengaduan dengan filter itu 403 |
+| `AT-107` | `AC-P6-13` | Unduh laporan `complaint-timeliness` | Berhasil | Integrasi | Berkas Excel dengan baris filter. Satu audit `CrmReport.Exported` berisi filter di teks pesan |
+| `AT-108` | `AC-P6-13` | Pengguna `CrmReport : Read` tanpa `Export` mengunduh | Gagal | Integrasi | 403 |
+| `AT-109` | `AC-P6-14`, `CRM-DEC-070` | Kampanye ke 3 pemilih email dan 2 pemilih WA dimulai | Berhasil | Integrasi (worker) | 3 email `Sent` (SMTP tiruan). 2 baris di daftar kerja WA |
+| `AT-110` | `AC-P6-14`, `VAL-56` | Satu pemilih WA mencabut persetujuan setelah daftar kerja terbentuk; petugas menekan Buka WA | Gagal | Integrasi | 409, penerima `Excluded`, tanpa tautan |
+| `AT-111` | `AC-P6-14`, `INV-CRM-22` | Petugas menekan Buka WA untuk penerima yang sah | Berhasil | Integrasi | Tautan `https://wa.me/62…?text=` berisi teks yang disetujui persis. Status `SentManually`, petugas dan waktu tercatat |
+| `AT-112` | `AC-P6-15`, `CRM-DEC-071` | Kunjungan IGD Completed, lalu kunjungan rawat inap dengan `SourceEncounterId` = IGD itu terbentuk 10 menit kemudian | Gagal (tidak disurvei IGD) | Integrasi (worker) | Tidak ada undangan IGD. Undangan rawat inap terbentuk saat `PhysicallyLeftAt` terisi |
+| `AT-113` | `AC-P6-15` | Telemedicine Completed, RJ Batal, RJ Tidak Hadir | Gagal (dikecualikan) | Integrasi (worker) | Nol undangan |
+| `AT-114` | `AC-P6-15` | MCU Completed | Berhasil | Integrasi (worker) | Undangan dengan kuesioner MCU aktif |
+| `AT-115` | `AC-P6-16`, `CRM-DEC-072` | Pasien `IsDeceased` dengan kunjungan RJ Completed | Gagal (dikecualikan) | Integrasi (worker) | Tidak ada undangan, pengingat, maupun penerima kampanye |
+| `AT-116` | `AC-P6-16` | Rawat inap `PhysicallyLeftAt` terisi dengan cara pulang `Unknown` | Berhasil | Integrasi (worker) | Tidak ada undangan dan tidak ada pengingat pasca pulang. Satu tugas `CheckDischargeType` |
+| `AT-117` | `AC-P6-16` | Tugas Periksa cara pulang diselesaikan "Jangan dihubungi" | Berhasil | Integrasi | Profil bertanda Jangan dihubungi; pengingat terbuka pasien itu Dibatalkan sistem |
+| `AT-118` | `AC-P6-17`, `CRM-DEC-073` | Tiga pasien pulang: `DoctorApproved`, `AgainstMedicalAdvice`, `Referred` | Berhasil | Integrasi (worker) | Pengingat pasca pulang untuk dua yang pertama (yang kedua bertanda APS), jatuh tempo hari ke-3. Ketiganya mendapat undangan survei |
+| `AT-119` | `AC-P6-19`, `VAL-42` | Mengubah tingkat pengaduan Selesai | Gagal | Integrasi | 409 |
+| `AT-120` | `AC-P6-19`, `VAL-39` | Membuat lanjutan dengan induk yang belum Selesai | Gagal | Integrasi | 409 |
+| `AT-121` | `AC-P6-19` | Membuat lanjutan dengan induk Selesai tepat waktu | Berhasil | Integrasi | Induk menampilkan `hasFollowUpComplaint`. Laporan ketepatan waktu induk tetap "tepat waktu" |
+| `AT-122` | `AC-P6-20`, `CRM-DEC-076` | Petugas Poli Anak berizin `OpenOnTablet` membuka kedatangan hari ini di Poli Anak, pasien mengirim jawaban | Berhasil | E2E | Layar mode survei tanpa menu. Setelah kirim, layar "Terima kasih" terkunci. Jawaban `FillChannel = Tablet`, `OpenedByUserId` tercatat |
+| `AT-123` | `AC-P6-20`, `VAL-62` | Petugas Poli Anak membuka kedatangan Poli Gigi | Gagal | Integrasi | 404 |
+| `AT-124` | `AC-P6-21`, `CRM-DEC-077` | Proses permintaan hapus calon pasien | Berhasil | Integrasi | Nama "Data dihapus atas permintaan", kontak kosong, laporan konversi per sumber tidak berubah angkanya |
+| `AT-125` | `AC-P6-21` | Proses permintaan hapus pasien yang punya pengaduan, jawaban survei, dan riwayat persetujuan | Berhasil | Integrasi | Jangan dihubungi permanen. Pengaduan utuh. Riwayat persetujuan utuh. Jawaban survei hilang dari daftar bernama tetapi masih dihitung di ringkasan. `MstPatient` tidak berubah |
+| `AT-126` | `AC-P6-21`, `VAL-60`, `VAL-61` | Melepas Jangan dihubungi permanen; memproses ulang permintaan; pengguna tanpa `Process` memproses | Gagal | Integrasi | 409, 409, 403 |
+| `AT-127` | `J14`, `VAL-45` | Tautan publik dengan token acak, token kedaluwarsa, token yang sudah dipakai | Gagal | Integrasi | Ketiganya 404 dengan pesan yang sama. Log tidak memuat token |
+| `AT-128` | `J14` | 11 permintaan dalam satu menit dari satu IP ke halaman survei publik | Gagal | Integrasi | Permintaan ke-11 429 |
+| `AT-129` | `G-05` | Kunjungan RJ selesai 19.30 WIB | Berhasil | Unit | `ScheduledSendAt` = 08.00 WIB keesokan hari; `ExpiresAt` = selesai + 7 hari |
+| `AT-130` | `G-09` | Dua jawaban unsur rata-rata 3,5 dan 3,0 | Berhasil | Unit | IKM unit = 81,25, kategori B |
+| `AT-131` | `VAL-17` | Dua petugas mengubah tingkat pengaduan yang sama dengan `expectedRowVersion` sama | Gagal (kedua) | Integrasi | Satu berhasil, satu 409 |
+| `AT-132` | `VAL-50`, `G-08` | Calon pasien baru dengan nomor yang sudah dipakai calon pasien lain | Berhasil (dengan peringatan) | Integrasi | 201 dengan `warnings[]` menyebut nomor calon pasien lain |
+| `AT-133` | `AC-P6-22`, `CRM-DEC-078` | Rilis `MVP-5`: jawaban NPS 3, rawat inap pulang `Unknown`, rawat inap pulang `DoctorApproved`, dan membership Gold berakhir 20 hari lagi; scheduler berjalan | Berhasil | E2E + Integrasi (worker) | Menu Pengingat tampil dengan empat tugas: `LowSurveyScore`, `CheckDischargeType`, `PostDischargeCall`, `MembershipExpiry`. Menu Calon Pasien & Interaksi dan Profil & Hubungan Pasien tidak tampil. Tidak ada pemicu `LeadUncontacted` |
+| `AT-134` | `AC-P6-23`, `CRM-DEC-079` | Petugas berizin `CrmContactProfile : Update` memasang Jangan dihubungi dari rincian jawaban survei pasien tanpa profil kontak; pasien punya pengingat `LowSurveyScore` terbuka dan pengingat `Manual` Diambil; scheduler berjalan | Berhasil | Integrasi (worker) + E2E | 200 dengan `CrmContactFlagsResponse` tanpa identitas/kontak. Profil kontak terbentuk. Pengingat `LowSurveyScore` Dibatalkan sistem; pengingat `Manual` tetap Diambil dan dapat diselesaikan. Kedatangan selesai berikutnya tidak menghasilkan undangan. Log tidak memuat alasan |
+| `AT-135` | `AC-P6-23` | Pengguna `CrmSurvey : Read` tanpa `CrmContactProfile : Update` membuka rincian jawaban dan memanggil `POST .../do-not-contact` langsung | Gagal | Unit FE + Integrasi | Tombol tidak tampil. Backend 403, tanda tidak berubah |
+| `AT-136` | `AC-P6-23`, `VAL-60`, `NFR-013` | (a) Lepas dari detail pengaduan tanpa alasan; (b) dua petugas memasang tanda serentak untuk pasien tanpa profil; (c) lepas dengan `expectedRowVersion` lama | Gagal | Integrasi | (a) 400; (b) satu 200, satu 409, hanya satu profil; (c) 409 |
