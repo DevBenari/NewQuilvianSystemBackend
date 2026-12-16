@@ -775,3 +775,48 @@ serta potret `AccBudgetApprovalRound` dan `AccPeriodClosingApprovalRound`; tidak
 ### Kolom sensitif
 
 Tidak ada kolom baru yang sensitif. Jumlah tingkat adalah kebijakan internal, bukan data pasien atau pegawai.
+
+
+## `ACC-PERMISSION-0.19` — Realisasi Anggaran Beban *(**`approved`** Rizki 14 Desember 2026, `GATE-DESAIN-1214`)*
+
+Dasar: `ACC-DEC-321`, `324`; kontrak `ACC-API-0.28`; `02-backend-architecture.md` bagian 36.10–36.11. Pola utuh
+`ACC-PERMISSION-0.12` (target pendapatan). **Nol Resource baru, nol Action baru**, nol pemberian hak baru di Akses
+Role, nol centang baru.
+
+### Hak akses per endpoint
+
+| Endpoint | Hak lapis 1 (atribut) | Hak lapis 2 (controller) | Pembacaan dicatat? |
+|---|---|---|---|
+| `GET /general-ledger/expense-budget-actuals` | `[AccessPermission("GeneralLedger", "Read")]` | `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")` lewat `TolakTanpaHakAnggaranAsync` | **Ya** — `FinancialStatement.ExpenseBudgetActual` |
+| `GET /general-ledger/expense-budget-actuals/export` | Sama | Sama | **Ya** — `GeneralLedger.Export` |
+| `PUT /budgets/{id}/lines`, `POST /budgets/{id}/lines/import`, `POST /budgets/{id}/submit` | `[AccessPermission("Budget", "Update")]` (lama, tidak berubah) | — | Ya, `Budget.Lines` / `Budget.Submit` (lama) |
+| `PUT /cost-allocation/settings` | `[AccessPermission("CostAllocation", "Update")]` (lama, tidak berubah) | — | Ya, `CostAllocation.Setting` (lama) |
+
+Kedua endpoint laporan di `GeneralLedgerController` yang ada, dengan
+`[AccessAction("Read", "Read General Ledger", Description = "...", AccessType = AccessTypes.Read, SortOrder = 1)]`.
+Pemilih unit di layar membaca daftar unit biaya HR yang ada (`CostCenter : Read`), sama dengan saringan unit Laba Rugi.
+
+### Aturan yang tidak dapat diwakili matriks
+
+1. Aturan 1 dan 2 `ACC-PERMISSION-0.12` berlaku sama: pemegang `Budget` saja tidak otomatis dapat membuka laporan ini,
+   dan seluruh layar Akuntansi juga membutuhkan `LegalEntity : Read`.
+2. **Tidak ada batas baca per unit** (`ACC-DEC-321`): pemegang kedua hak melihat seluruh unit. Kepala unit yang hanya
+   boleh melihat unitnya sendiri **tidak** dijaga di slice ini; bila dibutuhkan, itu keputusan bisnis baru.
+3. Penolakan akun alokasi pada anggaran (`VAL-BGT-18`) dan pada pengaturan alokasi (`VAL-ALC-14`) berlaku juga untuk
+   SuperAdmin — aturan bisnis, bukan hak akses.
+
+### Isi catatan
+
+| Aksi logger | Kapan | Isi (di teks pesan) | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.ExpenseBudgetActual` (**baru**) | Laporan dibuka; gagal validasi; ditolak lapis 2 | Badan hukum, periode, unit (kode atau "semua unit"), versi anggaran atau "belum ada anggaran disetujui"; pada penolakan, alasannya | Seluruh nominal, persen terpakai, tanda per akun, nama akun |
+| `GeneralLedger.Export` (lama) | CSV diunduh | Jenis laporan realisasi anggaran beban, badan hukum, periode, unit, versi anggaran, jumlah baris | Seluruh nominal dan isi berkas |
+| `Budget.Lines`, `Budget.Submit`, `CostAllocation.Setting` (lama) | Ditolak aturan akun alokasi | Pesan galat yang dikirim ke pengguna | Angka anggaran |
+
+Isi wajib ditulis di teks pesan karena `LoggerService` tidak menyimpan objek muatan. Permintaan gagal dicatat
+`WarningAsync`. Teks penolakan hak lapis 2 target pendapatan tidak berubah walau pembantunya diperumum.
+
+### Kolom sensitif
+
+Tidak ada kolom baru. Angka anggaran dan realisasi adalah data keuangan internal — tidak sensitif dalam arti data
+pasien atau pegawai, tetapi tetap **tidak** masuk log.

@@ -14,6 +14,13 @@
 | Frontend source SHA — **approved** | `31a82c8052a3c59445ae49e6f1ccce2bf717d6c0` (branch `QuilvianIntegrationFrontend`) |
 | Frontend source SHA — **verification** | `5336c4457c8ad77abe5c9d2c134760f34a334f55` — `31a82c8` adalah leluhurnya, fast-forward murni |
 
+> **Keadaan terbaru, 15 Desember 2026.** Tabel di atas belum diperbarui sejak September (D-3).
+> Keadaan yang berlaku: 134/134 kartu roadmap selesai; UAT dijalankan agen AI atas perintah Rizki
+> pada buku bersih PT MDC ([laporan UAT](finishing/04-laporan-uat-agen-20261215.md)); verdict
+> `READY_WITH_CONDITIONS` dengan syarat yang tersisa di
+> [penilaian ulang 15 Desember](testing/readiness-report-2026-12-15.md) dan urutan kerja di
+> [daftar periksa go-live](finishing/06-daftar-periksa-go-live.md).
+
 Baseline approved sengaja **tidak** digeser supaya tidak ada penggantian diam-diam atas dasar
 approval. Selisih `2b152aa..f40177a` adalah 71 commit, sebagian besar merge canonical integration
 yang memang menjadi syarat penutupan `ACC-DEP-009`. **Nol berkas Accounting berubah** di dalamnya;

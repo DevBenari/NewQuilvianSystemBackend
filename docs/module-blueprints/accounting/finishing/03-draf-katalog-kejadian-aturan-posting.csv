@@ -1,0 +1,71 @@
+Kode;Nama;JenisKejadian;Perlakuan;Debit;UnitDebit;Kredit;UnitKredit;Status;Sumber
+PENGAKUAN-PIUTANG;Pengakuan piutang pasien;1;1;1-2001;;4-1001;;Diratifikasi;ACC-DEC-083
+PENERIMAAN-KASIR-TUNAI;Penerimaan kasir tunai;1;1;1-1002;;1-2001;;Nama usulan OQ-132-1;ACC-DEC-132
+PENERIMAAN-KASIR-NONTUNAI;Penerimaan kasir non-tunai;1;1;1-1004;;1-2001;;Nama usulan OQ-132-1;ACC-DEC-132
+PEMBALIKAN-PENERIMAAN-KASIR-TUNAI;Pembalikan penerimaan kasir tunai;1;1;1-2001;;1-1002;;Nama usulan OQ-132-1;ACC-DEC-132
+PEMBALIKAN-PENERIMAAN-KASIR-NONTUNAI;Pembalikan penerimaan kasir non-tunai;1;1;1-2001;;1-1004;;Nama usulan OQ-132-1;ACC-DEC-132
+PENERIMAAN-PIUTANG-TUNAI;Penerimaan piutang tunai;1;1;1-1002;;1-2001;;Nama usulan OQ-132-1;ACC-DEC-132
+PENERIMAAN-PIUTANG-NONTUNAI;Penerimaan piutang non-tunai;1;1;1-1102;;1-2001;;Nama usulan OQ-132-1;ACC-DEC-132
+PENYESUAIAN-PIUTANG;Penyesuaian piutang;1;2;4-9001;;1-2001;;Diratifikasi;ACC-DEC-083
+PEMUTIHAN-PIUTANG;Pemutihan piutang;1;2;1-2009;;1-2001;;Diratifikasi;ACC-DEC-083
+SETORAN-BANK;Setoran kas ke bank;1;1;1-1101;;1-1002;;Diratifikasi;ACC-DEC-083
+PETTY-CASH-TOP-UP;Pengisian kas kecil;1;1;1-1003;;1-1001;;Diratifikasi;ACC-DEC-083
+PETTY-CASH-DISBURSEMENT;Pencairan kas kecil;1;2;5-3004;UAT MDC Administrasi Umum;1-1003;;Diratifikasi;ACC-DEC-083
+PETTY-CASH-RETURN;Pengembalian sisa kas kecil;1;1;1-1001;;1-1003;;Diratifikasi;ACC-DEC-083
+PETTY-CASH-REVERSAL;Pembalikan pencairan kas kecil;1;2;1-1003;;5-3004;UAT MDC Administrasi Umum;Diratifikasi;ACC-DEC-083
+PETTY-CASH-ADJUSTMENT;Koreksi saldo kas kecil;1;2;5-5004;UAT MDC Keuangan;1-1003;;Diratifikasi;ACC-DEC-083
+PENGAKUAN-HUTANG-SUPPLIER;Pengakuan utang supplier;1;1;1-3001;;2-1001;;Diratifikasi;ACC-DEC-083
+PEMBAYARAN-HUTANG-SUPPLIER-TUNAI;Pembayaran utang supplier tunai;1;1;2-1001;;1-1001;;Nama usulan OQ-132-1;ACC-DEC-132
+PEMBAYARAN-HUTANG-SUPPLIER-NONTUNAI;Pembayaran utang supplier non-tunai;1;1;2-1001;;1-1101;;Nama usulan OQ-132-1;ACC-DEC-132
+PENGAKUAN-HUTANG-DOKTER;Pengakuan utang jasa medis dokter;1;1;5-1003;UAT MDC Rawat Jalan;2-1002;;Diratifikasi;ACC-DEC-083
+PEMBAYARAN-HUTANG-DOKTER;Pembayaran utang jasa medis dokter;1;1;2-1002;;1-1101;;Diratifikasi;ACC-DEC-083
+PENYESUAIAN-HUTANG;Penyesuaian utang;1;2;2-1001;;5-1001;UAT MDC Farmasi;Diratifikasi;ACC-DEC-083
+SALDO-SUBLEDGER;Saldo subledger per periode;2;;;;;;Diratifikasi;ACC-DEC-087
+PENERIMAAN-UANG-MUKA;Penerimaan uang muka pasien;1;1;1-1002;;2-3001;;Diratifikasi;ACC-DEC-098
+PEMAKAIAN-UANG-MUKA-DEPOSIT;Pemakaian uang muka atau deposit;1;1;2-3001;;1-2001;;Diratifikasi;ACC-DEC-098
+PENGEMBALIAN-UANG-MUKA;Pengembalian uang muka;1;1;2-3001;;1-1002;;Diratifikasi;ACC-DEC-098
+PEMBALIKAN-PENERIMAAN-UANG-MUKA;Pembalikan penerimaan uang muka;1;1;2-3001;;1-1002;;Diratifikasi;ACC-DEC-098
+PENGAKUAN-KELEBIHAN-BAYAR;Pengakuan kelebihan bayar;1;1;1-2001;;2-3001;;Diratifikasi;ACC-DEC-098
+PPN-MASUKAN-PEMBELIAN;PPN masukan pembelian;1;1;1-4101;;2-1001;;Diratifikasi;ACC-DEC-100
+RETUR-PEMBELIAN;Retur pembelian;1;1;1-2005;;1-3001;;Diratifikasi;ACC-DEC-100
+PEMAKAIAN-KREDIT-RETUR-PEMBELIAN;Pemakaian kredit retur pembelian;1;1;2-1001;;1-2005;;Diratifikasi;ACC-DEC-100
+SELISIH-KAS-KURANG;Selisih kas kurang;1;1;5-5004;UAT MDC Keuangan;1-1002;;Diratifikasi;ACC-DEC-099
+SELISIH-KAS-LEBIH;Selisih kas lebih;1;1;1-1002;;4-5006;;Diratifikasi;ACC-DEC-099
+POTONGAN-PPH23-PIUTANG;Potongan PPh 23 oleh penjamin;1;1;1-4102;;1-2001;;Diratifikasi;ACC-DEC-104
+PEMBALIKAN-POTONGAN-PPH23-PIUTANG;Pembalikan potongan PPh 23 piutang;1;1;1-2001;;1-4102;;Diratifikasi;ACC-DEC-104
+POTONGAN-BIAYA-BANK-PIUTANG;Potongan biaya bank atas piutang;1;1;5-5001;UAT MDC Keuangan;1-2001;;Diratifikasi;ACC-DEC-104
+PEMBALIKAN-POTONGAN-BIAYA-BANK-PIUTANG;Pembalikan potongan biaya bank;1;1;1-2001;;5-5001;UAT MDC Keuangan;Diratifikasi;ACC-DEC-104
+PEMBALIKAN-PEMAKAIAN-UANG-MUKA-DEPOSIT;Pembalikan pemakaian uang muka;1;1;1-2001;;2-3001;;Diratifikasi;ACC-DEC-125
+PPN-MASUKAN-RETUR-PEMBELIAN;PPN masukan atas retur pembelian;1;1;1-2005;;1-4101;;Diratifikasi;ACC-DEC-125
+PEMBAYARAN-PAJAK-PPH21;Setoran PPh 21;1;1;2-2001;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPH23;Setoran PPh 23;1;1;2-2002;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPH42;Setoran PPh 4(2);1;1;2-2003;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPH26;Setoran PPh 26;1;1;2-2004;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPH25;Setoran angsuran PPh 25;1;1;1-4104;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPH29;Setoran PPh 29;1;1;2-2005;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-PPN;Setoran PPN masa;1;1;2-2006;;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBAYARAN-PAJAK-LAINNYA;Setoran PBB dan pajak daerah;1;1;5-5006;UAT MDC Keuangan;1-1101;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH21;Pembalikan setoran PPh 21;1;1;1-1101;;2-2001;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH23;Pembalikan setoran PPh 23;1;1;1-1101;;2-2002;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH42;Pembalikan setoran PPh 4(2);1;1;1-1101;;2-2003;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH26;Pembalikan setoran PPh 26;1;1;1-1101;;2-2004;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH25;Pembalikan setoran PPh 25;1;1;1-1101;;1-4104;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPH29;Pembalikan setoran PPh 29;1;1;1-1101;;2-2005;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-PPN;Pembalikan setoran PPN;1;1;1-1101;;2-2006;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PEMBAYARAN-PAJAK-LAINNYA;Pembalikan setoran pajak lainnya;1;1;1-1101;;5-5006;UAT MDC Keuangan;Diratifikasi;ACC-DEC-309
+PPN-KELUARAN-PENJUALAN;PPN keluaran atas penjualan;1;1;4-9003;;2-2006;;Diratifikasi;ACC-DEC-260
+PEMBALIKAN-PPN-KELUARAN-PENJUALAN;Pembalikan PPN keluaran;1;1;2-2006;;4-9003;;Diratifikasi;ACC-DEC-260
+POTONGAN-PPH42-PIUTANG;Potongan PPh 4(2) oleh penyewa;1;1;1-4103;;1-2004;;Diratifikasi;ACC-DEC-261
+PEMBALIKAN-POTONGAN-PPH42-PIUTANG;Pembalikan potongan PPh 4(2) piutang;1;1;1-2004;;1-4103;;Diratifikasi;ACC-DEC-261
+POTONGAN-PPH23-HUTANG-SUPPLIER;Potongan PPh 23 atas utang supplier;1;1;2-1001;;2-2002;;Diratifikasi;ACC-DEC-308
+POTONGAN-PPH42-HUTANG-SUPPLIER;Potongan PPh 4(2) atas utang supplier;1;1;2-1001;;2-2003;;Diratifikasi;ACC-DEC-308
+POTONGAN-PPH21-HUTANG-SUPPLIER;Potongan PPh 21 atas utang supplier;1;1;2-1001;;2-2001;;Diratifikasi;ACC-DEC-308
+POTONGAN-PPH21-HUTANG-DOKTER;Potongan PPh 21 jasa medis;1;1;2-1002;;2-2001;;Diratifikasi;ACC-DEC-308
+POTONGAN-PPH23-HUTANG-DOKTER;Potongan PPh 23 jasa medis;1;1;2-1002;;2-2002;;Diratifikasi;ACC-DEC-308
+PEMBALIKAN-POTONGAN-PPH21-HUTANG-SUPPLIER;Pembalikan potongan PPh 21 utang supplier;1;1;2-2001;;2-1001;;Diratifikasi;ACC-DEC-308
+PEMBALIKAN-POTONGAN-PPH23-HUTANG-SUPPLIER;Pembalikan potongan PPh 23 utang supplier;1;1;2-2002;;2-1001;;Diratifikasi;ACC-DEC-308
+PEMBALIKAN-POTONGAN-PPH42-HUTANG-SUPPLIER;Pembalikan potongan PPh 4(2) utang supplier;1;1;2-2003;;2-1001;;Diratifikasi;ACC-DEC-308
+PEMBALIKAN-POTONGAN-PPH21-HUTANG-DOKTER;Pembalikan potongan PPh 21 jasa medis;1;1;2-2001;;2-1002;;Diratifikasi;ACC-DEC-308
+PEMBALIKAN-POTONGAN-PPH23-HUTANG-DOKTER;Pembalikan potongan PPh 23 jasa medis;1;1;2-2002;;2-1002;;Diratifikasi;ACC-DEC-308
+PENGAKUAN-PPH42-SEWA-PERORANGAN;PPh 4(2) sewa dari penyewa perorangan;1;1;5-5006;UAT MDC Keuangan;2-2003;;Diratifikasi;ACC-DEC-309
+PEMBALIKAN-PENGAKUAN-PPH42-SEWA-PERORANGAN;Pembalikan PPh 4(2) sewa perorangan;1;1;2-2003;;5-5006;UAT MDC Keuangan;Diratifikasi;ACC-DEC-309
