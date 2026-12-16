@@ -342,9 +342,14 @@ public sealed partial class AssetDepreciationRunService
         var groupIds = books.Select(x => x.AssetGroupId).Distinct().ToList();
         var policies = await _context.AstDepreciationPolicies
             .AsNoTracking()
-            .Where(x => groupIds.Contains(x.AssetGroupId) && !x.IsDelete && x.EffectiveFromPeriod <= period)
+            .Where(x => groupIds.Contains(x.AssetGroupId) && !x.IsDelete)
             .Select(x => new { x.Id, x.AssetGroupId, x.EffectiveFromPeriod, x.UsefulLifeMonths, x.ResidualValuePercent })
             .ToListAsync(cancellationToken);
+        var policyByGroup = policies
+            .GroupBy(x => x.AssetGroupId)
+            .ToDictionary(
+                x => x.Key,
+                x => (x.Where(p => p.EffectiveFromPeriod <= period).MaxBy(p => p.EffectiveFromPeriod) ?? x.MinBy(p => p.EffectiveFromPeriod))!);
         var corrections = await _context.AstAssetValueEntries
             .AsNoTracking()
             .Where(x => assetIds.Contains(x.AssetId) && !x.IsDelete && x.EntryType == ValueEntryType.KoreksiHargaPerolehan && x.Period == period)
@@ -368,15 +373,15 @@ public sealed partial class AssetDepreciationRunService
         var costCenters = await _subledgerService.ResolveForUnitsAsync(unitByAsset.Values.Distinct().ToList(), cancellationToken);
 
         var unplaced = new List<string>();
+        var lifeExhausted = new List<string>();
         var unclearUnits = new Dictionary<Guid, int>();
         var groupsWithoutPolicy = new Dictionary<string, (Guid GroupId, int Count)>(StringComparer.Ordinal);
 
         foreach (var book in books)
         {
-            var estimate = ResolveEstimate(book, policies.Where(x => x.AssetGroupId == book.AssetGroupId)
-                .OrderByDescending(x => x.EffectiveFromPeriod)
-                .Select(x => new PolicyRow(x.Id, x.UsefulLifeMonths, x.ResidualValuePercent))
-                .FirstOrDefault());
+            var estimate = ResolveEstimate(book, policyByGroup.TryGetValue(book.AssetGroupId, out var groupPolicy)
+                ? new PolicyRow(groupPolicy.Id, groupPolicy.UsefulLifeMonths, groupPolicy.ResidualValuePercent)
+                : null);
             if (estimate.UsefulLifeMonths <= 0)
             {
                 groupsWithoutPolicy[book.InventoryCode] = (book.AssetGroupId, groupsWithoutPolicy.GetValueOrDefault(book.InventoryCode).Count + 1);
@@ -442,10 +447,23 @@ public sealed partial class AssetDepreciationRunService
                 state = DepreciationCalculator.Apply(state, monthly, 1);
             }
 
+            if (state.RemainingMonths == 0 && state.NetBookValue > state.ResidualValue)
+            {
+                lifeExhausted.Add(book.InventoryNumber ?? book.AssetId.ToString());
+            }
+
             plan.Books.Add(new BookUpdate(book.Id, state.AccumulatedDepreciation, state.DepreciatedMonths, estimate.UsefulLifeMonths, estimate.ResidualValue, estimate.PolicyId));
         }
 
         await DescribeIssuesAsync(plan, unplaced, unclearUnits, groupsWithoutPolicy, period, cancellationToken);
+        if (lifeExhausted.Count > 0)
+        {
+            var issue = Issue(AssetValuationErrorCodes.RunLifeExhausted,
+                string.Format(Indonesian, AssetValuationMessages.RunLifeExhaustedFormat, lifeExhausted.Count, AssetValuationPeriod.Format(period), ListNumbers(lifeExhausted)));
+            issue.AssetCount = lifeExhausted.Count;
+            plan.Warnings.Add(issue);
+        }
+
         await BuildTotalsAsync(plan, cancellationToken);
         return plan;
     }
@@ -486,9 +504,8 @@ public sealed partial class AssetDepreciationRunService
 
         if (unplaced.Count > 0)
         {
-            var listed = string.Join(", ", unplaced.Take(MaxListedNumbers)) + (unplaced.Count > MaxListedNumbers ? ", …" : string.Empty);
             var issue = Issue(AssetValuationErrorCodes.RunCostCenterUnclear,
-                string.Format(Indonesian, AssetValuationMessages.RunUnplacedFormat, unplaced.Count, AssetValuationPeriod.Format(period), listed));
+                string.Format(Indonesian, AssetValuationMessages.RunUnplacedFormat, unplaced.Count, AssetValuationPeriod.Format(period), ListNumbers(unplaced)));
             issue.AssetCount = unplaced.Count;
             plan.Errors.Add(issue);
         }
@@ -563,6 +580,9 @@ public sealed partial class AssetDepreciationRunService
     }
 
     private static DepreciationIssueResponse Issue(string code, string message) => new() { Code = code, Message = message };
+
+    private static string ListNumbers(IReadOnlyCollection<string> numbers) =>
+        string.Join(", ", numbers.Take(MaxListedNumbers)) + (numbers.Count > MaxListedNumbers ? ", …" : string.Empty);
 
     private sealed record RunSequence(DateOnly? First, DateOnly? Last, DateOnly? NextAllowed);
 

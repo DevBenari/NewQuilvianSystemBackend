@@ -26,7 +26,7 @@ kejadian menumpuk `Held` sampai dinyalakan.
 Dipotong menjadi dua blok karena lebar; `BE-AST-027` muncul lagi sebagai sambungan blok kedua.
 
 ```text
-BE-AST-002 [REG] ─> BE-AST-014 ✅ ─┬─> BE-AST-015 🟡 ─> BE-AST-025 ✅ ─> BE-AST-026 ✅ ─> BE-AST-027 🟡
+BE-AST-002 [REG] ─> BE-AST-014 ✅ ─┬─> BE-AST-015 ✅ ─> BE-AST-025 ✅ ─> BE-AST-026 ✅ ─> BE-AST-027 🟡
                                    │
 BE-AST-005 [REG] ✅ ───────────────┘
 ```
@@ -61,8 +61,8 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 
 | Slice | Gelombang MVP | Task | Status |
 |---|---|---|---|
-| `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | 🟡 `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` 🟡 2026-11-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33` menunggu `BE-AST-007`/`012`/`027`) |
-| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡, sisanya belum |
+| `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | ✅ `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` ✅ 2026-12-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, 403 `PASS`) |
+| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 dan 6 menunggu `BE-AST-028`/`035`/`036`), sisanya belum |
 | `NLI-S3` Penyalaan integrasi Akuntansi | `MVP-4` | `BE-AST-032` | ⛔ `GATE-AST-ACC` |
 
 ## Tabel task
@@ -90,11 +90,11 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | Cakupan | `AstValuationParameter`, `AstDepreciationPolicy`, `AstAssetBook`, `AstAssetValueEntry`, `AstAccountingOutbox`; enum `AssetBookStatus`, `ValueEntryType`, `AccountingOutboxStatus`; configuration `Repositories/Configurations/Corporate/AssetManagement/Valuation/` |
 | Acceptance criteria | 1. Kolom sesuai data dict. 2. Unik `(LegalEntityId, EffectiveFromPeriod)`, `(AssetGroupId, EffectiveFromPeriod)`, `AssetId` pada buku, `(SourceTransactionId, SourceVersion)`. 3. Check constraint nilai buku ≥ residu. 4. Tidak membuat migration sendiri — masuk `BE-AST-004` [REG] |
 
-### 🟡 `BE-AST-015` — Parameter, kebijakan, buku nilai, penulis kotak keluar
+### ✅ `BE-AST-015` — Parameter, kebijakan, buku nilai, penulis kotak keluar
 
 | Field | Isi |
 |---|---|
-| **Status** | 🟡 **SEBAGIAN 16 November 2026.** Kode di commit `9f8c73df` (belum di-push). QBE Strict `Files evaluated: 9` `PASS` 0 temuan, nol baris komentar. `dotnet build` dijalankan Rizki dan berhasil (DLL 14:45:33 WIB); jumlah warning tidak dilaporkan. Swagger: 6 operasi. Runtime 2.1–2.2 **35/35 `PASS`**, termasuk `AT-NLI-34`; uji menulis 2 parameter dan 2 kebijakan `ALKMED` ke DB dev atas izin Rizki. Kelima acceptance criteria terpetakan ke source, tetapi hanya kriteria 1 yang teruji runtime. **Pembaruan sesudah `BE-AST-007` ✅ (2026-11-16):** `AT-NLI-13` lulus (1 baris kotak keluar hibah `Held`); kapitalisasi dan awal penyusutan buku aset baru teruji. **Belum:** `AT-NLI-33` (kriteria 5) tidak dapat diuji di DB dev karena parameter sudah ada; `AT-NLI-08` (kriteria 3, saldo awal) menunggu `BE-AST-012`; `AT-NLI-07` (kriteria 2) menunggu `BE-AST-027`; uji 403 belum (akun superadmin). Delta kontrak: 2 controller, bentuk respons `current` dan daftar kebijakan. Laporan: [`BE-AST-015.md`](../task/report/backend/BE-AST-015.md) |
+| **Status** | ✅ **SELESAI 16 Desember 2026.** Sisa uji dijalankan bersama `BE-AST-027`: `AT-NLI-07` `PASS` (`TI` 48 → 60 bulan berlaku Januari 2027; Desember tetap Rp250.000, Januari Rp186.170 dari sisa), `AT-NLI-08` `PASS` (impor saldo awal Rp60 jt/Rp24 jt → Rp1.000.000 pada proses November), `AT-NLI-33` `PASS` (Tanggal Awal sementara 31 Okt → 409 `008`), 403 `PASS` (6 endpoint, akun penyetuju aset). Kelima kriteria teruji runtime. Pengecualian: cabang `Pending` kriteria 4 dibuktikan di `BE-AST-032` (`GATE-AST-ACC`). Cacat estimasi saldo awal (temuan `BE-AST-012`) diperbaiki pada commit perbaikan `BE-AST-027` 16 Des — laporan bagian 8. **Riwayat — 🟡 SEBAGIAN 16 November 2026.** Kode di commit `9f8c73df` (belum di-push). QBE Strict `Files evaluated: 9` `PASS` 0 temuan, nol baris komentar. `dotnet build` dijalankan Rizki dan berhasil (DLL 14:45:33 WIB); jumlah warning tidak dilaporkan. Swagger: 6 operasi. Runtime 2.1–2.2 **35/35 `PASS`**, termasuk `AT-NLI-34`; uji menulis 2 parameter dan 2 kebijakan `ALKMED` ke DB dev atas izin Rizki. Kelima acceptance criteria terpetakan ke source, tetapi hanya kriteria 1 yang teruji runtime. **Pembaruan sesudah `BE-AST-007` ✅ (2026-11-16):** `AT-NLI-13` lulus (1 baris kotak keluar hibah `Held`); kapitalisasi dan awal penyusutan buku aset baru teruji. **Belum:** `AT-NLI-33` (kriteria 5) tidak dapat diuji di DB dev karena parameter sudah ada; `AT-NLI-08` (kriteria 3, saldo awal) menunggu `BE-AST-012`; `AT-NLI-07` (kriteria 2) menunggu `BE-AST-027`; uji 403 belum (akun superadmin). Delta kontrak: 2 controller, bentuk respons `current` dan daftar kebijakan. Laporan: [`BE-AST-015.md`](../task/report/backend/BE-AST-015.md) |
 | Cakupan | `AssetValuationParameterService`/`QueryService`, `AssetBookService` (`CreateForRegisteredAsset`, `CreateOpeningBalance`, `GetNetBookValue`), `AssetAccountingEventService` (penulisan baris + status `Held` per kode), `AssetValuationParametersController` bagian 2.1–2.2 |
 | Acceptance criteria | 1. Baris pertama parameter boleh bulan berjalan, berikutnya bulan depan. 2. Kebijakan kelompok berlaku ke depan bagi aset tanpa estimasi sendiri. 3. Buku: dikapitalisasi bila harga ≥ batas **dan** kepemilikan dapat dikapitalisasi; mulai penyusutan bulan sesudah siap pakai; saldo awal menghitung bulan yang sudah disusutkan. 4. Kejadian hibah ditulis `Held`/`Pending` sesuai konfigurasi kode. 5. Persetujuan aset tanpa parameter → `AST-VAL-NLI-008` |
 
@@ -117,7 +117,7 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 
 | Field | Isi |
 |---|---|
-| **Status** | 🟡 **SEBAGIAN 24 November 2026.** Source selesai: `DepreciationCalculator` (rumus `AST-DES-009`), `AssetDepreciationRunService` (pratinjau, proses satu transaksi, daftar/rincian/baris), `AssetDepreciationRunsController` (resource `AssetDepreciationRun` `Read`/`Process`), kode `010..016`. QBE Strict 7 berkas `PASS`; build Rizki DLL 11:41:45. **Belum:** uji rumus (`cek-kalkulator.fsx` siap) dan uji runtime termasuk proses November 2026 di DB dev (disetujui Rizki) — ditahan atas perintah Rizki. Kriteria 2 (pemulihan, koreksi harga) dan 6 (aset dihapus) baru dapat diuji runtime sesudah `BE-AST-028`/`035`/`036`. Delta: penyesuaian bulan terlewat digabung satu baris per alasan (indeks unik `BE-AST-025`) — [`BE-AST-027.md`](../task/report/backend/BE-AST-027.md) |
+| **Status** | 🟡 **SEBAGIAN 16 Desember 2026.** Source `78956e5b` (24 Nov). Uji 16 Des: rumus dari DLL **12/12**, fase 1 baca-saja **27/27** (blocker `010`/`012`/`013`, 403, 401), fase 2 **29/29** (DLL 09:56:47). November 2026 diproses di DB dev: 35 aset, Rp3.450.011, 35 entri berpusat biaya, kotak keluar 3 baris `Held`; proses bersamaan → satu 200, satu 409 `011` tanpa sisa tulis; mutasi 16 Des → pratinjau Desember berpusat biaya Rawat Inap. Uji menemukan 3 cacat, diperbaiki sesuai pilihan Rizki (6 berkas +54/−20, QBE Strict `PASS`, di-commit 16 Des bersama dokumen ini, belum di-push): kebijakan pertama berlaku mundur, estimasi saldo awal pada tanggal awal + peringatan baru `019`, penempatan impor dari tanggal awal. Kriteria 1, 3, 4, 5 ✅. **Belum:** kriteria 2 (pemulihan, koreksi harga) dan 6 (aset dihapus) menunggu `BE-AST-028`/`035`/`036`; `019` belum di `validation-matrix.md` — [`BE-AST-027.md`](../task/report/backend/BE-AST-027.md) |
 | Acceptance criteria | 1. Rumus `AST-DES-009`; contoh monitor menghasilkan Rp 1.416.667 dan bulan ke-60 menutup tepat. 2. Penyesuaian terlambat dicatat, pemulihan, koreksi harga. 3. Pusat biaya unit pada akhir bulan. 4. Sekali per periode, berurutan, satu transaksi. 5. Kotak keluar satu baris per (kelompok, pusat biaya). 6. Aset yang dihapus pada periode itu tidak disusutkan |
 
 ### `BE-AST-028` — Perubahan nilai

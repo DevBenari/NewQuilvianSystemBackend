@@ -92,7 +92,7 @@ public sealed partial class AssetImportService
             .Select(x => SerialKey(x.Brand, x.SerialNumber))
             .ToHashSet();
 
-        var policies = new Dictionary<(Guid, DateOnly), AstDepreciationPolicy?>();
+        var policies = new Dictionary<Guid, AstDepreciationPolicy?>();
         var seenSerials = new Dictionary<string, int>();
         var thisYear = AssetRegisterSettingReader.Today().Year;
         var result = new List<ValidatedImportRow>(rows.Count);
@@ -239,13 +239,12 @@ public sealed partial class AssetImportService
 
             if (group != null && capitalizable is { } isCapitalizable && row.AcquisitionCost is > 0m && row.AccumulatedDepreciation is >= 0m && acquisitionDate != null && readyDate != null)
             {
-                var startPeriod = AssetBookService.GetDepreciationStartPeriod(row.ReadyForUseDate);
                 AstDepreciationPolicy? policy = null;
                 var depreciable = group.IsDepreciableCategory && isCapitalizable && row.AcquisitionCost.Value >= parameter.CapitalizationThreshold;
-                if (depreciable && !policies.TryGetValue((group.Id, startPeriod), out policy))
+                if (depreciable && !policies.TryGetValue(group.Id, out policy))
                 {
-                    policy = await _parameterQuery.GetPolicyAtAsync(group.Id, startPeriod, cancellationToken);
-                    policies[(group.Id, startPeriod)] = policy;
+                    policy = await _parameterQuery.GetEstimatePolicyAtAsync(group.Id, cutoverDate, cancellationToken);
+                    policies[group.Id] = policy;
                 }
 
                 var code = AssetBookService.CheckOpeningBalance(

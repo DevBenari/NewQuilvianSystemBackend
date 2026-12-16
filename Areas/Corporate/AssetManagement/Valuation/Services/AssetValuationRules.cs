@@ -20,6 +20,7 @@ public static class AssetValuationErrorCodes
     public const string RunGroupWithoutAccount = "AST-VAL-NLI-016";
     public const string AccountCode = "AST-VAL-NLI-017";
     public const string CostCenterInactive = "AST-VAL-NLI-018";
+    public const string RunLifeExhausted = "AST-VAL-NLI-019";
     public const string Concurrent = "AST-VAL-NLI-028";
     public const string OpeningBalanceExhausted = "AST-VAL-NLI-040";
     public const string OpeningAccumulation = "AST-VAL-REG-064";
@@ -66,6 +67,7 @@ public static class AssetValuationMessages
     public const string RunCostCenterUnclearFormat = "Unit {0} belum jelas pusat biayanya. Petakan di Parameter Nilai.";
     public const string RunUnplacedFormat = "{0} aset belum ditempatkan pada akhir {1} sehingga pusat biayanya tidak dapat ditentukan: {2}.";
     public const string RunGroupWithoutPolicyFormat = "Kelompok {0} belum punya umur manfaat.";
+    public const string RunLifeExhaustedFormat = "{0} aset sudah habis umurnya pada {1} tetapi nilai bukunya masih di atas residu, sehingga tidak disusutkan: {2}. Ajukan perubahan estimasi umur untuk aset itu.";
     public const string RunPeriodFormat = "Periode wajib berformat YYYY-MM.";
     public const string RunNotFound = "Proses penyusutan tidak ditemukan.";
 }

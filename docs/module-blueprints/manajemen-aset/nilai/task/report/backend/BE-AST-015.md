@@ -18,7 +18,7 @@
 | Commit backend | Kode: `9f8c73dfee78589a0586f43c4283dcee11b3df72` (branch `rizkiG`, commit Rizki, **belum di-push**; `rizkiG` 3 commit di depan `origin/rizkiG`). Laporan dan tanda status ini belum di-commit |
 | Mesin | PC kantor |
 | Tanggal | 2026-11-16 |
-| Status | 🟡 Sebagian — kelima acceptance criteria terpetakan ke source. Kriteria 1 terbukti di runtime (35/35). **Pembaruan 2026-11-16 sesudah `BE-AST-007` ✅:** kriteria 4 teruji (`AT-NLI-13`: 1 baris kotak keluar hibah `Held`). Kriteria 3 teruji untuk buku aset baru: kapitalisasi menurut batas dan kepemilikan, serta awal penyusutan. Yang belum: kriteria 3 bagian saldo awal (`AT-NLI-08`, menunggu `BE-AST-012`), kriteria 2 (`AT-NLI-07`, menunggu `BE-AST-027`), dan kriteria 5 (`AT-NLI-33`, tak dapat diuji di DB dev karena parameter sudah ada). Rincian di bagian 5.3 dan 6 |
+| Status | ✅ Selesai 16 Desember 2026 — kelima acceptance criteria terpetakan ke source dan teruji runtime. Kriteria 1 (35/35, 16 Nov); kriteria 3 dan 4 lewat `BE-AST-007` (16 Nov). Sisanya diuji bersama `BE-AST-027` pada 16 Des: kriteria 2 (`AT-NLI-07`), kriteria 3 bagian saldo awal (`AT-NLI-08`), kriteria 5 (`AT-NLI-33`), dan 403. Pengecualian: cabang `Pending` kriteria 4 tidak diuji runtime, karena penyalaan kode kejadian ditahan `GATE-AST-ACC` dan dibuktikan di `BE-AST-032`. Uji itu menemukan cacat pada kode task ini (estimasi saldo awal), yang diperbaiki di `BE-AST-027` (bagian 8) |
 
 ### Backend Governance Preflight
 
@@ -210,16 +210,16 @@ diselaraskan dengan matriks sesudah dijalankan. **Hasil: 35 dari 35 `PASS`.**
 
 Baris ini tidak bisa dihapus lewat API. Parameter November inilah yang berlaku saat `BE-AST-007` diuji.
 
-### 5.3 Yang belum dijalankan
+### 5.3 Skenario yang menyusul lewat task lain
 
 | Skenario | Status | Alasan |
 |---|---|---|
-| `AT-NLI-07` kebijakan 48 → 60 bulan berlaku ke depan | `NOT RUN` | Butuh buku aset dan perhitungan penyusutan (`BE-AST-027`) |
-| `AT-NLI-08` saldo awal Rp60 jt, akumulasi Rp24 jt, 24/60 bulan → Rp1.000.000/bulan | `NOT RUN` | Pemanggil `CreateOpeningBalanceAsync` adalah penerapan impor `BE-AST-012`. Matriks menandainya `UNIT`, sedangkan backend tidak memelihara project test (`rules/backend/TEST_POLICY.md`) |
+| `AT-NLI-07` kebijakan 48 → 60 bulan berlaku ke depan | **`PASS` 2026-12-16** pada uji `BE-AST-027` | Kebijakan `TI` 60 bulan berlaku Januari 2027. Laptop saldo awal `AST-TI-000002`: November diproses Rp250.000 (48 bulan); pratinjau Desember tetap Rp250.000; pratinjau Januari 2027 Rp186.170 per bulan, yaitu 60 bulan dihitung dari sisa. UNIT dari DLL: Juni Rp250.000, Juli Rp195.455 |
+| `AT-NLI-08` saldo awal Rp60 jt, akumulasi Rp24 jt, 24/60 bulan → Rp1.000.000/bulan | **`PASS` 2026-12-16** pada uji `BE-AST-027` | Impor `AST-IMP-000011` → `AST-ALKMED-000010`: buku 24 bulan tersusut, umur 60, entri `SaldoAwal`, tanpa kotak keluar; proses November Rp1.000.000. UNIT dari DLL juga Rp1.000.000 |
 | `AT-NLI-13` hibah disetujui → satu kejadian `AST-PEROLEHAN-HIBAH` `Held` | **`PASS` 2026-11-16** pada uji `BE-AST-007` | DB baca-saja: tepat 1 baris di `AstAccountingOutbox`, `GRANT:<AssetId>` versi `1`, status `Held`, Rp3.000.000, komponen `ALKMED` ([`BE-AST-007.md`](../../../../register/task/report/backend/BE-AST-007.md) bagian 5.5) |
 | Buku aset baru (kriteria 3, bagian `CreateForRegisteredAssetAsync`) | **`PASS` 2026-11-16** pada uji `BE-AST-007` | Monitor Rp45 jt milik RS → dikapitalisasi, disusutkan, umur 60 dari kebijakan `ALKMED`, mulai 2026-12-01 (siap pakai 2026-11-10); kursi Rp450.000 < batas Rp1 jt → tidak dikapitalisasi (`AT-REG-02`); monitor `KSO` → tidak dikapitalisasi; entri `Perolehan` bernomor aset |
-| `AT-NLI-33` setujui aset sebelum parameter ada → 409 `008` | `NOT RUN` | Butuh `BE-AST-007`. **Catatan:** sesudah uji 5.2, badan hukum dev sudah punya parameter mulai November 2026. Skenario ini tidak bisa lagi dijalankan dengan aset yang disetujui hari ini pada badan hukum itu. Pilihannya: badan hukum lain tanpa parameter, atau impor dengan tanggal cutover sebelum November 2026 (jalur `BuildBookAsync` yang sama) |
-| 403 untuk pengguna tanpa izin `AssetValuationParameter`/`AssetDepreciationPolicy` | `NOT RUN` | Akun uji superadmin melewati pemeriksaan izin. Atribut sudah dicocokkan statis (bagian 3.4) |
+| `AT-NLI-33` setujui aset sebelum parameter ada → 409 `008` | **`PASS` 2026-12-16** pada uji `BE-AST-027` | Tanggal Awal sementara 31 Okt 2026 (atas izin Rizki, lalu dikosongkan lagi), unggah impor 1 baris → 409 `AST-VAL-NLI-008` "Parameter nilai belum ditetapkan Akuntansi; aset belum dapat disetujui."; tidak ada batch baru. Penolakan datang dari `GetRequiredParameterAtAsync` di validasi impor `register`, fungsi yang sama dengan persetujuan aset |
+| 403 untuk pengguna tanpa izin `AssetValuationParameter`/`AssetDepreciationPolicy` | **`PASS` 2026-12-16** pada uji `BE-AST-027` fase 1 | Akun penyetuju aset (hak hanya `AssetRegister`): keenam endpoint 2.1–2.2 → 403; kontrol `GET register/assets` → 200 |
 
 `AUTOMATED TEST: NOT APPLICABLE — backend tidak memelihara project test otomatis (rules/backend/TEST_POLICY.md)`.
 
@@ -233,19 +233,17 @@ dijalankan Rizki.
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
 | 1. Baris pertama parameter boleh bulan berjalan, berikutnya bulan depan | Terpenuhi, teruji runtime | `AssetValuationParameterService.ResolveEffectivePeriod` (dipakai parameter dan kebijakan); runtime 5.2 termasuk `AT-NLI-34` |
-| 2. Kebijakan kelompok berlaku ke depan bagi aset tanpa estimasi sendiri | Terpetakan ke source; runtime menunggu `BE-AST-027` | `ResolveEstimateAsync` (lewati bila `HasEstimateOverride`) + `GetPolicyAtAsync` (kebijakan terakhir dengan `EffectiveFromPeriod ≤ periode`); periode kebijakan baru hanya bulan depan (kriteria 1). `AT-NLI-07` `NOT RUN` |
-| 3. Buku: dikapitalisasi bila harga ≥ batas **dan** kepemilikan dapat dikapitalisasi; mulai bulan sesudah siap pakai; saldo awal menghitung bulan yang sudah disusutkan | Sebagian teruji runtime | `BuildBookAsync` dan `GetDepreciationStartPeriod`: kapitalisasi dan awal penyusutan **teruji** 2026-11-16 lewat `BE-AST-007` (5.3). `CreateOpeningBalanceAsync` terpetakan; `AT-NLI-08` menunggu `BE-AST-012` |
+| 2. Kebijakan kelompok berlaku ke depan bagi aset tanpa estimasi sendiri | Terpenuhi, teruji runtime 2026-12-16 | `ResolveEstimateAsync` (lewati bila `HasEstimateOverride`) + `GetEstimatePolicyAtAsync` (kebijakan terakhir dengan `EffectiveFromPeriod ≤ periode`, atau kebijakan pertama bila belum ada — bagian 8); periode kebijakan baru hanya bulan depan (kriteria 1). `AT-NLI-07` `PASS` (5.3). Cabang estimasi sendiri diuji bersama `BE-AST-028` |
+| 3. Buku: dikapitalisasi bila harga ≥ batas **dan** kepemilikan dapat dikapitalisasi; mulai bulan sesudah siap pakai; saldo awal menghitung bulan yang sudah disusutkan | Terpenuhi, teruji runtime | Kapitalisasi dan awal penyusutan **teruji** 2026-11-16 lewat `BE-AST-007`. Saldo awal **teruji** 2026-12-16: `AT-NLI-08` `PASS`; baris yang umurnya habis ditolak `040` (`BE-AST-027` 3.4) |
 | 4. Kejadian hibah ditulis `Held`/`Pending` sesuai konfigurasi kode | Terpenuhi, teruji runtime (`Held`) | `AT-NLI-13` lulus 2026-11-16 (1 baris `Held`). Cabang `Pending` (kode dinyalakan) baru teruji pada `BE-AST-032` |
-| 5. Persetujuan aset tanpa parameter → `AST-VAL-NLI-008` | Terpetakan ke source; runtime menunggu `BE-AST-007` | `GetRequiredParameterAtAsync` → `AssetManagementException.Conflict(AST-VAL-NLI-008)` dipanggil `BuildBookAsync`. `AT-NLI-33` `NOT RUN` |
+| 5. Persetujuan aset tanpa parameter → `AST-VAL-NLI-008` | Terpenuhi, teruji runtime 2026-12-16 | `GetRequiredParameterAtAsync` → `AssetManagementException.Conflict(AST-VAL-NLI-008)`, dipanggil persetujuan aset, validasi dan penerapan impor, serta `BuildBookAsync`. `AT-NLI-33` `PASS` lewat impor bertanggal awal 31 Okt 2026 (5.3) |
 | Cakupan kartu: 3 service + 1 controller | Terpenuhi dengan delta | 4 service (+ query service terpisah, seperti kartu `QueryService`) dan 2 controller (delta 3.3 no. 1) |
-| `DoD-BE`: `V-BE` dijalankan dan dicatat apa adanya | **Sebagian** | QBE, build, Swagger, runtime 2.1–2.2 35/35. `AT-NLI-07`, `08`, `13`, `33` belum (5.3) |
+| `DoD-BE`: `V-BE` dijalankan dan dicatat apa adanya | Terpenuhi | QBE, build, Swagger, runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, `34` dan 403 `PASS` (5.3) |
 | `DoD-BE`: laporan, roadmap, traceability, `git status --short` | Terpenuhi | Laporan ini; bagian 7 |
 
-Rekap: **5 dari 5 kriteria terpetakan ke source; kriteria 1 dan 4 teruji penuh, kriteria 3 sebagian** → `🟡`.
-Sisa: `AT-NLI-08` pada `BE-AST-012`, `AT-NLI-07` pada `BE-AST-027`, dan `AT-NLI-33`. Untuk `AT-NLI-33`, badan hukum
-dev sudah punya parameter, jadi skenarionya hanya bisa dijalankan lewat impor dengan cutover sebelum November 2026
-(`BE-AST-012`) atau badan hukum lain. Kode `BE-AST-015` tidak perlu diubah untuk itu, kecuali uji tersebut menemukan
-cacat.
+Rekap (16 Des 2026): **5 dari 5 kriteria terpetakan ke source dan teruji runtime** → `✅`. Pengecualian yang
+dicatat: cabang `Pending` kriteria 4 baru dapat dibuktikan di `BE-AST-032` (`GATE-AST-ACC` ⛔), dan cabang estimasi
+sendiri kriteria 2 bersama `BE-AST-028`.
 
 ---
 
@@ -271,3 +269,21 @@ cacat.
 ```
 
 Tidak ada yang di-stage atau di-commit.
+
+---
+
+## 8. Pembaruan 16 Desember 2026 — uji bersama `BE-AST-027`
+
+Sisa uji task ini dijalankan bersama uji `BE-AST-027` atas perintah Rizki. Rincian langkah, data yang ditulis ke DB
+dev, dan bukti baca-saja ada di [`BE-AST-027.md`](BE-AST-027.md) bagian 3.
+
+Uji itu menemukan dua cacat yang menyentuh kode task ini. Keduanya diperbaiki pada commit perbaikan `BE-AST-027`
+16 Des sesuai pilihan Rizki:
+
+| Cacat | Kode `BE-AST-015` yang berubah | Perilaku sekarang |
+| --- | --- | --- |
+| Kelompok yang kebijakan pertamanya berlaku sesudah periode yang dihitung tidak punya umur manfaat | `AssetValuationParameterQueryService` + `GetEstimatePolicyAtAsync`; `AssetBookService.ResolveEstimateAsync` memakainya | Bila belum ada kebijakan pada periode itu, dipakai kebijakan pertama kelompok |
+| Buku saldo awal memakai kebijakan pada periode mulai susut (mis. 2019), sehingga umurnya 0 dan pemeriksaan `040` terlewati — temuan `BE-AST-012` | `AssetBookService.BuildBookAsync` menerima penanda saldo awal; `CreateOpeningBalanceAsync` memakai `GetEstimatePolicyAtAsync` pada **tanggal awal** | Aturan 6 di bagian 2 kini benar-benar berlaku: baris yang umurnya habis tetapi nilai bukunya masih di atas residu ditolak `AST-VAL-NLI-040` saat unggah |
+
+Buku aset baru (`CreateForRegisteredAssetAsync`) tetap memakai kebijakan pada periode mulai susut. QBE Strict atas
+berkas yang berubah: `PASS`. Build Rizki DLL 09:56:47 WIB.
