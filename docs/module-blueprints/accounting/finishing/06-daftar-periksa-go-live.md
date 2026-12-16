@@ -9,6 +9,8 @@
 
 ## A. Keputusan akuntan
 
+Lembar isian untuk akuntan: [`07-lembar-keputusan-akuntan.md`](07-lembar-keputusan-akuntan.md).
+
 | # | Butir | Bahan | Pemilik | Selesai bila |
 |---|---|---|---|---|
 | A1 | Setujui bagan akun | [`02-draf-bagan-akun-rs.csv`](02-draf-bagan-akun-rs.csv) dan penjelasannya, termasuk pertanyaan bagian 6 | Akuntan | Persetujuan tertulis dicatat Rizki |
