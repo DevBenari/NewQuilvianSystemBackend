@@ -35,6 +35,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.Budget.Serv
                         "Anggaran tanpa baris tidak dapat diajukan.");
                 }
 
+                var akunAlokasi = await PeriksaAjukanAkunAlokasiAsync(anggaran, barisTersimpan, ct);
+                if (akunAlokasi is not null) return akunAlokasi;
+
                 var bulanTerkunci = await PeriksaBulanTerkunciAsync(
                     anggaran,
                     barisTersimpan.Select(x => new NilaiBaris(x.AccountId, x.CostCenterId, NilaiBulan(x))),

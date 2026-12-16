@@ -414,6 +414,117 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             };
         }
 
+        public async Task<AccountingServiceResult<LedgerExportFile>> BuildExpenseBudgetActualCsvAsync(
+            ExpenseBudgetActualQuery query,
+            CancellationToken ct = default)
+        {
+            var laporan = await GetExpenseBudgetActualAsync(query, ct);
+
+            if (!laporan.Success || laporan.Data is null)
+                return AccountingServiceResult<LedgerExportFile>.Fail(laporan.StatusCode, laporan.Message);
+
+            var data = laporan.Data;
+            var namaBadanHukum = await NamaBadanHukumAsync(query.LegalEntityId, ct);
+
+            var kepala = new List<IReadOnlyList<string>>
+            {
+                AccLedgerCsv.BarisKepala("Laporan", "Realisasi Anggaran Beban"),
+                AccLedgerCsv.BarisKepala("Badan Hukum", namaBadanHukum),
+                AccLedgerCsv.BarisKepala("Periode", $"{data.PeriodName} ({data.PeriodCode})"),
+                AccLedgerCsv.BarisKepala(
+                    "Kumulatif",
+                    $"{AccLedgerCsv.Tanggal(data.YearToDateStartDate)} s.d. {AccLedgerCsv.Tanggal(data.PeriodEndDate)}"),
+                AccLedgerCsv.BarisKepala(
+                    "Unit",
+                    data.CostCenterId is null
+                        ? "Semua unit"
+                        : $"{data.CostCenterCode} - {data.CostCenterName}"),
+                AccLedgerCsv.BarisKepala(
+                    "Anggaran",
+                    data.BudgetAvailable
+                        ? $"Anggaran {data.FiscalYear} versi {data.BudgetVersionNo}"
+                        : data.BudgetUnavailableReason)
+            };
+
+            if (!string.IsNullOrWhiteSpace(data.AllocationNotice))
+                kepala.Add(AccLedgerCsv.BarisKepala("Catatan Alokasi", data.AllocationNotice));
+
+            kepala.Add(AccLedgerCsv.BarisKepala("Diunduh", AccLedgerCsv.WaktuUnduh()));
+
+            var kolom = new[]
+            {
+                AccLedgerCsv.Teks("Kode Akun"),
+                AccLedgerCsv.Teks("Nama Akun"),
+                AccLedgerCsv.Teks("Anggaran Bulan"),
+                AccLedgerCsv.Teks("Realisasi Bulan"),
+                AccLedgerCsv.Teks("Selisih Bulan"),
+                AccLedgerCsv.Teks("Terpakai Bulan (%)"),
+                AccLedgerCsv.Teks("Tanda Bulan"),
+                AccLedgerCsv.Teks("Anggaran Kumulatif"),
+                AccLedgerCsv.Teks("Realisasi Kumulatif"),
+                AccLedgerCsv.Teks("Selisih Kumulatif"),
+                AccLedgerCsv.Teks("Terpakai Kumulatif (%)"),
+                AccLedgerCsv.Teks("Tanda Kumulatif"),
+                AccLedgerCsv.Teks("Anggaran Setahun"),
+                AccLedgerCsv.Teks("Sisa Anggaran")
+            };
+
+            var isi = new List<IReadOnlyList<string>>();
+
+            foreach (var b in data.Rows)
+            {
+                isi.Add(BarisAnggaranBeban(
+                    b.AccountCode,
+                    new string(' ', b.Depth * 2) + b.AccountName,
+                    b.Amounts));
+            }
+
+            isi.Add(BarisAnggaranBeban(string.Empty, "Total Beban", data.Total));
+
+            var segmenUnit = data.CostCenterCode is null ? string.Empty : $"_{SegmenNamaBerkas(data.CostCenterCode)}";
+
+            var berkas = new LedgerExportFile
+            {
+                Content = AccLedgerCsv.Tulis(kepala, kolom, isi),
+                FileName = $"realisasi-anggaran-beban_{SegmenNamaBerkas(data.PeriodCode)}{segmenUnit}.csv",
+                RowCount = data.Rows.Count
+            };
+
+            return AccountingServiceResult<LedgerExportFile>.Ok(
+                berkas,
+                $"Realisasi anggaran beban {data.PeriodName} badan hukum {namaBadanHukum} unit {SebutUnitAnggaranBeban(data)} diunduh: {data.Rows.Count} baris; {KeteranganAnggaranBeban(data)}.");
+        }
+
+        private static IReadOnlyList<string> BarisAnggaranBeban(
+            string kode,
+            string nama,
+            ExpenseBudgetActualAmountsResponse nilai)
+        {
+            static string Sel(decimal? angka) => angka.HasValue ? AccLedgerCsv.Angka(angka.Value) : string.Empty;
+
+            static string Tanda(BudgetUsageFlag? tanda) => tanda.HasValue
+                ? AccLedgerCsv.Teks(NamaTampilPajak(tanda.Value))
+                : string.Empty;
+
+            return new List<string>
+            {
+                string.IsNullOrEmpty(kode) ? string.Empty : AccLedgerCsv.Teks(kode),
+                AccLedgerCsv.Teks(nama),
+                Sel(nilai.MonthBudget),
+                AccLedgerCsv.Angka(nilai.MonthActual),
+                Sel(nilai.MonthVariance),
+                Sel(nilai.MonthUsage),
+                Tanda(nilai.MonthFlag),
+                Sel(nilai.YearToDateBudget),
+                AccLedgerCsv.Angka(nilai.YearToDateActual),
+                Sel(nilai.YearToDateVariance),
+                Sel(nilai.YearToDateUsage),
+                Tanda(nilai.YearToDateFlag),
+                Sel(nilai.AnnualBudget),
+                Sel(nilai.RemainingBudget)
+            };
+        }
+
         public async Task<AccountingServiceResult<LedgerExportFile>> BuildTaxAccountSummaryCsvAsync(
             TaxAccountSummaryQuery query,
             CancellationToken ct = default)

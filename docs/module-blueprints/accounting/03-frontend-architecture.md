@@ -2719,3 +2719,152 @@ Pemilihan komponen — `REUSE`/`EXTEND`/baru — diputuskan di gerbang komponen 
 | Riwayat perubahan pengaturan di layar | Pola `ACC-DEC-294` — dibaca dari log |
 | Tombol Tutup Permanen dan Buka Kembali | Tidak berubah (`ACC-DEC-297` butir b) |
 | Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |
+
+---
+
+## 26. Amendment 14 Desember 2026 — Realisasi Anggaran Beban (ACC-FIN-015) — **approved** Rizki (`GATE-DESAIN-1214`)
+
+Dasar: `ACC-DEC-314`..`323` (approved Rizki 14 Desember 2026), turunan `324` (disahkan `GATE-DESAIN-1214`); kontrak
+`ACC-API-0.28`; backend `02-backend-architecture.md` bagian 36. Source acuan: `RizkiV2` `26abb332b`. Pola
+yang diwarisi utuh: bagian 19 (Target Pendapatan) ditambah saringan unit dari layar Laba Rugi (`FE-L3`).
+
+### 26.1 Hierarki wewenang yang dipakai
+
+| Lapisan | Isi untuk amendment ini |
+|---|---|
+| Keamanan, privasi, invariant | Anggaran, realisasi, selisih, persen terpakai, tanda, dan sisa dihitung backend; layar tidak menghitung ulang, tidak membulatkan ulang, dan tidak menentukan tanda sendiri. Terpakai `null` ditulis "—", bukan 0 %. Tanda ditulis sebagai **teks** ("Melebihi anggaran", "Tanpa anggaran"), tidak hanya warna. Layar dijaga `GeneralLedger : Read` **dan** `Budget : Read`; penolakan sesungguhnya di backend |
+| Brief produk yang disetujui | `ACC-DEC-314` (Beban saja, laporan sendiri), `316` (saringan unit, "Semua unit" bawaan, tanpa ringkasan per unit), `317` (realisasi beban langsung), `318` (kolom bulan, kumulatif, setahun, sisa; versi berlaku disebut; catatan bila belum ada; akun nol tersembunyi), `319` (selisih, persen terpakai, dua tanda), `321` (CSV, cetak), `322` (menu "Realisasi Anggaran Beban" tepat sesudah Target Pendapatan, rute `/corporate/accounting/expense-budget-actuals`) |
+| Konvensi proyek | Pola `FE-T1` Target Pendapatan: `Hero` + `AccountingHeroLegalEntity`, `DataFilter`/`FilterSelect`, `BaseButton` Unduh CSV/Cetak/Muat Ulang, `InformationAlert`, `SummaryGrid`, `FinancialStatementTable`, tautan realisasi ke Buku Besar lewat `buildGeneralLedgerHref`, cetak lewat kelas `printRoot`. Pemilih unit: pola `FE-L3` Laba Rugi (`useSelectResource("costCenters", { onlyActive: false, serverSide: true, … })`) |
+| `DEV_DISCRETION` (`ACC-DEC-319`, `322`) | Rupa tanda (lencana, ikon, warna pendamping), pengelompokan kolom di tabel lebar, isi dan urutan kartu ringkasan, ikon menu dari pustaka ikon yang sudah dipakai menu Akuntansi, bunyi keadaan kosong |
+
+### 26.2 Peta butir menu
+
+| Butir menu | Tingkat | Induk | `pathname` | Layar | Butir hak akses | Status |
+|---|:---:|---|---|---|---|---|
+| Anggaran | 1 | Accounting | `/corporate/accounting/budgets` | `FE-B1` | `Budget : Read` | Sudah ada |
+| Target Pendapatan | 1 | Accounting | `/corporate/accounting/revenue-targets` | `FE-T1` | `GeneralLedger : Read` + `Budget : Read` | Sudah ada |
+| **Realisasi Anggaran Beban** | 1 | Accounting | `/corporate/accounting/expense-budget-actuals` | `FE-RB1` | `GeneralLedger : Read` + `Budget : Read` | **Baru**, tepat sesudah Target Pendapatan, sebelum Rekap Akun Pajak (`ACC-DEC-322`); kunci menu `corporateAccountingExpenseBudgetActuals` |
+
+Butir menu mengikuti butir Akuntansi lain: tanpa `requiredPermission` di `menu-items.jsx`; penjagaan di layar lewat
+`AccessDeniedGate`. Layar anak: tidak ada. Tautan keluar: angka realisasi ke `FE-L1` Buku Besar tersaring akun, rentang,
+dan unit (`ACC-DEC-324` butir 5); tombol **Buka Anggaran** pada catatan tanpa anggaran ke `FE-B1`.
+
+### 26.3 Layar
+
+| ID | Layar | Rute | Status | Jalan masuk |
+|---|---|---|---|---|
+| `FE-RB1` | Realisasi Anggaran Beban | `/corporate/accounting/expense-budget-actuals` | Baru | Menu |
+| `FE-B1` + penyunting baris anggaran | Anggaran | `/corporate/accounting/budgets` | Sudah ada — **tidak diubah** (bagian 26.8) | Menu |
+| Pengaturan Akun Alokasi | Alokasi Biaya | rute alokasi biaya yang ada | Sudah ada — **tidak diubah** | Menu |
+
+### 26.4 Skema `FE-RB1` Realisasi Anggaran Beban
+
+```text
++- Realisasi Anggaran Beban --------------------------------------- FE-RB1 -+
+| [Hero: judul, deskripsi, badan hukum]                                    |
++--------------------------------------------------------------------------+
+| Laporan Realisasi Anggaran Beban         [Unduh CSV] [Cetak] [Muat Ulang]|
+| [Periode v]  [Unit biaya: Semua unit v]                                  |
+| Anggaran: Anggaran 2027 versi 2 · disetujui 15 Jan 2027                  |
++--------------------------------------------------------------------------+
+| i Realisasi adalah beban langsung. Akun alokasi biaya 6-9100 dan 6-9200  |
+|   tidak dihitung.                     (bila akun alokasi sudah diatur)   |
+| i Hanya baris jurnal dan baris anggaran yang mencatat unit biaya ini     |
+|   yang dihitung.                      (bila satu unit dipilih)           |
+| ! Belum ada anggaran disetujui untuk 2020.          [Buka Anggaran]      |
+|   (hanya bila tidak ada versi Disetujui; kolom anggaran tampil "—")      |
++--------------------------------------------------------------------------+
+| [Terpakai Juli] [Terpakai Jan–Jul] [Realisasi Jan–Jul] [Sisa anggaran]   |
++--------------------------------------------------------------------------+
+|             |------ Juli 2027 -------------|--- Januari–Juli 2027 ------| |
+| Akun        |Angg.|Real.|Sel.| %  |Tanda   |Angg.|Real.|Sel.| %  |Tanda|Th|Sisa
+|-------------+-----+-----+----+----+--------+-----+-----+----+----+-----+--+----
+| 6-1000 Beban Utilitas (subtotal) 60 jt | 63 jt | 3 jt | 105,00 | Melebihi … |
+|   6-1100 Listrik | 50 jt | 56 jt | 6 jt | 112,00 | Melebihi anggaran | …   |
+|   6-1200 Air     | 10 jt |  7 jt |−3 jt |  70,00 |                   | …   |
+|   6-5300 Perbaikan Gedung | 0 | 4 jt | 4 jt | — | Tanpa anggaran | …     |
+|-------------+-----+-----+----+----+--------+-----+-----+----+----+-----+--+----
+| Total Beban | ...                                                        |
++--------------------------------------------------------------------------+
+| Anggaran dari versi anggaran Disetujui yang berlaku. Realisasi = jurnal  |
+| disahkan, sama dengan Laba Rugi; tanpa komitmen pengadaan.               |
++--------------------------------------------------------------------------+
+| belum pilih periode / gagal: pola sama dengan FE-T1                      |
++--------------------------------------------------------------------------+
+```
+
+| Wilayah | Isi | Sumber data | Butir hak akses | Bila kosong atau gagal |
+|---|---|---|---|---|
+| Pemilih periode | Daftar periode badan hukum, terbaru di atas | `GET /accounting-periods` (lama) | Layar | "Badan hukum ini belum memiliki periode akuntansi." |
+| Pemilih unit | "Semua unit" (bawaan) + unit biaya badan hukum, **termasuk nonaktif** (diberi keterangan nonaktif) | Sumber `costCenters` yang dipakai Laba Rugi (lama) | `CostCenter : Read` — sama dengan saringan unit Laba Rugi | Gagal memuat: pemilih menulis galat sumbernya; laporan "Semua unit" tetap dapat dibuka |
+| Baris versi anggaran | "Anggaran: Anggaran {t} versi {n} · disetujui {tanggal}" | `BudgetVersionNo`, `BudgetApprovedAt` di `GET /general-ledger/expense-budget-actuals` | `GeneralLedger : Read` + `Budget : Read` | Tidak tampil bila anggaran tidak tersedia |
+| Catatan alokasi | `AllocationNotice` | Respons yang sama | — | Tidak tampil bila `null` |
+| Catatan unit | `CostCenterNotice` | Respons yang sama | — | Tidak tampil bila semua unit |
+| Catatan tanpa anggaran | `BudgetUnavailableReason` + tombol **Buka Anggaran** | Respons yang sama | `Budget : Read` (sudah dipegang pemakai layar ini) | Tidak tampil bila anggaran ada |
+| Kartu ringkasan | Dari `Total`: terpakai bulan, terpakai kumulatif, realisasi kumulatif, sisa anggaran; tanda total ikut tertulis | Respons yang sama | — | Kartu anggaran menulis "—" bila tidak tersedia |
+| Tabel | Hierarki akun Beban tanpa akun alokasi; dua belas kolom angka + dua kolom tanda (bagian 36.6 backend); subtotal induk; baris Total Beban | `Rows`, `Total` | — | Belum pilih periode: "Pilih periode untuk menampilkan realisasi anggaran beban."; tidak ada baris: "Belum ada anggaran maupun realisasi beban pada periode ini." (bunyi `DEV_DISCRETION`) |
+| Tautan realisasi | Klik realisasi bulan/kumulatif akun daun → Buku Besar akun itu, rentang bulan atau Januari s.d. bulan, dan unit terpilih bila ada | `AccountId` + tanggal periode + `CostCenterId`, lewat `buildGeneralLedgerHref` | `GeneralLedger : Read` | — |
+| Keterangan kaki | Sumber anggaran, realisasi, tanpa komitmen pengadaan | Konstanta | — | — |
+| Unduh CSV | Berkas dari backend, nama berkas dari backend | `GET /general-ledger/expense-budget-actuals/export` dengan periode dan unit yang sama | Kedua hak | "Berkas gagal diunduh." |
+| Cetak | `window.print()`; filter, tombol, dan catatan interaktif tidak tercetak; baris versi, unit terpilih, catatan alokasi, dan tabel tercetak | — | — | — |
+
+**Penulisan angka.** Rupiah memakai `formatStatementAmount` yang ada (negatif dibaca "minus"); persen terpakai ditulis
+dua desimal dengan koma dan tanda "%"; `null` → "—". Kode tanda `1` → "Melebihi anggaran", `2` → "Tanpa anggaran",
+`null` → kosong; peta kode ke teks ada di konstanta layar.
+
+### 26.5 Aksi per peran
+
+Pemakai layar butuh `GeneralLedger : Read` dan `Budget : Read`; pemilih unit juga membaca daftar unit biaya
+(`CostCenter : Read`, sama dengan Laba Rugi). Tanpa salah satu dari dua hak utama, `AccessDeniedGate` menampilkan akses
+ditolak. Tidak ada aksi tulis.
+
+### 26.6 State dan data
+
+| Hal | Rancangan |
+|---|---|
+| Redux | `accounting-general-ledger-slice.jsx` + thunk `getExpenseBudgetActuals` dan potongan state `expenseBudgetActuals` dengan pola `requestId` (seperti `getRevenueTargets`) |
+| Hook | `use-expense-budget-actual.jsx` baru, meniru `use-revenue-target.jsx` (periode, muat ulang, unduhan blob lewat `InstanceAxios`, cetak, buka Buku Besar) ditambah unit dari `use-income-statement.jsx` |
+| Tabel | `FinancialStatementTable` dipakai ulang; format `percent` dan `signed` per kolom sudah ada sejak `FE-T1`. Kolom tanda butuh satu format teks tambahan (**perluasan aditif**, `EXTEND`) atau ditulis di dalam sel persen; keputusan diambil di gerbang komponen task FE beserta opsinya |
+| Konstanta dan utilitas | `expense-budget-actual-constants.jsx` (config layar, label kolom, peta tanda, bunyi keadaan kosong, keterangan kaki) dan `expense-budget-actual-utils.js` (susun kolom, kartu, rentang tautan) baru, meniru pasangan target pendapatan |
+| Basi | Mengganti periode, unit, atau badan hukum membatalkan hasil sebelumnya; respons terlambat dibuang (`requestId`) |
+| Aksesibilitas | Persen dan tanda ditulis sebagai teks; "—" diberi label baca "tidak ada anggaran" |
+
+### 26.7 Berkas yang tersentuh
+
+| Berkas | Status |
+|---|---|
+| `src/app/corporate/accounting/expense-budget-actuals/page.jsx` + `expense-budget-actuals-client.jsx` | Baru (pola `revenue-targets`) |
+| `src/components/view/corporate/accounting/general-ledger/expense-budget-actual-view.jsx` | Baru |
+| `src/lib/hooks/corporate/accounting/general-ledger/use-expense-budget-actual.jsx` | Baru |
+| `src/lib/constants/corporate/accounting/general-ledger/expense-budget-actual-constants.jsx` | Baru |
+| `src/utils/corporate/accounting/general-ledger/expense-budget-actual-utils.js` | Baru |
+| `src/lib/state/slice/corporate/accounting/accounting-general-ledger-slice.jsx` | Diperbarui (+1 thunk, +1 potongan state) |
+| `src/components/view/corporate/accounting/general-ledger/financial-statement-table.jsx` | Diperbarui hanya bila gerbang komponen memilih `EXTEND` (format teks tanda, aditif) |
+| `src/utils/menu-sidebar/menu-items.jsx` | Diperbarui (+1 butir sesudah Target Pendapatan) |
+| `src/style/corporate/accounting/expense-budget-actual-view.module.css` | Baru bila aturan cetak atau rupa tanda membutuhkannya; meniru `revenue-target-view.module.css`, memakai token desain |
+
+### 26.8 Dampak pada layar Anggaran dan Alokasi Biaya
+
+| Layar | Perubahan perilaku | Perubahan kode FE |
+|---|---|---|
+| Penyunting baris anggaran (simpan dan impor CSV) | Baris akun alokasi ditolak `400` dengan galat per baris (`VAL-BGT-18`) | **Tidak ada** — galat per baris sudah ditampilkan per nomor baris lewat `use-budget-lines-editor.jsx` |
+| Rincian anggaran — Ajukan | Ditolak `422` dengan pesan yang menyebut baris | **Tidak ada** — pesan `422` sudah ditampilkan apa adanya |
+| Pengaturan akun alokasi | Akun yang sudah dianggarkan ditolak `409` dengan pesan yang sama seperti hari ini | **Tidak ada** |
+
+Pemilih akun di penyunting baris anggaran **tetap** menawarkan akun alokasi; penolakan dilakukan backend. Menyaring
+pemilih adalah perubahan layar Anggaran yang tidak diputuskan `ACC-DEC-314` butir g.
+
+### 26.9 Yang tidak dikerjakan frontend pada amendment ini
+
+| Hal | Alasan |
+|---|---|
+| Menghitung persen, selisih, atau tanda di peramban | Bagian 26.1 |
+| Ambang warna selain dua tanda, grafik tren, perkiraan akhir tahun | `ACC-DEC-319`; `314` |
+| Ringkasan atau perbandingan antar-unit di satu layar | `ACC-DEC-316` |
+| Pemilih versi anggaran | `ACC-DEC-318` |
+| Komitmen pengadaan | `ACC-DEC-320` |
+| Peringatan melebihi anggaran di layar jurnal | `ACC-DEC-323`, `OQ-323-1` |
+| Menyaring akun alokasi dari pemilih akun anggaran | Bagian 26.8 |
+| Kartu di Beranda Akuntansi | Tidak diputuskan; pola `ACC-DEC-209` |
+| Mengubah layar Target Pendapatan, Laba Rugi, atau Anggaran | Tidak dibutuhkan |
+| Menyentuh `globals.css` atau tema | Konvensi frontend Quilvian |

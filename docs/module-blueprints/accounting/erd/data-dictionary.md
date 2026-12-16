@@ -1434,3 +1434,51 @@ CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", 
 CREATE UNIQUE INDEX ON public."AccPeriodClosingApproval" ("AccountingPeriodId", "ApprovalRound", "ActionBy")
     WHERE "Action" = 2 AND "ApprovalRound" > 0;
 ```
+
+
+---
+
+## 31. Amendment ACC-FIN-015 Realisasi Anggaran Beban — nol tabel dan kolom berubah *(14 Desember 2026, **`approved`**, `GATE-DESAIN-1214`)*
+
+Dasar: `ACC-DEC-314`..`324`; `02-backend-architecture.md` bagian 36. **Tidak ada tabel atau kolom yang ditambah maupun
+diubah, tidak ada index baru, dan tidak ada migration.** Anggaran lawan realisasi dihitung setiap permintaan dan tidak
+disimpan. Dua aturan baru (`VAL-BGT-18`, `VAL-ALC-14` diperluas) hanya **membaca** kolom yang ada sebelum menolak.
+
+### 31.1 Kolom yang dibaca laporan
+
+| Tabel | Status | Kolom yang dipakai aturan realisasi anggaran beban | Model |
+|---|---|---|---|
+| `AccBudget` | Sudah ada | `Id`, `LegalEntityId`, `FiscalYear`, `VersionNo`, `BudgetStatus` (hanya `Approved`), `ApprovedAt`, `IsDelete` | `Budget/Models/AccBudget.cs` |
+| `AccBudgetLine` | Sudah ada | `BudgetId`, `AccountId`, `CostCenterId` (saringan unit; baris Beban selalu berunit sejak `VAL-BGT-06`), `Amount01`..`Amount12`, `IsDelete` | `Budget/Models/AccBudgetLine.cs` |
+| `AccChartOfAccount` | Sudah ada | `Id`, `LegalEntityId`, `ParentAccountId`, `AccountCode`, `AccountName`, `AccountType` (hanya `Expense`), `NormalBalance`, `IsActive`, `IsPostable`, `IsDelete` | `MasterData/ChartOfAccount/Models/AccChartOfAccount.cs` |
+| `AccJournal` | Sudah ada | `Id`, `LegalEntityId`, `Status` (`Posted`), `AccountingDate`, `JournalTypeId`, `ReversalOfJournalId` | `JournalManagement/Models/AccJournal.cs` |
+| `AccJournalLine` | Sudah ada | `JournalId`, `AccountId`, `CostCenterId` (saringan unit), `DebitAmount`, `CreditAmount` | `JournalManagement/Models/AccJournalLine.cs` |
+| `AccAccountingPeriod` | Sudah ada | `LegalEntityId`, `PeriodCode`, `FiscalYear`, `PeriodMonth`, `StartDate`, `EndDate` | `AccountingPeriod/Models/AccAccountingPeriod.cs` |
+| `AccJournalType` | Sudah ada | `Id`, kode `JT` | `MasterData/JournalType/Models/AccJournalType.cs` |
+| `AccCostAllocationSetting` | Sudah ada | `LegalEntityId`, `AllocationOutAccountId`, `AllocationInAccountId`, `IsDelete` — dibaca lewat `IdAkunAlokasiAsync` | `CostAllocation/Models/AccCostAllocationSetting.cs` |
+| `MstCostCenter` | Sudah ada (HR) | `Id`, `LegalEntityId`, `CostCenterCode`, `CostCenterName`, `IsActive` (tidak menyaring; nonaktif diterima), `IsDelete` | `HumanResource/MasterData/Organization/Models/MstCostCenter.cs` |
+| `MstLegalEntity` | Sudah ada (HR) | `Id`, `LegalEntityName` (teks log) | `HumanResource/MasterData/Organization/Models/MstLegalEntity.cs` |
+
+### 31.2 Kolom yang dibaca aturan penjagaan
+
+| Aturan | Tabel | Kolom | Keterangan |
+|---|---|---|---|
+| `VAL-BGT-18` | `AccCostAllocationSetting` | `LegalEntityId`, `AllocationOutAccountId`, `AllocationInAccountId`, `IsDelete` | Dua akun alokasi badan hukum anggaran itu |
+| `VAL-BGT-18` | `AccBudget` | `Id`, `LegalEntityId`, `FiscalYear`, `BudgetStatus`, `SourceBudgetId`, `IsDelete` | Versi acuan, cara `VAL-BGT-10` |
+| `VAL-BGT-18` | `AccBudgetLine` (versi acuan) | `BudgetId`, `AccountId`, `CostCenterId`, `IsDelete` | Penentu baris warisan (pasangan akun × unit) |
+| `VAL-BGT-18` | `AccAccountingPeriod` | `LegalEntityId`, `FiscalYear`, `PeriodMonth`, `PeriodStatus` (selain `Open` = bulan sudah tidak Terbuka), `IsDelete` | `AmbilBulanTerkunciAsync` yang ada |
+| `VAL-ALC-14` | `AccBudgetLine` | `AccountId`, `BudgetId`, `IsDelete` | Akun yang pernah dianggarkan |
+| `VAL-ALC-14` | `AccBudget` | `Id`, `IsDelete` (status apa pun) | Anggaran yang dihapus tidak dihitung |
+
+Pemeriksaan `VAL-ALC-14` atas `AccBudgetLine.AccountId` memakai index `AccountId` yang sudah ada (bagian 23); tidak
+dibutuhkan index baru.
+
+### 31.3 Nilai yang dihitung, tidak disimpan
+
+| Nilai | Sumber | Sensitif |
+|---|---|:---:|
+| Anggaran bulan, kumulatif, setahun per akun | Baris versi anggaran Disetujui akun Beban selain akun alokasi, bertanda `NilaiBertanda`, disaring unit bila dipilih | Tidak — angka anggaran internal, tetapi **tidak** masuk log |
+| Realisasi bulan dan kumulatif per akun | Baris jurnal `Posted` tanpa `JT` dan pembaliknya, akun Beban selain akun alokasi, disaring unit bila dipilih | Tidak — tidak masuk log |
+| Selisih, persen terpakai, tanda, sisa anggaran | Rumus `02-backend-architecture.md` bagian 36.6 | Tidak — tidak masuk log |
+| Versi anggaran berlaku | `AccBudget` Disetujui | Tidak — masuk teks log (nomor versi saja) |
+| Unit terpilih | `MstCostCenter` | Tidak — kode unit masuk teks log |
