@@ -547,6 +547,8 @@ try
     builder.Services.AddScoped<LabCriticalRecipientResolver>();
     builder.Services.AddScoped<LabCriticalEventOpener>();
     builder.Services.AddScoped<LabCriticalEventService>();
+    // BE-LAB-120: tiga pekerjaan latar nilai kritis; dijalankan LabCriticalEventWorker (blok runBackgroundJobs).
+    builder.Services.AddScoped<LabCriticalNotificationDispatcher>();
     builder.Services.AddScoped<LabFieldChangeRecorder>();
     builder.Services.AddScoped<LabSpecimenCorrectionService>();
     builder.Services.AddScoped<LabReportNumberService>();
@@ -2006,6 +2008,9 @@ try
     if (runBackgroundJobs)
     {
         builder.Services.AddHostedService<KioskEncounterClosureHostedService>();
+        // BE-LAB-120 (LAB-INT-v1 r9 13.1): kirim pemberitahuan nilai kritis, eskalasi, terapkan batas
+        // kritis terjadwal — setiap 1 menit. Tanpa peran Worker/All tidak ada pengiriman maupun eskalasi.
+        builder.Services.AddHostedService<LabCriticalEventWorker>();
         // crm-membership BE-CRM-020: kedaluwarsa, mulai periode Terjadwal, batal tidak dibayar, dan
         // penyelarasan status member pasien. Bawaan menyala (PatientMembership:Lifecycle:Enabled).
         builder.Services.Configure<PatientMembershipLifecycleOptions>(

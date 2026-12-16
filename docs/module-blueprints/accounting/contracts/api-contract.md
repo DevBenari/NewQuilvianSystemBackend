@@ -3161,3 +3161,151 @@ berubah dan dipakai juga oleh endpoint tingkat 2/3.
 ```
 
 Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 16.
+
+## `ACC-API-0.28` — Realisasi Anggaran Beban (ACC-FIN-015)
+
+| Field | Nilai |
+|---|---|
+| Versi | `ACC-API-0.28` — status **`approved`** (`GATE-DESAIN-1214`) |
+| Owner | Rizki |
+| `approved_by` / `approved_at` | Rizki, 14 Desember 2026 |
+| `input_revision` | `00-interview-decisions.md@32` (pass 14 Desember 2026), `02-backend-architecture.md` bagian 36 |
+| `input_hash` | Tidak dihitung — mengikuti kebiasaan amendment sebelumnya; acuan source `rizkiG` `ba7b30e6` |
+| Traceability | `ACC-DEC-314`..`324`; PRD `ACC-FIN-PRD-001` ACC-FIN-015; `04-prd-to-mvp.md` bagian 41 |
+| Dampak kompatibilitas | **Tidak mematahkan bentuk.** Dua endpoint baru di grup General Ledger; satu enum baru hanya di respons. **Perilaku baru pada endpoint lama (aturan tolak bertambah, bentuk tidak berubah):** `PUT /budgets/{id}/lines` dan `POST /budgets/{id}/lines/import` dapat menjawab `400` untuk baris akun alokasi; `POST /budgets/{id}/submit` dapat menjawab `422`; `PUT /cost-allocation/settings` menjawab `409` yang sudah ada juga bila akun sudah dianggarkan. Selama akun alokasi belum diatur, anggaran berperilaku sama dengan `ACC-API-0.27`. Endpoint target pendapatan tidak berubah |
+
+### `[Tags("Corporate / Accounting / General Ledger")]` — realisasi anggaran beban
+
+Base URL: `api/v1/corporate/accounting/general-ledger` — controller buku besar yang ada (`ACC-DEC-321`).
+
+| Method | Path | Status | Kegunaan | Hak akses | Request | Response |
+|---|---|---|---|---|---|---|
+| `GET` | `/expense-budget-actuals` | **Baru** — Rencana (belum tersedia) | Anggaran Beban lawan realisasi beban langsung per akun untuk bulan terpilih, kumulatif, dan setahun, untuk semua unit atau satu unit | `GeneralLedger : Read` (atribut) **dan** `Budget : Read` (diperiksa controller) | `ExpenseBudgetActualQuery` | `ApiResponse<ExpenseBudgetActualResponse>` |
+| `GET` | `/expense-budget-actuals/export` | **Baru** — Rencana (belum tersedia) | Unduh CSV realisasi anggaran beban | Sama | `ExpenseBudgetActualQuery` | Berkas `text/csv`, nama `realisasi-anggaran-beban_{periode}.csv` atau `realisasi-anggaran-beban_{periode}_{kode unit}.csv` |
+
+### Request
+
+**`ExpenseBudgetActualQuery`**
+
+| Field | Tipe | Wajib | Bawaan | Validasi |
+|---|---|:---:|---|---|
+| `LegalEntityId` | `Guid` | Ya | — | Penjaga badan hukum yang ada (`VAL-RAB-01`) |
+| `PeriodCode` | `string`, maks 7 | Ya | — | Bentuk `YYYY-MM` → `400`; tidak ditemukan → `404` (`VAL-RAB-02`, `03`) |
+| `CostCenterId` | `Guid?` | Tidak | `null` = semua unit | Unit badan hukum itu yang tidak dihapus, aktif maupun nonaktif → selain itu `400` (`VAL-RAB-04`) |
+
+Parameter lain yang terkirim (`IncludeZeroAccounts`) diabaikan.
+
+### Response
+
+**`ExpenseBudgetActualResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName`, `FiscalYear` | — | Periode terpilih |
+| `PeriodMonth` | `int` | 1–12 |
+| `PeriodStartDate`, `PeriodEndDate` | `DateTime` | Rentang bulan terpilih |
+| `YearToDateStartDate` | `DateTime` | Awal tahun buku periode itu |
+| `BudgetAvailable` | `bool` | `false` bila tahun buku itu belum punya versi anggaran Disetujui |
+| `BudgetId` | `Guid?` | Versi anggaran yang dipakai |
+| `BudgetVersionNo` | `int?` | Contoh `2` |
+| `BudgetApprovedAt` | `DateTime?` | Waktu versi itu disetujui |
+| `BudgetUnavailableReason` | `string?` | "Belum ada anggaran disetujui untuk 2020." |
+| `CostCenterId`, `CostCenterCode`, `CostCenterName` | `Guid?`, `string?`, `string?` | Unit terpilih; `null` = semua unit |
+| `CostCenterNotice` | `string?` | Bila unit dipilih: "Hanya baris jurnal dan baris anggaran yang mencatat unit biaya ini yang dihitung." |
+| `AllocationNotice` | `string?` | Bila akun alokasi sudah diatur: "Realisasi adalah beban langsung. Akun alokasi biaya 6-9100 dan 6-9200 tidak dihitung." |
+| `Rows` | `List<ExpenseBudgetActualRowResponse>` | Hierarki akun Beban tanpa akun alokasi, urut kode; akun nol di semua nilai tidak dikirim |
+| `Total` | `ExpenseBudgetActualAmountsResponse` | Total Beban |
+
+**`ExpenseBudgetActualRowResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `RowKind` | `int` (`FinancialStatementRowKind`) | `1` `Account` untuk akun tanpa anak, `2` `Group` untuk induk |
+| `AccountId`, `ParentAccountId` | `Guid`, `Guid?` | `ParentAccountId` = induk tampilan |
+| `AccountCode`, `AccountName` | `string` | — |
+| `Depth` | `int` | Mulai 0 |
+| `IsActive` | `bool` | Akun nonaktif tetap tampil bila bernilai |
+| `Amounts` | `ExpenseBudgetActualAmountsResponse` | Untuk induk = jumlah keturunan; selisih, persen, dan tanda dihitung dari jumlah itu |
+
+**`ExpenseBudgetActualAmountsResponse`**
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `MonthBudget` | `decimal?` | Anggaran bulan terpilih; `0` bila akun tidak dianggarkan; `null` bila `BudgetAvailable = false` |
+| `MonthActual` | `decimal` | Realisasi beban langsung bulan terpilih |
+| `MonthVariance` | `decimal?` | Realisasi − anggaran; positif = melebihi |
+| `MonthUsage` | `decimal?` | Persen terpakai, dua desimal; `null` bila anggaran ≤ 0 atau tidak tersedia |
+| `MonthFlag` | `int?` (`BudgetUsageFlag`) | `1` Melebihi anggaran, `2` Tanpa anggaran, `null` tanpa tanda |
+| `YearToDateBudget`, `YearToDateActual`, `YearToDateVariance`, `YearToDateUsage`, `YearToDateFlag` | sama | Januari s.d. bulan terpilih |
+| `AnnualBudget` | `decimal?` | Anggaran setahun |
+| `RemainingBudget` | `decimal?` | Anggaran setahun − realisasi kumulatif; negatif bila sudah melampaui |
+
+### Contoh respons (dipotong)
+
+```json
+{
+  "periodCode": "2027-07",
+  "periodName": "Juli 2027",
+  "fiscalYear": 2027,
+  "periodMonth": 7,
+  "budgetAvailable": true,
+  "budgetVersionNo": 2,
+  "budgetUnavailableReason": null,
+  "costCenterId": null,
+  "costCenterCode": null,
+  "allocationNotice": "Realisasi adalah beban langsung. Akun alokasi biaya 6-9100 dan 6-9200 tidak dihitung.",
+  "rows": [
+    {
+      "rowKind": 1, "accountCode": "6-1100", "accountName": "Beban Listrik", "depth": 1,
+      "amounts": {
+        "monthBudget": 50000000, "monthActual": 56000000, "monthVariance": 6000000, "monthUsage": 112.00, "monthFlag": 1,
+        "yearToDateBudget": 350000000, "yearToDateActual": 330000000, "yearToDateVariance": -20000000, "yearToDateUsage": 94.29, "yearToDateFlag": null,
+        "annualBudget": 600000000, "remainingBudget": 270000000
+      }
+    },
+    {
+      "rowKind": 1, "accountCode": "6-5300", "accountName": "Beban Perbaikan Gedung", "depth": 1,
+      "amounts": {
+        "monthBudget": 0, "monthActual": 4000000, "monthVariance": 4000000, "monthUsage": null, "monthFlag": 2,
+        "yearToDateBudget": 0, "yearToDateActual": 4000000, "yearToDateVariance": 4000000, "yearToDateUsage": null, "yearToDateFlag": 2,
+        "annualBudget": 0, "remainingBudget": -4000000
+      }
+    }
+  ]
+}
+```
+
+### Arti kode status
+
+| Kode | Kapan | Contoh pesan |
+|---|---|---|
+| `200` | Berhasil — termasuk bila tahun buku belum punya versi Disetujui (bukan galat) | "Realisasi anggaran beban Juli 2027 badan hukum … unit semua unit berhasil diambil; anggaran: Anggaran 2027 versi 2." |
+| `400` | Bentuk periode salah; unit tidak ada di badan hukum itu; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." / "Unit biaya tidak ditemukan pada badan hukum ini." |
+| `403` | Tanpa `GeneralLedger : Read` (filter) atau tanpa `Budget : Read` (controller) | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+
+### `[Tags("Corporate / Accounting / Budget")]` — aturan tolak baru pada endpoint lama
+
+Base URL: `api/v1/corporate/accounting/budgets`. Request dan response **tidak berubah**.
+
+| Method | Path | Status | Perilaku baru | Hak akses | Kode baru |
+|---|---|---|---|---|---|
+| `PUT` | `/{id}/lines` | Sudah ada — **aturan bertambah** | Baris akun alokasi ditolak kecuali baris warisan (`VAL-BGT-18`); galat masuk daftar galat per baris yang ada | `Budget : Update` (lama) | `400` (bentuk galat lama) |
+| `POST` | `/{id}/lines/import` | Sudah ada — **aturan bertambah** | Sama, galat menyebut nomor baris dan kolom CSV | `Budget : Update` (lama) | `400` (bentuk galat lama) |
+| `POST` | `/{id}/submit` | Sudah ada — **aturan bertambah** | Baris tersimpan pada akun alokasi menolak pengajuan | `Budget : Update` (lama) | `422` "Anggaran tidak dapat diajukan karena memuat baris akun alokasi biaya: 6-9100 · Laundry. Hapus baris itu, atau isi 0 untuk bulan yang masih Terbuka bila baris berasal dari versi sebelumnya." |
+
+### `[Tags("Corporate / Accounting / Cost Allocation")]` — aturan tolak baru pada endpoint lama
+
+Base URL: `api/v1/corporate/accounting/cost-allocation`. Request dan response **tidak berubah**.
+
+| Method | Path | Status | Perilaku baru | Hak akses | Kode |
+|---|---|---|---|---|---|
+| `PUT` | `/settings` | Sudah ada — **aturan bertambah** | Akun yang baru dipilih dan sudah dipakai baris anggaran mana pun ditolak (`VAL-ALC-14` diperluas) | `CostAllocation : Update` (lama) | `409` dengan teks lama "Akun {kode} {nama} sudah dipakai jurnal atau aturan lain. Buat akun khusus alokasi yang belum pernah dipakai." |
+
+### Enum
+
+| Enum | Nilai | Bawaan |
+|---|---|---|
+| `BudgetUsageFlag` (**baru**, hanya di respons) | `1` `OverBudget` — Melebihi anggaran; `2` `NoBudget` — Tanpa anggaran | Tidak ada; field bertipe `int?`, `null` = tanpa tanda |
+
+`RowKind` memakai `FinancialStatementRowKind` yang ada. Bunyi lengkap pesan: `contracts/validation-matrix.md` bagian 17.

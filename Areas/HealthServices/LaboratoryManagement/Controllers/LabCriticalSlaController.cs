@@ -91,6 +91,32 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
                 () => _service.GetByIdAsync(id, cancellationToken),
                 "Versi setelan batas waktu kritis berhasil diambil.");
 
+        // Pilihan penerima eskalasi bagi formulir pengajuan (r54 bagian 49, LAB-DEC-339): jabatan
+        // aktif atau pengguna aktif, dengan penyaring yang sama dengan pemeriksaan saat pengajuan.
+        // Dijaga aksi pengusul, bukan Read: hanya pengusul yang mengisi penerima.
+        [HttpGet("recipient-options")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<LabCriticalSlaRecipientOptionResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        [AccessAction("Update", "Propose Lab Critical Sla", Description = "Mengajukan setelan batas waktu pelaporan kritis", AccessType = AccessTypes.Update, SortOrder = 2)]
+        [AccessPermission("LabCriticalSla", "Update")]
+        public async Task<IActionResult> GetRecipientOptions(
+            [FromQuery] LabCriticalSlaRecipientOptionQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _service.GetRecipientOptionsAsync(query, cancellationToken);
+
+                return Ok(ApiResponse<PagedResult<LabCriticalSlaRecipientOptionResponse>>.Ok(
+                    result, "Pilihan penerima setelan batas waktu kritis berhasil diambil."));
+            }
+            catch (LabCriticalBoundValidationException exception)
+            {
+                return UnprocessableEntity(ApiResponse<object>.Fail(
+                    StatusCodes.Status422UnprocessableEntity, exception.Message));
+            }
+        }
+
         // Mengajukan versi baru satu disiplin (menggantikan seluruh tingkat), atau penghapusan
         // setelan bila retire = true. Belum dipakai sampai disetujui dan saat berlakunya tiba.
         [HttpPost]

@@ -41,6 +41,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
 
         private const string PesanTanpaHak = "Anda tidak memiliki akses ke menu atau fitur ini.";
 
+        private const string PesanTolakTargetPendapatan = "Akses target pendapatan ditolak: tanpa hak Budget : Read.";
+
+        private const string PesanTolakAnggaranBeban = "Akses realisasi anggaran beban ditolak: tanpa hak Budget : Read.";
+
         public GeneralLedgerController(
             AccGeneralLedgerService service,
             LoggerService loggerService,
@@ -352,7 +356,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
         [AccessPermission("GeneralLedger", "Read")]
         public async Task<IActionResult> GetRevenueTargets([FromQuery] RevenueTargetQuery query, CancellationToken ct)
         {
-            var tanpaHak = await TolakTanpaHakAnggaranAsync(query, "FinancialStatement.RevenueTarget");
+            var tanpaHak = await TolakTanpaHakAnggaranAsync(
+                "TargetPendapatan", PesanTolakTargetPendapatan, query.LegalEntityId, query.PeriodCode, "FinancialStatement.RevenueTarget");
             if (tanpaHak is not null) return tanpaHak;
 
             var hasil = await _service.GetRevenueTargetAsync(query, ct);
@@ -385,7 +390,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
         [AccessPermission("GeneralLedger", "Read")]
         public async Task<IActionResult> ExportRevenueTargets([FromQuery] RevenueTargetQuery query, CancellationToken ct)
         {
-            var tanpaHak = await TolakTanpaHakAnggaranAsync(query, "GeneralLedger.Export");
+            var tanpaHak = await TolakTanpaHakAnggaranAsync(
+                "TargetPendapatan", PesanTolakTargetPendapatan, query.LegalEntityId, query.PeriodCode, "GeneralLedger.Export");
             if (tanpaHak is not null) return tanpaHak;
 
             var hasil = await _service.BuildRevenueTargetCsvAsync(query, ct);
@@ -410,15 +416,102 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
             return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
         }
 
-        private async Task<IActionResult?> TolakTanpaHakAnggaranAsync(RevenueTargetQuery query, string aksiLog)
+        [HttpGet("expense-budget-actuals")]
+        [AccessAction("Read", "Read General Ledger", Description = "Melihat anggaran lawan realisasi beban", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("GeneralLedger", "Read")]
+        public async Task<IActionResult> GetExpenseBudgetActuals([FromQuery] ExpenseBudgetActualQuery query, CancellationToken ct)
+        {
+            var tanpaHak = await TolakTanpaHakAnggaranAsync(
+                "RealisasiAnggaranBeban",
+                $"{PesanTolakAnggaranBeban} {KonteksAnggaranBeban(query)}",
+                query.LegalEntityId,
+                query.PeriodCode,
+                "FinancialStatement.ExpenseBudgetActual");
+            if (tanpaHak is not null) return tanpaHak;
+
+            var hasil = await _service.GetExpenseBudgetActualAsync(query, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RealisasiAnggaranBeban",
+                query.LegalEntityId,
+                query.PeriodCode,
+                query.CostCenterId,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.Rows.Count
+            };
+
+            if (hasil.Success)
+            {
+                await _loggerService.InfoAsync(
+                    LogCategory, "FinancialStatement.ExpenseBudgetActual", hasil.Message, muatan);
+            }
+            else
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory,
+                    "FinancialStatement.ExpenseBudgetActual",
+                    $"{hasil.Message} {KonteksAnggaranBeban(query)}",
+                    muatan);
+            }
+
+            return ToActionResult(hasil);
+        }
+
+        [HttpGet("expense-budget-actuals/export")]
+        [AccessAction("Read", "Read General Ledger", Description = "Mengunduh anggaran lawan realisasi beban sebagai CSV", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("GeneralLedger", "Read")]
+        public async Task<IActionResult> ExportExpenseBudgetActuals([FromQuery] ExpenseBudgetActualQuery query, CancellationToken ct)
+        {
+            var tanpaHak = await TolakTanpaHakAnggaranAsync(
+                "RealisasiAnggaranBeban",
+                $"{PesanTolakAnggaranBeban} {KonteksAnggaranBeban(query)}",
+                query.LegalEntityId,
+                query.PeriodCode,
+                "GeneralLedger.Export");
+            if (tanpaHak is not null) return tanpaHak;
+
+            var hasil = await _service.BuildExpenseBudgetActualCsvAsync(query, ct);
+
+            var muatan = new
+            {
+                JenisLaporan = "RealisasiAnggaranBeban",
+                query.LegalEntityId,
+                query.PeriodCode,
+                query.CostCenterId,
+                hasil.StatusCode,
+                JumlahBaris = hasil.Data?.RowCount
+            };
+
+            if (!hasil.Success)
+            {
+                await _loggerService.WarningAsync(
+                    LogCategory, "GeneralLedger.Export", $"{hasil.Message} {KonteksAnggaranBeban(query)}", muatan);
+                return ToActionResult(hasil);
+            }
+
+            await _loggerService.InfoAsync(LogCategory, "GeneralLedger.Export", hasil.Message, muatan);
+
+            return File(hasil.Data!.Content, AccLedgerCsv.ContentType, hasil.Data.FileName);
+        }
+
+        private static string KonteksAnggaranBeban(ExpenseBudgetActualQuery query)
+            => $"Badan hukum {query.LegalEntityId}, periode {(string.IsNullOrWhiteSpace(query.PeriodCode) ? "-" : query.PeriodCode.Trim())}, unit {(query.CostCenterId.HasValue ? query.CostCenterId.Value.ToString() : "semua unit")}.";
+
+        private async Task<IActionResult?> TolakTanpaHakAnggaranAsync(
+            string jenisLaporan,
+            string pesanTolak,
+            Guid legalEntityId,
+            string? periodCode,
+            string aksiLog)
         {
             if (await _accessPermissionService.HasAccessAsync(User, "Budget", "Read")) return null;
 
             await _loggerService.WarningAsync(
                 LogCategory,
                 aksiLog,
-                "Akses target pendapatan ditolak: tanpa hak Budget : Read.",
-                new { JenisLaporan = "TargetPendapatan", query.LegalEntityId, query.PeriodCode });
+                pesanTolak,
+                new { JenisLaporan = jenisLaporan, LegalEntityId = legalEntityId, PeriodCode = periodCode });
 
             return StatusCode(
                 StatusCodes.Status403Forbidden,
