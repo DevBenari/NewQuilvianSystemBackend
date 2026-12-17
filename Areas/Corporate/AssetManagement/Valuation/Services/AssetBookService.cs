@@ -13,7 +13,7 @@ public sealed record AssetBookEstimate(int UsefulLifeMonths, decimal ResidualVal
 
 public sealed class AssetBookService
 {
-    private const string AssetDocumentType = "AstAsset";
+    public const string AssetDocumentType = "AstAsset";
     private const string GrantSourcePrefix = "GRANT:";
     private const string FirstSourceVersion = "1";
 

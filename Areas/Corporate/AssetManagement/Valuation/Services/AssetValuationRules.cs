@@ -31,6 +31,7 @@ public static class AssetValuationErrorCodes
     public const string ValueChangeStatus = "AST-VAL-NLI-027";
     public const string Concurrent = "AST-VAL-NLI-028";
     public const string OpeningBalanceExhausted = "AST-VAL-NLI-040";
+    public const string RetryNotFailed = "AST-VAL-NLI-050";
     public const string OpeningAccumulation = "AST-VAL-REG-064";
     public const string Field = "AST-NLI-FIELD";
     public const string NotFound = "AST-NLI-NOT-FOUND";
@@ -107,6 +108,8 @@ public static class AssetValuationMessages
     public const string DecisionRequired = "Pilih setujui atau tolak.";
     public const string DecisionReasonFormat = "Alasan wajib diisi, paling panjang {0} karakter.";
     public const string DecisionReasonLengthFormat = "Alasan paling panjang {0} karakter.";
+    public const string RetryNotFailed = "Hanya kiriman yang gagal yang dapat dicoba ulang.";
+    public const string OutboxNotFound = "Kiriman ke Akuntansi tidak ditemukan.";
 }
 
 public static class AssetValuationLabels
@@ -149,6 +152,34 @@ public static class AssetValuationLabels
         Enums.ValueEntryType.Penghapusan => "Penghapusan",
         Enums.ValueEntryType.Pemulihan => "Pemulihan",
         _ => type.ToString()
+    };
+
+    public static string OutboxStatus(Enums.AccountingOutboxStatus status) => status switch
+    {
+        Enums.AccountingOutboxStatus.Pending => "Menunggu Kirim",
+        Enums.AccountingOutboxStatus.Held => "Ditahan",
+        Enums.AccountingOutboxStatus.Acknowledged => "Diterima Akuntansi",
+        Enums.AccountingOutboxStatus.Failed => "Gagal",
+        _ => status.ToString()
+    };
+
+    public static string AccountingEventType(string? code) => code switch
+    {
+        AssetAccountingEventCodes.Depreciation => "Penyusutan",
+        AssetAccountingEventCodes.Impairment => "Penurunan Nilai",
+        AssetAccountingEventCodes.GrantAcquisition => "Perolehan Hibah",
+        AssetAccountingEventCodes.Disposal => "Penghapusan",
+        AssetAccountingEventCodes.Restoration => "Pemulihan",
+        AssetAccountingEventCodes.SubledgerBalance => "Saldo Subledger",
+        _ => code ?? string.Empty
+    };
+
+    public static string SourceDocumentType(string? type) => type switch
+    {
+        AssetDepreciationRunService.RunDocumentType => "Proses Penyusutan",
+        AssetValueChangeService.DocumentType => "Perubahan Nilai",
+        AssetBookService.AssetDocumentType => "Aset",
+        _ => type ?? string.Empty
     };
 }
 

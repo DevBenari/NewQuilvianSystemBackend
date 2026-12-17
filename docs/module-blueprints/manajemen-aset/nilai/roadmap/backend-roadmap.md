@@ -34,7 +34,7 @@ BE-AST-005 [REG] ✅ ───────────────┘
 ```text
 BE-AST-027 🟡 ─┬─> BE-AST-031 ✅
                │
-               ├─> BE-AST-029 ──────┐
+               ├─> BE-AST-029 ✅ ───┐
                │                    │
                ├─> BE-AST-030 ────┐ │
                │                  │ │
@@ -62,7 +62,7 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | Slice | Gelombang MVP | Task | Status |
 |---|---|---|---|
 | `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | ✅ `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` ✅ 2026-12-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, 403 `PASS`) |
-| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, `BE-AST-031` ✅ 2026-12-17, sisanya belum |
+| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, `BE-AST-031` ✅ 2026-12-17, `BE-AST-029` ✅ 2026-12-17, sisanya belum |
 | `NLI-S3` Penyalaan integrasi Akuntansi | `MVP-4` | `BE-AST-032` | ⛔ `GATE-AST-ACC` |
 
 ## Tabel task
@@ -127,11 +127,11 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 16 Desember 2026.** `AssetValueChangeService` (+`.Query`), `ValueChangeCalculator`, `AssetValuationQueryService`, controller `AssetValueChange` (`Read`/`Create`/`Approve`) dan `AssetBook` (`Read`); QBE Strict 10 berkas `PASS`, nol komentar, tanpa migration. Rumus dari DLL **32/32**, fase 1 baca-saja **36/36** (`024` `AT-NLI-35`, 401/403, `V1`–`V21`), uji tulis lewat layar `FE-AST-021` **37/38** (FAIL dari skrip, dicek ulang): PB, KH, PN disetujui, PE ditolak, PB dibatalkan (`AST-NLI-000001..5`); `AT-NLI-36` 403 `026`; DB baca-saja: PB/KH tanpa kotak keluar (`AT-NLI-14`), tepat 1 `AST-PENURUNAN-NILAI` `Held` `IMP:{id}` v1 (`AT-NLI-15`), 3 linimasa `NilaiBerubah`, pemutus ≠ pengaju. Uji menemukan cacat rumus koreksi harga untuk saldo awal impor; diperbaiki sesuai pilihan Rizki (`DepreciationCalculator`, `AssetDepreciationRunService`; QBE 12 berkas `PASS`), build Rizki DLL 15:30:07, uji ulang lulus. Delta: +metadata, +summary, +`GET assets`, +`GET {id}/evidence`, `GET books/{assetId}/entries` dari `BE-AST-031`, `MaximumImpairment`. Pertanyaan terbuka: KH tidak mengubah harga perolehan tercatat. Belum di-commit — [`BE-AST-028.md`](../task/report/backend/BE-AST-028.md) |
 | Acceptance criteria | 1. Empat jenis dengan akibat per jenis (state §4). 2. Hanya penurunan nilai menulis kejadian. 3. Penyetuju Kepala Akuntansi bukan pengaju. 4. Linimasa `NilaiBerubah` lewat `AssetHistoryService` |
 
-### `BE-AST-029` — Pengirim kejadian
+### ✅ `BE-AST-029` — Pengirim kejadian
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 17 Desember 2026.** `AssetAccountingDispatchWorker` (didaftarkan di `AssetManagementServiceCollectionExtensions`, bawaan mati; kode dinyalakan = `Enabled` + `EnabledEventCodes`; satu baris satu transaksi `FOR UPDATE SKIP LOCKED`; 200/201 → `Acknowledged`, gagal ke-5 → `Failed`; `LastError` tanpa payload, token disamarkan), `AssetAccountingOutboxController` 2.8 (+metadata, summary; coba ulang `AST-VAL-NLI-050`), opsi `Enabled`, `BaseUrl`, `AccessToken`, `MaxAttempts` dll. QBE Strict 8 berkas `PASS`, nol komentar, tanpa migration. Build Rizki DLL 10:36:02; runtime **39/39** (mati 12/12, gagal dan coba ulang lewat port tertutup 11/11, Akuntansi asli 11/11: 422 `EVENT_TYPE_NOT_REGISTERED` lalu 200 → `Acknowledged`, **`AT-NLI-39`** satu kejadian, kembali mati 5/5). Data dev permanen atas pilihan Rizki: 1 baris `AST-PENURUNAN-NILAI` `Acknowledged` + 1 kejadian Tertahan di Akuntansi. `AT-NLI-12` dan `38` lulus dengan catatan (422 → 200, bukan 201 / 422 lima kali). Riwayat setiap percobaan di log audit (tanpa tabel percobaan). Belum di-commit — [`BE-AST-029.md`](../task/report/backend/BE-AST-029.md) |
 | Acceptance criteria | 1. `AssetManagement:AccountingDispatch:Enabled=false` bawaan; nol HTTP saat mati. 2. Kode di luar `EnabledEventCodes` tetap `Held` tanpa menambah percobaan. 3. 200/201 → `Acknowledged`; gagal ke-`MaxAttempts` → `Failed`; coba ulang manual. 4. `LastError` tanpa kredensial dan tanpa payload |
 
 ### `BE-AST-030` — Saldo subledger dan rekonsiliasi
