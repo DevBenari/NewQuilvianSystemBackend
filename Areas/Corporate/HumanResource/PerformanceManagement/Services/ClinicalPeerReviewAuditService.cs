@@ -46,9 +46,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 .AsNoTracking()
                 .FirstOrDefaultAsync(w => w.Id == request.AccessedWorkforceProfileId, cancellationToken);
 
-            var accessor = await _context.MstWorkforceProfiles
+            var accessor = await _context.Users
                 .AsNoTracking()
-                .FirstOrDefaultAsync(w => w.Id == request.AccessedByUserId, cancellationToken);
+                .FirstOrDefaultAsync(u => u.Id == request.AccessedByUserId, cancellationToken);
 
             return new ClinicalPeerReviewAuditLogDto
             {
@@ -91,12 +91,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             var doctorIds = logs.Select(l => l.AccessedWorkforceProfileId).Distinct().ToList();
             var accessorIds = logs.Select(l => l.AccessedByUserId).Distinct().ToList();
-            var allProfileIds = doctorIds.Union(accessorIds).ToList();
 
             var profiles = await _context.MstWorkforceProfiles
                 .AsNoTracking()
-                .Where(p => allProfileIds.Contains(p.Id))
+                .Where(p => doctorIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.DisplayName, cancellationToken);
+            var accessors = await _context.Users
+                .AsNoTracking()
+                .Where(u => accessorIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName ?? u.UserName ?? "-", cancellationToken);
 
             return logs.Select(l => new ClinicalPeerReviewAuditLogDto
             {
@@ -106,7 +109,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 RecordType = l.RecordType,
                 RecordId = l.RecordId,
                 AccessedByUserId = l.AccessedByUserId,
-                AccessedByUserName = profiles.TryGetValue(l.AccessedByUserId, out var accName) ? accName : "Auditor",
+                AccessedByUserName = accessors.TryGetValue(l.AccessedByUserId, out var accName) ? accName : "Akun tidak ditemukan",
                 AccessReason = l.AccessReason,
                 AccessedAt = l.AccessedAt,
                 IpAddress = l.IpAddress

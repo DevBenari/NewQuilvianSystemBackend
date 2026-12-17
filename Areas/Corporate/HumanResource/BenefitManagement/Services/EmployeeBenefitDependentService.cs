@@ -77,8 +77,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 var openCount = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                     .CountAsync(x => !x.IsDelete && x.EmployeeBenefitEnrollmentId == enrollment.Id
                         && EmployeeBenefitDependentStatuses.Open.Contains(x.DependentStatus), cancellationToken);
-                if (openCount >= enrollment.MaximumDependents)
-                    throw new EmployeeBenefitValidationException($"Jumlah tanggungan melebihi batas {enrollment.MaximumDependents} pada plan ini.");
+                // PLAN-REPAIR-049 M2: batas dibaca dari paket saat ini, sehingga kepesertaan lama ikut benar sesudah paketnya dilengkapi.
+                var maximumDependents = await _dbContext.MstBenefitPlans.AsNoTracking()
+                    .Where(x => x.Id == enrollment.BenefitPlanId)
+                    .Select(x => (int?)x.MaximumDependents)
+                    .FirstOrDefaultAsync(cancellationToken) ?? enrollment.MaximumDependents;
+                if (openCount >= maximumDependents)
+                    throw new EmployeeBenefitValidationException(maximumDependents == 0
+                        ? "Paket benefit ini belum mengizinkan tanggungan. Isi Maksimal Tanggungan di Katalog Paket Manfaat."
+                        : $"Jumlah tanggungan melebihi batas {maximumDependents} pada paket ini.");
 
                 var duplicate = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                     .AnyAsync(x => !x.IsDelete && x.EmployeeBenefitEnrollmentId == enrollment.Id && x.FamilyMemberId == member.Id
@@ -94,9 +101,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                     DependentName = member.FullName,
                     RelationshipType = relationship,
                     IdentityNumber = member.IdentityNumber,
-                    BirthDate = member.BirthDate,
+                    NationalIdNumber = member.IdentityNumber is { Length: <= 16 } ? member.IdentityNumber : null,
+                    // Kolom keluarga bertipe date (tanpa zona), kolom tanggungan timestamptz: wajib diubah ke UTC (PLAN-REPAIR-049 M18).
+                    BirthDate = member.BirthDate.HasValue ? AppDateTimeHelper.OperationalDateToUtc(member.BirthDate.Value) : null,
                     GenderSnapshot = member.Gender?.ToString(),
                     DependentStatus = EmployeeBenefitDependentStatuses.Draft,
+                    VerificationStatus = BenefitDependentVerificationStatuses.Draft,
                     CreateDateTime = DateTime.UtcNow,
                     CreateBy = actorUserId
                 };
@@ -124,6 +134,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 RequireStatus(d, "diajukan untuk verifikasi", EmployeeBenefitDependentStatuses.Draft);
                 RequireOpenEnrollment(e);
                 d.DependentStatus = EmployeeBenefitDependentStatuses.Requested;
+                d.VerificationStatus = BenefitDependentVerificationStatuses.Submitted;
                 d.RequestedAt = DateTime.UtcNow;
                 d.RequestedByUserId = actorUserId;
             }, cancellationToken);
@@ -141,6 +152,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                     throw new EmployeeBenefitValidationException("Tanggal akhir berlaku tidak boleh sebelum tanggal mulai berlaku.");
 
                 d.DependentStatus = EmployeeBenefitDependentStatuses.Verified;
+                d.VerificationStatus = BenefitDependentVerificationStatuses.Verified;
+                d.RejectionReason = null;
                 d.EffectiveStartDate = AppDateTimeHelper.OperationalDateToUtc(request.EffectiveStartDate);
                 d.EffectiveEndDate = EmployeeBenefitEnrollmentService.ToUtcDate(request.EffectiveEndDate);
                 d.CoverageLimitAmount = request.CoverageLimitAmount;
@@ -162,6 +175,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 if (string.IsNullOrWhiteSpace(request.EligibilityReason))
                     throw new EmployeeBenefitValidationException("Alasan penolakan wajib diisi.");
                 d.DependentStatus = EmployeeBenefitDependentStatuses.Rejected;
+                d.VerificationStatus = BenefitDependentVerificationStatuses.Rejected;
+                d.RejectionReason = request.EligibilityReason.Trim();
                 d.IsEligible = false;
                 d.IsCovered = false;
                 d.EligibilityReason = request.EligibilityReason.Trim();
@@ -178,6 +193,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 if (d.EffectiveStartDate.HasValue && end < d.EffectiveStartDate.Value)
                     throw new EmployeeBenefitValidationException("Tanggal akhir berlaku tidak boleh sebelum tanggal mulai berlaku.");
                 d.DependentStatus = EmployeeBenefitDependentStatuses.Ended;
+                d.VerificationStatus = BenefitDependentVerificationStatuses.Ended;
                 d.EffectiveEndDate = end;
                 d.IsCovered = false;
                 d.EligibilityReason = request.Reason.Trim();
@@ -287,7 +303,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateException exception)
+            // PLAN-REPAIR-049 M18: hanya bentrok data (kembar atau berebut kunci) yang berarti "sudah terdaftar". Dulu galat lain, misalnya
+            // format tanggal, ikut diberi pesan itu sehingga sebab sebenarnya tersembunyi.
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || exception.InnerException is System.Data.Common.DbException { SqlState: null or "23505" or "40001" or "40P01" })
             {
                 throw new EmployeeBenefitConflictException(conflictMessage, exception);
             }

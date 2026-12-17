@@ -64,27 +64,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public virtual MstWorkforceProfile? SecondLineManager { get; set; }
         public virtual ICollection<HrdPerformanceAppraisalDetail> Details { get; set; } = new List<HrdPerformanceAppraisalDetail>();
 
-        [NotMapped] public decimal SelfScoreQuantitative { get; set; }
-        [NotMapped] public decimal SelfScoreBehavioral { get; set; }
-        [NotMapped] public decimal SelfOverallScore { get; set; }
+        // PLAN-REPAIR-050: alias berikut semuanya menunjuk kolom sungguhan. Alias tanpa kolom (catatan mandiri, tanggal rilis, penanda
+        // sanggahan, dan lainnya) dihapus karena nilainya tampak tersimpan tetapi hilang; lihat PerformanceNotes dan PerformanceDisputeService.
         [NotMapped] public decimal ManagerScoreQuantitative { get => KpiScore ?? 0m; set => KpiScore = value; }
         [NotMapped] public decimal ManagerScoreBehavioral { get => BehaviorScore ?? 0m; set => BehaviorScore = value; }
         [NotMapped] public decimal ManagerOverallScore { get => PreCalibrationScore ?? 0m; set => PreCalibrationScore = value; }
         [NotMapped] public decimal CalibratedScore { get => FinalCompositeScore ?? 0m; set => FinalCompositeScore = value; }
         [NotMapped] public decimal FinalScore { get => FinalCompositeScore ?? 0m; set => FinalCompositeScore = value; }
         [NotMapped] public string FinalGrade { get => PerformanceBand ?? string.Empty; set => PerformanceBand = value; }
-        [NotMapped] public bool HasDispute { get; set; } = false;
-        [NotMapped] public string? SelfNotes { get; set; }
-        [NotMapped] public DateTime? SelfAssessmentDate { get; set; }
         [NotMapped] public Guid? ManagerId { get => FirstLineManagerId; set => FirstLineManagerId = value ?? Guid.Empty; }
-        [NotMapped] public DateTime? ManagerAssessmentDate { get; set; }
-        [NotMapped] public Guid? SecondLineReviewerId { get => SecondLineManagerId; set => SecondLineManagerId = value; }
-        [NotMapped] public DateTime? SecondLineReviewDate { get; set; }
-        [NotMapped] public string? SecondLineReviewNotes { get; set; }
-        [NotMapped] public bool IsAcknowledgedByEmployee { get => EmployeeAcknowledgedAt.HasValue; set { if (value) EmployeeAcknowledgedAt = DateTime.UtcNow; } }
-        [NotMapped] public DateTime? EmployeeAcknowledgmentDate { get => EmployeeAcknowledgedAt; set => EmployeeAcknowledgedAt = value; }
-        [NotMapped] public string? EmployeeAcknowledgmentNotes { get; set; }
-        [NotMapped] public DateTime? PublishedDate { get; set; }
 
     }
 }

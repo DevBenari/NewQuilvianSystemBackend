@@ -83,6 +83,7 @@ public sealed class TravelSubmitTests : IDisposable
         public Task<decimal> CalculateTotalAllowanceAsync(Guid? destinationZoneId, Guid? employeeGradeId, int travelDayCount) => Task.FromResult(0m);
         public Task<List<TravelAllowanceRateResponseDto>> GetRatesAsync(Guid? zoneId, Guid? gradeId) => throw new NotSupportedException();
         public Task<TravelAllowanceRateResponseDto> ConfigureRateAsync(ConfigureTravelRateDto dto, Guid currentUserId) => throw new NotSupportedException();
+        public Task RemoveRateAsync(Guid rateId, Guid currentUserId) => throw new NotSupportedException();
         public Task<List<TravelDestinationZoneResponseDto>> GetZonesAsync() => throw new NotSupportedException();
     }
 
@@ -117,6 +118,8 @@ public sealed class TravelSubmitTests : IDisposable
 
         ctx.SaveChanges();
         BusinessTravelWorkflowDefinitionSeeder.SeedAsync(ctx).GetAwaiter().GetResult();
+        // PLAN-REPAIR-048 M1: jenis perjalanan wajib menunjuk master yang ada.
+        TravelMasterDataSeeder.SeedAsync(ctx).GetAwaiter().GetResult();
     }
 
     public void Dispose() => _db.Dispose();
@@ -335,10 +338,10 @@ public sealed class TravelSubmitTests : IDisposable
         var id = Sppd("Sari");
 
         var olehBudi = await AjukanGagalAsync(id, "Budi");
-        var tanpaProfil = await AjukanGagalAsync(id, "Sari", Guid.Empty);
+        var tanpaProfil = await AjukanGagalAsync(id, "Tono", Guid.Empty);
 
         Assert.Equal(403, olehBudi.StatusCode);
-        Assert.Equal("Hanya pemohon SPPD yang dapat mengajukan SPPD ini.", olehBudi.Message);
+        Assert.Equal("Hanya pegawai yang bertugas atau petugas yang membuat SPPD ini yang dapat mengajukannya.", olehBudi.Message);
         Assert.Equal(403, tanpaProfil.StatusCode);
         Assert.Equal("Draft", Baca(id).TravelStatus);
         using var ctx = _db.CreateContext();

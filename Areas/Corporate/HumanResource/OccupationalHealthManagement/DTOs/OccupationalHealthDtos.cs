@@ -59,7 +59,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         public DateTime? LastMcuDate { get; set; }
         public string? McuResultSummary { get; set; }
         public List<VaccinationRecordDto> VaccinationHistory { get; set; } = new();
-        public bool IsHepatitisBProtected { get; set; }
+        /// <summary>Kosong bila belum ada tes titer.</summary>
+        public bool? IsHepatitisBProtected { get; set; }
         public decimal? LastAntiHbsTiter { get; set; }
         public bool HasActiveWorkRestriction { get; set; }
         public string? WorkRestrictionNote { get; set; }
@@ -147,7 +148,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         public Guid EmployeeId { get; set; }
         public DateTime PeriodStart { get; set; }
         public DateTime PeriodEnd { get; set; }
-        [Range(0, 100)]
+        [Range(0, 100, ErrorMessage = "Dosis radiasi harus antara 0 dan 100 mSv.")]
         public decimal DoseMsv { get; set; }
         public string? BadgeNumber { get; set; }
         public string? ReaderLaboratoryName { get; set; }
@@ -209,7 +210,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         public string Status { get; set; } = "CitoReported";
         public int SlaPepCountdownSeconds { get; set; } // 14400 detik (4 jam)
         public string ActionDirective { get; set; } = "Segera menuju IGD / Posko K3RS untuk asesmen risiko & paket PPP < 4 jam.";
-        public string EmergencyContactPhone { get; set; } = "Ext-777 (IGD K3RS Cito)";
+        public string EmergencyContactPhone { get; set; } = "IGD rumah sakit";
+        /// <summary>Jumlah petugas K3RS yang menerima pemberitahuan darurat; nol berarti pelapor harus menghubungi IGD sendiri.</summary>
+        public int NotifiedStaffCount { get; set; }
     }
 
     public class NeedleStickIncidentDto
@@ -277,6 +280,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         public string Month3Status { get; set; } = "Pending";
         public string Month6Status { get; set; } = "Pending";
         public string OverallStatus { get; set; } = "UnderSurveillance";
+        /// <summary>Hasil tes terakhir; hanya diisi untuk pemegang hak membaca isi klinis.</summary>
+        public string? LatestOutcome { get; set; }
     }
 
     // =========================================================================
@@ -320,7 +325,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     {
         [Required]
         public Guid EmployeeId { get; set; }
-        [Range(0, 10000)]
+        [Range(0, 10000, ErrorMessage = "Nilai titer harus antara 0 dan 10.000 mIU/mL.")]
         public decimal AntibodyTiterValue { get; set; }
         public string TiterUnit { get; set; } = "mIU/mL";
         public DateTime TestDate { get; set; }
@@ -411,6 +416,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         public bool IsSchedulingAllowed { get; set; }
         public bool IsClinicalDutyAllowed { get; set; }
         public string AssessmentStatus { get; set; } = "Completed";
+        /// <summary>True bila penilaian ini mencabut surat pembatasan tugas.</summary>
+        public bool IsRestrictionLifted { get; set; }
     }
 
     public class ReportEmployeeInjuryRequestDto
@@ -421,6 +428,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         [Required]
         public string Location { get; set; } = string.Empty;
         [Required]
+        [MaxLength(100, ErrorMessage = "Jenis cedera maksimal 100 karakter.")]
         public string InjuryType { get; set; } = string.Empty;
         public string? BodyPart { get; set; }
         public string SeverityLevel { get; set; } = "Moderate"; // Minor, Moderate, Severe, Fatal
@@ -450,6 +458,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         // Null saat fitur BPJS nonaktif (tidak ada tenggat atau status pelaporan BPJS yang dibangkitkan).
         public DateTime? BpjsStage1ReportDeadline { get; set; } // H+48 jam
         public bool? BpjsReportedWithin48Hours { get; set; }
+    }
+
+    /// <summary>Rincian satu kecelakaan kerja beserta hasil investigasinya (PLAN-REPAIR-051 M5).</summary>
+    public class EmployeeInjuryDetailDto
+    {
+        public Guid Id { get; set; }
+        public Guid EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public string InjuryNumber { get; set; } = string.Empty;
+        public DateTime InjuryDateTime { get; set; }
+        public string InjuryType { get; set; } = string.Empty;
+        public string? BodyPart { get; set; }
+        public string SeverityLevel { get; set; } = string.Empty;
+        public string InjuryStatus { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public string? ImmediateAction { get; set; }
+        public bool IsLostTimeInjury { get; set; }
+        public int LostWorkDays { get; set; }
+        public string? Location { get; set; }
+        public string? RootCauseAnalysis { get; set; }
+        public string? CapaRecommendation { get; set; }
+        public List<string> InvestigatorNames { get; set; } = new();
     }
 
     public class BpjsJkkClaimFormDto

@@ -11,6 +11,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     public interface IOccupationalInjuryService
     {
         Task<EmployeeInjuryResponseDto> ReportInjuryAsync(ReportEmployeeInjuryRequestDto request, Guid reportedByUserId, CancellationToken cancellationToken = default);
+        /// <summary>Rincian kecelakaan kerja beserta lokasi dan hasil investigasinya.</summary>
+        Task<EmployeeInjuryDetailDto> GetInjuryDetailAsync(Guid injuryId, CancellationToken cancellationToken = default);
         Task<BpjsJkkClaimFormDto> GenerateBpjsFormAsync(Guid injuryId, int stage, CancellationToken cancellationToken = default);
     }
 }

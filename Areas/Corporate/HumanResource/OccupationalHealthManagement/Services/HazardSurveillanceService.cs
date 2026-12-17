@@ -10,6 +10,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthMana
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -31,11 +32,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         private static readonly Regex LegacyDosePattern = new(@"Dosis Tercatat:\s*([\d]+(?:[.,]\d+)?)\s*mSv", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
         private readonly NumberSeriesAllocator _numberAllocator;
 
-        public HazardSurveillanceService(IOccupationalHealthUnitOfWork uow, NumberSeriesAllocator numberAllocator)
+        public HazardSurveillanceService(IOccupationalHealthUnitOfWork uow, NumberSeriesAllocator numberAllocator, ISensitiveTextProtector protector)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
             _numberAllocator = numberAllocator ?? throw new ArgumentNullException(nameof(numberAllocator));
         }
 
@@ -45,6 +48,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 .FirstOrDefaultAsync(x => x.Id == request.EmployeeId, cancellationToken);
             if (employee == null)
                 throw new KeyNotFoundException($"Pegawai dengan ID {request.EmployeeId} tidak ditemukan.");
+
+            // PLAN-REPAIR-051 M4: satu periode satu bacaan; bacaan ganda menaikkan dosis kumulatif dan memicu alarm palsu.
+            if (request.PeriodEnd.Date < request.PeriodStart.Date)
+                throw new InvalidOperationException("Akhir periode tidak boleh sebelum awal periode.");
+            var readingDayStart = DateTime.SpecifyKind(request.PeriodEnd.Date, DateTimeKind.Utc);
+            var readingDayEnd = readingDayStart.AddDays(1);
+            if (await _uow.HealthSurveillances.AnyAsync(x => x.EmployeeId == employee.Id
+                    && x.SurveillanceNumber.StartsWith(OccupationalHealthNumberSeries.RadiationPrefix)
+                    && x.ScheduledDate >= readingDayStart && x.ScheduledDate < readingDayEnd, cancellationToken))
+                throw new InvalidOperationException($"Dosis {employee.FullName} untuk periode yang berakhir {request.PeriodEnd:dd-MM-yyyy} sudah dicatat.");
 
             // VR-OHS-17 menilai dosis KUMULATIF: triwulanan > 5 mSv (investigasi K3RS) dan tahunan > 20 mSv (rotasi wajib). Data TLD
             // diimpor bulanan (INT-HR-91), jadi bacaan baru dijumlahkan dengan bacaan pegawai yang sama pada triwulan dan tahun
@@ -89,7 +102,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 SurveillanceStatus = "Completed",
                 MeasuredDoseMsv = request.DoseMsv,
                 AdministrativeOutcome = $"Dosis Tercatat: {request.DoseMsv.ToString(CultureInfo.InvariantCulture)} mSv. Badge: {request.BadgeNumber ?? "TLD-STD"}. {thresholdText} {cumulativeText}",
-                ClinicalFindingsRestricted = AesClinicalEncryptionHelper.Encrypt($"Pembacaan Lab: {request.ReaderLaboratoryName ?? "BATAN/BRIN"}. Dosis: {request.DoseMsv} mSv. Periode: {request.PeriodStart:dd/MM/yyyy} s.d. {request.PeriodEnd:dd/MM/yyyy}."),
+                ClinicalFindingsRestricted = _protector.ProtectClinical($"Pembacaan Lab: {request.ReaderLaboratoryName ?? "BATAN/BRIN"}. Dosis: {request.DoseMsv} mSv. Periode: {request.PeriodStart:dd/MM/yyyy} s.d. {request.PeriodEnd:dd/MM/yyyy}."),
                 IsCompliant = !isOverThreshold,
                 IsActive = true,
                 CreateBy = recordedByUserId,

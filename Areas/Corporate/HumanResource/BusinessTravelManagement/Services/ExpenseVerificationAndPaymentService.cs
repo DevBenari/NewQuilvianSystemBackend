@@ -30,6 +30,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
             if (claim == null) throw new KeyNotFoundException("Klaim pengeluaran operasional non-trip tidak ditemukan");
 
+            // PLAN-REPAIR-048 M4: Keuangan hanya memverifikasi klaim yang sudah disetujui atasan, bukan klaimnya sendiri, dan
+            // tidak melebihi nilai yang diklaim.
+            if (claim.ClaimStatus != "ManagerApproved")
+            {
+                throw new InvalidOperationException(claim.ClaimStatus == "Submitted"
+                    ? "Klaim belum disetujui atasan, sehingga Keuangan belum dapat memverifikasinya."
+                    : $"Klaim berstatus {claim.ClaimStatus} tidak dapat diverifikasi lagi.");
+            }
+
+            if (await _context.Users.AnyAsync(u => u.Id == currentUserId && u.WorkforceProfileId == claim.WorkforceProfileId))
+            {
+                throw new InvalidOperationException("Pemohon tidak boleh memverifikasi klaimnya sendiri.");
+            }
+
+            if (dto.VerifiedAmount > claim.TotalClaimedAmount)
+            {
+                throw new InvalidOperationException($"Nominal terverifikasi tidak boleh melebihi nilai klaim ({claim.TotalClaimedAmount:N0} IDR).");
+            }
+
             var now = DateTime.UtcNow;
             claim.TotalApprovedAmount = dto.VerifiedAmount;
             claim.ClaimStatus = "Approved";

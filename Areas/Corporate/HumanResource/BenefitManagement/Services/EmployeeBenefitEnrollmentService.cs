@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Options;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Options;
 using QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterData.Enums;
 using QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterData.Models;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
@@ -37,14 +39,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         private readonly NumberSeriesAllocator _numberAllocator;
         private readonly WorkforceBenefitOwnerResolver _ownerResolver;
         private readonly IEmployeeBenefitPatientCardSync _patientCardSync;
+        private readonly bool _requireApprovedSalary;
 
         public EmployeeBenefitEnrollmentService(
             ApplicationDbContext dbContext,
             LoggerService loggerService,
             NumberSeriesAllocator numberAllocator,
             IEmployeeBenefitPatientCardSync? patientCardSync = null,
-            WorkforceBenefitOwnerResolver? ownerResolver = null)
+            WorkforceBenefitOwnerResolver? ownerResolver = null,
+            IOptions<PayrollPolicyOptions>? payrollPolicyOptions = null)
         {
+            _requireApprovedSalary = payrollPolicyOptions?.Value.RequireApprovedSalaryAssignment ?? false;
             _dbContext = dbContext;
             _loggerService = loggerService;
             _numberAllocator = numberAllocator;
@@ -523,7 +528,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 var today = AppDateTimeHelper.OperationalDateToUtc(AppDateTimeHelper.OperationalDate());
                 if (e.EffectiveStartDate.HasValue && e.EffectiveStartDate.Value > today)
                 {
-                    var formattedDate = e.EffectiveStartDate.Value.ToString("d MMMM yyyy", new System.Globalization.CultureInfo("id-ID"));
+                    // Tersimpan UTC (1 Januari WIB = 31 Desember 17.00Z), jadi diubah ke tanggal setempat dulu (PLAN-REPAIR-049 M17).
+                    var formattedDate = AppDateTimeHelper.UtcToLocal(e.EffectiveStartDate.Value).ToString("d MMMM yyyy", new System.Globalization.CultureInfo("id-ID"));
                     throw new EmployeeBenefitValidationException(
                         $"Benefit ini baru berlaku mulai {formattedDate}. Sistem mengaktifkannya otomatis pada tanggal itu.");
                 }
@@ -693,7 +699,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             var plan = await _dbContext.MstBenefitPlans.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.Id == e.BenefitPlanId && !x.IsDelete, cancellationToken)
                 ?? throw new EmployeeBenefitValidationException("Plan benefit tidak ditemukan.");
-            if (!plan.CoverageLimitAmount.HasValue || plan.CoverageLimitAmount.Value <= 0)
+            // PLAN-REPAIR-049 M5: plafon khusus golongan didahulukan; tanpa aturan yang cocok memakai plafon paket.
+            var coverage = await BenefitPlanCoverageResolver.ResolveAsync(_dbContext, plan, e.WorkforceProfileId, _requireApprovedSalary, cancellationToken);
+            if (!coverage.CoverageLimitAmount.HasValue || coverage.CoverageLimitAmount.Value <= 0)
                 throw new EmployeeBenefitValidationException("Plan benefit ini belum memiliki batas plafon. Lengkapi plan terlebih dahulu.");
 
             var type = await _dbContext.MstBenefitTypes.AsNoTracking()
@@ -717,9 +725,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             e.EnrollmentStatus = EmployeeBenefitEnrollmentStatuses.Active;
             e.ActivatedAt = DateTime.UtcNow;
             e.ActivatedByUserId = actorUserId;
-            e.CoverageLimitAmount = plan.CoverageLimitAmount.Value;
+            e.CoverageLimitAmount = coverage.CoverageLimitAmount.Value;
             e.UsedAmount = 0m;
-            e.RemainingAmount = plan.CoverageLimitAmount.Value;
+            e.RemainingAmount = coverage.CoverageLimitAmount.Value;
             e.MaximumDependents = plan.MaximumDependents;
             e.CoverageLevel = plan.CoverageType;
             e.IsEligible = true;
@@ -731,8 +739,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 plan.CoverageLimitAmount,
                 plan.MaximumDependents,
                 BenefitCategory = type?.BenefitCategory,
-                IsClaimBased = type?.IsClaimBased
+                IsClaimBased = type?.IsClaimBased,
+                coverage.GradeCode,
+                coverage.GradeName,
+                coverage.InpatientRoomClass,
+                AppliedCoverageLimitAmount = coverage.CoverageLimitAmount
             });
+            await BenefitDependentFamilyLinker.LinkVerifiedAsync(_dbContext, e.Id, actorUserId, cancellationToken);
         }
 
         public Task<EmployeeBenefitEnrollmentResponse> CancelAsync(
@@ -864,6 +877,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 .ToListAsync(cancellationToken);
             var names = await GetUserNamesAsync(new Guid?[] { e.SubmittedByUserId, e.ApprovedByUserId, e.ActivatedByUserId, e.CancelledByUserId }, cancellationToken);
             var today = AppDateTimeHelper.OperationalDateToUtc(AppDateTimeHelper.OperationalDate());
+            var isOpen = EmployeeBenefitEnrollmentStatuses.Open.Contains(e.EnrollmentStatus);
+            var coverage = plan is null || !isOpen ? null : await BenefitPlanCoverageResolver.ResolveAsync(_dbContext, plan, e.WorkforceProfileId, _requireApprovedSalary, cancellationToken);
 
             PatientCardSyncSummaryResponse? cardSync = cardSyncOverride;
             if (cardSync is null && e.EnrollmentStatus == EmployeeBenefitEnrollmentStatuses.Active)
@@ -919,9 +934,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 CoverageLimitAmount = e.CoverageLimitAmount,
                 UsedAmount = e.UsedAmount,
                 RemainingAmount = e.RemainingAmount,
-                MaximumDependents = e.MaximumDependents,
+                // Batas tanggungan mengikuti paket saat ini, sama dengan pemeriksaan saat mendaftarkan tanggungan (PLAN-REPAIR-049 M2).
+                MaximumDependents = isOpen && plan is not null ? plan.MaximumDependents : e.MaximumDependents,
                 PlanCoverageLimitAmount = plan?.CoverageLimitAmount,
                 PlanMaximumDependents = plan?.MaximumDependents,
+                ApplicableCoverageLimitAmount = coverage?.CoverageLimitAmount,
+                ApplicableGradeName = coverage?.GradeName,
+                ApplicableRoomClass = coverage?.InpatientRoomClass,
+                IsGradeRuleApplied = coverage?.IsGradeRuleApplied ?? false,
                 ActiveDependentCount = e.ActiveDependentCount,
                 PatientCardSyncStatus = cardSync?.Status,
                 PatientCardSync = cardSync,
@@ -959,6 +979,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 throw new EmployeeBenefitValidationException("Plan benefit ini tidak berlaku untuk kategori SDM penerima.");
             if (plan.EmploymentTypeId.HasValue && plan.EmploymentTypeId != owner.EmploymentTypeId)
                 throw new EmployeeBenefitValidationException("Plan benefit ini tidak berlaku untuk jenis kepegawaian penerima.");
+
+            // PLAN-REPAIR-049 M6 (HRD-DEC-138): masa kerja minimal paket dulu tersimpan tetapi tidak diperiksa.
+            if (plan.MinimumServiceMonths > 0)
+            {
+                if (!owner.JoinDate.HasValue)
+                    throw new EmployeeBenefitValidationException(
+                        $"Tanggal bergabung {owner.StaffName} belum tercatat, jadi masa kerjanya tidak dapat dihitung. Lengkapi dulu di Master Karyawan atau Master Dokter.");
+                var months = MonthsBetween(owner.JoinDate.Value, request.EffectiveStartDate);
+                if (months < plan.MinimumServiceMonths)
+                    throw new EmployeeBenefitValidationException(
+                        $"Masa kerja {owner.StaffName} baru {months} bulan pada tanggal mulai berlaku. Paket {plan.BenefitPlanName} berlaku sesudah {plan.MinimumServiceMonths} bulan bekerja, yaitu mulai {owner.JoinDate.Value.Date.AddMonths(plan.MinimumServiceMonths).ToString("d MMMM yyyy", new System.Globalization.CultureInfo("id-ID"))}.");
+            }
 
             var rules = await _dbContext.MstBenefitEligibilityRules.AsNoTracking()
                 .Where(x => x.BenefitPlanId == plan.Id && !x.IsDelete && x.IsActive)
@@ -1065,7 +1097,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             {
                 throw new EmployeeBenefitConflictException(conflictMessage, exception);
             }
-            catch (DbUpdateException exception)
+            // PLAN-REPAIR-049 M18: hanya bentrok data (kembar atau berebut kunci) yang berarti "sudah terdaftar". Dulu galat lain, misalnya
+            // format tanggal, ikut diberi pesan itu sehingga sebab sebenarnya tersembunyi.
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || exception.InnerException is System.Data.Common.DbException { SqlState: null or "23505" or "40001" or "40P01" })
             {
                 throw new EmployeeBenefitConflictException(conflictMessage, exception);
             }

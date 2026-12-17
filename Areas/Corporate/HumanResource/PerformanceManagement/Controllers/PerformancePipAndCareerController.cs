@@ -41,7 +41,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             _careerService = careerService ?? throw new ArgumentNullException(nameof(careerService));
         }
 
+        private IActionResult ProfileNotLinked() =>
+            StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+
         #region PIP
+
+        /// <summary>
+        /// Pegawai yang nilainya di bawah 65 dan belum sedang dibina, untuk pilihan Terbitkan PIP (PLAN-REPAIR-050 M7)
+        /// </summary>
+        [HttpGet("pip/candidates")]
+        [AccessAction("ManagePip", "Mengelola Program PIP", AccessType = AccessTypes.Update, SortOrder = 2)]
+        [AccessPermission("PerformancePipAndCareer", "ManagePip")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<List<PipCandidateDto>>), 200)]
+        public async Task<IActionResult> GetPipCandidates(CancellationToken cancellationToken = default)
+        {
+            var result = await _pipService.GetCandidatesAsync(cancellationToken);
+            return Ok(ApiResponse<List<PipCandidateDto>>.Ok(result, "Daftar calon peserta program pembinaan berhasil diambil."));
+        }
         /// <summary>
         /// Menampilkan daftar pegawai yang sedang menjalani Program Peningkatan Kinerja (skor komposit < 65.00, VR-PRF-08)
         /// </summary>
@@ -50,9 +67,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [AccessPermission("PerformancePipAndCareer", "ViewPip")]
         [Authorize]
         [ProducesResponseType(typeof(ApiResponse<List<PipActiveSummaryDto>>), 200)]
-        public async Task<IActionResult> GetActivePipList(CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetActivePipList([FromQuery] bool includeCompleted = false, CancellationToken cancellationToken = default)
         {
-            var result = await _pipService.GetActivePipListAsync(cancellationToken);
+            var result = await _pipService.GetActivePipListAsync(includeCompleted, cancellationToken);
             return Ok(ApiResponse<List<PipActiveSummaryDto>>.Ok(result, "Daftar pegawai berstatus pembinaan PIP aktif berhasil diambil."));
         }
 
@@ -71,7 +88,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _pipService.IssueContractAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _pipService.IssueContractAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return StatusCode(201, ApiResponse<PipActiveSummaryDto>.Ok(result, "Surat kontrak pembinaan formal PIP 60 hari berhasil diterbitkan."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -110,14 +127,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> RecordPipWeeklyLog(
             [FromRoute] Guid id,
-            [FromQuery] Guid? mentorId = null,
             [FromBody] RecordPipWeeklyLogRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-050 M4: pencatat = akun login (kolom LoggedBy wajib menunjuk data pegawai).
+            var recorderId = User.GetWorkforceProfileId();
+            if (recorderId == null) return ProfileNotLinked();
+
             try
             {
-                var mId = mentorId ?? Guid.Empty;
-                var result = await _pipService.RecordWeeklyLogAsync(id, dto, mId, cancellationToken);
+                var result = await _pipService.RecordWeeklyLogAsync(id, dto, recorderId.Value, cancellationToken);
                 return Ok(ApiResponse<bool>.Ok(result, "Logbook pemantauan mingguan mentor PIP berhasil dicatat."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -138,14 +157,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<string>), 422)]
         public async Task<IActionResult> DeliverPipFinalVerdict(
             [FromRoute] Guid id,
-            [FromQuery] Guid? approverId = null,
             [FromBody] VerdictPipRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
             try
             {
-                var aId = approverId ?? Guid.Empty;
-                var result = await _pipService.DeliverFinalVerdictAsync(id, dto, aId, cancellationToken);
+                var result = await _pipService.DeliverFinalVerdictAsync(id, dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return Ok(ApiResponse<bool>.Ok(result, "Putusan sidang akhir evaluasi hari ke-60 PIP berhasil ditetapkan."));
             }
             catch (InvalidOperationException ex)
@@ -171,14 +188,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         [ProducesResponseType(typeof(ApiResponse<string>), 422)]
         public async Task<IActionResult> ApplyClinicalLadder(
-            [FromQuery] Guid? workforceProfileId = null,
             [FromBody] ApplyClinicalLadderRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
+            // PLAN-REPAIR-050 M4: pemohon = akun login. Query lama tidak pernah dikirim layar dan bisa dipakai mengajukan atas nama orang lain.
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null) return ProfileNotLinked();
+
             try
             {
-                var staffId = workforceProfileId ?? Guid.Empty;
-                var result = await _careerService.ApplyClinicalLadderAsync(staffId, dto, cancellationToken);
+                var result = await _careerService.ApplyClinicalLadderAsync(staffId.Value, dto, cancellationToken);
                 return StatusCode(201, ApiResponse<ClinicalCareerLadderDto>.Ok(result, "Permohonan asesmen kenaikan jenjang klinis nakes berhasil diajukan ke Komite Keperawatan."));
             }
             catch (InvalidOperationException ex)
@@ -202,15 +221,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> DeliverClinicalLadderVerdict(
             [FromRoute] Guid id,
-            [FromQuery] Guid? assessorId = null,
             [FromBody] VerdictClinicalLadderRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
             try
             {
-                var aId = assessorId ?? Guid.Empty;
-                var result = await _careerService.DeliverVerdictAsync(id, dto, aId, cancellationToken);
-                return Ok(ApiResponse<ClinicalCareerLadderDto>.Ok(result, "Putusan sidang komite dan penetapan SK Direktur Utama jenjang klinis baru berhasil diproses."));
+                var result = await _careerService.DeliverVerdictAsync(id, dto, User.GetWorkforceProfileId(), cancellationToken);
+                return Ok(ApiResponse<ClinicalCareerLadderDto>.Ok(result, "Putusan komite jenjang karier klinis berhasil disimpan."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {

@@ -70,6 +70,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             CancellationToken cancellationToken)
         {
             var result = await _service.GetByIdAsync(id, cancellationToken);
+            if (result.Success && result.Data != null)
+            {
+                var sub = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? User.FindFirst("sub")?.Value;
+                if (Guid.TryParse(sub, out var currentUserId) && currentUserId != Guid.Empty)
+                {
+                    result.Data.CanCurrentUserApprove = result.Data.CreateBy != currentUserId;
+                }
+            }
             return ToActionResult(result);
         }
 
@@ -149,6 +158,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             var result = await _service.CandidateRespondAsync(id, request, User, cancellationToken);
+            return ToActionResult(result);
+        }
+
+        /// <summary>
+        /// Konfirmasi SDM atas hasil MCU Laik dengan Catatan; penawaran menjadi final dan siap serah terima.
+        /// </summary>
+        [HttpPost("{id:guid}/confirm-mcu-restrictions")]
+        [AccessAction("Update", "Mengubah Penawaran Kerja", AccessType = AccessTypes.Update, SortOrder = 3)]
+        [AccessPermission("JobOffer", "Update")]
+        [ProducesResponseType(typeof(ApiResponse<JobOfferResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+        public async Task<IActionResult> ConfirmMcuRestrictions(
+            [FromRoute] Guid id,
+            [FromBody] ConfirmMcuRestrictionsRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await _service.ConfirmMcuRestrictionsAsync(id, request, User, cancellationToken);
             return ToActionResult(result);
         }
 

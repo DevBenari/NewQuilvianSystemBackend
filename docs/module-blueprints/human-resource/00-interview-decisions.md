@@ -7705,6 +7705,7 @@ Sesi wawancara dibuka pada tanggal 6 November 2026 untuk mengunci batas wewenang
 | Field | Isi |
 | --- | --- |
 | Type | Decision |
+| **Amandemen 15 Desember 2026** | Pengali pensiun dan SP 3, serta pejabat pengesah, pada ringkasan di bawah **tidak berlaku lagi**. Yang berlaku: UU 27/2026 dan pengesahan oleh Manajer Finance; lihat [PLAN-REPAIR-045](docs/plan-repair/plan-repair-045-pesangon-uu-27-2026-dan-pemisahan-pengesahan.md) (disetujui pengguna) |
 | Menutup | `HRD-Q-177` |
 | Owner | Pengguna (`HRD-DEC-015`) |
 | Status | `approved` |

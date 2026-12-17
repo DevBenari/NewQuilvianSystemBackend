@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Services;
+using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Controllers
 {
@@ -83,7 +84,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             {
                 _logger.LogWarning("[PIN-UNLOCK-FAILED] Percobaan pembukaan PIN untuk hash {Hash} dari IP {Ip} gagal: {Msg}",
                     request.VerificationHash, clientIp, ex.Message);
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
     }

@@ -42,7 +42,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
     public class ResolveVarianceAlertCommand
     {
         [Required(ErrorMessage = "Catatan alasan justifikasi audit wajib diisi.")]
-        [MinLength(20, ErrorMessage = "Alasan justifikasi variansi wajib minimal 20 karakter untuk audit compliance (VR-PAY-15).")]
+        [MinLength(20, ErrorMessage = "Alasan justifikasi variansi wajib minimal 20 karakter untuk audit compliance.")]
         [MaxLength(2000, ErrorMessage = "Alasan justifikasi maksimal 2000 karakter.")]
         public string JustificationNotes { get; set; } = string.Empty;
     }

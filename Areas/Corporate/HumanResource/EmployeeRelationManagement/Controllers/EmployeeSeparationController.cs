@@ -56,7 +56,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SeparationResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SeparationResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -80,7 +80,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PagedResult<SeparationResponseDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PagedResult<SeparationResponseDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -94,7 +94,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 var actorEmail = ResolveActorName();
                 request.SeparationId = separationId;
                 var result = await _severanceEngine.CalculateSeveranceAsync(request, actorEmail, cancellationToken);
-                return Ok(ApiResponse<SeveranceCalculationResponseDto>.Ok(result, "Kompensasi pesangon berhasil dihitung secara deterministik berdasar regulasi PP 35/2021."));
+                return Ok(ApiResponse<SeveranceCalculationResponseDto>.Ok(result, "Pesangon berhasil dihitung menurut UU 27/2026."));
             }
             catch (KeyNotFoundException ex)
             {
@@ -102,7 +102,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SeveranceCalculationResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SeveranceCalculationResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -118,11 +118,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 {
                     return NotFound(ApiResponse<SeveranceCalculationDetailDto>.Fail(404, $"Lembar rincian pesangon untuk proses terminasi {separationId} belum dihitung."));
                 }
-                return Ok(ApiResponse<SeveranceCalculationDetailDto>.Ok(result, "Lembar transparansi kalkulasi pesangon PP 35/2021 berhasil dimuat."));
+                return Ok(ApiResponse<SeveranceCalculationDetailDto>.Ok(result, "Rincian pesangon berhasil dimuat."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SeveranceCalculationDetailDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SeveranceCalculationDetailDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -135,15 +135,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 var actorEmail = ResolveActorName();
                 var result = await _severanceEngine.ApproveSeveranceAsync(separationId, request, actorEmail, cancellationToken);
-                return Ok(ApiResponse<SeveranceCalculationResponseDto>.Ok(result, "Pengesahan lembar pesangon oleh Direktur Keuangan berhasil dicatat."));
+                return Ok(ApiResponse<SeveranceCalculationResponseDto>.Ok(result, "Keputusan Manajer Finance atas pesangon berhasil dicatat."));
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ApiResponse<SeveranceCalculationResponseDto>.Fail(404, ex.Message));
             }
+            catch (InvalidOperationException ex)
+            {
+                // PLAN-REPAIR-045: penghitung dan pengesah orang yang sama → 422.
+                return UnprocessableEntity(ApiResponse<SeveranceCalculationResponseDto>.Fail(422, ex.Message));
+            }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SeveranceCalculationResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SeveranceCalculationResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 

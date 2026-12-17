@@ -61,6 +61,7 @@ public sealed class TravelWorkflowLifecycleTests : IDisposable
         public Task<decimal> CalculateTotalAllowanceAsync(Guid? destinationZoneId, Guid? employeeGradeId, int travelDayCount) => Task.FromResult(0m);
         public Task<List<TravelAllowanceRateResponseDto>> GetRatesAsync(Guid? zoneId, Guid? gradeId) => throw new NotSupportedException();
         public Task<TravelAllowanceRateResponseDto> ConfigureRateAsync(ConfigureTravelRateDto dto, Guid currentUserId) => throw new NotSupportedException();
+        public Task RemoveRateAsync(Guid rateId, Guid currentUserId) => throw new NotSupportedException();
         public Task<List<TravelDestinationZoneResponseDto>> GetZonesAsync() => throw new NotSupportedException();
     }
 
@@ -572,6 +573,8 @@ public sealed class TravelWorkflowLifecycleTests : IDisposable
     {
         public void ValidateMissingReceipts(List<MissingReceiptItemDto> missingReceipts, decimal totalActualAmount) { }
         public Task StageItemsAsync(TrxBusinessTravelRequest travel, IReadOnlyCollection<MissingReceiptItemDto> items, Guid actorUserId) => Task.CompletedTask;
+        public Task StageReceiptsAsync(TrxBusinessTravelRequest travel, IReadOnlyCollection<ActualExpenseItemDto> items, Guid actorUserId) => Task.CompletedTask;
+        public Task<List<ActualExpenseItemDto>> GetReceiptsAsync(Guid businessTravelRequestId) => throw new NotSupportedException();
         public Task<List<MissingReceiptDeclarationDto>> GetDeclarationsAsync(Guid settlementId) => throw new NotSupportedException();
         public Task<MissingReceiptDeclarationDto> DeclareAsync(Guid settlementId, MissingReceiptItemDto item, Guid actorUserId) => throw new NotSupportedException();
         public Task<MissingReceiptDeclarationDto> ApproveAsync(Guid itemId, Guid actorUserId) => throw new NotSupportedException();

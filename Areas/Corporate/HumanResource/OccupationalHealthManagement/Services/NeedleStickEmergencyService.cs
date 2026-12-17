@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Services;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.DTOs;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -15,11 +18,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     /// </summary>
     public class NeedleStickEmergencyService : INeedleStickEmergencyService
     {
-        private readonly IOccupationalHealthUnitOfWork _uow;
+        public const string ConsoleRoute = "/hrd/occupational-health/needlestick";
 
-        public NeedleStickEmergencyService(IOccupationalHealthUnitOfWork uow)
+        private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
+        private readonly IHrdNotificationService _notificationService;
+        private readonly ILogger<NeedleStickEmergencyService> _logger;
+
+        public NeedleStickEmergencyService(
+            IOccupationalHealthUnitOfWork uow,
+            ISensitiveTextProtector protector,
+            IHrdNotificationService notificationService,
+            ILogger<NeedleStickEmergencyService> logger)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
+            _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
         public async Task<NeedleStickReceiptDto> ReportCitoAsync(Guid employeeId, ReportNeedleStickCitoRequestDto request, CancellationToken cancellationToken = default)
@@ -28,6 +43,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 .FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
             if (employee == null)
                 throw new KeyNotFoundException($"Pegawai dengan ID {employeeId} tidak ditemukan.");
+
+            if (request.IncidentTimestamp > DateTime.UtcNow.AddMinutes(5))
+                throw new InvalidOperationException("Waktu kejadian tidak boleh di masa depan.");
 
             var incidentNumber = $"NS-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}";
 
@@ -46,7 +64,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 BodySite = request.InjuryBodySite ?? "Jari Tangan",
                 RiskLevel = "HighRisk",
                 ExposureStatus = "PendingPEP",
-                ClinicalNotesRestricted = AesClinicalEncryptionHelper.Encrypt($"Tindakan: {request.ProcedurePerformed}. Device: {request.DeviceType}. Pertolongan Pertama: {request.ImmediateFirstAid}"),
+                ClinicalNotesRestricted = _protector.ProtectClinical($"Tindakan: {request.ProcedurePerformed}. Device: {request.DeviceType}. Pertolongan Pertama: {request.ImmediateFirstAid}"),
                 FollowUpRequired = true,
                 FollowUpDate = DateTime.UtcNow.AddMonths(1),
                 IsReportableIncident = true,
@@ -79,7 +97,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 PostExposureProphylaxisStarted = false,
                 FollowUpDate = DateTime.UtcNow.AddMonths(1),
                 IncidentStatus = "CitoReported",
-                ConfidentialClinicalNotes = AesClinicalEncryptionHelper.Encrypt($"Laporan Tombol Panik ESS Tertusuk Jarum. Lokasi: {request.Location}"),
+                ConfidentialClinicalNotes = _protector.ProtectClinical(new NeedleStickClinicalNote { Report = $"Laporan tertusuk jarum dari Layanan Saya. Lokasi: {request.Location}" }.ToJson()),
                 IsActive = true,
                 CreateBy = employee.Id,
                 CreateDateTime = DateTime.UtcNow,
@@ -89,6 +107,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
 
             await _uow.AddAsync(incident, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
+
+            var notifiedCount = await NotifyOccupationalHealthTeamAsync(incident, employee.FullName, request.Location, cancellationToken);
 
             // Hitung sisa countdown SLA 4 jam (14400 detik)
             var elapsed = DateTime.UtcNow - request.IncidentTimestamp;
@@ -101,9 +121,42 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 IncidentTimestamp = incident.IncidentDateTime,
                 Status = "CitoReported",
                 SlaPepCountdownSeconds = remainingSeconds,
-                ActionDirective = "Peringatan darurat telah dikirim ke Tim K3RS & PPI. Segera laporkan fisik ke IGD/Depo Farmasi untuk pengambilan starter pack ARV/HBIG < 4 jam.",
-                EmergencyContactPhone = "Ext-777 (Posko IGD K3RS RS MMC)"
+                // PLAN-REPAIR-051 M3: kalimat mengikuti kenyataan. Sebelumnya selalu "telah dikirim" walau tidak ada yang dikirim.
+                ActionDirective = notifiedCount > 0
+                    ? $"Pemberitahuan darurat sudah dikirim ke {notifiedCount} petugas K3RS. Segera datang ke IGD untuk obat pencegahan sebelum 4 jam."
+                    : "Laporan tersimpan, tetapi belum ada petugas K3RS yang bisa diberi tahu lewat aplikasi. Segera datang ke IGD untuk obat pencegahan sebelum 4 jam.",
+                EmergencyContactPhone = "IGD rumah sakit",
+                NotifiedStaffCount = notifiedCount
             };
+        }
+
+        /// <summary>
+        /// Beri tahu pemegang hak memberi obat pencegahan. Kegagalan mengirim tidak membatalkan laporan yang sudah tersimpan.
+        /// </summary>
+        private async Task<int> NotifyOccupationalHealthTeamAsync(TrxNeedleStickIncident incident, string employeeName, string location, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await _notificationService.NotifyPermissionHoldersAsync(
+                    "NeedleStickEmergency",
+                    "PrescribePep",
+                    new HrdNotificationRequest(
+                        Title: $"DARURAT: {employeeName} tertusuk jarum",
+                        Body: $"Laporan {incident.IncidentNumber}. Lokasi: {location}. Obat pencegahan paling efektif sebelum 4 jam sejak kejadian. Buka Konsol Tertusuk Jarum untuk mencatat tindakannya.",
+                        Category: HrdNotificationCategories.OccupationalHealth,
+                        Priority: HrdNotificationPriorities.Critical,
+                        DeepLinkUrl: ConsoleRoute,
+                        SourceModule: "Hrd.OccupationalHealth.NeedleStick",
+                        ReferenceType: nameof(TrxNeedleStickIncident),
+                        ReferenceId: incident.Id,
+                        DedupKey: $"NS-CITO|{incident.Id:N}"),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Pemberitahuan darurat laporan tertusuk jarum {IncidentNumber} gagal dikirim.", incident.IncidentNumber);
+                return 0;
+            }
         }
 
         public async Task<PagedResult<NeedleStickIncidentDto>> GetNeedleStickQueueAsync(string? status, bool? isPepAdministered, int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
@@ -140,7 +193,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 InjuryBodySite = x.InjuryBodySite,
                 PostExposureProphylaxisRecommended = x.PostExposureProphylaxisRecommended,
                 PostExposureProphylaxisStarted = x.PostExposureProphylaxisStarted,
-                PepStartedAt = x.PostExposureProphylaxisStarted ? x.UpdateDateTime : null,
+                PepStartedAt = x.PostExposureProphylaxisStarted ? ReadNote(x).PepStartedAt : null,
                 IncidentStatus = x.IncidentStatus,
                 FollowUpDate = x.FollowUpDate
             }).ToList();
@@ -164,6 +217,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             if (incident == null)
                 throw new KeyNotFoundException($"Insiden tertusuk jarum dengan ID {incidentId} tidak ditemukan.");
 
+            if (incident.PostExposureProphylaxisStarted)
+                throw new InvalidOperationException($"Obat pencegahan untuk {incident.IncidentNumber} sudah dicatat.");
+
+            // PLAN-REPAIR-051 M3: jam pemberian harus di antara waktu kejadian dan sekarang.
+            if (request.PepAdministeredTime < incident.IncidentDateTime)
+                throw new InvalidOperationException("Waktu pemberian obat tidak boleh sebelum waktu kejadian.");
+            if (request.PepAdministeredTime > DateTime.UtcNow.AddMinutes(5))
+                throw new InvalidOperationException("Waktu pemberian obat tidak boleh di masa depan.");
+
             // Validasi Golden Hour < 4 jam (VR-OHS-09)
             var elapsed = request.PepAdministeredTime - incident.IncidentDateTime;
             if (elapsed.TotalHours > 72)
@@ -175,7 +237,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             incident.IncidentStatus = "PepAdministered";
             incident.UpdateDateTime = DateTime.UtcNow;
             incident.UpdateBy = doctorUserId;
-            incident.ConfidentialClinicalNotes = AesClinicalEncryptionHelper.Encrypt($"PEP: {request.PepRegimenDescription}. Catatan Dokter: {request.DoctorNotes}. Sampel Darah Baseline: {request.BaselineBloodSampleTaken}");
+            var note = ReadNote(incident);
+            note.PepStartedAt = request.PepAdministeredTime;
+            note.PepRegimen = request.PepRegimenDescription.Trim();
+            note.DoctorNotes = request.DoctorNotes?.Trim();
+            note.DoctorRegistrationNumber = request.DoctorHiperkesRegNumber?.Trim();
+            note.BaselineBloodSampleTaken = request.BaselineBloodSampleTaken;
+            incident.ConfidentialClinicalNotes = _protector.ProtectClinical(note.ToJson());
             _uow.Update(incident);
 
             // Update parent exposure juga
@@ -211,5 +279,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 FollowUpDate = incident.FollowUpDate
             };
         }
+
+        private NeedleStickClinicalNote ReadNote(TrxNeedleStickIncident incident) =>
+            NeedleStickClinicalNote.Parse(_protector.UnprotectClinical(incident.ConfidentialClinicalNotes));
     }
 }

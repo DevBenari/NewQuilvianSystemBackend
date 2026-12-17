@@ -6,6 +6,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Se
 using System.Security.Claims;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Controllers
 {
@@ -83,7 +84,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -105,7 +106,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -142,7 +143,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -176,7 +177,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -198,7 +199,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -206,7 +207,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (FileNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 

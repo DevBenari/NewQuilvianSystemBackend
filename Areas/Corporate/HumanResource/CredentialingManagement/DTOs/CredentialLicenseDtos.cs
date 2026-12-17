@@ -182,6 +182,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
     /// PLAN-REPAIR-018 A3 (2 Des 2026): saringan daftar STR/SIP lintas tenaga kesehatan untuk layar Data STR/ SIP.
     /// Sebelumnya HR harus memilih tenaga kesehatan satu per satu untuk melihat lisensinya.
     /// </summary>
+    public class ClinicalStaffOptionDto
+    {
+        public Guid WorkforceProfileId { get; set; }
+        public string DisplayName { get; set; } = string.Empty;
+        public string ProfileCode { get; set; } = string.Empty;
+        public bool IsDoctor { get; set; }
+        public string? SpecialistName { get; set; }
+        public string? PrimaryDepartmentName { get; set; }
+        public string? PrimaryPositionName { get; set; }
+    }
+
     public class ProfessionalLicenseListQuery
     {
         /// <summary>Cari nomor lisensi, nama, atau kode profil tenaga kesehatan.</summary>

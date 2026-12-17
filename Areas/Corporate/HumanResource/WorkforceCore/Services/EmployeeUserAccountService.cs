@@ -8,11 +8,15 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.M
 using QuilvianSystemBackend.Enums;
 using QuilvianSystemBackend.Models;
 using QuilvianSystemBackend.Repositories;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Services
 {
     public class EmployeeUserAccountService : IEmployeeUserAccountService
     {
+        // Tanggal bawaan .NET (0001-01-01) berarti belum diisi.
+        private const int MinimumBirthYear = 1900;
+
         private readonly ApplicationDbContext _dbContext;
         private readonly UserManager<ApplicationUser> _userManager;
 
@@ -47,7 +51,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 : $"{workforceProfile.ProfileCode.ToLower()}@quilvian.local";
 
             var fullName = employee?.FullName ?? workforceProfile.DisplayName;
-            var birthDate = employee?.BirthDate ?? new DateTime(1990, 1, 1);
 
             var existingByEmail = await _userManager.FindByEmailAsync(email);
             if (existingByEmail != null)
@@ -69,7 +72,43 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 return (true, "Workforce profile ini sudah memiliki akun login.", existingAccount, null);
             }
 
-            var initialPassword = $"Quilvian@{birthDate:ddMMyyyy}";
+            // PLAN-REPAIR-030 M1: pegawai baru dari rekrutmen belum punya MstEmployee saat serah terima onboarding,
+            // sehingga departemen/jabatan dulu jatuh ke Guid.Empty dan INSERT AspNetUsers melanggar FK departemen.
+            // Urutan sumber: data master pegawai → profil tenaga kerja (jabatan diisi dari permintaan rekrutmen)
+            // → departemen milik jabatan itu.
+            var positionId = employee?.PrimaryPositionId is Guid employeePositionId && employeePositionId != Guid.Empty
+                ? employeePositionId
+                : workforceProfile.PrimaryPositionId ?? Guid.Empty;
+            var departmentId = employee?.PrimaryDepartmentId is Guid employeeDepartmentId && employeeDepartmentId != Guid.Empty
+                ? employeeDepartmentId
+                : workforceProfile.PrimaryDepartmentId ?? Guid.Empty;
+            if (departmentId == Guid.Empty && positionId != Guid.Empty)
+            {
+                departmentId = await _dbContext.MstPositions
+                    .AsNoTracking()
+                    .Where(p => p.Id == positionId && !p.IsDelete)
+                    .Select(p => p.DepartmentId)
+                    .FirstOrDefaultAsync(cancellationToken);
+            }
+
+            var departmentExists = departmentId != Guid.Empty && await _dbContext.MstDepartments
+                .AsNoTracking()
+                .AnyAsync(d => d.Id == departmentId && !d.IsDelete, cancellationToken);
+            var positionExists = positionId != Guid.Empty && await _dbContext.MstPositions
+                .AsNoTracking()
+                .AnyAsync(p => p.Id == positionId && !p.IsDelete, cancellationToken);
+            if (!departmentExists || !positionExists)
+            {
+                return (false, "Departemen dan jabatan pegawai belum dapat ditentukan, sehingga akun login belum dibuat. Lengkapi jabatan pegawai lalu ulangi lewat Permintaan Akses IT.", null, null);
+            }
+
+            var birthDate = await ResolveBirthDateAsync(workforceProfileId, employee, cancellationToken);
+            if (birthDate == null)
+            {
+                return (false, "Tanggal lahir pegawai belum terisi, sehingga akun login belum dibuat. Lengkapi tanggal lahir lalu ulangi lewat Permintaan Akses IT.", null, null);
+            }
+
+            var initialPassword = InitialPasswordPolicy.FromBirthDate(birthDate.Value);
             var now = DateTime.UtcNow;
 
             var userCount = await _dbContext.Users.CountAsync(cancellationToken);
@@ -88,8 +127,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 EmployeeId = employee?.Id,
                 DoctorId = null,
                 ExternalUserId = null,
-                PrimaryDepartmentId = employee?.PrimaryDepartmentId ?? Guid.Empty,
-                PrimaryPositionId = employee?.PrimaryPositionId ?? Guid.Empty,
+                PrimaryDepartmentId = departmentId,
+                PrimaryPositionId = positionId,
                 IsGeolocationBypassEnabled = false,
                 IsActive = false, // Mulai tidak aktif hingga hari pertama hadir (VR-ONB-10)
                 MustChangePassword = true,
@@ -100,7 +139,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 FingerprintRegistrationEnabledByUserId = isFingerprintRegistrationEnabled ? actorUserId : null
             };
 
-            var createResult = await _userManager.CreateAsync(user, initialPassword);
+            IdentityResult createResult;
+            try
+            {
+                createResult = await _userManager.CreateAsync(user, initialPassword);
+            }
+            catch (DbUpdateException)
+            {
+                // PLAN-REPAIR-030 M2: UserManager memakai DbContext yang sama dengan pemanggil. Entitas yang gagal
+                // disimpan tetap berstatus Added dan akan ikut dikirim ulang oleh SaveChanges pemanggil (mis. kasus
+                // onboarding), sehingga seluruh serah terima gagal. Lepaskan dari ChangeTracker lalu laporkan gagal.
+                _dbContext.Entry(user).State = EntityState.Detached;
+                return (false, "Akun login gagal dibuat karena data referensi pegawai tidak valid. Ulangi lewat Permintaan Akses IT setelah data pegawai lengkap.", null, null);
+            }
+
             if (!createResult.Succeeded)
             {
                 var errors = string.Join("; ", createResult.Errors.Select(x => x.Description));
@@ -108,6 +160,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
             }
 
             return (true, "Akun login berhasil dibuat.", user, initialPassword);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-041: akun pegawai hasil rekrutmen dibuat saat serah terima, sebelum data master pegawainya ada, jadi
+        /// tanggal lahirnya diambil dari data pelamar. Tanggal yang tidak diketahui tidak diganti nilai bawaan, karena sandi
+        /// awal semua pegawai baru akan sama dan mudah ditebak.
+        /// </summary>
+        private async Task<DateTime?> ResolveBirthDateAsync(Guid workforceProfileId, MstEmployee? employee, CancellationToken cancellationToken)
+        {
+            if (employee != null && employee.BirthDate.Year >= MinimumBirthYear)
+            {
+                return employee.BirthDate;
+            }
+
+            var candidateBirthDate = await _dbContext.HrdCandidateHiringHandoffs
+                .AsNoTracking()
+                .Where(h => h.WorkforceProfileId == workforceProfileId && !h.IsDelete && h.Candidate != null)
+                .OrderByDescending(h => h.CreateDateTime)
+                .Select(h => (DateOnly?)h.Candidate!.BirthDate)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return candidateBirthDate?.Year >= MinimumBirthYear
+                ? candidateBirthDate.Value.ToDateTime(TimeOnly.MinValue)
+                : null;
         }
 
         public async Task<(bool Success, string Message)> ActivateAsync(

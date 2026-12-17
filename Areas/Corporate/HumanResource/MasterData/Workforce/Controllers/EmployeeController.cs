@@ -1072,6 +1072,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                 ));
             }
 
+            var initialPlacementValidation = await ValidateInitialPlacementSiteUnitAsync(
+                request.HospitalSiteId,
+                request.OrganizationUnitId);
+            if (!initialPlacementValidation.IsValid)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    initialPlacementValidation.ErrorMessage ?? "Rumah sakit atau unit penempatan tidak valid."
+                ));
+            }
+
             var now = DateTime.UtcNow;
             var userId = GetCurrentUserId();
 
@@ -1102,6 +1113,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                         StatusCodes.Status409Conflict,
                         "Pegawai dengan nomor identitas ini sudah terdaftar.",
                         "DUPLICATE_IDENTITY_NUMBER"
+                    ));
+                }
+                catch (InvalidOperationException ex) when (ex.Message.StartsWith("IDENTITY_IN_ONBOARDING"))
+                {
+                    await transaction.RollbackAsync();
+                    return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                        StatusCodes.Status409Conflict,
+                        ex.Message["IDENTITY_IN_ONBOARDING:".Length..].Trim(),
+                        "IDENTITY_IN_ONBOARDING"
                     ));
                 }
 
@@ -1168,6 +1188,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     WorkforceProfileId = workforceProfile.Id,
                     DepartmentId = entity.PrimaryDepartmentId,
                     PositionId = entity.PrimaryPositionId,
+                    HospitalSiteId = initialPlacementValidation.HospitalSiteId,
+                    OrganizationUnitId = initialPlacementValidation.OrganizationUnitId,
                     IsPrimary = true,
                     IsActive = true,
                     EffectiveStartDate = entity.JoinDate.Date,
@@ -1428,6 +1450,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             // dan perubahan resminya hanya lewat Menu 06 (HRD-DEC-052, BE-HRD-389).
             entity.PhoneNumber = NormalizeDigitsOnly(request.PhoneNumber);
             entity.WhatsAppNumber = NormalizeDigitsOnly(request.WhatsAppNumber);
+            var previousEmail = entity.Email;
             entity.Email = request.Email.Trim().ToLowerInvariant();
             entity.Address = NormalizeNullableText(request.Address);
             entity.CountryId = NormalizeNullableGuid(request.CountryId);
@@ -1435,8 +1458,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             entity.CityId = NormalizeNullableGuid(request.CityId);
             entity.DistrictId = NormalizeNullableGuid(request.DistrictId);
             entity.PostalCodeId = NormalizeNullableGuid(request.PostalCodeId);
-            entity.PrimaryDepartmentId = request.PrimaryDepartmentId;
-            entity.PrimaryPositionId = request.PrimaryPositionId;
+            // PLAN-REPAIR-051 M23: unit dan jabatan mengikuti penempatan yang sedang berlaku. Pegawai yang dimutasi atau dipromosikan
+            // sebelum perbaikan ini masih menyimpan jabatan lamanya di sini; tanpa penyelarasan, menyimpan form membatalkan SK-nya.
+            var currentPlacement = entity.WorkforceProfileId == Guid.Empty
+                ? null
+                : await _dbContext.Set<WfpOrganizationAssignment>()
+                    .AsNoTracking()
+                    .Where(x => x.WorkforceProfileId == entity.WorkforceProfileId && x.IsPrimary && x.IsActive && !x.IsDelete)
+                    .Select(x => new { x.DepartmentId, x.PositionId })
+                    .FirstOrDefaultAsync();
+            entity.PrimaryDepartmentId = currentPlacement?.DepartmentId ?? request.PrimaryDepartmentId;
+            entity.PrimaryPositionId = currentPlacement?.PositionId ?? request.PrimaryPositionId;
             entity.WorkforceTypeId = request.WorkforceTypeId;
             entity.EmployeeCategoryId = request.EmployeeCategoryId;
             entity.EmploymentTypeId = request.EmploymentTypeId;
@@ -1498,8 +1530,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             if (linkedUser != null)
             {
                 linkedUser.DisplayName = entity.FullName;
-                linkedUser.Email = entity.Email;
-                linkedUser.UserName = entity.Email;
+                // PLAN-REPAIR-051 M28: email login hanya berganti bila email pegawai memang diubah. Sebelumnya mengisi profesi
+                // pun mengganti email login tanpa pemberitahuan, sehingga pegawai mendadak tidak bisa masuk.
+                if (!string.Equals(previousEmail, entity.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    linkedUser.Email = entity.Email;
+                    linkedUser.UserName = entity.Email;
+                    linkedUser.NormalizedEmail = entity.Email?.ToUpperInvariant();
+                    linkedUser.NormalizedUserName = entity.Email?.ToUpperInvariant();
+                }
                 linkedUser.PrimaryDepartmentId = entity.PrimaryDepartmentId;
                 linkedUser.PrimaryPositionId = entity.PrimaryPositionId;
                 linkedUser.WorkforceProfileId = entity.WorkforceProfileId;
@@ -1753,6 +1792,60 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     ? "Geolocation bypass akun employee berhasil diaktifkan."
                     : "Geolocation bypass akun employee berhasil dinonaktifkan."
             ));
+        }
+
+        /// <summary>
+        /// Mengembalikan sandi pegawai yang lupa ke tanggal lahir dan mewajibkannya mengganti sandi saat login berikutnya
+        /// (PLAN-REPAIR-043). Sandinya tidak dikirim balik; petugas menyampaikan aturannya.
+        /// </summary>
+        [HttpPost("{id:guid}/user-account/reset-password")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction(
+            "Update",
+            "Update Employee",
+            Description = "Mereset sandi akun login employee",
+            AccessType = AccessTypes.Update,
+            SortOrder = 3
+        )]
+        [AccessPermission("Employee", "Update")]
+        public async Task<IActionResult> ResetEmployeeUserPassword(
+            Guid id, [FromServices] AccountPasswordResetService passwordResetService)
+        {
+            var employee = await _dbContext.Set<MstEmployee>()
+                .AsNoTracking()
+                .Where(x => x.Id == id && !x.IsDelete)
+                .Select(x => new { x.WorkforceProfileId, BirthDate = (DateTime?)x.BirthDate })
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+            {
+                return NotFound(ApiResponse<object>.Fail(
+                    StatusCodes.Status404NotFound,
+                    "Pegawai tidak ditemukan."
+                ));
+            }
+
+            var account = await _dbContext.Users.FirstOrDefaultAsync(x =>
+                x.EmployeeId == id ||
+                x.WorkforceProfileId == employee.WorkforceProfileId);
+
+            var result = await passwordResetService.ResetAsync(account, employee.BirthDate, User);
+
+            await _loggerService.InfoAsync(
+                LogCategory,
+                "Employee.ResetUserPassword",
+                result.IsSuccess ? "Sandi akun login direset." : "Reset sandi akun login ditolak.",
+                new { EmployeeId = id, UserId = account?.Id, ActorUserId = GetCurrentUserId(), result.StatusCode }
+            );
+
+            return StatusCode(
+                result.StatusCode,
+                result.IsSuccess
+                    ? ApiResponse<object>.Ok(null, result.Message)
+                    : ApiResponse<object>.Fail(result.StatusCode, result.Message));
         }
 
         /// <summary>
@@ -2371,6 +2464,62 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             return (true, null);
         }
 
+        private async Task<(bool IsValid, string? ErrorMessage, Guid? HospitalSiteId, Guid? OrganizationUnitId)>
+            ValidateInitialPlacementSiteUnitAsync(Guid? hospitalSiteId, Guid? organizationUnitId)
+        {
+            var normalizedSiteId = NormalizeNullableGuid(hospitalSiteId);
+            var normalizedUnitId = NormalizeNullableGuid(organizationUnitId);
+
+            if (!normalizedSiteId.HasValue && !normalizedUnitId.HasValue)
+            {
+                return (true, null, null, null);
+            }
+
+            if (normalizedSiteId.HasValue)
+            {
+                var siteExists = await _dbContext.Set<MstHospitalSite>()
+                    .AsNoTracking()
+                    .AnyAsync(x => x.Id == normalizedSiteId.Value && x.IsActive && !x.IsDelete);
+                if (!siteExists)
+                {
+                    return (false, "Rumah sakit tidak ditemukan atau tidak aktif.", null, null);
+                }
+            }
+
+            if (normalizedUnitId.HasValue)
+            {
+                var unit = await _dbContext.Set<MstOrganizationUnit>()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == normalizedUnitId.Value && x.IsActive && !x.IsDelete);
+                if (unit == null)
+                {
+                    return (false, "Unit/ruangan tidak ditemukan atau tidak aktif.", null, null);
+                }
+
+                if (normalizedSiteId.HasValue)
+                {
+                    if (unit.HospitalSiteId != normalizedSiteId.Value)
+                    {
+                        return (false, "Unit tidak berada di rumah sakit yang dipilih.", null, null);
+                    }
+                }
+                else if (unit.HospitalSiteId.HasValue)
+                {
+                    var unitSiteExists = await _dbContext.Set<MstHospitalSite>()
+                        .AsNoTracking()
+                        .AnyAsync(x => x.Id == unit.HospitalSiteId.Value && x.IsActive && !x.IsDelete);
+                    if (!unitSiteExists)
+                    {
+                        return (false, "Rumah sakit tidak ditemukan atau tidak aktif.", null, null);
+                    }
+
+                    normalizedSiteId = unit.HospitalSiteId.Value;
+                }
+            }
+
+            return (true, null, normalizedSiteId, normalizedUnitId);
+        }
+
         private async Task EnsureWorkforcePrimaryOrganizationAssignmentAsync(
     MstEmployee employee,
     DateTime now,
@@ -2390,6 +2539,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     !x.IsDelete)
                 .ToListAsync();
 
+            // PLAN-REPAIR-051 M23: pegawai yang pernah mutasi punya beberapa baris penempatan dengan unit dan jabatan yang sama.
+            // Bila penempatan aktifnya sudah cocok, riwayat tidak disentuh. Sebelumnya baris lama dihidupkan kembali, sehingga
+            // penyimpanan ditolak (satu penempatan utama aktif) atau tanggal riwayatnya tertimpa.
+            if (employee.IsActive && currentPrimaries.Any(x =>
+                    x.IsActive && x.DepartmentId == employee.PrimaryDepartmentId && x.PositionId == employee.PrimaryPositionId))
+            {
+                return;
+            }
+
             foreach (var item in currentPrimaries)
             {
                 item.IsPrimary = false;
@@ -2398,11 +2556,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             }
 
             var existing = await _dbContext.Set<WfpOrganizationAssignment>()
-                .FirstOrDefaultAsync(x =>
+                .Where(x =>
                     x.WorkforceProfileId == workforceProfileId &&
                     x.DepartmentId == employee.PrimaryDepartmentId &&
                     x.PositionId == employee.PrimaryPositionId &&
-                    !x.IsDelete);
+                    !x.IsDelete)
+                .OrderByDescending(x => x.IsActive)
+                .ThenByDescending(x => x.EffectiveStartDate)
+                .FirstOrDefaultAsync();
 
             if (existing == null)
             {
@@ -2869,7 +3030,39 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         private static List<EmployeeFormFieldMetadataResponse> BuildCreateEmployeeFieldMetadata()
         {
-            return BuildEmployeeFieldMetadata(isUpdate: false);
+            var fields = BuildEmployeeFieldMetadata(isUpdate: false);
+
+            // PLANNING_PELENGKAPAN_DATA_SELURUH_PEGAWAI Fase 6: RS & unit penempatan awal (opsional, khusus tambah pegawai).
+            fields.Add(new EmployeeFormFieldMetadataResponse
+            {
+                Name = "hospitalSiteId",
+                Label = "Rumah Sakit",
+                Section = "Organisasi",
+                InputType = "select",
+                IsRequiredOnCreate = false,
+                IsRequiredOnUpdate = false,
+                RequiredType = "Optional",
+                OptionsSource = "organization.hospitalSites.options",
+                Description = "Rumah sakit penempatan awal (opsional).",
+                SortOrder = 303
+            });
+
+            fields.Add(new EmployeeFormFieldMetadataResponse
+            {
+                Name = "organizationUnitId",
+                Label = "Unit / Ruangan",
+                Section = "Organisasi",
+                InputType = "select",
+                IsRequiredOnCreate = false,
+                IsRequiredOnUpdate = false,
+                RequiredType = "Optional",
+                DependsOn = "hospitalSiteId",
+                OptionsSource = "organization.organizationUnits.options",
+                Description = "Unit atau ruangan penempatan awal (opsional, difilter menurut rumah sakit).",
+                SortOrder = 304
+            });
+
+            return fields;
         }
 
         private static List<EmployeeFormFieldMetadataResponse> BuildUpdateEmployeeFieldMetadata()
@@ -3920,7 +4113,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         private static string GenerateInitialPasswordFromBirthDate(DateTime birthDate)
         {
-            return birthDate.ToString("ddMMMyyyy", CultureInfo.InvariantCulture);
+            return InitialPasswordPolicy.FromBirthDate(birthDate);
         }
 
 

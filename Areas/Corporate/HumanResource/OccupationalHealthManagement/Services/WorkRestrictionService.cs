@@ -139,10 +139,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             // timestamptz (500). Shift dinilai per hari kalender: pembatasan berlaku bila rentangnya menyentuh hari itu.
             var shiftDayStart = DateTime.SpecifyKind(shiftDate.Date, DateTimeKind.Utc);
             var shiftDayEnd = shiftDayStart.AddDays(1);
-            var activeRestriction = await _uow.WorkRestrictions
-                .Where(x => x.EmployeeId == employeeId && x.RestrictionStatus == "Active" && x.EffectiveStartDate < shiftDayEnd && x.EffectiveEndDate >= shiftDayStart)
-                .OrderByDescending(x => x.EffectiveEndDate)
-                .FirstOrDefaultAsync(cancellationToken);
+            var isNightShift = shiftType.Contains("Malam", StringComparison.OrdinalIgnoreCase) ||
+                               shiftType.Contains("Night", StringComparison.OrdinalIgnoreCase);
+            var isOnCall = shiftType.Contains("OnCall", StringComparison.OrdinalIgnoreCase) ||
+                           shiftType.Contains("Panggilan", StringComparison.OrdinalIgnoreCase);
+
+            // PLAN-REPAIR-051 M6: pegawai bisa punya lebih dari satu surat aktif; surat yang melarang shift ini didahulukan.
+            var activeRestriction = (await _uow.WorkRestrictions
+                    .Where(x => x.EmployeeId == employeeId && x.RestrictionStatus == "Active" && x.EffectiveStartDate < shiftDayEnd && x.EffectiveEndDate >= shiftDayStart)
+                    .ToListAsync(cancellationToken))
+                .OrderByDescending(x => (x.NoNightShift && isNightShift) || (x.NoOnCall && isOnCall))
+                .ThenByDescending(x => x.EffectiveEndDate)
+                .FirstOrDefault();
 
             if (activeRestriction == null)
             {
@@ -157,11 +165,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             }
 
             // Validasi Hard-stop Sub-06 (VR-OHS-06, INT-HR-89)
-            var isNightShift = shiftType.Contains("Malam", StringComparison.OrdinalIgnoreCase) || 
-                               shiftType.Contains("Night", StringComparison.OrdinalIgnoreCase);
-
-            var isOnCall = shiftType.Contains("OnCall", StringComparison.OrdinalIgnoreCase) || 
-                           shiftType.Contains("Panggilan", StringComparison.OrdinalIgnoreCase);
 
             if (activeRestriction.NoNightShift && isNightShift)
             {

@@ -75,7 +75,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _calibrationService.CreateSessionAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _calibrationService.CreateSessionAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return StatusCode(201, ApiResponse<CalibrationSessionDto>.Ok(result, "Sidang pleno kalibrasi berhasil dijadwalkan."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -99,7 +99,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _calibrationService.OverrideScoreAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _calibrationService.OverrideScoreAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return Ok(ApiResponse<bool>.Ok(result, "Penyesuaian skor hasil kalibrasi berhasil disimpan dengan nota justifikasi komite."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -124,7 +124,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var released = await _calibrationService.FinalizeSessionAsync(id, dto, Guid.Empty, cancellationToken);
+                var released = await _calibrationService.FinalizeSessionAsync(id, dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 var message = dto.ReleaseImmediatelyToEss
                     ? $"Sesi kalibrasi disahkan; {released} hasil penilaian dirilis ke pegawai."
                     : "Sesi kalibrasi disahkan; hasil penilaian belum dirilis ke pegawai.";
@@ -211,15 +211,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
         public async Task<IActionResult> AdjudicateDispute(
             [FromRoute] Guid id,
-            [FromQuery] Guid? directorId = null,
             [FromBody] AdjudicateDisputeRequestDto dto = null!,
             CancellationToken cancellationToken = default)
         {
             try
             {
-                var dId = directorId ?? Guid.Empty;
-                var result = await _disputeService.AdjudicateDisputeAsync(id, dto, dId, cancellationToken);
-                return Ok(ApiResponse<AppraisalDisputeDto>.Ok(result, "Putusan majelis sanggah banding Direktur SDM berhasil disahkan."));
+                // PLAN-REPAIR-050 M4: pemutus = akun login, bukan query (layar tidak mengirimnya sehingga setiap putusan ditolak basis data).
+                var result = await _disputeService.AdjudicateDisputeAsync(id, dto, User.GetWorkforceProfileId(), cancellationToken);
+                return Ok(ApiResponse<AppraisalDisputeDto>.Ok(result, "Putusan sanggahan berhasil disahkan."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {

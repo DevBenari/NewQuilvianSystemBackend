@@ -9,6 +9,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 {
     public class BipartiteForumService : IBipartiteForumService
     {
+        public const string StatusScheduled = "Scheduled";
+        public const string StatusMinutesRecorded = "MinutesRecorded";
+        public const string StatusDeadlocked = "Deadlocked";
+        public const string StatusAgreementReached = "CompletedAgreementReached";
+
         private readonly IEmployeeRelationUnitOfWork _uow;
         private readonly NumberSeriesAllocator _numberAllocator;
 
@@ -28,26 +33,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new InvalidOperationException("Forum perundingan Bipartit wajib dihadiri oleh perwakilan manajemen dan serikat secara sah sesuai aturan VR-EMP-17.");
             }
 
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+
             // Nomor urut tahunan dari provider bersama, bukan angka acak (QBE-CODE-003). Bentuk: BIP-2026-0001
             var registerNumber = await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
                 SequenceKey: EmployeeRelationNumberSeries.Keys.Bipartite,
                 Prefix: EmployeeRelationNumberSeries.Prefixes.Bipartite,
                 ResetPolicy: EmployeeRelationNumberSeries.ResetPolicies.Bipartite,
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
-                ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
+                ActorUserId: actorUserId,
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
 
             var entity = new HrdBipartiteNegotiationForum
             {
                 ForumId = Guid.NewGuid(),
                 RegisterNumber = registerNumber,
-                MeetingDate = request.MeetingDate,
+                MeetingDate = EmployeeRelationDates.Utc(request.MeetingDate),
                 DisputeType = request.DisputeType.Trim(),
                 ManagementRepresentatives = request.ManagementReps.Trim(),
                 UnionRepresentatives = request.UnionReps.Trim(),
                 AgendaDescription = request.Agenda.Trim(),
                 MinutesOfMeeting = "Agenda telah dijadwalkan.",
-                Status = "Scheduled",
+                Status = StatusScheduled,
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 
@@ -107,11 +115,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Sidang Bipartit dengan ID {forumId} tidak ditemukan.");
             }
 
-            forum.MinutesOfMeeting = request.MinutesOfMeeting.Trim();
-            if (!string.IsNullOrWhiteSpace(request.DeadlockPoints))
+            if (!string.Equals(forum.Status, StatusScheduled, StringComparison.OrdinalIgnoreCase))
             {
-                forum.Status = "Deadlocked";
+                throw new InvalidOperationException($"Notulen {forum.RegisterNumber} sudah dicatat.");
             }
+
+            // PLAN-REPAIR-051 M9: daftar hadir dan butir buntu ikut disimpan; sebelumnya diminta di form lalu dibuang.
+            var sections = new List<string> { request.MinutesOfMeeting.Trim(), $"Daftar hadir: {request.AttendeesList.Trim()}" };
+            var deadlockPoints = request.DeadlockPoints?.Trim();
+            if (!string.IsNullOrEmpty(deadlockPoints))
+            {
+                sections.Add($"Butir yang belum disepakati: {deadlockPoints}");
+            }
+
+            forum.MinutesOfMeeting = string.Join("\n\n", sections);
+            forum.Status = string.IsNullOrEmpty(deadlockPoints) ? StatusMinutesRecorded : StatusDeadlocked;
+            forum.UpdateBy = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
             forum.UpdateDateTime = DateTime.UtcNow;
 
             await _uow.SaveChangesAsync(cancellationToken);
@@ -128,6 +147,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Sidang Bipartit dengan ID {forumId} tidak ditemukan.");
             }
 
+            // Kesepakatan bisa tercapai langsung sesudah notulen, atau sesudah buntu lalu dimediasi Disnaker.
+            if (!string.Equals(forum.Status, StatusMinutesRecorded, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(forum.Status, StatusDeadlocked, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(string.Equals(forum.Status, StatusScheduled, StringComparison.OrdinalIgnoreCase)
+                    ? "Catat notulen perundingan lebih dulu sebelum mengunggah Perjanjian Bersama."
+                    : $"Perjanjian Bersama {forum.RegisterNumber} sudah diunggah.");
+            }
+
             // VR-EMP-18: Naskah Perjanjian Bersama (PB) wajib berekstensi .pdf
             if (string.IsNullOrWhiteSpace(request.JointAgreementDocUrl) || !request.JointAgreementDocUrl.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
             {
@@ -136,7 +164,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 
             forum.JointAgreementDocumentUrl = request.JointAgreementDocUrl.Trim();
             forum.RegistrationDisnakerNumber = request.RegistrationDisnakerNumber?.Trim();
-            forum.Status = "CompletedAgreementReached";
+            forum.Status = StatusAgreementReached;
+            forum.UpdateBy = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
             forum.UpdateDateTime = DateTime.UtcNow;
 
             await _uow.SaveChangesAsync(cancellationToken);

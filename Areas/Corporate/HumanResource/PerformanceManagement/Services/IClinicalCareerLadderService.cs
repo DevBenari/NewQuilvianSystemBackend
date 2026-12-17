@@ -11,6 +11,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public interface IClinicalCareerLadderService
     {
         Task<ClinicalCareerLadderDto> ApplyClinicalLadderAsync(Guid workforceProfileId, ApplyClinicalLadderRequestDto dto, CancellationToken cancellationToken = default);
-        Task<ClinicalCareerLadderDto> DeliverVerdictAsync(Guid reviewId, VerdictClinicalLadderRequestDto dto, Guid assessorId, CancellationToken cancellationToken = default);
+        Task<ClinicalCareerLadderDto> DeliverVerdictAsync(Guid reviewId, VerdictClinicalLadderRequestDto dto, Guid? assessorId, CancellationToken cancellationToken = default);
     }
 }

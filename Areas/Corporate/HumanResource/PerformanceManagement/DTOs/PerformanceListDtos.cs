@@ -52,7 +52,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string CurrentLevel { get; set; } = string.Empty;
         public string RequestedLevel { get; set; } = string.Empty;
         public DateTime SubmissionDate { get; set; }
+        /// <summary>Catatan komite pada putusan terakhir.</summary>
         public string? KomiteRecommendation { get; set; }
+        public string? PortfolioDocUrl { get; set; }
+        public string? LogbookProceduresSummary { get; set; }
         public string? DecreeNumber { get; set; }
         public string Status { get; set; } = string.Empty;
     }

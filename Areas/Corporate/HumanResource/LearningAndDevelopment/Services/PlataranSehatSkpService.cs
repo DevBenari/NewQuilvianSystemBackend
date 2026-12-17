@@ -34,21 +34,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
 
             var parsedUserGuid = Guid.TryParse(currentUserId, out var uGuid) ? uGuid : Guid.Empty;
-            bool isVerifiedPlataran = !string.IsNullOrWhiteSpace(request.PlataranSehatCertificateId);
+
+            var activityName = request.ActivityName?.Trim() ?? string.Empty;
+            if (activityName.Length is 0 or > 100) throw new ArgumentException("Nama kegiatan wajib diisi, paling panjang 100 huruf.");
+            if (request.OrganizerName?.Trim().Length > 100) throw new ArgumentException("Nama penyelenggara paling panjang 100 huruf.");
+            if (request.SkpPoints <= 0m) throw new ArgumentException("Angka SKP harus lebih dari 0.");
 
             var record = new HrdPlataranSehatSkpRecord
             {
                 Id = Guid.NewGuid(),
                 WorkforceProfileId = request.WorkforceProfileId,
                 TrainingCertificateId = request.TrainingCertificateId,
-                ActivityName = request.ActivityName,
+                ActivityName = activityName,
                 SkpCategory = category,
                 SkpPoints = request.SkpPoints,
                 ActivityDate = request.ActivityDate != default ? request.ActivityDate : DateTime.UtcNow,
                 OrganizerName = request.OrganizerName ?? "Kemenkes / Fasilitas Pelayanan Kesehatan",
                 PlataranSehatCertificateId = request.PlataranSehatCertificateId,
-                IsVerifiedByPlataranSehat = isVerifiedPlataran,
-                PlataranSehatVerifiedAt = isVerifiedPlataran ? DateTime.UtcNow : null,
+                // PLAN-REPAIR-050 M17: mengisi nomor sertifikat bukan verifikasi; petugas memeriksanya lewat tombol Verifikasi.
+                IsVerifiedByPlataranSehat = false,
+                PlataranSehatVerifiedAt = null,
                 IsSyncedToOppe = false,
                 EvidenceDocumentUrl = request.EvidenceDocumentUrl,
                 CreateDateTime = DateTime.UtcNow,
@@ -94,10 +99,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 .OrderByDescending(r => r.ActivityDate)
                 .ToListAsync();
 
-            var totalEarned = records.Sum(r => r.SkpPoints);
-            var pembEarned = records.Where(r => r.SkpCategory.Equals("Pembelajaran", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
-            var pelEarned = records.Where(r => r.SkpCategory.Equals("Pelayanan", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
-            var pengEarned = records.Where(r => r.SkpCategory.Equals("Pengabdian", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
+            // Hanya SKP terverifikasi yang dihitung ke target; sisanya ditampilkan sebagai menunggu verifikasi (PLAN-REPAIR-050 M17).
+            var verified = records.Where(r => r.IsVerifiedByPlataranSehat).ToList();
+            var totalEarned = verified.Sum(r => r.SkpPoints);
+            var pembEarned = verified.Where(r => r.SkpCategory.Equals("Pembelajaran", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
+            var pelEarned = verified.Where(r => r.SkpCategory.Equals("Pelayanan", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
+            var pengEarned = verified.Where(r => r.SkpCategory.Equals("Pengabdian", StringComparison.OrdinalIgnoreCase)).Sum(r => r.SkpPoints);
 
             string statusText = totalEarned >= 50.00m
                 ? "Target 50 SKP Kemenkes terpenuhi (100% siap untuk perpanjangan SIP/STR)."
@@ -109,6 +116,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 StaffName = staff.DisplayName,
                 TotalSkpTarget = 50.00m,
                 TotalSkpEarned = totalEarned,
+                PendingVerificationSkp = records.Where(r => !r.IsVerifiedByPlataranSehat).Sum(r => r.SkpPoints),
                 SkpPembelajaranEarned = pembEarned,
                 SkpPelayananEarned = pelEarned,
                 SkpPengabdianEarned = pengEarned,
@@ -149,8 +157,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
 
             var unSyncedRecords = await _context.Set<HrdPlataranSehatSkpRecord>()
-                .Where(r => r.WorkforceProfileId == workforceProfileId && !r.IsSyncedToOppe && !r.IsDelete)
+                .Where(r => r.WorkforceProfileId == workforceProfileId && r.IsVerifiedByPlataranSehat && !r.IsSyncedToOppe && !r.IsDelete)
                 .ToListAsync();
+
+            if (unSyncedRecords.Count == 0)
+            {
+                throw new InvalidOperationException("Tidak ada SKP terverifikasi yang perlu disinkronkan. Verifikasi kegiatannya lebih dulu.");
+            }
 
             var parsedUserGuid = Guid.TryParse(currentUserId, out var uGuid) ? uGuid : Guid.Empty;
             var now = DateTime.UtcNow;
