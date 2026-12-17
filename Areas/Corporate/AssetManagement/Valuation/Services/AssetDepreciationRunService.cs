@@ -353,9 +353,9 @@ public sealed partial class AssetDepreciationRunService
         var corrections = await _context.AstAssetValueEntries
             .AsNoTracking()
             .Where(x => assetIds.Contains(x.AssetId) && !x.IsDelete && x.EntryType == ValueEntryType.KoreksiHargaPerolehan && x.Period == period)
-            .Select(x => x.AssetId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
+            .GroupBy(x => x.AssetId)
+            .Select(x => new { AssetId = x.Key, CostDelta = x.Sum(e => e.CostDelta) })
+            .ToDictionaryAsync(x => x.AssetId, x => x.CostDelta, cancellationToken);
         var restorations = await _context.AstAssetValueEntries
             .AsNoTracking()
             .Where(x => assetIds.Contains(x.AssetId) && !x.IsDelete && x.EntryType == ValueEntryType.Pemulihan && x.Period <= period)
@@ -379,9 +379,10 @@ public sealed partial class AssetDepreciationRunService
 
         foreach (var book in books)
         {
-            var estimate = ResolveEstimate(book, policyByGroup.TryGetValue(book.AssetGroupId, out var groupPolicy)
+            var policyRow = policyByGroup.TryGetValue(book.AssetGroupId, out var groupPolicy)
                 ? new PolicyRow(groupPolicy.Id, groupPolicy.UsefulLifeMonths, groupPolicy.ResidualValuePercent)
-                : null);
+                : null;
+            var estimate = ResolveEstimate(book, policyRow);
             if (estimate.UsefulLifeMonths <= 0)
             {
                 groupsWithoutPolicy[book.InventoryCode] = (book.AssetGroupId, groupsWithoutPolicy.GetValueOrDefault(book.InventoryCode).Count + 1);
@@ -412,9 +413,11 @@ public sealed partial class AssetDepreciationRunService
             void AddLine(decimal amount, DepreciationAdjustmentReason reason, DateOnly? adjustmentPeriod, string? note) =>
                 plan.Lines.Add(new PlanLine(book.AssetId, book.AssetGroupId, book.InventoryCode, unitId, costCenterId, amount, reason, adjustmentPeriod, note));
 
-            if (corrections.Contains(book.AssetId))
+            if (corrections.TryGetValue(book.AssetId, out var correctedDelta))
             {
-                var adjustment = DepreciationCalculator.PriceCorrectionAdjustment(state);
+                var previousCost = book.CapitalizedCost - correctedDelta;
+                var previousResidual = ResolveEstimate(book with { CapitalizedCost = previousCost }, policyRow).ResidualValue;
+                var adjustment = DepreciationCalculator.PriceCorrectionAdjustment(state, previousCost, previousResidual);
                 if (adjustment != 0m)
                 {
                     AddLine(adjustment, DepreciationAdjustmentReason.KoreksiHarga, period, $"Penyesuaian koreksi harga perolehan untuk {state.DepreciatedMonths} bulan yang sudah disusutkan");

@@ -99,6 +99,7 @@ public sealed class AssetDocumentNumberSeries
     public static readonly AssetDocumentNumberSeries Transfer = new("AST_TRANSFER", "AST-MUT");
     public static readonly AssetDocumentNumberSeries Loan = new("AST_LOAN", "AST-PJM");
     public static readonly AssetDocumentNumberSeries StockTake = new("AST_STOCKTAKE", "AST-OPN");
+    public static readonly AssetDocumentNumberSeries ValueChange = new("AST_VALUE_CHANGE", "AST-NLI");
 
     private AssetDocumentNumberSeries(string sequenceKey, string prefix)
     {

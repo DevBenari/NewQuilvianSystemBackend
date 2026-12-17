@@ -34,13 +34,13 @@ BE-AST-005 [REG] ✅ ───────────────┘
 ```text
 BE-AST-027 🟡 ─┬─> BE-AST-031
                │
-               ├─> BE-AST-029 ─────┐
-               │                   │
-               ├─> BE-AST-030 ───┐ │
-               │                 │ │
-               └─> BE-AST-028 ───┴─┴─┬─> BE-AST-032 ⛔
-                                     │
-                   {GATE-AST-ACC ⛔} ┘
+               ├─> BE-AST-029 ──────┐
+               │                    │
+               ├─> BE-AST-030 ────┐ │
+               │                  │ │
+               └─> BE-AST-028 ✅ ─┴─┴─┬─> BE-AST-032 ⛔
+                                      │
+                   {GATE-AST-ACC ⛔}  ┘
 ```
 
 `[REG]` = task backend sub-modul `register` pada `../../register/roadmap/backend-roadmap.md`, cermin baca-saja.
@@ -62,7 +62,7 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | Slice | Gelombang MVP | Task | Status |
 |---|---|---|---|
 | `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | ✅ `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` ✅ 2026-12-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, 403 `PASS`) |
-| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 dan 6 menunggu `BE-AST-028`/`035`/`036`), sisanya belum |
+| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, sisanya belum |
 | `NLI-S3` Penyalaan integrasi Akuntansi | `MVP-4` | `BE-AST-032` | ⛔ `GATE-AST-ACC` |
 
 ## Tabel task
@@ -117,14 +117,14 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 
 | Field | Isi |
 |---|---|
-| **Status** | 🟡 **SEBAGIAN 16 Desember 2026.** Source `78956e5b` (24 Nov). Uji 16 Des: rumus dari DLL **12/12**, fase 1 baca-saja **27/27** (blocker `010`/`012`/`013`, 403, 401), fase 2 **29/29** (DLL 09:56:47). November 2026 diproses di DB dev: 35 aset, Rp3.450.011, 35 entri berpusat biaya, kotak keluar 3 baris `Held`; proses bersamaan → satu 200, satu 409 `011` tanpa sisa tulis; mutasi 16 Des → pratinjau Desember berpusat biaya Rawat Inap. Uji menemukan 3 cacat, diperbaiki sesuai pilihan Rizki (6 berkas +54/−20, QBE Strict `PASS`, di-commit 16 Des bersama dokumen ini, belum di-push): kebijakan pertama berlaku mundur, estimasi saldo awal pada tanggal awal + peringatan baru `019`, penempatan impor dari tanggal awal. Kriteria 1, 3, 4, 5 ✅. **Belum:** kriteria 2 (pemulihan, koreksi harga) dan 6 (aset dihapus) menunggu `BE-AST-028`/`035`/`036`; `019` belum di `validation-matrix.md` — [`BE-AST-027.md`](../task/report/backend/BE-AST-027.md) |
+| **Status** | 🟡 **SEBAGIAN 16 Desember 2026.** Source `78956e5b` (24 Nov). Uji 16 Des: rumus dari DLL **12/12**, fase 1 baca-saja **27/27** (blocker `010`/`012`/`013`, 403, 401), fase 2 **29/29** (DLL 09:56:47). November 2026 diproses di DB dev: 35 aset, Rp3.450.011, 35 entri berpusat biaya, kotak keluar 3 baris `Held`; proses bersamaan → satu 200, satu 409 `011` tanpa sisa tulis; mutasi 16 Des → pratinjau Desember berpusat biaya Rawat Inap. Uji menemukan 3 cacat, diperbaiki sesuai pilihan Rizki (6 berkas +54/−20, QBE Strict `PASS`, di-commit 16 Des bersama dokumen ini, belum di-push): kebijakan pertama berlaku mundur, estimasi saldo awal pada tanggal awal + peringatan baru `019`, penempatan impor dari tanggal awal. Kriteria 1, 3, 4, 5 ✅. **Pembaruan lewat `BE-AST-028` (16 Des sore):** koreksi harga teruji di pratinjau Desember (penyesuaian Rp500.000); rumus koreksi harga diperbaiki agar hanya menghitung selisih harga (build DLL 15:30:07, rumus 12/12). **Belum:** kriteria 2 tinggal pemulihan (`BE-AST-036`), kriteria 6 (aset dihapus) menunggu `BE-AST-035`; `019` belum di `validation-matrix.md` — [`BE-AST-027.md`](../task/report/backend/BE-AST-027.md) |
 | Acceptance criteria | 1. Rumus `AST-DES-009`; contoh monitor menghasilkan Rp 1.416.667 dan bulan ke-60 menutup tepat. 2. Penyesuaian terlambat dicatat, pemulihan, koreksi harga. 3. Pusat biaya unit pada akhir bulan. 4. Sekali per periode, berurutan, satu transaksi. 5. Kotak keluar satu baris per (kelompok, pusat biaya). 6. Aset yang dihapus pada periode itu tidak disusutkan |
 
-### `BE-AST-028` — Perubahan nilai
+### ✅ `BE-AST-028` — Perubahan nilai
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 16 Desember 2026.** `AssetValueChangeService` (+`.Query`), `ValueChangeCalculator`, `AssetValuationQueryService`, controller `AssetValueChange` (`Read`/`Create`/`Approve`) dan `AssetBook` (`Read`); QBE Strict 10 berkas `PASS`, nol komentar, tanpa migration. Rumus dari DLL **32/32**, fase 1 baca-saja **36/36** (`024` `AT-NLI-35`, 401/403, `V1`–`V21`), uji tulis lewat layar `FE-AST-021` **37/38** (FAIL dari skrip, dicek ulang): PB, KH, PN disetujui, PE ditolak, PB dibatalkan (`AST-NLI-000001..5`); `AT-NLI-36` 403 `026`; DB baca-saja: PB/KH tanpa kotak keluar (`AT-NLI-14`), tepat 1 `AST-PENURUNAN-NILAI` `Held` `IMP:{id}` v1 (`AT-NLI-15`), 3 linimasa `NilaiBerubah`, pemutus ≠ pengaju. Uji menemukan cacat rumus koreksi harga untuk saldo awal impor; diperbaiki sesuai pilihan Rizki (`DepreciationCalculator`, `AssetDepreciationRunService`; QBE 12 berkas `PASS`), build Rizki DLL 15:30:07, uji ulang lulus. Delta: +metadata, +summary, +`GET assets`, +`GET {id}/evidence`, `GET books/{assetId}/entries` dari `BE-AST-031`, `MaximumImpairment`. Pertanyaan terbuka: KH tidak mengubah harga perolehan tercatat. Belum di-commit — [`BE-AST-028.md`](../task/report/backend/BE-AST-028.md) |
 | Acceptance criteria | 1. Empat jenis dengan akibat per jenis (state §4). 2. Hanya penurunan nilai menulis kejadian. 3. Penyetuju Kepala Akuntansi bukan pengaju. 4. Linimasa `NilaiBerubah` lewat `AssetHistoryService` |
 
 ### `BE-AST-029` — Pengirim kejadian

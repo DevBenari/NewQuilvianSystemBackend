@@ -21,12 +21,21 @@ public static class AssetValuationErrorCodes
     public const string AccountCode = "AST-VAL-NLI-017";
     public const string CostCenterInactive = "AST-VAL-NLI-018";
     public const string RunLifeExhausted = "AST-VAL-NLI-019";
+    public const string ValueChangeNoBook = "AST-VAL-NLI-020";
+    public const string ValueChangeOpen = "AST-VAL-NLI-021";
+    public const string ValueChangeEvidence = "AST-VAL-NLI-022";
+    public const string ValueChangeAmount = "AST-VAL-NLI-023";
+    public const string ImpairmentLimit = "AST-VAL-NLI-024";
+    public const string EstimateRange = "AST-VAL-NLI-025";
+    public const string SelfApproval = "AST-VAL-NLI-026";
+    public const string ValueChangeStatus = "AST-VAL-NLI-027";
     public const string Concurrent = "AST-VAL-NLI-028";
     public const string OpeningBalanceExhausted = "AST-VAL-NLI-040";
     public const string OpeningAccumulation = "AST-VAL-REG-064";
     public const string Field = "AST-NLI-FIELD";
     public const string NotFound = "AST-NLI-NOT-FOUND";
     public const string EventCode = "AST-NLI-EVENT-CODE";
+    public const string NotRequester = "AST-NLI-NOT-REQUESTER";
 }
 
 public static class AssetValuationMessages
@@ -70,6 +79,69 @@ public static class AssetValuationMessages
     public const string RunLifeExhaustedFormat = "{0} aset sudah habis umurnya pada {1} tetapi nilai bukunya masih di atas residu, sehingga tidak disusutkan: {2}. Ajukan perubahan estimasi umur untuk aset itu.";
     public const string RunPeriodFormat = "Periode wajib berformat YYYY-MM.";
     public const string RunNotFound = "Proses penyusutan tidak ditemukan.";
+    public const string ValueChangeNoBook = "Aset ini tidak punya nilai buku yang dapat diubah.";
+    public const string ValueChangeOpen = "Aset ini masih punya pengajuan perubahan nilai yang belum diputuskan.";
+    public const string ValueChangeEvidence = "Lampirkan bukti; perbaikan besar wajib mencantumkan nomor faktur.";
+    public const string ValueChangeAmount = "Nilai harus lebih dari Rp 0.";
+    public const string ImpairmentLimitFormat = "Penurunan nilai melebihi nilai buku yang tersisa ({0}).";
+    public const string EstimateLifeFormat = "Umur baru harus lebih panjang dari {0} bulan yang sudah disusutkan.";
+    public const string EstimateResidualFormat = "Nilai residu baru tidak boleh melebihi nilai buku ({0}).";
+    public const string SelfApproval = "Anda tidak dapat menyetujui pengajuan Anda sendiri.";
+    public const string ValueChangeStatusFormat = "Pengajuan ini sudah {0}.";
+    public const string NotRequester = "Hanya pengaju yang dapat membatalkan pengajuan ini.";
+    public const string ValueChangeNotFound = "Pengajuan perubahan nilai tidak ditemukan.";
+    public const string BookNotFound = "Buku nilai aset tidak ditemukan.";
+    public const string ValueChangeAssetRequired = "Aset wajib dipilih.";
+    public const string ValueChangeTypeRequired = "Jenis perubahan nilai wajib dipilih.";
+    public const string ValueChangeReasonFormat = "Alasan wajib diisi, paling panjang {0} karakter.";
+    public const string InvoiceNumberLengthFormat = "Nomor faktur paling panjang {0} karakter.";
+    public const string AmountDecimals = "Nilai rupiah paling banyak dua angka desimal.";
+    public const string AdditionalLifeRange = "Tambahan umur paling sedikit 1 bulan.";
+    public const string EstimateRequired = "Isi umur manfaat baru atau nilai residu baru.";
+    public const string ResidualNegative = "Nilai residu tidak boleh negatif.";
+    public const string NotDepreciable = "Aset ini tidak disusutkan sehingga umur dan nilai residunya tidak dapat diubah.";
+    public const string CorrectionSame = "Harga koreksi sama dengan biaya tercatat.";
+    public const string CorrectionBelowFormat = "Harga koreksi lebih kecil dari akumulasi penyusutan, penurunan nilai, dan residu yang sudah tercatat ({0}).";
+    public const string RowVersionRequired = "Versi data wajib dikirim. Muat ulang lalu coba lagi.";
+    public const string DecisionRequired = "Pilih setujui atau tolak.";
+    public const string DecisionReasonFormat = "Alasan wajib diisi, paling panjang {0} karakter.";
+    public const string DecisionReasonLengthFormat = "Alasan paling panjang {0} karakter.";
+}
+
+public static class AssetValuationLabels
+{
+    public static string ValueChangeType(Enums.ValueChangeType type) => type switch
+    {
+        Enums.ValueChangeType.PerbaikanBesar => "Perbaikan Besar",
+        Enums.ValueChangeType.KoreksiHargaPerolehan => "Koreksi Harga Perolehan",
+        Enums.ValueChangeType.PenurunanNilai => "Penurunan Nilai",
+        Enums.ValueChangeType.PerubahanEstimasi => "Perubahan Estimasi",
+        _ => type.ToString()
+    };
+
+    public static string ValueChangeStatus(Enums.ValueChangeStatus status) => status switch
+    {
+        Enums.ValueChangeStatus.Diajukan => "Diajukan",
+        Enums.ValueChangeStatus.Disetujui => "Disetujui",
+        Enums.ValueChangeStatus.Ditolak => "Ditolak",
+        Enums.ValueChangeStatus.Dibatalkan => "Dibatalkan",
+        _ => status.ToString()
+    };
+
+    public static string ValueEntryType(Enums.ValueEntryType type) => type switch
+    {
+        Enums.ValueEntryType.Perolehan => "Perolehan",
+        Enums.ValueEntryType.SaldoAwal => "Saldo Awal",
+        Enums.ValueEntryType.Penyusutan => "Penyusutan",
+        Enums.ValueEntryType.PenyesuaianPenyusutan => "Penyesuaian Penyusutan",
+        Enums.ValueEntryType.PerbaikanBesar => "Perbaikan Besar",
+        Enums.ValueEntryType.KoreksiHargaPerolehan => "Koreksi Harga Perolehan",
+        Enums.ValueEntryType.PenurunanNilai => "Penurunan Nilai",
+        Enums.ValueEntryType.PerubahanEstimasi => "Perubahan Estimasi",
+        Enums.ValueEntryType.Penghapusan => "Penghapusan",
+        Enums.ValueEntryType.Pemulihan => "Pemulihan",
+        _ => type.ToString()
+    };
 }
 
 public static class AssetValuationPeriod
@@ -97,4 +169,7 @@ public static class AssetValuationMoney
     public static bool HasAtMostTwoDecimals(decimal value) => decimal.Round(value, 2) == value;
 
     public static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    public static string Format(decimal value) =>
+        "Rp " + value.ToString(decimal.Truncate(value) == value ? "N0" : "N2", CultureInfo.GetCultureInfo("id-ID"));
 }

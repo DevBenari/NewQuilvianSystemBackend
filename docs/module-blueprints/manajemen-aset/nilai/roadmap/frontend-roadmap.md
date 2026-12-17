@@ -29,9 +29,9 @@ FE-AST-001 [FE-REG] ─────────────────┴─> F
 ```
 
 ```text
-                                         BE-AST-028 [BE] ─┐
+                                      BE-AST-028 [BE] ✅ ─┐
                                                           │
-BE-AST-027 [BE] 🟡 ─┬─> FE-AST-020 ✅ ─┬──────────────────┴─> FE-AST-021
+BE-AST-027 [BE] 🟡 ─┬─> FE-AST-020 ✅ ─┬──────────────────┴─> FE-AST-021 ✅
                     │                  │
      FE-AST-019 ✅ ─┘                  │ BE-AST-030 [BE] ───┐
                                        │                    │
@@ -86,11 +86,11 @@ Pasangan prasyarat→task: **13** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 16 Desember 2026.** Layar `valuation/depreciation` (pratinjau periode berikut otomatis, galat/peringatan per butir dengan tautan perbaikan, tabel kelompok × pusat biaya, konfirmasi proses, riwayat bersaringan tahun dengan jam WIB dan status kirim) + rincian `valuation/depreciation/[slug]` (saringan kelompok, pusat biaya, penyesuaian, cari) + butir menu "Data Penyusutan"; `UI GATE` REUSE 11, COMPOSE 2, NEW 0; ESLint 13 berkas 0/0. Playwright **29/29** di server `next dev` Rizki + cek kartu ringkasan 3/3 (alur proses dan 409 memakai respons tiruan, DB tidak berubah; `UAT-NLI-04` 409 `011` lewat API). Build Rizki `BUILD_ID` 11:06:13 memuat kode akhir. Dikecualikan: `UAT-NLI-03` tidak dijalankan (menulis permanen) — [`FE-AST-020.md`](../task/report/frontend/FE-AST-020.md) |
 | Acceptance criteria | 1. Skema `03-frontend-architecture.md` §3.1. 2. Tombol Proses nonaktif bila ada galat. 3. Konfirmasi menyebut periode dan total. 4. Detail proses `SCR-AST-NLI-08` dari riwayat. 5. Butir menu "Data Penyusutan" |
 
-### `FE-AST-021` — Perubahan nilai
+### ✅ `FE-AST-021` — Perubahan nilai
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 16 Desember 2026.** Rute `valuation/value-changes` (daftar bertab "Menunggu Keputusan Saya" dan "Pengajuan Saya Terbuka", kartu ringkasan, saringan jenis dan tanggal), `/create` (isian per jenis, kartu nilai buku aset terpilih, rupiah bulat), `/[slug]` (nilai sekarang vs sesudah disetujui, entri buku nilai aset, Setujui/Tolak hanya di rincian dan tersembunyi bagi pengaju) + butir menu "Riwayat Perubahan Nilai"; `UI GATE` REUSE 12, COMPOSE 3, NEW 0; ESLint 19 berkas 0/0. Playwright **37/38** di server `next dev` Rizki, menulis permanen atas izin Rizki (PB, KH, PN disetujui; PE ditolak; PB dibatalkan); satu FAIL dari skrip pembaca toast, dicek ulang 2/2. Perbaikan kolom "Diputuskan Oleh" kosong → "-" (cek 2/2). Build Rizki `BUILD_ID` 15:26:41 memuat kode akhir. Tautan ke `SCR-AST-REG-17` menyusul `FE-AST-022` — [`FE-AST-021.md`](../task/report/frontend/FE-AST-021.md) |
 | Acceptance criteria | 1. Formulir per jenis (isian berbeda per jenis). 2. Setujui/Tolak tersembunyi bagi pengaju. 3. Entri riwayat per aset. 4. Butir menu "Riwayat Perubahan Nilai" |
 
 ### `FE-AST-022` — Harga perolehan, nilai buku, laporan nilai

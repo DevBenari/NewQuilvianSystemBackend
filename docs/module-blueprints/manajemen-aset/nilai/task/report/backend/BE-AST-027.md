@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend | Source awal `78956e5b` (branch `rizkiG`). Perbaikan 16 Des: satu commit lokal bersama laporan ini, di atas `0232994e`, **belum di-push** |
 | Tanggal | Source 24 November 2026; uji dan perbaikan 16 Desember 2026 |
-| Status | 🟡 SEBAGIAN 16 Desember 2026 — kriteria 1, 3, 4, 5 teruji runtime; kriteria 2 sebagian (penyesuaian terlambat teruji di pratinjau; pemulihan dan koreksi harga menunggu `BE-AST-036`/`BE-AST-028`); kriteria 6 menunggu `BE-AST-035`. Uji menemukan tiga cacat; ketiganya diperbaiki sesuai pilihan Rizki |
+| Status | 🟡 SEBAGIAN 16 Desember 2026 — kriteria 1, 3, 4, 5 teruji runtime; kriteria 2 sebagian (penyesuaian terlambat dan, sejak `BE-AST-028`, koreksi harga teruji di pratinjau; pemulihan menunggu `BE-AST-036`); kriteria 6 menunggu `BE-AST-035`. Uji menemukan tiga cacat; ketiganya diperbaiki sesuai pilihan Rizki. Rumus koreksi harga diperbaiki lagi lewat `BE-AST-028` (bagian 7) |
 
 ### Backend Governance Preflight
 
@@ -83,7 +83,7 @@ Tanpa baris komentar. `Program.cs` tidak disentuh.
 | Umur dan residu diambil dari kebijakan kelompok yang berlaku **pada periode proses**, kecuali aset punya estimasi sendiri (`AST-DES-033`). Bila kelompok belum punya kebijakan pada periode itu, dipakai kebijakan pertamanya. Hasilnya disimpan ke buku | `BuildPlanAsync` (`policyByGroup`), `ResolveEstimate`, `ProcessAsync` |
 | Unit pada **akhir bulan** dari `AstAssetPlacement` (mulai sebelum awal bulan berikut WIB, belum berakhir saat itu); pusat biaya lewat `AssetSubledgerSetupService.ResolveForUnitsAsync` (`AST-RULE-046`, `AST-DES-011`) | `BuildPlanAsync` |
 | Bulan yang terlewat dikejar sebagai penyesuaian `TerlambatDicatat`, atau `Pemulihan` bila ada entri pemulihan sesudah bulan terakhir disusutkan (`AST-DES-010`) | `BuildPlanAsync` |
-| Entri `KoreksiHargaPerolehan` pada periode P → penyesuaian `KoreksiHarga` = akumulasi seharusnya − akumulasi tercatat (`AST-RULE-047`) | `DepreciationCalculator.PriceCorrectionAdjustment` |
+| Entri `KoreksiHargaPerolehan` pada periode P → penyesuaian `KoreksiHarga` = akumulasi seharusnya dengan harga baru − akumulasi seharusnya dengan harga lama, dibatasi `[−akumulasi tercatat, nilai buku − residu]` (`AST-RULE-047`; diubah 16 Des lewat `BE-AST-028`, bagian 7) | `DepreciationCalculator.PriceCorrectionAdjustment` |
 | Galat pratinjau: unit belum jelas pusat biayanya atau aset belum ditempatkan pada akhir bulan (`014`), kelompok tanpa umur manfaat (`015`). Peringatan: kelompok tanpa akun kontrol (`016`), aset habis umur dengan nilai buku di atas residu (`019`) | `DescribeIssuesAsync`, `BuildPlanAsync` |
 | Periode pertama = bulan berlakunya parameter nilai pertama badan hukum; berikutnya berurutan; tidak boleh melewati bulan berjalan (`010`, `011`, `012`); proses ditolak bila pratinjau bergalat (`013`) | `ReadSequenceAsync`, `CheckBlockerAsync`, `ProcessAsync` |
 | Satu transaksi menulis proses, baris, entri `Penyusutan`/`PenyesuaianPenyusutan` (berpusat biaya), buku, dan kotak keluar `AST-PENYUSUTAN`. Kotak keluar satu baris per (kelompok, pusat biaya), tanggal akuntansi akhir periode, komponen = kode kelompok, status `Held` selama kode belum dinyalakan | `ProcessAsync` |
@@ -220,7 +220,7 @@ Tanpa SQL tulis. Agent tidak menjalankan `dotnet build`, `dotnet run`, `dotnet e
 | Kriteria | Source | Bukti | Status |
 |---|---|---|---|
 | 1. Rumus `AST-DES-009`; contoh monitor Rp 1.416.667, bulan ke-60 menutup tepat | `DepreciationCalculator` | 3.2 `AT-NLI-01`; runtime November sesuai kalkulator | ✅ |
-| 2. Penyesuaian terlambat dicatat, pemulihan, koreksi harga | `BuildPlanAsync`, `PriceCorrectionAdjustment` | Terlambat: pratinjau Januari 2027 (3.4). Koreksi harga: UNIT `AT-NLI-05`. Runtime pemulihan dan koreksi harga butuh `BE-AST-036` dan `BE-AST-028` | 🟡 |
+| 2. Penyesuaian terlambat dicatat, pemulihan, koreksi harga | `BuildPlanAsync`, `PriceCorrectionAdjustment` | Terlambat: pratinjau Januari 2027 (3.4). Koreksi harga: UNIT `AT-NLI-05` dan runtime di pratinjau Desember sesudah koreksi `AST-NLI-000002` disetujui (bagian 7). Runtime pemulihan butuh `BE-AST-036` | 🟡 |
 | 3. Pusat biaya unit pada akhir bulan | `BuildPlanAsync` (placement + `ResolveForUnitsAsync`) | November per unit (3.5); mutasi 16 Des → pratinjau Desember berpindah ke CC-MMC-00003 (`AT-NLI-03`) | ✅ |
 | 4. Sekali per periode, berurutan, satu transaksi | `CheckBlockerAsync`, `ProcessAsync` | `010`/`012` (fase 1), `011` ulang dan bersamaan, rollback yang kalah (3.4, 3.5) | ✅ |
 | 5. Kotak keluar satu baris per (kelompok, pusat biaya) | `ProcessAsync` | 3 baris `Held` (3.5, `AT-NLI-09`) | ✅ |
@@ -234,9 +234,9 @@ Tanpa SQL tulis. Agent tidak menjalankan `dotnet build`, `dotnet run`, `dotnet e
 | Kode `019` di `validation-matrix.md` | **Belum** — wewenang pemilik blueprint |
 | Commit | Terpenuhi — perbaikan 6 berkas dan dokumen dalam satu commit lokal 16 Des atas perintah Rizki; belum di-push |
 
-Rekap: **4 dari 6 kriteria teruji penuh; kriteria 2 sebagian, kriteria 6 terpetakan** → `🟡`. Kriteria 2 dan 6 diuji
-ulang sesudah `BE-AST-028`, `035`, dan `036`; kode `BE-AST-027` tidak perlu diubah untuk itu, kecuali uji tersebut
-menemukan cacat.
+Rekap: **4 dari 6 kriteria teruji penuh; kriteria 2 sebagian (tinggal pemulihan), kriteria 6 terpetakan** → `🟡`.
+Kriteria 2 dan 6 diuji ulang sesudah `BE-AST-035` dan `036`. Uji `BE-AST-028` menemukan cacat rumus koreksi harga;
+perbaikannya menyentuh kode task ini (bagian 7).
 
 ---
 
@@ -278,4 +278,15 @@ tidak di-merge.
 1. Rizki: push dan merge commit ini sesuai jadwalnya.
 2. Pemilik blueprint: tambahkan `AST-VAL-NLI-019` (beserta `017`/`018`) ke `contracts/validation-matrix.md`.
 3. `FE-AST-020`: layar pratinjau perlu menampilkan peringatan `019` selain `016`.
-4. Sesudah `BE-AST-028`, `035`, dan `036`: uji pemulihan, koreksi harga, dan aset dihapus (`AT-NLI-02`, `05` INTEG), lalu tutup kriteria 2 dan 6.
+4. Sesudah `BE-AST-035` dan `036`: uji pemulihan dan aset dihapus (`AT-NLI-02`), lalu tutup kriteria 2 dan 6. Koreksi harga (`AT-NLI-05` INTEG) sudah teruji lewat `BE-AST-028` (bagian 7).
+
+---
+
+## 7. Pembaruan 16 Desember 2026 sore — lewat `BE-AST-028`
+
+| Hal | Isi |
+| --- | --- |
+| Koreksi harga runtime | `AST-NLI-000002` (`AST-ALKMED-000010` Rp60 jt → Rp61,2 jt) disetujui. Pratinjau Desember (tidak diproses): penyesuaian 0 → Rp500.000, total Rp3.450.011 → Rp3.941.988; `ALKMED` Rp1.520.000 = Rp1.020.000 + Rp500.000 |
+| Cacat rumus | Rumus lama (akumulasi seharusnya − akumulasi tercatat) ikut menyerap jarak akumulasi saldo awal impor terhadap garis lurus; contoh `AST-MBL-000037` +Rp1,2 jt → Rp1.593.752, padahal selisih harga Rp1.025.000 |
+| Perbaikan (pilihan Rizki) | `DepreciationCalculator.PriceCorrectionAdjustment(state, previousCost, previousResidualValue)` = akumulasi seharusnya harga baru − akumulasi seharusnya harga lama, dibatasi `[−akumulasi tercatat, nilai buku − residu]`. `AssetDepreciationRunService` menjumlah `CostDelta` entri koreksi harga per aset di periode itu untuk harga lama; residu lama dihitung dari kebijakan. +14/−10 di dua berkas, QBE Strict 12 berkas `PASS`, belum di-commit |
+| Uji ulang | Build Rizki DLL 15:30:07: `cek-kalkulator.fsx` task ini 12/12 (`AT-NLI-05` tetap Rp2.700.000), kalkulator `BE-AST-028` 32/32, pratinjau Desember tetap Rp500.000 — [`BE-AST-028.md`](BE-AST-028.md) bagian 2.2, 3.2, 3.6 |
