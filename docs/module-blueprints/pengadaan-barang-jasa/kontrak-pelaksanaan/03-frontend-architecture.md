@@ -2,9 +2,9 @@
 
 | Field | Nilai |
 | --- | --- |
-| Blueprint | `PBJ-BP-001` revisi 2, sub-modul `kontrak-pelaksanaan` (`PBJ-KP`) · status **`approved`** (`PBJ-DEC-140`, 3 Desember 2026) · amandemen A-1 **`approved`** (`PBJ-DEC-150`, Pengguna sesi, 14 Desember 2026; set kontrak 1.2) |
-| Masukan | `02-backend-architecture.md`, `contracts/*` 1.0 (approved); `PBJ-FE-001`..`004`; `PBJ-DEC-114`, `125`, `131`. **A-1:** `PBJ-KP-PERM` 1.1 bagian 4.1 (`PBJ-DEC-142`, `143`, `148`); `PBJ-DEC-149`; `PBJ-PP-API` 1.6 §Common / Attachment; laporan `FE-PBJ-KP-009` |
-| Repository | `V2QuilvianSystemFrontendDev` @`9e5b174e2`. A-1 dicocokkan dengan frontend @`1bf688861` dan backend @`246836c8b` (DTO `AddendumResponse`, `InspectionResponse`, `BastResponse`, `NcrResponse`) |
+| Blueprint | `PBJ-BP-001` revisi 2, sub-modul `kontrak-pelaksanaan` (`PBJ-KP`) · status **`approved`** (`PBJ-DEC-140`, 3 Desember 2026) · amandemen A-1 **`approved`** (`PBJ-DEC-150`, Pengguna sesi, 14 Desember 2026; set kontrak 1.2) · amandemen A-2 **`approved`** (`PBJ-DEC-153`, Pengguna sesi, 17 Desember 2026; set kontrak 1.3) |
+| Masukan | `02-backend-architecture.md`, `contracts/*` 1.0 (approved); `PBJ-FE-001`..`004`; `PBJ-DEC-114`, `125`, `131`. **A-1:** `PBJ-KP-PERM` 1.1 bagian 4.1 (`PBJ-DEC-142`, `143`, `148`); `PBJ-DEC-149`; `PBJ-PP-API` 1.6 §Common / Attachment; laporan `FE-PBJ-KP-009`. **A-2:** `PBJ-PP-API` 1.7 §Common / Attachment; `PBJ-KP-PERM` 1.3 bagian 4.1; `PBJ-DEC-152`; laporan `BE-PBJ-019` (`perencanaan-permintaan`, uji Playwright `AT-PP-92-403` dan `AT-PP-92-409`, bagian 7) |
+| Repository | `V2QuilvianSystemFrontendDev` @`9e5b174e2`. A-1 dicocokkan dengan frontend @`1bf688861` dan backend @`246836c8b` (DTO `AddendumResponse`, `InspectionResponse`, `BastResponse`, `NcrResponse`). A-2 dicocokkan dengan frontend @`51ec9ca78` (`procurement-attachment-panel.jsx`, `use-procurement-attachments.jsx`, `isAttachmentWindowClosed` di `procurement-utils.jsx`, `InstanceAxios.jsx`, `contract-detail-view.jsx`, `contract-addendum-detail-view.jsx`, `contract-bast-detail-view.jsx`, `contract-nonconformance-detail-view.jsx`) dan backend @`14a8e3177` ditambah `BE-PBJ-019` |
 | Kewenangan UI | `PBJ-FE-001` nama menu SOURCE (menu 7 dan 9 memakai nama SOURCE; menu 8 memakai label final `PBJ-DEC-114`); `PBJ-FE-004` standar layar daftar; rupa lain `PBJ-FE-002` `DEV_DISCRETION`; `PBJ-FE-003` invariant keamanan tampilan |
 
 ## Riwayat perubahan
@@ -13,6 +13,7 @@
 | --- | --- | --- | --- |
 | Revisi 2 | 3 Desember 2026 | `approved` (`PBJ-DEC-140`) | Arsitektur frontend awal sub-modul |
 | Amandemen A-1 | 11 Desember 2026 | `approved` (`PBJ-DEC-150`, 14 Desember 2026) | Bagian 4.4 baru: wilayah Lampiran di Detail Addendum (`-06`), tab Pemeriksaan & BAST (`-03`) dan Detail BAST (`-14`), serta Detail NCR (`-15`), menurut `PBJ-KP-PERM` 1.1 bagian 4.1 dan `PBJ-DEC-149`. Baris Lampiran dan Pemeriksaan & BAST di bagian 4.1 disamakan dengan jendela unggah. Bagian 2, 5, 6, dan 7 menyebut lampiran. Bagian 1 dan 3 (peta butir menu) tidak berubah; tidak ada layar, route, atau butir menu baru. Membuka gerbang `{03-FE §4 Lampiran}` task `FE-PBJ-KP-010` |
+| Amandemen A-2 | 17 Desember 2026 | `approved` (`PBJ-DEC-153`, 17 Desember 2026) | Bagian 4.4.1: tabel endpoint dan butir 2 menyebut 403 `PBJ-VAL-084` (pesan server di panel, dokumen induk tidak dimuat ulang); kalimat "Selama `BE-PBJ-018` ⛔ …" menjadi riwayat. Bagian 6 baris "Unggah lampiran ditolak" menyebut 403. Mencatat perilaku yang sudah berjalan di frontend `51ec9ca78`; tanpa perubahan source, layar, route, atau butir menu |
 
 ## 1. Lokasi kode
 
@@ -141,9 +142,9 @@ menerima jenis dokumen, id dokumen, penanda hanya baca, dan daftar kategori. Dat
 | Endpoint | Dipakai untuk | Jawaban yang ditangani layar |
 | --- | --- | --- |
 | `GET /attachments?documentType=…&documentId=…` (`includeHistory=true` untuk semua versi) | Daftar lampiran | 200; daftar kosong bila pembaca tidak berhak |
-| `POST /attachments` (multipart; `attachmentCategory`, `replacesAttachmentId` untuk versi baru) | Unggah dan Ganti versi | 201; 409 `PBJ-VAL-083`; 422 `PBJ-VAL-080`..`082`; 404 |
+| `POST /attachments` (multipart; `attachmentCategory`, `replacesAttachmentId` untuk versi baru) | Unggah dan Ganti versi | 201; 403 `PBJ-VAL-084` (A-2); 409 `PBJ-VAL-083`; 422 `PBJ-VAL-080`..`082`; 404 |
 | `GET /attachments/{id}/download` | Unduh | Berkas; 404 |
-| `POST /attachments/{id}/deactivate` | Tarik | 200; 409 `PBJ-VAL-083`; 404 |
+| `POST /attachments/{id}/deactivate` | Tarik | 200; 403 `PBJ-VAL-084` (A-2); 409 `PBJ-VAL-083`; 404 |
 
 Kapan tombol Unggah, Ganti versi, dan Tarik tampil:
 
@@ -164,8 +165,16 @@ Aturan yang berlaku di ketiga layar:
    - 422 `PBJ-VAL-080`..`082` (kategori, jenis berkas, atau ukuran) → berkas tidak tersimpan, panel tetap terbuka.
    - 409 `PBJ-VAL-083` (jendela tertutup sementara layar masih terbuka, misalnya pemeriksaan dibatalkan petugas lain atau
      kontrak baru saja diselesaikan) → dokumen induk dimuat ulang supaya tombol ikut tertutup.
-   Selama `BE-PBJ-018` ⛔ (roadmap `perencanaan-permintaan`) belum selesai, teks `PBJ-VAL-083` bisa berbunyi "sudah final"
-   walaupun sebabnya hak ubah. Panel tidak menafsirkan ulang pesan itu.
+   - 403 `PBJ-VAL-084` (A-2; dokumen masih di dalam jendela, tetapi pengguna tidak lagi memegang izin ubahnya, misalnya
+     butir izin dicabut admin sementara layar masih terbuka) → pesan server "Anda tidak berhak mengubah lampiran dokumen
+     ini." tampil di panel, berkas tidak tersimpan, dan dokumen induk **tidak** dimuat ulang. Keadaan dokumen tidak berubah,
+     jadi memuat ulang dokumen tidak akan menutup tombol. `InstanceAxios` juga mengirim event `quilvian:access-denied` untuk
+     setiap 403. Di frontend `51ec9ca78`
+     belum ada penerima event yang terpasang, sehingga yang terlihat pengguna hanya pesan di panel. Pengguna menerima
+     perilaku ini pada 17 Desember 2026 (laporan `BE-PBJ-019` bagian 7).
+   Panel tidak menafsirkan ulang pesan mana pun. Bunyi pesan 409 per jenis dokumen ada di `PBJ-KP-PERM` 1.3 bagian 4.1.
+   Sampai A-1 tercatat bahwa selama `BE-PBJ-018` ⛔ belum selesai, teks `PBJ-VAL-083` bisa berbunyi "sudah final" walaupun
+   sebabnya hak ubah; sejak `BE-PBJ-018` ✅ dan `BE-PBJ-019` ✅ kalimat itu menjadi riwayat.
 3. **Unggah sesudah dokumen tersimpan.** Lampiran butuh id dokumen, sehingga form buat addendum dan form Catat Pemeriksaan
    (`-13`) tidak memuat panel. Sesudah addendum draf pertama tersimpan, layar sudah pindah ke Detail Addendum. Sesudah
    pemeriksaan tercatat, tombol "Lihat BAST" dan "Buka kontrak" pada kartu hasil simpan menjadi jalan ke panel.
@@ -265,7 +274,7 @@ ditutup, foto susulan tidak dapat ditambah, tetapi kedua foto tetap dapat diundu
 | Alur belum dikonfigurasi (409 `PBJ-VAL-091`) | Toast dari pesan server |
 | Tanpa izin harga | Kolom nilai menampilkan "—" dan tidak dikirim server |
 | Simpan ganda | Tombol simpan nonaktif selama permintaan berjalan; ajukan memakai `Idempotency-Key` |
-| Unggah lampiran ditolak (A-1) | 422 `PBJ-VAL-080`..`082`: pesan server di panel, berkas tidak tersimpan. 409 `PBJ-VAL-083`: pesan server di panel, lalu dokumen induk dimuat ulang (bagian 4.4.1 butir 2) |
+| Unggah lampiran ditolak (A-1, A-2) | 422 `PBJ-VAL-080`..`082`: pesan server di panel, berkas tidak tersimpan. 409 `PBJ-VAL-083`: pesan server di panel, lalu dokumen induk dimuat ulang (bagian 4.4.1 butir 2). 403 `PBJ-VAL-084` (A-2): pesan server di panel, dokumen induk tidak dimuat ulang. Panel arsip kontrak di tab Lampiran `-03` (`FE-PBJ-KP-009`) sama untuk 422 dan 403; pada 409 panel itu hanya menampilkan pesan dan tidak memuat ulang kontrak, karena aturan muat ulang bagian 4.4.1 butir 2 hanya ditetapkan untuk tiga layar bagian 4.4 |
 
 ## 7. Kewenangan UI
 

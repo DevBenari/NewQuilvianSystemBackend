@@ -352,3 +352,27 @@ CREATE UNIQUE INDEX "IX_PrcBudgetCommitment_ActiveSource" ON public."PrcBudgetCo
 
 Tabel lain mengikuti kolom pada bagian 2–5 dengan pola yang sama: PK `Id`, FK `RESTRICT` ke master, dan
 `CASCADE` hanya dari baris ke kepala dokumennya sendiri.
+
+## Amendment 17 Desember 2026 — aturan isian kolom Jumlah dan Harga (`PBJ-DEC-154`) · `draft`
+
+Status: `draft`, menunggu approval Pengguna sesi bersama `PBJ-PP-VAL` 1.5. **Tidak ada tabel, kolom, tipe, index, atau
+constraint yang berubah, dan tidak ada migration.** Bagian ini hanya menambah aturan pada kolom yang sudah ada. Kolom
+"Keterangan" di bagian 3 dan 4 dibaca bersama tabel di bawah sejak amandemen ini disetujui.
+
+| Tabel | Kolom | Tipe (tetap) | Aturan tambahan (`PBJ-PP-VAL` 1.5) |
+| --- | --- | --- | --- |
+| `PrcNeedPlanLine` | `Quantity` | `numeric(18,4)` | Pecahan hanya untuk satuan `IsDecimalAllowed`; paling banyak 4 desimal; ≤ 99.999.999.999.999,9999 |
+| `PrcNeedPlanLine` | `EstimatedUnitPrice` | `numeric(18,2)` | Rupiah penuh, tanpa sen; ≤ 9.999.999.999.999.999 |
+| `PrcNeedPlanLine` | `EstimatedTotal` | `numeric(18,2)` | ≤ 9.999.999.999.999.999,99; dihitung server tanpa luapan |
+| `PrcNeedPlan` | `EstimatedTotal` | `numeric(18,2)` | ≤ 9.999.999.999.999.999,99 |
+| `PrcPurchaseRequestLine` | `RequestedQuantity` | `numeric(18,4)` | Seperti `PrcNeedPlanLine.Quantity` (aturan satuan sudah berlaku sejak 1.0) |
+| `PrcPurchaseRequestLine` | `EstimatedUnitPrice` | `numeric(18,2)` | Seperti `PrcNeedPlanLine.EstimatedUnitPrice` |
+| `PrcPurchaseRequestLine` | `StockAvailableQuantity`, `StockFulfilledQuantity` | `numeric(18,4)?` | Pecahan hanya untuk satuan `IsDecimalAllowed`; paling banyak 4 desimal; ≤ kapasitas. Menunggu konfirmasi saat approval |
+| `PrcPurchaseRequest` | `RequestedTotal`, `PurchaseTotal` | `numeric(18,2)` | ≤ 9.999.999.999.999.999,99 |
+| `PrcPackagePlanLine` | `AllocatedQuantity` | `numeric(18,4)` | Pecahan hanya untuk satuan barang baris rencana yang `IsDecimalAllowed`; paling banyak 4 desimal |
+| `PrcPackagePlan` | `EstimatedValue` | `numeric(18,2)` | ≤ 9.999.999.999.999.999,99 |
+
+Kolom turunan `InPlanQuantity`, `OutOfPlanQuantity`, `PurchaseQuantity`, `PurchaseAmount`, dan `OverBudgetAmount`
+tidak mendapat aturan sendiri karena nilainya tidak melebihi kolom yang sudah diperiksa (`PBJ-PP-VAL` 1.5 bagian 1.1).
+
+Baris lama yang melanggar tidak diubah. Baris itu ditolak saat dokumennya disimpan, diajukan, atau dikoreksi lagi.

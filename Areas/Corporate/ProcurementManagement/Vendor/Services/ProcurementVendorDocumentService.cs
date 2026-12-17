@@ -302,6 +302,23 @@ public sealed class ProcurementVendorDocumentService
             : ProcurementDocumentAccessLevel.Read;
     }
 
+    /// <summary>
+    /// Sebab penolakan ubah lampiran <c>PBJ_VENDOR_DOCUMENT</c> (BE-PBJ-019; PBJ-DEC-152; tabel sebab 02-backend
+    /// perencanaan-permintaan). Dipanggil hanya sesudah akses dijawab Read: dokumen <c>PENDING</c> berarti pengguna bukan
+    /// pengunggahnya → NotPermitted (403); <c>VERIFIED</c>/<c>REJECTED</c>/<c>CANCELLED</c> → final. Jenis ini tidak punya
+    /// keadaan "sedang diproses".
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var status = await _dbContext.PrcVendorDocuments.AsNoTracking()
+            .Where(x => x.Id == id && !x.IsDelete && !x.VendorProfile!.IsDelete)
+            .Select(x => x.VerificationStatus)
+            .FirstOrDefaultAsync(cancellationToken);
+        return status == ProcurementStatuses.VendorDocument.Pending
+            ? ProcurementAttachmentEditDenial.NotPermitted
+            : ProcurementAttachmentEditDenial.Final;
+    }
+
     // ------------------------------------------------------------------ tulis
 
     /// <summary>Catat dokumen baru berstatus <c>PENDING</c>; profil vendor dibuat bila belum ada (PBJ-DEC-060).</summary>
@@ -566,4 +583,8 @@ public sealed class VendorDocumentAttachmentAccessProvider : IProcurementDocumen
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran dokumen vendor (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(documentId, cancellationToken);
 }

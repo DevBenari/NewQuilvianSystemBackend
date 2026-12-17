@@ -74,6 +74,21 @@ compatibility_impact: >
   GET /procurement-packages/{id}/evaluator-options (BE-PBJ-PS-007 bagian 8) dan GET /procurement-package-awards/{id}/approval
   (BE-PBJ-PS-013 bagian 8); keduanya hanya menambah, dan tercatat di api-contract 1.1 (approved PBJ-DEC-106). PBJ-DEC-107
   (kontrak 1.2 approved) menambah satu penolakan 422 PBJ-VAL-150 pada PUT /procurement-packages/{id}/evaluators; bentuk data tetap.
+impact_2026_12_17: >
+  Penilaian dampak terbatas (manage-module-blueprint, 2026-12-17) atas temuan verify-module-readiness
+  perencanaan-permintaan bagian 12.7. Perubahan BE-PBJ-019 yang belum di-commit menambah GetEditDenialAsync pada
+  ProcurementSourcingAccessProvider.cs (+83/−0) untuk paket, RFQ, dan penetapan pemenang, menurut tabel sebab
+  PBJ-PP-VAL 1.4 bagian 3.1. Penolakan unggah, ganti versi, dan tarik lampiran kini 403 PBJ-VAL-084 bagi pengguna
+  tanpa hak ubah atas dokumen yang masih bisa diubah, dan 409 PBJ-VAL-083 dengan pesan per sebab bila jendela unggah
+  tertutup atau dokumen sudah final. Siapa yang mendapat Edit tidak berubah (tanpa baris dihapus). Regresi unggah sah
+  REG-PS-PKG 201 ×2 dan REG-PS-RFQ 201 (perencanaan-permintaan/task/report/backend/BE-PBJ-019.md). Kontrak sub-modul
+  ini tidak menyebut pesan PBJ-VAL-083, jadi tidak perlu amandemen. Baris "Hak Read saat butuh Edit → 409" di laporan
+  BE-PBJ-PS-006 kini riwayat; T-11 (paket READY_FOR_RFQ → 409) tetap sesuai. Kode Sourcing yang sudah di-commit
+  sesudah b6e8a7af hanya 7f38b4308 (BE-PBJ-PS-017, empat metode integrasi untuk kontrak-pelaksanaan, sudah dicatat
+  di open_items). backend_commit_sha tetap b6e8a7af sampai pengguna meng-commit BE-PBJ-019. Hash dicek 2026-12-17:
+  artifact_hashes 14/14 cocok; 4 input_hashes dokumen modul bersama (00-interview, 01-capability-map,
+  02-requirement-completeness, 02-module-map) bergeser oleh amandemen sub-modul lain sesudah 2026-12-03 dan belum
+  dihitung ulang. Readiness tidak dinaikkan dan tidak diturunkan.
 open_items:
   - PBJ-OQ-038 — DITUTUP PBJ-DEC-105 (2026-12-03): label usulan menu 4 dan 6 final
   - Syarat kesiapan terbuka (testing/readiness-report.md bagian 9.3): K-1 matriks PBJ-PKT-*, K-2 bundel izin PBJ-DEC-080, K-3 metode SOP, K-4 pemilik keamanan, K-5 UAT-PS; K-6 dan K-7 selesai

@@ -420,3 +420,138 @@ jarak, dan komponen tetap mengikuti design token dan base component `SummaryGrid
 **Dampak bukti.** Langkah uji `AT-PP-86` diselaraskan di `PBJ-PP-TEST` 1.6; `AT-PP-87` baru menguji
 `PBJ-AC-049`. Bukti `FE-PBJ-012` S1–S6b yang memotret susunan lama tetap sah untuk kolom, hero, dan panel, tetapi
 tidak lagi membuktikan letak tab dan ringkasan.
+
+## Amendment 17 Desember 2026 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `draft`
+
+Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, perilaku layar
+tetap seperti sekarang, dan builder belum boleh mengerjakan amandemen ini.
+
+Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Kontrak yang ikut berubah:
+`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8 (`AT-PP-93`..`98`). Ketiganya masih `draft`.
+Source acuan: frontend `51ec9ca78`, termasuk commit pengguna `f4402a80b`.
+
+Peta butir menu tidak berubah. Tidak ada butir menu, route, layar, atau wilayah layar baru. Yang berubah hanya
+perilaku isian Jumlah dan Harga Perkiraan di enam tempat.
+
+### Masalah as-is
+
+| Layar | Berkas | Isian | Perilaku sekarang |
+| --- | --- | --- | --- |
+| Rincian rencana, draf dan revisi (`FE-PBJ-PP-02`) | `planning/need-plan-detail-view.jsx` | Jumlah, Harga Perkiraan | Teks dinormalisasi `f4402a80b`. Digit bulat Jumlah lebih dari 6 dan desimal lebih dari 2 dibuang. Harga lebih dari 10 digit dibuang. Karakter selain angka, titik, dan koma dibuang, sehingga tanda minus hilang. Di Jumlah, titik dan koma sama-sama dibaca sebagai pemisah desimal. Semua itu terjadi tanpa pesan |
+| Review Keuangan (layar anak rincian) | `planning/need-plan-finance-review-view.jsx` | Jumlah, Harga Satuan | `type="number"`, tanpa pemeriksaan satuan, desimal, atau sen |
+| Form/Detail PR (`FE-PBJ-PP-10`) | `requests/purchase-request-lines.jsx` | Jumlah, Harga Perkiraan (termasuk PPN) | `type="number"`, `step="any"`, tanpa pemeriksaan satuan, desimal, atau sen |
+| Ruang Kerja Verifikasi PR (`FE-PBJ-PP-12`) | `requests/purchase-request-lines.jsx` (komponen baris yang sama) | Stok Tersedia, Dipenuhi Stok | `type="number"`, `step="any"`, tanpa pemeriksaan satuan atau desimal |
+| Form/Detail Rencana Paket (`FE-PBJ-PP-07`) | `planning/package-plan-detail-view.jsx` | Jumlah alokasi | `type="number"`, tanpa pemeriksaan satuan atau desimal |
+| Konsolidasi Kebutuhan Unit (`FE-PBJ-PP-03`) | `planning/plan-consolidation-view.jsx` | Jumlah dialokasikan | `type="number"`, `step="any"`, `max` sisa rencana, tanpa pemeriksaan satuan atau desimal |
+
+Semua berkas di atas berada di `src/components/view/corporate/procurement/`.
+
+**Contoh kerusakan as-is.** Penyusun menempel "1.234.567,5" ke Jumlah di rincian rencana. Normalisasi `f4402a80b`
+mengubah semua koma menjadi titik, memotong digit bulat menjadi "1", lalu memotong desimal menjadi "23". Isian
+tampil 1,23 tanpa pesan apa pun.
+
+Daftar Hasil Cek Stok (`FE-PBJ-PP-13`, `verification/stock-check-list-view.jsx`) hanya menampilkan angka tanpa
+isian. Layar itu tidak berubah.
+
+### Perilaku isian yang disahkan `PBJ-DEC-154`
+
+Aturan ini berlaku sama di keenam tempat:
+
+1. **Isian berupa teks, bukan `type="number"`.** Isian `type="number"` di browser dapat mengosongkan teks yang tidak
+   sah tanpa pesan. Isian itu juga dapat berubah oleh roda tetikus, dan membaca koma berbeda-beda per bahasa browser.
+   Pola teks dengan `inputMode` `decimal` atau `numeric` sudah dipakai `f4402a80b` lewat `BaseInputField`, dan pola itu
+   dipertahankan.
+2. **Angka tidak pernah diubah diam-diam.** Teks yang diketik atau ditempel tampil persis apa adanya. Tidak ada
+   karakter yang dibuang dan tidak ada digit yang dipotong. Fungsi `normalizeValue` yang memotong diganti dengan
+   pemeriksaan yang hanya menandai.
+3. **Format angka Indonesia.** Koma adalah pemisah desimal. Titik adalah pemisah ribuan dan hanya sah bila membagi
+   angka per tiga digit, misalnya "1.234.567". Awalan "Rp" dan spasi boleh ada di Harga. Teks lain ditandai salah,
+   misalnya "2.5" ditandai dengan pesan "Gunakan koma untuk desimal, misalnya 2,5." Layar tidak menebak maksud
+   pengguna.
+4. **Pemeriksaan sama dengan server**, dengan urutan dan bunyi pesan seperti di `PBJ-PP-VAL` 1.5:
+
+   | Urutan | Pemeriksaan | Isian | Pesan (sama dengan server) |
+   | --- | --- | --- | --- |
+   | 1 | Wajib diisi | Semua | Seperti sekarang |
+   | 2 | Format angka (butir 3) | Semua | "Gunakan koma untuk desimal, misalnya 2,5." atau "Isi dengan angka." |
+   | 3 | Jumlah > 0 (`PBJ-VAL-002`; alokasi `PBJ-VAL-050`) | Jumlah, Jumlah alokasi | Pesan server kode itu. Menggantikan "Jumlah harus lebih dari 0." dari `f4402a80b` |
+   | 4 | Harga ≥ 0 (`PBJ-VAL-004`) | Harga | Pesan server `PBJ-VAL-004` |
+   | 5 | Pecahan hanya untuk satuan yang boleh (`PBJ-VAL-003`) | Semua isian Jumlah, termasuk cek stok | "Baris {n}: satuan {satuan} tidak boleh pecahan." |
+   | 6 | Paling banyak 4 desimal (`PBJ-VAL-013`) | Semua isian Jumlah | "Baris {n}: jumlah paling banyak 4 angka di belakang koma." |
+   | 7 | Rupiah penuh (`PBJ-VAL-014`) | Harga | "Baris {n}: harga perkiraan harus dalam Rupiah penuh, tanpa sen." |
+   | 8 | Paling banyak 15 digit bermakna (batas layar, **konfirmasi saat approval**) | Semua | "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." |
+   | 9 | Nilai baris dan total dokumen muat (`PBJ-VAL-015`) | Baris dan dokumen | Pesan server `PBJ-VAL-015` per nilai |
+
+   Pesan di samping isian boleh tanpa awalan "Baris {n}:" karena letaknya sudah menunjuk baris (`DEV_DISCRETION`).
+5. **Simpan dan Ajukan ditahan** selama masih ada isian yang salah. Request tidak dikirim. Pengguna harus dapat melihat
+   baris mana yang salah tanpa menggulir seluruh tabel. Caranya, misalnya tombol nonaktif disertai jumlah baris salah
+   atau pesan saat tombol ditekan, adalah `DEV_DISCRETION`.
+6. **Pemformatan hanya untuk tampilan.** Isian yang sah boleh diformat ulang saat kehilangan fokus, misalnya "12500"
+   menjadi "Rp 12.500", asalkan nilainya tetap sama. Isian yang salah tidak diformat ulang supaya teks pengguna tetap
+   terlihat. Saat pengguna mengetik, teks tidak diformat ulang agar kursor tidak melompat.
+7. **Nilai yang dikirim** dibaca dari teks yang sudah lolos pemeriksaan. Teks diubah lebih dulu menjadi bentuk baku
+   bertitik desimal, misalnya "1234567.5", baru kemudian menjadi angka JSON. Angka dengan paling banyak 15 digit
+   bermakna tidak berubah dalam perjalanan ini.
+
+**Sumber penanda satuan.** Baris yang sudah tersimpan memakai `isDecimalAllowed` dari response baris (`PBJ-PP-API`
+1.9). Baris baru memakai `isDecimalAllowed` dari pilihan barang (`ProcurementItemOptionResponse`). Isian alokasi di
+Konsolidasi memakai `isDecimalAllowed` dari `PlanConsolidationRow`. Bila penanda belum tersedia, misalnya saat
+response lama masih tersimpan di state, layar tidak menolak pecahan dan menyerahkan pemeriksaan ke server.
+
+**Jawaban 422 dari server.** Layar membaca `errors.code` dan `errors.lineNo`, lalu menandai isian yang cocok dengan
+pesan server:
+
+| Kode | Isian yang ditandai |
+| --- | --- |
+| `PBJ-VAL-002`, `003`, `013`, `050` | Jumlah pada baris `lineNo` |
+| `PBJ-VAL-004`, `014` | Harga pada baris `lineNo` |
+| `PBJ-VAL-015` dengan `lineNo` | Baris `lineNo`, pada isian yang disebut pesan |
+| `PBJ-VAL-015` tanpa `lineNo` | Pesan tingkat dokumen di dekat total |
+
+Isian lain tidak dikosongkan dan dokumen tidak dimuat ulang. Nomor baris dicocokkan dengan aturan nomor di
+`PBJ-PP-VAL` 1.5. Karena itu layar mengirim baris dalam urutan yang sama dengan tampilan tabel.
+
+**Data lama.** Saat dokumen draf, dikembalikan, atau versi revisi dibuka untuk disunting, layar langsung memeriksa
+semua baris dan menandai yang melanggar, misalnya 1,5 unit atau harga bersen dari masa sebelum aturan ini. Tampilan
+baca-saja, seperti dokumen yang sudah diajukan atau disetujui, tidak menandai apa pun.
+
+**Contoh.** Rina menyunting rencana kebutuhan IGD 2027 hasil revisi. Baris 2 tersimpan sebagai 1,5 unit kursi roda
+dari masa sebelum aturan ini. Saat editor terbuka, Jumlah baris 2 langsung ditandai "satuan unit tidak boleh pecahan".
+Rina lalu menempel "Rp 12.500,50" ke Harga baris 4. Isian tampil "Rp 12.500,50" dengan pesan Rupiah penuh. Tombol
+Simpan tertahan dengan keterangan "2 baris perlu diperbaiki". Rina mengubah baris 2 menjadi 2 dan Harga baris 4
+menjadi Rp 12.500, lalu Simpan berhasil.
+
+### Yang dicabut dari `f4402a80b`
+
+| Unsur | Lokasi | Nasib |
+| --- | --- | --- |
+| `NEED_PLAN_LINE_INPUT_LIMITS` (6 digit bulat dan 2 desimal untuk Jumlah, 10 digit untuk Harga) | `src/lib/constants/corporate/procurement/procurement-constants.jsx` | Dihapus. Blok JSDoc `NEED_TYPE_OPTIONS` yang kini terselip di atasnya dikembalikan ke tempatnya |
+| `normalizeQuantityInput`, `normalizeRupiahPriceInput` sebagai `normalizeValue` yang memotong | `src/utils/corporate/procurement/procurement-utils.jsx`; dipakai `QUANTITY_FIELD` dan `PRICE_FIELD` di `need-plan-detail-view.jsx` | Diganti fungsi baca dan periksa yang tidak mengubah teks. Fungsi lama dihapus bila tidak dipakai di tempat lain |
+| Pesan layar "Jumlah harus lebih dari 0." | `need-plan-detail-view.jsx` | Diganti bunyi pesan server `PBJ-VAL-002` |
+| `formatQuantityInput`, `formatRupiahPriceInput` | `procurement-utils.jsx` | Boleh dipakai ulang untuk pemformatan tampilan (butir 6) |
+
+Fungsi baca dan periksa sebaiknya satu untuk keenam tempat, misalnya di `procurement-utils.jsx`, supaya aturan tidak
+berbeda antarlayar. Letak dan namanya `DEV_DISCRETION` sesuai `rules/frontend/frontend-architecture.md`.
+
+### Kewenangan UI
+
+Dikunci `PBJ-DEC-154`:
+
+- angka tampil apa adanya;
+- isian salah ditandai dengan pesan;
+- Simpan dan Ajukan ditahan;
+- aturan sama dengan server;
+- baris lama ditandai saat disunting.
+
+`DEV_DISCRETION` (`PBJ-FE-002`):
+
+- rupa penanda salah;
+- letak dan rupa keterangan jumlah baris salah;
+- cara menahan tombol;
+- saat pemformatan ulang;
+- awalan "Baris {n}:" di samping isian.
+
+Semuanya memakai design token dan base component yang ada (`BaseInputField`).
+
+**Dampak bukti.** Bukti layar `f4402a80b` (ESLint exit 0, readiness bagian 12) tidak lagi membuktikan perilaku isian
+yang berlaku. Uji layar baru ada di `PBJ-PP-TEST` 1.8 `AT-PP-97` dan `AT-PP-98`.

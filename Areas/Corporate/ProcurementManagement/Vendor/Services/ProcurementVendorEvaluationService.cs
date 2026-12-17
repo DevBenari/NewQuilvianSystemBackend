@@ -293,6 +293,22 @@ public sealed class ProcurementVendorEvaluationService
             : ProcurementDocumentAccessLevel.Read;
     }
 
+    /// <summary>
+    /// Sebab penolakan ubah lampiran <c>PBJ_VENDOR_EVALUATION</c> (BE-PBJ-019; PBJ-DEC-152; tabel sebab 02-backend
+    /// perencanaan-permintaan). Dipanggil hanya sesudah akses dijawab Read: draf berarti pengguna tidak memegang
+    /// <c>ProcurementVendorEvaluation : Update</c> → NotPermitted (403); <c>FINAL</c>/<c>SUPERSEDED</c>/<c>CANCELLED</c> → final.
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var status = await _dbContext.PrcVendorEvaluations.AsNoTracking()
+            .Where(x => x.Id == id && !x.IsDelete && !x.VendorProfile!.IsDelete)
+            .Select(x => x.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        return status == ProcurementStatuses.VendorEvaluation.Draft
+            ? ProcurementAttachmentEditDenial.NotPermitted
+            : ProcurementAttachmentEditDenial.Final;
+    }
+
     // ------------------------------------------------------------------ tulis
 
     /// <summary>
@@ -695,4 +711,8 @@ public sealed class VendorEvaluationAttachmentAccessProvider : IProcurementDocum
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran penilaian vendor (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(documentId, cancellationToken);
 }

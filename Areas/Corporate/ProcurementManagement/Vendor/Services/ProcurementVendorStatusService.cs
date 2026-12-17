@@ -45,6 +45,11 @@ public sealed class ProcurementVendorStatusService
     private const string NotFoundMessage = "Usulan status vendor tidak ditemukan atau sudah dihapus.";
     private const string StaleMessage = "Usulan sudah diubah orang lain. Muat ulang lalu ulangi tindakan Anda.";
     private const string InvalidTransitionMessage = "Status usulan tidak memungkinkan tindakan ini.";
+
+    /// <summary>Pesan 409 pengajuan yang menunggu persetujuan (PBJ-PP-VAL 1.4 bagian 3.1; BE-PBJ-019).</summary>
+    private const string AttachmentPendingApprovalMessage =
+        "Pengajuan perubahan status vendor sedang menunggu persetujuan; lampiran hanya dapat diubah saat pengajuan Draf atau Dikembalikan.";
+
     private const string RequestTypeBlock = "BLOCK";
     private const string RequestTypeUnblock = "UNBLOCK";
 
@@ -272,6 +277,25 @@ public sealed class ProcurementVendorStatusService
         return (row.Status == Statuses.Draft || row.Status == Statuses.Returned) && row.CreateBy == userId
             ? ProcurementDocumentAccessLevel.Edit
             : ProcurementDocumentAccessLevel.Read;
+    }
+
+    /// <summary>
+    /// Sebab penolakan ubah lampiran <c>PBJ_VENDOR_STATUS</c> (BE-PBJ-019; PBJ-DEC-152; tabel sebab 02-backend
+    /// perencanaan-permintaan). Dipanggil hanya sesudah akses dijawab Read: <c>PENDING_APPROVAL</c> → di luar jendela (409);
+    /// <c>DRAFT</c>/<c>RETURNED</c> berarti pengguna bukan pengusulnya → NotPermitted (403); <c>APPROVED</c>/<c>REJECTED</c>/
+    /// <c>CANCELLED</c> → final.
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAttachmentEditDenialAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var status = await _dbContext.PrcVendorStatusRequests.AsNoTracking()
+            .Where(x => x.Id == id && !x.IsDelete && !x.VendorProfile!.IsDelete)
+            .Select(x => x.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (status == Statuses.PendingApproval)
+            return ProcurementAttachmentEditDenial.OutsideWindow(AttachmentPendingApprovalMessage);
+        return status == Statuses.Draft || status == Statuses.Returned
+            ? ProcurementAttachmentEditDenial.NotPermitted
+            : ProcurementAttachmentEditDenial.Final;
     }
 
     // ------------------------------------------------------------------ tulis
@@ -723,6 +747,10 @@ public sealed class VendorStatusRequestAccessProvider : IProcurementDocumentAcce
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _service.GetAccessLevelAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran pengajuan status vendor (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _service.GetAttachmentEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>

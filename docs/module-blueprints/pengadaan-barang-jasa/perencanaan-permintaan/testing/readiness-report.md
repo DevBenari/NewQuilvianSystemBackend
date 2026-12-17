@@ -447,3 +447,168 @@ belum diuji.
 
 Akibatnya, katalog aktif di dev sekarang 0 barang. Itu keadaan sebenarnya, karena katalog nyata belum diisi (G-11). Uji
 layar berikutnya (K-B2) perlu membuat barang katalog sendiri lewat fixture API.
+
+## 12. Audit ulang slice amandemen 14 dan 17 Desember 2026 — 17 Desember 2026
+
+| Field | Nilai |
+| --- | --- |
+| Slice | (a) Amandemen 14 Desember 2026, `approved` 15 Desember: tampilan layar anak Rincian Kebutuhan Bagian (`PBJ-DEC-151`) dan sebab penolakan ubah lampiran (`PBJ-DEC-152`, `PBJ-ASM-010`). (b) Amandemen 17 Desember 2026 (`PBJ-DEC-153`): kalimat kontrak diselaraskan dengan perilaku sesudah `BE-PBJ-019`. (c) Roadmap revisi 5: `BE-PBJ-018` ✅, `FE-PBJ-013` ✅, `BE-PBJ-019` ✅. (d) Dampak `BE-PBJ-019`, yang belum di-commit, pada `kontrak-pelaksanaan`, `pemilihan-penyedia`, dan `manajemen-vendor` |
+| Keputusan | `PBJ-DEC-151`, `PBJ-DEC-152`, `PBJ-ASM-010` (`approved` 2026-12-15); `PBJ-DEC-153` (`approved` 2026-12-17) |
+| Kontrak | `PBJ-PP-API` 1.8, `-STATE` 1.1, `-VAL` 1.4, `-INT` 1.2, `-PERM` 1.5, `-TEST` 1.7, `-MVP` 1.1 (semua `approved`). Untuk baris lampiran kontrak: set `kontrak-pelaksanaan` 1.3 (`approved` 2026-12-17) |
+| Source | Backend `14a8e3177` (`sukmagp`), ditambah 5 berkas `BE-PBJ-019` yang belum di-commit (+276/−0), 16 dokumen yang diubah, dan 2 laporan baru. Frontend `51ec9ca78` (`sukmagpV2`), ditambah 2 berkas `FE-PBJ-013` yang belum di-commit |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only: status, riwayat, dan diff Git; pembacaan kode; ESLint pada 5 berkas frontend; cap waktu artefak build; hash dokumen; `SELECT`. Pada audit ini agent tidak menjalankan build, dev server, migration, maupun uji layar. Hasil uji runtime yang dikutip berasal dari laporan task |
+| Verdict slice | **`READY_WITH_CONDITIONS`** |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. K-B1 dan K-B2 ditutup. Masih terbuka: K-1..K-4 (bagian 6), K-A1, K-A2 (bagian 10.4), dan K-B4 (bagian 11.7). Bagian ini menambah K-C1..K-C3; K-C3 selesai 17 Desember 2026 (bagian 12.11) |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah. Keempat sub-modul `READY_WITH_CONDITIONS`; 0 kemampuan yatim; 0 tabel bertuan ganda |
+
+**Ringkasnya:** ketiga task roadmap revisi 5 selesai, masing-masing dengan laporan dan hasil uji yang dicatat apa adanya.
+Kedua gap layar dari bagian 11 sudah tertutup. Keputusan tampilan layar anak sudah dicatat (`PBJ-DEC-151`), dan layar
+barunya sudah diuji ulang (`FE-PBJ-013`, Playwright 14/14). Kalimat kontrak tentang penolakan lampiran juga sudah sama
+dengan perilaku server. Kesiapan belum naik karena tiga hal. Pertama, persetujuan `PBJ-*` dan hak akses produksi masih
+kosong. Kedua, kode `BE-PBJ-019` dan perbaikan `FE-PBJ-013` belum di-commit, sehingga buktinya belum terkunci pada satu
+SHA. Ketiga, satu commit pengguna di layar Rincian rencana draf membatasi isian Jumlah dan Harga dengan batas yang tidak
+tertulis di kontrak mana pun.
+
+**Contoh:** sebelum 16 Desember 2026, rekan satu unit yang mencoba mengunggah lampiran ke PR draf milik pengusul ditolak
+409 dengan pesan "Dokumen sudah final; lampiran tidak dapat diubah." Pesan itu keliru, karena PR-nya masih draf. Sekarang
+ia ditolak 403 `PBJ-VAL-084`, sebab ia memang tidak berhak mengubah PR itu, dan pesan server tampil di panel lampiran.
+Pengusul yang mengunggah ke PR miliknya yang sedang diproses ditolak 409 `PBJ-VAL-083` dengan pesan bahwa PR sedang
+diproses, bukan pesan "sudah final". Hal yang sama kini berlaku untuk 13 jenis dokumen di tiga sub-modul lain.
+
+### 12.1 Dampak perubahan source
+
+| Perubahan | Isi | Dampak pada sub-modul ini |
+| --- | --- | --- |
+| Backend `c07d3052a..14a8e3177` | `a9c1ca71e` (15 Desember, dokumen) dan `14a8e3177` (16 Desember). Commit kedua memuat kode `BE-PBJ-018`: enum `ProcurementAttachmentEditDenialReason` (`DocumentFinal`, `OutsideUploadWindow`, `NotPermitted`), record `ProcurementAttachmentEditDenial`, `GetEditDenialAsync` bawaan bernilai `DocumentFinal`, dan `ProcurementAttachmentForbiddenException` yang dipetakan ke 403 `PBJ-VAL-084`. `RequireAccessAsync` memilih 403 atau 409 menurut sebab dari penyedia. Controller menangkap 403 dan mendeklarasikannya pada `POST /` dan `POST /{id}/deactivate`. Empat penyedia sub-modul ini (PR, rencana kebutuhan, pagu, rencana paket) menimpa `GetEditDenialAsync` | Sesuai `PBJ-PP-VAL` 1.4 bagian 3.1 dan tabel sebab di amandemen 14 Desember `02-backend-architecture.md`. Tanpa model, migration, atau izin baru |
+| Backend `BE-PBJ-019`, belum di-commit | 5 berkas: `ProcurementContractAccessProvider.cs` (7 penyedia), `ProcurementSourcingAccessProvider.cs` (3), dan tiga service vendor (3). Diff +276/−0 | Tidak ada baris yang dihapus, sehingga logika yang memberi hak Edit tidak berubah. 17 dari 17 penyedia yang terdaftar di DI kini menimpa `GetEditDenialAsync`. Rincian per penyedia ada di 12.7 |
+| Build backend | DLL bertanggal 17 Desember 2026 09.58.56. Kelima berkas `BE-PBJ-019` terakhir diubah 16 Desember 14.59–15.00 | Uji API `BE-PBJ-019` (26/26) berjalan di atas kode yang sama dengan working tree sekarang |
+| Frontend `6448366a2..51ec9ca78` | Dua commit pengguna. `f4402a80b` (15 Desember 09.30) mengubah 3 berkas: normalisasi isian Jumlah dan Harga Perkiraan di Rincian rencana draf. `51ec9ca78` (15 Desember 11.12) mengubah `z-index` kartu saringan di `base-data-components.module.css`. Menu: 0 baris Pengadaan berubah | `f4402a80b`: lihat G-C2. `51ec9ca78`: rupa saja, tanpa endpoint atau izin |
+| Frontend `FE-PBJ-013`, belum di-commit | `need-plan-breakdown-summary.jsx` dan `need-plan-breakdown-utils.jsx`: kartu ringkasan menampilkan "—" (`NOT_APPLICABLE`, kini diekspor) bila ringkasan gagal dimuat, tidak lagi angka 0 | Sesuai keputusan pengguna yang dicatat di laporan `FE-PBJ-013` |
+| Build frontend | `.next/BUILD_ID` bertanggal 16 Desember 2026 14.51.50, sesudah kedua berkas `FE-PBJ-013` terakhir diubah (14.36) dan sesudah `f4402a80b`/`51ec9ca78` | Build pengguna mencakup seluruh perubahan frontend di atas |
+| ESLint (dijalankan agent 17 Desember 2026) | 2 berkas `FE-PBJ-013` dan 3 berkas `f4402a80b` | Exit 0 untuk keduanya |
+
+### 12.2 Rantai requirement → kontrak → task → kode → bukti
+
+| Requirement | Keputusan | Kontrak | Task | Kode | Bukti | Penilaian |
+| --- | --- | --- | --- | --- | --- | --- |
+| `AT-PP-86`, `AT-PP-87`: layar anak empat kartu ringkasan; tab Semua/Barang/Jasa berjumlah; tab halaman dan tab Pengajuan di dalam kartu saringan | `PBJ-DEC-151`; `PBJ-AC-049`, `046` | 03-FE Amendment 14 Desember 2026; API 1.6 tanpa perubahan; TEST 1.6 | `FE-PBJ-013` ✅ | Layar `6584500f6`/`e96ca9209` milik pengguna; perbaikan "—" di 2 berkas yang belum di-commit | Playwright 14/14 `PASS` dengan aktor non-SuperAdmin; angka kartu dan tab sama dengan respons `lines/summary`; keadaan memuat, gagal, `null`, dan 403 terbukti; build pengguna sesudah perbaikan | Lengkap. Snapshot belum terkunci (G-C1) |
+| `AT-PP-88`: unggah sah 201 dan `errors.code` | `PBJ-DEC-144` F-1 | API 1.7 §Attachment; TEST 1.6 | `BE-PBJ-017` ✅ | `Common` | Uji API 16/16 (11 Desember 2026); jalur 201 diulang sebagai regresi oleh `BE-PBJ-018` dan `BE-PBJ-019` | Lengkap |
+| `AT-PP-89`: tanpa hak ubah atas dokumen belum final → 403 `PBJ-VAL-084` | `PBJ-DEC-152` a; `PBJ-AC-050` | API 1.7; VAL 1.4 `084`; TEST 1.6 | `BE-PBJ-018` ✅ (PR), `BE-PBJ-019` ✅ (SPK) | `Common` (`14a8e3177`) dan penyedia | API: bagian PR 18/18, bagian SPK di 26/26; unggah, ganti versi, dan tarik semuanya 403 tanpa perubahan `PrcAttachment` | Lengkap |
+| `AT-PP-90`: jendela unggah tertutup atau dokumen final → 409 `PBJ-VAL-083` dengan pesan per sebab | `PBJ-DEC-152` b | VAL 1.4 bagian 3.1 | `BE-PBJ-018` ✅, `BE-PBJ-019` ✅ | Empat penyedia sub-modul ini dan 13 penyedia sub-modul lain | PR, rencana kebutuhan (6/6 di `be018_rkb`), pagu, rencana paket; satu skenario per baris tabel sebab untuk 13 jenis dokumen | Lengkap |
+| `AT-PP-91`: tanpa hak baca, atau unit lain | `PBJ-ASM-010`, `PBJ-DEC-152` c | VAL 1.4 | `BE-PBJ-018` ✅, `BE-PBJ-019` ✅ | `Common` | PR unit lain dan kontrak `PENDING_APPROVAL` (409, bukan 403) | Lengkap |
+| `AT-PP-92`: panel lampiran frontend saat ditolak | `PBJ-DEC-152` (konsekuensi, dikoreksi `PBJ-DEC-153` c) | API 1.8 butir b; TEST 1.7 | `BE-PBJ-019` ✅ (tanpa perubahan source frontend) | Panel lampiran dan `InstanceAxios` yang sudah ada | Playwright 2/2: pada 403, pesan server tampil di panel dan induk tidak dimuat ulang; pada 409, kontrak dimuat ulang dan panel menjadi baca-saja | Lengkap. Notifikasi global tidak tampil karena `AccessDeniedListener` tidak dipasang. Itu delta yang diterima `PBJ-DEC-153`, bukan gap |
+
+Sisa gap traceability bagian 3 tidak berasal dari slice ini: `PBJ-OQ-019` serta `AT-PP-45`/`46` sudah tercatat sebelumnya.
+
+### 12.3 Bukti task, grafik, dan hash
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Task roadmap revisi 5 | 32 task (19 BE, 13 FE), semuanya ✅. Slice ini: `BE-PBJ-018` ✅ 16 Desember, `FE-PBJ-013` ✅ 16 Desember, `BE-PBJ-019` ✅ 17 Desember 2026 |
+| Laporan tracked | 32/32 ada (19 BE, 13 FE). Laporan `BE-PBJ-019.md` dan `FE-PBJ-013.md` belum di-commit (G-C1) |
+| Isi laporan | `BE-PBJ-018`: DLL 16 Desember 13.10; API 18/18; rencana 6/6; pengembalian `Wfl` diperiksa dengan `SELECT`; acceptance (1)–(6) terpenuhi. `FE-PBJ-013`: ESLint dan `lint:errors` exit 0; Playwright 14/14 pada run ketiga; acceptance (1)–(5) terpenuhi; `test:unit` `BLOCKED` karena pola glob di lingkungan Windows. `BE-PBJ-019`: DLL 17 Desember 09.58; API 26/26; Playwright 2/2; acceptance (1)–(6) terpenuhi |
+| Grafik urutan dependency | BE 24 pasangan dan FE 27 pasangan, keduanya sama dengan isi kolom `Dependency`. Tanda node sama dengan tanda di kartu task |
+| Tabel gelombang eksekusi | Baris `BE-PBJ-018` (gelombang 4), `BE-PBJ-019` (gelombang 5), dan `FE-PBJ-013` (gelombang 5) belum memuat ✅ dan tanggal, padahal baris lain memuatnya (G-C4) |
+| Hash manifest | Sesudah penyegaran 17 Desember 2026: `kontrak-pelaksanaan` 20/20 dan `perencanaan-permintaan` 22/22 cocok. Laporan kesiapan ini tidak termasuk artefak yang di-hash, sehingga bagian ini tidak menggeser hash |
+
+### 12.4 Skor per dimensi (slice ini)
+
+| Dimensi | Bobot | Skor | Bukti | Gap/blocker |
+| --- | ---: | ---: | --- | --- |
+| Fondasi/desain | 20 | 18 | `PBJ-DEC-151`..`153` dan `PBJ-ASM-010` `approved`; API 1.8, VAL 1.4, TEST 1.7 `approved`; set `kontrak-pelaksanaan` 1.3 `approved`; G-B1 ditutup | Batas isian Jumlah/Harga dari `f4402a80b` belum tertulis di kontrak (G-C2) |
+| Backend | 25 | 23 | `BE-PBJ-018` ✅ (API 18/18, rencana 6/6); `BE-PBJ-019` ✅ (API 26/26 dan regresi 201); 17/17 penyedia menimpa; diff hanya penambahan; DLL mencakup source | 5 berkas `BE-PBJ-019` belum di-commit (G-C1) |
+| Frontend | 20 | 16 | `FE-PBJ-013` ✅ (Playwright 14/14); ESLint exit 0 diulang agent; build pengguna mencakup perubahan | 2 berkas `FE-PBJ-013` belum di-commit (G-C1); `f4402a80b` tanpa task dan uji layar (G-C2); `test:unit` `BLOCKED` oleh lingkungan |
+| Integrasi/runtime | 20 | 13 | Panel lampiran terhadap 403/409 dibuktikan lewat Playwright; jalur tiga langkah `PBJ-RKB` dilewati sesudah merge `Wfl` oleh fixture `FE-PBJ-013` dan `BE-PBJ-018` dengan matriks uji yang dicabut lagi | Konfigurasi produksi `PBJ-*` dan hak akses kosong (K-1, K-2, K-A1, K-A2); `AT-PP-68` belum diulang (K-B4); 2 lampiran uji tersisa (G-C3) |
+| Verifikasi | 15 | 12 | `AT-PP-86`..`92` 7/7 `PASS` beserta laporan | UAT 0/16 (K-4) |
+| **Total** | 100 | **82** | | |
+
+**Kemajuan scaffold:** 32/32 task ✅ dengan laporan, grafik cocok, dan build terbaru mencakup source.
+**Kesiapan ujung-ke-ujung:** belum. Persetujuan `PBJ-*` dan hak akses produksi belum dikonfigurasi, UAT belum berjalan,
+dan bukti dua task terakhir belum terkunci pada commit.
+
+### 12.5 Keadaan syarat (`SELECT` 17 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| K-B1 | **Ditutup** | `PBJ-DEC-151` `approved` 2026-12-15; 03-FE Amendment 14 Desember dan TEST 1.6 (`AT-PP-86`, `87`) menggambarkan layar yang sekarang; layar dibuktikan `FE-PBJ-013` ✅ |
+| K-B2 | **Ditutup** | `FE-PBJ-013` ✅ 16 Desember 2026: Playwright 14/14 dengan aktor non-SuperAdmin, build pengguna sesudah perbaikan, dan data uji dihapus lunak. Kedua berkas perbaikan belum di-commit; syarat itu dipindah ke K-C1 |
+| ~~K-B3~~ | Selesai 14 Desember 2026 | Bagian 11.10 |
+| K-B4 | Terbuka | Bergantung pada K-A1. Risikonya turun: jalur tiga langkah `PBJ-RKB` sudah dilewati sesudah merge dengan matriks uji. Pemeriksaan visibilitas bertahap dan Review Keuangan (`AT-PP-68`) belum diulang |
+| K-1 | Terbuka | 13 definisi `PBJ-*`, semuanya `Draft` dan tidak aktif; 0 matriks aktif. Baris matriks tidak aktif (sisa uji): `PBJ-PR` 143, `PBJ-PKT-PERSIAPAN` 51, `PBJ-PKT-PENETAPAN` 43, `PBJ-RKB` 41, `PBJ-PAGU` 38, `PBJ-KTR` 23, `PBJ-KTR-ADD` 10, `PBJ-KTR-PUTUS` 3, `PBJ-KTR-SELESAI` 3, `PBJ-RPK` 1, `PBJ-VND-BLOKIR` 1, `PBJ-PR-MENDESAK` 0, `PBJ-VND-BUKA` 0 |
+| K-2, K-A2 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif. Kebijakan akses (semua controller) yang dibuat sejak 16 Desember: 473, 0 aktif |
+| K-3 | Terbuka | `owners.security` di manifest masih "belum ditetapkan" |
+| K-4 | Terbuka | UAT 0/16 |
+| K-A1 | Terbuka | Langkah `PBJ-RKB`: (1) `PBJ_RKB_01`, sumber `ApprovalMatrix`, aktif; (2) `PBJ-RKB-02`, sumber `Position` tanpa jabatan, aktif; (3) `PBJ-RKB-03`, sumber `Position` tanpa jabatan, tidak aktif. Role `DepartmentHead` dan `FinanceOfficer` tetap tidak ada; `UnitHead` dan `FinanceManager` ada |
+
+**Data uji sejak 16 Desember 2026:** 0 yang aktif dari `PrcContract` (5), `PrcPackage` (9), `PrcNeedPlan` (12),
+`PrcPurchaseRequest` (3), `PrcBudget` (3), `PrcVendorProfile` (7), `MstDepartment` (25), dan akun (44). Unit
+`TEST-PBJ` aktif: 0 dari 282. `PrcAttachment`: 2 dari 48 masih aktif (G-C3).
+
+### 12.6 Gap, dikelompokkan
+
+| ID | Kelompok | Gap | Dampak | Diarahkan ke |
+| --- | --- | --- | --- | --- |
+| G-C1 | Source/snapshot | Kode `BE-PBJ-019` (5 berkas backend) dan perbaikan `FE-PBJ-013` (2 berkas frontend) belum di-commit. Demikian pula 16 dokumen blueprint yang diubah 15–17 Desember dan laporan `BE-PBJ-019.md`/`FE-PBJ-013.md` | Bukti uji menunjuk working tree, bukan SHA. Bila working tree hilang atau tertimpa merge, ✅ pada tiga task kehilangan kode yang dibuktikannya | Pengguna (commit kedua repository). Sesudah itu `manage-module-blueprint` mencatat SHA baru |
+| G-C2 | Frontend/desain | Commit pengguna `f4402a80b` (15 Desember) di luar roadmap. Isian Jumlah dibatasi paling banyak 6 digit bulat dan 2 digit desimal (≤ 999.999,99), padahal kolom server `numeric(18,4)` dan kontrak hanya mensyaratkan > 0. Isian Harga Perkiraan dibatasi 10 digit (≤ Rp 9.999.999.999), padahal kontrak hanya mensyaratkan ≥ 0. Digit yang berlebih diabaikan tanpa pesan. Pesan "Jumlah harus lebih dari 0." ditambahkan di layar dan sesuai kontrak. Tanpa task, laporan, maupun uji layar; ESLint exit 0 dan tercakup build 16 Desember. Catatan kecil: komentar JSDoc "Saringan Kebutuhan" kini berada di atas `NEED_PLAN_LINE_INPUT_LIMITS`, bukan di atas `NEED_TYPE_OPTIONS` | Batas itu berlaku di layar, tetapi tidak tertulis di `PBJ-PP-VAL` maupun kamus data. Contoh: jumlah 0,125 meter sah di server, tetapi di layar digit ketiga di belakang koma hilang saat diketik. Angka ketujuh di depan koma juga hilang begitu saja | Pengguna memutuskan apakah batas itu aturan bisnis. Bila ya: `grill-me` lalu `design-business-module` untuk amandemen VAL, kamus data, dan 03-FE. Sesudahnya `plan-module-delivery` membuat satu task validasi frontend, dikerjakan `build-module-frontend` |
+| ~~G-C3~~ (dibersihkan 17 Desember 2026, bagian 12.11) | Data uji | 2 `PrcAttachment` jenis `PBJ_BUDGET` dari uji `BE-PBJ-018` (16 Desember 13.59 dan 14.01 WIB) masih aktif. Induknya, dua pagu tahun 2027, sudah dihapus lunak pukul 14.10. Penyebabnya: daftar dokumen yang lampirannya dihapus di `cleanup_be018.py` tidak memuat ID pagu | Kecil. Kedua lampiran itu menempel pada pagu yang sudah dihapus lunak. Laporan `BE-PBJ-018` mencatat pembersihan selesai, padahal dua baris ini tertinggal | Pengguna (izin soft-delete); agent menyiapkan dry run `SELECT` lebih dulu |
+| ~~G-C4~~ (selesai 17 Desember 2026, bagian 12.11) | Dokumentasi delivery | Tabel gelombang eksekusi: baris `BE-PBJ-018`, `BE-PBJ-019` (backend) dan `FE-PBJ-013` (frontend) belum memuat ✅ beserta tanggal | Kecil; status tetap terbaca dari kartu, grafik, dan register | `plan-module-delivery` (baris status saja) |
+| G-C5 | Dokumentasi | Manifest sub-modul: `last_verified_at` 2026-12-14, catatan readiness masih menulis K-B2 "belum diaudit ulang", dan belum menunjuk bagian 12. Manifest modul dan `MODULE-STATUS.md` juga belum mencatat audit ini | Pembaca manifest mendapat keadaan syarat yang lama | `manage-module-blueprint` |
+
+Delta yang **bukan** gap: notifikasi Akses Ditolak global tidak tampil pada 403 karena `AccessDeniedListener` tidak
+dipasang di frontend. Delta itu disahkan `PBJ-DEC-153`. Bila listener kelak dipasang, `AT-PP-92` wajib ditinjau ulang
+(`PBJ-DEC-153` d).
+
+### 12.7 Temuan lintas sub-modul (`BE-PBJ-019`)
+
+Bagian ini hanya mencatat temuan. Laporan kesiapan sub-modul lain tidak ditulis di sini.
+
+| Sub-modul | Penyedia | Pemetaan sebab (cocok dengan `PBJ-PP-VAL` 1.4 bagian 3.1) | Regresi unggah sah | Dokumen sub-modul |
+| --- | --- | --- | --- | --- |
+| `kontrak-pelaksanaan` | 7 | Arsip kontrak: status menunggu persetujuan (kontrak, penyelesaian, pemutusan) → jendela tertutup; `DRAFT`/`RETURNED`/`ACTIVE` tanpa hak → 403; selain itu final. Addendum: `APPROVED`/`REJECTED` atau kontrak final → final; `DRAFT`/`RETURNED` pada kontrak `ACTIVE` tanpa hak → 403; selain itu jendela tertutup. Pemeriksaan: `RECORDED` pada kontrak belum final tanpa hak → 403; selain itu final, termasuk `CANCELLED`. NCR: `OPEN` pada kontrak belum final tanpa hak → 403; selain itu final. BAST, penyelesaian, pemutusan: selalu jendela tertutup dengan pesan tetap | `D-1`..`D-4`: 201 | Set kontrak 1.3 sudah diselaraskan (`PBJ-DEC-153`); manifest memuat blok dampak 17 Desember; G-09 selesai |
+| `pemilihan-penyedia` | 3 | Paket: masih persiapan tanpa hak → 403; `PREPARATION_PENDING_APPROVAL`, `READY_FOR_RFQ`, `RFQ_OPEN`, `EVALUATION`, `AWARD_PENDING_APPROVAL` → jendela tertutup; selain itu final. RFQ: `FAILED`/`CANCELLED` atau paket sudah diputuskan → final; RFQ dapat diubah dan paket di tahap RFQ tanpa hak → 403; RFQ dapat diubah tetapi paket di luar tahap → jendela tertutup. Penetapan pemenang: selalu jendela tertutup | `REG-PS-PKG` 201 ×2, `REG-PS-RFQ` 201 | Kontrak tidak menyebut pesan `PBJ-VAL-083` per sebab, sehingga tidak ada kalimat yang bertentangan. Manifest belum mencatat SHA dan dampak `BE-PBJ-019`. Laporan `BE-PBJ-PS-006` mencatat perilaku 409 lama sebagai riwayat |
+| `manajemen-vendor` | 3 | Dokumen vendor: `PENDING` tanpa hak → 403; selain itu final. Penilaian vendor: `DRAFT` tanpa hak → 403; selain itu final. Pengajuan status vendor: `PENDING_APPROVAL` → jendela tertutup; `DRAFT`/`RETURNED` tanpa hak → 403; selain itu final | `REG-VD` 201 ×4 | Sama dengan `pemilihan-penyedia`. Laporan `BE-PBJ-VD-004` mencatat perilaku lama sebagai riwayat |
+
+Penilaian: siapa yang boleh mengubah lampiran tidak berubah di ketiga sub-modul. Yang berubah hanya kode status dan pesan
+penolakan. Kesiapan ketiga sub-modul itu tidak turun karena perubahan ini. Manifest `pemilihan-penyedia` dan
+`manajemen-vendor` perlu disegarkan lewat `manage-module-blueprint` sesudah G-C1 di-commit.
+
+### 12.8 Syarat tambahan
+
+| ID | Syarat | Pemilik | Mitigasi sampai terpenuhi |
+| --- | --- | --- | --- |
+| K-C1 | Commit 5 berkas `BE-PBJ-019`, 2 berkas `FE-PBJ-013`, dokumen blueprint, dan kedua laporan (G-C1) | Pengguna | Jangan merge atau mengganti branch sebelum commit. Build yang terpasang sekarang memuat kode yang sama |
+| K-C2 | Putuskan batas isian Jumlah dan Harga, lalu catat dan uji (G-C2) | Pengguna (pemilik keputusan); `grill-me`, `design-business-module`, `plan-module-delivery` | Server tetap menerima nilai sampai batas kolom, jadi data dari jalur lain tidak tertolak. Yang terdampak hanya pengetikan di layar |
+| ~~K-C3~~ | Selesai 17 Desember 2026 (bagian 12.11) | Pengguna (izin soft-delete) | — |
+
+### 12.9 Pemeriksaan tingkat modul (`COMPOSITE`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kemampuan yatim | 0 dari 13. `02-module-map.md` bagian 4 memetakan K-01..K-13 ke pemilik. Slice ini tidak menambah kemampuan |
+| Tabel bertuan ganda | 0. `BE-PBJ-018` dan `BE-PBJ-019` tidak menambah tabel atau migration. Tabel lampiran `Common` tetap milik sub-modul ini; sub-modul lain hanya mengisi penyedia akses |
+| Sub-modul lain | `pemilihan-penyedia` `READY_WITH_CONDITIONS` (3 Desember 2026), `manajemen-vendor` `READY_WITH_CONDITIONS`, `kontrak-pelaksanaan` `READY_WITH_CONDITIONS` (14 Desember 2026). Temuan 12.7 tidak menurunkan ketiganya |
+
+### 12.10 Langkah berikutnya (urut dampak)
+
+1. **Pengguna:** commit kedua repository (K-C1). Ini satu-satunya syarat yang menyangkut keutuhan bukti task.
+2. **Product Owner + admin `Wfl`:** isi matriks `PBJ-*` dari SOP, isi jabatan langkah `PBJ-RKB-02`/`03`, lalu aktifkan
+   definisi (K-1, K-A1). Sesudah itu ulangi `AT-PP-68` (K-B4).
+3. **Admin Akses Role:** terapkan bundel `PBJ-DEC-039` dan izin Keuangan serta pihak terkait (K-2, K-A2).
+4. **Pengguna:** putuskan batas isian Jumlah/Harga dari `f4402a80b` (K-C2). Bila dipertahankan, jalankan `grill-me`
+   lalu `design-business-module`, kemudian satu task validasi lewat `plan-module-delivery`.
+5. ~~**Pengguna:** beri izin soft-delete 2 lampiran pagu uji (K-C3).~~ Selesai 17 Desember 2026 (bagian 12.11).
+6. **`manage-module-blueprint`:** catat audit ini di manifest sub-modul, manifest modul, dan `MODULE-STATUS.md`; segarkan
+   SHA sesudah commit; segarkan manifest `pemilihan-penyedia` dan `manajemen-vendor` (G-C5, 12.7).
+7. ~~**`plan-module-delivery`:** tanda ✅ dan tanggal di tabel gelombang untuk tiga task slice ini (G-C4).~~ Selesai 17 Desember 2026 (bagian 12.11).
+8. **Product Owner:** tunjuk pemilik keamanan (K-3), lalu jalankan UAT (K-4).
+
+### 12.11 Tindak lanjut sesudah audit
+
+| Tanggal | Syarat | Yang dikerjakan | Oleh |
+| --- | --- | --- | --- |
+| 17 Desember 2026 | K-C3 (G-C3) | Hapus lunak dengan `cleanup_be018_pagu.py`. Dry run dijalankan lebih dulu dalam sesi baca-saja, lalu apply dalam satu transaksi sesudah izin pengguna. Pengaman lulus: kedua pagu induk (tahun 2027) sudah dihapus lunak; unitnya `TEST-PBJ BE018 IGD 20261216135919` dan `…140139`, keduanya sudah dihapus lunak; kedua lampiran dibuat 16 Desember 2026; pengunggahnya akun uji nonaktif; jumlah baris yang diubah wajib tepat 2. Dihapus lunak: 2 `PrcAttachment` jenis `PBJ_BUDGET` (`IsDelete` = true, `DeleteDateTime` 17 Desember 2026 10.51 WIB). `SELECT` sesudahnya: lampiran aktif pada kedua pagu 0; `PrcAttachment` aktif yang dibuat sejak 16 Desember 0 dari 48. Berkas fisik di `App_Data/procurement-attachments` dibiarkan sebagai jejak, sama dengan pembersihan sebelumnya | Agent, atas izin pengguna |
+| 17 Desember 2026 | G-C4 | Tabel gelombang eksekusi diberi ✅ dan tanggal: `BE-PBJ-018` ✅ — 16 Desember 2026 (gelombang 4) dan `BE-PBJ-019` ✅ — 17 Desember 2026 (gelombang 5) di `backend-roadmap.md`; `FE-PBJ-013` ✅ — 16 Desember 2026 (gelombang 5) di `frontend-roadmap.md`. Task ID, nomor gelombang, kolom prasyarat, grafik, kartu, dan dependency tidak diubah. Hash kedua roadmap di manifest sub-modul disegarkan | `plan-module-delivery` |
+| 17 Desember 2026 | K-C2 (G-C2), sebagian | Keputusan dicatat: `PBJ-DEC-154` (`approved`) di `00-interview-decisions.md`. Isinya: tanpa batas bisnis per unit, dijaga kapasitas kolom, desimal Jumlah mengikuti satuan (paling banyak 4), Harga dalam Rupiah penuh, ditegakkan server (422) dan layar, angka tidak diubah diam-diam, data lama diperiksa saat disimpan lagi; berlaku untuk semua isian Jumlah dan Harga Perkiraan di sub-modul ini. Batas `f4402a80b` digantikan. Kriteria baru `PBJ-AC-051`. Sisa sebelum K-C2 ditutup: amandemen kontrak (`design-business-module`), approval pemilik, task backend dan frontend (`plan-module-delivery`), lalu uji | `grill-me`, pengguna sesi |
+
+Laporan `BE-PBJ-018` bagian pembersihan diberi catatan koreksi yang menunjuk ke baris pertama.

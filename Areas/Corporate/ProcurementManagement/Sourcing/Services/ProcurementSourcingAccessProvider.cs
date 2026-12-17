@@ -43,6 +43,32 @@ public sealed class ProcurementSourcingAccessProvider
         ProcurementStatuses.Package.Evaluation
     };
 
+    /// <summary>Paket yang sudah diputuskan: lampiran paket dan RFQ-nya terkunci (BE-PBJ-019).</summary>
+    private static readonly HashSet<string> PackageDecidedStatuses = new(StringComparer.Ordinal)
+    {
+        ProcurementStatuses.Package.Awarded,
+        ProcurementStatuses.Package.Ordered,
+        ProcurementStatuses.Package.Rejected,
+        ProcurementStatuses.Package.Cancelled
+    };
+
+    /// <summary>Paket yang sedang diproses sesudah persiapan: belum diputuskan, di luar jendela unggah dokumen persiapan.</summary>
+    private static readonly HashSet<string> PackageInProcessStatuses = new(StringComparer.Ordinal)
+    {
+        ProcurementStatuses.Package.PreparationPendingApproval,
+        ProcurementStatuses.Package.ReadyForRfq,
+        ProcurementStatuses.Package.RfqOpen,
+        ProcurementStatuses.Package.Evaluation,
+        ProcurementStatuses.Package.AwardPendingApproval
+    };
+
+    // Pesan 409 per jenis dokumen Pemilihan Penyedia (PBJ-PP-VAL 1.4 bagian 3.1; PBJ-DEC-152).
+    internal const string PackageOutsideWindowMessage =
+        "Dokumen persiapan paket hanya dapat diubah saat paket Draf atau Dikembalikan.";
+    internal const string RfqOutsideWindowMessage =
+        "Lampiran RFQ hanya dapat diubah selama paket berada di tahap RFQ atau evaluasi.";
+    internal const string AwardNoAttachmentMessage = "Penetapan pemenang tidak menerima lampiran.";
+
     private readonly ApplicationDbContext _dbContext;
     private readonly AccessPermissionService _accessPermissionService;
     private readonly ProcurementPackageService _packageService;
@@ -124,6 +150,51 @@ public sealed class ProcurementSourcingAccessProvider
             : ProcurementDocumentAccessLevel.None;
     }
 
+    // ── Sebab penolakan ubah lampiran (BE-PBJ-019; PBJ-DEC-152; 02-backend perencanaan-permintaan, tabel sebab) ──
+    // Dipanggil hanya sesudah akses dijawab Read. Keadaan dokumen diperiksa lebih dulu, baru hak pengguna (PBJ-ASM-010).
+    // Status yang tidak dikenal jatuh ke Final, sama dengan perilaku sebelum task ini.
+
+    /// <summary>
+    /// Paket: diputuskan → final; menunggu persetujuan persiapan sampai menunggu persetujuan penetapan → di luar jendela;
+    /// <c>DRAFT</c>/<c>PREPARATION_RETURNED</c> → tanpa <c>ProcurementPackage : Update</c>, termasuk evaluator yang ditugaskan.
+    /// </summary>
+    /// <example>Paket <c>READY_FOR_RFQ</c> → 409 "Dokumen persiapan paket hanya dapat diubah …".</example>
+    public async Task<ProcurementAttachmentEditDenial> GetPackageEditDenialAsync(Guid packageId, CancellationToken cancellationToken)
+    {
+        var status = await _dbContext.PrcPackages.AsNoTracking()
+            .Where(x => x.Id == packageId && !x.IsDelete)
+            .Select(x => x.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (status != null && ProcurementStatuses.Package.IsPreparationEditable(status))
+            return ProcurementAttachmentEditDenial.NotPermitted;
+        if (status != null && PackageInProcessStatuses.Contains(status))
+            return ProcurementAttachmentEditDenial.OutsideWindow(PackageOutsideWindowMessage);
+        return ProcurementAttachmentEditDenial.Final;
+    }
+
+    /// <summary>
+    /// RFQ: RFQ <c>FAILED</c>/<c>CANCELLED</c> atau paket diputuskan → final; RFQ <c>DRAFT</c>/<c>SENT</c>/<c>CLOSED</c> pada paket
+    /// <c>READY_FOR_RFQ</c>/<c>RFQ_OPEN</c>/<c>EVALUATION</c> → tanpa hak ubah RFQ/penawaran, termasuk evaluator; paket lain yang
+    /// belum diputuskan → di luar jendela.
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetRfqEditDenialAsync(Guid rfqId, CancellationToken cancellationToken)
+    {
+        var rfq = await _dbContext.PrcRfqs.AsNoTracking()
+            .Where(x => x.Id == rfqId && !x.IsDelete && !x.Package!.IsDelete)
+            .Select(x => new { x.Status, PackageStatus = x.Package!.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (rfq == null ||
+            rfq.Status == ProcurementStatuses.Rfq.Failed ||
+            rfq.Status == ProcurementStatuses.Rfq.Cancelled ||
+            PackageDecidedStatuses.Contains(rfq.PackageStatus))
+            return ProcurementAttachmentEditDenial.Final;
+        if (RfqEditableStatuses.Contains(rfq.Status) && RfqEditablePackageStatuses.Contains(rfq.PackageStatus))
+            return ProcurementAttachmentEditDenial.NotPermitted;
+        return RfqEditableStatuses.Contains(rfq.Status)
+            ? ProcurementAttachmentEditDenial.OutsideWindow(RfqOutsideWindowMessage)
+            : ProcurementAttachmentEditDenial.Final;
+    }
+
     private async Task<bool> CanEditRfqAsync(ClaimsPrincipal user) =>
         await HasAsync(user, ProcurementPermissions.RfqResource, ProcurementPermissions.UpdateAction) ||
         await HasAsync(user, ProcurementPermissions.QuotationResource, ProcurementPermissions.CreateAction) ||
@@ -153,6 +224,10 @@ public sealed class PackageAttachmentAccessProvider : IProcurementDocumentAccess
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetPackageAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran paket (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetPackageEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>Penyedia akses lampiran RFQ dan penawarannya <c>PBJ_RFQ</c> (BE-PBJ-PS-006).</summary>
@@ -166,6 +241,10 @@ public sealed class RfqAttachmentAccessProvider : IProcurementDocumentAccessProv
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetRfqAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran RFQ (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetRfqEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>
@@ -189,6 +268,10 @@ public sealed class AwardApprovalAccessProvider : IProcurementDocumentAccessProv
 
     public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         Task.FromResult(false);
+
+    /// <summary>Penetapan tidak menerima lampiran: selalu di luar jendela unggah (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProcurementAttachmentEditDenial.OutsideWindow(ProcurementSourcingAccessProvider.AwardNoAttachmentMessage));
 }
 
 /// <summary>

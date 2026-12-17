@@ -66,4 +66,19 @@ approval_scope: >
 compatibility_impact: >
   Seluruh endpoint Pengadaan baru. Satu perubahan perilaku modul Administrator: Master Data Supplier berhenti menulis
   IsBlacklisted/BlacklistReason (PBJ-DEC-060); skema MstSupplier tidak berubah.
+impact_2026_12_17: >
+  Penilaian dampak terbatas (manage-module-blueprint, 2026-12-17) atas temuan verify-module-readiness
+  perencanaan-permintaan bagian 12.7. Perubahan BE-PBJ-019 yang belum di-commit menambah GetEditDenialAsync pada
+  ProcurementVendorDocumentService.cs (+21/−0), ProcurementVendorEvaluationService.cs (+20/−0), dan
+  ProcurementVendorStatusService.cs (+28/−0), menurut tabel sebab PBJ-PP-VAL 1.4 bagian 3.1: dokumen vendor PENDING
+  dan penilaian DRAFT tanpa hak ubah → 403 PBJ-VAL-084; pengajuan status PENDING_APPROVAL → 409 jendela tertutup;
+  pengajuan status DRAFT/RETURNED tanpa hak ubah → 403; selain itu 409 dokumen final. Siapa yang mendapat Edit tidak
+  berubah (tanpa baris dihapus). Regresi unggah sah REG-VD 201 ×4
+  (perencanaan-permintaan/task/report/backend/BE-PBJ-019.md). Kontrak sub-modul ini tidak menyebut pesan PBJ-VAL-083,
+  jadi tidak perlu amandemen. Baris D-05 di laporan BE-PBJ-VD-004 (pemeriksa menambah berkas ke dokumen orang lain →
+  409) kini riwayat; perilaku sekarang dibuktikan BE-PBJ-019. Kode Vendor yang sudah di-commit tidak berubah sejak
+  5e777833. backend_commit_sha tetap 5e777833 sampai pengguna meng-commit BE-PBJ-019. Hash dicek 2026-12-17:
+  artifact_hashes 15/15 cocok; 4 input_hashes dokumen modul bersama (00-interview, 01-capability-map,
+  02-requirement-completeness, 02-module-map) bergeser oleh amandemen sub-modul lain sesudah 2026-11-26 dan belum
+  dihitung ulang. Readiness tidak dinaikkan dan tidak diturunkan.
 ```

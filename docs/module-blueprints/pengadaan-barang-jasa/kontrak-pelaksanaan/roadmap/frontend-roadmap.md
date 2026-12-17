@@ -341,8 +341,10 @@ Revisi 4: `FE-PBJ-KP-011` merapikan tampilan arsip `FR-KP-062` (`KP-07`) sesudah
 - Kalimat riwayat `PBJ-KP-PERM` 1.1 bagian 4.1 ("Unggah ke pemeriksaan yang sudah `CANCELLED`: 409 tanpa `errors.code`") dan
   `PBJ-KP-API` 1.1 bagian 6 baris `Common` — sejak `BE-PBJ-017` ✅ (11 Desember 2026) jawabannya 409 dengan `errors.code`
   `PBJ-VAL-083`. Sudah dikoreksi di `PBJ-KP-API` 1.2 dan `PBJ-KP-PERM` 1.2 (`PBJ-DEC-150`, revisi 3); bukan task kode.
-- Pesan penolakan unggah yang menyebut sebab sebenarnya (temuan F-2) — `BE-PBJ-018` ⛔ di roadmap `perencanaan-permintaan`.
-  Panel `FE-PBJ-KP-009` menampilkan pesan server apa adanya.
+- Pesan penolakan unggah yang menyebut sebab sebenarnya (temuan F-2) — `BE-PBJ-018` ✅ (16 Desember 2026) dan `BE-PBJ-019` ✅
+  (17 Desember 2026) di roadmap `perencanaan-permintaan`; kalimat kontrak diselaraskan di set 1.3 (`PBJ-DEC-153`). Panel
+  `FE-PBJ-KP-009` menampilkan pesan server apa adanya, tanpa perubahan source frontend. Sampai 17 Desember 2026 baris ini
+  menulis `BE-PBJ-018` ⛔.
 - Unggah dokumen retensi sesudah kontrak Selesai — ditolak oleh `PBJ-DEC-142` (konsekuensi yang diterima); retensi arsip tetap
   `PBJ-OQ-015`.
 - Status bayar termin dari Finance — `POST-MVP`; kolom tetap "Belum tersedia".

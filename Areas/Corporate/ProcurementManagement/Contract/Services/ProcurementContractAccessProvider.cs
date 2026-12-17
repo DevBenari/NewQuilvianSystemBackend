@@ -107,6 +107,23 @@ public sealed class ProcurementContractAccessProvider
         ProcurementStatuses.ContractAddendum.Returned
     };
 
+    /// <summary>Kontrak yang sedang menunggu persetujuan: belum diputuskan, tetapi di luar jendela unggah (BE-PBJ-019).</summary>
+    private static readonly HashSet<string> PendingStatuses = new(StringComparer.Ordinal)
+    {
+        ProcurementStatuses.Contract.PendingApproval,
+        ProcurementStatuses.Contract.CompletionPendingApproval,
+        ProcurementStatuses.Contract.TerminationPendingApproval
+    };
+
+    // Pesan 409 per jenis dokumen kontrak (PBJ-PP-VAL 1.4 bagian 3.1; PBJ-DEC-152).
+    internal const string ContractOutsideWindowMessage =
+        "Arsip kontrak hanya dapat diubah saat kontrak Draf, Dikembalikan, atau Aktif.";
+    internal const string AddendumOutsideWindowMessage =
+        "Lampiran addendum hanya dapat diubah saat addendum Draf atau Dikembalikan dan kontraknya Aktif.";
+    internal const string BastNoAttachmentMessage =
+        "BAST tidak menerima lampiran. Unggah berkas BAST bertanda tangan ke pemeriksaannya.";
+    internal const string NoAttachmentMessage = "Dokumen ini tidak menerima lampiran.";
+
     private readonly ApplicationDbContext _dbContext;
     private readonly AccessPermissionService _accessPermissionService;
     private readonly ProcurementDataScopeService _scopeService;
@@ -233,6 +250,85 @@ public sealed class ProcurementContractAccessProvider
             : ProcurementDocumentAccessLevel.Read;
     }
 
+    // ── Sebab penolakan ubah lampiran (BE-PBJ-019; PBJ-DEC-152; 02-backend perencanaan-permintaan, tabel sebab) ──
+    // Dipanggil hanya sesudah akses dijawab Read. Keadaan dokumen diperiksa lebih dulu, baru hak pengguna (PBJ-ASM-010):
+    // dokumen di dalam jendela unggah berarti pengguna tidak memegang izin ubahnya → NotPermitted (403). Status yang
+    // tidak dikenal jatuh ke Final, sama dengan perilaku sebelum task ini.
+
+    /// <summary>
+    /// Arsip kontrak: <c>COMPLETED</c>/<c>TERMINATED</c>/<c>REJECTED</c> → final; menunggu persetujuan (kontrak, penyelesaian,
+    /// pemutusan) → di luar jendela; <c>DRAFT</c>/<c>RETURNED</c>/<c>ACTIVE</c> → tanpa <c>ProcurementContract : Update</c>.
+    /// </summary>
+    /// <example>Pemeriksa yang hanya memegang Read mengunggah ke SPK <c>DRAFT</c> → NotPermitted (AT-PP-89).</example>
+    public async Task<ProcurementAttachmentEditDenial> GetContractEditDenialAsync(Guid contractId, CancellationToken cancellationToken)
+    {
+        var status = await _dbContext.PrcContracts.AsNoTracking()
+            .Where(x => x.Id == contractId && !x.IsDelete)
+            .Select(x => x.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (status != null && PendingStatuses.Contains(status))
+            return ProcurementAttachmentEditDenial.OutsideWindow(ContractOutsideWindowMessage);
+        if (status != null && ArchiveEditableStatuses.Contains(status))
+            return ProcurementAttachmentEditDenial.NotPermitted;
+        return ProcurementAttachmentEditDenial.Final;
+    }
+
+    /// <summary>
+    /// Addendum: addendum <c>APPROVED</c>/<c>REJECTED</c> atau kontrak final → final; addendum <c>PENDING_APPROVAL</c> atau
+    /// kontrak menunggu persetujuan penyelesaian/pemutusan → di luar jendela; addendum <c>DRAFT</c>/<c>RETURNED</c> pada
+    /// kontrak <c>ACTIVE</c> → tanpa <c>ProcurementContractAddendum : Update</c>.
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetAddendumEditDenialAsync(Guid addendumId, CancellationToken cancellationToken)
+    {
+        var addendum = await _dbContext.PrcContractAddenda.AsNoTracking()
+            .Where(x => x.Id == addendumId && !x.IsDelete && !x.Contract!.IsDelete)
+            .Select(x => new { x.Status, ContractStatus = x.Contract!.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (addendum == null ||
+            addendum.Status == ProcurementStatuses.ContractAddendum.Approved ||
+            addendum.Status == ProcurementStatuses.ContractAddendum.Rejected ||
+            FinalStatuses.Contains(addendum.ContractStatus))
+            return ProcurementAttachmentEditDenial.Final;
+        if (AddendumEditableStatuses.Contains(addendum.Status) &&
+            addendum.ContractStatus == ProcurementStatuses.Contract.Active)
+            return ProcurementAttachmentEditDenial.NotPermitted;
+        return ProcurementAttachmentEditDenial.OutsideWindow(AddendumOutsideWindowMessage);
+    }
+
+    /// <summary>
+    /// Pemeriksaan: <c>RECORDED</c> pada kontrak yang belum final → tanpa <c>ProcurementInspection : Create</c>; selain itu
+    /// (<c>CANCELLED</c>, atau kontrak final) → final. Tidak ada keadaan "sedang diproses" (catatan 3 tabel sebab).
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetInspectionEditDenialAsync(Guid inspectionId, CancellationToken cancellationToken)
+    {
+        var inspection = await _dbContext.PrcInspections.AsNoTracking()
+            .Where(x => x.Id == inspectionId && !x.IsDelete && !x.Contract!.IsDelete)
+            .Select(x => new { x.Status, ContractStatus = x.Contract!.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        return inspection != null &&
+               inspection.Status == ProcurementStatuses.Inspection.Recorded &&
+               !FinalStatuses.Contains(inspection.ContractStatus)
+            ? ProcurementAttachmentEditDenial.NotPermitted
+            : ProcurementAttachmentEditDenial.Final;
+    }
+
+    /// <summary>
+    /// NCR: <c>OPEN</c> pada kontrak yang belum final → tanpa <c>ProcurementNonConformance : Create</c>; selain itu
+    /// (<c>CLOSED</c>, atau kontrak final) → final.
+    /// </summary>
+    public async Task<ProcurementAttachmentEditDenial> GetNonConformanceEditDenialAsync(Guid nonConformanceId, CancellationToken cancellationToken)
+    {
+        var ncr = await _dbContext.PrcNonConformances.AsNoTracking()
+            .Where(x => x.Id == nonConformanceId && !x.IsDelete && !x.Contract!.IsDelete)
+            .Select(x => new { x.Status, ContractStatus = x.Contract!.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        return ncr != null &&
+               ncr.Status == ProcurementStatuses.NonConformance.Open &&
+               !FinalStatuses.Contains(ncr.ContractStatus)
+            ? ProcurementAttachmentEditDenial.NotPermitted
+            : ProcurementAttachmentEditDenial.Final;
+    }
+
     /// <summary>Cakupan unit kontrak, sama dengan daftar dan detail kontrak (<c>ProcurementContractService</c>).</summary>
     private async Task<bool> IsContractInScopeAsync(ClaimsPrincipal user, Guid contractId, CancellationToken cancellationToken)
     {
@@ -260,6 +356,10 @@ public sealed class ContractAttachmentAccessProvider : IProcurementDocumentAcces
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetContractAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah arsip kontrak (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetContractEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>Penyedia akses lampiran addendum <c>PBJ_CONTRACT_ADDENDUM</c> (BE-PBJ-KP-005).</summary>
@@ -273,6 +373,10 @@ public sealed class ContractAddendumAttachmentAccessProvider : IProcurementDocum
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetAddendumAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran addendum (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetAddendumEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>
@@ -292,6 +396,10 @@ public sealed class ContractCompletionAccessProvider : IProcurementDocumentAcces
 
     public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         Task.FromResult(false);
+
+    /// <summary>Penyelesaian tidak menerima lampiran: selalu di luar jendela unggah (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProcurementAttachmentEditDenial.OutsideWindow(ProcurementContractAccessProvider.NoAttachmentMessage));
 }
 
 /// <summary>Penyedia akses pemutusan <c>PBJ_CONTRACT_TERMINATION</c> (BE-PBJ-KP-005): baca linimasa saja; lampiran tertutup.</summary>
@@ -308,6 +416,10 @@ public sealed class ContractTerminationAccessProvider : IProcurementDocumentAcce
 
     public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         Task.FromResult(false);
+
+    /// <summary>Pemutusan tidak menerima lampiran: selalu di luar jendela unggah (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProcurementAttachmentEditDenial.OutsideWindow(ProcurementContractAccessProvider.NoAttachmentMessage));
 }
 
 /// <summary>Penyedia akses lampiran pemeriksaan <c>PBJ_INSPECTION</c> (BE-PBJ-KP-005).</summary>
@@ -321,6 +433,10 @@ public sealed class InspectionAttachmentAccessProvider : IProcurementDocumentAcc
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetInspectionAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran pemeriksaan (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetInspectionEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>Penyedia akses BAST <c>PBJ_BAST</c> (BE-PBJ-KP-005): baca riwayat saja; lampiran tertutup (berkasnya di pemeriksaan).</summary>
@@ -337,6 +453,10 @@ public sealed class BastAccessProvider : IProcurementDocumentAccessProvider
 
     public Task<bool> CanReadAttachmentsAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         Task.FromResult(false);
+
+    /// <summary>BAST tidak menerima lampiran; berkasnya ke pemeriksaan (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        Task.FromResult(ProcurementAttachmentEditDenial.OutsideWindow(ProcurementContractAccessProvider.BastNoAttachmentMessage));
 }
 
 /// <summary>Penyedia akses lampiran NCR <c>PBJ_NCR</c> (BE-PBJ-KP-005).</summary>
@@ -350,6 +470,10 @@ public sealed class NonConformanceAttachmentAccessProvider : IProcurementDocumen
 
     public Task<ProcurementDocumentAccessLevel> GetAccessAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
         _provider.GetNonConformanceAccessAsync(user, documentId, cancellationToken);
+
+    /// <summary>Sebab penolakan ubah lampiran NCR (BE-PBJ-019, PBJ-DEC-152).</summary>
+    public Task<ProcurementAttachmentEditDenial> GetEditDenialAsync(ClaimsPrincipal user, Guid documentId, CancellationToken cancellationToken) =>
+        _provider.GetNonConformanceEditDenialAsync(documentId, cancellationToken);
 }
 
 /// <summary>

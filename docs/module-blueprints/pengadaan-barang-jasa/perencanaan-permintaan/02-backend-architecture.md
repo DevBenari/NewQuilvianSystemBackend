@@ -737,3 +737,114 @@ menyetujui amandemen seperti tertulis, sehingga pemeriksaan `CANCELLED` tetap `D
 **Pengiriman.** Perubahan `Common` dan empat penyedia `perencanaan-permintaan` adalah inti `BE-PBJ-018`. Penyedia
 milik sub-modul lain dapat menyusul di task sub-modul pemiliknya tanpa merusak perilaku sekarang, berkat implementasi
 bawaan. Penempatan task diputuskan `plan-module-delivery`.
+
+## Amendment 17 Desember 2026 — pemeriksaan isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `draft`
+
+Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, builder belum boleh
+mengerjakan amandemen ini.
+
+Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Kontrak yang ikut berubah:
+`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8. Ketiganya masih `draft`. Source acuan:
+backend `14a8e3177`.
+
+**Masalah as-is.**
+
+- Pemeriksaan isian Jumlah dan Harga tersebar di empat service, dan cakupannya berbeda-beda.
+  `ProcurementPurchaseRequestService` memeriksa `PBJ-VAL-002`, `003`, dan `004` saat Simpan.
+  `ProcurementNeedPlanService` hanya memeriksa `002` dan `004`, di Simpan dan di koreksi Keuangan.
+  `ProcurementPackagePlanService` hanya memeriksa `050`. `ProcurementPurchaseRequestVerificationService` hanya
+  memeriksa `020`.
+- Tidak ada yang memeriksa banyaknya desimal, sen, atau kapasitas kolom.
+- `SubmitAsync` rencana kebutuhan tidak memeriksa ulang baris.
+
+**Tabel kepemilikan data.** Tidak ada tabel atau kolom baru. Tidak ada model yang berubah, tidak ada migration, tidak
+ada izin baru, dan tidak ada bundel peran yang berubah. Kapasitas kolom diambil dari model yang ada (`numeric(18,4)`
+dan `numeric(18,2)`, kamus data bagian 3 dan 4).
+
+### Rancangan
+
+Satu kelas statis baru memegang aturan isian dan angka kapasitas. Empat service memanggilnya. Kelas itu tidak
+melempar exception. Ia mengembalikan kode, pesan, dan nomor baris, lalu setiap service melempar exception area-nya
+sendiri: `ProcurementPlanningValidationException` atau `ProcurementRequestValidationException`. Dengan begitu,
+peta galat ke HTTP tetap di controller masing-masing, sama seperti sekarang.
+
+```mermaid
+classDiagram
+    class ProcurementLineValueRules {
+        <<static>>
+        +decimal MaxQuantity
+        +decimal MaxUnitPrice
+        +decimal MaxAmount
+        +CheckQuantity(no, quantity, isDecimalAllowed, measurementName) LineValueViolation?
+        +CheckUnitPrice(no, unitPrice) LineValueViolation?
+        +CheckLineAmount(no, quantity, unitPrice, out amount) LineValueViolation?
+        +CheckDocumentTotal(total) LineValueViolation?
+    }
+    class LineValueViolation {
+        <<record>>
+        +string Code
+        +string Message
+        +int? LineNo
+    }
+    ProcurementNeedPlanService ..> ProcurementLineValueRules
+    ProcurementPurchaseRequestService ..> ProcurementLineValueRules
+    ProcurementPurchaseRequestVerificationService ..> ProcurementLineValueRules
+    ProcurementPackagePlanService ..> ProcurementLineValueRules
+    ProcurementLineValueRules ..> LineValueViolation
+```
+
+Nama method pada diagram adalah usulan. Builder boleh menyesuaikannya dengan pola source, asalkan aturan dan
+urutannya tetap sama dengan `PBJ-PP-VAL` 1.5.
+
+### Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi utama | Dipanggil oleh | Transaksi DB |
+| --- | --- | --- | --- | --- | --- |
+| `ProcurementLineValueRules` (+ record `LineValueViolation`) | Baru | `Areas/Corporate/ProcurementManagement/Common/Services/ProcurementLineValueRules.cs` (usulan; sejajar dengan `ProcurementPeriodFilter.cs` yang juga statis) | Aturan `PBJ-VAL-003`, `013`, `014`, `015`; angka kapasitas; hitung nilai baris tanpa luapan | Empat service di bawah | Tidak |
+| `ProcurementNeedPlanService` | Diperbarui | `Planning/Services/ProcurementNeedPlanService.cs` | `ValidateLinesAsync` memanggil aturan baru dan memeriksa total rencana. Pemeriksaan koreksi Keuangan juga memanggil aturan baru dan memeriksa total sesudah koreksi. `SubmitAsync` memeriksa ulang baris tersimpan | Controller `NeedPlansController` | Seperti sekarang |
+| `ProcurementPurchaseRequestService` | Diperbarui | `Common/Services/ProcurementPurchaseRequestService.cs` | `ValidateLinesAsync` memanggil aturan baru, mengisi `lineNo` di `002` dan `003`, dan memeriksa total PR. `ValidateSubmissionAsync` memeriksa ulang baris tersimpan | `PurchaseRequestsController` | Seperti sekarang |
+| `ProcurementPurchaseRequestVerificationService` | Diperbarui | `Common/Services/ProcurementPurchaseRequestVerificationService.cs` | Catat cek stok memeriksa `003`, `013`, dan kapasitas Jumlah. Butir ini menunggu konfirmasi saat approval | `PurchaseRequestVerificationsController` | Seperti sekarang |
+| `ProcurementPackagePlanService` | Diperbarui | `Planning/Services/ProcurementPackagePlanService.cs` | `ValidateLinesAsync` memeriksa `003` dan `013` atas alokasi memakai satuan barang baris rencana, memeriksa nilai alokasi baris, dan memeriksa nilai rencana paket. Ajukan memeriksa ulang | `PackagePlansController` | Seperti sekarang |
+| `ProcurementPlanConsolidationService` | Diperbarui | `Planning/Services/ProcurementPlanConsolidationService.cs` | Mengisi `PlanConsolidationRow.IsDecimalAllowed` | `PlanConsolidationsController` | Tidak |
+| DTO response baris | Diperbarui | `Planning/DTOs/NeedPlanDtos.cs` (`NeedPlanLineResponse`), `Request/DTOs/PurchaseRequestDtos.cs` (`PurchaseRequestLineResponse`), `Planning/DTOs/PackagePlanDtos.cs` (`PackagePlanLineResponse`, `PlanConsolidationRow`) | Satu field `bool IsDecimalAllowed` dari `MstMeasurement.IsDecimalAllowed`, aditif | Pemetaan response di service pemilik | — |
+
+Lokasi `ProcurementPurchaseRequestService.cs` dan `ProcurementPurchaseRequestVerificationService.cs` di
+`Common/Services/` adalah keadaan source sekarang. Kedua kelas melayani controller `Request`. Penyimpangan ini dicatat
+sebagai utang teknis yang sudah ada. Amandemen ini tidak memindahkannya.
+
+### Urutan pemeriksaan per baris
+
+1. Aturan yang sudah ada sebelum aturan nilai, misalnya `PBJ-VAL-005` dan `044`.
+2. `PBJ-VAL-002` untuk Jumlah > 0, atau `050` untuk alokasi.
+3. `PBJ-VAL-003`, lalu `013`.
+4. `PBJ-VAL-004`, lalu `014`.
+5. `PBJ-VAL-015` untuk Jumlah, lalu Harga, lalu nilai baris.
+6. Aturan lain yang sudah ada sesudahnya, misalnya `PBJ-VAL-047`, `048`, dan sisa `050`.
+
+Setelah semua baris lolos, total dokumen diperiksa (`PBJ-VAL-015` tanpa `lineNo`).
+
+**Nilai baris tanpa luapan.** Langkahnya sebagai berikut:
+
+1. Bila Jumlah = 0 atau Harga = 0, nilai baris = 0.
+2. Bila Harga > `MaxAmount` ÷ Jumlah, tolak `PBJ-VAL-015`. Perkalian tidak dihitung.
+3. Bila lolos, hitung `Math.Round(Jumlah × Harga, 2, MidpointRounding.AwayFromZero)` seperti as-is.
+4. Bandingkan hasil langkah 3 dengan `MaxAmount`, karena pembulatan dapat menaikkan nilai tepat di ambang batas.
+
+Rumus pembulatan nilai baris tidak berubah. Kelas aturan mengembalikan nilai baris yang sudah dihitung, supaya service
+tidak menghitung dua kali dengan cara berbeda.
+
+**Banyaknya desimal.** Dihitung dari `decimal` setelah nol di belakang dibuang. Contoh: 0,1250 dihitung 3 desimal.
+Cara ini tidak membulatkan apa pun.
+
+### Yang sengaja tidak dibuat
+
+| Yang ditolak | Alasan |
+| --- | --- |
+| `[Range]` atau `[RegularExpression]` di DTO request | Model binding akan menjawab 400 dengan bentuk galat berbeda, tanpa `errors.code` dan `lineNo`. Kontrak meminta 422 berkode |
+| `CHECK` constraint baru di database | Butuh migration. Data lama yang melanggar akan menggagalkan migration, padahal `PBJ-DEC-154` butir (g) melarang perubahan data lama |
+| Membulatkan atau memotong Jumlah ke 4 desimal di server | Melanggar `PBJ-DEC-154` butir (f) |
+| Kode `PBJ-VAL` terpisah untuk setiap nilai kapasitas | Satu kode per sebab, pembeda di pesan, mengikuti pola `PBJ-DEC-152` |
+| Memeriksa baris saat membuat versi revisi | Request tidak membawa baris. Menolak di sini menghalangi perbaikan data lama |
+| Memeriksa pagu (`budgets`) | Di luar `PBJ-DEC-154` |
+
+**Pengiriman.** Pembagian task backend dan frontend ditentukan `plan-module-delivery` setelah approval.

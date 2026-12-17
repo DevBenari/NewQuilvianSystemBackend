@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `a9c1ca71e` (branch `sukmagp`, perubahan belum di-commit). Frontend `51ec9ca78` (branch `sukmagpV2`, tidak diubah) |
 | Tanggal | 16 Desember 2026 |
-| Status | ✅ Selesai — build pengguna berhasil; uji API 18/18 `PASS`, uji rencana kebutuhan dan rencana paket 6/6 `PASS`; konfigurasi Wfl uji dikembalikan. Pembersihan data uji (hapus lunak) menunggu konfirmasi pengguna, bagian 5 |
+| Status | ✅ Selesai — build pengguna berhasil; uji API 18/18 `PASS`, uji rencana kebutuhan dan rencana paket 6/6 `PASS`; konfigurasi Wfl uji dikembalikan; data uji dihapus lunak 16 Desember 2026 sesudah konfirmasi pengguna |
 
 **Backend Governance Preflight:** Area `Corporate`; Module `ProcurementManagement`, Submodule `Common` (Dokumen Bersama
 Pengadaan), `Request`, dan `Planning`; prefix `Prc` `ACTIVE` di `docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md`;
@@ -169,7 +169,7 @@ Contoh jawaban baru:
 | Uji rencana `be018_rkb.py`, run `20261216140230` | Berhenti sesudah 2 cek `PASS` karena konsol Windows tidak dapat mencetak karakter "→" di judul cek. Konfigurasi Wfl dikembalikan oleh blok `finally`, diperiksa lewat `SELECT` | Galat skrip | `be018_rkb.run1.log` |
 | Uji rencana `be018_rkb.py`, run `20261216140312` | **6/6 `PASS`**, rincian 5.2 | `PASS` | `be018_rkb.results.json`, `be018_rkb.run2.log` |
 | Pengembalian Wfl | Sesudah kedua run terakhir: 0 definisi `PBJ-*` aktif, 0 definisi selain `Draft`, 0 matriks `PBJ-*` aktif, langkah `PBJ-RKB-03` kembali nonaktif | `PASS` | `SELECT` sesudah uji |
-| Pembersihan data uji | **Belum dijalankan** — menunggu konfirmasi pengguna. Skrip `cleanup_be018.py` dan `cleanup_be018_rkb.py` (dry run lalu apply) untuk empat berkas fixture: `be018.fixture.run1.json`, `be018.fixture.json`, `be018_rkb.fixture.run1.json`, `be018_rkb.fixture.json` | Tertunda | — |
+| Pembersihan data uji | Dijalankan 16 Desember 2026 sesudah konfirmasi pengguna: `cleanup_be018.py` dan `cleanup_be018_rkb.py` untuk empat fixture (`be018.fixture.run1.json`, `be018.fixture.json`, `be018_rkb.fixture.run1.json`, `be018_rkb.fixture.json`), dry run, apply, dry run ulang 0 baris hidup. Hapus lunak: 2 PR beserta barisnya, 3 paket beserta RFQ, penawaran, dan penetapan, 2 kontrak beserta 4 pemeriksaan, 4 BAST, 2 NCR, 2 addendum, 2 pagu beserta komitmen, 6 rencana kebutuhan, 1 rencana paket, 25 lampiran, 8 barang katalog, 4 supplier beserta profil vendor, 342 policy Akses Role, 32 pegawai dan jabatan, 18 unit (kode diberi akhiran `-DEL-<run>`); 32 akun dinonaktifkan dan dikunci (diperiksa lewat `SELECT`: 0 aktif, 0 unit hidup). Berkas fisik di `App_Data/procurement-attachments`, riwayat dokumen, dan instance Wfl dibiarkan sebagai jejak. Koreksi 17 Desember 2026: 2 lampiran pagu tertinggal aktif karena daftar dokumen di `cleanup_be018.py` tidak memuat ID pagu; keduanya dihapus lunak 17 Desember 2026 atas izin pengguna (readiness-report bagian 12.11) | `PASS` (sesudah koreksi 17 Desember 2026) | `cleanup_be018.apply.log`, `cleanup_be018_rkb.apply.log`, `cleanup_be018_pagu.apply.log` (scratchpad sesi) |
 
 Semua aktor uji non-SuperAdmin, dibuat lewat API: unit `TEST-PBJ BE018 IGD/Farmasi/Pengadaan` (tujuh akun: pengusul Rina,
 rekan Budi, pengusul unit lain, verifikator, penyetuju, Tim Pengadaan, pemeriksa) dan unit `TEST-PBJ BE018 RKB` (sembilan
@@ -242,5 +242,5 @@ server lewat `readApiError` untuk semua status).
 | Risiko tersisa | Klien yang menganggap semua penolakan ubah lampiran sebagai 409 akan menerima 403 untuk pengguna tanpa hak ubah. Frontend `51ec9ca78` membaca pesan server untuk semua status; konsumen lain tidak ditemukan |
 | Perubahan sampingan | `NONE` |
 | Interupsi | Dua percobaan uji diulang: asersi skrip `be018_rt.py` (dua cek) dan galat cetak konsol `be018_rkb.py`. Keduanya diperbaiki di skrip; source backend tidak berubah di antara run |
-| Status Git | Branch `sukmagp` @ `a9c1ca71e`, belum di-commit: `M` tujuh berkas bagian 3.2, `perencanaan-permintaan/roadmap/backend-roadmap.md`, `requirement-traceability.md`; `??` laporan ini |
-| Langkah berikutnya | Pembersihan data uji sesudah konfirmasi pengguna (lalu baris pembersihan di bagian 5 diperbarui); `FE-PBJ-013` (validasi `PBJ-DEC-151`, `AT-PP-86`, `AT-PP-87`); `BE-PBJ-019` (13 penyedia sub-modul lain); sesudahnya amandemen kalimat kontrak `kontrak-pelaksanaan` lewat `design-business-module` |
+| Status Git | Kode, laporan, roadmap, dan traceability di-commit pengguna di `14a8e3177` (branch `sukmagp`). Pembaruan baris pembersihan data uji di laporan, roadmap, dan traceability sesudahnya belum di-commit |
+| Langkah berikutnya | `FE-PBJ-013` (validasi `PBJ-DEC-151`, `AT-PP-86`, `AT-PP-87`); `BE-PBJ-019` (13 penyedia sub-modul lain); sesudahnya amandemen kalimat kontrak `kontrak-pelaksanaan` lewat `design-business-module` |

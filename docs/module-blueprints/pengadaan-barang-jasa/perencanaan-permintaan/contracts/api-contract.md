@@ -2,10 +2,10 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.7` (`PBJ-DEC-152`, 2026-12-14) · status: isi sampai 1.6 `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07); amendment 1.7 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15) |
+| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.9` (`draft`; isian Jumlah dan Harga Perkiraan, `PBJ-DEC-154`, 2026-12-17; 1.8 penyelarasan as-is sesudah `BE-PBJ-019`, 2026-12-17) · status: isi sampai 1.6 `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07); amendment 1.7 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15); amendment 1.8 `approved` oleh Pengguna sesi 2026-12-17 (`PBJ-DEC-153`); amendment 1.9 **`draft`**, menunggu approval Pengguna sesi |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
-| Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0. **1.7:** `PBJ-DEC-152`, `PBJ-ASM-010` (approved 2026-12-15); `02-backend-architecture.md` amendment 14 Desember 2026; `PBJ-PP-VAL` 1.4; laporan `BE-PBJ-017`; source backend `c07d3052a` |
-| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru). **1.7:** tanpa endpoint, DTO, atau izin baru; unggah dan tarik lampiran mendapat jawaban 403 `PBJ-VAL-084` baru, dan bunyi pesan 409 `PBJ-VAL-083` berbeda per sebab |
+| Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0. **1.7:** `PBJ-DEC-152`, `PBJ-ASM-010` (approved 2026-12-15); `02-backend-architecture.md` amendment 14 Desember 2026; `PBJ-PP-VAL` 1.4; laporan `BE-PBJ-017`; source backend `c07d3052a`. **1.8:** laporan `BE-PBJ-018` dan `BE-PBJ-019` (bagian 5.2 dan 7; delta notifikasi diterima pengguna 17 Desember 2026); source backend `14a8e3177` ditambah perubahan `BE-PBJ-019` yang belum di-commit; source frontend `51ec9ca78` (`InstanceAxios.jsx`, `app-notification-provider.jsx`); set kontrak `kontrak-pelaksanaan` 1.3. **1.9:** `PBJ-DEC-154`, `PBJ-AC-051` (approved 2026-12-17); `PBJ-PP-VAL` 1.5 bagian 1.1 (`draft`); controller, DTO, dan service `Planning`/`Request` di backend `14a8e3177`; isian layar di frontend `51ec9ca78` |
+| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru). **1.7:** tanpa endpoint, DTO, atau izin baru; unggah dan tarik lampiran mendapat jawaban 403 `PBJ-VAL-084` baru, dan bunyi pesan 409 `PBJ-VAL-083` berbeda per sebab. **1.8:** tanpa perubahan perilaku; hanya status ketersediaan dan kalimat akibat 403 di frontend yang diselaraskan dengan as-is. **1.9 (`draft`):** tanpa endpoint, izin, model, atau migration baru; request yang dulu diterima dapat ditolak 422 (`PBJ-VAL-003` diperluas, `013`..`015` baru); Ajukan rencana kebutuhan memeriksa ulang baris; satu field baca-saja baru `isDecimalAllowed` di response baris (aditif) |
 
 **Semua endpoint di dokumen ini berstatus `Rencana (belum tersedia)`.**
 
@@ -378,6 +378,181 @@ persetujuan → 409 dengan pesan jendela arsip kontrak, bukan 403.
 | `kontrak-pelaksanaan` `03-frontend-architecture.md` bagian 4.4.1 butir 2 | Belum menyebut 403 `PBJ-VAL-084`; kalimat "Selama `BE-PBJ-018` ⛔ …" | Tambah butir 403: pesan server tampil di panel, dokumen induk tidak dimuat ulang |
 | `kontrak-pelaksanaan` `PBJ-KP-API` 1.2 baris "Pesan 409 `PBJ-VAL-083` … (`PBJ-DEC-144` F-2)" | Menunjuk gerbang ini | Ditutup saat `BE-PBJ-018` selesai |
 | `pemilihan-penyedia`, `manajemen-vendor` | Kontrak tidak menyebut `PBJ-VAL-083`; hanya laporan task (`BE-PBJ-PS-006`, `BE-PBJ-VD-004`) yang mencatat perilaku lama | Tidak perlu amandemen kontrak; laporan lama tetap sebagai bukti historis |
+
+#### Amendment 1.8 — penyelarasan dengan perilaku sesudah `BE-PBJ-018` dan `BE-PBJ-019` (2026-12-17) · `approved` (`PBJ-DEC-153`, 2026-12-17)
+
+Status: `approved` (`PBJ-DEC-153`, Pengguna sesi, 2026-12-17). Amendment ini **tidak** mengubah tabel kode status 1.7, `PBJ-DEC-152`,
+`PBJ-ASM-010`, atau jendela unggah dokumen mana pun. Yang berubah hanya tiga kalimat di Amendment 1.7 yang ditulis
+sebelum perilakunya dibangun dan kini tidak lagi sesuai kenyataan. Kalimat 1.7 tidak dihapus supaya riwayat terbaca;
+sejak amendment ini disetujui, bunyi di kolom "Bunyi 1.8" yang berlaku.
+
+**Kompatibilitas.** Tidak ada perubahan server, klien, endpoint, DTO, izin, kode status, atau bunyi pesan.
+
+| No | Kalimat 1.7 | Bunyi 1.8 | Bukti |
+| --- | --- | --- | --- |
+| (a) | "Perilaku target ini `Rencana (belum tersedia)` sampai `BE-PBJ-018` selesai." | Perilaku 1.7 sudah tersedia. `BE-PBJ-018` ✅ (16 Desember 2026) memasang mekanisme sebab di `Common` dan sebab untuk PR, rencana kebutuhan, rencana paket, dan pagu. `BE-PBJ-019` ✅ (17 Desember 2026) memasang sebab untuk 13 jenis dokumen sub-modul lain: `kontrak-pelaksanaan` 7, `pemilihan-penyedia` 3, `manajemen-vendor` 3 | Laporan `task/report/backend/BE-PBJ-018.md` (uji API 18/18 `PASS`); laporan `task/report/backend/BE-PBJ-019.md` bagian 5 (uji API 26/26 `PASS`) |
+| (b) | "Klien yang menganggap setiap 403 sebagai 'tidak memegang izin' akan menampilkan notifikasi Akses Ditolak global; konsekuensi ini diterima `PBJ-DEC-152`." | Pada 403 `PBJ-VAL-084`, frontend menampilkan pesan server di panel lampiran, berkas tidak tersimpan, dan dokumen induk **tidak** dimuat ulang. `InstanceAxios` juga mengirim event `quilvian:access-denied` untuk setiap 403, tetapi di frontend `51ec9ca78` penerima event itu (`AccessDeniedListener`) belum dipasang di layout mana pun. Akibatnya tidak ada notifikasi Akses Ditolak global yang terlihat; yang terlihat pengguna hanya pesan di panel. Pengguna menerima perilaku ini pada 17 Desember 2026 | Laporan `BE-PBJ-019` bagian 5.2 (`AT-PP-92-403`) dan bagian 7; `InstanceAxios.jsx` (`notifyAccessDenied`); `app-notification-provider.jsx` (`AccessDeniedListener` tanpa pemakai) |
+| (c) | Tabel "Dampak ke sub-modul lain", tiga baris `kontrak-pelaksanaan` | Ketiga baris ditangani set kontrak `kontrak-pelaksanaan` 1.3 (`approved`, `PBJ-DEC-153`, 17 Desember 2026): `PBJ-KP-PERM` 1.3 bagian 4.1, `03-frontend-architecture.md` amandemen A-2 bagian 4.4.1 butir 2, dan `PBJ-KP-API` 1.3 bagian 6, 7 (baris F-2), dan 11. Baris `pemilihan-penyedia` dan `manajemen-vendor` tetap | Berkas kontrak `kontrak-pelaksanaan` yang disebut |
+
+**Contoh (b).** Petugas pengadaan membuka detail kontrak `SPK-000044` yang berstatus Aktif. Selagi layar terbuka, admin
+mencabut butir `ProcurementContract : Update` dari perannya di Akses Role. Petugas lalu mengunggah sebuah berkas.
+Server menjawab 403 `PBJ-VAL-084`. Panel lampiran menampilkan "Anda tidak berhak mengubah lampiran dokumen ini.",
+daftar lampiran tetap dua baris, dan kontrak tidak dimuat ulang. Tidak ada notifikasi atau dialog lain yang muncul.
+
+**Bila penerima event kelak dipasang.** Bila `AccessDeniedListener` dipasang di layout frontend, notifikasi Akses
+Ditolak global akan ikut muncul pada 403 ini tanpa perubahan server. Itu perubahan frontend di luar amendment ini.
+Hasil yang diharapkan `AT-PP-92` perlu ditinjau ulang saat perubahan itu direncanakan.
+
+**Catatan keputusan.** Kalimat yang sama dengan (b) juga ada di bagian "Konsekuensi yang diterima" `PBJ-DEC-152`
+(`00-interview-decisions.md`). Decision log tidak diubah oleh amandemen kontrak. Kalimat itu dikoreksi oleh
+`PBJ-DEC-153` butir c, keputusan yang menyetujui amendment ini.
+
+### Amendment 1.9 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`, 2026-12-17) · `draft`
+
+Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, endpoint di bawah
+berperilaku seperti 1.8, dan builder belum boleh mengerjakan amendment ini.
+
+Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Bunyi aturan, kapasitas kolom, dan
+pesan ada di `PBJ-PP-VAL` 1.5 bagian 1.1. Amendment ini hanya mencatat tiga hal: endpoint mana yang memeriksa aturan
+itu, bentuk jawaban galatnya, dan satu field baca-saja baru di response. Source acuan: backend `14a8e3177`, frontend
+`51ec9ca78`.
+
+**Kompatibilitas.**
+
+- Tidak ada endpoint, izin, model, kolom, atau migration baru. Nama dan tipe field request tidak berubah, dan angka
+  tetap dikirim sebagai JSON number.
+- Request yang dulu diterima dapat ditolak 422 setelah amendment ini dibangun:
+  - Jumlah dengan lebih dari 4 desimal. Dulu database membulatkannya diam-diam, misalnya 0,12345 tersimpan 0,1235.
+  - Jumlah pecahan untuk satuan yang tidak boleh pecahan, pada rencana kebutuhan, koreksi Keuangan, rencana paket, dan
+    cek stok. Dulu hanya Simpan PR yang memeriksanya.
+  - Harga Perkiraan dengan sen. Dulu tersimpan apa adanya.
+  - Nilai yang tidak muat di kolom. Dulu dugaan kuat berakhir galat 500 dari database; dugaan ini belum diuji runtime.
+- Ajukan rencana kebutuhan memeriksa ulang baris yang tersimpan. Dulu Ajukan hanya memeriksa ada tidaknya baris
+  (`PBJ-VAL-001`).
+- Bunyi pesan `PBJ-VAL-003` berubah dari "Satuan {satuan} tidak boleh pecahan." menjadi "Baris {n}: satuan {satuan}
+  tidak boleh pecahan.". Klien yang membedakan galat lewat `errors.code` tidak terdampak.
+- Galat `PBJ-VAL-002` dan `003` saat Simpan PR kini mengisi `errors.lineNo`. Dulu field itu kosong untuk kedua kode
+  tersebut.
+- Response baris mendapat field baru `isDecimalAllowed`. Perubahan ini aditif, sehingga klien yang mengabaikan field
+  tak dikenal tidak terdampak.
+
+**Bentuk jawaban 422.** Bentuknya as-is dan tidak berubah: `message` berisi pesan bagi pengguna, `errors.code` berisi
+kode `PBJ-VAL`, dan `errors.lineNo` berisi nomor baris yang ditolak. Untuk galat total dokumen, `errors.lineNo` bernilai
+`null`. Server berhenti pada pelanggaran pertama, sehingga satu jawaban hanya menyebut satu baris. Layar memeriksa semua
+baris lebih dulu, sehingga pengguna biasanya sudah melihat semua baris yang salah sebelum menekan Simpan.
+
+```json
+{
+  "success": false,
+  "statusCode": 422,
+  "message": "Baris 3: jumlah paling banyak 4 angka di belakang koma.",
+  "data": null,
+  "errors": { "code": "PBJ-VAL-013", "lineNo": 3 },
+  "timestamp": "2027-01-12T09:14:03"
+}
+```
+
+Nama field pembungkus mengikuti `ApiResponse<object>.Fail` (`Responses/ApiResponse.cs`) yang sudah dipakai controller
+`Planning` dan `Request`.
+
+#### Endpoint yang memeriksa aturan
+
+Hak akses, request, dan response setiap endpoint tidak berubah. Kolom "Aturan" merujuk kode di `PBJ-PP-VAL` 1.5.
+
+**Corporate / Procurement Management / Planning / Need Plan** · Base URL
+`api/v1/corporate/procurement-management/need-plans`
+
+| Method | Path | Kegunaan | Hak akses | Field yang diperiksa | Aturan | Kode status tambahan |
+| --- | --- | --- | --- | --- | --- | --- |
+| `POST` | `/` | Buat rencana versi 1 | `ProcurementNeedPlan : Create` | `lines[].quantity`, `lines[].estimatedUnitPrice`, total rencana | `003`, `013`, `014`, `015` (baru); `002`, `004` (tetap) | 422 |
+| `PUT` | `/{id}` | Ubah `DRAFT`/`RETURNED`, termasuk versi revisi | `ProcurementNeedPlan : Update` | Sama dengan `POST /` | Sama dengan `POST /` | 422 |
+| `POST` | `/{id}/submit` | Ajukan ke approval | `ProcurementNeedPlan : Submit` | Baris tersimpan dan total rencana | `002`, `003`, `004`, `013`, `014`, `015` (**baru**: dulu hanya `001`) | 422 |
+| `POST` | `/{id}/finance-corrections` | Koreksi Keuangan | `ProcurementNeedPlan : FinanceCorrect` | `lines[].quantity`, `lines[].estimatedUnitPrice`, total rencana sesudah koreksi | `003`, `013`, `014`, `015` (baru); `002`, `004`, `044`, `047`, `048` (tetap) | 422 |
+| `POST` | `/{id}/revisions` | Buat versi baru | `ProcurementNeedPlan : Revise` | Tidak ada; request tidak membawa baris | Tidak berubah. Baris lama disalin apa adanya | — |
+
+**Corporate / Procurement Management / Request / Purchase Request** · Base URL
+`api/v1/corporate/procurement-management/purchase-requests`
+
+| Method | Path | Kegunaan | Hak akses | Field yang diperiksa | Aturan | Kode status tambahan |
+| --- | --- | --- | --- | --- | --- | --- |
+| `POST` | `/` | Buat PR draft | `ProcurementRequest : Create` | `lines[].requestedQuantity`, `lines[].estimatedUnitPrice`, nilai diminta baris, total PR | `013`, `014`, `015` (baru); `002`, `003`, `004` (tetap, kini dengan `lineNo`) | 422 |
+| `PUT` | `/{id}` | Ubah PR `DRAFT`/`RETURNED` | `ProcurementRequest : Update` | Sama dengan `POST /` | Sama dengan `POST /` | 422 |
+| `POST` | `/{id}/submit` | Ajukan | `ProcurementRequest : Submit` | Baris tersimpan dan total PR | `003`, `013`, `014`, `015` (baru); `002` (tetap) | 422 |
+
+**Corporate / Procurement Management / Request / Verification** · Base URL
+`api/v1/corporate/procurement-management/purchase-request-verifications`
+
+| Method | Path | Kegunaan | Hak akses | Field yang diperiksa | Aturan | Kode status tambahan |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PUT` | `/{id}/stock-checks` | Catat cek stok per baris | `ProcurementRequestVerification : Verify` | `lines[].stockAvailableQuantity`, `lines[].stockFulfilledQuantity` | `003`, `013`, `015` (baru; hanya kapasitas Jumlah); `020` (tetap) | 422 |
+
+Baris cek stok ditandai **konfirmasi saat approval**. `PBJ-DEC-154` butir (a) menyebut "baris PR" tanpa merinci isian
+cek stok. Desain ini menghitung isian cek stok sebagai bagian baris PR, karena Jumlah dipenuhi dari stok menentukan
+Jumlah beli baris PR. Bila pemilik menolak, baris ini dihapus dari amendment tanpa mengubah baris lain.
+
+**Corporate / Procurement Management / Planning / Package Plan** · Base URL
+`api/v1/corporate/procurement-management/package-plans`
+
+| Method | Path | Kegunaan | Hak akses | Field yang diperiksa | Aturan | Kode status tambahan |
+| --- | --- | --- | --- | --- | --- | --- |
+| `POST` | `/` | Buat dari baris konsolidasi | `ProcurementPackagePlan : Create` | `lines[].allocatedQuantity`, nilai alokasi baris, nilai rencana paket | `003`, `013`, `015` (baru); `050`, `051` (tetap) | 422 |
+| `PUT` | `/{id}` | Ubah `DRAFT`/`RETURNED` | `ProcurementPackagePlan : Update` | Sama dengan `POST /` | Sama dengan `POST /` | 422 |
+| `POST` | `/{id}/submit` | Ajukan | `ProcurementPackagePlan : Submit` | Baris tersimpan dan nilai rencana paket | `003`, `013`, `015` (baru); `050`, `051` (tetap) | 422 |
+
+Rencana paket tidak punya isian harga. Harganya diambil dari baris rencana kebutuhan, sehingga `PBJ-VAL-014` tidak
+berlaku di sini.
+
+Endpoint lain tidak berubah. Pagu (`budgets`) berada di luar `PBJ-DEC-154`. Konsolidasi (`plan-consolidations`) hanya
+membaca data. Isian "Jumlah dialokasikan" di layar Konsolidasi dikirim lewat `POST package-plans/`.
+
+#### Field baru `isDecimalAllowed` di response baris
+
+Layar butuh tahu apakah satuan baris boleh pecahan untuk menerapkan `PBJ-VAL-003` sebelum menyimpan. Saat ini
+penanda itu hanya ada di `ProcurementItemResponse` dan `ProcurementItemOptionResponse` (master barang). Baris yang
+sudah tersimpan belum membawanya.
+
+| DTO response | Field baru | Tipe | Sumber | Dipakai layar |
+| --- | --- | --- | --- | --- |
+| `NeedPlanLineResponse` | `isDecimalAllowed` | `bool` | `MstMeasurement.IsDecimalAllowed` dari satuan barang baris | Editor baris draf dan revisi; Review Keuangan |
+| `PurchaseRequestLineResponse` | `isDecimalAllowed` | `bool` | Sama | Baris PR dan isian cek stok; keduanya di komponen baris detail PR |
+| `PackagePlanLineResponse` | `isDecimalAllowed` | `bool` | Sama | Detail rencana paket |
+| `PlanConsolidationRow` | `isDecimalAllowed` | `bool` | Sama, per barang | Isian "Jumlah dialokasikan" di Konsolidasi |
+
+`StockCheckListItem` (Daftar Hasil Cek Stok) tidak mendapat field ini karena layarnya hanya menampilkan angka, tanpa isian.
+
+Field ini wajib ada (tidak `null`) dan hanya dibaca. Server tetap menjadi penjaga: nilai field ini tidak pernah
+dikirim balik dan tidak dipakai server untuk memutuskan. Baris baru yang belum tersimpan memakai
+`ProcurementItemOptionResponse.isDecimalAllowed` dari pilihan barang.
+
+**Contoh response baris rencana kebutuhan** (dipotong):
+
+```json
+{
+  "lineKey": "7c1e…",
+  "itemCode": "BRG-00412",
+  "itemName": "Kapas",
+  "measurementName": "kg",
+  "isDecimalAllowed": true,
+  "quantity": 0.125,
+  "estimatedUnitPrice": 85000,
+  "estimatedTotal": 10625
+}
+```
+
+#### Batas angka di layar (konfirmasi saat approval)
+
+Angka JavaScript hanya tepat sampai 15 digit bermakna. Kapasitas Jumlah (18 digit bermakna) dan Harga (16 digit)
+melampaui batas itu. Angka yang lebih panjang dari 15 digit dapat berubah diam-diam saat layar mengubahnya menjadi
+angka untuk dikirim. Hal itu melanggar `PBJ-DEC-154` butir (f).
+
+Desain ini mengusulkan batas teknis **khusus layar**: isian dengan lebih dari 15 digit bermakna ditandai salah dengan
+pesan "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." Simpan ditahan. Server tetap menerima
+sampai kapasitas kolom bagi klien API lain. Batas layar ini setara dengan Harga Rp 999.999.999.999.999 (999 triliun)
+atau Jumlah 99.999.999.999,9999. Keduanya jauh di atas nilai pengadaan rumah sakit yang wajar.
+
+Batas ini bukan batas bisnis, tetapi tetap menambah satu batas di luar `PBJ-DEC-154` butir (b). Karena itu batas ini
+ditandai **konfirmasi saat approval**. Pilihan lain adalah mengirim dan menerima angka sebagai teks. Pilihan itu
+mengubah tipe response untuk semua konsumen, sehingga menjadi perubahan yang tidak kompatibel.
 
 ---
 
