@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 |
 | Commit backend saat dikerjakan | `b1bc9449` (branch `yoga`) + working tree `S4e` |
 | Tanggal | 2026-12-10 |
-| Status | 🟡 **Selesai — batas verifikasi**. Build lulus dan harness 7/7 lulus. Migration belum diterapkan, sehingga uji kering `ROLLBACK`, `migrations list`, dan seeder pada start nyata belum dijalankan |
+| Status | ✅ **Selesai** 2026-12-16. Build lulus dan harness 7/7 lulus; migration diterapkan ke devYoga 2026-12-11 sesudah uji kering `ROLLBACK`; seeder berjalan pada start nyata (2026-12-14, 2026-12-15, 2026-12-16); 13 index unik dan 3 CHECK terbukti menolak bentrok di PostgreSQL devYoga (uji kering `ROLLBACK` 2026-12-16, bagian 4a). Sebelumnya 🟡 *Selesai — batas verifikasi* (2026-12-10) |
 
 ---
 
@@ -132,18 +132,32 @@ Skrip SQL dibangkitkan **tanpa koneksi** dan disimpan di scratchpad sesi: `up113
 | Harness — seeder | Pemegang sumber menerima kedelapan aksi; gabungan `Update` ∪ `Validate` tanpa ganda; pemegang non-sumber dan kebijakan dicabut tidak disalin; `Approve` tidak bertambah; **start kedua nol tambahan**; pencabutan admin tidak dipulihkan; tanpa aksi sasaran → tanpa efek — lulus |
 | Kontrol negatif seeder | Sumber `Validate` dicabut dari pemetaan `Report` → dokter (pemegang `Validate` saja) **tidak** menerima `Report`. Ini membuktikan uji positif peka terhadap pemetaan |
 | Index unik tersaring di SQLite | Sengaja **tidak** diuji lewat bentrok di SQLite, karena harness melepas `IsUnique` pada index ber-`HasFilter` sehingga hasilnya akan menyesatkan. Penegakan nyatanya dibuktikan lewat DDL PostgreSQL di atas, dan nanti lewat uji kering di devYoga |
-| Uji kering migration di devYoga (`ROLLBACK`) | **Belum** — termasuk eksekusi database dan butuh izin terpisah |
-| `migrations list`, seeder pada start nyata | **Belum** — menunggu penerapan |
+| Uji kering migration di devYoga (`ROLLBACK`) | Dijalankan 2026-12-11 sebelum penerapan (susulan; lihat 4a untuk bukti 2026-12-16) |
+| `migrations list`, seeder pada start nyata | Migration diterapkan 2026-12-11; seeder Lab berjalan pada start 2026-12-14, 15, dan 16 tanpa galat Lab |
 
 Hasil akhir harness: **7/7 lulus**.
+
+## 4a. Verifikasi susulan 2026-12-16 — PostgreSQL devYoga
+
+Dikerjakan untuk menutup batas verifikasi. Skrip ada di scratchpad sesi `907146007384` (`s5/baca.mjs`, `s5/bentrok.mjs`).
+
+| Bukti | Hasil | Klasifikasi |
+| --- | --- | --- |
+| Baca-saja (`BEGIN READ ONLY`): `__EFMigrationsHistory` | 469 baris; `20261210074632_AddLabCriticalEventReporting` tercatat | `PASS` |
+| Baca-saja: index unik pada 12 tabel S5 (`pg_index`) | 13 index, seluruhnya `indisvalid`; saringan sesuai migration; `IX_LabCriticalSlaRecipient_…` ber-`indnullsnotdistinct` | `PASS` |
+| Baca-saja: CHECK | `CK_LabCriticalEvent_OneSource`, `CK_LabCriticalReadBackReport_ReadBackConfirmed`, `CK_LabCriticalSlaRecipient_KindMatch` — ketiganya `convalidated` | `PASS` |
+| Baca-saja: `AC-412` riwayat batas kritis | 2 baris (`CriticalLow`, `CriticalHigh`), keduanya disetujui dan ber-`EffectiveAt`; nol baris kritis tanpa persetujuan di devYoga | `PASS` |
+| Baca-saja: `lc_messages` server | `en_US.utf8` (PostgreSQL 15.15) | Catatan |
+| **Uji kering bentrok** (izin pemilik modul 2026-12-16; satu transaksi, `SAVEPOINT` per kasus, diakhiri `ROLLBACK`): salinan baris yang ada dengan Id baru dan ruas yang ditimpa | **18/18 lulus**: 13 index unik menolak dengan `23505` pada constraint yang tepat (termasuk `NULLS NOT DISTINCT` penerima); 3 CHECK menolak dengan `23514`; 2 kontrol lolos (pengajuan *Submitted* di disiplin lain; baris `IsDelete` tidak dihitung saringan) | `PASS` |
+| Nol perubahan tersimpan | Jumlah baris `LabCriticalSlaVersion` sebelum/sesudah `ROLLBACK` 2/2 | `PASS` |
 
 ## 5. Acceptance criteria
 
 | AC | Status |
 | --- | --- |
-| `AC-404` bagian skema | ✅ harness DDL |
-| `AC-409` index unik | ✅ harness DDL; ⏳ bentrok nyata di PostgreSQL saat uji kering |
-| `AC-412` data lama *belum disetujui* | ⏳ SQL pengisian ditinjau; bukti jumlah baris menunggu uji kering |
+| `AC-404` bagian skema | ✅ harness DDL; ✅ CHECK menolak di PostgreSQL devYoga (4a) |
+| `AC-409` index unik | ✅ harness DDL; ✅ bentrok nyata di PostgreSQL devYoga 2026-12-16 (4a) |
+| `AC-412` data lama *belum disetujui* | ✅ migration diterapkan 2026-12-11; keadaan devYoga 2026-12-16: 2 baris batas kritis, keduanya disetujui (4a) |
 
 ## 6. Delta terhadap kontrak dan catatan untuk task berikutnya
 

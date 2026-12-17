@@ -1,0 +1,145 @@
+Kode;Nama;Jenis;SaldoNormal;Induk;Posting;Klasifikasi;KategoriAsetLancar;JenisPajak;Kontrol;Catatan
+1-0000;ASET;1;Debit;;Tidak;;;;Tidak;
+1-1000;Kas dan Setara Kas;1;Debit;1-0000;Tidak;Lancar;1;;Tidak;
+1-1001;Kas Besar;1;Debit;1-1000;Ya;Lancar;1;;Tidak;Kas pusat bagian keuangan
+1-1002;Kas Kasir;1;Debit;1-1000;Ya;Lancar;1;;Ya;Penerimaan tunai shift kasir, kelompok saldo KAS-KASIR Finance
+1-1003;Kas Kecil;1;Debit;1-1000;Ya;Lancar;1;;Ya;Kas kecil operasional, kelompok saldo KAS-KECIL Finance
+1-1004;Kliring Pembayaran Non-Tunai;1;Debit;1-1000;Ya;Lancar;1;;Tidak;EDC, QRIS, transfer sampai dana masuk rekening (OQ-132-2)
+1-1101;Bank Operasional;1;Debit;1-1000;Ya;Lancar;1;;Tidak;Satu akun per rekening giro
+1-1102;Bank Penerimaan Penjamin;1;Debit;1-1000;Ya;Lancar;1;;Tidak;Rekening penerimaan BPJS dan asuransi
+1-1201;Deposito Berjangka Tiga Bulan atau Kurang;1;Debit;1-1000;Ya;Lancar;1;;Tidak;
+1-2000;Piutang;1;Debit;1-0000;Tidak;Lancar;3;;Tidak;
+1-2001;Piutang Pasien dan Penjamin;1;Debit;1-2000;Ya;Lancar;3;;Ya;Seluruh piutang pasien dan penjamin, kelompok saldo PIUTANG Finance tanpa segmen
+1-2002;Piutang BPJS Kesehatan;1;Debit;1-2000;Ya;Lancar;3;;Tidak;Dipakai hanya bila Finance mengirim kode kejadian per jenis penjamin (keputusan G2)
+1-2003;Piutang Asuransi dan Perusahaan Penjamin;1;Debit;1-2000;Ya;Lancar;3;;Tidak;Dipakai hanya bila Finance mengirim kode kejadian per jenis penjamin (keputusan G2)
+1-2004;Piutang Sewa;1;Debit;1-2000;Ya;Lancar;3;;Tidak;Bukan kontrol sampai Finance mengirim saldonya (ACC-DEC-137)
+1-2005;Piutang Retur Supplier;1;Debit;1-2000;Ya;Lancar;3;;Tidak;RETUR-PEMBELIAN
+1-2006;Piutang Karyawan;1;Debit;1-2000;Ya;Lancar;3;;Tidak;
+1-2009;Cadangan Kerugian Penurunan Nilai Piutang;1;Kredit;1-2000;Ya;Lancar;3;;Tidak;Akun lawan piutang
+1-3000;Persediaan;1;Debit;1-0000;Tidak;Lancar;4;;Tidak;
+1-3001;Persediaan Obat;1;Debit;1-3000;Ya;Lancar;4;;Tidak;
+1-3002;Persediaan Alat Kesehatan Habis Pakai;1;Debit;1-3000;Ya;Lancar;4;;Tidak;
+1-3003;Persediaan Bahan Laboratorium dan Radiologi;1;Debit;1-3000;Ya;Lancar;4;;Tidak;
+1-3004;Persediaan Bahan Makanan Gizi;1;Debit;1-3000;Ya;Lancar;4;;Tidak;
+1-3005;Persediaan Barang Umum dan Alat Tulis;1;Debit;1-3000;Ya;Lancar;4;;Tidak;
+1-4000;Aset Lancar Lainnya;1;Debit;1-0000;Tidak;Lancar;5;;Tidak;
+1-4001;Uang Muka Pembelian;1;Debit;1-4000;Ya;Lancar;5;;Tidak;
+1-4002;Biaya Dibayar di Muka;1;Debit;1-4000;Ya;Lancar;5;;Tidak;
+1-4101;PPN Masukan;1;Debit;1-4000;Ya;Lancar;5;7;Tidak;Hanya bila rumah sakit PKP dan PPN dapat dikreditkan
+1-4102;PPh 23 Dibayar di Muka;1;Debit;1-4000;Ya;Lancar;5;3;Tidak;POTONGAN-PPH23-PIUTANG
+1-4103;PPh 4(2) Dibayar di Muka;1;Debit;1-4000;Ya;Lancar;5;4;Tidak;POTONGAN-PPH42-PIUTANG
+1-4104;PPh 25 Dibayar di Muka;1;Debit;1-4000;Ya;Lancar;5;6;Tidak;PEMBAYARAN-PAJAK-PPH25
+1-5000;Aset Tetap;1;Debit;1-0000;Tidak;Tidak Lancar;;;Tidak;
+1-5001;Tanah;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-5002;Bangunan dan Prasarana;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-5003;Peralatan Medis;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-5004;Peralatan dan Inventaris Non-Medis;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-5005;Kendaraan;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-5006;Aset Dalam Penyelesaian;1;Debit;1-5000;Ya;Tidak Lancar;;;Tidak;
+1-6000;Akumulasi Penyusutan;1;Kredit;1-0000;Tidak;Tidak Lancar;;;Tidak;
+1-6001;Akumulasi Penyusutan Bangunan dan Prasarana;1;Kredit;1-6000;Ya;Tidak Lancar;;;Tidak;
+1-6002;Akumulasi Penyusutan Peralatan Medis;1;Kredit;1-6000;Ya;Tidak Lancar;;;Tidak;
+1-6003;Akumulasi Penyusutan Peralatan dan Inventaris Non-Medis;1;Kredit;1-6000;Ya;Tidak Lancar;;;Tidak;
+1-6004;Akumulasi Penyusutan Kendaraan;1;Kredit;1-6000;Ya;Tidak Lancar;;;Tidak;
+1-7000;Aset Tidak Lancar Lainnya;1;Debit;1-0000;Tidak;Tidak Lancar;;;Tidak;
+1-7001;Aset Takberwujud Perangkat Lunak;1;Debit;1-7000;Ya;Tidak Lancar;;;Tidak;
+1-7002;Akumulasi Amortisasi Aset Takberwujud;1;Kredit;1-7000;Ya;Tidak Lancar;;;Tidak;
+1-7003;Uang Jaminan;1;Debit;1-7000;Ya;Tidak Lancar;;;Tidak;
+2-0000;LIABILITAS;2;Kredit;;Tidak;;;;Tidak;
+2-1000;Utang Usaha;2;Kredit;2-0000;Tidak;Lancar;;;Tidak;
+2-1001;Utang Supplier;2;Kredit;2-1000;Ya;Lancar;;;Ya;Kelompok saldo UTANG-SUPPLIER Finance
+2-1002;Utang Jasa Medis Dokter;2;Kredit;2-1000;Ya;Lancar;;;Ya;Kelompok saldo UTANG-JASA-MEDIS Finance tanpa segmen
+2-2000;Utang Pajak;2;Kredit;2-0000;Tidak;Lancar;;;Tidak;
+2-2001;Utang PPh 21;2;Kredit;2-2000;Ya;Lancar;;1;Tidak;
+2-2002;Utang PPh 23;2;Kredit;2-2000;Ya;Lancar;;3;Tidak;
+2-2003;Utang PPh 4(2);2;Kredit;2-2000;Ya;Lancar;;4;Tidak;
+2-2004;Utang PPh 26;2;Kredit;2-2000;Ya;Lancar;;5;Tidak;
+2-2005;Utang PPh 29 Badan;2;Kredit;2-2000;Ya;Lancar;;6;Tidak;
+2-2006;Utang PPN Keluaran;2;Kredit;2-2000;Ya;Lancar;;8;Tidak;
+2-2007;Utang Pajak Daerah dan Lainnya;2;Kredit;2-2000;Ya;Lancar;;9;Tidak;
+2-3000;Liabilitas Lancar Lainnya;2;Kredit;2-0000;Tidak;Lancar;;;Tidak;
+2-3001;Uang Muka Pasien;2;Kredit;2-3000;Ya;Lancar;;;Tidak;Deposit dan uang muka pasien (ACC-DEC-098), bukan kontrol karena Finance tidak mengirim saldonya
+2-3002;Beban Masih Harus Dibayar;2;Kredit;2-3000;Ya;Lancar;;;Tidak;
+2-3003;Utang Gaji dan Tunjangan;2;Kredit;2-3000;Ya;Lancar;;;Tidak;
+2-3004;Utang Iuran BPJS Karyawan;2;Kredit;2-3000;Ya;Lancar;;;Tidak;
+2-3005;Pendapatan Diterima di Muka;2;Kredit;2-3000;Ya;Lancar;;;Tidak;Sewa tahunan dibayar di muka
+2-3006;Utang Lain-lain;2;Kredit;2-3000;Ya;Lancar;;;Tidak;
+2-4000;Liabilitas Jangka Panjang;2;Kredit;2-0000;Tidak;Tidak Lancar;;;Tidak;
+2-4001;Utang Bank Jangka Panjang;2;Kredit;2-4000;Ya;Tidak Lancar;;;Tidak;
+2-4002;Liabilitas Imbalan Kerja;2;Kredit;2-4000;Ya;Tidak Lancar;;;Tidak;
+3-0000;EKUITAS;3;Kredit;;Tidak;;;;Tidak;
+3-1000;Modal;3;Kredit;3-0000;Tidak;;;;Tidak;
+3-1001;Modal Disetor;3;Kredit;3-1000;Ya;;;;Tidak;
+3-1002;Tambahan Modal Disetor;3;Kredit;3-1000;Ya;;;;Tidak;
+3-2000;Saldo Laba;3;Kredit;3-0000;Tidak;;;;Tidak;
+3-2001;Saldo Laba Ditahan;3;Kredit;3-2000;Ya;;;;Tidak;Akun laba ditahan di Pengaturan Akuntansi
+3-2002;Dividen;3;Debit;3-2000;Ya;;;;Tidak;
+4-0000;PENDAPATAN;4;Kredit;;Tidak;;;;Tidak;
+4-1000;Pendapatan Rawat Jalan;4;Kredit;4-0000;Tidak;;;;Tidak;
+4-1001;Pendapatan Rawat Jalan Pasien Umum;4;Kredit;4-1000;Ya;;;;Tidak;
+4-1002;Pendapatan Rawat Jalan BPJS Kesehatan;4;Kredit;4-1000;Ya;;;;Tidak;
+4-1003;Pendapatan Rawat Jalan Asuransi dan Perusahaan;4;Kredit;4-1000;Ya;;;;Tidak;
+4-2000;Pendapatan Rawat Inap;4;Kredit;4-0000;Tidak;;;;Tidak;
+4-2001;Pendapatan Kamar dan Akomodasi;4;Kredit;4-2000;Ya;;;;Tidak;
+4-2002;Pendapatan Tindakan dan Visite Rawat Inap;4;Kredit;4-2000;Ya;;;;Tidak;
+4-2003;Pendapatan Rawat Inap BPJS Kesehatan;4;Kredit;4-2000;Ya;;;;Tidak;Tarif INA-CBG
+4-3000;Pendapatan Gawat Darurat;4;Kredit;4-0000;Tidak;;;;Tidak;
+4-3001;Pendapatan Instalasi Gawat Darurat;4;Kredit;4-3000;Ya;;;;Tidak;
+4-4000;Pendapatan Penunjang Medis;4;Kredit;4-0000;Tidak;;;;Tidak;
+4-4001;Pendapatan Laboratorium;4;Kredit;4-4000;Ya;;;;Tidak;
+4-4002;Pendapatan Radiologi;4;Kredit;4-4000;Ya;;;;Tidak;
+4-4003;Pendapatan Farmasi;4;Kredit;4-4000;Ya;;;;Tidak;
+4-4004;Pendapatan Kamar Operasi;4;Kredit;4-4000;Ya;;;;Tidak;
+4-4005;Pendapatan Rehabilitasi Medik;4;Kredit;4-4000;Ya;;;;Tidak;
+4-5000;Pendapatan Lain-lain;4;Kredit;4-0000;Tidak;;;;Tidak;
+4-5001;Pendapatan Administrasi dan Kartu Pasien;4;Kredit;4-5000;Ya;;;;Tidak;
+4-5002;Pendapatan Sewa Tenant;4;Kredit;4-5000;Ya;;;;Tidak;
+4-5003;Pendapatan Sewa Lahan Parkir;4;Kredit;4-5000;Ya;;;;Tidak;
+4-5004;Pendapatan Denda Sewa;4;Kredit;4-5000;Ya;;;;Tidak;
+4-5005;Pendapatan Bunga Bank;4;Kredit;4-5000;Ya;;;;Tidak;
+4-5006;Pendapatan Selisih Kas Lebih;4;Kredit;4-5000;Ya;;;;Tidak;SELISIH-KAS-LEBIH
+4-5009;Pendapatan Lain-lain;4;Kredit;4-5000;Ya;;;;Tidak;
+4-9000;Pengurang Pendapatan;4;Debit;4-0000;Tidak;;;;Tidak;
+4-9001;Diskon dan Potongan Pasien;4;Debit;4-9000;Ya;;;;Tidak;
+4-9002;Selisih Tarif Klaim Penjamin;4;Debit;4-9000;Ya;;;;Tidak;
+4-9003;PPN Keluaran atas Penjualan;4;Debit;4-9000;Ya;;;;Tidak;PPN-KELUARAN-PENJUALAN, jenis pajak hanya di 2-2006
+5-0000;BEBAN;5;Debit;;Tidak;;;;Tidak;
+5-1000;Beban Pokok Pelayanan;5;Debit;5-0000;Tidak;;;;Tidak;
+5-1001;Beban Obat dan Alat Kesehatan Terpakai;5;Debit;5-1000;Ya;;;;Tidak;
+5-1002;Beban Bahan Laboratorium dan Radiologi;5;Debit;5-1000;Ya;;;;Tidak;
+5-1003;Beban Jasa Medis Dokter;5;Debit;5-1000;Ya;;;;Tidak;
+5-1004;Beban Gizi Pasien;5;Debit;5-1000;Ya;;;;Tidak;
+5-1005;Beban Linen dan Laundry;5;Debit;5-1000;Ya;;;;Tidak;
+5-2000;Beban Pegawai;5;Debit;5-0000;Tidak;;;;Tidak;
+5-2001;Beban Gaji dan Upah;5;Debit;5-2000;Ya;;;;Tidak;
+5-2002;Beban Tunjangan dan Insentif;5;Debit;5-2000;Ya;;;;Tidak;
+5-2003;Beban Iuran BPJS Karyawan;5;Debit;5-2000;Ya;;;;Tidak;
+5-2004;Beban Imbalan Kerja;5;Debit;5-2000;Ya;;;;Tidak;
+5-2005;Beban Pelatihan Pegawai;5;Debit;5-2000;Ya;;;;Tidak;
+5-3000;Beban Umum dan Administrasi;5;Debit;5-0000;Tidak;;;;Tidak;
+5-3001;Beban Listrik, Air, dan Telepon;5;Debit;5-3000;Ya;;;;Tidak;
+5-3002;Beban Pemeliharaan Gedung dan Peralatan;5;Debit;5-3000;Ya;;;;Tidak;
+5-3003;Beban Kebersihan dan Keamanan;5;Debit;5-3000;Ya;;;;Tidak;
+5-3004;Beban Alat Tulis dan Cetakan;5;Debit;5-3000;Ya;;;;Tidak;
+5-3005;Beban Sewa;5;Debit;5-3000;Ya;;;;Tidak;
+5-3006;Beban Asuransi;5;Debit;5-3000;Ya;;;;Tidak;
+5-3007;Beban Pemasaran;5;Debit;5-3000;Ya;;;;Tidak;
+5-3008;Beban Perjalanan Dinas;5;Debit;5-3000;Ya;;;;Tidak;
+5-3009;Beban Perizinan dan Akreditasi;5;Debit;5-3000;Ya;;;;Tidak;
+5-3010;Beban Jasa Profesional;5;Debit;5-3000;Ya;;;;Tidak;
+5-4000;Beban Penyusutan dan Amortisasi;5;Debit;5-0000;Tidak;;;;Tidak;
+5-4001;Beban Penyusutan Bangunan dan Prasarana;5;Debit;5-4000;Ya;;;;Tidak;
+5-4002;Beban Penyusutan Peralatan Medis;5;Debit;5-4000;Ya;;;;Tidak;
+5-4003;Beban Penyusutan Peralatan Non-Medis dan Kendaraan;5;Debit;5-4000;Ya;;;;Tidak;
+5-4004;Beban Amortisasi Aset Takberwujud;5;Debit;5-4000;Ya;;;;Tidak;
+5-5000;Beban Lain-lain;5;Debit;5-0000;Tidak;;;;Tidak;
+5-5001;Beban Administrasi Bank;5;Debit;5-5000;Ya;;;;Tidak;POTONGAN-BIAYA-BANK-PIUTANG
+5-5002;Beban Bunga;5;Debit;5-5000;Ya;;;;Tidak;
+5-5003;Beban Kerugian Penurunan Nilai Piutang;5;Debit;5-5000;Ya;;;;Tidak;
+5-5004;Beban Selisih Kas Kurang;5;Debit;5-5000;Ya;;;;Tidak;SELISIH-KAS-KURANG
+5-5005;Beban PPN Masukan Tidak Dapat Dikreditkan;5;Debit;5-5000;Ya;;;;Tidak;Bila rumah sakit bukan PKP
+5-5006;Beban Pajak Lainnya;5;Debit;5-5000;Ya;;;;Tidak;PBB dan pajak daerah
+5-5007;Beban Pajak Penghasilan Badan;5;Debit;5-5000;Ya;;;;Tidak;
+5-9000;Akun Alokasi Biaya;5;Debit;5-0000;Tidak;;;;Tidak;
+5-9001;Alokasi Biaya Keluar;5;Debit;5-9000;Ya;;;;Tidak;Hanya jurnal alokasi, dikredit di unit penunjang
+5-9002;Beban Alokasi Masuk;5;Debit;5-9000;Ya;;;;Tidak;Hanya jurnal alokasi, didebit di pusat laba

@@ -427,7 +427,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            catch (DbUpdateException exception) when (LabSafetyProposalRules.IsUniqueViolation(exception))
             {
                 // Dua pengusul serentak untuk disiplin yang sama: index unik pengajuan terbuka
                 // atau nomor versi menolak yang kalah.
@@ -904,10 +904,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
         private static string Truncate(string value) =>
             value.Length > 200 ? value[..200] : value;
-
-        private static bool IsUniqueViolation(DbUpdateException exception) =>
-            exception.InnerException?.GetType().Name == "PostgresException" &&
-            exception.InnerException.Message.Contains("duplicate key value", StringComparison.OrdinalIgnoreCase);
 
         private Guid RequireActor()
         {

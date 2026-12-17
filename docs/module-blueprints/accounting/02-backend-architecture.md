@@ -6454,3 +6454,467 @@ tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
 | Versi anggaran uji yang diajukan, disetujui bertingkat, lalu ditolak/ditarik atau disetujui | Riwayat dan putaran permanen; versi Disetujui menggantikan versi berlaku tahun itu | Rizki; pakai tahun buku uji (mis. 2031) bila ada |
 | Periode uji yang ditutup bertingkat | Periode Tutup Sementara menolak jurnal operasional; membuka kembali tercatat permanen | Rizki; pakai periode tahun uji 2031 |
 | Klik bersamaan | Dua permintaan paralel dari skrip | Tanpa izin khusus |
+
+---
+
+## 36. Amendment 14 Desember 2026 — Realisasi Anggaran Beban (ACC-FIN-015) — **approved** Rizki (`GATE-DESAIN-1214`)
+
+Dasar: `ACC-DEC-314`..`323` (approved Rizki 14 Desember 2026, `grill-me`), turunan teknis `ACC-DEC-324` (disahkan
+`GATE-DESAIN-1214`, 14 Desember 2026; `OQ-324-1` tertutup). Pola yang diwarisi utuh: bagian 29 (target pendapatan, ACC-FIN-008-05,
+`ACC-DEC-318`, `321`). Fondasi: anggaran (bagian 28 dan 35), laba rugi dan saringan unit (bagian 25), akun alokasi dan
+laba rugi per unit (bagian 32). Source acuan: `rizkiG` `ba7b30e6`, `RizkiV2` `26abb332b`. Arsitektur domain rumah
+sakit: `NOT_RUN` — laporan internal Accounting yang hanya membaca jurnal dan anggaran milik Accounting sendiri; tidak
+melintasi bounded context, tidak menyentuh tagihan, klaim, maupun keselamatan klinis. Anggaran pengadaan
+(`PrcBudget`) dan komitmennya tidak dibaca (`ACC-DEC-320`).
+
+**Ringkasnya:**
+
+1. **Laporan baru (inti).** Dua endpoint baru di `GeneralLedgerController` yang ada (layar dan CSV), satu berkas
+   `partial` baru `AccGeneralLedgerService.ExpenseBudgetActual.cs`, empat DTO baru di berkas DTO laporan yang ada, dan
+   satu enum kecil untuk tanda. Laporan membandingkan anggaran Beban versi Disetujui dengan realisasi beban langsung
+   per akun, untuk bulan terpilih, kumulatif sejak awal tahun buku, dan setahun, dengan saringan unit biaya.
+2. **Penjagaan anggaran (`ACC-DEC-317` butir 4).** Baris anggaran pada dua akun alokasi biaya ditolak saat baris
+   disimpan (layar maupun CSV) dan saat Ajukan (`VAL-BGT-18`, baru). Pengaturan akun alokasi kini juga menolak akun
+   yang sudah dipakai baris anggaran (`VAL-ALC-14` diperluas). Ini satu-satunya perubahan pada perilaku yang sudah ada.
+
+**Nol tabel, nol kolom, nol migration, nol Resource/Action hak baru, nol controller baru, nol baris `Program.cs`.**
+Hasil laporan **tidak disimpan**; dihitung setiap kali diminta.
+
+**Contoh ujung ke ujung.** Anggaran 2027 versi 2 badan hukum RS Quilvian sudah Disetujui. Akun 6-1100 Beban Listrik
+dianggarkan per bulan Rp 30.000.000 untuk unit Rawat Inap (RI) dan Rp 20.000.000 untuk IGD — Rp 50.000.000 sebulan,
+Rp 600.000.000 setahun. Staf keuangan membuka menu **Realisasi Anggaran Beban**, memilih Juli 2027, unit "Semua unit".
+Kepala laporan menulis "Anggaran: Anggaran 2027 versi 2". Baris 6-1100:
+
+| Kolom | Juli | Januari–Juli | Setahun |
+|---|---:|---:|---:|
+| Anggaran | Rp 50.000.000 | Rp 350.000.000 | Rp 600.000.000 |
+| Realisasi | Rp 56.000.000 | Rp 330.000.000 | — |
+| Selisih (realisasi − anggaran) | Rp 6.000.000 | −Rp 20.000.000 | — |
+| Terpakai | 112,00 % **Melebihi anggaran** | 94,29 % | — |
+| Sisa anggaran | — | — | Rp 270.000.000 |
+
+Dengan unit **RI** saja: anggaran Juli Rp 30.000.000, realisasi Rp 38.000.000, selisih Rp 8.000.000, terpakai 126,67 %
+Melebihi anggaran. Dengan unit **IGD** saja: anggaran Rp 20.000.000, realisasi Rp 18.000.000, selisih −Rp 2.000.000,
+terpakai 90,00 %. Akun 6-5300 Beban Perbaikan Gedung tidak dianggarkan tetapi menerima Rp 4.000.000 pada Juli: tampil
+dengan anggaran Rp 0, terpakai "—", tanda **Tanpa anggaran**. Jurnal alokasi Juli memindahkan Rp 20.000.000 biaya
+Laundry ke RI dan IGD lewat akun 6-9100 Alokasi Biaya Keluar dan 6-9200 Beban Alokasi Masuk; kedua akun itu **tidak**
+tampil dan tidak dihitung di sisi mana pun, sehingga realisasi RI tetap beban langsung RI. Total Beban realisasi Juli
+"Semua unit" sama persis dengan Total Beban layar Laba Rugi Juli 2027; realisasi Juli unit RI sama dengan Beban
+Langsung RI di Laba Rugi per Unit Juli 2027.
+
+### 36.1 Kepemilikan data
+
+| Kelompok data | Pemilik | Dipakai amendment ini | Dibuat ulang? |
+|---|---|---|---|
+| Versi dan baris anggaran | Accounting — `Budget` (bagian 28, 35) | Dibaca: versi Disetujui yang berlaku per badan hukum × tahun buku, baris akun Beban, unit biaya baris. **Aturan simpan dan Ajukan bertambah** (`VAL-BGT-18`) | Tidak |
+| Baris jurnal `Posted` | Accounting — `JournalManagement` | Dibaca: realisasi bulan dan kumulatif, aturan Laba Rugi (tanpa `JT` dan pembaliknya), unit biaya baris | Tidak |
+| Bagan akun | Accounting — `MasterData/ChartOfAccount` | Dibaca: jenis, saldo normal (tanda nilai anggaran), induk (hierarki) | Tidak |
+| Periode dan tahun buku | Accounting — `AccountingPeriod` | Dibaca: bulan terpilih, awal tahun buku, bulan yang sudah tidak Terbuka (pengecualian baris warisan `VAL-BGT-18`) | Tidak |
+| Pengaturan akun alokasi | Accounting — `CostAllocation` (bagian 32) | Dibaca: dua akun alokasi badan hukum (`IdAkunAlokasiAsync`). **Aturan `PUT settings` bertambah** (`VAL-ALC-14` diperluas) | Tidak |
+| Unit biaya | HR Master Data — Organization (`MstCostCenter`; klasifikasi Pusat Biaya/Pusat Laba milik Accounting, bagian 32) | Dibaca: saringan unit (`CariUnitBiayaAsync` yang ada), kode dan nama untuk kepala laporan, CSV, dan log | Tidak |
+| Badan hukum | HR Master Data — Organization | Dibaca lewat penjaga badan hukum dan nama untuk teks log | Tidak |
+| Anggaran dan komitmen pengadaan (`PrcBudget`, `PrcBudgetCommitment`) | Procurement | **Tidak dipakai** (`ACC-DEC-320`, `OQ-159-1`) | — |
+| Hasil anggaran lawan realisasi | — | **Tidak disimpan** | — |
+
+**Mengapa hasilnya tidak disimpan:** alasan bagian 29.1 berlaku sama — realisasi berubah setiap jurnal disahkan atau
+dibalik, anggaran berubah ketika revisi disetujui, dan akun alokasi dapat diatur sesudahnya. Hasil yang disimpan akan
+basi tanpa tanda, sementara Laba Rugi di menu sebelahnya sudah berubah.
+
+### 36.2 Class diagram — laporan
+
+```mermaid
+classDiagram
+    class GeneralLedgerController {
+        <<Diperbarui>>
+        +GetExpenseBudgetActuals(query)
+        +ExportExpenseBudgetActuals(query)
+        -TolakTanpaHakAnggaranAsync(query, aksi)
+    }
+    class AccGeneralLedgerService {
+        <<Diperbarui, partial>>
+        +GetExpenseBudgetActualAsync(query)
+        +BuildExpenseBudgetActualCsvAsync(query)
+        -AmbilAnggaranBebanBerlakuAsync(badanHukum, tahun, unit, akunAlokasi)
+        -SusunBarisAnggaranBeban(akun, nilai)
+    }
+    class AccCostAllocationService {
+        <<Sudah ada>>
+        +IdAkunAlokasiAsync(db, badanHukum)$
+    }
+    class AccBudgetService {
+        <<Sudah ada>>
+        +NilaiBertanda(jenis, saldoNormal, nilai)$
+        +NilaiBulan(baris)$
+    }
+    class ExpenseBudgetActualResponse {
+        <<Baru>>
+        +BudgetAvailable bool
+        +BudgetVersionNo int?
+        +CostCenterCode string?
+        +AllocationNotice string?
+        +Rows List
+        +Total ExpenseBudgetActualAmountsResponse
+    }
+    class ExpenseBudgetActualRowResponse {
+        <<Baru>>
+        +RowKind FinancialStatementRowKind
+        +Depth int
+        +Amounts ExpenseBudgetActualAmountsResponse
+    }
+    class ExpenseBudgetActualAmountsResponse {
+        <<Baru>>
+        +MonthBudget decimal?
+        +MonthActual decimal
+        +MonthUsage decimal?
+        +MonthFlag BudgetUsageFlag?
+        +YearToDateBudget decimal?
+        +YearToDateActual decimal
+        +AnnualBudget decimal?
+        +RemainingBudget decimal?
+    }
+    class BudgetUsageFlag {
+        <<Baru, enum>>
+        OverBudget = 1
+        NoBudget = 2
+    }
+    GeneralLedgerController --> AccGeneralLedgerService
+    AccGeneralLedgerService --> AccCostAllocationService : dua akun alokasi
+    AccGeneralLedgerService --> AccBudgetService : tanda dan nilai bulan
+    AccGeneralLedgerService ..> ExpenseBudgetActualResponse
+    ExpenseBudgetActualResponse --> ExpenseBudgetActualRowResponse
+    ExpenseBudgetActualRowResponse --> ExpenseBudgetActualAmountsResponse
+    ExpenseBudgetActualAmountsResponse --> BudgetUsageFlag
+```
+
+### 36.3 Class diagram — penjagaan akun alokasi
+
+```mermaid
+classDiagram
+    class BudgetController {
+        <<Sudah ada>>
+        +ReplaceLines(id, request)
+        +ImportLines(id, file)
+        +Submit(id)
+    }
+    class AccBudgetService {
+        <<Diperbarui, partial>>
+        +ReplaceLinesAsync(id, request, actor, izin)
+        +ImportLinesAsync(id, file, actor, izin)
+        +SubmitAsync(id, actor, izin)
+        -PeriksaAkunAlokasiAsync(anggaran, baris, dariCsv)
+        -AmbilBulanTerkunciAsync(badanHukum, tahun)
+    }
+    class CostAllocationController {
+        <<Sudah ada>>
+        +SaveSetting(request)
+    }
+    class AccCostAllocationService {
+        <<Diperbarui>>
+        +SaveSettingAsync(request, actor)
+        +IdAkunAlokasiAsync(db, badanHukum)$
+        -AkunSudahDipakaiAsync(akun)
+    }
+    class AccBudgetLine {
+        <<Sudah ada>>
+        +AccountId Guid
+        +CostCenterId Guid?
+    }
+    BudgetController --> AccBudgetService
+    AccBudgetService --> AccCostAllocationService : dua akun alokasi
+    CostAllocationController --> AccCostAllocationService
+    AccCostAllocationService --> AccBudgetLine : akun sudah dianggarkan?
+```
+
+### 36.4 Penjelasan class
+
+| Class | Status | Lokasi file | Fungsi | Dipanggil oleh | Transaksi DB |
+|---|---|---|---|---|---|
+| `GeneralLedgerController` | Diperbarui | `GeneralLedger/Controllers/GeneralLedgerController.cs` | + `GetExpenseBudgetActuals` (`GET expense-budget-actuals`) dan `ExportExpenseBudgetActuals` (`GET expense-budget-actuals/export`), keduanya `[AccessAction("Read", "Read General Ledger", ...)]` + `[AccessPermission("GeneralLedger", "Read")]`; sebelum service dipanggil, `TolakTanpaHakAnggaranAsync` memeriksa `Budget : Read`. Pembantu itu **diperbarui**: kini menerima badan hukum, kode periode, nama laporan, dan jenis laporan, bukan `RevenueTargetQuery`, sehingga dipakai kedua laporan; teks penolakan target pendapatan tetap persis sama ("Akses target pendapatan ditolak: tanpa hak Budget : Read."). Konstruktor tidak berubah | — | — |
+| `AccGeneralLedgerService` | Diperbarui — berkas `partial` baru | `GeneralLedger/Services/AccGeneralLedgerService.ExpenseBudgetActual.cs` | `GetExpenseBudgetActualAsync`: penjaga badan hukum → periode (`SiapkanPeriodeLaporanAsync`) → unit biaya bila dipilih (`CariUnitBiayaAsync`, nonaktif boleh) → awal tahun buku → akun (`MuatAkunLaporanAsync`) → dua akun alokasi (`AccCostAllocationService.IdAkunAlokasiAsync(_db, …)`) → realisasi bulan dan kumulatif akun Beban selain akun alokasi dari `BarisTanpaTutupTahunAsync` (disaring `CostCenterId` bila unit dipilih) + `JumlahPerAkunAsync` + `NilaiMenurutJenis` → anggaran berlaku (`AmbilAnggaranBebanBerlakuAsync`) → baris hierarki (`SusunBarisAnggaranBeban`) dan total. `AmbilAnggaranBebanBerlakuAsync`: versi `Approved` yang tidak dihapus untuk badan hukum × tahun buku, lalu baris akun berjenis Beban selain akun alokasi (disaring unit bila dipilih), nilai bulan `AccBudgetService.NilaiBulan` diberi tanda `AccBudgetService.NilaiBertanda`, dijumlah per akun | `GeneralLedgerController` | Tidak — baca saja, `AsNoTracking` |
+| `AccGeneralLedgerService` | Diperbarui | `GeneralLedger/Services/AccGeneralLedgerService.Export.cs` | + `BuildExpenseBudgetActualCsvAsync`: memanggil `GetExpenseBudgetActualAsync`, menulis CSV lewat `AccLedgerCsv` yang ada | `GeneralLedgerController` | Tidak |
+| `AccBudgetService` | Diperbarui — berkas `partial` yang ada | `Budget/Services/AccBudgetService.Lines.cs`, `AccBudgetService.Csv.cs`, `AccBudgetService.Workflow.cs` | + `PeriksaAkunAlokasiAsync(anggaran, baris, dariCsv, ct)` (di `Lines.cs`): mengambil dua akun alokasi lewat `IdAkunAlokasiAsync`; bila belum diatur → tanpa galat. Baris pada akun alokasi menjadi galat kecuali baris warisan (bagian 36.9). Dipanggil `ReplaceLinesAsync` dan `ImportLinesAsync` sesudah `ValidasiBarisAsync` (galat digabung dalam ringkasan yang sama), dan `SubmitAsync` sesudah pemeriksaan "tanpa baris" dan sebelum `PeriksaBulanTerkunciAsync` (galat pertama menjadi `422`). `ValidasiBarisAsync` sendiri **tidak diubah** | `BudgetController` | `SubmitAsync` di dalam transaksi `JalankanAksiAsync` yang ada; pemeriksaan hanya membaca |
+| `AccBudgetService` | Sudah ada | `Budget/Services/AccBudgetService.Revision.cs` | `AmbilBulanTerkunciAsync` dan cara memilih versi acuan di `PeriksaBulanTerkunciAsync` dipakai ulang untuk baris warisan; tidak diubah | — | — |
+| `AccCostAllocationService` | Diperbarui | `CostAllocation/Services/AccCostAllocationService.cs` | `AkunSudahDipakaiAsync` + pemeriksaan keempat: ada `AccBudgetLine` tidak dihapus pada akun itu yang `AccBudget`-nya tidak dihapus (status apa pun) → `true`. Teks pesan `409` **tidak berubah** (bagian 36.9). `IdAkunAlokasiAsync` dipakai apa adanya | `CostAllocationController` | Tidak — sudah di jalur `PUT settings` yang ada |
+| `ExpenseBudgetActualQuery` | Baru | `GeneralLedger/DTOs/FinancialStatementDtos.cs` | `LegalEntityId` (`Guid`), `PeriodCode` (`string?`), `CostCenterId` (`Guid?`) | — | — |
+| `ExpenseBudgetActualResponse` | Baru | sama | Kepala laporan (bagian 36.7) + `Rows` + `Total` | — | — |
+| `ExpenseBudgetActualRowResponse` | Baru | sama | `RowKind`, `AccountId`, `ParentAccountId`, `AccountCode`, `AccountName`, `Depth`, `IsActive`, `Amounts` — bentuk sama dengan `RevenueTargetRowResponse` | — | — |
+| `ExpenseBudgetActualAmountsResponse` | Baru | sama | Empat belas nilai bagian 36.6 | — | — |
+| `BudgetUsageFlag` | Baru, enum | `GeneralLedger/Enums/BudgetUsageFlag.cs` | `OverBudget = 1` (Melebihi anggaran), `NoBudget = 2` (Tanpa anggaran). Tanpa nilai bawaan: field tanda bertipe nullable, `null` = tanpa tanda. Dikirim sebagai angka, sama dengan `FinancialStatementRowKind` | — | — |
+| `FinancialStatementRowKind` | Sudah ada, enum | `GeneralLedger/Enums/FinancialStatementRowKind.cs` | Dipakai apa adanya (`Account`, `Group`) | — | — |
+| `AccessPermissionService` | Sudah ada | Platform | `HasAccessAsync` dipakai lewat `TolakTanpaHakAnggaranAsync` | — | — |
+
+**Mengapa di `GeneralLedgerController`/`AccGeneralLedgerService`.** Alasan bagian 29.3 berlaku sama: realisasi wajib
+sama dengan Laba Rugi (`ACC-DEC-317`), dan seluruh pembantu jalur Laba Rugi (`BarisTanpaTutupTahunAsync`,
+`JumlahPerAkunAsync`, `NilaiMenurutJenis`, `IndukTampilan`, `MuatAkunLaporanAsync`, `SiapkanPeriodeLaporanAsync`,
+`CariUnitBiayaAsync`) adalah `private` di kelas `partial` ini.
+
+**Mengapa berkas `partial` sendiri, bukan memperumum target pendapatan.** Laporan ini menambah saringan unit, akun
+alokasi, dan tanda, yang tidak ada di target pendapatan. Memperumum `RevenueTarget.cs` menjadi satu mesin untuk dua
+jenis akun menyentuh layar yang sudah diuji (`F69`..`F79`) demi menghemat kira-kira 120 baris. `SusunBarisAnggaranBeban`
+memakai **algoritma yang sama** dengan `SusunBarisTarget` (induk tampilan lewat `IndukTampilan`, urutan kode ordinal,
+pohon tak terjangkau dijadikan akar); pemersatuan keduanya dicatat sebagai kemungkinan perapian, bukan bagian slice ini.
+
+**Mengapa akun alokasi dibuang di sisi baca, bukan ditandai di bagan akun.** Dua akun alokasi ditentukan di pengaturan
+alokasi per badan hukum (bagian 32) dan dapat diatur sesudah anggaran disusun. Membaca `IdAkunAlokasiAsync` setiap
+permintaan menjamin laporan selalu sama dengan Laba Rugi per Unit, yang juga membacanya setiap permintaan
+(`ACC-DEC-324` butir 6).
+
+### 36.5 Arsitektur folder
+
+```text
+Areas/Corporate/AccountingManagement/GeneralLedger/
+├── Controllers/
+│   └── GeneralLedgerController.cs                          Diperbarui (+2 action, TolakTanpaHakAnggaranAsync diperumum)
+├── DTOs/
+│   └── FinancialStatementDtos.cs                           Diperbarui (+4 class)
+├── Enums/
+│   ├── FinancialStatementRowKind.cs                        Sudah ada
+│   └── BudgetUsageFlag.cs                                  Baru
+└── Services/
+    ├── AccGeneralLedgerService.FinancialStatement.cs       Sudah ada (tidak diubah)
+    ├── AccGeneralLedgerService.RevenueTarget.cs            Sudah ada (tidak diubah)
+    ├── AccGeneralLedgerService.Export.cs                   Diperbarui (+BuildExpenseBudgetActualCsvAsync)
+    └── AccGeneralLedgerService.ExpenseBudgetActual.cs      Baru
+
+Areas/Corporate/AccountingManagement/Budget/Services/
+├── AccBudgetService.Lines.cs                               Diperbarui (+PeriksaAkunAlokasiAsync, dipanggil ReplaceLinesAsync)
+├── AccBudgetService.Csv.cs                                 Diperbarui (ImportLinesAsync memanggil PeriksaAkunAlokasiAsync)
+├── AccBudgetService.Workflow.cs                            Diperbarui (SubmitAsync memanggil PeriksaAkunAlokasiAsync)
+└── AccBudgetService.Revision.cs                            Sudah ada (dipakai ulang, tidak diubah)
+
+Areas/Corporate/AccountingManagement/CostAllocation/Services/
+└── AccCostAllocationService.cs                             Diperbarui (AkunSudahDipakaiAsync + baris anggaran)
+```
+
+Tidak ada penyimpangan pola folder. Baris baru ditulis tanpa komentar (kesepakatan kerja Rizki). Tidak ada `DbSet`
+baru dan tidak ada pendaftaran service baru: `AccGeneralLedgerService`, `AccBudgetService`, dan
+`AccCostAllocationService` sudah terdaftar; `IdAkunAlokasiAsync` bersifat `static` sehingga tidak menambah dependensi
+konstruktor.
+
+### 36.6 Nilai per akun (`ACC-DEC-317`..`319`, `324` butir 2–3)
+
+`b` = bulan terpilih (1–12), `t` = tahun buku periode terpilih, `u` = unit terpilih (kosong = semua unit). Akun yang
+dihitung: akun berjenis Beban milik badan hukum **selain** dua akun alokasi.
+
+| Nilai | Field | Cara menghitung | Bila anggaran tidak tersedia |
+|---|---|---|---|
+| Anggaran bulan | `MonthBudget` | Jumlah nilai bulan `b` baris akun itu pada versi berlaku (hanya unit `u` bila dipilih), bertanda `NilaiBertanda` | `null` |
+| Realisasi bulan | `MonthActual` | `NilaiMenurutJenis` (debit − kredit) dari baris jurnal `Posted` tanpa `JT` dan pembaliknya pada rentang tanggal periode `b` (hanya unit `u` bila dipilih) | Tetap dihitung |
+| Selisih bulan | `MonthVariance` | Realisasi − anggaran (positif = melebihi) | `null` |
+| Terpakai bulan | `MonthUsage` | Realisasi ÷ anggaran × 100, dua desimal `AwayFromZero`; anggaran ≤ 0 → `null` ("—") | `null` |
+| Tanda bulan | `MonthFlag` | `OverBudget` bila anggaran > 0 dan realisasi > anggaran; `NoBudget` bila anggaran = 0 dan realisasi > 0; selain itu `null` | `null` |
+| Anggaran kumulatif | `YearToDateBudget` | Jumlah nilai bulan 1..`b` | `null` |
+| Realisasi kumulatif | `YearToDateActual` | Sama dengan realisasi bulan, rentang awal tahun buku s.d. akhir periode `b` | Tetap dihitung |
+| Selisih kumulatif | `YearToDateVariance` | Realisasi kumulatif − anggaran kumulatif | `null` |
+| Terpakai kumulatif | `YearToDateUsage` | Sama dengan terpakai bulan atas angka kumulatif | `null` |
+| Tanda kumulatif | `YearToDateFlag` | Sama dengan tanda bulan atas angka kumulatif | `null` |
+| Anggaran setahun | `AnnualBudget` | Jumlah nilai bulan 1..12 | `null` |
+| Sisa anggaran | `RemainingBudget` | Anggaran setahun − realisasi kumulatif (negatif = sudah melampaui anggaran setahun) | `null` |
+
+Empat belas field termasuk dua tanda. Akun tanpa baris anggaran pada versi yang ada → anggaran `0` (bukan `null`),
+terpakai `null`, dan bila ada realisasi → `NoBudget`.
+
+**Baris induk dan total.** Anggaran dan realisasi induk = jumlah anak (dan nilai akun induk itu sendiri, bila ada);
+selisih, terpakai, tanda, dan sisa dihitung **dari jumlah itu** (`ACC-DEC-324` butir 2). Contoh: induk 6-1000 Beban
+Utilitas berisi Listrik (anggaran 50 jt, realisasi 56 jt) dan Air (anggaran 10 jt, realisasi 7 jt) → induk anggaran
+60 jt, realisasi 63 jt, selisih 3 jt, terpakai 105,00 % Melebihi anggaran — walau Air di bawah anggaran. `Total` =
+jumlah akar, berlabel "Total Beban".
+
+**Tanda nilai.** Akun kontra beban (saldo normal Kredit) bertanda negatif di kedua sisi: realisasi lewat
+`NilaiMenurutJenis` dan anggaran lewat `NilaiBertanda` (`ACC-DEC-324` butir 3). Anggarannya ≤ 0 sehingga terpakai "—"
+dan tidak pernah bertanda.
+
+Nilai rupiah dikirim tanpa pembulatan; hanya persen terpakai yang dibulatkan dua desimal.
+
+**Jaminan kecocokan (`ACC-DEC-317`).** (a) "Semua unit": total realisasi = Total Beban Laba Rugi periode yang sama,
+karena kedua akun alokasi saling menghapus per badan hukum pada setiap jurnal `JA`. (b) Satu unit: realisasi bulan =
+Beban Langsung unit itu di Laba Rugi per Unit bulan yang sama, karena keduanya memakai baris dasar yang sama dan
+membuang akun alokasi yang sama. Kumulatif tidak punya pembanding di Laba Rugi per Unit (laporan itu bulanan).
+
+### 36.7 Kepala laporan, versi, dan unit (`ACC-DEC-316`, `318`, `324` butir 4)
+
+| Field | Isi |
+|---|---|
+| `LegalEntityId`, `PeriodCode`, `PeriodName`, `FiscalYear`, `PeriodMonth`, `PeriodStartDate`, `PeriodEndDate`, `YearToDateStartDate` | Sama dengan target pendapatan |
+| `BudgetAvailable`, `BudgetId`, `BudgetVersionNo`, `BudgetApprovedAt` | Versi `Approved` yang tidak dihapus untuk badan hukum × `t` (paling banyak satu, index unik bagian 28) |
+| `BudgetUnavailableReason` | "Belum ada anggaran disetujui untuk {t}." bila tidak ada versi Disetujui; selain itu `null` |
+| `CostCenterId`, `CostCenterCode`, `CostCenterName` | Unit terpilih; `null` = semua unit |
+| `CostCenterNotice` | Bila unit dipilih: "Hanya baris jurnal dan baris anggaran yang mencatat unit biaya ini yang dihitung." |
+| `AllocationNotice` | Bila akun alokasi sudah diatur: "Realisasi adalah beban langsung. Akun alokasi biaya {kode keluar} dan {kode masuk} tidak dihitung." Bila belum diatur: `null` |
+
+| Keadaan | Respons |
+|---|---|
+| Ada versi `Approved` | Semua nilai anggaran terisi; versi tampil di kepala |
+| Tidak ada versi `Approved` (belum pernah disetujui, atau hanya Draft/Diajukan/Ditolak) | `BudgetAvailable = false`, alasan terisi, seluruh field anggaran, selisih, terpakai, tanda, sisa `null`; realisasi tetap |
+| Versi `Superseded` | Tidak pernah dipakai |
+| Unit nonaktif dipilih | Diterima; data lama unit itu tetap terbaca (`ACC-DEC-324` butir 4) |
+| Unit badan hukum lain atau tidak ada | `400` "Unit biaya tidak ditemukan pada badan hukum ini." (pesan Laba Rugi yang ada) |
+
+Satu versi berlaku untuk seluruh bulan; bulan yang periodenya sudah tidak Terbuka tetap konsisten antar versi karena
+revisi tidak dapat mengubahnya (`VAL-BGT-10`).
+
+### 36.8 Susunan baris (`ACC-DEC-318`)
+
+1. Anggota: akun berjenis Beban milik badan hukum (`MuatAkunLaporanAsync`, termasuk induk dan akun nonaktif)
+   **kecuali** dua akun alokasi.
+2. Induk tampilan: `IndukTampilan` yang ada (naik ke induk berjenis sama).
+3. Akun ditampilkan bila sekurang-kurangnya satu dari anggaran bulan, realisasi bulan, anggaran kumulatif, realisasi
+   kumulatif, atau anggaran setahun ≠ 0 pada dirinya atau keturunannya (`null` dianggap 0). Akun yang nol di semua
+   kolom disembunyikan.
+4. Baris induk ber-`RowKind = Group`, akun daun `Account`; `Depth` mulai 0; urut kode akun ordinal.
+5. Akun Pendapatan tidak pernah tampil (`ACC-DEC-314`).
+6. Induk yang anaknya hanya akun alokasi tidak tampil, karena jumlahnya nol.
+
+### 36.9 Akun alokasi pada anggaran dan pada pengaturan alokasi (`ACC-DEC-317` butir 4, `324` butir 7)
+
+**Masalah yang diselesaikan desain.** `ACC-DEC-317` butir 4 menolak baris anggaran pada akun alokasi. Namun anggaran
+yang sudah Disetujui sebelum aturan ini mungkin memuat baris semacam itu, dan revisinya menyalin seluruh baris
+(`ReviseAsync`). Bila baris itu bernilai di bulan yang sudah tidak Terbuka, menghapusnya mengubah bulan terkunci dan
+ditolak `VAL-BGT-10`; mempertahankannya ditolak aturan baru. Revisi menjadi buntu. Karena itu aturannya dipersempit
+(`VAL-BGT-18`):
+
+| Keadaan baris pada akun alokasi | Simpan baris (layar, CSV) | Ajukan |
+|---|---|---|
+| Akun alokasi belum diatur untuk badan hukum itu | Tidak diperiksa | Tidak diperiksa |
+| Baris baru, atau versi bukan revisi (`SourceBudgetId` kosong) | **Ditolak** | **Ditolak** `422` |
+| **Baris warisan**: versi revisi, pasangan akun × unit yang sama ada di versi acuan (versi Disetujui tahun itu selain dirinya; bila tidak ada, versi sumber — cara yang sama dengan `VAL-BGT-10`), dan seluruh nilai bulan yang periodenya **masih Terbuka** = 0 | Diterima | Diterima |
+| Baris warisan yang masih bernilai di bulan Terbuka | **Ditolak**, menyebut bulan Terbuka pertama yang bernilai | **Ditolak** `422` |
+
+Bulan yang sudah tidak Terbuka pada baris warisan tetap wajib sama dengan versi acuan (`VAL-BGT-10`, tidak berubah).
+Baris warisan tidak pernah dihitung laporan ini (bagian 36.6). Versi yang sudah Disetujui atau sedang Diajukan saat
+rilis **tidak diubah**; persetujuan tidak memeriksa ulang baris.
+
+Contoh. Anggaran 2027 versi 2 Disetujui memuat 6-9100 Alokasi Biaya Keluar unit LDR Rp 1.000.000 per bulan (disusun
+sebelum aturan ini). Pada Agustus 2027, Januari–Juli sudah tidak Terbuka. Staf membuat revisi versi 3: baris 6-9100 LDR
+ikut tersalin. Menyimpan baris tanpa perubahan → ditolak "Baris 4: akun 6-9100 adalah akun alokasi biaya; nilai Agustus
+yang masih Terbuka wajib 0." Staf mengosongkan Agustus–Desember → diterima; Januari–Juli tetap Rp 1.000.000. Menambah
+baris baru 6-9200 unit RI → ditolak "Baris 9: akun 6-9200 adalah akun alokasi biaya dan tidak boleh dianggarkan."
+
+**Pengaturan akun alokasi (`VAL-ALC-14` diperluas).** `AkunSudahDipakaiAsync` kini juga mengembalikan `true` bila akun
+itu dipakai baris anggaran yang tidak dihapus pada anggaran yang tidak dihapus, berstatus apa pun. Dengan begitu baris
+warisan baru tidak dapat lahir lagi: akun yang sudah dianggarkan tidak dapat dijadikan akun alokasi. Pemeriksaan tetap
+hanya untuk akun yang **baru** dipilih (akun yang sudah terpasang tidak diperiksa ulang, perilaku yang ada). Teks pesan
+`409` sengaja **tidak diubah** — "Akun {kode} {nama} sudah dipakai jurnal atau aturan lain. Buat akun khusus alokasi
+yang belum pernah dipakai." — supaya uji `F116` dan skrip `fin-003-01` tetap berlaku; saran di kalimat kedua tetap
+benar untuk penyebab baris anggaran.
+
+### 36.10 Hak akses (`ACC-DEC-321`)
+
+| Lapis | Tempat | Hasil bila tidak punya |
+|---|---|---|
+| `GeneralLedger : Read` | `[AccessPermission("GeneralLedger", "Read")]` | `403` dari filter platform |
+| `Budget : Read` | Controller, `TolakTanpaHakAnggaranAsync` yang ada (memanggil `AccessPermissionService.HasAccessAsync(User, "Budget", "Read")`) sebelum service dipanggil | `403` `ApiResponse.Fail` dengan pesan yang sama dengan filter: "Anda tidak memiliki akses ke menu atau fitur ini." |
+
+Tidak ada batas baca per unit: pemegang kedua hak melihat seluruh unit (`ACC-DEC-321`). Hak simpan dan Ajukan anggaran
+(`Budget : Create`/`Update`) serta hak pengaturan alokasi (`CostAllocation : Update`) tidak berubah; yang bertambah
+hanya aturan validasinya.
+
+### 36.11 Pencatatan audit (`ACC-DEC-321`)
+
+| Aksi logger | Kapan | Teks pesan | Dilarang masuk |
+|---|---|---|---|
+| `FinancialStatement.ExpenseBudgetActual` (**baru**) | `GET expense-budget-actuals` berhasil | "Realisasi anggaran beban {periode} badan hukum {nama} unit {kode unit atau semua unit} berhasil diambil; anggaran: Anggaran {t} versi {n}." atau "…; belum ada anggaran disetujui untuk {t}." | Seluruh nominal, persen terpakai, nama akun |
+| `FinancialStatement.ExpenseBudgetActual` | Gagal validasi atau tanpa `Budget : Read` | `WarningAsync` dengan pesan galatnya; untuk hak: "Akses realisasi anggaran beban ditolak: tanpa hak Budget : Read." | Sama |
+| `GeneralLedger.Export` (lama) | `GET expense-budget-actuals/export` | "Realisasi anggaran beban {periode} badan hukum {nama} unit {kode unit atau semua unit} diunduh: {jumlah} baris; anggaran: Anggaran {t} versi {n}." | Seluruh nominal dan isi berkas |
+| `Budget.Lines` (lama, dipakai `PUT lines` dan `POST lines/import`), `Budget.Submit` (lama) | Ditolak `VAL-BGT-18` | Pesan galat yang ada (ringkasan baris), lewat `CatatAsync` controller yang sudah ada | Angka anggaran |
+| `CostAllocation.Setting` (lama) | Ditolak `VAL-ALC-14` karena baris anggaran | Pesan `409` yang sama | — |
+
+Isi wajib ditulis di **teks pesan**, karena `LoggerService` tidak menyimpan objek muatan. Tidak ada aksi logger baru di
+sisi anggaran maupun alokasi.
+
+### 36.12 CSV (`ACC-DEC-321`, `324` butir 10)
+
+Format sama dengan CSV laporan lain lewat `AccLedgerCsv`: BOM UTF-8, pemisah `;`, koma desimal, sel berawalan `=`, `+`,
+`-`, `@` dinetralkan. Nama berkas `realisasi-anggaran-beban_{periode}.csv`, atau `realisasi-anggaran-beban_{periode}_{kode
+unit}.csv` bila unit dipilih.
+
+| Bagian | Isi |
+|---|---|
+| Kepala | Laporan "Realisasi Anggaran Beban"; Badan Hukum; Periode; Kumulatif (tanggal awal s.d. akhir); Unit ("Semua unit" atau kode dan nama); Anggaran ("Anggaran 2027 versi 2" atau alasan tidak tersedia); Catatan alokasi (bila ada); Diunduh |
+| Kolom | Kode Akun; Nama Akun; Anggaran Bulan; Realisasi Bulan; Selisih Bulan; Terpakai Bulan (%); Tanda Bulan; Anggaran Kumulatif; Realisasi Kumulatif; Selisih Kumulatif; Terpakai Kumulatif (%); Tanda Kumulatif; Anggaran Setahun; Sisa Anggaran |
+| Isi kolom tanda | "Melebihi anggaran", "Tanpa anggaran", atau kosong |
+| Baris | Hierarki seperti CSV Laba Rugi: nama akun diberi inden dua spasi per tingkat; sel bernilai `null` ditulis kosong |
+| Penutup | Baris "Total Beban" |
+
+### 36.13 Kode status
+
+| Kode | Endpoint | Kapan | Contoh pesan |
+|---|---|---|---|
+| `200` | Laporan | Berhasil, termasuk tanpa anggaran Disetujui | "Realisasi anggaran beban Juli 2027 badan hukum … unit semua unit berhasil diambil; anggaran: Anggaran 2027 versi 2." |
+| `400` | Laporan | Bentuk periode salah; unit tidak ada di badan hukum itu; penjaga badan hukum | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." / "Unit biaya tidak ditemukan pada badan hukum ini." |
+| `403` | Laporan | Tanpa `GeneralLedger : Read` atau tanpa `Budget : Read` | "Anda tidak memiliki akses ke menu atau fitur ini." |
+| `404` | Laporan | Periode tidak ada pada badan hukum itu | "Periode akuntansi tidak ditemukan." |
+| `400` | `PUT /budgets/{id}/lines`, `POST /budgets/{id}/lines/import` | Baris akun alokasi (`VAL-BGT-18`), digabung dengan galat baris lain | "Baris anggaran tidak disimpan: …" dengan daftar galat per baris (pola yang ada) |
+| `422` | `POST /budgets/{id}/submit` | Baris tersimpan memuat akun alokasi (`VAL-BGT-18`) | "Anggaran tidak dapat diajukan karena memuat baris akun alokasi biaya: 6-9100 · Laundry. Hapus baris itu, atau isi 0 untuk bulan yang masih Terbuka bila baris berasal dari versi sebelumnya." |
+| `409` | `PUT /cost-allocation/settings` | Akun baru dipilih sudah dipakai baris anggaran (`VAL-ALC-14`) | "Akun 6-1100 Beban Listrik sudah dipakai jurnal atau aturan lain. Buat akun khusus alokasi yang belum pernah dipakai." |
+
+Periode memakai `SiapkanPeriodeLaporanAsync` yang ada (`400` bentuk salah, `404` tidak ada), sama dengan target
+pendapatan (`ACC-DEC-324` butir 1).
+
+### 36.14 Status model dan migration
+
+**Tidak ada tabel atau kolom yang berubah. Tidak ada migration.** Seluruh data yang dibaca sudah ada sejak
+`AddAccountingBudget` (bagian 28), `AddBudgetAndPeriodClosingApprovalLevels` (bagian 35), dan alokasi biaya (bagian 32).
+Enum `BudgetUsageFlag` hanya hidup di respons, tidak disimpan.
+
+**Rilis dan mundur.** Rilis cukup memasang kode; tanpa downtime dan tanpa pengisian data. Mundur = memasang kode
+sebelumnya; tidak ada data yang perlu dikembalikan karena laporan tidak menulis apa pun dan aturan baru hanya
+menolak. Sebelum rilis ke produksi, Rizki dapat memeriksa lewat layar Anggaran apakah ada versi berlaku yang memuat
+baris akun alokasi (bagian 36.17); temuan itu tidak menahan rilis.
+
+### 36.15 Data master awal
+
+Tidak ada. Laporan bermakna setelah ada versi anggaran Disetujui untuk tahun buku yang dipilih; sebelum itu laporan
+tetap terbuka dengan realisasi dan catatan tanpa anggaran. Tanpa pengaturan akun alokasi, laporan tetap berjalan dan
+seluruh akun Beban dihitung (`AllocationNotice` kosong).
+
+### 36.16 Yang sengaja tidak dibuat
+
+| Hal | Alasan |
+|---|---|
+| Tabel atau cache hasil anggaran lawan realisasi | Bagian 36.1 |
+| Peringatan atau blokir saat jurnal melebihi anggaran | `ACC-DEC-323`, `OQ-323-1` (ACC-FIN-017 bagian pengendalian) |
+| Komitmen pengadaan (PO belum diterima) | `ACC-DEC-320`, `OQ-159-1` |
+| Ringkasan per unit di satu layar, atau rincian per unit dalam satu baris akun | `ACC-DEC-316` — satu unit per tampilan lewat saringan |
+| Laba anggaran, Pendapatan di laporan yang sama | `ACC-DEC-314`; Target Pendapatan tetap terpisah; laba → ACC-FIN-016 |
+| CAPEX | `ACC-DEC-314`; ACC-FIN-014 |
+| Pemilihan versi lama (Digantikan) | `ACC-DEC-318` |
+| Ambang selain dua tanda | `ACC-DEC-319` |
+| Pembanding tahun lalu, perkiraan akhir tahun | `ACC-DEC-314` |
+| Batas baca per unit | `ACC-DEC-321` |
+| Memperumum `RevenueTarget.cs` menjadi satu mesin untuk dua laporan | Bagian 36.4 |
+| Mengubah `ValidasiBarisAsync` atau `PeriksaBulanTerkunciAsync` | Bagian 36.4 — pemeriksaan baru berdiri sendiri agar `VAL-BGT-01`..`17` tidak bergeser |
+| Mengubah teks pesan `VAL-ALC-14` | Bagian 36.9 |
+| Membersihkan baris akun alokasi pada versi yang sudah Disetujui | `ACC-DEC-324` butir 7 — versi Disetujui tidak pernah diubah |
+| Menandai akun alokasi di bagan akun | Bagian 36.4 |
+| Controller, service, Resource, atau Action hak baru | Bagian 36.4, 36.10 |
+| Membaca `PrcBudget` | `ACC-DEC-320` |
+| Menyentuh `PeriksaSembilanSyaratAsync`, kejadian keuangan, jurnal berulang, `JA`, `JT`, Procurement | `ACC-DEC-323` |
+
+### 36.17 Pengujian developer
+
+Skenario `F198`..`F215` di `testing/acceptance-test-matrix.md` bagian 15, lewat API dan layar terhadap DB dev, tanpa
+SQL tulis dan tanpa automated test (`ACC-DEC-081`). Kebutuhan data dan izin:
+
+| Kebutuhan | Mengapa | Izin |
+|---|---|---|
+| Versi anggaran Disetujui yang memuat beberapa akun Beban di dua unit atau lebih | Membuktikan saringan unit, tanda, dan hierarki | Bila versi yang ada (2026 v2, 2031 v4) tidak mencukupi: Rizki — pembuatan dan persetujuan revisi anggaran uji bersifat permanen |
+| Jurnal `Posted` beban di unit yang dianggarkan, ada yang melebihi | Tanda Melebihi anggaran | Pakai jurnal yang ada bila cukup; jurnal uji baru butuh izin Rizki |
+| Akun alokasi sudah diatur dan ada jurnal `JA` pada bulan uji | Membuktikan akun alokasi dibuang dan jaminan Laba Rugi per Unit | Alokasi November 2026 (uji `fin-003`) sudah ada di DB dev |
+| Draft revisi anggaran uji untuk `VAL-BGT-18` | Simpan dan Ajukan dengan baris akun alokasi | Rizki; draft dihapus atau dibiarkan Draft sesudah uji |
+| Akun Beban uji yang sudah dianggarkan untuk `VAL-ALC-14` | `PUT settings` dengan akun itu ditolak sebelum menyentuh pengaturan; pengaturan sudah terkunci `JA` sehingga penolakan `VAL-ALC-15` dapat mendahului | Rizki — bila terkunci, `VAL-ALC-14` dibuktikan dari source dan pada badan hukum tanpa pengaturan bila ada |
+| Akun dengan `GeneralLedger : Read` tanpa `Budget : Read` | `403` lapis dua | Rizki — `POST` role-access menimpa seluruh policy pasangan; cadangkan dan pulihkan |
+| Pemeriksaan baris warisan di DB dev | Mengetahui apakah versi berlaku yang ada memuat baris akun alokasi | Baca saja lewat `GET /budgets/{id}`; tanpa izin khusus |
+
+### 36.18 Keputusan yang diminta di gerbang (`OQ-324-1`)
+
+**Disetujui seluruhnya** sebagai usulan desain — Rizki, 14 Desember 2026, `GATE-DESAIN-1214` ("saya setujui desain
+ACC-FIN-015"). Kolom "Pilihan lain" tetap dicatat sebagai jejak alternatif yang ditolak.
+
+| # | Usulan desain | Pilihan lain | Bila pilihan lain dipilih |
+|---|---|---|---|
+| 1 | `VAL-BGT-18` dengan pengecualian baris warisan (bulan Terbuka wajib 0) — bagian 36.9 | (a) Tolak mutlak semua baris akun alokasi; (b) baris warisan boleh dipertahankan dengan nilai apa pun | (a) revisi anggaran lama yang memuat baris semacam itu buntu di `VAL-BGT-10`; (b) total anggaran Beban di layar Anggaran bisa berbeda dari laporan untuk bulan mendatang |
+| 2 | Teks `VAL-ALC-14` tidak diubah | Ganti menjadi "…sudah dipakai jurnal, aturan, atau anggaran…" | Uji `F116` dan skrip `fin-003-01` perlu diperbarui |
+| 3 | Berkas `partial` sendiri, tidak memperumum target pendapatan | Satu mesin untuk dua laporan | Uji ulang `F69`..`F79` wajib, slice membesar |
+| 4 | Enum `BudgetUsageFlag` (nullable) untuk tanda | Dua field boolean per rentang | Empat field, bentuk respons lebih panjang; perilaku sama |
+| 5 | Catatan alokasi (`AllocationNotice`) selalu tampil bila akun alokasi diatur | Tanpa catatan | Pembaca tidak tahu mengapa angka berbeda dari "beban" yang memuat alokasi |

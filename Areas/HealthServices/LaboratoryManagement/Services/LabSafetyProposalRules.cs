@@ -164,10 +164,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.UserName ?? string.Empty : x.DisplayName);
         }
 
-        /// <summary>Pelanggaran index unik PostgreSQL (<c>23505</c>).</summary>
+        /// <summary>
+        /// Pelanggaran index unik PostgreSQL, dikenali dari kode <c>23505</c>. Teks pesannya ikut
+        /// <c>lc_messages</c> server, sehingga tidak dipakai sebagai penanda.
+        /// </summary>
         public static bool IsUniqueViolation(DbUpdateException exception) =>
-            exception.InnerException?.GetType().Name == "PostgresException" &&
-            exception.InnerException.Message.Contains("duplicate key value", StringComparison.OrdinalIgnoreCase);
+            exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation };
 
         /// <summary>Kedalaman maksimum rantai penggantian yang ditelusuri saat mengakhiri baris lama.</summary>
         public const int MaxLineageDepth = 50;

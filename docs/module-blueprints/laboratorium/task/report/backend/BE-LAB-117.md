@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`) + working tree `BE-LAB-114`..`116` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus, harness 29/29 lulus, delapan kontrol negatif tertangkap (termasuk kontrol wajib *penilai mengabaikan `ApprovedByUserId`*), regresi `BE-LAB-114`..`116` lulus. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-16: build lulus, harness 29/29 lulus, delapan kontrol negatif tertangkap (termasuk kontrol wajib *penilai mengabaikan `ApprovedByUserId`*), regresi `BE-LAB-114`..`116` lulus; HTTP devYoga PK/MB/PA 2026-12-15, Swagger dan index unik PostgreSQL 2026-12-16 (bagian 5a). Sebelumnya *Selesai — batas verifikasi* (2026-12-11) |
 
 ---
 
@@ -291,6 +291,19 @@ membuktikan uji pembacaan menangkap regresinya.
 Uji manual: `NOT FEASIBLE` — layar penanda kritis dan pemilih kondisi PA belum ada (task frontend `MVP-20`).
 
 ---
+
+## 5a. Verifikasi penutup 2026-12-15..16
+
+Butir `NOT RUN` di atas ditutup dengan bukti berikut. Skrip ada di scratchpad sesi `907146007384` (`s5/`).
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| Startup backend lokal ke devYoga (`Runtime__Role=Web`, `Seeders__ContinueOnFailure=true`) 2026-12-16 | `/health` `200`; satu-satunya seeder gagal `ProcurementContractMasterSeeder` (Pengadaan, bukan Lab) | `PASS` | `s5/be.log` |
+| Swagger grup *04 - Health Services* 2026-12-16 | `PUT`/`GET …/lab-examinations/{id}/result`, `GET …/by-order/{labOrderId}/results`, `GET …/result/microbiology` membawa `isCritical`, `criticalSource`, `criticalEvaluatedAt` (MB juga `isolates[].isCritical`, `susceptibilities[].isCritical`); `PUT …/pathology-report` menerima `criticalConditionIds`, `GET` membawa `criticalConditions`; `GET /lab-worklists/validation-queue` membawa `isCritical` | `PASS` | `s5/swag.cjs` atas `swagger-hs.json` |
+| HTTP devYoga PK 2026-12-15 (UAT layar S5, akun analis + Kepala Instalasi, `LAB-RSMMC-000002`) | Kalium 7,2 terhadap batas kritis yang disetujui dan berlaku 15 Des → `isCritical: true`; Antrean Validasi menaruh yang kritis lebih dulu | `PASS` | `backend-roadmap.md` 6az.5; `FE-LAB-68` |
+| HTTP devYoga MB 2026-12-15 (`LAB-RSMMC-000035`) | `PUT …/result/microbiology` menandai baris Ampicillin R kritis menurut aturan uji; isolat tidak (aturan berantibiotik); antrean MB kritis lebih dulu | `PASS` | `FE-LAB-68` |
+| HTTP devYoga PA 2026-12-15 (`LAB-RSMMC-000036`) | `PUT …/pathology-report` tingkat Kritis tanpa kondisi `422` `VAL-201`; dengan `UJI-UAT-68` `200` + `criticalConditions[]` | `PASS` | `FE-LAB-68` |
+| Index unik kondisi PA pada laporan di PostgreSQL devYoga (uji kering `ROLLBACK` 2026-12-16) | Kondisi ganda pada satu laporan ditolak `23505` `IX_LabPathologyReportCriticalCondition_…`; nol perubahan tersimpan | `PASS` | `s5/bentrok.mjs`; `BE-LAB-113` 4a |
 
 ## 6. Acceptance criteria dan Definition of Done
 

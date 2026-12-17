@@ -2120,3 +2120,110 @@ Skenario `F178`..`F197` dirinci di `testing/acceptance-test-matrix.md` bagian 14
 | `OQ-306-1` | Pengesahan turunan desain `ACC-DEC-306` beserta artefak bertanda `draft` (manifest revisi 28) | **Tertutup** — disahkan `GATE-DESAIN-1208`, 8 Desember 2026 | Rizki |
 | Izin migration `AddBudgetAndPeriodClosingApprovalLevels` | Ditanyakan saat `plan-module-delivery` | **Tertutup** — diizinkan 8 Desember 2026 ("Izinkan, saya buat sendiri"); dibuat Rizki sendiri | Rizki |
 | Izin data uji | Pengaturan uji, akun penyetuju uji, anggaran dan periode tahun uji | Tidak — ditanyakan saat uji | Rizki |
+
+---
+
+## 41. Amendment ACC-FIN-015 — Realisasi Anggaran Beban *(14 Desember 2026, **`approved`** Rizki, `GATE-DESAIN-1214`)*
+
+Dasar: `ACC-DEC-314`..`323` (approved Rizki 14 Desember 2026), turunan `324` (disahkan `GATE-DESAIN-1214`);
+`02-backend-architecture.md` bagian 36; `03-frontend-architecture.md` bagian 26; kontrak `ACC-API-0.28`,
+`ACC-VALIDATION-0.23`, `ACC-PERMISSION-0.19`; `erd/data-dictionary.md` bagian 31;
+`flowcharts/17-realisasi-anggaran-beban.md`; `testing/acceptance-test-matrix.md` bagian 15.
+
+**Gerbang kelengkapan requirement.** Tidak dijalankan ulang sebagai berkas `evidence` tersendiri. Alasannya: kemampuan
+ini sudah dipetakan (`finishing/01-capability-map-finishing.md` baris ACC-FIN-015; konflik `C-02` sudah ditutup
+`ACC-DEC-159`), fondasinya (anggaran ACC-FIN-013 dan 028, laba rugi per unit ACC-FIN-003, target pendapatan 008-05)
+sudah berdiri dan teruji, seluruh keputusan bisnisnya `approved` Rizki 14 Desember 2026, kemampuannya laporan internal
+Accounting yang hanya membaca data Accounting sendiri tanpa dampak billing atau keselamatan klinis, dan satu-satunya
+open question yang menyangkut desain (`OQ-324-1`) dijawab di gerbang ini. Arsitektur domain:
+`DOMAIN_ARCHITECTURE_NOT_RUN` dengan alasan yang sama.
+
+### 41.1 Batas rilis amendment
+
+| Batas | Isi |
+|---|---|
+| **Titik mulai** | Staf keuangan membuka menu Realisasi Anggaran Beban, memilih periode, dan bila perlu satu unit biaya |
+| **Titik akhir** | Anggaran, realisasi beban langsung, selisih, persen terpakai, dan tanda setiap akun Beban tampil untuk bulan terpilih dan sejak awal tahun, beserta anggaran setahun dan sisanya; versi anggaran disebut; tahun tanpa anggaran Disetujui tetap terbaca; dapat diunduh CSV dan dicetak; pembukaan dan unduhan tercatat di log. Anggaran baru tidak dapat lagi memuat baris akun alokasi, dan akun yang sudah dianggarkan tidak dapat dijadikan akun alokasi |
+| **Bukan bagian amendment** | Peringatan/blokir jurnal yang melebihi anggaran (`OQ-323-1`); komitmen pengadaan (`OQ-159-1`); Target Pendapatan (tetap seperti `ACC-DEC-200`..`210`); laba anggaran (ACC-FIN-016); CAPEX (ACC-FIN-014); perkiraan akhir tahun; pembanding tahun lalu; ringkasan antar-unit; batas baca per unit; perubahan layar Anggaran |
+
+### 41.2 Kemampuan `MUST HAVE`
+
+| ID | Kemampuan | Asal kemampuan |
+|---|---|---|
+| `MH-RAB-1` | Anggaran Beban dari versi Disetujui lawan realisasi beban langsung, per akun, bulan dan kumulatif, dengan saringan unit | `ACC-FIN-015` di [peta kemampuan finishing](finishing/01-capability-map-finishing.md) — `Missing`; `C-02` → `ACC-DEC-159`; fondasi ACC-FIN-013, 003, 008-05 |
+| `MH-RAB-2` | Selisih, persen terpakai, dan dua tanda (Melebihi anggaran, Tanpa anggaran) tanpa capaian palsu | `ACC-DEC-318`, `319` |
+| `MH-RAB-3` | Hak ganda, CSV, cetak, log tanpa nominal | `ACC-DEC-321` |
+| `MH-RAB-4` | Anggaran dan pengaturan alokasi menjaga agar akun alokasi tidak pernah dianggarkan | `ACC-DEC-317` butir 4, `324` butir 7 |
+
+### 41.3 Yang ditunda
+
+| Kemampuan | Alasan | Pengganti selama ditunda |
+|---|---|---|
+| Peringatan atau blokir jurnal yang melebihi anggaran | `ACC-DEC-323`; `OQ-323-1` (ACC-FIN-017 bagian pengendalian) | Staf membaca tanda Melebihi anggaran di laporan ini |
+| Komitmen pengadaan (PO belum diterima) | `ACC-DEC-320`; `OQ-159-1` | Daftar PO di modul Procurement |
+| Laba anggaran | `ACC-DEC-314`; ACC-FIN-016 | Target Pendapatan + laporan ini dibaca berdampingan |
+| Ringkasan per unit di satu layar | `ACC-DEC-316` | Ganti pilihan unit; Laba Rugi per Unit untuk satu bulan |
+| Pembanding tahun lalu, perkiraan akhir tahun | `ACC-DEC-314` | Laba Rugi menampilkan pembanding tahun lalu |
+
+### 41.4 Epic dan functional requirement
+
+| FR | Epic | Requirement | Disposisi | Keputusan |
+|---|---|---|---|---|
+| `FR-FIN-155` | E-FIN-16 Realisasi anggaran beban | Per akun Beban selain akun alokasi: anggaran, realisasi, selisih (realisasi − anggaran), persen terpakai, dan tanda bulan terpilih dan kumulatif Januari s.d. bulan itu; anggaran setahun dan sisa anggaran | `MISSING / NEW` | `318`, `319` |
+| `FR-FIN-156` | E-FIN-16 | Realisasi = aturan Laba Rugi (jurnal `Posted`, tanpa `JT` dan pembaliknya, bertanda) tanpa dua akun alokasi di kedua sisi; "Semua unit" total = Total Beban Laba Rugi; satu unit = Beban Langsung Laba Rugi per Unit bulan yang sama | `EXTEND` | `317`, `324` butir 6 |
+| `FR-FIN-157` | E-FIN-16 | Saringan unit: "Semua unit" bawaan menjumlah seluruh unit; satu unit membandingkan anggaran dan realisasi unit itu saja; unit nonaktif boleh; unit badan hukum lain ditolak | `MISSING / NEW` | `316`, `324` butir 4 |
+| `FR-FIN-158` | E-FIN-16 | Hierarki COA, subtotal dihitung dari jumlah, akun nol di semua kolom disembunyikan, akun tak dianggarkan beranggaran 0 dengan terpakai "—" dan tanda Tanpa anggaran bila ada realisasi | `MISSING / NEW` | `318`, `319`, `324` butir 2–3 |
+| `FR-FIN-159` | E-FIN-16 | Anggaran hanya dari versi Disetujui yang berlaku, versinya disebut; tanpa versi Disetujui laporan tetap terbuka dengan catatan "Belum ada anggaran disetujui untuk {t}." | `MISSING / NEW` | `318` |
+| `FR-FIN-160` | E-FIN-16 | `GeneralLedger : Read` dan `Budget : Read` ditegakkan backend pada kedua endpoint; tanpa batas baca per unit | `EXTEND` | `321` |
+| `FR-FIN-161` | E-FIN-16 | Layar Realisasi Anggaran Beban di menu tepat sesudah Target Pendapatan; realisasi bertaut ke Buku Besar dengan akun, rentang, dan unit; catatan tanpa anggaran bertaut ke Anggaran | `MISSING / NEW` | `322`, `324` butir 5 |
+| `FR-FIN-162` | E-FIN-16 | CSV dari backend dengan kolom tanda, Cetak, log `FinancialStatement.ExpenseBudgetActual` dan `GeneralLedger.Export` tanpa nominal, memuat badan hukum, periode, unit, versi | `EXTEND` | `321`, `324` butir 10 |
+| `FR-FIN-163` | E-FIN-16 | Simpan baris anggaran (layar dan CSV) dan Ajukan menolak baris akun alokasi, kecuali baris warisan versi acuan yang bulan Terbuka-nya 0 (`VAL-BGT-18`) | `EXTEND` | `317` butir 4, `324` butir 7 |
+| `FR-FIN-164` | E-FIN-16 | Pengaturan akun alokasi menolak akun yang sudah dipakai baris anggaran (`VAL-ALC-14` diperluas, teks tetap) | `EXTEND` | `324` butir 7 |
+
+Nol epic berstatus `OPEN DECISION`. `FR-FIN-163` dan `164` mengikuti usulan gerbang `OQ-324-1` butir 1–2 yang disetujui
+`GATE-DESAIN-1214` (baris warisan; teks `VAL-ALC-14` tetap).
+
+### 41.5 Skenario UAT
+
+Skenario `F198`..`F215` dirinci di `testing/acceptance-test-matrix.md` bagian 15.
+
+| Kelompok | Jalur berhasil | Jalur gagal / tanpa anggaran |
+|---|---|---|
+| Hitungan dan kecocokan angka | `F198`, `F199`, `F200`, `F201` | `F203` (tak dianggarkan) |
+| Tanda, versi, dan susunan | `F202`, `F205` | `F204` (tanpa versi Disetujui) |
+| Saringan unit dan periode | `F200`, `F206` (unit nonaktif) | `F206` (unit badan hukum lain), `F207` (periode) |
+| Layar, unduhan, cetak, log | `F209`, `F210`, `F211` | `F208` (tanpa hak) |
+| Penjagaan anggaran dan alokasi | `F214` (baris warisan dinolkan), `F215` (akun belum dipakai) | `F212`, `F213`, `F214`, `F215` (akun sudah dianggarkan) |
+
+### 41.6 Definition of Done amendment
+
+| # | Butir | Bukti |
+|---:|---|---|
+| 1 | `GET /general-ledger/expense-budget-actuals` dan `/expense-budget-actuals/export` berdiri persis `ACC-API-0.28` | Swagger, JSON |
+| 2 | Nol tabel, nol kolom, nol migration, nol Resource/Action baru, nol controller baru, nol baris `Program.cs`; `GetIncomeStatementAsync`, `SusunBagian`, `RevenueTarget.cs`, `ValidasiBarisAsync`, dan `PeriksaBulanTerkunciAsync` tidak berubah | Diff |
+| 3 | `F199`: realisasi "Semua unit" Total sama persis dengan Total Beban Laba Rugi periode yang sama, bulan dan kumulatif | JSON |
+| 4 | `F200`, `F201`: realisasi satu unit sama dengan Beban Langsung Laba Rugi per Unit; akun alokasi tidak tampil | JSON |
+| 5 | `F202`..`F205`: tanda, "—", dan catatan tanpa anggaran sesuai bagian 36.6–36.7 backend | JSON |
+| 6 | `F208`: `403` untuk tiap hak yang kurang, atau lapis 2 `SOURCE VERIFIED` bila izin akun uji tidak diberikan | JSON atau laporan |
+| 7 | `F211`: log tanpa nominal; badan hukum, periode, unit, versi di teks pesan | Kutipan log |
+| 8 | `F212`..`F215`: penjagaan anggaran dan alokasi sesuai `VAL-BGT-18` dan `VAL-ALC-14`; regresi `F53`..`F68` anggaran dan `F116` alokasi tetap lulus | JSON |
+| 9 | Regresi `F69`..`F79` Target Pendapatan: respons dan teks penolakan hak tidak berubah | JSON |
+| 10 | Menu Realisasi Anggaran Beban tepat sesudah Target Pendapatan | Tangkapan |
+| 11 | `npm run lint` nol galat; build backend dijalankan Rizki | Keluaran perintah |
+| 12 | Laporan task BE dan FE tertulis; status Implementation, Developer Verification, dan UAT dipisah | `task/report/` |
+
+### 41.7 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `FIN-15` | Backend: laporan dua endpoint + CSV + log + hak ganda, lalu penjagaan anggaran dan alokasi — frontend: menu, layar, saringan unit, unduh, cetak, tautan Buku Besar. Pembagian kartu ditetapkan `plan-module-delivery`, berpasangan BE → FE | Gerbang desain amendment ini; tanpa migration |
+| `POST-AMENDMENT` | ACC-FIN-017 bagian pengendalian (`OQ-323-1`); komitmen (`OQ-159-1`); ACC-FIN-014, 016 | Keputusan bisnis terpisah |
+
+### 41.8 Pertanyaan terbuka sebelum development lock
+
+| ID | Pertanyaan | Memblokir? | Pemilik |
+|---|---|:---:|---|
+| `OQ-324-1` | Pengesahan turunan desain `ACC-DEC-324` beserta usulan bagian 36.18 backend dan manifest revisi 30 (terutama `VAL-BGT-18` baris warisan dan teks `VAL-ALC-14`) | **Tertutup** — disahkan `GATE-DESAIN-1214`, 14 Desember 2026 | Rizki |
+| Baris warisan di DB dev | Apakah versi anggaran yang ada memuat baris akun alokasi (menentukan `F214` dapat diuji langsung atau `SOURCE VERIFIED`) | Tidak — dibaca saat uji | Agent, baca saja |
+| Izin data uji | Revisi anggaran uji, jurnal uji bila data yang ada kurang, akun tanpa `Budget : Read` | Tidak — ditanyakan saat uji | Rizki |
+| `OQ-323-1`, `OQ-159-1` | Pengendalian anggaran; komitmen pengadaan | Tidak | Rizki + pihak terkait |

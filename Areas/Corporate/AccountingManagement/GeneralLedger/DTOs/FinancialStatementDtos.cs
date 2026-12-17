@@ -310,6 +310,104 @@ namespace QuilvianSystemBackend.Areas.Corporate.AccountingManagement.GeneralLedg
         public decimal? RemainingTarget { get; set; }
     }
 
+    public class ExpenseBudgetActualQuery
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string? PeriodCode { get; set; }
+
+        public Guid? CostCenterId { get; set; }
+    }
+
+    public class ExpenseBudgetActualResponse
+    {
+        public Guid LegalEntityId { get; set; }
+
+        public string PeriodCode { get; set; } = string.Empty;
+
+        public string PeriodName { get; set; } = string.Empty;
+
+        public int FiscalYear { get; set; }
+
+        public int PeriodMonth { get; set; }
+
+        public DateTime PeriodStartDate { get; set; }
+
+        public DateTime PeriodEndDate { get; set; }
+
+        public DateTime YearToDateStartDate { get; set; }
+
+        public bool BudgetAvailable { get; set; }
+
+        public Guid? BudgetId { get; set; }
+
+        public int? BudgetVersionNo { get; set; }
+
+        public DateTime? BudgetApprovedAt { get; set; }
+
+        public string? BudgetUnavailableReason { get; set; }
+
+        public Guid? CostCenterId { get; set; }
+
+        public string? CostCenterCode { get; set; }
+
+        public string? CostCenterName { get; set; }
+
+        public string? CostCenterNotice { get; set; }
+
+        public string? AllocationNotice { get; set; }
+
+        public List<ExpenseBudgetActualRowResponse> Rows { get; set; } = new();
+
+        public ExpenseBudgetActualAmountsResponse Total { get; set; } = new();
+    }
+
+    public class ExpenseBudgetActualRowResponse
+    {
+        public FinancialStatementRowKind RowKind { get; set; }
+
+        public Guid? AccountId { get; set; }
+
+        public Guid? ParentAccountId { get; set; }
+
+        public string AccountCode { get; set; } = string.Empty;
+
+        public string AccountName { get; set; } = string.Empty;
+
+        public int Depth { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public ExpenseBudgetActualAmountsResponse Amounts { get; set; } = new();
+    }
+
+    public class ExpenseBudgetActualAmountsResponse
+    {
+        public decimal? MonthBudget { get; set; }
+
+        public decimal MonthActual { get; set; }
+
+        public decimal? MonthVariance { get; set; }
+
+        public decimal? MonthUsage { get; set; }
+
+        public BudgetUsageFlag? MonthFlag { get; set; }
+
+        public decimal? YearToDateBudget { get; set; }
+
+        public decimal YearToDateActual { get; set; }
+
+        public decimal? YearToDateVariance { get; set; }
+
+        public decimal? YearToDateUsage { get; set; }
+
+        public BudgetUsageFlag? YearToDateFlag { get; set; }
+
+        public decimal? AnnualBudget { get; set; }
+
+        public decimal? RemainingBudget { get; set; }
+    }
+
     public class TaxAccountSummaryQuery
     {
         public Guid LegalEntityId { get; set; }
