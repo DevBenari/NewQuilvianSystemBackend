@@ -2,10 +2,10 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.9` (`draft`; isian Jumlah dan Harga Perkiraan, `PBJ-DEC-154`, 2026-12-17; 1.8 penyelarasan as-is sesudah `BE-PBJ-019`, 2026-12-17) · status: isi sampai 1.6 `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07); amendment 1.7 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15); amendment 1.8 `approved` oleh Pengguna sesi 2026-12-17 (`PBJ-DEC-153`); amendment 1.9 **`draft`**, menunggu approval Pengguna sesi |
+| Kontrak | `PBJ-PP-API` · `last_changed_in: 1.9` (isian Jumlah dan Harga Perkiraan, `PBJ-DEC-154`, 2026-12-17; 1.8 penyelarasan as-is sesudah `BE-PBJ-019`, 2026-12-17) · status: isi sampai 1.6 `approved` (`PBJ-DEC-034`; amendment 1.5 dari keputusan `PBJ-DEC-098`..`102`; amendment 1.6 `approved` oleh Pengguna sesi 2026-12-07); amendment 1.7 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15); amendment 1.8 `approved` oleh Pengguna sesi 2026-12-17 (`PBJ-DEC-153`); amendment 1.9 `approved` oleh Pengguna sesi 2026-12-17 (`PBJ-DEC-155`) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `02-backend-architecture.md` revisi 2; `PBJ-PP-STATE` 1.0; `PBJ-PP-VAL` 1.0. **1.7:** `PBJ-DEC-152`, `PBJ-ASM-010` (approved 2026-12-15); `02-backend-architecture.md` amendment 14 Desember 2026; `PBJ-PP-VAL` 1.4; laporan `BE-PBJ-017`; source backend `c07d3052a`. **1.8:** laporan `BE-PBJ-018` dan `BE-PBJ-019` (bagian 5.2 dan 7; delta notifikasi diterima pengguna 17 Desember 2026); source backend `14a8e3177` ditambah perubahan `BE-PBJ-019` yang belum di-commit; source frontend `51ec9ca78` (`InstanceAxios.jsx`, `app-notification-provider.jsx`); set kontrak `kontrak-pelaksanaan` 1.3. **1.9:** `PBJ-DEC-154`, `PBJ-AC-051` (approved 2026-12-17); `PBJ-PP-VAL` 1.5 bagian 1.1 (`draft`); controller, DTO, dan service `Planning`/`Request` di backend `14a8e3177`; isian layar di frontend `51ec9ca78` |
-| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru). **1.7:** tanpa endpoint, DTO, atau izin baru; unggah dan tarik lampiran mendapat jawaban 403 `PBJ-VAL-084` baru, dan bunyi pesan 409 `PBJ-VAL-083` berbeda per sebab. **1.8:** tanpa perubahan perilaku; hanya status ketersediaan dan kalimat akibat 403 di frontend yang diselaraskan dengan as-is. **1.9 (`draft`):** tanpa endpoint, izin, model, atau migration baru; request yang dulu diterima dapat ditolak 422 (`PBJ-VAL-003` diperluas, `013`..`015` baru); Ajukan rencana kebutuhan memeriksa ulang baris; satu field baca-saja baru `isDecimalAllowed` di response baris (aditif) |
+| Kompatibilitas | Seluruh endpoint baru. **Tidak ada endpoint existing yang diubah.** Perubahan `Wfl` bersifat internal (tanpa endpoint baru). **1.7:** tanpa endpoint, DTO, atau izin baru; unggah dan tarik lampiran mendapat jawaban 403 `PBJ-VAL-084` baru, dan bunyi pesan 409 `PBJ-VAL-083` berbeda per sebab. **1.8:** tanpa perubahan perilaku; hanya status ketersediaan dan kalimat akibat 403 di frontend yang diselaraskan dengan as-is. **1.9:** tanpa endpoint, izin, model, atau migration baru; request yang dulu diterima dapat ditolak 422 (`PBJ-VAL-003` diperluas, `013`..`015` baru); Ajukan rencana kebutuhan memeriksa ulang baris; satu field baca-saja baru `isDecimalAllowed` di response baris (aditif) |
 
 **Semua endpoint di dokumen ini berstatus `Rencana (belum tersedia)`.**
 
@@ -407,10 +407,10 @@ Hasil yang diharapkan `AT-PP-92` perlu ditinjau ulang saat perubahan itu direnca
 (`00-interview-decisions.md`). Decision log tidak diubah oleh amandemen kontrak. Kalimat itu dikoreksi oleh
 `PBJ-DEC-153` butir c, keputusan yang menyetujui amendment ini.
 
-### Amendment 1.9 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`, 2026-12-17) · `draft`
+### Amendment 1.9 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`, 2026-12-17) · `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`)
 
-Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, endpoint di bawah
-berperilaku seperti 1.8, dan builder belum boleh mengerjakan amendment ini.
+Status: `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`). Perilaku target ini `Rencana (belum tersedia)` sampai task
+`BE-PBJ-020` dan `FE-PBJ-014` selesai (roadmap revisi 6). Sampai saat itu, endpoint berperilaku seperti 1.8.
 
 Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Bunyi aturan, kapasitas kolom, dan
 pesan ada di `PBJ-PP-VAL` 1.5 bagian 1.1. Amendment ini hanya mencatat tiga hal: endpoint mana yang memeriksa aturan
@@ -486,9 +486,8 @@ Hak akses, request, dan response setiap endpoint tidak berubah. Kolom "Aturan" m
 | --- | --- | --- | --- | --- | --- | --- |
 | `PUT` | `/{id}/stock-checks` | Catat cek stok per baris | `ProcurementRequestVerification : Verify` | `lines[].stockAvailableQuantity`, `lines[].stockFulfilledQuantity` | `003`, `013`, `015` (baru; hanya kapasitas Jumlah); `020` (tetap) | 422 |
 
-Baris cek stok ditandai **konfirmasi saat approval**. `PBJ-DEC-154` butir (a) menyebut "baris PR" tanpa merinci isian
-cek stok. Desain ini menghitung isian cek stok sebagai bagian baris PR, karena Jumlah dipenuhi dari stok menentukan
-Jumlah beli baris PR. Bila pemilik menolak, baris ini dihapus dari amendment tanpa mengubah baris lain.
+Isian cek stok termasuk "baris PR" dalam `PBJ-DEC-154` butir (a). Hal ini dikonfirmasi pemilik saat approval
+(`PBJ-DEC-155` butir b), karena Jumlah dipenuhi dari stok menentukan Jumlah beli baris PR.
 
 **Corporate / Procurement Management / Planning / Package Plan** · Base URL
 `api/v1/corporate/procurement-management/package-plans`
@@ -539,20 +538,20 @@ dikirim balik dan tidak dipakai server untuk memutuskan. Baris baru yang belum t
 }
 ```
 
-#### Batas angka di layar (konfirmasi saat approval)
+#### Batas angka di layar (`PBJ-DEC-155` butir d)
 
 Angka JavaScript hanya tepat sampai 15 digit bermakna. Kapasitas Jumlah (18 digit bermakna) dan Harga (16 digit)
 melampaui batas itu. Angka yang lebih panjang dari 15 digit dapat berubah diam-diam saat layar mengubahnya menjadi
 angka untuk dikirim. Hal itu melanggar `PBJ-DEC-154` butir (f).
 
-Desain ini mengusulkan batas teknis **khusus layar**: isian dengan lebih dari 15 digit bermakna ditandai salah dengan
+Batas teknis **khusus layar** berlaku: isian dengan lebih dari 15 digit bermakna ditandai salah dengan
 pesan "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." Simpan ditahan. Server tetap menerima
 sampai kapasitas kolom bagi klien API lain. Batas layar ini setara dengan Harga Rp 999.999.999.999.999 (999 triliun)
 atau Jumlah 99.999.999.999,9999. Keduanya jauh di atas nilai pengadaan rumah sakit yang wajar.
 
-Batas ini bukan batas bisnis, tetapi tetap menambah satu batas di luar `PBJ-DEC-154` butir (b). Karena itu batas ini
-ditandai **konfirmasi saat approval**. Pilihan lain adalah mengirim dan menerima angka sebagai teks. Pilihan itu
-mengubah tipe response untuk semua konsumen, sehingga menjadi perubahan yang tidak kompatibel.
+Batas ini bukan batas bisnis. Pemilik menyetujuinya saat approval sebagai pelengkap `PBJ-DEC-154` butir (b)
+(`PBJ-DEC-155` butir d). Pilihan yang ditolak adalah mengirim dan menerima angka sebagai teks, karena pilihan itu
+mengubah tipe response untuk semua konsumen dan menjadi perubahan yang tidak kompatibel.
 
 ---
 

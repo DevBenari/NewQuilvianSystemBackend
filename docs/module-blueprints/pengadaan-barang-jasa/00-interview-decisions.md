@@ -505,6 +505,17 @@ penawaran (`pemilihan-penyedia`), nilai kontrak dan addendum (`kontrak-pelaksana
 | --- | --- | --- | --- | --- | --- | --- |
 | `PBJ-DEC-154` | Decision | **Isian Jumlah dan Harga Perkiraan barang tanpa batas bisnis per unit; yang dijaga hanya kapasitas kolom. Desimal Jumlah mengikuti satuan, Harga dalam Rupiah penuh, dan aturannya ditegakkan server serta layar.** Menggantikan batas isian commit pengguna `f4402a80b` (Jumlah ≤ 999.999,99 dengan 2 desimal; Harga ≤ Rp 9.999.999.999), yang tidak pernah tertulis di kontrak. (a) **Cakupan:** semua isian Jumlah dan Harga Perkiraan barang di sub-modul ini, yaitu baris draf dan revisi rencana kebutuhan, koreksi Review Keuangan, baris PR, dan alokasi rencana paket. Daftar isian persisnya diinventaris saat desain. (b) **Tanpa batas bisnis.** Tidak ada batas atas per unit maupun per jumlah. Yang ditolak hanya nilai yang tidak muat di kolom penyimpanan: Jumlah, Harga, nilai baris (Jumlah × Harga), dan total dokumen. Angka kapasitas persisnya ditulis desain dari kamus data. **Contoh:** MRI Rp 25.000.000.000 × 1 unit diterima; 100.000 sarung tangan × Rp 2.000 diterima. (c) **Desimal Jumlah mengikuti satuan.** Pecahan hanya untuk satuan yang boleh pecahan (`PBJ-VAL-003`, yang sudah berlaku di PR, kini juga di rencana kebutuhan, koreksi Keuangan, dan rencana paket), paling banyak 4 desimal sesuai kolom. Jumlah tetap > 0 (`PBJ-VAL-002`). **Contoh:** 0,125 kg diterima; 1,5 unit ditolak; 0,12345 kg ditolak. (d) **Harga Perkiraan dalam Rupiah penuh tanpa sen**, tetap ≥ 0 (`PBJ-VAL-004`). **Contoh:** Rp 12.500 diterima; Rp 12.500,50 ditolak. (e) **Ditegakkan server dan layar.** Server menolak dengan 422 beserta kode galat dan pesan yang menyebut baris dan aturannya, tidak lagi berakhir sebagai galat 500. Layar memeriksa lebih dulu dengan aturan yang sama. Kode `PBJ-VAL` baru, bila diperlukan, ditetapkan `design-business-module`. (f) **Angka tidak pernah diubah diam-diam.** Angka yang diketik atau ditempel tampil apa adanya. Bila melanggar butir (b)–(d), isian ditandai salah dengan pesan, dan Simpan atau Ajukan ditahan sampai diperbaiki. **Contoh:** menempel "1234567,5" ke Jumlah bersatuan "unit" tetap tampil 1234567,5 dengan pesan bahwa satuan unit tidak boleh pecahan. Pemformatan tampilan (pemisah ribuan, awalan Rp) tetap boleh, asalkan nilainya tidak berubah. (g) **Data lama tidak diubah otomatis** dan tanpa skrip database. Aturan diperiksa atas baris yang dikirim saat dokumen disimpan, diajukan, direvisi, atau dikoreksi lagi, dan layar menandai baris yang perlu diperbaiki | Pengguna sesi (Product Owner Pengadaan) | `approved` | Pengguna sesi, 2026-12-17 | Jawaban wawancara 17 Desember 2026: cakupan "Semua isian sub-modul", nilai batas "Jaga total baris saja", penegakan "Server dan layar", digit lebih "Tampil apa adanya + pesan", desimal "Ikut satuan, maks. 4 desimal", sen "Rupiah penuh, server + layar", data lama "Diperiksa saat disimpan lagi" (semuanya pilihan yang direkomendasikan agen); fakta source di atas |
 
+### Amendment pass `perencanaan-permintaan` — approval kontrak isian Jumlah dan Harga Perkiraan — 17 Desember 2026
+
+Sumber: draf `design-business-module` 17 Desember 2026 atas dasar `PBJ-DEC-154`, dan jawaban pengguna sesi "oke, already
+commit & push, i approve all and go on next step" atas pertanyaan approval 17 Desember 2026. Pertanyaan itu memuat tiga butir
+konfirmasi. Keputusan ini amandemen atas blueprint `approved` (`PBJ-DEC-034`), bukan penimpaan. Tanpa perubahan model,
+migration, izin, atau bundel peran.
+
+| ID | Jenis | Isi | Pemilik | Status | Disetujui | Bukti |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-DEC-155` | Decision | **Amandemen kontrak isian Jumlah dan Harga Perkiraan disetujui apa adanya, termasuk tiga butir konfirmasi.** (a) Disetujui: `PBJ-PP-VAL` 1.5 bagian 1.1 (`PBJ-VAL-002`, `003`, dan `004` diperluas; `PBJ-VAL-013`, `014`, dan `015` baru), `PBJ-PP-API` 1.9, `PBJ-PP-TEST` 1.8 (`AT-PP-93`..`98`), serta amandemen 17 Desember 2026 di `02-backend-architecture.md`, `03-frontend-architecture.md`, dan `data/data-dictionary.md`. (b) **Isian cek stok** (Stok Tersedia dan Dipenuhi Stok) termasuk "baris PR" dalam `PBJ-DEC-154` butir (a). Isian itu ikut `PBJ-VAL-003`, `013`, dan kapasitas Jumlah `015`. (c) **Field baca-saja `isDecimalAllowed`** ditambahkan secara aditif ke `NeedPlanLineResponse`, `PurchaseRequestLineResponse`, `PackagePlanLineResponse`, dan `PlanConsolidationRow`. (d) **Batas 15 digit bermakna khusus layar.** Isian yang lebih panjang ditandai salah dengan pesan dan Simpan ditahan. Server tetap menerima sampai kapasitas kolom. Ini batas teknis browser, bukan batas bisnis, dan melengkapi `PBJ-DEC-154` butir (b) tanpa menggantinya. **Contoh:** Harga Rp 999.999.999.999.999 masih dapat diisi di layar; Rp 1.234.567.890.123.456 ditandai "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." | Pengguna sesi (Product Owner Pengadaan) | `approved` | Pengguna sesi, 2026-12-17 | Jawaban "i approve all" atas pertanyaan approval 17 Desember 2026; draf kontrak di commit backend `c6ae135fd` |
+
 ## 4. Kewenangan keputusan frontend
 
 | ID | Area | Pemilik | Status | Rentang yang diizinkan | Bukti |
@@ -843,3 +854,13 @@ penawaran (`pemilihan-penyedia`), nilai kontrak dan addendum (`kontrak-pelaksana
   (`kontrak-pelaksanaan`).
 - **Langkah berikutnya:** `design-business-module` (amandemen `PBJ-PP-VAL`, `PBJ-PP-API`, `PBJ-PP-TEST`, `03-frontend`), lalu
   approval pemilik, lalu `plan-module-delivery` (satu task backend dan satu task frontend yang juga menyesuaikan `f4402a80b`).
+
+### Amendment pass `perencanaan-permintaan` — approval kontrak isian Jumlah dan Harga Perkiraan — 17 Desember 2026
+
+- **Keputusan baru:** `PBJ-DEC-155` (`approved`). Set amandemen `PBJ-DEC-154` disetujui, dengan tiga butir konfirmasi: cek stok
+  ikut aturan, field `isDecimalAllowed`, dan batas 15 digit khusus layar.
+- **Yang berubah status:** `PBJ-PP-VAL` 1.5, `PBJ-PP-API` 1.9, `PBJ-PP-TEST` 1.8, dan tiga amandemen dokumen 17 Desember 2026
+  berubah dari `draft` menjadi `approved`.
+- **Pertanyaan terbuka:** tidak ada.
+- **Blocker desain:** tidak ada.
+- **Langkah berikutnya:** `plan-module-delivery` roadmap revisi 6, berisi satu task backend dan satu task frontend.

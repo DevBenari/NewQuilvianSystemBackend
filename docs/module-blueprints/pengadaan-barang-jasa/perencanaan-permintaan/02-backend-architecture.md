@@ -738,13 +738,12 @@ menyetujui amandemen seperti tertulis, sehingga pemeriksaan `CANCELLED` tetap `D
 milik sub-modul lain dapat menyusul di task sub-modul pemiliknya tanpa merusak perilaku sekarang, berkat implementasi
 bawaan. Penempatan task diputuskan `plan-module-delivery`.
 
-## Amendment 17 Desember 2026 — pemeriksaan isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `draft`
+## Amendment 17 Desember 2026 — pemeriksaan isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`)
 
-Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, builder belum boleh
-mengerjakan amandemen ini.
+Status: `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`). Dikerjakan task `BE-PBJ-020` (roadmap backend revisi 6).
 
 Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Kontrak yang ikut berubah:
-`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8. Ketiganya masih `draft`. Source acuan:
+`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8. Ketiganya `approved` (`PBJ-DEC-155`). Source acuan:
 backend `14a8e3177`.
 
 **Masalah as-is.**
@@ -803,7 +802,7 @@ urutannya tetap sama dengan `PBJ-PP-VAL` 1.5.
 | `ProcurementLineValueRules` (+ record `LineValueViolation`) | Baru | `Areas/Corporate/ProcurementManagement/Common/Services/ProcurementLineValueRules.cs` (usulan; sejajar dengan `ProcurementPeriodFilter.cs` yang juga statis) | Aturan `PBJ-VAL-003`, `013`, `014`, `015`; angka kapasitas; hitung nilai baris tanpa luapan | Empat service di bawah | Tidak |
 | `ProcurementNeedPlanService` | Diperbarui | `Planning/Services/ProcurementNeedPlanService.cs` | `ValidateLinesAsync` memanggil aturan baru dan memeriksa total rencana. Pemeriksaan koreksi Keuangan juga memanggil aturan baru dan memeriksa total sesudah koreksi. `SubmitAsync` memeriksa ulang baris tersimpan | Controller `NeedPlansController` | Seperti sekarang |
 | `ProcurementPurchaseRequestService` | Diperbarui | `Common/Services/ProcurementPurchaseRequestService.cs` | `ValidateLinesAsync` memanggil aturan baru, mengisi `lineNo` di `002` dan `003`, dan memeriksa total PR. `ValidateSubmissionAsync` memeriksa ulang baris tersimpan | `PurchaseRequestsController` | Seperti sekarang |
-| `ProcurementPurchaseRequestVerificationService` | Diperbarui | `Common/Services/ProcurementPurchaseRequestVerificationService.cs` | Catat cek stok memeriksa `003`, `013`, dan kapasitas Jumlah. Butir ini menunggu konfirmasi saat approval | `PurchaseRequestVerificationsController` | Seperti sekarang |
+| `ProcurementPurchaseRequestVerificationService` | Diperbarui | `Common/Services/ProcurementPurchaseRequestVerificationService.cs` | Catat cek stok memeriksa `003`, `013`, dan kapasitas Jumlah. Butir ini disetujui `PBJ-DEC-155` butir b | `PurchaseRequestVerificationsController` | Seperti sekarang |
 | `ProcurementPackagePlanService` | Diperbarui | `Planning/Services/ProcurementPackagePlanService.cs` | `ValidateLinesAsync` memeriksa `003` dan `013` atas alokasi memakai satuan barang baris rencana, memeriksa nilai alokasi baris, dan memeriksa nilai rencana paket. Ajukan memeriksa ulang | `PackagePlansController` | Seperti sekarang |
 | `ProcurementPlanConsolidationService` | Diperbarui | `Planning/Services/ProcurementPlanConsolidationService.cs` | Mengisi `PlanConsolidationRow.IsDecimalAllowed` | `PlanConsolidationsController` | Tidak |
 | DTO response baris | Diperbarui | `Planning/DTOs/NeedPlanDtos.cs` (`NeedPlanLineResponse`), `Request/DTOs/PurchaseRequestDtos.cs` (`PurchaseRequestLineResponse`), `Planning/DTOs/PackagePlanDtos.cs` (`PackagePlanLineResponse`, `PlanConsolidationRow`) | Satu field `bool IsDecimalAllowed` dari `MstMeasurement.IsDecimalAllowed`, aditif | Pemetaan response di service pemilik | — |
@@ -847,4 +846,4 @@ Cara ini tidak membulatkan apa pun.
 | Memeriksa baris saat membuat versi revisi | Request tidak membawa baris. Menolak di sini menghalangi perbaikan data lama |
 | Memeriksa pagu (`budgets`) | Di luar `PBJ-DEC-154` |
 
-**Pengiriman.** Pembagian task backend dan frontend ditentukan `plan-module-delivery` setelah approval.
+**Pengiriman.** Backend dikerjakan `BE-PBJ-020`, sedangkan layar dikerjakan `FE-PBJ-014` sesudahnya (roadmap revisi 6).

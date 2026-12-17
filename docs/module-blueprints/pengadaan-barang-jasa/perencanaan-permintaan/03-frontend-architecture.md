@@ -421,13 +421,14 @@ jarak, dan komponen tetap mengikuti design token dan base component `SummaryGrid
 `PBJ-AC-049`. Bukti `FE-PBJ-012` S1–S6b yang memotret susunan lama tetap sah untuk kolom, hero, dan panel, tetapi
 tidak lagi membuktikan letak tab dan ringkasan.
 
-## Amendment 17 Desember 2026 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `draft`
+## Amendment 17 Desember 2026 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`) · `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`)
 
-Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, perilaku layar
-tetap seperti sekarang, dan builder belum boleh mengerjakan amandemen ini.
+Status: `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`). Perilaku layar baru berubah setelah task `FE-PBJ-014` selesai
+(roadmap frontend revisi 6).
 
 Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Kontrak yang ikut berubah:
-`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8 (`AT-PP-93`..`98`). Ketiganya masih `draft`.
+`PBJ-PP-VAL` 1.5 bagian 1.1, `PBJ-PP-API` 1.9, dan `PBJ-PP-TEST` 1.8 (`AT-PP-93`..`98`). Ketiganya `approved`
+(`PBJ-DEC-155`).
 Source acuan: frontend `51ec9ca78`, termasuk commit pengguna `f4402a80b`.
 
 Peta butir menu tidak berubah. Tidak ada butir menu, route, layar, atau wilayah layar baru. Yang berubah hanya
@@ -479,7 +480,7 @@ Aturan ini berlaku sama di keenam tempat:
    | 5 | Pecahan hanya untuk satuan yang boleh (`PBJ-VAL-003`) | Semua isian Jumlah, termasuk cek stok | "Baris {n}: satuan {satuan} tidak boleh pecahan." |
    | 6 | Paling banyak 4 desimal (`PBJ-VAL-013`) | Semua isian Jumlah | "Baris {n}: jumlah paling banyak 4 angka di belakang koma." |
    | 7 | Rupiah penuh (`PBJ-VAL-014`) | Harga | "Baris {n}: harga perkiraan harus dalam Rupiah penuh, tanpa sen." |
-   | 8 | Paling banyak 15 digit bermakna (batas layar, **konfirmasi saat approval**) | Semua | "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." |
+   | 8 | Paling banyak 15 digit bermakna (batas layar, `PBJ-DEC-155` butir d) | Semua | "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." |
    | 9 | Nilai baris dan total dokumen muat (`PBJ-VAL-015`) | Baris dan dokumen | Pesan server `PBJ-VAL-015` per nilai |
 
    Pesan di samping isian boleh tanpa awalan "Baris {n}:" karena letaknya sudah menunjuk baris (`DEV_DISCRETION`).

@@ -3,12 +3,12 @@
 | Field | Nilai |
 | --- | --- |
 | Blueprint | `PBJ-BP-001` revisi 2 · sub-modul `perencanaan-permintaan` (`approved`, `PBJ-DEC-034`) |
-| Revisi roadmap | `5` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `BE-PBJ-012` (`PBJ-DEC-055`); rev 3 menambah `BE-PBJ-016` (`PBJ-DEC-145`..`147`); rev 4 menambah `BE-PBJ-017` dan `BE-PBJ-018` ⛔ (`PBJ-DEC-144`); rev 5 membuka `BE-PBJ-018` dan menambah `BE-PBJ-019` (`PBJ-DEC-152`, `PBJ-ASM-010`). Penyelarasan 17 Desember 2026 (`PBJ-DEC-153`): baris risiko kartu `BE-PBJ-018` saja; tanpa task baru, tanpa perubahan grafik, dependency, acceptance criteria, atau status |
-| Tanggal | 12 November 2026; rev 2 17 November 2026 (BE `c6b86a6e`, FE `059b6c612`); rev 3 7 Desember 2026 (BE `6f50daea`, FE `9e5b174e2`); rev 4 11 Desember 2026 (BE `1175a580`, kode sama dengan `a0aa1f32`; FE `f1916a786`); rev 5 15 Desember 2026 (BE `c07d3052a` + dokumen blueprint belum di-commit; FE `6448366a2`) |
+| Revisi roadmap | `6` · status `draft` (rencana; tiap task tetap butuh perintah eksekusi tersendiri). Rev 2 menambah `BE-PBJ-012` (`PBJ-DEC-055`); rev 3 menambah `BE-PBJ-016` (`PBJ-DEC-145`..`147`); rev 4 menambah `BE-PBJ-017` dan `BE-PBJ-018` ⛔ (`PBJ-DEC-144`); rev 5 membuka `BE-PBJ-018` dan menambah `BE-PBJ-019` (`PBJ-DEC-152`, `PBJ-ASM-010`). Penyelarasan 17 Desember 2026 (`PBJ-DEC-153`): baris risiko kartu `BE-PBJ-018` saja; tanpa task baru, tanpa perubahan grafik, dependency, acceptance criteria, atau status; rev 6 (17 Desember 2026) menambah `BE-PBJ-020` (`PBJ-DEC-154`, `PBJ-DEC-155`) |
+| Tanggal | 12 November 2026; rev 2 17 November 2026 (BE `c6b86a6e`, FE `059b6c612`); rev 3 7 Desember 2026 (BE `6f50daea`, FE `9e5b174e2`); rev 4 11 Desember 2026 (BE `1175a580`, kode sama dengan `a0aa1f32`; FE `f1916a786`); rev 5 15 Desember 2026 (BE `c07d3052a` + dokumen blueprint belum di-commit; FE `6448366a2`); rev 6 17 Desember 2026 (BE `c6ae135fd`, FE `34ce1d9f6`, keduanya bersih dan sudah di-push) |
 | Kontrak | set `1.0`: `PBJ-PP-API`, `-STATE`, `-VAL`, `-INT`, `-PERM`, `-TEST`, `-MVP` (semua `approved`) |
-| Keputusan | `PBJ-DEC-001`..`034` (`decision_revision 5`); rev 2: `PBJ-DEC-055`, `PBJ-FE-004` (`decision_revision 13`); kontrak `PBJ-PP-API` 1.4, `-VAL` 1.2, `-TEST` 1.2; rev 3: `PBJ-DEC-145`..`147` (approved 2026-12-07), kontrak `PBJ-PP-API` 1.6, `-TEST` 1.5 (approved 2026-12-07); rev 4: `PBJ-DEC-144` (approved 2026-12-04), kontrak `PBJ-PP-API` 1.6 §Attachment dan `PBJ-PP-VAL` 1.3 (`PBJ-VAL-080`..`083`) tanpa amandemen; rev 5: `PBJ-DEC-152` (approved 2026-12-14), `PBJ-ASM-010` (approved 2026-12-15), kontrak `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6 dan amandemen 14 Desember `02-backend-architecture.md` (approved 2026-12-15) |
+| Keputusan | `PBJ-DEC-001`..`034` (`decision_revision 5`); rev 2: `PBJ-DEC-055`, `PBJ-FE-004` (`decision_revision 13`); kontrak `PBJ-PP-API` 1.4, `-VAL` 1.2, `-TEST` 1.2; rev 3: `PBJ-DEC-145`..`147` (approved 2026-12-07), kontrak `PBJ-PP-API` 1.6, `-TEST` 1.5 (approved 2026-12-07); rev 4: `PBJ-DEC-144` (approved 2026-12-04), kontrak `PBJ-PP-API` 1.6 §Attachment dan `PBJ-PP-VAL` 1.3 (`PBJ-VAL-080`..`083`) tanpa amandemen; rev 5: `PBJ-DEC-152` (approved 2026-12-14), `PBJ-ASM-010` (approved 2026-12-15), kontrak `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6 dan amandemen 14 Desember `02-backend-architecture.md` (approved 2026-12-15); rev 6: `PBJ-DEC-154` dan `PBJ-DEC-155` (approved 2026-12-17), kontrak `PBJ-PP-VAL` 1.5, `PBJ-PP-API` 1.9, `PBJ-PP-TEST` 1.8, amandemen 17 Desember `02-backend-architecture.md` dan `data/data-dictionary.md` (approved 2026-12-17, `PBJ-DEC-155`) |
 | SHA | BE `100c011d` (branch `sukmagp`), FE `763d665b` (branch `sukmagpV2`) |
-| Hash masukan | Lihat `../blueprint-manifest.md` (`input_hashes`, `artifact_hashes`) |
+| Hash masukan | Lihat `../blueprint-manifest.md` (`input_hashes`, `artifact_hashes`); rev 6 (dikunci 17 Desember 2026, sha256 16 karakter): `00-interview-decisions.md` `47425ef82f10423f`, `contracts/validation-matrix.md` `16d3fb2531b1a578`, `contracts/api-contract.md` `64cd6747d8e5f23a`, `testing/acceptance-test-matrix.md` `603f5f8e6f0108ae`, `02-backend-architecture.md` `26c679bc9ed8954a`, `03-frontend-architecture.md` `a15260566345d6a1`, `data/data-dictionary.md` `0902e82a51434260` |
 | Repository target | `NewQuilvianSystemBackend` |
 
 **Untuk setiap task:** QBE preflight, kesesuaian engineering, penetapan branch, dan wewenang migration
@@ -40,7 +40,9 @@ dan `BE-PBJ-011` pada blok 3, serta `BE-PBJ-009` pada blok 4 (revisi Rencana Keb
 adalah node yang sama dengan blok sebelumnya (sambungan), bukan task baru. `BE-PBJ-016` (ringkasan per bagian dan
 rincian per baris, `PBJ-DEC-145`..`147`) ada di blok 4; ia menunggu `BE-PBJ-013` dan `BE-PBJ-014`. Blok 5 (rev 4,
 `PBJ-DEC-144`) memuat perbaikan kode status lampiran `Common`: `BE-PBJ-004` di blok 5 adalah node yang sama dengan blok 1.
-Rev 5 menambah `BE-PBJ-019` di blok 5 dan menandai gerbang `{PBJ-DEC-144 F-2}` sudah dibuka.
+Rev 5 menambah `BE-PBJ-019` di blok 5 dan menandai gerbang `{PBJ-DEC-144 F-2}` sudah dibuka. Rev 6 menambah blok 6:
+`BE-PBJ-020` (isian Jumlah dan Harga Perkiraan, `PBJ-DEC-154`). `BE-PBJ-008`, `BE-PBJ-011`, dan `BE-PBJ-014` di blok 6
+adalah node yang sama dengan blok 2, 3, dan 4 (sambungan).
 
 ```text
 {PBJ-OQ-002 ✅} ─> BE-PBJ-002 ✅ ─┬─> BE-PBJ-004 ✅
@@ -80,6 +82,14 @@ BE-PBJ-004 ✅ ─> BE-PBJ-017 ✅ ─┬─> BE-PBJ-018 ✅ ─> BE-PBJ-019 ✅
 {PBJ-DEC-144 F-2 ✅} ───────────┘
 ```
 
+```text
+BE-PBJ-008 ✅ ──────────┐
+                       │
+BE-PBJ-011 ✅ ──────┐   │
+                   │   │
+BE-PBJ-014 ✅ ──────┴───┴─> BE-PBJ-020
+```
+
 `{PBJ-OQ-002}` = gerbang registry prefix `Prc` dan Area `Corporate / ProcurementManagement`
 (`docs/engineering/MODULE_OWNERSHIP_PREFIX_REGISTRY.md`), di luar wewenang blueprint.
 
@@ -88,7 +98,7 @@ dokumen yang belum final, dan bagi dokumen belum final yang jendela unggahnya te
 `PBJ-PP-VAL` yang approved. **Dibuka 15 Desember 2026:** `PBJ-PP-API` 1.7, `PBJ-PP-VAL` 1.4, `PBJ-PP-TEST` 1.6, dan amandemen
 14 Desember `02-backend-architecture.md` disetujui pemilik (Pengguna sesi).
 
-Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
+Jumlah pasangan prasyarat → task: **27**, sama dengan isi kolom `Dependency`.
 
 | Gelombang | Boleh mulai setelah | Task |
 | ---: | --- | --- |
@@ -107,6 +117,7 @@ Jumlah pasangan prasyarat → task: **24**, sama dengan isi kolom `Dependency`.
 | 3 | `BE-PBJ-004` | `BE-PBJ-017` ✅ — 11 Desember 2026 |
 | 4 | `{PBJ-DEC-144 F-2}` ✅ dibuka 2026-12-15, `BE-PBJ-017` | `BE-PBJ-018` ✅ — 16 Desember 2026 |
 | 5 | `BE-PBJ-018` | `BE-PBJ-019` ✅ — 17 Desember 2026 |
+| 7 | `BE-PBJ-008`, `BE-PBJ-011`, `BE-PBJ-014` (ketiganya ✅) | `BE-PBJ-020` |
 
 Gerbang `PBJ-OQ-002` ditutup 12 November 2026: registry `Prc` disetujui (`PBJ-DEC-035`), sehingga `BE-PBJ-002` dapat dimulai.
 
@@ -144,6 +155,7 @@ MVP-2" pada PRD tidak terjadi.
 | `BE-PBJ-017` | Unggah lampiran menjawab 201 dan setiap penolakan 409/422 membawa `errors.code`, sesuai kontrak yang sudah approved | `PBJ-DEC-144` (F-1); FR-PBJ-020..021 | API 1.6 §Attachment (`AttachmentResponse (201)`; 422 `080`..`082`; 409 `083`); VAL 1.3 `080`..`083` | `ProcurementAttachmentValidationException.Code`, `ProcurementAttachmentConflictException.Code`; pola `ApiResponse<object>.Fail(..., new { code })` | 1 controller `Common`; tanpa migration, model, izin | `BE-PBJ-004` | ✅ 11 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-017.md); data uji dibersihkan 11 Desember 2026) |
 | `BE-PBJ-018` | Penolakan ubah lampiran menyebut sebab: 403 `PBJ-VAL-084` bagi pengguna tanpa hak ubah, 409 `PBJ-VAL-083` dengan pesan per sebab, untuk PR, rencana kebutuhan, rencana paket, dan pagu; mekanisme sebab di `Common` | `PBJ-DEC-144` (F-2), `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-AC-050` (bagian PR); FR-PBJ-020..021 | API 1.7 §Attachment; VAL 1.4 `084`, bagian 3.1; TEST 1.6 `AT-PP-88`..`91`; amandemen 14 Desember `02-backend` | Pola anggota bawaan `CanReadAttachmentsAsync` (`BE-PBJ-015`); `ProcurementAttachmentConflictException.Code`; peta galat `BE-PBJ-017` | 1 interface + 1 enum + 1 record, 1 service, 1 controller `Common`; 4 penyedia; tanpa migration, model, izin | `{PBJ-DEC-144 F-2}`, `BE-PBJ-017` | ✅ 16 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-018.md); uji API 18/18 dan rencana 6/6 `PASS`; data uji dibersihkan 16 Desember 2026) |
 | `BE-PBJ-019` | Penolakan ubah lampiran pada 13 jenis dokumen `kontrak-pelaksanaan`, `pemilihan-penyedia`, dan `manajemen-vendor` menyebut sebab sesuai `PBJ-PP-VAL` 1.4 bagian 3.1 | `PBJ-DEC-152`, `PBJ-ASM-010`; `PBJ-AC-050` (bagian kontrak); temuan `kontrak-pelaksanaan` G-09 | API 1.7; VAL 1.4 bagian 3.1; TEST 1.6 `AT-PP-89`..`92`; tabel sebab dan catatan 3 amandemen 14 Desember `02-backend` | `GetEditDenialAsync` (`BE-PBJ-018`); himpunan jendela yang sudah ada di tiap penyedia | 13 penyedia di 5 berkas service; tanpa perubahan `Common`, migration, model, izin | `BE-PBJ-018` | ✅ 17 Desember 2026 ([laporan](../task/report/backend/BE-PBJ-019.md); uji API 26/26 dan Playwright `AT-PP-92` 2/2 `PASS`; delta notifikasi Akses Ditolak diterima pengguna; data uji dibersihkan 17 Desember 2026) |
+| `BE-PBJ-020` | Server menolak isian Jumlah dan Harga Perkiraan yang melanggar satuan, desimal, sen, atau kapasitas kolom dengan 422 berkode dan bernomor baris, tanpa 500 dan tanpa pembulatan diam-diam; response baris membawa `isDecimalAllowed` | `PBJ-DEC-154`, `PBJ-DEC-155`; `PBJ-AC-051`; readiness bagian 12 G-C2, K-C2 | VAL 1.5 bagian 1.1 (`002`, `003`, `004` diperluas; `013`, `014`, `015` baru); API 1.9; TEST 1.8 `AT-PP-93`..`96`; amandemen 17 Desember `02-backend` dan kamus data | `ProcurementPlanningValidationException`/`ProcurementRequestValidationException` (`code`, `lineNo`), `ApiResponse.Fail` di controller, `ValidateLinesAsync` yang ada, proyeksi `Measurement.IsDecimalAllowed` | 1 kelas statis baru di `Common`, 5 service, 3 berkas DTO; tanpa model, migration, izin, atau controller baru | `BE-PBJ-008`, `BE-PBJ-011`, `BE-PBJ-014` | Belum dikerjakan (rev 6) |
 
 ## Kartu task
 
@@ -395,6 +407,26 @@ engineering canonical.
 | Risiko / pemilik | Permukaan regresi terbesar di rantai ini: 13 penyedia di tiga sub-modul. Diredam oleh implementasi bawaan (penyedia yang belum disentuh tetap seperti sekarang) dan skenario per jenis dokumen. Sesudah task ini, kalimat F-2 di kontrak `kontrak-pelaksanaan` menjadi riwayat. Pemilik: builder backend |
 | DoD | Kriteria terbukti; laporan `task/report/backend/BE-PBJ-019.md`; tanda status roadmap dan `requirement-traceability.md` |
 | Dependency | `BE-PBJ-018` |
+
+**Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
+engineering canonical.
+
+### `BE-PBJ-020` — Pemeriksaan isian Jumlah dan Harga Perkiraan di server
+
+| Aspek | Isi |
+| --- | --- |
+| **Status** | Belum dikerjakan (rev 6, 17 Desember 2026) |
+| Outcome | Server tidak lagi menerima angka yang tidak sesuai satuan, berdesimal lebih dari 4, bersen, atau tidak muat di kolom. Server juga tidak lagi berakhir galat 500 atau membulatkan diam-diam. Setiap penolakan berupa 422 dengan `errors.code` dan `errors.lineNo`. Response baris membawa `isDecimalAllowed` supaya layar dapat memeriksa lebih dulu. **Contoh:** `PUT need-plans/{id}` dengan baris 3 berisi 0,12345 kg menjawab 422 `PBJ-VAL-013` "Baris 3: jumlah paling banyak 4 angka di belakang koma." dengan `lineNo` 3. MRI Rp 25.000.000.000 × 1 unit tetap tersimpan persis |
+| Jejak | `PBJ-DEC-154` (a)–(g), `PBJ-DEC-155` (a)–(c); `PBJ-AC-051`; laporan kesiapan `testing/readiness-report.md` bagian 12: G-C2, syarat K-C2 |
+| Kontrak | `PBJ-PP-VAL` 1.5 bagian 1.1; `PBJ-PP-API` 1.9 (tabel endpoint, bentuk 422, field `isDecimalAllowed`); `PBJ-PP-TEST` 1.8 `AT-PP-93`..`96`; `02-backend-architecture.md` dan `data/data-dictionary.md` amandemen 17 Desember 2026. Semuanya approved 2026-12-17 (`PBJ-DEC-155`); hash dikunci di kepala roadmap |
+| Reuse | Exception validasi area (`ProcurementPlanningValidationException`, `ProcurementRequestValidationException`) beserta pemetaannya ke 422 di controller; `ValidateLinesAsync` dan `SubmitAsync` yang sudah ada; proyeksi barang yang sudah membaca `Measurement.IsDecimalAllowed` di `ProcurementPurchaseRequestService`; `ProcurementPeriodFilter.cs` sebagai contoh kelas statis di `Common/Services` |
+| Cakupan | **Baru:** `Areas/Corporate/ProcurementManagement/Common/Services/ProcurementLineValueRules.cs` (aturan `PBJ-VAL-003`, `013`, `014`, `015`, angka kapasitas, hitung nilai baris tanpa luapan). **Diperbarui:** `Planning/Services/ProcurementNeedPlanService.cs` (Simpan, koreksi Keuangan, Ajukan memeriksa ulang baris); `Common/Services/ProcurementPurchaseRequestService.cs` (Simpan dengan `lineNo` untuk `002`/`003`, Ajukan); `Common/Services/ProcurementPurchaseRequestVerificationService.cs` (catat cek stok); `Planning/Services/ProcurementPackagePlanService.cs` (Simpan, Ajukan); `Planning/Services/ProcurementPlanConsolidationService.cs` (isi `IsDecimalAllowed`); DTO `NeedPlanLineResponse`, `PurchaseRequestLineResponse`, `PackagePlanLineResponse`, `PlanConsolidationRow` (field `bool IsDecimalAllowed`) beserta pemetaannya |
+| Di luar cakupan | Source frontend (`FE-PBJ-014`); pagu (`budgets`); HPS dan harga penawaran `pemilihan-penyedia`, termasuk `[Range]` di `Sourcing/DTOs/PackageDtos.cs`; perbaikan data lama lewat SQL; model, migration, izin, dan bundel peran |
+| Acceptance criteria | (1) `AT-PP-93` seluruhnya: nilai tersimpan persis, tanpa pembulatan. (2) `AT-PP-94` (a)–(g): kode dan `lineNo` sesuai, tidak ada jawaban 500, dan baris serta `RowVersion` di DB tidak berubah. (3) `AT-PP-95`: aturan yang sama pada Simpan/Ajukan PR, koreksi Keuangan, Simpan/Ajukan rencana paket, dan cek stok; `PBJ-VAL-014` tidak pernah muncul di rencana paket; galat `002`/`003` saat Simpan PR mengisi `lineNo`. (4) `AT-PP-96`: data lama tampil apa adanya; revisi dibuat tanpa pemeriksaan; Simpan atau Ajukan tanpa perbaikan ditolak. Bila fixture data lama tidak dapat dibuat lewat API sebelum kode baru dibangun, tulis `NOT FEASIBLE` beserta alasannya. (5) `GET` keempat response membawa `isDecimalAllowed` yang sama dengan `MstMeasurement.IsDecimalAllowed` satuan barangnya. (6) Regresi: satu skenario berhasil per endpoint di tabel `PBJ-PP-API` 1.9, dan aturan lama (`005`, `020`, `044`, `047`, `048`, `050`, `051`) tetap menjawab seperti sebelumnya |
+| Verifikasi | QBE preflight dan conformance; review diff dan cakupan; build oleh pengguna (agent tidak menjalankan `dotnet build`); uji API runtime dengan aktor non-SuperAdmin; body JSON mentah untuk angka di atas 15 digit; bukti `SELECT` sebelum dan sesudah tiap penolakan. Fixture dibuat lewat API; matriks `Wfl` uji dipasang lalu dicabut untuk jalur Ajukan, koreksi Keuangan, dan rencana `APPROVED`; data uji dihapus lunak dengan konfirmasi terpisah |
+| Risiko / pemilik | Fixture data lama (`AT-PP-96`) harus dibuat lewat API **sebelum** pengguna membangun kode baru, karena dev tidak punya baris lama yang melanggar (pindai 17 Desember 2026: 0 baris aktif). Draf yang tersimpan sebelum perubahan dapat tertahan saat Ajukan; ini perilaku yang disahkan `PBJ-DEC-154` butir (g). Logika luapan dan pembulatan di ambang batas perlu skenario tepat-batas. Pemilik: builder backend |
+| DoD | Kriteria (1)–(6) terbukti; laporan `task/report/backend/BE-PBJ-020.md`; tanda status roadmap dan `requirement-traceability.md` |
+| Dependency | `BE-PBJ-008` ✅, `BE-PBJ-011` ✅, `BE-PBJ-014` ✅ |
 
 **Untuk task ini:** QBE preflight dan kesesuaian engineering diselesaikan pada waktu eksekusi dari `AGENTS.md` backend dan dokumen
 engineering canonical.

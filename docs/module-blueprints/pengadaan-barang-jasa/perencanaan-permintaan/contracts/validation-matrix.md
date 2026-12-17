@@ -2,7 +2,7 @@
 
 | Field | Nilai |
 | --- | --- |
-| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.5` (`PBJ-DEC-154`, 2026-12-17; isian Jumlah dan Harga Perkiraan, `PBJ-VAL-003` diperluas, `PBJ-VAL-013`..`015` baru) · status: isi sampai 1.3 `approved` (`PBJ-DEC-034`; 1.3 dari `PBJ-DEC-098`, `099`, 2026-11-30); 1.4 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15); **1.5 `draft`**, menunggu approval Pengguna sesi (bagian 1.1) |
+| Kontrak | `PBJ-PP-VAL` · `last_changed_in: 1.5` (`PBJ-DEC-154`, 2026-12-17; isian Jumlah dan Harga Perkiraan, `PBJ-VAL-003` diperluas, `PBJ-VAL-013`..`015` baru) · status: isi sampai 1.3 `approved` (`PBJ-DEC-034`; 1.3 dari `PBJ-DEC-098`, `099`, 2026-11-30); 1.4 `approved` oleh Pengguna sesi 2026-12-15 (jawaban "lanjutkan" atas pertanyaan approval 2026-12-15); 1.5 `approved` oleh Pengguna sesi 2026-12-17 (`PBJ-DEC-155`; bagian 1.1) |
 | Pemilik | Pengguna sesi · `approved_by: Pengguna sesi` · `approved_at: 2026-11-12` |
 | Masukan | `PBJ-DEC-007`..`030`; state matrix `PBJ-PP-STATE` 1.0. **1.4:** `PBJ-DEC-152`, `PBJ-ASM-010`; `02-backend-architecture.md` amendment 14 Desember 2026 (tabel sebab per jenis dokumen); penyedia akses lampiran di backend `c07d3052a`. **1.5:** `PBJ-DEC-154`, `PBJ-AC-051` (approved 2026-12-17); kapasitas kolom dari `data/data-dictionary.md` dan model `Prc*` di backend `14a8e3177`; isian layar di frontend `51ec9ca78` (termasuk commit `f4402a80b`) |
 
@@ -50,10 +50,10 @@ data di luar cakupan pengguna, 403 untuk izin yang tidak dimiliki.
 **Contoh:** sisa Rp 30 juta, nilai beli Rp 45 juta → kelebihan Rp 15 juta. Ini **bukan** penolakan; PR mendapat
 tanda dan kode kondisi `PBJ_OVER_BUDGET`.
 
-### 1.1 Amendment 1.5 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`, 2026-12-17) · `draft`
+### 1.1 Amendment 1.5 — isian Jumlah dan Harga Perkiraan (`PBJ-DEC-154`, 2026-12-17) · `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`)
 
-Status: `draft`, menunggu approval Pengguna sesi (Product Owner Pengadaan). Selama masih `draft`, baris
-`PBJ-VAL-002`, `003`, dan `004` di atas berlaku seperti semula, dan builder belum boleh mengerjakan bagian ini.
+Status: `approved` (Pengguna sesi, 2026-12-17, `PBJ-DEC-155`). Sejak disetujui, baris `PBJ-VAL-002`, `003`, dan `004` di atas
+dibaca bersama bagian ini. Perilaku server baru berubah setelah task `BE-PBJ-020` selesai (roadmap backend revisi 6).
 
 Dasar: `PBJ-DEC-154` (approved 2026-12-17) dan kriteria penerimaan `PBJ-AC-051`. Bagian ini menggantikan batas
 isian layar dari commit frontend `f4402a80b`: Jumlah paling besar 999.999,99 dengan 2 desimal, Harga paling besar
@@ -90,7 +90,7 @@ tidak melebihi `PurchaseTotal`.
 | Kode | Aturan | Berlaku pada | Kondisi ditolak | Pesan bagi pengguna | HTTP |
 | --- | --- | --- | --- | --- | --- |
 | `PBJ-VAL-002` (diperluas 1.5) | Jumlah positif | Seperti semula, ditambah Ajukan rencana kebutuhan (pemeriksaan ulang baris tersimpan). Rencana paket tetap memakai `PBJ-VAL-050` untuk alokasi ≤ 0. Cek stok tetap memakai `PBJ-VAL-020` (boleh 0) | Tidak berubah | Tidak berubah | 422 |
-| `PBJ-VAL-003` (diperluas 1.5) | Desimal sesuai satuan | Simpan dan Ajukan PR; Simpan dan Ajukan rencana kebutuhan, termasuk versi revisi; koreksi Keuangan; Simpan dan Ajukan rencana paket (satuan barang baris rencana yang dialokasikan); catat cek stok (Jumlah tersedia dan Jumlah dipenuhi; **konfirmasi saat approval**, lihat `PBJ-PP-API` 1.9) | Jumlah pecahan untuk satuan `IsDecimalAllowed = false`. **Contoh:** 1,5 unit | "Baris {n}: satuan {satuan} tidak boleh pecahan." | 422 |
+| `PBJ-VAL-003` (diperluas 1.5) | Desimal sesuai satuan | Simpan dan Ajukan PR; Simpan dan Ajukan rencana kebutuhan, termasuk versi revisi; koreksi Keuangan; Simpan dan Ajukan rencana paket (satuan barang baris rencana yang dialokasikan); catat cek stok (Jumlah tersedia dan Jumlah dipenuhi; `PBJ-DEC-155` butir b) | Jumlah pecahan untuk satuan `IsDecimalAllowed = false`. **Contoh:** 1,5 unit | "Baris {n}: satuan {satuan} tidak boleh pecahan." | 422 |
 | `PBJ-VAL-004` (diperluas 1.5) | Harga tidak negatif | Seperti semula (Simpan rencana kebutuhan, koreksi Keuangan, Simpan PR), ditambah Ajukan rencana kebutuhan | Tidak berubah | Tidak berubah | 422 |
 | `PBJ-VAL-013` (baru 1.5) | Jumlah paling banyak 4 desimal | Sama dengan `PBJ-VAL-003` | Jumlah punya lebih dari 4 angka di belakang koma, termasuk untuk satuan yang boleh pecahan. **Contoh:** 0,12345 kg | "Baris {n}: jumlah paling banyak 4 angka di belakang koma." | 422 |
 | `PBJ-VAL-014` (baru 1.5) | Harga Perkiraan dalam Rupiah penuh | Simpan dan Ajukan PR; Simpan dan Ajukan rencana kebutuhan, termasuk versi revisi; koreksi Keuangan | Harga punya sen. **Contoh:** Rp 12.500,50 | "Baris {n}: harga perkiraan harus dalam Rupiah penuh, tanpa sen." | 422 |
