@@ -91,6 +91,7 @@ public static class AssetValuationMessages
     public const string NotRequester = "Hanya pengaju yang dapat membatalkan pengajuan ini.";
     public const string ValueChangeNotFound = "Pengajuan perubahan nilai tidak ditemukan.";
     public const string BookNotFound = "Buku nilai aset tidak ditemukan.";
+    public const string AsOfPeriodFutureFormat = "Periode paling akhir yang dapat dilihat adalah {0}.";
     public const string ValueChangeAssetRequired = "Aset wajib dipilih.";
     public const string ValueChangeTypeRequired = "Jenis perubahan nilai wajib dipilih.";
     public const string ValueChangeReasonFormat = "Alasan wajib diisi, paling panjang {0} karakter.";
@@ -125,6 +126,13 @@ public static class AssetValuationLabels
         Enums.ValueChangeStatus.Disetujui => "Disetujui",
         Enums.ValueChangeStatus.Ditolak => "Ditolak",
         Enums.ValueChangeStatus.Dibatalkan => "Dibatalkan",
+        _ => status.ToString()
+    };
+
+    public static string BookStatus(Enums.AssetBookStatus status) => status switch
+    {
+        Enums.AssetBookStatus.Aktif => "Aktif",
+        Enums.AssetBookStatus.Dihentikan => "Dihentikan",
         _ => status.ToString()
     };
 

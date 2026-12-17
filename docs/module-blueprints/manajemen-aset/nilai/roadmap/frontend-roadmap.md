@@ -23,9 +23,9 @@ Dipotong menjadi dua blok karena lebar; `FE-AST-019` muncul lagi sebagai sambung
                                      │                                │
 FE-AST-001 [FE-REG] ─────────────────┴─> FE-AST-011 ✅ ─┬─────────────┴─> FE-AST-019 ✅
                                                         │
-                                                        │   BE-AST-031 [BE] ─┐
-                                                        │                    │
-                                                        └────────────────────┴─> FE-AST-022
+                                                        │   BE-AST-031 [BE] ✅ ─┐
+                                                        │                       │
+                                                        └───────────────────────┴─> FE-AST-022 ✅
 ```
 
 ```text
@@ -93,11 +93,11 @@ Pasangan prasyarat→task: **13** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 16 Desember 2026.** Rute `valuation/value-changes` (daftar bertab "Menunggu Keputusan Saya" dan "Pengajuan Saya Terbuka", kartu ringkasan, saringan jenis dan tanggal), `/create` (isian per jenis, kartu nilai buku aset terpilih, rupiah bulat), `/[slug]` (nilai sekarang vs sesudah disetujui, entri buku nilai aset, Setujui/Tolak hanya di rincian dan tersembunyi bagi pengaju) + butir menu "Riwayat Perubahan Nilai"; `UI GATE` REUSE 12, COMPOSE 3, NEW 0; ESLint 19 berkas 0/0. Playwright **37/38** di server `next dev` Rizki, menulis permanen atas izin Rizki (PB, KH, PN disetujui; PE ditolak; PB dibatalkan); satu FAIL dari skrip pembaca toast, dicek ulang 2/2. Perbaikan kolom "Diputuskan Oleh" kosong → "-" (cek 2/2). Build Rizki `BUILD_ID` 15:26:41 memuat kode akhir. Tautan ke `SCR-AST-REG-17` menyusul `FE-AST-022` — [`FE-AST-021.md`](../task/report/frontend/FE-AST-021.md) |
 | Acceptance criteria | 1. Formulir per jenis (isian berbeda per jenis). 2. Setujui/Tolak tersembunyi bagi pengaju. 3. Entri riwayat per aset. 4. Butir menu "Riwayat Perubahan Nilai" |
 
-### `FE-AST-022` — Harga perolehan, nilai buku, laporan nilai
+### ✅ `FE-AST-022` — Harga perolehan, nilai buku, laporan nilai
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 17 Desember 2026.** Rute `valuation/acquisition-costs` (harga perolehan awal, koreksi harga, perbaikan besar, biaya tercatat berdampingan — keputusan Rizki), `valuation/book-values` + `/[slug]` (nilai buku s.d. periode, unit akhir periode, peringatan periode belum diproses; rincian buku terkini + entri), `reports/valuation` (12 kolom = ekspor, Ekspor Excel) + tiga butir menu `AssetBook : Read` (laporan di "Laporan Manajemen Aset"); tombol "Lihat Nilai Buku" dari rincian perubahan nilai dan Detail Aset `SCR-AST-REG-17`. `UI GATE` REUSE 13, COMPOSE 1 (pola lama), NEW 0; ESLint 20 berkas 0/0. Playwright **32/32** di server `next dev` Rizki, baca-saja: saringan periode/unit/kelompok/kapitalisasi = API, ekspor dari layar sama sel per sel (81 dan 5 baris), 403 → Akses Ditolak, tablet 768×1024. Dua label saringan diperbaiki sesudah pemeriksaan PNG. Build Rizki `BUILD_ID` 09:48:51 memuat kode akhir (suntingan terakhir 09:32:02), manifest memuat keempat rute — [`FE-AST-022.md`](../task/report/frontend/FE-AST-022.md) |
 | Acceptance criteria | 1. `SCR-AST-NLI-01`, `02`, `07` dengan saringan periode. 2. Ekspor. 3. Tiga butir menu terdaftar |
 
 ### `FE-AST-023` — Rekonsiliasi dan kotak keluar

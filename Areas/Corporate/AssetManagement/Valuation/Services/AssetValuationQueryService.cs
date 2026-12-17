@@ -8,7 +8,7 @@ using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AssetManagement.Valuation.Services;
 
-public sealed class AssetValuationQueryService
+public sealed partial class AssetValuationQueryService
 {
     private const int MaxPageSize = 100;
 

@@ -32,7 +32,7 @@ BE-AST-005 [REG] ✅ ───────────────┘
 ```
 
 ```text
-BE-AST-027 🟡 ─┬─> BE-AST-031
+BE-AST-027 🟡 ─┬─> BE-AST-031 ✅
                │
                ├─> BE-AST-029 ──────┐
                │                    │
@@ -62,7 +62,7 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | Slice | Gelombang MVP | Task | Status |
 |---|---|---|---|
 | `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | ✅ `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` ✅ 2026-12-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, 403 `PASS`) |
-| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, sisanya belum |
+| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, `BE-AST-031` ✅ 2026-12-17, sisanya belum |
 | `NLI-S3` Penyalaan integrasi Akuntansi | `MVP-4` | `BE-AST-032` | ⛔ `GATE-AST-ACC` |
 
 ## Tabel task
@@ -141,11 +141,11 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | **Status** | Belum dikerjakan |
 | Acceptance criteria | 1. Satu kejadian per akun kontrol per periode sesudah proses. 2. Kirim ulang membuat versi baru. 3. Kelompok tanpa akun kontrol tercatat sebagai peringatan |
 
-### `BE-AST-031` — Buku nilai dan laporan
+### ✅ `BE-AST-031` — Buku nilai dan laporan
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | ✅ **SELESAI 17 Desember 2026.** `AssetValuationQueryService` (+`.Books`, `.Report`), `AssetBooksController` (+metadata, summary, daftar, `acquisition-costs`, `{assetId}`) dan `AssetValuationReportsController` (`valuation`, `valuation/export`), semua `AssetBook : Read`; nilai = jumlah entri buku nilai s.d. periode `YYYY-MM`, unit = unit akhir periode; ekspor xlsx 12 kolom, rupiah sebagai angka (`AssetReportWorkbook` +`decimal`), batas 10.000. QBE Strict 8 berkas `PASS`, nol komentar, tanpa migration. Build Rizki DLL 09:13:41; runtime baca-saja **41/41**: November = proses `BE-AST-027` (penyusutan Rp3.450.011), `ALKMED-010` Rp61,2 jt Desember, `MBL-037` Rp3,5 jt, `MBL-038` penurunan Rp500.000; saringan periode/unit/kelompok/kapitalisasi; 400 periode salah dan masa depan; ekspor = tampilan sel per sel; 401 dan **`AT-NLI-40`** 403 di 7 endpoint. Keputusan Rizki: koreksi harga hanya mengubah biaya tercatat, ditampilkan berdampingan. Batas 10.000 baris hanya diperiksa lewat kode. Belum di-commit — [`BE-AST-031.md`](../task/report/backend/BE-AST-031.md) |
 | Acceptance criteria | 1. Endpoint 2.5, 2.10 dengan saringan periode. 2. Hanya peran `AssetBook : Read`. 3. Ekspor sama dengan tampilan |
 
 ### ⛔ `BE-AST-032` — Verifikasi integrasi Akuntansi dan penyalaan per kode

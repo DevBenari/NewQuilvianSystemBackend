@@ -2,7 +2,7 @@ using ClosedXML.Excel;
 
 namespace QuilvianSystemBackend.Areas.Corporate.AssetManagement.Register.Services;
 
-public sealed record AssetReportColumn(string Header, string? DateFormat = null);
+public sealed record AssetReportColumn(string Header, string? DateFormat = null, string? NumberFormat = null);
 
 public sealed record AssetReportSheet(
     string Title,
@@ -55,6 +55,10 @@ public static class AssetReportWorkbook
                         break;
                     case int number:
                         cell.Value = number;
+                        break;
+                    case decimal amount:
+                        cell.Value = amount;
+                        cell.Style.NumberFormat.Format = sheet.Columns[index].NumberFormat ?? "#,##0";
                         break;
                     case DateTime dateTime:
                         cell.Value = dateTime;
