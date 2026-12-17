@@ -33,11 +33,11 @@ FE-AST-001 [FE-REG] ─────────────────┴─> F
                                                           │
 BE-AST-027 [BE] 🟡 ─┬─> FE-AST-020 ✅ ─┬──────────────────┴─> FE-AST-021 ✅
                     │                  │
-     FE-AST-019 ✅ ─┘                  │ BE-AST-030 [BE] ───┐
+     FE-AST-019 ✅ ─┘                  │ BE-AST-030 [BE] 🟡 ┐
                                        │                    │
-                                       │ BE-AST-029 [BE] ─┐ │
+                                       │ BE-AST-029 [BE]✅┐ │
                                        │                  │ │
-                                       └──────────────────┴─┴─> FE-AST-023
+                                       └──────────────────┴─┴─> FE-AST-023 🟡
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md` sub-modul ini · `[FE-REG]` = task frontend sub-modul
@@ -100,9 +100,9 @@ Pasangan prasyarat→task: **13** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 17 Desember 2026.** Rute `valuation/acquisition-costs` (harga perolehan awal, koreksi harga, perbaikan besar, biaya tercatat berdampingan — keputusan Rizki), `valuation/book-values` + `/[slug]` (nilai buku s.d. periode, unit akhir periode, peringatan periode belum diproses; rincian buku terkini + entri), `reports/valuation` (12 kolom = ekspor, Ekspor Excel) + tiga butir menu `AssetBook : Read` (laporan di "Laporan Manajemen Aset"); tombol "Lihat Nilai Buku" dari rincian perubahan nilai dan Detail Aset `SCR-AST-REG-17`. `UI GATE` REUSE 13, COMPOSE 1 (pola lama), NEW 0; ESLint 20 berkas 0/0. Playwright **32/32** di server `next dev` Rizki, baca-saja: saringan periode/unit/kelompok/kapitalisasi = API, ekspor dari layar sama sel per sel (81 dan 5 baris), 403 → Akses Ditolak, tablet 768×1024. Dua label saringan diperbaiki sesudah pemeriksaan PNG. Build Rizki `BUILD_ID` 09:48:51 memuat kode akhir (suntingan terakhir 09:32:02), manifest memuat keempat rute — [`FE-AST-022.md`](../task/report/frontend/FE-AST-022.md) |
 | Acceptance criteria | 1. `SCR-AST-NLI-01`, `02`, `07` dengan saringan periode. 2. Ekspor. 3. Tiga butir menu terdaftar |
 
-### `FE-AST-023` — Rekonsiliasi dan kotak keluar
+### 🟡 `FE-AST-023` — Rekonsiliasi dan kotak keluar
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | 🟡 **SEBAGIAN 17 Desember 2026.** Rute `valuation/reconciliation` + butir menu "Rekonsiliasi Aset dengan Akuntansi". Isinya: saringan periode (periode diproses + bulan berjalan), kartu saldo dan status kirim, peringatan `016`/`017` dengan tombol Tetapkan Akun Kontrol, tabel akun kontrol, Kirim Ulang dengan konfirmasi, tautan "Buka Rekonsiliasi di Akuntansi" bila `AccountingReconciliation : Read`, dan kotak keluar bersaringan dengan Coba ulang untuk baris Gagal. `UI GATE` REUSE 12, COMPOSE 1 (pola lama), NEW 0; ESLint 9 berkas 0/0. Playwright di server `next dev` Rizki **22/22** + **22/23**: kirim ulang dari layar → versi 1 Ditahan (tulis permanen); saringan kotak keluar = API; coba ulang dengan respons tiruan; penyetuju ber-`Read` tanpa tombol aksi dan API 403; policy dipulihkan sama dengan cadangan. Satu FAIL adalah harapan skrip: 3 GET 403 kotak keluar sebelum hak dimuat, tampilan akhir benar. **Belum:** `npm run build` (`BUILD_ID` 09:48:51 lebih tua dari kode) — [`FE-AST-023.md`](../task/report/frontend/FE-AST-023.md) |
 | Acceptance criteria | 1. Saldo per akun kontrol dan status kirim; "Ditahan" untuk kode yang belum dinyalakan. 2. Kirim ulang dan coba ulang sesuai hak. 3. Tautan ke rekonsiliasi Akuntansi tampil bila pengguna berhak. 4. Butir menu "Rekonsiliasi Aset dengan Akuntansi" |

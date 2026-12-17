@@ -26,6 +26,7 @@ public sealed partial class AssetDepreciationRunService
     private readonly AssetEntityResolver _entityResolver;
     private readonly AssetSubledgerSetupService _subledgerService;
     private readonly AssetAccountingEventService _accountingEvents;
+    private readonly AssetSubledgerSnapshotService _subledgerSnapshots;
     private readonly LoggerService _loggerService;
 
     public AssetDepreciationRunService(
@@ -33,12 +34,14 @@ public sealed partial class AssetDepreciationRunService
         AssetEntityResolver entityResolver,
         AssetSubledgerSetupService subledgerService,
         AssetAccountingEventService accountingEvents,
+        AssetSubledgerSnapshotService subledgerSnapshots,
         LoggerService loggerService)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _entityResolver = entityResolver ?? throw new ArgumentNullException(nameof(entityResolver));
         _subledgerService = subledgerService ?? throw new ArgumentNullException(nameof(subledgerService));
         _accountingEvents = accountingEvents ?? throw new ArgumentNullException(nameof(accountingEvents));
+        _subledgerSnapshots = subledgerSnapshots ?? throw new ArgumentNullException(nameof(subledgerSnapshots));
         _loggerService = loggerService ?? throw new ArgumentNullException(nameof(loggerService));
     }
 
@@ -194,8 +197,11 @@ public sealed partial class AssetDepreciationRunService
                 actorUserId), cancellationToken);
         }
 
+        SubledgerQueueResult subledger;
         try
         {
+            await _context.SaveChangesAsync(cancellationToken);
+            subledger = await _subledgerSnapshots.QueueForRunAsync(entity.LegalEntityId, run.Id, period, actorUserId, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -223,6 +229,7 @@ public sealed partial class AssetDepreciationRunService
             Events = plan.Totals.Count,
             ActorUserId = actorUserId
         });
+        await _subledgerSnapshots.AuditQueuedAsync("AssetDepreciationRun.Process", subledger, actorUserId);
 
         return await GetRunAsync(run.Id, cancellationToken);
     }

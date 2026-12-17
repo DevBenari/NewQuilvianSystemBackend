@@ -36,7 +36,7 @@ BE-AST-027 🟡 ─┬─> BE-AST-031 ✅
                │
                ├─> BE-AST-029 ✅ ───┐
                │                    │
-               ├─> BE-AST-030 ────┐ │
+               ├─> BE-AST-030 🟡 ─┐ │
                │                  │ │
                └─> BE-AST-028 ✅ ─┴─┴─┬─> BE-AST-032 ⛔
                                       │
@@ -62,7 +62,7 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | Slice | Gelombang MVP | Task | Status |
 |---|---|---|---|
 | `NLI-S1` Tabel dasar, parameter, buku nilai, kotak keluar | `MVP-0` | `BE-AST-014`, `BE-AST-015` | ✅ `BE-AST-014` ✅ 2026-11-16; `BE-AST-015` ✅ 2026-12-16 (runtime 2.1–2.2 35/35; `AT-NLI-07`, `08`, `13`, `33`, 403 `PASS`) |
-| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, `BE-AST-031` ✅ 2026-12-17, `BE-AST-029` ✅ 2026-12-17, sisanya belum |
+| `NLI-S2` Penyusutan, perubahan nilai, kiriman, rekonsiliasi, laporan | `MVP-4` | `BE-AST-025` s.d. `BE-AST-031` | dikerjakan — `BE-AST-025` ✅, `BE-AST-026` ✅, `BE-AST-027` 🟡 2026-12-16 (November 2026 diproses; kriteria 2 tinggal pemulihan `BE-AST-036`, kriteria 6 menunggu `BE-AST-035`), `BE-AST-028` ✅ 2026-12-16, `BE-AST-031` ✅ 2026-12-17, `BE-AST-029` ✅ 2026-12-17, `BE-AST-030` 🟡 2026-12-17 (jalur otomatis sesudah proses menunggu proses Desember 2026) |
 | `NLI-S3` Penyalaan integrasi Akuntansi | `MVP-4` | `BE-AST-032` | ⛔ `GATE-AST-ACC` |
 
 ## Tabel task
@@ -134,11 +134,11 @@ Pasangan prasyarat→task: **14** (sama dengan kolom `Dependency`).
 | **Status** | ✅ **SELESAI 17 Desember 2026.** `AssetAccountingDispatchWorker` (didaftarkan di `AssetManagementServiceCollectionExtensions`, bawaan mati; kode dinyalakan = `Enabled` + `EnabledEventCodes`; satu baris satu transaksi `FOR UPDATE SKIP LOCKED`; 200/201 → `Acknowledged`, gagal ke-5 → `Failed`; `LastError` tanpa payload, token disamarkan), `AssetAccountingOutboxController` 2.8 (+metadata, summary; coba ulang `AST-VAL-NLI-050`), opsi `Enabled`, `BaseUrl`, `AccessToken`, `MaxAttempts` dll. QBE Strict 8 berkas `PASS`, nol komentar, tanpa migration. Build Rizki DLL 10:36:02; runtime **39/39** (mati 12/12, gagal dan coba ulang lewat port tertutup 11/11, Akuntansi asli 11/11: 422 `EVENT_TYPE_NOT_REGISTERED` lalu 200 → `Acknowledged`, **`AT-NLI-39`** satu kejadian, kembali mati 5/5). Data dev permanen atas pilihan Rizki: 1 baris `AST-PENURUNAN-NILAI` `Acknowledged` + 1 kejadian Tertahan di Akuntansi. `AT-NLI-12` dan `38` lulus dengan catatan (422 → 200, bukan 201 / 422 lima kali). Riwayat setiap percobaan di log audit (tanpa tabel percobaan). Belum di-commit — [`BE-AST-029.md`](../task/report/backend/BE-AST-029.md) |
 | Acceptance criteria | 1. `AssetManagement:AccountingDispatch:Enabled=false` bawaan; nol HTTP saat mati. 2. Kode di luar `EnabledEventCodes` tetap `Held` tanpa menambah percobaan. 3. 200/201 → `Acknowledged`; gagal ke-`MaxAttempts` → `Failed`; coba ulang manual. 4. `LastError` tanpa kredensial dan tanpa payload |
 
-### `BE-AST-030` — Saldo subledger dan rekonsiliasi
+### 🟡 `BE-AST-030` — Saldo subledger dan rekonsiliasi
 
 | Field | Isi |
 |---|---|
-| **Status** | Belum dikerjakan |
+| **Status** | 🟡 **SEBAGIAN 17 Desember 2026.** `AssetSubledgerSnapshotService` (saldo per akun kontrol dari buku nilai s.d. periode; `SUB:{badan hukum}:{yyyyMM}:{akun}`, versi terbesar + 1; `SubledgerJson` `{AccountingPeriodCode, ControlAccountCode}`; diantrekan di dalam transaksi proses penyusutan), `AssetReconciliationController` 2.9 (+metadata; `GET`, `POST resend` dengan `AssetReconciliation : Read`/`Send`; 409 `AST-VAL-NLI-051`). QBE Strict 7 berkas `PASS`, nol komentar, tanpa migration. Build Rizki DLL 14:26:14; runtime **31/31**. Fase baca-saja 18/18: saldo November `1-4001` Rp453.000.000 dan `1-4002` Rp225.000.000 = Σ buku `ALKMED` (`AT-NLI-10`), peringatan `016` untuk `MBL`/`TI`, 400/409/403. Fase tulis 13/13: kirim ulang dari layar `FE-AST-023` → versi 1, lewat API → versi 2, keduanya `Held`. Data dev permanen: 4 baris saldo November `Held`. Kriteria 2 dan 3 ✅. **Belum:** pada kriteria 1, jalur otomatis sesudah proses baru diperiksa lewat kode; perlu proses penyusutan Desember 2026 — [`BE-AST-030.md`](../task/report/backend/BE-AST-030.md) |
 | Acceptance criteria | 1. Satu kejadian per akun kontrol per periode sesudah proses. 2. Kirim ulang membuat versi baru. 3. Kelompok tanpa akun kontrol tercatat sebagai peringatan |
 
 ### ✅ `BE-AST-031` — Buku nilai dan laporan

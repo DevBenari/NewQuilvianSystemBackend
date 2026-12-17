@@ -32,6 +32,7 @@ public static class AssetValuationErrorCodes
     public const string Concurrent = "AST-VAL-NLI-028";
     public const string OpeningBalanceExhausted = "AST-VAL-NLI-040";
     public const string RetryNotFailed = "AST-VAL-NLI-050";
+    public const string ResendNotProcessed = "AST-VAL-NLI-051";
     public const string OpeningAccumulation = "AST-VAL-REG-064";
     public const string Field = "AST-NLI-FIELD";
     public const string NotFound = "AST-NLI-NOT-FOUND";
@@ -110,6 +111,10 @@ public static class AssetValuationMessages
     public const string DecisionReasonLengthFormat = "Alasan paling panjang {0} karakter.";
     public const string RetryNotFailed = "Hanya kiriman yang gagal yang dapat dicoba ulang.";
     public const string OutboxNotFound = "Kiriman ke Akuntansi tidak ditemukan.";
+    public const string ResendNotProcessedFormat = "Penyusutan {0} belum diproses.";
+    public const string NoSubledgerAccount = "Belum ada kelompok aset yang punya akun kontrol, sehingga tidak ada saldo yang dapat dikirim.";
+    public const string ImpairmentWithoutAccountFormat = "Akumulasi penurunan nilai kelompok {0} tidak akan dikirim untuk rekonsiliasi karena akun kontrol penurunan nilainya belum ditetapkan.";
+    public const string AccountNoLongerUsedFormat = "Akun {0} pernah dikirim untuk periode ini tetapi tidak lagi dipakai kelompok mana pun; saldonya tidak dikirim ulang.";
 }
 
 public static class AssetValuationLabels
@@ -179,6 +184,7 @@ public static class AssetValuationLabels
         AssetDepreciationRunService.RunDocumentType => "Proses Penyusutan",
         AssetValueChangeService.DocumentType => "Perubahan Nilai",
         AssetBookService.AssetDocumentType => "Aset",
+        AssetSubledgerSnapshotService.DocumentType => "Saldo Subledger",
         _ => type ?? string.Empty
     };
 }

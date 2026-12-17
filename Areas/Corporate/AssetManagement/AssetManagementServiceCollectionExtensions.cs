@@ -39,6 +39,7 @@ public static class AssetManagementServiceCollectionExtensions
         services.AddScoped<AssetValueChangeService>();
         services.AddScoped<AssetValuationQueryService>();
         services.AddScoped<AssetAccountingOutboxService>();
+        services.AddScoped<AssetSubledgerSnapshotService>();
         services.AddHostedService<AssetAccountingDispatchWorker>();
 
         services.AddScoped<AssetRecordService>();

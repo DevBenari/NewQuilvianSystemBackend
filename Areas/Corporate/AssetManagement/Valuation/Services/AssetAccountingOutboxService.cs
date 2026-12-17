@@ -228,7 +228,7 @@ public sealed class AssetAccountingOutboxService
         var runs = await _context.AstDepreciationRuns.AsNoTracking()
             .Where(x => documentIds.Contains(x.Id))
             .Select(x => new { x.Id, x.Period })
-            .ToDictionaryAsync(x => x.Id, x => "Penyusutan " + AssetValuationPeriod.Format(x.Period), cancellationToken);
+            .ToDictionaryAsync(x => x.Id, x => AssetValuationPeriod.Format(x.Period), cancellationToken);
         var changes = await _context.AstValueChangeRequests.AsNoTracking()
             .Where(x => documentIds.Contains(x.Id))
             .Select(x => new { x.Id, x.RequestNumber })
@@ -266,7 +266,8 @@ public sealed class AssetAccountingOutboxService
                 SourceDocumentId = row.SourceDocumentId,
                 SourceDocumentNumber = row.SourceDocumentType switch
                 {
-                    AssetDepreciationRunService.RunDocumentType => runs.GetValueOrDefault(row.SourceDocumentId),
+                    AssetDepreciationRunService.RunDocumentType => runs.TryGetValue(row.SourceDocumentId, out var runPeriod) ? "Penyusutan " + runPeriod : null,
+                    AssetSubledgerSnapshotService.DocumentType => runs.TryGetValue(row.SourceDocumentId, out var balancePeriod) ? "Saldo " + balancePeriod : null,
                     AssetValueChangeService.DocumentType => changes.GetValueOrDefault(row.SourceDocumentId),
                     AssetBookService.AssetDocumentType => assets.GetValueOrDefault(row.SourceDocumentId),
                     _ => null
