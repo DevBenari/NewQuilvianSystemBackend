@@ -55,6 +55,12 @@ using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Movement.Models;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.PhysicalInventory.Models;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Register.Models;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Valuation.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Shared.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.ContactProfile.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.FollowUp.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.MasterData.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.ServiceComplaint.Models;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.AttendanceAndSchedule.Models;
@@ -644,6 +650,7 @@ namespace QuilvianSystemBackend.Repositories
         #endregion CORPORATE - HUMAN RESOURCE - HR SERVICE MANAGEMENT
 
         #region CORPORATE - HUMAN RESOURCE - WORKFLOW MANAGEMENT
+        public DbSet<MstWorkflowCategory> MstWorkflowCategories { get; set; }
         public DbSet<MstWorkflowDefinition> MstWorkflowDefinitions { get; set; }
         public DbSet<MstWorkflowStep> MstWorkflowSteps { get; set; }
         public DbSet<MstApprovalMatrix> MstApprovalMatrices { get; set; }
@@ -693,6 +700,30 @@ namespace QuilvianSystemBackend.Repositories
         #region CORPORATE - ACCOUNTING MANAGEMENT - RECONCILIATION
         public DbSet<AccSubledgerBalance> AccSubledgerBalances { get; set; }
         #endregion CORPORATE - ACCOUNTING MANAGEMENT - RECONCILIATION
+
+        #region CORPORATE - CUSTOMER RELATIONSHIP MANAGEMENT
+        // crm-membership revisi 2, BE-CRM-101 (registry Crm / ACTIVE, BE-CRM-100). Tujuh belas tabel MVP-5 di
+        // Areas/Corporate/CustomerRelationshipManagement: master (3), bersama (3), pengaduan (3), survei (5),
+        // pengingat (1), profil kontak (2). Pasien, kunjungan, episode, departemen, dan unit layanan tetap
+        // milik modulnya dan hanya dirujuk lewat FK.
+        public DbSet<MstCrmComplaintCategory> MstCrmComplaintCategories { get; set; }
+        public DbSet<MstCrmComplaintLevelTarget> MstCrmComplaintLevelTargets { get; set; }
+        public DbSet<MstCrmSetting> MstCrmSettings { get; set; }
+        public DbSet<CrmStatusHistory> CrmStatusHistories { get; set; }
+        public DbSet<CrmEmailAttempt> CrmEmailAttempts { get; set; }
+        public DbSet<CrmJobCheckpoint> CrmJobCheckpoints { get; set; }
+        public DbSet<CrmServiceComplaint> CrmServiceComplaints { get; set; }
+        public DbSet<CrmServiceComplaintEvent> CrmServiceComplaintEvents { get; set; }
+        public DbSet<CrmServiceComplaintResponse> CrmServiceComplaintResponses { get; set; }
+        public DbSet<CrmSurveyQuestionnaire> CrmSurveyQuestionnaires { get; set; }
+        public DbSet<CrmSurveyQuestion> CrmSurveyQuestions { get; set; }
+        public DbSet<CrmSurveyInvitation> CrmSurveyInvitations { get; set; }
+        public DbSet<CrmSurveyResponse> CrmSurveyResponses { get; set; }
+        public DbSet<CrmSurveyAnswer> CrmSurveyAnswers { get; set; }
+        public DbSet<CrmFollowUpTask> CrmFollowUpTasks { get; set; }
+        public DbSet<CrmContactProfile> CrmContactProfiles { get; set; }
+        public DbSet<CrmContactProfileEvent> CrmContactProfileEvents { get; set; }
+        #endregion CORPORATE - CUSTOMER RELATIONSHIP MANAGEMENT
 
         #region CORPORATE - ASSET MANAGEMENT - MASTER DATA
         // AST-BP-001 register, BE-AST-002. Delapan master modul Manajemen Aset & Inventaris di

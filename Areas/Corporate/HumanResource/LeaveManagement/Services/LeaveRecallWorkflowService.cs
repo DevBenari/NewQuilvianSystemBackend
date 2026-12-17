@@ -22,16 +22,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
     public class LeaveRecallWorkflowService
     {
         private readonly ApplicationDbContext _dbContext;
-        private readonly LeaveBalanceLedgerService _ledgerService;
+        private readonly LeaveExecutionBalanceService _balanceService;
         private readonly ILogger<LeaveRecallWorkflowService> _logger;
 
         public LeaveRecallWorkflowService(
             ApplicationDbContext dbContext,
-            LeaveBalanceLedgerService ledgerService,
+            LeaveExecutionBalanceService balanceService,
             ILogger<LeaveRecallWorkflowService> logger)
         {
             _dbContext = dbContext;
-            _ledgerService = ledgerService;
+            _balanceService = balanceService;
             _logger = logger;
         }
 
@@ -292,13 +292,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             recall.UpdateBy = hrManagerUserId;
             recall.UpdateDateTime = now;
 
-            // 1. Eksekusi posting pemulihan kredit saldo RecallRestore ke buku besar (BE-HRD-127, HRD-DEC-113, LEV-W4)
-            var ledgerResult = await _ledgerService.PostRecallRestoreAsync(recall.Id, hrManagerUserId, cancellationToken);
-            if (!ledgerResult.Success)
+            // 1. Pulihkan hari yang batal dinikmati ke saldo cuti pegawai (BE-HRD-127, HRD-DEC-113, LEV-W4).
+            // PLAN-REPAIR-048 M8: dulu dicatat di buku saldo lain, sehingga saldo yang dilihat dan dipakai pegawai tidak pernah
+            // bertambah. Pemulihan ini idempoten per tiket, dan status tiket tersimpan dalam transaksi yang sama.
+            var restore = await _balanceService.RestoreAsync(
+                recall.LeaveRequestId,
+                recall.RestoredDays,
+                hrManagerUserId,
+                $"Panggilan kembali {recall.RecallNumber}: {recall.RecallReason}",
+                $"RECALL-{recall.Id.ToString("N")[..8]}",
+                cancellationToken);
+            if (!restore.Success)
             {
                 return LeaveBalanceLedgerServiceResult<LeaveRecallExecutionResultDto>.Fail(
-                    ledgerResult.StatusCode,
-                    $"Gagal memulihkan saldo cuti pegawai: {ledgerResult.Message}");
+                    restore.StatusCode,
+                    $"Gagal memulihkan saldo cuti pegawai: {restore.Message}");
             }
 
             // 2. Pemulihan status jadwal dinas shift di modul Scheduling 06 dari OnLeave ke Scheduled (INT-HR-46)
@@ -330,7 +338,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
             _logger.LogInformation("Recall {RecallNumber} disetujui resmi oleh HR Manager {UserId}. Saldo {Days} hari dipulihkan dan jadwal shift diaktifkan kembali.",
                 recall.RecallNumber, hrManagerUserId, recall.RestoredDays);
 
-            var summary = await _ledgerService.GetSummaryAsync(recall.WorkforceProfileId, recall.LeaveRequest.LeaveTypeId, now.Year, cancellationToken);
+            var availableDays = recall.LeaveRequest.LeaveBalanceId.HasValue
+                ? await _dbContext.Set<WfpLeaveBalance>().AsNoTracking()
+                    .Where(b => b.Id == recall.LeaveRequest.LeaveBalanceId.Value)
+                    .Select(b => (decimal?)b.AvailableDays)
+                    .FirstOrDefaultAsync(cancellationToken)
+                : null;
 
             return LeaveBalanceLedgerServiceResult<LeaveRecallExecutionResultDto>.Ok(
                 new LeaveRecallExecutionResultDto
@@ -338,10 +351,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                     RecallId = recall.Id,
                     RecallNumber = recall.RecallNumber,
                     RestoredDays = recall.RestoredDays,
-                    BalanceRemaining = summary?.AvailableBalanceDays,
+                    BalanceRemaining = availableDays,
                     Status = recall.Status,
                     ExecutedAt = now,
-                    Message = $"Pemanggilan dinas darurat disetujui oleh HR Manager. Saldo {recall.RestoredDays} hari dipulihkan ke ledger dan shift pegawai diaktifkan kembali."
+                    Message = $"Pemanggilan dinas darurat disetujui oleh HR Manager. Saldo {recall.RestoredDays:0.#} hari dikembalikan ke pegawai dan shift-nya diaktifkan kembali."
                 },
                 "Persetujuan pemanggilan dinas darurat berhasil dieksekusi.");
         }

@@ -40,9 +40,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             Guid chairpersonUserId,
             CancellationToken cancellationToken = default);
 
+        /// <summary>Profesi pemohon menurut data dokter, pegawai, atau tenaga eksternal; null bila belum diisi.</summary>
+        Task<Guid?> GetApplicantProfessionIdAsync(Guid workforceProfileId, CancellationToken cancellationToken = default);
+
+        /// <summary>Permohonan kredensial milik satu profil, terbaru lebih dulu.</summary>
+        Task<List<CredentialingApplicationDto>> GetOwnApplicationsAsync(Guid workforceProfileId, CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Mengambil detail permohonan kredensial beserta status reviewer dan rekomendasi
         /// </summary>
+
         Task<CredentialingApplicationDto> GetApplicationDetailAsync(
             Guid applicationId,
             CancellationToken cancellationToken = default);

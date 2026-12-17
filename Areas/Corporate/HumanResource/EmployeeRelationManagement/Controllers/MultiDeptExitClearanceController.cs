@@ -46,7 +46,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<ExitClearanceProcessDetailDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<ExitClearanceProcessDetailDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -76,7 +76,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<ExitClearanceChecklistDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<ExitClearanceChecklistDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -92,7 +92,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PayrollLockStatusResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PayrollLockStatusResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -117,7 +117,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<ExitClearanceProcessDetailDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<ExitClearanceProcessDetailDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 

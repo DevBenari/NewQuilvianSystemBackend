@@ -59,3 +59,56 @@ akhir 12 Okt 2027, jendela 30 hari, sehingga perpanjangan diterima mulai 12 Sep 
 
 Contoh `VAL-25`: unduh 1 Jan–31 Des 2026 (365 hari) diterima. Unduh 1 Des 2025–31 Des 2026
 (396 hari) ditolak 400.
+
+---
+
+# Revisi `v3` — Modul Customer Relationship Management (2026-12-15)
+
+| Field | Nilai |
+|---|---|
+| Contract version | `v3`, status **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`). `v1`, `v2` tetap berlaku untuk membership |
+| Owner | Yoga Aji Pratama. `approved_by` — / `approved_at` — |
+| Masukan | `CRM-DEC-056` s.d. `077`, `CRM-ASM-006`, `007`, `03-domain-architecture.md` `INV-CRM-01` s.d. `27`, `G-04` s.d. `G-08` (`PROPOSED`) |
+
+`VAL-17` (`expectedRowVersion`) berlaku juga untuk seluruh perintah ubah revisi 2. Semua pembandingan
+tanggal memakai kalender WIB.
+
+| ID | Aturan | Berlaku pada | Kondisi gagal | Pesan bagi pengguna | Kode |
+|---|---|---|---|---|---|
+| `VAL-33` | Pelapor Pasien wajib menunjuk pasien yang ada (`CRM-DEC-068`) | Catat pengaduan | `patientId` kosong atau tidak ditemukan | "Pilih pasien pelapor dari pencarian No. RM, NIK, atau telepon." | 400 |
+| `VAL-34` | Pelapor Keluarga/pengunjung wajib nama, hubungan, dan kontak. Pelapor anonim tidak boleh membawa identitas | Catat pengaduan | Isian kosong, atau anonim berisi nama | "Isi nama, hubungan dengan pasien, dan kontak pelapor." / "Pengaduan anonim tidak boleh berisi nama atau kontak pelapor." | 400 |
+| `VAL-35` | Uraian pengaduan 10–4000 karakter | Catat, koreksi | Terlalu pendek atau panjang | "Tulis uraian pengaduan minimal 10 karakter." | 400 |
+| `VAL-36` | Saluran Media sosial wajib tautan unggahan | Catat pengaduan | Tautan kosong | "Cantumkan tautan unggahan media sosial." | 400 |
+| `VAL-37` | Waktu diterima tidak di masa depan dan paling lama 7 hari ke belakang | Catat pengaduan | Di luar rentang | "Waktu diterima harus antara 7 Des 2026 dan sekarang." | 400 |
+| `VAL-38` | Kategori wajib aktif | Catat, koreksi | Kategori nonaktif | "Kategori ini sudah tidak dipakai. Pilih kategori lain." | 400 |
+| `VAL-39` | Pengaduan lanjutan menunjuk satu induk berstatus Selesai (`INV-CRM-11`) | Catat pengaduan | Induk belum Selesai | "Pengaduan PGD-000010 belum selesai. Lanjutkan penanganannya, jangan buat pengaduan lanjutan." | 409 |
+| `VAL-40` | Tingkat tidak dapat diturunkan dari Merah selama Diduga IKP terpasang (`INV-CRM-08`) | Ubah tingkat | Penurunan saat IKP | "Pengaduan bertanda Diduga IKP harus tetap Merah. Lepas tanda IKP lebih dulu bila memang bukan insiden." | 409 |
+| `VAL-41` | Pengaduan bernama hanya dapat Selesai setelah penyampaian hasil tercatat. Pengaduan anonim wajib keterangan penutupan (`INV-CRM-09`, `CRM-DEC-068`) | Tutup | Hasil belum disampaikan, atau keterangan anonim kosong | "Catat cara dan waktu penyampaian hasil ke pelapor sebelum menutup." / "Isi keterangan penutupan pengaduan anonim." | 409 / 400 |
+| `VAL-42` | Pengaduan Selesai tidak dapat diubah (`INV-CRM-11`) | Semua perintah atas pengaduan Selesai | Status Selesai | "Pengaduan ini sudah selesai. Bila pelapor mengeluh lagi, buat pengaduan lanjutan." | 409 |
+| `VAL-43` | Pengalihan unit hanya sebelum unit menjawab (`G-04`) | Alihkan | Sudah ada jawaban unit yang menunggu atau diterima | "Unit sudah menjawab. Kembalikan jawaban bila perlu, jangan alihkan unit." | 409 |
+| `VAL-44` | Alasan wajib 10–1000 karakter: ubah tingkat, alihkan, kembalikan jawaban, pasang/lepas IKP, koreksi isi | Perintah terkait | Alasan kosong atau pendek | "Tulis alasan minimal 10 karakter." | 400 |
+| `VAL-45` | Satu kedatangan satu jawaban (`INV-CRM-14`). Undangan Diisi, Kedaluwarsa, atau Dibatalkan tidak dapat diisi | Buka di tablet, kirim jawaban | Sudah diisi atau tidak berlaku | Tablet: "Kunjungan ini sudah disurvei." (409). Publik: "Tautan survei tidak berlaku. Terima kasih atas waktu Anda." (404) | 409 / 404 |
+| `VAL-46` | Semua pertanyaan wajib terisi | Kirim jawaban | Ada yang kosong | "Mohon jawab semua pertanyaan bertanda bintang." | 400 |
+| `VAL-47` | Nilai dalam rentang: skala 1–4, NPS 0–10, teks ≤ 2000 | Kirim jawaban | Di luar rentang | "Nilai jawaban tidak sah." | 400 |
+| `VAL-48` | Kuesioner yang sudah punya jawaban tidak dapat diubah. Aktivasi hanya untuk Draf yang punya pertanyaan, dengan nomor unsur IKM yang unik (`INV-CRM-26`) | Ubah, aktifkan kuesioner | Melanggar | "Kuesioner ini sudah dipakai. Buat versi baru untuk perubahan." | 409 |
+| `VAL-49` | Calon pasien ditautkan ke tepat satu pasien yang ada, dan hanya bila belum berstatus akhir (`INV-CRM-01`, `02`) | Tautkan | Sudah tertaut, berstatus akhir, atau pasien tidak ada | "Calon pasien ini sudah tertaut ke pasien RM 00-12-34." | 409 |
+| `VAL-50` | Calon pasien wajib nama, satu kontak, dan sumber. Kontak yang dipakai calon pasien lain atau pasien hanya menghasilkan peringatan (`G-08`) | Catat, ubah | Isian minimum kosong | "Isi nama, sedikitnya satu kontak, dan sumber." Peringatan: "Nomor ini juga dipakai calon pasien CPS-000031." | 400 / 201 + peringatan |
+| `VAL-51` | Tidak Berminat wajib alasan. Status akhir tidak dapat diubah | Ubah status | Alasan kosong, atau status akhir | "Tulis alasan calon pasien tidak berminat." / "Status calon pasien ini sudah final." | 400 / 409 |
+| `VAL-52` | Pengingat Selesai wajib hasil, Dibatalkan wajib alasan. Hanya Terbuka yang dapat diambil. Hanya pengambil (atau pemegang `Reassign`) yang menyelesaikan tugas berstatus Diambil. Status akhir tidak dapat diubah (`INV-CRM-17`) | Perintah pengingat | Melanggar | "Tulis hasil tindak lanjut." / "Tugas ini sudah diambil Rina." / "Tugas ini sudah selesai." | 400 / 409 |
+| `VAL-53` | Penyusun tidak boleh menyetujui atau menolak kampanyenya sendiri (`INV-CRM-19`) | Setujui, tolak | Pelaku = penyusun | "Kampanye yang Anda susun harus disetujui orang lain." | 403 |
+| `VAL-54` | Isi pesan dan segmen hanya dapat diubah saat Draf atau Ditolak (`INV-CRM-20`) | Ubah kampanye | Status lain | "Kampanye yang sudah diajukan tidak dapat diubah. Minta penyetuju menolaknya lebih dulu." | 409 |
+| `VAL-55` | Kampanye memakai sedikitnya satu saluran berisi. Tanggal selesai kegiatan ≥ tanggal mulai | Simpan, ajukan | Tanpa saluran, teks kosong, atau tanggal terbalik | "Isi teks email atau WA untuk saluran yang dipilih." | 400 |
+| `VAL-56` | Tautan WA hanya untuk penerima Menunggu yang masih boleh dihubungi saat itu (`INV-CRM-21`) | Buka WA | Tidak Menunggu, atau gagal `DC-21` | "Penerima ini sudah tidak menyetujui promosi WA dan dikeluarkan dari daftar." | 409 |
+| `VAL-57` | Kriteria segmen hanya memuat field administratif yang dikenal (`INV-CRM-23`) | Simpan kampanye, pratinjau | Ada field lain | "Kriteria segmen tidak dikenal: diagnosis." | 400 |
+| `VAL-58` | Label profil dan teks kriteria tidak memuat kata pada daftar larangan klinis di pengaturan (`CRM-DEC-056`) | Ubah label, simpan kampanye | Mengandung kata terlarang | "Label tidak boleh berisi istilah klinis seperti 'diabetes'. Gunakan label administratif." | 400 |
+| `VAL-59` | Catatan persetujuan promosi wajib diisi bukti cara memperoleh, 5–200 karakter | Beri/cabut persetujuan | Kosong | "Catat cara persetujuan diperoleh, misalnya 'telepon 1 Des'." | 400 |
+| `VAL-60` | Jangan dihubungi wajib alasan. Tanda permanen tidak dapat dilepas (`INV-CRM-05`) | Pasang, lepas | Alasan kosong, atau tanda permanen | "Tanda ini dipasang karena permintaan hapus data dan tidak dapat dilepas." | 400 / 409 |
+| `VAL-61` | Pemrosesan permintaan hapus wajib konfirmasi nomor permintaan, hanya untuk status Dicatat, dan tidak dapat diulang (`INV-CRM-24`) | Proses, tolak | Teks konfirmasi salah, atau status bukan Dicatat | "Ketik nomor permintaan PHD-0003 untuk memastikan." / "Permintaan ini sudah diproses." | 400 / 409 |
+| `VAL-62` | Tablet hanya membuka kedatangan hari ini di departemen petugas (`DSN-CRM-13`) | Daftar dan buka di tablet | Kedatangan unit lain atau hari lain | Tidak tampil di daftar; dibuka langsung: "Kunjungan tidak ditemukan." | 404 |
+| `VAL-63` | Periode dashboard dan laporan paling panjang 12 bulan; tanggal awal ≤ akhir | Dashboard, laporan, unduhan | Melanggar | "Pilih periode paling panjang 12 bulan." | 400 |
+| `VAL-64` | Pengaturan dalam rentang yang diizinkan (kamus data `MstCrmSetting`). Jam mulai jendela kirim sebelum jam akhir | Ubah pengaturan | Di luar rentang | "Masa berlaku tautan survei harus 1–30 hari." | 400 |
+| `VAL-65` | Unit menjawab hanya pengaduan Diteruskan milik departemennya. Penyebab, tindakan, dan penyelesaian masing-masing 10–2000 karakter | Jawab unit | Departemen lain (404), status lain (409), isian pendek (400) | "Pengaduan ini sedang ditinjau CRM dan belum dapat dijawab ulang." | 404 / 409 / 400 |
+
+Contoh `VAL-37`: petugas membuka kotak saran pada Senin 14 Des 2026 dan mencatat surat yang masuk Jumat
+11 Des. `receivedAt` 11 Des diterima, dan target dihitung dari 11 Des. Surat bertanggal 1 Des ditolak.
+Petugas mencatatnya dengan waktu diterima 14 Des dan menulis tanggal surat di uraian.

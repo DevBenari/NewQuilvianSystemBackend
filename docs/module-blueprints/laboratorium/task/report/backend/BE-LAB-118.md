@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`), ditambah working tree `BE-LAB-114`..`117` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**. Build lulus, harness 24/24 lulus, keenam kontrol negatif tertangkap (termasuk kedua kontrol wajib: *penjaga order* dan *pembuka di luar transaksi*), dan regresi `BE-LAB-114`..`117` lulus. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-16. Build lulus, harness 24/24 lulus, keenam kontrol negatif tertangkap (termasuk kedua kontrol wajib: *penjaga order* dan *pembuka di luar transaksi*), dan regresi `BE-LAB-114`..`117` lulus; HTTP devYoga 2026-12-15, Swagger dan pemetaan `23505` pada PostgreSQL asli 2026-12-16 (bagian 5a). Sebelumnya *Selesai — batas verifikasi* (2026-12-11) |
 
 ---
 
@@ -380,6 +380,19 @@ Uji manual: `NOT FEASIBLE` — layar daftar pantau dan tombol Selesai bertahan k
 `MVP-20`).
 
 ---
+
+## 5a. Verifikasi penutup 2026-12-15..16
+
+Butir `NOT RUN` di atas ditutup dengan bukti berikut. Skrip ada di scratchpad sesi `907146007384` (`s5/`).
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| Startup backend lokal ke devYoga (`Runtime__Role=Web`) 2026-12-16 | `/health` `200`; seeder Lab tanpa galat | `PASS` | `s5/be.log` |
+| Swagger grup *04 - Health Services* 2026-12-16 | `criticalEvent` pada `GET …/lab-examinations/{id}/result`, `GET`/`PUT …/result/microbiology`, `GET …/pathology-report`, `POST …/pathology-report/release`; `criticalEvents` pada `GET /lab-orders/{id}` | `PASS` | `s5/swag.cjs` |
+| HTTP devYoga 2026-12-15 (UAT layar S5) | Rilis PK membuka kejadian ber-SLA dua tingkat dengan pemberitahuan aplikasi ke dokter pemesan; `PUT …/complete` `409` `CriticalEventUnreported` + `VAL-202`, lalu `200` sesudah laporan. Rilis MB `LAB-RSMMC-000035` dan PA `LAB-RSMMC-000036` (empat mata) membuka kejadian; PA `complete` `409` lalu `200` | `PASS` | `backend-roadmap.md` 6az.6; `FE-LAB-68`, `FE-LAB-71` |
+| **Pemetaan `23505` index kejadian → `VAL-204`** (delta 5) — uji kering `ROLLBACK` di PostgreSQL devYoga 2026-12-16 | Kejadian kedua satu pemeriksaan ditolak `23505` `IX_LabCriticalEvent_LabExaminationId`; kejadian kedua satu laporan PA ditolak `23505` `IX_LabCriticalEvent_LabPathologyReportId`. Ruas `table`/`constraint` galat asli server (yang dibaca Npgsql sebagai `TableName`/`ConstraintName`) memenuhi syarat `IsEventUniqueViolation` yang disalin ke skrip. CHECK `CK_LabCriticalEvent_OneSource` menolak `23514`; tingkat kejadian ganda ditolak `23505` | `PASS` | `s5/bentrok.mjs`; `BE-LAB-113` 4a |
+
+Batas yang tersisa: pemetaan ke `409` dievaluasi pada galat PostgreSQL asli lewat salinan syaratnya, bukan lewat dua perilis HTTP serentak. Syaratnya hanya membaca `SqlState`, `TableName`, dan `ConstraintName`, sehingga bukti ini setara.
 
 ## 6. Acceptance criteria dan Definition of Done
 

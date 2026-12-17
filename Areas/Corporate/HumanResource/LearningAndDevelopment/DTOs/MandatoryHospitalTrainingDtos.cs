@@ -30,6 +30,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
     /// </summary>
     public class CreateMandatoryTrainingRuleRequestDto
     {
+        /// <summary>Diisi hanya saat mengubah aturan yang sudah ada; kosong berarti aturan baru.</summary>
+        public Guid? Id { get; set; }
+
         [Required(ErrorMessage = "Kode aturan pelatihan wajib diisi.")]
         [MaxLength(50)]
         public string RuleCode { get; set; } = string.Empty;
@@ -49,7 +52,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         /// <summary>
         /// Masa berlaku sertifikat (Maksimal 24 bulan, VR-TRN-02)
         /// </summary>
-        [Range(1, 24, ErrorMessage = "Masa berlaku pelatihan wajib rumah sakit dibatasi maksimal 24 bulan sesuai regulasi akreditasi (VR-TRN-02).")]
+        [Range(1, 24, ErrorMessage = "Masa berlaku pelatihan wajib rumah sakit dibatasi maksimal 24 bulan sesuai regulasi akreditasi.")]
         public int RecurrenceMonths { get; set; } = 24;
 
         [Range(0, 60, ErrorMessage = "Masa tenggang (grace period) maksimal 60 hari.")]

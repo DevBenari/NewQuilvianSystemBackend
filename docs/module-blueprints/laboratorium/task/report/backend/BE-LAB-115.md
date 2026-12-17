@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`) + working tree `BE-LAB-114` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**: build lulus, harness 34/34 lulus, enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-16: build lulus, harness 34/34 lulus (37/37 sesudah perbaikan 2026-12-16), enam kontrol negatif tertangkap, regresi `BE-LAB-114` 17/17; startup backend dan HTTP dua akun di devYoga lulus 2026-12-14 lewat UAT layar `FE-LAB-73`; Swagger, rute `401`, dan dua pengusul serentak di PostgreSQL devYoga lulus 2026-12-16; pengenal bentrok diperbaiki ke `SqlState 23505` (bagian 5a). Sebelumnya *Selesai — batas verifikasi* (2026-12-11) |
 
 ---
 
@@ -278,10 +278,35 @@ Contoh pengajuan:
 | Pemulihan sesudah mutasi (tulis ulang dengan `mtime` baru, build ulang) | Nol sisa `MUT-`/`if (false`; S115 **34/34**, S114 **17/17** | `PASS` | `grep` + `dotnet test` |
 | Regresi `BE-LAB-114` sesudah pemindahan ke aturan bersama | **17/17** | `PASS` | `S114Harness` |
 | Startup backend, Swagger, rute `401` | Tidak dijalankan | `NOT RUN` | Startup ke devYoga menjalankan `AccessMenuSeeder` dan `LabCriticalEventPermissionSeeder`: resource `LabCriticalSla` terdaftar dan izinnya disalin ke Role Access devYoga. Itu penulisan DB yang belum diizinkan dalam task ini |
-| HTTP devYoga dua akun (ajukan → setujui → rekap) | Tidak dijalankan | `NOT RUN` | Butuh izin tulis dan dua akun berbeda (37.12) |
+| HTTP devYoga dua akun (ajukan → setujui → rekap) — 2026-12-14 lewat UAT layar `FE-LAB-73` | dr. Nabila `POST /` `201` (PK, berlaku mulai 15 Des 07.00); dr. Bima `POST /{id}/approve` `200` → *Terjadwal*; `GET /summary` dan `GET /` `200`; Bima `POST /` MB `201` lalu `POST /{id}/withdraw` `200`; Setujui/Tolak nonaktif bagi pengusul. DB: PK `Approved`, `EffectiveFrom` 2026-12-15 00.00 UTC, pengusul ≠ penyetuju, tingkat 30/30, penerima jabatan + pengguna; MB `Withdrawn` | `PASS` | `scratchpad/uat73/fe-uji73.mjs`, kueri baca-saja |
+| Startup backend devYoga 2026-12-14 (`Runtime__Role=Web`) | Seeder Lab berjalan; startup butuh `Seeders__ContinueOnFailure=true` karena seeder Pengadaan gagal `42P01` (bukan Lab) | `PASS` | Log startup |
 | Penegakan index unik tersaring di PostgreSQL (dua pengusul serentak) | Tidak dijalankan | `NOT RUN` | SQLite melepas keunikan index tersaring. Index-nya diuji DDL oleh `BE-LAB-113`; jalur `409` service diuji lewat pemeriksaan awal |
 
 Uji manual: `NOT FEASIBLE` — layar `FE-LAB-73` belum ada.
+
+## 5a. Verifikasi penutup dan perbaikan 2026-12-16
+
+Butir `NOT RUN` di atas ditutup dengan bukti berikut. Skrip ada di scratchpad sesi `907146007384` (`s5/`).
+
+| Skenario atau perintah | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| Startup backend lokal ke devYoga (`Runtime__Role=Web`, `Seeders__ContinueOnFailure=true`) | `/health` `200`; satu-satunya seeder gagal `ProcurementContractMasterSeeder` (Pengadaan) | `PASS` | `s5/be.log` |
+| Swagger grup *04 - Health Services* | Kedelapan endpoint 48.3 dan `recipient-options` (`BE-LAB-121`) ada di tag *Lab Critical Sla*, tanpa `summary`; body `POST` membawa `discipline`, `effectiveFrom`, `levels`, `recipients`; rincian membawa `versionNumber`, `requestStatus`, `effectiveFrom`, `effectiveUntil`, `levels` | `PASS` | `s5/swag.cjs` |
+| Rute tanpa login | 38 operasi S5 (`lab-critical-sla-versions`, `lab-microbiology-critical-rules`, `lab-pathology-critical-conditions`, `lab-critical-events`) seluruhnya `401`; rute palsu sebagai kontrol `404` | `PASS` | `s5/r401.cjs` |
+| **Dua pengusul serentak satu disiplin** — uji kering `ROLLBACK` di PostgreSQL devYoga (izin pemilik modul 2026-12-16) | Pengajuan *Submitted* kedua ditolak `23505` `IX_LabCriticalSlaVersion_Discipline_Submitted`; nomor versi ganda ditolak `IX_LabCriticalSlaVersion_Discipline_VersionNumber`. Kontrol: *Submitted* di disiplin lain lolos; baris `IsDelete` tidak dihitung. Nol perubahan tersimpan | `PASS` | `s5/bentrok.mjs`; `BE-LAB-113` 4a |
+| `lc_messages` devYoga | `en_US.utf8` — temuan di bawah | Catatan | Kueri baca-saja |
+| **Perbaikan pengenal bentrok** (instruksi pemilik modul 2026-12-16) | `LabSafetyProposalRules.IsUniqueViolation` kini `InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }`; salinan privat di `LabCriticalSlaService` dihapus, `ProposeAsync` memakai yang bersama. Sebelumnya bentrok dikenali dari teks `"duplicate key value"`, yang ikut `lc_messages` server: pada server berbahasa lain dua pengusul serentak akan dijawab `500`, bukan `409` | `PASS` | Kode |
+| Harness S115 + 3 uji baru `UniqueViolationTests` (pesan bahasa lain + `23505` → bentrok; pesan *duplicate* + `23503` → bukan; bukan `PostgresException` → bukan) | **37/37** | `PASS` | `dotnet test` 2026-12-16 |
+| **Kontrol negatif M7** — pengenal dikembalikan ke versi teks pesan | Tepat 2 uji gagal: `PesanBahasaLain_Kode23505_…` dan `PesanInggrisDuplicate_KodeLain_…` | `PASS` | `s5/mut.cjs` |
+| Pemulihan sesudah mutasi (tulis ulang dengan `mtime` baru, build ulang) | Nol sisa `MUT-`; S115 **37/37**, S116 **26/26**, S114 **17/17** | `PASS` | `grep` + `dotnet test` |
+
+**Susulan 2026-12-16 (instruksi pemilik modul):** enam pengenal bentrok service Lab yang lebih lama juga diubah ke `SqlState 23505` dengan nama dan tanda tangan method tetap, sehingga pemakainya tidak berubah: `LabExaminationService`, `LabMicrobiologyMasterDataText` (`LabMicrobiologyMasterDataService.cs`), `LabPathologyMasterDataText` (`LabPathologyParameterService.cs`), `LabRejectionReasonService`, `LabSpecimenTypeService`, `LabValueBoundService`. `LabSpecimenService` sudah memakai `SqlState` sebelumnya. Sesudahnya nol pengenal berbasis teks `"duplicate key value"` di `Areas/HealthServices/LaboratoryManagement`.
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| `UniqueViolationLegacyTests` (reflection, 6 pengenal × 3 kasus: pesan bahasa lain + `23505` → bentrok; pesan *duplicate* + `23503` → bukan; bukan `PostgresException` → bukan) | **18/18**; bersama `UniqueViolationTests` 21/21 | `PASS` | `dotnet test` 2026-12-16 |
+| **Kontrol negatif M8** — keenam pengenal dikembalikan ke versi teks pesan | Tepat 12 uji gagal (dua kasus × enam pengenal); kasus *bukan `PostgresException`* lulus di kedua versi, sesuai harapan | `PASS` | `s5/mut6.cjs` |
+| Pemulihan (tulis ulang dengan `mtime` baru, build ulang) | Nol sisa `MUT-`, nol teks `"duplicate key value"` di modul Lab; harness S115 penuh **55/55** (34 lama + 3 + 18 baru) | `PASS` | `grep` + `dotnet test` |
 
 ---
 

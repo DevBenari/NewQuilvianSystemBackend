@@ -125,7 +125,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                                     : $"Skorsing investigasi {suspension.SuspensionNumber} sudah berjalan {elapsedDays} hari dari batas maksimal 180 hari. Mohon jadwalkan sidang akhir sebelum hari ke-180.",
                                 Category: HrdNotificationCategories.Discipline,
                                 Priority: isOverMaximum ? HrdNotificationPriorities.Critical : HrdNotificationPriorities.High,
-                                DeepLinkUrl: $"/hrd/employee-relations/suspensions/{suspension.Id}",
+                                DeepLinkUrl: "/hrd/relations/suspensions",
                                 SourceModule: "Hrd.EmployeeRelation.EMP-W2",
                                 ReferenceType: nameof(HrdDisciplinarySuspension),
                                 ReferenceId: suspension.Id,
@@ -181,7 +181,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 
                     var overdueGrievances = await db.TrxEmployeeGrievances
                         .AsNoTracking()
-                        .Where(x => (x.GrievanceStatus == "Submitted" || x.GrievanceStatus == "Draft" || x.GrievanceStatus == "InMediation") &&
+                        .Where(x => (x.GrievanceStatus == "Submitted" || x.GrievanceStatus == "Draft" || x.GrievanceStatus == "InMediation" || x.GrievanceStatus == "MediationScheduled") &&
                                     x.TargetResolutionDate.HasValue && x.TargetResolutionDate.Value < now && !x.IsDelete)
                         .ToListAsync(stoppingToken);
 
@@ -196,7 +196,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                                 Body: $"Tiket keluhan {grv.GrievanceNumber} ({grv.Subject}) sudah melewati batas mediasi {overdueDays} hari (VR-EMP-14). Mohon segera catat hasil klarifikasi atau mediasi agar keluhan tidak berlarut.",
                                 Category: HrdNotificationCategories.Grievance,
                                 Priority: HrdNotificationPriorities.High,
-                                DeepLinkUrl: $"/hrd/employee-relations/grievances/{grv.Id}",
+                                DeepLinkUrl: "/hrd/relations/grievance",
                                 SourceModule: "Hrd.EmployeeRelation.EMP-W3",
                                 ReferenceType: nameof(TrxEmployeeGrievance),
                                 ReferenceId: grv.Id,
@@ -266,7 +266,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                             Body: $"Kontrak kerja waktu tertentu dengan nomor terminasi {c.SeparationNumber} akan berakhir pada {c.EffectiveSeparationDate:dd MMMM yyyy}. Keputusan perpanjangan atau pengakhiran perlu ditetapkan sebelum tanggal tersebut.",
                             Category: HrdNotificationCategories.Separation,
                             Priority: daysLeft <= 30 ? HrdNotificationPriorities.High : HrdNotificationPriorities.Normal,
-                            DeepLinkUrl: $"/hrd/employee-relations/separations/{c.Id}",
+                            DeepLinkUrl: "/hrd/relations/separations",
                             SourceModule: "Hrd.EmployeeRelation.EMP-W4",
                             ReferenceType: "TrxEmployeeSeparation",
                             ReferenceId: c.Id,
@@ -343,7 +343,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                                 Body: $"Proses kliring keluar pegawai masih memiliki {items.Count} butir yang belum ditandatangani: {itemSummary}. Rilis gaji terakhir tertahan sampai seluruh butir selesai (INT-HR-87).",
                                 Category: HrdNotificationCategories.Separation,
                                 Priority: HrdNotificationPriorities.Normal,
-                                DeepLinkUrl: $"/hrd/employee-relations/exit-clearance/{group.Key}",
+                                DeepLinkUrl: "/hrd/relations/exit-clearance",
                                 SourceModule: "Hrd.EmployeeRelation.EMP-W5",
                                 ReferenceType: nameof(HrdExitClearanceProcess),
                                 ReferenceId: group.Key,
@@ -476,7 +476,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                             Body: $"Akun aplikasi pegawai yang diskors telah dikunci otomatis sampai {lockoutUntil:dd MMMM yyyy} sesuai INT-HR-88. Akses fisik kartu pintar tetap perlu diblokir manual oleh petugas keamanan gedung.",
                             Category: HrdNotificationCategories.Discipline,
                             Priority: HrdNotificationPriorities.High,
-                            DeepLinkUrl: $"/hrd/employee-relations/suspensions/{suspension.Id}",
+                            DeepLinkUrl: "/hrd/relations/suspensions",
                             SourceModule: "Hrd.EmployeeRelation.EMP-W6",
                             ReferenceType: nameof(HrdDisciplinarySuspension),
                             ReferenceId: suspension.Id,
@@ -528,7 +528,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 var user = await db.Users.FirstOrDefaultAsync(u => u.Id == openLock.UserId, ct);
                 if (user == null) continue;
 
-                user.IsActive = openLock.WasActiveBefore;
+                // PLAN-REPAIR-040: pegawai yang keluar atau dinonaktifkan selama skorsing tidak hidup kembali saat skorsing berakhir.
+                var isProfileInactive = user.WorkforceProfileId.HasValue &&
+                    await db.MstWorkforceProfiles.AnyAsync(p => p.Id == user.WorkforceProfileId.Value && !p.IsActive, ct);
+
+                user.IsActive = openLock.WasActiveBefore && !isProfileInactive;
                 user.LockoutEnd = null;
 
                 db.HrdSuspensionAccessActions.Add(new HrdSuspensionAccessAction
@@ -540,9 +544,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     ActionType = HrdSuspensionAccessAction.ActionRestored,
                     WasActiveBefore = openLock.WasActiveBefore,
                     ActionAt = now,
-                    Notes = openLock.WasActiveBefore
+                    Notes = user.IsActive
                         ? "Akun dipulihkan otomatis karena skorsing berakhir atau pegawai direhabilitasi."
-                        : "Skorsing berakhir; akun dibiarkan nonaktif karena sudah nonaktif sebelum skorsing.",
+                        : isProfileInactive
+                            ? "Skorsing berakhir; akun dibiarkan nonaktif karena pegawai sudah tidak aktif."
+                            : "Skorsing berakhir; akun dibiarkan nonaktif karena sudah nonaktif sebelum skorsing.",
                     CreateDateTime = now
                 });
 
@@ -553,11 +559,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     "EmployeeDisciplinary",
                     "ManageSuspension",
                     new HrdNotificationRequest(
-                        Title: "Akses aplikasi pegawai dipulihkan pasca skorsing",
-                        Body: $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai dipulihkan otomatis ke keadaan semula.",
+                        Title: user.IsActive
+                            ? "Akses aplikasi pegawai dipulihkan pasca skorsing"
+                            : "Skorsing berakhir, akun tetap nonaktif",
+                        Body: user.IsActive
+                            ? $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai dipulihkan otomatis ke keadaan semula."
+                            : $"Skorsing {suspension?.SuspensionNumber ?? openLock.SuspensionId.ToString()} telah berakhir. Akun aplikasi pegawai tetap nonaktif karena pegawai atau akunnya sudah tidak aktif.",
                         Category: HrdNotificationCategories.Discipline,
                         Priority: HrdNotificationPriorities.Normal,
-                        DeepLinkUrl: $"/hrd/employee-relations/suspensions/{openLock.SuspensionId}",
+                        DeepLinkUrl: "/hrd/relations/suspensions",
                         SourceModule: "Hrd.EmployeeRelation.EMP-W6",
                         ReferenceType: nameof(HrdDisciplinarySuspension),
                         ReferenceId: openLock.SuspensionId,

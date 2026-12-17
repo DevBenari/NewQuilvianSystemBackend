@@ -21,7 +21,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         [Range(0, 1000000000, ErrorMessage = "Jumlah pembiayaan RS tidak boleh negatif.")]
         public decimal HospitalFinancedAmount { get; set; }
 
-        [Range(12, 36, ErrorMessage = "Durasi retensi ikatan dinas berada di antara 12 sampai 36 bulan (VR-TRN-18).")]
+        [Range(12, 36, ErrorMessage = "Durasi retensi ikatan dinas berada di antara 12 sampai 36 bulan.")]
         public int RetentionPeriodMonths { get; set; } = 12;
 
         public DateTime? BondStartDate { get; set; }

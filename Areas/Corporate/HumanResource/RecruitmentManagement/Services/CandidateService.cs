@@ -480,6 +480,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return RecruitmentResult<CandidateDocumentResponse>.Fail("Path lampiran dokumen wajib diisi.", 400);
             }
 
+            // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING 5.3 D: STR/SIP wajib bernomor dan bertanggal terbit agar dapat disalin
+            // menjadi Lisensi & Kredensial pegawai saat hadir hari pertama. Berlaku sampai boleh kosong (STR seumur hidup).
+            if ((request.DocumentType == DocumentType.StrCertificate || request.DocumentType == DocumentType.SipCertificate)
+                && string.IsNullOrWhiteSpace(request.DocumentNumber))
+            {
+                return RecruitmentResult<CandidateDocumentResponse>.Fail(
+                    request.DocumentType == DocumentType.StrCertificate ? "Nomor STR wajib diisi." : "Nomor SIP wajib diisi.", 400);
+            }
+            if ((request.DocumentType == DocumentType.StrCertificate || request.DocumentType == DocumentType.SipCertificate)
+                && !request.ValidFrom.HasValue)
+            {
+                return RecruitmentResult<CandidateDocumentResponse>.Fail(
+                    request.DocumentType == DocumentType.StrCertificate ? "Tanggal terbit (berlaku sejak) STR wajib diisi." : "Tanggal terbit (berlaku sejak) SIP wajib diisi.", 400);
+            }
+
             if (request.ValidFrom.HasValue && request.ValidUntil.HasValue && request.ValidFrom.Value > request.ValidUntil.Value)
             {
                 return RecruitmentResult<CandidateDocumentResponse>.Fail("Tanggal mulai berlaku dokumen tidak boleh melebihi tanggal akhir berlaku.", 400);

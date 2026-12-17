@@ -83,9 +83,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             var query = _context.MstClinicalPrivilegeCatalogs
                 .Where(c => c.IsActive && !c.IsDelete);
 
+            // Butir tanpa profesi berlaku umum, jadi selalu tampil.
             if (professionId.HasValue)
             {
-                query = query.Where(c => c.ProfessionId == professionId.Value);
+                query = query.Where(c => c.ProfessionId == null || c.ProfessionId == professionId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(committeeCode))
+            {
+                var group = CredentialingCommitteeScope.Resolve(committeeCode);
+                query = group != null
+                    ? query.Where(c => c.ProfessionId == null || c.Profession!.ProfessionGroup == group)
+                    : query.Where(c => c.ProfessionId == null
+                        || (c.Profession!.ProfessionGroup != CredentialingCommitteeScope.Medical && c.Profession.ProfessionGroup != CredentialingCommitteeScope.Nursing));
             }
 
             var catalogs = await query
@@ -163,7 +173,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                 }
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
+            if (_context.ChangeTracker.HasChanges())
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
         }
     }
 }

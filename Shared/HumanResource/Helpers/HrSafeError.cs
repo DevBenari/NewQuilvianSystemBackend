@@ -31,6 +31,18 @@ namespace QuilvianSystemBackend.Shared.HumanResource.Helpers
     {
         private static readonly System.Reflection.Assembly AppAssembly = typeof(HrSafeError).Assembly;
 
+        /// <summary>
+        /// Kode HTTP untuk galat bisnis: tidak ditemukan 404, tidak berhak 403, isian salah 400, aturan dilanggar 422.
+        /// Dipakai bersama <see cref="IsDomain"/> supaya penolakan biasa tidak dijawab 500 (PLAN-REPAIR-051 M19).
+        /// </summary>
+        public static int StatusFor(Exception ex) => ex switch
+        {
+            KeyNotFoundException => 404,
+            UnauthorizedAccessException => 403,
+            ArgumentException or ValidationException => 400,
+            _ => 422
+        };
+
         /// <summary>True bila pesan galat aman dan bermakna untuk ditampilkan kepada pengguna.</summary>
         public static bool IsDomain(Exception ex)
         {

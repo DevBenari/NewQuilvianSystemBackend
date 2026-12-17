@@ -40,7 +40,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         [Required(ErrorMessage = "ID Skala Upah (SalaryGradeId) wajib diisi.")]
         public Guid SalaryGradeId { get; set; }
 
-        [MaxLength(500)]
+        [Required(ErrorMessage = "Jenis kontrak wajib dipilih.")]
+        public Guid ContractTypeId { get; set; }
+
+        [Range(1, 60, ErrorMessage = "Lama kontrak harus antara 1 sampai 60 bulan.")]
+        public int? ContractDurationMonths { get; set; }
+
+        /// <summary>Rencana tanggal masuk kerja; bila kosong dipakai 14 hari sejak promosi.</summary>
+        public DateOnly? ProposedJoinDate { get; set; }
+
+        // Disimpan bersama ringkasan peringkat pada kolom catatan lamaran (500 karakter).
+        [MaxLength(400, ErrorMessage = "Catatan promosi maksimal 400 karakter.")]
         public string? Notes { get; set; }
     }
 

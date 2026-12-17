@@ -20,7 +20,7 @@
             {
                 Success = true,
                 StatusCode = StatusCodes.Status200OK,
-                Message = message,
+                Message = UserMessageSanitizer.Clean(message),
                 Data = data,
                 Errors = null,
                 Timestamp = DateTime.Now
@@ -33,7 +33,7 @@
             {
                 Success = false,
                 StatusCode = statusCode,
-                Message = message,
+                Message = UserMessageSanitizer.Clean(message),
                 Data = default,
                 Errors = errors,
                 Timestamp = DateTime.Now

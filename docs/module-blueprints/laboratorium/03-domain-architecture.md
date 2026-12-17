@@ -6,10 +6,10 @@
 |---|---|
 | Blueprint ID | `laboratorium` |
 | Architecture ID | `LAB-DA-001` |
-| Revision | `15` — bagian **A12**, 2026-12-10: `S5` nilai kritis dan pelaporannya; aggregate baru `AGG-LAB-05` Kejadian Kritis; `LAB-DC-088`..`099`; `INV-89`..`INV-101`; `INT-12`, `INT-13`. Sebelumnya `14` — bagian **A11**, 2026-12-10: `S4e` validasi dan rilis Patologi Anatomi; `LAB-DC-084`..`087`; `INV-82`..`INV-88`; nol aksi izin baru. Sebelumnya `13` — bagian **A10**, 2026-11-27: `S17-1` penyerahan hasil kepada pasien; aggregate baru `AGG-LAB-04` Dokumen Hasil untuk Pasien (`LAB-DC-071`..`083`); `INV-70`..`INV-81`; nol status baru pada pesanan/pemeriksaan. Sebelumnya `12` — bagian **A9**, 2026-11-25: `S20-1` penjadwalan ulang pemeriksaan; `AGG-LAB-01` diperluas (`LAB-DC-066`..`069`), rujukan baca pertama ke `BC-MCU` (`LAB-DC-070`); `INV-61`..`INV-69`; nol status baru. Sebelumnya `11` — bagian **A8**, 2026-10-20: `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan; hubungan baca pertama laporan ke `BC-REG`; `INV-58`..`INV-60`. Sebelumnya `10` — bagian **A7**, 2026-09-25: `S16a` tiga laporan operasional; `INV-54` dibukukan. Sebelumnya `9` — bagian **A6**, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `8` — bagian **A5**, 2026-09-24: `S4` validasi dan rilis Patologi Klinik |
+| Revision | `16` — bagian **A13**, 2026-12-16: `S6-1` koreksi ganti nilai sesudah rilis; aggregate baru `AGG-LAB-06` Pengajuan Koreksi Hasil; Versi Hasil anggota `AGG-LAB-01`; `LAB-DC-100`..`105`; `INV-102`..`INV-116`; `INT-08` diperluas. Sebelumnya `15` — bagian **A12**, 2026-12-10: `S5` nilai kritis dan pelaporannya; aggregate baru `AGG-LAB-05` Kejadian Kritis; `LAB-DC-088`..`099`; `INV-89`..`INV-101`; `INT-12`, `INT-13`. Sebelumnya `14` — bagian **A11**, 2026-12-10: `S4e` validasi dan rilis Patologi Anatomi; `LAB-DC-084`..`087`; `INV-82`..`INV-88`; nol aksi izin baru. Sebelumnya `13` — bagian **A10**, 2026-11-27: `S17-1` penyerahan hasil kepada pasien; aggregate baru `AGG-LAB-04` Dokumen Hasil untuk Pasien (`LAB-DC-071`..`083`); `INV-70`..`INV-81`; nol status baru pada pesanan/pemeriksaan. Sebelumnya `12` — bagian **A9**, 2026-11-25: `S20-1` penjadwalan ulang pemeriksaan; `AGG-LAB-01` diperluas (`LAB-DC-066`..`069`), rujukan baca pertama ke `BC-MCU` (`LAB-DC-070`); `INV-61`..`INV-69`; nol status baru. Sebelumnya `11` — bagian **A8**, 2026-10-20: `S16b-1` Laporan Pembatalan dan `S16b-2` Statistik Pesanan; hubungan baca pertama laporan ke `BC-REG`; `INV-58`..`INV-60`. Sebelumnya `10` — bagian **A7**, 2026-09-25: `S16a` tiga laporan operasional; `INV-54` dibukukan. Sebelumnya `9` — bagian **A6**, 2026-09-25: `S4d-1` validasi dan rilis Mikrobiologi. Sebelumnya `8` — bagian **A5**, 2026-09-24: `S4` validasi dan rilis Patologi Klinik |
 | Status | `draft` |
-| **Kesiapan arsitektur** | **Revision 15: `S5` ditambahkan `DOMAIN_ARCHITECTURE_READY` — satu aggregate baru, tiga belas invariant, nol gap memblokir; go-live tertahan isi klinis dan `LAB-COORD-026`. Lihat A12.14.** **Revision 13: `S17-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` — satu aggregate baru, dua belas invariant `INV-70`..`INV-81`, nol gap memblokir; `S17-2` tidak dirancang. Lihat A10.15.** **Revision 12: `S20-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol status baru, sembilan invariant `INV-61`..`INV-69`, nol gap memblokir. Lihat A9.15.** **Revision 11: `S16b-1` dan `S16b-2` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol konsep tersimpan, tiga invariant `INV-58`..`INV-60`, nol gap memblokir. Lihat A8.14.** **Revision 10: `S16a` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol konsep tersimpan, tiga invariant arti `INV-55`..`INV-57`, nol gap memblokir. Lihat A7.14.** **Revision 9: `S4d-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` untuk desain saja; `S4d-2` dan `S4e` tidak dirancang (`DEC-LAB-020`, `DEC-LAB-021`). Lihat A6.14.** **Revision 8: `S4` ditambahkan `DOMAIN_ARCHITECTURE_READY` untuk desain saja — pemakaian nyatanya tertahan `DEC-LAB-011` sisa, `DEC-LAB-017`, `DEC-LAB-018`, `LAB-COORD-016`. Lihat A5.14.** Sebelumnya: **`DOMAIN_ARCHITECTURE_READY`** — **12 slice siap.** `S4c` **dirancang ulang revision 7** sesudah bukti `LAB-EVD-003`; bentuk lamanya pada A3 dicabut, bentuk barunya pada **A4**. Jumlah slice tidak berubah; yang berubah isinya. **12 slice siap.** Sepuluh slice revision 2-4 tetap `READY`; revision 5 menambahkan `S4b` dan `S4c` ke dalam scope, dan revision 6 menaikkan `S4b` menjadi `READY` sesudah `LAB-DEC-084` menutup `DEC-LAB-015`. **Satu bagian dikecualikan, bukan satu slice:** gambar hasil Patologi Anatomi menunggu `DEC-LAB-016`. Lihat A3.16 |
-| Scope yang dinilai | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11` (rev 2); `S13a`, `S13b`, `S14`, `S15` (rev 3); **`S4b` dan `S4c` (rev 5-6)**; **`S4` (rev 8)**; **`S4d-1` (rev 9)**; **`S16a` (rev 10)**; **`S16b-1`, `S16b-2` (rev 11)**; **`S20-1` (rev 12)**; **`S17-1` (rev 13)**; **`S4e` (rev 14)**; **`S5` (rev 15)** |
+| **Kesiapan arsitektur** | **Revision 16: `S6-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` — satu aggregate baru, lima belas invariant, nol gap memblokir desain; go-live tertahan `RM-DEC` (`LAB-COORD-027`), `LAB-SIGN-002` bagi PK/MB, `LAB-OPEN-061`, dan `LAB-COORD-026`. Lihat A13.14.** **Revision 15: `S5` ditambahkan `DOMAIN_ARCHITECTURE_READY` — satu aggregate baru, tiga belas invariant, nol gap memblokir; go-live tertahan isi klinis dan `LAB-COORD-026`. Lihat A12.14.** **Revision 13: `S17-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` — satu aggregate baru, dua belas invariant `INV-70`..`INV-81`, nol gap memblokir; `S17-2` tidak dirancang. Lihat A10.15.** **Revision 12: `S20-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol status baru, sembilan invariant `INV-61`..`INV-69`, nol gap memblokir. Lihat A9.15.** **Revision 11: `S16b-1` dan `S16b-2` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol konsep tersimpan, tiga invariant `INV-58`..`INV-60`, nol gap memblokir. Lihat A8.14.** **Revision 10: `S16a` ditambahkan `DOMAIN_ARCHITECTURE_READY` — nol konsep tersimpan, tiga invariant arti `INV-55`..`INV-57`, nol gap memblokir. Lihat A7.14.** **Revision 9: `S4d-1` ditambahkan `DOMAIN_ARCHITECTURE_READY` untuk desain saja; `S4d-2` dan `S4e` tidak dirancang (`DEC-LAB-020`, `DEC-LAB-021`). Lihat A6.14.** **Revision 8: `S4` ditambahkan `DOMAIN_ARCHITECTURE_READY` untuk desain saja — pemakaian nyatanya tertahan `DEC-LAB-011` sisa, `DEC-LAB-017`, `DEC-LAB-018`, `LAB-COORD-016`. Lihat A5.14.** Sebelumnya: **`DOMAIN_ARCHITECTURE_READY`** — **12 slice siap.** `S4c` **dirancang ulang revision 7** sesudah bukti `LAB-EVD-003`; bentuk lamanya pada A3 dicabut, bentuk barunya pada **A4**. Jumlah slice tidak berubah; yang berubah isinya. **12 slice siap.** Sepuluh slice revision 2-4 tetap `READY`; revision 5 menambahkan `S4b` dan `S4c` ke dalam scope, dan revision 6 menaikkan `S4b` menjadi `READY` sesudah `LAB-DEC-084` menutup `DEC-LAB-015`. **Satu bagian dikecualikan, bukan satu slice:** gambar hasil Patologi Anatomi menunggu `DEC-LAB-016`. Lihat A3.16 |
+| Scope yang dinilai | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11` (rev 2); `S13a`, `S13b`, `S14`, `S15` (rev 3); **`S4b` dan `S4c` (rev 5-6)**; **`S4` (rev 8)**; **`S4d-1` (rev 9)**; **`S16a` (rev 10)**; **`S16b-1`, `S16b-2` (rev 11)**; **`S20-1` (rev 12)**; **`S17-1` (rev 13)**; **`S4e` (rev 14)**; **`S5` (rev 15)**; **`S6-1` (rev 16)** |
 | Kesiapan requirement | `PARTIALLY_READY` dari `LAB-RCG-001` revision 4; seluruh slice dikirim sebagai slice siap yang berdiri sendiri |
 | Product/domain owner | Yoga Aji Pratama (`yogaaji452@gmail.com`) |
 | Backend SHA | `c87d9c0` |
@@ -1426,7 +1426,7 @@ kontrak `EPIC-LAB-17` — `02-backend-architecture.md` 23.10 butir 6.
 | ID | Isi | Status | Dampak |
 |---|---|---|---|
 | `ARCH-GAP-LAB-11` | **Disiplin tanpa jalur rilis** — Patologi Anatomi sampai `S4e`, Mikrobiologi sampai `MVP-10` dipakai — ditulis ***"belum dapat dihitung"***, bukan angka 0. Tanpa itu, laporan menyatakan *nol pemeriksaan PA* padahal puluhan laporan PA sudah Final | `PROPOSED`, `NON_BLOCKING_STANDARD`. **✅ Ditutup 2026-09-28:** disetujui Yoga Aji Pratama bersama kontrak `EPIC-LAB-17` (`02-backend-architecture.md` 23.10 butir 6) | Tampilan |
-| `ARCH-GAP-LAB-12` | **Koreksi `S6` kelak.** Hasil terkoreksi tetap **satu** pemeriksaan: jumlah dan TAT memakai **rilis pertama**, bukan rilis koreksi — kalau tidak, koreksi memperpanjang TAT dan menggandakan hitungan. Diputuskan saat `S6` dirancang | `PROPOSED`, `NON_BLOCKING_STANDARD` | Tidak ada sampai `S6` |
+| `ARCH-GAP-LAB-12` | **Koreksi `S6` kelak.** Hasil terkoreksi tetap **satu** pemeriksaan: jumlah dan TAT memakai **rilis pertama**, bukan rilis koreksi — kalau tidak, koreksi memperpanjang TAT dan menggandakan hitungan. Diputuskan saat `S6` dirancang | `PROPOSED`, `NON_BLOCKING_STANDARD`. **✅ Ditutup 2026-12-16** oleh `INV-108` (A13, `LAB-DEC-344`): jumlah dan waktu tunggu memakai rilis pertama | Tidak ada sampai `S6` |
 | `ARCH-GAP-LAB-13` | **Bentuk sajian TAT:** rata-rata, jumlah pemeriksaan, dan jumlah yang **terlambat**. *Terlambat* hanya bermakna bagi pemeriksaan cito yang batas waktunya diatur (`VAL-39`); rutin tidak punya batas, sehingga tidak ada *terlambat* rutin | `PROPOSED`, `NON_BLOCKING_STANDARD`. **✅ Ditutup 2026-09-28:** disetujui Yoga Aji Pratama bersama kontrak `EPIC-LAB-17` (`02-backend-architecture.md` 23.10 butir 6) | Tampilan |
 
 **Nol gap `BLOCKING`.**
@@ -2222,7 +2222,7 @@ Nol. Rilis tidak menerbitkan fakta tagihan (sama dengan `S4`, `r34` 29.7).
 
 | ID | Gap | Akibat | Memblokir |
 |---|---|---|---|
-| `ARCH-GAP-LAB-27` | **Dua tempat fakta rilis PA** — laporan dan stempel pemeriksaan (`LAB-DC-085`) | Aman selama rilis tak dapat dibatalkan; **`S6` wajib mengubah keduanya bersama** | Tidak |
+| `ARCH-GAP-LAB-27` | **Dua tempat fakta rilis PA** — laporan dan stempel pemeriksaan (`LAB-DC-085`) | Aman selama rilis tak dapat dibatalkan; **`S6` wajib mengubah keduanya bersama**. **✅ Ditutup 2026-12-16** oleh `INV-115` (A13) | Tidak |
 | `ARCH-GAP-LAB-28` | **Antrean validasi berbutir campuran** — pemeriksaan (PK/Mikro) dan laporan (PA) | `examinationId` butir PA kosong; pembaca antrean wajib membaca `labOrderId` | Tidak |
 | `ARCH-GAP-LAB-29` | Pemeriksaan ditambahkan sesudah laporan dirilis (`LAB-OPEN-058`) | Ditolak sementara (`INV-88`) | Tidak |
 
@@ -2466,7 +2466,7 @@ tagihan — kelayakan tagih sudah terbit saat wadah layak (`S10`).
 | `ARCH-GAP-LAB-32` | **Tujuan tautan pemberitahuan** bagi dokter yang tidak memegang izin layar Lab | **Usulan:** tautan ke tampilan hasil pasien yang sudah dapat dibuka dokter (berkas rekam medis/hasil pasien), bukan layar kerja Lab. Dikunci di kontrak | Tidak |
 | `ARCH-GAP-LAB-33` | **Arti *episode aktif*** bagi kunjungan non-rawat inap (`LAB-OPEN-060`) | Arah sementara dipakai desain | Tidak (kontrak) |
 | `ARCH-GAP-LAB-34` | **Riwayat batas tanpa waktu efektif** — riwayat hari ini bertanggal saat perubahan, bukan *berlaku mulai*; batas lama perlu ditandai *belum disetujui* | Perluasan riwayat + penanda awal pada data yang ada (pekerjaan data saat migrasi, butuh izin terpisah) | Tidak |
-| `ARCH-GAP-LAB-35` | **Hasil kritis keliru sebelum `S6`** — kejadian tetap menuntut laporan baca ulang walau nilainya ternyata salah | Sesuai: dokter tetap harus tahu; perbaikannya prosedur manual `LAB-DEC-315`. `S6` kelak menutup kejadian bertanda *dikoreksi* | Tidak |
+| `ARCH-GAP-LAB-35` | **Hasil kritis keliru sebelum `S6`** — kejadian tetap menuntut laporan baca ulang walau nilainya ternyata salah | Sesuai: dokter tetap harus tahu; perbaikannya prosedur manual `LAB-DEC-315`. `S6` kelak menutup kejadian bertanda *dikoreksi*. **✅ Ditutup 2026-12-16** oleh `INV-110` (A13): kejadian belum dilaporkan ditutup *digantikan koreksi* | Tidak |
 | `ARCH-GAP-LAB-36` | **Rilis bertahap Mikrobiologi (`S4d-2`)** belum ada | Bila kelak ada rilis *Sementara*, kejadian dibuka pada rilis pertama yang kritis (`INV-89` per pemeriksaan); diputus bersama `DEC-LAB-031`/`032` | Tidak |
 
 ### A12.14 Kesiapan arsitektur
@@ -2485,6 +2485,271 @@ adalah **go-live**: isi klinis `LAB-OPEN-041`/`046`/`047`, konfirmasi `LAB-SIGN-
 | Usulan yang wajib tetap ditandai usulan | `ARCH-GAP-LAB-31`, `ARCH-GAP-LAB-32`; bentuk tabel pengajuan bersama vs per sasaran |
 | Dikunci di kontrak | `LAB-OPEN-060`; pilihan aksi penyetuju (pakai ulang vs baru); nama sumber daya izin |
 | Yang **tidak boleh** muncul | Status *Kritis* pada pemeriksaan atau order; kotak pemberitahuan milik Lab; pengiriman pemberitahuan di dalam transaksi rilis; WhatsApp otomatis; penyuntingan atau penghapusan laporan baca ulang; batas kritis yang berlaku tanpa persetujuan; jadwal jaga HR sebagai penerima eskalasi |
+
+## A13. Revision 16 — Slice `S6-1` koreksi ganti nilai sesudah rilis (2026-12-16)
+
+### A13.1 Identitas dan gerbang masuk
+
+| Field | Value |
+|---|---|
+| Scope | **`S6-1`** — koreksi **ganti nilai** atas hasil yang sudah dirilis, bagi ketiga disiplin (PK dan Mikrobiologi per pemeriksaan, PA per laporan): pengajuan, persetujuan, penolakan, penarikan; versi hasil bernomor; penilaian ulang kritis; penahanan penyerahan dan penyelesaian; pemberitahuan; dokumen pasien versi berikutnya; tampilan rekam medis; aktivasi per disiplin; data koreksi untuk laporan kelak |
+| Bukan scope | Tarik hasil karena salah pasien (`S6-2`, `DEC-LAB-034`); desain penuh `S4d-2`; laporan jumlah koreksi (`LAB-DEC-348`); aturan internal Rekam Medis; tagihan |
+| Masukan | decisions **rev 159**: amendment pass putaran 43 (`LAB-DEC-340`..`348`, BR-162, `AC-417`..`425`) dan closure pass putaran 44 (`LAB-DEC-349`..`353`, amandemen BR-162, `AC-426`..`430`); keputusan pengikat `LAB-DEC-007`, `080`, `082`, `138`, `171`, `178` (diamandemen `346`), `179`, `180`, `298`, `315`, `338`; `LAB-DEC-020` **`superseded`** oleh `LAB-DEC-349`; `LAB-RCG-001` rev 12 bagian 0G.9 (`S6-1` `READY_FOR_DOMAIN_DESIGN`) |
+| Bukti keadaan saat ini | `01-existing-capability-map.md` **revision 14** (`CAP-P43-01`..`28`), BE `120cceed` / FE `e822eaef3`; kontrak `LAB-STATE-v1` `r15` bagian 15 dan 17.2 yang sudah memesan tempat bagi `S6` |
+| Dibangun di atas | A5/A6/A11 (validasi dan rilis tiga disiplin, `INV-49`, `INV-53`, `INV-86`), A10 (dokumen pasien berversi, `INV-72`), A12 (kejadian kritis, `INV-89`..`INV-101`) |
+| Baseline rujukan | **Tidak dipakai.** `indonesia-hospital-domain-reference` tidak dipanggil |
+| Kesiapan | **`DOMAIN_ARCHITECTURE_READY`** — satu aggregate baru, nol gap memblokir desain. Go-live tertahan `RM-DEC` (`LAB-COORD-027`, `RM-DEC-057`), `LAB-SIGN-002` bagi PK/MB, isi `LAB-OPEN-061`, dan bagian lonceng `LAB-COORD-026` |
+
+**A13 mengisi tempat yang sudah dipesan.** `INV-49` (*hasil dirilis tidak berubah kecuali lewat koreksi `S6`*), `INV-53`
+(isolat dan antibiogram), `INV-72` (*versi dokumen n+1 lahir hanya dari koreksi `S6`*), `INV-86` (laporan PA terkunci
+*sampai `S6`*), keadaan *Ditutup — dikoreksi* pada A12.7, serta `ARCH-GAP-LAB-12`, `27`, dan `35` — seluruhnya menunggu
+slice ini. A13 tidak melonggarkan satu pun penjaga yang ada: jalur koreksi berdiri **di samping** penjaga, bukan
+menembusnya (`CAP-P43-08`).
+
+**Alur bisnis dalam satu paragraf.** Pemegang kode **validasi** disiplin menemukan hasil terrilis yang keliru dan
+mengajukan **koreksi**: nilai baru lengkap, alasan dari daftar terkendali. Sejak itu hasil lama tetap berlaku dan
+terlihat bertanda *sedang diajukan koreksi*, tetapi dokumen seluruh order tidak dapat dicetak, diunduh, atau dikirim,
+dan order yang belum Selesai tidak dapat diselesaikan. Pemegang kode **rilis** disiplin menyetujui — orang lain, kecuali
+PK/Mikrobiologi yang boleh merangkap beralasan sesudah `LAB-SIGN-002`. Saat disetujui, **versi hasil** baru berlaku dan
+versi lama *digantikan* tetapi tetap terbaca; versi baru dinilai ulang terhadap aturan kritis yang berlaku saat itu —
+bila kritis, kejadian kritis baru dibuka; kejadian lama yang belum dilaporkan ditutup *digantikan koreksi*. Sesudah
+tersimpan, dokter pemesan dan DPJP menerima lonceng, dokumen pasien versi berikutnya terbit bila order sudah Selesai,
+dan berkas rekam medis menampilkan versi berlaku bertanda *pernah diralat*. Pengajuan yang ditolak atau ditarik
+melepas seluruh penahanan tanpa mengubah apa pun.
+
+### A13.2 Ubiquitous language — istilah yang ditambahkan
+
+| Istilah | Arti | Bukan |
+|---|---|---|
+| **Koreksi ganti nilai** | Mengganti angka atau temuan pada hasil yang **sudah dirilis** lewat pengajuan berpenyetuju; hasil lama tidak dihapus | *Kembalikan ke analis* (`LAB-DEC-138`) — itu sebelum rilis; *Tarik hasil* (`S6-2`) — itu salah pasien; tahap *Definitif* (`LAB-DEC-171`) — itu kelanjutan, bukan perbaikan; *Koreksi Informasi Specimen* — itu data sampel |
+| **Pengajuan koreksi** | Satu permintaan mengganti hasil satu pemeriksaan (PK/MB) atau satu laporan (PA), dari diajukan sampai disetujui, ditolak, atau ditarik | Versi hasil — pengajuan yang ditolak tidak pernah menjadi versi |
+| **Versi hasil** | Satu isi hasil yang pernah **berlaku** bagi satu pemeriksaan atau laporan, bernomor urut. Versi 1 = isi saat rilis pertama | **Versi dokumen** (`S17-1`, `LAB-DC` A10) — itu bekuan PDF **per order**; satu koreksi hasil melahirkan satu versi hasil dan, bila order Selesai, satu versi dokumen |
+| **Versi berlaku** | Versi hasil yang dibaca layar, dokumen pasien, rekam medis, dan kejadian kritis | Versi terbaru yang diajukan — usulan belum berlaku |
+| **Versi digantikan** (`Superseded`) | Versi hasil yang sudah diganti versi berikutnya; tetap tersimpan dan terlihat pada riwayat | Versi terhapus — tidak ada |
+| **Rangkap persetujuan** | Pengaju menyetujui pengajuannya sendiri dengan alasan pengecualian empat mata; hanya PK/MB, sesudah aktivasi (`LAB-DEC-346`, `350`) | Rangkap rilis (`LAB-DEC-003`) — pola yang sama, tindakan lain |
+| **Aktivasi koreksi** | Setelan per disiplin yang membuka penerimaan pengajuan koreksi; bawaan nonaktif | Aktivasi penyerahan (`LAB-DC-079`) — setelan lain, pola sama |
+| **Tanda *Hasil revisi*** | Keterangan pada dokumen pasien bahwa hasil itu pernah dikoreksi sesudah rilis, beserta tanggal revisi terakhir; melekat pada **hasil** (`LAB-DEC-351`) | Nomor versi dokumen |
+| ***Pernah diralat*** | Penanda pada berkas rekam medis bahwa dokumen hasil Lab punya versi koreksi yang disetujui (`RM-DEC-057`, `LAB-DEC-349`) | Addendum rekam medis — tidak dipakai bagi hasil Lab |
+| **Digantikan koreksi** | Akhir kejadian kritis yang belum dilaporkan karena hasil sumbernya diganti koreksi (`LAB-DEC-342`) | *Tuntas* — tuntas hanya oleh laporan baca ulang (`INV-92`) |
+
+### A13.3 Peta bounded context — perubahan
+
+Nol context baru. Satu hubungan diperluas secara material, dua dipakai ulang.
+
+| Hulu | Hilir | Hubungan | Untuk | Catatan |
+|---|---|---|---|---|
+| `BC-LAB` | `BC-MRC` Rekam Medis | **Diperluas** (`INT-08`) | Berkas pasien menampilkan versi berlaku bertanda *pernah diralat*; riwayat versi dibaca dari Lab; addendum **koreksi** atas dokumen Lab ditolak | Butuh keputusan `RM-DEC` milik `BC-MRC` (`LAB-COORD-027`); pola sama dengan dokumen Optik (`RM-DEC-084`). Pendaftaran keutuhan tetap **satu per hasil**, tidak didaftarkan ulang per versi |
+| `BC-HR` — pusat pemberitahuan | `BC-LAB` | Dipakai ulang (`INT-12`) | Lonceng koreksi tidak kritis | Celah pembacaan `LAB-COORD-026` berlaku sama |
+| `BC-HR` — Credentialing | `BC-LAB` | Dipakai ulang | Kode `LAB-VAL-*` (pengaju) dan `LAB-REL-*` (penyetuju; saringan kartu Beranda) | Pemilik penunjukan tetap `BC-HR` |
+| `BC-PLAT` | `BC-LAB` | Hilir — sumber daya izin baru | Ajukan, setujui/tolak, baca koreksi; aktivasi | Pola atribut kewenangan |
+
+### A13.4 Katalog konsep domain
+
+| ID | Konsep | Jenis | Pemilik | Status | Isi |
+|---|---|---|---|---|---|
+| `LAB-DC-100` | **Pengajuan Koreksi Hasil** | `ENTITY`, akar `AGG-LAB-06` | `BC-LAB` | `NEW` | Identitas sendiri. Sasaran (pemeriksaan PK/MB **atau** laporan PA — tepat satu), pesanan, disiplin, **isi usulan lengkap** (bentuknya mengikuti disiplin, `LAB-DC-101`), nomor versi yang hendak diganti, kode alasan (`LabResultCorrectionReason`) + catatan, pengaju + waktu, keputusan (*disetujui*/*ditolak*/*ditarik*) + pelaku + waktu, alasan penolakan, penanda rangkap + kode alasan pengecualian, nomor versi yang lahir. Seluruh isian `LAB-DEC-348` ada di sini |
+| `LAB-DC-101` | **Versi Hasil** | `ENTITY` anggota `AGG-LAB-01` | `BC-LAB` | `NEW` (`CAP-P43-06`, `07`) | Nomor urut per hasil; keadaan *berlaku*/*digantikan*; **isi beku**: PK — nilai angka atau pilihan, satuan, batas nilai acuan, kualifier; Mikrobiologi — temuan beserta **himpunan** isolat dan baris kepekaannya; PA — isian laporan, tingkat temuan, kondisi kritis terpilih. Penanda kritis versi itu (`LAB-DC-088`). Asal: *rilis pertama* (versi 1) atau pengajuan koreksi yang disetujui (versi ≥ 2), beserta pengesahnya dan saat berlaku |
+| `LAB-DC-102` | **Keterangan Revisi Hasil** | `ADAPTER/VIEW` | `BC-LAB` | `NEW` | Turunan dari versi hasil: *pernah dikoreksi* ya/tidak, saat revisi terakhir, nomor versi berlaku, ada-tidaknya pengajuan terbuka. Dibaca dokumen pasien (*Hasil revisi*, `LAB-DEC-351`), rekam medis (*pernah diralat*, `LAB-DEC-349`), layar Lab (tanda *sedang diajukan koreksi*), dan gerbang penyerahan. **Tidak disimpan** sebagai kolom tersendiri |
+| `LAB-DC-103` | **Aktivasi Koreksi per Disiplin** | `ENTITY` (setelan berhistori) | `BC-LAB` | `NEW`, pola `LAB-DC-079` | Satu per disiplin PK, Mikrobiologi, PA; bawaan nonaktif; aktif/nonaktif + jejak (siapa, kapan, alasan). PK/MB hanya boleh diaktifkan sesudah `LAB-SIGN-002` (`LAB-DEC-350`). Satu setelan bersama `LAB-DC-079` atau terpisah — keputusan `design-business-module` (`ARCH-GAP-LAB-38`) |
+| `LAB-DC-104` | **Percobaan Pemberitahuan Koreksi** | `ENTITY` anggota `AGG-LAB-06` | `BC-LAB` | `NEW`, pola `LAB-DC-090` | Penerima (dokter pemesan / DPJP, urutan `LAB-DEC-338` lewat `LAB-DC-098`), saluran kotak pemberitahuan, waktu, hasil (*terkirim* / *tidak terkirim — tanpa akun* / *gagal*), jumlah coba. Hanya bagi koreksi yang versi barunya **tidak** kritis — yang kritis memakai `AGG-LAB-05` |
+| `LAB-DC-105` | **Daftar Koreksi Menunggu** | `ADAPTER/VIEW` | `BC-LAB` | `NEW` (`CAP-P43-26`) | Pengajuan terbuka per disiplin beserta lama menunggu; kartu Beranda menghitungnya **hanya** atas disiplin yang kode rilisnya dipegang pengguna (`LAB-DEC-352`) |
+| `LAB-DC-088` | Penanda Kritis Hasil | — | `BC-LAB` | **Diperluas** | Melekat pada **versi hasil**. Versi koreksi dinilai dengan aturan yang **berlaku saat persetujuan** (`LAB-DEC-342`) — bukan saat hasil asli disimpan; versi lama tetap beku (`INV-101`) |
+| `LAB-DC-089` | Kejadian Kritis | — | `BC-LAB` | **Diperluas** | Menunjuk **versi hasil** sumbernya; fakta penutupan *digantikan koreksi* (saat, pengajuan koreksi yang menutup) |
+| A10 *Versi dokumen* | Versi Dokumen Hasil Pasien | — | `BC-LAB` | **Diperluas** | Pemicu versi n+1 kini ada: pengajuan koreksi yang disetujui atas order *Selesai* (`INV-72`) |
+| `LAB-DC-057` | Dokumen Hasil Laboratorium di rekam medis | `EXTERNAL_CONTRACT` | `BC-MRC` | **Diperluas** | Tetap satu pendaftaran per hasil; isi dan *pernah diralat* dibaca dari versi berlaku (`LAB-DEC-349`) |
+
+**Yang sengaja bukan konsep tersimpan.** *Sedang diajukan koreksi* (turunan: ada pengajuan terbuka), *pernah
+diralat* dan *Hasil revisi* (turunan dari versi), *penahanan penyerahan* (satu alasan baru pada gerbang yang sama,
+`CAP-P43-17`), *penahanan penyelesaian* (satu jenis penahan baru pada daftar yang sama, `CAP-P43-16`). **Tidak ada
+status hasil baru** pada pemeriksaan maupun laporan: hasil tetap *Dirilis* (`LAB-DEC-080`); yang berganti adalah versi
+berlakunya.
+
+### A13.5 Model aggregate
+
+**`AGG-LAB-06` Pengajuan Koreksi Hasil — baru.**
+
+| Aspek | Isi |
+|---|---|
+| Akar | `LAB-DC-100` Pengajuan Koreksi Hasil |
+| Anggota | `LAB-DC-104` Percobaan Pemberitahuan Koreksi |
+| Alasan batas | Pengajuan punya identitas, lifecycle, wewenang, dan riwayat sendiri yang berbeda dari hasil: ia dapat ditolak atau ditarik tanpa pernah menyentuh hasil, dan ia membawa data laporan mutu (`LAB-DEC-348`). Menjadikannya anggota `AGG-LAB-01` akan membesarkan aggregate yang sudah berat (`ARCH-GAP-LAB-05`) |
+| Rujukan keluar | Pemeriksaan/laporan dan pesanan (`AGG-LAB-01`), kejadian kritis (`AGG-LAB-05`) — **lewat identitas** |
+| Perintah | Ajukan; Setujui (termasuk rangkap beralasan); Tolak (beralasan); Tarik (oleh pengaju) |
+| Domain event | `KoreksiDiajukan`; `KoreksiDisetujui` (memicu pemberitahuan, dokumen pasien versi berikutnya); `KoreksiDitolak`; `KoreksiDitarik` — dua terakhir melepas penahanan |
+| Konkurensi | Setujui/Tolak/Tarik pada pengajuan yang sama mengunci akar pengajuan; yang kalah membaca ulang dan ditolak `409` |
+| Idempotensi | Satu pengajuan terbuka per hasil (`INV-103`); persetujuan ganda ditolak oleh keadaan akar; pemberitahuan berkunci anti-duplikat per (pengajuan, penerima) |
+
+**`AGG-LAB-01` Pesanan Laboratorium — diperluas dengan anggota Versi Hasil (`LAB-DC-101`).** Versi melekat pada hasil
+pemeriksaan dan laporan PA yang sudah anggotanya, karena invariant *tepat satu versi berlaku per hasil* dan *isi
+berlaku = isi yang dibaca semua pembaca* hanya dapat dijaga bersama hasilnya. Penjaga penyelesaian (`INV-109`)
+**membaca** `AGG-LAB-06` lewat identitas pesanan — pola `INV-95`.
+
+**Persetujuan menyentuh tiga aggregate dalam satu unit kerja** — `AGG-LAB-06` (keputusan), `AGG-LAB-01` (versi baru,
+versi lama digantikan, penanda), `AGG-LAB-05` (kejadian baru atau penutupan). Ini **disengaja** dan sejalan dengan
+`INV-89`: versi koreksi yang kritis tanpa kejadiannya, atau kejadian lama yang tetap menahan order sesudah nilainya
+diganti, sama-sama tidak boleh terjadi walau sesaat. Pemberitahuan, dokumen pasien, dan audit log berjalan **sesudah**
+unit kerja tersimpan (pola `INV-96`, `LAB-DEC-183` butir 5).
+
+### A13.6 Model relasi
+
+| Dari | Ke | Kardinalitas | Catatan |
+|---|---|---|---|
+| Pemeriksaan PK/MB terrilis | Versi Hasil | 1 : 1..*n* | Versi 1 = rilis pertama |
+| Laporan PA terrilis | Versi Hasil | 1 : 1..*n* | Satu laporan per pesanan (`LAB-DEC-085`) |
+| Hasil (pemeriksaan/laporan) | Versi berlaku | 1 : tepat 1 | `INV-107` |
+| Hasil | Pengajuan Koreksi | 1 : 0..*n*; **terbuka 0..1** | `INV-103` |
+| Pengajuan Koreksi disetujui | Versi Hasil | 1 : tepat 1 versi yang lahir | Pengajuan ditolak/ditarik : 0 versi |
+| Versi Hasil | Kejadian Kritis | 1 : 0..1 | Kunci kejadian **per (sumber, versi)** — mengganti *per sumber* `INV-89` (`LAB-DEC-342`) |
+| Pengajuan Koreksi | Kejadian Kritis yang ditutup | 1 : 0..*n* | Kejadian versi lama yang belum dilaporkan |
+| Pengajuan Koreksi | Percobaan Pemberitahuan Koreksi | 1 : 0..*n* | Hanya koreksi tidak kritis |
+| Pesanan | Versi Dokumen Pasien | 1 : 0..*n* | Satu koreksi disetujui atas order *Selesai* → satu versi dokumen; dokumen **per order**, versi hasil **per hasil** |
+| Disiplin | Aktivasi Koreksi | 1 : 1 | `LAB-DC-103` |
+
+Penghapusan: **tidak ada** bagi pengajuan, versi, dan percobaan; semuanya hanya ditambahkan.
+
+### A13.7 Model lifecycle
+
+**Pengajuan koreksi** — status milik pengajuan sendiri, disimpan:
+
+| Dari | Peristiwa | Ke | Oleh | Penjaga |
+|---|---|---|---|---|
+| — | Ajukan | *Diajukan* | Pemegang kode validasi disiplin (berlaku saat itu) dan izin ajukan | Disiplin aktif (`INV-105`); hasil terrilis (`INV-102`); nol pengajuan terbuka lain (`INV-103`); alasan aktif (`INV-104`) |
+| *Diajukan* | Setujui | *Disetujui* (terminal) | Pemegang kode rilis disiplin; pengaju sendiri hanya PK/MB beralasan sesudah aktivasi | `INV-104`, `INV-106` |
+| *Diajukan* | Tolak | *Ditolak* (terminal) | Pemegang kode rilis disiplin | Alasan penolakan wajib |
+| *Diajukan* | Tarik | *Ditarik* (terminal) | **Pengaju** saja | — |
+| *Diajukan* | Waktu berlalu | *Diajukan* (tetap) | — | `INV-111` tanpa kedaluwarsa, tanpa eskalasi |
+| Terminal | apa pun | — | **Ilegal** | — |
+
+**Hasil** (pemeriksaan/laporan): tetap *Dirilis*. Versi berlakunya berganti hanya oleh *Setujui*. Keadaan turunan
+*sedang diajukan koreksi* berlaku selama ada pengajuan *Diajukan*.
+
+**Versi hasil:** *berlaku* → *digantikan* (satu arah, hanya saat versi berikutnya lahir).
+
+**Kejadian kritis** — satu keadaan turunan baru mengisi baris *(kelak) Ditutup — dikoreksi* A12.7:
+
+| Keadaan (turunan) | Syarat | Tindakan yang sah |
+|---|---|---|
+| ***Ditutup — digantikan koreksi*** | Belum ada laporan baca ulang **dan** versi sumbernya digantikan oleh koreksi yang disetujui | Nol: tidak dieskalasi, tidak menahan order, percobaan tertunda berhenti, laporan baca ulang ditolak |
+
+Kejadian yang sudah *Tuntas* tetap *Tuntas* walau versinya digantikan.
+
+**Invariant baru:**
+
+| ID | Invariant |
+|---|---|
+| `INV-102` | Koreksi hanya atas hasil yang **sudah dirilis**. Hasil yang belum dirilis diperbaiki lewat *Kembalikan* (`LAB-DEC-138`) |
+| `INV-103` | Paling banyak **satu** pengajuan *Diajukan* per hasil (pemeriksaan PK/MB atau laporan PA) |
+| `INV-104` | Pengaju memegang kode **validasi** disiplin yang berlaku saat mengajukan; penyetuju dan penolak memegang kode **rilis** disiplin yang berlaku saat memutus. Penyetuju = pengaju hanya bagi PK/MB, dengan alasan pengecualian aktif, sesudah aktivasi; **PA selalu dua orang**. Alasan koreksi wajib dari daftar aktif, catatan wajib bila alasannya menuntut |
+| `INV-105` | Disiplin yang koreksinya belum diaktifkan menolak pengajuan dengan arahan ke prosedur manual `LAB-DEC-315`; nol data tersimpan |
+| `INV-106` | Persetujuan menyimpan **bersama atau tidak sama sekali**: keputusan pengajuan, versi baru berlaku, versi lama digantikan, penanda kritis versi baru, kejadian kritis baru (bila kritis) atau penutupan kejadian lama yang belum dilaporkan, dan riwayat. Pemberitahuan, dokumen pasien, dan audit log sesudahnya; kegagalannya tidak membatalkan persetujuan |
+| `INV-107` | Tepat **satu** versi berlaku per hasil; nomor versi naik berurut tanpa lompatan; versi digantikan tidak pernah diubah atau dihapus dan selalu terbaca pada riwayat |
+| `INV-108` | Fakta **rilis pertama** — waktu, perilis, jabatan, kewenangan, pengecualian — dan fakta validasinya tidak berubah karena koreksi. Laporan jumlah dan waktu tunggu (`S7`, `S16a`), linimasa rekam medis, dan status turunan memakai rilis pertama (`LAB-DEC-344`; menutup `ARCH-GAP-LAB-12`) |
+| `INV-109` | Selama ada pengajuan *Diajukan*: hasil berlaku tetap terlihat bertanda; cetak, unduh, dan kirim **dokumen seluruh order** ditolak dengan alasan yang menyebut hasil yang dikoreksi; order yang belum *Selesai* tidak dapat diselesaikan; order *Selesai* tetap *Selesai* |
+| `INV-110` | Kejadian kritis unik per **(sumber, versi)**. Versi koreksi dinilai dengan aturan yang berlaku saat persetujuan; bila kritis, satu kejadian baru dibuka saat persetujuan (jam batas waktu mulai saat itu, `INV-91` berlaku). Kejadian versi lama yang **belum** dilaporkan ditutup *digantikan koreksi*; yang sudah dilaporkan tidak berubah. Seluruh pembaca *belum tuntas* — penanda per hasil, daftar per pesanan, penjaga penyelesaian, pekerja eskalasi dan pengiriman, daftar pantau — memakai **satu** pengertian *aktif* yang mengecualikan kejadian tertutup |
+| `INV-111` | Pengajuan tidak pernah kedaluwarsa dan tidak dieskalasi; berakhir hanya oleh Setujui, Tolak beralasan, atau Tarik oleh pengajunya |
+| `INV-112` | Bila order sudah *Selesai* dan dokumennya sudah terbit, persetujuan melahirkan **satu** versi dokumen berikutnya; versi sebelumnya *digantikan* dan tokennya dicabut dalam satu simpan (`INV-72`); persetujuan penyerahan sensitif tidak berpindah ke versi baru. Bila order belum *Selesai*, tidak ada versi dokumen baru — versi 1 kelak memuat isi berlaku |
+| `INV-113` | Dokumen pasien mencetak isi **versi berlaku** saja. Setiap hasil yang punya versi ≥ 2 bertanda *Hasil revisi* + saat revisi terakhir, pada versi dokumen mana pun; nomor dokumen yang digantikan hanya bila ada (`LAB-DEC-347`, `351`) |
+| `INV-114` | Berkas rekam medis menampilkan isi versi berlaku dan *pernah diralat* = ada versi ≥ 2; `S6-1` **tidak dirilis** sebelum ini tersambung (`RM-DEC-057`); pendaftaran keutuhan tidak diulang per versi |
+| `INV-115` | Koreksi PA mengganti isi **laporan** dan menjaga stempel rilis pemeriksaannya tetap selaras dalam satu simpan (`ARCH-GAP-LAB-27`) |
+| `INV-116` | Koreksi tidak mengubah pemeriksaan terpesan, status pesanan, maupun fakta kelayakan tagih — nol dampak tagihan |
+
+`INV-49`, `INV-53`, dan `INV-86` kini berbunyi lengkap: *tidak berubah kecuali lewat pengajuan koreksi yang disetujui
+(`INV-106`)*. `INV-89` **diamandemen** oleh `INV-110` (kunci per versi). `INV-101` tetap — berlaku per versi.
+
+### A13.8 Tanggung jawab authorization
+
+| Tindakan | Lapis jabatan | Lapis orang |
+|---|---|---|
+| Mengajukan koreksi | **Ajukan koreksi hasil** — aksi baru | Kode `LAB-VAL-{disiplin}` berlaku (`CAP-P43-03`); pengaju = akun yang login |
+| Menyetujui / menolak | **Setujui koreksi hasil** — aksi baru | Kode `LAB-REL-{disiplin}` berlaku; rangkap PK/MB beralasan (`CAP-P43-04`); PA tidak |
+| Menarik | Pemegang aksi ajukan | **Pengaju pengajuan itu saja** |
+| Membaca riwayat versi dan daftar koreksi menunggu | Izin baca hasil/antrean yang ada, atau aksi baca baru — dikunci di kontrak | Kartu Beranda tersaring kode rilis (`LAB-DEC-352`) |
+| Mengaktifkan/menonaktifkan koreksi per disiplin | **Usulan:** pemegang aktivasi penyerahan `S17-1` (Kepala Instalasi, `LAB-DEC-295`) — `ARCH-GAP-LAB-38` | PK/MB hanya sesudah `LAB-SIGN-002` |
+| Mengelola daftar alasan | `LabResultCorrectionReason : Create/Update` yang ada | — |
+| Menerima lonceng koreksi | **Tidak butuh** izin Lab | Membacanya butuh `HrdNotification : ViewOwn` (`LAB-COORD-026`) |
+
+Kegagalan membaca data kewenangan klinis → `503`, nol yang tersimpan (pola `LabPrivilegeReadException`); pada kartu
+Beranda → *tidak dapat dimuat*, bukan nol.
+
+**Catatan data uji.** devYoga hanya punya satu pemegang kode PK dan satu MB (`CAP-P43-05`). Uji dua orang PK/MB
+membutuhkan penunjukan kedua; ini langkah data uji, bukan arsitektur.
+
+### A13.9 Model audit dan histori
+
+Pengajuan dan versi **adalah** riwayatnya sendiri: hanya ditambahkan, tidak pernah diubah (selain keputusan sekali
+pada akar pengajuan). Setiap pengajuan menyimpan seluruh isian `LAB-DEC-348` sehingga laporan mutu kelak tidak
+kehilangan apa pun. Persetujuan menulis satu baris `LabTransitionHistory` per hasil yang dikoreksi dengan **kode
+alasan** sebagai teks (pola *Kembalikan*, `CAP-P43-02`). Jejak per ruas `LabFieldChangeLog` boleh menambah lapis audit
+(`CAP-P43-09`), tetapi bukan sumber versi. Log audit (`LoggerService`) menyebut tindakan, identitas pengajuan dan hasil,
+pelaku, nomor versi — **tanpa** nilai, nama pasien, maupun nama pemeriksaan (pola `INV-97`; `LoggerService` tidak
+menulis payload).
+
+### A13.10 Model integrasi
+
+| ID | Arah | Perubahan | Sumber kebenaran | Saat gagal |
+|---|---|---|---|---|
+| `INT-08` rekam medis | `BC-LAB` → `BC-MRC` (baca oleh pembaca sumber milik Lab, `RM-DEC-063`) | **Diperluas:** isi = versi berlaku; *pernah diralat* terisi; riwayat versi dari Lab; addendum koreksi atas `LaboratoryResult`/`PathologyAnatomyResult` ditolak oleh `BC-MRC` | `BC-LAB` atas isi dan versi; `BC-MRC` atas keutuhan dan aturan addendum | Pembacaan, bukan kiriman — tidak ada antrean ulang. **Kesepakatan:** `RM-DEC` baru (`LAB-COORD-027`) |
+| `INT-12` pemberitahuan | `BC-LAB` → `BC-HR` | **Dipakai ulang** bagi koreksi tidak kritis: penerima utama `LAB-DC-098`, isi tanpa nilai (`INV-97`), tautan ke hasil (`ARCH-GAP-LAB-32`) | `BC-LAB` atas percobaan | Percobaan *gagal* dicoba ulang; nol akun → *tidak terkirim — tanpa akun* |
+| `S17-1` dokumen pasien | internal `BC-LAB` | **Pemicu baru** versi n+1 (`INV-112`); satu alasan gerbang baru (`INV-109`) | `BC-LAB` | Terbit versi gagal → dicoba lagi pada pembacaan berikutnya (pola `EnsureIssuedAsync`); selama versi baru belum terbit, gerbang tertutup *dokumen belum siap* — **tidak pernah** menyerahkan versi lama |
+| `INT-01` Billing | — | **Tidak berubah** (`INV-116`) | — | — |
+
+### A13.11 Dampak billing
+
+**Tidak ada dampak charge yang diketahui.** Ganti nilai tidak mengubah pemeriksaan, jumlah, maupun kelayakan tagih
+(`LAB-RCG-001-r12` 0G.9 dimensi 16; `INV-116`). Koreksi tagihan tetap wewenang Billing; tarik hasil (`S6-2`) yang
+mungkin berdampak tagihan di luar scope.
+
+### A13.12 Dampak keselamatan klinis
+
+**Relevan terhadap keselamatan.**
+
+| Risiko | Kendali |
+|---|---|
+| Angka yang diketahui keliru sampai ke pasien selama menunggu persetujuan | `INV-109` penahanan dokumen seluruh order; tanpa kedaluwarsa (`INV-111`) |
+| Angka keliru hilang sehingga dokter tak tahu keputusannya berdasar apa | `INV-107` versi lama tetap terbaca; *pernah diralat*/*Hasil revisi* (`INV-113`, `INV-114`) |
+| Satu orang mengubah hasil klinis sendirian | `INV-104` dua orang; rangkap hanya PK/MB beralasan sesudah teken klinis; PA tidak pernah |
+| Angka kritis yang lahir dari koreksi tidak pernah dibacakan | `INV-110` kejadian baru saat persetujuan; jam mulai saat itu |
+| Kejadian lama terus dieskalasi untuk angka yang sudah dibatalkan | `INV-110` ditutup *digantikan koreksi* di seluruh pembaca |
+| Koreksi tertahan karena tidak ada pemegang kedua | `INV-105` disiplin belum aktif → prosedur manual; `LAB-DEC-350` |
+| Dokter tidak tahu ada koreksi tidak kritis | Lonceng (`INT-12`) + riwayat hasil; lonceng menunggu `LAB-COORD-026` — dinyatakan pada keputusan go-live |
+| Rekam medis menampilkan hasil yang diralat tanpa tanda | `INV-114`; `S6-1` tidak dirilis sebelum tersambung |
+| Waktu tunggu dan urutan linimasa bergeser karena koreksi | `INV-108` |
+
+### A13.13 Gap arsitektur
+
+| ID | Gap | Akibat / usulan | Memblokir |
+|---|---|---|---|
+| `ARCH-GAP-LAB-37` | **Tempat isi berlaku** — hari ini lebih dari sepuluh pembaca membaca nilai langsung dari kolom hasil (layar, PDF, rekam medis, laporan, antrean; `CAP-P43-21`, `22`, `25`) | **Usulan** (`PROPOSED`): kolom hasil pada pemeriksaan/laporan **tetap mencerminkan versi berlaku**, dan Versi Hasil menyimpan salinan beku setiap versi; versi 1 disalin dari kolom hasil **saat koreksi pertama disetujui**, sehingga hasil yang tidak pernah dikoreksi tidak perlu data versi dan nol migrasi data lama. Pilihan lain (seluruh isi pindah ke tabel versi) memaksa mengubah semua pembaca. Diputus `design-business-module` | Tidak |
+| `ARCH-GAP-LAB-38` | **Pemegang aktivasi koreksi** per disiplin, dan satu setelan bersama `LAB-DC-079` atau terpisah | **Usulan:** pola dan pemegang yang sama dengan aktivasi penyerahan (Kepala Instalasi, `LAB-DEC-295`); dikonfirmasi pemilik modul saat persetujuan kontrak | Tidak |
+| `ARCH-GAP-LAB-39` | **Batas nilai acuan (normal) bagi versi koreksi** — `LAB-DEC-342` hanya mengatur aturan **kritis** | **Usulan:** penanda rujukan (tinggi/rendah) versi koreksi memakai batas acuan yang sama dengan hasil asli (batas saat sampel/hasil asli, `ReadReferenceAtResultAsync`), sebab pasien, umur, dan sampelnya tidak berubah; dikonfirmasi saat persetujuan kontrak | Tidak |
+| `ARCH-GAP-LAB-40` | **Jalur rekam medis menunggu `RM-DEC`** (`LAB-COORD-027`) | Desain Lab tidak tertahan; implementasi `INT-08` dan go-live `S6-1` tertahan (`INV-114`) | Tidak (desain); **go-live** |
+| `ARCH-GAP-LAB-41` | **Hasil Mikrobiologi `Sementara` (`S4d-2`)** belum ada | Bila kelak ada, koreksi atas hasil *Sementara* melahirkan versi baru dan tahap *Definitif* berangkat dari **versi berlaku**; diputus bersama `DEC-LAB-031`/`032` (`ARCH-GAP-LAB-36`) | Tidak |
+| `ARCH-GAP-LAB-42` | **Balapan pengajuan dengan penyelesaian order** — pengajuan masuk sementara *Selesaikan order* sedang diproses | Penjaga `INV-109` dan pengajuan wajib bertemu pada satu kunci (pesanan) atau pemeriksaan ulang dalam transaksi yang sama; bentuknya keputusan desain | Tidak |
+| `ARCH-GAP-LAB-43` | **Isi usulan wajib berbeda dari isi berlaku** | **Usulan:** pengajuan yang isinya sama persis dengan versi berlaku ditolak `422`; dikonfirmasi saat persetujuan kontrak | Tidak |
+
+**Gap lama yang tertutup oleh A13:** `ARCH-GAP-LAB-12` (laporan memakai rilis pertama — `INV-108`), `ARCH-GAP-LAB-27`
+(dua tempat fakta rilis PA — `INV-115`), `ARCH-GAP-LAB-35` (kejadian kritis keliru — `INV-110`).
+`ARCH-GAP-LAB-05` (aggregate pesanan membesar) **ditinjau**: Versi Hasil menambah satu anggota `AGG-LAB-01`, tetapi
+pengajuan sengaja diletakkan di aggregate sendiri; belum ada invariant yang saling bertentangan.
+
+### A13.14 Kesiapan arsitektur
+
+**`DOMAIN_ARCHITECTURE_READY`** untuk `S6-1`. Satu aggregate baru (`AGG-LAB-06`), enam konsep baru
+(`LAB-DC-100`..`105`) dan empat konsep diperluas, lima belas invariant (`INV-102`..`INV-116`), satu integrasi diperluas
+(`INT-08`) dan satu dipakai ulang (`INT-12`), nol gap memblokir desain. Yang tertahan adalah **go-live**: keputusan
+`RM-DEC` (`LAB-COORD-027`, `INV-114`), teken `LAB-SIGN-002` bagi PK/MB (`LAB-DEC-350`), isi daftar alasan
+`LAB-OPEN-061`, dan bagian lonceng `LAB-COORD-026`.
+
+### A13.15 Handoff
+
+| Untuk `design-business-module` | Isi |
+|---|---|
+| Wajib diturunkan | `AGG-LAB-06` beserta `INV-102`..`INV-116`; Versi Hasil sebagai anggota `AGG-LAB-01`; perluasan `LAB-DC-088`, `089`, versi dokumen A10, `LAB-DC-057`; amandemen `INV-89` oleh `INV-110`; BR-162 beserta amandemen putaran 44; `AC-417`..`AC-430` |
+| Wajib dipakai ulang | `LabResultCorrectionReason` dan validasi alasannya (`CAP-P43-01`, `02`); `LabClinicalPrivilegeCodes` + `EnsureAppointedAsync` (`CAP-P43-03`); `ResolveFourEyesExceptionAsync` diangkat agar dapat dipakai (`CAP-P43-04`); pembuka kejadian dan pola rilis satu unit kerja (`CAP-P43-14`); `LabCriticalRecipientResolver` + `IHrdNotificationService` lewat pekerja (`CAP-P43-15`); `ReadCompletionBlockersAsync` (`CAP-P43-16`); `LabPatientDeliveryGate` satu rumus (`CAP-P43-17`); `EnsureIssuedAsync` diperluas, bukan disalin (`CAP-P43-18`); penanda *Perlu kirim ulang* (`CAP-P43-19`); pola aktivasi `LAB-DC-079`; pola antrean validasi bagi daftar menunggu (`CAP-P43-26`) |
+| Wajib diubah serentak | Seluruh pembaca kejadian *belum tuntas* (`CAP-P43-12`) — satu pengertian *aktif*; indeks dan pembuka kejadian (`CAP-P43-10`); penanda per hasil (`CAP-P43-11`); evaluator kritis (`CAP-P43-13`); pembaca isi PDF dan rekam medis (`CAP-P43-21`, `22`) |
+| Usulan yang wajib tetap ditandai usulan | `ARCH-GAP-LAB-37`, `38`, `39`, `43` |
+| Dikunci di kontrak | Nama sumber daya dan aksi izin; kode alasan gerbang baru dan jenis penahan baru; bentuk isi usulan per disiplin; arah tautan lonceng (`ARCH-GAP-LAB-32`) |
+| Yang **tidak boleh** muncul | Status hasil baru pada pemeriksaan/laporan; penimpaan `ReleasedAt` atau pengesah rilis pertama; penghapusan atau penyuntingan versi lama; addendum rekam medis bagi koreksi Lab; dokumen pasien sebagian; pengajuan yang kedaluwarsa sendiri; koreksi yang mengubah tagihan; pengiriman pemberitahuan di dalam transaksi persetujuan; pengajuan diterima pada disiplin yang belum diaktifkan |
 
 ## B. Ubiquitous Language
 
@@ -3007,6 +3272,7 @@ dijawab, yang berjalan di produksi tidak boleh disentuh.
 
 | Revision | Tanggal | Perubahan | Status |
 |---:|---|---|---|
+| 16 | 2026-12-16 | **`S6-1` koreksi ganti nilai sesudah rilis dirancang** (bagian A13), dari decisions rev 159 (amendment pass putaran 43 dan closure pass putaran 44, `LAB-DEC-340`..`353`, BR-162 beserta amandemen, `AC-417`..`AC-430`) dan capability map rev 14 (`CAP-P43-01`..`28`). **Aggregate baru `AGG-LAB-06` Pengajuan Koreksi Hasil**; **Versi Hasil** menjadi anggota `AGG-LAB-01`; konsep `LAB-DC-100`..`105`, perluasan `LAB-DC-088`, `089`, versi dokumen A10, `LAB-DC-057`; invariant `INV-102`..`INV-116`, `INV-89` diamandemen `INV-110` (kejadian kritis per versi); `INT-08` diperluas (rekam medis, `LAB-COORD-027`), `INT-12` dipakai ulang. `ARCH-GAP-LAB-12`, `27`, `35` ditutup; `ARCH-GAP-LAB-37`..`43` (nol memblokir; 37, 38, 39, 43 usulan). Nol dampak tagihan; relevan keselamatan. `DOMAIN_ARCHITECTURE_READY` | `draft` |
 | 15 | 2026-12-10 | **`S5` nilai kritis dan pelaporannya dirancang** (bagian A12), dari decisions rev 156 (amendment pass putaran 41 dan closure pass putaran 42, `LAB-DEC-326`..`338`, BR-161 beserta amandemennya) dan capability map rev 13 (`CAP-P41-01`..`25`). **Aggregate baru `AGG-LAB-05` Kejadian Kritis**; *nilai kritis* tetap penilaian (penanda pada hasil), *kejadian* menjadi benda berlifecycle turunan. `LAB-DC-088`..`099`, `INV-89`..`INV-101` (`INV-28` digantikan sejauh Mikrobiologi), `INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `ARCH-GAP-LAB-30`..`36` (nol memblokir; 31 dan 32 usulan). `DOMAIN_ARCHITECTURE_READY` | `draft` |
 | 14 | 2026-12-10 | **`S4e` validasi dan rilis Patologi Anatomi dirancang** (bagian A11), dari decisions rev 153 (amendment pass putaran 40, `LAB-DEC-318`..`323`, BR-160). Nol entity baru: fakta pengesahan pada laporan (`LAB-DC-084`), stempel rilis pemeriksaan PA (`LAB-DC-085`), butir antrean laporan (`LAB-DC-086`), isi dokumen hasil PA (`LAB-DC-087`). `INV-82`..`INV-88`. `ARCH-GAP-LAB-27`..`29` tidak memblokir. `DOMAIN_ARCHITECTURE_READY` | `draft` |
 | 13 | 2026-11-27 | **`S17-1` penyerahan hasil kepada pasien dirancang** (bagian A10), dari `LAB-RCG-001` rev 16 (0J.8–0J.9) atas decisions rev 147 dan capability map rev 11. **Aggregate baru `AGG-LAB-04` Dokumen Hasil untuk Pasien** — satu per order, versi berurutan (hari ini hanya versi 1; versi berikutnya dari `S6`), token acak per versi, arsip privat per versi, persetujuan penyerahan per versi, catatan pengiriman tak-berubah. Tidak dimasukkan ke `AGG-LAB-01` karena lifecycle-nya mulai sesudah *Selesai* dan pesanan sudah membesar. **Gerbang satu rumus** (`INV-73`): berlaku + *Selesai* + disiplin aktif + (tanpa sensitif atau disetujui). Setelan aktivasi per disiplin dan daftar pemeriksaan sensitif milik Lab. Angka *Terkirim* dan *Perlu kirim ulang* turunan. Rujukan baca ke data induk pasien diperluas (nomor WhatsApp, tanggal lahir). Tiga kewenangan baru; nol dampak billing; tujuh gap `NON_BLOCKING` (`ARCH-GAP-LAB-20`..`26`). Menggantikan rancangan bagian 13 arsitektur backend dengan mempertahankan intinya. BE `693941d5`, FE `48680f6de` | `draft` |

@@ -29,6 +29,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         string? BlockingCode,
         string? BlockingMessage);
 
+    internal sealed record ContractTermsEvaluation(
+        bool IsValid,
+        int HttpStatusCode,
+        string? BlockingMessage);
+
     internal sealed record TalentPoolEligibilityEvaluation(
         bool IsEligible,
         int HttpStatusCode,
@@ -219,7 +224,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     false,
                     hasClinicalVeto ? "CLINICAL_VETO_APPLIED" : "EVALUATION_FAILED",
                     hasClinicalVeto
-                        ? "Pembuatan penawaran ditolak secara permanen karena adanya Hak Veto Klinis Mutlak dari Asesor Medis (VR-REC-11, HRD-DEC-077)."
+                        ? "Pembuatan penawaran ditolak secara permanen karena adanya Hak Veto Klinis Mutlak dari Asesor Medis."
                         : "Pembuatan penawaran ditolak: kandidat dinyatakan tidak lulus pada tahap evaluasi (ASSESSMENT_FAILED).",
                     hrCompleted, hrPassed, isClinical, clinicalCompleted, clinicalPassed, hasClinicalVeto);
             }
@@ -254,7 +259,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return new OfferPrerequisiteEvaluation(
                     false,
                     "HR_EVALUATION_NOT_SUBMITTED",
-                    "Pembuatan penawaran ditolak: hasil evaluasi Wawancara HR wajib dikirim terlebih dahulu sebelum membuat penawaran (VR-REC-12).",
+                    "Pembuatan penawaran ditolak: hasil evaluasi Wawancara HR wajib dikirim terlebih dahulu sebelum membuat penawaran.",
                     hrCompleted, hrPassed, isClinical, clinicalCompleted, clinicalPassed, hasClinicalVeto);
             }
 
@@ -272,7 +277,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return new OfferPrerequisiteEvaluation(
                     false,
                     "CLINICAL_EVALUATION_NOT_SUBMITTED",
-                    "Pembuatan penawaran ditolak: lowongan klinis wajib menyelesaikan dan mengirim hasil Asesmen Klinis terlebih dahulu (VR-REC-12, HRD-DEC-077).",
+                    "Pembuatan penawaran ditolak: lowongan klinis wajib menyelesaikan dan mengirim hasil Asesmen Klinis terlebih dahulu.",
                     hrCompleted, hrPassed, isClinical, clinicalCompleted, clinicalPassed, hasClinicalVeto);
             }
 
@@ -316,7 +321,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return new HandoffPrerequisiteEvaluation(
                     false,
                     "MCU_PENDING_OR_MISSING",
-                    "Serah terima onboarding hanya dapat diproses setelah hasil pemeriksaan kesehatan pra-kerja (MCU) dinyatakan Laik Kerja (FIT) (VR-REC-20).");
+                    "Serah terima onboarding hanya dapat diproses setelah hasil pemeriksaan kesehatan pra-kerja (MCU) dinyatakan Laik Kerja (FIT).");
             }
 
             if (mcu.ClearanceResult == McuClearanceResult.Unfit)
@@ -327,12 +332,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     "Serah terima onboarding diblokir permanen karena hasil MCU Pra-Kerja menyatakan Tidak Laik Kerja (UNFIT).");
             }
 
-            if (mcu.ClearanceResult == McuClearanceResult.FitWithRestrictions)
+            if (IsMcuRestrictionConfirmationPending(offer, mcu))
             {
                 return new HandoffPrerequisiteEvaluation(
                     false,
                     "MCU_FIT_WITH_RESTRICTIONS_CONFIRMATION_REQUIRED",
-                    "Hasil MCU menyatakan Fit With Restrictions (Laik dengan Catatan Pembatasan), namun konfirmasi penyesuaian kerja belum tersedia sehingga serah terima onboarding ditahan sementara.");
+                    "Hasil MCU kandidat Laik dengan Catatan. Serah terima onboarding ditahan sampai SDM mengonfirmasi penyesuaian kerjanya di Rincian MCU.");
             }
 
             if (offer.Status != JobOfferStatus.FinalAccepted)
@@ -340,10 +345,57 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return new HandoffPrerequisiteEvaluation(
                     false,
                     "OFFER_NOT_FINAL_ACCEPTED",
-                    $"Serah terima onboarding memerlukan persetujuan final penawaran (FinalAccepted). Status saat ini: {offer.Status} (VR-REC-20).");
+                    $"Serah terima onboarding memerlukan persetujuan final penawaran (FinalAccepted). Status saat ini: {offer.Status}.");
             }
 
             return new HandoffPrerequisiteEvaluation(true, null, null);
+        }
+
+        /// <summary>
+        /// Hasil MCU "Laik dengan Catatan" menahan serah terima sampai SDM mengonfirmasi penyesuaian kerja. Konfirmasi
+        /// itulah yang membuat penawaran menjadi final, jadi status penawaran cukup sebagai penandanya.
+        /// </summary>
+        public static bool IsMcuRestrictionConfirmationPending(HrdJobOffer? offer, HrdPreEmploymentMedicalCheck? mcu)
+            => mcu != null
+               && !mcu.IsDelete
+               && mcu.ClearanceResult == McuClearanceResult.FitWithRestrictions
+               && offer?.Status != JobOfferStatus.FinalAccepted;
+
+        /// <summary>
+        /// Syarat jenis dan lama kontrak pada penawaran kerja (VR-ONB-50, VR-ONB-51). Dipakai bersama oleh pembuatan,
+        /// perubahan, dan penawaran hasil fast-track Talent Pool supaya aturannya tidak berbeda antar jalur.
+        /// </summary>
+        public static async Task<ContractTermsEvaluation> EvaluateContractTermsAsync(
+            ApplicationDbContext dbContext,
+            Guid contractTypeId,
+            int? contractDurationMonths,
+            CancellationToken cancellationToken = default)
+        {
+            var contractType = await dbContext.MstContractTypes
+                .AsNoTracking()
+                .Where(c => c.Id == contractTypeId && !c.IsDelete)
+                .Select(c => new { c.RequiresEndDate })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (contractType == null)
+            {
+                return new ContractTermsEvaluation(
+                    false, StatusCodes.Status404NotFound, "Master Jenis Kontrak (Contract Type) tidak ditemukan.");
+            }
+
+            if (contractType.RequiresEndDate && contractDurationMonths is not (>= 1 and <= 60))
+            {
+                return new ContractTermsEvaluation(
+                    false, StatusCodes.Status422UnprocessableEntity, "Tawaran kerja dengan jenis kontrak berkala (PKWT) wajib mengisi lama kontrak antara 1 sampai 60 bulan.");
+            }
+
+            if (!contractType.RequiresEndDate && contractDurationMonths > 0)
+            {
+                return new ContractTermsEvaluation(
+                    false, StatusCodes.Status422UnprocessableEntity, "Tawaran kerja dengan jenis kontrak waktu tidak tertentu (PKWTT) tidak boleh mengisi lama kontrak.");
+            }
+
+            return new ContractTermsEvaluation(true, StatusCodes.Status200OK, null);
         }
 
         public static bool IsOfferOccupyingVacancySeat(JobOfferStatus status)
@@ -491,7 +543,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     false,
                     422,
                     offerPrereq.BlockingCode ?? "PREREQUISITE_NOT_MET",
-                    offerPrereq.BlockingMessage ?? "Kandidat belum memenuhi seluruh tahapan seleksi tanpa veto untuk masuk Talent Pool (HRD-DEC-080).",
+                    offerPrereq.BlockingMessage ?? "Kandidat belum memenuhi seluruh tahapan seleksi tanpa veto untuk masuk Talent Pool.",
                     quotaSeats,
                     occupiedSeatsOnVacancy);
             }
@@ -540,7 +592,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     false,
                     422,
                     "VACANCY_QUOTA_NOT_FULL",
-                    $"Kuota kursi lowongan '{vacancy.Title}' belum terisi penuh ({occupiedSeatsOnVacancy}/{quotaSeats}); proses kandidat melalui Penawaran Kerja terlebih dahulu (HRD-DEC-080).",
+                    $"Kuota kursi lowongan '{vacancy.Title}' belum terisi penuh ({occupiedSeatsOnVacancy}/{quotaSeats}); proses kandidat melalui Penawaran Kerja terlebih dahulu.",
                     quotaSeats,
                     occupiedSeatsOnVacancy);
             }

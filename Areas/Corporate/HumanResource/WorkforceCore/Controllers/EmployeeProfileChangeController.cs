@@ -187,14 +187,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
         [Consumes("multipart/form-data")]
         [ProducesResponseType(
             typeof(ApiResponse<EmployeeProfileChangeResponse>),
-            StatusCodes.Status201Created)]
+            StatusCodes.Status200OK)]
         [ProducesResponseType(
             typeof(ApiResponse<object>),
             StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(
+            typeof(ApiResponse<object>),
+            StatusCodes.Status422UnprocessableEntity)]
         [AccessAction(
             "Create",
             "Create On-Behalf Employee Profile Change",
-            Description = "Mengajukan permohonan perubahan profil atas nama pegawai lain",
+            Description = "Mengajukan permohonan perubahan profil atas nama pegawai lain dan langsung mengirimkannya ke alur verifikasi/workflow",
             AccessType = AccessTypes.Create,
             SortOrder = 4)]
         [AccessPermission("EmployeeProfileChange", "Create")]
@@ -207,7 +210,75 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
                 return UnauthorizedResponse();
             }
 
-            var result = await _service.CreateOnBehalfDraftAsync(
+            var draftResult = await _service.CreateOnBehalfDraftAsync(
+                request,
+                actorUserId,
+                cancellationToken);
+
+            if (!draftResult.Success || draftResult.Data == null)
+            {
+                return ToActionResult(draftResult);
+            }
+
+            // PLAN-REPAIR-034 FIX-HRD-034-01 (K-034-01): Langsung ajukan ke verifikasi & workflow engine.
+            // Bila konfigurasi workflow belum aktif, bersihkan draf baru agar tidak memblokir pegawai (422 atomik).
+            var submitResult = await _workflowIntegrationService.SubmitAsync(
+                draftResult.Data.Id,
+                new EmployeeProfileChangeWorkflowSubmitRequest
+                {
+                    Note = request.OnBehalfReason,
+                    SourceChannel = "Web"
+                },
+                actorUserId,
+                cancellationToken);
+
+            if (!submitResult.Success || submitResult.Data?.ProfileChange == null)
+            {
+                await _service.DiscardOrphanOnBehalfRequestAsync(
+                    draftResult.Data.Id,
+                    actorUserId,
+                    cancellationToken);
+
+                var statusCode = submitResult.StatusCode == StatusCodes.Status404NotFound
+                    ? StatusCodes.Status422UnprocessableEntity
+                    : (submitResult.StatusCode >= 400 ? submitResult.StatusCode : StatusCodes.Status422UnprocessableEntity);
+
+                return StatusCode(
+                    statusCode,
+                    ApiResponse<object>.Fail(
+                        statusCode,
+                        $"Pengajuan perubahan data atas nama pegawai gagal dikirim ke alur verifikasi/persetujuan: {submitResult.Message}"));
+            }
+
+            return Ok(
+                ApiResponse<EmployeeProfileChangeResponse>.Ok(
+                    submitResult.Data.ProfileChange,
+                    "Permohonan perubahan profil atas nama pegawai berhasil dibuat dan diajukan ke verifikasi."));
+        }
+
+        [HttpPost("{id:guid}/submit")]
+        [ProducesResponseType(
+            typeof(ApiResponse<EmployeeProfileChangeWorkflowResponse>),
+            StatusCodes.Status200OK)]
+        [AccessAction(
+            "Submit",
+            "Submit Employee Profile Change",
+            Description = "Mengajukan draf atau revisi employee profile change ke alur verifikasi dan workflow",
+            AccessType = AccessTypes.Create,
+            SortOrder = 4)]
+        [AccessPermission("EmployeeProfileChange", "Create")]
+        public async Task<IActionResult> Submit(
+            Guid id,
+            [FromBody] EmployeeProfileChangeWorkflowSubmitRequest? request,
+            CancellationToken cancellationToken)
+        {
+            if (!TryGetCurrentUserId(out var actorUserId))
+            {
+                return UnauthorizedResponse();
+            }
+
+            var result = await _workflowIntegrationService.SubmitAsync(
+                id,
                 request,
                 actorUserId,
                 cancellationToken);

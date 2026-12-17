@@ -89,6 +89,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
             // B8: pegawai sedang tugas belajar Active pada tanggal shift. Tidak dapat diturunkan.
             public const string ActiveStudyAssignment = "B8";
 
+            // B9: surat pembatasan tugas K3RS melarang shift malam pada tanggal itu. Tidak dapat diturunkan.
+            public const string OccupationalWorkRestriction = "B9";
+
             // W2: hari kerja berturut-turut melebihi MaxConsecutiveWorkDays.
             public const string ConsecutiveWorkDays = "W2";
 

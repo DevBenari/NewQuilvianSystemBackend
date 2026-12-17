@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelopment.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelopment.Services;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 
@@ -169,9 +170,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             try
             {
                 var currentUser = ResolveActorName();
-                var submitted = await _planService.SubmitAnnualPlanAsync(id, request, currentUser, cancellationToken);
+                var submitted = await _planService.SubmitAnnualPlanAsync(id, request, currentUser, cancellationToken, User.GetUserId());
 
-                return Ok(ApiResponse<AnnualTrainingPlanDto>.Ok(submitted, "Rencana program kerja tahunan diklat (TNA) berhasil diajukan ke Direksi."));
+                return Ok(ApiResponse<AnnualTrainingPlanDto>.Ok(submitted, "Rencana program kerja tahunan diklat (TNA) berhasil diajukan."));
             }
             catch (KeyNotFoundException ex)
             {
@@ -184,7 +185,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Gagal mengajukan rencana diklat {PlanId}", id);
-                return StatusCode(500, ApiResponse<string>.Fail(500, "Terjadi kesalahan internal saat mengajukan rencana program diklat ke Direksi."));
+                return StatusCode(500, ApiResponse<string>.Fail(500, "Terjadi kesalahan internal saat mengajukan rencana program diklat."));
             }
         }
 
@@ -208,9 +209,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             try
             {
                 var currentUser = ResolveActorName();
-                var approved = await _planService.ApproveAnnualPlanAsync(id, request, currentUser, cancellationToken);
+                var approved = await _planService.ApproveAnnualPlanAsync(id, request, currentUser, cancellationToken, User.GetUserId());
 
-                return Ok(ApiResponse<AnnualTrainingPlanDto>.Ok(approved, "Rencana program tahunan diklat resmi DISAHKAN oleh Direksi dan pagu anggaran tahunan dibuka."));
+                return Ok(ApiResponse<AnnualTrainingPlanDto>.Ok(approved, "Rencana program tahunan diklat berhasil disahkan dan pagu anggaran tahunan dibuka."));
             }
             catch (KeyNotFoundException ex)
             {

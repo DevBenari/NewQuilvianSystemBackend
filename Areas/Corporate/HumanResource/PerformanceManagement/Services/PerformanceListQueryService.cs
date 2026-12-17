@@ -121,11 +121,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                     CurrentLevel = x.r.CurrentClinicalLevel,
                     RequestedLevel = x.r.TargetClinicalLevel,
                     SubmissionDate = x.r.CreateDateTime,
-                    KomiteRecommendation = x.r.CommitteeRecommendation,
+                    KomiteRecommendation = x.r.CommitteeNotes,
                     DecreeNumber = x.r.NewSkNumber,
                     Status = x.r.FinalStatus
                 })
                 .ToListAsync(cancellationToken);
+
+            // Portofolio, logbook, dan catatan komite tersimpan dalam satu kolom catatan (PLAN-REPAIR-050 M6).
+            foreach (var row in rows)
+            {
+                (row.PortfolioDocUrl, row.LogbookProceduresSummary, row.KomiteRecommendation) = PerformanceNotes.SplitLadder(row.KomiteRecommendation);
+            }
 
             return HrCrossEmployeeLookup.ToPaged(rows, total, page, size);
         }

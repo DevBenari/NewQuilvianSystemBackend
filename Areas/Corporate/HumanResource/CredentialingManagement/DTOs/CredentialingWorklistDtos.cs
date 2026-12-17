@@ -61,6 +61,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         /// <summary>Recommended, ConditionallyRecommended, atau Rejected setelah sidang pleno.</summary>
         public string? PlenaryDecision { get; set; }
         public string? PlenaryBapNumber { get; set; }
+        /// <summary>SPK-RKK yang sudah ditandatangani dari permohonan ini; kosong bila belum terbit.</summary>
+        public Guid? SpkRkkIssuanceId { get; set; }
+        public string? SpkNumber { get; set; }
     }
 
     /// <summary>Lembar penilaian untuk reviewer Mitra Bestari: butir kewenangan yang diajukan pemohon.</summary>

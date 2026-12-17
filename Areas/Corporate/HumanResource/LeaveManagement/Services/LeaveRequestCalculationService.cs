@@ -658,11 +658,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Se
                     request.HalfDayPeriod != LeaveRequestValueConstants.HalfDayPeriod.SecondHalf)
                     response.Errors.Add("HalfDayPeriod harus FirstHalf atau SecondHalf.");
 
-                // VR-LEV-05: Fasilitas cuti setengah hari hanya berlaku untuk jenis Cuti Tahunan (HRD-ASM-20)
+                // VR-LEV-05: cuti setengah hari hanya untuk Cuti Tahunan (HRD-ASM-20) dan Cuti Pengganti Lembur, karena 4 jam lembur
+                // bernilai 0,5 hari (PLAN-REPAIR-048 M18).
                 if (!string.Equals(leaveType.LeaveCategory, "Annual", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(leaveType.LeaveTypeCode, "ANNUAL", StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(leaveType.LeaveTypeCode, "ANNUAL", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(leaveType.LeaveCategory, "Compensatory", StringComparison.OrdinalIgnoreCase))
                 {
-                    response.Errors.Add("Fasilitas cuti setengah hari hanya berlaku untuk jenis Cuti Tahunan (VR-LEV-05, HRD-ASM-20).");
+                    response.Errors.Add("Cuti setengah hari hanya berlaku untuk Cuti Tahunan dan Cuti Pengganti Lembur.");
                 }
             }
 

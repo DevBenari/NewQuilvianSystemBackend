@@ -105,7 +105,7 @@ public sealed class TrainingExpiryRadarBroadcastTests : IDisposable
         Assert.True(budi.Body.IndexOf("20 hari lagi", StringComparison.Ordinal) < budi.Body.IndexOf("80 hari lagi", StringComparison.Ordinal));
         Assert.All(p, x =>
         {
-            Assert.Equal((HrdNotificationCategories.Training, "InApp", "ESS,WHATSAPP", "/self-service/training/my-certificates"), (x.Category, x.Channel, x.RequestedChannel, x.DeepLinkUrl));
+            Assert.Equal((HrdNotificationCategories.Training, "InApp", "ESS,WHATSAPP", "/portal/learning/certificates"), (x.Category, x.Channel, x.RequestedChannel, x.DeepLinkUrl));
             Assert.True(x.RecipientWorkforceProfileId == _ani || x.RecipientWorkforceProfileId == _budi);
         });
     }

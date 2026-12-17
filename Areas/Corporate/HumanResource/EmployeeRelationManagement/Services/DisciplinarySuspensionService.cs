@@ -28,13 +28,50 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new InvalidOperationException("Masa skorsing investigasi tidak boleh melampaui batas maksimal 6 bulan kalender (180 hari) sesuai aturan VR-EMP-11.");
             }
 
+            // PLAN-REPAIR-051 M12: skorsing mengunci akun, jadi pegawai, BAP, dan skorsing berjalan wajib diperiksa.
+            var employee = await _uow.Employees
+                .Where(x => x.Id == request.EmployeeId)
+                .Select(x => new { x.WorkforceProfileId, x.FullName })
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih kembali.");
+
+            var investigation = await _uow.InvestigationRecords
+                .Include(x => x.IncidentReport)
+                .FirstOrDefaultAsync(x => x.InvestigationId == request.InvestigationId, cancellationToken)
+                ?? throw new KeyNotFoundException("BAP yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih insiden dan BAP kembali.");
+            if (investigation.IncidentReport == null || investigation.IncidentReport.EmployeeId != request.EmployeeId)
+            {
+                throw new InvalidOperationException("BAP yang dipilih milik pegawai lain. Pilih BAP dari insiden pegawai yang akan diskors.");
+            }
+
+            // PLAN-REPAIR-051 M24: skorsing mengunci akun, jadi tidak berlaku untuk insiden yang sudah ditutup tanpa sanksi.
+            if (investigation.IncidentReport.Status == "ResolvedNoSanction")
+            {
+                throw new InvalidOperationException($"Insiden {investigation.IncidentReport.IncidentNumber} sudah selesai tanpa sanksi, sehingga {employee.FullName} tidak dapat diskors berdasarkan BAP ini.");
+            }
+
+            var activeNumber = await _uow.Suspensions
+                .Where(x => x.EmployeeId == request.EmployeeId && x.Status == "Active")
+                .Select(x => x.SuspensionNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (activeNumber != null)
+            {
+                throw new InvalidOperationException($"{employee.FullName} masih menjalani skorsing {activeNumber}.");
+            }
+
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+            if (await _uow.FindWorkforceProfileIdByUserAsync(actorUserId, cancellationToken) == employee.WorkforceProfileId)
+            {
+                throw new InvalidOperationException("Anda tidak dapat menskors diri sendiri.");
+            }
+
             // Bagian acak diganti nomor urut bulanan dari provider bersama (QBE-CODE-003). Bentuk surat tetap: SKORS/HRD/202611/0001
             var allocatedSuspension = await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
                 SequenceKey: EmployeeRelationNumberSeries.Keys.Suspension,
                 Prefix: EmployeeRelationNumberSeries.Prefixes.Suspension,
                 ResetPolicy: EmployeeRelationNumberSeries.ResetPolicies.Suspension,
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
-                ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
+                ActorUserId: actorUserId,
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
             var suspensionNumber = $"SKORS/HRD/{DateTime.UtcNow:yyyyMM}/{EmployeeRelationNumberSeries.TrailingSequence(allocatedSuspension)}";
 
@@ -44,14 +81,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 InvestigationId = request.InvestigationId,
                 EmployeeId = request.EmployeeId,
                 SuspensionNumber = suspensionNumber,
-                StartDate = request.StartDate,
-                ExpectedEndDate = request.ExpectedEndDate,
+                StartDate = EmployeeRelationDates.Utc(request.StartDate),
+                ExpectedEndDate = EmployeeRelationDates.Utc(request.ExpectedEndDate),
                 // VR-EMP-12: Hak upah skorsing wajib PaidFull 100% Pasal 157A UU Ketenagakerjaan
                 WagePaymentStatus = "PaidFull",
                 // VR-EMP-13: Akses SIMRS dan fisik wajib dibekukan instan (INT-HR-88)
                 IsSystemAccessRevoked = true,
                 IsPhysicalAccessRevoked = true,
                 Status = "Active",
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 
@@ -71,7 +109,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Berkas skorsing dengan ID {suspensionId} tidak ditemukan.");
             }
 
-            suspension.ActualEndDate = request.ActualEndDate;
+            if (!string.Equals(suspension.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"Skorsing {suspension.SuspensionNumber} sudah berakhir.");
+            }
+
+            var actualEndDate = EmployeeRelationDates.Utc(request.ActualEndDate);
+            if (actualEndDate.Date < suspension.StartDate.Date)
+            {
+                throw new InvalidOperationException("Tanggal pemulihan tidak boleh sebelum skorsing dimulai.");
+            }
+
+            suspension.ActualEndDate = actualEndDate;
+            suspension.UpdateBy = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
             suspension.ReinstatementNotes = request.ReinstatementNotes.Trim();
             suspension.Status = "CompletedReinstated";
             suspension.IsSystemAccessRevoked = false;

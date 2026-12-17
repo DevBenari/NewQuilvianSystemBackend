@@ -41,6 +41,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default);
 
+        /// <summary>Jadikan Pegawai untuk kasus yang sudah hadir hari pertama tanpa data master pegawai (kasus lama).</summary>
+        Task<RecruitmentResult<OnboardingCaseDetailResponse>> CreateEmployeeMasterAsync(
+            Guid caseId,
+            CreateEmployeeMasterRequest request,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken = default);
+
         Task<RecruitmentResult<OnboardingCaseDetailResponse>> CompleteItemAsync(
             Guid caseId,
             Guid itemId,

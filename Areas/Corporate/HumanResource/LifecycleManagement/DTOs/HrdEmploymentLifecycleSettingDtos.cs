@@ -20,19 +20,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
     public sealed class UpdateEmploymentLifecycleSettingRequest
     {
         [Required]
-        [Range(14, 180, ErrorMessage = "ContractReminderDays harus antara 14 sampai 180 hari (VR-ONB-80).")]
+        [Range(14, 180, ErrorMessage = "ContractReminderDays harus antara 14 sampai 180 hari.")]
         public int ContractReminderDays { get; set; } = 60;
 
         [Required]
-        [Range(1, 179, ErrorMessage = "ContractEscalationDays harus antara 1 hari sampai kurang dari ContractReminderDays (VR-ONB-80).")]
+        [Range(1, 179, ErrorMessage = "ContractEscalationDays harus antara 1 hari sampai kurang dari ContractReminderDays.")]
         public int ContractEscalationDays { get; set; } = 14;
 
         [Required]
-        [Range(1, 60, ErrorMessage = "ProbationReminderDays harus antara 1 sampai 60 hari (VR-ONB-80).")]
+        [Range(1, 60, ErrorMessage = "ProbationReminderDays harus antara 1 sampai 60 hari.")]
         public int ProbationReminderDays { get; set; } = 14;
 
         [Required]
-        [Range(1, 30, ErrorMessage = "LateStartFlagDays harus antara 1 sampai 30 hari (VR-ONB-80).")]
+        [Range(1, 30, ErrorMessage = "LateStartFlagDays harus antara 1 sampai 30 hari.")]
         public int LateStartFlagDays { get; set; } = 3;
 
         /// <summary>

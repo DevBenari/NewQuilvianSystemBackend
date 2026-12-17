@@ -448,7 +448,8 @@ dengan laporan keuangan lain (`ACC-DEC-144` butir 5).
 
 ## 9. Anggaran Accounting *(`ACC-VALIDATION-0.15`, **`approved`** Rizki 1 Desember 2026, `GATE-DESAIN-1201`)*
 
-Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`.
+Dasar: `ACC-DEC-185`..`199`; kontrak `ACC-API-0.20`. **Rujukan 14 Desember 2026:** `VAL-BGT-18` (akun alokasi
+tidak boleh dianggarkan) ada di bagian 17.2, `ACC-VALIDATION-0.23` (`approved`, `GATE-DESAIN-1214`).
 
 | ID | Aturan | Kode | Pesan untuk pengguna | Contoh |
 |---|---|---|---|---|
@@ -577,6 +578,8 @@ pemeriksaan induk dan tingkat → `VAL-TAX-04` → `12` → klasifikasi.
 Dasar: `ACC-DEC-236`..`256`; kontrak `ACC-API-0.24`; `02-backend-architecture.md` bagian 32. Aturan jurnal lama
 (syarat 1–10) dan aturan periode lama **tetap berlaku** dan tidak diulang. `01`..`15` menjaga pengaturan; `16`..`26`
 menjaga proses alokasi; `27`..`30` menjaga jalur jurnal dan master lain; `31` menjaga laporan; `32`..`34` bukan galat.
+**Rujukan 14 Desember 2026:** `VAL-ALC-14` diperluas ke baris anggaran (teks pesan tetap) di bagian 17.3,
+`ACC-VALIDATION-0.23` (`approved`, `GATE-DESAIN-1214`).
 
 | ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
 |---|---|---|---|---|---|
@@ -723,3 +726,79 @@ Setujui/Tolak anggaran; `27`..`30` menolak Setujui/Tolak penutupan; `31` dari fi
 | Tolak dengan lebih dari satu tingkat | "Anggaran {tahun} versi {v} ditolak di tingkat {k} dari {n}: {alasan}" / "Penutupan periode {nama} ditolak di tingkat {k} dari {n}; periode kembali terbuka." |
 | Pengaturan diubah / sama | "Jumlah tingkat persetujuan {proses} diubah dari {lama} menjadi {baru} tingkat." / "Jumlah tingkat persetujuan {proses} tetap {n} tingkat." |
 | Satu tingkat | Pesan lama tidak berubah |
+
+
+---
+
+## 17. Realisasi Anggaran Beban *(`ACC-VALIDATION-0.23`, **`approved`** Rizki 14 Desember 2026, `GATE-DESAIN-1214`)*
+
+Dasar: `ACC-DEC-314`..`324`; kontrak `ACC-API-0.28`; `02-backend-architecture.md` bagian 36. Dua kelompok aturan:
+laporan (`VAL-RAB-*`, tidak menulis data) dan penjagaan akun alokasi pada anggaran dan pengaturan alokasi
+(`VAL-BGT-18` baru, `VAL-ALC-14` diperluas). Aturan anggaran dan alokasi lama **tetap berlaku** dan tidak diulang.
+
+### 17.1 Laporan
+
+Hanya `VAL-RAB-01`..`05` yang menolak permintaan; sisanya **bukan galat** — laporan tetap dikirim `200`.
+
+| ID | Aturan | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|
+| `VAL-RAB-01` | Penjaga badan hukum yang ada | `400`/`403` | Pesan penjaga yang ada | — |
+| `VAL-RAB-02` | `PeriodCode` wajib, berbentuk `YYYY-MM` — sama dengan `VAL-TGT-02` | `400` | "Periode wajib dipilih dengan bentuk tahun-bulan, contoh 2026-11." | `2027/07` → ditolak |
+| `VAL-RAB-03` | Periode harus ada pada badan hukum itu — sama dengan `VAL-TGT-03` | `404` | "Periode akuntansi tidak ditemukan." | `2099-01` → ditolak |
+| `VAL-RAB-04` | `CostCenterId` bila diisi: unit badan hukum itu yang tidak dihapus; aktif maupun nonaktif diterima — pesan Laba Rugi yang ada | `400` | "Unit biaya tidak ditemukan pada badan hukum ini." | Guid unit badan hukum lain → ditolak; unit nonaktif LDR-02 → diterima |
+| `VAL-RAB-05` | Pemanggil wajib punya `GeneralLedger : Read` **dan** `Budget : Read` | `403` | "Anda tidak memiliki akses ke menu atau fitur ini." | Akun ber-`GeneralLedger : Read` tanpa hak anggaran → ditolak |
+| `VAL-RAB-06` | Tahun buku belum punya versi anggaran Disetujui → realisasi tetap, seluruh nilai anggaran, selisih, terpakai, tanda, dan sisa `null` | `200` | `BudgetUnavailableReason`: "Belum ada anggaran disetujui untuk {t}." | 2020 tanpa anggaran |
+| `VAL-RAB-07` | Hanya versi berstatus Disetujui yang menjadi anggaran; Digantikan, Draft, Diajukan, Ditolak tidak pernah dipakai | `200` | — | 2026: v1 Digantikan diabaikan, v2 dipakai |
+| `VAL-RAB-08` | Anggaran ≤ 0 → persen terpakai `null` ("—"), bukan 0 % atau tak hingga | `200` | — | 6-5300 tak dianggarkan dengan realisasi Rp 4.000.000 |
+| `VAL-RAB-09` | Tanda `OverBudget` (1) bila anggaran > 0 dan realisasi > anggaran; `NoBudget` (2) bila anggaran = 0, realisasi > 0, dan versi Disetujui ada; selain itu `null`. Dinilai terpisah untuk bulan dan kumulatif, pada akun, induk, dan total | `200` | — | Juli: 56 jt > 50 jt → 1; Januari–Juli: 330 jt < 350 jt → `null` |
+| `VAL-RAB-10` | Akun bernilai nol pada kelima nilai dasar (anggaran bulan, realisasi bulan, anggaran kumulatif, realisasi kumulatif, anggaran setahun) dan seluruh keturunannya tidak dikirim | `200` | — | Akun 6-7000 tanpa anggaran dan tanpa jurnal |
+| `VAL-RAB-11` | Akun Pendapatan tidak pernah masuk laporan, walau dianggarkan | `200` | — | Baris 4-1001 pada versi berlaku diabaikan |
+| `VAL-RAB-12` | Dua akun alokasi badan hukum tidak pernah masuk laporan, di sisi realisasi maupun anggaran. Bila akun alokasi belum diatur, seluruh akun Beban dihitung dan `AllocationNotice` kosong | `200` | `AllocationNotice` bila diatur | Jurnal `JA` November 2026 tidak mengubah realisasi unit mana pun |
+| `VAL-RAB-13` | Bila unit dipilih, kedua sisi hanya menghitung baris yang mencatat unit itu; baris jurnal dan baris anggaran tanpa unit tidak ikut | `200` | `CostCenterNotice` | Jurnal beban lama tanpa unit hanya terhitung di "Semua unit" |
+
+**Urutan penolakan:** `01` → `02` → `03` → `04`; `05` lapis `GeneralLedger` oleh filter sebelum seluruhnya, lapis
+`Budget` oleh controller sebelum service dipanggil.
+
+**Yang sengaja tidak divalidasi:** status periode (`Open`, `Closing`, `Closed`, dibuka kembali) — sama dengan laporan
+keuangan lain; bulan yang belum berjalan boleh dipilih dan realisasinya Rp 0. Unit nonaktif tidak ditolak supaya data
+lama unit yang sudah ditutup tetap terbaca (`ACC-DEC-324` butir 4).
+
+### 17.2 Akun alokasi pada anggaran — `VAL-BGT-18` (baru, melengkapi bagian 9)
+
+**Akun alokasi** = dua akun pada pengaturan alokasi badan hukum anggaran itu (Alokasi Biaya Keluar dan Beban Alokasi
+Masuk). Bila belum diatur, aturan ini tidak berlaku. **Versi acuan** = versi Disetujui tahun buku itu selain dirinya;
+bila tidak ada, versi sumber revisi — sama dengan `VAL-BGT-10`. **Baris warisan** = baris pada versi revisi yang
+pasangan akun × unitnya ada di versi acuan.
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-BGT-18a` | Baris pada akun alokasi yang **bukan** baris warisan ditolak | `PUT /budgets/{id}/lines`, `POST /budgets/{id}/lines/import` | `400` (daftar galat per baris yang ada) | Layar: "Baris {n}: akun {kode} adalah akun alokasi biaya dan tidak boleh dianggarkan." CSV: "Baris {n} kolom Kode Akun: akun {kode} adalah akun alokasi biaya dan tidak boleh dianggarkan." | Versi 1 tahun 2028 dengan baris 6-9200 unit RI → ditolak |
+| `VAL-BGT-18b` | Baris warisan wajib bernilai 0 pada setiap bulan yang periodenya masih Terbuka; bulan yang sudah tidak Terbuka tetap dijaga `VAL-BGT-10` | Sama | `400` | Layar: "Baris {n}: akun {kode} adalah akun alokasi biaya; nilai {bulan} yang masih Terbuka wajib 0." CSV: "Baris {n} kolom {Ags}: …" | Revisi v3 2027 menyalin 6-9100 Laundry Rp 1.000.000 per bulan; Agustus masih Terbuka → ditolak menyebut Agustus |
+| `VAL-BGT-18c` | Ajukan memeriksa ulang baris tersimpan dengan aturan `18a`/`18b` | `POST /budgets/{id}/submit` | `422` | "Anggaran tidak dapat diajukan karena memuat baris akun alokasi biaya: {akun · unit}{, dan {x} baris lain}. Hapus baris itu, atau isi 0 untuk bulan yang masih Terbuka bila baris berasal dari versi sebelumnya." | Draft yang disimpan sebelum rilis dengan baris 6-9100 → ditolak |
+
+**Urutan.** Pada simpan dan impor, `18a`/`18b` dinilai bersama `VAL-BGT-05`..`08` dan seluruh galat diurutkan per nomor
+baris (ringkasan "Baris anggaran tidak disimpan: …" yang ada). Baris yang akunnya tidak ditemukan (`VAL-BGT-05`) tidak
+dinilai `18`. Pada Ajukan: status (`VAL-BGT` lama) → tanpa baris → `18c` → `VAL-BGT-10` → mulai putaran. Label baris
+memakai bentuk `VAL-BGT-10` ("{kode akun} · {nama unit}"), paling banyak lima disebut.
+
+**Yang sengaja tidak divalidasi:** versi yang sudah Diajukan atau Disetujui saat rilis — persetujuan tidak memeriksa
+ulang baris, dan versi Disetujui tidak pernah diubah. Laporan tetap benar karena baris akun alokasi tidak pernah
+dihitung (`VAL-RAB-12`).
+
+### 17.3 Pengaturan akun alokasi — `VAL-ALC-14` diperluas (melengkapi bagian 13)
+
+| ID | Aturan | Titik | Kode | Pesan untuk pengguna | Contoh |
+|---|---|---|---|---|---|
+| `VAL-ALC-14` | Akun alokasi yang **baru dipilih** belum pernah dipakai baris jurnal mana pun, baris aturan posting, baris template berulang, **atau baris anggaran yang tidak dihapus pada anggaran yang tidak dihapus (status apa pun)** | `PUT /settings` | `409` | Tidak berubah: "Akun {kode} {nama} sudah dipakai jurnal atau aturan lain. Buat akun khusus alokasi yang belum pernah dipakai." | Akun uji 6-9300 yang dianggarkan di Draft 2028 → ditolak; akun yang sudah terpasang tidak diperiksa ulang |
+
+Urutan aturan bagian 13 tidak berubah: `VAL-ALC-15` (pengaturan terkunci `JA`) tetap mendahului `14`.
+
+### 17.4 Ringkasan pesan baru
+
+| Keadaan | Bunyi |
+|---|---|
+| Laporan berhasil | "Realisasi anggaran beban {periode} badan hukum {nama} unit {kode unit atau semua unit} berhasil diambil; anggaran: Anggaran {t} versi {n}." / "…; belum ada anggaran disetujui untuk {t}." |
+| Penolakan hak lapis 2 (log) | "Akses realisasi anggaran beban ditolak: tanpa hak Budget : Read." |
+| Catatan unit | "Hanya baris jurnal dan baris anggaran yang mencatat unit biaya ini yang dihitung." |
+| Catatan alokasi | "Realisasi adalah beban langsung. Akun alokasi biaya {kode keluar} dan {kode masuk} tidak dihitung." |
+| `VAL-BGT-18a`, `18b`, `18c` | Tabel 17.2 |

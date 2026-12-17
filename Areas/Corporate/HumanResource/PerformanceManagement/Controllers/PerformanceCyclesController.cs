@@ -70,7 +70,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _cycleService.CreateCycleAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _cycleService.CreateCycleAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return StatusCode(201, ApiResponse<PerformanceCycleDto>.Ok(result, "Siklus evaluasi kinerja berhasil dibuka."));
             }
             catch (InvalidOperationException ex)
@@ -103,7 +103,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             try
             {
                 var newStatus = (dto?.NewStatus ?? string.Empty).Trim().ToUpperInvariant();
-                await _cycleService.TransitionCycleStatusAsync(id, newStatus, Guid.Empty, cancellationToken);
+                await _cycleService.TransitionCycleStatusAsync(id, newStatus, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 var result = await _cycleService.GetCycleByIdAsync(id, cancellationToken);
                 return Ok(ApiResponse<PerformanceCycleDto>.Ok(result, "Tahap siklus kinerja berhasil diperbarui."));
             }
@@ -134,9 +134,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public async Task<IActionResult> GetKpiCatalogs(
             [FromQuery] string? category = null,
             [FromQuery] string? targetProfession = null,
+            [FromQuery] bool includeInactive = false,
             CancellationToken cancellationToken = default)
         {
-            var result = await _cycleService.GetKpiCatalogsAsync(category, targetProfession, cancellationToken);
+            var result = await _cycleService.GetKpiCatalogsAsync(category, targetProfession, includeInactive, cancellationToken);
             return Ok(ApiResponse<List<KpiMetricCatalogDto>>.Ok(result, "Katalog indikator KPI dan Core Values BerAKHLAK berhasil diambil."));
         }
 
@@ -153,7 +154,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _cycleService.CreateKpiCatalogAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _cycleService.CreateKpiCatalogAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return StatusCode(201, ApiResponse<KpiMetricCatalogDto>.Ok(result, "Indikator kinerja berhasil didaftarkan ke katalog master."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
@@ -162,6 +163,33 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
         }
         #endregion
+
+        /// <summary>
+        /// Mengubah atau menonaktifkan indikator (PLAN-REPAIR-050 M10). Kode dan komponennya tetap.
+        /// </summary>
+        [HttpPut("kpi-catalogs/{id:guid}")]
+        [AccessAction("ManageMetric", "Mengelola Katalog KPI", AccessType = AccessTypes.Update, SortOrder = 4)]
+        [AccessPermission("PerformanceCycleGoal", "ManageMetric")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<KpiMetricCatalogDto>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 400)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        public async Task<IActionResult> UpdateKpiCatalog([FromRoute] Guid id, [FromBody] UpdateKpiMetricCatalogRequestDto dto, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _cycleService.UpdateKpiCatalogAsync(id, dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
+                return Ok(ApiResponse<KpiMetricCatalogDto>.Ok(result, "Indikator kinerja berhasil diperbarui."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<string>.Fail(404, ex.Message));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return BadRequest(ApiResponse<string>.Fail(400, ex.Message));
+            }
+        }
 
         #region GOALS CASCADING
         /// <summary>
@@ -194,7 +222,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
-                var result = await _goalService.CascadeGoalsAsync(dto, Guid.Empty, cancellationToken);
+                var result = await _goalService.CascadeGoalsAsync(dto, User.GetWorkforceProfileId() ?? Guid.Empty, cancellationToken);
                 return StatusCode(201, ApiResponse<List<PerformanceGoalDto>>.Ok(result, "Sasaran kerja pegawai tersimpan. Atasan dapat menyetujui dan menguncinya."));
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))

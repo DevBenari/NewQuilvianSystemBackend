@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Enums;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
@@ -195,6 +196,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             var contractType = await _dbContext.MstContractTypes
                 .FirstOrDefaultAsync(ct => ct.Id == request.ContractTypeId && !ct.IsDelete, cancellationToken);
 
+            // VR-ONB-65 (PLAN-REPAIR-044 M3): ditolak 409 saat disimpan. Sebelumnya pegawai berkontrak diterima dan
+            // baru gagal di indeks unik kontrak berjalan ketika batch disetujui.
+            var conflict = await FindOncePerEmployeeConflictAsync(
+                batch.Id, new[] { request.WorkforceProfileId }, includeCurrentBatch: true, cancellationToken);
+            if (conflict != null)
+            {
+                return RecruitmentResult<InitialContractBatchRowResponse>.Conflict(conflict);
+            }
+
             // Validasi baris
             bool isValid = true;
             string? validationMsg = null;
@@ -211,12 +221,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             }
             else
             {
-                // VR-ONB-65: Pegawai hanya sekali masuk batch data awal
-                var duplicateRow = batch.Rows.FirstOrDefault(r => r.WorkforceProfileId == request.WorkforceProfileId && !r.IsDelete);
-                if (duplicateRow != null)
+                // VR-ONB-68: pegawai nonaktif tidak dapat dimasukkan ke data awal.
+                if (!profile.IsActive)
                 {
                     isValid = false;
-                    validationMsg = "VR-ONB-65: Pegawai ini sudah terdaftar dalam batch ini.";
+                    validationMsg = "Pegawai berstatus nonaktif dan tidak dapat dimasukkan ke data awal kontrak.";
+                }
+
+                // VR-ONB-70: urutan tanggal.
+                if (request.EndDate.HasValue && request.EndDate.Value < request.StartDate)
+                {
+                    isValid = false;
+                    validationMsg = "Tanggal mulai kontrak tidak boleh sesudah tanggal berakhir.";
                 }
 
                 // Cek apakah jenis kontrak PKWT dan batas 5 tahun
@@ -260,8 +276,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 
             _dbContext.HrdInitialContractBatchRows.Add(row);
 
-            // Perbarui hitungan total baris
-            batch.Rows.Add(row);
+            // Perbarui hitungan total baris. PLAN-REPAIR-044 M2: EF sudah memasukkan baris ke batch.Rows saat Add di atas;
+            // penambahan kedua membuat jumlah baris tampil lebih satu.
+            if (!batch.Rows.Contains(row))
+            {
+                batch.Rows.Add(row);
+            }
             RecalculateBatchCounts(batch);
             batch.UpdateDateTime = DateTime.UtcNow;
             batch.UpdateBy = actorId;
@@ -355,6 +375,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             {
                 return RecruitmentResult<InitialContractBatchDetailResponse>.BadRequest(
                     $"VR-ONB-66: Batch memiliki {batch.InvalidRows} baris yang tidak valid. Perbaiki atau hapus baris yang bermasalah terlebih dahulu.");
+            }
+
+            // VR-ONB-65 juga diperiksa saat mengajukan: kontrak bisa terbentuk di jalur lain sesudah baris disimpan.
+            var conflict = await FindOncePerEmployeeConflictAsync(
+                batch.Id,
+                batch.Rows.Where(r => !r.IsDelete).Select(r => r.WorkforceProfileId).Distinct().ToArray(),
+                includeCurrentBatch: false,
+                cancellationToken);
+            if (conflict != null)
+            {
+                return RecruitmentResult<InitialContractBatchDetailResponse>.Conflict(conflict);
             }
 
             // B6: batch Dikembalikan diajukan ulang lewat instance yang sama (pengaju yang sama); selain itu instance baru.
@@ -471,6 +502,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 return RecruitmentResult<bool>.BadRequest("Batch data awal berstatus dibatalkan dan tidak dapat diproses.");
             }
 
+            if (isApproved)
+            {
+                // Pengaman terakhir sebelum menulis kontrak, supaya penyetuju mendapat nama pegawainya, bukan galat basis data.
+                var profileIds = batch.Rows.Where(r => r.IsValid && !r.IsDelete).Select(r => r.WorkforceProfileId).Distinct().ToArray();
+                var runningContractConflict = await FindRunningContractConflictAsync(profileIds, cancellationToken);
+                if (runningContractConflict != null)
+                {
+                    return RecruitmentResult<bool>.Conflict(runningContractConflict);
+                }
+            }
+
             batch.BatchStatus = isApproved ? InitialContractBatchStatus.Applied : InitialContractBatchStatus.Rejected;
             batch.DecidedByUserId = deciderUserId;
             batch.DecidedAt = DateTime.UtcNow;
@@ -517,6 +559,55 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             return RecruitmentResult<bool>.Ok(true, "Penerapan batch data awal berhasil dieksekusi.");
+        }
+
+        /// <summary>
+        /// VR-ONB-65: satu pegawai sekali saja di data awal kontrak — tidak di batch lain yang belum ditolak/dibatalkan dan
+        /// belum punya kontrak yang berjalan atau menunggu tanda tangan. Kontrak yang sudah berakhir tidak menghalangi.
+        /// </summary>
+        private async Task<string?> FindOncePerEmployeeConflictAsync(
+            Guid batchId,
+            Guid[] profileIds,
+            bool includeCurrentBatch,
+            CancellationToken cancellationToken)
+        {
+            var otherRow = await _dbContext.HrdInitialContractBatchRows
+                .AsNoTracking()
+                .Where(r => profileIds.Contains(r.WorkforceProfileId) && !r.IsDelete &&
+                            !r.Batch!.IsDelete &&
+                            (includeCurrentBatch || r.BatchId != batchId) &&
+                            (r.BatchId == batchId ||
+                             r.Batch.BatchStatus == InitialContractBatchStatus.Draft ||
+                             r.Batch.BatchStatus == InitialContractBatchStatus.Submitted ||
+                             r.Batch.BatchStatus == InitialContractBatchStatus.Returned))
+                .Select(r => new { r.BatchId, r.Batch!.BatchNumber, Name = r.WorkforceProfile!.DisplayName })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (otherRow != null)
+            {
+                return otherRow.BatchId == batchId
+                    ? $"{otherRow.Name} sudah terdaftar dalam batch ini."
+                    : $"{otherRow.Name} sudah masuk batch data awal {otherRow.BatchNumber}.";
+            }
+
+            return await FindRunningContractConflictAsync(profileIds, cancellationToken);
+        }
+
+        private async Task<string?> FindRunningContractConflictAsync(Guid[] profileIds, CancellationToken cancellationToken)
+        {
+            var contract = await _dbContext.WfpContractHistories
+                .AsNoTracking()
+                .Where(c => profileIds.Contains(c.WorkforceProfileId) && !c.IsDelete &&
+                            (c.IsCurrent ||
+                             c.ContractStatus == EmploymentLifecycleValueConstants.ContractStatusDraft ||
+                             c.ContractStatus == EmploymentLifecycleValueConstants.ContractStatusSigned ||
+                             c.ContractStatus == "Active"))
+                .Select(c => new { c.ContractNumber, Name = c.WorkforceProfile!.DisplayName })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return contract == null
+                ? null
+                : $"{contract.Name} sudah memiliki kontrak {contract.ContractNumber}. Batch data awal hanya untuk pegawai yang belum punya kontrak di sistem.";
         }
 
         private static void RecalculateBatchCounts(HrdInitialContractBatch batch)

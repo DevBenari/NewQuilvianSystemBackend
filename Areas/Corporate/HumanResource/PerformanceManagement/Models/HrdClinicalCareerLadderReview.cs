@@ -72,13 +72,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [NotMapped] public string RequestedLevel { get => TargetClinicalLevel; set => TargetClinicalLevel = value; }
         [NotMapped] public string Status { get => FinalStatus; set => FinalStatus = value; }
         [NotMapped] public DateTime SubmissionDate { get => CreateDateTime; set => CreateDateTime = value; }
-        [NotMapped] public string PortfolioDocUrl { get; set; } = string.Empty;
-        [NotMapped] public string? LogbookProceduresSummary { get; set; }
+        // PLAN-REPAIR-050: portofolio dan logbook disimpan di CommitteeNotes lewat PerformanceNotes.
         [NotMapped] public Guid? CommitteeAssessorId { get => ApprovedBy; set => ApprovedBy = value; }
         [NotMapped] public string? KomiteRecommendation { get => CommitteeRecommendation; set => CommitteeRecommendation = value; }
         [NotMapped] public DateTime? ReviewDate { get => ApprovedAt; set => ApprovedAt = value; }
         [NotMapped] public string? DecreeNumber { get => NewSkNumber; set => NewSkNumber = value; }
-        [NotMapped] public DateTime? DecreeDate { get; set; }
 
     }
 }

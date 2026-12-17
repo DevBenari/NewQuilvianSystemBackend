@@ -57,7 +57,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<IncidentReportResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<IncidentReportResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -79,7 +79,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PagedResult<IncidentReportResponseDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PagedResult<IncidentReportResponseDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -99,7 +99,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<IncidentReportDetailDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<IncidentReportDetailDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -124,7 +124,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<InvestigationRecordResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<InvestigationRecordResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -137,7 +137,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 var actorEmail = ResolveActorName();
                 var result = await _investigationService.RecordFindingsAsync(investigationId, request, actorEmail, cancellationToken);
-                return Ok(ApiResponse<InvestigationRecordResponseDto>.Ok(result, "Temuan BAP dan rekomendasi sanksi berhasil dicatat dan disahkan Direktur SDM."));
+                return Ok(ApiResponse<InvestigationRecordResponseDto>.Ok(result, "BAP tersimpan dan terkunci."));
             }
             catch (InvalidOperationException ex)
             {
@@ -149,7 +149,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<InvestigationRecordResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<InvestigationRecordResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -175,7 +175,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SanctionResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SanctionResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -191,7 +191,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<List<SanctionResponseDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<List<SanctionResponseDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -216,9 +216,59 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SanctionAppealResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SanctionAppealResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
+
+        /// <summary>Surat peringatan milik pegawai yang sedang masuk (PLAN-REPAIR-051 M11).</summary>
+        [HttpGet("my-sanctions")]
+        [AccessAction("ViewOwnSanction", "Melihat Surat Peringatan Sendiri", AccessType = AccessTypes.Read, SortOrder = 22)]
+        [AccessPermission("EmployeeDisciplinary", "ViewOwnSanction")]
+        [ProducesResponseType(typeof(ApiResponse<List<SanctionResponseDto>>), 200)]
+        public async Task<IActionResult> GetOwnSanctions(CancellationToken cancellationToken = default)
+        {
+            var result = await _sanctionService.GetOwnSanctionsAsync(ResolveIdentity(), cancellationToken);
+            return Ok(ApiResponse<List<SanctionResponseDto>>.Ok(result, "Surat peringatan Anda berhasil dimuat."));
+        }
+
+        /// <summary>Ajukan banding atas surat peringatan sendiri (PLAN-REPAIR-051 M11).</summary>
+        [HttpPost("my-sanctions/{sanctionId:guid}/appeal")]
+        [AccessAction("AppealOwnSanction", "Mengajukan Banding Surat Peringatan Sendiri", AccessType = AccessTypes.Create, SortOrder = 23)]
+        [AccessPermission("EmployeeDisciplinary", "AppealOwnSanction")]
+        [ProducesResponseType(typeof(ApiResponse<SanctionAppealResponseDto>), 200)]
+        public async Task<IActionResult> AppealOwnSanction(Guid sanctionId, [FromBody] AppealSanctionRequestDto request, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _sanctionService.AppealOwnSanctionAsync(sanctionId, request, ResolveIdentity(), ResolveActorName(), cancellationToken);
+                return Ok(ApiResponse<SanctionAppealResponseDto>.Ok(result, result.Message));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SanctionAppealResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
+            }
+        }
+
+        /// <summary>Putuskan banding: diterima (surat dicabut) atau ditolak (surat tetap berlaku) (PLAN-REPAIR-051 M11).</summary>
+        [HttpPost("sanctions/{sanctionId:guid}/appeal-decision")]
+        [AccessAction("DecideAppeal", "Memutus Banding Surat Peringatan", AccessType = AccessTypes.Update, SortOrder = 24)]
+        [AccessPermission("EmployeeDisciplinary", "DecideAppeal")]
+        [ProducesResponseType(typeof(ApiResponse<SanctionResponseDto>), 200)]
+        public async Task<IActionResult> DecideAppeal(Guid sanctionId, [FromBody] DecideSanctionAppealRequestDto request, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _sanctionService.DecideAppealAsync(sanctionId, request, ResolveActorName(), cancellationToken);
+                return Ok(ApiResponse<SanctionResponseDto>.Ok(result, request.IsAccepted ? "Banding diterima. Surat peringatan dicabut." : "Banding ditolak. Surat peringatan tetap berlaku."));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SanctionResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
+            }
+        }
+
+        private GrievanceComplainantIdentity ResolveIdentity() =>
+            new(User.ResolveWorkforceProfileId(), User.GetEmployeeId(), User.RequireUserId());
 
         [HttpPost("suspensions")]
         [AccessAction("IssueSuspension", "Menerbitkan Surat Skorsing", AccessType = AccessTypes.Create, SortOrder = 7)]
@@ -229,7 +279,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 var actorEmail = ResolveActorName();
                 var result = await _suspensionService.IssueSuspensionAsync(request, actorEmail, cancellationToken);
-                return StatusCode(201, ApiResponse<SuspensionResponseDto>.Ok(result, "Surat penetapan skorsing investigasi (paid suspension) diterbitkan dan akses SIMRS dibekukan."));
+                return StatusCode(201, ApiResponse<SuspensionResponseDto>.Ok(result, "Skorsing diterbitkan. Akun pegawai terkunci paling lambat 15 menit lagi."));
             }
             catch (InvalidOperationException ex)
             {
@@ -237,7 +287,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SuspensionResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SuspensionResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -250,7 +300,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 var actorEmail = ResolveActorName();
                 var result = await _suspensionService.ReinstateEmployeeAsync(suspensionId, request, actorEmail, cancellationToken);
-                return Ok(ApiResponse<SuspensionResponseDto>.Ok(result, "Skorsing berakhir, status pegawai dipulihkan dan akses SIMRS diaktifkan kembali."));
+                return Ok(ApiResponse<SuspensionResponseDto>.Ok(result, "Skorsing berakhir. Akun pegawai bisa dipakai lagi paling lambat 15 menit lagi."));
             }
             catch (KeyNotFoundException ex)
             {
@@ -258,7 +308,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<SuspensionResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<SuspensionResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 

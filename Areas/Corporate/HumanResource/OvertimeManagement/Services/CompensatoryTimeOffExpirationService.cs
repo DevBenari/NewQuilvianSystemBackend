@@ -16,17 +16,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
     /// <c>OvertimeCompensatoryExpiryService</c> tetap menangani tiket yang punya transaksi saldo sumber
     /// (<c>TrxLeaveBalanceTransaction</c>); service ini menangani tiket jalur modern yang bukunya
     /// <c>TrxLeaveBalanceLedger</c>. Tiket yang sudah dihanguskan mesin legacy (<c>IsExpired = true</c>) tidak diproses ulang.
+    /// PLAN-REPAIR-048 M12: tiket baru selalu bertransaksi saldo pegawai, jadi tombol Proses Kedaluwarsa menjalankan mesin
+    /// <c>OvertimeCompensatoryExpiryService</c> lebih dulu, lalu sisa tiket lama di bawahnya.
     /// </remarks>
     public class CompensatoryTimeOffExpirationService : ICompensatoryTimeOffExpirationService
     {
         private readonly ApplicationDbContext _context;
+        private readonly OvertimeCompensatoryExpiryService _expiryEngine;
         private readonly ILogger<CompensatoryTimeOffExpirationService> _logger;
 
         public CompensatoryTimeOffExpirationService(
             ApplicationDbContext context,
+            OvertimeCompensatoryExpiryService expiryEngine,
             ILogger<CompensatoryTimeOffExpirationService> logger)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _expiryEngine = expiryEngine ?? throw new ArgumentNullException(nameof(expiryEngine));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -34,6 +39,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
         {
             var now = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(now);
+
+            var engineResult = await _expiryEngine.ExpireDueCreditsAsync(today, actorUserId, 5000, cancellationToken);
 
             // Cari seluruh tiket CTO yang telah melewati batas 90 hari dan belum ditandai hangus (VR-OT-13).
             // Tiket yang masih punya transaksi saldo sumber adalah wilayah mesin legacy dan tidak disentuh di sini.
@@ -46,9 +53,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                             x.RemainingHours > 0)
                 .ToListAsync(cancellationToken);
 
-            int expiredCount = 0;
-            decimal totalForfeitedDays = 0;
-            decimal totalForfeitedHours = 0;
+            int expiredCount = engineResult.ExpiredCount;
+            decimal totalForfeitedDays = engineResult.ExpiredDays;
+            decimal totalForfeitedHours = Math.Round(engineResult.ExpiredMinutes / 60m, 2);
 
             foreach (var ticket in expiredTickets)
             {
@@ -113,7 +120,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
 
             return new CompensatoryExpirationRunResultDto
             {
-                TotalProcessedTickets = expiredTickets.Count,
+                TotalProcessedTickets = expiredTickets.Count + engineResult.CandidateCount,
                 ExpiredTicketsCount = expiredCount,
                 TotalForfeitedDays = totalForfeitedDays,
                 TotalForfeitedHours = totalForfeitedHours,

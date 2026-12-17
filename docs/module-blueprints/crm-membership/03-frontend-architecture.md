@@ -196,3 +196,166 @@ di halaman 403.
   sudah ada.
 - Uji tanda (b) untuk pembalikan dapat dilakukan sebelum `DEC-CRM-007`, karena membership tetap
   Aktif setelah tender dibalik (`CRM-CONF-010`).
+
+---
+
+# Revisi 2 — Perluasan Modul CRM (2026-12-15, `approved` `CRM-DEC-080`)
+
+| Field | Nilai |
+|---|---|
+| Revisi | `2`, **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`) |
+| Masukan | `CRM-DEC-054` s.d. `077`, `CRM-FE-007` (`approved`), `CRM-FE-008` (`DEV_DISCRETION`), `CRM-CAP-035` s.d. `037`, kontrak API `v4` |
+| Frontend SHA | `e822eaef3` (branch `YogaV2`) |
+| Repository target | `QuilvianSystemFrontendDev`. Perubahan frontend hanya dikerjakan bila prompter memintanya |
+
+Dokumen ini adalah kontrak fungsional, bukan desain tampilan.
+
+## R2.1 Hierarki wewenang UI
+
+```text
+security/privacy/invariant (CRM-DEC-056, 057, 066, 072, 077; INV-CRM-*)
+  -> approved product/UI brief (CRM-FE-007: letak dan urutan menu)
+  -> konvensi frontend project (pola daftar/detail, BaseTextField, FilterSelect, ConfirmModal)
+  -> DEV_DISCRETION (CRM-FE-008)
+```
+
+Batas keras yang tidak boleh dilanggar keputusan pengembang:
+
+1. Tidak ada isi klinis yang tampil, disaring, atau diekspor (`CRM-DEC-056`).
+2. Menu tampil per izin baca. Grup CRM hilang bila tidak ada satu pun izin (`CRM-DEC-067`).
+3. Tautan lama dua halaman membership tetap berfungsi (`CRM-FE-008`).
+4. Rincian bernama dari dashboard dibuka di menu sumber, sehingga backend menu sumber yang memeriksa izin
+   (`DSN-CRM-18`).
+5. Mode survei di tablet tidak menampilkan navigasi staf (`CRM-DEC-076`).
+
+## R2.2 Menu (`CRM-FE-007`, `EPIC CRM-14`)
+
+| Urutan | Menu | `requiredPermission` | Gelombang |
+|---|---|---|---|
+| 1 | Dashboard CRM | `CrmDashboard : Read` | `MVP-8` |
+| 2 | Profil & Hubungan Pasien | `CrmContactProfile : Read` | `MVP-6` |
+| 3 | Calon Pasien & Interaksi | `CrmLead : Read` | `MVP-6` |
+| 4 | Pengingat (Follow Up) | `CrmFollowUpTask : Read` | `MVP-5` (`CRM-DEC-078`) |
+| 5 | Pengaduan Pasien | Salah satu: `CrmServiceComplaint : Read`, `CrmServiceComplaintUnit : Read`, `ReceiveSuspectedIncident`, `ReceiveEscalation`, `Supervise` | `MVP-5` |
+| 6 | Survei Kepuasan Pasien | Salah satu: `CrmSurvey : Read`, `ManageQuestionnaire`, `OpenOnTablet` | `MVP-5` |
+| 7 | Daftar Membership | `PatientMembership : Read` (tetap) | Sudah ada, pindah di `MVP-5` |
+| 8 | Rekap Iuran Membership | `PatientMembership : ReadFeeRecap` (tetap) | Sudah ada, pindah di `MVP-5` |
+| 9 | Program & Kampanye Kesehatan | `CrmCampaign : Read` | `MVP-7` |
+| 10 | Laporan & Analisis CRM | `CrmReport : Read` | `MVP-8` |
+
+Menu yang gelombangnya belum dirilis **tidak ditampilkan**, dan tidak memakai halaman "Coming soon".
+Pengaturan CRM (kategori, target, kuesioner, jenis kegiatan) ditempatkan sesuai `DEV_DISCRETION`,
+misalnya sebagai tab di menu terkait, dengan izin `CrmMasterData : Read`.
+
+Perubahan teknis yang diketahui (`CRM-CAP-035` s.d. `037`):
+
+- Blok `healthServicesCrm` di `src/utils/menu-sidebar/menu-items.jsx` (L5795–5826) dipindah ke bawah
+  `label-corporate` (L231).
+- `tests/unit/crm-membership-menu.test.mjs` diperbarui. Uji itu sekarang mengunci letak lama.
+- Bila URL dua halaman membership ikut dipindah ke `/corporate/...` (`DEV_DISCRETION`), pengalihan
+  ditambahkan di `next.config.js` `redirects()`. Sekitar 15 tautan **halaman** diganti, sedangkan path
+  **API** yang memiliki segmen sama tidak diganti.
+- **Usulan:** pertahankan URL lama dua halaman membership di `MVP-5`. Pilihan ini paling kecil risikonya
+  dan tidak butuh pengalihan.
+
+## R2.3 Kebutuhan layar
+
+| Menu | Layar | Isi utama | Aksi | Izin aksi |
+|---|---|---|---|---|
+| Pengaduan Pasien | Daftar | Nomor, diterima, pelapor (atau "Anonim"), kategori, tingkat berwarna dari master, status, unit, target, tanda Terlambat/IKP/lanjutan | Filter, cari, buat | `Read`, `Create` |
+| | Formulir catat | Saluran, jenis pelapor (pasien lewat pencarian; keluarga: nama, hubungan, kontak; anonim: tanpa identitas), uraian, kategori, tingkat, induk lanjutan, Diduga IKP | Simpan | `Create`; IKP butuh `FlagSuspectedIncident` |
+| | Detail | Data, linimasa riwayat, jawaban unit, tanggapan awal, penyampaian hasil, induk dan lanjutan | Ubah tingkat, teruskan, alihkan, terima/kembalikan jawaban, tanggapan awal, IKP, rujukan IKP, penyampaian hasil, tutup, tutup duplikat, koreksi isi, buat lanjutan, pasang/lepas Jangan dihubungi bila pelapor pasien (`CRM-DEC-079`) | Per aksi (`permission-audit-matrix.md` `v3`); Jangan dihubungi butuh `CrmContactProfile : Update` |
+| | Kotak masuk unit | Pengaduan departemen sendiri, tanpa kontak pelapor | Jawab | `CrmServiceComplaintUnit : Read/Respond` |
+| | Daftar Diduga IKP / Eskalasi / Pengawasan | Tanpa identitas pelapor (IKP, eskalasi) | Buka detail bila juga punya `Read` | Izin khusus masing-masing |
+| Survei Kepuasan Pasien | Hasil | IKM dan kategori mutu, NPS, jumlah undangan/jawaban per unit/periode/jenis kedatangan | Filter | `CrmSurvey : Read` |
+| | Daftar jawaban | Nama pasien, unit, tanggal, skor, tanda skor rendah, tanda Jangan dihubungi | Buka rincian. Di rincian: pasang/lepas Jangan dihubungi (`CRM-DEC-079`) | `CrmSurvey : Read`; Jangan dihubungi butuh `CrmContactProfile : Update` |
+| | Undangan | Status, percobaan email | Kirim ulang email | `CrmSurvey : Read` |
+| | Kuesioner | Versi per jenis kedatangan | Buat versi, ubah Draf, aktifkan | `ManageQuestionnaire` |
+| | Mode tablet | Daftar kedatangan hari ini di unit → "Buka Survei" → formulir layar penuh → "Terima kasih" terkunci | Buka, kirim, keluar (konfirmasi kata sandi petugas, `DSN-CRM-20`) | `OpenOnTablet` |
+| | Halaman publik | Formulir dari tautan email, tanpa login, tanpa nama pasien | Kirim | Token |
+| Pengingat | Antrean | Jenis, subjek, jatuh tempo, pengambil, tanda APS, status; filter "Milik saya / Belum diambil" | Ambil, selesaikan (dengan interaksi), batalkan, pindahkan, buat manual, selesaikan Periksa cara pulang, pasang/lepas Jangan dihubungi dari detail tugas berpasien (`CRM-DEC-079`) | `CrmFollowUpTask : *`; Jangan dihubungi butuh `CrmContactProfile : Update` |
+| Calon Pasien & Interaksi | Daftar dan detail | Data calon pasien, riwayat status, interaksi, persetujuan promosi | Catat (dengan peringatan kontak ganda), ubah, ubah status, Tidak Berminat, saran pasien → tautkan, catat interaksi/koreksi, persetujuan | `CrmLead : *` |
+| Profil & Hubungan Pasien | Cari pasien → profil | Identitas dan kontak **baca-saja**, ringkasan membership, kunjungan administratif, interaksi, pengaduan, survei, pengingat, preferensi, label, persetujuan, tanda | Ubah preferensi/label, persetujuan, Jangan dihubungi, Perlu Pembaruan | `CrmContactProfile : *` |
+| | Permintaan hapus data | Daftar dan detail beserta pratinjau dampak | Catat, proses (ketik nomor), tolak | `CrmDataErasure : *` |
+| Program & Kampanye | Daftar, formulir, detail | Jenis, tanggal, teks email/WA, kriteria segmen, pratinjau jumlah, status, angka penerima/peserta | Simpan, ajukan, setujui/tolak, mulai, selesaikan, batalkan, daftar kerja WA, catat peserta | `CrmCampaign : *` |
+| Dashboard CRM | Kartu angka | Per sumber, setiap angka bertautan ke menu sumber dengan filter | Pilih periode | `CrmDashboard : Read` |
+| Laporan & Analisis CRM | Katalog dan laporan | Tabel angka per laporan | Filter, unduh Excel | `CrmReport : Read/Export` |
+
+Bentuk formulir (halaman, modal, drawer), kolom, filter tambahan, dan URL baru: `DEV_DISCRETION`
+(`CRM-FE-008`).
+
+### Jangan dihubungi di gelombang 1 (`CRM-DEC-079`)
+
+- Detail pengingat, rincian jawaban survei, dan detail pengaduan berpelapor pasien menampilkan label
+  "Jangan dihubungi" (beserta "permanen" bila berlaku) dari `patientContactFlags`.
+- Tombol "Pasang Jangan dihubungi" atau "Lepas" hanya tampil bagi pemegang `CrmContactProfile : Update`.
+  Backend tetap menolak 403 bila tombol dipanggil langsung.
+- Pemasangan dan pelepasan memakai dialog konfirmasi dengan alasan wajib. Tanda permanen tidak punya
+  tombol Lepas.
+- Setelah berhasil, detail dimuat ulang. Pengingat otomatis dan undangan pasien itu baru berubah
+  menjadi Dibatalkan setelah putaran scheduler berikutnya. Layar menampilkan "Pengingat dan survei
+  yang tertunda untuk pasien ini akan dibatalkan sistem".
+- Letak tombol di ketiga layar: `DEV_DISCRETION` (`CRM-FE-008`).
+
+## R2.4 Data dan status yang dikonsumsi
+
+| Hal | Sumber | Aturan tampilan |
+|---|---|---|
+| Warna dan nama tingkat | `/service-complaints/form-options` (`MstCrmComplaintLevelTarget`) | **MUST NOT** di-hardcode |
+| Tanda Terlambat | `isInitialResponseLate`, `isResolutionLate` dari backend | Tidak dihitung ulang di frontend |
+| Enum | Dikirim backend sebagai **angka** (tidak ada konverter enum string global) | API tiruan di uji E2E wajib mengirim angka, seperti pada kasus FE-LAB-74 |
+| Tautan WA | Diterima dari `POST .../whatsapp-opened`, lalu dibuka di tab baru | Frontend tidak menyusun tautan `wa.me` sendiri (`INV-CRM-22`) |
+| Persetujuan per saluran | `CrmConsentStateResponse` | Menampilkan keadaan terkini dan riwayat |
+| Identitas pasien | `CrmPatientProfileResponse` | Baca-saja; tidak ada tombol ubah kontak (`AC-P6-12`) |
+| Tanda Jangan dihubungi | `patientContactFlags` di tiga detail gelombang 1; `CrmContactFlagsResponse` dari endpoint pasang/lepas | Tidak menampilkan alasan di layar asal. Kirim `rowVersion` dari ringkasan sebagai `expectedRowVersion` |
+
+## R2.5 Penanganan keadaan
+
+| Keadaan | Perilaku |
+|---|---|
+| Memuat | Kerangka daftar atau indikator; tombol aksi nonaktif |
+| Kosong | Pesan per menu, misalnya "Belum ada pengaduan pada periode ini." |
+| Galat 400 | Pesan backend di dekat isian |
+| Galat 403 | "Anda tidak memiliki izin untuk tindakan ini." Untuk rincian dari dashboard: "Anda hanya dapat melihat angka. Minta izin baca menu Pengaduan untuk melihat daftarnya." |
+| Galat 404 di kotak masuk unit | "Pengaduan tidak ditemukan." Tidak menyebut departemen lain |
+| Galat 409 | Pesan backend, lalu muat ulang detail. Untuk `VAL-17`: "Data ini baru saja diubah petugas lain. Muat ulang lalu coba lagi." |
+| Kirim ganda | Tombol simpan nonaktif selama permintaan berjalan, terutama pada simpan pengaduan, kirim survei, Buka WA, dan proses permintaan hapus |
+| Data basi | Detail pengaduan dan antrean pengingat dimuat ulang setelah setiap aksi. Daftar kerja WA dimuat ulang setelah setiap Buka WA |
+| Survei publik tidak berlaku | Satu pesan netral untuk semua keadaan token |
+| Konfirmasi | Tutup pengaduan, pasang IKP, setujui kampanye, mulai kampanye, batalkan, proses permintaan hapus (mengetik nomor), dan Jangan dihubungi memakai dialog konfirmasi |
+
+## R2.6 Privasi, aksesibilitas, responsif
+
+- Tidak ada isi klinis di layar CRM. Riwayat kunjungan hanya memuat tanggal, jenis, unit/poli, dokter,
+  penjamin, dan status.
+- Uraian pengaduan, catatan interaksi, dan komentar survei tidak boleh dikirim ke log browser atau
+  analitik.
+- Mode tablet:
+  - huruf besar dan target sentuh ≥ 44 px;
+  - bekerja pada layar 768 px ke atas;
+  - tanpa navigasi samping;
+  - tombol kembali browser tidak keluar dari mode survei.
+- Halaman survei publik ramah ponsel (≥ 360 px) dan dapat dibaca pembaca layar: label pada setiap skala,
+  dan nilai NPS dapat dipilih dengan papan ketik.
+- Warna tingkat selalu disertai teks (Hijau/Kuning/Merah), tidak hanya warna.
+
+## R2.7 Matriks wewenang UI — revisi 2
+
+| Hal | Status | Pemilik |
+|---|---|---|
+| Letak dan urutan menu CRM | `approved` (`CRM-FE-007`) | Yoga Aji Pratama |
+| Menu Pengingat dan tindakan Jangan dihubungi di gelombang 1 | `approved` (`CRM-DEC-078`) | Yoga Aji Pratama |
+| Jangan dihubungi di gelombang 1 dari detail pengingat, rincian jawaban survei, dan detail pengaduan berpelapor pasien, tanpa menu Profil | `approved` (`CRM-DEC-079`) | Yoga Aji Pratama |
+| Keluar mode tablet dengan kata sandi petugas | `PROPOSED` (`DSN-CRM-20`) | Yoga Aji Pratama |
+| URL halaman baru dan lama, bentuk formulir, kolom, filter, sub-menu laporan, letak pengaturan | `DEV_DISCRETION` (`CRM-FE-008`) | Pengembang |
+| Warna tingkat | Dari master (`MstCrmComplaintLevelTarget`), nilai awal usulan | Admin CRM |
+
+## R2.8 Ketergantungan uji
+
+| Uji | Butuh |
+|---|---|
+| Unit menu (`AT-71` s.d. `73`) | `crm-membership-menu.test.mjs` diperbarui |
+| E2E pengaduan, survei, pengingat | Backend lokal dengan worker (`Runtime:Role` `All`) atau API tiruan yang mengirim enum sebagai angka; akun dengan izin per peran |
+| E2E tablet (`AT-122`) | Akun dengan `OpenOnTablet` di departemen yang dipetakan dari unit layanan, dan kedatangan Completed hari ini |
+| E2E dashboard (`AT-106`) | Akun dengan `CrmDashboard : Read` tanpa `CrmServiceComplaint : Read` |
+| E2E Jangan dihubungi gelombang 1 (`AT-134`, `AT-135`) | Dua akun: satu dengan `CrmSurvey : Read` dan `CrmContactProfile : Update`, satu dengan `CrmSurvey : Read` saja; jawaban survei bernama |

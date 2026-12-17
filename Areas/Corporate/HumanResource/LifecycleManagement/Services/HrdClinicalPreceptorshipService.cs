@@ -226,15 +226,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 return RecruitmentResult<ClinicalPreceptorshipResponse>.NotFound("Data pendampingan klinis tidak ditemukan.");
             }
 
+            var managedUnits = await GetManagedUnitIdsAsync(user, cancellationToken);
+            var isUnitHead = managedUnits.Contains(p.OrganizationUnitId);
+
             if (!await CanViewAllUnitsAsync(user))
             {
-                var managedUnits = await GetManagedUnitIdsAsync(user, cancellationToken);
                 var userId = GetUserId(user);
                 var callerProfileId = userId == Guid.Empty
                     ? null
                     : await _dbContext.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.WorkforceProfileId).FirstOrDefaultAsync(cancellationToken);
 
-                var canReadThis = managedUnits.Contains(p.OrganizationUnitId)
+                var canReadThis = isUnitHead
                     || (callerProfileId.HasValue && p.WorkforceProfileId == callerProfileId.Value)
                     || (callerProfileId.HasValue && p.Preceptors.Any(pr => !pr.IsDelete && !pr.AssignedUntil.HasValue && pr.PreceptorWorkforceProfileId == callerProfileId.Value));
 
@@ -245,7 +247,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 }
             }
 
-            return RecruitmentResult<ClinicalPreceptorshipResponse>.Ok(MapToResponse(p), "Detail pendampingan klinis berhasil diambil.");
+            var response = MapToResponse(p);
+            response.CanChangePreceptor = isUnitHead
+                && (p.PreceptorshipStatus == PreceptorshipStatus.PreceptorAssigned || p.PreceptorshipStatus == PreceptorshipStatus.Accompanied);
+            response.CanDeclareIndependent = isUnitHead
+                && p.PreceptorshipStatus == PreceptorshipStatus.Accompanied;
+
+            return RecruitmentResult<ClinicalPreceptorshipResponse>.Ok(response, "Detail pendampingan klinis berhasil diambil.");
         }
 
         public async Task<RecruitmentResult<ClinicalPreceptorshipResponse>> CreateForCaseAsync(

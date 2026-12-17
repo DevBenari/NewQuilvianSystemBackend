@@ -145,6 +145,102 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             };
         }
 
+        /// <summary>
+        /// Pilihan penerima eskalasi untuk formulir pengajuan (<c>r54</c> bagian 49, <c>LAB-DEC-339</c>).
+        /// Penyaringnya sama dengan <see cref="ResolveRecipientNamesAsync"/>, sehingga penerima yang
+        /// dipilih dari sini selalu lolos pemeriksaan keberadaan saat pengajuan, dan <c>name</c>-nya
+        /// sama dengan nama yang akan disalin.
+        /// </summary>
+        public async Task<PagedResult<LabCriticalSlaRecipientOptionResponse>> GetRecipientOptionsAsync(
+            LabCriticalSlaRecipientOptionQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+
+            if (query.Kind is not (LabCriticalSlaRecipientKind.Position or LabCriticalSlaRecipientKind.User))
+                throw new LabCriticalBoundValidationException("Pilih jenis penerima.");
+
+            var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+            var pageSize = query.PageSize is < 1 or > 100 ? 25 : query.PageSize;
+            var term = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim().ToLower();
+
+            int totalData;
+            List<LabCriticalSlaRecipientOptionResponse> items;
+
+            if (query.Kind == LabCriticalSlaRecipientKind.Position)
+            {
+                var source = _dbContext.MstPositions
+                    .AsNoTracking()
+                    .Where(p =>
+                        p.IsActive && !p.IsDelete &&
+                        p.Department != null && p.Department.IsActive && !p.Department.IsDelete);
+
+                if (term != null)
+                    source = source.Where(p =>
+                        p.PositionName.ToLower().Contains(term) ||
+                        p.Department!.DepartmentName.ToLower().Contains(term));
+
+                totalData = await source.CountAsync(cancellationToken);
+
+                var rows = await source
+                    .OrderBy(p => p.Department!.DepartmentName)
+                    .ThenBy(p => p.PositionName)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(p => new { p.Id, p.DepartmentId, p.PositionName, p.Department!.DepartmentName })
+                    .ToListAsync(cancellationToken);
+
+                items = [.. rows.Select(p => new LabCriticalSlaRecipientOptionResponse
+                {
+                    Kind = nameof(LabCriticalSlaRecipientKind.Position),
+                    DepartmentId = p.DepartmentId,
+                    PositionId = p.Id,
+                    Name = Truncate($"{p.DepartmentName} — {p.PositionName}"),
+                    DepartmentName = p.DepartmentName,
+                    PositionName = p.PositionName
+                })];
+            }
+            else
+            {
+                var source = _dbContext.Users
+                    .AsNoTracking()
+                    .Where(u => u.IsActive);
+
+                if (term != null)
+                    source = source.Where(u =>
+                        (u.DisplayName != null && u.DisplayName.ToLower().Contains(term)) ||
+                        (u.UserName != null && u.UserName.ToLower().Contains(term)) ||
+                        (u.Email != null && u.Email.ToLower().Contains(term)));
+
+                totalData = await source.CountAsync(cancellationToken);
+
+                var rows = await source
+                    .OrderBy(u => u.DisplayName == null || u.DisplayName == "" ? u.UserName : u.DisplayName)
+                    .ThenBy(u => u.Id)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(u => new { u.Id, u.DisplayName, u.UserName })
+                    .ToListAsync(cancellationToken);
+
+                items = [.. rows.Select(u => new LabCriticalSlaRecipientOptionResponse
+                {
+                    Kind = nameof(LabCriticalSlaRecipientKind.User),
+                    UserId = u.Id,
+                    Name = Truncate(string.IsNullOrWhiteSpace(u.DisplayName) ? u.UserName ?? u.Id.ToString() : u.DisplayName),
+                    UserName = u.UserName
+                })];
+            }
+
+            return new PagedResult<LabCriticalSlaRecipientOptionResponse>
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalData = totalData,
+                TotalPage = (int)Math.Ceiling(totalData / (double)pageSize),
+                Items = items
+            };
+        }
+
         public async Task<LabCriticalSlaVersionResponse> GetByIdAsync(
             Guid id,
             CancellationToken cancellationToken = default)
@@ -331,7 +427,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
-            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            catch (DbUpdateException exception) when (LabSafetyProposalRules.IsUniqueViolation(exception))
             {
                 // Dua pengusul serentak untuk disiplin yang sama: index unik pengajuan terbuka
                 // atau nomor versi menolak yang kalah.
@@ -808,10 +904,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
         private static string Truncate(string value) =>
             value.Length > 200 ? value[..200] : value;
-
-        private static bool IsUniqueViolation(DbUpdateException exception) =>
-            exception.InnerException?.GetType().Name == "PostgresException" &&
-            exception.InnerException.Message.Contains("duplicate key value", StringComparison.OrdinalIgnoreCase);
 
         private Guid RequireActor()
         {

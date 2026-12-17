@@ -211,6 +211,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                 throw new InvalidOperationException($"Sebagian katalog kewenangan pada SPK-RKK #{issuance.SpkNumber} tidak ditemukan; pengesahan dibatalkan.");
             }
 
+            // PLAN-REPAIR-051 M29: kode dan nama tindakan dibekukan di snapshot sebelum PDF dibuat. Tanpa ini RKK hanya memuat ID katalog.
+            foreach (var item in privilegeItems)
+            {
+                item.PrivilegeCode = catalogs[item.CatalogId].PrivilegeCode;
+                item.PrivilegeName = catalogs[item.CatalogId].PrivilegeName;
+            }
+            issuance.ApprovedPrivilegesSnapshotJson = JsonSerializer.Serialize(privilegeItems);
+
             var dirutUser = await _context.Users
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == directorGeneralUserId, cancellationToken);
@@ -373,6 +381,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             var fileName = isRkk ? $"{issuance.Id}_RKK.pdf" : $"{issuance.Id}_SPK.pdf";
             var relativePath = isRkk ? issuance.RkkPdfFilePath : issuance.SpkPdfFilePath;
 
+            // PLAN-REPAIR-051 M29: RKK lama yang terlanjur memuat ID katalog disusun ulang dengan nama tindakannya.
+            if (isRkk && await FillMissingPrivilegeNamesAsync(issuance, cancellationToken))
+            {
+                return (GeneratePdfBytes("RINCIAN KEWENANGAN KLINIS (RKK)", BuildRkkText(issuance, issuance.WorkforceProfile)), fileName, "application/pdf");
+            }
+
             var physicalPath = ResolvePhysicalFilePath(relativePath);
             if (!string.IsNullOrWhiteSpace(physicalPath) && File.Exists(physicalPath))
             {
@@ -492,6 +506,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
         }
 
+        /// <summary>Melengkapi nama tindakan pada snapshot di memori saja; true bila ada yang dilengkapi.</summary>
+        private async Task<bool> FillMissingPrivilegeNamesAsync(TrxSpkRkkIssuance issuance, CancellationToken cancellationToken)
+        {
+            List<PrivilegeAssessmentItemDto>? items;
+            try
+            {
+                items = JsonSerializer.Deserialize<List<PrivilegeAssessmentItemDto>>(issuance.ApprovedPrivilegesSnapshotJson ?? "[]");
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+
+            var missing = items?.Where(x => string.IsNullOrWhiteSpace(x.PrivilegeName)).ToList();
+            if (missing == null || missing.Count == 0) return false;
+
+            var ids = missing.Select(x => x.CatalogId).Distinct().ToList();
+            var names = await _context.MstClinicalPrivilegeCatalogs.AsNoTracking()
+                .Where(c => ids.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => new { c.PrivilegeCode, c.PrivilegeName }, cancellationToken);
+            foreach (var item in missing)
+            {
+                if (!names.TryGetValue(item.CatalogId, out var catalog)) continue;
+                item.PrivilegeCode = catalog.PrivilegeCode;
+                item.PrivilegeName = catalog.PrivilegeName;
+            }
+
+            _context.Entry(issuance).State = EntityState.Detached;
+            issuance.ApprovedPrivilegesSnapshotJson = JsonSerializer.Serialize(items);
+            return names.Count > 0;
+        }
+
+        private static readonly CultureInfo Indonesian = CultureInfo.GetCultureInfo("id-ID");
+
+        private static string Tanggal(DateTime value) =>
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(value, DateTimeKind.Utc), ResolveBusinessTimeZone()).ToString("d MMMM yyyy", Indonesian);
+
+        private static string TanggalJam(DateTime? value) => value.HasValue
+            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(value.Value, DateTimeKind.Utc), ResolveBusinessTimeZone()).ToString("d MMMM yyyy HH.mm", Indonesian) + " WIB"
+            : "-";
+
         private static string BuildSpkText(
             TrxSpkRkkIssuance issuance,
             QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models.MstWorkforceProfile? profile,
@@ -503,18 +558,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             sb.AppendLine("================================================================================");
             sb.AppendLine($"Nomor SPK         : {issuance.SpkNumber}");
             sb.AppendLine($"Nomor RKK Terkait : {issuance.RkkNumber}");
-            sb.AppendLine($"Tanggal Terbit    : {issuance.IssuedAt:dd MMMM yyyy}");
-            sb.AppendLine($"Masa Berlaku      : {issuance.ValidFrom:dd MMMM yyyy} s.d. {issuance.ValidUntil:dd MMMM yyyy} (Siklus 3 Tahun)");
+            sb.AppendLine($"Tanggal Terbit    : {Tanggal(issuance.IssuedAt)}");
+            sb.AppendLine($"Masa Berlaku      : {Tanggal(issuance.ValidFrom)} s.d. {Tanggal(issuance.ValidUntil)} (Siklus 3 Tahun)");
             sb.AppendLine($"Nama Tenaga Kerja : {profile?.DisplayName ?? "-"} ({profile?.ProfileCode ?? "-"})");
             sb.AppendLine($"Jabatan / Unit    : {profile?.PrimaryPosition?.PositionName ?? "Tenaga Medis"} / {profile?.PrimaryDepartment?.DepartmentName ?? "Pelayanan Medis"}");
-            sb.AppendLine($"Jenis Wewenang    : {issuance.ClinicalPrivilegeType}");
+            sb.AppendLine($"Jenis Wewenang    : {issuance.ClinicalPrivilegeType switch { "Provisional" => "Sementara", "Emergency" => "Darurat", _ => "Reguler" }}");
             sb.AppendLine("--------------------------------------------------------------------------------");
             sb.AppendLine("KEPUTUSAN DIREKTUR UTAMA:");
             sb.AppendLine("Memberikan penugasan klinis kepada tenaga kesehatan tersebut di atas untuk");
             sb.AppendLine("melakukan tindakan medis di lingkungan Rumah Sakit Quilvian sesuai dengan");
             sb.AppendLine("Rincian Kewenangan Klinis (RKK) terlampir.");
             sb.AppendLine("--------------------------------------------------------------------------------");
-            sb.AppendLine($"Disahkan Secara Sah : {issuance.SignedAt:dd MMMM yyyy HH:mm:ss} UTC");
+            sb.AppendLine($"Disahkan Secara Sah : {TanggalJam(issuance.SignedAt)}");
             sb.AppendLine($"Direktur Utama      : {dirutName}");
             sb.AppendLine($"Digital Hash (QR)   : {issuance.VerificationHash}");
             sb.AppendLine("================================================================================");
@@ -532,7 +587,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             sb.AppendLine($"Nomor RKK         : {issuance.RkkNumber}");
             sb.AppendLine($"Mengacu SPK Nomor : {issuance.SpkNumber}");
             sb.AppendLine($"Nama Tenaga Kerja : {profile?.DisplayName ?? "-"} ({profile?.ProfileCode ?? "-"})");
-            sb.AppendLine($"Masa Berlaku      : {issuance.ValidFrom:dd MMMM yyyy} s.d. {issuance.ValidUntil:dd MMMM yyyy}");
+            sb.AppendLine($"Masa Berlaku      : {Tanggal(issuance.ValidFrom)} s.d. {Tanggal(issuance.ValidUntil)}");
             sb.AppendLine("--------------------------------------------------------------------------------");
             sb.AppendLine("DAFTAR RINCIAN TINDAKAN DAN LEVEL SUPERVISI YANG DISETUJUI:");
             sb.AppendLine("--------------------------------------------------------------------------------");
@@ -551,13 +606,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                             {
                                 SupervisionLevel.Level1_Independent => "Mandiri (Level 1)",
                                 SupervisionLevel.Level2_UnderSupervision => "Di Bawah Supervisi (Level 2)",
-                                SupervisionLevel.Level3_Proctored => "Proctored/Didampingi (Level 3)",
+                                SupervisionLevel.Level3_Proctored => "Didampingi langsung (Level 3)",
                                 SupervisionLevel.Level4_NotPermitted => "Tidak Diizinkan (Level 4)",
                                 _ => item.RecommendedSupervisionLevel.ToString()
                             };
                             var code = !string.IsNullOrWhiteSpace(item.PrivilegeCode) ? item.PrivilegeCode : item.CatalogId.ToString();
                             var name = !string.IsNullOrWhiteSpace(item.PrivilegeName) ? $" {item.PrivilegeName}" : "";
-                            sb.AppendLine($"{idx}. [{code}]{name} - Level: {levelDesc}");
+                            // Baris PDF dipotong di ±90 huruf, jadi tingkat kewenangan diberi baris sendiri.
+                            sb.AppendLine($"{idx}. [{code}]{name}");
+                            sb.AppendLine($"    Tingkat kewenangan: {levelDesc}");
                             idx++;
                         }
                     }
