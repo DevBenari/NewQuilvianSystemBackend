@@ -413,6 +413,11 @@ public sealed partial class PayrollWorkforceAllowanceService
             ?? throw new ArgumentException("Jenis tunjangan tidak ditemukan atau tidak aktif di Master Tunjangan.");
         var type = row.Facts;
 
+        // Tunjangan Jabatan/Profesi hanya bersumber dari mapping-nya; kebijakan per Grade akan menjadi sumber kedua yang menimpanya.
+        if (WorkforceAllowanceEligibilityRules.IsMappedCategory(type.Category))
+            throw new ArgumentException(
+                $"Tunjangan {type.Name}: nominal tunjangan {(WorkforceAllowanceEligibilityRules.IsPositionCategory(type.Category) ? "jabatan ditentukan melalui Mapping Tunjangan Jabatan" : "profesi ditentukan melalui Mapping Tunjangan Profesi")}, bukan kebijakan tunjangan.");
+
         var blocked = PolicyFlowBlockReason(ClassifyKind(type.Category, type.Method), type.IsRecurring, row.InvalidComponent);
         if (blocked is not null) throw new ArgumentException($"Tunjangan {type.Name}: {blocked}");
 

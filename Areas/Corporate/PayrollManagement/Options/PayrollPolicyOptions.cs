@@ -122,6 +122,14 @@ public sealed class PayrollPolicyOptions
     /// Penahan Finance Handoff produksi TIDAK bergantung pada saklar ini lagi (lihat <c>PayrollFinanceHandoffGuard</c>).
     /// </summary>
     public bool EnableBpjsInPayroll { get; set; } = false;
+
+    /// <summary>
+    /// Saklar Tunjangan Shift otomatis dari kehadiran (Payroll:Policy:EnableShiftAllowanceInPayroll). Bawaan mati: Payroll Run tidak
+    /// berubah sampai dinyalakan. Menyala: Payroll Run menghitung tunjangan dari kebijakan Tunjangan Shift (MstShiftAllowancePolicy)
+    /// dan kehadiran harian yang sudah diserahkan HRD ke run (PrlPayrollAttendanceInput), lihat <c>PayrollShiftAllowanceProjector</c>.
+    /// Hanya metode FixedPerShift dan PerHour yang dihitung; PercentageOfBaseSalary belum (NEEDS BUSINESS DECISION).
+    /// </summary>
+    public bool EnableShiftAllowanceInPayroll { get; set; } = false;
 }
 
 public static class PayrollPayslipPublishTriggers

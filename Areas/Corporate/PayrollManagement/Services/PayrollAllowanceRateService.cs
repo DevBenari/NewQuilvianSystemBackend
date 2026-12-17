@@ -69,7 +69,8 @@ public sealed class PayrollAllowanceRateService
     /// Seluruh Jenis Tunjangan aktif pada master. Yang tidak sah untuk tarif tetap tampil dengan alasannya, sehingga petugas tahu apa
     /// yang harus dibetulkan di master. Penyimpanan tetap divalidasi ulang dengan aturan yang sama.
     /// </summary>
-    public async Task<List<PayrollAllowanceRateOptionResponse>> GetTypeOptionsAsync(string targetType, CancellationToken cancellationToken)
+    public async Task<List<PayrollAllowanceRateOptionResponse>> GetTypeOptionsAsync(
+        string targetType, bool includeAmounts, CancellationToken cancellationToken)
     {
         var target = RequireTargetType(targetType);
         var master = _dbContext.MstAllowanceTypes.AsNoTracking().Where(x => !x.IsDelete && x.IsActive);
@@ -92,6 +93,7 @@ public sealed class PayrollAllowanceRateService
                 x.CalculationMethod,
                 x.IsRecurring,
                 x.RequiresApproval,
+                x.MaximumAmount,
                 PayrollComponentName = x.PayrollComponent != null ? x.PayrollComponent.PayrollComponentName : null
             })
             .ToListAsync(cancellationToken);
@@ -108,6 +110,10 @@ public sealed class PayrollAllowanceRateService
                     : WorkforceAllowanceEligibilityRules.LooksLikeTransport(x.AllowanceTypeName)
                         || WorkforceAllowanceEligibilityRules.LooksLikeTransport(x.PayrollComponentName) ? "uang transport, pakai kategori Transportasi"
                     : !eligible.Contains(x.Id) ? "terhubung ke kebijakan atau komponen payroll nonaktif"
+                    : target == AllowanceRateTargetTypes.Profession && !WorkforceAllowanceEligibilityRules.IsProfessionCategory(x.AllowanceCategory)
+                        ? "kategori bukan Profesi (ubah di Master Jenis Tunjangan)"
+                    : target == AllowanceRateTargetTypes.Position && !WorkforceAllowanceEligibilityRules.IsPositionCategory(x.AllowanceCategory)
+                        ? "kategori bukan Jabatan (ubah di Master Jenis Tunjangan)"
                     : takenByOther.Contains(x.Id) ? $"sudah dipakai tarif {otherLabel}"
                     : null;
                 return new PayrollAllowanceRateOptionResponse
@@ -116,7 +122,9 @@ public sealed class PayrollAllowanceRateService
                     Code = x.AllowanceTypeCode,
                     Name = x.AllowanceTypeName,
                     IsSelectable = reason == null,
-                    UnselectableReason = reason
+                    UnselectableReason = reason,
+                    Category = x.AllowanceCategory,
+                    MaximumAmount = includeAmounts ? x.MaximumAmount : null
                 };
             })
             .OrderByDescending(x => x.IsSelectable)
@@ -313,6 +321,20 @@ public sealed class PayrollAllowanceRateService
                 .AnyAsync(x => !x.IsDelete && x.Id != entity.Id && x.AllowanceTypeId == type.Id && x.TargetType != targetType, cancellationToken))
             throw new PayrollRunConflictException(
                 $"Jenis tunjangan {type.AllowanceTypeName} sudah dipakai untuk tarif {(isPosition ? "profesi" : "jabatan")}. Pakai jenis tunjangan lain.");
+
+        // Kategori Profesi menjadi penanda stabil jenis yang nominalnya hanya dari mapping profesi. Jenis yang sudah dipakai tarif lama
+        // tidak diperiksa ulang selama jenisnya tidak diganti, supaya tarif lama tetap bisa diakhiri atau dinonaktifkan.
+        if (entity.AllowanceTypeId != type.Id)
+        {
+            var isProfessionType = WorkforceAllowanceEligibilityRules.IsProfessionCategory(type.AllowanceCategory);
+            var isPositionType = WorkforceAllowanceEligibilityRules.IsPositionCategory(type.AllowanceCategory);
+            if (!isPosition && !isProfessionType)
+                throw new ArgumentException(
+                    $"Tarif profesi hanya untuk jenis tunjangan berkategori Profesi. Ubah Kategori Tunjangan {type.AllowanceTypeName} menjadi Profesi di Master Jenis Tunjangan.");
+            if (isPosition && !isPositionType)
+                throw new ArgumentException(
+                    $"Tarif jabatan hanya untuk jenis tunjangan berkategori Jabatan. Ubah Kategori Tunjangan {type.AllowanceTypeName} menjadi Jabatan di Master Jenis Tunjangan.");
+        }
 
         var amount = Math.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
         if (amount <= 0m) throw new ArgumentException("Nominal tunjangan harus lebih dari nol.");

@@ -33,6 +33,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
             new(StringComparer.OrdinalIgnoreCase)
             {
                 "Fixed",
+                WorkforceAllowanceEligibilityRules.PositionCategory,
+                WorkforceAllowanceEligibilityRules.ProfessionCategory,
                 "Variable",
                 "Shift",
                 "OnCall",
@@ -427,8 +429,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 AllowanceCategory = NormalizeCategory(request.AllowanceCategory),
                 CalculationMethod = NormalizeCalculationMethod(request.CalculationMethod),
                 CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
-                DefaultAmount = request.DefaultAmount,
-                DefaultPercentage = request.DefaultPercentage,
+                DefaultAmount = WorkforceAllowanceEligibilityRules.IsMappedCategory(request.AllowanceCategory) ? 0m : request.DefaultAmount,
+                DefaultPercentage = WorkforceAllowanceEligibilityRules.IsMappedCategory(request.AllowanceCategory) ? 0m : request.DefaultPercentage,
                 MaximumAmount = request.MaximumAmount,
                 IsRecurring = request.IsRecurring,
                 IsTaxable = request.IsTaxable,
@@ -487,8 +489,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
             entity.AllowanceCategory = NormalizeCategory(request.AllowanceCategory);
             entity.CalculationMethod = NormalizeCalculationMethod(request.CalculationMethod);
             entity.CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
-            entity.DefaultAmount = request.DefaultAmount;
-            entity.DefaultPercentage = request.DefaultPercentage;
+            if (!WorkforceAllowanceEligibilityRules.IsMappedCategory(entity.AllowanceCategory))
+            {
+                entity.DefaultAmount = request.DefaultAmount;
+                entity.DefaultPercentage = request.DefaultPercentage;
+            }
             entity.MaximumAmount = request.MaximumAmount;
             entity.IsRecurring = request.IsRecurring;
             entity.IsTaxable = request.IsTaxable;
@@ -647,7 +652,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
                 return (false, "Default percentage harus lebih besar dari 0 untuk calculation method Percentage.");
             }
 
-            if (request.MaximumAmount.HasValue && request.DefaultAmount > request.MaximumAmount.Value)
+            var isMappedCategory = WorkforceAllowanceEligibilityRules.IsMappedCategory(request.AllowanceCategory);
+            if (isMappedCategory && !request.CalculationMethod.Trim().Equals("Fixed", StringComparison.OrdinalIgnoreCase))
+                return (false, WorkforceAllowanceEligibilityRules.IsPositionCategory(request.AllowanceCategory)
+                    ? "Tunjangan Jabatan memakai metode Nominal Tetap. Nominal tiap jabatan diisi di Mapping Tunjangan Jabatan."
+                    : "Tunjangan Profesi memakai metode Nominal Tetap. Nominal tiap profesi diisi di Mapping Tunjangan Profesi.");
+
+            // Tunjangan Jabatan/Profesi tidak memakai nominal bawaan master, jadi batasnya hanya diperiksa untuk kategori lain.
+            if (!isMappedCategory && request.MaximumAmount.HasValue && request.DefaultAmount > request.MaximumAmount.Value)
                 return (false, "Default amount tidak boleh lebih besar dari maximum amount.");
 
             // Klasifikasi dasar upah BPJS: kedua isian ditetapkan bersamaan, dan hanya tunjangan tetap yang boleh masuk dasar upah.
@@ -831,6 +843,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
             return value switch
             {
                 "Fixed" => "Tetap",
+                "Position" => "Jabatan",
+                "Profession" => "Profesi",
                 "Variable" => "Variabel",
                 "Shift" => "Shift",
                 "OnCall" => "On Call",

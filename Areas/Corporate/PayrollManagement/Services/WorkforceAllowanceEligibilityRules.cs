@@ -21,6 +21,30 @@ public static class WorkforceAllowanceEligibilityRules
     public const string MasterPolicyBased = "PolicyBased";
     public const string MasterManualInput = "ManualInput";
 
+    /// <summary>
+    /// Kategori Tunjangan Profesi: jenis yang nominalnya hanya berasal dari Mapping Tunjangan Profesi (PrlAllowanceTargetRate).
+    /// Nominal dan persentase bawaan master tidak pernah menjadi nilai bayar untuk kategori ini.
+    /// </summary>
+    public const string ProfessionCategory = "Profession";
+
+    public static bool IsProfessionCategory(string? category) =>
+        string.Equals(category?.Trim(), ProfessionCategory, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Kategori Tunjangan Jabatan: jenis yang nominalnya hanya berasal dari Mapping Tunjangan Jabatan (PrlAllowanceTargetRate,
+    /// TargetType = Position). Perlakuannya sama dengan <see cref="ProfessionCategory"/>.
+    /// </summary>
+    public const string PositionCategory = "Position";
+
+    public static bool IsPositionCategory(string? category) =>
+        string.Equals(category?.Trim(), PositionCategory, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Kategori yang nominalnya hanya dari mapping (Jabatan atau Profesi). Nominal/persentase bawaan master tidak pernah menjadi nilai
+    /// bayar, tidak ada cadangan ke nilai master, dan jalur Kebijakan per Grade menolaknya agar tidak menjadi sumber kedua.
+    /// </summary>
+    public static bool IsMappedCategory(string? category) => IsPositionCategory(category) || IsProfessionCategory(category);
+
     // Nilai huruf kecil untuk penerjemahan langsung ke SQL `LOWER(...) IN (...)` di EF Core / PostgreSQL.
     private static readonly string[] AllowedMethodsLower = { "fixed", "percentage" };
     private static readonly string[] PolicyCategoriesLower = { "shift", "oncall", "hazard", "transport", "variable" };

@@ -54,9 +54,12 @@ public sealed class PayrollAllowanceRatesController : ControllerBase
     [HttpGet("type-options")]
     [AccessAction("Read", "Read Payroll Allowance Rate", Description = "Melihat tarif tunjangan jabatan dan profesi", AccessType = AccessTypes.Read, SortOrder = 1)]
     [AccessPermission("PayrollAllowanceRate", "Read")]
-    public Task<IActionResult> TypeOptions([FromQuery] string targetType, CancellationToken cancellationToken) =>
-        PayrollControllerSupport.RunAsync(
-            () => _service.GetTypeOptionsAsync(targetType, cancellationToken), "Jenis tunjangan berhasil dimuat.");
+    public async Task<IActionResult> TypeOptions([FromQuery] string targetType, CancellationToken cancellationToken)
+    {
+        var canViewAmount = await CanViewAmountAsync();
+        return await PayrollControllerSupport.RunAsync(
+            () => _service.GetTypeOptionsAsync(targetType, canViewAmount, cancellationToken), "Jenis tunjangan berhasil dimuat.");
+    }
 
     [HttpGet("target-options")]
     [AccessAction("Read", "Read Payroll Allowance Rate", Description = "Melihat tarif tunjangan jabatan dan profesi", AccessType = AccessTypes.Read, SortOrder = 1)]

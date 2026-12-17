@@ -86,6 +86,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models
 
         public bool IsActive { get; set; } = true;
 
+        /// <summary>Hanya untuk tunjangan hasil proyeksi aktivitas di memori (Tunjangan Shift): rumus dan rincian untuk baris Payroll Run. Tidak disimpan.</summary>
+        [NotMapped]
+        public string? ActivityFormula { get; set; }
+
+        /// <inheritdoc cref="ActivityFormula"/>
+        [NotMapped]
+        public object? ActivityDetail { get; set; }
+
         public MstWorkforceProfile? WorkforceProfile { get; set; }
         public MstAllowanceType? AllowanceType { get; set; }
         public PrlAllowancePolicy? AllowancePolicy { get; set; }

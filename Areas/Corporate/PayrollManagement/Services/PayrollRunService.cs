@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Dtos;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Receivable.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Services;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.DTOs;
@@ -909,23 +910,77 @@ public sealed class PayrollRunService
         PageSizeOptions = new List<int> { 10, 20, 50, 100 }
     };
 
-    /// <summary>Periode bulanan aktif terbaru, untuk memilih periode pada layar Payroll Run.</summary>
+    /// <summary>Batas jumlah periode bulanan pada pilihan periode layar Payroll Run (sekitar sepuluh tahun).</summary>
+    private const int PeriodOptionLimit = 120;
+
+    /// <summary>
+    /// Pilihan periode untuk layar Persiapan Penggajian. Hanya periode bulanan (kode periode potongan berbentuk tahun-bulan mengasumsikan
+    /// satu periode per bulan). Urutan memakai tanggal mulai, bukan Tahun Fiskal, supaya periode dengan Tahun Fiskal keliru (mis. 2000)
+    /// tidak tersingkir dari batas jumlah. Setiap pilihan membawa status periode, run aktif, dan apakah run boleh dibuka.
+    /// </summary>
     public async Task<List<PayrollRunPeriodOptionResponse>> GetPeriodOptionsAsync(CancellationToken cancellationToken)
     {
         var periods = await _dbContext.MstPayrollPeriods.AsNoTracking()
+            .Include(x => x.LegalEntity).Include(x => x.HospitalSite)
             .Where(x => !x.IsDelete && x.PeriodType == "Monthly")
-            .OrderByDescending(x => x.FiscalYear).ThenByDescending(x => x.PeriodNumber)
-            .Take(36)
+            .OrderByDescending(x => x.StartDate).ThenByDescending(x => x.FiscalYear).ThenByDescending(x => x.PeriodNumber)
+            .Take(PeriodOptionLimit)
             .ToListAsync(cancellationToken);
-        return periods.Select(x => new PayrollRunPeriodOptionResponse
+
+        var periodIds = periods.Select(x => x.Id).ToList();
+        var activeRuns = await _dbContext.PrlPayrollRuns.AsNoTracking()
+            .Where(x => !x.IsDelete && periodIds.Contains(x.PayrollPeriodId) && x.RunType == RegularRunType
+                && x.RunStatus != PayrollRunStatuses.Cancelled && x.RunStatus != PayrollRunStatuses.Reversed)
+            .Select(x => new { x.Id, x.PayrollPeriodId, x.RunNumber, x.RunStatus, x.CreateDateTime })
+            .ToListAsync(cancellationToken);
+        var runByPeriod = activeRuns
+            .GroupBy(x => x.PayrollPeriodId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDateTime).First());
+
+        return periods.Select(x =>
         {
-            Id = x.Id,
-            Code = x.PayrollPeriodCode,
-            Name = x.PayrollPeriodName,
-            DeductionPeriod = $"{x.FiscalYear:D4}-{x.PeriodNumber:D2}",
-            IsLocked = x.IsLocked,
-            IsActive = x.IsActive
+            var business = PayrollPeriodStatusMap.Resolve(x.PayrollPeriodStatus, x.IsLocked);
+            runByPeriod.TryGetValue(x.Id, out var run);
+            var blockReason = ResolveOpenRunBlockReason(x, business, run is not null);
+            return new PayrollRunPeriodOptionResponse
+            {
+                Id = x.Id,
+                Code = x.PayrollPeriodCode,
+                Name = x.PayrollPeriodName,
+                DeductionPeriod = $"{x.FiscalYear:D4}-{x.PeriodNumber:D2}",
+                IsLocked = x.IsLocked,
+                IsActive = x.IsActive,
+                FiscalYear = x.FiscalYear,
+                PeriodNumber = x.PeriodNumber,
+                StartDate = x.StartDate,
+                EndDate = x.EndDate,
+                LegalEntityName = x.LegalEntity?.LegalEntityName,
+                HospitalSiteName = x.HospitalSite?.SiteName,
+                PayrollPeriodStatus = x.PayrollPeriodStatus,
+                BusinessStatus = business.Code,
+                BusinessStatusLabel = business.Label,
+                ActiveRunId = run?.Id,
+                ActiveRunNumber = run?.RunNumber,
+                ActiveRunStatus = run?.RunStatus,
+                CanOpenRun = blockReason is null,
+                OpenRunBlockReason = blockReason
+            };
         }).ToList();
+    }
+
+    /// <summary>Aturan yang sama dengan <see cref="CreateAsync"/> (tanpa transaksi); null berarti run boleh dibuka.</summary>
+    private static string? ResolveOpenRunBlockReason(MstPayrollPeriod period, PayrollPeriodBusinessStatus business, bool hasActiveRun)
+    {
+        if (hasActiveRun) return "Periode ini sudah memiliki payroll run aktif. Buka detail run yang ada.";
+        if (!period.IsActive) return "Periode payroll tidak aktif.";
+        if (period.IsLocked) return "Periode payroll sudah terkunci.";
+        if (business.Code == PayrollPeriodBusinessStatuses.Completed
+            || PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Cancelled)
+            || PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Posted))
+            return $"Periode payroll berstatus {business.Label} dan tidak menerima payroll run baru.";
+        var issues = PayrollPeriodCalendarRules.Validate(
+            period.PayrollPeriodName, period.PeriodType, period.FiscalYear, period.PeriodNumber, period.StartDate, period.EndDate);
+        return issues.Count > 0 ? "Kalender periode belum konsisten: " + string.Join(" ", issues) : null;
     }
 
     /// <summary>
@@ -1071,6 +1126,19 @@ public sealed class PayrollRunService
         if (!period.IsActive) throw new PayrollRunValidationException("Periode payroll tidak aktif.");
         if (period.IsLocked) throw new PayrollRunValidationException("Periode payroll sudah terkunci.");
 
+        // Status periode: run hanya untuk periode Dibuka/Diproses (atau status lama Draft/Review/Approved). Selesai dan Dibatalkan menolak run baru.
+        var periodBusiness = PayrollPeriodStatusMap.Resolve(period.PayrollPeriodStatus, period.IsLocked);
+        if (periodBusiness.Code == PayrollPeriodBusinessStatuses.Completed
+            || PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Cancelled)
+            || PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Posted))
+            throw new PayrollRunValidationException($"Periode payroll berstatus {periodBusiness.Label} dan tidak menerima payroll run baru.");
+
+        // Tahun fiskal/nomor periode membentuk nomor run dan kunci duplikasi; periode yang pasti keliru (mis. Tahun Fiskal 2000 untuk tanggal 2026) harus dikoreksi dulu.
+        var calendarIssues = PayrollPeriodCalendarRules.Validate(
+            period.PayrollPeriodName, period.PeriodType, period.FiscalYear, period.PeriodNumber, period.StartDate, period.EndDate);
+        if (calendarIssues.Count > 0)
+            throw new PayrollRunValidationException("Kalender periode payroll belum konsisten: " + string.Join(" ", calendarIssues));
+
         var runId = await InTransactionAsync($"HR_PAYROLL_RUN_PERIOD_{period.Id:N}", async () =>
         {
             var exists = await _dbContext.PrlPayrollRuns.AnyAsync(x => !x.IsDelete
@@ -1104,6 +1172,17 @@ public sealed class PayrollRunService
                 CreateBy = actorUserId
             };
             _dbContext.PrlPayrollRuns.Add(run);
+
+            // Invarian: periode yang punya run aktif berstatus Diproses. Periode Dibuka (atau Draft lama) maju otomatis saat run pertama dibuka,
+            // disimpan bersama run pada SaveChanges berikutnya agar tidak ada periode Dibuka berisi run.
+            if (PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Open)
+                || PayrollPeriodStatuses.Is(period.PayrollPeriodStatus, PayrollPeriodStatuses.Draft))
+            {
+                var trackedPeriod = await _dbContext.MstPayrollPeriods.FirstAsync(x => x.Id == period.Id, cancellationToken);
+                trackedPeriod.PayrollPeriodStatus = PayrollPeriodStatuses.Processing;
+                trackedPeriod.UpdateDateTime = DateTime.UtcNow;
+                trackedPeriod.UpdateBy = actorUserId;
+            }
 
             var seed = await SeedEmployeesAsync(run, period, actorUserId, cancellationToken);
             run.TotalEmployeeCount = seed.Added;

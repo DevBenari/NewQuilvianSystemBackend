@@ -19,7 +19,7 @@ public sealed partial class PayrollWorkforceAllowanceService
     private const string LegacyFixedMonthly = "FixedMonthly";
 
     private const string ActivityBlockReason =
-        "Dibayar hanya dari aktivitas aktual yang terverifikasi. Penghubung aktivitas ke payroll belum tersedia, sehingga tidak ada penetapan yang dibuat dari popup ini.";
+        "Dibayar hanya dari aktivitas aktual yang terverifikasi, bukan dari penetapan per pegawai, sehingga tidak ada penetapan yang dibuat dari popup ini. Tunjangan Shift dihitung otomatis dari kehadiran saat Payroll Run dihitung bila saklar Payroll:Policy:EnableShiftAllowanceInPayroll aktif; penghubung On-Call dan Risiko belum tersedia.";
 
     private const string OvertimeBlockReason =
         "Lembur dibayar dari realisasi lembur yang sudah diverifikasi lewat HRD Lembur dan diserahkan ke payroll, bukan dari penetapan bulanan.";

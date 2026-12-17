@@ -836,7 +836,9 @@ public sealed partial class PayrollWorkforceAllowanceService
     {
         if (string.Equals(type.Method, WorkforceAllowanceEligibilityRules.MasterFixed, StringComparison.OrdinalIgnoreCase))
         {
-            var value = Math.Round(amount ?? type.DefaultAmount, 2, MidpointRounding.AwayFromZero);
+            // Tunjangan Profesi tidak punya nominal bawaan: nominalnya dari Mapping Tunjangan Profesi, atau diisi eksplisit untuk penetapan khusus.
+            var fallback = WorkforceAllowanceEligibilityRules.IsMappedCategory(type.Category) ? 0m : type.DefaultAmount;
+            var value = Math.Round(amount ?? fallback, 2, MidpointRounding.AwayFromZero);
             if (value <= 0m) throw new ArgumentException("Nominal tunjangan harus lebih dari nol.");
             if (type.MaximumAmount.HasValue && type.MaximumAmount.Value > 0m && value > type.MaximumAmount.Value)
                 throw new ArgumentException($"Nominal tunjangan melebihi batas maksimum jenis tunjangan {type.Name}.");

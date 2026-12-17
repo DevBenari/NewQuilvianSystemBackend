@@ -13,6 +13,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public int ApprovedPayrollPeriod { get; set; }
         public int ClosedPayrollPeriod { get; set; }
         public int LockedPayrollPeriod { get; set; }
+
+        /// <summary>Periode berstatus bisnis Selesai: Closed, atau Posted yang sudah terkunci.</summary>
+        public int CompletedPayrollPeriod { get; set; }
+
+        /// <summary>Kondisi historis read-only: Draft, Cancelled, dan Posted yang belum terkunci.</summary>
+        public int LegacyPayrollPeriod { get; set; }
     }
 
     public class PayrollPeriodResponse
@@ -32,6 +38,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public DateTime? ApprovalDueDate { get; set; }
         public DateTime? PaymentDate { get; set; }
         public string PayrollPeriodStatus { get; set; } = string.Empty;
+
+        /// <summary>Status bisnis: Open (Dibuka), Processing (Diproses), Completed (Selesai), atau Legacy (kondisi historis read-only).</summary>
+        public string BusinessStatus { get; set; } = string.Empty;
+        public string BusinessStatusLabel { get; set; } = string.Empty;
+
+        /// <summary>True bila kode internal berasal dari status lama (Draft, Review, Approved, Posted, Cancelled).</summary>
+        public bool IsLegacyStatus { get; set; }
         public bool IsLocked { get; set; }
         public DateTime? LockedAt { get; set; }
         public Guid? LockedByUserId { get; set; }
@@ -49,6 +62,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public DateTime? UpdateDateTime { get; set; }
         public Guid? UpdateBy { get; set; }
         public string? UpdateByName { get; set; }
+
+        /// <summary>Aksi alur status yang layak ditawarkan (Open, StartProcessing, CancelProcessing, Finalize, Reopen); syarat lengkap diperiksa saat dijalankan.</summary>
+        public List<string> AvailableActions { get; set; } = new();
+
+        /// <summary>Jumlah Payroll Run aktif (bukan Cancelled/Reversed) pada periode ini; dasar penguncian field struktural.</summary>
+        public int ActivePayrollRunCount { get; set; }
+
+        /// <summary>Ketidaksesuaian kalender pada data tersimpan (mis. Tahun Fiskal 2000 untuk tanggal 2026) agar dapat dikoreksi.</summary>
+        public List<string> CalendarIssues { get; set; } = new();
+
+        /// <summary>Peringatan tidak memblokir tentang hubungan bulan payroll dan rentang tanggal.</summary>
+        public List<string> CalendarWarnings { get; set; } = new();
     }
 
     public class PayrollPeriodOptionResponse
@@ -62,6 +87,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string PayrollPeriodStatus { get; set; } = string.Empty;
+        public string BusinessStatus { get; set; } = string.Empty;
+        public string BusinessStatusLabel { get; set; } = string.Empty;
         public bool IsLocked { get; set; }
     }
 
@@ -135,9 +162,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public DateTime? ApprovalDueDate { get; set; }
         public DateTime? PaymentDate { get; set; }
 
-        [Required]
+        /// <summary>
+        /// Create: kosong atau "Open" (periode baru selalu Dibuka; nilai lain ditolak). Update: kosong atau sama dengan status tersimpan;
+        /// perubahan status hanya lewat POST {id}/status-transitions.
+        /// </summary>
         [MaxLength(50)]
-        public string PayrollPeriodStatus { get; set; } = "Draft";
+        public string? PayrollPeriodStatus { get; set; }
 
         [MaxLength(500)]
         public string? Description { get; set; }
@@ -152,11 +182,46 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
 
     public class UpdatePayrollPeriodStatusRequest
     {
+        /// <summary>Kosong = status tidak diubah (hanya IsActive). Terisi = diperlakukan sebagai aksi alur yang divalidasi.</summary>
+        [MaxLength(50)]
+        public string? PayrollPeriodStatus { get; set; }
+
+        /// <summary>Kosong = IsActive tidak diubah.</summary>
+        public bool? IsActive { get; set; }
+    }
+
+    public class PayrollPeriodTransitionRequest
+    {
+        /// <summary>Open, StartProcessing, CancelProcessing, Finalize, atau Reopen.</summary>
         [Required]
         [MaxLength(50)]
-        public string PayrollPeriodStatus { get; set; } = "Draft";
+        public string Action { get; set; } = string.Empty;
 
-        public bool IsActive { get; set; } = true;
+        /// <summary>Wajib untuk CancelProcessing dan Reopen (minimal 10 karakter); dicatat di audit log.</summary>
+        [MaxLength(500)]
+        public string? Reason { get; set; }
+    }
+
+    public class PayrollPeriodTransitionResponse
+    {
+        public Guid Id { get; set; }
+        public string Action { get; set; } = string.Empty;
+        public string PreviousStatus { get; set; } = string.Empty;
+        public string PayrollPeriodStatus { get; set; } = string.Empty;
+        public string BusinessStatus { get; set; } = string.Empty;
+        public string BusinessStatusLabel { get; set; } = string.Empty;
+        public bool IsLocked { get; set; }
+        public List<string> AvailableActions { get; set; } = new();
+    }
+
+    /// <summary>Hasil simpan (create/update): identitas dan nilai kalender tersimpan serta peringatan yang tidak memblokir.</summary>
+    public class PayrollPeriodSaveResponse
+    {
+        public Guid Id { get; set; }
+        public int FiscalYear { get; set; }
+        public int PeriodNumber { get; set; }
+        public string PayrollPeriodStatus { get; set; } = string.Empty;
+        public List<string> Warnings { get; set; } = new();
     }
 
     public class UpdatePayrollPeriodLockRequest
@@ -171,5 +236,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Payroll
         public string PayrollPeriodName { get; set; } = string.Empty;
         public string PayrollPeriodStatus { get; set; } = string.Empty;
         public bool IsActive { get; set; }
+        public int FiscalYear { get; set; }
+        public int PeriodNumber { get; set; }
+        public List<string> Warnings { get; set; } = new();
     }
 }

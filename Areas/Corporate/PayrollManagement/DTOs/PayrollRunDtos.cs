@@ -1055,6 +1055,32 @@ public sealed class PayrollRunPeriodOptionResponse
     public string DeductionPeriod { get; set; } = string.Empty;
     public bool IsLocked { get; set; }
     public bool IsActive { get; set; }
+
+    // Tambahan aditif untuk layar Persiapan Penggajian: informasi periode yang dibutuhkan pengguna untuk memilih periode dengan benar.
+    public int FiscalYear { get; set; }
+    public int PeriodNumber { get; set; }
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public string? LegalEntityName { get; set; }
+    public string? HospitalSiteName { get; set; }
+
+    /// <summary>Nilai internal status periode (Draft, Open, Processing, Review, Approved, Closed, Posted, Cancelled).</summary>
+    public string PayrollPeriodStatus { get; set; } = string.Empty;
+
+    /// <summary>Status bisnis: Open, Processing, Completed, atau Legacy.</summary>
+    public string BusinessStatus { get; set; } = string.Empty;
+    public string BusinessStatusLabel { get; set; } = string.Empty;
+
+    /// <summary>Payroll run Regular yang masih aktif (bukan Cancelled/Reversed) pada periode ini; null bila belum ada.</summary>
+    public Guid? ActiveRunId { get; set; }
+    public string? ActiveRunNumber { get; set; }
+    public string? ActiveRunStatus { get; set; }
+
+    /// <summary>True bila Backend akan menerima pembuatan run baru untuk periode ini (periode aktif, tidak terkunci, status Dibuka/Diproses/Draft, belum ada run aktif).</summary>
+    public bool CanOpenRun { get; set; }
+
+    /// <summary>Alasan singkat bila <see cref="CanOpenRun"/> false; null bila boleh.</summary>
+    public string? OpenRunBlockReason { get; set; }
 }
 
 /// <summary>Satu angsuran periode itu: sesuai perjanjian Finance, dan (bila run ada) rencana atau hasil potongan HRD.</summary>

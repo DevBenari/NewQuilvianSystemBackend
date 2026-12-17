@@ -430,6 +430,19 @@ public sealed class PayrollCalculationService
             await PayrollAllowanceRateProjector.ProjectAsync(
                 _dbContext, workforceIds, periodStart, periodEnd, cancellationToken, positionConflicts));
 
+        // Tunjangan Shift otomatis dari kehadiran harian yang sudah diserahkan HRD ke run (saklar Payroll:Policy:EnableShiftAllowanceInPayroll,
+        // bawaan mati). Kebijakan seri dan pembayaran ganda menjadi penahan pengajuan; kebijakan yang dilewati menjadi peringatan.
+        var activityHolds = new Dictionary<Guid, string>();
+        var activityWarnings = new Dictionary<Guid, List<string>>();
+        if (_policy.EnableShiftAllowanceInPayroll)
+        {
+            var shiftProjection = await PayrollShiftAllowanceProjector.ProjectAsync(
+                _dbContext, employees, assignments, periodStart, periodEnd, cancellationToken);
+            PayrollAllowanceRateProjector.Merge(workforceAllowances, shiftProjection.Allowances);
+            foreach (var (workforceId, message) in shiftProjection.Holds) activityHolds[workforceId] = message;
+            foreach (var (workforceId, list) in shiftProjection.Warnings) activityWarnings[workforceId] = list;
+        }
+
         var bankAccounts = (await _dbContext.WfpBankAccounts.AsNoTracking()
                 .Where(x => !x.IsDelete && x.IsActive && workforceIds.Contains(x.WorkforceProfileId))
                 .ToListAsync(cancellationToken))
@@ -492,6 +505,8 @@ public sealed class PayrollCalculationService
             var warnings = new List<string>();
             var blockers = new List<string>();
             if (positionConflicts.TryGetValue(employee.WorkforceProfileId, out var positionConflict)) blockers.Add(positionConflict);
+            if (activityHolds.TryGetValue(employee.WorkforceProfileId, out var activityHold)) blockers.Add(activityHold);
+            if (activityWarnings.TryGetValue(employee.WorkforceProfileId, out var activityWarningList)) warnings.AddRange(activityWarningList);
 
             profiles.TryGetValue(employee.PayrollProfileId ?? Guid.Empty, out var profile);
             identities.TryGetValue(employee.WorkforceProfileId, out var identity);
@@ -1599,9 +1614,10 @@ public sealed class PayrollCalculationService
                 MonthlyAmount: Round(monthlyDisplay),
                 Taxable: allowance.IsTaxable,
                 Prorated: prorated,
-                Formula: (isPercentage ? "gaji pokok penetapan x persen / 100" : "nominal tetap sebulan")
+                Formula: allowance.ActivityFormula
+                    ?? ((isPercentage ? "gaji pokok penetapan x persen / 100" : "nominal tetap sebulan")
                     + (allowance.MaximumAmount is > 0m ? ", dibatasi maksimum penetapan" : string.Empty)
-                    + (prorated ? ", x hari berlaku / hari periode" : ", penuh (tidak diprorata)"),
+                    + (prorated ? ", x hari berlaku / hari periode" : ", penuh (tidak diprorata)")),
                 Detail: new
                 {
                     source = "PrlWorkforceAllowance",
@@ -1615,6 +1631,7 @@ public sealed class PayrollCalculationService
                     percentage = isPercentage ? allowance.Percentage : (decimal?)null,
                     maximumAmount = allowance.MaximumAmount,
                     decidedAt = allowance.DecidedAt,
+                    activity = allowance.ActivityDetail,
                     startDate = start,
                     endDate = end,
                     days,

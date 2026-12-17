@@ -71,6 +71,12 @@ public sealed class PayrollAllowanceRateOptionResponse
     public bool IsSelectable { get; set; } = true;
 
     public string? UnselectableReason { get; set; }
+
+    /// <summary>Kategori jenis tunjangan; hanya terisi pada pilihan Jenis Tunjangan.</summary>
+    public string? Category { get; set; }
+
+    /// <summary>Batas maksimum jenis tunjangan; hanya terisi bagi pemanggil ber-ViewAmount.</summary>
+    public decimal? MaximumAmount { get; set; }
 }
 
 public sealed class PayrollAllowanceRateRecipientQuery
