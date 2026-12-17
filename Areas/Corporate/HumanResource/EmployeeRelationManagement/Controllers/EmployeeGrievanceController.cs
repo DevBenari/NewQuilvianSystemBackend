@@ -47,7 +47,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<GrievanceTicketResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<GrievanceTicketResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -58,8 +58,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         {
             try
             {
-                var actorEmail = ResolveActorName();
-                var result = await _whistleblowerService.SubmitWhistleblowerCaseAsync(request, actorEmail, cancellationToken);
+                var result = await _whistleblowerService.SubmitWhistleblowerCaseAsync(request, ResolveComplainant(), cancellationToken);
                 return StatusCode(201, ApiResponse<WhistleblowerTicketReceiptDto>.Ok(result, result.Message));
             }
             catch (InvalidOperationException ex)
@@ -68,7 +67,70 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<WhistleblowerTicketReceiptDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<WhistleblowerTicketReceiptDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
+            }
+        }
+
+        /// <summary>Daftar keluhan pegawai untuk petugas SDM. Laporan rahasia tidak termasuk (PLAN-REPAIR-051 M7).</summary>
+        [HttpGet]
+        [AccessAction("Mediate", "Mencatat Hasil Mediasi Keluhan", AccessType = AccessTypes.Update, SortOrder = 5)]
+        [AccessPermission("EmployeeGrievance", "Mediate")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<GrievanceDeskListItemDto>>), 200)]
+        public async Task<IActionResult> GetGrievances(
+            [FromQuery] GrievanceDeskListQuery query,
+            [FromServices] IGrievanceDeskService deskService,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await deskService.GetGrievancesAsync(query, cancellationToken);
+            return Ok(ApiResponse<PagedResult<GrievanceDeskListItemDto>>.Ok(result, "Daftar keluhan pegawai berhasil dimuat."));
+        }
+
+        /// <summary>Isi lengkap satu keluhan pegawai untuk petugas SDM (PLAN-REPAIR-051 M7).</summary>
+        [HttpGet("{grievanceId:guid}")]
+        [AccessAction("Mediate", "Mencatat Hasil Mediasi Keluhan", AccessType = AccessTypes.Update, SortOrder = 5)]
+        [AccessPermission("EmployeeGrievance", "Mediate")]
+        [ProducesResponseType(typeof(ApiResponse<GrievanceDeskDetailDto>), 200)]
+        public async Task<IActionResult> GetGrievance(Guid grievanceId, [FromServices] IGrievanceDeskService deskService, CancellationToken cancellationToken = default)
+        {
+            var result = await deskService.GetGrievanceAsync(grievanceId, cancellationToken);
+            return result == null
+                ? NotFound(ApiResponse<GrievanceDeskDetailDto>.Fail(404, "Keluhan tidak ditemukan. Muat ulang daftar lalu pilih kembali."))
+                : Ok(ApiResponse<GrievanceDeskDetailDto>.Ok(result, "Isi keluhan berhasil dimuat."));
+        }
+
+        /// <summary>Buka isi laporan rahasia; setiap pembukaan tercatat (PLAN-REPAIR-051 M8).</summary>
+        [HttpPost("whistleblower/{grievanceId:guid}/open")]
+        [AccessAction("WhistleblowerReview", "Membuka Kotak Masuk Whistleblower", AccessType = AccessTypes.Read, SortOrder = 4)]
+        [AccessPermission("EmployeeGrievance", "WhistleblowerReview")]
+        [ProducesResponseType(typeof(ApiResponse<WhistleblowerCaseContentDto>), 200)]
+        public async Task<IActionResult> OpenWhistleblowerCase(Guid grievanceId, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _whistleblowerService.OpenCaseAsync(grievanceId, User.RequireUserId(), cancellationToken);
+                return Ok(ApiResponse<WhistleblowerCaseContentDto>.Ok(result, "Isi laporan rahasia dibuka. Pembukaan ini tercatat."));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<WhistleblowerCaseContentDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
+            }
+        }
+
+        /// <summary>Catat tindak lanjut laporan rahasia (PLAN-REPAIR-051 M8).</summary>
+        [HttpPut("whistleblower/{grievanceId:guid}/follow-up")]
+        [AccessAction("WhistleblowerReview", "Membuka Kotak Masuk Whistleblower", AccessType = AccessTypes.Read, SortOrder = 4)]
+        [AccessPermission("EmployeeGrievance", "WhistleblowerReview")]
+        [ProducesResponseType(typeof(ApiResponse<WhistleblowerCaseContentDto>), 200)]
+        public async Task<IActionResult> RecordWhistleblowerFollowUp(Guid grievanceId, [FromBody] RecordWhistleblowerFollowUpRequestDto request, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _whistleblowerService.RecordFollowUpAsync(grievanceId, request, User.RequireUserId(), cancellationToken);
+                return Ok(ApiResponse<WhistleblowerCaseContentDto>.Ok(result, "Tindak lanjut laporan rahasia tersimpan."));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<WhistleblowerCaseContentDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -89,7 +151,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PagedResult<GrievanceTicketSummaryDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PagedResult<GrievanceTicketSummaryDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -111,7 +173,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PagedResult<WhistleblowerCaseDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PagedResult<WhistleblowerCaseDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -132,7 +194,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<GrievanceTicketResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<GrievanceTicketResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 

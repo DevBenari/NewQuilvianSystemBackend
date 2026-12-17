@@ -251,7 +251,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             var group = string.IsNullOrWhiteSpace(professionGroup) ? PerformanceProfessionGroup.All : professionGroup.Trim().ToUpperInvariant();
             metric.TargetProfessionGroup = PerformanceProfessionGroup.Values.Contains(group) || group == metric.TargetProfessionGroup
                 ? group
-                : throw new ArgumentException("Kelompok profesi harus Semua, Medis, Keperawatan, Penunjang, atau Administrasi.");
+                : throw new ArgumentException("Kelompok profesi harus Semua, Medis, Keperawatan, Farmasi, Penunjang, atau Administrasi.");
             metric.TargetPolarity = polarity is "POSITIVE" or "NEGATIVE" ? polarity : throw new ArgumentException("Arah target tidak dikenal.");
             metric.DefaultTargetValue = target;
             metric.IsActive = isActive;

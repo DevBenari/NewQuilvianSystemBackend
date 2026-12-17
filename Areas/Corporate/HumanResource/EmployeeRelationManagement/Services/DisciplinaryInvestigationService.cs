@@ -8,6 +8,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 {
     public class DisciplinaryInvestigationService : IDisciplinaryInvestigationService
     {
+        /// <summary>Rekomendasi yang dikenal. Sebelumnya teks bebas, sehingga "Skorsing 14 hari" tercatat tanpa sanksi.</summary>
+        public static readonly IReadOnlyList<string> RecommendedActions = new[] { "Coaching", "VerbalWarning", "SP1", "SP2", "SP3", "Suspension", "Termination" };
+
         private readonly IEmployeeRelationUnitOfWork _uow;
         private readonly NumberSeriesAllocator _numberAllocator;
 
@@ -27,12 +30,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Laporan insiden dengan ID {request.IncidentReportId} tidak ditemukan.");
             }
 
-            // VR-EMP-04: Tim pemeriksa BAP minimal 2 orang dan independen
-            var investigators = request.InvestigatorNames.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (investigators.Length < 2)
+            if (await _uow.InvestigationRecords.AnyAsync(x => x.IncidentReportId == incident.IncidentReportId && x.Status == "Draft", cancellationToken))
             {
-                throw new InvalidOperationException("Tim pemeriksa BAP minimal terdiri dari 2 orang independen tanpa konflik kepentingan sesuai aturan VR-EMP-04.");
+                throw new InvalidOperationException("Insiden ini masih punya pemeriksaan yang belum selesai. Catat temuannya lebih dulu.");
             }
+
+            // VR-EMP-04: Tim pemeriksa BAP minimal 2 orang dan independen. PLAN-REPAIR-051 M12: dipilih dari data pegawai, karena
+            // gelar bertanda koma ("S.Psi., M.M.") membuat satu nama terhitung tiga orang.
+            var investigatorIds = request.InvestigatorEmployeeIds.Where(x => x != Guid.Empty).Distinct().ToList();
+            if (investigatorIds.Contains(incident.EmployeeId))
+            {
+                throw new InvalidOperationException("Pegawai yang diperiksa tidak boleh menjadi pemeriksa.");
+            }
+
+            var investigatorNames = await _uow.Employees
+                .Where(x => investigatorIds.Contains(x.Id))
+                .OrderBy(x => x.FullName)
+                .Select(x => x.FullName)
+                .ToListAsync(cancellationToken);
+            if (investigatorNames.Count != investigatorIds.Count)
+            {
+                throw new KeyNotFoundException("Sebagian pemeriksa tidak ditemukan di data pegawai. Pilih kembali dari daftar.");
+            }
+
+            investigatorNames.AddRange((request.InvestigatorNames ?? string.Empty)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(x => !investigatorNames.Contains(x, StringComparer.OrdinalIgnoreCase)));
+            if (investigatorNames.Count < 2)
+            {
+                throw new InvalidOperationException("Tim pemeriksa minimal 2 orang yang berbeda sesuai aturan VR-EMP-04.");
+            }
+
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
 
             // Nomor urut tahunan dari provider bersama, bukan angka acak (QBE-CODE-003). Bentuk: BAP-HRD-2026-0001
             var bapNumber = await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
@@ -40,7 +69,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 Prefix: EmployeeRelationNumberSeries.Prefixes.InvestigationBap,
                 ResetPolicy: EmployeeRelationNumberSeries.ResetPolicies.InvestigationBap,
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
-                ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
+                ActorUserId: actorUserId,
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
 
             var entity = new HrdDisciplinaryInvestigationRecord
@@ -48,17 +77,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 InvestigationId = Guid.NewGuid(),
                 IncidentReportId = request.IncidentReportId,
                 BapNumber = bapNumber,
-                HearingDate = request.HearingDate,
-                InvestigatorNames = request.InvestigatorNames.Trim(),
+                HearingDate = EmployeeRelationDates.Utc(request.HearingDate),
+                InvestigatorNames = string.Join("; ", investigatorNames),
                 WitnessStatements = request.WitnessStatements?.Trim(),
                 EvidenceDocumentUrls = request.EvidenceDocumentUrls?.Trim(),
                 InvestigationFindings = "Dalam proses pemeriksaan.",
                 RecommendedAction = "PendingFindings",
                 Status = "Draft",
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 
             incident.Status = "Investigating";
+            incident.UpdateBy = actorUserId;
+            incident.UpdateDateTime = DateTime.UtcNow;
 
             await _uow.AddInvestigationRecordAsync(entity, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
@@ -79,6 +111,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Berkas BAP dengan ID {investigationId} tidak ditemukan.");
             }
 
+            // PLAN-REPAIR-051 M10: BAP yang sudah disahkan terkunci, dan rekomendasinya dari pilihan yang dikenal.
+            if (!string.Equals(record.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"BAP {record.BapNumber} sudah disahkan dan tidak dapat diubah.");
+            }
+
+            var recommendedAction = RecommendedActions.FirstOrDefault(x => string.Equals(x, request.RecommendedAction?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (recommendedAction == null)
+            {
+                throw new InvalidOperationException("Rekomendasi tindak lanjut tidak dikenal. Pilih salah satu dari daftar.");
+            }
+
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+
             // VR-EMP-05: BAP tidak dapat disahkan jika employee_defense_statement kosong
             if (string.IsNullOrWhiteSpace(request.EmployeeDefense) || request.EmployeeDefense.Trim().Length < 10)
             {
@@ -87,20 +133,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 
             record.EmployeeDefenseStatement = request.EmployeeDefense.Trim();
             record.InvestigationFindings = request.Findings.Trim();
-            record.RecommendedAction = request.RecommendedAction.Trim();
+            record.RecommendedAction = recommendedAction;
             record.Status = "ApprovedByHrDirector";
+            record.UpdateBy = actorUserId;
             record.UpdateDateTime = DateTime.UtcNow;
 
             if (record.IncidentReport != null)
             {
-                if (request.RecommendedAction.Contains("SP") || request.RecommendedAction == "Suspension" || request.RecommendedAction == "Termination")
-                {
-                    record.IncidentReport.Status = "SanctionRecommended";
-                }
-                else
-                {
-                    record.IncidentReport.Status = "ResolvedNoSanction";
-                }
+                record.IncidentReport.Status = recommendedAction == "Coaching" ? "ResolvedNoSanction" : "SanctionRecommended";
+                record.IncidentReport.UpdateBy = actorUserId;
                 record.IncidentReport.UpdateDateTime = DateTime.UtcNow;
             }
 

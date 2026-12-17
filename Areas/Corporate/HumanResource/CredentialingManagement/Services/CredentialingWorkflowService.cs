@@ -75,6 +75,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             var now = DateTime.UtcNow;
             var professionId = request.ProfessionId ?? await ResolveProfessionIdAsync(request.WorkforceProfileId, cancellationToken);
 
+            await EnsureRequestedPrivilegesMatchProfessionAsync(request.RequestedPrivilegeCatalogIds, professionId, committee, cancellationToken);
+
             // VR-CRD-02 & M09-P0-05 / BE-HRD-430: SIP yang meloloskan permohonan harus relevan — berjenis SIP, aktif,
             // belum dicabut, lolos PSV, belum kedaluwarsa menurut waktu server, mencatat faskes praktik, dan (bila
             // master jenis lisensinya terikat profesi) seprofesi dengan permohonan.
@@ -501,6 +503,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             };
         }
 
+        public async Task<List<CredentialingApplicationDto>> GetOwnApplicationsAsync(Guid workforceProfileId, CancellationToken cancellationToken = default)
+        {
+            var rows = await _context.TrxCredentialingApplications
+                .AsNoTracking()
+                .Include(a => a.WorkforceProfile)
+                .Where(a => a.WorkforceProfileId == workforceProfileId && !a.IsDelete)
+                .OrderByDescending(a => a.ApplicationDate)
+                .Take(20)
+                .ToListAsync(cancellationToken);
+            return rows.Select(a => MapToDto(a, a.WorkforceProfile, null, new List<string>())).ToList();
+        }
+
         public async Task<CredentialingApplicationDto> GetApplicationDetailAsync(
             Guid applicationId,
             CancellationToken cancellationToken = default)
@@ -574,6 +588,53 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             if (outside.Count > 0)
             {
                 throw new InvalidOperationException($"{label} memuat kewenangan yang tidak diajukan pemohon.");
+            }
+        }
+
+        public Task<Guid?> GetApplicantProfessionIdAsync(Guid workforceProfileId, CancellationToken cancellationToken = default) =>
+            ResolveProfessionIdAsync(workforceProfileId, cancellationToken);
+
+        // PLAN-REPAIR-051 M27: perawat tidak boleh mengajukan kewenangan dokter, dan komitenya harus yang menilai profesinya.
+        private async Task EnsureRequestedPrivilegesMatchProfessionAsync(
+            List<Guid>? requestedCatalogIds,
+            Guid? professionId,
+            MstCredentialingCommittee committee,
+            CancellationToken cancellationToken)
+        {
+            if (professionId.HasValue)
+            {
+                var profession = await _context.MstProfessions
+                    .AsNoTracking()
+                    .Where(p => p.Id == professionId.Value)
+                    .Select(p => new { p.ProfessionName, p.ProfessionGroup })
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (profession != null && !CredentialingCommitteeScope.Covers(committee.CommitteeCode, profession.ProfessionGroup))
+                {
+                    throw new InvalidOperationException($"Profesi {profession.ProfessionName} tidak dinilai oleh {committee.CommitteeName}. Pilih komite yang sesuai.");
+                }
+            }
+
+            var ids = requestedCatalogIds?.Distinct().ToList() ?? new List<Guid>();
+            if (ids.Count == 0) return;
+
+            var catalogs = await _context.MstClinicalPrivilegeCatalogs
+                .AsNoTracking()
+                .Where(c => ids.Contains(c.Id) && c.IsActive && !c.IsDelete)
+                .Select(c => new { c.Id, c.PrivilegeName, c.ProfessionId, Group = c.Profession != null ? c.Profession.ProfessionGroup : null })
+                .ToListAsync(cancellationToken);
+            if (catalogs.Count != ids.Count)
+            {
+                throw new InvalidOperationException("Sebagian tindakan klinis yang dipilih sudah tidak tersedia. Muat ulang halaman lalu pilih kembali.");
+            }
+
+            var outside = catalogs
+                .Where(c => c.ProfessionId != null
+                    && (professionId.HasValue ? c.ProfessionId != professionId.Value : !CredentialingCommitteeScope.Covers(committee.CommitteeCode, c.Group)))
+                .Select(c => c.PrivilegeName)
+                .ToList();
+            if (outside.Count > 0)
+            {
+                throw new InvalidOperationException("Tindakan klinis berikut bukan kewenangan profesi pemohon: " + string.Join("; ", outside) + ".");
             }
         }
 

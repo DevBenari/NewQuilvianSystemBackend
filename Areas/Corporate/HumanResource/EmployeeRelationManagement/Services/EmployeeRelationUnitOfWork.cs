@@ -41,6 +41,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             return userId;
         }
 
+        public async Task<Guid?> FindWorkforceProfileIdByUserAsync(Guid userId, CancellationToken cancellationToken = default)
+        {
+            var profileId = await _context.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+            return profileId == Guid.Empty ? null : profileId;
+        }
+
+        public async Task<Dictionary<Guid, string>> GetUserDisplayNamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
+        {
+            var ids = userIds.Where(x => x != Guid.Empty).Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<Guid, string>();
+            return await _context.Users.AsNoTracking()
+                .Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName ?? u.UserName ?? string.Empty, cancellationToken);
+        }
+
         public async Task AddIncidentReportAsync(HrdDisciplinaryIncidentReport incidentReport, CancellationToken cancellationToken = default)
         {
             await _context.HrdDisciplinaryIncidentReports.AddAsync(incidentReport, cancellationToken);

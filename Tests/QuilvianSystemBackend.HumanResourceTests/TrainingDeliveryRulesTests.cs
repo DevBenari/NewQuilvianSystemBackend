@@ -88,7 +88,7 @@ public sealed class TrainingDeliveryRulesTests : PengelolaanTenagaKerjaUji
     private async Task<TrainingAttendanceDto> Presensi(Guid sesi, string nama, int? hadir = null)
     {
         using var ctx = Konteks();
-        await Hadir(ctx).RecordCheckInAsync(sesi, new RecordAttendanceCheckInRequestDto { WorkforceProfileId = P[nama].Wf, AttendanceSource = "Manual" }, P["Yudha"].User.ToString());
+        await Hadir(ctx).RecordCheckInAsync(sesi, new RecordAttendanceCheckInRequestDto { WorkforceProfileId = P[nama].Wf, AttendanceSource = "Manual", CheckInTime = Besok.AddHours(1) }, P["Yudha"].User.ToString());
         return await Hadir(ctx).RecordCheckOutAsync(sesi, new RecordAttendanceCheckOutRequestDto { WorkforceProfileId = P[nama].Wf, AttendedMinutes = hadir }, P["Yudha"].User.ToString());
     }
 
@@ -151,6 +151,20 @@ public sealed class TrainingDeliveryRulesTests : PengelolaanTenagaKerjaUji
     }
 
     [Fact]
+    public async Task Presensi_dibuka_satu_jam_sebelum_kelas_dan_bertanggal_WIB()
+    {
+        var sesi = await BuatKelas("Pagi", 0, 28);   // 07.00 WIB hari pertama sampai 11.00 WIB hari kedua
+        await Setujui(sesi.Id);
+        async Task<TrainingAttendanceDto> Masuk(DateTime jam) { using var c = Konteks(); return await Hadir(c).RecordCheckInAsync(sesi.Id, new RecordAttendanceCheckInRequestDto { WorkforceProfileId = P["Novi"].Wf, AttendanceSource = "Manual", CheckInTime = jam }, P["Yudha"].User.ToString()); }
+        Assert.Contains("satu jam sebelum", (await Assert.ThrowsAsync<InvalidOperationException>(() => Masuk(Besok.AddMinutes(-61)))).Message);
+        // 06.30 WIB masih kemarin menurut UTC; hari kedua tidak boleh menimpa hari pertama.
+        Assert.Equal(Besok, (await Masuk(Besok.AddMinutes(-30))).AttendanceDate);
+        Assert.Equal(Besok.AddDays(1), (await Masuk(Besok.AddDays(1).AddMinutes(-30))).AttendanceDate);
+        using var ctx = Konteks();
+        Assert.Equal(2, ctx.TrxTrainingAttendances.Count());
+    }
+
+    [Fact]
     public async Task Kelas_dua_hari_dihitung_dua_hari()
     {
         var sesi = await BuatKelas("Dua hari", 1, 28);   // 08.00 hari pertama sampai 12.00 hari kedua = 240 menit per hari
@@ -176,8 +190,35 @@ public sealed class TrainingDeliveryRulesTests : PengelolaanTenagaKerjaUji
 
         using var ctx = Konteks();
         Assert.All(ctx.TrxTrainingAssessments.ToList(), x => Assert.Equal(_akunDokter, x.AssessedByUserId));
+        // Pilihan penilai hanya dokter yang punya akun, tanpa perlu hak membaca data master dokter.
+        Assert.Equal(_dokter, (await Osce(ctx).GetAssessorOptionsAsync()).Single().DoctorId);
         var daftar = await Osce(ctx).GetSessionOscesAsync(sesi.Id);
         Assert.All(daftar, x => Assert.Equal(("Stase RJP", "dr. Bambang Sudiro", _dokter), (x.StationName, x.AssessorDoctorName, x.AssessorDoctorId)));
+    }
+
+    [Fact]
+    public async Task Sertifikat_menunggu_semua_ujian_lulus_dan_menutup_penilaian()
+    {
+        var sesi = await BuatKelas();
+        await Setujui(sesi.Id);
+        await Presensi(sesi.Id, "Novi", 240);
+        TrainingCertificationService Sertifikat(ApplicationDbContext c) => new(c, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        async Task Teori(decimal nilai) { using var c = Konteks(); await new TheoryPostTestAssessmentService(c, Hadir(c)).SubmitPostTestAsync(sesi.Id, new SubmitTheoryPostTestRequestDto { WorkforceProfileId = P["Novi"].Wf, Score = nilai, PassingScore = 75m }, P["Yudha"].User.ToString()); }
+        await Teori(85m);
+        await NilaiOsce(sesi.Id, 60m);
+
+        using (var ctx = Konteks())
+        {
+            var peserta = ctx.TrxTrainingParticipants.Single().Id;
+            Assert.False((await Sertifikat(ctx).GetSessionCertificateCandidatesAsync(sesi.Id)).Single().IsPassed);
+            var terbit = new IssueCertificateRequestDto { TrainingParticipantId = peserta, ValidityYears = 2 };
+            Assert.Contains("belum lulus OSCE", (await Assert.ThrowsAsync<InvalidOperationException>(() => Sertifikat(ctx).IssueCertificateAsync(terbit, P["Hartini"].User.ToString()))).Message);
+            await NilaiOsce(sesi.Id, 90m);
+            Assert.True((await Sertifikat(ctx).GetSessionCertificateCandidatesAsync(sesi.Id)).Single().IsPassed);
+        }
+
+        using (var ctx = Konteks()) await Sertifikat(ctx).IssueCertificateAsync(new IssueCertificateRequestDto { TrainingParticipantId = ctx.TrxTrainingParticipants.Single().Id, ValidityYears = 2 }, P["Hartini"].User.ToString());
+        Assert.Contains("sudah terbit", (await Assert.ThrowsAsync<InvalidOperationException>(() => Teori(95m))).Message);
     }
 
     [Fact]

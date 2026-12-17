@@ -297,9 +297,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 if (request.Action == "Approved")
                 {
                     enrollment.RequestStatus = "Approved";
+                    var note = string.IsNullOrWhiteSpace(request.ActionNote) ? "Disetujui" : request.ActionNote.Trim();
                     enrollment.ManagerActionNote = string.IsNullOrWhiteSpace(enrollment.ManagerActionNote)
-                        ? $"Divalidasi Diklat: {request.ActionNote}"
-                        : $"{enrollment.ManagerActionNote} | Diklat: {request.ActionNote}";
+                        ? $"Diklat: {note}"
+                        : $"{enrollment.ManagerActionNote} | Diklat: {note}";
                 }
                 else
                 {

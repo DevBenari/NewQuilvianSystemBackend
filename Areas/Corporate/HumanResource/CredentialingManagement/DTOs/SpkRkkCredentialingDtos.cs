@@ -60,6 +60,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         public List<Guid>? RequestedPrivilegeCatalogIds { get; set; } = new List<Guid>();
     }
 
+    /// <summary>Bahan form pengajuan kredensial milik akun yang masuk (PLAN-REPAIR-051 M15).</summary>
+    public class MyCredentialingOptionsDto
+    {
+        public Guid WorkforceProfileId { get; set; }
+        public List<ProfessionalLicenseDto> Licenses { get; set; } = new();
+        public List<CredentialingCommitteeDto> Committees { get; set; } = new();
+        /// <summary>Daftar tindakan klinis komite yang dipilih; kosong sebelum komite dipilih.</summary>
+        public List<ClinicalPrivilegeCatalogItemDto> Privileges { get; set; } = new();
+        public List<CredentialingApplicationDto> Applications { get; set; } = new();
+    }
+
     public class CredentialingApplicationDto
     {
         public Guid Id { get; set; }

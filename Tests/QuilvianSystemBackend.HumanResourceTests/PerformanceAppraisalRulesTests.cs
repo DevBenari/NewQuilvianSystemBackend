@@ -320,6 +320,18 @@ public sealed class PerformanceAppraisalRulesTests : PengelolaanTenagaKerjaUji
         await Assert.ThrowsAsync<InvalidOperationException>(() => Sanggah(x => x.SubmitDisputeAsync(Alasan(lembar.Id), P["Novi"].Wf)));   // sudah pernah
     }
 
+    [Theory]
+    [InlineData(64.5, "ACTIVE")]
+    [InlineData(72, "CANCELLED")]
+    public async Task Revisi_nilai_menjadi_65_ke_atas_membatalkan_PIP(double nilaiBaru, string statusPip)
+    {
+        var (_, bambang) = await RilisKeduanya();
+        var sanggahan = await Sanggah(x => x.SubmitDisputeAsync(new SubmitAppraisalDisputeRequestDto { AppraisalId = bambang, DisputeReason = "Data kas keliru" }, P["Bambang"].Wf));
+        await Sanggah(x => x.AdjudicateDisputeAsync(sanggahan.Id, new AdjudicateDisputeRequestDto { ResolutionDecision = "REVISED", NewFinalScore = (decimal)nilaiBaru, ResolutionNotes = "Data dibetulkan" }, P["Hartini"].Wf));
+        var pip = (await Pip(x => x.GetActivePipListAsync(true))).Single();
+        Assert.Equal((statusPip, statusPip == "CANCELLED"), (pip.Status, pip.VerdictNotes?.Contains(sanggahan.DisputeNumber) == true));
+    }
+
     [Fact]
     public async Task Sanggahan_sesudah_tujuh_hari_ditolak()
     {
@@ -405,7 +417,7 @@ public sealed class PerformanceAppraisalRulesTests : PengelolaanTenagaKerjaUji
     [InlineData(UserType.PermanentDoctor, null, "MEDIS")]
     [InlineData(UserType.Employee, "Perawat Rawat Inap", "KEPERAWATAN")]
     [InlineData(UserType.Employee, "Kepala Ruangan", "KEPERAWATAN")]
-    [InlineData(UserType.Employee, "Kepala Instalasi Farmasi", "PENUNJANG")]
+    [InlineData(UserType.Employee, "Kepala Instalasi Farmasi", "FARMASI")]
     [InlineData(UserType.Employee, "Analis Laboratorium", "PENUNJANG")]
     [InlineData(UserType.Employee, "Kepala Unit Pendaftaran", "ADMINISTRASI")]
     public void Kelompok_profesi_dari_jenis_pegawai_dan_jabatan(UserType jenis, string? jabatan, string kelompok) =>

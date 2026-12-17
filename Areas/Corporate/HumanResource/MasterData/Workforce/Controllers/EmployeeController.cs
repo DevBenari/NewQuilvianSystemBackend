@@ -1450,6 +1450,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             // dan perubahan resminya hanya lewat Menu 06 (HRD-DEC-052, BE-HRD-389).
             entity.PhoneNumber = NormalizeDigitsOnly(request.PhoneNumber);
             entity.WhatsAppNumber = NormalizeDigitsOnly(request.WhatsAppNumber);
+            var previousEmail = entity.Email;
             entity.Email = request.Email.Trim().ToLowerInvariant();
             entity.Address = NormalizeNullableText(request.Address);
             entity.CountryId = NormalizeNullableGuid(request.CountryId);
@@ -1457,8 +1458,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             entity.CityId = NormalizeNullableGuid(request.CityId);
             entity.DistrictId = NormalizeNullableGuid(request.DistrictId);
             entity.PostalCodeId = NormalizeNullableGuid(request.PostalCodeId);
-            entity.PrimaryDepartmentId = request.PrimaryDepartmentId;
-            entity.PrimaryPositionId = request.PrimaryPositionId;
+            // PLAN-REPAIR-051 M23: unit dan jabatan mengikuti penempatan yang sedang berlaku. Pegawai yang dimutasi atau dipromosikan
+            // sebelum perbaikan ini masih menyimpan jabatan lamanya di sini; tanpa penyelarasan, menyimpan form membatalkan SK-nya.
+            var currentPlacement = entity.WorkforceProfileId == Guid.Empty
+                ? null
+                : await _dbContext.Set<WfpOrganizationAssignment>()
+                    .AsNoTracking()
+                    .Where(x => x.WorkforceProfileId == entity.WorkforceProfileId && x.IsPrimary && x.IsActive && !x.IsDelete)
+                    .Select(x => new { x.DepartmentId, x.PositionId })
+                    .FirstOrDefaultAsync();
+            entity.PrimaryDepartmentId = currentPlacement?.DepartmentId ?? request.PrimaryDepartmentId;
+            entity.PrimaryPositionId = currentPlacement?.PositionId ?? request.PrimaryPositionId;
             entity.WorkforceTypeId = request.WorkforceTypeId;
             entity.EmployeeCategoryId = request.EmployeeCategoryId;
             entity.EmploymentTypeId = request.EmploymentTypeId;
@@ -1520,8 +1530,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             if (linkedUser != null)
             {
                 linkedUser.DisplayName = entity.FullName;
-                linkedUser.Email = entity.Email;
-                linkedUser.UserName = entity.Email;
+                // PLAN-REPAIR-051 M28: email login hanya berganti bila email pegawai memang diubah. Sebelumnya mengisi profesi
+                // pun mengganti email login tanpa pemberitahuan, sehingga pegawai mendadak tidak bisa masuk.
+                if (!string.Equals(previousEmail, entity.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    linkedUser.Email = entity.Email;
+                    linkedUser.UserName = entity.Email;
+                    linkedUser.NormalizedEmail = entity.Email?.ToUpperInvariant();
+                    linkedUser.NormalizedUserName = entity.Email?.ToUpperInvariant();
+                }
                 linkedUser.PrimaryDepartmentId = entity.PrimaryDepartmentId;
                 linkedUser.PrimaryPositionId = entity.PrimaryPositionId;
                 linkedUser.WorkforceProfileId = entity.WorkforceProfileId;
@@ -2522,6 +2539,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     !x.IsDelete)
                 .ToListAsync();
 
+            // PLAN-REPAIR-051 M23: pegawai yang pernah mutasi punya beberapa baris penempatan dengan unit dan jabatan yang sama.
+            // Bila penempatan aktifnya sudah cocok, riwayat tidak disentuh. Sebelumnya baris lama dihidupkan kembali, sehingga
+            // penyimpanan ditolak (satu penempatan utama aktif) atau tanggal riwayatnya tertimpa.
+            if (employee.IsActive && currentPrimaries.Any(x =>
+                    x.IsActive && x.DepartmentId == employee.PrimaryDepartmentId && x.PositionId == employee.PrimaryPositionId))
+            {
+                return;
+            }
+
             foreach (var item in currentPrimaries)
             {
                 item.IsPrimary = false;
@@ -2530,11 +2556,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             }
 
             var existing = await _dbContext.Set<WfpOrganizationAssignment>()
-                .FirstOrDefaultAsync(x =>
+                .Where(x =>
                     x.WorkforceProfileId == workforceProfileId &&
                     x.DepartmentId == employee.PrimaryDepartmentId &&
                     x.PositionId == employee.PrimaryPositionId &&
-                    !x.IsDelete);
+                    !x.IsDelete)
+                .OrderByDescending(x => x.IsActive)
+                .ThenByDescending(x => x.EffectiveStartDate)
+                .FirstOrDefaultAsync();
 
             if (existing == null)
             {

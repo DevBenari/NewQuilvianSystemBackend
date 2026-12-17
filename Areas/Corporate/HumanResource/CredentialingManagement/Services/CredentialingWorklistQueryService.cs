@@ -180,12 +180,26 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                     .ToListAsync(cancellationToken))
                     .ToDictionary(x => x.Key, x => (x.Assigned, x.Completed, x.Mine));
 
+            var signed = ids.Count == 0
+                ? new Dictionary<Guid, (Guid Id, string Number)>()
+                : (await _context.TrxSpkRkkIssuances.AsNoTracking()
+                    .Where(i => i.CredentialingApplicationId != null && ids.Contains(i.CredentialingApplicationId.Value)
+                        && i.IsSignedByDirectorGeneral && i.IsActive && !i.IsDelete && !i.IsRevoked)
+                    .OrderByDescending(i => i.SignedAt)
+                    .Select(i => new { ApplicationId = i.CredentialingApplicationId!.Value, i.Id, i.SpkNumber })
+                    .ToListAsync(cancellationToken))
+                    .GroupBy(i => i.ApplicationId)
+                    .ToDictionary(g => g.Key, g => (Id: g.First().Id, Number: g.First().SpkNumber));
+
             var items = rows.Select(r =>
             {
                 var snapshot = ReadComplianceSnapshot(r.ComplianceResultJson);
                 panelStats.TryGetValue(r.Id, out var stats);
+                signed.TryGetValue(r.Id, out var spk);
                 return new CredentialingApplicationListItemDto
                 {
+                    SpkRkkIssuanceId = spk.Id == Guid.Empty ? null : spk.Id,
+                    SpkNumber = spk.Number,
                     Id = r.Id,
                     ApplicationNumber = r.ApplicationNumber,
                     WorkforceProfileId = r.WorkforceProfileId,

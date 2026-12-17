@@ -124,6 +124,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 dispute.AdjustedCompositeScore = dto.NewFinalScore!.Value;
                 appraisal.FinalCompositeScore = dto.NewFinalScore.Value;
                 appraisal.PerformanceBand = PerformanceScoreCalculator.Grade(dto.NewFinalScore.Value);
+                if (dto.NewFinalScore.Value >= PerformanceScoreCalculator.PipThreshold)
+                {
+                    await CancelRunningPipAsync(appraisal.Id, dispute.DisputeNumber, dto.NewFinalScore.Value, actorId, cancellationToken);
+                }
             }
 
             appraisal.Status = "RELEASED";
@@ -135,6 +139,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             await _uow.SaveChangesAsync(cancellationToken);
 
             return ToDto(dispute);
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-050 M24: program pembinaan terbentuk karena nilai di bawah 65. Bila majelis merevisinya menjadi 65 ke atas,
+        /// dasarnya hilang, jadi program yang masih berjalan dibatalkan bersama putusan itu.
+        /// </summary>
+        private async Task CancelRunningPipAsync(Guid appraisalId, string disputeNumber, decimal newScore, Guid actorId, CancellationToken cancellationToken)
+        {
+            var pips = await _uow.PerformanceImprovementPlans
+                .Where(x => x.PerformanceAppraisalId == appraisalId && (x.Status == "ACTIVE" || x.Status == "EXTENDED"))
+                .ToListAsync(cancellationToken);
+            foreach (var pip in pips)
+            {
+                var note = $"[DIBATALKAN] Nilai direvisi menjadi {newScore:0.##} lewat putusan sanggahan {disputeNumber}.";
+                pip.Status = "CANCELLED";
+                pip.FinalVerdict = "CANCELLED";
+                pip.VerdictNotes = string.IsNullOrWhiteSpace(pip.VerdictNotes) ? note : $"{pip.VerdictNotes}\n{note}";
+                pip.UpdateBy = actorId;
+                pip.UpdateDateTime = DateTime.UtcNow;
+                _uow.Update(pip);
+            }
         }
 
         private static AppraisalDisputeDto ToDto(HrdPerformanceAppraisalDispute dispute) => new()

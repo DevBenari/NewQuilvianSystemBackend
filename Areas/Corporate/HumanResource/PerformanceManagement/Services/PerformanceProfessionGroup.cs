@@ -11,19 +11,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public const string All = "ALL";
         public const string Medical = "MEDIS";
         public const string Nursing = "KEPERAWATAN";
+        public const string Pharmacy = "FARMASI";
         public const string Support = "PENUNJANG";
         public const string Administration = "ADMINISTRASI";
 
-        public static readonly string[] Values = { All, Medical, Nursing, Support, Administration };
+        public static readonly string[] Values = { All, Medical, Nursing, Pharmacy, Support, Administration };
 
         private static readonly string[] NursingWords = { "perawat", "bidan", "kepala ruangan" };
-        private static readonly string[] SupportWords = { "farmasi", "apoteker", "laborat", "radiog", "radiolog", "fisioterap", "gizi", "nutrision", "penunjang medis", "elektromedis" };
+        // Farmasi dipisah supaya KPI resep obat tidak ikut menilai analis laboratorium dan radiografer (PLAN-REPAIR-050 M25).
+        private static readonly string[] PharmacyWords = { "farmasi", "apoteker" };
+        private static readonly string[] SupportWords = { "laborat", "radiog", "radiolog", "fisioterap", "gizi", "nutrision", "penunjang medis", "elektromedis" };
 
         public static string Resolve(UserType userType, string? positionName)
         {
             var name = positionName ?? string.Empty;
             if (userType is UserType.PermanentDoctor or UserType.GuestDoctor || Contains(name, "dokter")) return Medical;
             if (NursingWords.Any(x => Contains(name, x)) || Contains(name, "keperawatan")) return Nursing;
+            if (PharmacyWords.Any(x => Contains(name, x))) return Pharmacy;
             if (SupportWords.Any(x => Contains(name, x))) return Support;
             return Administration;
         }

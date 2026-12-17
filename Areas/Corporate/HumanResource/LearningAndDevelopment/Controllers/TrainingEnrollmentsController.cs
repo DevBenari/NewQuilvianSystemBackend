@@ -70,7 +70,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             [FromServices] ITrainingSessionService sessionService,
             CancellationToken cancellationToken)
         {
-            var sessions = await sessionService.GetSessionsAsync(null, "RegistrationOpen", null, null, cancellationToken);
+            // PLAN-REPAIR-050 M27: kelas yang batas pendaftarannya sudah lewat tidak ditawarkan lagi; server memang menolaknya.
+            var sessions = (await sessionService.GetSessionsAsync(null, "RegistrationOpen", null, null, cancellationToken))
+                .Where(x => x.RegistrationCloseAt == null || x.RegistrationCloseAt > DateTime.UtcNow)
+                .ToList();
             return Ok(ApiResponse<List<TrainingSessionDto>>.Ok(sessions, "Daftar kelas yang membuka pendaftaran berhasil dimuat."));
         }
 
@@ -89,6 +92,63 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
             var enrollments = await _enrollmentService.GetEnrollmentsAsync(null, staffId.Value, null, cancellationToken);
             return Ok(ApiResponse<List<TrainingEnrollmentDto>>.Ok(enrollments, "Daftar pendaftaran pelatihan Anda berhasil dimuat."));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-050 M19: sertifikat pelatihan milik pegawai yang login. Endpoint sertifikat lain memerlukan hak Bagian Diklat
+        /// (TrainingCertificate : Read), sehingga pegawai dulu tidak punya tempat melihat sertifikatnya sendiri.
+        /// </summary>
+        [HttpGet("mine/certificates")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(ApiResponse<List<TrainingCertificateDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMyCertificates([FromServices] ITrainingCertificationService certificationService)
+        {
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+            {
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            }
+            var certificates = await certificationService.GetCertificatesByStaffAsync(staffId.Value);
+            return Ok(ApiResponse<List<TrainingCertificateDto>>.Ok(certificates, "Daftar sertifikat Anda berhasil dimuat."));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-050 M26: perolehan SKP milik pegawai yang login. Portofolio SKP lain memerlukan hak Bagian Diklat (PlataranSehatSkp : Read).
+        /// </summary>
+        [HttpGet("mine/skp-portfolio")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(ApiResponse<SkpPortfolioSummaryDto>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 403)]
+        public async Task<IActionResult> GetMySkpPortfolio([FromServices] IPlataranSehatSkpService skpService)
+        {
+            var staffId = User.GetWorkforceProfileId();
+            if (staffId == null)
+            {
+                return StatusCode(403, ApiResponse<string>.Fail(403, "Akun Anda belum terhubung dengan data pegawai. Hubungi bagian SDM."));
+            }
+            var portfolio = await skpService.GetStaffSkpPortfolioAsync(staffId.Value);
+            return Ok(ApiResponse<SkpPortfolioSummaryDto>.Ok(portfolio, "Perolehan SKP Anda berhasil dimuat."));
+        }
+
+        /// <summary>PLAN-REPAIR-050 M19: unduh PDF sertifikat milik sendiri; sertifikat pegawai lain dijawab tidak ditemukan.</summary>
+        [HttpGet("mine/certificates/{certificateId:guid}/pdf")]
+        [AccessAction("Submit", "Mengajukan Pendaftaran Pelatihan", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("TrainingEnrollment", "Submit")]
+        [ProducesResponseType(typeof(FileContentResult), 200)]
+        [ProducesResponseType(typeof(ApiResponse<string>), 404)]
+        public async Task<IActionResult> DownloadMyCertificatePdf([FromRoute] Guid certificateId, [FromServices] ITrainingCertificationService certificationService)
+        {
+            var staffId = User.GetWorkforceProfileId();
+            var isMine = staffId != null && (await certificationService.GetCertificatesByStaffAsync(staffId.Value)).Any(x => x.Id == certificateId);
+            var pdf = isMine ? await certificationService.GetCertificatePdfAsync(certificateId) : null;
+            if (pdf == null)
+            {
+                return NotFound(ApiResponse<string>.Fail(404, "Sertifikat tidak ditemukan."));
+            }
+            return File(pdf.Value.Content, "application/pdf", pdf.Value.FileName);
         }
 
         /// <summary>PLANNING sisa S1: pendaftaran bawahan langsung yang menunggu persetujuan atasan.</summary>

@@ -159,7 +159,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 Status = status,
                 Message = hasRows
                     ? $"{syncMessage} {privileges.Count} baris wewenang klinis diperbarui."
-                    : $"{syncMessage} Namun dokter belum memiliki baris wewenang klinis (WfpClinicalPrivilege); tidak ada yang diubah. Terbitkan SPK/RKK lebih dulu.",
+                    : "Belum diterapkan: dokter belum memiliki baris wewenang klinis. Terbitkan SPK/RKK lebih dulu, lalu kirim ulang.",
                 CreateDateTime = now
             };
 

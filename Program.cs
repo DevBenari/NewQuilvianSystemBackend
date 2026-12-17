@@ -1755,6 +1755,8 @@ try
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinaryInvestigationService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinaryInvestigationService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinarySanctionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinarySanctionService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinarySuspensionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinarySuspensionService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IEmployeeRelationNotifier, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.EmployeeRelationNotifier>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IGrievanceDeskService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.GrievanceDeskService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IEmployeeGrievanceService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.EmployeeGrievanceService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IWhistleblowerCaseService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.WhistleblowerCaseService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IBipartiteForumService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.BipartiteForumService>();
@@ -1772,6 +1774,8 @@ try
 
     // Slice S-C6 (Occupational Health & Staff Safety / K3RS & Medical Check-Up) - MVP-57..59 (Kontrak v23)
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IOccupationalHealthUnitOfWork, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.OccupationalHealthUnitOfWork>();
+    // PLAN-REPAIR-051 M1: pelindung catatan klinis dan laporan whistleblower.
+    builder.Services.AddSingleton<QuilvianSystemBackend.Shared.HumanResource.Helpers.ISensitiveTextProtector, QuilvianSystemBackend.Shared.HumanResource.Helpers.SensitiveTextProtector>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IHealthRecordService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.HealthRecordService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IFitnessToWorkService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.FitnessToWorkService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IWorkRestrictionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.WorkRestrictionService>();
@@ -3507,6 +3511,18 @@ try
                 "DrugStorageLocationSeeder",
                 () => SeedDrugStorageLocationsAsync(app.Services));
         }
+
+        // PLAN-REPAIR-051 M13: tiga komite kredensial bawaan. Fungsinya sudah ada tetapi tidak pernah dipanggil, sehingga
+        // permohonan kredensial tidak bisa dibuat. Hanya menambah komite yang belum ada.
+        await RunStartupSeederAsync(
+            "CredentialingCommitteeSeeder",
+            async () =>
+            {
+                await using var committeeScope = app.Services.CreateAsyncScope();
+                await committeeScope.ServiceProvider
+                    .GetRequiredService<QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Services.ICredentialingCommitteeService>()
+                    .EnsureDefaultCommitteesExistAsync(Guid.Empty);
+            });
 
         await RunStartupSeederAsync(
             "WorkforcePlanningRuntimeDevSeeder",

@@ -853,6 +853,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 }
                 profile.UpdateDateTime = DateTime.UtcNow;
                 profile.UpdateBy = userId;
+
+                // PLAN-REPAIR-051 M23: data induk pegawai ikut diselaraskan; sebelumnya tetap memuat jabatan sebelum SK.
+                var employee = await _dbContext.MstEmployees
+                    .FirstOrDefaultAsync(x => x.WorkforceProfileId == profileId && !x.IsDelete, ct);
+                if (employee != null)
+                {
+                    employee.PrimaryPositionId = profile.PrimaryPositionId ?? employee.PrimaryPositionId;
+                    employee.PrimaryDepartmentId = profile.PrimaryDepartmentId ?? employee.PrimaryDepartmentId;
+                    employee.UpdateDateTime = DateTime.UtcNow;
+                    employee.UpdateBy = userId;
+                }
             }
         }
 

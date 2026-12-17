@@ -7,6 +7,7 @@ using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Shared.HumanResource.Helpers;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Controllers
 {
@@ -88,6 +89,40 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         // =====================================================================
 
         /// <summary>
+        /// Bahan form pengajuan milik sendiri: lisensi, komite, tindakan klinis, dan permohonan yang pernah diajukan (PLAN-REPAIR-051 M15)
+        /// </summary>
+        /// <remarks>
+        /// Pegawai klinis tidak perlu hak membaca lisensi atau permohonan pegawai lain untuk mengajukan kredensialnya sendiri.
+        /// </remarks>
+        [HttpGet("my-application-options")]
+        [AccessAction("CreateApplication", "Mengajukan Berkas Kredensial", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("SpkRkkIssuance", "CreateApplication")]
+        [ProducesResponseType(typeof(MyCredentialingOptionsDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetMyApplicationOptions(
+            [FromServices] ICredentialVerificationService licenseService,
+            [FromQuery] string? committeeCode = null,
+            CancellationToken cancellationToken = default)
+        {
+            var profileId = User.GetWorkforceProfileId();
+            if (profileId == null)
+            {
+                return NotFound(new { message = "Akun Anda belum terhubung dengan data pegawai, sehingga kredensial belum dapat diajukan. Hubungi bagian SDM." });
+            }
+
+            return Ok(new MyCredentialingOptionsDto
+            {
+                WorkforceProfileId = profileId.Value,
+                Licenses = await licenseService.GetLicensesByEmployeeAsync(profileId.Value, cancellationToken),
+                Committees = await _committeeService.GetAllCommitteesAsync(cancellationToken),
+                Privileges = string.IsNullOrWhiteSpace(committeeCode)
+                    ? new List<ClinicalPrivilegeCatalogItemDto>()
+                    : await _committeeService.GetWhitebookCatalogAsync(committeeCode, await _workflowService.GetApplicantProfessionIdAsync(profileId.Value, cancellationToken), cancellationToken),
+                Applications = await _workflowService.GetOwnApplicationsAsync(profileId.Value, cancellationToken)
+            });
+        }
+
+        /// <summary>
         /// Pengajuan berkas kredensial nakes (Validasi PSV Mandatori VR-CRD-02)
         /// </summary>
         [HttpPost("applications")]
@@ -101,6 +136,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> CreateApplication(
             [FromBody] CreateCredentialingApplicationDto request,
+            [FromServices] AccessPermissionService accessPermissionService,
             CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -110,6 +146,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
 
             try
             {
+                // PLAN-REPAIR-051 M15: hanya petugas yang mengatur panel (SDM) boleh mengajukan untuk orang lain.
+                if (request.WorkforceProfileId != User.GetWorkforceProfileId()
+                    && !await accessPermissionService.HasAccessAsync(User, "SpkRkkIssuance", "AssignReviewer"))
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "Anda hanya dapat mengajukan kredensial atas nama Anda sendiri." });
+                }
+
                 var result = await _workflowService.CreateApplicationAsync(request, GetUserId(), cancellationToken);
                 return CreatedAtAction(nameof(GetApplicationDetail), new { id = result.Id }, result);
             }

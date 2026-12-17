@@ -12,7 +12,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     public interface IOccupationalExposureService
     {
         Task<OccupationalExposureDto> RecordSerologyFollowupAsync(Guid exposureId, RecordSerologyFollowupRequestDto request, Guid doctorUserId, CancellationToken cancellationToken = default);
-        Task<List<ActiveExposureRadarSummaryDto>> GetActiveExposureRadarAsync(CancellationToken cancellationToken = default);
+        Task<List<ActiveExposureRadarSummaryDto>> GetActiveExposureRadarAsync(bool includeClinicalOutcome = false, CancellationToken cancellationToken = default);
         Task<OccupationalExposureDto> GetExposureDetailAsync(Guid exposureId, CancellationToken cancellationToken = default);
     }
 }

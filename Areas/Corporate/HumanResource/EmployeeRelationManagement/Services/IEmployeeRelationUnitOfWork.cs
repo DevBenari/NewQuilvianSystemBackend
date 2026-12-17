@@ -27,6 +27,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         /// </summary>
         Task<Guid?> FindUserIdByEmailAsync(string? email, CancellationToken cancellationToken = default);
 
+        /// <summary>Profil tenaga kerja milik akun; <c>null</c> bila akun tidak terhubung dengan data pegawai.</summary>
+        Task<Guid?> FindWorkforceProfileIdByUserAsync(Guid userId, CancellationToken cancellationToken = default);
+
+        /// <summary>Nama tampilan akun untuk jejak pembuat surat. Akun yang tidak ditemukan tidak ada di hasil.</summary>
+        Task<Dictionary<Guid, string>> GetUserDisplayNamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default);
+
         Task AddIncidentReportAsync(HrdDisciplinaryIncidentReport incidentReport, CancellationToken cancellationToken = default);
         Task AddInvestigationRecordAsync(HrdDisciplinaryInvestigationRecord record, CancellationToken cancellationToken = default);
         Task AddSanctionAsync(HrdDisciplinarySanction sanction, CancellationToken cancellationToken = default);

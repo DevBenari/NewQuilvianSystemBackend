@@ -25,6 +25,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new KeyNotFoundException($"Sesi pelatihan dengan ID '{sessionId}' tidak ditemukan.");
             }
 
+            var checkInTime = request.CheckInTime ?? DateTime.UtcNow;
+            if (checkInTime < session.StartDateTime - CheckInWindow)
+            {
+                throw new InvalidOperationException($"Presensi baru bisa dicatat mulai {(session.StartDateTime - CheckInWindow).AddHours(7):dd-MM-yyyy HH:mm} WIB, satu jam sebelum kelas dimulai.");
+            }
+
             var parsedUserGuid = Guid.TryParse(currentUserId, out var uGuid) ? uGuid : Guid.Empty;
 
             var participant = await _context.TrxTrainingParticipants
@@ -62,8 +68,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 await _context.TrxTrainingParticipants.AddAsync(participant);
             }
 
-            var attDate = request.AttendanceDate?.Date ?? DateTime.UtcNow.Date;
-            var checkInTime = request.CheckInTime ?? DateTime.UtcNow;
+            // Tanggal WIB: masuk pukul 06.30 hari kedua masih hari pertama menurut UTC dan dulu menimpa presensi hari pertama.
+            var attDate = request.AttendanceDate?.Date ?? checkInTime.AddHours(7).Date;
 
             var attendance = await _context.TrxTrainingAttendances
                 .FirstOrDefaultAsync(a => a.TrainingSessionId == sessionId &&
@@ -332,6 +338,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         }
 
         private const int FullDayMinutes = 480;
+
+        /// <summary>PLAN-REPAIR-050 M23: presensi paling awal satu jam sebelum kelas dimulai.</summary>
+        private static readonly TimeSpan CheckInWindow = TimeSpan.FromHours(1);
 
         private static int SessionDays(TrxTrainingSession session) =>
             Math.Max(1, (session.EndDateTime.AddHours(7).Date - session.StartDateTime.AddHours(7).Date).Days + 1);

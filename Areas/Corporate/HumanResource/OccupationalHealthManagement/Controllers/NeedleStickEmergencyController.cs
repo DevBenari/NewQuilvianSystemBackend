@@ -11,6 +11,7 @@ using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Shared.HumanResource.Helpers;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Controllers
 {
@@ -73,7 +74,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             try
             {
                 var result = await _needleStickService.ReportCitoAsync(employeeId, request, cancellationToken);
-                return StatusCode(201, ApiResponse<NeedleStickReceiptDto>.Ok(result, "Laporan cito tertusuk jarum berhasil diterima. Notifikasi darurat dikirim ke tim K3RS & PPI."));
+                return StatusCode(201, ApiResponse<NeedleStickReceiptDto>.Ok(result, "Laporan tertusuk jarum tersimpan."));
             }
             catch (KeyNotFoundException)
             {
@@ -138,9 +139,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         [AccessPermission("NeedleStickEmergency", "Read")]
         [Authorize]
         [ProducesResponseType(typeof(ApiResponse<List<ActiveExposureRadarSummaryDto>>), 200)]
-        public async Task<IActionResult> GetActiveExposureRadar(CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetActiveExposureRadar(
+            [FromServices] AccessPermissionService accessPermissionService,
+            CancellationToken cancellationToken = default)
         {
-            var result = await _exposureService.GetActiveExposureRadarAsync(cancellationToken);
+            // PLAN-REPAIR-051 M4: hasil tes hanya untuk pemegang hak membaca isi klinis (dokter).
+            var canReadClinical = await accessPermissionService.HasAccessAsync(User, "OccupationalHealthRecord", "ViewClinicalDetail");
+            var result = await _exposureService.GetActiveExposureRadarAsync(canReadClinical, cancellationToken);
             return Ok(ApiResponse<List<ActiveExposureRadarSummaryDto>>.Ok(result, "Radar nakes dalam surveilans serologi aktif berhasil diambil."));
         }
     }

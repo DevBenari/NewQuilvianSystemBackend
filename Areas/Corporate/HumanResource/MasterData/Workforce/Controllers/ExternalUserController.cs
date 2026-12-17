@@ -1295,6 +1295,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             entity.ContactPersonName = NormalizeNullableText(request.ContactPersonName);
             entity.PhoneNumber = normalizedPhone;
             entity.WhatsAppNumber = normalizedWhatsApp;
+            var previousEmail = entity.Email;
             entity.Email = normalizedEmail;
             entity.Address = NormalizeNullableText(request.Address);
             entity.CountryId = NormalizeNullableGuid(request.CountryId);
@@ -1360,10 +1361,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
             if (linkedUser != null)
             {
                 linkedUser.DisplayName = entity.FullName;
-                linkedUser.Email = entity.Email;
-
-                if (!string.IsNullOrWhiteSpace(entity.Email))
+                // PLAN-REPAIR-051 M28: email login hanya berganti bila emailnya memang diubah pada penyimpanan ini.
+                if (!string.IsNullOrWhiteSpace(entity.Email) && !string.Equals(previousEmail, entity.Email, StringComparison.OrdinalIgnoreCase))
                 {
+                    linkedUser.Email = entity.Email;
                     linkedUser.UserName = entity.Email;
                     linkedUser.NormalizedUserName = _userManager.NormalizeName(entity.Email);
                     linkedUser.NormalizedEmail = _userManager.NormalizeEmail(entity.Email);

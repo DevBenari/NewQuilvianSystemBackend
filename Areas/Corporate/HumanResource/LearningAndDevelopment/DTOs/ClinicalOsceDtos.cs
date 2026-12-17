@@ -50,6 +50,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public string? ClinicalFeedback { get; set; }
     }
 
+    /// <summary>PLAN-REPAIR-050 M21: pilihan dokter penilai; hanya nama, tanpa data pribadi dokter.</summary>
+    public class OsceAssessorOptionDto
+    {
+        public Guid DoctorId { get; set; }
+        public string DoctorName { get; set; } = string.Empty;
+    }
+
     public class ClinicalOsceResultDto
     {
         public Guid Id { get; set; }

@@ -6,7 +6,7 @@
 | Modul | Sumber Daya Manusia — Pengembangan & Kinerja (16 menu: 8 Penilaian Kerja, 8 Diklat) |
 | Repository terdampak | `NewQuilvianSystemBackend` dan `QuilvianSystemFrontendDev`. Tanpa migration |
 | Lingkungan | Frontend `http://localhost:3000` (`HamzahV2`, HEAD `b6aa5a930`), backend uji `https://localhost:7185` (`MHamzah`, HEAD `072982db`), DB dev `QuilvianNewDevHamzah` |
-| Status | Rencana — keputusan bagian 4 menunggu persetujuan. Belum ada kode, izin, atau data yang diubah |
+| Status | Disetujui dan selesai diuji 16 Desember 2026: 23 langkah dan 5 uji putaran 2 lulus. Backend `:7184` sudah memakai versi ini sejak pukul 20.50. Hasil di bagian 10; perbaikan di [PLAN-REPAIR-050](plan-repair/plan-repair-050-uji-create-pengembangan-kinerja.md) |
 | Alur kerja | Analisis → Planning → Implementasi → Testing (masalah dicatat di Plan & Repair nomor 050 → perbaikan → uji ulang) |
 
 ---
@@ -414,4 +414,78 @@ supaya bisa dibersihkan menjelang go-live.
 
 ## 10. Hasil implementasi
 
-Diisi sesudah uji selesai.
+### 10.1 Hasil per langkah
+
+Semua langkah dijalankan di browser dengan akun jabatan sebenarnya. Uji tolak di bagian 5.3 ikut lulus.
+
+| No | Hasil | Catatan |
+| --- | :---: | --- |
+| KJ-01 | Lulus | `PK-2027` di tahap Penetapan Sasaran. `PK-2027-S1` dibatalkan, `PK-2027-S1B` dibuat; kode yang dibatalkan tidak bisa dipakai lagi |
+| KJ-02 | Lulus | 14 indikator; KPI respons IGD kini hanya untuk Medis |
+| KJ-03 | Lulus | Sasaran Wulan 40/30/30 terkunci, penyetujunya Hartini |
+| KJ-04 | Lulus | Novi 8 butir, Wulan 10, Rahmat 7. Novi membaca alasan pengembaliannya |
+| KJ-05 | Lulus | **80,0 / 51,6 / 60,0** |
+| KJ-06 | Lulus | Disetujui Cahyo; Yudha tidak melihat tombolnya |
+| KJ-07 | Lulus | Novi menjadi 86, tiga lembar dirilis, `PIP-2026-0001` dan `0002` terbentuk |
+| KJ-08 | Lulus | Novi 88, Wulan tetap 51,6, Rahmat menerima. `SGH-2026-0001` dan `0002` |
+| KJ-09 | Lulus | Wulan diperpanjang sekali lalu Lulus; Rahmat Berjalan |
+| KJ-10 | Lulus | `JKK-2026-0001` Perlu Revisi, `JKK-2026-0002` Disetujui dengan nomor SK |
+| KJ-11 | Lulus | Baik 1, Kurang 2 |
+| DK-01 | Lulus | Enam aturan; aturan BHD tidak berubah |
+| DK-02 | Lulus | `TNA-2027-0001` disahkan Rp13 juta sesudah dikembalikan sekali; `TNA-2026-0001` disahkan |
+| DK-03 | Lulus | `SES-2026-B2` dan `B3`; ruang bentrok ditolak |
+| DK-04 | Lulus | Novi ditolak, mendaftar lagi, lalu disetujui. Gelombang 3 penuh 1/1, Wulan ditolak. Kuota sebelumnya tidak pernah diperiksa (M18) |
+| DK-05 | Lulus | 240 menit dari jadwal, kehadiran 100%. Endang ditolak |
+| DK-06 | Lulus | Percobaan 1 nilai 60, percobaan 2 nilai 85 |
+| DK-07 | Lulus | 55 gagal, 88 lulus, penilai dr. Bambang Sudiro, Sp.PD. Sebelumnya dokternya tidak bisa dipilih (M21) |
+| DK-08 | Lulus | `CERT-SES-2026-000001`; PDF terbuka; Novi melihatnya di panel Sertifikat Saya yang baru (M19) |
+| DK-09 | Lulus | 4 SKP terverifikasi dan terkirim ke OPPE, 2,5 SKP menunggu |
+| DK-10 | Lulus | Penalti Rahmat Rp6.016.438,36, sama dengan hitungan manual |
+| DK-11 | Lulus | Angka dasbor cocok dengan DB; pengingat dicegat |
+| S-01 | Lulus | Tidak ada 5xx. Menu yang tampil: Hartini 16, Yudha 14, Endang 3, Cahyo dan dr. Hendra 2, Novi 1 |
+
+### 10.2 Penyimpangan dari rencana
+
+| Rencana | Kenyataan | Alasan |
+| --- | --- | --- |
+| 17 perbaikan | 27 perbaikan | M18–M22 baru terlihat saat data sungguhan ditulis. M23–M27 adalah sisa catatan yang dikerjakan di putaran 2 |
+| Satu endpoint baru | Enam endpoint baru | Calon PIP, sertifikat dan SKP milik sendiri, serta dokter penilai. Pilihan lainnya adalah membuka izin yang lebih luas |
+| OSCE diuji dengan Novi | Diuji dengan Rahmat di Gelombang 3 | Sertifikat Novi sudah terbit lebih dulu, dan sesudah itu nilainya tidak boleh ditambah (M22) |
+| Uji DK-05 sesudah kelas berjalan | Presensi dicatat sebelum kelas pukul 19.00 | Waktu itu server belum melarangnya. Sejak M23, presensi baru dibuka satu jam sebelum kelas |
+
+### 10.3 Pemeriksaan kode
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| ESLint | 0 galat, 2 peringatan lama |
+| Pemeriksa CSS | 34 berkas, 0 temuan |
+| Unit test frontend | 6.527 uji, 169 gagal. Daftarnya sama persis dengan sebelum pekerjaan ini; 7 uji baru lulus |
+| Unit test backend SDM | 795 dari 806 lulus, termasuk 35 uji baru. 11 yang gagal sama persis dengan sebelum pekerjaan ini |
+| `npm run build` | Berhasil |
+| Ponsel 390 px | 11 layar dan dialog tanpa scroll horizontal |
+
+### 10.4 Data yang tertinggal di DB dev
+
+| Data | Keadaan |
+| --- | --- |
+| `PK-2027`, `PK-2027-S1B`, `PK-2027-S1` (dibatalkan) | `PK-2027` bisa dipakai seterusnya; siklus semester hanya data uji |
+| KPI `KPI-PHR-02`, `KPI-PHR-03`, `KPI-ADM-01` s.d. `03`, dan `KPI-PNJ-01`; `KPI-EMG-01` menjadi Medis; KPI farmasi menjadi Farmasi | Bisa dipakai seterusnya sesudah target disesuaikan rumah sakit |
+| Penilaian 2026 Novi, Wulan, Rahmat, dan Andi beserta kalibrasi, sanggahan, PIP, dan jenjang klinisnya | Data uji atas nama pegawai contoh |
+| `TNA-2027-0001`, `TNA-2026-0001`, `SES-2026-B2`, `SES-2026-B3`, presensi, nilai, dan `CERT-SES-2026-000001` | Data uji |
+| Dua SKP Novi, `BOND-HRD-2026-00001` (aktif), `BOND-HRD-2026-00002` (wanprestasi) | Data uji |
+| Aturan `MTR-RS-TRIASE` | Data uji; hapus bila rumah sakit tidak memakainya |
+| Tujuh izin tambahan dan izin Staf Administrasi Kepegawaian | Dipakai seterusnya. Cadangan di `test-with-agy/scripts/pkn-1216-izin-tambahan.json` dan `pkn-1216-policy-before.json` |
+| Sandi akun Cahyo Pamungkas | Sudah diganti; tersimpan di `test-with-agy/scripts/pkn-1216-akun.json` (tidak ikut Git) |
+
+Daftar ID lengkap ada di `test-with-agy/scripts/pkn-1216-data.json`.
+
+### 10.5 Yang perlu dilakukan sebelum dipakai
+
+1. **Pakai backend versi baru.** Di dev sudah menyala sejak 16 Desember 2026 pukul 20.50. Layar baru memakai field dan
+   endpoint yang belum ada di versi lama.
+2. **Pasang izin bagian 5.2 di server go-live.**
+3. **Atur KPI di server go-live.** Data awalnya masih menaruh KPI respons IGD di Semua Profesi dan KPI resep obat di
+   Penunjang. Ubah menjadi Medis dan Farmasi, lalu isi KPI Administrasi dan Penunjang.
+4. **Sesuaikan nama dan target KPI** dengan kebijakan rumah sakit. Sasaran per pegawai memerlukan paling sedikit tiga KPI,
+   sedangkan Keperawatan baru punya satu.
+5. **Hapus data uji** pada bagian 10.4.
