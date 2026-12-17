@@ -6,6 +6,15 @@ Dokumen ini disusun khusus sebagai panduan praktis bagi manajemen rumah sakit, k
 
 ---
 
+## 0. Panduan Terpadu End-to-End (Siap Presentasi & UAT Klien)
+
+Untuk demo klien atau pelatihan menyeluruh dari **Perencanaan Strategis SDM → Rekrutmen & Seleksi → Onboarding & Aktivasi Pegawai → Penjadwalan Roster → Login & Absensi Karyawan Baru**, gunakan panduan terpadu bergambar berikut:
+
+- **Versi PDF (Siap Cetak / Kirim ke Klien):** [PANDUAN_END_TO_END_SDM_PERENCANAAN_KE_ABSENSI.pdf](./PANDUAN_END_TO_END_SDM_PERENCANAAN_KE_ABSENSI.pdf)
+- **Versi Markdown (Sumber Dokumen):** [PANDUAN_END_TO_END_SDM_PERENCANAAN_KE_ABSENSI.md](./PANDUAN_END_TO_END_SDM_PERENCANAAN_KE_ABSENSI.md)
+
+---
+
 ## 1. Peta Navigasi Panduan Pengguna per Sub-Modul
 
 Berikut adalah daftar folder panduan pengguna untuk **13 Sub-Modul** yang telah berstatus **Selesai Penuh** dan siap diuji coba di peramban (*web browser*):
