@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement;
 using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Shared.Models;
@@ -40,6 +41,8 @@ public class Be104SchedulerTests
             services.AddLogging(b => b.AddProvider(Logs).SetMinimumLevel(LogLevel.Debug));
             services.AddScoped(_ => db.CreateContext());
             services.AddCustomerRelationshipManagement(configuration);
+            // Uji ini tentang runner: langkah asli (mulai BE-CRM-113) dicabut, diganti langkah tiruan per uji.
+            services.RemoveAll<ICrmSchedulerStep>();
             register?.Invoke(services);
             Provider = services.BuildServiceProvider();
         }

@@ -26,6 +26,7 @@ public sealed partial class AssetDepreciationRunService
     private readonly AssetEntityResolver _entityResolver;
     private readonly AssetSubledgerSetupService _subledgerService;
     private readonly AssetAccountingEventService _accountingEvents;
+    private readonly AssetSubledgerSnapshotService _subledgerSnapshots;
     private readonly LoggerService _loggerService;
 
     public AssetDepreciationRunService(
@@ -33,12 +34,14 @@ public sealed partial class AssetDepreciationRunService
         AssetEntityResolver entityResolver,
         AssetSubledgerSetupService subledgerService,
         AssetAccountingEventService accountingEvents,
+        AssetSubledgerSnapshotService subledgerSnapshots,
         LoggerService loggerService)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _entityResolver = entityResolver ?? throw new ArgumentNullException(nameof(entityResolver));
         _subledgerService = subledgerService ?? throw new ArgumentNullException(nameof(subledgerService));
         _accountingEvents = accountingEvents ?? throw new ArgumentNullException(nameof(accountingEvents));
+        _subledgerSnapshots = subledgerSnapshots ?? throw new ArgumentNullException(nameof(subledgerSnapshots));
         _loggerService = loggerService ?? throw new ArgumentNullException(nameof(loggerService));
     }
 
@@ -194,8 +197,11 @@ public sealed partial class AssetDepreciationRunService
                 actorUserId), cancellationToken);
         }
 
+        SubledgerQueueResult subledger;
         try
         {
+            await _context.SaveChangesAsync(cancellationToken);
+            subledger = await _subledgerSnapshots.QueueForRunAsync(entity.LegalEntityId, run.Id, period, actorUserId, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -223,6 +229,7 @@ public sealed partial class AssetDepreciationRunService
             Events = plan.Totals.Count,
             ActorUserId = actorUserId
         });
+        await _subledgerSnapshots.AuditQueuedAsync("AssetDepreciationRun.Process", subledger, actorUserId);
 
         return await GetRunAsync(run.Id, cancellationToken);
     }
@@ -342,15 +349,20 @@ public sealed partial class AssetDepreciationRunService
         var groupIds = books.Select(x => x.AssetGroupId).Distinct().ToList();
         var policies = await _context.AstDepreciationPolicies
             .AsNoTracking()
-            .Where(x => groupIds.Contains(x.AssetGroupId) && !x.IsDelete && x.EffectiveFromPeriod <= period)
+            .Where(x => groupIds.Contains(x.AssetGroupId) && !x.IsDelete)
             .Select(x => new { x.Id, x.AssetGroupId, x.EffectiveFromPeriod, x.UsefulLifeMonths, x.ResidualValuePercent })
             .ToListAsync(cancellationToken);
+        var policyByGroup = policies
+            .GroupBy(x => x.AssetGroupId)
+            .ToDictionary(
+                x => x.Key,
+                x => (x.Where(p => p.EffectiveFromPeriod <= period).MaxBy(p => p.EffectiveFromPeriod) ?? x.MinBy(p => p.EffectiveFromPeriod))!);
         var corrections = await _context.AstAssetValueEntries
             .AsNoTracking()
             .Where(x => assetIds.Contains(x.AssetId) && !x.IsDelete && x.EntryType == ValueEntryType.KoreksiHargaPerolehan && x.Period == period)
-            .Select(x => x.AssetId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
+            .GroupBy(x => x.AssetId)
+            .Select(x => new { AssetId = x.Key, CostDelta = x.Sum(e => e.CostDelta) })
+            .ToDictionaryAsync(x => x.AssetId, x => x.CostDelta, cancellationToken);
         var restorations = await _context.AstAssetValueEntries
             .AsNoTracking()
             .Where(x => assetIds.Contains(x.AssetId) && !x.IsDelete && x.EntryType == ValueEntryType.Pemulihan && x.Period <= period)
@@ -368,15 +380,16 @@ public sealed partial class AssetDepreciationRunService
         var costCenters = await _subledgerService.ResolveForUnitsAsync(unitByAsset.Values.Distinct().ToList(), cancellationToken);
 
         var unplaced = new List<string>();
+        var lifeExhausted = new List<string>();
         var unclearUnits = new Dictionary<Guid, int>();
         var groupsWithoutPolicy = new Dictionary<string, (Guid GroupId, int Count)>(StringComparer.Ordinal);
 
         foreach (var book in books)
         {
-            var estimate = ResolveEstimate(book, policies.Where(x => x.AssetGroupId == book.AssetGroupId)
-                .OrderByDescending(x => x.EffectiveFromPeriod)
-                .Select(x => new PolicyRow(x.Id, x.UsefulLifeMonths, x.ResidualValuePercent))
-                .FirstOrDefault());
+            var policyRow = policyByGroup.TryGetValue(book.AssetGroupId, out var groupPolicy)
+                ? new PolicyRow(groupPolicy.Id, groupPolicy.UsefulLifeMonths, groupPolicy.ResidualValuePercent)
+                : null;
+            var estimate = ResolveEstimate(book, policyRow);
             if (estimate.UsefulLifeMonths <= 0)
             {
                 groupsWithoutPolicy[book.InventoryCode] = (book.AssetGroupId, groupsWithoutPolicy.GetValueOrDefault(book.InventoryCode).Count + 1);
@@ -407,9 +420,11 @@ public sealed partial class AssetDepreciationRunService
             void AddLine(decimal amount, DepreciationAdjustmentReason reason, DateOnly? adjustmentPeriod, string? note) =>
                 plan.Lines.Add(new PlanLine(book.AssetId, book.AssetGroupId, book.InventoryCode, unitId, costCenterId, amount, reason, adjustmentPeriod, note));
 
-            if (corrections.Contains(book.AssetId))
+            if (corrections.TryGetValue(book.AssetId, out var correctedDelta))
             {
-                var adjustment = DepreciationCalculator.PriceCorrectionAdjustment(state);
+                var previousCost = book.CapitalizedCost - correctedDelta;
+                var previousResidual = ResolveEstimate(book with { CapitalizedCost = previousCost }, policyRow).ResidualValue;
+                var adjustment = DepreciationCalculator.PriceCorrectionAdjustment(state, previousCost, previousResidual);
                 if (adjustment != 0m)
                 {
                     AddLine(adjustment, DepreciationAdjustmentReason.KoreksiHarga, period, $"Penyesuaian koreksi harga perolehan untuk {state.DepreciatedMonths} bulan yang sudah disusutkan");
@@ -442,10 +457,23 @@ public sealed partial class AssetDepreciationRunService
                 state = DepreciationCalculator.Apply(state, monthly, 1);
             }
 
+            if (state.RemainingMonths == 0 && state.NetBookValue > state.ResidualValue)
+            {
+                lifeExhausted.Add(book.InventoryNumber ?? book.AssetId.ToString());
+            }
+
             plan.Books.Add(new BookUpdate(book.Id, state.AccumulatedDepreciation, state.DepreciatedMonths, estimate.UsefulLifeMonths, estimate.ResidualValue, estimate.PolicyId));
         }
 
         await DescribeIssuesAsync(plan, unplaced, unclearUnits, groupsWithoutPolicy, period, cancellationToken);
+        if (lifeExhausted.Count > 0)
+        {
+            var issue = Issue(AssetValuationErrorCodes.RunLifeExhausted,
+                string.Format(Indonesian, AssetValuationMessages.RunLifeExhaustedFormat, lifeExhausted.Count, AssetValuationPeriod.Format(period), ListNumbers(lifeExhausted)));
+            issue.AssetCount = lifeExhausted.Count;
+            plan.Warnings.Add(issue);
+        }
+
         await BuildTotalsAsync(plan, cancellationToken);
         return plan;
     }
@@ -486,9 +514,8 @@ public sealed partial class AssetDepreciationRunService
 
         if (unplaced.Count > 0)
         {
-            var listed = string.Join(", ", unplaced.Take(MaxListedNumbers)) + (unplaced.Count > MaxListedNumbers ? ", …" : string.Empty);
             var issue = Issue(AssetValuationErrorCodes.RunCostCenterUnclear,
-                string.Format(Indonesian, AssetValuationMessages.RunUnplacedFormat, unplaced.Count, AssetValuationPeriod.Format(period), listed));
+                string.Format(Indonesian, AssetValuationMessages.RunUnplacedFormat, unplaced.Count, AssetValuationPeriod.Format(period), ListNumbers(unplaced)));
             issue.AssetCount = unplaced.Count;
             plan.Errors.Add(issue);
         }
@@ -563,6 +590,9 @@ public sealed partial class AssetDepreciationRunService
     }
 
     private static DepreciationIssueResponse Issue(string code, string message) => new() { Code = code, Message = message };
+
+    private static string ListNumbers(IReadOnlyCollection<string> numbers) =>
+        string.Join(", ", numbers.Take(MaxListedNumbers)) + (numbers.Count > MaxListedNumbers ? ", …" : string.Empty);
 
     private sealed record RunSequence(DateOnly? First, DateOnly? Last, DateOnly? NextAllowed);
 

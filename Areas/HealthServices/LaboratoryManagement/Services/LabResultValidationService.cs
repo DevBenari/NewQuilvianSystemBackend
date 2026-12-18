@@ -119,9 +119,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     "Pengisi hasil ini tidak tercatat, sehingga prinsip empat mata tidak dapat diperiksa. Minta analis membuka kembali lalu menyimpan ulang hasilnya.");
             }
 
-            var (reason, note) = await ResolveFourEyesExceptionAsync(
+            var (reason, note) = await LabFourEyesExceptionPolicy.ResolveAsync(
+                _dbContext,
                 merangkap: examination.ResultEnteredByUserId == actorUserId,
-                request,
+                request?.ExceptionReasonId,
+                request?.ExceptionNote,
                 // VAL-129.
                 "Anda yang mengisi hasil ini. Validasi oleh orang yang sama memerlukan alasan pengecualian.",
                 cancellationToken);
@@ -239,9 +241,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             var privilege = await EnsureAppointedAsync(actorUserId, discipline, LabPrivilegeKind.Release, now, cancellationToken);
 
             // (5) Empat mata — VAL-131, VAL-132.
-            var (reason, note) = await ResolveFourEyesExceptionAsync(
+            var (reason, note) = await LabFourEyesExceptionPolicy.ResolveAsync(
+                _dbContext,
                 merangkap: examination.ValidatedByUserId == actorUserId,
-                request,
+                request?.ExceptionReasonId,
+                request?.ExceptionNote,
                 "Anda yang memvalidasi hasil ini. Rilis oleh orang yang sama memerlukan alasan pengecualian.",
                 cancellationToken);
 
@@ -574,62 +578,6 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             }
 
             return privilege;
-        }
-
-        /// <summary>
-        /// Empat mata — satu aturan bagi validasi (<c>VAL-129</c>) dan rilis (<c>VAL-131</c>),
-        /// ditambah <c>VAL-132</c>. Pelaku yang merangkap wajib membawa alasan <b>aktif</b>, dan
-        /// catatan bila alasannya mewajibkan. Pelaku yang <b>tidak</b> merangkap tidak boleh
-        /// membawa alasan maupun catatan — penanda pengecualian tercetak dan dibaca dokter pemesan.
-        /// </summary>
-        private async Task<(LabFourEyesExceptionReason? Reason, string? Note)> ResolveFourEyesExceptionAsync(
-            bool merangkap,
-            LabResultSignOffRequest? request,
-            string pesanTanpaAlasan,
-            CancellationToken cancellationToken)
-        {
-            var reasonId = request?.ExceptionReasonId;
-            var note = string.IsNullOrWhiteSpace(request?.ExceptionNote) ? null : request.ExceptionNote.Trim();
-
-            if (!merangkap)
-            {
-                if (reasonId is not null || note is not null)
-                {
-                    throw new LabExaminationValidationException(
-                        "Alasan pengecualian hanya diisi bila Anda merangkap peran pada hasil ini.");
-                }
-
-                return (null, null);
-            }
-
-            if (reasonId is null)
-            {
-                throw new LabExaminationValidationException(pesanTanpaAlasan);
-            }
-
-            var reason = await _dbContext.LabFourEyesExceptionReasons
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    x => x.Id == reasonId.Value && !x.IsDelete && x.IsActive,
-                    cancellationToken);
-
-            if (reason is null)
-            {
-                throw new LabExaminationValidationException(
-                    "Alasan pengecualian tidak ditemukan atau sudah nonaktif.");
-            }
-
-            if (reason.RequiresNote && note is null)
-            {
-                throw new LabExaminationValidationException("Alasan ini mewajibkan catatan.");
-            }
-
-            if (note is not null && note.Length > 500)
-            {
-                throw new LabExaminationValidationException("Catatan paling panjang 500 karakter.");
-            }
-
-            return (reason, note);
         }
 
         /// <summary>

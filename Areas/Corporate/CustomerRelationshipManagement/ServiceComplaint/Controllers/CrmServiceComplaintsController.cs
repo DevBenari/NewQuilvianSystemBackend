@@ -51,6 +51,30 @@ public sealed class CrmServiceComplaintsController : CrmControllerBase
     public Task<IActionResult> GetList([FromQuery] CrmComplaintListQuery query, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _queryService.ListAsync(query, cancellationToken), "Daftar pengaduan berhasil diambil.");
 
+    [HttpGet("suspected-incidents")]
+    [AccessAction("ReceiveSuspectedIncident", "Receive CRM Suspected Patient Safety Incident", AccessType = AccessTypes.Read, SortOrder = 6)]
+    [AccessPermission("CrmServiceComplaint", "ReceiveSuspectedIncident")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CrmIncidentListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetSuspectedIncidents([FromQuery] CrmComplaintListQuery query, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _queryService.ListSuspectedIncidentsAsync(query, cancellationToken), "Daftar pengaduan Diduga IKP berhasil diambil.");
+
+    [HttpGet("escalations")]
+    [AccessAction("ReceiveEscalation", "Receive CRM Service Complaint Escalation", AccessType = AccessTypes.Read, SortOrder = 7)]
+    [AccessPermission("CrmServiceComplaint", "ReceiveEscalation")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CrmIncidentListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetEscalations([FromQuery] CrmComplaintListQuery query, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _queryService.ListEscalationsAsync(query, cancellationToken), "Daftar eskalasi pengaduan berhasil diambil.");
+
+    [HttpGet("supervision")]
+    [AccessAction("Supervise", "Supervise CRM Service Complaint", AccessType = AccessTypes.Read, SortOrder = 8)]
+    [AccessPermission("CrmServiceComplaint", "Supervise")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CrmComplaintListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> GetSupervision([FromQuery] CrmComplaintListQuery query, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _queryService.ListSupervisionAsync(query, cancellationToken), "Daftar pengawasan pengaduan berhasil diambil.");
+
     [HttpGet("form-options")]
     [AccessAction("Read", "Read CRM Service Complaint", AccessType = AccessTypes.Read, SortOrder = 1)]
     [AccessPermission("CrmServiceComplaint", "Read")]
@@ -159,6 +183,26 @@ public sealed class CrmServiceComplaintsController : CrmControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     public Task<IActionResult> RecordInitialResponse(Guid id, [FromBody] RecordCrmInitialResponseRequest request, CancellationToken cancellationToken) =>
         ExecuteAsync(() => _service.RecordInitialResponseAsync(id, request, CurrentUserId(), cancellationToken), "Tanggapan awal berhasil dicatat.");
+
+    [HttpPost("{id:guid}/suspected-incident")]
+    [AccessAction("FlagSuspectedIncident", "Flag CRM Suspected Patient Safety Incident", AccessType = AccessTypes.Update, SortOrder = 5)]
+    [AccessPermission("CrmServiceComplaint", "FlagSuspectedIncident")]
+    [ProducesResponseType(typeof(ApiResponse<CrmComplaintDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public Task<IActionResult> SetSuspectedIncident(Guid id, [FromBody] SetCrmSuspectedIncidentRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.SetSuspectedIncidentAsync(id, request, CurrentUserId(), cancellationToken), "Tanda Diduga IKP berhasil diperbarui.");
+
+    [HttpPost("{id:guid}/incident-reference")]
+    [AccessAction("Update", "Update CRM Service Complaint", AccessType = AccessTypes.Update, SortOrder = 3)]
+    [AccessPermission("CrmServiceComplaint", "Update")]
+    [ProducesResponseType(typeof(ApiResponse<CrmComplaintDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public Task<IActionResult> RecordIncidentReference(Guid id, [FromBody] RecordCrmIncidentReferenceRequest request, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => _service.RecordIncidentReferenceAsync(id, request, CurrentUserId(), cancellationToken), "Nomor laporan IKP berhasil dicatat.");
 
     [HttpPost("{id:guid}/result-conveyed")]
     [AccessAction("Update", "Update CRM Service Complaint", AccessType = AccessTypes.Update, SortOrder = 3)]

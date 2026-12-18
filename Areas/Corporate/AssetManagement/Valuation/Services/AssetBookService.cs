@@ -13,7 +13,7 @@ public sealed record AssetBookEstimate(int UsefulLifeMonths, decimal ResidualVal
 
 public sealed class AssetBookService
 {
-    private const string AssetDocumentType = "AstAsset";
+    public const string AssetDocumentType = "AstAsset";
     private const string GrantSourcePrefix = "GRANT:";
     private const string FirstSourceVersion = "1";
 
@@ -91,7 +91,7 @@ public sealed class AssetBookService
         }
 
         var approvedDate = FinanceBusinessDate.ToDateOnly(approvedAt);
-        var book = await BuildBookAsync(asset, approvedDate, actorUserId, cancellationToken);
+        var book = await BuildBookAsync(asset, approvedDate, false, actorUserId, cancellationToken);
 
         AddEntry(book, ValueEntryType.Perolehan, AssetValuationPeriod.Of(approvedDate), book.CapitalizedCost, 0m, actorUserId, asset);
 
@@ -136,7 +136,7 @@ public sealed class AssetBookService
             return existing;
         }
 
-        var book = await BuildBookAsync(asset, cutoverDate, actorUserId, cancellationToken);
+        var book = await BuildBookAsync(asset, cutoverDate, true, actorUserId, cancellationToken);
         var cutoverPeriod = AssetValuationPeriod.Of(cutoverDate);
 
         if (book.IsCapitalized)
@@ -185,7 +185,7 @@ public sealed class AssetBookService
             .Select(x => x.AssetGroupId)
             .FirstAsync(cancellationToken);
 
-        var policy = await _parameterQuery.GetPolicyAtAsync(groupId, period, cancellationToken);
+        var policy = await _parameterQuery.GetEstimatePolicyAtAsync(groupId, period, cancellationToken);
         if (policy == null)
         {
             return ToEstimate(book.UsefulLifeMonths, book.ResidualValue, book.DepreciatedMonths, book.DepreciationPolicyId);
@@ -198,7 +198,7 @@ public sealed class AssetBookService
             policy.Id);
     }
 
-    private async Task<AstAssetBook> BuildBookAsync(AstAsset asset, DateOnly parameterDate, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task<AstAssetBook> BuildBookAsync(AstAsset asset, DateOnly parameterDate, bool isOpeningBalance, Guid actorUserId, CancellationToken cancellationToken)
     {
         var parameter = await _parameterQuery.GetRequiredParameterAtAsync(asset.LegalEntityId, parameterDate, cancellationToken);
 
@@ -220,9 +220,11 @@ public sealed class AssetBookService
         var isDepreciable = isCapitalized && classification.IsDepreciable;
         var startPeriod = GetDepreciationStartPeriod(asset.ReadyForUseDate);
 
-        var policy = isDepreciable
-            ? await _parameterQuery.GetPolicyAtAsync(asset.AssetGroupId, startPeriod, cancellationToken)
-            : null;
+        var policy = !isDepreciable
+            ? null
+            : isOpeningBalance
+                ? await _parameterQuery.GetEstimatePolicyAtAsync(asset.AssetGroupId, parameterDate, cancellationToken)
+                : await _parameterQuery.GetPolicyAtAsync(asset.AssetGroupId, startPeriod, cancellationToken);
 
         var book = new AstAssetBook
         {

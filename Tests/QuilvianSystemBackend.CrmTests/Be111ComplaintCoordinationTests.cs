@@ -76,6 +76,7 @@ public class Be111ComplaintCoordinationTests
                 new CrmWorkingDayCalculator(Context),
                 new CrmNumberingService(new NumberSeriesAllocator(new Factory(db))),
                 patients,
+                CrmTestData.AlertService(Context),
                 new LoggerService(loggerFactory.CreateLogger<LoggerService>(), new HttpContextAccessor()),
                 Clock);
         }
@@ -762,7 +763,8 @@ public class Be111ComplaintCoordinationTests
             nameof(CrmServiceComplaintsController.CorrectContent), nameof(CrmServiceComplaintsController.ChangeLevel),
             nameof(CrmServiceComplaintsController.Forward), nameof(CrmServiceComplaintsController.Reassign),
             nameof(CrmServiceComplaintsController.AcceptResponse), nameof(CrmServiceComplaintsController.ReturnResponse),
-            nameof(CrmServiceComplaintsController.RecordInitialResponse), nameof(CrmServiceComplaintsController.RecordResultConveyed)
+            nameof(CrmServiceComplaintsController.RecordInitialResponse), nameof(CrmServiceComplaintsController.RecordResultConveyed),
+            nameof(CrmServiceComplaintsController.RecordIncidentReference)
         };
         var close = new[] { nameof(CrmServiceComplaintsController.Close), nameof(CrmServiceComplaintsController.CloseAsDuplicate) };
 
@@ -776,8 +778,8 @@ public class Be111ComplaintCoordinationTests
             Assert.Equal(new[] { "CrmServiceComplaint", "Close" }, actions[name]);
         }
 
-        Assert.Equal(17, actions.Count);
-        Assert.DoesNotContain(actions.Values, x => x[1] is "FlagSuspectedIncident");
+        // BE-CRM-113 menambah suspected-incident, incident-reference, dan tiga daftar penerima.
+        Assert.Equal(22, actions.Count);
     }
 
     [Fact]

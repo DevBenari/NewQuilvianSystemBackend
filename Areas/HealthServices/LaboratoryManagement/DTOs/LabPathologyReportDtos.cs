@@ -188,6 +188,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         /// </summary>
         public LabCriticalEventMarkerResponse? CriticalEvent { get; set; }
 
+        /// <summary>
+        /// Ringkasan koreksi sesudah rilis (<c>r55</c> 50.6); kosong bila laporan belum pernah disimpan. Hanya diisi
+        /// <c>GET …/pathology-report</c>.
+        /// </summary>
+        public LabResultCorrectionSummary? Correction { get; set; }
+
         public Guid? AnalystUserId { get; set; }
 
         /// <summary>

@@ -500,10 +500,10 @@ Selesai 2026-12-04. Butir F `CRM-DECREQ-002` disetujui pemilik billing, Yasmina 
 BE-CRM-100 ✅ (registry CRM-OQ-016) ─> BE-CRM-101 ✅ (model + migration 1 + seeder)
 BE-CRM-101 ✅ ─> BE-CRM-102 ✅ (layanan bersama) ─┬─> BE-CRM-103 ✅ (master data)
                                             ├─> BE-CRM-104 ✅ (scheduler)
-                                            ├─> BE-CRM-110 ✅ ─> BE-CRM-111 ✅ ─┬─> BE-CRM-112 (kotak masuk unit)
-                                            │                                   └─> BE-CRM-113 (IKP, eskalasi, Terlambat) ◀─ 104
-                                            ├─> BE-CRM-120 ─> BE-CRM-121 ◀─ 104 ─> BE-CRM-122 ─┬─> BE-CRM-123 (tablet)
-                                            │                                                  └─> BE-CRM-124 (hasil)
+                                            ├─> BE-CRM-110 ✅ ─> BE-CRM-111 ✅ ─┬─> BE-CRM-112 ✅ (kotak masuk unit)
+                                            │                                   └─> BE-CRM-113 ✅ (IKP, eskalasi, Terlambat) ◀─ 104
+                                            ├─> BE-CRM-120 ✅ ─> BE-CRM-121 ✅ ◀─ 104 ─> BE-CRM-122 ✅ ─┬─> BE-CRM-123 (tablet)
+                                            │                                                           └─> BE-CRM-124 (hasil)
                                             └─> BE-CRM-130 ─> BE-CRM-131 ◀─ 104, 122
                                                 BE-CRM-132 (Jangan dihubungi) ◀─ 102, 130
 BE-CRM-133 (Role Access MVP-5, bukan kode) ◀─ 112, 113, 123, 132
@@ -533,11 +533,11 @@ urutan rilis (`CRM-DEC-069`, `078`), bukan semata ketergantungan kode.
 | `BE-CRM-104` | Scheduler CRM dengan titik terakhir dan peran runtime | CRM-23 | 102 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-104.md)) |
 | `BE-CRM-110` | Catat pengaduan beserta daftar, detail, ringkasan, pilihan formulir, cari pasien | CRM-15 | 102 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-110.md)) |
 | `BE-CRM-111` | Alur koordinasi pengaduan: tingkat, teruskan, alihkan, jawaban, tanggapan awal, penyampaian hasil, tutup, duplikat, koreksi, lanjutan | CRM-15 | 110 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-111.md)) |
-| `BE-CRM-112` | Kotak masuk unit dibatasi departemen | CRM-15 | 111 | Belum mulai |
-| `BE-CRM-113` | Diduga IKP, eskalasi Merah, Terlambat, pengawasan, dan pemberitahuannya | CRM-15 | 111, 104 | Belum mulai |
-| `BE-CRM-120` | Kuesioner berversi | CRM-16 | 102 | Belum mulai |
-| `BE-CRM-121` | Undangan survei dari kedatangan selesai, jadwal email, kedaluwarsa, pembatalan | CRM-16 | 120, 104 | Belum mulai |
-| `BE-CRM-122` | Halaman survei publik bertoken dan penghitungan IKM/NPS/skor rendah | CRM-16 | 121 | Belum mulai |
+| `BE-CRM-112` | Kotak masuk unit dibatasi departemen | CRM-15 | 111 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-112.md)) |
+| `BE-CRM-113` | Diduga IKP, eskalasi Merah, Terlambat, pengawasan, dan pemberitahuannya | CRM-15 | 111, 104 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-113.md)) |
+| `BE-CRM-120` | Kuesioner berversi | CRM-16 | 102 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-120.md)) |
+| `BE-CRM-121` | Undangan survei dari kedatangan selesai, jadwal email, kedaluwarsa, pembatalan | CRM-16 | 120, 104 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-121.md)) |
+| `BE-CRM-122` | Halaman survei publik bertoken dan penghitungan IKM/NPS/skor rendah | CRM-16 | 121 | ✅ 2026-12-18 ([laporan](../task/report/backend/BE-CRM-122.md)) |
 | `BE-CRM-123` | Mode tablet: kedatangan hari ini, buka formulir, kirim jawaban | CRM-16 | 122 | Belum mulai |
 | `BE-CRM-124` | Hasil survei, daftar jawaban, daftar undangan, kirim ulang email | CRM-16 | 122 | Belum mulai |
 | `BE-CRM-130` | Pengingat: antrean, detail, manual, ambil, pindahkan, selesaikan, batalkan | CRM-17 | 102 | Belum mulai |
@@ -677,7 +677,9 @@ Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController
 | Risiko/pemilik | Pemilik: Yoga Aji Pratama |
 | DoD | AT tercantum lulus |
 
-### `BE-CRM-112` — Kotak masuk unit
+### `BE-CRM-112` ✅ — Kotak masuk unit
+
+Selesai 2026-12-17. `CrmServiceComplaintUnitController` (`/service-complaint-inbox`: daftar, detail, kirim jawaban) dengan logika di `CrmServiceComplaintUnitService`. Cakupan departemen dari `CrmDepartmentScopeService` (`Read` untuk melihat, `Respond` untuk menjawab); di luar cakupan 404. Penjaga jawaban 404 → `VAL-42` → `VAL-17` → `VAL-65`. `AT-88` (404), `AT-89` (403 lewat `AccessPermissionFilter` asli), dan `AT-90` (jawab, dikembalikan, jawab ulang) lulus di harness (122/122, kontrol negatif empat mutasi tertangkap). Jawaban unit kini lewat endpoint, bukan simulasi. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan Role Access `BE-CRM-133`. Delta: isian DTO, data pelapor yang tidak dibuka, jawaban hanya departemen saat ini, cakupan jawab dari `Respond` — [laporan](../task/report/backend/BE-CRM-112.md).
 
 | Field | Isi |
 |---|---|
@@ -690,7 +692,9 @@ Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController
 | Risiko/pemilik | Pengguna dengan beberapa penempatan melihat gabungan departemennya. Pemilik: Yoga Aji Pratama |
 | DoD | AT tercantum lulus |
 
-### `BE-CRM-113` — Diduga IKP, eskalasi, Terlambat, pengawasan
+### `BE-CRM-113` ✅ — Diduga IKP, eskalasi, Terlambat, pengawasan
+
+Selesai 2026-12-17. Lima endpoint di `CrmServiceComplaintsController`: pasang/lepas Diduga IKP (`FlagSuspectedIncident`), nomor laporan IKP (`Update`), daftar `suspected-incidents` (`ReceiveSuspectedIncident`), `escalations` (`ReceiveEscalation`), dan `supervision` (`Supervise`); daftar IKP/eskalasi tanpa identitas pelapor dan hanya dapat dicari per nomor. Pemberitahuan `INT-14` di `CrmServiceComplaintAlertService`: dikirim sesudah commit dari catat, ubah tingkat, dan pasang IKP, lalu dicoba ulang oleh langkah scheduler `crm-service-complaint-alerts` yang juga mengirim pemberitahuan Terlambat. Tanpa pemegang penerima IKP → `incidentRecipientMissing` + peringatan `Supervise`. Eskalasi mengikuti master `EscalateToManagement`. `AT-85`, `AT-91` s.d. `94` lulus di harness (`HrdNotificationService`, `CrmSchedulerRunner`, dan `AccessPermissionFilter` asli; 137 uji CRM: 136 lulus pada putaran penuh, satu hitungan aksi controller di `Be110` diperbarui lalu lulus; kontrol negatif tujuh mutasi tertangkap). Tanpa migration. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan izin `BE-CRM-133`. Delta isi DTO, isi pemberitahuan, dan rute tautan dicatat di [laporan](../task/report/backend/BE-CRM-113.md).
 
 | Field | Isi |
 |---|---|
@@ -704,7 +708,9 @@ Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController
 | Risiko/pemilik | Notifikasi IKP adalah invariant keselamatan. Pemilik: Yoga Aji Pratama |
 | DoD | AT tercantum lulus |
 
-### `BE-CRM-120` — Kuesioner berversi
+### `BE-CRM-120` ✅ — Kuesioner berversi
+
+Selesai 2026-12-17. `CrmSurveyQuestionnairesController` (`/survey-questionnaires`: daftar, detail, buat Draf dengan atau tanpa salinan, ubah Draf, aktifkan), semua `CrmSurvey : ManageQuestionnaire`, logika di `CrmSurveyQuestionnaireService`. Versi baru = versi tertinggi kode + 1; ubah hanya untuk Draf tanpa jawaban (`VAL-48`, 409); aktivasi menolak Draf tanpa pertanyaan, unsur IKM ganda, atau NPS ganda, dan menggantikan versi Aktif lama dalam transaksi yang sama (`INV-CRM-27`). `AT-97` dan kriteria aktivasi lulus di harness, termasuk dua aktivasi berpacu dengan index unik tersaring dipasang lagi (10 uji; seluruh suite CRM 147/147; kontrol negatif delapan mutasi tertangkap). Tanpa migration. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan izin `BE-CRM-133`. Isian DTO dan aturan tambahan dicatat di [laporan](../task/report/backend/BE-CRM-120.md).
 
 | Field | Isi |
 |---|---|
@@ -716,7 +722,9 @@ Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController
 | Verifikasi | Uji integrasi harness |
 | DoD | Kriteria lulus |
 
-### `BE-CRM-121` — Undangan survei
+### `BE-CRM-121` ✅ — Undangan survei
+
+Selesai 2026-12-17. Langkah scheduler `crm-survey-invitations` (urutan 20) dengan logika di `CrmSurveyInvitationService`: bentuk undangan dari `CrmArrivalReader` (RJ/IGD/MCU `Completed`, rawat inap `PhysicallyLeftAt` dengan cara pulang jelas; IGD lanjut rawat inap, Telemedicine, Batal, Tidak Hadir, episode Batal, dan `Unknown` dikecualikan; IGD dinilai sesudah jadwal kirimnya), batalkan bila subjek meninggal/Jangan dihubungi/dianonimkan, kedaluwarsa, lalu kirim email dalam jendela 08.00–20.00 WIB (paling banyak 3 percobaan, token baru per percobaan, hanya hash yang disimpan). Pasien tanpa email tetap diundang (tablet). `AT-112` s.d. `115`, `AT-129`, bagian `AT-116`, dan satu kedatangan satu undangan lulus dengan runner dan DI asli serta `SmtpEmailSender` asli ke SMTP tiruan (16 uji; seluruh suite CRM 163/163; kontrol negatif 17 mutasi tertangkap). Tanpa endpoint dan tanpa migration. Konfigurasi baru `CustomerRelationshipManagement:Survey:PublicSurveyBaseUrl` (bawaan kosong, diisi rute `FE-CRM-123` sesudah `BE-CRM-122`). Uji PostgreSQL devYoga menunggu migration `BE-CRM-101`; email sungguhan tetap `GAP-16`. Delta blueprint dicatat di [laporan](../task/report/backend/BE-CRM-121.md).
 
 | Field | Isi |
 |---|---|
@@ -730,7 +738,9 @@ Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController
 | Risiko/pemilik | Salah membaca "selesai" mengirim survei ke pasien yang masih dirawat. Pemilik: Yoga Aji Pratama |
 | DoD | AT tercantum lulus |
 
-### `BE-CRM-122` — Survei publik dan skor
+### `BE-CRM-122` ✅ — Survei publik dan skor
+
+Selesai 2026-12-18. `CrmSurveyPublicController` (`[AllowAnonymous]`, batas laju `CrmSurveyPublic` 10/menit/IP, `Cache-Control: no-store`) dengan logika di `CrmSurveyResponseService` dan aturan skor di `CrmSurveyScoring`. Token dicari lewat hash SHA-256; token acak, kedaluwarsa (dinilai dari `ExpiresAt`), terpakai, dibatalkan, diganti kirim ulang, atau subjek meninggal/Jangan dihubungi/dianonimkan semuanya 404 dengan pesan yang sama. Formulir memakai versi kuesioner undangan, tanpa identitas pasien. Jawaban dan undangan Diisi tersimpan dalam satu `SaveChanges`; pengiriman berpacu ditolak index unik `InvitationId` atau `RowVersion`. IKM jawaban = rata-rata unsur × 25, IKM unit = rata-rata tertimbang unsur Permenpan, kategori A–D, skor rendah menurut ambang `MstCrmSetting`. Token tidak tertulis di log: middleware `ProtectTokenAsync` di `Program.cs` menimpa scope `RequestPath` hosting dan menyamarkan path untuk log audit, galat global, 429, dan log permintaan. `AT-127`, `AT-128`, `AT-130` dan formulir tanpa nama pasien lulus di harness dan HTTP lokal dengan Serilog asli (20 uji; seluruh suite CRM 183/183; kontrol negatif 17 mutasi tertangkap). Tanpa migration. Uji PostgreSQL devYoga menunggu migration `BE-CRM-101`. Delta blueprint dicatat di [laporan](../task/report/backend/BE-CRM-122.md).
 
 | Field | Isi |
 |---|---|

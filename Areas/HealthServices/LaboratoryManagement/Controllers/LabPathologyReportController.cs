@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Controllers
 {
@@ -70,9 +71,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
         [AccessPermission("LabExamination", "Read")]
         public Task<IActionResult> GetReport(
             Guid labOrderId,
+            [FromServices] LabResultCorrectionService correctionService,
+            [FromServices] AccessPermissionService permissions,
             CancellationToken cancellationToken = default) =>
             ExecuteReportAsync(
-                () => _labPathologyReportService.GetReportAsync(labOrderId, cancellationToken),
+                async () =>
+                {
+                    var result = await _labPathologyReportService.GetReportAsync(labOrderId, cancellationToken);
+
+                    // BE-LAB-126, r55 50.6 — ringkasan koreksi sesudah rilis; kosong bila laporan belum ada.
+                    result.Correction = await correctionService.ReadReportSummaryAsync(
+                        labOrderId,
+                        await permissions.HasAccessAsync(User, "LabResultCorrection", "Submit"),
+                        cancellationToken);
+
+                    return result;
+                },
                 "Laporan Patologi Anatomi berhasil diambil.");
 
         // Menyimpan SELURUH isi laporan sekaligus. Boleh sebagian terisi; kelengkapannya baru

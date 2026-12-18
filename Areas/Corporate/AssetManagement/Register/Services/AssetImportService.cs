@@ -7,6 +7,7 @@ using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Register.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Register.Enums;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Register.Models;
 using QuilvianSystemBackend.Areas.Corporate.AssetManagement.Valuation.Services;
+using QuilvianSystemBackend.Helpers.QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Services.Logging;
 using QuilvianSystemBackend.Services.Security;
@@ -356,6 +357,8 @@ public sealed partial class AssetImportService
         }
 
         await _parameterQuery.GetRequiredParameterAtAsync(entity.LegalEntityId, batch.CutoverDate, cancellationToken);
+        var cutoverEndUtc = AppDateTimeHelper.OperationalDateToUtc(batch.CutoverDate.AddDays(1).ToDateTime(TimeOnly.MinValue)).AddSeconds(-1);
+        var placementStart = cutoverEndUtc < now ? cutoverEndUtc : now;
         var rowById = rows.ToDictionary(x => x.RowNumber);
         foreach (var row in validation)
         {
@@ -405,7 +408,7 @@ public sealed partial class AssetImportService
                 CustodianEmployeeId = row.CustodianEmployeeId,
                 SourceType = PlacementSourceImport,
                 SourceDocumentId = batch.Id,
-                StartAt = now,
+                StartAt = placementStart,
                 CreateBy = actorUserId,
                 CreateDateTime = now
             });

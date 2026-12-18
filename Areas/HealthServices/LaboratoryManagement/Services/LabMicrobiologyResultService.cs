@@ -78,25 +78,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // belas baris antibiogram harus tetap persis begitu sesudah permintaannya ditolak.
             LabExaminationService.EnsureResultNotFinalized(examination);
 
-            // VAL-103. Kultur steril adalah hasil yang sah dan nol isolat — tetapi status
-            // temuannya tetap wajib, sebab itulah yang menyatakan hasilnya.
-            if (request.MicrobiologyFinding is null)
-            {
-                throw new LabMicrobiologyResultValidationException(
-                    "Status temuan wajib dipilih sebelum hasil disimpan.");
-            }
-
-            // VAL-118. Hanya pemeriksaan yang SUDAH DIPROFILKAN TEGAS sebagai tidak memakai
-            // set bakteri yang ditolak. Pemeriksaan yang belum diprofilkan tetap diterima —
-            // tabel pemetaan dimulai kosong, dan menolak seluruhnya sampai kepala instalasi
-            // selesai memetakan berarti halaman hasil lahir dalam keadaan tidak dapat dipakai.
-            // Alasan yang sama dipakai jalur jatuh LAB-DEC-111.
-            if (request.Isolates.Count > 0 &&
-                !await _profileService.UsesSusceptibilitySetAsync(examination.ProcedureId, cancellationToken))
-            {
-                throw new LabMicrobiologyResultValidationException(
-                    "Pemeriksaan ini tidak memakai set bakteri.");
-            }
+            // VAL-103 dan VAL-118 — satu salinan, dipakai juga koreksi hasil (BE-LAB-125).
+            await EnsureFindingAndProfileAsync(
+                examination, request.MicrobiologyFinding, request.Isolates.Count, cancellationToken);
 
             var now = DateTime.UtcNow;
             var examinedAt = request.ExaminedAt ?? now;
@@ -114,7 +98,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
             try
             {
-                var isolatDinilai = await ReplaceIsolatesAsync(examination, request, now, actorUserId, cancellationToken);
+                var isolatDinilai = await ReplaceIsolatesAsync(examination, request.Isolates, now, actorUserId, cancellationToken);
 
                 // S5 (INV-100): penanda dinilai terhadap aturan yang DISETUJUI dan berlaku pada saat
                 // simpan ini, lalu ikut tersimpan di transaksi yang sama.
@@ -164,16 +148,63 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             return await GetResultAsync(examinationId, cancellationToken);
         }
 
-        private async Task<List<LabMicrobiologyIsolateFact>> ReplaceIsolatesAsync(
+        /// <summary>
+        /// <c>VAL-103</c> dan <c>VAL-118</c> — aturan isi yang diperiksa sebelum isolat disentuh.
+        /// Penjaga keadaan (<c>VAL-83</c>, <c>VAL-120</c>) tetap di <see cref="SetResultAsync"/>.
+        /// </summary>
+        internal async Task EnsureFindingAndProfileAsync(
             LabExamination examination,
-            LabMicrobiologyResultRequest request,
+            LabMicrobiologyFinding? microbiologyFinding,
+            int isolateCount,
+            CancellationToken cancellationToken)
+        {
+            // VAL-103. Kultur steril adalah hasil yang sah dan nol isolat — tetapi status
+            // temuannya tetap wajib, sebab itulah yang menyatakan hasilnya.
+            if (microbiologyFinding is null)
+            {
+                throw new LabMicrobiologyResultValidationException(
+                    "Status temuan wajib dipilih sebelum hasil disimpan.");
+            }
+
+            // VAL-118. Hanya pemeriksaan yang SUDAH DIPROFILKAN TEGAS sebagai tidak memakai
+            // set bakteri yang ditolak. Pemeriksaan yang belum diprofilkan tetap diterima —
+            // tabel pemetaan dimulai kosong, dan menolak seluruhnya sampai kepala instalasi
+            // selesai memetakan berarti halaman hasil lahir dalam keadaan tidak dapat dipakai.
+            // Alasan yang sama dipakai jalur jatuh LAB-DEC-111.
+            if (isolateCount > 0 &&
+                !await _profileService.UsesSusceptibilitySetAsync(examination.ProcedureId, cancellationToken))
+            {
+                throw new LabMicrobiologyResultValidationException(
+                    "Pemeriksaan ini tidak memakai set bakteri.");
+            }
+        }
+
+        /// <summary>
+        /// Isolat dan kepekaan yang <b>sudah lolos</b> <c>VAL-85</c>..<c>VAL-87</c>,
+        /// <c>VAL-112</c>..<c>VAL-117</c>, beserta bahan penilai penanda kritis. Belum terlampir
+        /// pada <c>DbContext</c>.
+        /// </summary>
+        internal sealed record PreparedIsolates(
+            List<(LabMicrobiologyIsolate Isolate, List<LabIsolateSusceptibility> Susceptibilities)> Rows,
+            List<LabMicrobiologyIsolateFact> Facts);
+
+        /// <summary>
+        /// Mengganti utuh himpunan isolat sebuah pemeriksaan (<c>AC-114</c>). Isi baru disahkan
+        /// <b>lebih dulu</b> (<see cref="PrepareIsolatesAsync"/>); baru sesudah seluruhnya lolos,
+        /// isolat lama dicabut dan yang baru dilampirkan. Tidak menyimpan — ikut unit kerja
+        /// pemanggil.
+        /// </summary>
+        internal async Task<List<LabMicrobiologyIsolateFact>> ReplaceIsolatesAsync(
+            LabExamination examination,
+            IReadOnlyList<LabMicrobiologyIsolateRequest> isolates,
             DateTime now,
             Guid actorUserId,
             CancellationToken cancellationToken)
         {
-            // AC-114. PUT MENGGANTI, bukan menambah. Isi lama dibuang lebih dulu supaya
-            // pengiriman berulang menghasilkan keadaan yang sama — pola idempoten yang sama
-            // dengan PUT /result pada S4a.
+            var siap = await PrepareIsolatesAsync(examination.Id, isolates, now, actorUserId, cancellationToken);
+
+            // AC-114. PUT MENGGANTI, bukan menambah. Isi lama dibuang supaya pengiriman berulang
+            // menghasilkan keadaan yang sama — pola idempoten yang sama dengan PUT /result pada S4a.
             var isolatLama = await _dbContext.LabMicrobiologyIsolates
                 .Include(x => x.Susceptibilities)
                 .Where(x => x.LabExaminationId == examination.Id && !x.IsDelete)
@@ -185,24 +216,47 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 _dbContext.LabMicrobiologyIsolates.Remove(lama);
             }
 
-            if (request.Isolates.Count == 0)
+            foreach (var (isolat, kepekaan) in siap.Rows)
             {
-                // AC-111. Nol pertumbuhan adalah hasil yang SAH — biakan yang tidak
-                // menumbuhkan apa pun menyingkirkan dugaan infeksi bakteri.
-                return [];
+                _dbContext.LabMicrobiologyIsolates.Add(isolat);
+                _dbContext.LabIsolateSusceptibilities.AddRange(kepekaan);
             }
+
+            return siap.Facts;
+        }
+
+        /// <summary>
+        /// Mengesahkan dan menyusun isolat baru <b>tanpa</b> menyentuh <c>DbContext</c> — hanya
+        /// membaca data induk. Dipakai simpan hasil dan koreksi hasil (<c>BE-LAB-125</c>): pengesahan
+        /// koreksi saat diajukan tidak boleh meninggalkan perubahan apa pun.
+        /// </summary>
+        internal async Task<PreparedIsolates> PrepareIsolatesAsync(
+            Guid examinationId,
+            IReadOnlyList<LabMicrobiologyIsolateRequest> isolates,
+            DateTime now,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var baris = new List<(LabMicrobiologyIsolate Isolate, List<LabIsolateSusceptibility> Susceptibilities)>();
 
             // Bahan penilai penanda kritis: kuman dan interpretasi akhir tiap baris yang disimpan.
             var fakta = new List<LabMicrobiologyIsolateFact>();
 
-            var organismIds = request.Isolates.Select(x => x.LabOrganismId).Distinct().ToList();
+            if (isolates.Count == 0)
+            {
+                // AC-111. Nol pertumbuhan adalah hasil yang SAH — biakan yang tidak
+                // menumbuhkan apa pun menyingkirkan dugaan infeksi bakteri.
+                return new PreparedIsolates(baris, fakta);
+            }
+
+            var organismIds = isolates.Select(x => x.LabOrganismId).Distinct().ToList();
 
             var organismAktif = await _dbContext.LabOrganisms
                 .AsNoTracking()
                 .Where(x => organismIds.Contains(x.Id) && !x.IsDelete && x.IsActive)
                 .ToDictionaryAsync(x => x.Id, x => x.OrganismName, cancellationToken);
 
-            var antibioticIds = request.Isolates
+            var antibioticIds = isolates
                 .SelectMany(x => x.Susceptibilities)
                 .Select(x => x.LabAntibioticId)
                 .Distinct()
@@ -219,7 +273,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 .Select(x => x.Id)
                 .ToListAsync(cancellationToken);
 
-            foreach (var isolatRequest in request.Isolates)
+            foreach (var isolatRequest in isolates)
             {
                 // VAL-85. AC-113: penolakan berlaku pada baris BARU. Isolat lama yang
                 // menunjuk organisme nonaktif tetap terbaca utuh, sebab pembacaan nol
@@ -239,7 +293,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
 
                 var isolat = new LabMicrobiologyIsolate
                 {
-                    LabExaminationId = examination.Id,
+                    LabExaminationId = examinationId,
                     LabOrganismId = isolatRequest.LabOrganismId,
                     OrganismNameSnapshot = organismName,
                     IsSusceptibilityTested = isolatRequest.IsSusceptibilityTested,
@@ -248,7 +302,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     CreateBy = actorUserId
                 };
 
-                _dbContext.LabMicrobiologyIsolates.Add(isolat);
+                var kepekaanBaru = new List<LabIsolateSusceptibility>();
+                baris.Add((isolat, kepekaanBaru));
 
                 var breakpoints = await _interpreter.LoadBreakpointsAsync(
                     isolatRequest.LabOrganismId, cancellationToken);
@@ -307,7 +362,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                         kepekaanRequest.ResultOverrideReason,
                         antibiotik.AntibioticName);
 
-                    _dbContext.LabIsolateSusceptibilities.Add(new LabIsolateSusceptibility
+                    kepekaanBaru.Add(new LabIsolateSusceptibility
                     {
                         LabMicrobiologyIsolateId = isolat.Id,
                         LabAntibioticId = kepekaanRequest.LabAntibioticId,
@@ -333,7 +388,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 }
             }
 
-            return fakta;
+            return new PreparedIsolates(baris, fakta);
         }
 
         /// <summary>
