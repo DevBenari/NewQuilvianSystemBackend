@@ -187,6 +187,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 throw new InvalidOperationException("Durasi hari perjalanan dinas minimal 1 hari (VR-TRV-19)");
             }
 
+            // PLAN-REPAIR-048 M2: petugas SDM dapat membuat SPPD untuk pegawai lain. Tanpa pilihan, yang bertugas adalah pemilik akun.
+            var assigneeId = dto.WorkforceProfileId is { } chosen && chosen != Guid.Empty ? chosen : currentWorkforceProfileId;
+            if (assigneeId == Guid.Empty)
+            {
+                throw new InvalidOperationException("Pilih pegawai yang bertugas. Akun ini belum terhubung dengan data pegawai.");
+            }
+
+            var assignee = await _context.MstWorkforceProfiles.AsNoTracking()
+                .Where(p => p.Id == assigneeId && p.IsActive && !p.IsDelete)
+                .Select(p => new { p.PrimaryDepartmentId, p.PrimaryPositionId })
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("Pegawai yang bertugas tidak ditemukan atau sudah tidak aktif.");
+
             // Hitung uang harian otomatis bila belum diisi (TRV-B3, VR-TRV-04)
             var allowanceAmount = dto.EstimatedAllowanceAmount;
             if (allowanceAmount <= 0)
@@ -198,20 +211,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
             // Validasi konflik cuti, jadwal dinas lain & pagu anggaran (VR-TRV-10, 11, 12, 14)
             await _conflictValidationService.ValidateTravelRequestAsync(
-                currentWorkforceProfileId, dto.StartDate, dto.EndDate, dto.CostCenterId, totalEstimated);
+                assigneeId, dto.StartDate, dto.EndDate, dto.CostCenterId, totalEstimated);
 
             var now = DateTime.UtcNow;
             var seq = await _context.TrxBusinessTravelRequests.CountAsync() + 1;
             var regNumber = $"SPPD/RSQ/{now:yyyy}/{now:MM}/{seq:D4}";
 
-            var defaultTravelType = await _context.MstTravelTypes.FirstOrDefaultAsync();
+            // PLAN-REPAIR-048 M1: jenis perjalanan wajib menunjuk master yang ada. Dulu diisi ID acak bila master kosong,
+            // sehingga basis data selalu menolak SPPD.
+            var travelTypeId = dto.TravelTypeId is { } typeId && typeId != Guid.Empty
+                ? typeId
+                : await _context.MstTravelTypes.Where(t => t.IsActive && !t.IsDelete).OrderBy(t => t.SortOrder).Select(t => (Guid?)t.Id).FirstOrDefaultAsync()
+                  ?? throw new InvalidOperationException("Jenis perjalanan dinas belum tersedia di master data. Hubungi admin sistem.");
 
             var entity = new TrxBusinessTravelRequest
             {
                 Id = Guid.NewGuid(),
                 TravelRequestNumber = regNumber,
-                WorkforceProfileId = currentWorkforceProfileId,
-                TravelTypeId = dto.TravelTypeId ?? defaultTravelType?.Id ?? Guid.NewGuid(),
+                WorkforceProfileId = assigneeId,
+                DepartmentId = assignee.PrimaryDepartmentId,
+                PositionId = assignee.PrimaryPositionId,
+                TravelTypeId = travelTypeId,
                 CostCenterId = dto.CostCenterId,
                 DestinationZoneId = dto.DestinationZoneId,
                 TravelTitle = dto.TravelTitle,
@@ -314,12 +334,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 .FirstOrDefaultAsync(x => x.Id == id && x.IsActive && !x.IsDelete, cancellationToken);
             if (entity == null) throw new KeyNotFoundException("Permohonan perjalanan dinas tidak ditemukan");
 
-            // Permission 32.1 (kontrak v28): hanya pemohon SPPD yang boleh mengajukan.
-            if (currentWorkforceProfileId == Guid.Empty || entity.WorkforceProfileId != currentWorkforceProfileId)
+            // Permission 32.1 (kontrak v28) dan PLAN-REPAIR-048 M2: yang boleh mengajukan adalah pegawai yang bertugas, atau
+            // petugas yang membuatkan SPPD itu.
+            var isAssignee = currentWorkforceProfileId != Guid.Empty && entity.WorkforceProfileId == currentWorkforceProfileId;
+            if (!isAssignee && entity.CreateBy != currentUserId)
             {
                 throw new BusinessTravelRequestException(
                     StatusCodes.Status403Forbidden,
-                    "Hanya pemohon SPPD yang dapat mengajukan SPPD ini.");
+                    "Hanya pegawai yang bertugas atau petugas yang membuat SPPD ini yang dapat mengajukannya.");
             }
 
             if (entity.TravelStatus == BusinessTravelRequestStatuses.Rejected)
@@ -334,6 +356,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 throw new BusinessTravelRequestException(
                     StatusCodes.Status409Conflict,
                     "SPPD hanya dapat diajukan dari status Draft atau Dikembalikan untuk revisi.");
+            }
+
+            // Diajukan petugas: pemohon workflow tetap pegawai yang bertugas, sehingga penyetujunya atasan langsung pegawai itu.
+            Guid? onBehalfOfUserId = null;
+            if (!isAssignee)
+            {
+                onBehalfOfUserId = await _context.Users.AsNoTracking()
+                    .Where(u => u.WorkforceProfileId == entity.WorkforceProfileId && u.IsActive)
+                    .Select(u => (Guid?)u.Id)
+                    .FirstOrDefaultAsync(cancellationToken)
+                    ?? throw new BusinessTravelRequestException(
+                        StatusCodes.Status422UnprocessableEntity,
+                        "Pegawai yang bertugas belum punya akun aktif, sehingga SPPD belum dapat dikirim ke atasannya.");
             }
 
             // SPPD yang dikembalikan memakai ulang instance-nya (Workflow V2 menerima submit dari Draft,
@@ -361,8 +396,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
             if (workflowId == null)
             {
-                var createResult = await _workflowService.CreateAsync(
-                    new CreateWorkflowInstanceRequest
+                var createRequest = new CreateWorkflowInstanceRequest
                     {
                         WorkflowDefinitionCode = BusinessTravelWorkflowCodes.DefinitionCode,
                         ReferenceType = BusinessTravelWorkflowCodes.ReferenceType,
@@ -379,8 +413,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                             amount = entity.EstimatedTotalAmount,
                             entity.CurrencyCode
                         })
-                    },
-                    cancellationToken);
+                    };
+                var createResult = onBehalfOfUserId.HasValue
+                    ? await _workflowService.CreateOnBehalfAsync(createRequest, onBehalfOfUserId.Value, cancellationToken)
+                    : await _workflowService.CreateAsync(createRequest, cancellationToken);
 
                 if (!createResult.Success || createResult.Data == null)
                 {
@@ -396,7 +432,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
-            var submitResult = await _workflowService.SubmitAsync(workflowId.Value, new WorkflowSubmitRequest(), cancellationToken);
+            var submitResult = onBehalfOfUserId.HasValue
+                ? await _workflowService.SubmitOnBehalfAsync(workflowId.Value, new WorkflowSubmitRequest(), onBehalfOfUserId.Value, cancellationToken)
+                : await _workflowService.SubmitAsync(workflowId.Value, new WorkflowSubmitRequest(), cancellationToken);
             if (!submitResult.Success || submitResult.Data == null)
             {
                 // Submit yang gagal sudah di-rollback Workflow V2, tetapi perubahannya masih di change tracker yang sama
@@ -476,25 +514,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             // SPPD tidak berubah. Sedang diproses → ditarik (Withdraw); belum dikirim atau dikembalikan → dibatalkan.
             if (entity.WorkflowInstanceId.HasValue)
             {
-                var workflowStatus = await _context.Set<TrxWorkflowInstance>()
+                var workflow = await _context.Set<TrxWorkflowInstance>()
                     .AsNoTracking()
                     .Where(x => x.Id == entity.WorkflowInstanceId.Value && !x.IsDelete)
-                    .Select(x => x.WorkflowStatus)
+                    .Select(x => new { x.WorkflowStatus, x.RequestedByUserId })
                     .FirstOrDefaultAsync(cancellationToken);
+                var workflowStatus = workflow?.WorkflowStatus;
+                // PLAN-REPAIR-048 M2: petugas yang membuatkan SPPD dapat membatalkannya atas nama pegawai yang bertugas.
+                var cancelOnBehalf = workflow != null && workflow.RequestedByUserId != currentUserId && entity.CreateBy == currentUserId;
 
                 WorkflowServiceResult<WorkflowInstanceDetailResponse>? closed = null;
                 if (workflowStatus == WorkflowValueConstants.WorkflowStatus.InProgress)
                 {
-                    closed = await _workflowService.WithdrawAsync(entity.WorkflowInstanceId.Value,
-                        new WorkflowWithdrawRequest { Reason = dto.CancellationReason.Trim() }, cancellationToken);
+                    var withdraw = new WorkflowWithdrawRequest { Reason = dto.CancellationReason.Trim() };
+                    closed = cancelOnBehalf
+                        ? await _workflowService.WithdrawOnBehalfAsync(entity.WorkflowInstanceId.Value, workflow!.RequestedByUserId, withdraw, cancellationToken)
+                        : await _workflowService.WithdrawAsync(entity.WorkflowInstanceId.Value, withdraw, cancellationToken);
                 }
                 else if (workflowStatus == WorkflowValueConstants.WorkflowStatus.Draft ||
                          workflowStatus == WorkflowValueConstants.WorkflowStatus.Submitted ||
                          workflowStatus == WorkflowValueConstants.WorkflowStatus.RevisionRequested ||
                          workflowStatus == WorkflowValueConstants.WorkflowStatus.Returned)
                 {
-                    closed = await _workflowService.CancelAsync(entity.WorkflowInstanceId.Value,
-                        new WorkflowCancelRequest { Reason = dto.CancellationReason.Trim() }, cancellationToken);
+                    var cancel = new WorkflowCancelRequest { Reason = dto.CancellationReason.Trim() };
+                    closed = cancelOnBehalf
+                        ? await _workflowService.CancelOnBehalfAsync(entity.WorkflowInstanceId.Value, cancel, workflow!.RequestedByUserId, cancellationToken)
+                        : await _workflowService.CancelAsync(entity.WorkflowInstanceId.Value, cancel, cancellationToken);
                 }
 
                 if (closed != null && !closed.Success)

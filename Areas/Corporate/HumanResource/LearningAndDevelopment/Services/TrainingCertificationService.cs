@@ -43,11 +43,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
 
             // Pastikan peserta telah lulus asesmen (post-test atau OSCE)
-            var hasPassed = await _context.TrxTrainingAssessments
-                .AnyAsync(a => a.TrainingSessionId == participant.TrainingSessionId &&
-                               a.WorkforceProfileId == participant.WorkforceProfileId &&
-                               a.IsPassed &&
-                               !a.IsDelete);
+            var assessments = await _context.TrxTrainingAssessments
+                .Where(a => a.TrainingSessionId == participant.TrainingSessionId &&
+                            a.WorkforceProfileId == participant.WorkforceProfileId &&
+                            !a.IsDelete)
+                .Select(a => new { a.AssessmentType, a.IsPassed })
+                .ToListAsync();
+            var hasPassed = assessments.Any(a => a.IsPassed);
+
+            // Lulus teori tetapi gagal OSCE (atau sebaliknya) belum lulus pelatihan.
+            var failedType = assessments.GroupBy(a => a.AssessmentType).Where(g => !g.Any(a => a.IsPassed)).Select(g => g.Key).FirstOrDefault();
+            if (hasPassed && failedType != null)
+            {
+                throw new InvalidOperationException($"Penerbitan sertifikat ditolak: {participant.WorkforceProfile?.DisplayName} belum lulus {(failedType == "ClinicalOsce" ? "OSCE" : "ujian teori")}.");
+            }
 
             if (!hasPassed && participant.ParticipantStatus != "PassedExam" && participant.ParticipantStatus != "PassedOsce")
             {
@@ -374,12 +383,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 })
                 .ToListAsync();
 
-            var passedScores = await _context.TrxTrainingAssessments
+            var assessments = await _context.TrxTrainingAssessments
                 .AsNoTracking()
-                .Where(a => a.TrainingSessionId == sessionId && a.IsPassed && !a.IsDelete)
+                .Where(a => a.TrainingSessionId == sessionId && !a.IsDelete)
+                .Select(a => new { a.WorkforceProfileId, a.AssessmentType, a.IsPassed, a.Score })
+                .ToListAsync();
+            // Lulus berarti setiap jenis ujian yang diikuti sudah punya hasil lulus, sama dengan IssueCertificateAsync.
+            var passedScores = assessments
                 .GroupBy(a => a.WorkforceProfileId)
-                .Select(g => new { WorkforceProfileId = g.Key, BestScore = g.Max(a => a.Score) })
-                .ToDictionaryAsync(x => x.WorkforceProfileId, x => x.BestScore);
+                .Where(g => g.GroupBy(a => a.AssessmentType).All(t => t.Any(a => a.IsPassed)))
+                .ToDictionary(g => g.Key, g => g.Where(a => a.IsPassed).Max(a => a.Score));
+            var assessedIds = assessments.Select(a => a.WorkforceProfileId).ToHashSet();
 
             var participantIds = participants.Select(p => p.Id).ToList();
             var certificates = await _context.TrxTrainingCertificates
@@ -402,7 +416,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                         WorkforceProfileId = p.WorkforceProfileId,
                         StaffName = string.IsNullOrWhiteSpace(p.StaffName) ? "Pegawai" : p.StaffName,
                         ParticipantStatus = p.ParticipantStatus,
-                        IsPassed = hasScore || p.ParticipantStatus == "PassedExam" || p.ParticipantStatus == "PassedOsce",
+                        IsPassed = hasScore || (!assessedIds.Contains(p.WorkforceProfileId) && p.ParticipantStatus is ("PassedExam" or "PassedOsce")),
                         BestScore = hasScore ? score : null,
                         CertificateId = certificate?.Id,
                         CertificateNumber = certificate?.CertificateNumber,

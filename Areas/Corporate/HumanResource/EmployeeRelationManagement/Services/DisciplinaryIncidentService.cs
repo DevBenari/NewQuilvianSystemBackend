@@ -33,6 +33,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new InvalidOperationException("Deskripsi kronologi kejadian minimal 50 karakter sesuai aturan VR-EMP-01.");
             }
 
+            // PLAN-REPAIR-051 M12: pegawai terlapor wajib ada di data pegawai.
+            if (!await _uow.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken))
+            {
+                throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih pegawai kembali.");
+            }
+
             // VR-EMP-02: Jika category ClinicalSafety, wajib ada nomor audit KMKP (INT-HR-86)
             if (string.Equals(request.Category, "ClinicalSafety", StringComparison.OrdinalIgnoreCase))
             {
@@ -42,13 +48,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 }
             }
 
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+
             // Nomor urut dari provider bersama, bukan angka acak (QBE-CODE-003). Bentuk: INC-202611-0001
             var incidentNumber = await _numberAllocator.AllocateAsync(new NumberAllocationRequest(
                 SequenceKey: EmployeeRelationNumberSeries.Keys.Incident,
                 Prefix: EmployeeRelationNumberSeries.Prefixes.Incident,
                 ResetPolicy: EmployeeRelationNumberSeries.ResetPolicies.Incident,
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
-                ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
+                ActorUserId: actorUserId,
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
 
             var entity = new HrdDisciplinaryIncidentReport
@@ -56,7 +64,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 IncidentReportId = Guid.NewGuid(),
                 IncidentNumber = incidentNumber,
                 EmployeeId = request.EmployeeId,
-                IncidentDate = request.IncidentDate,
+                IncidentDate = EmployeeRelationDates.Utc(request.IncidentDate),
                 IncidentLocation = request.Location.Trim(),
                 Category = request.Category.Trim(),
                 JustCultureClassification = request.JustCultureClassification.Trim(),
@@ -65,6 +73,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 ReporterEmployeeId = request.ReporterEmployeeId,
                 KmkpAuditReferenceNumber = request.KmkpAuditRef?.Trim(),
                 Status = "Reported",
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 

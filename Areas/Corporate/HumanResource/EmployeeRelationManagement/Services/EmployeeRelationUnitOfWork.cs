@@ -23,6 +23,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public IQueryable<TrxEmployeeGrievance> Grievances => _context.TrxEmployeeGrievances;
         public IQueryable<HrdBipartiteNegotiationForum> BipartiteForums => _context.HrdBipartiteNegotiationForums;
         public IQueryable<TrxEmployeeSeparation> Separations => _context.TrxEmployeeSeparations;
+        public IQueryable<TrxRetirement> Retirements => _context.TrxRetirements;
         public IQueryable<HrdSeveranceCalculation> SeveranceCalculations => _context.HrdSeveranceCalculations;
         public IQueryable<HrdExitClearanceProcess> ExitClearances => _context.HrdExitClearanceProcesses;
         public IQueryable<HrdExitClearanceChecklist> ExitClearanceChecklists => _context.HrdExitClearanceChecklists;
@@ -38,6 +39,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 .Select(u => (Guid?)u.Id)
                 .FirstOrDefaultAsync(cancellationToken);
             return userId;
+        }
+
+        public async Task<Guid?> FindWorkforceProfileIdByUserAsync(Guid userId, CancellationToken cancellationToken = default)
+        {
+            var profileId = await _context.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+            return profileId == Guid.Empty ? null : profileId;
+        }
+
+        public async Task<Dictionary<Guid, string>> GetUserDisplayNamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
+        {
+            var ids = userIds.Where(x => x != Guid.Empty).Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<Guid, string>();
+            return await _context.Users.AsNoTracking()
+                .Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.DisplayName ?? u.UserName ?? string.Empty, cancellationToken);
         }
 
         public async Task AddIncidentReportAsync(HrdDisciplinaryIncidentReport incidentReport, CancellationToken cancellationToken = default)

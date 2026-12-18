@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
@@ -37,6 +38,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             if (!_bpjsGate.IsEnabled && string.Equals(category, BpjsMandatoryCategory, StringComparison.Ordinal))
             {
                 throw new BpjsFeatureDisabledException(_bpjsGate.DisabledMessage);
+            }
+        }
+
+        /// <summary>PLAN-REPAIR-049 M2: batas tanggungan hanya untuk paket keluarga dengan jenis benefit yang mengizinkan tanggungan.</summary>
+        private static void EnsureDependentsAllowed(MstBenefitType? benefitType, string? coverageType, int maximumDependents)
+        {
+            if (maximumDependents <= 0) return;
+            if (string.Equals(coverageType, BenefitCoverageTypes.Individual, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Paket bercakupan Pegawai Saja tidak dapat memiliki tanggungan. Isi maksimal tanggungan 0.");
+            }
+            if (benefitType is not null && !benefitType.AllowsDependents)
+            {
+                throw new InvalidOperationException($"Jenis benefit {benefitType.BenefitTypeName} tidak mengizinkan tanggungan. Isi maksimal tanggungan 0.");
             }
         }
 
@@ -91,13 +106,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         {
             EnsureBpjsPlanChangeAllowed(request.BenefitCategory);
 
+            // Kode disimpan huruf besar, jadi dibandingkan huruf besar juga (PLAN-REPAIR-049 M10).
+            var planCode = request.BenefitPlanCode.Trim().ToUpperInvariant();
             bool exists = await _dbContext.MstBenefitPlans
-                .AnyAsync(p => p.BenefitPlanCode == request.BenefitPlanCode && !p.IsDelete, cancellationToken);
+                .AnyAsync(p => p.BenefitPlanCode == planCode && !p.IsDelete, cancellationToken);
 
             if (exists)
             {
-                throw new InvalidOperationException($"Kode paket manfaat '{request.BenefitPlanCode}' sudah terdaftar dalam sistem.");
+                throw new InvalidOperationException($"Kode paket manfaat '{planCode}' sudah terdaftar dalam sistem.");
             }
+
+            var benefitType = await _dbContext.MstBenefitTypes.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == request.BenefitTypeId && !t.IsDelete, cancellationToken);
+            EnsureDependentsAllowed(benefitType, request.CoverageType, request.MaximumDependents);
 
             var plan = new MstBenefitPlan
             {
@@ -105,7 +126,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 BenefitTypeId = request.BenefitTypeId,
                 LegalEntityId = request.LegalEntityId,
                 HospitalSiteId = request.HospitalSiteId,
-                BenefitPlanCode = request.BenefitPlanCode.Trim().ToUpperInvariant(),
+                BenefitPlanCode = planCode,
                 BenefitPlanName = request.BenefitPlanName.Trim(),
                 BenefitCategory = request.BenefitCategory,
                 CoverageTier = request.CoverageTier,
@@ -117,6 +138,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 HospitalDiscountPercentage = request.HospitalDiscountPercentage,
                 RequiresBPJSPrimaryCOB = request.RequiresBPJSPrimaryCOB,
                 MinimumServiceMonths = request.MinimumServiceMonths,
+                MaximumDependents = request.MaximumDependents,
                 Description = request.Description,
                 IsDefault = request.IsDefault,
                 SortOrder = request.SortOrder,
@@ -167,6 +189,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 plan.RequiresBPJSPrimaryCOB = request.RequiresBPJSPrimaryCOB;
             }
             plan.MinimumServiceMonths = request.MinimumServiceMonths;
+            if (request.MaximumDependents.HasValue)
+            {
+                EnsureDependentsAllowed(plan.BenefitType, plan.CoverageType, request.MaximumDependents.Value);
+                plan.MaximumDependents = request.MaximumDependents.Value;
+            }
             plan.Description = request.Description;
             plan.IsActive = request.IsActive;
             plan.UpdateDateTime = DateTime.UtcNow;
@@ -215,31 +242,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
 
             EnsureBpjsPlanChangeAllowed(plan.BenefitCategory);
 
-            bool exists = await _dbContext.HrdBenefitGradeEligibilities
-                .AnyAsync(ge => ge.BenefitPlanId == request.BenefitPlanId &&
-                                ge.GradeLevelCode == request.GradeLevelCode &&
-                                ge.EmploymentTypeCode == request.EmploymentTypeCode &&
-                                !ge.IsDelete, cancellationToken);
+            var gradeCode = request.GradeLevelCode.Trim().ToUpperInvariant();
+            var employmentTypeCode = request.EmploymentTypeCode.Trim();
+            // Indeks unik uq_benefit_grade_plan juga menghitung baris yang sudah dihapus, jadi baris itu ikut dicari (PLAN-REPAIR-049 M13).
+            var eligibility = await _dbContext.HrdBenefitGradeEligibilities
+                .FirstOrDefaultAsync(ge => ge.BenefitPlanId == request.BenefitPlanId &&
+                                           ge.GradeLevelCode == gradeCode &&
+                                           ge.EmploymentTypeCode == employmentTypeCode, cancellationToken);
 
-            if (exists)
+            if (eligibility is { IsDelete: false })
             {
-                throw new InvalidOperationException($"Aturan kelayakan untuk Paket '{plan.BenefitPlanCode}' dan Grade '{request.GradeLevelCode}' ({request.EmploymentTypeCode}) sudah ada.");
+                throw new InvalidOperationException(eligibility.IsActive
+                    ? $"Aturan golongan {gradeCode} untuk jenis kepegawaian ini sudah ada pada paket {plan.BenefitPlanCode}."
+                    : $"Aturan golongan {gradeCode} untuk jenis kepegawaian ini sudah ada tetapi nonaktif. Tekan Ubah pada barisnya lalu aktifkan kembali.");
             }
 
-            var eligibility = new HrdBenefitGradeEligibility
+            if (eligibility is null)
             {
-                Id = Guid.NewGuid(),
-                BenefitPlanId = request.BenefitPlanId,
-                GradeLevelCode = request.GradeLevelCode.Trim().ToUpperInvariant(),
-                EmploymentTypeCode = request.EmploymentTypeCode.Trim(),
-                SpecificAnnualLimit = request.SpecificAnnualLimit,
-                InpatientRoomClass = request.InpatientRoomClass.Trim(),
-                IsActive = true,
-                CreateDateTime = DateTime.UtcNow,
-                CreateBy = userId
-            };
+                eligibility = new HrdBenefitGradeEligibility
+                {
+                    Id = Guid.NewGuid(),
+                    BenefitPlanId = request.BenefitPlanId,
+                    GradeLevelCode = gradeCode,
+                    EmploymentTypeCode = employmentTypeCode,
+                    CreateDateTime = DateTime.UtcNow,
+                    CreateBy = userId
+                };
+                await _dbContext.HrdBenefitGradeEligibilities.AddAsync(eligibility, cancellationToken);
+            }
+            else
+            {
+                // Aturan yang dulu dihapus dipakai lagi dengan isian yang baru.
+                eligibility.IsDelete = false;
+                eligibility.DeleteDateTime = null;
+                eligibility.DeleteBy = Guid.Empty;
+                eligibility.UpdateDateTime = DateTime.UtcNow;
+                eligibility.UpdateBy = userId;
+            }
 
-            await _dbContext.HrdBenefitGradeEligibilities.AddAsync(eligibility, cancellationToken);
+            eligibility.SpecificAnnualLimit = request.SpecificAnnualLimit;
+            eligibility.InpatientRoomClass = request.InpatientRoomClass.Trim();
+            eligibility.IsActive = true;
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation("Aturan kelayakan grade {Grade} ({EmploymentType}) untuk paket {PlanCode} berhasil ditambahkan.",
@@ -294,12 +337,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
 
             EnsureBpjsPlanChangeAllowed(eligibility.BenefitPlan?.BenefitCategory);
 
-            eligibility.IsDelete = true;
-            eligibility.DeleteDateTime = DateTime.UtcNow;
-            eligibility.DeleteBy = userId;
+            // PLAN-REPAIR-049 M13: dulu barisnya dihapus, sehingga hilang dari daftar dan golongan yang sama tidak dapat dibuat lagi.
+            // Dinonaktifkan saja: tetap terlihat sebagai Nonaktif dan dapat diaktifkan kembali lewat Ubah.
+            eligibility.IsActive = false;
+            eligibility.UpdateDateTime = DateTime.UtcNow;
+            eligibility.UpdateBy = userId;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
-            _logger.LogInformation("Aturan kelayakan grade {Id} dinonaktifkan/dihapus oleh user {UserId}.", id, userId);
+            _logger.LogInformation("Aturan kelayakan grade {Id} dinonaktifkan oleh user {UserId}.", id, userId);
             return true;
         }
 
@@ -667,6 +712,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 HospitalDiscountPercentage = p.HospitalDiscountPercentage,
                 RequiresBPJSPrimaryCOB = p.RequiresBPJSPrimaryCOB,
                 MinimumServiceMonths = p.MinimumServiceMonths,
+                MaximumDependents = p.MaximumDependents,
                 Description = p.Description,
                 IsDefault = p.IsDefault,
                 IsActive = p.IsActive,

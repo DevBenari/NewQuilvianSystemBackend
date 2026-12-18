@@ -53,7 +53,7 @@ public sealed class TataKelolaKepatuhanRepair018Tests : IDisposable
         ctx.HrdDisciplinaryInvestigationRecords.Add(new HrdDisciplinaryInvestigationRecord
         {
             InvestigationId = _bapLain, IncidentReportId = insiden.IncidentReportId, BapNumber = "BAP-UJI-0001", HearingDate = Tgl(2026, 11, 21),
-            InvestigatorNames = "A, B", InvestigationFindings = "Terbukti",
+            InvestigatorNames = "A, B", InvestigationFindings = "Terbukti", Status = "ApprovedByHrDirector",
         });
         ctx.SaveChanges();
     }
@@ -74,7 +74,7 @@ public sealed class TataKelolaKepatuhanRepair018Tests : IDisposable
     }
 
     private DisciplinarySanctionService LayananSp() =>
-        new(new EmployeeRelationUnitOfWork(_db.CreateContext()), new NumberSeriesAllocator(new PabrikKonteks(_db)));
+        new(new EmployeeRelationUnitOfWork(_db.CreateContext()), new NumberSeriesAllocator(new PabrikKonteks(_db)), new PemberitahuTiruan());
 
     private IssueSanctionRequestDto Sp(Guid pegawai, Guid? bap = null, bool bypass = false) => new()
     {
@@ -105,7 +105,7 @@ public sealed class TataKelolaKepatuhanRepair018Tests : IDisposable
     [Fact]
     public async Task M2_FilterGalatDomain_TidakDitemukanMenjadi404()
     {
-        var layanan = new HealthRecordService(new OccupationalHealthUnitOfWork(_db.CreateContext()));
+        var layanan = new HealthRecordService(new OccupationalHealthUnitOfWork(_db.CreateContext()), PelindungUji.Buat());
         var galat = await Assert.ThrowsAsync<KeyNotFoundException>(() => layanan.GetFitnessSummaryAsync(Guid.NewGuid()));
 
         var konteks = new ExceptionContext(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()), new List<IFilterMetadata>()) { Exception = galat };

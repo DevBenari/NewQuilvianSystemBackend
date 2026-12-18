@@ -12,10 +12,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         [Required(ErrorMessage = "SalaryGradeId wajib diisi.")]
         public Guid SalaryGradeId { get; set; }
 
-        [Required(ErrorMessage = "ContractTypeId wajib diisi (VR-ONB-50).")]
+        [Required(ErrorMessage = "Jenis kontrak wajib dipilih.")]
         public Guid ContractTypeId { get; set; }
 
-        [Range(1, 60, ErrorMessage = "ContractDurationMonths harus antara 1 sampai 60 bulan (VR-ONB-51).")]
+        [Range(1, 60, ErrorMessage = "Lama kontrak harus antara 1 sampai 60 bulan.")]
         public int? ContractDurationMonths { get; set; }
 
         [Range(1, 1000000000, ErrorMessage = "OfferedBasicSalary harus bernilai positif.")]
@@ -38,10 +38,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         [Required(ErrorMessage = "SalaryGradeId wajib diisi.")]
         public Guid SalaryGradeId { get; set; }
 
-        [Required(ErrorMessage = "ContractTypeId wajib diisi (VR-ONB-50).")]
+        [Required(ErrorMessage = "Jenis kontrak wajib dipilih.")]
         public Guid ContractTypeId { get; set; }
 
-        [Range(1, 60, ErrorMessage = "ContractDurationMonths harus antara 1 sampai 60 bulan (VR-ONB-51).")]
+        [Range(1, 60, ErrorMessage = "Lama kontrak harus antara 1 sampai 60 bulan.")]
         public int? ContractDurationMonths { get; set; }
 
         [Range(1, 1000000000, ErrorMessage = "OfferedBasicSalary harus bernilai positif.")]
@@ -79,6 +79,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         public string? Notes { get; set; }
     }
 
+    public sealed class ConfirmMcuRestrictionsRequest
+    {
+        public const int MinimumNotesLength = 10;
+
+        // Catatan disimpan pada kolom catatan lamaran (500 karakter) bersama awalan ini.
+        public const int MaximumNotesLength = 400;
+
+        public const string ApplicationNotePrefix = "Hasil MCU Laik dengan Catatan sudah dikonfirmasi SDM. Penyesuaian kerja: ";
+
+        [Required(ErrorMessage = "Catatan penyesuaian kerja wajib diisi.")]
+        [MinLength(MinimumNotesLength, ErrorMessage = "Catatan penyesuaian kerja minimal 10 karakter.")]
+        [MaxLength(MaximumNotesLength, ErrorMessage = "Catatan penyesuaian kerja maksimal 400 karakter.")]
+        public string AdjustmentNotes { get; set; } = string.Empty;
+    }
+
     public sealed class JobOfferResponse
     {
         public Guid Id { get; set; }
@@ -111,6 +126,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         public string? CandidateResponseNotes { get; set; }
         public string ConditionalNotice => "Surat Penawaran Kerja Bersyarat: Pengangkatan resmi wajib memenuhi kelaikan hasil tes kesehatan pra-kerja (MCU) dan verifikasi dokumen legalitas.";
         public Guid RowVersion { get; set; }
+        public Guid CreateBy { get; set; }
+        /// <summary>PLAN-REPAIR-037 FIX-HRD-037-03: false bila pengguna aktif adalah pembuat draf (anti-self-approval).</summary>
+        public bool? CanCurrentUserApprove { get; set; }
         public DateTime CreateDateTime { get; set; }
         public DateTime? UpdateDateTime { get; set; }
     }

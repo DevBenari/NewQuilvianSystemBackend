@@ -49,9 +49,33 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 throw new InvalidOperationException("Departemen valid (MstDepartment) tidak dapat ditentukan dari Unit Organisasi atau Posisi jabatan. Konfigurasi master data belum lengkap (P0-B).");
             }
 
+            // PLAN-REPAIR-040: penempatan yang berakhir sebelum tanggal mulai adalah milik masa kerja lama (penerimaan kembali).
+            // Penempatan itu dinonaktifkan, dan orang ini mendapat penempatan baru sesuai kontrak barunya.
+            var startDay = startDate.Date;
+            var endedOrganizations = await _dbContext.Set<WfpOrganizationAssignment>()
+                .Where(o => o.WorkforceProfileId == workforceProfileId && o.IsActive && !o.IsDelete && o.EffectiveEndDate < startDay)
+                .ToListAsync(cancellationToken);
+            foreach (var ended in endedOrganizations)
+            {
+                ended.IsActive = false;
+                ended.UpdateBy = userId;
+                ended.UpdateDateTime = DateTime.UtcNow;
+            }
+
+            var endedPositions = await _dbContext.Set<WfpPositionAssignment>()
+                .Where(p => p.WorkforceProfileId == workforceProfileId && p.IsActive && !p.IsDelete && p.EffectiveEndDate < startDay)
+                .ToListAsync(cancellationToken);
+            foreach (var ended in endedPositions)
+            {
+                ended.IsActive = false;
+                ended.UpdateBy = userId;
+                ended.UpdateDateTime = DateTime.UtcNow;
+            }
+
             // 1. Organization Assignment
             var existingOrg = await _dbContext.Set<WfpOrganizationAssignment>()
-                .FirstOrDefaultAsync(o => o.WorkforceProfileId == workforceProfileId && o.IsPrimary && !o.IsDelete, cancellationToken);
+                .FirstOrDefaultAsync(o => o.WorkforceProfileId == workforceProfileId && o.IsPrimary && !o.IsDelete &&
+                                          (o.EffectiveEndDate == null || o.EffectiveEndDate >= startDay), cancellationToken);
 
             if (existingOrg == null)
             {
@@ -75,7 +99,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
 
             // 2. Position Assignment
             var existingPos = await _dbContext.Set<WfpPositionAssignment>()
-                .FirstOrDefaultAsync(p => p.WorkforceProfileId == workforceProfileId && p.IsPrimary && !p.IsDelete, cancellationToken);
+                .FirstOrDefaultAsync(p => p.WorkforceProfileId == workforceProfileId && p.IsPrimary && !p.IsDelete &&
+                                          (p.EffectiveEndDate == null || p.EffectiveEndDate >= startDay), cancellationToken);
 
             if (existingPos == null)
             {

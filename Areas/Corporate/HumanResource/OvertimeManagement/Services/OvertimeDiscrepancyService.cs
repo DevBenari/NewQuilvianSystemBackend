@@ -14,13 +14,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
     public class OvertimeDiscrepancyService : IOvertimeDiscrepancyService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICompensatoryTimeOffService _ctoService;
         private readonly ILogger<OvertimeDiscrepancyService> _logger;
 
         public OvertimeDiscrepancyService(
             ApplicationDbContext context,
+            ICompensatoryTimeOffService ctoService,
             ILogger<OvertimeDiscrepancyService> logger)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _ctoService = ctoService ?? throw new ArgumentNullException(nameof(ctoService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -125,6 +128,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     StatusCodes.Status404NotFound, "Data induk realisasi lembur tidak ditemukan.");
             }
 
+            // PLAN-REPAIR-048 M14: lihat OvertimeBiometricVerificationService; kolom pejabat menunjuk profil pegawai.
+            var hrAdminProfileId = await ResolveWorkforceProfileIdAsync(hrAdminUserId, cancellationToken);
             var prevStatus = verification.VerificationStatus;
             var now = DateTime.UtcNow;
             int verifiedPayableMinutes = 0;
@@ -148,7 +153,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 verification.VerifiedMinutes = verifiedPayableMinutes;
                 verification.VerifiedPayableMinutes = verifiedPayableMinutes;
                 verification.ManualAdjustmentNotes = $"[Ref Logbook: {command.PhysicalLogbookReferenceNo}] {command.ManualAdjustmentNotes}";
-                verification.VerifiedByHrAdminId = hrAdminUserId;
+                verification.VerifiedByHrAdminId = hrAdminProfileId;
                 verification.ActionAt = now;
                 verification.IsFinalVerification = true;
                 verification.UpdateBy = hrAdminUserId;
@@ -162,7 +167,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 realization.UpdateBy = hrAdminUserId;
                 realization.UpdateDateTime = now;
 
-                message = $"Anomali presensi klaim {realization.RealizationNumber} berhasil diselesaikan melalui penyesuaian manual bukti logbook fisik: {verifiedPayableMinutes} menit ({Math.Round((decimal)verifiedPayableMinutes / 60m, 2)} jam) berbayar disetujui.";
+                message = $"Anomali presensi klaim {realization.RealizationNumber} berhasil diselesaikan melalui penyesuaian manual bukti logbook fisik: {verifiedPayableMinutes} menit ({Math.Round((decimal)verifiedPayableMinutes / 60m, 2)} jam) diakui.";
             }
             else if (command.ResolutionAction == "RejectDiscrepancy")
             {
@@ -173,7 +178,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 verification.VerifiedMinutes = 0;
                 verification.VerifiedPayableMinutes = 0;
                 verification.ManualAdjustmentNotes = $"[DITOLAK - Ref Logbook: {command.PhysicalLogbookReferenceNo}] {command.ManualAdjustmentNotes}";
-                verification.VerifiedByHrAdminId = hrAdminUserId;
+                verification.VerifiedByHrAdminId = hrAdminProfileId;
                 verification.ActionAt = now;
                 verification.IsFinalVerification = true;
                 verification.UpdateBy = hrAdminUserId;
@@ -200,6 +205,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 "Anomali discrepancy verifikasi {VerificationId} untuk klaim {RealizationNumber} diselesaikan dengan aksi {Action} oleh HR Admin {AdminId}. Menit berbayar: {Minutes}",
                 verification.Id, realization.RealizationNumber, command.ResolutionAction, hrAdminUserId, verifiedPayableMinutes);
 
+            message += await IssueCompensatoryTicketAsync(realization, hrAdminUserId, cancellationToken);
+
             var result = new ResolveOvertimeDiscrepancyResultDto
             {
                 VerificationId = verification.Id,
@@ -218,5 +225,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 "Penyelesaian anomali presensi berhasil diproses.",
                 StatusCodes.Status200OK);
         }
+
+        /// <summary>
+        /// PLAN-REPAIR-048 M12 (HRD-DEC-118): lembur yang dikompensasi libur langsung menjadi tiket begitu terverifikasi. Dulu tidak
+        /// ada yang menerbitkannya, sehingga pegawai tidak mendapat uang lembur maupun libur. Verifikasi tetap sah bila penerbitan
+        /// gagal; penyebabnya disampaikan di pesan.
+        /// </summary>
+        private async Task<string> IssueCompensatoryTicketAsync(TrxOvertimeRealization realization, Guid hrAdminUserId, CancellationToken cancellationToken)
+        {
+            if (realization.CompensationType != "CompensatoryTimeOff" || realization.RealizationStatus != "Verified" || realization.VerifiedMinutes <= 0)
+            {
+                return string.Empty;
+            }
+
+            var ticket = await _ctoService.GenerateCompensatoryTimeOffAsync(realization.Id, hrAdminUserId, cancellationToken);
+            if (ticket.Success)
+            {
+                return $" {ticket.Data!.Message}";
+            }
+
+            _logger.LogError("Tiket libur pengganti klaim {RealizationNumber} gagal terbit: {Message}", realization.RealizationNumber, ticket.Message);
+            return $" Tiket libur pengganti belum terbit: {ticket.Message}";
+        }
+
+        /// <summary>PLAN-REPAIR-048: kolom pejabat pada tabel lembur menunjuk profil pegawai, bukan ID akun.</summary>
+        private Task<Guid?> ResolveWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            _context.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
     }
 }

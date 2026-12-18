@@ -35,7 +35,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         public decimal PassingScore { get; set; } = 80.00m;
 
-        [Required(ErrorMessage = "Tanda tangan digital dokter assessor wajib disertakan (VR-TRN-06).")]
+        [Required(ErrorMessage = "Tanda tangan digital dokter assessor wajib disertakan.")]
         public string DigitalSignatureHash { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "ID Dokter Assessor penguji wajib diisi.")]
@@ -50,6 +50,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public string? ClinicalFeedback { get; set; }
     }
 
+    /// <summary>PLAN-REPAIR-050 M21: pilihan dokter penilai; hanya nama, tanpa data pribadi dokter.</summary>
+    public class OsceAssessorOptionDto
+    {
+        public Guid DoctorId { get; set; }
+        public string DoctorName { get; set; } = string.Empty;
+    }
+
     public class ClinicalOsceResultDto
     {
         public Guid Id { get; set; }
@@ -59,6 +66,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public Guid? CompetencyId { get; set; }
         public string? CompetencyName { get; set; }
         public string StationName { get; set; } = string.Empty;
+        public int AttemptNumber { get; set; } = 1;
         public decimal TotalScore { get; set; }
         public decimal PassingScore { get; set; } = 80.00m;
         public bool IsPassed { get; set; }

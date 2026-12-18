@@ -376,6 +376,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             return await GetByIdAsync(talentPool.Id, cancellationToken);
         }
 
+        private static string BuildFastTrackNotes(HrdTalentPool pool, string? recruiterNotes)
+        {
+            var summary = $"Promosi cepat (Fast-Track) dari Talent Pool peringkat #{pool.RankingPosition} (Skor: {pool.RankingScore}).";
+            return string.IsNullOrWhiteSpace(recruiterNotes) ? summary : $"{summary} {recruiterNotes.Trim()}";
+        }
+
         public async Task<RecruitmentResult<TalentPoolResponse>> FastTrackPromoteAsync(
             Guid id,
             FastTrackPromoteRequest request,
@@ -501,6 +507,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return RecruitmentResult<TalentPoolResponse>.NotFound("Master Skala Upah (Salary Grade) tidak ditemukan.");
             }
 
+            // Syarat kontrak sama dengan pembuatan penawaran biasa, supaya draf kontrak onboarding tidak kosong
+            var contractTerms = await RecruitmentJourneyPolicy.EvaluateContractTermsAsync(
+                _dbContext, request.ContractTypeId, request.ContractDurationMonths, cancellationToken);
+            if (!contractTerms.IsValid)
+            {
+                return RecruitmentResult<TalentPoolResponse>.Fail(contractTerms.BlockingMessage!, contractTerms.HttpStatusCode);
+            }
+
+            var todayLocal = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, RecruitmentJourneyPolicy.JakartaTimeZone).DateTime);
+            var proposedJoinDate = request.ProposedJoinDate ?? todayLocal.AddDays(14);
+            if (proposedJoinDate < todayLocal)
+            {
+                return RecruitmentResult<TalentPoolResponse>.Unprocessable(
+                    "Rencana tanggal masuk kerja tidak boleh sebelum hari ini.");
+            }
+
             // Evaluasi tier penawaran gaji (T13 standard vs T14 exceptional)
             var approvalTier = request.OfferedBasicSalary > salaryGrade.MaximumSalary
                 ? JobOfferApprovalTier.Tier14Exceptional
@@ -555,7 +578,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 ApplicationDate = DateTime.UtcNow,
                 CurrentStage = ApplicationStage.Offering,
                 StageStatus = "FastTrackPromotedFromTalentPool",
-                Notes = $"Promosi cepat (Fast-Track) dari Talent Pool peringkat #{pool.RankingPosition} (Skor: {pool.RankingScore}).",
+                Notes = BuildFastTrackNotes(pool, request.Notes),
                 RowVersion = Guid.NewGuid(),
                 CreateDateTime = DateTime.UtcNow,
                 CreateBy = userId
@@ -571,8 +594,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 SalaryGradeId = request.SalaryGradeId,
                 OfferedBasicSalary = request.OfferedBasicSalary,
                 MaximumGradeSalary = salaryGrade.MaximumSalary,
+                ContractTypeId = request.ContractTypeId,
+                ContractDurationMonths = request.ContractDurationMonths,
                 OfferedPositionTitle = targetVacancy.Title,
-                ProposedJoinDate = DateOnly.FromDateTime(today.AddDays(14)),
+                ProposedJoinDate = proposedJoinDate,
                 OfferDate = today,
                 ExpiryDate = today.AddDays(7),
                 ApprovalTier = approvalTier,

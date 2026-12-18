@@ -83,6 +83,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
         public List<int> PageSizeOptions { get; set; } = new();
         public List<WorkflowMasterLookupOptionResponse> WorkflowStatuses { get; set; } = new();
         public List<WorkflowMasterLookupOptionResponse> WorkflowCategories { get; set; } = new();
+        public List<WorkflowRequestTypeGroupResponse> RequestTypesByCategory { get; set; } = new();
+    }
+
+    public class WorkflowRequestTypeGroupResponse
+    {
+        public string WorkflowCategory { get; set; } = string.Empty;
+        public bool AllowCustomValue { get; set; }
+        public List<WorkflowMasterLookupOptionResponse> Options { get; set; } = new();
     }
 
     public class WorkflowDefinitionDefaultFilterResponse

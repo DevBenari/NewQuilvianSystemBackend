@@ -523,6 +523,7 @@ try
     builder.Services.AddScoped<AccessPermissionService>();
     builder.Services.AddScoped<PermissionRegistryValidator>();
     builder.Services.AddScoped<OrganizationAuthorizationProjectionService>();
+    builder.Services.AddScoped<AccountPasswordResetService>();
     builder.Services.AddScoped<QueueVoiceService>();
     builder.Services.AddScoped<QueueRealtimeService>();
     // Sinyal perubahan data bisnis (Kasir/Finance/Payroll) lewat BusinessRealtimeHub. Registry dibangun sekali dari controller.
@@ -1261,11 +1262,15 @@ try
     builder.Services.AddScoped<IHrdEmployee360Service, HrdEmployee360Service>();
     builder.Services.AddScoped<IHrdWorkforceDashboardService, HrdWorkforceDashboardService>(); // Paket B BE-HRD-458: Dashboard SDM
     builder.Services.AddScoped<HrdWorkforceDataReadinessService>(); // PLANNING_KESIAPAN_DATA_PEGAWAI: Kesiapan Data Pegawai
+    builder.Services.AddScoped<WorkforcePlacementCompletionService>(); // PLANNING_PELENGKAPAN_DATA_SELURUH_PEGAWAI: Lengkapi RS & Unit
     builder.Services.AddScoped<IHrdInitialPlacementBatchService, HrdInitialPlacementBatchService>();
     // MSL-13 (register-masalah-hr.md, 18 Nov 2026): worker penjadwal SDM hanya berjalan pada Runtime:Role All/Worker.
     // Pada Blue-Green (BLUE/GREEN = Web, satu container Worker) pendaftaran tanpa gerbang membuat setiap worker berjalan tiga kali.
     if (runBackgroundJobs) builder.Services.AddHostedService<QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Workers.PersonnelActionOrderScheduledApplyWorker>();
     builder.Services.AddScoped<WorkflowService>();
+    builder.Services.AddScoped<
+        QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services.IWorkflowCategoryService,
+        QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services.WorkflowCategoryService>();
     builder.Services.AddScoped<WorkflowFileStorageService>();
     builder.Services.AddScoped<WorkflowCommentService>();
     builder.Services.AddScoped<WorkflowAttachmentService>();
@@ -1421,6 +1426,9 @@ try
     // BE-HRD-074: Kasus Onboarding dari Serah Terima
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IHrdOnboardingCaseService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdOnboardingCaseService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdOnboardingCaseService>();
+    // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING: data master pegawai + sinkronisasi data rekrutmen saat hadir hari pertama
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IRecruitmentDataSyncService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.RecruitmentDataSyncService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IOnboardingEmployeeMasterService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.OnboardingEmployeeMasterService>();
 
     // BE-HRD-073: Pendampingan Klinis
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IHrdClinicalPreceptorshipService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdClinicalPreceptorshipService>();
@@ -1435,6 +1443,7 @@ try
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdInitialContractBatchService>();
 
     // BE-HRD-083: Scheduler Harian Siklus Kontrak dan Butir Otomatis
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.ISeparationClosureService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.SeparationClosureService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IHrdEmploymentLifecycleSchedulerService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdEmploymentLifecycleSchedulerService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdEmploymentLifecycleSchedulerService>();
     if (runBackgroundJobs) builder.Services.AddHostedService<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.HrdEmploymentLifecycleSchedulerHostedService>();
@@ -1473,6 +1482,8 @@ try
     builder.Services.AddScoped<ResignationLifecycleHandoffService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.RetirementService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.OffboardingHandoverService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.IOffboardingTemplateService, QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.OffboardingTemplateService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.OffboardingTemplateService>();
     // BE-FIN-112: Administrasi Exit Clearance HR & penegakan gerbang bebas tanggungan Finance.
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Services.ExitClearanceService>();
 
@@ -1754,6 +1765,8 @@ try
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinaryInvestigationService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinaryInvestigationService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinarySanctionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinarySanctionService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IDisciplinarySuspensionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.DisciplinarySuspensionService>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IEmployeeRelationNotifier, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.EmployeeRelationNotifier>();
+    builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IGrievanceDeskService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.GrievanceDeskService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IEmployeeGrievanceService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.EmployeeGrievanceService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IWhistleblowerCaseService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.WhistleblowerCaseService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.IBipartiteForumService, QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services.BipartiteForumService>();
@@ -1771,6 +1784,8 @@ try
 
     // Slice S-C6 (Occupational Health & Staff Safety / K3RS & Medical Check-Up) - MVP-57..59 (Kontrak v23)
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IOccupationalHealthUnitOfWork, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.OccupationalHealthUnitOfWork>();
+    // PLAN-REPAIR-051 M1: pelindung catatan klinis dan laporan whistleblower.
+    builder.Services.AddSingleton<QuilvianSystemBackend.Shared.HumanResource.Helpers.ISensitiveTextProtector, QuilvianSystemBackend.Shared.HumanResource.Helpers.SensitiveTextProtector>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IHealthRecordService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.HealthRecordService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IFitnessToWorkService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.FitnessToWorkService>();
     builder.Services.AddScoped<QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.IWorkRestrictionService, QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services.WorkRestrictionService>();
@@ -3356,12 +3371,16 @@ try
         // PBJ-BP-001, BE-PBJ-005, BE-PBJ-VD-001, BE-PBJ-PS-001, BE-PBJ-KP-001. Kerangka tiga belas definisi approval
         // Pengadaan pada mesin workflow bersama (termasuk PBJ-VND-BLOKIR/BUKA, PBJ-PKT-PERSIAPAN/PENETAPAN, dan PBJ-KTR*),
         // dibuat TIDAK AKTIF sampai admin mengisi jabatan penyetuju sesuai SOP (PBJ-OQ-019). Idempoten.
+        await RunStartupSeederAsync("WorkflowCategorySeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Seeders.WorkflowCategorySeeder.SeedAsync(app.Services));
         await RunStartupSeederAsync("ProcurementWorkflowDefinitionSeeder", () => QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Seeders.ProcurementWorkflowDefinitionSeeder.SeedAsync(app.Services));
 
         // HRD-BP-001, BE-HRD-374 (kontrak v28, HRD-DEC-224). Definisi workflow "Persetujuan Perjalanan Dinas"
         // dengan satu tahap atasan langsung pemohon, dibuat AKTIF karena tahap itu tidak butuh isian admin
         // (HRD-Q-222). Idempoten; definisi atau tahap yang diubah/dihapus admin tidak ditimpa.
         await RunStartupSeederAsync("BusinessTravelWorkflowDefinitionSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Seeders.BusinessTravelWorkflowDefinitionSeeder.SeedAsync(app.Services));
+        // PLAN-REPAIR-048. Master perjalanan dinas dan klaim, serta alur penyesuaian saldo cuti. Idempoten; isian admin tidak ditimpa.
+        await RunStartupSeederAsync("TravelMasterDataSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Seeders.TravelMasterDataSeeder.SeedAsync(app.Services));
+        await RunStartupSeederAsync("LeaveManagementDefaultsSeeder", () => QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Seeders.LeaveManagementDefaultsSeeder.SeedAsync(app.Services));
 
         // MCU-BP-001, BE-MCU-004. Kategori kelayakan dan jenis Pemeriksaan MCU USULAN — bertanda
         // belum diratifikasi pada keterangannya (MCU-OQ-002/003). Idempoten; isian yang sudah
@@ -3511,6 +3530,18 @@ try
                 () => SeedDrugStorageLocationsAsync(app.Services));
         }
 
+        // PLAN-REPAIR-051 M13: tiga komite kredensial bawaan. Fungsinya sudah ada tetapi tidak pernah dipanggil, sehingga
+        // permohonan kredensial tidak bisa dibuat. Hanya menambah komite yang belum ada.
+        await RunStartupSeederAsync(
+            "CredentialingCommitteeSeeder",
+            async () =>
+            {
+                await using var committeeScope = app.Services.CreateAsyncScope();
+                await committeeScope.ServiceProvider
+                    .GetRequiredService<QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Services.ICredentialingCommitteeService>()
+                    .EnsureDefaultCommitteesExistAsync(Guid.Empty);
+            });
+
         await RunStartupSeederAsync(
             "WorkforcePlanningRuntimeDevSeeder",
             () => WorkforcePlanningRuntimeDevSeeder.SeedAsync(app.Services));
@@ -3648,6 +3679,9 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+
+    // PLAN-REPAIR-042 — sesudah otorisasi agar sesi yang tidak sah tetap dijawab 401.
+    app.UseMiddleware<InitialPasswordMiddleware>();
 
     // BE-KSK-002 — setelah autentikasi agar partisi membaca user perangkat Kiosk.
     app.UseRateLimiter();

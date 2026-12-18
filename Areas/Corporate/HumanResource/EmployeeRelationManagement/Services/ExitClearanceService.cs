@@ -199,6 +199,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             {
                 separation.IsExitClearanceCompleted = true;
                 separation.SeparationStatus = "FinalizedCompleted";
+                // PLAN-REPAIR-037 FIX-HRD-037-16: pastikan approval status tidak tertinggal di Pending saat clearance sudah final.
+                if (string.Equals(separation.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(separation.ApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase))
+                {
+                    separation.ApprovalStatus = "Approved";
+                }
                 separation.UpdateDateTime = DateTime.UtcNow;
             }
 

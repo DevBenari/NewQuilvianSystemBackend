@@ -127,6 +127,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         public decimal? PlanCoverageLimitAmount { get; set; }
         /// <summary>Maksimum tanggungan plan saat ini (read-only); disalin ke <see cref="MaximumDependents"/> saat aktivasi.</summary>
         public int? PlanMaximumDependents { get; set; }
+        /// <summary>Plafon yang akan diberikan saat aktif: plafon khusus golongan, atau plafon paket (PLAN-REPAIR-049 M5).</summary>
+        public decimal? ApplicableCoverageLimitAmount { get; set; }
+        /// <summary>Golongan dari penetapan gaji utama yang disetujui; kosong bila belum dicatat.</summary>
+        public string? ApplicableGradeName { get; set; }
+        public string? ApplicableRoomClass { get; set; }
+        public bool IsGradeRuleApplied { get; set; }
         /// <summary>Kategori jenis benefit plan (mis. Medical, Other). Hanya Medical yang tidak berbasis klaim terbaca sebagai benefit layanan RS.</summary>
         public string? BenefitCategory { get; set; }
         public bool IsClaimBased { get; set; }

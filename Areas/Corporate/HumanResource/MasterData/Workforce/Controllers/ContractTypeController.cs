@@ -147,7 +147,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
                     ContractTypeCode = x.ContractTypeCode,
                     ContractTypeName = x.ContractTypeName,
                     DefaultDurationMonths = x.DefaultDurationMonths,
-                    IsRenewable = x.IsRenewable
+                    IsRenewable = x.IsRenewable,
+                    RequiresEndDate = x.RequiresEndDate
                 })
                 .ToListAsync();
 

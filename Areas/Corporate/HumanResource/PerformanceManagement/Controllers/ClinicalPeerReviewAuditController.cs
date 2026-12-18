@@ -41,8 +41,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// Mencatat jejak audit permanen setiap kali dokumen telaah sejawat / performa klinis dibuka (VR-OPP-23)
         /// </summary>
         [HttpPost("log-access")]
+        // PLAN-REPAIR-051 M30: jejak ini syarat membuka lembar penilaian, jadi ikut hak menilai. Hak tersendiri sebelumnya tidak
+        // dipegang jabatan mana pun, sehingga dokter penilai tidak bisa membuka lembarnya.
         [AccessAction("LogAccess", "Mencatat Akses Berkas Peer Review", AccessType = AccessTypes.Create, SortOrder = 1)]
-        [AccessPermission("ClinicalPeerReviewAudit", "LogAccess")]
+        [AccessPermission("OppeOngoingEvaluation", "AssessPeerReview")]
         [Authorize]
         [ProducesResponseType(typeof(ApiResponse<ClinicalPeerReviewAuditLogDto>), 200)]
         [ProducesResponseType(typeof(ApiResponse<string>), 400)]
@@ -57,6 +59,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             try
             {
+                // Pelaku dan alamatnya diambil dari server; isian klien diabaikan supaya jejak tidak bisa dipalsukan.
+                request.AccessedByUserId = User.GetUserId();
+                request.IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "-";
                 var result = await _auditService.LogPeerReviewAccessAsync(request, cancellationToken);
                 return Ok(ApiResponse<ClinicalPeerReviewAuditLogDto>.Ok(result, "Jejak audit akses konfidensial berhasil dicatat (Tamper-Proof Read-Audit Log)."));
             }

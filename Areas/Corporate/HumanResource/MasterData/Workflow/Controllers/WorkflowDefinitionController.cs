@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Organization.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Constants;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Repositories;
@@ -55,6 +57,57 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
         [AccessPermission("WorkflowDefinition", "Read")]
         public async Task<IActionResult> GetFilterMetadata()
         {
+            var categoryRows = await _dbContext.Set<MstWorkflowCategory>()
+                .AsNoTracking()
+                .Where(x => !x.IsDelete)
+                .OrderBy(x => x.CategoryName)
+                .Select(x => new
+                {
+                    x.CategoryCode,
+                    x.CategoryName,
+                    x.ModuleCode,
+                    x.IsActive
+                })
+                .ToListAsync();
+
+            var requestTypesByCategory = new List<WorkflowRequestTypeGroupResponse>();
+            foreach (var category in categoryRows)
+            {
+                var module = WorkflowCategoryIntegrationRegistry.FindModule(category.ModuleCode);
+                var options = module?.RequestTypes.Count > 0
+                    ? module.RequestTypes
+                        .Select(x => new WorkflowMasterLookupOptionResponse
+                        {
+                            Value = x.Value,
+                            Label = x.Label
+                        })
+                        .ToList()
+                    : await _dbContext.Set<MstWorkflowDefinition>()
+                        .AsNoTracking()
+                        .Where(x =>
+                            !x.IsDelete &&
+                            x.WorkflowCategory.ToLower() == category.CategoryCode.ToLower())
+                        .Select(x => x.RequestType)
+                        .Distinct()
+                        .OrderBy(x => x)
+                        .Select(x => new WorkflowMasterLookupOptionResponse
+                        {
+                            Value = x,
+                            Label = x
+                        })
+                        .ToListAsync();
+
+                requestTypesByCategory.Add(new WorkflowRequestTypeGroupResponse
+                {
+                    WorkflowCategory = category.CategoryCode,
+                    // SDM belum memiliki registry RequestType tunggal dan tetap menerima
+                    // nilai historis. Modul dengan registry eksplisit (mis. Procurement)
+                    // wajib memilih salah satu kontrak resmi yang dikirim pada Options.
+                    AllowCustomValue = module?.RequestTypes.Count == 0,
+                    Options = options
+                });
+            }
+
             var result = new WorkflowDefinitionFilterMetadataResponse
             {
                 DefaultFilter = new WorkflowDefinitionDefaultFilterResponse(),
@@ -65,6 +118,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                     new() { Value = "workflowCode", Label = "Kode workflow" },
                     new() { Value = "workflowName", Label = "Nama workflow" },
                     new() { Value = "requestType", Label = "Tipe permintaan" },
+                    new() { Value = "workflowCategory", Label = "Kategori workflow" },
                     new() { Value = "version", Label = "Versi" },
                     new() { Value = "workflowStatus", Label = "Status workflow" },
                     new() { Value = "isDefault", Label = "Workflow default" },
@@ -76,10 +130,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                     .OrderBy(x => x)
                     .Select(x => new WorkflowMasterLookupOptionResponse { Value = x, Label = x })
                     .ToList(),
-                WorkflowCategories = new List<WorkflowMasterLookupOptionResponse>
+                WorkflowCategories = categoryRows.Select(x =>
                 {
-                    new() { Value = "HumanResource", Label = "Human Resource" }
-                }
+                    var module = WorkflowCategoryIntegrationRegistry.FindModule(x.ModuleCode);
+                    return new WorkflowMasterLookupOptionResponse
+                    {
+                        Value = x.CategoryCode,
+                        Label = x.CategoryName,
+                        ModuleCode = x.ModuleCode,
+                        IsActive = x.IsActive,
+                        IsIntegrated = module?.IsIntegrated == true
+                    };
+                }).ToList(),
+                RequestTypesByCategory = requestTypesByCategory
             };
 
             await _loggerService.InfoAsync(
@@ -573,7 +636,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 LegalEntityId = WorkflowMasterDataSupport.NormalizeGuid(request.LegalEntityId),
                 HospitalSiteId = WorkflowMasterDataSupport.NormalizeGuid(request.HospitalSiteId),
                 OrganizationUnitId = WorkflowMasterDataSupport.NormalizeGuid(request.OrganizationUnitId),
-                WorkflowCode = WorkflowMasterDataSupport.NormalizeCode(request.WorkflowCode),
+                WorkflowCode = NormalizeWorkflowCodeForStorage(request.WorkflowCategory, request.WorkflowCode),
                 WorkflowName = request.WorkflowName.Trim(),
                 RequestType = request.RequestType.Trim(),
                 WorkflowCategory = request.WorkflowCategory.Trim(),
@@ -651,7 +714,82 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
             entity.LegalEntityId = WorkflowMasterDataSupport.NormalizeGuid(request.LegalEntityId);
             entity.HospitalSiteId = WorkflowMasterDataSupport.NormalizeGuid(request.HospitalSiteId);
             entity.OrganizationUnitId = WorkflowMasterDataSupport.NormalizeGuid(request.OrganizationUnitId);
-            entity.WorkflowCode = WorkflowMasterDataSupport.NormalizeCode(request.WorkflowCode);
+            var normalizedRequestedIdentity = WorkflowMasterDataSupport.NormalizeCode(request.WorkflowCode);
+            var requestedCodeForStorage = NormalizeWorkflowCodeForStorage(
+                request.WorkflowCategory,
+                request.WorkflowCode);
+            var sameCodeIdentity =
+                string.Equals(entity.WorkflowCode, request.WorkflowCode.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(
+                    WorkflowMasterDataSupport.NormalizeCode(entity.WorkflowCode),
+                    normalizedRequestedIdentity,
+                    StringComparison.Ordinal);
+            var hasWorkflowTransactions = await _dbContext.Set<TrxWorkflowInstance>()
+                .AsNoTracking()
+                .AnyAsync(x => x.WorkflowDefinitionId == id && !x.IsDelete);
+            var requestTypeChanged = !string.Equals(
+                entity.RequestType,
+                request.RequestType.Trim(),
+                StringComparison.Ordinal);
+            var categoryChanged = !string.Equals(
+                entity.WorkflowCategory,
+                request.WorkflowCategory.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+
+            if (!sameCodeIdentity && hasWorkflowTransactions)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kode workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
+            }
+
+            if (!sameCodeIdentity && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kode definisi workflow Pengadaan existing tidak dapat diubah."));
+            }
+
+            if (categoryChanged && hasWorkflowTransactions)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kategori workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
+            }
+
+            if (categoryChanged && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Kategori definisi workflow Pengadaan existing tidak dapat diubah."));
+            }
+
+            if (requestTypeChanged && hasWorkflowTransactions)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Request type workflow yang sudah digunakan oleh transaksi tidak dapat diubah."));
+            }
+
+            if (requestTypeChanged && string.Equals(
+                    entity.WorkflowCategory,
+                    ProcurementWorkflowCodes.WorkflowCategory,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Request type definisi workflow Pengadaan existing tidak dapat diubah."));
+            }
+
+            // Pertahankan kode legacy ber-hyphen (mis. PBJ-PR). NormalizeCode hanya dipakai
+            // saat identitasnya memang diubah, bukan saat form mengirim identitas yang sama.
+            entity.WorkflowCode = sameCodeIdentity ? entity.WorkflowCode : requestedCodeForStorage;
             entity.WorkflowName = request.WorkflowName.Trim();
             entity.RequestType = request.RequestType.Trim();
             entity.WorkflowCategory = request.WorkflowCategory.Trim();
@@ -918,6 +1056,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 "createdatetime" => desc ? query.OrderByDescending(x => x.CreateDateTime) : query.OrderBy(x => x.CreateDateTime),
                 "workflowcode" => desc ? query.OrderByDescending(x => x.WorkflowCode) : query.OrderBy(x => x.WorkflowCode),
                 "requesttype" => desc ? query.OrderByDescending(x => x.RequestType) : query.OrderBy(x => x.RequestType),
+                "workflowcategory" => desc ? query.OrderByDescending(x => x.WorkflowCategory) : query.OrderBy(x => x.WorkflowCategory),
                 "version" => desc ? query.OrderByDescending(x => x.Version) : query.OrderBy(x => x.Version),
                 "workflowstatus" => desc ? query.OrderByDescending(x => x.WorkflowStatus) : query.OrderBy(x => x.WorkflowStatus),
                 "isdefault" => desc ? query.OrderByDescending(x => x.IsDefault) : query.OrderBy(x => x.IsDefault),
@@ -949,6 +1088,46 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                     request.EffectiveEndDate))
                 return (false, "Effective end date tidak boleh lebih kecil dari effective start date.");
 
+            var categoryCode = request.WorkflowCategory.Trim();
+            var normalizedCategoryCode = categoryCode.ToLower();
+            var category = await _dbContext.Set<MstWorkflowCategory>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    !x.IsDelete &&
+                    x.CategoryCode.ToLower() == normalizedCategoryCode);
+            if (category == null)
+                return (false, "Workflow category tidak terdaftar pada master kategori workflow.");
+
+            var module = WorkflowCategoryIntegrationRegistry.FindModule(category.ModuleCode);
+            if (module?.IsIntegrated != true)
+                return (false, "Modul kategori workflow belum terintegrasi dengan Workflow Engine.");
+
+            var isExistingCategory = false;
+            var isExistingRequestType = false;
+            if (excludeId.HasValue)
+            {
+                var currentDefinition = await _dbContext.Set<MstWorkflowDefinition>()
+                    .AsNoTracking()
+                    .Where(x => x.Id == excludeId.Value && !x.IsDelete)
+                    .Select(x => new { x.WorkflowCategory, x.RequestType })
+                    .FirstOrDefaultAsync();
+                isExistingCategory = string.Equals(
+                    currentDefinition?.WorkflowCategory,
+                    category.CategoryCode,
+                    StringComparison.OrdinalIgnoreCase);
+                isExistingRequestType = isExistingCategory && string.Equals(
+                    currentDefinition?.RequestType,
+                    request.RequestType.Trim(),
+                    StringComparison.Ordinal);
+            }
+
+            if (!category.IsActive && !isExistingCategory)
+                return (false, "Workflow baru hanya dapat menggunakan kategori yang aktif.");
+
+            if (!WorkflowCategoryIntegrationRegistry.IsRequestTypeSupported(category.ModuleCode, request.RequestType) &&
+                !isExistingRequestType)
+                return (false, "Request type tidak didukung oleh integrasi modul kategori workflow tersebut.");
+
             var legalEntityId = WorkflowMasterDataSupport.NormalizeGuid(request.LegalEntityId);
             var hospitalSiteId = WorkflowMasterDataSupport.NormalizeGuid(request.HospitalSiteId);
             var organizationUnitId = WorkflowMasterDataSupport.NormalizeGuid(request.OrganizationUnitId);
@@ -965,18 +1144,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
                 !await _dbContext.Set<MstOrganizationUnit>().AsNoTracking().AnyAsync(x => x.Id == organizationUnitId.Value && !x.IsDelete))
                 return (false, "Organization unit tidak ditemukan.");
 
-            var workflowCode = WorkflowMasterDataSupport.NormalizeCode(request.WorkflowCode);
-            var duplicateQuery = _dbContext.Set<MstWorkflowDefinition>()
+            var workflowCodeIdentity = WorkflowMasterDataSupport.NormalizeCode(request.WorkflowCode);
+            var duplicateCandidates = await _dbContext.Set<MstWorkflowDefinition>()
                 .AsNoTracking()
                 .Where(x =>
                     !x.IsDelete &&
-                    x.WorkflowCode == workflowCode &&
-                    x.Version == request.Version);
+                    x.Version == request.Version &&
+                    (!excludeId.HasValue || x.Id != excludeId.Value))
+                .Select(x => x.WorkflowCode)
+                .ToListAsync();
 
-            if (excludeId.HasValue)
-                duplicateQuery = duplicateQuery.Where(x => x.Id != excludeId.Value);
-
-            if (await duplicateQuery.AnyAsync())
+            if (duplicateCandidates.Any(x =>
+                    WorkflowMasterDataSupport.NormalizeCode(x) == workflowCodeIdentity))
                 return (false, "Kode workflow dan version tersebut sudah digunakan.");
 
             if (request.IsDefault)
@@ -1007,5 +1186,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflo
 
         private static string CanonicalStatus(string value) =>
             AllowedStatuses.First(x => string.Equals(x, value.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        private static string NormalizeWorkflowCodeForStorage(string workflowCategory, string workflowCode) =>
+            string.Equals(
+                workflowCategory.Trim(),
+                QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Constants.ProcurementWorkflowCodes.WorkflowCategory,
+                StringComparison.OrdinalIgnoreCase)
+                ? workflowCode.Trim().ToUpperInvariant()
+                : WorkflowMasterDataSupport.NormalizeCode(workflowCode);
     }
 }

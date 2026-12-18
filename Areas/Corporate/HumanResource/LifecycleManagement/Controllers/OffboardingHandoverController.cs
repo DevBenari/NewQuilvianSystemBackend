@@ -59,12 +59,41 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         [AccessPermission("OffboardingHandoverAdministration", "Read")]
         public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _service.GetByIdAsync(id, cancellationToken);
+            var actorUserId = TryGetUserId(out var userId) ? userId : (Guid?)null;
+            var result = await _service.GetByIdAsync(id, cancellationToken, actorUserId, User);
             if (result == null)
             {
                 return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, "Berkas serah terima tidak ditemukan."));
             }
             return Ok(ApiResponse<HandoverChecklistDetailResponse>.Ok(result, "Detail serah terima berhasil diambil."));
+        }
+
+        [HttpPost]
+        [ProducesResponseType(typeof(ApiResponse<HandoverChecklistDetailResponse>), StatusCodes.Status201Created)]
+        [AccessAction("ManageTasks", "Membuka Berkas Serah Terima", AccessType = AccessTypes.Create, SortOrder = 2)]
+        [AccessPermission("OffboardingHandoverAdministration", "ManageTasks")]
+        public async Task<IActionResult> CreateFromSeparation(
+            [FromBody] CreateHandoverChecklistRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (!TryGetUserId(out var actorUserId)) return UnauthorizedResponse();
+            try
+            {
+                var result = await _service.CreateFromSeparationAsync(request, actorUserId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created, ApiResponse<HandoverChecklistDetailResponse>.Ok(result, "Berkas serah terima pekerjaan berhasil dibuka."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
         }
 
         [HttpPost("{id:guid}/tasks")]
@@ -77,6 +106,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             {
                 var result = await _service.AddTaskAsync(id, request, actorUserId, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created, ApiResponse<HandoverTaskResponse>.Ok(result, "Tugas serah terima berhasil ditambahkan."));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
             }
             catch (KeyNotFoundException ex)
             {
@@ -98,6 +131,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             {
                 var result = await _service.SubmitTaskAsync(id, taskId, request, actorUserId, User, cancellationToken);
                 return Ok(ApiResponse<HandoverTaskResponse>.Ok(result, "Tugas serah terima berhasil diserahkan untuk verifikasi."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
             catch (KeyNotFoundException ex)
             {

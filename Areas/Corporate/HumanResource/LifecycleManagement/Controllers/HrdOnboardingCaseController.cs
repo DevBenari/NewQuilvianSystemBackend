@@ -90,6 +90,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             return StatusCode(result.StatusCode, result);
         }
 
+        /// <summary>
+        /// Jadikan Pegawai: membuat data master pegawai dari data rekrutmen (beserta STR, dokumen, MCU, alamat, bukti orientasi)
+        /// untuk kasus yang sudah hadir hari pertama tetapi belum punya data pegawai. Idempoten.
+        /// </summary>
+        [HttpPost("{id}/employee-master")]
+        [AccessAction("CompleteItem", "Menyelesaikan Butir Onboarding", AccessType = AccessTypes.Update, SortOrder = 2)]
+        [AccessPermission("WorkforceOnboardingCase", "CompleteItem")]
+        public async Task<IActionResult> CreateEmployeeMaster(
+            Guid id,
+            [FromBody] CreateEmployeeMasterRequest? request,
+            CancellationToken cancellationToken)
+        {
+            var result = await _caseService.CreateEmployeeMasterAsync(id, request ?? new CreateEmployeeMasterRequest(), User, cancellationToken);
+            return StatusCode(result.StatusCode, result);
+        }
+
         [HttpDelete("{id}/first-day-attendance")]
         [AccessAction("CompleteItem", "Menyelesaikan Butir Onboarding", AccessType = AccessTypes.Update, SortOrder = 2)]
         [AccessPermission("WorkforceOnboardingCase", "CompleteItem")]

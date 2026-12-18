@@ -47,7 +47,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<BipartiteForumResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<BipartiteForumResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -69,7 +69,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<PagedResult<BipartiteForumResponseDto>>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<PagedResult<BipartiteForumResponseDto>>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -90,7 +90,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<BipartiteForumResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<BipartiteForumResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -115,7 +115,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<BipartiteForumResponseDto>.Fail(500, ex.Message));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<BipartiteForumResponseDto>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 

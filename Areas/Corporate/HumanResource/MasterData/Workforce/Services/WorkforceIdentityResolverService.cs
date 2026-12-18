@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Enums;
 using QuilvianSystemBackend.Repositories;
 using System.Text.RegularExpressions;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Enums;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Services
 {
@@ -237,6 +238,29 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
                     await _dbContext.SaveChangesAsync(cancellationToken);
                     return new ResolvedWorkforceProfileResult(profile, IsNewProfile: false, IsExistingLinked: true);
+                }
+            }
+
+            // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING keputusan 7: NIK milik pelamar yang sudah diserahkan ke onboarding
+            // tidak boleh didaftarkan ulang di Tambah Pegawai — itu membuat profil ganda yang terlepas dari kontrak, akun,
+            // dan onboarding hasil rekrutmen. Data pegawainya dibuat otomatis saat Catat Hadir Hari Pertama.
+            if (!string.IsNullOrWhiteSpace(normalized) && userType == UserType.Employee)
+            {
+                var onboardingCaseNumber = await (
+                    from handoff in _dbContext.HrdCandidateHiringHandoffs.AsNoTracking()
+                    join onboardingCase in _dbContext.HrdOnboardingCases.AsNoTracking() on handoff.Id equals onboardingCase.HiringHandoffId
+                    where !handoff.IsDelete
+                        && handoff.Candidate != null
+                        && handoff.Candidate.NationalIdNumber == normalized
+                        && !onboardingCase.IsDelete
+                        && onboardingCase.CaseStatus != OnboardingCaseStatus.Cancelled
+                    orderby onboardingCase.CreateDateTime descending
+                    select onboardingCase.CaseNumber)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (onboardingCaseNumber != null)
+                {
+                    throw new InvalidOperationException(
+                        $"IDENTITY_IN_ONBOARDING: NIK ini milik pegawai baru dari rekrutmen ({onboardingCaseNumber}). Data pegawai dibuat otomatis saat Catat Hadir Hari Pertama — buka kasus onboarding tersebut.");
                 }
             }
 

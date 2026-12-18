@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.Models;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
 
@@ -9,15 +11,90 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
 {
     public class OffboardingHandoverService
     {
+        public const string OffboardingChecklistSequenceKey = "HRD_LC_OFFBOARDING_CHECKLIST";
+        public const string OffboardingChecklistPrefix = "OFB";
+
         private readonly ApplicationDbContext _dbContext;
         private readonly QuilvianSystemBackend.Services.Security.AccessPermissionService _accessPermissionService;
+        private readonly NumberSeriesAllocator? _numberSeriesAllocator;
 
         public OffboardingHandoverService(
             ApplicationDbContext dbContext,
-            QuilvianSystemBackend.Services.Security.AccessPermissionService accessPermissionService)
+            QuilvianSystemBackend.Services.Security.AccessPermissionService accessPermissionService,
+            NumberSeriesAllocator? numberSeriesAllocator = null)
         {
             _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
             _accessPermissionService = accessPermissionService ?? throw new ArgumentNullException(nameof(accessPermissionService));
+            _numberSeriesAllocator = numberSeriesAllocator;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-035 FIX-HRD-035-01: Daftar 3 tugas serah terima standar RS saat Master Template Offboarding belum tersedia.
+        /// </summary>
+        public static List<WfpOffboardingTask> BuildDefaultHandoverTasks(
+            Guid checklistId,
+            DateTime targetCompletionDate,
+            Guid actorUserId,
+            DateTime now)
+        {
+            var baseDate = DateTime.SpecifyKind(targetCompletionDate.Date, DateTimeKind.Utc);
+            return new List<WfpOffboardingTask>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    OffboardingChecklistId = checklistId,
+                    OffboardingTemplateTaskId = null,
+                    TaskCode = "HO-UNIT-01",
+                    TaskName = "Serah terima tanggung jawab pekerjaan & jadwal dinas unit",
+                    TaskCategory = "WorkUnitHandover",
+                    Description = "Penyerahan daftar pekerjaan berjalan, tanggung jawab harian, dan jadwal dinas unit kerja kepada atasan langsung atau pejabat pengganti.",
+                    DueDate = baseDate.AddDays(-3),
+                    TaskStatus = "Pending",
+                    IsRequired = true,
+                    RequiresDocument = false,
+                    SortOrder = 1,
+                    IsActive = true,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    OffboardingChecklistId = checklistId,
+                    OffboardingTemplateTaskId = null,
+                    TaskCode = "HO-DOC-02",
+                    TaskName = "Serah terima dokumen kerja, berkas fisik/digital, dan logbook",
+                    TaskCategory = "DocumentHandover",
+                    Description = "Penyerahan dokumen SOP, berkas operasional unit, arsip digital, serta logbook kerja.",
+                    DueDate = baseDate.AddDays(-2),
+                    TaskStatus = "Pending",
+                    IsRequired = true,
+                    RequiresDocument = false,
+                    SortOrder = 2,
+                    IsActive = true,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    OffboardingChecklistId = checklistId,
+                    OffboardingTemplateTaskId = null,
+                    TaskCode = "HO-ASSET-03",
+                    TaskName = "Pengembalian kunci ruangan, kartu akses unit, dan inventaris kerja",
+                    TaskCategory = "PhysicalAssetHandover",
+                    Description = "Pengembalian kunci lemari/ruangan, alat kerja operasional unit, serta kartu akses unit kerja.",
+                    DueDate = baseDate.AddDays(-1),
+                    TaskStatus = "Pending",
+                    IsRequired = true,
+                    RequiresDocument = false,
+                    SortOrder = 3,
+                    IsActive = true,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                }
+            };
         }
 
         public async Task<HandoverSummaryResponse> GetSummaryAsync(CancellationToken cancellationToken = default)
@@ -115,7 +192,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             };
         }
 
-        public async Task<HandoverChecklistDetailResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        public async Task<HandoverChecklistDetailResponse?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default,
+            Guid? actorUserId = null,
+            System.Security.Claims.ClaimsPrincipal? user = null)
         {
             var x = await _dbContext.WfpOffboardingChecklists
                 .AsNoTracking()
@@ -134,6 +215,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 .FirstOrDefaultAsync(c => c.Id == id && !c.IsDelete, cancellationToken);
 
             if (x == null) return null;
+
+            var actorProfileId = actorUserId.HasValue
+                ? await GetUserWorkforceProfileIdAsync(actorUserId.Value, cancellationToken)
+                : null;
+            var canSubmitAll = user != null && await CanSubmitAllTasksAsync(user);
 
             var taskResponses = x.Tasks
                 .Where(t => !t.IsDelete && t.IsActive)
@@ -160,7 +246,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     OriginalFileName = t.OriginalFileName,
                     SortOrder = t.SortOrder,
                     CompletionNote = t.CompletionNote,
-                    VerificationNote = t.VerificationNote
+                    VerificationNote = t.VerificationNote,
+                    CanSubmit = IsSubmittableStatus(t) &&
+                        (IsTaskOwner(t, x.WorkforceProfileId, actorUserId, actorProfileId) ||
+                         (canSubmitAll && IsOwnedByDepartingEmployee(t, x.WorkforceProfileId))),
+                    SubmitOnBehalf = IsSubmittableStatus(t) &&
+                        canSubmitAll && IsOwnedByDepartingEmployee(t, x.WorkforceProfileId) &&
+                        !IsTaskOwner(t, x.WorkforceProfileId, actorUserId, actorProfileId),
+                    IsSubmittedOnBehalf = t.CompletedByUserId.HasValue &&
+                        !IsTaskOwner(t, x.WorkforceProfileId, t.CompletedByUserId, t.CompletedByUser?.WorkforceProfileId)
                 })
                 .ToList();
 
@@ -195,6 +289,154 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
             };
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-035 FIX-HRD-035-01: Membuka berkas serah terima pekerjaan untuk proses pemisahan aktif
+        /// yang belum memiliki checklist (memakai Master Template Offboarding bila ada, atau 3 butir standar RS).
+        /// </summary>
+        public async Task<HandoverChecklistDetailResponse> CreateFromSeparationAsync(
+            CreateHandoverChecklistRequest request,
+            Guid actorUserId,
+            CancellationToken cancellationToken = default)
+        {
+            if (request == null || request.EmployeeSeparationId == Guid.Empty)
+                throw new ArgumentException("ID pemisahan pegawai wajib diisi.");
+
+            var separation = await _dbContext.TrxEmployeeSeparations
+                .FirstOrDefaultAsync(x => x.Id == request.EmployeeSeparationId && !x.IsDelete, cancellationToken)
+                ?? throw new KeyNotFoundException("Data pemisahan pegawai tidak ditemukan.");
+
+            var exists = await _dbContext.WfpOffboardingChecklists
+                .AnyAsync(x => x.EmployeeSeparationId == separation.Id && !x.IsDelete && x.IsActive, cancellationToken);
+            if (exists)
+                throw new InvalidOperationException($"Berkas serah terima untuk pemisahan '{separation.SeparationNumber}' sudah tersedia.");
+
+            var now = DateTime.UtcNow;
+            var sepType = string.IsNullOrWhiteSpace(separation.SeparationType) ? "General" : separation.SeparationType;
+            var targetDate = DateTime.SpecifyKind((separation.LastWorkingDate ?? separation.EffectiveSeparationDate).Date, DateTimeKind.Utc);
+
+            MstOffboardingTemplate? template = null;
+            if (request.OffboardingTemplateId.HasValue && request.OffboardingTemplateId.Value != Guid.Empty)
+            {
+                template = await _dbContext.MstOffboardingTemplates
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == request.OffboardingTemplateId.Value && x.IsActive && !x.IsDelete, cancellationToken);
+                if (template == null)
+                    throw new ArgumentException("Template offboarding yang dipilih tidak ditemukan atau tidak aktif.");
+            }
+            else
+            {
+                template = await _dbContext.MstOffboardingTemplates
+                    .AsNoTracking()
+                    .Where(x => x.IsActive && !x.IsDelete &&
+                        (x.SeparationType == sepType || x.SeparationType == "General") &&
+                        (!x.EffectiveStartDate.HasValue || x.EffectiveStartDate.Value <= now) &&
+                        (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= now))
+                    .OrderByDescending(x => x.SeparationType == sepType)
+                    .ThenByDescending(x => x.IsDefault)
+                    .ThenByDescending(x => x.Version)
+                    .FirstOrDefaultAsync(cancellationToken);
+            }
+
+            var managerProfileId = await _dbContext.WfpManagerAssignments
+                .AsNoTracking()
+                .Where(x => x.WorkforceProfileId == separation.WorkforceProfileId &&
+                    x.IsActive && !x.IsDelete && x.IsPrimaryManager &&
+                    x.EffectiveStartDate <= now &&
+                    (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= now))
+                .OrderByDescending(x => x.EffectiveStartDate)
+                .Select(x => (Guid?)x.ManagerWorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var checklistNumber = _numberSeriesAllocator != null
+                ? await _numberSeriesAllocator.AllocateAsync(
+                    new NumberAllocationRequest(
+                        SequenceKey: OffboardingChecklistSequenceKey,
+                        Prefix: OffboardingChecklistPrefix,
+                        ResetPolicy: NumberSeriesResetPolicies.Monthly,
+                        SequenceDigits: 4,
+                        ActorUserId: actorUserId,
+                        Instant: DateTimeOffset.UtcNow),
+                    cancellationToken)
+                : $"OFB-{now:yyyyMM}-{Guid.NewGuid():N}"[..16];
+
+            var checklist = new WfpOffboardingChecklist
+            {
+                Id = Guid.NewGuid(),
+                WorkforceProfileId = separation.WorkforceProfileId,
+                EmployeeId = separation.EmployeeId,
+                OffboardingTemplateId = template?.Id,
+                EmployeeSeparationId = separation.Id,
+                ChecklistNumber = checklistNumber,
+                OffboardingType = sepType,
+                PlannedStartDate = now,
+                PlannedCompletionDate = targetDate,
+                ChecklistStatus = "Active",
+                ManagerWorkforceProfileId = managerProfileId,
+                Notes = string.IsNullOrWhiteSpace(request.Notes)
+                    ? $"Dibuka dari pemisahan {separation.SeparationNumber}."
+                    : request.Notes.Trim(),
+                IsActive = true,
+                CreateDateTime = now,
+                CreateBy = actorUserId
+            };
+
+            List<WfpOffboardingTask> tasks;
+            if (template != null)
+            {
+                var templateTasks = await _dbContext.MstOffboardingTemplateTasks
+                    .AsNoTracking()
+                    .Where(x => x.OffboardingTemplateId == template.Id && x.IsActive && !x.IsDelete)
+                    .OrderBy(x => x.SortOrder)
+                    .ToListAsync(cancellationToken);
+
+                tasks = templateTasks.Count > 0
+                    ? templateTasks.Select(t => new WfpOffboardingTask
+                    {
+                        Id = Guid.NewGuid(),
+                        OffboardingChecklistId = checklist.Id,
+                        OffboardingTemplateTaskId = t.Id,
+                        TaskCode = t.TaskCode,
+                        TaskName = t.TaskName,
+                        TaskCategory = t.TaskCategory,
+                        Description = t.Description,
+                        DueDate = targetDate.AddDays(t.DueDayOffset),
+                        TaskStatus = "Pending",
+                        IsRequired = t.IsRequired,
+                        RequiresDocument = t.RequiresDocument,
+                        SortOrder = t.SortOrder,
+                        IsActive = true,
+                        CreateDateTime = now,
+                        CreateBy = actorUserId
+                    }).ToList()
+                    : BuildDefaultHandoverTasks(checklist.Id, targetDate, actorUserId, now);
+            }
+            else
+            {
+                tasks = BuildDefaultHandoverTasks(checklist.Id, targetDate, actorUserId, now);
+            }
+
+            checklist.TotalTask = tasks.Count;
+            checklist.RequiredTask = tasks.Count(t => t.IsRequired);
+            checklist.CompletedTask = 0;
+            checklist.CompletedRequiredTask = 0;
+            checklist.ProgressPercentage = 0;
+
+            _dbContext.WfpOffboardingChecklists.Add(checklist);
+            _dbContext.WfpOffboardingTasks.AddRange(tasks);
+
+            var clearance = await _dbContext.TrxExitClearances
+                .FirstOrDefaultAsync(x => x.EmployeeSeparationId == separation.Id && !x.IsDelete, cancellationToken);
+            if (clearance != null && !clearance.OffboardingChecklistId.HasValue)
+            {
+                clearance.OffboardingChecklistId = checklist.Id;
+                clearance.UpdateBy = actorUserId;
+                clearance.UpdateDateTime = now;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return (await GetByIdAsync(checklist.Id, cancellationToken))!;
+        }
+
         public async Task<HandoverTaskResponse> AddTaskAsync(
             Guid checklistId,
             AddHandoverTaskRequest request,
@@ -207,6 +449,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 .Include(c => c.Tasks)
                 .FirstOrDefaultAsync(c => c.Id == checklistId && !c.IsDelete, cancellationToken)
                 ?? throw new KeyNotFoundException("Berkas checklist serah terima tidak ditemukan.");
+
+            if (checklist.ChecklistStatus is "Completed" or "Cancelled")
+            {
+                throw new InvalidOperationException("Berkas serah terima sudah ditutup. Tugas baru tidak dapat ditambahkan.");
+            }
 
             var now = DateTime.UtcNow;
             var seq = checklist.Tasks.Count(t => !t.IsDelete);
@@ -299,6 +546,47 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                     cancellationToken);
         }
 
+        private static bool IsSubmittableStatus(WfpOffboardingTask task) =>
+            string.Equals(task.TaskStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(task.TaskStatus, "Returned", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// BE-HRD-365: pemilik tugas = penanggung jawab; tugas tanpa penanggung jawab dimiliki pegawai yang keluar.
+        /// </summary>
+        private static bool IsTaskOwner(
+            WfpOffboardingTask task,
+            Guid departingProfileId,
+            Guid? actorUserId,
+            Guid? actorProfileId)
+        {
+            if (task.AssignedToUserId.HasValue && actorUserId.HasValue && task.AssignedToUserId.Value == actorUserId.Value)
+                return true;
+            if (!actorProfileId.HasValue || actorProfileId.Value == Guid.Empty)
+                return false;
+            if (task.AssignedToWorkforceProfileId.HasValue)
+                return task.AssignedToWorkforceProfileId.Value == actorProfileId.Value;
+            return !task.AssignedToUserId.HasValue && departingProfileId == actorProfileId.Value;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-038 M6: hanya tugas milik pegawai yang keluar yang boleh diserahkan petugas atas namanya.
+        /// Tugas yang ditugaskan ke orang lain tetap diserahkan orang itu sendiri.
+        /// </summary>
+        private static bool IsOwnedByDepartingEmployee(WfpOffboardingTask task, Guid departingProfileId) =>
+            !task.AssignedToUserId.HasValue &&
+            (!task.AssignedToWorkforceProfileId.HasValue || task.AssignedToWorkforceProfileId.Value == departingProfileId);
+
+        private Task<bool> CanSubmitAllTasksAsync(System.Security.Claims.ClaimsPrincipal user) =>
+            _accessPermissionService.HasAccessAsync(
+                user, "OffboardingHandoverAdministration", LifecycleExitPermissions.SubmitAllHandoverTasks);
+
+        private async Task<Guid?> GetUserWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            await _dbContext.Users
+                .AsNoTracking()
+                .Where(x => x.Id == userId)
+                .Select(x => x.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
+
         public async Task<HandoverTaskResponse> SubmitTaskAsync(
             Guid checklistId,
             Guid taskId,
@@ -317,25 +605,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
                 throw new InvalidOperationException("Item tugas serah terima sudah berstatus 'Completed' dan tidak dapat diserahkan kembali.");
             }
 
-            // BE-HRD-365: hanya pemilik tugas yang menyerahkan. Tugas tanpa penanggung jawab diserahkan oleh
-            // pegawai yang keluar sendiri.
-            var actorProfileId = await _dbContext.Users
-                .AsNoTracking()
-                .Where(x => x.Id == actorUserId)
-                .Select(x => x.WorkforceProfileId)
-                .FirstOrDefaultAsync(cancellationToken);
+            // BE-HRD-365: hanya pemilik tugas yang menyerahkan; tugas tanpa penanggung jawab milik pegawai yang keluar.
+            // PLAN-REPAIR-038 M6: petugas berhak SubmitAllTasks boleh menyerahkan atas nama pegawai yang keluar, wajib
+            // dengan catatan. Penyerah tercatat di CompletedByUserId dan tetap tidak boleh memverifikasi tugas ini.
+            var actorProfileId = await GetUserWorkforceProfileIdAsync(actorUserId, cancellationToken);
+            var departingProfileId = task.OffboardingChecklist?.WorkforceProfileId ?? Guid.Empty;
 
-            var isAssignee =
-                (task.AssignedToUserId.HasValue && task.AssignedToUserId.Value == actorUserId) ||
-                (task.AssignedToWorkforceProfileId.HasValue && actorProfileId.HasValue && task.AssignedToWorkforceProfileId.Value == actorProfileId.Value);
-            var isUnassignedOwner =
-                !task.AssignedToUserId.HasValue && !task.AssignedToWorkforceProfileId.HasValue &&
-                task.OffboardingChecklist != null && actorProfileId.HasValue &&
-                task.OffboardingChecklist.WorkforceProfileId == actorProfileId.Value;
-
-            if (!isAssignee && !isUnassignedOwner)
+            if (!IsTaskOwner(task, departingProfileId, actorUserId, actorProfileId))
             {
-                throw new UnauthorizedAccessException("Tugas serah terima hanya dapat diserahkan oleh penanggung jawab tugas tersebut.");
+                if (!IsOwnedByDepartingEmployee(task, departingProfileId) || user == null || !await CanSubmitAllTasksAsync(user))
+                {
+                    throw new UnauthorizedAccessException("Tugas serah terima hanya dapat diserahkan oleh penanggung jawabnya, atau oleh petugas berhak atas nama pegawai yang keluar.");
+                }
+
+                if (string.IsNullOrWhiteSpace(request?.CompletionNote))
+                {
+                    throw new ArgumentException("Catatan wajib diisi saat menyerahkan tugas atas nama pegawai yang keluar.");
+                }
             }
 
             var now = DateTime.UtcNow;

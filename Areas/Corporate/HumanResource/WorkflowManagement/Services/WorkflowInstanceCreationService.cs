@@ -442,21 +442,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                 result.Steps.Add(stepDto);
             }
 
-            // Add standard visual risk indicators
-            result.RiskIndicators.Add(new WorkflowRiskIndicatorDto
-            {
-                Code = "BALANCE_CHECK",
-                Name = "Kecukupan Saldo & Plafon",
-                Status = "Green",
-                Message = "Saldo hak cuti / plafon biaya mencukupi"
-            });
-            result.RiskIndicators.Add(new WorkflowRiskIndicatorDto
-            {
-                Code = "ROSTER_CONFLICT",
-                Name = "Pemeriksaan Konflik Roster",
-                Status = "Green",
-                Message = "Tidak ada bentrok jadwal jaga di unit kritis"
-            });
+            // RiskIndicators hanya diisi dari pemeriksaan yang benar-benar dihitung. Selama belum ada pemeriksaannya,
+            // daftar dibiarkan kosong supaya penyetuju tidak membaca status "Aman" yang tidak pernah diperiksa.
 
             foreach (var c in comments)
             {
@@ -465,7 +452,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                     Id = c.Id,
                     WorkflowInstanceId = c.WorkflowInstanceId,
                     AuthorEmployeeId = c.CommentByUserId ?? Guid.Empty,
-                    AuthorName = "Pengguna",
+                    AuthorName = ResolveDisplayName(
+                        c.CommentByWorkforceProfile?.DisplayName,
+                        c.CommentByUser?.DisplayName,
+                        c.CommentByUser?.UserName) ?? "Pengguna",
                     CommentText = c.CommentText,
                     IsInternalReviewOnly = c.IsInternalComment,
                     CreatedAt = c.CommentedAt
@@ -484,7 +474,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                     FileExtension = System.IO.Path.GetExtension(att.FileName),
                     Description = att.Description,
                     UploadedAt = att.UploadedAt,
-                    UploadedByName = "Pengunggah"
+                    UploadedByName = ResolveDisplayName(
+                        att.UploadedByWorkforceProfile?.DisplayName,
+                        att.UploadedByUser?.DisplayName,
+                        att.UploadedByUser?.UserName) ?? "Pengunggah"
                 });
             }
 

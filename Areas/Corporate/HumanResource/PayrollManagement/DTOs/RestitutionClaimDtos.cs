@@ -96,7 +96,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
 
     public class RejectClaimRequestDto
     {
-        [Required, MinLength(15, ErrorMessage = "Alasan penolakan klaim wajib memuat minimal 15 karakter audit (VR-DED-22).")]
+        [Required, MinLength(15, ErrorMessage = "Alasan penolakan klaim wajib memuat minimal 15 karakter audit.")]
         public string RejectionReason { get; set; } = string.Empty;
     }
 

@@ -23,7 +23,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PayrollManagement.
     public class RejectPayrollRunCommand
     {
         [Required(ErrorMessage = "Alasan penolakan batch wajib diisi.")]
-        [MinLength(15, ErrorMessage = "Alasan penolakan batch wajib minimal 15 karakter resmi untuk audit trail (PAY-B7, VR-PAY-16).")]
+        [MinLength(15, ErrorMessage = "Alasan penolakan batch wajib minimal 15 karakter resmi untuk audit trail.")]
         [MaxLength(2000, ErrorMessage = "Alasan penolakan maksimal 2000 karakter.")]
         public string RejectionReason { get; set; } = string.Empty;
     }

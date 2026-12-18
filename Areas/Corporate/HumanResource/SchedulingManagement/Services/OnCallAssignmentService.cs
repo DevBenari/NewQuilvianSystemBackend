@@ -200,6 +200,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 ? req.ExpectedResponseMinutes.Value
                 : (onCallType.ResponseTimeMinutes > 0 ? onCallType.ResponseTimeMinutes : 30);
 
+            // PLAN-REPAIR-051 M6: surat pembatasan tugas K3RS yang melarang jaga panggilan ikut diperiksa (VR-OHS-06).
+            var restrictionNumber = await _context.TrxWorkRestrictions
+                .AsNoTracking()
+                .Where(r => r.WorkforceProfileId == req.WorkforceProfileId && !r.IsDelete && r.RestrictionStatus == "Active" && r.NoOnCall
+                    && r.EffectiveStartDate < req.EndAt && (r.EffectiveEndDate == null || r.EffectiveEndDate >= req.StartAt))
+                .Select(r => r.RestrictionNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (restrictionNumber != null)
+            {
+                return SchedulingRequestServiceResult<OnCallAssignmentResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    $"{workforce.DisplayName} sedang dilarang jaga panggilan (surat pembatasan tugas {restrictionNumber}).");
+            }
+
             var assignment = new TrxOnCallAssignment
             {
                 Id = Guid.NewGuid(),

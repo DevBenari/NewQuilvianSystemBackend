@@ -111,7 +111,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string NewTier { get; set; } = "GreenFastTrack";
 
         [Required(ErrorMessage = "Nota justifikasi klinis tertulis wajib diisi.")]
-        [MinLength(20, ErrorMessage = "Dasar justifikasi klinis tertulis minimal 20 karakter (VR-OPP-19).")]
+        [MinLength(20, ErrorMessage = "Dasar justifikasi klinis tertulis minimal 20 karakter.")]
         public string JustificationReason { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Ketua Komite Medik pengesah diskresi wajib diisi.")]
@@ -129,7 +129,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// 4 Putusan Baku: RenewAsIs, Upgrade, Restricted, Revoked
         /// </summary>
-        [Required(ErrorMessage = "Putusan sidang rekredensialing wajib ditentukan (VR-OPP-20).")]
+        [Required(ErrorMessage = "Putusan sidang rekredensialing wajib ditentukan.")]
         public string Verdict { get; set; } = "RenewAsIs";
 
         [Required(ErrorMessage = "Catatan berita acara sidang pleno Komite Medik wajib diisi.")]

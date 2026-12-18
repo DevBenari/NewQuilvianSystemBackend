@@ -101,7 +101,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 EmployeeRefundAmount = s.EmployeeRefundAmount,
                 CompanyPayableAmount = s.CompanyPayableAmount,
                 PaymentOrRefundRef = s.PaymentOrRefundRef,
-                ReceiptDocUrl = s.ReceiptDocUrl
+                ReceiptDocUrl = s.ReceiptDocUrl,
+                Items = await _missingReceiptService.GetReceiptsAsync(s.BusinessTravelRequestId)
             };
         }
 
@@ -123,6 +124,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 throw new BusinessTravelRequestException(
                     StatusCodes.Status409Conflict,
                     "SPPD belum disetujui sehingga belum dapat dipertanggungjawabkan.");
+            }
+
+            // PLAN-REPAIR-048 M4: satu SPPD dipertanggungjawabkan satu kali.
+            var existingNumber = await _context.TrxTravelSettlements
+                .Where(s => s.BusinessTravelRequestId == travel.Id && s.IsActive && !s.IsDelete)
+                .Select(s => s.SettlementNumber)
+                .FirstOrDefaultAsync();
+            if (existingNumber != null)
+            {
+                throw new BusinessTravelRequestException(
+                    StatusCodes.Status409Conflict,
+                    $"SPPD ini sudah dipertanggungjawabkan lewat settlement {existingNumber}.");
+            }
+
+            if (travel.TravelStatus == BusinessTravelRequestStatuses.Cancelled || travel.TravelStatus == BusinessTravelRequestStatuses.Rejected)
+            {
+                throw new InvalidOperationException("SPPD yang dibatalkan atau ditolak tidak dapat dipertanggungjawabkan.");
             }
 
             var advancePaid = advance?.PaidAmount ?? 0m;
@@ -181,6 +199,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
             _context.TrxTravelSettlements.Add(settlement);
 
+            // PLAN-REPAIR-048 M3: nota dan foto struknya disimpan untuk verifikasi Keuangan.
+            await _missingReceiptService.StageReceiptsAsync(travel, dto.ActualExpenses ?? new List<ActualExpenseItemDto>(), currentUserId);
+
             // Butir tanpa nota disimpan supaya bisa disetujui atasan (Hrd.BusinessTravel.MissingReceipt.Approve).
             await _missingReceiptService.StageItemsAsync(travel, dto.MissingReceipts ?? new List<MissingReceiptItemDto>(), currentUserId);
 
@@ -220,6 +241,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             if (settlement.SettlementStatus != "Submitted" && settlement.SettlementStatus != "Verified")
             {
                 throw new InvalidOperationException($"Settlement berstatus '{settlement.SettlementStatus}' tidak dapat diverifikasi. Verifikasi hanya untuk settlement yang sudah diajukan dan belum ditutup.");
+            }
+
+            // PLAN-REPAIR-048 M4: yang mengajukan atau bertugas tidak memverifikasi pengeluarannya sendiri.
+            if (settlement.SubmittedByUserId == currentUserId ||
+                (settlement.BusinessTravelRequest != null && await _context.Users.AnyAsync(u => u.Id == currentUserId && u.WorkforceProfileId == settlement.BusinessTravelRequest.WorkforceProfileId)))
+            {
+                throw new InvalidOperationException("Pengaju settlement tidak boleh memverifikasi settlement-nya sendiri.");
             }
 
             var now = DateTime.UtcNow;
@@ -365,6 +393,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 .Include(r => r.AdvanceRequests)
                 .Include(r => r.Settlements)
                 .Where(r => r.IsActive && r.TravelStatus != "Completed" && r.TravelStatus != "Cancelled" && r.TravelStatus != "Rejected")
+                // PLAN-REPAIR-048 M6: draf atau SPPD yang belum disetujui tidak punya kewajiban settlement.
+                .Where(r => r.ApprovedAt != null || r.AdvanceRequests.Any(a => a.AdvanceStatus == "Paid"))
                 .Where(r => r.EndDate < targetCutoff);
 
             if (departmentId.HasValue && departmentId.Value != Guid.Empty)
@@ -393,8 +423,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                         OverdueDays = days,
                         AdvanceAmount = adv?.PaidAmount ?? 0m,
                         SettlementStatus = stl?.SettlementStatus ?? t.TravelStatus,
-                        IsBlockedFromNewTravel = days > 14,
-                        PayrollDeductionScheduled = days > 30
+                        IsBlockedFromNewTravel = stl == null && days > TravelBudgetAndConflictValidationService.SettlementFreezeAfterDays,
+                        PayrollDeductionScheduled = days > 30 && adv != null
                     });
                 }
             }

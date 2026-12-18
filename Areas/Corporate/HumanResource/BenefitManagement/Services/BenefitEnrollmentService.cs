@@ -303,7 +303,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             Guid workforceProfileId, CancellationToken cancellationToken)
         {
             var dependents = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
-                .Where(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete && x.VerificationStatus != "Rejected")
+                .Where(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete && x.VerificationStatus != "Rejected" && x.VerificationStatus != "Ended")
                 .ToListAsync(cancellationToken);
 
             var spouseCount = dependents.Count(x => string.Equals(x.RelationshipType, "Spouse", StringComparison.OrdinalIgnoreCase));
@@ -357,7 +357,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             var existingNik = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                 .AnyAsync(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete
                     && (x.NationalIdNumber == nik || x.IdentityNumber == nik)
-                    && x.VerificationStatus != "Rejected", cancellationToken);
+                    && x.VerificationStatus != "Rejected" && x.VerificationStatus != "Ended", cancellationToken);
             if (existingNik)
             {
                 throw new InvalidOperationException($"Anggota keluarga dengan NIK '{nik}' sudah terdaftar dalam sistem.");
@@ -368,7 +368,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             {
                 var existingSpouseCount = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                     .CountAsync(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete
-                        && x.RelationshipType == "Spouse" && x.VerificationStatus != "Rejected", cancellationToken);
+                        && x.RelationshipType.ToUpper() == BenefitRelationshipCodes.Spouse && x.VerificationStatus != "Rejected" && x.VerificationStatus != "Ended", cancellationToken);
 
                 if (existingSpouseCount >= 1)
                 {
@@ -381,7 +381,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             {
                 var existingChildCount = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                     .CountAsync(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete
-                        && x.RelationshipType == "Child" && x.VerificationStatus != "Rejected", cancellationToken);
+                        && x.RelationshipType.ToUpper() == BenefitRelationshipCodes.Child && x.VerificationStatus != "Rejected" && x.VerificationStatus != "Ended", cancellationToken);
 
                 if (existingChildCount >= 3)
                 {
@@ -426,8 +426,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             }
 
             // Cari atau kaitkan dengan enrollment induk aktif pegawai
-            var parentEnrollment = await _dbContext.TrxEmployeeBenefitEnrollments
-                .FirstOrDefaultAsync(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete, cancellationToken);
+            // PLAN-REPAIR-049 M7: hanya kepesertaan yang masih berjalan, yang aktif didahulukan. Dulu kepesertaan yang sudah dibatalkan
+            // pun dapat terpilih sehingga tanggungannya tidak pernah berlaku.
+            var openEnrollments = await _dbContext.TrxEmployeeBenefitEnrollments
+                .Where(x => x.WorkforceProfileId == workforceProfileId && !x.IsDelete && EmployeeBenefitEnrollmentStatuses.Open.Contains(x.EnrollmentStatus))
+                .ToListAsync(cancellationToken);
+            var parentEnrollment = openEnrollments
+                .OrderByDescending(x => x.EnrollmentStatus == EmployeeBenefitEnrollmentStatuses.Active)
+                .ThenByDescending(x => x.CreateDateTime)
+                .FirstOrDefault();
 
             var enrollmentId = parentEnrollment?.Id ?? Guid.NewGuid();
 
@@ -556,9 +563,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                     DependentName = x.DependentName,
                     NationalIdNumber = x.NationalIdNumber ?? x.IdentityNumber ?? "-",
                     FamilyCardNumber = x.FamilyCardNumber ?? "-",
-                    RelationshipType = x.RelationshipType,
+                    RelationshipType = RelationshipLabel(x.RelationshipType),
                     BirthDate = x.BirthDate,
-                    AgeYears = x.BirthDate.HasValue ? (DateTime.UtcNow.Year - x.BirthDate.Value.Year) : 0,
+                    AgeYears = AgeInYears(x.BirthDate),
                     IsActiveStudent = x.IsActiveStudent,
                     StudentVerificationLetterPath = x.StudentVerificationLetterPath,
                     StudentVerificationExpiryDate = x.StudentVerificationExpiryDate,
@@ -597,6 +604,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 throw new InvalidOperationException("Status verifikasi tidak valid. Pilihan hanya 'Verified' atau 'Rejected'.");
             }
 
+            // PLAN-REPAIR-049 M7: hanya yang menunggu keputusan. Dulu verifikasi dapat diulang dan mengisi penuh lagi plafon yang sudah
+            // terpakai.
+            if (dependent.DependentStatus != EmployeeBenefitDependentStatuses.Requested)
+            {
+                throw new InvalidOperationException($"Tanggungan {dependent.DependentName} sudah diputuskan atau belum diajukan, jadi tidak dapat diverifikasi lagi.");
+            }
+            var enrollmentStatus = dependent.EmployeeBenefitEnrollment?.EnrollmentStatus;
+            if (enrollmentStatus is not null && EmployeeBenefitEnrollmentStatuses.Terminal.Contains(enrollmentStatus))
+            {
+                throw new InvalidOperationException("Kepesertaan pegawai ini sudah berakhir atau dibatalkan, jadi tanggungannya tidak dapat diverifikasi.");
+            }
+
             if (isRejection)
             {
                 // VR-BEN-25: Alasan penolakan minimal 15 karakter
@@ -609,6 +628,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 dependent.VerificationStatus = "Rejected";
                 dependent.DependentStatus = "Rejected";
                 dependent.RejectionReason = reason;
+                dependent.RowVersion = Guid.NewGuid();
                 dependent.IsEligible = false;
                 dependent.IsCovered = false;
                 dependent.VerifiedAt = DateTime.UtcNow;
@@ -626,7 +646,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 return MapDependentDetail(dependent);
             }
 
-            // Jalur Persetujuan (Verified)
+            // Jalur Persetujuan (Verified). Batas tanggungan mengikuti paket, sama dengan jalur Kepesertaan (PLAN-REPAIR-049 M2).
+            var maximumDependents = await _dbContext.MstBenefitPlans.AsNoTracking()
+                .Where(x => x.Id == dependent.EmployeeBenefitEnrollment!.BenefitPlanId)
+                .Select(x => (int?)x.MaximumDependents)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (maximumDependents.HasValue)
+            {
+                var verifiedCount = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
+                    .CountAsync(x => !x.IsDelete && x.EmployeeBenefitEnrollmentId == dependent.EmployeeBenefitEnrollmentId && x.Id != dependent.Id
+                        && x.DependentStatus == EmployeeBenefitDependentStatuses.Verified, cancellationToken);
+                if (verifiedCount >= maximumDependents.Value)
+                {
+                    throw new InvalidOperationException(maximumDependents.Value == 0
+                        ? "Paket benefit pegawai ini belum mengizinkan tanggungan. Isi Maksimal Tanggungan di Katalog Paket Manfaat."
+                        : $"Tanggungan terverifikasi pegawai ini sudah {verifiedCount} orang, sama dengan batas paketnya.");
+                }
+            }
+
             var limit = request.CoverageLimitAmount ?? 10000000m; // Default pagu Rp 10.000.000
             dependent.VerificationStatus = "Verified";
             dependent.DependentStatus = "Verified";
@@ -640,6 +677,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             dependent.VerifiedByUserId = actorUserId;
             dependent.VerificationNotes = request.VerificationNotes;
             dependent.RejectionReason = null;
+            dependent.RowVersion = Guid.NewGuid();
+            await BenefitDependentFamilyLinker.LinkAsync(_dbContext, dependent, actorUserId, cancellationToken);
             dependent.UpdateDateTime = DateTime.UtcNow;
             dependent.UpdateBy = actorUserId;
 
@@ -678,6 +717,24 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         // 4. PEMETAAN DTOS
         // =========================================================================
 
+        /// <summary>Kontrak layanan ini memakai "Spouse"/"Child"; jalur Kepesertaan menyimpan kode baku "SPOUSE"/"CHILD" (PLAN-REPAIR-049 M4).</summary>
+        private static string RelationshipLabel(string? relationship) => (relationship ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            BenefitRelationshipCodes.Spouse => "Spouse",
+            BenefitRelationshipCodes.Child => "Child",
+            BenefitRelationshipCodes.Parent => "Parent",
+            _ => relationship ?? "-"
+        };
+
+        private static int AgeInYears(DateTime? birthDate)
+        {
+            if (!birthDate.HasValue) return 0;
+            var today = AppDateTimeHelper.OperationalDate();
+            var birth = AppDateTimeHelper.UtcToLocal(birthDate.Value).Date;
+            var age = today.Year - birth.Year;
+            return birth > today.AddYears(-age) ? age - 1 : age;
+        }
+
         private static EmployeeDependentSummaryDto MapDependentSummary(TrxEmployeeBenefitDependent d)
         {
             var today = DateTime.UtcNow.Date;
@@ -694,7 +751,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 DependentName = d.DependentName,
                 NationalIdNumber = d.NationalIdNumber ?? d.IdentityNumber ?? string.Empty,
                 FamilyCardNumber = d.FamilyCardNumber ?? string.Empty,
-                RelationshipType = d.RelationshipType,
+                RelationshipType = RelationshipLabel(d.RelationshipType),
                 BirthDate = d.BirthDate,
                 AgeYears = age,
                 Gender = d.GenderSnapshot,
@@ -726,7 +783,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 DependentName = d.DependentName,
                 NationalIdNumber = d.NationalIdNumber ?? d.IdentityNumber ?? string.Empty,
                 FamilyCardNumber = d.FamilyCardNumber ?? string.Empty,
-                RelationshipType = d.RelationshipType,
+                RelationshipType = RelationshipLabel(d.RelationshipType),
                 BirthDate = d.BirthDate,
                 AgeYears = age,
                 GenderSnapshot = d.GenderSnapshot,

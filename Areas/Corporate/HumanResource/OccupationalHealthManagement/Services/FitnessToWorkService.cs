@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -15,10 +16,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     public class FitnessToWorkService : IFitnessToWorkService
     {
         private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
 
-        public FitnessToWorkService(IOccupationalHealthUnitOfWork uow)
+        public FitnessToWorkService(IOccupationalHealthUnitOfWork uow, ISensitiveTextProtector protector)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
         }
 
         public async Task<EmployeeFitnessSummaryDto> AssessFitnessAsync(Guid employeeId, UpdateFitnessStatusRequestDto request, Guid doctorUserId, CancellationToken cancellationToken = default)
@@ -48,7 +51,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 _uow.Update(activeAssessment);
             }
 
-            var encryptedNotes = AesClinicalEncryptionHelper.Encrypt(request.ClinicalNotesEncrypted ?? request.OperationalRestrictionSummary);
+            var encryptedNotes = _protector.ProtectClinical(request.ClinicalNotesEncrypted ?? request.OperationalRestrictionSummary);
 
             var newAssessment = new TrxEmployeeFitnessToWork
             {

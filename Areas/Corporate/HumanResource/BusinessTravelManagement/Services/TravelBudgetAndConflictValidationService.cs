@@ -15,6 +15,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
     public class TravelBudgetAndConflictValidationService : ITravelBudgetAndConflictValidationService
     {
+        /// <summary>Hari sesudah pulang dinas sampai hak SPPD dibekukan bila settlement belum diserahkan (HRD-DEC-191).</summary>
+        public const int SettlementFreezeAfterDays = 14;
+
         private readonly ApplicationDbContext _context;
 
         public TravelBudgetAndConflictValidationService(ApplicationDbContext context)
@@ -24,14 +27,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
         public async Task<bool> IsEmployeeBlockedFromTravelAsync(Guid workforceProfileId)
         {
-            // VR-TRV-14: Settlement menunggak > 14 hari membekukan pembuatan SPPD baru pegawai bersangkutan (HRD-DEC-191)
-            var hasOverdueSettlement = await _context.TrxTravelSettlements
-                .Include(s => s.BusinessTravelRequest)
-                .Where(s => s.BusinessTravelRequest != null && s.BusinessTravelRequest.WorkforceProfileId == workforceProfileId)
-                .Where(s => s.IsOverdue && s.SettledAt == null && s.SettlementStatus != "Completed" && s.SettlementStatus != "Cancelled")
-                .AnyAsync();
-
-            return hasOverdueSettlement;
+            // VR-TRV-14 (HRD-DEC-191): pegawai dibekukan bila SPPD yang sudah disetujui berakhir lebih dari 14 hari lalu dan
+            // pertanggungjawabannya belum diserahkan. PLAN-REPAIR-048 M6: dulu yang diperiksa hanya settlement yang SUDAH
+            // diserahkan, sehingga pegawai yang tidak pernah melapor tidak pernah dibekukan, sedangkan yang sudah melapor
+            // ikut dibekukan ketika Keuangan terlambat memverifikasi.
+            var lastAllowedEndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-SettlementFreezeAfterDays);
+            return await _context.TrxBusinessTravelRequests
+                .Where(r => r.WorkforceProfileId == workforceProfileId && r.IsActive && !r.IsDelete)
+                .Where(r => r.ApprovedAt != null && (r.TravelStatus == "Approved" || r.TravelStatus == "AdvancePaid"))
+                .Where(r => r.EndDate < lastAllowedEndDate)
+                .AnyAsync(r => !_context.TrxTravelSettlements.Any(s => s.BusinessTravelRequestId == r.Id && s.IsActive && !s.IsDelete));
         }
 
         public async Task ValidateTravelRequestAsync(Guid workforceProfileId, DateOnly startDate, DateOnly endDate, Guid? costCenterId, decimal estimatedTotalAmount, Guid? ignoreTravelId = null)
@@ -45,7 +50,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             // 2. Validasi sanksi pembekuan SPPD akibat tunggakan settlement > 14 hari (VR-TRV-14, HRD-DEC-191)
             if (await IsEmployeeBlockedFromTravelAsync(workforceProfileId))
             {
-                throw new InvalidOperationException("Hak pengajuan SPPD dibekukan karena Anda masih memiliki tunggakan settlement perjalanan dinas sebelumnya yang melewati batas waktu");
+                throw new InvalidOperationException("Hak pengajuan SPPD pegawai ini dibekukan karena perjalanan dinas sebelumnya belum dipertanggungjawabkan lebih dari 14 hari. Serahkan settlement-nya terlebih dahulu.");
             }
 
             // 3. Validasi bentrok jadwal dengan SPPD lain milik pegawai (VR-TRV-10)

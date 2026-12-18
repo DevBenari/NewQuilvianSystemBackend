@@ -28,6 +28,44 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             return Guid.TryParse(sub, out var guid) ? guid : Guid.Empty;
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-037 FIX-HRD-037-03: Ambil nama lengkap penyetuju dari profil tenaga kerja / akun pengguna
+        /// agar riwayat persetujuan menampilkan nama jelas (bukan email atau "Approver").
+        /// </summary>
+        private async Task<string> ResolveApproverDisplayNameAsync(
+            Guid userId,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken)
+        {
+            if (userId != Guid.Empty)
+            {
+                var appUser = await _dbContext.Users
+                    .AsNoTracking()
+                    .Include(u => u.WorkforceProfile)
+                    .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+
+                if (!string.IsNullOrWhiteSpace(appUser?.WorkforceProfile?.DisplayName))
+                {
+                    return appUser.WorkforceProfile.DisplayName.Trim();
+                }
+
+                if (!string.IsNullOrWhiteSpace(appUser?.DisplayName))
+                {
+                    return appUser.DisplayName.Trim();
+                }
+
+                if (!string.IsNullOrWhiteSpace(appUser?.UserName))
+                {
+                    return appUser.UserName.Trim();
+                }
+            }
+
+            return user.FindFirst(ClaimTypes.Name)?.Value
+                ?? user.Identity?.Name
+                ?? user.FindFirst("name")?.Value
+                ?? "Pejabat Penyetuju";
+        }
+
         public async Task<RecruitmentResult<JobOfferApprovalHistoryResponse>> GetApprovalsByOfferIdAsync(
             Guid offerId,
             CancellationToken cancellationToken = default)
@@ -76,7 +114,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             CancellationToken cancellationToken = default)
         {
             var userId = GetUserId(user);
-            var userName = user.Identity?.Name ?? "Approver";
+            var userName = await ResolveApproverDisplayNameAsync(userId, user, cancellationToken);
 
             var offer = await _dbContext.HrdJobOffers
                 .Include(o => o.Approvals)
@@ -101,11 +139,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     $"Persetujuan penawaran hanya dapat diproses pada status Draft atau PendingApproval. Status saat ini: '{offer.Status}'.");
             }
 
-            // Aturan Bisnis VR-REC-16: Self-Approval Forbidden
+            // Aturan Bisnis VR-REC-16 / FIX-HRD-037-02: Pesan tanpa kode teknis internal
             if (offer.CreateBy == userId && userId != Guid.Empty)
             {
                 return RecruitmentResult<JobOfferApprovalResponse>.Fail(
-                    "Pembuat draf surat penawaran kerja dilarang menyetujui surat penawarannya sendiri (VR-REC-16: Self-Approval Forbidden).", 403);
+                    "Pembuat draf surat penawaran kerja tidak dapat menyetujui penawarannya sendiri. Silakan minta pejabat penyetuju lain.", 403);
+            }
+
+            // PLAN-REPAIR-037 FIX-HRD-037-03 (K-037-01): Dua tahap persetujuan wajib oleh 2 pejabat berbeda
+            if (userId != Guid.Empty && offer.Approvals.Any(a => !a.IsDelete && a.Status == ApprovalStatus.Approved && a.ApproverUserId == userId))
+            {
+                return RecruitmentResult<JobOfferApprovalResponse>.Fail(
+                    "Anda sudah menyetujui tahap sebelumnya pada surat penawaran kerja ini. Tahap persetujuan berikutnya harus disetujui oleh pejabat lain.", 403);
             }
 
             if (!offer.Approvals.Any())
@@ -171,7 +216,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             CancellationToken cancellationToken = default)
         {
             var userId = GetUserId(user);
-            var userName = user.Identity?.Name ?? "Approver";
+            var userName = await ResolveApproverDisplayNameAsync(userId, user, cancellationToken);
 
             var offer = await _dbContext.HrdJobOffers
                 .Include(o => o.Approvals)
@@ -196,11 +241,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     $"Persetujuan penawaran hanya dapat diproses pada status Draft atau PendingApproval. Status saat ini: '{offer.Status}'.");
             }
 
-            // Aturan Bisnis VR-REC-16: Self-Approval Forbidden
+            // Aturan Bisnis VR-REC-16 / FIX-HRD-037-02
             if (offer.CreateBy == userId && userId != Guid.Empty)
             {
                 return RecruitmentResult<JobOfferApprovalResponse>.Fail(
-                    "Pembuat draf surat penawaran kerja dilarang mengambil keputusan persetujuan pada surat penawarannya sendiri (VR-REC-16).", 403);
+                    "Pembuat draf surat penawaran kerja tidak dapat mengambil keputusan persetujuan pada penawarannya sendiri.", 403);
             }
 
             if (!offer.Approvals.Any())

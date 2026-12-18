@@ -14,6 +14,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 {
     public class OppeDataAggregationService : IOppeDataAggregationService
     {
+        public const string StatusDraft = "DRAFT";
+        public const string StatusEvaluated = "EVALUATED_KSM";
+        public const string StatusFinalized = "FINALIZED";
+        public const string StatusAcknowledged = "ACKNOWLEDGED";
+        private const string PeerReviewSource = "PEER_REVIEW_SMF";
+        private const string NoGrade = "-";
+
+        /// <summary>Indikator yang makin kecil makin baik: infeksi luka operasi dan insiden keselamatan pasien.</summary>
+        private static readonly HashSet<string> LowerIsBetterSources = new(StringComparer.OrdinalIgnoreCase)
+        {
+            OppeSimrsMetricExtractor.SourceSurgicalSiteInfection,
+            OppeSimrsMetricExtractor.SourceSurgicalSiteInfectionAlias,
+            OppeSimrsMetricExtractor.SourceKmkpIncident
+        };
+
         private readonly ApplicationDbContext _context;
 
         public OppeDataAggregationService(ApplicationDbContext context)
@@ -195,10 +210,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 .FirstOrDefaultAsync(p => p.Id == periodId && !p.IsDelete, cancellationToken);
             if (period == null) throw new KeyNotFoundException("Periode OPPE tidak ditemukan.");
 
-            // Ambil seluruh dokter / tenaga medis aktif dari MstWorkforceProfiles
-            var doctors = await _context.MstWorkforceProfiles
+            // PLAN-REPAIR-051 M16: hanya dokter aktif. Sebelumnya semua profil (termasuk staf keuangan dan pendaftaran) dibuatkan rapor.
+            var doctors = await _context.MstDoctors
                 .AsNoTracking()
-                .Where(w => !w.IsDelete)
+                .Where(d => d.IsActive && !d.IsDelete && d.WorkforceProfile != null && d.WorkforceProfile.IsActive && !d.WorkforceProfile.IsDelete)
+                .Select(d => new { Id = d.WorkforceProfileId })
+                .Distinct()
                 .ToListAsync(cancellationToken);
 
             var createdCount = 0;
@@ -217,7 +234,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                         QuantitativeScore = 0.00m,
                         QualitativeScore = 0.00m,
                         FinalCompositeScore = 0.00m,
-                        PerformanceGrade = "C",
+                        PerformanceGrade = NoGrade,
                         Status = "DRAFT",
                         IsAcknowledgedByStaff = false,
                         CreateDateTime = DateTime.UtcNow,
@@ -249,6 +266,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             if (evaluation == null) throw new KeyNotFoundException("Rapor evaluasi OPPE staf tidak ditemukan.");
 
+            EnsureEditable(evaluation);
+
             // Ambil seluruh katalog indikator kuantitatif yang aktif
             var quantitativeMetrics = await _context.MstOppeMetricCatalogs
                 .AsNoTracking()
@@ -274,9 +293,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
                 if (extraction.IsDataAvailable)
                 {
-                    // Skor ketercapaian target
-                    decimal ratio = metric.TargetStandardValue > 0 ? (actualValue / metric.TargetStandardValue) : 1.0m;
-                    if (ratio > 1.2m) ratio = 1.2m; // Cap maksimum ketercapaian 120%
+                    // Skor ketercapaian target. PLAN-REPAIR-051 M16: infeksi dan insiden dihitung terbalik (makin kecil makin baik);
+                    // sebelumnya dokter bedah tanpa infeksi mendapat 0.
+                    decimal ratio = AchievementRatio(metric.DataSourceType, actualValue, metric.TargetStandardValue);
                     score = ratio * metric.MetricWeightPercentage;
 
                     totalCalculatedScore += score;
@@ -323,13 +342,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 }
             }
 
-            // Normalisasi skor kuantitatif ke batas maksimal 60.00. Tanpa satu pun indikator berdata, skornya 0 — bukan 50 karangan.
-            decimal normalizedQuantScore = totalWeight > 0 ? (totalCalculatedScore / totalWeight) * 60.00m : 0.00m;
-            if (normalizedQuantScore > 60.00m) normalizedQuantScore = 60.00m;
+            // Normalisasi skor kuantitatif ke bobot periode (bawaan 60). Tanpa satu pun indikator berdata, skornya 0 — bukan 50 karangan.
+            var quantitativeWeight = evaluation.Period?.QuantitativeWeightPercentage ?? 60.00m;
+            decimal normalizedQuantScore = totalWeight > 0 ? (totalCalculatedScore / totalWeight) * quantitativeWeight : 0.00m;
+            if (normalizedQuantScore > quantitativeWeight) normalizedQuantScore = quantitativeWeight;
 
             evaluation.QuantitativeScore = Math.Round(normalizedQuantScore, 2);
-            RecalculateCompositeScore(evaluation);
-
+            RecalculateCompositeScore(evaluation, totalWeight > 0);
             evaluation.UpdateDateTime = DateTime.UtcNow;
             evaluation.UpdateBy = actorId;
 
@@ -346,8 +365,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             var evaluations = await _context.HrdOppeStaffEvaluations
                 .Include(s => s.Period)
                 .AsNoTracking()
-                .Where(s => !s.IsDelete && s.WorkforceProfileId != evaluatorWorkforceProfileId)
-                .Take(20)
+                .Where(s => !s.IsDelete && s.WorkforceProfileId != evaluatorWorkforceProfileId && (s.Status == StatusDraft || s.Status == StatusEvaluated))
+                .OrderBy(s => s.Status == StatusDraft ? 0 : 1)
+                .Take(50)
                 .ToListAsync(cancellationToken);
 
             var staffIds = evaluations.Select(e => e.WorkforceProfileId).Distinct().ToList();
@@ -356,12 +376,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 .Where(p => staffIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.DisplayName, cancellationToken);
 
+            var specialties = await _context.MstDoctors
+                .AsNoTracking()
+                .Where(d => staffIds.Contains(d.WorkforceProfileId) && !d.IsDelete)
+                .GroupBy(d => d.WorkforceProfileId)
+                .Select(g => new { g.Key, Name = g.Select(x => x.SpecialistName).FirstOrDefault() })
+                .ToDictionaryAsync(x => x.Key, x => x.Name, cancellationToken);
+
             return evaluations.Select(e => new AssignedPeerReviewDto
             {
                 StaffEvaluationId = e.Id,
                 EvaluateeWorkforceProfileId = e.WorkforceProfileId,
                 EvaluateeName = profiles.TryGetValue(e.WorkforceProfileId, out var name) ? name : "Dokter Anggota KSM",
-                SpecialtyName = "Spesialis Medis",
+                SpecialtyName = specialties.GetValueOrDefault(e.WorkforceProfileId) ?? "-",
                 PeriodName = e.Period?.PeriodName ?? "Periode Berjalan",
                 DueDate = e.Period?.EndDate ?? DateTime.UtcNow.AddDays(30),
                 IsCompleted = e.QualitativeScore > 0
@@ -373,6 +400,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             var evaluation = await _context.HrdOppeStaffEvaluations
+                .Include(s => s.Period)
                 .Include(s => s.EvaluationDetails)
                 .FirstOrDefaultAsync(s => s.Id == staffEvaluationId && !s.IsDelete, cancellationToken);
 
@@ -382,6 +410,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             if (evaluation.WorkforceProfileId == request.EvaluatorWorkforceProfileId)
             {
                 throw new InvalidOperationException("Validasi VR-OPP-03 Gagal: Dokter penilai dilarang keras menilai berkas evaluasi dirinya sendiri (Anti-Self-Review).");
+            }
+
+            EnsureEditable(evaluation);
+            if (request.Scores == null || request.Scores.Count == 0)
+            {
+                throw new InvalidOperationException("Isi nilai untuk minimal satu indikator penilaian sejawat.");
             }
 
             // Validasi skala Likert dan catatan naratif jika skor <= 2 (VR-OPP-04)
@@ -433,14 +467,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 }
             }
 
-            // Normalisasi skor kualitatif telaah sejawat ke batas 40.00
-            decimal averageRatio = count > 0 ? (sumScores / (count * 5.0m)) : 0.8m;
-            decimal qualScore = averageRatio * 40.00m;
-            if (qualScore > 40.00m) qualScore = 40.00m;
+            // Normalisasi skor kualitatif telaah sejawat ke bobot periode (bawaan 40)
+            var qualitativeWeight = evaluation.Period?.QualitativeWeightPercentage ?? 40.00m;
+            decimal averageRatio = sumScores / (count * 5.0m);
+            decimal qualScore = averageRatio * qualitativeWeight;
+            if (qualScore > qualitativeWeight) qualScore = qualitativeWeight;
 
             evaluation.QualitativeScore = Math.Round(qualScore, 2);
-            RecalculateCompositeScore(evaluation);
-
+            RecalculateCompositeScore(evaluation, await HasQuantitativeDataAsync(evaluation, cancellationToken));
             evaluation.EvaluatorKsmHeadId = request.EvaluatorWorkforceProfileId;
             evaluation.Status = "EVALUATED_KSM";
             evaluation.UpdateDateTime = DateTime.UtcNow;
@@ -526,6 +560,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 .AsNoTracking()
                 .FirstOrDefaultAsync(w => w.Id == evaluation.WorkforceProfileId, cancellationToken);
 
+            var specialtyName = await _context.MstDoctors
+                .AsNoTracking()
+                .Where(d => d.WorkforceProfileId == evaluation.WorkforceProfileId && !d.IsDelete)
+                .Select(d => d.SpecialistName)
+                .FirstOrDefaultAsync(cancellationToken);
+
             var evaluator = evaluation.EvaluatorKsmHeadId.HasValue
                 ? await _context.MstWorkforceProfiles.AsNoTracking().FirstOrDefaultAsync(w => w.Id == evaluation.EvaluatorKsmHeadId.Value, cancellationToken)
                 : null;
@@ -538,7 +578,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 WorkforceProfileId = evaluation.WorkforceProfileId,
                 EmployeeName = doctor?.DisplayName ?? "Dokter Medis",
                 EmployeeCode = doctor?.ProfileCode ?? "DOC-UNKNOWN",
-                SpecialtyName = "Spesialis Medis",
+                SpecialtyName = specialtyName ?? "-",
                 CommitteeId = evaluation.CommitteeId,
                 CommitteeName = "Komite Medik",
                 QuantitativeScore = evaluation.QuantitativeScore,
@@ -576,9 +616,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             if (evaluation == null) throw new KeyNotFoundException("Rapor evaluasi OPPE staf tidak ditemukan.");
 
+            // PLAN-REPAIR-051 M16: pengesahan hanya sesudah dinilai sejawat, dan tidak boleh atas rapor sendiri.
+            EnsureEditable(evaluation);
+            if (!string.Equals(evaluation.Status, StatusEvaluated, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Rapor belum dinilai sejawat, sehingga belum bisa disahkan.");
+            }
+
+            if (evaluation.WorkforceProfileId == request.EvaluatorKsmHeadId)
+            {
+                throw new InvalidOperationException("Dokter tidak dapat mengesahkan rapornya sendiri.");
+            }
+
             evaluation.EvaluatorKsmHeadId = request.EvaluatorKsmHeadId;
             evaluation.EvaluatorRecommendationNotes = request.EvaluatorRecommendationNotes;
-            evaluation.Status = "FINALIZED";
+            evaluation.Status = StatusFinalized;
             evaluation.UpdateDateTime = DateTime.UtcNow;
             evaluation.UpdateBy = request.EvaluatorKsmHeadId;
 
@@ -601,6 +653,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 throw new InvalidOperationException("Konfirmasi penerimaan rapor hanya dapat dilakukan oleh dokter yang bersangkutan.");
             }
 
+            if (!string.Equals(evaluation.Status, StatusFinalized, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(evaluation.IsAcknowledgedByStaff ? "Rapor ini sudah Anda terima." : "Rapor belum disahkan Ketua KSM.");
+            }
+
             evaluation.IsAcknowledgedByStaff = true;
             evaluation.AcknowledgedAt = DateTime.UtcNow;
             evaluation.Status = "ACKNOWLEDGED";
@@ -612,10 +669,52 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return await GetStaffEvaluationByIdAsync(evaluation.Id, cancellationToken);
         }
 
-        private static void RecalculateCompositeScore(HrdOppeStaffEvaluation evaluation)
+        private static void EnsureEditable(HrdOppeStaffEvaluation evaluation)
         {
-            // Formula baku OPP-B1: (Kuantitatif 60% maks + Kualitatif 40% maks) = 100%
-            evaluation.FinalCompositeScore = evaluation.QuantitativeScore + evaluation.QualitativeScore;
+            if (string.Equals(evaluation.Status, StatusFinalized, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(evaluation.Status, StatusAcknowledged, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Rapor sudah disahkan dan tidak dapat diubah lagi.");
+            }
+        }
+
+        /// <summary>Ketercapaian target, paling tinggi 120%. Untuk indikator "makin kecil makin baik", nol berarti sempurna.</summary>
+        public static decimal AchievementRatio(string? dataSourceType, decimal actualValue, decimal targetValue)
+        {
+            const decimal cap = 1.2m;
+            if (dataSourceType != null && LowerIsBetterSources.Contains(dataSourceType))
+            {
+                if (actualValue <= 0) return cap;
+                return targetValue <= 0 ? 0m : Math.Min(targetValue / actualValue, cap);
+            }
+
+            return targetValue > 0 ? Math.Min(actualValue / targetValue, cap) : 1.0m;
+        }
+
+        /// <summary>True bila rapor punya minimal satu indikator pelayanan yang datanya benar-benar tersedia.</summary>
+        private async Task<bool> HasQuantitativeDataAsync(HrdOppeStaffEvaluation evaluation, CancellationToken cancellationToken)
+        {
+            if (evaluation.QuantitativeScore > 0) return true;
+            return await _context.HrdOppeStaffEvaluationDetails
+                .AsNoTracking()
+                .AnyAsync(d => d.StaffEvaluationId == evaluation.Id && !d.IsDelete
+                    && d.MetricCatalog != null && d.MetricCatalog.DataSourceType != PeerReviewSource
+                    && (d.EvaluatorNotes == null || !d.EvaluatorNotes.StartsWith("DATA BELUM TERSEDIA")), cancellationToken);
+        }
+
+        private static void RecalculateCompositeScore(HrdOppeStaffEvaluation evaluation, bool hasQuantitativeData)
+        {
+            // Formula baku OPP-B1: kuantitatif + kualitatif, masing-masing sudah berbobot sesuai periodenya. Bila tidak ada data
+            // pelayanan sama sekali, nilai akhir memakai penilaian sejawat saja (skala 100), bukan otomatis rendah.
+            var qualitativeWeight = evaluation.Period?.QualitativeWeightPercentage ?? 40.00m;
+            evaluation.FinalCompositeScore = !hasQuantitativeData && evaluation.QualitativeScore > 0 && qualitativeWeight > 0
+                ? Math.Round(evaluation.QualitativeScore / qualitativeWeight * 100.00m, 2)
+                : evaluation.QuantitativeScore + evaluation.QualitativeScore;
+            if (evaluation.QualitativeScore <= 0)
+            {
+                evaluation.PerformanceGrade = NoGrade;
+                return;
+            }
 
             if (evaluation.FinalCompositeScore >= 85.00m)
             {

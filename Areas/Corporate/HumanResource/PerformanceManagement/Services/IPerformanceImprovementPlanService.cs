@@ -11,7 +11,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     /// </summary>
     public interface IPerformanceImprovementPlanService
     {
-        Task<List<PipActiveSummaryDto>> GetActivePipListAsync(CancellationToken cancellationToken = default);
+        Task<List<PipActiveSummaryDto>> GetActivePipListAsync(bool includeCompleted = false, CancellationToken cancellationToken = default);
+        Task<List<PipCandidateDto>> GetCandidatesAsync(CancellationToken cancellationToken = default);
         Task<PipActiveSummaryDto> IssueContractAsync(IssuePipContractRequestDto dto, Guid issuedBy, CancellationToken cancellationToken = default);
         Task<List<PipWeeklyLogDto>> GetWeeklyLogsAsync(Guid pipId, CancellationToken cancellationToken = default);
         Task<bool> RecordWeeklyLogAsync(Guid pipId, RecordPipWeeklyLogRequestDto dto, Guid mentorId, CancellationToken cancellationToken = default);

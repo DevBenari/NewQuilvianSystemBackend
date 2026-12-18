@@ -16,7 +16,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforcePlanning.Mode
 using QuilvianSystemBackend.Enums;
 using QuilvianSystemBackend.Enums.HumanResource;
 using System.Security.Claims;
-
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
 namespace QuilvianSystemBackend.Tests.HumanResource;
 
 public sealed class SetelanBawaan : ISchedulingSettingService
@@ -284,6 +284,29 @@ public sealed class RosterValidationTests : IDisposable
 
         var dewi = await Layanan().ValidateSingleShiftAsync(Calon(_periodeAgustus, _dewi, _pagi, new DateOnly(2027, 8, 10)));
         Assert.Contains(dewi!.Items, x => x.RuleCode == "B8");
+    }
+
+    // PLAN-REPAIR-051 M6: surat pembatasan tugas K3RS menahan shift malam, bukan shift pagi, dan hanya selama masa berlakunya.
+    [Fact]
+    public async Task B9_surat_pembatasan_aktif_menahan_shift_malam_selama_berlaku()
+    {
+        using (var ctx = _db.CreateContext())
+        {
+            TrxWorkRestriction Surat(string nomor, string status, bool tanpaMalam = true) => new()
+            {
+                WorkforceProfileId = _eko, RestrictionNumber = nomor, RestrictionStatus = status, NoNightShift = tanpaMalam,
+                EffectiveStartDate = Utc(2027, 2, 15), EffectiveEndDate = Utc(2027, 2, 20),
+            };
+            ctx.TrxWorkRestrictions.AddRange(Surat("RST-1", "Lifted"), Surat("RST-2", "Active", tanpaMalam: false), Surat("RST-3", "Active"));
+            ctx.SaveChanges();
+        }
+
+        var malam = await Layanan().ValidateSingleShiftAsync(Calon(_periodeFeb, _eko, _malam, new DateOnly(2027, 2, 18)));
+        Assert.False(malam!.IsPassed);
+        Assert.Equal("VR-OHS-06 (B9): Eko dilarang shift malam 15–20 Februari 2027 (surat pembatasan tugas RST-3).", Assert.Single(malam.Items, x => x.RuleCode == "B9").Message);
+
+        Assert.DoesNotContain((await Layanan().ValidateSingleShiftAsync(Calon(_periodeFeb, _eko, _pagi, new DateOnly(2027, 2, 18))))!.Items, x => x.RuleCode == "B9");
+        Assert.DoesNotContain((await Layanan().ValidateSingleShiftAsync(Calon(_periodeFeb, _eko, _malam, new DateOnly(2027, 2, 22))))!.Items, x => x.RuleCode == "B9");
     }
 
     [Fact]

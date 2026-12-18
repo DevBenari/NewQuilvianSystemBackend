@@ -46,6 +46,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var participant = await _context.TrxTrainingParticipants
                 .FirstOrDefaultAsync(p => p.TrainingSessionId == sessionId && p.WorkforceProfileId == request.WorkforceProfileId && !p.IsDelete);
 
+            if (participant?.ParticipantStatus == "Certified")
+            {
+                throw new InvalidOperationException($"Sertifikat {staff.DisplayName} untuk kelas ini sudah terbit, sehingga nilainya tidak bisa ditambah lagi.");
+            }
+
             if (participant == null)
             {
                 participant = new TrxTrainingParticipant
