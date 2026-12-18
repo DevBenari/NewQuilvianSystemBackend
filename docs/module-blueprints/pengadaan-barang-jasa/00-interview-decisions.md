@@ -516,6 +516,16 @@ migration, izin, atau bundel peran.
 | --- | --- | --- | --- | --- | --- | --- |
 | `PBJ-DEC-155` | Decision | **Amandemen kontrak isian Jumlah dan Harga Perkiraan disetujui apa adanya, termasuk tiga butir konfirmasi.** (a) Disetujui: `PBJ-PP-VAL` 1.5 bagian 1.1 (`PBJ-VAL-002`, `003`, dan `004` diperluas; `PBJ-VAL-013`, `014`, dan `015` baru), `PBJ-PP-API` 1.9, `PBJ-PP-TEST` 1.8 (`AT-PP-93`..`98`), serta amandemen 17 Desember 2026 di `02-backend-architecture.md`, `03-frontend-architecture.md`, dan `data/data-dictionary.md`. (b) **Isian cek stok** (Stok Tersedia dan Dipenuhi Stok) termasuk "baris PR" dalam `PBJ-DEC-154` butir (a). Isian itu ikut `PBJ-VAL-003`, `013`, dan kapasitas Jumlah `015`. (c) **Field baca-saja `isDecimalAllowed`** ditambahkan secara aditif ke `NeedPlanLineResponse`, `PurchaseRequestLineResponse`, `PackagePlanLineResponse`, dan `PlanConsolidationRow`. (d) **Batas 15 digit bermakna khusus layar.** Isian yang lebih panjang ditandai salah dengan pesan dan Simpan ditahan. Server tetap menerima sampai kapasitas kolom. Ini batas teknis browser, bukan batas bisnis, dan melengkapi `PBJ-DEC-154` butir (b) tanpa menggantinya. **Contoh:** Harga Rp 999.999.999.999.999 masih dapat diisi di layar; Rp 1.234.567.890.123.456 ditandai "Angka terlalu panjang untuk diproses layar (paling banyak 15 digit)." | Pengguna sesi (Product Owner Pengadaan) | `approved` | Pengguna sesi, 2026-12-17 | Jawaban "i approve all" atas pertanyaan approval 17 Desember 2026; draf kontrak di commit backend `c6ae135fd` |
 
+### Amendment pass modul — pemilik keamanan keempat sub-modul — 18 Desember 2026
+
+Sumber: jawaban pengguna sesi 18 Desember 2026 "lanjutkan, pemilik atas nama saya", lalu pilihan "Keempat sub-modul" atas
+pertanyaan cakupan. Keputusan ini mengisi kolom pemilik keamanan (`owners.security`) yang sejak desain awal tertulis "belum
+ditetapkan" di keempat manifest sub-modul. Tanpa perubahan desain, kontrak, model, migration, izin, atau bundel peran.
+
+| ID | Jenis | Isi | Pemilik | Status | Disetujui | Bukti |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PBJ-DEC-156` | Decision | **Pengguna sesi (Product Owner Pengadaan, `PBJ-DEC-017`) ditetapkan sebagai pemilik keamanan keempat sub-modul: `perencanaan-permintaan`, `pemilihan-penyedia`, `manajemen-vendor`, dan `kontrak-pelaksanaan`.** (a) **Yang selesai:** bagian "tunjuk pemilik keamanan" pada syarat kesiapan `perencanaan-permintaan` K-3, `pemilihan-penyedia` K-4 (G-04), `manajemen-vendor` K-5, dan `kontrak-pelaksanaan` K-4 (G-04). (b) **Yang belum selesai:** tinjauan keamanan oleh pemilik itu atas penjaga yang disebut tiap syarat. Untuk `perencanaan-permintaan`: penjaga lampiran dan cakupan unit. Untuk `pemilihan-penyedia`: penutupan harga bagi evaluator, lampiran harga tertutup, dan cakupan unit. Untuk `manajemen-vendor`: penjaga lampiran, rekening tersamarkan, dan kunci Master Data. Untuk `kontrak-pelaksanaan`: penutupan nilai dan pemisahan peran. Keempat syarat itu berubah dari terbuka menjadi sebagian, dan baru tertutup setelah hasil tinjauan dicatat lalu dinilai `verify-module-readiness`. (c) Penetapan ini bukan approval keamanan atas kode yang sudah dibangun dan tidak menaikkan kesiapan sub-modul mana pun. **Contoh:** bila kelak ditemukan bahwa rekan dari unit lain dapat membaca lampiran PR, pemilik keamanan inilah yang menilai apakah itu celah, seberapa mendesak, dan task perbaikan apa yang dibuka | Pengguna sesi | `approved` | Pengguna sesi, 2026-12-18 | Jawaban sesi 18 Desember 2026; syarat kesiapan di laporan `perencanaan-permintaan` bagian 6 (K-3), `pemilihan-penyedia` (K-4, G-04), `manajemen-vendor` (K-5), dan `kontrak-pelaksanaan` (K-4, G-04) |
+
 ## 4. Kewenangan keputusan frontend
 
 | ID | Area | Pemilik | Status | Rentang yang diizinkan | Bukti |
@@ -864,3 +874,14 @@ migration, izin, atau bundel peran.
 - **Pertanyaan terbuka:** tidak ada.
 - **Blocker desain:** tidak ada.
 - **Langkah berikutnya:** `plan-module-delivery` roadmap revisi 6, berisi satu task backend dan satu task frontend.
+
+### Amendment pass modul — pemilik keamanan keempat sub-modul — 18 Desember 2026
+
+- **Keputusan baru:** `PBJ-DEC-156` (`approved`). Pengguna sesi menjadi pemilik keamanan keempat sub-modul.
+- **Yang berubah status:** bagian penunjukan pada `perencanaan-permintaan` K-3, `pemilihan-penyedia` K-4, `manajemen-vendor`
+  K-5, dan `kontrak-pelaksanaan` K-4 selesai. Tinjauan keamanan per sub-modul masih terbuka, jadi keempat syarat itu kini
+  sebagian.
+- **Pertanyaan terbuka:** tidak ada.
+- **Blocker desain:** tidak ada.
+- **Langkah berikutnya:** `manage-module-blueprint` mengisi `owners.security` di keempat manifest. Pemilik keamanan meninjau
+  penjaga yang disebut tiap syarat dan mencatat hasilnya; `verify-module-readiness` menilai hasil itu saat audit ulang.

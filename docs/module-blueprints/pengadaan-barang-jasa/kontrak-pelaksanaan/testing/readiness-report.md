@@ -481,3 +481,76 @@ mitigasi seperti bagian 6. G-12 keluar dari daftar gap terbuka.
 7. **`design-business-module` di `perencanaan-permintaan`:** amandemen `PBJ-PP-API`/`VAL` untuk F-2, lalu `BE-PBJ-018` (G-09).
 8. **`verify-module-readiness` slice amandemen `perencanaan-permintaan`** sesudah pengguna selesai mengubah layar perencanaan.
 9. Sesudah K-1..K-5 dan K-8: `verify-module-readiness` ulang untuk sign-off.
+
+## 11. Catatan tinjauan keamanan pemilik — 18 Desember 2026
+
+Bagian ini menambah, bukan menggantikan, bagian 1–10. Cakupannya syarat `K-4` dan gap `G-04` (pemilik keamanan beserta
+tinjauan penutupan nilai dan pemisahan peran).
+
+### 11.1 Lingkup dan masukan
+
+| Field | Nilai |
+| --- | --- |
+| Keputusan | `PBJ-DEC-156` (18 Desember 2026): Pengguna sesi (Product Owner Pengadaan) menjadi `owners.security` sub-modul ini. Lembar keputusan `testing/security-review.md` bagian 4 diisi pemilik pada sesi yang sama: butir `C-1`..`C-5` semuanya **Cukup** bersyarat. Keduanya belum di-commit |
+| Kontrak | Tidak berubah sejak bagian 10: set kontrak 1.2. Syarat peran pada `C-1`, `C-2`, dan `C-5` mengikuti `contracts/permission-audit-matrix.md` bagian peta peran |
+| Source | Backend HEAD `3188cf3b` (`sukmagp`); kode sama dengan `e85f16b4`. Sejak bagian 10 (`48350d2bd`), folder `Contract` hanya berubah di `c6ae135f` (kode `BE-PBJ-019`): 124 baris tambahan, 0 baris dihapus, di `ProcurementContractAccessProvider.cs`, berupa alasan penolakan ubah lampiran (403/409). `GetAccessAsync` dan `GetVisibleCategoriesAsync` tidak berubah, dan uji `BE-PBJ-019` 26/26 mencakup ketujuh jenis dokumen kontrak. Folder `Common` berubah oleh `BE-PBJ-018` (alasan 403/409), `BE-PBJ-020` (aturan isian sub-modul perencanaan), dan `072982db` (seeder `Wfl` mengenali kode lama ber-garis bawah; nilai `AllowSelfApproval` tidak disentuh). Frontend `8d8229940` (`sukmagpV2`), bersih |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only. Setiap butir dicocokkan dengan baris kode di `e85f16b4`, laporan task, dan `SELECT` hari ini. Agent tidak menjalankan build, dev server, migration, uji API, maupun uji layar |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. `K-4` dan `G-04` ditutup |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah |
+
+**Ringkasnya:** pemilik keamanan menerima penutupan nilai kontrak dan pemisahan peran untuk rilis pertama. Penutup
+lampiran bernilai di sub-modul ini lebih kuat daripada di Pemilihan Penyedia, karena daftar kategorinya tertulis di kode,
+bukan di data master. Pemisahan pengaju dari penyetuju bergantung pada matriks `Wfl` yang belum diisi (`K-1`).
+
+**Contoh:** pemeriksa IGD tanpa `ReadPrice` membuka arsip SPK. Ia hanya melihat lampiran `LAINNYA`. SPK bertanda tangan
+(`KONTRAK`) dan jaminan (`JAMINAN`) tidak terdaftar, dan unduhannya menjawab 404 (`BE-PBJ-KP-005` `K5-02`).
+
+### 11.2 Rantai bukti per butir
+
+| Butir | Keputusan pemilik | Penegakan di `e85f16b4` (relatif `Areas/Corporate/ProcurementManagement/`) | Bukti uji | Masih berlaku? |
+| --- | --- | --- | --- | --- |
+| `C-1` Nilai kontrak tertutup | Cukup; `ReadPrice` hanya Tim Pengadaan, penyetuju, Keuangan | `Contract/Services/ProcurementContractService.cs` baris 241 dan 966; `ProcurementContractMonitoringService.cs` baris 226 dan 386; `ProcurementContractAddendumService.cs` baris 818, 1171, 1427 | `AT-KP-50` (`BE-PBJ-KP-004`, `BE-PBJ-KP-010`, `FE-PBJ-KP-003`, `FE-PBJ-KP-009`) | Ya |
+| `C-2` Lampiran bernilai tertutup | Cukup; penyusun kontrak (Tim Pengadaan) memegang `ReadPrice` | `Contract/Services/ProcurementContractAccessProvider.cs` baris 19–35 dan 518 | `K5-02`, `K5-03` (`BE-PBJ-KP-005`) | Ya |
+| `C-3` Pemeriksa ≠ pencatat kontrak | Cukup; pemisahan dengan pencatat saja (`PBJ-DEC-122`) diterima | `Contract/Services/ProcurementInspectionService.cs` baris 413–414 (`RecordedByUserId`) | `AT-KP-20` (`BE-PBJ-KP-008`, `FE-PBJ-KP-005`) | Ya |
+| `C-4` Pengaju ≠ penyetuju | Cukup; uji matriks penyetuju = pengaju tidak diminta | `Wfl` `PBJ-KTR`, `PBJ-KTR-ADD`, `PBJ-KTR-PUTUS`, `PBJ-KTR-SELESAI` 5/5 langkah `AllowSelfApproval = false` (`SELECT` hari ini); `Common/Services/ProcurementWorkflowLifecycleHandler.cs` baris 39; `Contract/Services/ProcurementContractApprovalService.cs` baris 32 | `AT-KP-08` (`BE-PBJ-KP-006`, `FE-PBJ-KP-003`, `FE-PBJ-KP-007`) | Ya |
+| `C-5` Cakupan unit kontrak | Cukup; `ReadAllUnits` hanya Tim Pengadaan, penyetuju, Keuangan | `ProcurementContractService.cs` baris 263 dan 364; `ProcurementContractAccessProvider.cs` baris 335–341; `Common/Services/ProcurementDataScopeService.cs` baris 47 | `AT-KP-20` bagian akses (`BE-PBJ-KP-008`) | Ya |
+
+Catatan tambahan yang tidak ditinjau pemilik dan tidak memblokir: daftar paket siap kontrak
+(`GetOrderablePackagesAsync`, `ProcurementContractService.cs` baris 260) tidak memuat field harga, tetapi menampilkan jenis
+kontrak hasil aturan nilai. Pengguna tanpa `ReadPrice` dapat menebak rentang nilai paket dari jenis kontraknya, yaitu
+"SPK" atau "Kontrak". Rentang itu berasal dari aturan SOP yang memang diketahui petugas Pengadaan, jadi dicatat saja.
+
+### 11.3 Risiko sisa yang diterima pemilik
+
+| Risiko | Keadaan | Kapan ditinjau ulang |
+| --- | --- | --- |
+| Penyusun kontrak tanpa `ReadPrice` tidak bisa melihat ulang SPK unggahannya | Diatasi dengan memberi `ReadPrice` kepada penyusun kontrak (Tim Pengadaan), sesuai matriks | Bila peran penyusun kontrak diperluas ke unit |
+| Penyusun addendum yang bukan pencatat kontrak tetap boleh memeriksa | Sesuai bunyi `PBJ-DEC-122` | Bila ada temuan audit internal tentang konflik kepentingan |
+| Matriks `Wfl` yang penyetujunya sama dengan pengaju | Pengajuan kemungkinan tidak punya penyetuju sah dan menggantung; belum diuji | Saat matriks produksi diisi (`K-1`) |
+
+### 11.4 Keadaan syarat dan gap (`SELECT` 18 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| K-4 / G-04 | **Ditutup** | `PBJ-DEC-156` dan keputusan pemilik `C-1`..`C-5` (11.2) |
+| K-1 / G-01 | Terbuka | 13 definisi `PBJ-*` tidak aktif; 0 matriks aktif. Syarat `C-4` dipenuhi saat matriks diisi |
+| K-2 / G-03 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif. Saat diterapkan, `ReadPrice` dan `ReadAllUnits` mengikuti matriks (syarat `C-1`, `C-2`, `C-5`) |
+| K-3 / G-02 | Terbuka | Tidak diperiksa ulang pada audit ini |
+| K-5 / G-07 | Terbuka | UAT 0/15 |
+| K-8 | Terbuka | Tidak berubah sejak bagian 10 |
+| K-E1 | Baru (bersama) | Konfigurasi `Procurement:Attachment:*` produksi dijaga admin server. Lihat laporan `perencanaan-permintaan` bagian 14.5 |
+
+**Skor:** dimensi bagian 9.3 dan 10.4 tidak berubah. Bagian itu tidak memotong skor untuk pemilik keamanan, jadi
+penutupan `K-4` mengurangi daftar syarat tanpa menaikkan dimensi mana pun.
+
+**Pemeriksaan tingkat modul:** 0 kemampuan yatim, 0 tabel bertuan ganda. Keempat sub-modul `READY_WITH_CONDITIONS`.
+
+### 11.5 Langkah berikutnya
+
+1. **Product Owner + admin `Wfl`:** isi matriks `PBJ-KTR*` dari SOP dengan penyetuju yang berbeda dari pengaju, lalu aktifkan (K-1).
+2. **Admin Akses Role:** terapkan bundel `PBJ-DEC-139` sesuai matriks, termasuk `ReadPrice` untuk penyusun kontrak (K-2).
+3. **Product Owner + admin Pengaturan Pengadaan:** ganti aturan contoh dengan aturan SOP (K-3).
+4. **Product Owner:** jadwalkan `UAT-KP-01`..`15` beserta jalur G-13 (K-5).
+5. **Pengguna:** commit dokumen `PBJ-DEC-156`, `security-review.md`, dan bagian ini.
+6. **`manage-module-blueprint`:** catat bahwa tinjauan pemilik selesai di manifest sub-modul dan `MODULE-STATUS.md`.

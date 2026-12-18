@@ -777,3 +777,103 @@ Manifest ketiganya cukup disegarkan SHA-nya (G-D2).
    02-BE pada revisi kontrak berikutnya (G-D3). Tidak mendesak.
 7. **Pemilik (opsional):** putuskan apakah aturan isian `PBJ-DEC-154` juga berlaku di sub-modul lain (13.7). Bila ya,
    mulai dari `grill-me` per sub-modul.
+
+## 14. Catatan tinjauan keamanan pemilik — 18 Desember 2026
+
+Bagian ini menambah, bukan menggantikan, bagian 1–13. Cakupannya syarat `K-3` (pemilik keamanan beserta tinjauan penjaga
+lampiran dan cakupan unit, gap `G-03`) dan syarat `K-D1` dari bagian 13. Kemampuan, kontrak, dan kode tidak berubah.
+
+### 14.1 Lingkup dan masukan
+
+| Field | Nilai |
+| --- | --- |
+| Keputusan | `PBJ-DEC-156` (18 Desember 2026): Pengguna sesi (Product Owner Pengadaan) menjadi `owners.security` keempat sub-modul. Lembar keputusan `testing/security-review.md` bagian 5 diisi pemilik pada sesi yang sama: butir `P-1`..`P-4` semuanya **Cukup** bersyarat. Keduanya belum di-commit |
+| Kontrak | Tidak berubah sejak bagian 13: `PBJ-PP-API` 1.9, `-VAL` 1.5, `-TEST` 1.8, `-PERM` sesuai manifest. Syarat peran pada butir `P-3` mengikuti `contracts/permission-audit-matrix.md` yang sudah disahkan |
+| Source | Backend HEAD `3188cf3b` (`sukmagp`). `git diff e85f16b4..3188cf3b` di luar `docs` kosong, jadi kode yang dibaca sama dengan `e85f16b4`. Working tree hanya berisi dokumen: 7 berkas `PBJ-DEC-156` dan 4 berkas `security-review.md`. Frontend `8d8229940` (`sukmagpV2`), bersih |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only. Setiap butir dicocokkan dengan baris kode di `e85f16b4`, laporan task, dan `SELECT` hari ini. Riwayat Git berkas penjaga bersama diperiksa. Pada audit ini agent tidak menjalankan build, dev server, migration, uji API, maupun uji layar |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. `K-3` dan `K-D1` ditutup. Bagian ini menambah `K-E1` |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah. Keempat sub-modul `READY_WITH_CONDITIONS` |
+
+**Ringkasnya:** sejak hari ini sub-modul ini punya pemilik keamanan yang sudah meninjau penjaganya. Pemilik menerima
+penjaga lampiran dan cakupan unit untuk rilis pertama, beserta risiko sisanya. Yang belum ada tetap sama dengan bagian 13:
+persetujuan `PBJ-*` dan hak akses produksi belum dikonfigurasi, dan UAT belum berjalan.
+
+**Contoh:** pemilik tahu bahwa lampiran PR tidak dipindai virus. Pemilik menerimanya karena berkas hanya bisa diunduh,
+tidak dibuka langsung di peramban, dan `.html` atau `.exe` yang menyamar sebagai PDF sudah ditolak (`AT-PP-53`).
+Sebagai gantinya, pemilik meminta konfigurasi lampiran di produksi dijaga admin server (`K-E1`).
+
+### 14.2 Rantai bukti per butir
+
+| Butir | Keputusan pemilik | Penegakan di `e85f16b4` (relatif `Areas/Corporate/ProcurementManagement/`) | Bukti uji | Masih berlaku? |
+| --- | --- | --- | --- | --- |
+| `P-1` Pemeriksaan berkas lampiran (kode bersama) | Cukup, risiko sisa diterima | `Common/Services/ProcurementAttachmentService.cs` baris 59 (10 MB), 62 (daftar ekstensi), 145 (unggah), 217 (SHA-256), 442 (tanda tangan berkas), 499 (penjaga jalur) | `AT-PP-53`, `54` (`BE-PBJ-004`, `BE-PBJ-017`) | Ya. Sejak `BE-PBJ-017`, berkas ini hanya berubah di `14a8e317` (`BE-PBJ-018`, pemisahan alasan 403/409), dan uji `BE-PBJ-018` mengulang `AT-PP-56` |
+| `P-2` Hak lampiran per dokumen | Cukup | `ProcurementAttachmentService.cs` baris 379; penyedia akses PR `Request/Services/ProcurementPurchaseRequestService.cs` baris 315, Rencana Kebutuhan baris 294, Pagu baris 262, Rencana Paket baris 185 | `AT-PP-56`, `88`..`91` (`BE-PBJ-017`, `018`, `019`) | Ya |
+| `P-3` Cakupan unit | Cukup, syarat peran mengikuti matriks | `Common/Services/ProcurementDataScopeService.cs` baris 47 dan 80; PR baris 748; riwayat persetujuan `Common/Services/ProcurementApprovalTimelineService.cs` baris 45 | `AT-PP-08` (`BE-PBJ-006`, `FE-PBJ-003`) | Ya. `ProcurementDataScopeService.cs` tidak berubah sejak `BE-PBJ-017` |
+| `P-4` Lampiran tanpa pemilahan harga | Cukup, dengan arahan pengguna | Penyaring kategori hanya terdaftar untuk paket/RFQ dan kontrak (`ProcurementManagementServiceCollectionExtensions.cs` baris 144, 160) | Bukan syarat kontrak | Ya |
+
+Pemeriksaan lintas sub-modul yang mendasari tinjauan (`security-review.md` bagian 3) juga masih berlaku: 32 controller
+dan 299 action dengan 0 atribut akses menyimpang, 0 `AllowAnonymous`, 0 `IsInRole`, 30 nama Resource di source sama dengan
+30 nama terdaftar di dev, dan 25/25 langkah `Wfl` `PBJ-*` di dev `AllowSelfApproval = false`.
+
+### 14.3 Risiko sisa yang diterima pemilik
+
+| Risiko | Keadaan | Kapan ditinjau ulang |
+| --- | --- | --- |
+| Tanpa pemindai virus; PDF hanya dicek 4 bita awal | Makro atau JavaScript di dalam berkas yang sah bentuknya tetap diterima | Bila ada insiden berkas berbahaya, atau sebelum layanan dibuka ke vendor dari luar |
+| Berkas tidak dienkripsi di disk server aplikasi; berkas yang ditarik tetap ada di disk | Keamanan berkas bergantung pada hak akses sistem operasi dan cadangan server | Bila kebijakan retensi atau enkripsi rumah sakit berubah |
+| Lampiran PR dan rencana tidak dipilah menurut harga | Surat penawaran vendor yang dilampirkan ke PR terlihat oleh rekan satu unit | Saat UAT (`K-4`); pengguna diarahkan untuk tidak melampirkannya |
+
+### 14.4 Keadaan syarat (`SELECT` 18 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| K-3 | **Ditutup** | `PBJ-DEC-156` menetapkan pemilik keamanan. Pemilik meninjau `P-1`..`P-4` dan memutuskan Cukup bersyarat (14.2). Syarat perannya menempel ke `K-2`/`K-A2`, dan syarat konfigurasinya menjadi `K-E1` |
+| K-D1 | **Ditutup** | Tiga dokumen G-D1 dan bagian 13 ter-commit di `e85f16b4`. Penyegaran manifest G-D2 ter-commit di `3188cf3b` |
+| K-1, K-A1 | Terbuka | 13 definisi `PBJ-*`, semuanya tidak aktif; 0 matriks aktif |
+| K-B4 | Terbuka | Bergantung pada K-A1 |
+| K-2, K-A2 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif. Saat diterapkan, `ReadAllUnits` hanya diberikan sesuai matriks izin (syarat `P-3`) |
+| K-4 | Terbuka | UAT 0/16. Arahan "jangan lampirkan surat penawaran harga vendor ke PR" (`P-4`) dimasukkan ke sosialisasi UAT |
+| G-D1, G-D2 | **Ditutup** | Sama dengan K-D1 |
+| G-D3 | Terbuka, tidak mendesak | Tidak berubah; tetap diarahkan ke `design-business-module` |
+
+### 14.5 Syarat baru
+
+| ID | Syarat | Pemilik | Mitigasi sampai terpenuhi |
+| --- | --- | --- | --- |
+| K-E1 | Sebelum rilis produksi, pastikan konfigurasi `Procurement:Attachment:*` tidak memperluas daftar ekstensi atau batas ukuran, dan folder penyimpanan tidak dapat diakses langsung dari web. Syarat ini berlaku untuk keempat sub-modul karena kode lampirannya bersama | Admin server, dengan konfirmasi pemilik keamanan | Nilai bawaan kode sudah aman: 6 ekstensi, 10 MB, `App_Data/procurement-attachments` |
+
+### 14.6 Skor
+
+| Dimensi | Bagian 13.4 | Sekarang | Alasan |
+| --- | ---: | ---: | --- |
+| Fondasi/desain | 19 | 19 | G-D3 masih terbuka |
+| Backend | 24 | 24 | Tidak berubah |
+| Frontend | 18 | 19 | G-D1 ditutup (dokumen ter-commit). Kebisingan 169 test modul lain tetap |
+| Integrasi/runtime | 14 | 14 | Konfigurasi produksi `PBJ-*` dan hak akses masih kosong |
+| Verifikasi | 12 | 12 | UAT 0/16 |
+| **Total** | **87** | **88** | |
+
+Penutupan `K-3` tidak menaikkan dimensi mana pun, karena bagian 13.4 tidak memotong skor untuk pemilik keamanan. Dampaknya
+ada pada daftar syarat, bukan pada skor.
+
+### 14.7 Pemeriksaan tingkat modul (`COMPOSITE`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kemampuan yatim | 0 dari 13. `PBJ-DEC-156` keputusan kepemilikan keamanan, bukan kemampuan baru |
+| Tabel bertuan ganda | 0. Tidak ada perubahan tabel |
+| Sub-modul lain | Tinjauan pemilik dicatat di laporan masing-masing pada tanggal yang sama: `pemilihan-penyedia` bagian 10 (`K-4`/`G-04` ditutup), `manajemen-vendor` bagian 10 (`K-5`/`G-03` ditutup), `kontrak-pelaksanaan` bagian 11 (`K-4`/`G-04` ditutup). Ketiganya tetap `READY_WITH_CONDITIONS` |
+
+### 14.8 Langkah berikutnya (urut dampak)
+
+1. **Product Owner + admin `Wfl`:** isi matriks `PBJ-*` dari SOP, isi jabatan langkah `PBJ-RKB-02`/`03`, lalu aktifkan
+   definisi (K-1, K-A1). Sesudah itu ulangi `AT-PP-68` (K-B4).
+2. **Admin Akses Role:** terapkan bundel izin sesuai matriks, termasuk `ReadAllUnits` hanya untuk peran yang tercantum (K-2, K-A2).
+3. **Admin server:** penuhi K-E1 sebelum rilis.
+4. **Product Owner:** jalankan UAT beserta arahan lampiran `P-4` (K-4).
+5. **Pengguna:** commit 7 dokumen `PBJ-DEC-156`, 4 berkas `security-review.md`, bagian ini, dan bagian baru di tiga laporan
+   kesiapan sub-modul lain.
+6. **`manage-module-blueprint`:** catat bahwa tinjauan pemilik selesai di manifest keempat sub-modul, manifest modul, dan
+   `MODULE-STATUS.md` (K-3 ditutup, K-E1 baru), lalu hitung ulang hash yang bergeser.
+7. **`design-business-module`:** koreksi teks G-D3 pada revisi kontrak berikutnya. Tidak mendesak.

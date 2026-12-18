@@ -221,3 +221,100 @@ tetapi dengan catatan pembatasan.
 2. Admin Akses Role: terapkan bundel `PBJ-DEC-051` beserta tambahan Direktur `PBJ-DEC-065` (K-2).
 3. Product Owner: tunjuk pemilik keamanan (K-5).
 4. UAT bersama pengguna (K-6) dan isi master nyata (K-7), lalu `verify-module-readiness` ulang untuk sign-off.
+
+## 10. Catatan tinjauan keamanan pemilik — 18 Desember 2026
+
+Bagian ini menambah, bukan menggantikan, bagian 1–9. Cakupannya syarat `K-5` dan gap `G-03` bagian pemilik dan tinjauan
+(penjaga lampiran, nomor rekening tersamar, dan kunci status blokir di Master Data). Bagian kontrak `G-03`, yaitu
+`ProcurementAttachment : Read` untuk bundel Direktur, sudah masuk `PBJ-VD-PERM` 1.1 (`approved`, `PBJ-DEC-065`).
+Penerapannya di layar Akses Role tetap bagian `K-2`.
+
+### 10.1 Lingkup dan masukan
+
+| Field | Nilai |
+| --- | --- |
+| Keputusan | `PBJ-DEC-156` (18 Desember 2026): Pengguna sesi (Product Owner Pengadaan) menjadi `owners.security` sub-modul ini. Lembar keputusan `testing/security-review.md` bagian 4 diisi pemilik pada sesi yang sama: butir `V-1`..`V-6` semuanya **Cukup** bersyarat. Keduanya belum di-commit |
+| Kontrak | `PBJ-VD-API` 1.1, `-INT` 1.1, `-PERM` 1.1 (`approved`); kontrak lain sesuai manifest. Syarat peran pada `V-5` mengikuti bundel `PBJ-DEC-051` di `contracts/permission-audit-matrix.md` bagian 3 |
+| Source | Backend HEAD `3188cf3b` (`sukmagp`); kode sama dengan `e85f16b4`. Working tree hanya berisi dokumen. Frontend `8d8229940` (`sukmagpV2`), bersih |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only. Setiap butir dicocokkan dengan baris kode di `e85f16b4`, laporan task, dan `SELECT` hari ini. Agent tidak menjalankan build, dev server, migration, uji API, maupun uji layar |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. `K-5` dan `G-03` ditutup. Bagian ini menambah `K-E2` |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah |
+
+**Ringkasnya:** pemilik keamanan menerima penjaga sub-modul ini untuk rilis pertama. Satu-satunya celah yang ditemukan
+berada di luar Pengadaan: layar Master Data Supplier mengirim nomor rekening utuh kepada pemegang `Supplier : Read`.
+Pemilik menerimanya dengan syarat izin itu hanya dipegang admin Master Data dan Keuangan. **Konfigurasi dev hari ini
+belum memenuhi syarat itu** (10.4), sehingga syarat baru `K-E2` ditambahkan.
+
+**Contoh:** di Pengadaan, Tim Pengadaan melihat rekening vendor sebagai `****7890` (`AT-VD-03`). Di dev, jabatan Dokter IGD
+memegang `Supplier : Read`. Bila konfigurasi itu terbawa ke produksi, dokter IGD bisa membuka layar Master Data Supplier dan
+membaca nomor rekening utuh vendor.
+
+### 10.2 Dampak perubahan source sejak bagian 9 (`c97642bb`)
+
+| Commit | Isi | Dampak pada butir tinjauan |
+| --- | --- | --- |
+| `c6ae135f` (17 Desember 2026, kode `BE-PBJ-019`) | Menambah alasan penolakan ubah lampiran (403/409) di penyedia akses dokumen vendor, penilaian, dan usulan status; 69 baris tambahan, 0 baris dihapus | Tidak ada. `GetAccessAsync` ketiga penyedia tidak berubah. Uji `BE-PBJ-019` 26/26 mencakup `PBJ_VENDOR_DOCUMENT`, `PBJ_VENDOR_EVALUATION`, dan `PBJ_VENDOR_STATUS` |
+| — | `SupplierController.cs` dan `SupplierProcurementStatusService.cs` (`Areas/Administrator/MasterData/`) | Tidak berubah sejak `c97642bb` |
+
+### 10.3 Rantai bukti per butir
+
+| Butir | Keputusan pemilik | Penegakan di `e85f16b4` (relatif `Areas/Corporate/ProcurementManagement/`, kecuali disebut lain) | Bukti uji | Masih berlaku? |
+| --- | --- | --- | --- | --- |
+| `V-1` Rekening tersamar | Cukup; `Supplier : Read` hanya admin Master Data dan Keuangan; celah Master Data dicatat untuk pemilik modul Master Data | `Vendor/Services/ProcurementVendorProfileService.cs` baris 758, dipakai baris 262 dan 675. Celah: `Areas/Administrator/MasterData/Controllers/SupplierController.cs` baris 365 dan 1302 (nomor utuh), baris 800 (pencarian) | `AT-VD-03` (`BE-PBJ-VD-003`, `FE-PBJ-VD-002`) | Ya |
+| `V-2` Kunci status blokir | Cukup; jawaban 200 yang mengabaikan isian blokir diterima | `SupplierController.cs` baris 470–473 dan 577–579; penulis tunggal `Areas/Administrator/MasterData/Services/SupplierProcurementStatusService.cs` baris 50 | `AT-VD-26` (`BE-PBJ-VD-007`, `FE-PBJ-VD-004`) | Ya. Pencarian source: tidak ada penulis kolom blokir lain |
+| `V-3` Pengunggah ≠ pemverifikasi | Cukup | `Vendor/Services/ProcurementVendorDocumentService.cs` baris 483 dan 487 | `AT-VD-12` (`BE-PBJ-VD-004`, `FE-PBJ-VD-003`) | Ya |
+| `V-4` Penilai ≠ pemfinal; final terkunci | Cukup | `Vendor/Services/ProcurementVendorEvaluationService.cs` baris 447, 501, 622 | `AT-VD-33` (`BE-PBJ-VD-008`, `FE-PBJ-VD-005`) | Ya |
+| `V-5` Hak lampiran vendor dan akses baca | Cukup; izin baca vendor sesuai `PBJ-DEC-051` (Tim Pengadaan, Manajer Pengadaan, Direktur) | `ProcurementVendorDocumentService.cs` baris 288; `ProcurementVendorEvaluationService.cs` baris 281; `ProcurementVendorStatusService.cs` baris 266 | `AT-VD-04` (`BE-PBJ-VD-003`, `FE-PBJ-VD-002`) | Ya |
+| `V-6` Usulan status tanpa setujui-sendiri | Cukup; uji khusus tidak diminta | `Wfl` `PBJ-VND-BLOKIR` dan `PBJ-VND-BUKA` 2/2 langkah `AllowSelfApproval = false` (`SELECT` hari ini); `Common/Services/ProcurementWorkflowLifecycleHandler.cs` baris 39 | Mekanisme sama dengan `AT-PS-16` dan `AT-KP-08` | Ya |
+
+### 10.4 Temuan konfigurasi dev untuk syarat `V-1`
+
+`SELECT` 18 Desember 2026: 6 pasangan unit × jabatan memegang izin `Supplier` `Read`, `Create`, `Update`, dan `Delete`:
+Finance — Manajer Finance; Human Resource — Manajer HR; Medis — Dokter IGD, Dokter Spesialis, Dokter Umum, dan Tenaga
+Teknis Kefarmasian. Hanya Manajer Finance yang sesuai syarat `V-1`. Lima lainnya dapat membaca nomor rekening utuh vendor
+lewat Master Data Supplier, dan juga dapat mengubah data supplier.
+
+Data ini konfigurasi dev, belum tentu sama dengan produksi. Izin `Supplier` milik modul Master Data, bukan Pengadaan, jadi
+temuan ini tidak menurunkan verdict sub-modul. Temuan ini dijadikan syarat `K-E2` supaya tidak terbawa ke produksi.
+
+### 10.5 Risiko sisa yang diterima pemilik
+
+| Risiko | Keadaan | Kapan ditinjau ulang |
+| --- | --- | --- |
+| Nomor rekening utuh di Master Data Supplier | Penyamaran hanya berlaku di Pengadaan; pemegang `Supplier : Read` melihat nomor utuh | Bila pemilik modul Master Data memutuskan penyamaran juga di layarnya |
+| `PUT` Master Data yang mencoba membuka blokir menjawab 200 | Isian blokir diabaikan tanpa pesan; admin bisa salah paham | Bila ada keluhan admin Master Data saat UAT |
+| Lampiran vendor tidak dipilah per kategori | Semua pemegang `ProcurementVendorDocument : Read` melihat semua berkas legalitas | Bila vendor perorangan mulai didaftarkan |
+| Uji pengaju ≠ penyetuju tidak khusus untuk usulan status | Mekanismenya sama dengan alur lain yang sudah diuji | Saat UAT (`K-6`) |
+
+### 10.6 Keadaan syarat dan gap (`SELECT` 18 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| K-5 | **Ditutup** | `PBJ-DEC-156` dan keputusan pemilik `V-1`..`V-6` (10.3) |
+| G-03 | **Ditutup** | Bagian kontrak: `PBJ-VD-PERM` 1.1 `approved`. Bagian pemilik dan tinjauan: hari ini. Penerapan izin tetap `K-2` |
+| K-1 | Terbuka | `PBJ-VND-BLOKIR` dan `PBJ-VND-BUKA` tidak aktif; 0 matriks aktif. Syarat `V-6` dipenuhi saat matriks diisi |
+| K-2 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif. Saat diterapkan, izin baca vendor mengikuti `PBJ-DEC-051` (syarat `V-5`) |
+| K-6 | Terbuka | UAT 0/12 |
+| K-7 | Terbuka | Tidak diperiksa ulang pada audit ini |
+| K-E1 | Baru (bersama) | Konfigurasi `Procurement:Attachment:*` produksi dijaga admin server. Lihat laporan `perencanaan-permintaan` bagian 14.5 |
+
+### 10.7 Syarat baru
+
+| ID | Syarat | Pemilik | Mitigasi sampai terpenuhi |
+| --- | --- | --- | --- |
+| K-E2 | Sebelum rilis produksi, batasi izin `Supplier : Read` (beserta `Create`, `Update`, `Delete`) hanya untuk admin Master Data dan Keuangan, sesuai syarat `V-1`. Bawa juga catatan penyamaran rekening di layar Master Data Supplier ke pemilik modul Master Data sebagai keputusan terpisah | Admin Akses Role; pemilik modul Master Data | Layar dan API Pengadaan tetap hanya mengirim `****` + empat angka terakhir |
+
+**Skor:** dimensi bagian 2 tidak berubah. Penutupan `K-5` mengurangi daftar syarat; `K-E2` menambah satu syarat
+konfigurasi. Keduanya tidak mengubah kode atau bukti uji.
+
+**Pemeriksaan tingkat modul:** 0 kemampuan yatim, 0 tabel bertuan ganda. Keempat sub-modul `READY_WITH_CONDITIONS`.
+
+### 10.8 Langkah berikutnya
+
+1. **Admin Akses Role + pemilik modul Master Data:** penuhi `K-E2` sebelum rilis.
+2. **Product Owner + admin `Wfl`:** isi matriks `PBJ-VND-*` dari SOP dengan penyetuju yang berbeda dari pengusul, lalu aktifkan (K-1).
+3. **Admin Akses Role:** terapkan bundel `PBJ-DEC-051` beserta tambahan Direktur `PBJ-DEC-065` (K-2).
+4. **Product Owner:** UAT (K-6) dan isi master nyata (K-7).
+5. **Pengguna:** commit dokumen `PBJ-DEC-156`, `security-review.md`, dan bagian ini.
+6. **`manage-module-blueprint`:** catat bahwa tinjauan pemilik selesai dan `K-E2` baru di manifest sub-modul dan `MODULE-STATUS.md`.

@@ -279,3 +279,82 @@ Pemeriksaan pendukung:
 4. **Product Owner:** tunjuk pemilik keamanan (K-4), lalu jadwalkan UAT `UAT-PS-01`..`14` (K-5).
 5. Opsional, dokumen: `manage-module-blueprint` untuk SHA manifest (G-12); `design-business-module` untuk kamus data (G-13).
 6. Sesudah K-1..K-5: `verify-module-readiness` untuk sign-off. Sub-modul berikutnya: `kontrak-pelaksanaan` lewat `grill-me`.
+
+## 10. Catatan tinjauan keamanan pemilik — 18 Desember 2026
+
+Bagian ini menambah, bukan menggantikan, bagian 1–9. Cakupannya syarat `K-4` dan gap `G-04` (pemilik keamanan beserta
+tinjauan penutupan harga, lampiran harga, dan cakupan unit). Bagian `PUT /evaluators` pada `K-4` sudah selesai sejak
+bagian 9 (`PBJ-DEC-107`, `BE-PBJ-PS-016`).
+
+### 10.1 Lingkup dan masukan
+
+| Field | Nilai |
+| --- | --- |
+| Keputusan | `PBJ-DEC-156` (18 Desember 2026): Pengguna sesi (Product Owner Pengadaan) menjadi `owners.security` sub-modul ini. Lembar keputusan `testing/security-review.md` bagian 4 diisi pemilik pada sesi yang sama: butir `S-1`..`S-5` semuanya **Cukup** bersyarat. Keduanya belum di-commit |
+| Kontrak | Tidak berubah sejak bagian 9: `PBJ-PS-API` 1.2, `-VAL` 1.1, `-PERM` 1.1, `-TEST` 1.2, `-STATE` 1.1, `-INT` 1.1, `-MVP` 1.1. Syarat peran pada `S-1` dan `S-4` mengikuti bundel `PBJ-DEC-080` di `contracts/permission-audit-matrix.md` |
+| Source | Backend HEAD `3188cf3b` (`sukmagp`); kode sama dengan `e85f16b4` (`git diff` di luar `docs` kosong). Working tree hanya berisi dokumen. Frontend `8d8229940` (`sukmagpV2`), bersih |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only. Setiap butir dicocokkan dengan baris kode di `e85f16b4`, laporan task, dan `SELECT` hari ini. Agent tidak menjalankan build, dev server, migration, uji API, maupun uji layar |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. `K-4` dan `G-04` ditutup |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah |
+
+**Ringkasnya:** pemilik keamanan menerima penutupan harga untuk rilis pertama. Pengamanan paling rapuh di sub-modul ini
+adalah lampiran harga, karena penutupnya bergantung pada tanda `IsPriceSensitive` di data master. Pemilik menerimanya
+dengan syarat hanya admin Pengaturan Pengadaan yang boleh mengubah jenis dokumen paket, dan audit perubahan tanda itu
+ditinjau berkala.
+
+**Contoh:** bila seorang admin mematikan tanda peka harga pada `SURAT_PENAWARAN_HARGA`, evaluator teknis langsung bisa
+mengunduh surat penawaran vendor. Perubahan itu tercatat di audit (`ProcurementPackageDocumentType.Update`). Syarat pemilik
+memastikan hanya admin Pengaturan Pengadaan yang bisa melakukannya, dan ada orang yang membaca audit itu.
+
+### 10.2 Dampak perubahan source sejak bagian 9 (`b6e8a7af`)
+
+| Commit | Isi di folder `Sourcing` | Dampak pada butir tinjauan |
+| --- | --- | --- |
+| `7f38b430` (4 Desember 2026, `BE-PBJ-PS-017`) | Salinan paket `ORDERED` untuk kontrak (`GetOrderedAsync`, `ListOrderedAsync`) dan realokasi komitmen. Tanpa controller Sourcing baru | Tidak ada. Konsumennya daftar paket siap kontrak di `Contract/Services/ProcurementContractService.cs`, yang responsnya (`OrderablePackageItem`) tidak memuat field harga. Regresi 15/15 `PASS` tercatat di laporan kesiapan `kontrak-pelaksanaan` |
+| `c6ae135f` (17 Desember 2026, kode `BE-PBJ-019`) | Menambah alasan penolakan ubah lampiran (403/409) di `ProcurementSourcingAccessProvider.cs`; 83 baris tambahan, 0 baris dihapus | Tidak ada. `GetAccessAsync` dan `GetVisibleCategoriesAsync` tidak berubah. Uji `BE-PBJ-019` 26/26 mencakup `PBJ_PACKAGE`, `PBJ_RFQ`, dan `PBJ_PACKAGE_AWARD` |
+
+### 10.3 Rantai bukti per butir
+
+| Butir | Keputusan pemilik | Penegakan di `e85f16b4` (relatif `Areas/Corporate/ProcurementManagement/`) | Bukti uji | Masih berlaku? |
+| --- | --- | --- | --- | --- |
+| `S-1` Harga tertutup di data server | Cukup; `ReadPrice` hanya Tim Pengadaan dan penyetuju (`PBJ-DEC-080`) | `Sourcing/Services/ProcurementPackageService.cs` baris 680; `ProcurementQuotationService.cs` baris 130, 160, 831, 941, 946; `ProcurementAwardService.cs` baris 903; `ProcurementPackagePreparationService.cs` baris 476 | `AT-PS-31` data (`BE-PBJ-PS-011` `T-03`) | Ya |
+| `S-2` Lampiran harga tertutup | Cukup; izin ubah jenis dokumen hanya admin Pengaturan Pengadaan, audit ditinjau | `Sourcing/Services/ProcurementSourcingAccessProvider.cs` baris 317; `Common/Services/ProcurementAttachmentService.cs` baris 423. Seed `MasterData/Seeders/ProcurementSourcingMasterSeeder.cs` baris 51–63 | `AT-PS-31` lampiran (`BE-PBJ-PS-011` `T-04`) | Ya. `SELECT` hari ini: `DASAR_HPS`, `SURAT_PENAWARAN_HARGA`, `BERITA_ACARA_NEGOSIASI` aktif dan peka harga; `KAK_TOR`, `SPESIFIKASI_TEKNIS`, `LAMPIRAN_TEKNIS_PENAWARAN` aktif dan tidak peka harga; 8 baris uji lain dihapus lunak |
+| `S-3` Pencatat ≠ evaluator; evaluator hanya calon | Cukup; evaluator lama tidak dicek ulang (`PBJ-DEC-107`) diterima | `Sourcing/Services/ProcurementTechnicalEvaluationService.cs` baris 126 dan 240; `ProcurementPackagePreparationService.cs` baris 293–322 | `AT-PS-19` (`BE-PBJ-PS-016` `T1`) | Ya |
+| `S-4` Cakupan unit paket | Cukup; `ReadAllUnits` hanya Tim Pengadaan, penyetuju, Keuangan (`PBJ-DEC-080`) | `ProcurementPackageService.cs` baris 222, 419, 473, 663; `ProcurementPackageOrderService.cs` baris 130; `Common/Services/ProcurementDataScopeService.cs` baris 47 | `AT-PS-31` akses (`BE-PBJ-PS-011` `T-04`) | Ya |
+| `S-5` Persetujuan paket tanpa setujui-sendiri | Cukup; uji khusus penetapan tidak diminta | `Wfl` `PBJ-PKT-PERSIAPAN` dan `PBJ-PKT-PENETAPAN` 4/4 langkah `AllowSelfApproval = false` (`SELECT` hari ini); `Common/Services/ProcurementWorkflowLifecycleHandler.cs` baris 39 | `AT-PS-16` (`BE-PBJ-PS-008` `T-09`) | Ya |
+
+### 10.4 Risiko sisa yang diterima pemilik
+
+| Risiko | Keadaan | Kapan ditinjau ulang |
+| --- | --- | --- |
+| Penutup lampiran harga bergantung pada data master | Tanda `IsPriceSensitive` dapat dimatikan pemegang `ProcurementPackageDocumentType : Update` tanpa persetujuan; hanya tercatat di audit | Bila audit menunjukkan perubahan tanda yang tidak dijelaskan |
+| Jenis dokumen baru bawaannya tidak peka harga | Admin yang lupa mencentang membuka berkas baru ke evaluator | Saat admin menambah jenis dokumen pertama di produksi |
+| Evaluator lama tidak diperiksa ulang | Evaluator yang izinnya dicabut tetap tercatat sampai dicopot Tim Pengadaan | Saat pergantian jabatan evaluator |
+| Uji pengaju ≠ penyetuju hanya untuk persiapan paket | Penetapan memakai mekanisme yang sama, tetapi tidak diuji tersendiri | Saat UAT (`K-5`) |
+
+### 10.5 Keadaan syarat dan gap (`SELECT` 18 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| K-4 / G-04 | **Ditutup** | `PBJ-DEC-156` dan keputusan pemilik `S-1`..`S-5` (10.3). Bagian `PUT /evaluators` sudah ditutup bagian 9 |
+| K-1 / G-01 | Terbuka | 13 definisi `PBJ-*` tidak aktif; 0 matriks aktif. Syarat `S-5` (penyetuju berbeda dari pengaju) dipenuhi saat matriks diisi |
+| K-2 / G-03 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif. Saat diterapkan, `ReadPrice` dan `ReadAllUnits` mengikuti bundel `PBJ-DEC-080` (syarat `S-1`, `S-4`), dan `ProcurementPackageDocumentType : Create, Update` hanya untuk admin Pengaturan Pengadaan (syarat `S-2`) |
+| K-3 / G-02 | Terbuka | Tidak diperiksa ulang pada audit ini |
+| K-5 / G-09 | Terbuka | UAT 0/14 |
+| K-E1 | Baru (bersama) | Konfigurasi `Procurement:Attachment:*` produksi dijaga admin server. Lihat laporan `perencanaan-permintaan` bagian 14.5 |
+
+**Skor:** dimensi bagian 9 tidak berubah. Bagian 2 dan 9 tidak memotong skor untuk pemilik keamanan, jadi penutupan
+`K-4` mengurangi daftar syarat tanpa menaikkan dimensi mana pun.
+
+**Pemeriksaan tingkat modul:** 0 kemampuan yatim, 0 tabel bertuan ganda. Keempat sub-modul `READY_WITH_CONDITIONS`.
+
+### 10.6 Langkah berikutnya
+
+1. **Product Owner + admin `Wfl`:** isi dan aktifkan matriks `PBJ-PKT-PERSIAPAN`/`PENETAPAN` dengan penyetuju yang berbeda
+   dari pengaju (K-1).
+2. **Admin Akses Role:** terapkan bundel `PBJ-DEC-080` beserta syarat `S-2` (K-2).
+3. **Product Owner + admin Pengaturan Pengadaan:** ganti metode contoh dengan metode SOP (K-3).
+4. **Product Owner:** jalankan UAT `UAT-PS-01`..`14`, termasuk pengaju penetapan yang mencoba menyetujui sendiri (K-5).
+5. **Pengguna:** commit dokumen `PBJ-DEC-156`, `security-review.md`, dan bagian ini.
+6. **`manage-module-blueprint`:** catat bahwa tinjauan pemilik selesai di manifest sub-modul dan `MODULE-STATUS.md`.
