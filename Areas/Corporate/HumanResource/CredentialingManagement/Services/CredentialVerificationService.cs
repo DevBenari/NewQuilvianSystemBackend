@@ -321,6 +321,50 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                 licenses.Select(l => MapToDto(l, l.WorkforceProfile)).ToList(), total, page, size);
         }
 
+        public async Task<QuilvianSystemBackend.Responses.PagedResult<ClinicalStaffOptionDto>> GetClinicalStaffOptionsAsync(
+            string? search,
+            int pageNumber,
+            int pageSize,
+            bool doctorsOnly = false,
+            CancellationToken cancellationToken = default)
+        {
+            var (page, size) = QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.NormalizePage(pageNumber, pageSize);
+            var pattern = QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.LikePattern(search);
+
+            var rows = _context.MstWorkforceProfiles
+                .AsNoTracking()
+                .Where(p => !p.IsDelete && p.IsActive
+                    && ((!doctorsOnly && _context.MstEmployees.Any(e => e.WorkforceProfileId == p.Id && e.IsActive && !e.IsDelete))
+                        || _context.MstDoctors.Any(d => d.WorkforceProfileId == p.Id && d.IsActive && !d.IsDelete)));
+            if (pattern != null)
+            {
+                rows = rows.Where(p => EF.Functions.ILike(p.DisplayName, pattern)
+                    || EF.Functions.ILike(p.ProfileCode, pattern)
+                    || (p.PrimaryPosition != null && EF.Functions.ILike(p.PrimaryPosition.PositionName, pattern))
+                    || (p.PrimaryDepartment != null && EF.Functions.ILike(p.PrimaryDepartment.DepartmentName, pattern)));
+            }
+
+            var total = await rows.CountAsync(cancellationToken);
+            var items = await rows
+                .OrderBy(p => p.DisplayName)
+                .ThenBy(p => p.ProfileCode)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(p => new ClinicalStaffOptionDto
+                {
+                    WorkforceProfileId = p.Id,
+                    DisplayName = p.DisplayName,
+                    ProfileCode = p.ProfileCode,
+                    IsDoctor = _context.MstDoctors.Any(d => d.WorkforceProfileId == p.Id && d.IsActive && !d.IsDelete),
+                    SpecialistName = _context.MstDoctors.Where(d => d.WorkforceProfileId == p.Id && d.IsActive && !d.IsDelete).Select(d => d.SpecialistName).FirstOrDefault(),
+                    PrimaryDepartmentName = p.PrimaryDepartment != null ? p.PrimaryDepartment.DepartmentName : null,
+                    PrimaryPositionName = p.PrimaryPosition != null ? p.PrimaryPosition.PositionName : null
+                })
+                .ToListAsync(cancellationToken);
+
+            return QuilvianSystemBackend.Shared.HumanResource.Helpers.HrCrossEmployeeLookup.ToPaged(items, total, page, size);
+        }
+
         public async Task<List<ProfessionalLicenseDto>> GetLicensesByEmployeeAsync(
             Guid workforceProfileId,
             CancellationToken cancellationToken = default)

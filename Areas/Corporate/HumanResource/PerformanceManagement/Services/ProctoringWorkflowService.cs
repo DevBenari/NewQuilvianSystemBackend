@@ -18,6 +18,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     /// </summary>
     public class ProctoringWorkflowService : IProctoringWorkflowService
     {
+        private const double MinimumProctorYears = 3.0;
+
         private readonly ApplicationDbContext _context;
         private readonly NumberSeriesAllocator _numberAllocator;
 
@@ -27,7 +29,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             _numberAllocator = numberAllocator;
         }
 
-        public async Task<FppeEngagementResponseDto> CreateEngagementAsync(CreateFppeEngagementRequestDto request, CancellationToken cancellationToken = default)
+        public async Task<FppeEngagementResponseDto> CreateEngagementAsync(CreateFppeEngagementRequestDto request, CancellationToken cancellationToken = default, Guid actorUserId = default)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
 
@@ -53,13 +55,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             var proctorDoctor = await _context.Set<MstDoctor>()
                 .FirstOrDefaultAsync(d => d.WorkforceProfileId == request.AssignedProctorWorkforceId, cancellationToken);
 
-            var proctorStartDate = proctorDoctor?.JoinDate ?? proctorProfile.CreateDateTime;
-            var experienceYears = (DateTime.UtcNow - proctorStartDate).TotalDays / 365.25;
-
-            // Jika ada riwayat kerja dan masa kerja kurang dari 3 tahun
-            if (proctorDoctor != null && experienceYears < 3.0 && proctorDoctor.JoinDate.HasValue)
+            // PLAN-REPAIR-051 M17: pendamping wajib dokter lain. Sebelumnya pegawai bukan dokter lolos karena tidak diperiksa.
+            if (proctorDoctor == null)
             {
-                throw new InvalidOperationException("Dokter proctor FPPE wajib merupakan dokter spesialis senior berpengalaman minimal 3 tahun (VR-OPP-08).");
+                throw new InvalidOperationException("Pendamping FPPE wajib seorang dokter.");
+            }
+
+            if (request.AssignedProctorWorkforceId == request.WorkforceProfileId)
+            {
+                throw new InvalidOperationException("Dokter yang dievaluasi tidak dapat menjadi pendamping dirinya sendiri.");
+            }
+
+            // Pengalaman dihitung dari tanggal paling awal antara bergabung, kredensial, dan terbitnya STR/SIP. Tanggal bergabung
+            // saja menolak dokter senior yang baru pindah ke rumah sakit ini.
+            var firstLicenseDate = await _context.WfpCredentialLicenses
+                .AsNoTracking()
+                .Where(l => l.WorkforceProfileId == request.AssignedProctorWorkforceId && !l.IsDelete && !l.IsRevoked && (l.LicenseType == "STR" || l.LicenseType == "SIP"))
+                .Select(l => (DateTime?)l.IssueDate)
+                .MinAsync(cancellationToken);
+            var proctorStartDate = new[] { proctorDoctor.JoinDate, proctorDoctor.CredentialingDate, firstLicenseDate }
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .DefaultIfEmpty(DateTime.UtcNow)
+                .Min();
+            if ((DateTime.UtcNow - proctorStartDate).TotalDays / 365.25 < MinimumProctorYears)
+            {
+                throw new InvalidOperationException($"{proctorDoctor.FullName} belum tercatat berpengalaman minimal 3 tahun (VR-OPP-08). Bila sudah, daftarkan STR-nya di Data STR/ SIP dengan tanggal terbit yang benar.");
             }
 
             // 3. Validasi Target Kasus & Durasi Sesuai Kategori
@@ -122,6 +143,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 TargetCaseCount = request.TargetCaseCount,
                 CompletedCaseCount = 0,
                 Status = "ACTIVE",
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 
@@ -434,11 +456,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 throw new KeyNotFoundException($"Penugasan FPPE dengan ID {engagementId} tidak ditemukan.");
             }
 
+            // PLAN-REPAIR-051 M17: putusan akhir hanya sekali, dan bukan oleh dokter yang dievaluasi.
+            if (engagement.Status != "ACTIVE" && engagement.Status != "EXTENDED")
+            {
+                throw new InvalidOperationException($"FPPE {engagement.EngagementNumber} sudah diputus.");
+            }
+
+            if (request.ApprovedByCommitteeChairmanId != Guid.Empty && request.ApprovedByCommitteeChairmanId == engagement.WorkforceProfileId)
+            {
+                throw new InvalidOperationException("Dokter yang dievaluasi tidak dapat mengesahkan putusannya sendiri.");
+            }
+
             // 1. Validasi Seluruh Kasus Wajib Diverifikasi Proctor Sebelum Sidang (VR-OPP-12)
             var unverifiedCases = engagement.CaseLogs.Where(c => !c.IsVerifiedByProctor).ToList();
             if (unverifiedCases.Any())
             {
                 throw new InvalidOperationException("Seluruh catatan kasus dalam logbook proctoring wajib diverifikasi oleh dokter pendamping (VR-OPP-12).");
+            }
+
+            var verifiedCases = engagement.CaseLogs.Count(c => c.IsVerifiedByProctor);
+            if (request.RecommendedAction == "GRANT_INDEPENDENT" && verifiedCases < Math.Max(1, engagement.TargetCaseCount))
+            {
+                throw new InvalidOperationException($"Putusan mandiri belum bisa disahkan: baru {verifiedCases} dari {engagement.TargetCaseCount} kasus diverifikasi pendamping.");
             }
 
             // 2. Validasi Otorisasi Pengesahan Sidang Pleno (VR-OPP-14)

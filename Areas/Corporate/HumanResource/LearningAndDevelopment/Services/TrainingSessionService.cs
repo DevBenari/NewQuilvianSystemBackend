@@ -28,7 +28,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var query = _context.TrxTrainingSessions
                 .AsNoTracking()
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .Where(s => !s.IsDelete);
 
             if (trainingPlanId.HasValue)
@@ -55,7 +54,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 .OrderBy(s => s.StartDateTime)
                 .ToListAsync(cancellationToken);
 
-            return sessions.Select(MapToDto).ToList();
+            var counts = await CountSeatsAsync(sessions.Select(s => s.Id).ToList(), cancellationToken);
+            return sessions.Select(s => MapToDto(s, counts.GetValueOrDefault(s.Id))).ToList();
         }
 
         public async Task<TrainingSessionDto?> GetSessionByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -63,10 +63,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var session = await _context.TrxTrainingSessions
                 .AsNoTracking()
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
-            return session == null ? null : MapToDto(session);
+            return session == null ? null : await ToDtoAsync(session, cancellationToken);
         }
 
         public async Task<TrainingSessionDto> CreateSessionAsync(
@@ -93,18 +92,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new KeyNotFoundException($"Training Plan dengan ID {request.TrainingPlanId} tidak ditemukan.");
             }
 
+            if (plan.PlanStatus != "Approved")
+            {
+                throw new InvalidOperationException("Sesi hanya bisa dibuat dari rencana pelatihan yang sudah disahkan.");
+            }
+
             // Validasi Pencegahan Bentrok Jadwal (VR-TRN-08)
             await ValidateScheduleConflictAsync(null, request.StartDateTime, request.EndDateTime, request.Venue, request.InstructorUserId, cancellationToken);
 
-            // Generate nomor kode sesi baku: SES-{PlanYear}-B{Count+1}
+            var usedSequences = await _context.TrxTrainingSessions
+                .Where(s => s.TrainingPlanId == request.TrainingPlanId && !s.IsDelete)
+                .Select(s => s.Sequence)
+                .ToListAsync(cancellationToken);
+            // PLAN-REPAIR-050 M12: urutan unik per rencana. Layar selalu mengirim 1, sehingga sesi kedua dulu ditolak basis data.
+            var sequence = request.Sequence > 0 && !usedSequences.Contains(request.Sequence)
+                ? request.Sequence
+                : usedSequences.DefaultIfEmpty(0).Max() + 1;
+
+            // Generate nomor kode sesi baku: SES-{PlanYear}-B{Count+1}, dihitung dari seluruh sesi tahun itu supaya tidak kembar antar-rencana.
             string sessionCode = request.SessionCode?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(sessionCode))
             {
-                var sessionCountInPlan = await _context.TrxTrainingSessions
+                var sessionCountInYear = await _context.TrxTrainingSessions
                     .IgnoreQueryFilters()
-                    .CountAsync(s => s.TrainingPlanId == request.TrainingPlanId, cancellationToken);
+                    .CountAsync(s => s.TrainingPlan!.PlanYear == plan.PlanYear, cancellationToken);
 
-                sessionCode = $"SES-{plan.PlanYear}-B{(sessionCountInPlan + 1)}";
+                sessionCode = $"SES-{plan.PlanYear}-B{(sessionCountInYear + 1)}";
             }
 
             var entity = new TrxTrainingSession
@@ -113,7 +126,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 TrainingPlanId = request.TrainingPlanId,
                 SessionCode = sessionCode,
                 SessionName = request.SessionName.Trim(),
-                Sequence = request.Sequence > 0 ? request.Sequence : 1,
+                Sequence = sequence,
                 StartDateTime = request.StartDateTime,
                 EndDateTime = request.EndDateTime,
                 RegistrationOpenAt = request.RegistrationOpenAt ?? DateTime.UtcNow,
@@ -143,7 +156,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             _logger.LogInformation("Sesi pelatihan baru dibuat: {SessionCode} - {SessionName} oleh {CreatedBy}",
                 entity.SessionCode, entity.SessionName, createdBy);
 
-            return MapToDto(entity);
+            return MapToDto(entity, 0);
         }
 
         public async Task<TrainingSessionDto> UpdateSessionAsync(
@@ -154,7 +167,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         {
             var session = await _context.TrxTrainingSessions
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
             if (session == null)
@@ -202,7 +214,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             session.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
-            return MapToDto(session);
+            return await ToDtoAsync(session, cancellationToken);
         }
 
         // PLANNING_PENGEMBANGAN_KINERJA_SISA_GO_LIVE S7: urutan Draf → Pendaftaran Dibuka → Pendaftaran Ditutup → Selesai.
@@ -216,18 +228,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             { "Cancelled", "Dibatalkan" }
         };
 
+        internal static string StatusLabel(string? status) =>
+            status != null && SessionStatusLabels.TryGetValue(status, out var name) ? name : status ?? "-";
+
         private static void EnsureSessionStatus(string current, string action, params string[] allowed)
         {
             if (allowed.Contains(current)) return;
-            var label = SessionStatusLabels.TryGetValue(current ?? string.Empty, out var name) ? name : current;
-            throw new InvalidOperationException($"Tidak dapat {action}: sesi berstatus {label}.");
+            throw new InvalidOperationException($"Tidak dapat {action}: sesi berstatus {StatusLabel(current)}.");
         }
 
         public async Task<TrainingSessionDto> OpenRegistrationAsync(Guid id, string updatedBy, CancellationToken cancellationToken = default)
         {
             var session = await _context.TrxTrainingSessions
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
             if (session == null)
@@ -241,14 +254,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             session.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
-            return MapToDto(session);
+            return await ToDtoAsync(session, cancellationToken);
         }
 
         public async Task<TrainingSessionDto> CloseRegistrationAsync(Guid id, string updatedBy, CancellationToken cancellationToken = default)
         {
             var session = await _context.TrxTrainingSessions
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
             if (session == null)
@@ -262,14 +274,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             session.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
-            return MapToDto(session);
+            return await ToDtoAsync(session, cancellationToken);
         }
 
         public async Task<TrainingSessionDto> CompleteSessionAsync(Guid id, string updatedBy, CancellationToken cancellationToken = default)
         {
             var session = await _context.TrxTrainingSessions
                 .Include(s => s.TrainingPlan)
-                .Include(s => s.EnrollmentRequests)
                 .FirstOrDefaultAsync(s => s.Id == id && !s.IsDelete, cancellationToken);
 
             if (session == null)
@@ -282,7 +293,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             session.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
-            return MapToDto(session);
+            return await ToDtoAsync(session, cancellationToken);
         }
 
         public async Task<bool> DeleteSessionAsync(Guid id, string deletedBy, CancellationToken cancellationToken = default)
@@ -356,11 +367,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
         }
 
-        private static TrainingSessionDto MapToDto(TrxTrainingSession entity)
-        {
-            var enrolledCount = entity.EnrollmentRequests?
-                .Count(r => !r.IsDelete && (r.RequestStatus == "Approved" || r.RequestStatus == "PendingDiklat" || r.RequestStatus == "PendingSupervisor")) ?? 0;
+        /// <summary>Pendaftaran yang sudah memakai kursi: disetujui atau masih menunggu keputusan.</summary>
+        internal static readonly string[] SeatHoldingStatuses = { "Approved", "PendingDiklat", "PendingSupervisor" };
 
+        /// <summary>Jumlah kursi terpakai per sesi, dibaca lewat TrainingSessionId (PLAN-REPAIR-050 M18; navigasinya memakai kolom bayangan yang kosong).</summary>
+        private async Task<Dictionary<Guid, int>> CountSeatsAsync(IReadOnlyCollection<Guid> sessionIds, CancellationToken cancellationToken) =>
+            await _context.TrxTrainingEnrollmentRequests
+                .AsNoTracking()
+                .Where(r => r.TrainingSessionId != null && sessionIds.Contains(r.TrainingSessionId.Value) && !r.IsDelete && SeatHoldingStatuses.Contains(r.RequestStatus))
+                .GroupBy(r => r.TrainingSessionId!.Value)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+
+        private async Task<TrainingSessionDto> ToDtoAsync(TrxTrainingSession session, CancellationToken cancellationToken) =>
+            MapToDto(session, (await CountSeatsAsync(new[] { session.Id }, cancellationToken)).GetValueOrDefault(session.Id));
+
+        private static TrainingSessionDto MapToDto(TrxTrainingSession entity, int enrolledCount)
+        {
             return new TrainingSessionDto
             {
                 Id = entity.Id,

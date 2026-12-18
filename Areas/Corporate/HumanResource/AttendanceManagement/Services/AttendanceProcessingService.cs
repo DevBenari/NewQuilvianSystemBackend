@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.AttendanceAndSchedule.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.Models;
@@ -798,6 +799,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     x.EndDate >= workDate,
                     cancellationToken);
 
+            // PLAN-REPAIR-048 M5 (INT-HR-110): SPPD yang disetujui menandai tanggal ini sebagai perjalanan dinas.
+            var onBusinessTravel = await _dbContext.Set<TrxTravelAttendanceLink>()
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.WorkforceProfileId == workforce.WorkforceProfileId &&
+                    x.AttendanceDate == workDate &&
+                    x.AttendanceLinkStatus == "Synced" &&
+                    x.IsActive &&
+                    !x.IsDelete,
+                    cancellationToken);
+
             var punchResult = BuildPunchResult(rawLogs, schedule, policy);
             if (correctionOverlay != null)
             {
@@ -810,9 +822,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 ApplyStudyAssignment(daily);
             }
 
+            var isAwayOnDuty = !onStudyAssignment && ApplyDutyOutsideHospital(daily, onBusinessTravel);
+
             // Pegawai tugas belajar dibebaskan dari pekerjaan: tidak ada pengecualian jadwal, scan hilang, terlambat,
             // maupun Alpa (HRD-DEC-201 butir 4). Scan di luar jendela tetap dicatat di bawah.
-            var desiredExceptions = onStudyAssignment
+            var desiredExceptions = onStudyAssignment || isAwayOnDuty
                 ? new List<ExceptionDraft>()
                 : BuildExceptions(
                     daily,
@@ -2432,6 +2446,43 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             daily.LateMinutes = 0;
             daily.EarlyLeaveMinutes = 0;
             daily.IncompletePunchReason = null;
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-048 M5: hari perjalanan dinas (SPPD) atau dinas luar yang sudah disetujui tidak menjadi "Tidak Ada Scan".
+        /// Dulu tanda dinas hilang begitu rekap diproses ulang, lalu menjadi Absen saat periode ditutup. Hari libur, hari
+        /// istirahat, dan hari yang punya absen tidak diubah. Mengembalikan <c>true</c> bila rekap ditandai dinas.
+        /// </summary>
+        private static bool ApplyDutyOutsideHospital(HrdAttendanceDaily daily, bool onBusinessTravel)
+        {
+            if (onBusinessTravel)
+            {
+                daily.IsBusinessTrip = true;
+            }
+
+            var isOfficialDuty = daily.OfficialDutyRequestId.HasValue;
+            var isWaiting =
+                daily.AttendanceStatus == AttendanceValueConstants.AttendanceStatus.NoScan ||
+                daily.AttendanceStatus == AttendanceValueConstants.AttendanceStatus.NotYetPresent ||
+                daily.AttendanceStatus == AttendanceValueConstants.AttendanceStatus.Unprocessed;
+            if (daily.IsPresent || !isWaiting || (!onBusinessTravel && !isOfficialDuty))
+            {
+                return false;
+            }
+
+            daily.AttendanceStatus = onBusinessTravel
+                ? AttendanceValueConstants.AttendanceStatus.BusinessTrip
+                : AttendanceValueConstants.AttendanceStatus.OnDuty;
+            daily.IsPresent = isOfficialDuty && !onBusinessTravel;
+            daily.IsAbsent = false;
+            daily.HasMissingPunch = false;
+            daily.IncompletePunchReason = null;
+            if (daily.PayableWorkMinutes == 0)
+            {
+                daily.PayableWorkMinutes = daily.ScheduledWorkMinutes;
+            }
+
+            return true;
         }
 
         /// <summary>

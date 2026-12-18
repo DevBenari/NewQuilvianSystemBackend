@@ -30,6 +30,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// PLAN-REPAIR-051 M25: pilihan tenaga kesehatan untuk lisensi dan Mitra Bestari, yaitu karyawan dan dokter aktif.
+        /// Pilihan karyawan biasa tidak memuat dokter, sehingga STR/SIP dokter sebelumnya tidak bisa didaftarkan.
+        /// </summary>
+        Task<QuilvianSystemBackend.Responses.PagedResult<ClinicalStaffOptionDto>> GetClinicalStaffOptionsAsync(
+            string? search,
+            int pageNumber,
+            int pageSize,
+            bool doctorsOnly = false,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Mengambil seluruh lisensi profesi milik tenaga kerja spesifik
         /// </summary>
         Task<List<ProfessionalLicenseDto>> GetLicensesByEmployeeAsync(

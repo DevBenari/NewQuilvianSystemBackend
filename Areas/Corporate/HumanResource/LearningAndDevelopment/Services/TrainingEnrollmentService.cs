@@ -68,8 +68,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public async Task<TrainingEnrollmentDto> SubmitEssEnrollmentAsync(
             SubmitEnrollmentRequestDto request,
             string submittedBy,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Guid? submittedByUserId = null)
         {
+            TrxTrainingEnrollmentRequest? rejected = null;
+
             // Validasi keberadaan Training Plan
             var plan = await _context.TrxTrainingPlans
                 .FirstOrDefaultAsync(p => p.Id == request.TrainingPlanId && !p.IsDelete, cancellationToken);
@@ -83,7 +86,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             if (request.TrainingSessionId.HasValue)
             {
                 var session = await _context.TrxTrainingSessions
-                    .Include(s => s.EnrollmentRequests)
+                    .AsNoTracking()
                     .FirstOrDefaultAsync(s => s.Id == request.TrainingSessionId.Value && !s.IsDelete, cancellationToken);
 
                 if (session == null)
@@ -93,11 +96,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
                 if (session.SessionStatus != "RegistrationOpen")
                 {
-                    throw new InvalidOperationException($"Pendaftaran sesi {session.SessionCode} saat ini sedang {session.SessionStatus}.");
+                    throw new InvalidOperationException($"Pendaftaran kelas {session.SessionCode} tidak sedang dibuka (status: {TrainingSessionService.StatusLabel(session.SessionStatus)}).");
                 }
 
-                var registeredCount = session.EnrollmentRequests
-                    .Count(r => !r.IsDelete && (r.RequestStatus == "Approved" || r.RequestStatus == "PendingDiklat" || r.RequestStatus == "PendingSupervisor"));
+                if (session.RegistrationCloseAt.HasValue && DateTime.UtcNow > session.RegistrationCloseAt.Value)
+                {
+                    throw new InvalidOperationException($"Pendaftaran kelas {session.SessionCode} sudah ditutup {session.RegistrationCloseAt.Value.AddHours(7):dd-MM-yyyy HH:mm} WIB.");
+                }
+
+                // PLAN-REPAIR-050 M18: navigasi TrxTrainingSession.EnrollmentRequests memakai kolom bayangan TrxTrainingSessionId yang
+                // selalu kosong, sehingga kuota dan pendaftaran ganda dulu tidak pernah diperiksa. Baca lewat TrainingSessionId.
+                var enrollments = await _context.TrxTrainingEnrollmentRequests
+                    .Where(r => r.TrainingSessionId == session.Id && !r.IsDelete)
+                    .ToListAsync(cancellationToken);
+
+                // Cegah pendaftaran ganda staf pada sesi yang sama
+                if (enrollments.Any(r => r.WorkforceProfileId == request.WorkforceProfileId && r.RequestStatus != "Rejected"))
+                {
+                    throw new InvalidOperationException("Pegawai telah terdaftar pada sesi pelatihan ini sebelumnya.");
+                }
+
+                var registeredCount = enrollments.Count(r => TrainingSessionService.SeatHoldingStatuses.Contains(r.RequestStatus));
 
                 if (registeredCount >= session.Capacity)
                 {
@@ -105,14 +124,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                         $"Kuota kelas pelatihan {session.SessionCode} telah penuh ({registeredCount}/{session.Capacity} peserta) (VR-TRN-07). Silakan pilih sesi lainnya.");
                 }
 
-                // Cegah pendaftaran ganda staf pada sesi yang sama
-                var isAlreadyEnrolled = session.EnrollmentRequests
-                    .Any(r => !r.IsDelete && r.WorkforceProfileId == request.WorkforceProfileId && r.RequestStatus != "Rejected");
+                rejected = enrollments.FirstOrDefault(r => r.WorkforceProfileId == request.WorkforceProfileId);
+            }
 
-                if (isAlreadyEnrolled)
-                {
-                    throw new InvalidOperationException("Pegawai telah terdaftar pada sesi pelatihan ini sebelumnya.");
-                }
+            if (rejected != null)
+            {
+                // PLAN-REPAIR-050 M13: satu pegawai satu baris per sesi (indeks unik), jadi pendaftaran yang ditolak dibuka kembali.
+                rejected.RequestStatus = "PendingSupervisor";
+                rejected.DevelopmentNeed = request.DevelopmentNeed.Trim();
+                rejected.RequestReason = request.RequestReason.Trim();
+                rejected.AttachmentPath = request.AttachmentPath ?? rejected.AttachmentPath;
+                rejected.RequestDate = DateTime.UtcNow;
+                rejected.SubmittedAt = DateTime.UtcNow;
+                rejected.SubmittedByUserId = submittedByUserId;
+                rejected.ManagerActionNote = string.IsNullOrWhiteSpace(rejected.ManagerActionNote)
+                    ? null
+                    : Fit($"Penolakan sebelumnya: {rejected.ManagerActionNote}");
+                rejected.ManagerActionAt = null;
+                rejected.ManagerActionByUserId = null;
+                rejected.UpdateDateTime = DateTime.UtcNow;
+                await _context.SaveChangesAsync(cancellationToken);
+                return MapToDto(rejected);
             }
 
             var currentYear = DateTime.UtcNow.Year;
@@ -143,6 +175,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 CurrencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode) ? "IDR" : request.CurrencyCode,
                 AttachmentPath = request.AttachmentPath,
                 SubmittedAt = DateTime.UtcNow,
+                SubmittedByUserId = submittedByUserId,
                 IsActive = true,
                 CreateDateTime = DateTime.UtcNow
             };
@@ -204,8 +237,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             ProcessEnrollmentApprovalDto request,
             string reviewerUser,
             CancellationToken cancellationToken = default,
-            Guid? reviewerProfileId = null)
+            Guid? reviewerProfileId = null,
+            Guid? reviewerUserId = null)
         {
+            if (request.Action is not ("Approved" or "Rejected"))
+            {
+                throw new InvalidOperationException("Putusan harus Setujui atau Tolak.");
+            }
+
+            if (request.Stage is not ("Supervisor" or "Diklat"))
+            {
+                throw new InvalidOperationException("Tahap persetujuan tidak dikenal.");
+            }
+
             var enrollment = await _context.TrxTrainingEnrollmentRequests
                 .Include(r => r.TrainingPlan)
                 .Include(r => r.TrainingSession)
@@ -221,7 +265,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             {
                 if (enrollment.RequestStatus != "PendingSupervisor")
                 {
-                    throw new InvalidOperationException($"Pendaftaran ini tidak berada pada tahap approval atasan (Status: {enrollment.RequestStatus}).");
+                    throw new InvalidOperationException("Pendaftaran ini tidak sedang menunggu persetujuan atasan.");
                 }
 
                 // PLANNING sisa S1: tahap atasan hanya oleh atasan langsung aktif pegawai.
@@ -247,15 +291,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             {
                 if (enrollment.RequestStatus != "PendingDiklat")
                 {
-                    throw new InvalidOperationException($"Pendaftaran ini tidak berada pada tahap validasi Diklat (Status: {enrollment.RequestStatus}).");
+                    throw new InvalidOperationException("Pendaftaran ini tidak sedang menunggu persetujuan Diklat.");
                 }
 
                 if (request.Action == "Approved")
                 {
                     enrollment.RequestStatus = "Approved";
+                    var note = string.IsNullOrWhiteSpace(request.ActionNote) ? "Disetujui" : request.ActionNote.Trim();
                     enrollment.ManagerActionNote = string.IsNullOrWhiteSpace(enrollment.ManagerActionNote)
-                        ? $"Divalidasi Diklat: {request.ActionNote}"
-                        : $"{enrollment.ManagerActionNote} | Diklat: {request.ActionNote}";
+                        ? $"Diklat: {note}"
+                        : $"{enrollment.ManagerActionNote} | Diklat: {note}";
                 }
                 else
                 {
@@ -266,6 +311,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 }
             }
 
+            enrollment.ManagerActionByUserId = reviewerUserId ?? enrollment.ManagerActionByUserId;
+            enrollment.ManagerActionNote = Fit(enrollment.ManagerActionNote);
             enrollment.UpdateDateTime = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -293,6 +340,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             await _context.SaveChangesAsync(cancellationToken);
             return true;
         }
+
+        private const int NoteMaxLength = 2000;
+
+        private static string? Fit(string? text) => text?.Length > NoteMaxLength ? text[..NoteMaxLength] : text;
 
         private static TrainingEnrollmentDto MapToDto(TrxTrainingEnrollmentRequest entity)
         {

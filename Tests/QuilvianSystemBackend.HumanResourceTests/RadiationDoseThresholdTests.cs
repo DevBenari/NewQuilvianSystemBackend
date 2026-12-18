@@ -75,7 +75,7 @@ public sealed class RadiationDoseThresholdTests : IDisposable
     }
 
     private HazardSurveillanceService Layanan() =>
-        new(new OccupationalHealthUnitOfWork(_db.CreateContext()), new NumberSeriesAllocator(new PabrikKonteks(_db)));
+        new(new OccupationalHealthUnitOfWork(_db.CreateContext()), new NumberSeriesAllocator(new PabrikKonteks(_db)), PelindungUji.Buat());
 
     private Task<HealthSurveillanceResponseDto> Catat(int tahun, int bulan, decimal dosis) =>
         Layanan().RecordRadiationDoseAsync(new RecordRadiationDoseRequestDto

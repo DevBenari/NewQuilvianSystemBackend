@@ -55,7 +55,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Models
 
         public long FileSizeBytes { get; set; }
 
+        /// <summary>
+        /// Koreksi hasil yang memicu versi dokumen ini (<c>S6-1</c>, <c>INV-112</c>); kosong = versi pertama.
+        /// </summary>
+        public Guid? LabResultCorrectionRequestId { get; set; }
+
         public LabPatientResultDocument? Document { get; set; }
+
+        public LabResultCorrectionRequest? LabResultCorrectionRequest { get; set; }
 
         public ICollection<LabPatientResultApproval> Approvals { get; set; } = new List<LabPatientResultApproval>();
     }

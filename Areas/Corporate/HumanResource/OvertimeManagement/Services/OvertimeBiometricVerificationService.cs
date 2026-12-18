@@ -13,13 +13,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
     public class OvertimeBiometricVerificationService : IOvertimeBiometricVerificationService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICompensatoryTimeOffService _ctoService;
         private readonly ILogger<OvertimeBiometricVerificationService> _logger;
 
         public OvertimeBiometricVerificationService(
             ApplicationDbContext context,
+            ICompensatoryTimeOffService ctoService,
             ILogger<OvertimeBiometricVerificationService> logger)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _ctoService = ctoService ?? throw new ArgumentNullException(nameof(ctoService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -106,6 +109,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 }
             }
 
+            // PLAN-REPAIR-048 M14: VerifiedByHrAdminId menunjuk profil pegawai. Dulu diisi ID akun, sehingga verifikasi lembur selalu
+            // ditolak basis data.
+            var hrAdminProfileId = await ResolveWorkforceProfileIdAsync(hrAdminUserId, cancellationToken);
+
             // 4. Update atau Tambah TrxOvertimeVerification
             var verification = await _context.Set<TrxOvertimeVerification>()
                 .FirstOrDefaultAsync(x => x.OvertimeRealizationId == realization.Id && !x.IsDelete, cancellationToken);
@@ -121,7 +128,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                     VerificationType = "HR",
                     VerificationOrder = 1,
                     VerifierUserId = hrAdminUserId,
-                    VerifiedByHrAdminId = hrAdminUserId,
+                    VerifiedByHrAdminId = hrAdminProfileId,
                     VerificationStatus = isDiscrepancy ? "FlaggedDiscrepancy" : "AutoVerified",
                     ActionAt = now,
                     SubmittedMinutes = claimedMinutes,
@@ -158,7 +165,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 verification.IsAttendanceMatched = !isDiscrepancy;
                 verification.HasVariance = isDiscrepancy;
                 verification.IsFinalVerification = !isDiscrepancy;
-                verification.VerifiedByHrAdminId = hrAdminUserId;
+                verification.VerifiedByHrAdminId = hrAdminProfileId;
                 verification.UpdateBy = hrAdminUserId;
                 verification.UpdateDateTime = now;
             }
@@ -189,6 +196,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 "Verifikasi biometrik klaim {RealizationNumber} tuntas. Status: {Status}, Claimed: {Claimed}m, Biometric: {Biometric}m, Payable: {Payable}m",
                 realization.RealizationNumber, verification.VerificationStatus, claimedMinutes, biometricExcessMinutes, verifiedPayableMinutes);
 
+            var ticketMessage = await IssueCompensatoryTicketAsync(realization, hrAdminUserId, cancellationToken);
+
             return new OvertimeBiometricVerificationResultDto
             {
                 VerificationId = verification.Id,
@@ -205,8 +214,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 BiometricCheckOut = biometricCheckOut,
                 Message = isDiscrepancy
                     ? $"Klaim {realization.RealizationNumber} terdeteksi memiliki ketidaksesuaian log presensi biometrik ({discrepancyReason}). Klaim ditahan dan dialihkan ke antrean investigasi logbook fisik HR."
-                    : $"Verifikasi biometrik klaim {realization.RealizationNumber} berhasil disetujui otomatis: {verifiedPayableMinutes} menit ({Math.Round((decimal)verifiedPayableMinutes / 60m, 2)} jam) berbayar."
+                    : $"Verifikasi biometrik klaim {realization.RealizationNumber} berhasil disetujui otomatis: {verifiedPayableMinutes} menit ({Math.Round((decimal)verifiedPayableMinutes / 60m, 2)} jam) diakui.{ticketMessage}"
             };
         }
+
+        /// <summary>
+        /// PLAN-REPAIR-048 M12 (HRD-DEC-118): lembur yang dikompensasi libur langsung menjadi tiket begitu terverifikasi. Dulu tidak
+        /// ada yang menerbitkannya, sehingga pegawai tidak mendapat uang lembur maupun libur. Verifikasi tetap sah bila penerbitan
+        /// gagal; penyebabnya disampaikan di pesan.
+        /// </summary>
+        private async Task<string> IssueCompensatoryTicketAsync(TrxOvertimeRealization realization, Guid hrAdminUserId, CancellationToken cancellationToken)
+        {
+            if (realization.CompensationType != "CompensatoryTimeOff" || realization.RealizationStatus != "Verified" || realization.VerifiedMinutes <= 0)
+            {
+                return string.Empty;
+            }
+
+            var ticket = await _ctoService.GenerateCompensatoryTimeOffAsync(realization.Id, hrAdminUserId, cancellationToken);
+            if (ticket.Success)
+            {
+                return $" {ticket.Data!.Message}";
+            }
+
+            _logger.LogError("Tiket libur pengganti klaim {RealizationNumber} gagal terbit: {Message}", realization.RealizationNumber, ticket.Message);
+            return $" Tiket libur pengganti belum terbit: {ticket.Message}";
+        }
+
+        /// <summary>PLAN-REPAIR-048: kolom pejabat pada tabel lembur menunjuk profil pegawai, bukan ID akun.</summary>
+        private Task<Guid?> ResolveWorkforceProfileIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            _context.Users.AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => u.WorkforceProfileId)
+                .FirstOrDefaultAsync(cancellationToken);
     }
 }

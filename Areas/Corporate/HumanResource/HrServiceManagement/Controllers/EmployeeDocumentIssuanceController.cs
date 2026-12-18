@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Se
 using System.Security.Claims;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Controllers
@@ -68,11 +69,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-381: pegawai tujuan di luar kewenangan pengaju → 403 tanpa data tersimpan.
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -95,7 +96,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -118,7 +119,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -155,7 +156,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -177,11 +178,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (UnauthorizedAccessException ex)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -204,7 +205,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -238,7 +239,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
     }

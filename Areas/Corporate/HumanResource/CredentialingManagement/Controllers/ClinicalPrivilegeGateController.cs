@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagemen
 using System.Security.Claims;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Responses;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Controllers
 {
@@ -89,16 +90,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (UnauthorizedAccessException ex)
             {
                 // BE-HRD-434: bukan supervisor penanggung jawab → 403 (sebelumnya jatuh ke 500).
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return UnprocessableEntity(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -127,7 +128,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -156,7 +157,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -200,7 +201,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
     }

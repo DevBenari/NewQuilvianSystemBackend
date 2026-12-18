@@ -34,11 +34,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 throw new InvalidOperationException($"Permohonan uang muka sudah berstatus {advance.AdvanceStatus} dan tidak dapat disetujui lagi");
             }
 
+            // PLAN-REPAIR-048 M4 (HRD-DEC-189): dua pintu berarti dua orang yang berbeda, dan bukan pengaju atau penerima uangnya.
+            if (advance.SubmittedByUserId == currentUserId ||
+                await _context.Users.AnyAsync(u => u.Id == currentUserId && u.WorkforceProfileId == advance.WorkforceProfileId))
+            {
+                throw new InvalidOperationException("Pengaju atau penerima uang muka tidak boleh menyetujuinya sendiri.");
+            }
+
+            if (dto.ApprovedAmount > advance.RequestedAmount)
+            {
+                throw new InvalidOperationException($"Nominal disetujui tidak boleh melebihi yang diminta ({advance.RequestedAmount:N0} IDR).");
+            }
+
             var now = DateTime.UtcNow;
 
             // HRD-DEC-189 & VR-TRV-03: Alur persetujuan 2-pintu (Atasan & Finance)
             if (!isFinanceRole)
             {
+                if (advance.AdvanceStatus != "Submitted")
+                {
+                    throw new InvalidOperationException("Uang muka ini sudah disetujui atasan.");
+                }
+
                 // Pintu 1: Atasan Langsung
                 advance.AdvanceStatus = "ManagerApproved";
                 advance.ApprovedAmount = dto.ApprovedAmount;
@@ -49,7 +66,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             else
             {
                 // Pintu 2: Finance Manager
-                // Validasi bahwa harus sudah disetujui Atasan (kecuali jika langsung delegasi finance)
+                if (advance.AdvanceStatus != "ManagerApproved")
+                {
+                    throw new InvalidOperationException(advance.AdvanceStatus == "Submitted"
+                        ? "Uang muka belum disetujui atasan, sehingga Keuangan belum dapat mengesahkannya."
+                        : "Uang muka ini sudah disahkan Keuangan.");
+                }
+
+                if (advance.ApprovedByUserId == currentUserId)
+                {
+                    throw new InvalidOperationException("Pengesahan Keuangan harus dilakukan orang yang berbeda dari penyetuju pertama.");
+                }
+
                 advance.AdvanceStatus = "Approved"; // Siap dicairkan kasir
                 advance.ApprovedAmount = dto.ApprovedAmount > 0 ? dto.ApprovedAmount : advance.RequestedAmount;
                 advance.ApprovedAt = now;

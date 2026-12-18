@@ -121,7 +121,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagemen
         [StringLength(50)]
         public string DefaultPriority { get; set; } = "Normal";
 
-        [Range(1, 168, ErrorMessage = "SLA target harus antara 1 s.d. 168 jam (VR-HRS-03)")]
+        [Range(1, 168, ErrorMessage = "SLA target harus antara 1 s.d. 168 jam")]
         public int DefaultSlaHours { get; set; } = 24;
 
         public int? FirstResponseSlaHours { get; set; } = 4;

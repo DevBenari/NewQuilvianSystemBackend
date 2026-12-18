@@ -269,6 +269,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
         public bool CriticalRuleAvailable { get; set; }
 
         public List<LabMicrobiologyIsolateResponse> Isolates { get; set; } = [];
+
+        /// <summary>
+        /// Ringkasan koreksi sesudah rilis (<c>r55</c> 50.6): versi berlaku, pengajuan terbuka, dan boleh tidaknya
+        /// pengguna ini mengajukan koreksi beserta sebabnya.
+        /// </summary>
+        public LabResultCorrectionSummary? Correction { get; set; }
     }
 
     /// <summary>Satu isolat beserta antibiogramnya.</summary>

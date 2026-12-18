@@ -5,7 +5,7 @@
 | Contract version | `LAB-STATE-v1` |
 | `r11` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 13: syarat alasan pada transisi batal pemeriksaan dan wadah; nol status, nol transisi baru |
 | `r13` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **`r15` — `approved`** 2026-12-10, bagian 17 (penanda kritis, keadaan turunan kejadian kritis, percobaan pemberitahuan, pengajuan nilai keselamatan; nol status pesanan baru, `S5`). Sebelumnya: **`r14` — `approved`** 2026-12-10, bagian 16 (keadaan turunan laporan PA, `S4e`). Sebelumnya: **`r13` — `approved`** 2026-11-27, bagian 15 (lifecycle versi dokumen, persetujuan, aktivasi; nol status pesanan baru). Sebelumnya: **`r12` — `approved`** 2026-11-25, bagian 14 (tindakan *Jadwal Ulang* tanpa perpindahan status). Sebelumnya: **`r11` `approved`** 2026-10-20 bagian 13; **`10` — `approved`** 2026-10-08, bagian 12 (syarat Proses dilonggarkan bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`9` — `approved`** 2026-10-08, bagian 11 (Proses wajib lolos pembayaran) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`8` — `approved`** 2026-10-07, bagian 10 (Konfirmasi juga sah pada `Accepted`; Proses wajib terkonfirmasi) — disetujui Yoga Aji Pratama. Sebelumnya: **`7` — `approved`** 2026-09-25, bagian 9 (penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`6` — `approved`** 2026-09-25, bagian 8 (`S4d-1` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 7 (`S4`: Tervalidasi dan Dirilis sebagai keadaan turunan). Terakhir `approved`: `4` — **`approved`** 2026-09-24, bagian 6 |
+| Revision | **`r16` — `approved`** 2026-12-16, bagian 18 (pengajuan koreksi, versi hasil, kejadian *digantikan koreksi*, dokumen pasien versi n+1; nol status pesanan/pemeriksaan baru, `S6-1`). Sebelumnya: **`r15` — `approved`** 2026-12-10, bagian 17 (penanda kritis, keadaan turunan kejadian kritis, percobaan pemberitahuan, pengajuan nilai keselamatan; nol status pesanan baru, `S5`). Sebelumnya: **`r14` — `approved`** 2026-12-10, bagian 16 (keadaan turunan laporan PA, `S4e`). Sebelumnya: **`r13` — `approved`** 2026-11-27, bagian 15 (lifecycle versi dokumen, persetujuan, aktivasi; nol status pesanan baru). Sebelumnya: **`r12` — `approved`** 2026-11-25, bagian 14 (tindakan *Jadwal Ulang* tanpa perpindahan status). Sebelumnya: **`r11` `approved`** 2026-10-20 bagian 13; **`10` — `approved`** 2026-10-08, bagian 12 (syarat Proses dilonggarkan bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`9` — `approved`** 2026-10-08, bagian 11 (Proses wajib lolos pembayaran) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`8` — `approved`** 2026-10-07, bagian 10 (Konfirmasi juga sah pada `Accepted`; Proses wajib terkonfirmasi) — disetujui Yoga Aji Pratama. Sebelumnya: **`7` — `approved`** 2026-09-25, bagian 9 (penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`6` — `approved`** 2026-09-25, bagian 8 (`S4d-1` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 7 (`S4`: Tervalidasi dan Dirilis sebagai keadaan turunan). Terakhir `approved`: `4` — **`approved`** 2026-09-24, bagian 6 |
 | `r10` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"setuju keenam butir"* atas `LAB-REQ-020`, keenam butir |
 | `r9` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — `r2` dikunci 2026-09-02; **amandemen `r3` disetujui pemilik modul 2026-09-15** lewat `LAB-DEC-061` dan `LAB-DEC-063` |
@@ -804,3 +804,80 @@ tetap *Dirilis*.
 | `Submitted` | Tolak | `Rejected` | Idem | `VAL-33`, `VAL-34` |
 | `Submitted` | Tarik | `Withdrawn` | Pengusul | `VAL-35` |
 | `Approved` berlaku | Pengganti/pensiun disetujui dan berlaku | *tidak berlaku* (`EffectiveUntil` terisi) | — | `INV-99` |
+
+## 18. Amandemen `r16` — Koreksi ganti nilai sesudah rilis (`S6-1`), 2026-12-16
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-STATE-v1` |
+| Revision | **`r16`** |
+| Status | **`approved`** 2026-12-16 bersama `LAB-API-v1` `r55` |
+| Owner | Yoga Aji Pratama |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-16** — (*"saya setujui lanjutkan"*) atas kelima kontrak `S6-1`, keenam belas butir `02-backend-architecture.md` 38.10, dan butir `F24-1`..`F24-11`; migration **belum** diizinkan (izin tersendiri saat eksekusi) |
+| `input_revision` | decisions rev 159; `LAB-DA-001` rev 16 A13.7; `02-backend-architecture.md` rev 32 bagian 38 |
+| Compatibility impact | **Nol status baru** pada pesanan, pemeriksaan, wadah, laporan PA. Satu lifecycle baru (pengajuan koreksi), satu lifecycle baru (versi hasil), satu keadaan turunan baru pada kejadian kritis. Mengisi tempat yang dipesan bagian 15 (*versi n+1 dari koreksi `S6`*) dan 17.2 (*Ditutup — dikoreksi*) |
+
+### 18.1 Pengajuan koreksi hasil — status disimpan (`RequestStatus`)
+
+| Dari | Peristiwa | Ke | Oleh | Penjaga |
+|---|---|---|---|---|
+| — | Ajukan | `Submitted` | Pemegang `LabResultCorrection : Submit` + kode `LAB-VAL-{disiplin}` | `VAL-205`..`VAL-211` |
+| `Submitted` | Setujui | `Approved` (terminal) | Pemegang `LabResultCorrection : Approve` + kode `LAB-REL-{disiplin}`; pengaju sendiri hanya PK/MB beralasan | `VAL-205`, `VAL-209`, `VAL-212`, `VAL-213`, `VAL-214`, `VAL-217` |
+| `Submitted` | Tolak | `Rejected` (terminal) | Idem, **bukan** pengaju | `VAL-212`, `VAL-214`..`VAL-217` |
+| `Submitted` | Tarik | `Withdrawn` (terminal) | **Pengaju saja** | `VAL-214`, `VAL-216`, `VAL-217` |
+| `Submitted` | Waktu berlalu; disiplin dinonaktifkan | `Submitted` (tetap) | — | `INV-111`; persetujuan tertahan `VAL-205` |
+
+**Transisi tidak sah** (wajib ditolak): `Approved`/`Rejected`/`Withdrawn` → apa pun (`409` `VAL-214`); `Submitted` →
+`Submitted` lewat ubah isi (tidak ada endpoint ubah isi — tarik lalu ajukan ulang); pengajuan kedua `Submitted` pada
+hasil yang sama (`409` `VAL-207`); tolak oleh pengaju (`409` `VAL-216`).
+
+### 18.2 Versi hasil — status disimpan (`LabResultVersion.Status`)
+
+| Dari | Peristiwa | Ke | Catatan |
+|---|---|---|---|
+| — | Koreksi pertama disetujui | Versi 1 `Current` (disalin dari kolom hasil) lalu langsung `Superseded`; versi 2 `Current` | Dalam satu simpan |
+| `Current` | Koreksi berikutnya disetujui | `Superseded`; versi n+1 `Current` | — |
+| `Superseded` | apa pun | — | **Ilegal** — versi lama tidak pernah berubah atau dihapus (`INV-107`) |
+
+### 18.3 Hasil (pemeriksaan PK/MB, laporan PA) — tidak berubah status
+
+Pemeriksaan tetap `Released`/hasil tetap *Dirilis* (`LAB-DEC-080`). Keadaan **turunan** baru, tidak disimpan:
+
+| Keadaan turunan | Syarat | Akibat |
+|---|---|---|
+| *Sedang diajukan koreksi* | Ada pengajuan `Submitted` atas hasil itu | Hasil tetap terlihat bertanda; dokumen seluruh order tertahan (`VAL-221`); order belum `Completed` tidak dapat diselesaikan (`VAL-220`) |
+| *Pernah dikoreksi* | Versi berlaku ≥ 2 | Dokumen pasien *Hasil revisi* + tanggal; rekam medis `IsCorrected` |
+
+**Pesanan:** `Completed` tetap `Completed` saat koreksi disetujui (`LAB-DEC-344`); nol transisi pesanan baru.
+
+### 18.4 Kejadian kritis — keadaan turunan baru (mengisi 17.2 *Ditutup — dikoreksi*)
+
+| Keadaan (turunan) | Syarat | Tindakan yang sah |
+|---|---|---|
+| `SupersededByCorrection` | Tanpa laporan baca ulang **dan** `SupersededAt` terisi | Nol: tidak dieskalasi, tidak menahan order, percobaan tertunda `Superseded`, laporan baca ulang `409` `VAL-218` |
+
+Kejadian `Resolved` tetap `Resolved` walau versinya digantikan. Kejadian baru bagi versi koreksi kritis dimulai dari
+`Open` (17.2) dengan jam batas waktu sejak persetujuan. **Satu** pengertian *aktif* = tanpa laporan **dan** tanpa
+`SupersededAt` — dipakai seluruh pembaca (`INV-110`).
+
+### 18.5 Percobaan pemberitahuan — nilai baru
+
+| Dari | Peristiwa | Ke |
+|---|---|---|
+| `Pending`, `Failed` (kejadian kritis) | Kejadian digantikan koreksi | `Superseded` (terminal) |
+| — | Koreksi tidak kritis disetujui | `Pending` / `NoAccount` (lonceng koreksi, pola 17.3) |
+| `Pending`, `Failed` (lonceng koreksi) | Pekerja | `Sent` / `Failed` / `GaveUp` |
+
+### 18.6 Dokumen hasil pasien — mengisi bagian 15
+
+| Dari | Peristiwa | Ke | Penjaga |
+|---|---|---|---|
+| Versi dokumen n `Current` | Koreksi disetujui atas pesanan `Completed`, lalu `EnsureIssuedAsync` | Versi n `Superseded` + token dicabut; versi n+1 `Current` | Satu simpan (`INV-112`); persetujuan sensitif versi n **tidak** berpindah |
+| Pesanan belum `Completed` | Koreksi disetujui | — (tidak ada versi dokumen) | Versi 1 kelak memuat isi berlaku |
+
+### 18.7 Aktivasi koreksi per disiplin
+
+| Dari | Peristiwa | Ke | Oleh | Penjaga |
+|---|---|---|---|---|
+| Nonaktif (bawaan, nol baris) | Aktifkan | Aktif | `LabResultCorrectionSetting : Update` | PK/MB: konfirmasi `LAB-SIGN-002` (`VAL-219`) |
+| Aktif | Nonaktifkan | Nonaktif | Idem | Pengajuan terbuka tetap ada; persetujuannya tertahan |

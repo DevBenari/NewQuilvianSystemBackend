@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `25` — bagian 37, 2026-12-10: `EPIC-LAB-25` nilai kritis dan pelaporannya (`S5`), gelombang `MVP-20a`..`g` (kontrak `approved` 2026-12-10). `24` — bagian 36, 2026-12-10: `EPIC-LAB-24` validasi dan rilis Patologi Anatomi (`S4e`), gelombang `MVP-19` (kontrak `approved` 2026-12-10). `23` — bagian 35, 2026-12-08: `EPIC-LAB-23` jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), gelombang `MVP-18a`..`c`; kontrak dan `F21-*` **`approved` 2026-12-08**. Sebelumnya `22` — bagian 34, 2026-11-27: `EPIC-LAB-22` penyerahan hasil kepada pasien (`S17-1`), gelombang `MVP-17a`..`e`; kontrak, 34.10, dan F-1/F-2 **`approved` 2026-11-27**. Sebelumnya `21` — bagian 33, 2026-11-25: `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), gelombang `MVP-16a`..`e`; kontrak dan enam butir 33.10 **`approved` 2026-11-25**. Sebelumnya `20` — bagian 32, 2026-10-20: `EPIC-LAB-20` Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), gelombang `MVP-15a`..`e`; kontrak **`approved` 2026-10-20** beserta keenam butir 32.10. Sebelumnya `19` — bagian 31, pencatatan susulan kolom tabel v1 dan halaman hasil v1 (`r47`, `r48`), 2026-10-14 — `LAB-REQ-024`, `LAB-REQ-025`. Sebelumnya `18` — bagian 30.1, rencana ulang sesudah wadah dibatalkan (putaran 29), 2026-10-09 — kontrak usulan `LAB-REQ-023`. Sebelumnya `17` — bagian 30, CITO dari pemesanan sampai ke pemeriksaan (putaran 28), 2026-10-09 — kontrak usulan `LAB-REQ-022`. Sebelumnya `16` — bagian 29, `EPIC-LAB-19` Beranda Lab mengikuti susunan v1 (BR-140), 2026-10-08 — kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — bagian 28, lingkup kunci Lunas (putaran 27), 2026-10-08 — kontrak usulan `LAB-REQ-020`. Sebelumnya `14` — bagian 27, alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), 2026-10-08 — kontrak usulan `LAB-REQ-019`. Sebelumnya `13` — bagian 26, `EPIC-LAB-18` diperluas (dokter pemeriksa bagi pengonfirmasi, jejak konfirmasi), 2026-10-07 — kontrak `r41`/revision 14 masih usulan `LAB-REQ-017`. Sebelumnya `12` — bagian 25, `EPIC-LAB-18` urutan kerja v1 di daftar pasien lab, 2026-10-07 — kontrak `r40`/`r8`/`r17`/revision 13 masih usulan `LAB-REQ-016`. Sebelumnya `11` — bagian 24, `EPIC-LAB-17` tiga laporan operasional (`S16a`), 2026-09-28 — kontrak `r37`/`r15`/revision 12 disetujui hari yang sama. Sebelumnya `10` — bagian 23, penyelesaian order, hasil resmi, dan label keadaan (`LAB-DEC-154`..`LAB-DEC-156`), 2026-09-25 — kontrak `r36`/`r14`/`r7` disetujui hari yang sama. Sebelumnya `9` — bagian 22, `EPIC-LAB-16` validasi dan rilis Mikrobiologi, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `8` — bagian 21, `EPIC-LAB-15` validasi dan rilis Patologi Klinik, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `7` — bagian 20, `EPIC-LAB-14`, 2026-09-24 |
+| Revision | `26` — bagian 38, 2026-12-16: `EPIC-LAB-26` koreksi ganti nilai sesudah rilis (`S6-1`), gelombang `MVP-21a`..`g` (kontrak **`approved`** 2026-12-16). `25` — bagian 37, 2026-12-10: `EPIC-LAB-25` nilai kritis dan pelaporannya (`S5`), gelombang `MVP-20a`..`g` (kontrak `approved` 2026-12-10). `24` — bagian 36, 2026-12-10: `EPIC-LAB-24` validasi dan rilis Patologi Anatomi (`S4e`), gelombang `MVP-19` (kontrak `approved` 2026-12-10). `23` — bagian 35, 2026-12-08: `EPIC-LAB-23` jalan pintas pendaftaran pasien baru dari Penerimaan (`S21-1`), gelombang `MVP-18a`..`c`; kontrak dan `F21-*` **`approved` 2026-12-08**. Sebelumnya `22` — bagian 34, 2026-11-27: `EPIC-LAB-22` penyerahan hasil kepada pasien (`S17-1`), gelombang `MVP-17a`..`e`; kontrak, 34.10, dan F-1/F-2 **`approved` 2026-11-27**. Sebelumnya `21` — bagian 33, 2026-11-25: `EPIC-LAB-21` penjadwalan ulang pemeriksaan (`S20-1`), gelombang `MVP-16a`..`e`; kontrak dan enam butir 33.10 **`approved` 2026-11-25**. Sebelumnya `20` — bagian 32, 2026-10-20: `EPIC-LAB-20` Laporan Pembatalan dan Statistik Pesanan (`S16b-1`, `S16b-2`), gelombang `MVP-15a`..`e`; kontrak **`approved` 2026-10-20** beserta keenam butir 32.10. Sebelumnya `19` — bagian 31, pencatatan susulan kolom tabel v1 dan halaman hasil v1 (`r47`, `r48`), 2026-10-14 — `LAB-REQ-024`, `LAB-REQ-025`. Sebelumnya `18` — bagian 30.1, rencana ulang sesudah wadah dibatalkan (putaran 29), 2026-10-09 — kontrak usulan `LAB-REQ-023`. Sebelumnya `17` — bagian 30, CITO dari pemesanan sampai ke pemeriksaan (putaran 28), 2026-10-09 — kontrak usulan `LAB-REQ-022`. Sebelumnya `16` — bagian 29, `EPIC-LAB-19` Beranda Lab mengikuti susunan v1 (BR-140), 2026-10-08 — kontrak usulan `LAB-REQ-021`. Sebelumnya `15` — bagian 28, lingkup kunci Lunas (putaran 27), 2026-10-08 — kontrak usulan `LAB-REQ-020`. Sebelumnya `14` — bagian 27, alur Lab dari kiosk sampai hasil mengikuti FE v1 (BR-141), 2026-10-08 — kontrak usulan `LAB-REQ-019`. Sebelumnya `13` — bagian 26, `EPIC-LAB-18` diperluas (dokter pemeriksa bagi pengonfirmasi, jejak konfirmasi), 2026-10-07 — kontrak `r41`/revision 14 masih usulan `LAB-REQ-017`. Sebelumnya `12` — bagian 25, `EPIC-LAB-18` urutan kerja v1 di daftar pasien lab, 2026-10-07 — kontrak `r40`/`r8`/`r17`/revision 13 masih usulan `LAB-REQ-016`. Sebelumnya `11` — bagian 24, `EPIC-LAB-17` tiga laporan operasional (`S16a`), 2026-09-28 — kontrak `r37`/`r15`/revision 12 disetujui hari yang sama. Sebelumnya `10` — bagian 23, penyelesaian order, hasil resmi, dan label keadaan (`LAB-DEC-154`..`LAB-DEC-156`), 2026-09-25 — kontrak `r36`/`r14`/`r7` disetujui hari yang sama. Sebelumnya `9` — bagian 22, `EPIC-LAB-16` validasi dan rilis Mikrobiologi, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `8` — bagian 21, `EPIC-LAB-15` validasi dan rilis Patologi Klinik, 2026-09-25 — kontraknya disetujui hari yang sama. Sebelumnya `7` — bagian 20, `EPIC-LAB-14`, 2026-09-24 |
 | Status | `draft` |
 | Scope tambahan revision 4 | **`EPIC-LAB-11` Penerimaan Sampling/Specimen** dan gelombang `MVP-5` — lihat bagian 16 |
 | Scope tambahan revision 5 | **`EPIC-LAB-12` Konfirmasi Pesanan dan Pembatalan Beralasan** dan gelombang `MVP-5c` — lihat bagian 17. Ditambahkan 2026-09-15 dari rekonsiliasi bukti putaran 2 |
@@ -2533,3 +2533,128 @@ layar dokter di poliklinik/IGD/Rawat Inap; lonceng navbar (`LAB-COORD-026`); has
 | Rute tautan pemberitahuan (37.10 butir 11) | Yoga Aji Pratama | Tidak — dikunci saat `plan-module-delivery` |
 | `LAB-OPEN-041`, `046`, `047` isi klinis | `DR-LAB-002`, `DR-LAB-003`, Kepala Instalasi | Tidak bagi pembangunan; **ya** bagi go-live |
 | `LAB-COORD-026` izin baca dan lonceng | Human Resource | Tidak; go-live bagian lonceng |
+
+## 38. Amandemen 2026-12-16 — `EPIC-LAB-26` Koreksi ganti nilai sesudah rilis (`S6-1`)
+
+> **Status: kontrak `approved`** 2026-12-16 — `LAB-API-v1` `r55` beserta seluruh pendampingnya, 38.10, dan `F24-*` disetujui
+> Yoga Aji Pratama (*"saya setujui lanjutkan"*). Boleh diteruskan ke `plan-module-delivery`.
+
+Dasar: decisions rev 159 (`LAB-DEC-340`..`353`, BR-162 + amandemen putaran 44, `AC-417`..`430`); capability map rev 14
+(`CAP-P43-01`..`28`); `LAB-DA-001` rev 16 A13. Rancangan: `02-backend-architecture.md` bagian 38,
+`03-frontend-architecture.md` amandemen 2026-12-16, `erd/data-dictionary.md` bagian 27, kontrak `r55`/`r26`/`r16`/rev
+23/`r10`.
+
+### 38.1 Batas epic
+
+| Titik mulai | Titik akhir |
+|---|---|
+| Pemegang kode validasi disiplin menemukan hasil **terrilis** yang keliru, pada disiplin yang koreksinya sudah diaktifkan | Pengajuan diputus (disetujui, ditolak, atau ditarik); bila disetujui: versi baru berlaku, versi lama tetap terbaca, kejadian kritis disesuaikan, dokter diberi tahu, dokumen pasien versi berikutnya dapat diserahkan, dan rekam medis menampilkan versi berlaku bertanda *pernah diralat* |
+
+**Bukan bagian epic:** tarik hasil karena salah pasien (`S6-2`, `DEC-LAB-034`); laporan jumlah dan alasan koreksi
+(`LAB-DEC-348`); tampilan riwayat versi dan penolakan addendum di layar Rekam Medis (milik `BC-MRC`, `LAB-COORD-027`);
+hasil Mikrobiologi *Sementara* (`S4d-2`); lonceng terbaca dokter (`LAB-COORD-026`); perubahan tagihan.
+
+### 38.2 Kemampuan `MUST HAVE`
+
+| No | Kemampuan | Asal |
+|---:|---|---|
+| 1 | Aktivasi koreksi per disiplin, bawaan nonaktif; PK/MB hanya dengan konfirmasi `LAB-SIGN-002` | `LAB-DEC-350`; pola `LAB-DC-079` (tanpa baris CAP — kebutuhan lahir di putaran 44) |
+| 2 | Pengajuan koreksi berisi isi lengkap dan alasan terkendali, satu terbuka per hasil | `CAP-P43-01`, `02`, `03` |
+| 3 | Persetujuan oleh pemegang kode rilis; rangkap PK/MB beralasan; PA dua orang; tolak beralasan; tarik oleh pengaju | `CAP-P43-03`, `04`, `05` |
+| 4 | Versi hasil bernomor; versi lama tetap terbaca; fakta rilis pertama tidak berubah | `CAP-P43-06`, `07`, `08`, `09`, `25` |
+| 5 | Penilaian ulang kritis saat persetujuan; kejadian baru atau penutupan *digantikan koreksi* | `CAP-P43-10`..`14` |
+| 6 | Lonceng koreksi tidak kritis kepada dokter pemesan dan DPJP | `CAP-P43-15` |
+| 7 | Penahanan dokumen seluruh order dan penahanan penyelesaian selama menunggu | `CAP-P43-16`, `17` |
+| 8 | Dokumen pasien versi berikutnya dengan *Hasil revisi* | `CAP-P43-18`..`21` |
+| 9 | Rekam medis: isi versi berlaku + `IsCorrected` | `CAP-P43-22`, `23` |
+| 10 | Daftar *Koreksi Menunggu* dan kartu Beranda tersaring kode rilis | `CAP-P43-24`, `26` |
+| 11 | Izin baru dan seeder; layar `F24-*`; data koreksi dapat dikueri | `CAP-P43-27`, `28`; izin tanpa baris CAP |
+
+**Ditunda:** laporan jumlah koreksi — pengganti selama MVP: data lengkap tersimpan dan dapat dikueri (`AC-424`). Riwayat
+versi di layar Rekam Medis — pengganti: panel *Riwayat Versi* di halaman hasil Lab. Lonceng terbaca dokter — pengganti:
+telepon oleh petugas Lab (tidak wajib dicatat, `LAB-DEC-343`).
+
+### 38.3 Functional requirement
+
+| ID | Requirement | Bukti uji | Disposisi |
+|---|---|---|---|
+| `FR-26.1` | Tabel aktivasi per disiplin; layar setelan; `VAL-219`; disiplin nonaktif menolak pengajuan (`VAL-205`) | `AC-427` | `MISSING / NEW` (pola `EXISTING / REUSE`) |
+| `FR-26.2` | Ajukan: sasaran, isi lengkap per disiplin, alasan, kode `LAB-VAL-*`, token; `VAL-206`..`VAL-211`, `VAL-217` | `AC-425` | `MISSING / NEW` |
+| `FR-26.3` | Setujui/tolak/tarik dengan kode `LAB-REL-*`, rangkap PK/MB beralasan, PA dua orang; `VAL-212`..`VAL-216` | `AC-421`, `AC-422` | `MISSING / NEW` |
+| `FR-26.4` | Versi hasil: versi 1 disalin saat koreksi pertama, versi baru `Current`, kolom hasil diganti tanpa menyentuh fakta isi/validasi/rilis | `AC-425` | `MISSING / NEW` |
+| `FR-26.5` | Penilaian kritis versi koreksi pada saat persetujuan; kejadian per (sumber, versi); penutupan *digantikan koreksi*; satu pengertian *aktif* di seluruh pembaca; `VAL-218` | `AC-418` | `EXTEND` |
+| `FR-26.6` | Lonceng koreksi tidak kritis lewat pekerja `S5` langkah ke-4 | `AC-419` | `EXTEND` (pola `S5`) |
+| `FR-26.7` | Penjaga penyelesaian `CorrectionPending` (`VAL-220`) | `AC-420` | `EXTEND` |
+| `FR-26.8` | Gerbang penyerahan `CorrectionPending`; `DocumentNotReady` sampai versi baru terbit (`VAL-221`) | `AC-417`, `AC-430` | `EXTEND` |
+| `FR-26.9` | Dokumen pasien versi n+1; isi PDF *Hasil revisi* + nomor yang digantikan | `AC-423`, `AC-428` | `EXTEND` |
+| `FR-26.10` | Pembaca rekam medis `IsCorrected` | `AC-426` (bagian Lab) | `EXTEND` — **go-live** menunggu `RM-DEC` |
+| `FR-26.11` | Daftar *Koreksi Menunggu*, rincian, riwayat per order; kartu Beranda `awaitingCorrection` | `AC-421`, `AC-429` | `MISSING / NEW` |
+| `FR-26.12` | Izin `LabResultCorrection`, `LabResultCorrectionSetting` + seeder; `LabFourEyesExceptionPolicy` diangkat tanpa perubahan perilaku | — | `MISSING / NEW` |
+| `FR-26.13` | Data koreksi lengkap dapat dikueri per rentang tanggal dan disiplin (`CAP-P43-28`) | `AC-424` | `MISSING / NEW` |
+| `FR-26.14` | Layar `F24-1`..`F24-10` | `AC-417`..`AC-430` | `MISSING / NEW` |
+| `FR-26.15` | Riwayat versi di layar Rekam Medis dan penolakan addendum koreksi | `AC-426` (bagian `BC-MRC`) | `OPEN DECISION` — `RM-DEC` (`LAB-COORD-027`); **tidak** masuk gelombang mana pun |
+
+### 38.4 Skenario UAT
+
+Rincian langkah dan hasil yang diharapkan: `testing/acceptance-test-matrix.md` amandemen 2026-12-16 (`T-S6-01`..`T-S6-23`; tabel di bawah meringkas dua puluh yang pertama).
+
+| ID | Skenario | Jalur | Hasil yang diharapkan |
+|---|---|---|---|
+| `T-S6-01` | Ajukan koreksi PK saat PK belum aktif | Gagal | `409` `VAL-205` arahan prosedur manual; nol baris |
+| `T-S6-02` | Aktifkan PK tanpa centang teken | Gagal | `422` `VAL-219` |
+| `T-S6-03` | Sp.PK pemegang `LAB-VAL-PK` mengajukan Kalium 7,2 → 4,2 | Berhasil | `201`; tanda *Sedang diajukan koreksi* |
+| `T-S6-04` | Ajukan atas hasil belum dirilis / pengajuan kedua / tanpa alasan / isi sama | Gagal | `409` `VAL-206` / `409` `VAL-207` / `422` `VAL-208` / `422` `VAL-210` |
+| `T-S6-05` | Cetak dokumen order yang sedang dikoreksi (pemeriksaan lain di order sama) | Gagal | `409` `CorrectionPending` menyebut Kalium |
+| `T-S6-06` | Selesaikan order yang punya pengajuan terbuka | Gagal | `409` butir `CorrectionPending` |
+| `T-S6-07` | Sp.PK kedua menyetujui | Berhasil | Versi 2 berlaku; versi 1 *Digantikan*; `ReleasedAt` tetap |
+| `T-S6-08` | Koreksi kritis → normal, kejadian lama belum dilaporkan | Berhasil | Kejadian *Digantikan koreksi*; order tidak lagi tertahan; lonceng koreksi *Sent* |
+| `T-S6-09` | Koreksi normal → kritis | Berhasil | Kejadian baru versi 2, jam mulai saat persetujuan |
+| `T-S6-10` | Laporan baca ulang atas kejadian yang digantikan | Gagal | `409` `VAL-218` |
+| `T-S6-11` | Pengaju PK menyetujui sendiri tanpa / dengan alasan pengecualian | Gagal / Berhasil | `422` `VAL-213` / `200` `isSelfApproval` |
+| `T-S6-12` | Pengaju PA menyetujui sendiri | Gagal | `409` `VAL-213` |
+| `T-S6-13` | Penyetuju tanpa `LAB-REL-*` | Gagal | `403` `VAL-212` |
+| `T-S6-14` | Tolak tanpa alasan / beralasan; tarik oleh bukan pengaju / oleh pengaju | Gagal / Berhasil | `422` / `200`; `403` / `200`; penahanan lepas tanpa versi baru |
+| `T-S6-15` | Koreksi atas order *Selesai* yang dokumennya sudah dikirim | Berhasil | Versi dokumen 2, token versi 1 dicabut, *Perlu kirim ulang*, PDF *Hasil revisi* + *Menggantikan* |
+| `T-S6-16` | Order belum Selesai dikoreksi lalu diselesaikan | Berhasil | Dokumen versi 1 bertanda *Hasil revisi* tanpa *Menggantikan* |
+| `T-S6-17` | Koreksi MB (isolat diganti) dan PA (isian + tingkat temuan) | Berhasil | Versi baru berisi himpunan isolat/isian baru; versi lama utuh di riwayat |
+| `T-S6-18` | Kartu Beranda: pemegang `LAB-REL-PK`, tanpa kode rilis, data kewenangan gagal | — | Angka PK saja / tidak tampil / *tidak dapat dimuat* |
+| `T-S6-19` | Berkas rekam medis sesudah koreksi | Berhasil | Nilai versi berlaku, `IsCorrected = true` (bagian Lab) |
+| `T-S6-20` | Log audit dan lonceng diperiksa | — | Tanpa nilai, nama pasien, nama pemeriksaan |
+
+### 38.5 Definition of Done
+
+| Butir | Bukti |
+|---|---|
+| Harness `AC-417`..`AC-430` lulus per disiplin beserta empat kontrol negatif (38.12) | Keluaran uji |
+| Uji `S4`/`S4d-1`/`S4e`/`S5` yang ada tetap lulus sesudah `LabFourEyesExceptionPolicy` diangkat dan index kejadian diganti | Keluaran uji |
+| Build backend dan frontend bersih | Log build |
+| Uji unit dan E2E API tiruan `r55` | Keluaran uji |
+| Migration `AddLabResultCorrection` diterapkan ke devYoga **atas izin tersendiri** | `migrations list` |
+| `T-S6-*` dengan akun asli, dua pemegang kode rilis, pekerja hidup | Catatan UAT; yang tak dapat dijalankan dicatat sebagai batas verifikasi |
+| Log audit tanpa nilai/nama pasien | Pemeriksaan log |
+| Go-live per disiplin: `RM-DEC` berlaku; PK/MB `LAB-SIGN-002` diteken; `LAB-OPEN-061` diisi; aktivasi tercatat | Dokumen keputusan + baris aktivasi |
+
+### 38.6 Urutan pengiriman
+
+| Gelombang | Isi | Prasyarat |
+|---|---|---|
+| `MVP-21a` | Migration + model + enum + izin/seeder (`FR-26.12`); `LabFourEyesExceptionPolicy` diangkat | Kontrak `r55` `approved`; izin membuat migration |
+| `MVP-21b` | Aktivasi per disiplin (`FR-26.1`) | `MVP-21a` |
+| `MVP-21c` | Ajukan, tarik, daftar, rincian, riwayat per order (`FR-26.2`, `26.11` bagian backend, `26.13`) | `MVP-21b` |
+| `MVP-21d` | Setujui/tolak: versi, penanda, kejadian, pengertian *aktif* di seluruh pembaca (`FR-26.3`..`26.5`) | `MVP-21c` |
+| `MVP-21e` | Lonceng, penjaga order, gerbang, dokumen n+1, isi PDF, `IsCorrected`, kartu Beranda (`FR-26.6`..`26.10`, `26.11`) | `MVP-21d` |
+| `MVP-21f` | Frontend `F24-*` (`FR-26.14`) | `MVP-21a`..`21e` |
+| `MVP-21g` | Rilis per disiplin: PA lebih dulu (`LAB-DEC-350`), lalu PK/MB | `RM-DEC` (`LAB-COORD-027`); `LAB-OPEN-061`; `LAB-SIGN-002` bagi PK/MB |
+| `POST-MVP` | Riwayat versi di layar Rekam Medis (`FR-26.15`); laporan jumlah koreksi; lonceng terbaca | `RM-DEC`; keputusan baru; `LAB-COORD-026` |
+
+### 38.7 Pertanyaan terbuka sebelum development lock
+
+| Pertanyaan | Pemilik | Memblokir |
+|---|---|---|
+| ~~Kontrak `r55`/`r26`/`r16`/rev 23/`r10` + enam belas butir 38.10 (termasuk usulan `ARCH-GAP-LAB-37`/`38`/`39`/`42`/`43`) + `F24-*`~~ | Yoga Aji Pratama | ✅ **Disetujui 2026-12-16** |
+| ~~`F24-2` dialog atau halaman; `F24-4` letak menu~~ | Yoga Aji Pratama | ✅ **Disetujui 2026-12-16** — dialog; menu sesudah *Daftar Pantau Kritis* |
+| `RM-DEC` koreksi Lab sebagai versi, `IsCorrected`, riwayat versi, penolakan addendum (`LAB-COORD-027`) | Pemilik modul Rekam Medis | Tidak bagi pembangunan `MVP-21a`..`f`; **ya** bagi go-live (`INV-114`) |
+| `LAB-OPEN-061` isi daftar alasan koreksi (termasuk nasib `SAMPEL-TERTUKAR`) | Yoga Aji Pratama + dokter penanggung jawab | Tidak bagi pembangunan; **ya** bagi go-live |
+| `LAB-SIGN-002` atas `LAB-DEC-346` | `DR-LAB-001` (PK), `DR-LAB-002` (MB) | Tidak bagi pembangunan; **ya** bagi aktivasi PK/MB |
+| `LAB-COORD-026` lonceng terbaca | Human Resource | Tidak; go-live bagian lonceng |
+| Penunjukan kedua `LAB-REL-PK`/`-MB` untuk UAT dua orang | Yoga Aji Pratama | Tidak; UAT `T-S6-07` |

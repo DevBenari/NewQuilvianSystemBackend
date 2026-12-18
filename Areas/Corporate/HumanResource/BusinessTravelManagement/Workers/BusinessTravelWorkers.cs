@@ -441,7 +441,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
                     foreach (var travelId in completedTravels)
                     {
-                        await lockService.ReleaseRosterLockAsync(travelId, BusinessTravelNumberSeries.SystemFallbackUserId);
+                        await lockService.ExpireRosterLockAsync(travelId, BusinessTravelNumberSeries.SystemFallbackUserId);
                         _logger.LogInformation("[RosterLock Release] Gembok roster SPPD {Id} dilepas pasca berakhirnya dinas luar.", travelId);
                     }
                 }

@@ -60,6 +60,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             _criticalConditionService = criticalConditionService;
         }
 
+        /// <summary><c>VAL-100</c>.</summary>
+        internal const string UncategorizedOrderMessage =
+            "Jenis pemeriksaan pada pesanan ini belum digolongkan ke kategori Patologi Anatomi. Hubungi kepala instalasi.";
+
         /// <summary><c>VAL-201</c> bunyi pertama.</summary>
         public const string CriticalConditionRequiredMessage = "Pilih kondisi kritis yang sesuai untuk temuan Kritis.";
 
@@ -123,32 +127,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     "Laporan ini sudah diselesaikan. Buka kembali lebih dulu bila perlu diubah.");
             }
 
-            // VAL-94.
-            var duplicate = request.Values
-                .GroupBy(x => x.LabPathologyParameterId)
-                .Any(g => g.Count() > 1);
-
-            if (duplicate)
-                throw new LabPathologyReportValidationException("Isian yang sama dikirim dua kali.");
-
-            var form = await ResolveFormAsync(order, cancellationToken);
-
-            // VAL-93 dan VAL-99 sekaligus. Himpunan yang berlaku hanya memuat parameter AKTIF
-            // pada golongan AKTIF, sehingga parameter yang dinonaktifkan tertolak di sini —
-            // sementara nilai lama yang sudah menunjuk ke sana tetap terbaca (INV-37).
-            var invalid = request.Values
-                .Where(x => !form.ParametersById.ContainsKey(x.LabPathologyParameterId))
-                .ToList();
-
-            if (invalid.Count > 0)
-            {
-                throw new LabPathologyReportValidationException(
-                    "Isian ini tidak dipakai pada jenis pemeriksaan tersebut.");
-            }
-
-            // VAL-201 (S5) — diperiksa sebelum satu baris pun ditulis.
-            var kondisiDipilih = await ValidateCriticalConditionsAsync(
-                request.FindingStatus, request.CriticalConditionIds, cancellationToken);
+            // VAL-94, VAL-93/VAL-99, dan VAL-201 — satu salinan, dipakai juga koreksi hasil
+            // (BE-LAB-125). Diperiksa sebelum satu baris pun ditulis.
+            var (form, kondisiDipilih) = await CheckReportContentAsync(
+                order, request.FindingStatus, request.Values, request.CriticalConditionIds, cancellationToken);
 
             var now = DateTime.UtcNow;
             var actorUserId = GetCurrentUserId();
@@ -177,66 +159,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // baris baru ditambahkan pada permintaan pertama.
             await _dbContext.SaveChangesAsync(cancellationToken);
 
-            var existingValues = await _dbContext.LabPathologyReportValues
-                .Where(x => x.LabPathologyReportId == report.Id && !x.IsDelete)
-                .ToListAsync(cancellationToken);
-
-            var existingByParameterId = existingValues.ToDictionary(x => x.LabPathologyParameterId);
-
-            var sent = request.Values
-                .Select(x => new
-                {
-                    x.LabPathologyParameterId,
-                    Value = string.IsNullOrWhiteSpace(x.Value) ? null : x.Value.Trim()
-                })
-                .ToList();
-
-            var kept = new HashSet<Guid>();
-
-            foreach (var item in sent)
-            {
-                if (item.Value == null)
-                    continue;
-
-                kept.Add(item.LabPathologyParameterId);
-
-                var parameter = form.ParametersById[item.LabPathologyParameterId];
-
-                if (existingByParameterId.TryGetValue(item.LabPathologyParameterId, out var row))
-                {
-                    if (row.Value == item.Value)
-                        continue;
-
-                    row.Value = item.Value;
-                    row.ParameterNameSnapshot = parameter.ParameterName;
-                    row.UpdateDateTime = now;
-                    row.UpdateBy = actorUserId;
-
-                    continue;
-                }
-
-                _dbContext.LabPathologyReportValues.Add(new LabPathologyReportValue
-                {
-                    LabPathologyReportId = report.Id,
-                    LabPathologyParameterId = item.LabPathologyParameterId,
-
-                    // Disalin dari data induk, bukan dari pemanggil. Nama data induk yang
-                    // diperbarui kelak nol berlaku surut ke laporan ini.
-                    ParameterNameSnapshot = parameter.ParameterName,
-                    Value = item.Value,
-                    CreateDateTime = now,
-                    CreateBy = actorUserId
-                });
-            }
-
-            foreach (var row in existingValues.Where(x => !kept.Contains(x.LabPathologyParameterId)))
-            {
-                row.IsDelete = true;
-                row.DeleteDateTime = now;
-                row.DeleteBy = actorUserId;
-            }
-
-            await ReplaceCriticalConditionsAsync(report.Id, kondisiDipilih, now, actorUserId, cancellationToken);
+            var kept = await WriteReportContentAsync(
+                report, form, request.Values, kondisiDipilih, now, actorUserId, cancellationToken);
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -264,7 +188,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 {
                     report.Id,
                     report.LabOrderId,
-                    JumlahRuasTerisi = kept.Count,
+                    JumlahRuasTerisi = kept,
                     ActorUserId = actorUserId
                 });
 
@@ -291,10 +215,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // Keadaan ini PASTI terjadi pada hari pertama, dan pesannya wajib menyebut apa yang
             // belum diatur DAN siapa yang mengaturnya.
             if (form.Fields.Count == 0)
-            {
-                throw new LabPathologyReportValidationException(
-                    "Jenis pemeriksaan pada pesanan ini belum digolongkan ke kategori Patologi Anatomi. Hubungi kepala instalasi.");
-            }
+                throw new LabPathologyReportValidationException(UncategorizedOrderMessage);
 
             var report = await FindReportAsync(labOrderId, tracked: true, cancellationToken);
 
@@ -324,17 +245,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             // VAL-95. Jawabannya WAJIB menyebut ruas mana saja yang kosong: menolak dengan
             // "laporan belum lengkap" saja akan membuat patolog menebak ruas mana yang terlewat
             // pada formulir berisi sampai lima belas isian.
-            var missing = form.Fields
-                .Where(x => x.IsRequired && !filledSet.Contains(x.LabPathologyParameterId))
-                .OrderBy(x => x.SortOrder)
-                .Select(x => x.ParameterName)
-                .ToList();
-
-            if (missing.Count > 0)
-            {
-                throw new LabPathologyReportValidationException(
-                    $"Laporan belum dapat diselesaikan. Isian berikut masih kosong: {string.Join(", ", missing)}.");
-            }
+            EnsureRequiredFieldsFilled(form, filledSet);
 
             // VAL-201 (S5). Kondisi yang tersimpan merujuk versi yang berlaku saat disimpan dan tidak
             // diperiksa ulang keberlakuannya; yang diperiksa: temuan Kritis tanpa kondisi padahal daftar
@@ -525,7 +436,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// salah satu golongan pesanan, ia wajib — melonggarkannya berarti membiarkan laporan
         /// difinalkan tanpa isian yang salah satu golongannya menuntut.
         /// </summary>
-        private async Task<PathologyForm> ResolveFormAsync(
+        internal async Task<PathologyForm> ResolveFormAsync(
             LabOrder order,
             CancellationToken cancellationToken)
         {
@@ -729,7 +640,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 Fields = fields.OrderBy(x => x.SortOrder).ThenBy(x => x.ParameterName).ToList(),
 
                 FormUnavailableReason = form.Fields.Count == 0
-                    ? "Jenis pemeriksaan pada pesanan ini belum digolongkan ke kategori Patologi Anatomi. Hubungi kepala instalasi."
+                    ? UncategorizedOrderMessage
                     : null
             };
         }
@@ -737,6 +648,147 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         // =================================================================
         // Kondisi kritis (S5, r53 48.7)
         // =================================================================
+
+        /// <summary>
+        /// Aturan <b>isi</b> laporan: <c>VAL-94</c> (parameter ganda), <c>VAL-93</c>/<c>VAL-99</c>
+        /// (parameter tidak berlaku atau nonaktif), <c>VAL-201</c> (kondisi kritis). Tidak menulis.
+        ///
+        /// Penjaga keadaan (<c>VAL-181</c>, <c>VAL-182</c>, <c>VAL-96</c>) sengaja tidak di sini —
+        /// tetap di <see cref="SaveReportAsync"/>. Koreksi laporan terrilis
+        /// (<c>LabResultContentCodec</c>, <c>BE-LAB-125</c>) memanggil method ini tanpa penjaga itu.
+        /// </summary>
+        internal async Task<(PathologyForm Form, List<Guid> Conditions)> CheckReportContentAsync(
+            LabOrder order,
+            LabPathologyFindingStatus? findingStatus,
+            IReadOnlyList<LabPathologyReportValueRequest> values,
+            List<Guid>? criticalConditionIds,
+            CancellationToken cancellationToken)
+        {
+            // VAL-94.
+            var duplicate = values
+                .GroupBy(x => x.LabPathologyParameterId)
+                .Any(g => g.Count() > 1);
+
+            if (duplicate)
+                throw new LabPathologyReportValidationException("Isian yang sama dikirim dua kali.");
+
+            var form = await ResolveFormAsync(order, cancellationToken);
+
+            // VAL-93 dan VAL-99 sekaligus. Himpunan yang berlaku hanya memuat parameter AKTIF
+            // pada golongan AKTIF, sehingga parameter yang dinonaktifkan tertolak di sini —
+            // sementara nilai lama yang sudah menunjuk ke sana tetap terbaca (INV-37).
+            var invalid = values
+                .Where(x => !form.ParametersById.ContainsKey(x.LabPathologyParameterId))
+                .ToList();
+
+            if (invalid.Count > 0)
+            {
+                throw new LabPathologyReportValidationException(
+                    "Isian ini tidak dipakai pada jenis pemeriksaan tersebut.");
+            }
+
+            // VAL-201 (S5).
+            var kondisiDipilih = await ValidateCriticalConditionsAsync(
+                findingStatus, criticalConditionIds, cancellationToken);
+
+            return (form, kondisiDipilih);
+        }
+
+        /// <summary>
+        /// Mengganti utuh nilai laporan dan kondisi kritisnya. Nilai kosong atau hanya spasi berarti
+        /// belum diisi: barisnya dicabut. Mengembalikan jumlah ruas terisi. Tidak menyimpan — ikut unit
+        /// kerja pemanggil; <paramref name="report"/> wajib sudah ber-Id.
+        /// </summary>
+        internal async Task<int> WriteReportContentAsync(
+            LabPathologyReport report,
+            PathologyForm form,
+            IReadOnlyList<LabPathologyReportValueRequest> values,
+            List<Guid> kondisiDipilih,
+            DateTime now,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var existingValues = await _dbContext.LabPathologyReportValues
+                .Where(x => x.LabPathologyReportId == report.Id && !x.IsDelete)
+                .ToListAsync(cancellationToken);
+
+            var existingByParameterId = existingValues.ToDictionary(x => x.LabPathologyParameterId);
+
+            var sent = values
+                .Select(x => new
+                {
+                    x.LabPathologyParameterId,
+                    Value = string.IsNullOrWhiteSpace(x.Value) ? null : x.Value.Trim()
+                })
+                .ToList();
+
+            var kept = new HashSet<Guid>();
+
+            foreach (var item in sent)
+            {
+                if (item.Value == null)
+                    continue;
+
+                kept.Add(item.LabPathologyParameterId);
+
+                var parameter = form.ParametersById[item.LabPathologyParameterId];
+
+                if (existingByParameterId.TryGetValue(item.LabPathologyParameterId, out var row))
+                {
+                    if (row.Value == item.Value)
+                        continue;
+
+                    row.Value = item.Value;
+                    row.ParameterNameSnapshot = parameter.ParameterName;
+                    row.UpdateDateTime = now;
+                    row.UpdateBy = actorUserId;
+
+                    continue;
+                }
+
+                _dbContext.LabPathologyReportValues.Add(new LabPathologyReportValue
+                {
+                    LabPathologyReportId = report.Id,
+                    LabPathologyParameterId = item.LabPathologyParameterId,
+
+                    // Disalin dari data induk, bukan dari pemanggil. Nama data induk yang
+                    // diperbarui kelak nol berlaku surut ke laporan ini.
+                    ParameterNameSnapshot = parameter.ParameterName,
+                    Value = item.Value,
+                    CreateDateTime = now,
+                    CreateBy = actorUserId
+                });
+            }
+
+            foreach (var row in existingValues.Where(x => !kept.Contains(x.LabPathologyParameterId)))
+            {
+                row.IsDelete = true;
+                row.DeleteDateTime = now;
+                row.DeleteBy = actorUserId;
+            }
+
+            await ReplaceCriticalConditionsAsync(report.Id, kondisiDipilih, now, actorUserId, cancellationToken);
+
+            return kept.Count;
+        }
+
+        /// <summary>
+        /// <c>VAL-95</c>: setiap ruas wajib terisi. Pesannya menyebut ruas mana saja yang kosong.
+        /// </summary>
+        internal static void EnsureRequiredFieldsFilled(PathologyForm form, IReadOnlySet<Guid> filled)
+        {
+            var missing = form.Fields
+                .Where(x => x.IsRequired && !filled.Contains(x.LabPathologyParameterId))
+                .OrderBy(x => x.SortOrder)
+                .Select(x => x.ParameterName)
+                .ToList();
+
+            if (missing.Count > 0)
+            {
+                throw new LabPathologyReportValidationException(
+                    $"Laporan belum dapat diselesaikan. Isian berikut masih kosong: {string.Join(", ", missing)}.");
+            }
+        }
 
         /// <summary>
         /// <c>VAL-201</c>. Mengembalikan id kondisi terpilih tanpa duplikat.
@@ -818,7 +870,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
         /// <c>VAL-92</c> dan <c>VAL-102</c>. Pesanan wajib ada, belum dibatalkan, dan berdisiplin
         /// Patologi Anatomi.
         /// </summary>
-        private async Task<LabOrder> ResolveAnatomicalPathologyOrderAsync(
+        internal async Task<LabOrder> ResolveAnatomicalPathologyOrderAsync(
             Guid labOrderId,
             CancellationToken cancellationToken,
             string? disciplineMessage = null)
@@ -1009,7 +1061,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
             return Guid.TryParse(value, out var userId) ? userId : Guid.Empty;
         }
 
-        private sealed record PathologyForm(
+        internal sealed record PathologyForm(
             List<LabPathologyReportFieldResponse> Fields,
             Dictionary<Guid, LabPathologyParameter> ParametersById);
     }

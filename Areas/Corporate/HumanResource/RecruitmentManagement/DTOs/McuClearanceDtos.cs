@@ -57,6 +57,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
         public bool IsDoctorNotesMasked { get; set; }
         public string? CertificateFilePath { get; set; }
         public string? ExaminingDoctorName { get; set; }
+        public JobOfferStatus OfferStatus { get; set; }
+        public string OfferStatusName => OfferStatus.ToString();
+
+        /// <summary>Hasil Laik dengan Catatan yang masih menunggu konfirmasi penyesuaian kerja dari SDM.</summary>
+        public bool IsRestrictionConfirmationPending { get; set; }
+
+        /// <summary>Penyesuaian kerja yang sudah dikonfirmasi SDM (bukan catatan medis).</summary>
+        public string? RestrictionAdjustmentNotes { get; set; }
+
+        /// <summary>Hasil masih boleh dicatat ulang: bukan UNFIT, penawaran aktif, dan belum serah terima.</summary>
+        public bool CanCorrectResult { get; set; }
+
         public DateTime CreateDateTime { get; set; }
     }
 

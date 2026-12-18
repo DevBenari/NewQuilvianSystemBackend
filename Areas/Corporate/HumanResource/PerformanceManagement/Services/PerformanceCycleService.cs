@@ -74,10 +74,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             if (dto.StartDate >= dto.EndDate)
                 throw new ArgumentException("Tanggal mulai siklus harus lebih awal dari tanggal selesai.");
 
+            var code = dto.CycleCode?.Trim() ?? string.Empty;
+            var name = dto.CycleName?.Trim() ?? string.Empty;
+            if (code.Length is 0 or > 50) throw new ArgumentException("Kode siklus wajib diisi, paling panjang 50 huruf.");
+            if (name.Length is 0 or > 150) throw new ArgumentException("Nama siklus wajib diisi, paling panjang 150 huruf.");
+
+            // PLAN-REPAIR-050 M10: tenggat harus berurutan; penilaian boleh selesai sesudah periode siklusnya berakhir.
+            if (dto.GoalSettingDeadline < dto.StartDate ||
+                dto.SelfAssessmentDeadline < dto.GoalSettingDeadline ||
+                dto.ManagerAssessmentDeadline < dto.SelfAssessmentDeadline ||
+                dto.CalibrationDeadline < dto.ManagerAssessmentDeadline)
+            {
+                throw new ArgumentException("Urutan tenggat harus: penetapan sasaran, evaluasi mandiri, penilaian atasan, lalu kalibrasi.");
+            }
+
+            var codeLower = code.ToLower();
+            var sameCode = await _uow.PerformanceCycles.Where(x => x.CycleCode.ToLower() == codeLower).Select(x => x.Status).FirstOrDefaultAsync(cancellationToken);
+            if (sameCode != null)
+            {
+                throw new InvalidOperationException($"Kode siklus {code} sudah dipakai ({StageLabel(sameCode)}). Gunakan kode lain.");
+            }
+
             // PRF-B1 & VR-PRF-01: Larangan Overlapping Periode Kinerja Aktif
             var hasOverlap = await _uow.PerformanceCycles.AnyAsync(x =>
                 x.CycleType == dto.CycleType &&
                 x.Status != "CLOSED" &&
+                x.Status != "CANCELLED" &&
                 ((dto.StartDate >= x.StartDate && dto.StartDate <= x.EndDate) ||
                  (dto.EndDate >= x.StartDate && dto.EndDate <= x.EndDate) ||
                  (dto.StartDate <= x.StartDate && dto.EndDate >= x.EndDate)),
@@ -91,8 +113,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             var cycle = new HrdPerformanceCycle
             {
                 Id = Guid.NewGuid(),
-                CycleCode = dto.CycleCode,
-                CycleName = dto.CycleName,
+                CycleCode = code,
+                CycleTitle = name,
+                EvaluationYear = dto.StartDate.Year,
                 CycleType = dto.CycleType,
                 StartDate = dto.StartDate,
                 EndDate = dto.EndDate,
@@ -150,12 +173,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 throw new ArgumentException("Tahap tujuan siklus tidak dikenal.");
             }
 
-            if (validTransitions.ContainsKey(cycle.Status) && !validTransitions[cycle.Status].Contains(newStatus))
+            // Tahap yang tidak punya lanjutan (Ditutup, Dibatalkan) tidak bisa dipindah ke mana pun.
+            if (!validTransitions.TryGetValue(cycle.Status, out var nextStages) || !nextStages.Contains(newStatus!))
             {
                 throw new InvalidOperationException($"Siklus berstatus {StageLabel(cycle.Status)} tidak dapat dipindah ke tahap {StageLabel(newStatus)}.");
             }
 
-            cycle.Status = newStatus;
+            cycle.Status = newStatus!;
             cycle.UpdateBy = updatedBy;
             cycle.UpdateDateTime = DateTime.UtcNow;
             if (newStatus == "CLOSED" || newStatus == "CANCELLED")
@@ -168,9 +192,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return true;
         }
 
-        public async Task<List<KpiMetricCatalogDto>> GetKpiCatalogsAsync(string? category = null, string? targetProfession = null, CancellationToken cancellationToken = default)
+        public async Task<List<KpiMetricCatalogDto>> GetKpiCatalogsAsync(string? category = null, string? targetProfession = null, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
-            var query = _uow.KpiMetricCatalogs.Where(x => x.IsActive);
+            var query = _uow.KpiMetricCatalogs.Where(x => includeInactive || x.IsActive);
             if (!string.IsNullOrEmpty(category))
                 query = query.Where(x => x.Category == category);
             if (!string.IsNullOrEmpty(targetProfession) && targetProfession != "ALL")
@@ -178,64 +202,82 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             var metrics = await query.OrderBy(x => x.MetricCode).ToListAsync(cancellationToken);
 
-            return metrics.Select(m => new KpiMetricCatalogDto
-            {
-                Id = m.Id,
-                MetricCode = m.MetricCode,
-                MetricName = m.MetricName,
-                ComponentType = m.ComponentType,
-                Category = m.Category,
-                TargetProfessionGroup = m.TargetProfessionGroup,
-                UnitOfMeasure = m.UnitOfMeasure,
-                TargetPolarity = m.TargetPolarity,
-                DefaultTargetValue = m.DefaultTargetValue ?? 0m,
-                ScoringRubricJson = m.ScoringRubricJson,
-                IsActive = m.IsActive
-            }).ToList();
+            return metrics.Select(ToDto).ToList();
         }
 
         public async Task<KpiMetricCatalogDto> CreateKpiCatalogAsync(CreateKpiMetricCatalogRequestDto dto, Guid createdBy, CancellationToken cancellationToken = default)
         {
-            var exists = await _uow.KpiMetricCatalogs.AnyAsync(x => x.MetricCode == dto.MetricCode, cancellationToken);
-            if (exists)
-                throw new InvalidOperationException($"Metrik dengan kode {dto.MetricCode} sudah terdaftar dalam katalog master.");
+            var code = dto.MetricCode?.Trim() ?? string.Empty;
+            if (code.Length is 0 or > 50) throw new ArgumentException("Kode indikator wajib diisi, paling panjang 50 huruf.");
+            if (dto.ComponentType is not (PerformanceScoreCalculator.KpiComponent or PerformanceScoreCalculator.BehaviorComponent))
+                throw new ArgumentException("Komponen indikator harus KPI atau perilaku.");
+
+            var codeLower = code.ToLower();
+            if (await _uow.KpiMetricCatalogs.AnyAsync(x => x.MetricCode.ToLower() == codeLower, cancellationToken))
+                throw new InvalidOperationException($"Indikator dengan kode {code} sudah terdaftar.");
 
             var metric = new MstKpiMetricCatalog
             {
                 Id = Guid.NewGuid(),
-                MetricCode = dto.MetricCode,
-                MetricName = dto.MetricName,
+                MetricCode = code,
                 ComponentType = dto.ComponentType,
-                Category = dto.Category,
-                TargetProfessionGroup = dto.TargetProfessionGroup,
-                UnitOfMeasure = dto.UnitOfMeasure,
-                TargetPolarity = dto.TargetPolarity,
-                DefaultTargetValue = dto.DefaultTargetValue,
                 ScoringRubricJson = dto.ScoringRubricJson,
-                IsActive = dto.IsActive,
                 CreateBy = createdBy,
-                CreateDateTime = DateTime.UtcNow,
-                UpdateBy = createdBy,
-                UpdateDateTime = DateTime.UtcNow
+                CreateDateTime = DateTime.UtcNow
             };
+            Apply(metric, dto.MetricName, dto.Category, dto.TargetProfessionGroup, dto.UnitOfMeasure, dto.TargetPolarity, dto.DefaultTargetValue, dto.IsActive, createdBy);
 
             await _uow.AddAsync(metric, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
-
-            return new KpiMetricCatalogDto
-            {
-                Id = metric.Id,
-                MetricCode = metric.MetricCode,
-                MetricName = metric.MetricName,
-                ComponentType = metric.ComponentType,
-                Category = metric.Category,
-                TargetProfessionGroup = metric.TargetProfessionGroup,
-                UnitOfMeasure = metric.UnitOfMeasure,
-                TargetPolarity = metric.TargetPolarity,
-                DefaultTargetValue = metric.DefaultTargetValue ?? 0m,
-                ScoringRubricJson = metric.ScoringRubricJson,
-                IsActive = metric.IsActive
-            };
+            return ToDto(metric);
         }
+
+        /// <summary>PLAN-REPAIR-050 M10: ubah atau nonaktifkan indikator. Kode dan komponennya tetap karena dirujuk lembar penilaian lama.</summary>
+        public async Task<KpiMetricCatalogDto> UpdateKpiCatalogAsync(Guid id, UpdateKpiMetricCatalogRequestDto dto, Guid updatedBy, CancellationToken cancellationToken = default)
+        {
+            var metric = await _uow.KpiMetricCatalogs.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+                ?? throw new KeyNotFoundException("Indikator tidak ditemukan.");
+            Apply(metric, dto.MetricName, dto.Category, dto.TargetProfessionGroup, dto.UnitOfMeasure, dto.TargetPolarity, dto.DefaultTargetValue, dto.IsActive, updatedBy);
+            _uow.Update(metric);
+            await _uow.SaveChangesAsync(cancellationToken);
+            return ToDto(metric);
+        }
+
+        private static void Apply(MstKpiMetricCatalog metric, string? name, string? category, string? professionGroup, string? unit, string? polarity, decimal target, bool isActive, Guid actorId)
+        {
+            metric.MetricName = Text(name, "Nama indikator", 150);
+            metric.Category = Text(category, "Kategori", 50);
+            metric.UnitOfMeasure = Text(unit, "Satuan ukur", 30);
+            var group = string.IsNullOrWhiteSpace(professionGroup) ? PerformanceProfessionGroup.All : professionGroup.Trim().ToUpperInvariant();
+            metric.TargetProfessionGroup = PerformanceProfessionGroup.Values.Contains(group) || group == metric.TargetProfessionGroup
+                ? group
+                : throw new ArgumentException("Kelompok profesi harus Semua, Medis, Keperawatan, Farmasi, Penunjang, atau Administrasi.");
+            metric.TargetPolarity = polarity is "POSITIVE" or "NEGATIVE" ? polarity : throw new ArgumentException("Arah target tidak dikenal.");
+            metric.DefaultTargetValue = target;
+            metric.IsActive = isActive;
+            metric.UpdateBy = actorId;
+            metric.UpdateDateTime = DateTime.UtcNow;
+        }
+
+        private static string Text(string? value, string label, int maxLength)
+        {
+            var text = value?.Trim() ?? string.Empty;
+            return text.Length is 0 || text.Length > maxLength ? throw new ArgumentException($"{label} wajib diisi, paling panjang {maxLength} huruf.") : text;
+        }
+
+        private static KpiMetricCatalogDto ToDto(MstKpiMetricCatalog m) => new()
+        {
+            Id = m.Id,
+            MetricCode = m.MetricCode,
+            MetricName = m.MetricName,
+            ComponentType = m.ComponentType,
+            Category = m.Category,
+            TargetProfessionGroup = m.TargetProfessionGroup,
+            UnitOfMeasure = m.UnitOfMeasure ?? string.Empty,
+            TargetPolarity = m.TargetPolarity,
+            DefaultTargetValue = m.DefaultTargetValue ?? 0m,
+            ScoringRubricJson = m.ScoringRubricJson,
+            IsActive = m.IsActive
+        };
     }
 }

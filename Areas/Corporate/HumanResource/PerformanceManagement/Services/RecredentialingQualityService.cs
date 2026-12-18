@@ -278,6 +278,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                 throw new KeyNotFoundException("Profil tenaga kerja dokter tidak ditemukan. Putusan tidak dapat disahkan.");
             }
 
+            if (request.ApprovedByCommitteeChairmanId == request.WorkforceProfileId)
+            {
+                throw new InvalidOperationException("Dokter tidak dapat mengesahkan putusan rekredensialnya sendiri.");
+            }
+
+            // PLAN-REPAIR-051 M18: putusan butuh dasar penilaian — rapor tiga tahun, atau diskresi tertulis Ketua Komite.
+            var scorecard = await CalculateScorecardAsync(request.WorkforceProfileId, new CalculateRecredScorecardRequestDto(), cancellationToken);
+            if (!scorecard.IsDataSufficient && !scorecard.IsOverridden)
+            {
+                throw new InvalidOperationException($"Putusan belum bisa disahkan: baru {scorecard.AvailableEvaluationYears} dari 3 rapor tahunan tersedia. Lengkapi rapornya, atau catat diskresi tier dengan alasan tertulis lebih dulu.");
+            }
+
             var doctorName = doctor?.FullName ?? staffProfile?.DisplayName ?? "Dokter Target";
             var doctorCode = doctor?.DoctorCode ?? staffProfile?.ProfileCode ?? "-";
 

@@ -5,7 +5,7 @@
 | Contract version | `LAB-VAL-v1` |
 | `r21` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-20** — bagian 23: `VAL-155` alasan wajib batal pemeriksaan/wadah; `VAL-147`..`149` dipakai dua laporan baru |
 | `r23` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
-| Revision | **`r25` — `approved`** 2026-12-10, bagian 27 (`VAL-189`..`VAL-204`, `S5`). Sebelumnya: **`r24` — `approved`** 2026-12-10, bagian 26 (`VAL-181`..`VAL-188`, `S4e`). Sebelumnya: **`r23` — `approved`** 2026-11-27, bagian 25 (`VAL-167`..`VAL-180`, penyerahan hasil `S17-1`). Sebelumnya: **`r22` — `approved`** 2026-11-25, bagian 24 (`VAL-156`..`VAL-166`). Sebelumnya: **`r21` `approved`** 2026-10-20 bagian 23; **`20` — `approved`** 2026-10-08, bagian 22 (`VAL-154`, tahun pada ringkasan Beranda Lab) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`19` — `approved`** 2026-10-08, bagian 21 (`VAL-152`/`VAL-153` dipersempit) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`18` — `approved`** 2026-10-08, bagian 20 (`VAL-152`, `VAL-153`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`17` — `approved`** 2026-10-07, bagian 19 (`VAL-71` dipersempit, `VAL-151` baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`16` — `approved`** 2026-10-06, bagian 18 (`VAL-150`, Spesifik Specimen nonaktif pada koreksi specimen, `LAB-DEC-167`) — disetujui Yoga Aji Pratama. Sebelumnya: **`15` — `approved`** 2026-09-28, bagian 17 (`VAL-147`..`VAL-149`, periode laporan) — disetujui Yoga Aji Pratama, termasuk batas 366 hari. Sebelumnya: **`14` — `approved`** 2026-09-25, bagian 16 (`VAL-146`, penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-09-25, bagian 15 (`S4d-1`: `VAL-126` diubah, `VAL-144`, `VAL-145`) — disetujui Yoga Aji Pratama, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`12` — `approved`** 2026-09-25, bagian 14 (`VAL-124`..`VAL-143`, `S4`). Terakhir `approved`: `11` — **`approved`** 2026-09-24, bagian 13. *Baris ini sempat tertinggal di `8` sejak `r9`; dirapikan 2026-09-24* |
+| Revision | **`r26` — `approved`** 2026-12-16, bagian 28 (`VAL-205`..`VAL-222`, `S6-1`). Sebelumnya: **`r25` — `approved`** 2026-12-10, bagian 27 (`VAL-189`..`VAL-204`, `S5`). Sebelumnya: **`r24` — `approved`** 2026-12-10, bagian 26 (`VAL-181`..`VAL-188`, `S4e`). Sebelumnya: **`r23` — `approved`** 2026-11-27, bagian 25 (`VAL-167`..`VAL-180`, penyerahan hasil `S17-1`). Sebelumnya: **`r22` — `approved`** 2026-11-25, bagian 24 (`VAL-156`..`VAL-166`). Sebelumnya: **`r21` `approved`** 2026-10-20 bagian 23; **`20` — `approved`** 2026-10-08, bagian 22 (`VAL-154`, tahun pada ringkasan Beranda Lab) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`19` — `approved`** 2026-10-08, bagian 21 (`VAL-152`/`VAL-153` dipersempit) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`18` — `approved`** 2026-10-08, bagian 20 (`VAL-152`, `VAL-153`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`17` — `approved`** 2026-10-07, bagian 19 (`VAL-71` dipersempit, `VAL-151` baru) — disetujui Yoga Aji Pratama. Sebelumnya: **`16` — `approved`** 2026-10-06, bagian 18 (`VAL-150`, Spesifik Specimen nonaktif pada koreksi specimen, `LAB-DEC-167`) — disetujui Yoga Aji Pratama. Sebelumnya: **`15` — `approved`** 2026-09-28, bagian 17 (`VAL-147`..`VAL-149`, periode laporan) — disetujui Yoga Aji Pratama, termasuk batas 366 hari. Sebelumnya: **`14` — `approved`** 2026-09-25, bagian 16 (`VAL-146`, penjaga penyelesaian order) — disetujui Yoga Aji Pratama. Sebelumnya: **`13` — `approved`** 2026-09-25, bagian 15 (`S4d-1`: `VAL-126` diubah, `VAL-144`, `VAL-145`) — disetujui Yoga Aji Pratama, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`12` — `approved`** 2026-09-25, bagian 14 (`VAL-124`..`VAL-143`, `S4`). Terakhir `approved`: `11` — **`approved`** 2026-09-24, bagian 13. *Baris ini sempat tertinggal di `8` sejak `r9`; dirapikan 2026-09-24* |
 | `r20` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju 11 butir"* atas `LAB-REQ-021`, kesebelas butir |
 | `r19` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"setuju keenam butir"* atas `LAB-REQ-020`, keenam butir |
 | `r18` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
@@ -1274,3 +1274,59 @@ catatan yang sudah sah tetap memperoleh `200` walau gerbang tertutup sesudahnya.
 | `VAL-202` | `LAB-DEC-330` | `INV-95` | `AC-402` |
 | `VAL-203` | `LAB-DEC-328` | `INV-97` | `AC-405` |
 | `VAL-204` | — | `INV-89`, `INV-93`, `INV-94` | `AC-404`, `AC-406` |
+
+## 28. Amandemen `r26` — Koreksi ganti nilai sesudah rilis (`S6-1`), 2026-12-16
+
+| Field | Nilai |
+|---|---|
+| `contract_version` | `LAB-VAL-v1` |
+| Revision | **`r26`** |
+| Status | **`approved`** 2026-12-16 bersama `LAB-API-v1` `r55` |
+| Owner | Yoga Aji Pratama |
+| `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-16** — (*"saya setujui lanjutkan"*) atas kelima kontrak `S6-1`, keenam belas butir `02-backend-architecture.md` 38.10, dan butir `F24-1`..`F24-11`; migration **belum** diizinkan (izin tersendiri saat eksekusi) |
+| `input_revision` | decisions rev 159 (`LAB-DEC-340`..`353`, BR-162 + amandemen putaran 44); `LAB-DA-001` rev 16 A13 (`INV-102`..`116`); `02-backend-architecture.md` rev 32 bagian 38 |
+| Compatibility impact | Aturan baru pada endpoint baru; dua aturan baru pada endpoint lama (`VAL-220` penyelesaian, `VAL-221` gerbang penyerahan) dan satu pada laporan baca ulang (`VAL-218`) |
+
+### 28.1 Aturan yang ditambahkan
+
+| ID | Berlaku pada | Aturan | Respons | Pesan | Dasar |
+|---|---|---|---|---|---|
+| `VAL-205` | Ajukan; setujui | Koreksi disiplin sasaran **belum diaktifkan** | `409` | *Koreksi hasil {disiplin} belum diaktifkan. Ikuti prosedur koreksi manual Laboratorium.* — nol data tersimpan | `LAB-DEC-350`; `INV-105`; `AC-427` |
+| `VAL-206` | Ajukan | Hasil belum dirilis (`ReleasedAt` kosong) | `409` | *Hasil ini belum dirilis. Perbaiki lewat Kembalikan ke analis.* | `INV-102`; `AC-425` |
+| `VAL-207` | Ajukan | Sudah ada pengajuan *Submitted* atas hasil yang sama (juga pelanggaran index unik `23505`) | `409` | *Hasil ini sudah punya pengajuan koreksi yang belum diputuskan.* | `LAB-DEC-179`; `INV-103`; `AC-425` |
+| `VAL-208` | Ajukan | `reasonId` kosong, tidak ada, atau nonaktif; atau alasan `RequiresNote` tanpa `reasonNote`; `reasonNote` > 500 | `422` | *Pilih alasan koreksi dari daftar.* / *Alasan ini wajib disertai keterangan.* | `LAB-DEC-178`; `AC-425` |
+| `VAL-209` | Ajukan; setujui (disahkan ulang) | Sasaran tidak tepat satu; bagian `content` tidak cocok disiplin; isi tidak lolos aturan simpan hasil disiplinnya (PK: angka/pilihan batas nilai yang sama; MB: `VAL-83`..`VAL-91`, `VAL-120`; PA: `VAL-92`..`VAL-102`, `VAL-201`) | `422` | Saat ajukan: pesan aturan asal. Saat setujui: *Isi usulan tidak lagi sah: {rincian}. Tolak pengajuan ini lalu ajukan ulang.* | `LAB-DEC-340`; 38.10 butir 7, 11 |
+| `VAL-210` | Ajukan | Isi usulan sama persis dengan isi berlaku | `422` | *Isi usulan sama dengan hasil yang berlaku. Tidak ada yang dikoreksi.* | `ARCH-GAP-LAB-43` |
+| `VAL-211` | Ajukan | Pengaju tidak memegang kode `LAB-VAL-{disiplin}` yang berlaku hari ini | `403` | *Anda belum ditunjuk untuk memvalidasi hasil {disiplin}.* | `INV-104`; `LAB-DEC-346` |
+| `VAL-212` | Setujui; tolak | Pemutus tidak memegang kode `LAB-REL-{disiplin}` yang berlaku hari ini | `403` | *Anda belum ditunjuk untuk merilis hasil {disiplin}.* | `INV-104`; `AC-422` |
+| `VAL-213` | Setujui | Pemutus = pengaju: PA → `409` selalu; PK/MB tanpa alasan pengecualian aktif atau tanpa catatan yang dituntut → `422` | `409`/`422` | *Pada Patologi Anatomi, koreksi wajib disetujui orang lain.* / *Pilih alasan pengecualian empat mata untuk menyetujui pengajuan sendiri.* | `LAB-DEC-346`; `AC-422` |
+| `VAL-214` | Setujui; tolak; tarik | Pengajuan sudah `Approved`/`Rejected`/`Withdrawn` | `409` | *Pengajuan koreksi ini sudah diputuskan.* | `INV-111` |
+| `VAL-215` | Tolak | `decisionNote` kosong atau > 500 | `422` | *Tuliskan alasan penolakan.* | BR-162 butir 2 |
+| `VAL-216` | Tarik; tolak | Tarik oleh selain pengaju → `403`; tolak oleh pengaju sendiri → `409` | `403`/`409` | *Hanya pengaju yang dapat menarik pengajuan ini.* / *Pengajuan sendiri ditarik, bukan ditolak.* | `LAB-DEC-345`; 38.10 butir 8 |
+| `VAL-217` | Ajukan; setujui; tolak; tarik | Token `version`/`expectedResultVersion` tidak cocok, atau index versi berlaku/kejadian per versi menolak (`23505`) | `409` | *Data ini baru saja berubah. Muat ulang lalu coba lagi.* | `INV-107`; A13.5 konkurensi |
+| `VAL-218` | `POST /lab-critical-events/{id}/read-back-report` | Kejadian sudah *digantikan koreksi* | `409` | *Kejadian kritis ini sudah digantikan oleh koreksi hasil. Laporkan kejadian versi terbaru bila ada.* | `INV-110`; `AC-418` |
+| `VAL-219` | Ubah aktivasi | `reason` kosong/> 500 → `422`; mengaktifkan PK/MB tanpa `clinicalSignOffConfirmed = true` + `clinicalSignOffReference` → `422`; keadaan sama dengan yang berlaku → `409` | `422`/`409` | *Aktivasi koreksi {disiplin} membutuhkan konfirmasi teken klinis LAB-SIGN-002.* / *Keadaan aktivasi tidak berubah.* | `LAB-DEC-350`; 38.10 butir 2 |
+| `VAL-220` | `PUT /lab-orders/{id}/complete` | Ada pengajuan *Submitted* atas hasil pesanan itu | `409` `LAB_ORDER_COMPLETION_BLOCKED` | Butir `kind = CorrectionPending`, *"{pemeriksaan} — sedang diajukan koreksi"* | `LAB-DEC-344`; `INV-109`; `AC-420` |
+| `VAL-221` | Ringkasan dokumen pasien, cetak, unduh, salinan bersandi, catat kirim, persetujuan sensitif | Ada pengajuan *Submitted* atas hasil **mana pun** di pesanan → kode `CorrectionPending`; versi dokumen berlaku lebih tua dari koreksi disetujui terakhir → `DocumentNotReady` | `409` | *Dokumen hasil order ini ditahan: {pemeriksaan} sedang diajukan koreksi.* | `LAB-DEC-341`, `353`; `INV-109`, `INV-112`; `AC-417`, `AC-430` |
+| `VAL-222` | `GET /lab-result-corrections` | `proposedFrom > proposedTo`; `status` atau `discipline` tidak dikenal; `pageSize` di luar 1..100 | `422` | *Rentang tanggal pengajuan tidak sah.* | Pola `VAL-147` |
+
+### 28.2 Aturan yang tidak berubah tetapi kini berlaku juga pada jalur koreksi
+
+`VAL-83`..`VAL-102`, `VAL-120`, `VAL-201` (isi hasil disiplin) — dipanggil ulang lewat `VAL-209`. `VAL-33` pola
+pengusul ≠ penyetuju **tidak** dipakai: rangkap koreksi diatur `VAL-213` (`LAB-DEC-346`), sebab PK/MB boleh merangkap
+beralasan.
+
+### 28.3 Traceability
+
+| ID | Keputusan | Invariant | AC |
+|---|---|---|---|
+| `VAL-205` | `LAB-DEC-350` | `INV-105` | `AC-427` |
+| `VAL-206`, `VAL-207`, `VAL-208` | `LAB-DEC-082`, `178`, `179` | `INV-102`, `INV-103`, `INV-104` | `AC-425` |
+| `VAL-209`, `VAL-210` | `LAB-DEC-340` | — | `AC-425` |
+| `VAL-211`..`VAL-213` | `LAB-DEC-346` | `INV-104` | `AC-422` |
+| `VAL-214`..`VAL-217` | `LAB-DEC-345` | `INV-106`, `INV-107`, `INV-111` | `AC-421` |
+| `VAL-218` | `LAB-DEC-342` | `INV-110` | `AC-418` |
+| `VAL-219` | `LAB-DEC-350` | `INV-105` | `AC-427` |
+| `VAL-220` | `LAB-DEC-344` | `INV-109` | `AC-420` |
+| `VAL-221` | `LAB-DEC-341`, `353` | `INV-109`, `INV-112` | `AC-417`, `AC-430` |
+| `VAL-222` | — | — | — |

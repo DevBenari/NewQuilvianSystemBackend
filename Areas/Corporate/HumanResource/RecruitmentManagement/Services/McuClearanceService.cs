@@ -186,6 +186,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
 
             var isMedical = await IsAuthorizedMedicalStaffAsync(user);
+            var hasHandoff = await HasActiveHandoffAsync(mcu.OfferId, cancellationToken);
 
             var response = new McuClearanceResponse
             {
@@ -208,10 +209,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 IsDoctorNotesMasked = !isMedical,
                 CertificateFilePath = isMedical ? mcu.CertificateFilePath : null,
                 ExaminingDoctorName = mcu.ExaminingDoctorName,
+                OfferStatus = mcu.Offer?.Status ?? JobOfferStatus.Draft,
+                IsRestrictionConfirmationPending = mcu.Offer?.Status == JobOfferStatus.ConditionalAccepted
+                    && RecruitmentJourneyPolicy.IsMcuRestrictionConfirmationPending(mcu.Offer, mcu),
+                RestrictionAdjustmentNotes = ResolveAdjustmentNotes(mcu),
+                CanCorrectResult = mcu.ClearanceResult is McuClearanceResult.Fit or McuClearanceResult.FitWithRestrictions
+                    && mcu.Offer?.Status is JobOfferStatus.ConditionalAccepted or JobOfferStatus.FinalAccepted
+                    && !hasHandoff,
                 CreateDateTime = mcu.CreateDateTime
             };
 
             return RecruitmentResult<McuClearanceResponse>.Ok(response, "Detail hasil MCU pra-kerja berhasil diambil.");
+        }
+
+        private Task<bool> HasActiveHandoffAsync(Guid offerId, CancellationToken cancellationToken)
+            => _dbContext.HrdCandidateHiringHandoffs
+                .AnyAsync(h => h.OfferId == offerId && !h.IsDelete && h.Status != HandoffStatus.Cancelled, cancellationToken);
+
+        // Catatan penyesuaian kerja dari SDM bukan catatan medis, jadi boleh dibaca semua pemilik izin baca MCU.
+        private static string? ResolveAdjustmentNotes(HrdPreEmploymentMedicalCheck mcu)
+        {
+            var notes = mcu.Offer?.Application?.Notes;
+            return mcu.ClearanceResult == McuClearanceResult.FitWithRestrictions
+                   && notes != null
+                   && notes.StartsWith(ConfirmMcuRestrictionsRequest.ApplicationNotePrefix, StringComparison.Ordinal)
+                ? notes[ConfirmMcuRestrictionsRequest.ApplicationNotePrefix.Length..]
+                : null;
         }
 
         public async Task<RecruitmentResult<McuClearanceResponse>> RegisterMcuAsync(
@@ -351,9 +374,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     "Hasil MCU berstatus UNFIT bersifat final dan tidak dapat diubah kembali.");
             }
 
-            var hasHandoff = await _dbContext.HrdCandidateHiringHandoffs
-                .AnyAsync(h => h.OfferId == mcu.OfferId && !h.IsDelete && h.Status != HandoffStatus.Cancelled, cancellationToken);
-            if (hasHandoff)
+            if (await HasActiveHandoffAsync(mcu.OfferId, cancellationToken))
             {
                 return RecruitmentResult<McuClearanceResponse>.Conflict(
                     "Hasil MCU tidak dapat diubah karena proses serah terima (Handoff) sudah dijalankan.");
@@ -413,9 +434,16 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
             else if (request.ClearanceResult == McuClearanceResult.FitWithRestrictions)
             {
-                // Jangan melompat ke FinalAccepted tanpa mekanisme konfirmasi penyesuaian penugasan/restriksi kerja
+                // Penawaran tidak boleh final sebelum SDM mengonfirmasi penyesuaian kerja. Termasuk bila hasil sebelumnya
+                // FIT atau sudah dikonfirmasi: pembatasan yang baru dicatat harus ditinjau lagi.
+                offer.Status = JobOfferStatus.ConditionalAccepted;
+                offer.RowVersion = Guid.NewGuid();
+                offer.UpdateDateTime = DateTime.UtcNow;
+                offer.UpdateBy = userId;
+
                 if (app != null)
                 {
+                    app.CurrentStage = ApplicationStage.MedicalCheckup;
                     app.StageStatus = "MCU_FIT_WITH_RESTRICTIONS_PENDING_CONFIRMATION";
                     app.Notes = "Pemeriksaan kesehatan pra-kerja lulus dengan catatan pembatasan kerja (FIT WITH RESTRICTIONS); membutuhkan konfirmasi penyesuaian kerja sebelum handoff.";
                     app.UpdateDateTime = DateTime.UtcNow;

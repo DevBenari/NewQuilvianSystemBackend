@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.LeaveAndOvertime.Models;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement.Models;
 using QuilvianSystemBackend.Repositories;
@@ -15,13 +16,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
     public class CompensatoryTimeOffService : ICompensatoryTimeOffService
     {
         private readonly ApplicationDbContext _context;
+        private readonly OvertimeCompensatoryLeaveService _creditService;
+        private readonly IOvertimeSettingService _settingService;
         private readonly ILogger<CompensatoryTimeOffService> _logger;
 
         public CompensatoryTimeOffService(
             ApplicationDbContext context,
+            OvertimeCompensatoryLeaveService creditService,
+            IOvertimeSettingService settingService,
             ILogger<CompensatoryTimeOffService> logger)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _creditService = creditService ?? throw new ArgumentNullException(nameof(creditService));
+            _settingService = settingService ?? throw new ArgumentNullException(nameof(settingService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -87,49 +94,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
             decimal grantedDays = Math.Round((decimal)realization.VerifiedMinutes / 480m, 1);
             decimal remainingHours = Math.Round((decimal)realization.VerifiedMinutes / 60m, 2);
 
-            // 2. Masa Berlaku: 90 Hari Kalender Sejak Tanggal Pelaksanaan Lembur (VR-OT-13)
-            var expiryDate = realization.ActualStartDate.AddDays(90);
+            // 2. Masa berlaku mengikuti Kebijakan Lembur, bawaan 90 hari sejak tanggal lembur (VR-OT-13)
+            var validityDays = (await _settingService.GetSettingsAsync(cancellationToken)).CtoValidityDays;
+            var expiryDate = realization.ActualStartDate.AddDays(validityDays);
 
-            // 3. Integrasi INT-HR-49: Posting Mutasi Kredit ke Buku Besar Cuti Sub-08 (TrxLeaveBalanceLedger)
-            var leaveType = await _context.Set<MstLeaveType>()
-                .FirstOrDefaultAsync(x => (x.LeaveTypeCode.Contains("CTO") || x.LeaveTypeName.Contains("Pengganti") || x.IsActive) && !x.IsDelete, cancellationToken);
-
+            // 3. Integrasi INT-HR-49: hak libur masuk ke saldo cuti pegawai dengan jenis cuti kategori Compensatory.
+            // PLAN-REPAIR-048 M12: dulu dicatat di buku saldo lain dan ID-nya dipasang di kolom yang menunjuk buku saldo pegawai,
+            // sehingga basis data selalu menolak penerbitan tiket. Jenis cutinya pun bisa jatuh ke Cuti Tahunan.
+            var leaveType = await _context.Set<MstLeaveType>().AsNoTracking()
+                .Where(x => x.IsActive && !x.IsDelete && x.LeaveCategory == OvertimeValueConstants.CompensatoryLedger.LeaveCategory)
+                .OrderBy(x => x.LeaveTypeCode)
+                .FirstOrDefaultAsync(cancellationToken);
             if (leaveType == null)
             {
-                leaveType = await _context.Set<MstLeaveType>().FirstOrDefaultAsync(cancellationToken);
+                return OvertimePlanningServiceResult<GenerateCompensatoryTimeOffResultDto>.Fail(
+                    StatusCodes.Status409Conflict,
+                    "Jenis cuti untuk libur pengganti lembur belum tersedia di master data. Hubungi admin sistem.");
             }
 
-            var leaveTypeId = leaveType?.Id ?? Guid.NewGuid();
-
-            var lastLedgerEntry = await _context.Set<TrxLeaveBalanceLedger>()
-                .Where(x => x.WorkforceProfileId == realization.WorkforceProfileId &&
-                            x.LeaveTypeId == leaveTypeId &&
-                            !x.IsDelete)
-                .OrderByDescending(x => x.TransactionDate)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            var balanceBefore = lastLedgerEntry?.BalanceAfter ?? 0m;
-            var balanceAfter = balanceBefore + grantedDays;
-
-            var ledgerEntry = new TrxLeaveBalanceLedger
-            {
-                Id = Guid.NewGuid(),
-                WorkforceProfileId = realization.WorkforceProfileId,
-                LeaveTypeId = leaveTypeId,
-                PeriodYear = realization.ActualStartDate.Year,
-                TransactionType = "CompensatoryCredit",
-                AmountDays = grantedDays,
-                BalanceBefore = balanceBefore,
-                BalanceAfter = balanceAfter,
-                TransactionDate = now,
-                ExpiryDate = expiryDate.ToDateTime(TimeOnly.MinValue),
-                Notes = $"Kredit hak libur CTO {creditNumber} (Lembur terverifikasi: {realization.VerifiedMinutes}m / 8 jam = {grantedDays} hari)",
-                CreateBy = hrAdminUserId,
-                CreateDateTime = now,
-                IsDelete = false
-            };
-
-            await _context.Set<TrxLeaveBalanceLedger>().AddAsync(ledgerEntry, cancellationToken);
+            var leaveTypeId = leaveType.Id;
 
             // 4. Buat Tiket TrxCompensatoryTimeOff
             var ctoTicket = new TrxCompensatoryTimeOff
@@ -140,7 +123,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 OvertimeRequestId = realization.OvertimeRequestId,
                 OvertimeRealizationId = realization.Id,
                 LeaveTypeId = leaveTypeId,
-                LeaveBalanceTransactionId = ledgerEntry.Id,
                 EarnedDate = realization.ActualStartDate,
                 EffectiveStartDate = realization.ActualStartDate,
                 ExpiryDate = expiryDate,
@@ -155,15 +137,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 GeneratedAt = now,
                 ApprovedAt = now,
                 ApprovedByUserId = hrAdminUserId,
-                Notes = $"Hak libur pengganti lembur tanggal {realization.ActualStartDate:yyyy-MM-dd}. Berlaku s.d. {expiryDate:yyyy-MM-dd} (90 hari).",
+                Notes = $"Hak libur pengganti lembur tanggal {realization.ActualStartDate:yyyy-MM-dd}. Berlaku s.d. {expiryDate:yyyy-MM-dd} ({validityDays} hari).",
                 IsActive = true,
                 CreateBy = hrAdminUserId,
                 CreateDateTime = now,
                 IsDelete = false
             };
 
-            await _context.Set<TrxCompensatoryTimeOff>().AddAsync(ctoTicket, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
+            await using (var transaction = await _context.Database.BeginTransactionAsync(cancellationToken))
+            {
+                await _context.Set<TrxCompensatoryTimeOff>().AddAsync(ctoTicket, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+                await _creditService.PostCreditAsync(ctoTicket, grantedDays, hrAdminUserId, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
 
             _logger.LogInformation(
                 "Tiket CTO {CreditNumber} berhasil diterbitkan untuk pegawai {ProfileId}. Kuota: {Days} hari ({Hours} jam). Berlaku s.d: {ExpiryDate}",
@@ -181,8 +169,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 GrantedDays = grantedDays,
                 RemainingHours = remainingHours,
                 CompensatoryStatus = ctoTicket.CompensatoryStatus,
-                LeaveBalanceLedgerId = ledgerEntry.Id,
-                Message = $"Tiket cuti pengganti CTO {creditNumber} berhasil diterbitkan: {grantedDays} hari cuti (masa berlaku 90 hari s.d. {expiryDate:yyyy-MM-dd})."
+                LeaveBalanceLedgerId = ctoTicket.LeaveBalanceTransactionId ?? Guid.Empty,
+                Message = $"Tiket libur pengganti {creditNumber} terbit: {grantedDays:0.#} hari, berlaku sampai {expiryDate:dd-MM-yyyy}."
             };
 
             return OvertimePlanningServiceResult<GenerateCompensatoryTimeOffResultDto>.Ok(

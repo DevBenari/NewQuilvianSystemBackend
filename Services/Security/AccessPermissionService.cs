@@ -408,6 +408,10 @@ namespace QuilvianSystemBackend.Services.Security
             return IsSuperAdminUser(user, roles);
         }
 
+        /// <summary>Apakah <paramref name="user"/> akun SuperAdmin menurut aturan yang sama dengan <see cref="IsSuperAdminAsync"/>.</summary>
+        public async Task<bool> IsSuperAdminAccountAsync(ApplicationUser user) =>
+            IsSuperAdminUser(user, await _userManager.GetRolesAsync(user));
+
         /// <summary>
         /// Akun terhubung dengan data pegawai yang masih aktif (PLAN-REPAIR-023). Mitra/dokter tamu tanpa
         /// <c>MstEmployee</c> dan akun tanpa data pegawai (mis. superadmin) tidak memegang hak dasar layanan mandiri.

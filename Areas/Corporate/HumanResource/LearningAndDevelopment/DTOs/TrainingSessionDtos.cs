@@ -72,7 +72,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
         public Guid? InstructorUserId { get; set; }
 
-        [Range(1, 1000, ErrorMessage = "Kapasitas kuota peserta minimal 1 orang (VR-TRN-07).")]
+        [Range(1, 1000, ErrorMessage = "Kapasitas kuota peserta minimal 1 orang.")]
         public int Capacity { get; set; } = 30;
 
         public int MinimumParticipant { get; set; } = 5;

@@ -12,6 +12,7 @@
 | Masukan desain | `02-backend-architecture.md`, `erd/data-dictionary.md`, `04-prd-to-mvp.md` §10, §20 |
 | Owner | Yoga Aji Pratama |
 | Revisi 1b | **`approved` (Yoga Aji Pratama, 2026-12-03)**: `MVP-3` dan `MVP-4` (`BE-CRM-030` s.d. `041`), lihat bagian "Revisi 1b" di bawah. Bagian revision 1 tetap `approved` |
+| Revisi 2 | **`approved` (Yoga Aji Pratama, 2026-12-16)**: `MVP-5` s.d. `MVP-8` (`BE-CRM-100` s.d. `162`), lihat bagian "Revisi 2" di akhir. Blueprint revisi 2 `approved` (`CRM-DEC-080`) |
 
 > **Batas dokumen.**
 > 1. Roadmap ini memecah desain menjadi task kecil, tetapi **bukan** izin menulis kode. Setiap task baru boleh dikerjakan lewat `build-module-backend` dengan `TASK MODE: BACKEND` dan approval task yang eksplisit.
@@ -468,3 +469,530 @@ Selesai 2026-12-04. Butir F `CRM-DECREQ-002` disetujui pemilik billing, Yasmina 
 | `EPIC CRM-13` (refund iuran, pembatalan tagihan berdana, penerimaan Finance) | `DEC-CRM-006`, `009`, `010` | Rekap menampilkan daftar kerja "Perlu Refund". Dana tetap tercatat di tagihan. Iuran terhitung di laporan shift kasir |
 | Pengirim kabar pembalikan di Billing (`FR-CRM-124`) | `DEC-CRM-007` | Penerima (`BE-CRM-040`) siap tanpa pemanggil. Pembalikan tampak di rekap |
 | `EPIC CRM-09` (diskon di billing, snapshot IGD/rawat inap) | `DEC-CRM-001` pertanyaan 5, `AG-01` | Belum ada diskon member pada tagihan |
+
+---
+
+# Revisi 2 — `MVP-5` s.d. `MVP-8`: Modul CRM di Perusahaan (2026-12-15, `approved` 2026-12-16)
+
+| Field | Nilai |
+|---|---|
+| Status | **`approved` (Yoga Aji Pratama, 2026-12-16)**. Persetujuan roadmap bukan approval task: setiap task tetap disetujui satu per satu |
+| Blueprint | `crm-membership` revisi 2, **`approved`** (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`) |
+| Cakupan | `EPIC CRM-14` s.d. `CRM-23` dalam empat gelombang (`04-prd-to-mvp.md` R2.20). Tidak ada epic `OPEN DECISION` |
+| SHA baseline | BE `120cceed` (branch `yoga`), FE `e822eaef3` (branch `YogaV2`). Diperiksa ulang 2026-12-15: kedua HEAD sama dengan SHA desain, jadi tidak perlu impact scan |
+| Kontrak masukan | API `v4`, state/validasi/integrasi/izin `v3`, semua `approved` 2026-12-15 (`CRM-DEC-080`). Hash per berkas di `blueprint-manifest.md` bagian revisi 2 |
+| Masukan desain | `02-backend-architecture.md` bagian 21–30, `erd/customer-relationship.md`, `erd/data-dictionary.md` revisi 2, `04-prd-to-mvp.md` R2, `testing/acceptance-test-matrix.md` `AT-71` s.d. `AT-136` |
+| Modul fisik | `Areas/Corporate/CustomerRelationshipManagement/` (prefix `Crm`), base URL `api/v1/corporate/customer-relationship-management` |
+| Migration | Tiga, sesuai `02-backend-architecture.md` 28.2: `AddCrmFoundationComplaintSurvey` (`BE-CRM-101`), `AddCrmLeadAndProfile` (`BE-CRM-140`), `AddCrmCampaign` (`BE-CRM-150`) |
+
+> **Batas tambahan revisi 2.**
+> 1. Setiap task butuh approval eksplisit sebelum `build-module-backend` dijalankan.
+> 2. **QBE preflight** dan kesesuaian engineering diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/`. Roadmap ini tidak menggantikannya.
+> 3. **Pembuatan** migration butuh instruksi eksplisit dari user pada task terkait. **Penerapan** migration ke database mana pun butuh otorisasi terpisah per sesi (`CLAUDE.md`).
+> 4. Tidak ada task yang mengubah tabel modul lain (`02-backend-architecture.md` 28.1). Modul lain hanya dibaca lewat service baca CRM.
+> 5. Build memakai `-p:RunAnalyzers=False`. Uji yang menulis memakai harness. Uji index unik tersaring wajib menegakkan kuncinya (`TegakkanKunciUnikAsync`) atau dijalankan di PostgreSQL, karena harness SQLite melepas `IsUnique` pada index bersaring.
+> 6. Uji worker dijalankan dengan `Runtime:Role` `All` atau `Worker`. Pada `Web` scheduler tidak berjalan (`CRM-CAP-058`).
+> 7. Setiap task menambah DTO respons wajib lulus uji pemindaian privasi `AT-75` yang dibuat di `BE-CRM-102`.
+
+## Grafik Dependency — Revisi 2
+
+```text
+BE-CRM-100 ✅ (registry CRM-OQ-016) ─> BE-CRM-101 ✅ (model + migration 1 + seeder)
+BE-CRM-101 ✅ ─> BE-CRM-102 ✅ (layanan bersama) ─┬─> BE-CRM-103 ✅ (master data)
+                                            ├─> BE-CRM-104 ✅ (scheduler)
+                                            ├─> BE-CRM-110 ✅ ─> BE-CRM-111 ✅ ─┬─> BE-CRM-112 ✅ (kotak masuk unit)
+                                            │                                   └─> BE-CRM-113 ✅ (IKP, eskalasi, Terlambat) ◀─ 104
+                                            ├─> BE-CRM-120 ✅ ─> BE-CRM-121 ✅ ◀─ 104 ─> BE-CRM-122 ✅ ─┬─> BE-CRM-123 (tablet)
+                                            │                                                           └─> BE-CRM-124 (hasil)
+                                            └─> BE-CRM-130 ─> BE-CRM-131 ◀─ 104, 122
+                                                BE-CRM-132 (Jangan dihubungi) ◀─ 102, 130
+BE-CRM-133 (Role Access MVP-5, bukan kode) ◀─ 112, 113, 123, 132
+MVP-6: BE-CRM-140 ─> BE-CRM-141 ─> BE-CRM-142 ; BE-CRM-140 ─> BE-CRM-143 ─> BE-CRM-144 ; BE-CRM-145 (Role Access)
+MVP-7: BE-CRM-150 ─> BE-CRM-151 ─> BE-CRM-152 ─> BE-CRM-153 ; BE-CRM-154 (Role Access, CRM-OQ-019)
+MVP-8: BE-CRM-160, BE-CRM-161 ; BE-CRM-162 (Role Access)
+```
+
+| Gelombang | Task | Boleh mulai setelah |
+|---|---|---|
+| `MVP-5` | `BE-CRM-100` s.d. `133` | Roadmap revisi 2 disetujui. Registry `Crm` `ACTIVE` ✅ (2026-12-16, `BE-CRM-100`) |
+| `MVP-6` | `BE-CRM-140` s.d. `145` | `MVP-5` selesai |
+| `MVP-7` | `BE-CRM-150` s.d. `154` | `MVP-6` selesai (persetujuan promosi dan calon pasien wajib ada) |
+| `MVP-8` | `BE-CRM-160` s.d. `162` | `MVP-7` selesai |
+
+`BE-CRM-110` dan `BE-CRM-120` dapat dikerjakan sejajar setelah `BE-CRM-102`. Urutan gelombang adalah
+urutan rilis (`CRM-DEC-069`, `078`), bukan semata ketergantungan kode.
+
+## Ringkasan Task — Revisi 2
+
+| Task ID | Outcome | Epic | Dependency | Status |
+|---|---|---|---|---|
+| `BE-CRM-100` ✅ | Baris registry modul CRM di Corporate dengan prefix `Crm` (bukan task kode) | CRM-23 | `CRM-OQ-016`, Muhammad Hamzah | Selesai 2026-12-16 — [laporan](../task/report/backend/BE-CRM-100.md) |
+| `BE-CRM-101` | Model, konfigurasi, migration `AddCrmFoundationComplaintSurvey` (17 tabel), seeder master | CRM-23 | 100 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-101.md)); migration belum diterapkan |
+| `BE-CRM-102` | Layanan bersama: hari kerja, penerima izin, notifikasi staf, nomor, riwayat status, cakupan departemen, kelayakan kontak, baca pasien, email; uji privasi DTO | CRM-23 | 101 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-102.md)) |
+| `BE-CRM-103` | Endpoint Master Data: kategori, target tingkat, pengaturan | CRM-15, CRM-23 | 102 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-103.md)) |
+| `BE-CRM-104` | Scheduler CRM dengan titik terakhir dan peran runtime | CRM-23 | 102 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-104.md)) |
+| `BE-CRM-110` | Catat pengaduan beserta daftar, detail, ringkasan, pilihan formulir, cari pasien | CRM-15 | 102 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-110.md)) |
+| `BE-CRM-111` | Alur koordinasi pengaduan: tingkat, teruskan, alihkan, jawaban, tanggapan awal, penyampaian hasil, tutup, duplikat, koreksi, lanjutan | CRM-15 | 110 | ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-111.md)) |
+| `BE-CRM-112` | Kotak masuk unit dibatasi departemen | CRM-15 | 111 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-112.md)) |
+| `BE-CRM-113` | Diduga IKP, eskalasi Merah, Terlambat, pengawasan, dan pemberitahuannya | CRM-15 | 111, 104 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-113.md)) |
+| `BE-CRM-120` | Kuesioner berversi | CRM-16 | 102 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-120.md)) |
+| `BE-CRM-121` | Undangan survei dari kedatangan selesai, jadwal email, kedaluwarsa, pembatalan | CRM-16 | 120, 104 | ✅ 2026-12-17 ([laporan](../task/report/backend/BE-CRM-121.md)) |
+| `BE-CRM-122` | Halaman survei publik bertoken dan penghitungan IKM/NPS/skor rendah | CRM-16 | 121 | ✅ 2026-12-18 ([laporan](../task/report/backend/BE-CRM-122.md)) |
+| `BE-CRM-123` | Mode tablet: kedatangan hari ini, buka formulir, kirim jawaban | CRM-16 | 122 | Belum mulai |
+| `BE-CRM-124` | Hasil survei, daftar jawaban, daftar undangan, kirim ulang email | CRM-16 | 122 | Belum mulai |
+| `BE-CRM-130` | Pengingat: antrean, detail, manual, ambil, pindahkan, selesaikan, batalkan | CRM-17 | 102 | Belum mulai |
+| `BE-CRM-131` | Pemicu otomatis pengingat, Periksa cara pulang, pembatalan otomatis | CRM-17 | 130, 104, 122 | Belum mulai |
+| `BE-CRM-132` | Jangan dihubungi di gelombang 1 dan `patientContactFlags` | CRM-19 | 102, 130 | Belum mulai |
+| `BE-CRM-133` | Aksi izin `MVP-5` dipasang di Role Access jabatan uji, termasuk penerima Diduga IKP (bukan task kode) | CRM-15, 16, 17 | 112, 113, 123, 132; `CRM-OQ-021` | Belum mulai |
+| `BE-CRM-140` | Model dan migration `AddCrmLeadAndProfile` | CRM-18, CRM-19 | `MVP-5` | Belum mulai |
+| `BE-CRM-141` | Calon pasien, interaksi, saran dan tautan pasien, pemicu belum dihubungi | CRM-18 | 140 | Belum mulai |
+| `BE-CRM-142` | Persetujuan promosi per saluran | CRM-18, CRM-19 | 141 | Belum mulai |
+| `BE-CRM-143` | Profil pasien lengkap, riwayat kunjungan administratif, preferensi, label, Perlu Pembaruan | CRM-19 | 140 | Belum mulai |
+| `BE-CRM-144` | Permintaan hapus dan anonimisasi | CRM-19 | 143, 142 | Belum mulai |
+| `BE-CRM-145` | Aksi izin `MVP-6` di Role Access (bukan task kode) | CRM-18, CRM-19 | 141 s.d. 144 | Belum mulai |
+| `BE-CRM-150` | Model dan migration `AddCrmCampaign`, master jenis kegiatan | CRM-20 | `MVP-6` | Belum mulai |
+| `BE-CRM-151` | Kampanye Draf, segmen, pratinjau, ajukan, setujui/tolak | CRM-20 | 150 | Belum mulai |
+| `BE-CRM-152` | Pengiriman kampanye: penerima, email bertahap, daftar kerja WA, selesai, batal | CRM-20 | 151 | Belum mulai |
+| `BE-CRM-153` | Peserta kampanye dan calon pasien bersumber kampanye | CRM-20 | 152 | Belum mulai |
+| `BE-CRM-154` | Aksi izin `MVP-7` di Role Access, termasuk penyetuju kampanye (bukan task kode) | CRM-20 | 151; `CRM-OQ-019` | Belum mulai |
+| `BE-CRM-160` | Dashboard angka gabungan | CRM-21 | `MVP-7` | Belum mulai |
+| `BE-CRM-161` | Laporan `G-10` dan unduhan Excel beraudit | CRM-22 | `MVP-7` | Belum mulai |
+| `BE-CRM-162` | Aksi izin `MVP-8` di Role Access (bukan task kode) | CRM-21, CRM-22 | 160, 161 | Belum mulai |
+
+## Rincian Task — Revisi 2
+
+Baris **Handoff** berlaku untuk semua task kode di bawah: QBE preflight dan kesesuaian engineering
+diselesaikan saat eksekusi dari `AGENTS.md` backend dan `docs/engineering/`.
+
+### `BE-CRM-100` ✅ — Registry modul CRM (bukan task kode)
+
+Selesai 2026-12-16. Muhammad Hamzah menyetujui baris `Corporate | CustomerRelationshipManagement / CRM | BUSINESS DOMAIN / MODULE | Crm | ACTIVE` (disampaikan Yoga Aji Pratama dalam sesi). Lifecycle langsung `ACTIVE`, bukan `PLANNED` seperti tertulis di Outcome, atas keputusan Yoga Aji Pratama: pemeriksa QBE hanya menerima `active`/`legacy`, sehingga `PLANNED` akan menahan `BE-CRM-101`. Nama folder dan prefix sama dengan usulan, jadi tidak perlu pass penamaan ulang — [laporan](../task/report/backend/BE-CRM-100.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `MODULE_OWNERSHIP_PREFIX_REGISTRY.md` memuat baris `Corporate \| CustomerRelationshipManagement / CRM \| BUSINESS DOMAIN / MODULE \| Crm \| PLANNED` |
+| Requirement/decision | `FR-CRM-240`; `CRM-DEC-055`; `CRM-OQ-016` |
+| Kontrak | `02-backend-architecture.md` 30.3 |
+| Dependency | ⛔ Persetujuan Muhammad Hamzah (pemilik registry) |
+| Acceptance criteria | Baris tercatat dengan nama folder dan prefix final. Bila prefix berbeda dari `Crm`, seluruh nama tabel/class di revisi 2 disesuaikan lewat pass blueprint sebelum `BE-CRM-101` |
+| Verifikasi | Kutipan baris registry dan tanggalnya |
+| Risiko/pemilik | Menahan seluruh model. Pemilik: Yoga Aji Pratama (meminta), Muhammad Hamzah (memutuskan) |
+| DoD | Baris ada dan dirujuk di laporan task `BE-CRM-101` |
+
+### `BE-CRM-101` ✅ — Model, konfigurasi, migration pertama, dan seeder
+
+Selesai 2026-12-16. 17 model, enum, dan konfigurasi EF; migration `AddCrmFoundationComplaintSurvey` **dibuat, belum diterapkan**; seeder `CrmMasterDataSeeder` (idempoten, tidak menimpa); `AddCustomerRelationshipManagement` kosong-awal. Kriteria 1–4 terbukti (skrip idempoten, harness 8/8, QBE dengan kontrol `ZzzProbe`). Penyimpangan untuk pass blueprint: folder `Common/` menjadi `Shared/` (bentrok registry Procurement), `SortOrder` diganti `QuestionNumber`, kategori tanpa kolom urutan — [laporan](../task/report/backend/BE-CRM-101.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | 17 model `MVP-5` beserta enum dan konfigurasi EF: master (3), bersama (3), pengaduan (3), survei (5), `CrmFollowUpTask`, `CrmContactProfile`, `CrmContactProfileEvent`. Migration `AddCrmFoundationComplaintSurvey`. Seeder master (kategori, tiga target tingkat, pengaturan `DEFAULT`, kuesioner Aktif per jenis kedatangan) yang hanya menyisipkan bila belum ada |
+| Requirement/decision | `FR-CRM-240`, `241`; `CRM-DEC-055`, `059`, `062`; `G-05`, `G-06`; `DSN-CRM-14`, `17` |
+| Kontrak | `erd/customer-relationship.md`; `erd/data-dictionary.md` revisi 2 (kolom, index, CHECK, `DeleteBehavior`); `02-backend-architecture.md` 27, 28 |
+| Reuse | `IdentityModel`, pola konfigurasi `Repositories/Configurations/Corporate/<Modul>/`, pola seeder Asset Management, `RowVersion` `Guid` + `IsConcurrencyToken()` |
+| Cakupan | Folder `Areas/Corporate/CustomerRelationshipManagement/` (`MasterData`, `Common`, `ServiceComplaint`, `Survey`, `FollowUp`, `ContactProfile`), `ApplicationDbContext` DbSet, konfigurasi, migration (atas instruksi eksplisit), seeder, `AddCustomerRelationshipManagement` kosong-awal di `Program.cs` |
+| Dependency | `BE-CRM-100` |
+| Acceptance criteria | (1) Skrip migration hanya berisi `CREATE TABLE`/index/CHECK untuk 17 tabel, tanpa menyentuh tabel lain. (2) Index unik tersaring sesuai kamus data (mis. satu undangan per kedatangan, satu profil per pasien). (3) Seeder dijalankan dua kali tidak menggandakan baris dan tidak menimpa nilai yang sudah diubah. (4) QBE checker PASS untuk folder baru, dengan kontrol negatif `Zzz*` |
+| Verifikasi | Skrip `migrations script --idempotent` dibaca ulang; uji seeder di harness; build `-p:RunAnalyzers=False` |
+| Risiko/pemilik | Migration besar pertama. Penerapan ke devYoga butuh otorisasi terpisah. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria 1–4 terbukti, migration belum diterapkan kecuali diotorisasi, laporan task tertulis |
+
+### `BE-CRM-102` ✅ — Layanan bersama
+
+Selesai 2026-12-16. Sembilan layanan bersama di `CRM/Shared/Services/` (bukan `Common/`, lanjutan keputusan `BE-CRM-101`) didaftarkan `AddScoped`. Kriteria 1–6 lulus lewat proyek uji `Tests/QuilvianSystemBackend.CrmTests/` (35/35, termasuk kontrol negatif mutasi penempatan utama dan kelas `Zzz` untuk `AT-75`). Delta untuk pass blueprint: `CrmContactBlockReason.SubjectUnavailable`, promosi aman-tertutup sampai `CrmPromotionConsent` ada, riwayat kunjungan menyusul `BE-CRM-143`. Folder proyek uji dikecualikan dari `.gitignore` agar ikut di-commit — [laporan](../task/report/backend/BE-CRM-102.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmWorkingDayCalculator`, `CrmRecipientResolver`, `CrmStaffNotifier`, `CrmNumberingService`, `CrmStatusHistoryWriter`, `CrmDepartmentScopeService`, `CrmContactEligibilityService` (`IsDeceased`, Jangan dihubungi, anonim, alamat kosong), `CrmPatientReadService` (pencarian No. RM/NIK/telepon/nomor WA dan ringkasan, tanpa isi klinis), `CrmEmailDispatcher` + `CrmEmailAttempt`. Uji refleksi privasi DTO `AT-75` |
+| Requirement/decision | `FR-CRM-242` s.d. `246`, `FR-CRM-203` (kelayakan); `CRM-DEC-056`, `072`, `074`; `DSN-CRM-10`, `17`; `NFR-015`, `NFR-017`, `NFR-019` |
+| Kontrak | `02-backend-architecture.md` 24.6, 25.1; integrasi `v3` `INT-14`, `INT-15`, `INT-18`, `INT-19` |
+| Reuse | `HrdNotificationService.NotifyUsersAsync` (dengan `DedupKey`), `SmtpEmailSender`, `NumberSeriesAllocator`, `SysAccessPolicies` × `AspNetUserOrganization` (pola `LabCriticalNotificationDispatcher`), `MstWorkCalendar`/`MstHoliday` |
+| Cakupan | `CRM/Common/Services/*`, registrasi DI, uji unit |
+| Dependency | `BE-CRM-101` |
+| Acceptance criteria | (1) `AT-84`: Kuning diterima Kamis sebelum Jumat libur melompati Jumat dan akhir pekan; tanpa kalender bawaan hanya Sabtu-Minggu dikecualikan. (2) `AT-83` bagian kalkulator: 14 Des + 3 hari kerja = Kamis 17 Des 23.59 WIB, + 7 = Rabu 23 Des. (3) `AT-94`: pemegang izin lewat penempatan sekunder ikut terdaftar; penempatan tidak aktif atau di luar tanggal berlaku tidak. (4) Notifikasi dengan `DedupKey` sama dua kali hanya terkirim sekali. (5) Pencarian pasien menemukan nomor yang hanya ada di `WhatsAppNumber`. (6) `AT-75`: tidak ada properti respons CRM bernama atau bertipe isi klinis/tagihan |
+| Verifikasi | Uji unit harness; build |
+| Risiko/pemilik | Resolver dipakai seluruh notifikasi; salah di sini berarti IKP tak terkirim. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria 1–6 lulus, laporan task tertulis |
+
+### `BE-CRM-103` ✅ — Master Data
+
+Selesai 2026-12-16. Tujuh endpoint grup Master Data di `CrmMasterDataController` (`CrmMasterData : Read` untuk `GET`, `Update` untuk `POST`/`PUT`) dengan logika di `CrmMasterDataService`; galat 400/404/409 lewat `CrmControllerBase` bersama. Kriteria 1–4 lulus di harness (60/60 bersama uji `BE-CRM-101`/`102`, kontrol negatif mutasi izin dan hitungan unit tertangkap; `PermissionRegistryValidator` 0 temuan). Uji HTTP akun asli menunggu migration `AddCrmFoundationComplaintSurvey` diterapkan. Delta untuk pass blueprint: kategori tanpa kolom urutan, batas nilai target, dua peringatan tambahan (`CONFIGURED_CALENDAR_INACTIVE`, `EMAIL_DISABLED`) — [laporan](../task/report/backend/BE-CRM-103.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmMasterDataController` (`[Tags("Corporate / Customer Relationship Management / Master Data")]`): kategori pengaduan, target tingkat, pengaturan CRM beserta peringatan data (kalender bawaan kosong, unit layanan tanpa departemen) |
+| Requirement/decision | `FR-CRM-165`, `241`; `G-06`; `CRM-ASM-007`; `DSN-CRM-17` |
+| Kontrak | API `v4` grup Master Data; validasi `VAL-38`, `VAL-64`; izin `CrmMasterData : Read/Update` |
+| Reuse | `AccessController` + `[AccessPermission]`, `LoggerService` |
+| Dependency | `BE-CRM-102` |
+| Acceptance criteria | (1) Ubah target Kuning menjadi 5 hari kerja berlaku untuk pengaduan baru, tidak untuk yang sudah ada. (2) Pengaturan di luar rentang ditolak 400 (`VAL-64`). (3) Tanpa `Update` → 403. (4) Peringatan "unit layanan tanpa departemen" menyebut jumlahnya |
+| Verifikasi | Uji integrasi harness; panggilan HTTP dengan akun asli bila diotorisasi |
+| Risiko/pemilik | Rendah. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria 1–4 lulus |
+
+### `BE-CRM-104` ✅ — Scheduler CRM
+
+Selesai 2026-12-16. `CrmSchedulerHostedService` di blok `runBackgroundJobs` (dan penjaga `Runtime:Role` sendiri), `CrmSchedulerRunner` dengan kunci putaran dalam proses dan `pg_try_advisory_lock`, langkah sebagai titik sambung `ICrmSchedulerStep` yang didaftarkan task berikutnya lewat DI. Checkpoint awal = waktu putaran pertama langkah (`CreateDateTime`); jendela baca dipotong di waktu itu. Kriteria 1–3 lulus di harness (77/77, kontrol negatif tiga mutasi tertangkap) dan lewat start backend lokal peran `Web` (scheduler diam) dan `Worker` (scheduler jalan, menunggu migration tanpa galat EF) — [laporan](../task/report/backend/BE-CRM-104.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmSchedulerHostedService` terdaftar di blok `runBackgroundJobs` `Program.cs` (peran `All`/`Worker`), satu putaran tiap `IntervalMinutes` (bawaan 5), langkah-langkah terdaftar sebagai titik sambung yang diisi task berikutnya, titik terakhir di `CrmJobCheckpoint` |
+| Requirement/decision | `FR-CRM-244`; `NFR-014`; `CRM-CAP-058` |
+| Kontrak | `02-backend-architecture.md` 24.6 |
+| Reuse | Pola hosted service yang ada (mis. proses terjadwal membership `BE-CRM-020`) |
+| Dependency | `BE-CRM-102` |
+| Acceptance criteria | (1) Pada `Runtime:Role=Web` scheduler tidak berjalan. (2) Satu langkah yang gagal tidak menghentikan langkah lain dan tercatat di log. (3) Checkpoint awal = waktu modul aktif, sehingga kedatangan lama tidak diundang |
+| Verifikasi | Uji unit dengan jam tetap; uji start backend lokal per peran |
+| Risiko/pemilik | Putaran tumpang-tindih bila satu putaran lama: dicegah kunci per putaran. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria 1–3 lulus |
+
+### `BE-CRM-110` ✅ — Catat dan baca pengaduan
+
+Selesai 2026-12-16. Tujuh endpoint `CrmServiceComplaintsController` (`Read` untuk baca, `Create` untuk catat dan cari pasien; `POST` menjawab 201), perintah di `CrmServiceComplaintService` (`CalculateTargetsAsync` dipakai ulang `BE-CRM-111`) dan bacaan di `CrmServiceComplaintQueryService` dengan aturan Terlambat 25.2 yang sama untuk filter dan tampilan. Kriteria 1–5 lulus di harness (92/92, kontrol negatif tiga mutasi tertangkap). Pemberitahuan Diduga IKP dari pencatatan menyusul `BE-CRM-113`; uji HTTP akun asli menunggu migration. Delta: bentuk detail/ringkasan/pilihan, isian pelapor Pasien diabaikan, kode galat tambahan — [laporan](../task/report/backend/BE-CRM-110.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmServiceComplaintsController`: `POST /`, `GET /`, `GET /{id}`, `GET /summary`, `GET /filters/metadata`, `GET /form-options`, `GET /patient-lookup`. Nomor `PGD-`. Target tanggapan awal dan selesai dihitung saat dicatat |
+| Requirement/decision | `FR-CRM-150`, `151`; `CRM-DEC-059`, `068`; `DSN-CRM-09` |
+| Kontrak | API `v4` grup Service Complaint; validasi `VAL-33` s.d. `38`; state `v3` pengaduan; izin `CrmServiceComplaint : Read/Create` |
+| Reuse | `CrmPatientReadService`, `CrmWorkingDayCalculator`, `CrmNumberingService` |
+| Dependency | `BE-CRM-102` |
+| Acceptance criteria | (1) `AT-83` lewat endpoint: Kuning 14 Des 10.00 → selesai Kamis 17 Des 23.59 WIB. (2) Pelapor Pasien wajib pasien yang ada; keluarga wajib nama/hubungan/kontak; anonim tanpa identitas (`VAL-33`, `34`). (3) Pengaduan anonim tanpa target tanggapan awal (`DSN-CRM-09`). (4) Daftar menampilkan tanda Terlambat yang dihitung backend. (5) Detail tanpa isi klinis (`AT-75`) |
+| Verifikasi | Uji integrasi harness |
+| Risiko/pemilik | Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria 1–5 lulus |
+
+### `BE-CRM-111` ✅ — Alur koordinasi pengaduan
+
+Selesai 2026-12-16. Sepuluh endpoint perintah di `CrmServiceComplaintsController` (delapan `Update`, dua `Close`), logika di `CrmServiceComplaintService.Coordination.cs`: penjaga bersama 404 → `VAL-42` → `VAL-17`, riwayat per perintah, audit tanpa data sensitif. Ubah tingkat menghitung ulang target dari waktu diterima (Merah 15 Des → Rabu 23 Des). `AT-131` dibuktikan lewat token `RowVersion` pada `UPDATE`. `AT-86`, `87`, `119` s.d. `121`, `131` lulus di harness (107/107, kontrol negatif empat mutasi tertangkap). Jawaban unit masih disimulasikan sampai `BE-CRM-112`; pemberitahuan eskalasi Merah menyusul `BE-CRM-113`; uji HTTP akun asli menunggu migration. Delta: isian request, cakupan koreksi isi, aturan tinjau jawaban, kode galat tambahan — [laporan](../task/report/backend/BE-CRM-111.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `level`, `forward`, `reassign`, `responses/{id}/accept`, `responses/{id}/return`, `initial-response`, `result-conveyed`, `close`, `close-as-duplicate`, `PUT /{id}/content`, pengaduan lanjutan (`parentComplaintId`) |
+| Requirement/decision | `FR-CRM-152`, `153`, `155` s.d. `158`, `164`, `166`; `CRM-DEC-060`, `068`, `075`; `G-04` |
+| Kontrak | API `v4`; validasi `VAL-17`, `VAL-39` s.d. `44`; state `v3` pengaduan; izin `Update`, `Close` |
+| Reuse | `CrmStatusHistoryWriter`, `CrmServiceComplaintEvent` |
+| Dependency | `BE-CRM-110` |
+| Acceptance criteria | `AT-86`, `AT-87`, `AT-119`, `AT-120`, `AT-121`, `AT-131`; menaikkan tingkat tidak mereset waktu mulai (Merah 15 Des → Rabu 23 Des) |
+| Verifikasi | Uji integrasi harness; `AT-131` di PostgreSQL atau dengan kunci ditegakkan |
+| Risiko/pemilik | Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-112` ✅ — Kotak masuk unit
+
+Selesai 2026-12-17. `CrmServiceComplaintUnitController` (`/service-complaint-inbox`: daftar, detail, kirim jawaban) dengan logika di `CrmServiceComplaintUnitService`. Cakupan departemen dari `CrmDepartmentScopeService` (`Read` untuk melihat, `Respond` untuk menjawab); di luar cakupan 404. Penjaga jawaban 404 → `VAL-42` → `VAL-17` → `VAL-65`. `AT-88` (404), `AT-89` (403 lewat `AccessPermissionFilter` asli), dan `AT-90` (jawab, dikembalikan, jawab ulang) lulus di harness (122/122, kontrol negatif empat mutasi tertangkap). Jawaban unit kini lewat endpoint, bukan simulasi. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan Role Access `BE-CRM-133`. Delta: isian DTO, data pelapor yang tidak dibuka, jawaban hanya departemen saat ini, cakupan jawab dari `Respond` — [laporan](../task/report/backend/BE-CRM-112.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmServiceComplaintUnitController` (`/service-complaint-inbox`): daftar, detail tanpa kontak pelapor, kirim jawaban. Dibatasi departemen pengguna lewat `CrmDepartmentScopeService` |
+| Requirement/decision | `FR-CRM-154`; `CRM-DEC-060`; `DSN-CRM-07` |
+| Kontrak | API `v4` grup Unit Inbox; `VAL-65`; izin `CrmServiceComplaintUnit : Read/Respond` |
+| Dependency | `BE-CRM-111` |
+| Acceptance criteria | `AT-88` (departemen lain 404), `AT-89` (tutup 403), `AT-90` (jawab, dikembalikan, jawab ulang) |
+| Verifikasi | Uji integrasi harness dengan dua penempatan berbeda |
+| Risiko/pemilik | Pengguna dengan beberapa penempatan melihat gabungan departemennya. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-113` ✅ — Diduga IKP, eskalasi, Terlambat, pengawasan
+
+Selesai 2026-12-17. Lima endpoint di `CrmServiceComplaintsController`: pasang/lepas Diduga IKP (`FlagSuspectedIncident`), nomor laporan IKP (`Update`), daftar `suspected-incidents` (`ReceiveSuspectedIncident`), `escalations` (`ReceiveEscalation`), dan `supervision` (`Supervise`); daftar IKP/eskalasi tanpa identitas pelapor dan hanya dapat dicari per nomor. Pemberitahuan `INT-14` di `CrmServiceComplaintAlertService`: dikirim sesudah commit dari catat, ubah tingkat, dan pasang IKP, lalu dicoba ulang oleh langkah scheduler `crm-service-complaint-alerts` yang juga mengirim pemberitahuan Terlambat. Tanpa pemegang penerima IKP → `incidentRecipientMissing` + peringatan `Supervise`. Eskalasi mengikuti master `EscalateToManagement`. `AT-85`, `AT-91` s.d. `94` lulus di harness (`HrdNotificationService`, `CrmSchedulerRunner`, dan `AccessPermissionFilter` asli; 137 uji CRM: 136 lulus pada putaran penuh, satu hitungan aksi controller di `Be110` diperbarui lalu lulus; kontrol negatif tujuh mutasi tertangkap). Tanpa migration. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan izin `BE-CRM-133`. Delta isi DTO, isi pemberitahuan, dan rute tautan dicatat di [laporan](../task/report/backend/BE-CRM-113.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `suspected-incident`, `incident-reference`, daftar `suspected-incidents`, `escalations`, `supervision`. Pemberitahuan IKP, eskalasi Merah, dan Terlambat lewat `CrmStaffNotifier`. Langkah scheduler tanda Terlambat dan "mendekati target" (`ComplaintDue` diserahkan ke `BE-CRM-131`). `IncidentRecipientMissing` bila nol penerima |
+| Requirement/decision | `FR-CRM-159` s.d. `163`; `CRM-DEC-061`, `074`; `G-03`; `DSN-CRM-14` |
+| Kontrak | API `v4`; `VAL-40`; integrasi `v3` `INT-14`; izin `FlagSuspectedIncident`, `Supervise`, `ReceiveEscalation`, `ReceiveSuspectedIncident` |
+| Reuse | `CrmRecipientResolver`, `HrdNotificationService` |
+| Dependency | `BE-CRM-111`, `BE-CRM-104` |
+| Acceptance criteria | `AT-85`, `AT-91`, `AT-92`, `AT-93`; isi notifikasi IKP dan eskalasi tanpa identitas pelapor |
+| Verifikasi | Uji integrasi worker dengan `HrdNotificationService` asli di harness |
+| Risiko/pemilik | Notifikasi IKP adalah invariant keselamatan. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-120` ✅ — Kuesioner berversi
+
+Selesai 2026-12-17. `CrmSurveyQuestionnairesController` (`/survey-questionnaires`: daftar, detail, buat Draf dengan atau tanpa salinan, ubah Draf, aktifkan), semua `CrmSurvey : ManageQuestionnaire`, logika di `CrmSurveyQuestionnaireService`. Versi baru = versi tertinggi kode + 1; ubah hanya untuk Draf tanpa jawaban (`VAL-48`, 409); aktivasi menolak Draf tanpa pertanyaan, unsur IKM ganda, atau NPS ganda, dan menggantikan versi Aktif lama dalam transaksi yang sama (`INV-CRM-27`). `AT-97` dan kriteria aktivasi lulus di harness, termasuk dua aktivasi berpacu dengan index unik tersaring dipasang lagi (10 uji; seluruh suite CRM 147/147; kontrol negatif delapan mutasi tertangkap). Tanpa migration. Uji HTTP akun asli menunggu migration `BE-CRM-101` dan izin `BE-CRM-133`. Isian DTO dan aturan tambahan dicatat di [laporan](../task/report/backend/BE-CRM-120.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmSurveyQuestionnairesController`: daftar, detail, buat Draf (boleh menyalin), ubah Draf, aktifkan (versi lama Digantikan dalam transaksi yang sama) |
+| Requirement/decision | `FR-CRM-176`; `CRM-DEC-062`; `INV-CRM-26`, `27`; `G-09` |
+| Kontrak | API `v4` grup Survey Questionnaire; `VAL-48`; state `v3` kuesioner; izin `CrmSurvey : ManageQuestionnaire` |
+| Dependency | `BE-CRM-102` |
+| Acceptance criteria | `AT-97`; aktivasi menolak Draf tanpa pertanyaan atau dengan nomor unsur IKM ganda |
+| Verifikasi | Uji integrasi harness |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-121` ✅ — Undangan survei
+
+Selesai 2026-12-17. Langkah scheduler `crm-survey-invitations` (urutan 20) dengan logika di `CrmSurveyInvitationService`: bentuk undangan dari `CrmArrivalReader` (RJ/IGD/MCU `Completed`, rawat inap `PhysicallyLeftAt` dengan cara pulang jelas; IGD lanjut rawat inap, Telemedicine, Batal, Tidak Hadir, episode Batal, dan `Unknown` dikecualikan; IGD dinilai sesudah jadwal kirimnya), batalkan bila subjek meninggal/Jangan dihubungi/dianonimkan, kedaluwarsa, lalu kirim email dalam jendela 08.00–20.00 WIB (paling banyak 3 percobaan, token baru per percobaan, hanya hash yang disimpan). Pasien tanpa email tetap diundang (tablet). `AT-112` s.d. `115`, `AT-129`, bagian `AT-116`, dan satu kedatangan satu undangan lulus dengan runner dan DI asli serta `SmtpEmailSender` asli ke SMTP tiruan (16 uji; seluruh suite CRM 163/163; kontrol negatif 17 mutasi tertangkap). Tanpa endpoint dan tanpa migration. Konfigurasi baru `CustomerRelationshipManagement:Survey:PublicSurveyBaseUrl` (bawaan kosong, diisi rute `FE-CRM-123` sesudah `BE-CRM-122`). Uji PostgreSQL devYoga menunggu migration `BE-CRM-101`; email sungguhan tetap `GAP-16`. Delta blueprint dicatat di [laporan](../task/report/backend/BE-CRM-121.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmArrivalReader` (RJ/IGD/MCU `Completed`, rawat inap `PhysicallyLeftAt`, pengecualian IGD lanjut rawat inap, Telemedicine, Batal, Tidak Hadir), `CrmSurveyInvitationService`, langkah scheduler: bentuk undangan, kirim email dalam jendela, kedaluwarsa, batal bila tidak layak |
+| Requirement/decision | `FR-CRM-170` s.d. `172`; `CRM-DEC-062`, `070`, `071`, `072`; `G-05` |
+| Kontrak | integrasi `v3` `INT-12`, `INT-15`; state `v3` undangan; kamus data `CrmSurveyInvitation` |
+| Reuse | `RegPatientEncounter`, `InpEpisode` (baca saja), `CrmEmailDispatcher`, `CrmContactEligibilityService` |
+| Dependency | `BE-CRM-120`, `BE-CRM-104` |
+| Acceptance criteria | `AT-112`, `AT-113`, `AT-114`, `AT-115`, `AT-129`; rawat inap `Unknown` tidak diundang (bagian `AT-116`); satu kedatangan satu undangan walau scheduler berjalan ulang |
+| Verifikasi | Uji integrasi worker dengan jam tetap; SMTP tiruan |
+| Risiko/pemilik | Salah membaca "selesai" mengirim survei ke pasien yang masih dirawat. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-122` ✅ — Survei publik dan skor
+
+Selesai 2026-12-18. `CrmSurveyPublicController` (`[AllowAnonymous]`, batas laju `CrmSurveyPublic` 10/menit/IP, `Cache-Control: no-store`) dengan logika di `CrmSurveyResponseService` dan aturan skor di `CrmSurveyScoring`. Token dicari lewat hash SHA-256; token acak, kedaluwarsa (dinilai dari `ExpiresAt`), terpakai, dibatalkan, diganti kirim ulang, atau subjek meninggal/Jangan dihubungi/dianonimkan semuanya 404 dengan pesan yang sama. Formulir memakai versi kuesioner undangan, tanpa identitas pasien. Jawaban dan undangan Diisi tersimpan dalam satu `SaveChanges`; pengiriman berpacu ditolak index unik `InvitationId` atau `RowVersion`. IKM jawaban = rata-rata unsur × 25, IKM unit = rata-rata tertimbang unsur Permenpan, kategori A–D, skor rendah menurut ambang `MstCrmSetting`. Token tidak tertulis di log: middleware `ProtectTokenAsync` di `Program.cs` menimpa scope `RequestPath` hosting dan menyamarkan path untuk log audit, galat global, 429, dan log permintaan. `AT-127`, `AT-128`, `AT-130` dan formulir tanpa nama pasien lulus di harness dan HTTP lokal dengan Serilog asli (20 uji; seluruh suite CRM 183/183; kontrol negatif 17 mutasi tertangkap). Tanpa migration. Uji PostgreSQL devYoga menunggu migration `BE-CRM-101`. Delta blueprint dicatat di [laporan](../task/report/backend/BE-CRM-122.md).
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmSurveyPublicController` (`[AllowAnonymous]`, rate limiter `CrmSurveyPublic` 10/menit/IP, path bertoken disamarkan di log), token disimpan sebagai hash. `CrmSurveyResponseService`: IKM ×25 kategori A–D, NPS, `IsLowScore` |
+| Requirement/decision | `FR-CRM-173`, `175`, `177`; `G-09`; `CRM-ASM-007`; `DSN-CRM-19`; `NFR-018` |
+| Kontrak | API `v4` grup Survey Public; `VAL-45` s.d. `47`; integrasi `v3` `INT-17` |
+| Reuse | Pola `PriorityReservationArrivalController`, registrasi rate limiter di `Program.cs` |
+| Dependency | `BE-CRM-121` |
+| Acceptance criteria | `AT-127`, `AT-128`, `AT-130`; formulir publik tanpa nama pasien |
+| Verifikasi | Uji integrasi harness; uji batas laju lewat HTTP lokal |
+| Risiko/pemilik | Endpoint tanpa login. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus, log tidak memuat token |
+
+### `BE-CRM-123` — Mode tablet
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmSurveyTabletController`: kedatangan hari ini di departemen petugas, buka formulir (`formSessionId` satu-pakai 30 menit, tercatat di audit), kirim jawaban |
+| Requirement/decision | `FR-CRM-174`, `175`; `CRM-DEC-076`; `DSN-CRM-13` |
+| Kontrak | API `v4` grup Survey Tablet; `VAL-45`, `VAL-62`; izin `CrmSurvey : OpenOnTablet` |
+| Reuse | `CrmDepartmentScopeService`, pemetaan `MstServiceUnit` → `MstOrganizationUnit` → `MstDepartment` |
+| Dependency | `BE-CRM-122` |
+| Acceptance criteria | `AT-95`, `AT-123`; unit layanan tanpa pemetaan tidak muncul (aman-tertutup); bagian backend `AT-122` |
+| Verifikasi | Uji integrasi harness; `AT-95` dengan kunci unik ditegakkan |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-124` — Hasil survei
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmSurveyResultsController`: ringkasan IKM/NPS per unit/periode/jenis, daftar jawaban bernama, rincian jawaban (membawa `patientContactFlags`), daftar undangan, kirim ulang email dengan token baru |
+| Requirement/decision | `FR-CRM-177`, `179`; `CRM-DEC-062`; `DSN-CRM-19`; `CRM-DEC-079` |
+| Kontrak | API `v4` grup Survey Result, skema `CrmContactFlagSummary`; izin `CrmSurvey : Read` |
+| Dependency | `BE-CRM-122` |
+| Acceptance criteria | (1) Ringkasan unit cocok dengan `AT-130`. (2) Kirim ulang membuat token baru dan tautan lama 404. (3) Rincian jawaban yang sudah dianonimkan tidak membawa `patientContactFlags` |
+| Verifikasi | Uji integrasi harness |
+| DoD | Kriteria 1–3 lulus |
+
+### `BE-CRM-130` — Pengingat
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmFollowUpTasksController`: antrean dengan filter, detail (konteks sumber tanpa isi klinis, `patientContactFlags`), manual, ambil, pindahkan, selesaikan (boleh mencatat interaksi setelah `MVP-6`), batalkan |
+| Requirement/decision | `FR-CRM-183`, `184`, `186`; `CRM-DEC-063`, `078`; `G-07` |
+| Kontrak | API `v4` grup Follow Up Task; `VAL-52`; state `v3` pengingat; izin `CrmFollowUpTask : Read/Create/Update/Reassign` |
+| Dependency | `BE-CRM-102` |
+| Acceptance criteria | `AT-99`; hanya pengambil atau pemegang `Reassign` yang menyelesaikan; dua petugas mengambil tugas sama → satu 409 |
+| Verifikasi | Uji integrasi harness |
+| Risiko/pemilik | Di `MVP-5` interaksi belum ada: penyelesaian mencatat hasil saja. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-131` — Pemicu otomatis pengingat
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmFollowUpTriggerService` di scheduler: `LowSurveyScore`, `MembershipExpiry`, `PostDischargeCall`, `CheckDischargeType`, `ComplaintDue`; pembatalan otomatis (`DSN-CRM-08`) hanya untuk tugas otomatis yang menghubungi pasien; `resolve-discharge-check` (lanjutkan atau Jangan dihubungi, satu transaksi). `LeadUncontacted` **tidak** dibuat di sini (`BE-CRM-141`) |
+| Requirement/decision | `FR-CRM-178`, `180` (tanpa calon pasien), `181`, `182`, `185`; `CRM-DEC-063`, `072`, `073`, `078`; `AC-P6-22` |
+| Kontrak | `02-backend-architecture.md` 26.3, 26.6; integrasi `v3` `INT-12`, `INT-13` |
+| Reuse | `MstPatientMembership` (`ExpiredDate`), `InpEpisode` (`DischargeType`, `PhysicallyLeftAt`) baca saja |
+| Dependency | `BE-CRM-130`, `BE-CRM-104`, `BE-CRM-122` |
+| Acceptance criteria | `AT-96`, `AT-98`, `AT-100`, `AT-116`, `AT-117`, `AT-118`, bagian worker `AT-133` |
+| Verifikasi | Uji integrasi worker dengan jam tetap |
+| Risiko/pemilik | Pemicu ganda membanjiri antrean: dijaga `TriggerKey` unik. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-132` — Jangan dihubungi di gelombang 1
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmContactProfilesController` versi `MVP-5` dengan dua endpoint: `POST /contact-profiles/patients/{patientId}/do-not-contact` dan `/release`, respons `CrmContactFlagsResponse`. Profil kontak dibuat saat tanda pertama. `patientContactFlags` ditambahkan ke detail pengingat, rincian jawaban survei, dan detail pengaduan |
+| Requirement/decision | `FR-CRM-203`, `207`; `CRM-DEC-072`, `078`, `079`, `080`; `AC-P6-23` |
+| Kontrak | API `v4` (`CrmContactFlagsResponse`, `CrmContactFlagSummary`); `02-backend-architecture.md` 26.6; `VAL-60`; izin `CrmContactProfile : Update` |
+| Reuse | `CrmContactEligibilityService`, `CrmStatusHistoryWriter` |
+| Dependency | `BE-CRM-102`, `BE-CRM-130` (detail pengingat); detail survei dan pengaduan menyusul begitu `BE-CRM-124`/`110` ada |
+| Acceptance criteria | `AT-134`, `AT-135`, `AT-136`; respons tanpa identitas/kontak; log tanpa alasan |
+| Verifikasi | Uji integrasi worker; `AT-136 (b)` dengan kunci unik ditegakkan |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-133` — Role Access `MVP-5` (bukan task kode)
+
+| Field | Isi |
+|---|---|
+| Outcome | Aksi `CrmMasterData`, `CrmServiceComplaint`, `CrmServiceComplaintUnit`, `CrmSurvey`, `CrmFollowUpTask`, `CrmContactProfile : Update` dipasang ke jabatan uji sesuai usulan `permission-audit-matrix.md` `v3`. Jabatan penerima Diduga IKP dipasang (`CRM-OQ-021`) |
+| Requirement/decision | `CRM-OQ-021`; `CRM-DEC-074`; `AC-P6-18` |
+| Dependency | `BE-CRM-112`, `113`, `123`, `132`; jawaban owner atas `CRM-OQ-021` |
+| Acceptance criteria | Pengguna uji per peran (petugas CRM, kepala CRM, kepala unit, petugas tablet, penerima IKP) mendapat 200 pada endpointnya dan 403 di luar itu. Jumlah izin jabatan sebelum/sesudah tercatat, nol izin hilang |
+| Verifikasi | POST Role Access mengirim ulang set utuh (baca dulu); bukti kueri baca-saja |
+| Risiko/pemilik | POST Role Access menimpa seluruh set. Pemilik: Yoga Aji Pratama |
+| DoD | Kriteria lulus, laporan task tertulis |
+
+### `BE-CRM-140` — Model dan migration `MVP-6`
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmLead`, `CrmInteraction`, `CrmContactProfileLabel`, `CrmPromotionConsent`, `CrmDataErasureRequest`, FK `CrmContactProfile.LeadId`. Migration `AddCrmLeadAndProfile` |
+| Requirement/decision | `CRM-DEC-057`, `058`, `065`, `077` |
+| Kontrak | `erd/customer-relationship.md`, kamus data revisi 2; `02-backend-architecture.md` 28.2 |
+| Dependency | `MVP-5` selesai |
+| Acceptance criteria | Migration hanya `CREATE TABLE`/index/FK baru; profil kontak `MVP-5` tetap utuh; QBE checker PASS |
+| Verifikasi | Skrip idempotent dibaca ulang; build |
+| DoD | Kriteria lulus, migration belum diterapkan kecuali diotorisasi |
+
+### `BE-CRM-141` — Calon pasien dan interaksi
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmLeadsController`: daftar, detail, catat (peringatan kontak ganda), ubah, status, Tidak Berminat, saran pasien, tautkan, interaksi dan koreksinya. Interaksi pasien di grup Contact Profile. Pemicu `LeadUncontacted`. Penyelesaian pengingat boleh mencatat interaksi |
+| Requirement/decision | `FR-CRM-180` (calon pasien), `190` s.d. `194`; `CRM-DEC-058`; `CRM-ASM-006`; `G-08`; `DSN-CRM-06` |
+| Kontrak | API `v4` grup Lead; `VAL-49` s.d. `51`; state `v3` calon pasien; izin `CrmLead : *` |
+| Dependency | `BE-CRM-140` |
+| Acceptance criteria | `AT-80`, `AT-81`, `AT-82`, `AT-132`; satu calon pasien Baru 3 hari tanpa interaksi → satu pengingat |
+| Verifikasi | Uji integrasi harness dan worker |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-142` — Persetujuan promosi
+
+| Field | Isi |
+|---|---|
+| Outcome | Beri/cabut persetujuan per saluran untuk calon pasien dan pasien, riwayat tidak dapat diubah, keadaan terkini dipakai `CrmContactEligibilityService` untuk pesan promosi |
+| Requirement/decision | `FR-CRM-195`; `CRM-DEC-057`; `INV-CRM-04` |
+| Kontrak | API `v4` (`/leads/{id}/consents`, `/contact-profiles/patients/{id}/consents`); `VAL-59` |
+| Dependency | `BE-CRM-141` |
+| Acceptance criteria | `AT-79`; keadaan terkini = baris terakhir per saluran |
+| Verifikasi | Uji integrasi harness |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-143` — Profil pasien lengkap
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET /contact-profiles/patients`, `/{patientId}`, `/visits`, interaksi pasien, preferensi dan label, Perlu Pembaruan beserta tutup manual dan hilang otomatis (`ContactFingerprint`) |
+| Requirement/decision | `FR-CRM-200` s.d. `202`, `204`; `CRM-DEC-056`, `065` |
+| Kontrak | API `v4` grup Contact Profile; `VAL-58`; izin `CrmContactProfile : Read/Update` |
+| Reuse | `CrmPatientReadService`, `RegPatientEncounter` (tanpa `ChiefComplaint`/`Notes`) |
+| Dependency | `BE-CRM-140` |
+| Acceptance criteria | `AT-77`, `AT-104`, `AT-105` |
+| Verifikasi | Uji integrasi harness dan worker; uji refleksi rute |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-144` — Permintaan hapus
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmDataErasureRequestsController`: catat, pratinjau dampak, proses (anonimisasi sesuai 26.5, satu transaksi), tolak |
+| Requirement/decision | `FR-CRM-205`, `206`; `CRM-DEC-077`; `DSN-CRM-11`, `12` |
+| Kontrak | API `v4` grup Data Erasure Request; `VAL-61`; state `v3` permintaan hapus; izin `CrmDataErasure : Read/Create/Process` |
+| Dependency | `BE-CRM-143`, `BE-CRM-142` |
+| Acceptance criteria | `AT-124`, `AT-125`, `AT-126` |
+| Verifikasi | Uji integrasi harness |
+| Risiko/pemilik | Tidak dapat dibatalkan. Pemilik: Yoga Aji Pratama |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-145` — Role Access `MVP-6` (bukan task kode)
+
+| Field | Isi |
+|---|---|
+| Outcome | Aksi `CrmLead`, `CrmContactProfile : Read`, `CrmDataErasure` dipasang ke jabatan uji |
+| Dependency | `BE-CRM-141` s.d. `144` |
+| Acceptance criteria | 200/403 per peran sesuai matriks izin `v3`; nol izin hilang |
+| DoD | Laporan task tertulis |
+
+### `BE-CRM-150` — Model kampanye dan master jenis kegiatan
+
+| Field | Isi |
+|---|---|
+| Outcome | `MstCrmCampaignActivityType`, `CrmCampaign`, `CrmCampaignRecipient`, `CrmCampaignParticipant`, FK `CrmLead.SourceCampaignId`; migration `AddCrmCampaign`; seeder jenis kegiatan; endpoint master `campaign-activity-types` |
+| Requirement/decision | `FR-CRM-219`; `DSN-CRM-15` |
+| Kontrak | Kamus data revisi 2; API `v4` grup Master Data |
+| Dependency | `MVP-6` selesai |
+| Acceptance criteria | Migration hanya objek baru; seeder tidak menimpa; QBE checker PASS |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-151` — Kampanye dan empat mata
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmCampaignsController`: daftar, detail, Draf, ubah, `form-options`, `segment-preview`, ajukan, setujui, tolak. `CrmCampaignSegmentService` hanya kriteria administratif. Notifikasi ke penyetuju |
+| Requirement/decision | `FR-CRM-210` s.d. `213`; `CRM-DEC-056`, `064` |
+| Kontrak | API `v4` grup Campaign, skema `CrmSegmentCriteria`; `VAL-53` s.d. `55`, `57`, `58`; state `v3` kampanye |
+| Dependency | `BE-CRM-150` |
+| Acceptance criteria | `AT-76`, `AT-101`, `AT-102` |
+| Verifikasi | Uji integrasi harness |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-152` — Pengiriman kampanye
+
+| Field | Isi |
+|---|---|
+| Outcome | Mulai (bentuk penerima), kirim email bertahap di scheduler dengan penilaian ulang persetujuan, daftar kerja WA, `whatsapp-opened` (tautan `wa.me` dari backend), coba ulang email, selesai, batal |
+| Requirement/decision | `FR-CRM-214` s.d. `217`; `CRM-DEC-057`, `070`; `INV-CRM-21`, `22` |
+| Kontrak | API `v4`; `VAL-56`; integrasi `v3` `INT-15`, `INT-16` |
+| Dependency | `BE-CRM-151` |
+| Acceptance criteria | `AT-78`, `AT-103`, `AT-109`, `AT-110`, `AT-111` |
+| Verifikasi | Uji integrasi worker; SMTP tiruan |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-153` — Peserta kampanye
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET`/`POST /campaigns/{id}/participants`; peserta tanpa No. RM menjadi calon pasien bersumber kampanye |
+| Requirement/decision | `FR-CRM-218`; `CRM-DEC-064` |
+| Dependency | `BE-CRM-152` |
+| Acceptance criteria | Peserta tanpa No. RM → `CrmLead` dengan `SourceCampaignId`; peserta pasien tidak membuat calon pasien |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-154` — Role Access `MVP-7` (bukan task kode)
+
+| Field | Isi |
+|---|---|
+| Outcome | Aksi `CrmCampaign` dipasang; `Approve` ke jabatan penyetuju (`CRM-OQ-019`) |
+| Dependency | `BE-CRM-151`; jawaban owner atas `CRM-OQ-019` |
+| Acceptance criteria | Penyusun tidak dapat menyetujui; penyetuju dapat; nol izin hilang |
+| DoD | Laporan task tertulis |
+
+### `BE-CRM-160` — Dashboard
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET /dashboard/summary`: angka gabungan pengaduan, survei, calon pasien, pengingat, kampanye, membership, tanpa nama |
+| Requirement/decision | `FR-CRM-220`, `221`; `CRM-DEC-066`; `DSN-CRM-18`; `NFR-016` |
+| Kontrak | API `v4` grup Dashboard; `VAL-63`; izin `CrmDashboard : Read` |
+| Dependency | `MVP-7` selesai |
+| Acceptance criteria | Bagian backend `AT-106`; satu bulan ≤ 3 detik pada data dev (`NFR-016`) |
+| Verifikasi | Uji integrasi; pengukuran waktu lewat HTTP lokal |
+| DoD | Kriteria lulus |
+
+### `BE-CRM-161` — Laporan dan unduhan
+
+| Field | Isi |
+|---|---|
+| Outcome | `GET /reports/catalog`, `/{reportCode}`, `/{reportCode}/export` untuk delapan laporan `G-10`; `CrmReportWorkbook` dengan baris filter; audit unduhan |
+| Requirement/decision | `FR-CRM-230` s.d. `232`; `CRM-DEC-066`; `G-10`; `NFR-016` |
+| Kontrak | API `v4` grup Report; izin `CrmReport : Read/Export` |
+| Reuse | Pola `PatientMembershipFeeRecapWorkbook` |
+| Dependency | `MVP-7` selesai |
+| Acceptance criteria | `AT-107`, `AT-108`; laporan 12 bulan ≤ 10 detik |
+| DoD | AT tercantum lulus |
+
+### `BE-CRM-162` — Role Access `MVP-8` (bukan task kode)
+
+| Field | Isi |
+|---|---|
+| Outcome | `CrmDashboard : Read`, `CrmReport : Read/Export`, `CrmServiceComplaint : ReceiveEscalation` dipasang ke jabatan manajemen dan kepala CRM |
+| Dependency | `BE-CRM-160`, `161` |
+| Acceptance criteria | `AT-106` dengan akun dashboard saja; nol izin hilang |
+| DoD | Laporan task tertulis |
+
+## Di luar Roadmap Revisi 2
+
+| Hal | Penyebab | Yang terjadi selama MVP |
+|---|---|---|
+| WA/SMS otomatis, QR survei cetak, cara pulang meninggal, `IsDeceased` otomatis | Amendment `J17` milik modul lain (`POST-MVP`) | Email otomatis + daftar kerja WA; tablet; tugas Periksa cara pulang; Jangan dihubungi manual |
+| Modul pelaporan IKP Mutu/PMKP | Belum ada pemiliknya | Notifikasi Diduga IKP + nomor laporan IKP manual |
+| Ubah kontak pasien dari CRM | Milik PatientManagement (`CRM-DEC-065`) | Tanda Perlu Pembaruan (`MVP-6`) |

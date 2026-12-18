@@ -649,6 +649,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
 
         [MaxLength(500)]
         public string? EmergencyContactAddress { get; set; }
+
+        /// <summary>Rumah sakit penempatan awal (opsional; diteruskan ke penempatan utama hanya saat pegawai dibuat).</summary>
+        public Guid? HospitalSiteId { get; set; }
+
+        /// <summary>Unit/ruangan penempatan awal (opsional; diteruskan ke penempatan utama hanya saat pegawai dibuat).</summary>
+        public Guid? OrganizationUnitId { get; set; }
     }
 
     public class UpdateEmployeeRequest

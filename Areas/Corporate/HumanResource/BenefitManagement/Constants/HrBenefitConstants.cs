@@ -38,6 +38,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
     }
 
     /// <summary>
+    /// Kolom status kedua pada tanggungan (TrxEmployeeBenefitDependent.VerificationStatus), dibaca Layanan Saya dan cek hak berobat.
+    /// PLAN-REPAIR-049 M4: selalu diisi bersama DependentStatus; dulu jalur Kepesertaan hanya mengisi DependentStatus.
+    /// </summary>
+    public static class BenefitDependentVerificationStatuses
+    {
+        public const string Draft = "Draft";
+        public const string Submitted = "Submitted";
+        public const string Verified = "Verified";
+        public const string Rejected = "Rejected";
+        public const string Ended = "Ended";
+    }
+
+    /// <summary>
     /// Kode hubungan baku (FIN-INTEGRATION-1.9 R.1.1, FIN-DEC-211). Teks hubungan pada
     /// WfpFamilyMember.Relationship dipetakan di sini; nilai tak dikenal menjadi OTHER.
     /// </summary>

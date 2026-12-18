@@ -138,12 +138,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
         {
             if (!TryGetUserId(out var userId)) return UnauthorizedResponse();
 
-            var result = await _ledgerService.PostManualAdjustmentAsync(request, userId, cancellationToken);
-            if (result.Success && result.Data != null)
-            {
-                await _loggerService.InfoAsync(LogCategory, "LeaveBalanceLedger.Adjustment", "Penyesuaian saldo cuti resmi HR.", result.Data);
-            }
-            return ToActionResult(result);
+            // PLAN-REPAIR-048 M9: jalur langsung ini tidak pernah berhasil (saldo, periode, dan alasan dikirim kosong) dan melewati
+            // persetujuan. Penyesuaian kini satu pintu lewat Penyesuaian Saldo Cuti.
+            await _loggerService.WarningAsync(LogCategory, "LeaveBalanceLedger.Adjustment", "Penyesuaian saldo langsung ditolak.", new { request.WorkforceProfileId, request.AdjustmentDays, userId });
+            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                StatusCodes.Status409Conflict,
+                "Penyesuaian saldo dibuat lewat menu Penyesuaian Saldo Cuti agar melewati persetujuan. Muat ulang layar ini, lalu tekan Sesuaikan."));
         }
 
         [HttpPost("carry-forward/run-year-end")]
@@ -156,11 +156,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
         {
             if (!TryGetUserId(out var userId)) return UnauthorizedResponse();
 
-            var year = sourceYear ?? DateTime.UtcNow.Year;
-            var result = await _carryForwardService.ExecuteYearEndCarryForwardAsync(year, userId, cancellationToken);
-            await _loggerService.InfoAsync(LogCategory, "LeaveBalanceLedger.YearEndCarryForward", "Eksekusi carry-forward akhir tahun.", result);
-
-            return Ok(ApiResponse<CarryForwardRunResultDto>.Ok(result, result.Message));
+            // PLAN-REPAIR-048 M10: proses lama membaca buku saldo lain yang hampir kosong, sehingga hampir semua pegawai tidak
+            // mendapat sisa cuti tanpa pesan galat. Tutup tahun kini lewat carry-forward-runs (pratinjau, jalankan, balikkan).
+            await _loggerService.WarningAsync(LogCategory, "LeaveBalanceLedger.YearEndCarryForward", "Proses tutup tahun lama ditolak.", new { sourceYear, userId });
+            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                StatusCodes.Status409Conflict,
+                "Proses ini sudah diganti. Muat ulang layar Manajemen Saldo Staf, lalu jalankan Tutup Tahun dari pratinjaunya."));
         }
 
         [HttpPost("carry-forward/run-mid-year-expiry")]
@@ -173,11 +174,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LeaveManagement.Co
         {
             if (!TryGetUserId(out var userId)) return UnauthorizedResponse();
 
-            var year = currentYear ?? DateTime.UtcNow.Year;
-            var result = await _carryForwardService.ExecuteMidYearCarryForwardExpiryAsync(year, userId, cancellationToken);
-            await _loggerService.InfoAsync(LogCategory, "LeaveBalanceLedger.MidYearExpiry", "Eksekusi kedaluwarsa sisa cuti bawaan 30 Juni.", result);
-
-            return Ok(ApiResponse<CarryForwardRunResultDto>.Ok(result, result.Message));
+            // PLAN-REPAIR-048 M10: alasan sama dengan tutup tahun; kedaluwarsa kini lewat carry-forward-runs/expiry.
+            await _loggerService.WarningAsync(LogCategory, "LeaveBalanceLedger.MidYearExpiry", "Proses kedaluwarsa lama ditolak.", new { currentYear, userId });
+            return StatusCode(StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                StatusCodes.Status409Conflict,
+                "Proses ini sudah diganti. Muat ulang layar Manajemen Saldo Staf, lalu jalankan Kedaluwarsa dari pratinjaunya."));
         }
 
         private IActionResult ToActionResult<T>(LeaveBalanceLedgerServiceResult<T> result)

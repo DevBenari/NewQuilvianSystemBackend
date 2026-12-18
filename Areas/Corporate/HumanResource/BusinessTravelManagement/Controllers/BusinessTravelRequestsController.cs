@@ -194,7 +194,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         }
 
         /// <summary>
-        /// Mengunduh lembar surat tugas dan SPPD resmi ber-barcode untuk verifikasi fisik (Kontrak v25)
+        /// Mengunduh surat tugas resmi (PDF) untuk SPPD yang sudah disetujui (Kontrak v25)
         /// </summary>
         [HttpGet("{id}/document-pdf")]
         [AccessAction("Read", "Melihat Riwayat SPPD", AccessType = AccessTypes.Read, SortOrder = 1)]
@@ -211,6 +211,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ApiResponse<string>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (Exception ex) when (HrSafeError.IsDomain(ex))
+            {
+                return BadRequest(ApiResponse<string>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
         }
     }

@@ -10,8 +10,8 @@ using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
-
-namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Controllers
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.DTOs;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Services;namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Controllers
 {
     /// <summary>
     /// REST API Controller untuk Tata Kelola FPPE (Evaluasi Praktik Profesional Terfokus) & Investigasi Insiden Klinis
@@ -42,6 +42,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         }
 
         #region TRIGGERS FEED
+        /// <summary>
+        /// PLAN-REPAIR-051 M31: pilihan dokter aktif untuk layar ini. Alamat pilihan dokter lama khusus mesin kiosk dan menolak petugas SDM.
+        /// </summary>
+        [HttpGet("doctors/options")]
+        [AccessAction("Read", "Melihat Penugasan FPPE", AccessType = AccessTypes.Read, SortOrder = 4)]
+        [AccessPermission("FppeFocusedEvaluation", "Read")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<ClinicalStaffOptionDto>>), 200)]
+        public async Task<IActionResult> GetDoctorOptions(
+            [FromServices] ICredentialVerificationService staffService,
+            [FromQuery] string? search = null,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 25,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await staffService.GetClinicalStaffOptionsAsync(search, pageNumber, pageSize, doctorsOnly: true, cancellationToken);
+            return Ok(ApiResponse<PagedResult<ClinicalStaffOptionDto>>.Ok(result, "Pilihan dokter berhasil dimuat."));
+        }
+
         /// <summary>
         /// Menampilkan feed real-time indikator ambang batas kritis pemicu FPPE dari SIMRS/KMKP (INT-HR-74)
         /// </summary>
@@ -100,7 +119,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             try
             {
-                var engagement = await _proctoringService.CreateEngagementAsync(request, cancellationToken);
+                var engagement = await _proctoringService.CreateEngagementAsync(request, cancellationToken, User.GetUserId());
                 return StatusCode(201, ApiResponse<FppeEngagementResponseDto>.Ok(engagement, "Penugasan FPPE berhasil diinisiasi dan proctor telah ditunjuk."));
             }
             catch (InvalidOperationException ex)
@@ -113,7 +132,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat inisiasi FPPE: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -192,7 +211,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat pencatatan kasus: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -261,6 +280,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             try
             {
+                // PLAN-REPAIR-051 M17: pengesah pleno adalah akun yang masuk, bukan isian layar.
+                request.ApprovedByCommitteeChairmanId = User.GetWorkforceProfileId()
+                    ?? throw new InvalidOperationException("Akun Anda belum terhubung dengan data pegawai, sehingga putusan tidak dapat disahkan atas nama Anda.");
                 var conclusion = await _proctoringService.ConcludeEngagementAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<FppeConclusionResponseDto>.Ok(conclusion, "Berita acara kesimpulan sidang pleno FPPE berhasil disahkan dan ditandatangani."));
             }
@@ -278,7 +300,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat pengesahan pleno: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -299,6 +321,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
+                request.InitiatedBy = User.GetWorkforceProfileId();
                 var result = await _proctoringService.SyncPrivilegeAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<SyncFppePrivilegeResponseDto>.Ok(result, "Pembaruan kewenangan klinis pasca-FPPE berhasil disinkronkan."));
             }
@@ -312,7 +335,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat sinkronisasi kewenangan klinis: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
         #endregion

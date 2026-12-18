@@ -306,7 +306,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             var seq = await _context.TrxExpenseClaims.CountAsync() + 1;
             var claimNumber = $"EXP/RSQ/{now:yyyy}/{now:MM}/{seq:D4}";
 
-            var defaultExpenseCategory = await _context.MstExpenseCategories.FirstOrDefaultAsync();
+            // PLAN-REPAIR-048 M1: kategori wajib menunjuk master yang ada. Dulu diisi ID acak bila master kosong, sehingga basis
+            // data selalu menolak klaim.
+            var defaultExpenseCategoryId = await _context.MstExpenseCategories
+                .Where(c => c.IsActive && !c.IsDelete)
+                .OrderByDescending(c => c.ExpenseCategoryCode == "EXP-LAIN").ThenBy(c => c.SortOrder)
+                .Select(c => (Guid?)c.Id)
+                .FirstOrDefaultAsync();
+            if (currentWorkforceProfileId == Guid.Empty)
+            {
+                throw new InvalidOperationException("Akun ini belum terhubung dengan data pegawai, sehingga belum dapat mengajukan klaim.");
+            }
 
             var claim = new TrxExpenseClaim
             {
@@ -337,7 +347,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
                 {
                     Id = Guid.NewGuid(),
                     ExpenseClaimId = claim.Id,
-                    ExpenseCategoryId = itemDto.ExpenseCategoryId ?? defaultExpenseCategory?.Id ?? Guid.NewGuid(),
+                    ExpenseCategoryId = itemDto.ExpenseCategoryId ?? defaultExpenseCategoryId
+                        ?? throw new InvalidOperationException("Kategori biaya klaim belum tersedia di master data. Hubungi admin sistem."),
                     CostCenterId = dto.CostCenterId,
                     TransactionDate = itemDto.ExpenseDate,
                     Description = itemDto.ExpenseDescription,

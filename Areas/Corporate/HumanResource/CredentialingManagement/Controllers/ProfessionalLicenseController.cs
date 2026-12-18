@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagemen
 using System.Security.Claims;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Controllers
@@ -68,16 +69,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                _logger.LogError(ex, "Gagal mendaftarkan lisensi nakes.");
-                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Terjadi kesalahan internal server.", detail = ex.Message });
+                return StatusCode(HrSafeError.StatusFor(ex), new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -100,7 +100,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -117,6 +117,23 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
         {
             var result = await _verificationService.GetLicensesAsync(query, cancellationToken);
             return Ok(QuilvianSystemBackend.Responses.ApiResponse<QuilvianSystemBackend.Responses.PagedResult<ProfessionalLicenseDto>>.Ok(result, "Daftar STR/SIP berhasil dimuat."));
+        }
+
+        /// <summary>
+        /// PLAN-REPAIR-051 M25: pilihan tenaga kesehatan aktif (karyawan dan dokter) untuk form lisensi dan penunjukan Mitra Bestari.
+        /// </summary>
+        [HttpGet("staff/options")]
+        [AccessAction("Read", "Melihat Lisensi Profesi", AccessType = AccessTypes.Read, SortOrder = 2)]
+        [AccessPermission("ProfessionalLicense", "Read")]
+        [ProducesResponseType(typeof(QuilvianSystemBackend.Responses.ApiResponse<QuilvianSystemBackend.Responses.PagedResult<ClinicalStaffOptionDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetClinicalStaffOptions(
+            [FromQuery] string? search = null,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 25,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await _verificationService.GetClinicalStaffOptionsAsync(search, pageNumber, pageSize, cancellationToken: cancellationToken);
+            return Ok(QuilvianSystemBackend.Responses.ApiResponse<QuilvianSystemBackend.Responses.PagedResult<ClinicalStaffOptionDto>>.Ok(result, "Pilihan tenaga kesehatan berhasil dimuat."));
         }
 
         /// <summary>
@@ -138,7 +155,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -168,12 +185,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                _logger.LogError(ex, "Gagal melakukan verifikasi sumber primer untuk lisensi {LicenseId}", id);
-                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Terjadi kesalahan internal audit PSV.", detail = ex.Message });
+                _logger.LogWarning(ex, "Hasil PSV lisensi {LicenseId} ditolak.", id);
+                return StatusCode(HrSafeError.StatusFor(ex), new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 
@@ -203,11 +220,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(new { message = UserMessageSanitizer.Clean(ex.Message) });
             }
         }
 

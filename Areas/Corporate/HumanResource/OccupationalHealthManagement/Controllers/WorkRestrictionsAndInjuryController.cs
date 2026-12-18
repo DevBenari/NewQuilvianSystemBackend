@@ -108,7 +108,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
         {
             var userId = GetCurrentUserId();
             var result = await _rtwService.AssessReturnToWorkAsync(restrictionId, request, userId, cancellationToken);
-            return Ok(ApiResponse<ReturnToWorkAssessmentDto>.Ok(result, "Asesmen kelaikan kembali bekerja (RTW) berhasil disahkan. Gembok restriksi jadwal dibuka."));
+            return Ok(ApiResponse<ReturnToWorkAssessmentDto>.Ok(result, result.IsRestrictionLifted
+                ? "Penilaian kembali bekerja tersimpan. Pembatasan tugas dicabut dan jadwalnya bisa diisi lagi."
+                : "Penilaian kembali bekerja tersimpan. Pembatasan tugas masih berlaku."));
         }
 
         /// <summary>
@@ -127,6 +129,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 ? "Laporan kecelakaan kerja (KAK/PAK) berhasil dicatat. Tiket klaim BPJS JKK Tahap I terdaftar."
                 : "Laporan kecelakaan kerja (KAK/PAK) berhasil dicatat.";
             return StatusCode(201, ApiResponse<EmployeeInjuryResponseDto>.Ok(result, message));
+        }
+
+        /// <summary>
+        /// Rincian satu laporan kecelakaan kerja beserta lokasi, akar masalah, tindakan korektif, dan tim investigatornya (PLAN-REPAIR-051 M5)
+        /// </summary>
+        [HttpGet("injuries/{injuryId:guid}")]
+        [AccessAction("Read", "Melihat Daftar Kecelakaan Kerja Seluruh Pegawai", AccessType = AccessTypes.Read, SortOrder = 21)]
+        [AccessPermission("WorkRestrictionAndInjury", "Read")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<EmployeeInjuryDetailDto>), 200)]
+        public async Task<IActionResult> GetInjuryDetail(Guid injuryId, CancellationToken cancellationToken = default)
+        {
+            var result = await _injuryService.GetInjuryDetailAsync(injuryId, cancellationToken);
+            return Ok(ApiResponse<EmployeeInjuryDetailDto>.Ok(result, "Rincian kecelakaan kerja berhasil diambil."));
         }
 
         /// <summary>

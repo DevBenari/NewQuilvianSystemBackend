@@ -32,6 +32,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string Status { get; set; } = string.Empty;
         public bool IsAppealed { get; set; }
         public DateTime? AppealedAt { get; set; }
+        public string? AppealResolution { get; set; }
+        public string? IssuedByName { get; set; }
     }
 
     public class SuspensionListItemDto

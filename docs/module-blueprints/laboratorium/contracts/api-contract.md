@@ -3,7 +3,8 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-API-v1` |
-| Revision | **`54` — `approved`** 2026-12-14, bagian 49 (pilihan penerima setelan batas waktu kritis, `LAB-DEC-339`). Sebelumnya: **`53` — `approved`** 2026-12-10, bagian 48 (nilai kritis dan pelaporannya `S5`). Sebelumnya: **`52` — `approved`** 2026-12-10, bagian 47 (validasi dan rilis Patologi Anatomi `S4e`). Sebelumnya: **`51` — `approved`** 2026-11-27, bagian 46 (penyerahan hasil kepada pasien `S17-1`). Sebelumnya: **`50` — `approved`** 2026-11-25, bagian 45 (penjadwalan ulang `S20-1`). Sebelumnya: **`49` — `approved`** 2026-10-20, bagian 44 (Laporan Pembatalan dan Statistik Pesanan `S16b-1`/`S16b-2`; `VAL-155` pada batal pemeriksaan/wadah). Sebelumnya: **`48` — `approved`** 2026-10-14, bagian 43 (kartu informasi halaman hasil v1: delapan ruas baca aditif di `LabOrderDetailResponse` dan `resultEnteredByName` di `LabExaminationResultFormResponse`; nol endpoint/izin/migration; persetujuan susulan atas kode 2026-10-13) — disetujui Yoga Aji Pratama lewat `LAB-REQ-025`. Sebelumnya: **`47` — `approved`** 2026-10-09, bagian 42 (kolom tabel v1 pada daftar pantau: delapan ruas baca aditif di `LabMonitoringItemResponse`; nol endpoint/izin/migration) — disetujui Yoga Aji Pratama lewat `LAB-REQ-024`. Sebelumnya: **`46` — `approved`** 2026-10-09, bagian 41 (rencana ulang sesudah wadah dibatalkan; pendahulu tanpa penanda membaca permintaan) — disetujui Yoga Aji Pratama lewat `LAB-REQ-023`. Sebelumnya: **`45` — `approved`** 2026-10-09, bagian 40 (CITO dari pemesanan sampai ke pemeriksaan: perilaku `urgency` saat rencana wadah dan ambil ulang, perbaikan data lama; nol endpoint/ruas baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-022`. Sebelumnya: **`44` — `approved`** 2026-10-08, bagian 39 (data ringkasan Beranda Lab, BR-140: tiga endpoint baca baru `dashboard/today`, `dashboard/yearly`, `dashboard/recent-orders`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`43` — `approved`** 2026-10-08, bagian 38 (lingkup kunci Lunas: nilai `paymentStatus` `Deferred`, `start-process` lolos bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`42` — `approved`** 2026-10-08, bagian 37 (alur Lab dari kiosk sampai hasil mengikuti FE v1, BR-141) — dua endpoint baca baru, enam ruas respons, dua `409` `start-process` — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`41` — `approved`** 2026-10-07, bagian 36 (daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian pesanan, BR-139) — satu endpoint baca baru dan satu perbaikan kesesuaian `r13`, disetujui Yoga Aji Pratama. Sebelumnya: **`40` — `approved`** 2026-10-07, bagian 35 (Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1, BR-138) — dua perubahan perilaku dan satu perubahan hak akses, disetujui Yoga Aji Pratama. Sebelumnya: **`39` — `approved`** 2026-10-06, bagian 34 (Spesifik Specimen pada respons specimen, `LAB-DEC-167`) — aditif pada respons dan satu perubahan perilaku penggantian, disetujui Yoga Aji Pratama. Sebelumnya: **`38` — `approved`** 2026-10-01, bagian 33 (identitas pasien pada rincian order, `LAB-DEC-166`) — aditif, disetujui Yoga Aji Pratama. Sebelumnya: **`37` — `approved`** 2026-09-28, bagian 32 (`S16a` tiga laporan operasional) — disetujui Yoga Aji Pratama beserta kedelapan butir `02-backend-architecture.md` 23.10. Sebelumnya: **`36` — `approved`** 2026-09-25, bagian 31 (penjaga penyelesaian order, `LAB-DEC-154`) — disetujui Yoga Aji Pratama beserta keempat butir `02-backend-architecture.md` 22.7. Sebelumnya: **`35` — `approved`** 2026-09-25, bagian 30 (`S4d-1` validasi dan rilis Mikrobiologi) — disetujui Yoga Aji Pratama beserta kelima butir `02-backend-architecture.md` 21.10, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`34` — `approved`** 2026-09-25, bagian 29 (`S4` validasi dan rilis Patologi Klinik) — disetujui Yoga Aji Pratama beserta kesepuluh butir `02-backend-architecture.md` 20.10. Terakhir `approved`: `33` — **`approved`** 2026-09-24, bagian 28. *Baris ini sempat tertinggal di `r25` sejak `r26`; dirapikan 2026-09-24* |
+| Revision | **`55` — `approved`** 2026-12-16, bagian 50 (koreksi ganti nilai sesudah rilis `S6-1`). Sebelumnya: **`54` — `approved`** 2026-12-14, bagian 49 (pilihan penerima setelan batas waktu kritis, `LAB-DEC-339`). Sebelumnya: **`53` — `approved`** 2026-12-10, bagian 48 (nilai kritis dan pelaporannya `S5`). Sebelumnya: **`52` — `approved`** 2026-12-10, bagian 47 (validasi dan rilis Patologi Anatomi `S4e`). Sebelumnya: **`51` — `approved`** 2026-11-27, bagian 46 (penyerahan hasil kepada pasien `S17-1`). Sebelumnya: **`50` — `approved`** 2026-11-25, bagian 45 (penjadwalan ulang `S20-1`). Sebelumnya: **`49` — `approved`** 2026-10-20, bagian 44 (Laporan Pembatalan dan Statistik Pesanan `S16b-1`/`S16b-2`; `VAL-155` pada batal pemeriksaan/wadah). Sebelumnya: **`48` — `approved`** 2026-10-14, bagian 43 (kartu informasi halaman hasil v1: delapan ruas baca aditif di `LabOrderDetailResponse` dan `resultEnteredByName` di `LabExaminationResultFormResponse`; nol endpoint/izin/migration; persetujuan susulan atas kode 2026-10-13) — disetujui Yoga Aji Pratama lewat `LAB-REQ-025`. Sebelumnya: **`47` — `approved`** 2026-10-09, bagian 42 (kolom tabel v1 pada daftar pantau: delapan ruas baca aditif di `LabMonitoringItemResponse`; nol endpoint/izin/migration) — disetujui Yoga Aji Pratama lewat `LAB-REQ-024`. Sebelumnya: **`46` — `approved`** 2026-10-09, bagian 41 (rencana ulang sesudah wadah dibatalkan; pendahulu tanpa penanda membaca permintaan) — disetujui Yoga Aji Pratama lewat `LAB-REQ-023`. Sebelumnya: **`45` — `approved`** 2026-10-09, bagian 40 (CITO dari pemesanan sampai ke pemeriksaan: perilaku `urgency` saat rencana wadah dan ambil ulang, perbaikan data lama; nol endpoint/ruas baru) — disetujui Yoga Aji Pratama lewat `LAB-REQ-022`. Sebelumnya: **`44` — `approved`** 2026-10-08, bagian 39 (data ringkasan Beranda Lab, BR-140: tiga endpoint baca baru `dashboard/today`, `dashboard/yearly`, `dashboard/recent-orders`) — disetujui Yoga Aji Pratama lewat `LAB-REQ-021`. Sebelumnya: **`43` — `approved`** 2026-10-08, bagian 38 (lingkup kunci Lunas: nilai `paymentStatus` `Deferred`, `start-process` lolos bagi rawat inap/IGD) — disetujui Yoga Aji Pratama lewat `LAB-REQ-020`. Sebelumnya: **`42` — `approved`** 2026-10-08, bagian 37 (alur Lab dari kiosk sampai hasil mengikuti FE v1, BR-141) — dua endpoint baca baru, enam ruas respons, dua `409` `start-process` — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`41` — `approved`** 2026-10-07, bagian 36 (daftar dokter pemeriksa bagi pengonfirmasi dan jejak konfirmasi pada rincian pesanan, BR-139) — satu endpoint baca baru dan satu perbaikan kesesuaian `r13`, disetujui Yoga Aji Pratama. Sebelumnya: **`40` — `approved`** 2026-10-07, bagian 35 (Konfirmasi dan Proses Pemeriksaan mengikuti urutan v1, BR-138) — dua perubahan perilaku dan satu perubahan hak akses, disetujui Yoga Aji Pratama. Sebelumnya: **`39` — `approved`** 2026-10-06, bagian 34 (Spesifik Specimen pada respons specimen, `LAB-DEC-167`) — aditif pada respons dan satu perubahan perilaku penggantian, disetujui Yoga Aji Pratama. Sebelumnya: **`38` — `approved`** 2026-10-01, bagian 33 (identitas pasien pada rincian order, `LAB-DEC-166`) — aditif, disetujui Yoga Aji Pratama. Sebelumnya: **`37` — `approved`** 2026-09-28, bagian 32 (`S16a` tiga laporan operasional) — disetujui Yoga Aji Pratama beserta kedelapan butir `02-backend-architecture.md` 23.10. Sebelumnya: **`36` — `approved`** 2026-09-25, bagian 31 (penjaga penyelesaian order, `LAB-DEC-154`) — disetujui Yoga Aji Pratama beserta keempat butir `02-backend-architecture.md` 22.7. Sebelumnya: **`35` — `approved`** 2026-09-25, bagian 30 (`S4d-1` validasi dan rilis Mikrobiologi) — disetujui Yoga Aji Pratama beserta kelima butir `02-backend-architecture.md` 21.10, **termasuk perubahan bunyi `VAL-126`**. Sebelumnya: **`34` — `approved`** 2026-09-25, bagian 29 (`S4` validasi dan rilis Patologi Klinik) — disetujui Yoga Aji Pratama beserta kesepuluh butir `02-backend-architecture.md` 20.10. Terakhir `approved`: `33` — **`approved`** 2026-09-24, bagian 28. *Baris ini sempat tertinggal di `r25` sejak `r26`; dirapikan 2026-09-24* |
+| `r55` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-16** — (*"saya setujui lanjutkan"*) atas kelima kontrak `S6-1`, keenam belas butir `02-backend-architecture.md` 38.10, dan butir `F24-1`..`F24-11`; migration **belum** diizinkan (izin tersendiri saat eksekusi) |
 | `r54` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-14** — *"Endpoint pilihan Lab (Recommended)"* — endpoint pilihan penerima setelan batas waktu kritis milik Laboratorium (`LAB-DEC-339`, bagian 49) |
 | `r51` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-27** — *"Setujui semua (Recommended)"* atas pertanyaan persetujuan sesudah *"lanjutkan"* — keempat kontrak `S17-1`, kedua belas butir `02-backend-architecture.md` 34.10, dan butir frontend F-1 (a)/F-2 (a) |
 | `r50` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-11-25** — *"setuju semua sesuai rekomendasi, lanjut plan-module-delivery"* — atas keempat kontrak `S20-1` dan keenam butir `02-backend-architecture.md` 33.10 |
@@ -5779,3 +5780,219 @@ tampilan dengan cadangan nama pengguna). Urut menurut `name`.
 | Yang dikontrakkan | Keputusan | AC |
 |---|---|---|
 | Pilihan penerima setelan batas waktu | `LAB-DEC-339`, `LAB-DEC-327` | `AC-410` |
+
+
+## 50. Amandemen `r55` — Koreksi ganti nilai sesudah rilis (`S6-1`), 2026-12-16
+
+> ### ✅ STATUS: `approved` — 2026-12-16
+>
+> | Butir | Isi |
+> |---|---|
+> | Status | **`approved`** — boleh diturunkan ke roadmap |
+> | Owner | Yoga Aji Pratama |
+> | `approved_by` / `approved_at` | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-16** — (*"saya setujui lanjutkan"*) atas kelima kontrak `S6-1`, keenam belas butir `02-backend-architecture.md` 38.10, dan butir `F24-1`..`F24-11`; migration **belum** diizinkan (izin tersendiri saat eksekusi) |
+> | `input_revision` | decisions **rev 159** (`LAB-DEC-340`..`353`, BR-162 + amandemen putaran 44, `AC-417`..`430`); capability map **rev 14** (`CAP-P43-01`..`28`); `LAB-DA-001` **rev 16** A13; `02-backend-architecture.md` **rev 32** bagian 38; `03-frontend-architecture.md` rev 24 |
+> | `input_hash` | sha256 (`tr -d '\r'`, 2026-12-16): `00-interview-decisions.md` rev 159 `d571feec245634526907b7dd2ec084c3f0405a18219e9ec83b4b564e1dffe743`; `01-existing-capability-map.md` rev 14 `55e11fe7e6d7191d967b76dab927e0d718645bfefe7b8b47366ed56c347fd316`; `03-domain-architecture.md` rev 16 `e3fa1fdd6ec9cb770dc7a6658d7705742a39f1704f728907862a48394f85e2ec` |
+> | Kesiapan arsitektur domain | `DOMAIN_ARCHITECTURE_READY` (A13.14); go-live tertahan `RM-DEC` (`LAB-COORD-027`), `LAB-SIGN-002` bagi PK/MB, `LAB-OPEN-061`; bagian lonceng `LAB-COORD-026` |
+> | Sifat | **Aditif** untuk endpoint baru; **perubahan perilaku** pada lima jalur yang ada (50.7) |
+> | Migration | Satu — `AddLabResultCorrection` (`02-backend-architecture.md` 38.6) |
+> | Permission | `LAB-PERM-v1` revision 23: resource baru `LabResultCorrection` (`Read`, `Submit`, `Approve`) dan `LabResultCorrectionSetting` (`Read`, `Update`) |
+> | Yang wajib disetujui tersendiri | Enam belas butir `02-backend-architecture.md` 38.10 dan butir `F24-*` frontend |
+
+### 50.1 Kenapa amandemen ini ada
+
+Hasil yang sudah dirilis hari ini **tidak dapat diubah sama sekali** (`INV-49`, `INV-53`, `INV-86`); perbaikan dilakukan
+di luar sistem (`LAB-DEC-315`). Putaran 43 dan 44 menetapkan jalur resminya: pengajuan berpenyetuju, versi bernomor,
+hasil lama tetap terbaca, dokumen ditahan selama menunggu, dan kejadian kritis dinilai ulang.
+
+**Contoh alur (nama samaran).** Kalium pasien *Rina Kartika* (order `LAB-RSMMC-000041`) dirilis 08.10 bernilai 7,2 —
+kejadian kritis terbuka. Pukul 08.40 analis menyadari angka salah ketik (seharusnya 4,2):
+
+1. Sp.PK pemegang `LAB-VAL-PK` → `POST …/lab-result-corrections` berisi `labExaminationId`, `expectedResultVersion`,
+   `reasonId` *SALAH-KETIK*, `content.clinicalPathology.resultNumeric = 4.2` → `201`, `status: "Submitted"`.
+2. Petugas penyerahan mencoba mencetak → `409` `CorrectionPending` *"Dokumen hasil order ini ditahan: Kalium sedang
+   diajukan koreksi."* Penyelesaian order → `409` `LAB_ORDER_COMPLETION_BLOCKED` butir `CorrectionPending`.
+3. Sp.PK kedua pemegang `LAB-REL-PK` → `POST …/{id}/approve` → `200`, `resultingVersionNumber: 2`. Kalium kini 4,2
+   (tidak kritis); kejadian kritis 08.10 yang belum dilaporkan → `SupersededByCorrection`; dokter pemesan menerima lonceng
+   *Hasil laboratorium dikoreksi*.
+4. Order diselesaikan → dokumen versi 1 terbit memuat 4,2 dengan keterangan *Hasil revisi 16-12-2026 09.02*.
+
+### 50.2 `[Tags("Health Services / Laboratory Management / Lab Result Correction")]` — endpoint baru
+
+Base URL: `api/v1/health-services/laboratory-management/lab-result-corrections`
+Contract version: `LAB-API-v1` `r55` — status `approved` 2026-12-16
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Status |
+|---|---|---|---|---|---|---|
+| `GET` | `/filters/metadata` | Pilihan disiplin, status, urutan, ukuran halaman, **alasan koreksi aktif** (`reasonOptions[] { id, code, name, requiresNote }`) dan **alasan pengecualian empat mata aktif** (`exceptionReasonOptions[]`, bentuk sama) — agar pengaju dan penyetuju tidak butuh izin data induk `LabResultCorrectionReason : Read`/`LabFourEyesExceptionReason : Read` | `LabResultCorrection : Read` | — | `ApiResponse<LabResultCorrectionFilterMetadataResponse>` | **Rencana (belum tersedia)** |
+| `GET` | `/` | Daftar **Koreksi Menunggu** berhalaman; bawaan `status = Submitted`, paling lama di atas | `LabResultCorrection : Read` | `LabResultCorrectionPagedQuery` | `ApiResponse<PagedResult<LabResultCorrectionListItemResponse>>` | **Rencana (belum tersedia)** |
+| `GET` | `/{id:guid}` | Rincian: isi berlaku vs isi usulan, alasan, pengaju, keputusan, tombol yang boleh | `LabResultCorrection : Read` | — | `ApiResponse<LabResultCorrectionDetailResponse>` | **Rencana (belum tersedia)** |
+| `GET` | `/by-order/{labOrderId:guid}` | Per hasil pesanan: versi berlaku, seluruh versi, seluruh pengajuan | `LabExamination : Read` | — | `ApiResponse<LabOrderResultCorrectionsResponse>` | **Rencana (belum tersedia)** |
+| `POST` | `/` | **Ajukan** koreksi atas satu hasil terrilis | `LabResultCorrection : Submit` | `SubmitLabResultCorrectionRequest` | `ApiResponse<LabResultCorrectionDetailResponse>` (`201`) | **Rencana (belum tersedia)** |
+| `POST` | `/{id:guid}/approve` | **Setujui** — versi baru berlaku | `LabResultCorrection : Approve` | `ApproveLabResultCorrectionRequest` | `ApiResponse<LabResultCorrectionDetailResponse>` | **Rencana (belum tersedia)** |
+| `POST` | `/{id:guid}/reject` | **Tolak** beralasan | `LabResultCorrection : Approve` | `RejectLabResultCorrectionRequest` | `ApiResponse<LabResultCorrectionDetailResponse>` | **Rencana (belum tersedia)** |
+| `POST` | `/{id:guid}/withdraw` | **Tarik** oleh pengaju | `LabResultCorrection : Submit` | `WithdrawLabResultCorrectionRequest` | `ApiResponse<LabResultCorrectionDetailResponse>` | **Rencana (belum tersedia)** |
+
+**Kode status yang mungkin:** `200`/`201` berhasil; `401` tanpa login; `403` tanpa izin atau kode klinis (`VAL-211`,
+`VAL-212`, `VAL-216`); `404` pengajuan/sasaran tidak ada; `409` keadaan (`VAL-205`, `206`, `207`, `213` PA, `214`, `216`,
+`217`); `422` isi (`VAL-208`, `209`, `210`, `213` PK/MB, `215`, `222`); `503` data kewenangan klinis tidak terbaca.
+
+### 50.3 `LabResultContent` — isi hasil skema 1
+
+Dipakai pada request **ajukan**, pada respons (isi berlaku, isi usulan, isi setiap versi), dan disimpan sebagai JSON pada
+`ProposedContentSnapshot`/`ContentSnapshot` (`{"schema": 1, …}`). **Tepat satu** dari tiga bagian terisi, sesuai
+disiplin sasaran.
+
+| Bagian | Ruas | Tipe | Wajib | Ketentuan |
+|---|---|---|:---:|---|
+| `clinicalPathology` | `resultNumeric` | decimal? | Salah satu | Batas nilai **sama** dengan hasil asli (`ResultValueBoundId` tidak berubah, 38.10 butir 4) |
+| | `resultOptionId` | Guid? | Salah satu | Pilihan aktif milik batas nilai itu |
+| | `resultQualifier` | `LabResultQualifier`? | Tidak | Seperti simpan hasil PK |
+| | `resultOptionLabel`, `resultUnit` | string? | — | **Hanya respons**; diisi server |
+| `microbiology` | `microbiologyFinding` | `LabMicrobiologyFinding` | Ya | Seperti `LabMicrobiologyResultRequest` |
+| | `cultureType`, `susceptibilityMethod` | enum? | Menurut aturan simpan MB | — |
+| | `isolates[]` | `{ labOrganismId, isSusceptibilityTested, note?, susceptibilities[] { labAntibioticId, concentration?, concentrationUnitId?, zoneDiameterMm?, result, isResultOverridden, resultOverrideReason?, note? } }` | Menurut temuan | **Pengganti utuh** himpunan isolat; respons menambah `organismName`, `antibioticName`, `isCritical` |
+| `pathology` | `findingStatus` | `LabPathologyFindingStatus` | Ya | — |
+| | `values[]` | `{ labPathologyParameterId, value }` | Menurut parameter wajib | Seperti `LabPathologyReportRequest` |
+| | `criticalConditionIds[]` | Guid[] | Bila `findingStatus = Critical` dan daftar kondisi berlaku tidak kosong | `VAL-201` |
+
+**Contoh request ajukan (PK, samaran):**
+
+```json
+{
+  "labExaminationId": "7f1c…",
+  "labPathologyReportId": null,
+  "expectedResultVersion": 6,
+  "reasonId": "a2b0…",
+  "reasonNote": null,
+  "content": {
+    "clinicalPathology": { "resultNumeric": 4.2, "resultOptionId": null, "resultQualifier": null },
+    "microbiology": null,
+    "pathology": null
+  }
+}
+```
+
+### 50.4 DTO pengajuan
+
+**`SubmitLabResultCorrectionRequest`**
+
+| Ruas | Tipe | Wajib | Ketentuan |
+|---|---|:---:|---|
+| `labExaminationId` | Guid? | Salah satu | PK/MB |
+| `labPathologyReportId` | Guid? | Salah satu | PA |
+| `expectedResultVersion` | int | Ya | Token `version` pemeriksaan/laporan yang sedang dilihat (`VAL-217`) |
+| `reasonId` | Guid | Ya | `LabResultCorrectionReason` aktif (`VAL-208`) |
+| `reasonNote` | string? | Bila alasan `requiresNote` | Maks 500 |
+| `content` | `LabResultContent` | Ya | 50.3; sah (`VAL-209`) dan berbeda dari isi berlaku (`VAL-210`) |
+
+**`ApproveLabResultCorrectionRequest`** — `version` (int, wajib); `selfApprovalExceptionReasonId` (Guid?, wajib bila
+penyetuju = pengaju pada PK/MB); `selfApprovalExceptionNote` (string?, maks 500, wajib bila alasan menuntut);
+`decisionNote` (string?, maks 500).
+
+**`RejectLabResultCorrectionRequest`** — `version` (int, wajib); `decisionNote` (string, wajib, maks 500).
+
+**`WithdrawLabResultCorrectionRequest`** — `version` (int, wajib); `note` (string?, maks 500).
+
+**`LabResultCorrectionPagedQuery`**
+
+| Ruas | Tipe | Bawaan | Arti |
+|---|---|---|---|
+| `discipline` | `LabDiscipline?` | semua | — |
+| `status` | string? | `Submitted` | `Submitted`, `Approved`, `Rejected`, `Withdrawn`, `All` |
+| `search` | string? | — | Nomor order, nomor RM, atau nama pasien |
+| `proposedFrom`, `proposedTo` | DateTime? | — | `proposedFrom ≤ proposedTo` (`VAL-222`) |
+| `page`, `pageSize`, `sortBy`, `sortDirection` | — | `1`, `20`, `proposedAt`, `asc` | Paling lama menunggu di atas |
+
+**`LabResultCorrectionListItemResponse`** — **tanpa** nilai (daftar dapat tampil di layar bersama)
+
+| Ruas | Tipe | Arti |
+|---|---|---|
+| `id`, `labOrderId`, `orderNumber` | Guid / string | — |
+| `patientName`, `medicalRecordNumber` | string | — |
+| `discipline` | string | — |
+| `targetName` | string | Nama pemeriksaan; PA: *Laporan Patologi Anatomi* |
+| `status` | string | — |
+| `reasonName` | string | — |
+| `proposedByName`, `proposedAt` | string / DateTime | — |
+| `waitingMinutes` | int | Dihitung saat dibaca; hanya `Submitted` |
+| `baseVersionNumber`, `resultingVersionNumber` | int / int? | — |
+
+**`LabResultCorrectionDetailResponse`** = ruas daftar **+**
+
+| Ruas | Tipe | Arti |
+|---|---|---|
+| `labExaminationId`, `labPathologyReportId` | Guid? | Tepat satu terisi |
+| `currentContent` | `LabResultContent` | Isi berlaku saat dibaca — **sensitif** |
+| `proposedContent` | `LabResultContent` | Isi usulan — **sensitif** |
+| `reasonCode`, `reasonNote` | string / string? | `reasonNote` **sensitif** |
+| `proposedByPositionName` | string? | — |
+| `decidedByName`, `decidedByPositionName`, `decidedAt`, `decisionNote` | — | `decisionNote` **sensitif** |
+| `isSelfApproval`, `selfApprovalExceptionReasonName`, `selfApprovalExceptionNote` | — | — |
+| `version` | int | Token |
+| `allowedActions` | string[] | `Approve`, `Reject`, `Withdraw` — dihitung dari izin, kode klinis, aktivasi, dan peran pengaju |
+| `approveBlockedReason` | string? | Mis. *"Pengaju tidak dapat menyetujui sendiri pada Patologi Anatomi."* |
+| `selfApprovalRequiresReason` | bool | `true` bila pengguna = pengaju pada PK/MB aktif |
+
+**`LabOrderResultCorrectionsResponse`**
+
+| Ruas | Tipe | Arti |
+|---|---|---|
+| `labOrderId` | Guid | — |
+| `results[]` | `{ labExaminationId?, labPathologyReportId?, targetName, discipline, currentVersionNumber, isCorrected, lastRevisedAt?, openCorrectionId?, versions[] { versionNumber, status, origin, effectiveAt, approvedByName, isCritical, reasonName?, proposedByName?, content }, corrections[] { id, status, proposedAt, decidedAt?, reasonName } }` | Hasil yang tidak pernah dikoreksi: `currentVersionNumber = 1`, `isCorrected = false`, `versions = []` |
+
+### 50.5 `[Tags("Health Services / Laboratory Management / Lab Result Correction Setting")]` — endpoint baru
+
+Base URL: `api/v1/health-services/laboratory-management/lab-result-correction-settings`
+Contract version: `LAB-API-v1` `r55` — status `approved` 2026-12-16
+
+| Method | Path | Kegunaan | Hak akses | Request | Response | Status |
+|---|---|---|---|---|---|---|
+| `GET` | `/` | Keadaan aktivasi ketiga disiplin | `LabResultCorrectionSetting : Read` | — | `ApiResponse<LabResultCorrectionSettingResponse>` | **Rencana (belum tersedia)** |
+| `PUT` | `/{discipline}/activation` | Mengaktifkan/menonaktifkan koreksi satu disiplin | `LabResultCorrectionSetting : Update` | `ChangeLabResultCorrectionActivationRequest` | `ApiResponse<LabResultCorrectionSettingResponse>` | **Rencana (belum tersedia)** |
+| `GET` | `/{discipline}/activation-history` | Riwayat perubahan | `LabResultCorrectionSetting : Read` | — | `ApiResponse<List<LabResultCorrectionActivationHistoryItem>>` | **Rencana (belum tersedia)** |
+
+`ChangeLabResultCorrectionActivationRequest` — `enabled` (bool, wajib), `reason` (string, wajib, maks 500),
+`clinicalSignOffConfirmed` (bool; wajib `true` untuk mengaktifkan PK/MB), `clinicalSignOffReference` (string?, maks
+200, wajib bila dikonfirmasi). `LabResultCorrectionSettingResponse` — `disciplines[] { discipline, enabled, changedAt?,
+changedByName?, requiresClinicalSignOff, openCorrectionCount }`. Riwayat — `{ enabled, reason, clinicalSignOffReference?,
+changedByName, changedAt }`. Kode: `200`, `403`, `409` tanpa perubahan (`VAL-219`), `422` isian (`VAL-219`).
+
+### 50.6 Ruas baru pada endpoint yang ada
+
+| Endpoint | Perubahan |
+|---|---|
+| `GET /lab-examinations/{id}/result`, `GET /lab-examinations/by-order/{labOrderId}/results`, `GET /lab-examinations/{id}/result/microbiology`, `GET /lab-orders/{labOrderId}/pathology-report` | Respons +`correction` (`LabResultCorrectionSummary`): `currentVersionNumber`, `isCorrected`, `lastRevisedAt?`, `openCorrectionId?`, `openCorrectionProposedAt?`, `canSubmit` (izin `Submit` + kode `LAB-VAL-*` + disiplin aktif + hasil dirilis + nol pengajuan terbuka), `submitBlockedReason?` |
+| `GET /lab-orders/dashboard/today` | +`awaitingCorrection` { `status` (`Available` \| `NoReleaseAuthority` \| `Unavailable`), `count` (int?), `disciplines` (string[]) } — 38.5 |
+| `PUT /lab-orders/{id}/complete` | `409` `LAB_ORDER_COMPLETION_BLOCKED` dapat memuat butir `kind = "CorrectionPending"`, `status` *"Sedang diajukan koreksi"* (`VAL-220`) |
+| `GET /lab-patient-results/by-order/{labOrderId}` dan seluruh tindakan cetak, unduh, salinan bersandi, catat kirim, persetujuan sensitif | Kode gerbang baru `CorrectionPending` + pesan yang menyebut nama pemeriksaan; `DocumentNotReady` juga saat versi dokumen lebih tua dari koreksi terakhir (`VAL-221`); ringkasan +`supersededDocumentNumber?` pada versi berlaku |
+| `GET /lab-critical-events`, `/{id}`, `/by-order/{labOrderId}`, `/summary` | `state` +`SupersededByCorrection`; rincian +`resultVersionNumber`, `supersededAt?`, `supersededByCorrectionId?`; percobaan `outcome` +`Superseded`; `Unresolved` dan hitungan *belum tuntas* **mengecualikan** yang digantikan |
+| `POST /lab-critical-events/{id}/read-back-report` | Kejadian digantikan → `409` `VAL-218` |
+| PDF dokumen pasien (cetak, unduh, salinan bersandi) | Per hasil yang versinya ≥ 2: *Hasil revisi* + tanggal dan jam `EffectiveAt` versi berlaku; kepala dokumen: *Menggantikan dokumen {nomor}* bila ada versi dokumen sebelumnya; nilai lama **tidak** dicetak (`INV-113`) |
+| Pembaca dokumen rekam medis `LaboratoryResult`/`PathologyAnatomyResult` | `IsCorrected = true` bila versi berlaku ≥ 2; isi = versi berlaku. Riwayat versi di berkas pasien — **menunggu `RM-DEC`** (`LAB-INT-v1` `r10` 14) |
+
+### 50.7 Kompatibilitas
+
+| Perubahan | Sifat | Konsumen terdampak |
+|---|---|---|
+| Endpoint dan ruas baru | Aditif | Nol |
+| Gerbang `CorrectionPending` | Kode baru | Panel hasil pasien — kode tak dikenal sudah tampil *"Status penyerahan belum dapat dimuat."* (`lab-patient-result-rules.js:18`); `F24-8` menambah pesannya |
+| Butir penahan `CorrectionPending` | Jenis baru | Dialog penyelesaian — `F24-9` |
+| Keadaan kejadian `SupersededByCorrection`, hasil percobaan `Superseded` | Nilai baru | Panel dan daftar pantau kritis — `F24-10` |
+| Index unik kejadian per (sumber, versi) | Perilaku berubah | Opener rilis — rilis ulang tetap nol kejadian kedua untuk versi 1 (`AC-404` tetap) |
+| `ResolveFourEyesExceptionAsync` diangkat | Tanpa perubahan perilaku | Validasi dan rilis — uji `S4`/`S4d-1` yang ada wajib tetap lulus |
+
+### 50.8 Traceability
+
+| Yang dikontrakkan | Keputusan | Invariant | AC |
+|---|---|---|---|
+| Ajukan, alasan, isi usulan | `LAB-DEC-340`, `178`, `179`, `082` | `INV-102`..`INV-104` | `AC-425` |
+| Aktivasi | `LAB-DEC-350` | `INV-105` | `AC-427` |
+| Setujui/rangkap/tolak/tarik | `LAB-DEC-345`, `346` | `INV-104`, `INV-106`, `INV-111` | `AC-421`, `AC-422` |
+| Versi dan riwayat | `LAB-DEC-349` | `INV-107`, `INV-108`, `INV-115` | `AC-425`, `AC-426` |
+| Gerbang dan penjaga | `LAB-DEC-341`, `344`, `353` | `INV-109` | `AC-417`, `AC-420`, `AC-430` |
+| Kejadian kritis | `LAB-DEC-342` | `INV-110` | `AC-418` |
+| Lonceng | `LAB-DEC-343` | `INV-97`, `INV-106` | `AC-419` |
+| Dokumen pasien | `LAB-DEC-347`, `351` | `INV-112`, `INV-113` | `AC-423`, `AC-428` |
+| Kartu Beranda | `LAB-DEC-352` | — | `AC-429` |
+| Data laporan kelak | `LAB-DEC-348` | — | `AC-424` |

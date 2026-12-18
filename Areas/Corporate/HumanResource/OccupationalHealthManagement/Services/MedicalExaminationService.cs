@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -15,11 +16,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     /// </summary>
     public class MedicalExaminationService : IMedicalExaminationService
     {
-        private readonly IOccupationalHealthUnitOfWork _uow;
+        private static readonly string[] FitnessConclusions = { "Fit", "FitWithRestriction", "TemporarilyUnfit", "PermanentlyUnfit" };
 
-        public MedicalExaminationService(IOccupationalHealthUnitOfWork uow)
+        private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
+
+        public MedicalExaminationService(IOccupationalHealthUnitOfWork uow, ISensitiveTextProtector protector)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
         }
 
         public async Task<MedicalExaminationResponseDto> ScheduleMcuAsync(ScheduleMcuRequestDto request, Guid scheduledByUserId, CancellationToken cancellationToken = default)
@@ -83,6 +88,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             if (!string.IsNullOrWhiteSpace(status))
                 query = query.Where(x => x.AdministrativeStatus == status);
 
+            // PLAN-REPAIR-051 M2: profil risiko tersimpan sebagai "Paket MCU: [Radiation] …" pada catatan administratif;
+            // sebelumnya saringan Profil Risiko diterima tetapi tidak dipakai.
+            if (!string.IsNullOrWhiteSpace(riskProfile))
+            {
+                var packageMark = $"[{riskProfile.Trim()}]";
+                query = query.Where(x => x.AdministrativeNotes != null && x.AdministrativeNotes.Contains(packageMark));
+            }
+
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
@@ -132,18 +145,32 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             if (mcu == null)
                 throw new KeyNotFoundException($"Pemeriksaan MCU dengan ID {examinationId} tidak ditemukan.");
 
+            // PLAN-REPAIR-051 M2: hasil yang sudah disahkan tidak ditimpa; koreksi dicatat lewat penilaian laik kerja baru.
+            if (string.Equals(mcu.AdministrativeStatus, "Completed", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Hasil MCU {mcu.ExaminationNumber} sudah dicatat. Bila ada perubahan, catat penilaian laik kerja yang baru.");
+
+            if (!FitnessConclusions.Contains(request.FitnessConclusion))
+                throw new ArgumentException("Kesimpulan kelaikan kerja tidak dikenal.");
+
             var employeeId = mcu.EmployeeId ?? mcu.WorkforceProfileId;
 
             // Catat enkripsi catatan klinis
             var rawFindings = $"Fisik: {request.PhysicalFindingsEncrypted}. Lab: {request.LabResultsEncrypted}. Rontgen: {request.ThoraxXrayFindingsEncrypted}";
-            var encryptedFindings = AesClinicalEncryptionHelper.Encrypt(rawFindings);
+            var encryptedFindings = _protector.ProtectClinical(rawFindings);
 
             mcu.CompletedAt = DateTime.UtcNow;
             mcu.AdministrativeStatus = "Completed";
             mcu.FitnessResult = request.FitnessConclusion;
             mcu.NextExaminationDate = request.NextRecommendedMcuDate ?? DateTime.UtcNow.AddYears(1);
-            mcu.ClinicalRecordReference = encryptedFindings;
-            mcu.AdministrativeNotes = request.AdministrativeNotes ?? "Hasil pemeriksaan MCU telah disahkan oleh dokter pemeriksa K3RS.";
+            // PLAN-REPAIR-051 M2: kolom rujukan hanya 200 karakter, jadi isi klinis disimpan (terenkripsi) pada penilaian laik
+            // kerja di bawah dan MCU merujuk nomornya.
+            var fitnessNumber = $"FTW-MCU-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}";
+            mcu.ClinicalRecordReference = fitnessNumber;
+            var resultNotes = string.IsNullOrWhiteSpace(request.AdministrativeNotes)
+                ? "Hasil pemeriksaan MCU telah disahkan oleh dokter pemeriksa K3RS."
+                : request.AdministrativeNotes.Trim();
+            var combinedNotes = string.IsNullOrWhiteSpace(mcu.AdministrativeNotes) ? resultNotes : $"{mcu.AdministrativeNotes} | Hasil: {resultNotes}";
+            mcu.AdministrativeNotes = combinedNotes.Length <= 1500 ? combinedNotes : combinedNotes[..1500];
             mcu.UpdateDateTime = DateTime.UtcNow;
             mcu.UpdateBy = doctorUserId;
             _uow.Update(mcu);
@@ -155,7 +182,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 WorkforceProfileId = mcu.WorkforceProfileId,
                 EmployeeId = mcu.EmployeeId,
                 MedicalExaminationId = mcu.Id,
-                AssessmentNumber = $"FTW-MCU-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}",
+                AssessmentNumber = fitnessNumber,
                 AssessmentDate = DateTime.UtcNow,
                 FitnessStatus = request.FitnessConclusion,
                 EffectiveStartDate = DateTime.UtcNow,

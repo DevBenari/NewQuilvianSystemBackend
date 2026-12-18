@@ -42,6 +42,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workfor
         public string ContractTypeName { get; set; } = string.Empty;
         public int? DefaultDurationMonths { get; set; }
         public bool IsRenewable { get; set; }
+        public bool RequiresEndDate { get; set; }
     }
 
     public class ContractTypeOptionPagedResponse

@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Controllers
 {
@@ -184,6 +185,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
         [AccessPermission("LabExamination", "Read")]
         public async Task<IActionResult> GetResultForm(
             Guid id,
+            [FromServices] LabResultCorrectionService correctionService,
+            [FromServices] AccessPermissionService permissions,
             CancellationToken cancellationToken = default)
         {
             // r22. Layar tidak dapat menurunkan bentuk hasil sendiri: ia ditentukan batas nilai
@@ -191,6 +194,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
             try
             {
                 var result = await _labExaminationService.GetResultFormAsync(id, cancellationToken);
+
+                // BE-LAB-126, r55 50.6 — ringkasan koreksi sesudah rilis.
+                var ringkasan = await correctionService.ReadExaminationSummariesAsync(
+                    new[] { result.LabExaminationId },
+                    await permissions.HasAccessAsync(User, "LabResultCorrection", "Submit"),
+                    cancellationToken);
+                result.Correction = ringkasan.GetValueOrDefault(result.LabExaminationId);
 
                 return Ok(ApiResponse<LabExaminationResultFormResponse>.Ok(
                     result, "Bentuk hasil pemeriksaan berhasil diambil."));
@@ -210,6 +220,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
         [AccessPermission("LabExamination", "Read")]
         public async Task<IActionResult> GetResultSheetByOrder(
             Guid labOrderId,
+            [FromServices] LabResultCorrectionService correctionService,
+            [FromServices] AccessPermissionService permissions,
             CancellationToken cancellationToken = default)
         {
             // BE-LAB-69, r33 28.2. Satu panggilan untuk satu halaman hasil Patologi Klinik per
@@ -218,6 +230,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
             try
             {
                 var result = await _labExaminationService.GetResultSheetByOrderAsync(labOrderId, cancellationToken);
+
+                // BE-LAB-126, r55 50.6 — satu pembacaan ringkasan untuk seluruh baris.
+                var ringkasan = await correctionService.ReadExaminationSummariesAsync(
+                    result.Select(x => x.LabExaminationId).ToList(),
+                    await permissions.HasAccessAsync(User, "LabResultCorrection", "Submit"),
+                    cancellationToken);
+                foreach (var baris in result)
+                    baris.Correction = ringkasan.GetValueOrDefault(baris.LabExaminationId);
 
                 return Ok(ApiResponse<List<LabExaminationResultFormResponse>>.Ok(
                     result, "Hasil pemeriksaan pada pesanan berhasil diambil."));
@@ -673,11 +693,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Contro
         [AccessPermission("LabExamination", "Read")]
         public async Task<IActionResult> GetMicrobiologyResult(
             Guid id,
+            [FromServices] LabResultCorrectionService correctionService,
+            [FromServices] AccessPermissionService permissions,
             CancellationToken cancellationToken = default)
         {
             try
             {
                 var result = await _labMicrobiologyResultService.GetResultAsync(id, cancellationToken);
+
+                // BE-LAB-126, r55 50.6 — ringkasan koreksi sesudah rilis.
+                var ringkasan = await correctionService.ReadExaminationSummariesAsync(
+                    new[] { result.LabExaminationId },
+                    await permissions.HasAccessAsync(User, "LabResultCorrection", "Submit"),
+                    cancellationToken);
+                result.Correction = ringkasan.GetValueOrDefault(result.LabExaminationId);
 
                 return Ok(ApiResponse<LabMicrobiologyResultResponse>.Ok(
                     result, "Hasil Mikrobiologi berhasil diambil."));

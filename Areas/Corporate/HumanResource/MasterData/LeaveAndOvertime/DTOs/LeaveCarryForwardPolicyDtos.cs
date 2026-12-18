@@ -127,8 +127,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.LeaveAn
         public decimal? MinimumCarryForwardDays { get; set; }
         [Range(typeof(decimal), "0", "999999999")]
         public decimal? MaximumCarryForwardDays { get; set; }
+        /// <summary>Kosong = tanpa batas. Dulu isian kosong diam-diam menjadi 1 sehingga tutup tahun berikutnya melewati pegawainya.</summary>
         [Range(1, int.MaxValue)]
-        public int? MaximumCarryForwardPeriods { get; set; } = 1;
+        public int? MaximumCarryForwardPeriods { get; set; }
         [Range(typeof(decimal), "0", "100")]
         public decimal CarryForwardPercentage { get; set; } = 100;
         [Required, MaxLength(50)]

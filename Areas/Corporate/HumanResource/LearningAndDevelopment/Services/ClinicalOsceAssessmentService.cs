@@ -49,9 +49,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
 
             var parsedUserGuid = Guid.TryParse(currentUserId, out var uGuid) ? uGuid : Guid.Empty;
+            var assessor = await ResolveAssessorAsync(request.AssessorDoctorId);
+
+            var previousAttempts = await _context.TrxTrainingAssessments
+                .Where(a => a.TrainingSessionId == sessionId &&
+                            a.WorkforceProfileId == request.WorkforceProfileId &&
+                            a.AssessmentType == OsceType &&
+                            !a.IsDelete)
+                .Select(a => new { a.AttemptNumber, a.IsPassed })
+                .ToListAsync();
+            if (previousAttempts.Any(a => a.IsPassed))
+            {
+                throw new InvalidOperationException($"Peserta {staff.DisplayName} sudah lulus OSCE pada sesi ini.");
+            }
 
             var participant = await _context.TrxTrainingParticipants
                 .FirstOrDefaultAsync(p => p.TrainingSessionId == sessionId && p.WorkforceProfileId == request.WorkforceProfileId && !p.IsDelete);
+
+            if (participant?.ParticipantStatus == "Certified")
+            {
+                throw new InvalidOperationException($"Sertifikat {staff.DisplayName} untuk kelas ini sudah terbit, sehingga nilainya tidak bisa ditambah lagi.");
+            }
 
             if (participant == null)
             {
@@ -86,7 +104,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             {
                 StationName = request.StationName,
                 AssessorDoctorId = request.AssessorDoctorId,
-                AssessorDoctorName = request.AssessorDoctorName,
+                AssessorDoctorName = assessor.DoctorName,
                 DigitalSignatureHash = request.DigitalSignatureHash,
                 SignedAt = DateTime.UtcNow,
                 Rubrics = request.RubricItems
@@ -99,8 +117,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 TrainingParticipantId = participant.Id,
                 WorkforceProfileId = request.WorkforceProfileId,
                 CompetencyId = request.CompetencyId,
-                AssessmentType = "ClinicalOsce",
-                AttemptNumber = 1,
+                AssessmentType = OsceType,
+                // PLAN-REPAIR-050 M11: nomor percobaan dihitung; dulu selalu 1 sehingga percobaan kedua ditolak basis data.
+                AttemptNumber = previousAttempts.Count == 0 ? 1 : previousAttempts.Max(a => a.AttemptNumber) + 1,
                 StartedAt = DateTime.UtcNow.AddMinutes(-30),
                 SubmittedAt = DateTime.UtcNow,
                 Score = request.TotalScore,
@@ -108,8 +127,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 PassingScore = passingScore,
                 IsPassed = isPassed,
                 AssessmentResultJson = rubricJson,
-                AssessedByUserId = request.AssessorDoctorId != Guid.Empty ? request.AssessorDoctorId : parsedUserGuid,
-                Notes = $"{verdict} | Stase: {request.StationName}. Catatan: {request.ClinicalFeedback}",
+                AssessedByUserId = assessor.UserId,
+                Notes = Fit($"{verdict} | Stase: {request.StationName}. Catatan: {request.ClinicalFeedback}", NotesMaxLength),
                 IsActive = true,
                 CreateDateTime = DateTime.UtcNow,
                 CreateBy = parsedUserGuid
@@ -138,8 +157,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 TotalScore = request.TotalScore,
                 PassingScore = passingScore,
                 IsPassed = isPassed,
+                AttemptNumber = assessment.AttemptNumber,
                 AssessorDoctorId = request.AssessorDoctorId,
-                AssessorDoctorName = request.AssessorDoctorName,
+                AssessorDoctorName = assessor.DoctorName,
                 DigitalSignatureHash = request.DigitalSignatureHash,
                 IsSignatureVerified = true,
                 ResultVerdict = verdict,
@@ -162,26 +182,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (assessment == null) return null;
 
-            return new ClinicalOsceResultDto
-            {
-                Id = assessment.Id,
-                TrainingSessionId = sessionId,
-                WorkforceProfileId = assessment.WorkforceProfileId,
-                StaffName = assessment.WorkforceProfile?.DisplayName,
-                CompetencyId = assessment.CompetencyId,
-                CompetencyName = assessment.Competency?.CompetencyName,
-                StationName = "Stase Asesmen Klinis Terintegrasi",
-                TotalScore = assessment.Score,
-                PassingScore = assessment.PassingScore,
-                IsPassed = assessment.IsPassed,
-                AssessorDoctorId = assessment.AssessedByUserId ?? Guid.Empty,
-                AssessorDoctorName = "Dokter Spesialis Penguji",
-                DigitalSignatureHash = "DIGITAL_SIG_VERIFIED_RSA_SHA256",
-                IsSignatureVerified = true,
-                ResultVerdict = assessment.Notes ?? string.Empty,
-                AssessedAt = assessment.SubmittedAt ?? assessment.CreateDateTime,
-                ClinicalFeedback = assessment.Notes
-            };
+            return ToDto(assessment);
         }
 
         public async Task<List<ClinicalOsceResultDto>> GetSessionOscesAsync(Guid sessionId)
@@ -193,26 +194,77 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 .OrderByDescending(a => a.CreateDateTime)
                 .ToListAsync();
 
-            return list.Select(a => new ClinicalOsceResultDto
+            return list.Select(ToDto).ToList();
+        }
+
+        /// <summary>Dokter aktif yang punya akun, karena kolom penilai menunjuk akun (lihat <see cref="ResolveAssessorAsync"/>).</summary>
+        public async Task<List<OsceAssessorOptionDto>> GetAssessorOptionsAsync() =>
+            await _context.MstDoctors
+                .AsNoTracking()
+                .Where(d => d.IsActive && !d.IsDelete && _context.Users.Any(u => u.DoctorId == d.Id))
+                .OrderBy(d => d.FullName)
+                .Select(d => new OsceAssessorOptionDto { DoctorId = d.Id, DoctorName = d.FullName })
+                .ToListAsync();
+
+        private const string OsceType = "ClinicalOsce";
+        private const int NotesMaxLength = 2000;
+
+        private static string Fit(string text, int maxLength) => text.Length <= maxLength ? text : text[..maxLength];
+
+        /// <summary>
+        /// Layar mengirim ID dokter (<c>MstDoctor.Id</c>), sedangkan kolom penilai menunjuk akun (<c>AspNetUsers.Id</c>)
+        /// (PLAN-REPAIR-050 M11; dulu ID dokter ditulis langsung sehingga setiap penilaian OSCE ditolak basis data).
+        /// </summary>
+        private async Task<(Guid UserId, string DoctorName)> ResolveAssessorAsync(Guid doctorId)
+        {
+            var doctorName = await _context.MstDoctors
+                .AsNoTracking()
+                .Where(d => d.Id == doctorId && !d.IsDelete)
+                .Select(d => d.FullName)
+                .FirstOrDefaultAsync()
+                ?? throw new ArgumentException("Dokter penilai tidak ditemukan. Pilih dokter dari daftar.");
+            var userId = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.DoctorId == doctorId)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException($"{doctorName} belum punya akun, sehingga tidak bisa dicatat sebagai penilai. Pilih dokter lain atau minta bagian SDM membuatkan akunnya.");
+            return (userId, doctorName);
+        }
+
+        /// <summary>Stase, penilai, dan sidik isi dibaca dari rubrik yang tersimpan, bukan teks tetap.</summary>
+        private static ClinicalOsceResultDto ToDto(TrxTrainingAssessment a)
+        {
+            StoredRubric? stored = null;
+            if (!string.IsNullOrWhiteSpace(a.AssessmentResultJson))
+            {
+                try { stored = JsonSerializer.Deserialize<StoredRubric>(a.AssessmentResultJson); }
+                catch (JsonException) { stored = null; }
+            }
+
+            return new ClinicalOsceResultDto
             {
                 Id = a.Id,
-                TrainingSessionId = sessionId,
+                TrainingSessionId = a.TrainingSessionId,
                 WorkforceProfileId = a.WorkforceProfileId,
                 StaffName = a.WorkforceProfile?.DisplayName,
                 CompetencyId = a.CompetencyId,
                 CompetencyName = a.Competency?.CompetencyName,
-                StationName = "Stase Asesmen Klinis Terintegrasi",
+                StationName = stored?.StationName ?? "-",
                 TotalScore = a.Score,
                 PassingScore = a.PassingScore,
                 IsPassed = a.IsPassed,
-                AssessorDoctorId = a.AssessedByUserId ?? Guid.Empty,
-                AssessorDoctorName = "Dokter Penguji",
-                DigitalSignatureHash = "DIGITAL_SIG_VERIFIED_RSA_SHA256",
-                IsSignatureVerified = true,
+                AttemptNumber = a.AttemptNumber,
+                AssessorDoctorId = stored?.AssessorDoctorId ?? Guid.Empty,
+                AssessorDoctorName = stored?.AssessorDoctorName ?? "-",
+                DigitalSignatureHash = stored?.DigitalSignatureHash ?? string.Empty,
+                IsSignatureVerified = !string.IsNullOrWhiteSpace(stored?.DigitalSignatureHash),
                 ResultVerdict = a.Notes ?? string.Empty,
                 AssessedAt = a.SubmittedAt ?? a.CreateDateTime,
                 ClinicalFeedback = a.Notes
-            }).ToList();
+            };
         }
+
+        private sealed record StoredRubric(string? StationName, Guid AssessorDoctorId, string? AssessorDoctorName, string? DigitalSignatureHash);
     }
 }

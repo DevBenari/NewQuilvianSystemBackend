@@ -11,6 +11,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public interface IPerformanceDisputeService
     {
         Task<AppraisalDisputeDto> SubmitDisputeAsync(SubmitAppraisalDisputeRequestDto dto, Guid staffId, CancellationToken cancellationToken = default);
-        Task<AppraisalDisputeDto> AdjudicateDisputeAsync(Guid disputeId, AdjudicateDisputeRequestDto dto, Guid directorId, CancellationToken cancellationToken = default);
+        Task<AppraisalDisputeDto> AdjudicateDisputeAsync(Guid disputeId, AdjudicateDisputeRequestDto dto, Guid? decidedBy, CancellationToken cancellationToken = default);
     }
 }

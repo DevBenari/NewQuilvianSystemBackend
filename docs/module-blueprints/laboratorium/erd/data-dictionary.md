@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `16` — 2026-12-10: bagian 26 — nilai kritis `S5`: sebelas tabel baru, delapan belas kolom pada empat tabel lama (`approved` 2026-12-10). Sebelumnya `15` — 2026-11-27: bagian 25 — penyerahan hasil `S17-1`: enam tabel baru (`AGG-LAB-04` + dua setelan), nol kolom pada tabel lama (`draft`). Sebelumnya `14` — 2026-11-25: bagian 24 — penjadwalan ulang `S20-1`: kolom `LabOrder.PlannedDate` (`date`, wajib), tabel baru `LabOrderReschedule`, dua index (`draft`). Sebelumnya `13` — 2026-10-20: bagian 23 — dua laporan `S16b`: nol tabel, nol kolom, satu index usulan `LabTransitionHistory (Action, OccurredAt)`; kolom kunci yang dibaca, `MstPatient` dan `ReasonNote` bertanda sensitif. Sebelumnya `12` — 2026-10-09: putaran 28 (`LAB-CONFLICT-019`) — nol tabel, nol kolom; penjelasan `LabExamination.Urgency`, `UrgencyMarkedAt`, dan `LabOrderedProcedure.Urgency` diperjelas (`02-backend-architecture.md` 29.2). Sebelumnya `11` — bagian 22, 2026-10-08: BR-140 Beranda — nol tabel, nol kolom; kolom `LabOrder`, `LabOrderedProcedure`, `LabExamination` yang dibaca dicatat. Sebelumnya `10` — bagian 21, 2026-10-07: BR-139 — nol tabel, nol kolom; `MstDoctor` dibaca empat kolom. Sebelumnya `9` — bagian 20, 2026-10-07: BR-138 — nol tabel, nol kolom. Sebelumnya `8` — bagian 19, 2026-09-25: `S16a` — nol tabel, nol kolom, satu index `LabSpecimen.DecidedAt`. Sebelumnya `7` — bagian 18, 2026-09-25: `S4d-1` — nol tabel, nol kolom. Sebelumnya `6` — bagian 17, 2026-09-25: `S4` — dua tabel baru, 14 kolom baru pada `LabExamination`. Sebelumnya `5` — bagian 16, 2026-09-24: nol tabel, nol kolom |
+| Revision | `17` — 2026-12-16: bagian 27 — koreksi ganti nilai `S6-1`: empat tabel baru, empat kolom pada dua tabel lama, dua index unik diganti (**`approved`** 2026-12-16). Sebelumnya `16` — 2026-12-10: bagian 26 — nilai kritis `S5`: sebelas tabel baru, delapan belas kolom pada empat tabel lama (`approved` 2026-12-10). Sebelumnya `15` — 2026-11-27: bagian 25 — penyerahan hasil `S17-1`: enam tabel baru (`AGG-LAB-04` + dua setelan), nol kolom pada tabel lama (`draft`). Sebelumnya `14` — 2026-11-25: bagian 24 — penjadwalan ulang `S20-1`: kolom `LabOrder.PlannedDate` (`date`, wajib), tabel baru `LabOrderReschedule`, dua index (`draft`). Sebelumnya `13` — 2026-10-20: bagian 23 — dua laporan `S16b`: nol tabel, nol kolom, satu index usulan `LabTransitionHistory (Action, OccurredAt)`; kolom kunci yang dibaca, `MstPatient` dan `ReasonNote` bertanda sensitif. Sebelumnya `12` — 2026-10-09: putaran 28 (`LAB-CONFLICT-019`) — nol tabel, nol kolom; penjelasan `LabExamination.Urgency`, `UrgencyMarkedAt`, dan `LabOrderedProcedure.Urgency` diperjelas (`02-backend-architecture.md` 29.2). Sebelumnya `11` — bagian 22, 2026-10-08: BR-140 Beranda — nol tabel, nol kolom; kolom `LabOrder`, `LabOrderedProcedure`, `LabExamination` yang dibaca dicatat. Sebelumnya `10` — bagian 21, 2026-10-07: BR-139 — nol tabel, nol kolom; `MstDoctor` dibaca empat kolom. Sebelumnya `9` — bagian 20, 2026-10-07: BR-138 — nol tabel, nol kolom. Sebelumnya `8` — bagian 19, 2026-09-25: `S16a` — nol tabel, nol kolom, satu index `LabSpecimen.DecidedAt`. Sebelumnya `7` — bagian 18, 2026-09-25: `S4d-1` — nol tabel, nol kolom. Sebelumnya `6` — bagian 17, 2026-09-25: `S4` — dua tabel baru, 14 kolom baru pada `LabExamination`. Sebelumnya `5` — bagian 16, 2026-09-24: nol tabel, nol kolom |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S13b`, `S14`, `S15`. **Revision 3 menambah amandemen Penerimaan Sampling/Specimen** — lihat bagian 12 |
 | Backend SHA | Revision 1-2: `c87d9c0`. **Revision 3: `466a7127`**, diverifikasi tidak berubah pada `9067fa73` |
@@ -2191,3 +2191,251 @@ Index: unik tersaring `DedupKey IS NOT NULL`; `(Channel, Outcome, NextAttemptAt)
 | | `AppliedAt` | `timestamptz` | Tidak | `null` | Tidak | Disalin ke kolom batas |
 | `LabValueBoundHistory` | `EffectiveAt` | `timestamptz` | Tidak | `null` (= `OccurredAt`) | Tidak | Index baru `(ValueBoundId, ChangedField, EffectiveAt)` |
 | `LabMicrobiologyCriticalRule` | 12 kolom 26.9 (`SupersedesRuleId`) | — | — | Data lama 37.6 | Tidak | `IsActive` tidak lagi dibaca penilai |
+
+## 27. Amandemen 2026-12-16 — Koreksi ganti nilai sesudah rilis (`S6-1`): empat tabel baru, empat kolom pada dua tabel lama
+
+> **Status: `approved`** 2026-12-16 — disetujui Yoga Aji Pratama bersama `LAB-API-v1` `r55` (*"saya setujui lanjutkan"*).
+
+Menurunkan `02-backend-architecture.md` bagian 38 dan `LAB-DA-001` rev 16 A13 (`AGG-LAB-06`, `LAB-DC-100`..`105`). Tabel
+**Baru** dan kolom tambahan ditulis lengkap; seluruh tabel mewarisi `IdentityModel` (kepala dokumen); setiap index unik
+tersaring `WHERE "IsDelete" = false`; setiap FK `Restrict`. Contoh di bawah memakai data samaran.
+
+### 27.0 ERD bagian ini
+
+**Diagram 1 — aggregate `AGG-LAB-06` Pengajuan Koreksi Hasil dan Versi Hasil.**
+
+```mermaid
+erDiagram
+    LabOrder ||--o{ LabResultCorrectionRequest : "pengajuan per pesanan"
+    LabExamination ||--o{ LabResultCorrectionRequest : "sasaran PK/MB"
+    LabPathologyReport ||--o{ LabResultCorrectionRequest : "sasaran PA"
+    LabResultCorrectionReason ||--o{ LabResultCorrectionRequest : "alasan"
+    LabFourEyesExceptionReason |o--o{ LabResultCorrectionRequest : "alasan rangkap"
+    LabResultCorrectionRequest ||--o{ LabResultCorrectionNotificationAttempt : "lonceng tidak kritis"
+    LabExamination ||--o{ LabResultVersion : "versi PK/MB"
+    LabPathologyReport ||--o{ LabResultVersion : "versi PA"
+    LabResultCorrectionRequest |o--o| LabResultVersion : "melahirkan versi"
+    LabResultCorrectionRequest {
+        uuid Id PK
+        uuid LabOrderId FK
+        uuid LabExaminationId FK "nullable"
+        uuid LabPathologyReportId FK "nullable"
+        int Discipline
+        int RequestStatus "unik tersaring Submitted per sasaran"
+        int BaseVersionNumber
+        text ProposedContentSnapshot "sensitif"
+        uuid ReasonId FK
+        uuid ProposedByUserId
+        timestamptz ProposedAt
+        uuid DecidedByUserId "nullable"
+        timestamptz DecidedAt "nullable"
+        bool IsSelfApproval
+        int ResultingVersionNumber "nullable"
+        int Version "token"
+    }
+    LabResultVersion {
+        uuid Id PK
+        uuid LabExaminationId FK "nullable"
+        uuid LabPathologyReportId FK "nullable"
+        int VersionNumber "unik per sasaran"
+        int Status "unik tersaring Current per sasaran"
+        int Origin
+        text ContentSnapshot "sensitif"
+        bool IsCritical
+        timestamptz EffectiveAt
+        uuid LabResultCorrectionRequestId FK "nullable"
+    }
+    LabResultCorrectionNotificationAttempt {
+        uuid Id PK
+        uuid LabResultCorrectionRequestId FK
+        int RecipientRole
+        uuid RecipientUserId "nullable"
+        int Outcome
+        int AttemptCount
+        varchar DedupKey "150, unik tersaring"
+    }
+```
+
+**Diagram 2 — aktivasi dan titik sentuh `S5`/`S17-1`.**
+
+```mermaid
+erDiagram
+    LabResultCorrectionRequest |o--o{ LabCriticalEvent : "menutup — digantikan koreksi"
+    LabResultCorrectionRequest |o--o{ LabPatientResultVersion : "memicu versi dokumen"
+    LabResultCorrectionActivation {
+        uuid Id PK
+        int Discipline
+        bool Enabled
+        varchar Reason "500"
+        bool ClinicalSignOffConfirmed
+        varchar ClinicalSignOffReference "200, nullable"
+        uuid ChangedByUserId
+        timestamptz ChangedAt
+    }
+    LabCriticalEvent {
+        uuid Id PK
+        int ResultVersionNumber "baru, bawaan 1"
+        timestamptz SupersededAt "baru, nullable"
+        uuid SupersededByCorrectionRequestId FK "baru, nullable"
+    }
+    LabPatientResultVersion {
+        uuid Id PK
+        uuid LabResultCorrectionRequestId FK "baru, nullable"
+    }
+```
+
+| Entity | Status | Owner |
+|---|---|---|
+| `LabResultCorrectionRequest`, `LabResultCorrectionNotificationAttempt` | **New** (Baru) | Laboratorium — `AGG-LAB-06` |
+| `LabResultVersion` | **New** (Baru) | Laboratorium — anggota `AGG-LAB-01` |
+| `LabResultCorrectionActivation` | **New** (Baru) | Laboratorium — setelan per disiplin |
+| `LabCriticalEvent`, `LabPatientResultVersion` | **Extend** (Diperbarui) | Laboratorium |
+| `LabExamination`, `LabMicrobiologyIsolate`, `LabIsolateSusceptibility`, `LabPathologyReport`, `LabPathologyReportValue`, `LabPathologyReportCriticalCondition` | Existing — tulis kolom yang ada saat disetujui, **nol kolom baru** | Laboratorium |
+| `LabResultCorrectionReason`, `LabFourEyesExceptionReason`, `LabTransitionHistory` | Existing — baca / tulis baris | Laboratorium |
+| `HrdNotification` | Existing — tulis lewat service pemilik | Human Resource |
+| `WfpClinicalPrivilege` | Existing — baca lewat `LabClinicalPrivilegeResolver` | Human Resource — Credentialing |
+| *Keterangan Revisi* (`LAB-DC-102`), *Daftar Koreksi Menunggu* (`LAB-DC-105`) | **Adapter/View** — diturunkan, tidak disimpan | Laboratorium |
+
+### 27.1 `public.LabResultCorrectionRequest` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | PK | Tidak | — |
+| `LabOrderId` | `uuid` | Ya | — | FK → `LabOrder.Id`; disalin dari sasaran | Tidak | Penjaga order, gerbang |
+| `LabExaminationId` | `uuid` | Bila PK/MB | `null` | FK → `LabExamination.Id`; CHECK tepat satu sasaran | Tidak | Sasaran PK/MB |
+| `LabPathologyReportId` | `uuid` | Bila PA | `null` | FK → `LabPathologyReport.Id` | Tidak | Sasaran PA |
+| `Discipline` | `integer` (`LabDiscipline`) | Ya | — | Diturunkan dari sasaran | Tidak | Aktivasi, kode klinis, penyaring |
+| `RequestStatus` | `integer` (`LabBoundChangeStatus`) | Ya | `1` `Submitted` | `Submitted`/`Approved`/`Rejected`/`Withdrawn`; terminal tidak berubah | Tidak | Lifecycle (`LAB-STATE-v1` 18) |
+| `BaseVersionNumber` | `integer` | Ya | — | ≥ 1; = versi berlaku saat diajukan | Tidak | *Versi lama* (`LAB-DEC-348`) |
+| `ProposedContentSnapshot` | `text` | Ya | — | JSON `LabResultContent` skema 1 (`api-contract.md` 50.3) | **Ya** — nilai klinis | Isi usulan lengkap |
+| `ContentSchemaVersion` | `integer` | Ya | `1` | — | Tidak | Membaca JSON lama kelak |
+| `ReasonId` | `uuid` | Ya | — | FK → `LabResultCorrectionReason.Id`; aktif saat diajukan | Tidak | `LAB-DEC-178` |
+| `ReasonCodeSnapshot` | `varchar(50)` | Ya | — | Disalin | Tidak | Laporan kelak; `LabTransitionHistory.ReasonCode` |
+| `ReasonNameSnapshot` | `varchar(200)` | Ya | — | Disalin | Tidak | Tampilan |
+| `ReasonNote` | `varchar(500)` | Bila alasan menuntut | `null` | Wajib bila `RequiresNote` | **Ya** — dapat berisi keterangan klinis | *"Hemolisis, diulang dari sampel kedua"* |
+| `ProposedByUserId` | `uuid` | Ya | — | Akun login; bukan dari body | Tidak | Pengaju |
+| `ProposedByPositionId` | `uuid` | Tidak | `null` | Jabatan pada penunjukan | Tidak | Potret |
+| `ProposedByPositionNameSnapshot` | `varchar(200)` | Tidak | `null` | — | Tidak | Potret |
+| `ProposedByPrivilegeId` | `uuid` | Ya | — | Penunjukan `LAB-VAL-{disiplin}` berlaku | Tidak | `INV-104` |
+| `ProposedAt` | `timestamptz` | Ya | — | UTC | Tidak | Lama menunggu |
+| `DecidedByUserId` | `uuid` | Bila terminal | `null` | Penyetuju/penolak; pada `Withdrawn` = pengaju | Tidak | — |
+| `DecidedByPositionId`, `DecidedByPositionNameSnapshot` | `uuid` / `varchar(200)` | Tidak | `null` | — | Tidak | Potret |
+| `DecidedByPrivilegeId` | `uuid` | Bila `Approved`/`Rejected` | `null` | Penunjukan `LAB-REL-{disiplin}` berlaku | Tidak | `INV-104` |
+| `DecidedAt` | `timestamptz` | Bila terminal | `null` | — | Tidak | Saat revisi (`LAB-DEC-347`) |
+| `DecisionNote` | `varchar(500)` | Bila `Rejected` | `null` | Wajib saat menolak (`VAL-215`); opsional saat menarik | **Ya** | Alasan penolakan |
+| `IsSelfApproval` | `boolean` | Ya | `false` | Hanya PK/MB; CHECK → alasan pengecualian terisi | Tidak | Rangkap (`LAB-DEC-346`) |
+| `SelfApprovalExceptionReasonId` | `uuid` | Bila rangkap | `null` | FK → `LabFourEyesExceptionReason.Id`, aktif | Tidak | — |
+| `SelfApprovalExceptionReasonNameSnapshot` | `varchar(200)` | Bila rangkap | `null` | Disalin | Tidak | — |
+| `SelfApprovalExceptionNote` | `varchar(500)` | Bila alasan menuntut | `null` | — | **Ya** | — |
+| `ResultingVersionNumber` | `integer` | Bila `Approved` | `null` | = `BaseVersionNumber + 1` | Tidak | *Versi baru* (`LAB-DEC-348`) |
+| `Version` | `integer` | Ya | `0` | Token konkurensi | Tidak | Setujui/Tolak/Tarik serentak |
+
+| Index | Kolom | Unique | Alasan |
+|---|---|:---:|---|
+| `IX_LabResultCorrectionRequest_OpenPerExamination` | `LabExaminationId` | **Ya**, tersaring `RequestStatus = 1 AND LabExaminationId IS NOT NULL` | `INV-103` |
+| `IX_LabResultCorrectionRequest_OpenPerReport` | `LabPathologyReportId` | **Ya**, tersaring `RequestStatus = 1 AND LabPathologyReportId IS NOT NULL` | `INV-103` |
+| `IX_LabResultCorrectionRequest_LabOrderId` | `LabOrderId` | Tidak | Gerbang, penjaga order, riwayat per order |
+| `IX_LabResultCorrectionRequest_Queue` | `Discipline`, `RequestStatus`, `ProposedAt` | Tidak | Daftar *Koreksi Menunggu*, kartu Beranda |
+| `IX_LabResultCorrectionRequest_Decided` | `RequestStatus`, `DecidedAt` | Tidak | Kueri per rentang tanggal (`AC-424`) |
+| `CK_LabResultCorrectionRequest_OneTarget` | `num_nonnulls("LabExaminationId", "LabPathologyReportId") = 1` | — | Satu sasaran |
+| `CK_LabResultCorrectionRequest_SelfApproval` | `NOT "IsSelfApproval" OR "SelfApprovalExceptionReasonId" IS NOT NULL` | — | `LAB-DEC-346` |
+
+**Contoh (samaran).** Pengajuan atas Kalium order `LAB-RSMMC-000041`: `BaseVersionNumber = 1`, alasan `SALAH-KETIK`,
+isi usulan `{"schema":1,"clinicalPathology":{"resultNumeric":4.2,…}}`, `Submitted`. Disetujui orang kedua 10.15 →
+`Approved`, `ResultingVersionNumber = 2`, `IsSelfApproval = false`.
+
+### 27.2 `public.LabResultVersion` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | PK | Tidak | — |
+| `LabOrderId` | `uuid` | Ya | — | FK → `LabOrder.Id` | Tidak | Riwayat per order |
+| `LabExaminationId` | `uuid` | Bila PK/MB | `null` | FK; CHECK tepat satu sasaran | Tidak | — |
+| `LabPathologyReportId` | `uuid` | Bila PA | `null` | FK | Tidak | — |
+| `Discipline` | `integer` (`LabDiscipline`) | Ya | — | — | Tidak | — |
+| `VersionNumber` | `integer` | Ya | — | ≥ 1; berurut tanpa lompatan | Tidak | `INV-107` |
+| `Status` | `integer` (`LabResultVersionStatus`) | Ya | `1` `Current` | `Current` → `Superseded` satu arah | Tidak | — |
+| `Origin` | `integer` (`LabResultVersionOrigin`) | Ya | — | `FirstRelease` hanya untuk versi 1 | Tidak | — |
+| `ContentSnapshot` | `text` | Ya | — | JSON `LabResultContent` skema 1 | **Ya** — nilai klinis | Isi beku |
+| `ContentSchemaVersion` | `integer` | Ya | `1` | — | Tidak | — |
+| `IsCritical` | `boolean` | Ya | `false` | Hasil penilai saat versi berlaku | Tidak | `LAB-DC-088` per versi |
+| `CriticalSource` | `integer` (`LabCriticalFlagSource`) | Ya | `0` | PA selalu `None` (kritis dari tingkat temuan) | Tidak | — |
+| `CriticalEvaluatedAt` | `timestamptz` | Tidak | `null` | Versi koreksi = saat persetujuan | Tidak | Dasar penilaian ulang per baris MB |
+| `EffectiveAt` | `timestamptz` | Ya | — | Versi 1 = `ReleasedAt`; versi ≥ 2 = `DecidedAt` pengajuan | Tidak | *Hasil revisi* + tanggal (`LAB-DEC-351`) |
+| `ApprovedByUserId` | `uuid` | Ya | — | Versi 1 = perilis; ≥ 2 = penyetuju koreksi | Tidak | — |
+| `LabResultCorrectionRequestId` | `uuid` | Bila `Correction` | `null` | FK → `LabResultCorrectionRequest.Id` | Tidak | Jejak asal |
+| `SupersededAt` | `timestamptz` | Bila `Superseded` | `null` | — | Tidak | — |
+
+| Index | Kolom | Unique | Alasan |
+|---|---|:---:|---|
+| `IX_LabResultVersion_Examination_Number` | `LabExaminationId`, `VersionNumber` | **Ya**, tersaring `LabExaminationId IS NOT NULL` | `INV-107` |
+| `IX_LabResultVersion_Report_Number` | `LabPathologyReportId`, `VersionNumber` | **Ya**, tersaring `LabPathologyReportId IS NOT NULL` | `INV-107` |
+| `IX_LabResultVersion_CurrentPerExamination` | `LabExaminationId` | **Ya**, tersaring `Status = 1 AND LabExaminationId IS NOT NULL` | Tepat satu berlaku |
+| `IX_LabResultVersion_CurrentPerReport` | `LabPathologyReportId` | **Ya**, tersaring `Status = 1 AND LabPathologyReportId IS NOT NULL` | Tepat satu berlaku |
+| `IX_LabResultVersion_LabOrderId` | `LabOrderId` | Tidak | Gerbang (`DocumentNotReady`), isi PDF, rekam medis |
+| `CK_LabResultVersion_OneTarget` | `num_nonnulls(...) = 1` | — | — |
+| `CK_LabResultVersion_Origin` | `("Origin" = 1 AND "VersionNumber" = 1 AND "LabResultCorrectionRequestId" IS NULL) OR ("Origin" = 2 AND "VersionNumber" >= 2 AND "LabResultCorrectionRequestId" IS NOT NULL)` | — | Asal versi konsisten |
+
+**Hasil yang tidak pernah dikoreksi tidak punya baris di sini** (`ARCH-GAP-LAB-37`); pembaca memperlakukannya sebagai
+*versi 1, tidak pernah dikoreksi*.
+
+### 27.3 `public.LabResultCorrectionActivation` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | PK | Tidak | — |
+| `Discipline` | `integer` (`LabDiscipline`) | Ya | — | PK, MB, PA | Tidak | — |
+| `Enabled` | `boolean` | Ya | — | Harus berbeda dari keadaan terakhir (`VAL-219`) | Tidak | Keadaan sesudah perubahan |
+| `Reason` | `varchar(500)` | Ya | — | Wajib | Tidak | Jejak keputusan |
+| `ClinicalSignOffConfirmed` | `boolean` | Ya | `false` | PK/MB + `Enabled` → wajib `true` (CHECK + `VAL-219`) | Tidak | `LAB-SIGN-002` sudah diteken (`LAB-DEC-350`) |
+| `ClinicalSignOffReference` | `varchar(200)` | Bila dikonfirmasi | `null` | Mis. nomor/tanggal dokumen teken | Tidak | Rujukan audit |
+| `ChangedByUserId` | `uuid` | Ya | — | Akun login | Tidak | — |
+| `ChangedAt` | `timestamptz` | Ya | — | — | Tidak | Baris terbaru per disiplin = keadaan berlaku |
+
+| Index | Kolom | Unique | Alasan |
+|---|---|:---:|---|
+| `IX_LabResultCorrectionActivation_Discipline_ChangedAt` | `Discipline`, `ChangedAt` | Tidak | Keadaan berlaku dan riwayat |
+| `CK_LabResultCorrectionActivation_SignOff` | `NOT ("Enabled" AND "Discipline" IN (1, 3)) OR "ClinicalSignOffConfirmed"` | — | `LAB-DEC-350` (1 = PK, 3 = MB) |
+
+### 27.4 `public.LabResultCorrectionNotificationAttempt` — Baru
+
+| Kolom | Tipe | Wajib | Bawaan | Batas / validasi | Sensitif | Arti |
+|---|---|:---:|---|---|:---:|---|
+| `Id` | `uuid` | Ya | `Guid.NewGuid()` | PK | Tidak | — |
+| `LabResultCorrectionRequestId` | `uuid` | Ya | — | FK; hanya pengajuan `Approved` yang versi barunya tidak kritis | Tidak | — |
+| `RecipientRole` | `integer` (`LabCriticalRecipientRole`) | Ya | — | `OrderingDoctor`, `Dpjp` | Tidak | — |
+| `RecipientUserId` | `uuid` | Tidak | `null` | Kosong → `NoAccount` | Tidak | — |
+| `RecipientDoctorId` | `uuid` | Tidak | `null` | FK → `MstDoctor.Id` | Tidak | — |
+| `RecipientNameSnapshot` | `varchar(200)` | Ya | — | — | Tidak | Tampilan riwayat |
+| `Outcome` | `integer` (`LabCriticalNotificationOutcome`) | Ya | `0` `Pending` | `Pending`/`Sent`/`NoAccount`/`Failed`/`GaveUp` | Tidak | — |
+| `AttemptCount` | `integer` | Ya | `0` | ≤ 5 | Tidak | — |
+| `LastAttemptAt`, `NextAttemptAt` | `timestamptz` | Tidak | `null` | Jeda 1, 2, 4, 8 menit | Tidak | — |
+| `FailureCode` | `varchar(100)` | Tidak | `null` | — | Tidak | — |
+| `HrdNotificationId` | `uuid` | Tidak | `null` | Tanpa FK (milik HR) | Tidak | Tanda dibaca |
+| `DedupKey` | `varchar(150)` | Tidak | `null` | `LAB-CORR:{Id}` | Tidak | Kirim ulang tidak menggandakan |
+
+| Index | Kolom | Unique | Alasan |
+|---|---|:---:|---|
+| `IX_LabResultCorrectionNotificationAttempt_DedupKey` | `DedupKey` | **Ya**, tersaring `IS NOT NULL` | Pola `INV-96` |
+| `IX_LabResultCorrectionNotificationAttempt_PerRecipient` | `LabResultCorrectionRequestId`, `RecipientUserId` | **Ya**, tersaring `RecipientUserId IS NOT NULL` | Satu lonceng per akun |
+| `IX_LabResultCorrectionNotificationAttempt_Due` | `Outcome`, `NextAttemptAt` | Tidak | Pekerja |
+
+### 27.5 Kolom tambahan pada tabel yang ada
+
+| Tabel | Kolom | Tipe | Wajib | Bawaan | Sensitif | Keterangan |
+|---|---|---|:---:|---|:---:|---|
+| `LabCriticalEvent` | `ResultVersionNumber` | `integer` | Ya | `1` | Tidak | Versi hasil sumber; data lama terisi `1` lewat bawaan |
+| | `SupersededAt` | `timestamptz` | Tidak | `null` | Tidak | Ditutup *digantikan koreksi* |
+| | `SupersededByCorrectionRequestId` | `uuid` | Tidak | `null` | Tidak | FK → `LabResultCorrectionRequest.Id`; CHECK `CK_LabCriticalEvent_Superseded`: keduanya kosong atau keduanya terisi |
+| `LabPatientResultVersion` | `LabResultCorrectionRequestId` | `uuid` | Tidak | `null` | Tidak | FK → `LabResultCorrectionRequest.Id`; koreksi pemicu versi dokumen |
+
+| Index diganti | Lama | Baru | Alasan |
+|---|---|---|---|
+| `LabCriticalEvent` sumber PK/MB | Unik `LabExaminationId` | Unik `(LabExaminationId, ResultVersionNumber)` tersaring `IS NOT NULL` | `INV-110` mengamandemen `INV-89` |
+| `LabCriticalEvent` sumber PA | Unik `LabPathologyReportId` | Unik `(LabPathologyReportId, ResultVersionNumber)` tersaring `IS NOT NULL` | Idem |
+
+**Nilai enum tambahan:** `LabCriticalNotificationOutcome.Superseded = 5` (percobaan kejadian yang digantikan koreksi
+dihentikan). **Tabel yang ditulis tanpa kolom baru:** `LabExamination` (kolom hasil + `IsCritical`, `CriticalSource`,
+`CriticalEvaluatedAt`, `Version`), `LabMicrobiologyIsolate`/`LabIsolateSusceptibility` (diganti utuh),
+`LabPathologyReport` (`FindingStatus`, `Version`), `LabPathologyReportValue`, `LabPathologyReportCriticalCondition`,
+`LabTransitionHistory` (`Action = "CorrectResult"`).

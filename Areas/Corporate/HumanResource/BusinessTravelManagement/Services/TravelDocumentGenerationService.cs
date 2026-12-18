@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelManagement.Models;
 using QuilvianSystemBackend.Repositories;
 
@@ -16,6 +17,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
 
     public class TravelDocumentGenerationService : ITravelDocumentGenerationService
     {
+        /// <summary>Surat tugas hanya terbit untuk SPPD yang sudah disetujui, termasuk yang uang mukanya cair atau sudah selesai.</summary>
+        private static readonly string[] IssuableStatuses =
+            { BusinessTravelRequestStatuses.Approved, "AdvancePaid", "SettlementSubmitted", "SettlementVerified", BusinessTravelRequestStatuses.Completed };
+
         private readonly ApplicationDbContext _context;
 
         public TravelDocumentGenerationService(ApplicationDbContext context)
@@ -27,38 +32,52 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         {
             var travel = await _context.TrxBusinessTravelRequests
                 .Include(r => r.WorkforceProfile)
-                .Include(r => r.CostCenter)
+                .Include(r => r.Department)
+                .Include(r => r.Position)
                 .FirstOrDefaultAsync(r => r.Id == travelRequestId);
 
             if (travel == null) throw new KeyNotFoundException("Permohonan perjalanan dinas tidak ditemukan");
 
-            // Pembentukan token barcode keabsahan surat tugas
+            if (!IssuableStatuses.Contains(travel.TravelStatus))
+            {
+                throw new InvalidOperationException("Surat tugas terbit sesudah SPPD disetujui atasan.");
+            }
+
+            // Kode keaslian surat tugas
             var barcodePayload = $"{travel.TravelRequestNumber}|{travel.WorkforceProfileId}|{travel.StartDate:yyyyMMdd}|{travel.EndDate:yyyyMMdd}";
-            var barcodeHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(barcodePayload)));
+            var barcodeHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(barcodePayload)));
 
-            // Pembuatan dokumen teks representasi PDF / surat tugas resmi ber-barcode
-            var sb = new StringBuilder();
-            sb.AppendLine("================================================================================");
-            sb.AppendLine("                 RUMAH SAKIT QUILVIAN — SURAT PERINTAH PERJALANAN DINAS (SPPD)  ");
-            sb.AppendLine("================================================================================");
-            sb.AppendLine($"Nomor SPPD         : {travel.TravelRequestNumber}");
-            sb.AppendLine($"Tanggal Penerbitan : {DateTime.UtcNow:dd MMMM yyyy}");
-            sb.AppendLine($"Nama Pegawai/Nakes : {travel.WorkforceProfile?.DisplayName ?? "Pegawai Rumah Sakit"}");
-            sb.AppendLine($"Pusat Biaya / Unit : {travel.CostCenter?.CostCenterName ?? "Rumah Sakit Umum"}");
-            sb.AppendLine("--------------------------------------------------------------------------------");
-            sb.AppendLine($"Agenda Kedinasan   : {travel.TravelTitle}");
-            sb.AppendLine($"Maksud & Tujuan    : {travel.TravelPurpose}");
-            sb.AppendLine($"Kota Asal          : {travel.Origin}");
-            sb.AppendLine($"Kota Tujuan        : {travel.Destination}");
-            sb.AppendLine($"Tanggal Penugasan  : {travel.StartDate:dd/MM/yyyy} s.d. {travel.EndDate:dd/MM/yyyy} ({travel.TravelDayCount} Hari)");
-            sb.AppendLine($"Pagu Disetujui     : {travel.ApprovedBudgetAmount:N0} {travel.CurrencyCode}");
-            sb.AppendLine("--------------------------------------------------------------------------------");
-            sb.AppendLine("KODE VERIFIKASI KEABSAHAN ELEKTRONIK (ENCRYPTED QR BARCODE):");
-            sb.AppendLine($"Token QR           : {barcodeHash}");
-            sb.AppendLine($"Status SPPD        : {travel.TravelStatus} (Sah Divalidasi Sistem HRD)");
-            sb.AppendLine("================================================================================");
+            var hospitalName = await _context.MstHospitalSites.AsNoTracking()
+                .Where(s => !s.IsDelete && s.IsActive)
+                .OrderByDescending(s => s.IsMainSite)
+                .Select(s => s.SiteName)
+                .FirstOrDefaultAsync();
+            var approverName = travel.ApprovedByUserId.HasValue
+                ? await _context.Users.AsNoTracking()
+                    .Where(u => u.Id == travel.ApprovedByUserId.Value)
+                    .Select(u => u.WorkforceProfile != null ? u.WorkforceProfile.DisplayName : null)
+                    .FirstOrDefaultAsync()
+                : null;
 
-            var docBytes = Encoding.UTF8.GetBytes(sb.ToString());
+            var docBytes = TravelOrderDocument.BuildPdf(new TravelOrderPdfModel(
+                string.IsNullOrWhiteSpace(hospitalName) ? "Rumah Sakit" : hospitalName,
+                travel.TravelRequestNumber,
+                travel.WorkforceProfile?.DisplayName ?? "-",
+                travel.WorkforceProfile?.ProfileCode,
+                travel.Position?.PositionName,
+                travel.Department?.DepartmentName,
+                travel.TravelTitle,
+                travel.TravelPurpose,
+                travel.ActivityDescription,
+                travel.Origin,
+                travel.Destination,
+                travel.StartDate,
+                travel.EndDate,
+                travel.TravelDayCount,
+                travel.ApprovedBudgetAmount,
+                travel.ApprovedAt,
+                approverName,
+                barcodeHash[..16]));
             var fileName = $"SPPD_{travel.TravelRequestNumber.Replace("/", "_")}.pdf";
 
             // Simpan atau update rekam dokumen fisik di TrxTravelDocument

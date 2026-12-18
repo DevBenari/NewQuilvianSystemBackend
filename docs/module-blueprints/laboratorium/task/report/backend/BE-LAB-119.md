@@ -17,7 +17,7 @@
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Commit backend saat dikerjakan | `88d79650` (branch `yoga`), ditambah working tree `BE-LAB-114`..`118` yang belum di-commit |
 | Tanggal | 2026-12-11 |
-| Status | ✅ **Selesai — batas verifikasi**. Build lulus, harness 32/32 lulus, keempat kontrol negatif tertangkap (termasuk kontrol wajib: *menerima `readBackConfirmed=false`*), dan regresi `BE-LAB-114`..`118` lulus. Belum dijalankan: startup backend, Swagger, dan HTTP di devYoga (bagian 5) |
+| Status | ✅ **Selesai** 2026-12-16. Build lulus, harness 32/32 lulus, keempat kontrol negatif tertangkap (termasuk kontrol wajib: *menerima `readBackConfirmed=false`*), dan regresi `BE-LAB-114`..`118` lulus; HTTP devYoga 2026-12-15, Swagger, rute `401`, dan pemetaan `23505` pada PostgreSQL asli 2026-12-16 (bagian 5a). Sebelumnya *Selesai — batas verifikasi* (2026-12-11) |
 
 ---
 
@@ -356,6 +356,18 @@ itu sendiri dijaga `AC407_AC408_…`.
 Uji manual: `NOT FEASIBLE` — layar daftar pantau dan dialog laporan belum ada (`FE-LAB-69`, `FE-LAB-70`).
 
 ---
+
+## 5a. Verifikasi penutup 2026-12-15..16
+
+Butir `NOT RUN` di atas ditutup dengan bukti berikut. Skrip ada di scratchpad sesi `907146007384` (`s5/`).
+
+| Skenario | Hasil | Klasifikasi | Bukti |
+| --- | --- | --- | --- |
+| Startup backend lokal ke devYoga (`Runtime__Role=Web`) 2026-12-16 | `/health` `200`; seeder Lab tanpa galat | `PASS` | `s5/be.log` |
+| Swagger grup *04 - Health Services* 2026-12-16 | Kesepuluh endpoint `lab-critical-events` ada di tag *Lab Critical Event*, tanpa `summary`; rincian membawa `state`, `levels`, `readBackReport`; body laporan membawa `readBackConfirmed`, `channel` | `PASS` | `s5/swag.cjs` |
+| Rute tanpa login 2026-12-16 | Kesepuluh endpoint `401`; rute palsu sebagai kontrol `404` | `PASS` | `s5/r401.cjs` |
+| HTTP devYoga 2026-12-15 (UAT layar S5, `LAB-RSMMC-000002`, `000034`) | `filters/metadata`, `summary`, daftar per keadaan (`Unresolved`/`Open`/`Overdue`/`Resolved`), `by-order`, `recipient-options`, `read-back-report` `200` → *Tuntas*, `addenda` `201`, `whatsapp-preparation` `200` + `whatsapp-attempts` `201`; keadaan `Overdue` sesudah batas waktu; akun tanpa `LabCriticalEvent : Read` (Citra Amelia) dijawab `403` pada `filters/metadata`, `summary`, dan daftar. `403` khusus aksi `Report` dengan akun nyata belum diamati; penjaganya atribut `[AccessPermission(…, "Report")]` yang terbukti lewat uji controller harness | `PASS` | `backend-roadmap.md` 6az.7; `FE-LAB-69`, `FE-LAB-70` |
+| **Pemetaan `23505` index laporan → `VAL-204`** (delta 13) — uji kering `ROLLBACK` di PostgreSQL devYoga 2026-12-16 | Laporan kedua satu kejadian ditolak `23505` `IX_LabCriticalReadBackReport_LabCriticalEventId`; ruas `table`/`constraint` galat asli memenuhi syarat `IsReadBackUniqueViolation`. CHECK `CK_LabCriticalReadBackReport_ReadBackConfirmed` menolak `readBackConfirmed=false` dengan `23514` | `PASS` | `s5/bentrok.mjs`; `BE-LAB-113` 4a |
 
 ## 6. Acceptance criteria dan Definition of Done
 

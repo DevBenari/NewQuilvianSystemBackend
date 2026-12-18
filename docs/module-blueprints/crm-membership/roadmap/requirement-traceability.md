@@ -3,7 +3,7 @@
 | Field | Nilai |
 |---|---|
 | Revision | `1`, status `approved` (Yoga Aji Pratama, 2026-10-13) |
-| Roadmap | `CRM-RM-BE-001` r1, `CRM-RM-FE-001` r1. Revisi 1b `approved` (Yoga Aji Pratama, 2026-12-03) di bagian akhir |
+| Roadmap | `CRM-RM-BE-001` r1, `CRM-RM-FE-001` r1. Revisi 1b `approved` (Yoga Aji Pratama, 2026-12-03) di bagian akhir. Revisi 2 `approved` (Yoga Aji Pratama, 2026-12-16) sesudahnya |
 | Blueprint | `crm-membership` r1 `approved` |
 | SHA | BE `1aecf642`, FE `f1e5e273a` |
 | Kontrak | API `v2`, state/validasi/integrasi/izin `v1` |
@@ -140,3 +140,69 @@ Setiap `AT-38` s.d. `AT-70` kini punya task pemilik, kecuali yang disebut di cov
 - Surat `CRM-DECREQ-002` (butir F wajib terkirim sebelum `BE-CRM-030`) dan `CRM-DECREQ-003` belum
   dikirim per 2026-12-03. Per 2026-12-04 butir F disetujui pemilik billing, Yasmina (dikabarkan
   Yoga Aji Pratama); keputusan butir lain `CRM-DECREQ-002` dan surat `CRM-DECREQ-003` belum tercatat.
+
+---
+
+# Revisi 2 — `MVP-5` s.d. `MVP-8` (2026-12-15, `approved` 2026-12-16)
+
+| Field | Nilai |
+|---|---|
+| Roadmap | `CRM-RM-BE-001` dan `CRM-RM-FE-001` bagian "Revisi 2", status `approved` (Yoga Aji Pratama, 2026-12-16) |
+| Blueprint | `crm-membership` revisi 2 `approved` (Yoga Aji Pratama, 2026-12-15, `CRM-DEC-080`) |
+| SHA | BE `120cceed`, FE `e822eaef3` |
+| Kontrak | API `v4`, state/validasi/integrasi/izin `v3`, semua `approved` |
+| Input hash | `blueprint-manifest.md` bagian revisi 2 |
+
+## Requirement → Task → Bukti (revisi 2)
+
+| Requirement | Keputusan | Desain | Kontrak | Task BE | Task FE | Bukti yang direncanakan | Status |
+|---|---|---|---|---|---|---|---|
+| `FR-CRM-140` s.d. `144` | `CRM-DEC-067`, `078`; `CRM-FE-007` | FE R2.2 | Izin `v3` | — | `FE-CRM-100` | `AT-71` s.d. `74`, `UAT-28`, `UAT-29`, `UAT-58` | Direncanakan |
+| `FR-CRM-150`, `151` | `CRM-DEC-059`, `068` | BE 25.1 | API `v4`; `VAL-33` s.d. `38` | `BE-CRM-110` ✅ | `FE-CRM-110` | `AT-83`, `UAT-30` | BE ✅ 2026-12-16 (harness 15 uji termasuk `AT-83` lewat endpoint, [laporan](../task/report/backend/BE-CRM-110.md)); `UAT-30` dan FE direncanakan |
+| `FR-CRM-152`, `153`, `155` s.d. `158`, `164`, `166` | `CRM-DEC-060`, `075`; `G-04` | BE 25 | `VAL-17`, `VAL-39` s.d. `44`; state `v3` | `BE-CRM-111` ✅ | `FE-CRM-111` | `AT-86`, `87`, `119` s.d. `121`, `131`; `UAT-31`, `UAT-35` | BE ✅ 2026-12-16 (harness 15 uji termasuk `AT-86`, `87`, `119` s.d. `121`, `131`, [laporan](../task/report/backend/BE-CRM-111.md)); `UAT-31`, `UAT-35` dan FE direncanakan |
+| `FR-CRM-154` | `CRM-DEC-060`; `DSN-CRM-07` | BE 25.3 | `VAL-65` | `BE-CRM-112` ✅ | `FE-CRM-112` | `AT-88` s.d. `90`, `UAT-32` | BE ✅ 2026-12-17 (harness 15 uji termasuk `AT-88`, `89`, `90`, [laporan](../task/report/backend/BE-CRM-112.md)); `UAT-32` dan FE direncanakan |
+| `FR-CRM-159` s.d. `163` | `CRM-DEC-061`, `074`; `G-03`; `DSN-CRM-14` | BE 25.2 | `VAL-40`; `INT-14` | `BE-CRM-113` ✅ | `FE-CRM-111`, `FE-CRM-113` | `AT-85`, `91` s.d. `94`; `UAT-33`, `UAT-34` | BE ✅ 2026-12-17 (harness 15 uji termasuk `AT-85`, `91` s.d. `94`, [laporan](../task/report/backend/BE-CRM-113.md)); `UAT-33`, `UAT-34` dan FE direncanakan |
+| `FR-CRM-165` | `G-06` | BE 28.3 | `VAL-38`, `VAL-64` | `BE-CRM-103` ✅ | `FE-CRM-102` | Uji integrasi master | BE ✅ 2026-12-16 (harness 25 uji, [laporan](../task/report/backend/BE-CRM-103.md)); `VAL-38` saat mencatat pengaduan ✅ `BE-CRM-110`; FE direncanakan |
+| `FR-CRM-170` s.d. `172` | `CRM-DEC-062`, `070` s.d. `072`; `G-05` | BE 26.1 | `INT-12`, `INT-15` | `BE-CRM-121` ✅ | — | `AT-112` s.d. `115`, `129`; `UAT-39` | BE ✅ 2026-12-17 (harness 16 uji termasuk `AT-112` s.d. `115`, `129`, bagian `AT-116`, [laporan](../task/report/backend/BE-CRM-121.md)); `UAT-39` dan email sungguhan (`GAP-16`) direncanakan |
+| `FR-CRM-173`, `175`, `177` | `G-09`; `DSN-CRM-19` | BE 26.2 | `VAL-45` s.d. `47`; `INT-17` | `BE-CRM-122` ✅ | `FE-CRM-123` | `AT-127`, `128`, `130`; `UAT-38` | BE ✅ 2026-12-18 (harness dan HTTP lokal 20 uji termasuk `AT-127`, `128`, `130`, [laporan](../task/report/backend/BE-CRM-122.md)); `UAT-38` dan FE direncanakan |
+| `FR-CRM-174` | `CRM-DEC-076`; `DSN-CRM-13`, `20` | FE R2.3 | `VAL-62` | `BE-CRM-123` | `FE-CRM-122` | `AT-95`, `122`, `123`; `UAT-36`, `UAT-37` | Direncanakan |
+| `FR-CRM-176` | `INV-CRM-26`, `27` | BE 24.3 | `VAL-48` | `BE-CRM-120` ✅ | `FE-CRM-120` | `AT-97` | BE ✅ 2026-12-17 (harness 10 uji termasuk `AT-97`, [laporan](../task/report/backend/BE-CRM-120.md)); FE direncanakan |
+| `FR-CRM-177` (hasil), `179` | `G-09`; `DSN-CRM-19` | BE 24.6 | API `v4` | `BE-CRM-124` | `FE-CRM-121` | `AT-130` (angka), uji kirim ulang | Direncanakan |
+| `FR-CRM-178`, `180` (tanpa calon pasien), `181`, `182`, `185` | `CRM-DEC-063`, `072`, `073`, `078`; `DSN-CRM-08` | BE 26.3 | `INT-12`, `INT-13` | `BE-CRM-131` | `FE-CRM-130` | `AT-96`, `98`, `100`, `116` s.d. `118`, `133`; `UAT-40`, `UAT-42` | Direncanakan |
+| `FR-CRM-183`, `184`, `186` | `CRM-DEC-063`; `G-07` | BE 24.6 | `VAL-52` | `BE-CRM-130` | `FE-CRM-130` | `AT-99`; `UAT-41` | Direncanakan |
+| `FR-CRM-180` (calon pasien) | `CRM-DEC-078` | BE 26.3 | — | `BE-CRM-141` | — | Uji worker `LeadUncontacted` | Direncanakan (`MVP-6`) |
+| `FR-CRM-203`, `207` | `CRM-DEC-072`, `078`, `079`, `080` | BE 26.6; FE R2.3 | `CrmContactFlagsResponse`; `VAL-60` | `BE-CRM-132` | `FE-CRM-131` | `AT-115`, `134` s.d. `136`; `UAT-56`, `UAT-57` | Direncanakan |
+| `FR-CRM-190` s.d. `194` | `CRM-DEC-058`; `G-08`; `DSN-CRM-06` | BE 24.4 | `VAL-49` s.d. `51` | `BE-CRM-141` | `FE-CRM-140` | `AT-80` s.d. `82`, `132`; `UAT-43`, `UAT-44` | Direncanakan |
+| `FR-CRM-195` | `CRM-DEC-057` | BE 24.4 | `VAL-59` | `BE-CRM-142` | `FE-CRM-140`, `FE-CRM-141` | `AT-79` | Direncanakan |
+| `FR-CRM-200` s.d. `202`, `204` | `CRM-DEC-056`, `065` | BE 24.4 | `VAL-58` | `BE-CRM-143` | `FE-CRM-141` | `AT-77`, `104`, `105`; `UAT-45`, `UAT-46` | Direncanakan |
+| `FR-CRM-205`, `206` | `CRM-DEC-077`; `DSN-CRM-11`, `12` | BE 26.5 | `VAL-61` | `BE-CRM-144` | `FE-CRM-142` | `AT-124` s.d. `126`; `UAT-47`, `UAT-48` | Direncanakan |
+| `FR-CRM-210` s.d. `213` | `CRM-DEC-064` | BE 26.4 | `VAL-53` s.d. `55`, `57`, `58` | `BE-CRM-151` | `FE-CRM-150` | `AT-76`, `101`, `102`; `UAT-50` | Direncanakan |
+| `FR-CRM-214` s.d. `217` | `CRM-DEC-057`, `070` | BE 26.4 | `VAL-56`; `INT-15`, `INT-16` | `BE-CRM-152` | `FE-CRM-151` | `AT-78`, `103`, `109` s.d. `111`; `UAT-49`, `UAT-51` | Direncanakan |
+| `FR-CRM-218` | `CRM-DEC-064` | BE 24.4 | — | `BE-CRM-153` | `FE-CRM-151` | Uji peserta → calon pasien | Direncanakan |
+| `FR-CRM-219` | `DSN-CRM-15` | BE 28.3 | — | `BE-CRM-150` | `FE-CRM-150` | Uji master jenis kegiatan | Direncanakan |
+| `FR-CRM-220`, `221` | `CRM-DEC-066`; `DSN-CRM-18` | BE 24.6 | `VAL-63` | `BE-CRM-160` | `FE-CRM-160` | `AT-106`; `UAT-52`, `UAT-53`; `NFR-016` | Direncanakan |
+| `FR-CRM-230` s.d. `232` | `CRM-DEC-066`; `G-10` | BE 24.6 | Izin `v3` | `BE-CRM-161` | `FE-CRM-161` | `AT-107`, `108`; `UAT-54`, `UAT-55` | Direncanakan |
+| `FR-CRM-240` | `CRM-DEC-055`; `CRM-OQ-016` | BE 21, 27 | — | `BE-CRM-100` ✅, `BE-CRM-101` ✅ | — | Baris registry; QBE checker | Registry ✅ 2026-12-16; model + migration ✅ 2026-12-16 (migration belum diterapkan) |
+| `FR-CRM-241` | `CRM-ASM-007`; `G-05`, `G-06` | BE 28.3 | Kamus data | `BE-CRM-101` ✅ | — | Uji seeder dua kali | ✅ 2026-12-16 (harness 8/8, [laporan](../task/report/backend/BE-CRM-101.md)) |
+| `FR-CRM-242` s.d. `246` | `CRM-DEC-056`, `074`; `DSN-CRM-17` | BE 24.6 | `INT-14`, `INT-15`, `INT-18`, `INT-19` | `BE-CRM-102` ✅, `BE-CRM-104` ✅ | — | `AT-75`, `84`, `94` | `242`, `243`, `245`, `246` ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-102.md)); `244` ✅ 2026-12-16 ([laporan](../task/report/backend/BE-CRM-104.md)) |
+| Izin per jabatan | `CRM-OQ-019`, `CRM-OQ-021` | Izin `v3` | — | `BE-CRM-133`, `145`, `154`, `162` | — | Tangkapan Role Access, 200/403 per peran | Direncanakan |
+
+## Coverage Gap — Revisi 2
+
+| ID | Yang belum tercakup | Sebab | Kapan tertutup |
+|---|---|---|---|
+| `GAP-13` | Seluruh implementasi `MVP-5` | `BE-CRM-100` ✅ | Ditutup 2026-12-16 oleh `BE-CRM-100` ([laporan](../task/report/backend/BE-CRM-100.md)) |
+| `GAP-14` | Pemakaian produksi pemberitahuan Diduga IKP | Jabatan penerima belum ditunjuk (`CRM-OQ-021`). Pengaman `CRM-DEC-074` aktif | `BE-CRM-133` |
+| `GAP-15` | Persetujuan kampanye di produksi | Jabatan penyetuju belum ditunjuk (`CRM-OQ-019`) | `BE-CRM-154` |
+| `GAP-16` | Email sungguhan sampai ke kotak masuk pasien | Uji memakai SMTP tiruan; konfigurasi SMTP lingkungan uji belum diperiksa | Uji asap SMTP setelah `BE-CRM-121`, atas otorisasi |
+| `GAP-17` | `AT-122` dan `UAT-36` di data nyata | Butuh pemetaan unit layanan → departemen di master dan kedatangan Completed hari ini | Admin master + data uji saat `FE-CRM-122` |
+| `GAP-18` | Uji index unik tersaring (`AT-95`, `AT-131`, `AT-136 (b)`) | Harness SQLite melepas `IsUnique` pada index bersaring | Ditegakkan dengan `TegakkanKunciUnikAsync` atau PostgreSQL di task terkait |
+| `GAP-19` | WA/SMS otomatis, QR cetak, cara pulang meninggal, `IsDeceased` otomatis | Amendment `J17` milik modul lain (`POST-MVP`) | Di luar roadmap ini |
+| `GAP-20` | `NFR-016` pada volume produksi | Diukur pada data dev saja | Uji beban bila owner meminta |
+
+## Catatan Operasional — Revisi 2
+
+- Migration revisi 2 dibuat hanya atas instruksi eksplisit di task `BE-CRM-101`, `140`, `150`. Penerapan ke devYoga butuh otorisasi per sesi.
+- Pemasangan izin lewat POST Role Access menimpa seluruh set: baca dulu, kirim ulang utuh.
+- Uji worker butuh backend dengan `Runtime:Role` `All` atau `Worker`.
+- API tiruan E2E wajib mengirim enum sebagai angka.
