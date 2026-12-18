@@ -17,7 +17,8 @@ public sealed record CrmComplaintTargets(DateTime? InitialResponseDueAt, DateTim
 /// <summary>
 /// Perintah petugas CRM atas pengaduan (<c>02-backend-architecture.md</c> 24.6, bagian 25).
 /// Berkas ini: catat pengaduan (<c>BE-CRM-110</c>). Alur koordinasi ada di
-/// <c>CrmServiceComplaintService.Coordination.cs</c> (<c>BE-CRM-111</c>).
+/// <c>CrmServiceComplaintService.Coordination.cs</c> (<c>BE-CRM-111</c>); Diduga IKP dan nomor laporan IKP di
+/// <c>CrmServiceComplaintService.Incident.cs</c> (<c>BE-CRM-113</c>).
 /// </summary>
 public sealed partial class CrmServiceComplaintService
 {
@@ -44,6 +45,7 @@ public sealed partial class CrmServiceComplaintService
     private readonly CrmWorkingDayCalculator _workingDayCalculator;
     private readonly CrmNumberingService _numberingService;
     private readonly CrmPatientReadService _patientReadService;
+    private readonly CrmServiceComplaintAlertService _alertService;
     private readonly LoggerService _loggerService;
     private readonly TimeProvider _timeProvider;
 
@@ -53,6 +55,7 @@ public sealed partial class CrmServiceComplaintService
         CrmWorkingDayCalculator workingDayCalculator,
         CrmNumberingService numberingService,
         CrmPatientReadService patientReadService,
+        CrmServiceComplaintAlertService alertService,
         LoggerService loggerService,
         TimeProvider? timeProvider = null)
     {
@@ -61,6 +64,7 @@ public sealed partial class CrmServiceComplaintService
         _workingDayCalculator = workingDayCalculator ?? throw new ArgumentNullException(nameof(workingDayCalculator));
         _numberingService = numberingService ?? throw new ArgumentNullException(nameof(numberingService));
         _patientReadService = patientReadService ?? throw new ArgumentNullException(nameof(patientReadService));
+        _alertService = alertService ?? throw new ArgumentNullException(nameof(alertService));
         _loggerService = loggerService ?? throw new ArgumentNullException(nameof(loggerService));
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -224,6 +228,9 @@ public sealed partial class CrmServiceComplaintService
             $"saluran {CrmServiceComplaintLabels.IntakeChannel(complaint.IntakeChannel)}, pelapor {CrmServiceComplaintLabels.ReporterType(complaint.ReporterType)}" +
             (complaint.IsSuspectedIncident ? ", Diduga IKP" : string.Empty) +
             (complaint.ParentComplaintId is Guid p ? $", lanjutan dari {p:D}" : string.Empty) + ".");
+
+        // BE-CRM-113: pemberitahuan IKP dan eskalasi sesudah commit (hanya bila perlu); kegagalan diulang scheduler.
+        await _alertService.NotifyAfterCommitAsync(complaint.Id, _timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         return await _queryService.GetDetailAsync(complaint.Id, cancellationToken);
     }

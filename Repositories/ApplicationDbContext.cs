@@ -1376,6 +1376,15 @@ namespace QuilvianSystemBackend.Repositories
 
         public DbSet<LabPathologyReportCriticalCondition> LabPathologyReportCriticalConditions { get; set; }
 
+        // BE-LAB-122 (S6-1): AGG-LAB-06 Pengajuan Koreksi Hasil dan versi hasil beku.
+        public DbSet<LabResultCorrectionRequest> LabResultCorrectionRequests { get; set; }
+
+        public DbSet<LabResultVersion> LabResultVersions { get; set; }
+
+        public DbSet<LabResultCorrectionActivation> LabResultCorrectionActivations { get; set; }
+
+        public DbSet<LabResultCorrectionNotificationAttempt> LabResultCorrectionNotificationAttempts { get; set; }
+
         #endregion
 
         #region HEALTH SERVICE - Radiology Management

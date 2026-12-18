@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Blueprint ID | `LAB-BP-001` |
-| Revision | `7` — 2026-12-16: `AGG-LAB-06` Pengajuan Koreksi Hasil, `LabResultVersion` anggota `AGG-LAB-01`, aktivasi koreksi per disiplin (`S6-1`, **`draft`**); `INT-08` rekam medis diperluas. Sebelumnya `6` — 2026-12-10: `AGG-LAB-05` Kejadian Kritis dan nilai keselamatan berpengajuan (`S5`, `approved` 2026-12-10); tulis ke pusat pemberitahuan HR, baca DPJP Rawat Inap. Sebelumnya `5` — 2026-11-27: `AGG-LAB-04` Dokumen Hasil untuk Pasien dan dua tabel setelan (`S17-1`, `draft`); baca nomor WhatsApp dan tanggal lahir dari data induk pasien. Sebelumnya `4` — 2026-11-25: `BC-MCU` dicatat sebagai hulu baca (tautan komponen order MCU, `LAB-DA-001` A9.3); `LabOrder` diperluas `PlannedDate`, `LabOrderReschedule` baru (`S20-1`, `draft`). Sebelumnya `3` — 2026-10-20: hubungan baca laporan `S16b-1`/`S16b-2` ke Registrasi, Master Data, dan data pasien (A8.3); nol entity baru |
+| Revision | `7` — 2026-12-16: `AGG-LAB-06` Pengajuan Koreksi Hasil, `LabResultVersion` anggota `AGG-LAB-01`, aktivasi koreksi per disiplin (`S6-1`, **`approved`** 2026-12-16); `INT-08` rekam medis diperluas. Sebelumnya `6` — 2026-12-10: `AGG-LAB-05` Kejadian Kritis dan nilai keselamatan berpengajuan (`S5`, `approved` 2026-12-10); tulis ke pusat pemberitahuan HR, baca DPJP Rawat Inap. Sebelumnya `5` — 2026-11-27: `AGG-LAB-04` Dokumen Hasil untuk Pasien dan dua tabel setelan (`S17-1`, `draft`); baca nomor WhatsApp dan tanggal lahir dari data induk pasien. Sebelumnya `4` — 2026-11-25: `BC-MCU` dicatat sebagai hulu baca (tautan komponen order MCU, `LAB-DA-001` A9.3); `LabOrder` diperluas `PlannedDate`, `LabOrderReschedule` baru (`S20-1`, `draft`). Sebelumnya `3` — 2026-10-20: hubungan baca laporan `S16b-1`/`S16b-2` ke Registrasi, Master Data, dan data pasien (A8.3); nol entity baru |
 | Status | `draft` |
 | Scope | Slice `S1a`, `S2`, `S3`, `S7`, `S10`, `S11`, `S13a`, `S13b`, `S14`, `S15` |
 | Backend SHA | `c87d9c0` |
@@ -183,7 +183,7 @@ ERD rinci: `data-dictionary.md` bagian 26. Arsitektur domain: `LAB-DA-001` A12.
 
 ## Amandemen 2026-12-16 — Koreksi ganti nilai sesudah rilis (`S6-1`)
 
-> **Status: `draft`** 2026-12-16 — menunggu persetujuan pemilik modul bersama `LAB-API-v1` `r55`.
+> **Status: `approved`** 2026-12-16 — disetujui Yoga Aji Pratama bersama `LAB-API-v1` `r55` (*"saya setujui lanjutkan"*).
 
 | Perubahan | Isi |
 |---|---|

@@ -185,6 +185,9 @@ public sealed partial class CrmServiceComplaintService
             $"Tingkat pengaduan {complaint.ComplaintNumber} ({complaint.Id:D}) diubah {CrmServiceComplaintLabels.Level(previousLevel)} → " +
             $"{CrmServiceComplaintLabels.Level(request.Level)}; target selesai {FormatWib(previousDueAt)} → {FormatWib(complaint.ResolutionDueAt)} WIB.");
 
+        // BE-CRM-113: tingkat baru yang dieskalasi (bawaan Merah) memberi tahu manajemen sesudah commit.
+        await _alertService.NotifyAfterCommitAsync(complaint.Id, Now(), cancellationToken);
+
         return await _queryService.GetDetailAsync(complaint.Id, cancellationToken);
     }
 

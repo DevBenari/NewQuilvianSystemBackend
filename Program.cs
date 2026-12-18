@@ -554,6 +554,12 @@ try
     builder.Services.AddScoped<LabReportNumberService>();
     builder.Services.AddScoped<LabDisciplineSettingService>();
     builder.Services.AddScoped<LabPatientDeliverySettingService>();
+    // BE-LAB-124 — aktivasi koreksi ganti nilai per disiplin (S6-1, r55 50.5).
+    builder.Services.AddScoped<LabResultCorrectionSettingService>();
+    // BE-LAB-125 — potret, bandingkan, sahkan, terapkan isi hasil per disiplin (S6-1, r55 50.3).
+    builder.Services.AddScoped<LabResultContentCodec>();
+    // BE-LAB-126 — ajukan, tarik, daftar, rincian, riwayat koreksi hasil (S6-1, r55 50.2/50.6).
+    builder.Services.AddScoped<LabResultCorrectionService>();
     // BE-LAB-105 — isi dokumen hasil pasien, templat PDF, Preview (02-backend-architecture.md 34.4).
     builder.Services.AddScoped<LabPatientResultContentReader>();
     builder.Services.AddSingleton<LabPatientResultPdfRenderer>();
@@ -2268,6 +2274,10 @@ try
                     AutoReplenishment = true
                 }));
 
+        // crm-membership BE-CRM-122 (NFR-018): halaman survei publik bertoken, 10 permintaan per menit per IP.
+        // Lapisan kedua; pengamanan utamanya token acak 256 bit.
+        QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Controllers.CrmSurveyPublicController.AddRateLimitPolicy(options);
+
         // kiosk Amendment PO (BE-KSK-PO-004): opsi halaman publik per IP per menit.
         options.AddPolicy(OnlineRegistrationPublicController.OptionsRateLimitPolicy, httpContext =>
             RateLimitPartition.GetFixedWindowLimiter(
@@ -2346,6 +2356,15 @@ try
                         StatusCodes.Status429TooManyRequests,
                         "Terlalu banyak permintaan verifikasi. Silakan coba lagi dalam satu menit."),
                     cancellationToken);
+                return;
+            }
+
+            if (rateLimitPolicyName == QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Controllers.CrmSurveyPublicController.RateLimitPolicy)
+            {
+                // crm-membership BE-CRM-122: path memuat token survei, jadi tidak dicatat (begitu pula IP).
+                Log.Warning("Halaman survei publik CRM ditolak batas laju.");
+                await QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Controllers.CrmSurveyPublicController
+                    .WriteRateLimitedAsync(context.HttpContext, cancellationToken);
                 return;
             }
 
@@ -3183,9 +3202,15 @@ try
             finally
             {
                 PriorityReservationArrivalController.RedactRequestPath(context);
+                // crm-membership BE-CRM-122 (NFR-018): token survei publik ada di path.
+                QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Controllers.CrmSurveyPublicController.RedactRequestPath(context);
             }
         });
     }
+
+    // crm-membership BE-CRM-122 (NFR-018): token survei publik ada di path. Scope log RequestPath tersamar dan path
+    // tersamar untuk seluruh sisa pipeline, termasuk log galat GlobalExceptionMiddleware di bawah.
+    app.Use(QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Survey.Controllers.CrmSurveyPublicController.ProtectTokenAsync);
 
     app.UseMiddleware<GlobalExceptionMiddleware>();
 
@@ -3276,6 +3301,10 @@ try
         // sekali jalan per aksi; LabCriticalBound : Approve tidak pernah. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("LabCriticalEventPermissionSeeder",
             () => LabCriticalEventPermissionSeeder.SeedAsync(app.Services));
+        // BE-LAB-122 / LAB-PERM-v1 rev 23 25.4: hak S6-1 koreksi hasil disalin dari pemegang aksi sumber,
+        // sekali jalan per aksi; Approve hanya dari pemegang Release. Wajib sesudah AccessMenuSeeder.
+        await RunStartupSeederAsync("LabResultCorrectionPermissionSeeder",
+            () => LabResultCorrectionPermissionSeeder.SeedAsync(app.Services));
         // BE-BKC-088 / BKC-DEC-162: hak akses awal Supervisor Kasir pada modul tinjauan void biaya admin. Wajib sesudah AccessMenuSeeder.
         await RunStartupSeederAsync("BillingSupersededItemReviewPermissionSeeder",
             () => BillingSupersededItemReviewPermissionSeeder.SeedAsync(app.Services));

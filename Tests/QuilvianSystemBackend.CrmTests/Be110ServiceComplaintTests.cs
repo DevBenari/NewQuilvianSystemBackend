@@ -70,6 +70,7 @@ public class Be110ServiceComplaintTests
                 new CrmWorkingDayCalculator(Context),
                 new CrmNumberingService(new NumberSeriesAllocator(new Factory(db))),
                 patients,
+                CrmTestData.AlertService(Context),
                 new LoggerService(loggerFactory.CreateLogger<LoggerService>(), new HttpContextAccessor()),
                 Clock);
         }
@@ -626,8 +627,8 @@ public class Be110ServiceComplaintTests
             .ToList();
 
         Assert.True(findings.Count == 0, string.Join(Environment.NewLine, findings));
-        // 7 endpoint BE-CRM-110 + 10 perintah alur BE-CRM-111.
-        Assert.Equal(17, actions.ActionDescriptors.Items.Count(x =>
+        // 7 endpoint BE-CRM-110 + 10 perintah alur BE-CRM-111 + 5 endpoint IKP/eskalasi/pengawasan BE-CRM-113.
+        Assert.Equal(22, actions.ActionDescriptors.Items.Count(x =>
             x.DisplayName != null && x.DisplayName.Contains(".ServiceComplaint.Controllers.CrmServiceComplaintsController.", StringComparison.Ordinal)));
     }
 }

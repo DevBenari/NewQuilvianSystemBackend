@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Contract version | `LAB-INT-v1` |
-| Revision | **`10` — `draft`** 2026-12-16, bagian 14 (`INT-08` rekam medis diperluas — sebagian menunggu `RM-DEC`; `INT-12` dipakai ulang bagi lonceng koreksi, `S6-1`). Sebelumnya: **`9` — `approved`** 2026-12-10, bagian 13 (`INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `S5`). Sebelumnya: **`8` — `approved`** 2026-12-10, bagian 12 (`INT-08` `PathologyAnatomyResult`, pembaca berkas PA, `S4e`). Sebelumnya: **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
+| Revision | **`10` — `approved`** 2026-12-16 (sisi Lab), bagian 14 (`INT-08` rekam medis diperluas — sebagian menunggu `RM-DEC`; `INT-12` dipakai ulang bagi lonceng koreksi, `S6-1`). Sebelumnya: **`9` — `approved`** 2026-12-10, bagian 13 (`INT-12` pusat pemberitahuan HR, `INT-13` DPJP Rawat Inap, `S5`). Sebelumnya: **`8` — `approved`** 2026-12-10, bagian 12 (`INT-08` `PathologyAnatomyResult`, pembaca berkas PA, `S4e`). Sebelumnya: **`7` — `approved`** 2026-12-08, bagian 11 (`INT-11` navigasi Penerimaan ↔ Tambah Pasien, `S21-1`). Sebelumnya: **`6` — `approved`** 2026-10-08, bagian 10 (`INT-09` Billing sementara, `INT-10` Registrasi) — disetujui Yoga Aji Pratama lewat `LAB-REQ-019`. Sebelumnya: **`5` — `approved`** 2026-09-25, bagian 9 (`INT-07` kode Mikrobiologi, `INT-08` Mikrobiologi) — disetujui Yoga Aji Pratama. Sebelumnya: **`4` — `approved`** 2026-09-25, bagian 8 (`INT-07`, `INT-08`, `S4`). Sebelumnya: `3` |
 | `r6` approved_by / approved_at | Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-10-08** — *"Setuju ketujuh butir"* atas `LAB-REQ-019`, ketujuh butir |
 | Status | `approved` — dikunci 2026-09-02; **amandemen `r4` disetujui 2026-09-25** (bagian 8); **amandemen `r5` disetujui 2026-09-25** (bagian 9) |
 | Batas penguncian | **Terkunci penuh sejak 2026-09-02.** `LAB-OPEN-021` dijawab: penamaan memakai prefix `Lab`, sehingga tidak ada lagi bagian yang dikecualikan |
@@ -576,9 +576,9 @@ tertahan lewat `INV-95`). WhatsApp manual bukan integrasi (tautan `wa.me` di per
 |---|---|
 | `contract_version` | `LAB-INT-v1` |
 | Revision | **`r10`** |
-| Status | **`draft`** — bersama `LAB-API-v1` `r55`; bagian 14.1 butir riwayat versi dan addendum juga menunggu `RM-DEC` milik Rekam Medis (`LAB-COORD-027`) |
+| Status | **`approved`** 2026-12-16 bersama `LAB-API-v1` `r55` (sisi Lab); bagian 14.1 butir riwayat versi dan addendum juga menunggu `RM-DEC` milik Rekam Medis (`LAB-COORD-027`) |
 | Owner | Yoga Aji Pratama (sisi Lab); pemilik modul Rekam Medis (sisi `BC-MRC`) |
-| `approved_by` / `approved_at` | — (menunggu) |
+| `approved_by` / `approved_at` | Sisi Lab: Yoga Aji Pratama (`yogaaji452@gmail.com`) / **2026-12-16** — (*"saya setujui lanjutkan"*) atas kelima kontrak `S6-1`, keenam belas butir `02-backend-architecture.md` 38.10, dan butir `F24-1`..`F24-11`; migration **belum** diizinkan (izin tersendiri saat eksekusi). Sisi `BC-MRC`: — (menunggu `RM-DEC`, `LAB-COORD-027`) |
 | `input_revision` | decisions rev 159 (`LAB-DEC-343`, `349`); `LAB-DA-001` rev 16 A13.10 |
 
 ### 14.1 `INT-08` rekam medis — diperluas
