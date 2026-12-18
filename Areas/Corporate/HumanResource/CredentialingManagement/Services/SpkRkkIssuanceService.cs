@@ -243,10 +243,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             issuance.UpdateBy = directorGeneralUserId;
             issuance.UpdateDateTime = now;
 
-            // FIN-HRD-09-BE-007 / M09-P0-09: file fisik PDF SPK/RKK dan QR wajib benar-benar terbentuk. Gagal tulis
-            // → pengecualian, transaksi tidak di-commit, SPK tetap Draf dan kewenangan tidak diaktifkan.
-            EnsurePhysicalFilesCreated(issuance, issuance.WorkforceProfile, dirutName, verificationHash, throwOnFailure: true);
-
             // 2. Integrasi Auto-Arsip E-Dossier Sub-02 (INT-HR-68)
             var eDossierDoc = new WfpDocument
             {
@@ -273,7 +269,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             _context.WfpDocuments.Add(eDossierDoc);
             issuance.EDossierDocumentId = eDossierDoc.Id;
 
-            // 3. Aktivasi Kewenangan Klinis Nakes di WfpClinicalPrivilege (Akses SIMRS & Roster)
+            // 3. Aktivasi / perbarui Kewenangan Klinis Nakes di WfpClinicalPrivilege (Akses SIMRS & Roster).
+            // PLAN-REPAIR-052 M1: unique index IX_WfpClinicalPrivilege_WorkforceProfileId_PrivilegeCode ("IsDelete" = false)
+            // mensyaratkan satu baris aktif per (WorkforceProfileId, PrivilegeCode), sehingga Rekredensial memperbarui baris lama.
+            var existingPrivileges = await _context.WfpClinicalPrivileges
+                .Where(p => p.WorkforceProfileId == issuance.WorkforceProfileId && !p.IsDelete)
+                .ToListAsync(cancellationToken);
+
+            var existingByCode = new Dictionary<string, WfpClinicalPrivilege>(StringComparer.OrdinalIgnoreCase);
+            foreach (var existing in existingPrivileges)
+            {
+                existingByCode[existing.PrivilegeCode] = existing;
+            }
+
             foreach (var item in privilegeItems)
             {
                 var catalog = catalogs[item.CatalogId];
@@ -282,35 +290,89 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
                 var isDenied = item.RecommendedSupervisionLevel == SupervisionLevel.Level4_NotPermitted;
                 var requiresSupervision = item.RecommendedSupervisionLevel == SupervisionLevel.Level2_UnderSupervision ||
                                           item.RecommendedSupervisionLevel == SupervisionLevel.Level3_Proctored;
+                var approvalNotes = $"Disahkan dalam SPK #{issuance.SpkNumber}. Level: {item.RecommendedSupervisionLevel}";
 
-                var privilege = new WfpClinicalPrivilege
+                if (existingByCode.TryGetValue(catalog.PrivilegeCode, out var existingPrivilege))
                 {
-                    Id = Guid.NewGuid(),
-                    WorkforceProfileId = issuance.WorkforceProfileId,
-                    ClinicalPrivilegeCatalogId = catalog.Id,
-                    PrivilegeCode = catalog.PrivilegeCode,
-                    PrivilegeName = catalog.PrivilegeName,
-                    PrivilegeType = ClinicalPrivilegeType.CorePrivilege,
-                    ClinicalScope = catalog.Description,
-                    EffectiveStartDate = issuance.ValidFrom,
-                    EffectiveEndDate = issuance.ValidUntil,
-                    PrivilegeStatus = isDenied ? ClinicalPrivilegeStatus.Expired : ClinicalPrivilegeStatus.Active,
-                    IsSupervisionRequired = requiresSupervision,
-                    IsClinicalServiceBlocked = isDenied,
-                    IsSchedulingBlocked = isDenied,
-                    GrantedAt = now,
-                    GrantedByUserId = directorGeneralUserId,
-                    ApprovalNotes = $"Disahkan dalam SPK #{issuance.SpkNumber}. Level: {item.RecommendedSupervisionLevel}",
-                    IsActive = !isDenied,
-                    CreateBy = directorGeneralUserId,
-                    CreateDateTime = now
-                };
+                    existingPrivilege.ClinicalPrivilegeCatalogId = catalog.Id;
+                    existingPrivilege.PrivilegeName = catalog.PrivilegeName;
+                    existingPrivilege.PrivilegeType = ClinicalPrivilegeType.CorePrivilege;
+                    existingPrivilege.ClinicalScope = catalog.Description;
+                    existingPrivilege.EffectiveStartDate = issuance.ValidFrom;
+                    existingPrivilege.EffectiveEndDate = issuance.ValidUntil;
+                    existingPrivilege.PrivilegeStatus = isDenied ? ClinicalPrivilegeStatus.Expired : ClinicalPrivilegeStatus.Active;
+                    existingPrivilege.IsTemporary = false;
+                    existingPrivilege.IsEmergencyPrivilege = false;
+                    existingPrivilege.IsSupervisionRequired = requiresSupervision;
+                    existingPrivilege.IsClinicalServiceBlocked = isDenied;
+                    existingPrivilege.IsSchedulingBlocked = isDenied;
+                    existingPrivilege.GrantedAt = now;
+                    existingPrivilege.GrantedByUserId = directorGeneralUserId;
+                    existingPrivilege.ApprovalNotes = approvalNotes;
+                    existingPrivilege.IsActive = !isDenied;
+                    existingPrivilege.IsCancel = false;
+                    existingPrivilege.CancelDateTime = null;
+                    existingPrivilege.CancelBy = Guid.Empty;
+                    if (!isDenied)
+                    {
+                        existingPrivilege.RejectedAt = null;
+                        existingPrivilege.RejectedByUserId = null;
+                        existingPrivilege.RejectionReason = null;
+                        existingPrivilege.SuspendedAt = null;
+                        existingPrivilege.SuspendedByUserId = null;
+                        existingPrivilege.SuspensionReason = null;
+                        existingPrivilege.RevokedAt = null;
+                        existingPrivilege.RevokedByUserId = null;
+                        existingPrivilege.RevocationReason = null;
+                    }
+                    existingPrivilege.UpdateBy = directorGeneralUserId;
+                    existingPrivilege.UpdateDateTime = now;
+                }
+                else
+                {
+                    var privilege = new WfpClinicalPrivilege
+                    {
+                        Id = Guid.NewGuid(),
+                        WorkforceProfileId = issuance.WorkforceProfileId,
+                        ClinicalPrivilegeCatalogId = catalog.Id,
+                        PrivilegeCode = catalog.PrivilegeCode,
+                        PrivilegeName = catalog.PrivilegeName,
+                        PrivilegeType = ClinicalPrivilegeType.CorePrivilege,
+                        ClinicalScope = catalog.Description,
+                        EffectiveStartDate = issuance.ValidFrom,
+                        EffectiveEndDate = issuance.ValidUntil,
+                        PrivilegeStatus = isDenied ? ClinicalPrivilegeStatus.Expired : ClinicalPrivilegeStatus.Active,
+                        IsSupervisionRequired = requiresSupervision,
+                        IsClinicalServiceBlocked = isDenied,
+                        IsSchedulingBlocked = isDenied,
+                        GrantedAt = now,
+                        GrantedByUserId = directorGeneralUserId,
+                        ApprovalNotes = approvalNotes,
+                        IsActive = !isDenied,
+                        CreateBy = directorGeneralUserId,
+                        CreateDateTime = now
+                    };
 
-                _context.WfpClinicalPrivileges.Add(privilege);
+                    _context.WfpClinicalPrivileges.Add(privilege);
+                    existingByCode[catalog.PrivilegeCode] = privilege;
+                }
             }
 
             await _context.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+
+            // FIN-HRD-09-BE-007 / M09-P0-09 / PLAN-REPAIR-052 M1: file fisik PDF SPK/RKK dan QR ditulis sesudah
+            // SaveChangesAsync dan sebelum CommitAsync agar kegagalan DB tidak meninggalkan berkas yatim di disk,
+            // sementara kegagalan tulis berkas tetap me-rollback transaksi DB.
+            try
+            {
+                EnsurePhysicalFilesCreated(issuance, issuance.WorkforceProfile, dirutName, verificationHash, throwOnFailure: true);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                TryDeletePhysicalFiles(issuance);
+                throw;
+            }
 
             _logger.LogInformation(
                 "PENGESAHAN SUKSES: SPK-RKK #{SpkNumber} berhasil disahkan oleh Direktur Utama ({Dirut}). E-Dossier #{DocId} terarsip.",
@@ -443,6 +505,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
             var clean = relativeUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
             var root = GetPhysicalStorageRoot();
             return Path.Combine(root, clean);
+        }
+
+        private void TryDeletePhysicalFiles(TrxSpkRkkIssuance issuance)
+        {
+            foreach (var relativePath in new[] { issuance.SpkPdfFilePath, issuance.RkkPdfFilePath, issuance.QrCodeImagePath })
+            {
+                try
+                {
+                    var fullPath = ResolvePhysicalFilePath(relativePath);
+                    if (!string.IsNullOrWhiteSpace(fullPath) && File.Exists(fullPath))
+                    {
+                        File.Delete(fullPath);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogWarning(ex, "Gagal membersihkan berkas fisik sementara SPK-RKK #{SpkNumber}", issuance.SpkNumber);
+                }
+            }
         }
 
         private void EnsurePhysicalFilesCreated(
