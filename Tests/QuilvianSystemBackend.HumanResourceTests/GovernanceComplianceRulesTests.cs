@@ -1,6 +1,11 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
+using QuilvianSystemBackend.Enums.HumanResource;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Models;
@@ -596,5 +601,128 @@ public sealed class GovernanceComplianceRulesTests : IDisposable
         Assert.Equal(403, HrSafeError.StatusFor(new UnauthorizedAccessException()));
         Assert.Equal(400, HrSafeError.StatusFor(new ArgumentException()));
         Assert.Equal(422, HrSafeError.StatusFor(new InvalidOperationException()));
+    }
+
+    // ---------- PLAN-REPAIR-052 M1: rekredensial SPK-RKK & fast-track upsert WfpClinicalPrivilege ----------
+    private sealed class LingkunganWebSpkUji : IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = string.Empty;
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ApplicationName { get; set; } = "Uji";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = string.Empty;
+        public string EnvironmentName { get; set; } = "Development";
+    }
+
+    [Fact]
+    public async Task PlanRepair052_M1_RekredensialSpkRkkDanFastTrack_MemperbaruiKewenanganTanpaDuplikat()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "qv-spk-rkk-m1-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var catalogId = Guid.NewGuid();
+            var draft1Id = Guid.NewGuid();
+            var draft2Id = Guid.NewGuid();
+            var dirutId = Guid.NewGuid();
+
+            using (var ctx = _db.CreateContext())
+            {
+                ctx.MstClinicalPrivilegeCatalogs.Add(new MstClinicalPrivilegeCatalog
+                {
+                    Id = catalogId,
+                    PrivilegeCode = "CPC-UJI-052",
+                    PrivilegeName = "Pemantauan pasien kritis",
+                    Description = "Kewenangan keperawatan klinis ICU",
+                    IsActive = true,
+                });
+
+                ctx.TrxSpkRkkIssuances.AddRange(
+                    new TrxSpkRkkIssuance
+                    {
+                        Id = draft1Id,
+                        WorkforceProfileId = _novi.Profil,
+                        SpkNumber = "SPK/RSQ-DIRUT/XII/2026/0101",
+                        RkkNumber = "RKK/RSQ-DIRUT/XII/2026/0101",
+                        ValidFrom = Tgl(2026, 12, 16),
+                        ValidUntil = Tgl(2029, 12, 16),
+                        IssuanceStatus = "Draft",
+                        ApprovedPrivilegesSnapshotJson = JsonSerializer.Serialize(new[]
+                        {
+                            new PrivilegeAssessmentItemDto { CatalogId = catalogId, RecommendedSupervisionLevel = SupervisionLevel.Level1_Independent },
+                        }),
+                        IsActive = true,
+                    },
+                    new TrxSpkRkkIssuance
+                    {
+                        Id = draft2Id,
+                        WorkforceProfileId = _novi.Profil,
+                        SpkNumber = "SPK/RSQ-DIRUT/XII/2026/0102",
+                        RkkNumber = "RKK/RSQ-DIRUT/XII/2026/0102",
+                        ValidFrom = Tgl(2029, 12, 18),
+                        ValidUntil = Tgl(2032, 12, 18),
+                        IssuanceStatus = "Draft",
+                        ApprovedPrivilegesSnapshotJson = JsonSerializer.Serialize(new[]
+                        {
+                            new PrivilegeAssessmentItemDto { CatalogId = catalogId, RecommendedSupervisionLevel = SupervisionLevel.Level2_UnderSupervision },
+                        }),
+                        IsActive = true,
+                    });
+                ctx.SaveChanges();
+            }
+
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:UploadRootPath"] = root })
+                .Build();
+            var env = new LingkunganWebSpkUji { ContentRootPath = root, WebRootPath = root };
+            SpkRkkIssuanceService LayananSpk() => new(_db.CreateContext(), NullLogger<SpkRkkIssuanceService>.Instance, config, env, Nomor());
+
+            // Tanda tangan pertama (kredensial awal)
+            var hasil1 = await LayananSpk().SignSpkRkkByDirectorGeneralAsync(new SignSpkRkkDto { SpkRkkIssuanceId = draft1Id }, dirutId);
+            Assert.True(hasil1.IsSignedByDirectorGeneral);
+            Assert.Equal("Active", hasil1.IssuanceStatus);
+
+            // Tanda tangan kedua (rekredensial 3-tahunan pada PrivilegeCode yang sama — dulu gagal 23505 / HTTP 409)
+            var hasil2 = await LayananSpk().SignSpkRkkByDirectorGeneralAsync(new SignSpkRkkDto { SpkRkkIssuanceId = draft2Id }, dirutId);
+            Assert.True(hasil2.IsSignedByDirectorGeneral);
+            Assert.Equal("Active", hasil2.IssuanceStatus);
+
+            using (var ctx = _db.CreateContext())
+            {
+                var baris = ctx.WfpClinicalPrivileges
+                    .Where(p => p.WorkforceProfileId == _novi.Profil && p.PrivilegeCode == "CPC-UJI-052" && !p.IsDelete)
+                    .ToList();
+                var tunggal = Assert.Single(baris);
+                Assert.Equal(Tgl(2032, 12, 18), tunggal.EffectiveEndDate);
+                Assert.Equal(ClinicalPrivilegeStatus.Active, tunggal.PrivilegeStatus);
+                Assert.True(tunggal.IsSupervisionRequired);
+                Assert.False(tunggal.IsTemporary);
+                Assert.Contains("SPK/RSQ-DIRUT/XII/2026/0102", tunggal.ApprovalNotes ?? string.Empty);
+            }
+
+            // Fast-track sementara atas PrivilegeCode yang sudah ada juga harus memperbarui baris lama tanpa duplikat.
+            var gate = new ClinicalPrivilegeGateService(_db.CreateContext(), NullLogger<ClinicalPrivilegeGateService>.Instance);
+            var sementara = await gate.GrantTemporaryPrivilegeAsync(new GrantTemporaryPrivilegeDto
+            {
+                WorkforceProfileId = _novi.Profil,
+                PrivilegeCatalogIds = new List<Guid> { catalogId },
+                PrivilegeNature = "Provisional",
+                ValidityDays = 30,
+                Reason = "Penugasan sementara antar unit (uji PLAN-REPAIR-052 M1)",
+            }, dirutId);
+            Assert.True(sementara.IsSuccess);
+
+            using (var ctx = _db.CreateContext())
+            {
+                var tunggal = Assert.Single(ctx.WfpClinicalPrivileges
+                    .Where(p => p.WorkforceProfileId == _novi.Profil && p.PrivilegeCode == "CPC-UJI-052" && !p.IsDelete));
+                Assert.True(tunggal.IsTemporary);
+                Assert.Equal(ClinicalPrivilegeType.TemporaryPrivilege, tunggal.PrivilegeType);
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 }
