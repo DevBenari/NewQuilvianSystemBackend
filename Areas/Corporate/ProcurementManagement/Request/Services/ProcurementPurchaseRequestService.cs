@@ -229,6 +229,7 @@ public sealed class ProcurementPurchaseRequestService
                 ItemCategoryId = x.Item.ItemCategoryId,
                 ItemCategoryName = x.Item.ItemCategory!.CategoryName,
                 MeasurementName = x.Item.Measurement!.MeasurementName,
+                IsDecimalAllowed = x.Item.Measurement.IsDecimalAllowed,
                 Specification = x.Specification,
                 RequestedQuantity = x.RequestedQuantity,
                 EstimatedUnitPrice = x.EstimatedUnitPrice,
@@ -622,8 +623,11 @@ public sealed class ProcurementPurchaseRequestService
         var itemIds = lines.Select(x => x.ItemId).Distinct().ToList();
         var items = await _dbContext.MstProcurementItems.AsNoTracking()
             .Where(x => itemIds.Contains(x.Id) && !x.IsDelete)
-            .Select(x => new { x.Id, x.ItemCode, x.IsActive })
+            .Select(x => new { x.Id, x.ItemCode, x.IsActive, x.Measurement!.MeasurementName, x.Measurement.IsDecimalAllowed })
             .ToDictionaryAsync(x => x.Id, cancellationToken);
+        // Baris tersimpan diperiksa ulang dengan aturan isian (PBJ-VAL-003/013/014/015), sehingga draf lama yang
+        // melanggar tertahan sebelum masuk verifikasi. Nomor baris = LineNo.
+        decimal total = 0;
         foreach (var line in lines)
         {
             if (line.RequestedQuantity <= 0)
@@ -633,7 +637,13 @@ public sealed class ProcurementPurchaseRequestService
                     "PBJ-VAL-005",
                     $"Barang {item?.ItemCode ?? $"pada baris {line.LineNo}"} tidak aktif di katalog. Pilih barang lain atau minta Tim Pengadaan mengaktifkannya.",
                     line.LineNo);
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(line.LineNo, line.RequestedQuantity, item.IsDecimalAllowed, item.MeasurementName));
+            ThrowIfViolated(ProcurementLineValueRules.CheckUnitPrice(line.LineNo, line.EstimatedUnitPrice));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(line.LineNo, line.RequestedQuantity, line.EstimatedUnitPrice, out var amount));
+            total += amount;
         }
+
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(total));
 
         if (string.IsNullOrWhiteSpace(pr.Justification) || pr.Justification.Trim().Length < 10)
             throw new ProcurementRequestValidationException("PBJ-VAL-006", "Alasan kebutuhan wajib diisi (minimal 10 karakter).");
@@ -796,6 +806,7 @@ public sealed class ProcurementPurchaseRequestService
             .ToDictionaryAsync(x => x.Id, cancellationToken);
 
         var result = new List<LineValues>();
+        decimal total = 0;
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
@@ -805,11 +816,13 @@ public sealed class ProcurementPurchaseRequestService
                     "PBJ-VAL-005",
                     $"Barang pada baris {no} tidak aktif di katalog. Pilih barang lain atau minta Tim Pengadaan mengaktifkannya.");
             if (line.RequestedQuantity <= 0)
-                throw new ProcurementRequestValidationException("PBJ-VAL-002", $"Jumlah pada baris {no} harus lebih dari 0.");
-            if (!item.IsDecimalAllowed && line.RequestedQuantity != decimal.Truncate(line.RequestedQuantity))
-                throw new ProcurementRequestValidationException("PBJ-VAL-003", $"Satuan {item.MeasurementName} tidak boleh pecahan.");
+                throw new ProcurementRequestValidationException("PBJ-VAL-002", $"Jumlah pada baris {no} harus lebih dari 0.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(no, line.RequestedQuantity, item.IsDecimalAllowed, item.MeasurementName));
             if (line.EstimatedUnitPrice < 0)
                 throw new ProcurementRequestValidationException("PBJ-VAL-004", "Perkiraan harga tidak boleh negatif.");
+            ThrowIfViolated(ProcurementLineValueRules.CheckUnitPrice(no, line.EstimatedUnitPrice));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(no, line.RequestedQuantity, line.EstimatedUnitPrice, out var amount));
+            total += amount;
 
             result.Add(new LineValues(
                 line.ItemId,
@@ -820,7 +833,14 @@ public sealed class ProcurementPurchaseRequestService
                 Trim(line.OutOfPlanReason, 1000, $"Alasan di luar rencana baris {no}")));
         }
 
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(total));
         return result;
+    }
+
+    private static void ThrowIfViolated(LineValueViolation? violation)
+    {
+        if (violation != null)
+            throw new ProcurementRequestValidationException(violation.Code, violation.Message, violation.LineNo);
     }
 
     private static void ApplyHeader(PrcPurchaseRequest entity, CreatePurchaseRequestRequest request, HeaderValues header)

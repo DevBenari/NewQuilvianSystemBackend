@@ -16,10 +16,10 @@ owners:
   frontend_authority: PBJ-FE-001 (pengecualian submenu menu 4 dan 6 — label final PBJ-DEC-105, 2026-12-03), PBJ-FE-004 (approved), PBJ-FE-002 (DEV_DISCRETION)
 approved_by: Pengguna sesi (Product Owner Pengadaan)
 approved_at: 2026-11-26
-backend_commit_sha: b6e8a7affde304f0648d9e723c2ac2953400b02a   # branch sukmagp HEAD bersih 2026-12-03; memuat kode BE-PBJ-PS-016 dan seluruh dokumen sampai pemeriksaan ulang kesiapan (desain approval: 45b22777)
-frontend_commit_sha: 9e5b174e2451628056847ad412ec1df263cbee2c  # branch sukmagpV2 HEAD bersih 2026-12-03; memuat komentar FE-PBJ-PS-008 (desain approval: 3e538667)
+backend_commit_sha: bf738ffb9167fc4ed28f7537c5f7ae37d7d1b09f   # branch sukmagp HEAD 2026-12-17 sore, sinkron dengan origin (penyegaran manage-module-blueprint). Kode Sourcing sesudah b6e8a7af: 7f38b4308 (BE-PBJ-PS-017, empat metode PBJ-PS-INT 1.2) dan c6ae135fd (BE-PBJ-019, GetEditDenialAsync di ProcurementSourcingAccessProvider.cs +83/−0; dampak impact_2026_12_17). Merge integrasi bf738ffb tidak menyentuh berkas Sourcing; temuan bersama di impact_2026_12_17b. Sebelumnya b6e8a7af — branch sukmagp HEAD bersih 2026-12-03; memuat kode BE-PBJ-PS-016 dan seluruh dokumen sampai pemeriksaan ulang kesiapan (desain approval: 45b22777)
+frontend_commit_sha: 7d165f877fef85c04949152836d31bd24d95150a  # branch sukmagpV2 HEAD 2026-12-17 sore, bersih. Layar sub-modul ini sesudah 9e5b174e2 hanya berubah di sourcing/package-detail-view.jsx (+28/−0, 3d5d2a1b4 dan 8c20708f0, 9–10 Desember 2026) oleh task frontend kontrak-pelaksanaan (laporan FE-PBJ-KP-002, 003, 008, 010 menyebut berkas itu). Sebelumnya 9e5b174e2 — branch sukmagpV2 HEAD bersih 2026-12-03; memuat komentar FE-PBJ-PS-008 (desain approval: 3e538667)
 last_verified_at: 2026-12-03       # verify-module-readiness: audit pertama (bagian 1–8) dan pemeriksaan ulang sesudah BE-PBJ-PS-016 (bagian 9), testing/readiness-report.md
-readiness: READY_WITH_CONDITIONS   # 2026-12-03 (ulang); 24/24 task ✅, 48/48 AT-PS, 0/14 UAT-PS; terbuka K-1..K-3, K-5, K-4 sebagian (readiness-report bagian 9.3)
+readiness: READY_WITH_CONDITIONS   # 2026-12-03 (ulang); 25/25 task ✅ (dikoreksi 2026-12-17: BE-PBJ-PS-017 ✅ 2026-12-03 sebelumnya tidak terhitung; audit ulang 3 Desember menilai 24 task), 48/48 AT-PS, 0/14 UAT-PS; terbuka K-1..K-3, K-5, K-4 sebagian (readiness-report bagian 9.3)
 readiness_report: testing/readiness-report.md
 requirement_readiness: READY_FOR_DOMAIN_DESIGN    # 02-requirement-completeness-assessment.md rev 6 bagian 11 (S-P1..S-P10); gap PROPOSED ditutup PBJ-DEC-086..095
 domain_architecture_readiness: DOMAIN_ARCHITECTURE_NOT_RUN   # administratif; alasan di penilaian bagian 10.6
@@ -28,21 +28,21 @@ contract_versions:
   api-contract: PBJ-PS-API 1.2 (approved PBJ-DEC-107, 2026-12-03; seluruh isi tersedia sejak BE-PBJ-PS-016 ✅) — 1.1 approved PBJ-DEC-106 (82 endpoint, evaluator-options, linimasa penetapan, delta D-*)
   state-transition-matrix: PBJ-PS-STATE 1.1 (approved, PBJ-DEC-095; 1.1 PBJ-DEC-097 status PBJ-VAL-091 = 409)
   validation-matrix: PBJ-PS-VAL 1.1 (approved PBJ-DEC-107, 2026-12-03: PBJ-VAL-150) — 1.0 approved PBJ-DEC-095
-  integration-contract: PBJ-PS-INT 1.2 (approved, PBJ-DEC-095; 1.1 PBJ-DEC-097 status PBJ-VAL-091 = 409; 1.2 PBJ-DEC-140 empat metode untuk kontrak-pelaksanaan, belum dibangun) — bersama amendment PBJ-PP-INT 1.1 → 1.2
+  integration-contract: PBJ-PS-INT 1.2 (approved, PBJ-DEC-095; 1.1 PBJ-DEC-097 status PBJ-VAL-091 = 409; 1.2 PBJ-DEC-140 empat metode untuk kontrak-pelaksanaan, dibangun BE-PBJ-PS-017 ✅ 2026-12-03) — bersama amendment PBJ-PP-INT 1.1 → 1.2
   permission-audit-matrix: PBJ-PS-PERM 1.1 (approved PBJ-DEC-107, 2026-12-03: satu baris bagian 4) — 1.0 approved PBJ-DEC-095
   acceptance-test-matrix: PBJ-PS-TEST 1.2 (approved PBJ-DEC-107, 2026-12-03: AT-PS-19) — 1.1 approved (PBJ-DEC-095; 1.1 PBJ-DEC-097)
   prd-to-mvp: PBJ-PS-MVP 1.1 (approved, PBJ-DEC-095; 1.1 2026-12-03 teks bagian 19–20 diselaraskan PBJ-DEC-105, tanpa perubahan scope)
 input_revisions:
-  00-interview-decisions.md: decision_revision 22 (PBJ-DEC-001..108, PBJ-ASM-001..009, PBJ-FE-004; 106 approval API 1.1, 107 penegakan calon evaluator, 108 kamus data as-built, 2026-12-03)
-  01-existing-capability-map.md: rev 2 (impact scan pemilihan-penyedia, bagian 7)
-  02-requirement-completeness-assessment.md: rev 6 (+ catatan penutupan saat approval)
+  00-interview-decisions.md: decision_revision 35 (dicek 2026-12-17; keputusan sesudah revisi 22 yang menyentuh sub-modul ini adalah PBJ-DEC-140 — PBJ-PS-INT 1.2, dan PBJ-DEC-152/PBJ-ASM-010 — sebab penolakan lampiran paket, RFQ, penetapan, dibangun BE-PBJ-019; selebihnya milik sub-modul lain, tanpa amandemen kontrak sub-modul ini). Sebelumnya 22 (PBJ-DEC-001..108, PBJ-ASM-001..009, PBJ-FE-004; 106 approval API 1.1, 107 penegakan calon evaluator, 108 kamus data as-built, 2026-12-03)
+  01-existing-capability-map.md: rev 3 (bagian 8 impact scan kontrak-pelaksanaan ditambahkan 2026-12-03; bagian 7 milik sub-modul ini tidak berubah). Sebelumnya rev 2 (impact scan pemilihan-penyedia, bagian 7)
+  02-requirement-completeness-assessment.md: rev 8 (bagian 12–13 milik kontrak-pelaksanaan; bagian sub-modul ini tidak berubah). Sebelumnya rev 6 (+ catatan penutupan saat approval)
   02-module-map.md: rev 2 (bagian pemilihan-penyedia approved 2026-11-26; butir menu final PBJ-DEC-105 dan status dibangun diselaraskan 2026-12-03)
-input_hashes:            # SHA256 dipotong 16 karakter; dihitung ulang 3 Desember 2026 (penyegaran sesudah audit kesiapan)
-  00-interview-decisions.md: 4601a3287e355b09
-  01-existing-capability-map.md: 76c6082ff69a2e36
-  02-requirement-completeness-assessment.md: 2263e90d532dfaba
-  02-module-map.md: 103be6d7adbe96ef
-artifact_hashes:         # dihitung ulang 3 Desember 2026 (STATE/INT/TEST 1.1, MVP 1.1, frontend PBJ-DEC-105)
+input_hashes:            # SHA256 dipotong 16 karakter; dihitung ulang 17 Desember 2026 sore (manage-module-blueprint): 4/4 bergeser oleh amandemen sub-modul lain dan hitungan task di peta modul (baris K-05/K-07 kini 25/25). Sebelumnya 3 Desember 2026 (penyegaran sesudah audit kesiapan)
+  00-interview-decisions.md: 47425ef82f10423f   # sebelumnya 4601a3287e355b09
+  01-existing-capability-map.md: 3de4f5d6607a4b06   # sebelumnya 76c6082ff69a2e36
+  02-requirement-completeness-assessment.md: 5e634a12558f7ff6   # sebelumnya 2263e90d532dfaba
+  02-module-map.md: 57c946c427f44fde   # sebelumnya 103be6d7adbe96ef
+artifact_hashes:         # dicek ulang 17 Desember 2026 sore: 14/14 cocok. Dihitung ulang 3 Desember 2026 (STATE/INT/TEST 1.1, MVP 1.1, frontend PBJ-DEC-105)
   02-backend-architecture.md: 168bd54f4ad1ec5e
   03-frontend-architecture.md: 05fd44b8486fab9a
   04-prd-to-mvp.md: 4dd3a320563b73d6
@@ -89,6 +89,13 @@ impact_2026_12_17: >
   artifact_hashes 14/14 cocok; 4 input_hashes dokumen modul bersama (00-interview, 01-capability-map,
   02-requirement-completeness, 02-module-map) bergeser oleh amandemen sub-modul lain sesudah 2026-12-03 dan belum
   dihitung ulang. Readiness tidak dinaikkan dan tidak diturunkan.
+impact_2026_12_17b: >
+  Penyegaran metadata (manage-module-blueprint, 2026-12-17 sore) sesudah pengguna meng-commit BE-PBJ-019 (c6ae135fd)
+  dan merge integrasi (BE bf738ffb, FE 7d165f877). Perilaku Sourcing yang dinilai impact_2026_12_17 kini ada di commit;
+  tidak ada perubahan Sourcing lain. Merge integrasi 14a8e3177..bf738ffb (sekitar 50 commit modul lain) membawa temuan M-1..M-4 yang dicatat lengkap di perencanaan-permintaan/blueprint-manifest.md blok impact_2026_12_17b: M-1 InitialPasswordMiddleware menolak 403 PASSWORD_CHANGE_REQUIRED bagi sesi bersandi awal, jadi akun aktor uji baru mengganti sandi lebih dulu; M-2 master kategori Wfl MstWorkflowCategory tanpa migration dan tanpa tabel di DB dev (buat/ubah definisi alur kemungkinan gagal; jalur uji matriks SpecificUser dan PATCH status tidak melewatinya); M-3 WorkflowReferenceLifecycleService dan WorkflowService berubah; M-4 migration CRM belum diterapkan di dev. Untuk sub-modul ini M-3 berarti persetujuan PBJ-PKT-PERSIAPAN dan
+  PBJ-PKT-PENETAPAN belum diuji ulang sesudah merge; kode Pengadaan 072982db (ProcurementWorkflowDefinitionSeeder) ikut
+  mengenali kode PBJ_PKT_* lama sebagai PBJ-PKT-*. Hitungan task di manifest ini dan di peta modul dikoreksi ke 25/25.
+  input_hashes 4/4 dihitung ulang; artifact_hashes 14/14 cocok. Readiness tidak dinaikkan dan tidak diturunkan.
 open_items:
   - PBJ-OQ-038 — DITUTUP PBJ-DEC-105 (2026-12-03): label usulan menu 4 dan 6 final
   - Syarat kesiapan terbuka (testing/readiness-report.md bagian 9.3): K-1 matriks PBJ-PKT-*, K-2 bundel izin PBJ-DEC-080, K-3 metode SOP, K-4 pemilik keamanan, K-5 UAT-PS; K-6 dan K-7 selesai

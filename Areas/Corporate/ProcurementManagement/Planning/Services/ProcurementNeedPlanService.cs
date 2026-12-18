@@ -464,6 +464,7 @@ public sealed class ProcurementNeedPlanService
         var lines = await ProjectLines(id).ToListAsync(cancellationToken);
         if (lines.Count == 0)
             throw new ProcurementPlanningValidationException("PBJ-VAL-001", "Rencana harus berisi minimal satu barang atau jasa.");
+        RecheckSavedLines(lines);
         if (plan.PreviousVersionId.HasValue)
             await EnsureNotBelowUsageAsync(plan.PreviousVersionId.Value, lines, cancellationToken);
         await EnsureRequesterDepartmentAsync(actorUserId, plan.DepartmentId, cancellationToken);
@@ -837,24 +838,60 @@ public sealed class ProcurementNeedPlanService
             var no = position >= 0 ? position + 1 : index + 1;
             if (position < 0 || result.ContainsKey(line.LineKey))
                 throw new ProcurementPlanningValidationException("PBJ-VAL-044", $"Baris {no} tidak dikenal pada rencana ini. Muat ulang rencana.", no);
+            var existing = current[position];
             if (line.Quantity <= 0)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-002", $"Jumlah pada baris {no} harus lebih dari 0.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(no, line.Quantity, existing.IsDecimalAllowed, existing.MeasurementName));
             if (line.EstimatedUnitPrice < 0)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-004", "Perkiraan harga tidak boleh negatif.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckUnitPrice(no, line.EstimatedUnitPrice));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(no, line.Quantity, line.EstimatedUnitPrice, out var total));
             var reason = Clean(line.Reason, 1000, $"Alasan koreksi baris {no}")
                 ?? throw new ProcurementPlanningValidationException("PBJ-VAL-047", $"Alasan koreksi baris {no} wajib diisi.", no);
-            var existing = current[position];
             if (line.Quantity == existing.Quantity && line.EstimatedUnitPrice == existing.EstimatedUnitPrice)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-048", $"Baris {no} tidak berubah. Hapus baris itu dari koreksi.", no);
 
-            result[line.LineKey] = new CorrectionValues(
-                line.Quantity,
-                line.EstimatedUnitPrice,
-                Math.Round(line.Quantity * line.EstimatedUnitPrice, 2, MidpointRounding.AwayFromZero),
-                reason);
+            result[line.LineKey] = new CorrectionValues(line.Quantity, line.EstimatedUnitPrice, total, reason);
         }
 
+        // Total rencana sesudah koreksi: baris yang dikoreksi memakai nilai baru, baris lain apa adanya (PBJ-VAL-015).
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(
+            current.Sum(x => result.TryGetValue(x.LineKey, out var after) ? after.Total : x.EstimatedTotal ?? 0)));
         return result;
+    }
+
+    /// <summary>
+    /// Pemeriksaan ulang baris tersimpan saat Ajukan (<c>PBJ-PP-VAL</c> 1.5 bagian 1.1): <c>PBJ-VAL-002</c>,
+    /// <c>003</c>, <c>004</c>, <c>013</c>, <c>014</c>, <c>015</c>, lalu total rencana. Nomor baris = urutan baris
+    /// tersimpan (urutan tampil). Contoh: versi revisi yang masih memuat 1,5 unit dari data lama → 422
+    /// <c>PBJ-VAL-003</c> sebelum masuk persetujuan.
+    /// </summary>
+    private static void RecheckSavedLines(List<NeedPlanLineResponse> lines)
+    {
+        decimal total = 0;
+        for (var index = 0; index < lines.Count; index++)
+        {
+            var line = lines[index];
+            var no = index + 1;
+            var quantity = line.Quantity ?? 0;
+            var unitPrice = line.EstimatedUnitPrice ?? 0;
+            if (quantity <= 0)
+                throw new ProcurementPlanningValidationException("PBJ-VAL-002", $"Jumlah pada baris {no} harus lebih dari 0.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(no, quantity, line.IsDecimalAllowed, line.MeasurementName));
+            if (unitPrice < 0)
+                throw new ProcurementPlanningValidationException("PBJ-VAL-004", "Perkiraan harga tidak boleh negatif.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckUnitPrice(no, unitPrice));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(no, quantity, unitPrice, out var amount));
+            total += amount;
+        }
+
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(total));
+    }
+
+    private static void ThrowIfViolated(LineValueViolation? violation)
+    {
+        if (violation != null)
+            throw new ProcurementPlanningValidationException(violation.Code, violation.Message, violation.LineNo);
     }
 
     /// <summary>Cuplikan riwayat <c>FINANCE_CORRECT</c> (JSON camelCase di <c>PrcDocumentHistory.SnapshotJson</c>).</summary>
@@ -1395,7 +1432,7 @@ public sealed class ProcurementNeedPlanService
         var itemIds = lines.Select(x => x.ItemId).Distinct().ToList();
         var items = await _dbContext.MstProcurementItems.AsNoTracking()
             .Where(x => itemIds.Contains(x.Id) && !x.IsDelete)
-            .Select(x => new { x.Id, x.ItemCode, x.IsActive })
+            .Select(x => new { x.Id, x.ItemCode, x.IsActive, x.Measurement!.MeasurementName, x.Measurement.IsDecimalAllowed })
             .ToDictionaryAsync(x => x.Id, cancellationToken);
         var fundIds = lines.Where(x => x.FundSourceId.HasValue).Select(x => x.FundSourceId!.Value).Distinct().ToList();
         var activeFunds = await _dbContext.MstProcurementFundSources.AsNoTracking()
@@ -1427,8 +1464,11 @@ public sealed class ProcurementNeedPlanService
                 throw new ProcurementPlanningValidationException("PBJ-VAL-044", $"Barang {item.ItemCode} sudah ada di rencana ini. Gabungkan jumlahnya.", no);
             if (line.Quantity <= 0)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-002", $"Jumlah pada baris {no} harus lebih dari 0.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(no, line.Quantity, item.IsDecimalAllowed, item.MeasurementName));
             if (line.EstimatedUnitPrice < 0)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-004", "Perkiraan harga tidak boleh negatif.", no);
+            ThrowIfViolated(ProcurementLineValueRules.CheckUnitPrice(no, line.EstimatedUnitPrice));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(no, line.Quantity, line.EstimatedUnitPrice, out var lineTotal));
             if (line.NeededMonth is < 1 or > 12)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-044", $"Bulan kebutuhan baris {no} harus 1–12.", no);
             if (line.FundSourceId.HasValue && !activeFunds.Contains(line.FundSourceId.Value))
@@ -1439,13 +1479,14 @@ public sealed class ProcurementNeedPlanService
                 line.ItemId,
                 line.Quantity,
                 line.EstimatedUnitPrice,
-                Math.Round(line.Quantity * line.EstimatedUnitPrice, 2, MidpointRounding.AwayFromZero),
+                lineTotal,
                 line.NeededMonth,
                 line.FundSourceId,
                 Clean(line.Justification, 1000, $"Alasan baris {no}"),
                 Clean(line.Specification, 1000, $"Spesifikasi baris {no}")));
         }
 
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(result.Sum(x => x.Total)));
         return result;
     }
 
@@ -1500,6 +1541,7 @@ public sealed class ProcurementNeedPlanService
                 ItemCategoryId = x.Item.ItemCategoryId,
                 ItemCategoryName = x.Item.ItemCategory!.CategoryName,
                 MeasurementName = x.Item.Measurement!.MeasurementName,
+                IsDecimalAllowed = x.Item.Measurement.IsDecimalAllowed,
                 Quantity = x.Quantity,
                 EstimatedUnitPrice = x.EstimatedUnitPrice,
                 EstimatedTotal = x.EstimatedTotal,

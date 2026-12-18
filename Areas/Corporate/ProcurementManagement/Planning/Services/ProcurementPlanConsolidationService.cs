@@ -71,6 +71,7 @@ public sealed class ProcurementPlanConsolidationService
                     ItemCategoryId = first.ItemCategoryId,
                     ItemCategoryName = first.ItemCategoryName,
                     MeasurementName = first.MeasurementName,
+                    IsDecimalAllowed = first.IsDecimalAllowed,
                     TotalQuantity = units.Sum(x => x.Quantity),
                     AllocatedQuantity = units.Sum(x => x.AllocatedQuantity),
                     RemainingQuantity = units.Sum(x => x.RemainingQuantity),

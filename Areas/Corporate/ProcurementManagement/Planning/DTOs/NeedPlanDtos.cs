@@ -85,6 +85,9 @@ public sealed class NeedPlanLineResponse
     public string ItemCategoryName { get; set; } = string.Empty;
     public string MeasurementName { get; set; } = string.Empty;
 
+    /// <summary>Satuan boleh pecahan (<c>MstMeasurement.IsDecimalAllowed</c>); baca saja, untuk aturan isian layar (PBJ-VAL-003).</summary>
+    public bool IsDecimalAllowed { get; set; }
+
     // Angka baris bernilai null bila tertutup bagi pembaca (PBJ-DEC-101); lihat NeedPlanResponse.ValuesVisible.
     public decimal? Quantity { get; set; }
     public decimal? EstimatedUnitPrice { get; set; }

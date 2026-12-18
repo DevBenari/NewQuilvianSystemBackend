@@ -157,6 +157,7 @@ public sealed class ProcurementPackagePlanService
                 ItemCode = x.Item!.ItemCode,
                 ItemName = x.Item.ItemName,
                 MeasurementName = x.Item.Measurement!.MeasurementName,
+                IsDecimalAllowed = x.Item.Measurement.IsDecimalAllowed,
                 AllocatedQuantity = x.AllocatedQuantity
             })
             .ToListAsync(cancellationToken);
@@ -313,9 +314,16 @@ public sealed class ProcurementPackagePlanService
         if (plan.Lines.Count == 0)
             throw new ProcurementPlanningValidationException("PBJ-VAL-050", "Rencana paket harus berisi minimal satu baris.");
 
-        // Alokasi diperiksa ulang terhadap rencana yang berlaku sekarang (PBJ-VAL-050/051).
+        // Alokasi diperiksa ulang terhadap rencana yang berlaku sekarang (PBJ-VAL-050/051) beserta aturan isian
+        // (PBJ-VAL-003/013/015). Urutan baris = urutan tampil pada GET, agar nomor baris galat cocok dengan layar.
+        var displayOrder = await _dbContext.PrcPackagePlanLines.AsNoTracking()
+            .Where(x => x.PackagePlanId == id && !x.IsDelete)
+            .OrderBy(x => x.Item!.ItemCode).ThenBy(x => x.Department!.DepartmentName)
+            .Select(x => x.Id)
+            .ToListAsync(cancellationToken);
         await ValidateLinesAsync(user, plan.Id, plan.FiscalYear, plan.ProcurementTypeId, plan.ProcurementType?.TypeName ?? string.Empty,
-            plan.Lines.Select(x => new PackagePlanLineRequest { NeedPlanLineKey = x.NeedPlanLineKey, AllocatedQuantity = x.AllocatedQuantity }).ToList(),
+            plan.Lines.OrderBy(x => displayOrder.IndexOf(x.Id))
+                .Select(x => new PackagePlanLineRequest { NeedPlanLineKey = x.NeedPlanLineKey, AllocatedQuantity = x.AllocatedQuantity }).ToList(),
             cancellationToken, lockLines: false);
 
         var closed = await _approvalGateway.CloseReturnedAsync(plan.WorkflowInstanceId, "Rencana paket diajukan ulang setelah diperbaiki.", cancellationToken);
@@ -533,6 +541,10 @@ public sealed class ProcurementPackagePlanService
                 throw new ProcurementPlanningValidationException("PBJ-VAL-051", $"Semua baris paket harus berjenis {procurementTypeName}.", no);
             if (line.AllocatedQuantity <= 0)
                 throw new ProcurementPlanningValidationException("PBJ-VAL-050", $"Alokasi pada baris {no} harus lebih dari 0.", no);
+            // Aturan isian (PBJ-VAL-003/013/015): satuan = satuan barang baris rencana; nilai = alokasi × harga
+            // perkiraan baris rencana. PBJ-VAL-014 tidak berlaku karena rencana paket tidak punya isian harga.
+            ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(no, line.AllocatedQuantity, planLine.IsDecimalAllowed, planLine.MeasurementName));
+            ThrowIfViolated(ProcurementLineValueRules.CheckLineAmount(no, line.AllocatedQuantity, planLine.EstimatedUnitPrice, out var amount));
 
             var allocatedElsewhere = (usage.GetValueOrDefault(line.NeedPlanLineKey) ?? PlanLineUsage.None).AllocatedToPackage;
             if (allocatedElsewhere + line.AllocatedQuantity > planLine.Quantity)
@@ -541,12 +553,17 @@ public sealed class ProcurementPackagePlanService
                     $"Alokasi {planLine.ItemName} unit {planLine.DepartmentName} melebihi rencana ({Format(planLine.Quantity)}), sudah dialokasikan {Format(allocatedElsewhere)}.",
                     no);
 
-            result.Add(new LineValues(
-                line.NeedPlanLineKey, planLine.DepartmentId, planLine.ItemId, line.AllocatedQuantity,
-                Math.Round(line.AllocatedQuantity * planLine.EstimatedUnitPrice, 2, MidpointRounding.AwayFromZero)));
+            result.Add(new LineValues(line.NeedPlanLineKey, planLine.DepartmentId, planLine.ItemId, line.AllocatedQuantity, amount));
         }
 
+        ThrowIfViolated(ProcurementLineValueRules.CheckDocumentTotal(result.Sum(x => x.Amount)));
         return result;
+    }
+
+    private static void ThrowIfViolated(LineValueViolation? violation)
+    {
+        if (violation != null)
+            throw new ProcurementPlanningValidationException(violation.Code, violation.Message, violation.LineNo);
     }
 
     private void AddLine(PrcPackagePlan plan, LineValues line, Guid actorUserId, DateTime now) =>

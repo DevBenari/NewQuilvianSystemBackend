@@ -160,18 +160,27 @@ public sealed class ProcurementPurchaseRequestVerificationService
             throw new ProcurementRequestValidationException("PBJ-VAL-020", "Isi hasil cek stok minimal satu baris.");
 
         var linesById = entity.Lines.ToDictionary(x => x.Id);
+        // Satuan barang per baris untuk aturan isian Jumlah (PBJ-VAL-003/013/015; PBJ-DEC-155 butir b).
+        var itemIds = entity.Lines.Select(x => x.ItemId).Distinct().ToList();
+        var units = await _dbContext.MstProcurementItems.AsNoTracking()
+            .Where(x => itemIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Measurement!.MeasurementName, x.Measurement.IsDecimalAllowed })
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
         var now = DateTimeOffset.UtcNow;
         foreach (var item in request.Lines)
         {
             if (!linesById.TryGetValue(item.LineId, out var line))
                 throw new ProcurementRequestValidationException("PBJ-VAL-020", "Baris cek stok tidak dikenal pada pengajuan ini. Muat ulang pengajuan.");
-            if (item.StockAvailableQuantity < 0 || item.StockFulfilledQuantity < 0 ||
-                item.StockFulfilledQuantity > item.StockAvailableQuantity ||
-                item.StockFulfilledQuantity > line.RequestedQuantity)
-                throw new ProcurementRequestValidationException(
-                    "PBJ-VAL-020",
-                    $"Jumlah dipenuhi dari stok tidak boleh melebihi stok tersedia ({Format(item.StockAvailableQuantity)}) maupun jumlah diminta ({Format(line.RequestedQuantity)}).",
-                    line.LineNo);
+            if (item.StockAvailableQuantity < 0 || item.StockFulfilledQuantity < 0)
+                throw new ProcurementRequestValidationException("PBJ-VAL-020", StockExceededMessage(item.StockAvailableQuantity, line.RequestedQuantity), line.LineNo);
+            var unit = units[line.ItemId];
+            foreach (var quantity in new[] { item.StockAvailableQuantity, item.StockFulfilledQuantity })
+            {
+                ThrowIfViolated(ProcurementLineValueRules.CheckQuantity(line.LineNo, quantity, unit.IsDecimalAllowed, unit.MeasurementName));
+                ThrowIfViolated(ProcurementLineValueRules.CheckQuantityCapacity(line.LineNo, quantity));
+            }
+            if (item.StockFulfilledQuantity > item.StockAvailableQuantity || item.StockFulfilledQuantity > line.RequestedQuantity)
+                throw new ProcurementRequestValidationException("PBJ-VAL-020", StockExceededMessage(item.StockAvailableQuantity, line.RequestedQuantity), line.LineNo);
 
             line.StockAvailableQuantity = item.StockAvailableQuantity;
             line.StockFulfilledQuantity = item.StockFulfilledQuantity;
@@ -554,6 +563,15 @@ public sealed class ProcurementPurchaseRequestVerificationService
     }
 
     private static string Format(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string StockExceededMessage(decimal available, decimal requested) =>
+        $"Jumlah dipenuhi dari stok tidak boleh melebihi stok tersedia ({Format(available)}) maupun jumlah diminta ({Format(requested)}).";
+
+    private static void ThrowIfViolated(LineValueViolation? violation)
+    {
+        if (violation != null)
+            throw new ProcurementRequestValidationException(violation.Code, violation.Message, violation.LineNo);
+    }
 
     private static Guid RequireUser(ClaimsPrincipal user)
     {

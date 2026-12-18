@@ -82,16 +82,16 @@ BE-PBJ-013 [BE] ✅ ─────────┴─> FE-PBJ-010 ✅ ─┬─�
 
 ```text
 FE-PBJ-005 ✅ ──────────────┐
-                           │
+                            │
 FE-PBJ-008 ✅ ──────────┐   │
-                       │   │
+                        │   │
 FE-PBJ-011 ✅ ──────┐   │   │
-                   │   │   │
-BE-PBJ-020 [BE] ───┴───┴───┴─> FE-PBJ-014
+                    │   │   │
+BE-PBJ-020 [BE] ✅ ─┴───┴───┴─> FE-PBJ-014
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. Status backend per 17 November 2026: `BE-PBJ-001`..`012`
-✅; `BE-PBJ-013`, `014` ✅ per 30 November 2026; `BE-PBJ-016` ✅ per 7 Desember 2026; `BE-PBJ-020` belum dikerjakan (rev 6). Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
+✅; `BE-PBJ-013`, `014` ✅ per 30 November 2026; `BE-PBJ-016` ✅ per 7 Desember 2026; `BE-PBJ-020` ✅ per 18 Desember 2026. Gerbang registry `PBJ-OQ-002` sudah ditutup (`PBJ-DEC-035`).
 
 Jumlah pasangan prasyarat → task: **31**, sama dengan isi kolom `Dependency`.
 
@@ -293,6 +293,7 @@ Ketentuan bersama untuk semua kartu:
 | Aspek | Isi |
 | --- | --- |
 | **Status** | Belum dikerjakan (rev 6, 17 Desember 2026) |
+| Titik mulai | FE `sukmagpV2` `7d165f877` (merge `QuilvianIntegrationFrontend` sesudah `34ce1d9f6`). Di area Pengadaan merge itu hanya menyentuh `vendors/vendor-status-request-detail-view.jsx`; berkas cakupan task ini tidak tersentuh. Komponen bersama yang ikut berubah: `base-form-control.jsx` (hanya `BaseDateField`; `BaseInputField` tetap), `confirm-modal.jsx`, dan `InstanceAxios.jsx`, yang kini mengalihkan sesi bersandi awal ke halaman ganti sandi. Akun aktor uji Playwright mengganti sandi awal lebih dulu |
 | Outcome | Di enam tempat isian Jumlah dan Harga, angka yang diketik atau ditempel tampil persis apa adanya. Isian yang melanggar ditandai dengan pesan yang sama dengan server, dan Simpan/Ajukan tidak mengirim request sampai isian diperbaiki. Batas 6/2/10 digit dan pemotongan diam-diam dari commit pengguna `f4402a80b` dicabut. **Contoh:** menempel "1.234.567,5" ke Jumlah bersatuan unit tetap tampil "1.234.567,5" dengan pesan "satuan unit tidak boleh pecahan". Sebelumnya isian itu berubah menjadi 1,23 tanpa pesan |
 | Jejak | `PBJ-DEC-154` (a), (e)–(g), `PBJ-DEC-155` (b)–(d); `PBJ-AC-051`; laporan kesiapan `testing/readiness-report.md` bagian 12: G-C2, syarat K-C2; commit frontend `f4402a80b` |
 | Kontrak | `03-frontend-architecture.md` "Amendment 17 Desember 2026"; `PBJ-PP-API` 1.9 (field `isDecimalAllowed`, bentuk jawaban 422, batas angka di layar); `PBJ-PP-VAL` 1.5 bagian 1.1 (bunyi pesan); `PBJ-PP-TEST` 1.8 `AT-PP-97`, `98`. Semuanya approved 2026-12-17 (`PBJ-DEC-155`); hash dikunci di kepala roadmap |
@@ -304,4 +305,4 @@ Ketentuan bersama untuk semua kartu:
 | Verifikasi | Gerbang keputusan base component dengan baris `UI GATE`; ESLint pada berkas terkait; build oleh pengguna (agent tidak menjalankan `npm run build` atau `npm run dev`); checklist konsistensi UI beserta grep anti-regresi; uji layar Playwright dengan aktor non-SuperAdmin pada fixture lewat API. Matriks `Wfl` uji `PBJ-RKB` dipasang lalu dicabut untuk mencapai Review Keuangan; data uji dihapus lunak dengan konfirmasi terpisah |
 | Risiko / pemilik | Review Keuangan butuh rencana di langkah Keuangan, padahal konfigurasi `Wfl` dev untuk `PBJ-RKB` belum aktif (syarat K-A1); matriks uji dipasang lewat API. Format Indonesia membaca "1.234" sebagai seribu dua ratus tiga puluh empat; perkiraan nilai baris yang tampil membantu pengguna melihatnya. Pemilik: builder frontend |
 | DoD | Kriteria (1)–(5) terbukti; laporan `task/report/frontend/FE-PBJ-014.md` (di repository backend); tanda status roadmap dan `requirement-traceability.md` |
-| Dependency | `FE-PBJ-005` ✅, `FE-PBJ-008` ✅, `FE-PBJ-011` ✅, `BE-PBJ-020` |
+| Dependency | `FE-PBJ-005` ✅, `FE-PBJ-008` ✅, `FE-PBJ-011` ✅, `BE-PBJ-020` ✅ |

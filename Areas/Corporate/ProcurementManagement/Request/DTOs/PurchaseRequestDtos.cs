@@ -72,6 +72,10 @@ public sealed class PurchaseRequestLineResponse
     public Guid ItemCategoryId { get; set; }
     public string ItemCategoryName { get; set; } = string.Empty;
     public string MeasurementName { get; set; } = string.Empty;
+
+    /// <summary>Satuan boleh pecahan (<c>MstMeasurement.IsDecimalAllowed</c>); baca saja, untuk aturan isian layar (PBJ-VAL-003).</summary>
+    public bool IsDecimalAllowed { get; set; }
+
     public string? Specification { get; set; }
     public decimal RequestedQuantity { get; set; }
     public decimal EstimatedUnitPrice { get; set; }

@@ -45,6 +45,10 @@ public sealed class PlanConsolidationRow
     public Guid ItemCategoryId { get; set; }
     public string ItemCategoryName { get; set; } = string.Empty;
     public string MeasurementName { get; set; } = string.Empty;
+
+    /// <summary>Satuan boleh pecahan (<c>MstMeasurement.IsDecimalAllowed</c>); baca saja, untuk isian "Jumlah dialokasikan" (PBJ-VAL-003).</summary>
+    public bool IsDecimalAllowed { get; set; }
+
     public decimal TotalQuantity { get; set; }
     public decimal AllocatedQuantity { get; set; }
     public decimal RemainingQuantity { get; set; }
@@ -112,6 +116,10 @@ public sealed class PackagePlanLineResponse
     public string ItemCode { get; set; } = string.Empty;
     public string ItemName { get; set; } = string.Empty;
     public string MeasurementName { get; set; } = string.Empty;
+
+    /// <summary>Satuan boleh pecahan (<c>MstMeasurement.IsDecimalAllowed</c>); baca saja, untuk aturan isian layar (PBJ-VAL-003).</summary>
+    public bool IsDecimalAllowed { get; set; }
+
     public decimal AllocatedQuantity { get; set; }
 
     /// <summary>Kuantitas baris rencana berlaku saat ini; null bila baris rencana tidak lagi berlaku.</summary>
