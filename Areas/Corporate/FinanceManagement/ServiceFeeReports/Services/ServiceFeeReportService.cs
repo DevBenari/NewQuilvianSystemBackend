@@ -521,7 +521,7 @@ public sealed class ServiceFeeReportService
             ? new Dictionary<Guid, (string Name, string Mrn)>()
             : (await _db.MstPatients.AsNoTracking().Where(p => patientIds.Contains(p.Id))
                     .Select(p => new { p.Id, p.FullName, p.MedicalRecordNumber }).ToListAsync(ct))
-                .ToDictionary(p => p.Id, p => (p.FullName, p.MedicalRecordNumber));
+                .ToDictionary(p => p.Id, p => (Name: p.FullName, Mrn: p.MedicalRecordNumber));
 
         response.Rows = page.Select(r =>
         {
