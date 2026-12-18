@@ -2,7 +2,7 @@
 
 Catatan resmi halaman mana yang sudah dirapikan mengikuti contoh Unit Layanan (tabel) dan Detail Departemen (detail). Diperbarui oleh skill `quilvian-finishing`; jangan diubah dengan tangan kecuali kolom Catatan.
 
-Terakhir disinkronkan: 2026-12-17
+Terakhir disinkronkan: 2026-12-18
 
 | Status | Arti |
 | --- | --- |
@@ -22,10 +22,10 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 | Menu | Halaman tabel | Halaman detail |
 | --- | --- | --- |
 | Dashboard SDM | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
-| Kesiapan Data Pegawai | 0 / 0 / 0 / 1 | 0 / 0 / 0 / 0 |
-| Master Data | 0 / 0 / 51 / 2 | 0 / 0 / 48 / 3 |
-| Siklus Kepegawaian | 0 / 37 / 0 / 0 | 13 / 0 / 0 / 0 |
-| Penjadwalan & Kehadiran | 0 / 0 / 7 / 40 | 8 / 0 / 4 / 0 |
+| Kesiapan Data Pegawai | 1 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| Master Data | 0 / 0 / 52 / 1 | 0 / 0 / 48 / 3 |
+| Siklus Kepegawaian | 10 / 27 / 0 / 0 | 13 / 0 / 0 / 0 |
+| Penjadwalan & Kehadiran | 47 / 0 / 0 / 0 | 8 / 0 / 4 / 0 |
 | Pengelolaan Tenaga Kerja | 0 / 0 / 0 / 16 | 0 / 0 / 0 / 0 |
 | Pengembangan & Kinerja | 0 / 0 / 0 / 15 | 0 / 0 / 0 / 0 |
 | Kompensasi & Kesejahteraan | 0 / 0 / 2 / 6 | 3 / 0 / 0 / 0 |
@@ -33,7 +33,7 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 | Perencanaan Strategis SDM | 0 / 0 / 0 / 6 | 5 / 0 / 0 / 0 |
 | Kotak Masuk Persetujuan Terpadu (V2) | 0 / 0 / 1 / 3 | 0 / 0 / 0 / 0 |
 | Layanan SDM & Meja Bantuan | 0 / 0 / 0 / 3 | 1 / 0 / 0 / 0 |
-| **Semua** | 0 / 37 / 62 / 114 | 31 / 0 / 52 / 3 |
+| **Semua** | 58 / 27 / 56 / 72 | 31 / 0 / 52 / 3 |
 
 ## Daftar halaman
 
@@ -47,7 +47,7 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 
 | Menu | Alamat | Tabel | Detail | Hasil audit | Diperbarui | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
-| Kesiapan Data Pegawai | `/hr/workforce-core/data-readiness` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 2 ringan |  |  |
+| Kesiapan Data Pegawai | `/hr/workforce-core/data-readiness` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | dirapikan sesuai Unit Layanan & lulus uji browser Antigravity (desktop & 390 px) 18 Des 2026 |
 
 ### Master Data
 
@@ -64,7 +64,7 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 | Organisasi & Struktur Jabatan › Level Jabatan | `/hr/master-data/job-level` | 🔍 Sesuai kode | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih |  |  |
 | Organisasi & Struktur Jabatan › Grade Karyawan | `/hr/master-data/employee-grade` | 🔍 Sesuai kode | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih |  |  |
 | Organisasi & Struktur Jabatan › Uraian Tugas | `/hr/master-data/job-description` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 2 ringan |  |  |
-| Organisasi & Struktur Jabatan › Atasan Langsung | `/hr/workforce-core/manager-assignments` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 3 ringan |  |  |
+| Organisasi & Struktur Jabatan › Atasan Langsung | `/hr/workforce-core/manager-assignments` | 🔍 Sesuai kode | ➖ Tidak ada | Tabel: bersih |  |  |
 | Data Karyawan & Perencanaan SDM › Karyawan | `/hr/master-data/employee` | 🔍 Sesuai kode | ⬜ Belum | Tabel: bersih · Detail: 1 utama, 3 ringan |  |  |
 | Data Karyawan & Perencanaan SDM › Dokter | `/hr/master-data/doctor` | 🔍 Sesuai kode | ⬜ Belum | Tabel: bersih · Detail: 1 utama, 3 ringan |  |  |
 | Data Karyawan & Perencanaan SDM › Eksternal User | `/hr/master-data/external-user` | 🔍 Sesuai kode | ⬜ Belum | Tabel: bersih · Detail: 1 utama, 3 ringan |  |  |
@@ -111,16 +111,16 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 
 | Menu | Alamat | Tabel | Detail | Hasil audit | Diperbarui | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
-| Rekrutmen & Seleksi › Permintaan Rekrutmen | `/hr/recruitment/requisitions` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Lowongan Kerja | `/hr/recruitment/vacancies` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Pelamar | `/hr/recruitment/candidates` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Seleksi Administrasi | `/hr/recruitment/screenings` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-17 | kode selesai, belum diuji di browser |
-| Rekrutmen & Seleksi › Tes/Wawancara | `/hr/recruitment/evaluations` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Surat Penawaran (Offer) | `/hr/recruitment/offers` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Pemantauan MCU Pra-Kerja | `/hr/recruitment/mcu-clearance` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Rekrutmen & Seleksi › Talent Pool Cadangan | `/hr/recruitment/talent-pool` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Penerimaan & Onboarding › Perlu Tindakan | `/hr/lifecycle/worklist` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai, belum diuji di browser |
-| Penerimaan & Onboarding › Serah Terima Onboarding | `/hr/recruitment/handoffs` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
+| Rekrutmen & Seleksi › Permintaan Rekrutmen | `/hr/recruitment/requisitions` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, mobile 390px, belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Lowongan Kerja | `/hr/recruitment/vacancies` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Pelamar | `/hr/recruitment/candidates` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Seleksi Administrasi | `/hr/recruitment/screenings` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Rekrutmen & Seleksi › Tes/Wawancara | `/hr/recruitment/evaluations` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Surat Penawaran (Offer) | `/hr/recruitment/offers` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Pemantauan MCU Pra-Kerja | `/hr/recruitment/mcu-clearance` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Rekrutmen & Seleksi › Talent Pool Cadangan | `/hr/recruitment/talent-pool` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Penerimaan & Onboarding › Perlu Tindakan | `/hr/lifecycle/worklist` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px) |
+| Penerimaan & Onboarding › Serah Terima Onboarding | `/hr/recruitment/handoffs` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
 | Penerimaan & Onboarding › Onboarding Pegawai | `/hr/lifecycle/onboarding-cases` | 🔧 Dikerjakan | 💠 Desain khusus | Tabel: bersih | 2026-12-17 | kode selesai, belum diuji di browser |
 | Penerimaan & Onboarding › Pendampingan Klinis | `/hr/lifecycle/clinical-preceptorships` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
 | Penerimaan & Onboarding › Permintaan Akses IT | `/hr/lifecycle/onboarding-access-requests` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
@@ -131,84 +131,84 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 | Kontrak & Masa Kerja › Perpanjangan Kontrak | `/hr/lifecycle/contract-renewals` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai, belum diuji di browser |
 | Kontrak & Masa Kerja › Perubahan Status Kerja | `/hr/lifecycle/employment-status-changes` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai, belum diuji di browser |
 | Kontrak & Masa Kerja › Batch Data Awal Kontrak | `/hr/lifecycle/initial-contract-batches` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai (belum ada endpoint summary), belum diuji di browser |
-| Penempatan, Mutasi & Promosi › Perpindahan Unit | `/hr/workforce-core/unit-transfers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Penempatan, Mutasi & Promosi › Rotasi & Promosi | `/hr/workforce-core/rotation-promotions` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
+| Penempatan, Mutasi & Promosi › Perpindahan Unit | `/hr/workforce-core/unit-transfers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Penempatan, Mutasi & Promosi › Rotasi & Promosi | `/hr/workforce-core/rotation-promotions` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
 | Penempatan, Mutasi & Promosi › Uraian Tugas | `/hr/workforce-core/employee-job-descriptions` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
-| Penempatan, Mutasi & Promosi › Atasan Langsung | `/hr/workforce-core/employee-managers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Penempatan, Mutasi & Promosi › Batch Penempatan Awal | `/hr/workforce-core/initial-placements` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 2 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Surat Keputusan | `/hr/workforce-core/personnel-actions` | 🔧 Dikerjakan | ✅ Selesai | Tabel: 1 utama, 2 ringan · Detail: bersih | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Surat Tugas | `/hr/workforce-core/official-duties` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Surat Keterangan | `/hr/workforce-core/employee-documents` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 1 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Dokumen Administrasi | `/hr/workforce-core/administrative-documents` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Pengajuan Perubahan Data | `/hr/workforce-core/employee-profile-changes` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 3 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Penempatan Organisasi | `/hr/workforce-core/organization-assignments` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 3 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Penempatan Jabatan | `/hr/workforce-core/position-assignments` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 3 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Administrasi Kepegawaian › Riwayat Kepegawaian | `/hr/workforce-core/employment-histories` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 3 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Akhir Kontrak | `/hr/separation/contract-expiry` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Pengunduran Diri | `/hr/separation/resignations` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Pensiun | `/hr/separation/retirements` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Pemberhentian | `/hr/separation/terminations` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Serah Terima Pekerjaan | `/hr/separation/handovers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
-| Pemberhentian & Pensiun › Clearance Pegawai Keluar | `/hr/separation/exit-clearance` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: 1 utama, 2 ringan | 2026-12-17 | merapikan standar halaman tabel |
+| Penempatan, Mutasi & Promosi › Atasan Langsung | `/hr/workforce-core/employee-managers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Penempatan, Mutasi & Promosi › Batch Penempatan Awal | `/hr/workforce-core/initial-placements` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Administrasi Kepegawaian › Surat Keputusan | `/hr/workforce-core/personnel-actions` | 🔧 Dikerjakan | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Administrasi Kepegawaian › Surat Tugas | `/hr/workforce-core/official-duties` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Administrasi Kepegawaian › Surat Keterangan | `/hr/workforce-core/employee-documents` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Administrasi Kepegawaian › Dokumen Administrasi | `/hr/workforce-core/administrative-documents` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Administrasi Kepegawaian › Pengajuan Perubahan Data | `/hr/workforce-core/employee-profile-changes` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Administrasi Kepegawaian › Penempatan Organisasi | `/hr/workforce-core/organization-assignments` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Administrasi Kepegawaian › Penempatan Jabatan | `/hr/workforce-core/position-assignments` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Administrasi Kepegawaian › Riwayat Kepegawaian | `/hr/workforce-core/employment-histories` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Pemberhentian & Pensiun › Akhir Kontrak | `/hr/separation/contract-expiry` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Pemberhentian & Pensiun › Pengunduran Diri | `/hr/separation/resignations` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Pemberhentian & Pensiun › Pensiun | `/hr/separation/retirements` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Pemberhentian & Pensiun › Pemberhentian | `/hr/separation/terminations` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser |
+| Pemberhentian & Pensiun › Serah Terima Pekerjaan | `/hr/separation/handovers` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
+| Pemberhentian & Pensiun › Clearance Pegawai Keluar | `/hr/separation/exit-clearance` | 🔧 Dikerjakan | ➖ Tidak ada | Tabel: bersih | 2026-12-17 | kode selesai 17 Des 2026, belum diuji di browser |
 
 ### Penjadwalan & Kehadiran
 
 | Menu | Alamat | Tabel | Detail | Hasil audit | Diperbarui | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
 | Dashboard Kehadiran | `/hr/attendance/dashboard` | ➖ Tidak ada | ➖ Tidak ada | - | 2026-12-17 | Kartu dasbor membuka daftar, bukan halaman detail |
-| Master Pola & Jam Kerja › Jenis Shift | `/hr/master-data/shift` | 🔍 Sesuai kode | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih |  |  |
-| Master Pola & Jam Kerja › Pola Kerja | `/hr/master-data/shift-pattern` | 🔍 Sesuai kode | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih |  |  |
-| Master Pola & Jam Kerja › Kalender Kerja | `/hr/master-data/work-calendar` | 🔍 Sesuai kode | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih |  |  |
-| Master Pola & Jam Kerja › Hari Libur | `/hr/master-data/holiday` | ⬜ Belum | 🔍 Sesuai kode | Tabel: 1 utama · Detail: bersih |  |  |
+| Master Pola & Jam Kerja › Jenis Shift | `/hr/master-data/shift` | ✅ Selesai | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Master Pola & Jam Kerja › Pola Kerja | `/hr/master-data/shift-pattern` | ✅ Selesai | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Master Pola & Jam Kerja › Kalender Kerja | `/hr/master-data/work-calendar` | ✅ Selesai | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Master Pola & Jam Kerja › Hari Libur | `/hr/master-data/holiday` | ✅ Selesai | 🔍 Sesuai kode | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
 | Master Pola & Jam Kerja › Toleransi Keterlambatan | `/hr/attendance/settings?section=tolerance` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
 | Master Pola & Jam Kerja › Aturan Presensi | `/hr/attendance/settings?section=scan-window` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
-| Rencana Jadwal Dinas › Jadwal Bulanan | `/hr/scheduling/roster` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: 1 ringan | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Rencana Jadwal Dinas › Jadwal Per-Unit | `/hr/scheduling/roster?view=unit` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: 1 ringan | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Rencana Jadwal Dinas › Penugasan Per-Shift | `/hr/scheduling/roster?status=Published` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: 1 ringan | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Rencana Jadwal Dinas › Publikasi Jadwal | `/hr/scheduling/roster?status=Draft` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: 1 ringan | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Realisasi & Perubahan Jadwal › Perubahan Shift | `/hr/scheduling/schedule-changes` | 🔍 Sesuai kode | ➖ Tidak ada | Tabel: 3 ringan |  |  |
-| Realisasi & Perubahan Jadwal › Tukar Dinas | `/hr/scheduling/shift-swaps` | 🔍 Sesuai kode | ➖ Tidak ada | Tabel: 3 ringan |  |  |
-| Realisasi & Perubahan Jadwal › Penggantian Pegawai | `/hr/scheduling/revisions?type=Replace` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Realisasi & Perubahan Jadwal › Realisasi Jadwal | `/hr/scheduling/realization` | ⬜ Belum | ➖ Tidak ada | Tabel: 4 utama, 2 ringan |  |  |
-| Realisasi & Perubahan Jadwal › Riwayat Revisi | `/hr/scheduling/revisions` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Jadwal Piket & On Call › Piket Unit | `/hr/scheduling/on-call` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Jadwal Piket & On Call › Dokter Jaga | `/hr/scheduling/on-call?filter=on-call-type` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Jadwal Piket & On Call › Petugas Siaga | `/hr/scheduling/on-call?tab=backups` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Jadwal Piket & On Call › Pemanggilan On Call | `/hr/scheduling/on-call/calls` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
+| Rencana Jadwal Dinas › Jadwal Bulanan | `/hr/scheduling/roster` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, mobile 390px) |
+| Rencana Jadwal Dinas › Jadwal Per-Unit | `/hr/scheduling/roster?view=unit` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster) |
+| Rencana Jadwal Dinas › Penugasan Per-Shift | `/hr/scheduling/roster?status=Published` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster) |
+| Rencana Jadwal Dinas › Publikasi Jadwal | `/hr/scheduling/roster?status=Draft` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster) |
+| Realisasi & Perubahan Jadwal › Perubahan Shift | `/hr/scheduling/schedule-changes` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Realisasi & Perubahan Jadwal › Tukar Dinas | `/hr/scheduling/shift-swaps` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 |
+| Realisasi & Perubahan Jadwal › Penggantian Pegawai | `/hr/scheduling/revisions?type=Replace` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Realisasi & Perubahan Jadwal › Realisasi Jadwal | `/hr/scheduling/realization` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px) |
+| Realisasi & Perubahan Jadwal › Riwayat Revisi | `/hr/scheduling/revisions` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Jadwal Piket & On Call › Piket Unit | `/hr/scheduling/on-call` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Jadwal Piket & On Call › Dokter Jaga | `/hr/scheduling/on-call?filter=on-call-type` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view on-call) |
+| Jadwal Piket & On Call › Petugas Siaga | `/hr/scheduling/on-call?tab=backups` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view on-call) |
+| Jadwal Piket & On Call › Pemanggilan On Call | `/hr/scheduling/on-call/calls` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
 | Presensi Pegawai › Check-In | `/self-services/human-resource/attendance?action=check-in` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
 | Presensi Pegawai › Check-Out | `/self-services/human-resource/attendance?action=check-out` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
-| Presensi Pegawai › Integrasi Mesin Absensi | `/hr/attendance/devices` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Presensi Pegawai › Rekap Kehadiran Harian | `/hr/attendance` | 🔍 Sesuai kode | ➖ Tidak ada | Tabel: 2 ringan |  |  |
-| Koreksi Presensi › Lupa Absen | `/self-services/human-resource/attendance-correction?type=missing-scan` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 5 ringan |  |  |
-| Koreksi Presensi › Kegagalan Perangkat | `/hr/attendance/device-incidents` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Koreksi Presensi › Koreksi Jam | `/self-services/human-resource/attendance-correction?type=time` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 5 ringan |  |  |
-| Koreksi Presensi › Bukti Pendukung | `/self-services/human-resource/attendance-correction?section=evidence` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 5 ringan |  |  |
-| Koreksi Presensi › Approval | `/hrd/approvals/inbox` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: bersih | 2026-12-17 | Detail lulus uji browser 16 Des |
+| Presensi Pegawai › Integrasi Mesin Absensi | `/hr/attendance/devices` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Presensi Pegawai › Rekap Kehadiran Harian | `/hr/attendance` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, abort slice diperbaiki) |
+| Koreksi Presensi › Lupa Absen | `/self-services/human-resource/attendance-correction?type=missing-scan` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (summary server, berbagi view koreksi ESS) |
+| Koreksi Presensi › Kegagalan Perangkat | `/hr/attendance/device-incidents` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Koreksi Presensi › Koreksi Jam | `/self-services/human-resource/attendance-correction?type=time` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (summary server, berbagi view koreksi ESS) |
+| Koreksi Presensi › Bukti Pendukung | `/self-services/human-resource/attendance-correction?section=evidence` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (summary server, uji modal & tabel) |
+| Koreksi Presensi › Approval | `/hrd/approvals/inbox` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, belum ada search server) |
 | Cuti, Izin & Ketidakhadiran › Cuti Tahunan | `/hr/leave/request?type=annual` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
-| Cuti, Izin & Ketidakhadiran › Izin | `/hr/attendance/early-leave` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 2 ringan |  |  |
+| Cuti, Izin & Ketidakhadiran › Izin | `/hr/attendance/early-leave` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
 | Cuti, Izin & Ketidakhadiran › Sakit | `/hr/leave/request?type=sick` | ➖ Tidak ada | ➖ Tidak ada | - |  |  |
-| Cuti, Izin & Ketidakhadiran › Dispensasi | `/hr/attendance/dispensations` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Cuti, Izin & Ketidakhadiran › Dinas luar | `/hr/attendance/official-duty` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 2 ringan |  |  |
-| Cuti, Izin & Ketidakhadiran › Tugas Belajar | `/hr/attendance/study-assignments` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Lembur & Penugasan Tambahan › Perintah Lembur | `/hr/self-service/overtime` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 3 ringan |  |  |
-| Lembur & Penugasan Tambahan › Persetujuan Lembur | `/hr/overtime/approvals` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Lembur & Penugasan Tambahan › Realisasi Jam Lembur | `/hr/overtime/verifications` | ⬜ Belum | ➖ Tidak ada | Tabel: 3 utama, 2 ringan |  |  |
-| Lembur & Penugasan Tambahan › Penugasan Tambahan | `/hr/workforce-core/temporary-assignments` | ⬜ Belum | ➖ Tidak ada | Tabel: 1 utama, 3 ringan |  |  |
-| Monitoring Kebutuhan Shift › Kebutuhan Tenaga Per-shift | `/hr/workforce-planning/staffing-standards` | ⬜ Belum | ✅ Selesai | Tabel: 3 utama, 2 ringan · Detail: bersih | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Monitoring Kebutuhan Shift › Tenaga Terjadwal | `/hr/workforce-planning/staffing-workloads` | ⬜ Belum | ✅ Selesai | Tabel: 3 utama, 2 ringan · Detail: bersih | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Monitoring Kebutuhan Shift › Kekurangan Personel | `/hr/workforce-planning/staffing-gaps` | ⬜ Belum | ➖ Tidak ada | Tabel: 4 utama, 2 ringan |  |  |
-| Monitoring Kebutuhan Shift › Pemeriksaan kompetensi | `/hr/scheduling/roster?status=Draft&focus=validation` | ⬜ Belum | ✅ Selesai | Tabel: 2 utama, 2 ringan · Detail: 1 ringan | 2026-12-17 | Detail lulus uji browser 16 Des |
-| Verifikasi & Tutup Periode › Verifikasi Jadwal Aktual | `/hr/scheduling/realization?changed=true` | ⬜ Belum | ➖ Tidak ada | Tabel: 4 utama, 2 ringan |  |  |
-| Verifikasi & Tutup Periode › Verifikasi Presensi | `/hr/attendance?exception=open` | 🔍 Sesuai kode | ➖ Tidak ada | Tabel: 2 ringan |  |  |
-| Verifikasi & Tutup Periode › Rekap Akhir Bulan | `/hr/attendance/periods` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Verifikasi & Tutup Periode › Penguncian Periode | `/hr/attendance/periods?status=Open` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Laporan Shift | `/hr/attendance/reports/shift` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Kehadiran | `/hr/attendance/reports/attendance` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Cuti | `/hr/attendance/reports/leave` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Keterlambatan | `/hr/attendance/reports/lateness` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Lembur | `/hr/attendance/reports/overtime` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Ketidakhadiran | `/hr/attendance/reports/absence` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
-| Laporan Kehadiran › Rekap Per-Unit | `/hr/attendance/reports/unit-summary` | ⬜ Belum | ➖ Tidak ada | Tabel: 2 utama, 2 ringan |  |  |
+| Cuti, Izin & Ketidakhadiran › Dispensasi | `/hr/attendance/dispensations` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Cuti, Izin & Ketidakhadiran › Dinas luar | `/hr/attendance/official-duty` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Cuti, Izin & Ketidakhadiran › Tugas Belajar | `/hr/attendance/study-assignments` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Lembur & Penugasan Tambahan › Perintah Lembur | `/hr/self-service/overtime` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (3 tab, belum ada endpoint summary & search server) |
+| Lembur & Penugasan Tambahan › Persetujuan Lembur | `/hr/overtime/approvals` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server) |
+| Lembur & Penugasan Tambahan › Realisasi Jam Lembur | `/hr/overtime/verifications` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (2 tab, 0 console error, belum ada endpoint summary & search server) |
+| Lembur & Penugasan Tambahan › Penugasan Tambahan | `/hr/workforce-core/temporary-assignments` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary) |
+| Monitoring Kebutuhan Shift › Kebutuhan Tenaga Per-shift | `/hr/workforce-planning/staffing-standards` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (double-click detail, belum ada endpoint summary) |
+| Monitoring Kebutuhan Shift › Tenaga Terjadwal | `/hr/workforce-planning/staffing-workloads` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (double-click detail, belum ada endpoint summary) |
+| Monitoring Kebutuhan Shift › Kekurangan Personel | `/hr/workforce-planning/staffing-gaps` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (SummaryGrid, search, pagination) |
+| Monitoring Kebutuhan Shift › Pemeriksaan kompetensi | `/hr/scheduling/roster?status=Draft&focus=validation` | ✅ Selesai | ✅ Selesai | Tabel: bersih · Detail: 1 ringan | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster) |
+| Verifikasi & Tutup Periode › Verifikasi Jadwal Aktual | `/hr/scheduling/realization?changed=true` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view realisasi) |
+| Verifikasi & Tutup Periode › Verifikasi Presensi | `/hr/attendance?exception=open` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view monitoring presensi) |
+| Verifikasi & Tutup Periode › Rekap Akhir Bulan | `/hr/attendance/periods` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (summary server, desktop & mobile 390px) |
+| Verifikasi & Tutup Periode › Penguncian Periode | `/hr/attendance/periods?status=Open` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view periode presensi) |
+| Laporan Kehadiran › Laporan Shift | `/hr/attendance/reports/shift` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, belum ada endpoint summary & search server) |
+| Laporan Kehadiran › Kehadiran | `/hr/attendance/reports/attendance` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
+| Laporan Kehadiran › Cuti | `/hr/attendance/reports/leave` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
+| Laporan Kehadiran › Keterlambatan | `/hr/attendance/reports/lateness` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
+| Laporan Kehadiran › Lembur | `/hr/attendance/reports/overtime` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
+| Laporan Kehadiran › Ketidakhadiran | `/hr/attendance/reports/absence` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
+| Laporan Kehadiran › Rekap Per-Unit | `/hr/attendance/reports/unit-summary` | ✅ Selesai | ➖ Tidak ada | Tabel: bersih | 2026-12-18 | Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran) |
 
 ### Pengelolaan Tenaga Kerja
 
@@ -330,6 +330,133 @@ Angka berurutan: selesai / dikerjakan / sesuai kode / belum.
 
 ## Riwayat
 
+- 2026-12-18 — Serah Terima Onboarding (`/hr/recruitment/handoffs`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Perlu Tindakan (`/hr/lifecycle/worklist`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px)
+- 2026-12-18 — Talent Pool Cadangan (`/hr/recruitment/talent-pool`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Pemantauan MCU Pra-Kerja (`/hr/recruitment/mcu-clearance`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Surat Penawaran (Offer) (`/hr/recruitment/offers`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Tes/Wawancara (`/hr/recruitment/evaluations`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Seleksi Administrasi (`/hr/recruitment/screenings`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Pelamar (`/hr/recruitment/candidates`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Lowongan Kerja (`/hr/recruitment/vacancies`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, belum ada endpoint summary)
+- 2026-12-18 — Permintaan Rekrutmen (`/hr/recruitment/requisitions`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, mobile 390px, belum ada endpoint summary)
+- 2026-12-18 — Realisasi Jam Lembur (`/hr/overtime/verifications`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (2 tab, 0 console error, belum ada endpoint summary & search server)
+- 2026-12-18 — Rekap Per-Unit (`/hr/attendance/reports/unit-summary`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Ketidakhadiran (`/hr/attendance/reports/absence`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Lembur (`/hr/attendance/reports/overtime`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Keterlambatan (`/hr/attendance/reports/lateness`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Cuti (`/hr/attendance/reports/leave`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Kehadiran (`/hr/attendance/reports/attendance`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view laporan kehadiran)
+- 2026-12-18 — Laporan Shift (`/hr/attendance/reports/shift`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, belum ada endpoint summary & search server)
+- 2026-12-18 — Penguncian Periode (`/hr/attendance/periods?status=Open`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view periode presensi)
+- 2026-12-18 — Rekap Akhir Bulan (`/hr/attendance/periods`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (summary server, desktop & mobile 390px)
+- 2026-12-18 — Kekurangan Personel (`/hr/workforce-planning/staffing-gaps`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (SummaryGrid, search, pagination)
+- 2026-12-18 — Tenaga Terjadwal (`/hr/workforce-planning/staffing-workloads`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (double-click detail, belum ada endpoint summary)
+- 2026-12-18 — Kebutuhan Tenaga Per-shift (`/hr/workforce-planning/staffing-standards`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (double-click detail, belum ada endpoint summary)
+- 2026-12-18 — Penugasan Tambahan (`/hr/workforce-core/temporary-assignments`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Persetujuan Lembur (`/hr/overtime/approvals`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Perintah Lembur (`/hr/self-service/overtime`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (3 tab, belum ada endpoint summary & search server)
+- 2026-12-18 — Verifikasi Presensi (`/hr/attendance?exception=open`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view monitoring presensi)
+- 2026-12-18 — Rekap Kehadiran Harian (`/hr/attendance`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, abort slice diperbaiki)
+- 2026-12-18 — Tugas Belajar (`/hr/attendance/study-assignments`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Dinas luar (`/hr/attendance/official-duty`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Dispensasi (`/hr/attendance/dispensations`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Izin (`/hr/attendance/early-leave`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Approval (`/hrd/approvals/inbox`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px, belum ada search server)
+- 2026-12-18 — Kegagalan Perangkat (`/hr/attendance/device-incidents`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Bukti Pendukung (`/self-services/human-resource/attendance-correction?section=evidence`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (summary server, uji modal & tabel)
+- 2026-12-18 — Koreksi Jam (`/self-services/human-resource/attendance-correction?type=time`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (summary server, berbagi view koreksi ESS)
+- 2026-12-18 — Lupa Absen (`/self-services/human-resource/attendance-correction?type=missing-scan`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (summary server, berbagi view koreksi ESS)
+- 2026-12-18 — Integrasi Mesin Absensi (`/hr/attendance/devices`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Pemanggilan On Call (`/hr/scheduling/on-call/calls`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Petugas Siaga (`/hr/scheduling/on-call?tab=backups`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view on-call)
+- 2026-12-18 — Dokter Jaga (`/hr/scheduling/on-call?filter=on-call-type`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view on-call)
+- 2026-12-18 — Piket Unit (`/hr/scheduling/on-call`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Riwayat Revisi (`/hr/scheduling/revisions`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Verifikasi Jadwal Aktual (`/hr/scheduling/realization?changed=true`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view realisasi)
+- 2026-12-18 — Realisasi Jadwal (`/hr/scheduling/realization`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop & mobile 390px)
+- 2026-12-18 — Penggantian Pegawai (`/hr/scheduling/revisions?type=Replace`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary & search server)
+- 2026-12-18 — Tukar Dinas (`/hr/scheduling/shift-swaps`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Perubahan Shift (`/hr/scheduling/schedule-changes`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Pemeriksaan kompetensi (`/hr/scheduling/roster?status=Draft&focus=validation`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster)
+- 2026-12-18 — Publikasi Jadwal (`/hr/scheduling/roster?status=Draft`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster)
+- 2026-12-18 — Penugasan Per-Shift (`/hr/scheduling/roster?status=Published`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster)
+- 2026-12-18 — Jadwal Per-Unit (`/hr/scheduling/roster?view=unit`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (berbagi view roster)
+- 2026-12-18 — Jadwal Bulanan (`/hr/scheduling/roster`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (desktop, double-click detail, mobile 390px)
+- 2026-12-18 — Hari Libur (`/hr/master-data/holiday`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026 (belum ada endpoint summary)
+- 2026-12-18 — Kalender Kerja (`/hr/master-data/work-calendar`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Pola Kerja (`/hr/master-data/shift-pattern`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Jenis Shift (`/hr/master-data/shift`), tabel: ✅ Selesai. Lulus uji browser Antigravity 18 Des 2026
+- 2026-12-18 — Rekap Per-Unit (`/hr/attendance/reports/unit-summary`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Ketidakhadiran (`/hr/attendance/reports/absence`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Lembur (`/hr/attendance/reports/overtime`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Keterlambatan (`/hr/attendance/reports/lateness`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Cuti (`/hr/attendance/reports/leave`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Kehadiran (`/hr/attendance/reports/attendance`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Laporan Shift (`/hr/attendance/reports/shift`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Penguncian Periode (`/hr/attendance/periods?status=Open`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Rekap Akhir Bulan (`/hr/attendance/periods`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Kekurangan Personel (`/hr/workforce-planning/staffing-gaps`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Tenaga Terjadwal (`/hr/workforce-planning/staffing-workloads`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Kebutuhan Tenaga Per-shift (`/hr/workforce-planning/staffing-standards`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Penugasan Tambahan (`/hr/workforce-core/temporary-assignments`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Realisasi Jam Lembur (`/hr/overtime/verifications`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Persetujuan Lembur (`/hr/overtime/approvals`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Perintah Lembur (`/hr/self-service/overtime`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Tugas Belajar (`/hr/attendance/study-assignments`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Dinas luar (`/hr/attendance/official-duty`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Dispensasi (`/hr/attendance/dispensations`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Izin (`/hr/attendance/early-leave`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Approval (`/hrd/approvals/inbox`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Kegagalan Perangkat (`/hr/attendance/device-incidents`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Bukti Pendukung (`/self-services/human-resource/attendance-correction?section=evidence`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Koreksi Jam (`/self-services/human-resource/attendance-correction?type=time`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Lupa Absen (`/self-services/human-resource/attendance-correction?type=missing-scan`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Verifikasi Presensi (`/hr/attendance?exception=open`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Rekap Kehadiran Harian (`/hr/attendance`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Integrasi Mesin Absensi (`/hr/attendance/devices`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Pemanggilan On Call (`/hr/scheduling/on-call/calls`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Petugas Siaga (`/hr/scheduling/on-call?tab=backups`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Dokter Jaga (`/hr/scheduling/on-call?filter=on-call-type`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Piket Unit (`/hr/scheduling/on-call`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Verifikasi Jadwal Aktual (`/hr/scheduling/realization?changed=true`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Realisasi Jadwal (`/hr/scheduling/realization`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Penggantian Pegawai (`/hr/scheduling/revisions?type=Replace`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Riwayat Revisi (`/hr/scheduling/revisions`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Tukar Dinas (`/hr/scheduling/shift-swaps`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Perubahan Shift (`/hr/scheduling/schedule-changes`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Pemeriksaan kompetensi (`/hr/scheduling/roster?status=Draft&focus=validation`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Publikasi Jadwal (`/hr/scheduling/roster?status=Draft`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Penugasan Per-Shift (`/hr/scheduling/roster?status=Published`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Jadwal Per-Unit (`/hr/scheduling/roster?view=unit`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Jadwal Bulanan (`/hr/scheduling/roster`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Hari Libur (`/hr/master-data/holiday`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-18 — Kesiapan Data Pegawai (`/hr/workforce-core/data-readiness`), tabel: ✅ Selesai. dirapikan sesuai Unit Layanan & lulus uji browser Antigravity (desktop & 390 px) 18 Des 2026
+- 2026-12-18 — Kesiapan Data Pegawai (`/hr/workforce-core/data-readiness`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
+- 2026-12-17 — Pemberhentian (`/hr/separation/terminations`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Clearance Pegawai Keluar (`/hr/separation/exit-clearance`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Serah Terima Pekerjaan (`/hr/separation/handovers`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pensiun (`/hr/separation/retirements`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pengunduran Diri (`/hr/separation/resignations`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Akhir Kontrak (`/hr/separation/contract-expiry`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pemberhentian (`/hr/separation/terminations`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Clearance Pegawai Keluar (`/hr/separation/exit-clearance`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Serah Terima Pekerjaan (`/hr/separation/handovers`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pensiun (`/hr/separation/retirements`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pengunduran Diri (`/hr/separation/resignations`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Akhir Kontrak (`/hr/separation/contract-expiry`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Surat Tugas (`/hr/workforce-core/official-duties`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Atasan Langsung (`/hr/workforce-core/employee-managers`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Riwayat Kepegawaian (`/hr/workforce-core/employment-histories`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Penempatan Jabatan (`/hr/workforce-core/position-assignments`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Penempatan Organisasi (`/hr/workforce-core/organization-assignments`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026 (belum ada endpoint summary), belum diuji di browser
+- 2026-12-17 — Dokumen Administrasi (`/hr/workforce-core/administrative-documents`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Surat Keterangan (`/hr/workforce-core/employee-documents`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Batch Penempatan Awal (`/hr/workforce-core/initial-placements`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Pengajuan Perubahan Data (`/hr/workforce-core/employee-profile-changes`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Surat Keputusan (`/hr/workforce-core/personnel-actions`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Rotasi & Promosi (`/hr/workforce-core/rotation-promotions`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
+- 2026-12-17 — Perpindahan Unit (`/hr/workforce-core/unit-transfers`), tabel: 🔧 Dikerjakan. kode selesai 17 Des 2026, belum diuji di browser
 - 2026-12-17 — Clearance Pegawai Keluar (`/hr/separation/exit-clearance`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
 - 2026-12-17 — Serah Terima Pekerjaan (`/hr/separation/handovers`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel
 - 2026-12-17 — Pemberhentian (`/hr/separation/terminations`), tabel: 🔧 Dikerjakan. merapikan standar halaman tabel

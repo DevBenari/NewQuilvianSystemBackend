@@ -427,35 +427,88 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.CredentialingManag
 
             var endDate = now.AddDays(request.ValidityDays);
 
+            // PLAN-REPAIR-052 M1: perbarui baris WfpClinicalPrivilege yang sudah ada untuk (WorkforceProfileId, PrivilegeCode)
+            // agar pemberian kewenangan sementara/darurat ulang tidak bentrok unique index IX_WfpClinicalPrivilege_WorkforceProfileId_PrivilegeCode.
+            var existingPrivileges = await _context.WfpClinicalPrivileges
+                .Where(p => p.WorkforceProfileId == profile.Id && !p.IsDelete)
+                .ToListAsync(cancellationToken);
+
+            var existingByCode = new Dictionary<string, WfpClinicalPrivilege>(StringComparer.OrdinalIgnoreCase);
+            foreach (var existing in existingPrivileges)
+            {
+                existingByCode[existing.PrivilegeCode] = existing;
+            }
+
+            var privilegeType = isEmergency ? ClinicalPrivilegeType.EmergencyPrivilege : ClinicalPrivilegeType.TemporaryPrivilege;
+            var approvalNotes = $"Kewenangan Sementara Fast-Track ({request.PrivilegeNature}): {request.Reason}";
+
             foreach (var catalog in catalogs)
             {
-                var privilege = new WfpClinicalPrivilege
+                if (existingByCode.TryGetValue(catalog.PrivilegeCode, out var existingPrivilege))
                 {
-                    Id = Guid.NewGuid(),
-                    WorkforceProfileId = profile.Id,
-                    ClinicalPrivilegeCatalogId = catalog.Id,
-                    PrivilegeCode = catalog.PrivilegeCode,
-                    PrivilegeName = catalog.PrivilegeName,
-                    PrivilegeType = isEmergency ? ClinicalPrivilegeType.EmergencyPrivilege : ClinicalPrivilegeType.TemporaryPrivilege,
-                    ClinicalScope = catalog.Description,
-                    EffectiveStartDate = now,
-                    EffectiveEndDate = endDate,
-                    PrivilegeStatus = ClinicalPrivilegeStatus.Active,
-                    IsTemporary = true,
-                    IsEmergencyPrivilege = isEmergency,
-                    IsSupervisionRequired = catalog.RequiresSupervision,
-                    SupervisorUserId = request.SupervisorUserId,
-                    IsClinicalServiceBlocked = false,
-                    IsSchedulingBlocked = false,
-                    GrantedAt = now,
-                    GrantedByUserId = authorizedByUserId,
-                    ApprovalNotes = $"Kewenangan Sementara Fast-Track ({request.PrivilegeNature}): {request.Reason}",
-                    IsActive = true,
-                    CreateBy = authorizedByUserId,
-                    CreateDateTime = now
-                };
+                    existingPrivilege.ClinicalPrivilegeCatalogId = catalog.Id;
+                    existingPrivilege.PrivilegeName = catalog.PrivilegeName;
+                    existingPrivilege.PrivilegeType = privilegeType;
+                    existingPrivilege.ClinicalScope = catalog.Description;
+                    existingPrivilege.EffectiveStartDate = now;
+                    existingPrivilege.EffectiveEndDate = endDate;
+                    existingPrivilege.PrivilegeStatus = ClinicalPrivilegeStatus.Active;
+                    existingPrivilege.IsTemporary = true;
+                    existingPrivilege.IsEmergencyPrivilege = isEmergency;
+                    existingPrivilege.IsSupervisionRequired = catalog.RequiresSupervision;
+                    existingPrivilege.SupervisorUserId = request.SupervisorUserId;
+                    existingPrivilege.IsClinicalServiceBlocked = false;
+                    existingPrivilege.IsSchedulingBlocked = false;
+                    existingPrivilege.GrantedAt = now;
+                    existingPrivilege.GrantedByUserId = authorizedByUserId;
+                    existingPrivilege.ApprovalNotes = approvalNotes;
+                    existingPrivilege.IsActive = true;
+                    existingPrivilege.IsCancel = false;
+                    existingPrivilege.CancelDateTime = null;
+                    existingPrivilege.CancelBy = Guid.Empty;
+                    existingPrivilege.RejectedAt = null;
+                    existingPrivilege.RejectedByUserId = null;
+                    existingPrivilege.RejectionReason = null;
+                    existingPrivilege.SuspendedAt = null;
+                    existingPrivilege.SuspendedByUserId = null;
+                    existingPrivilege.SuspensionReason = null;
+                    existingPrivilege.RevokedAt = null;
+                    existingPrivilege.RevokedByUserId = null;
+                    existingPrivilege.RevocationReason = null;
+                    existingPrivilege.UpdateBy = authorizedByUserId;
+                    existingPrivilege.UpdateDateTime = now;
+                }
+                else
+                {
+                    var privilege = new WfpClinicalPrivilege
+                    {
+                        Id = Guid.NewGuid(),
+                        WorkforceProfileId = profile.Id,
+                        ClinicalPrivilegeCatalogId = catalog.Id,
+                        PrivilegeCode = catalog.PrivilegeCode,
+                        PrivilegeName = catalog.PrivilegeName,
+                        PrivilegeType = privilegeType,
+                        ClinicalScope = catalog.Description,
+                        EffectiveStartDate = now,
+                        EffectiveEndDate = endDate,
+                        PrivilegeStatus = ClinicalPrivilegeStatus.Active,
+                        IsTemporary = true,
+                        IsEmergencyPrivilege = isEmergency,
+                        IsSupervisionRequired = catalog.RequiresSupervision,
+                        SupervisorUserId = request.SupervisorUserId,
+                        IsClinicalServiceBlocked = false,
+                        IsSchedulingBlocked = false,
+                        GrantedAt = now,
+                        GrantedByUserId = authorizedByUserId,
+                        ApprovalNotes = approvalNotes,
+                        IsActive = true,
+                        CreateBy = authorizedByUserId,
+                        CreateDateTime = now
+                    };
 
-                _context.WfpClinicalPrivileges.Add(privilege);
+                    _context.WfpClinicalPrivileges.Add(privilege);
+                    existingByCode[catalog.PrivilegeCode] = privilege;
+                }
             }
 
             await _context.SaveChangesAsync(cancellationToken);
