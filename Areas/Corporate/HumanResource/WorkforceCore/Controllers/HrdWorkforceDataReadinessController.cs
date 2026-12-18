@@ -5,6 +5,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Services
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
+using System.Security.Claims;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Controllers
 {
@@ -27,10 +28,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
     public class HrdWorkforceDataReadinessController : ControllerBase
     {
         private readonly HrdWorkforceDataReadinessService _service;
+        private readonly WorkforcePlacementCompletionService _placementCompletionService;
 
-        public HrdWorkforceDataReadinessController(HrdWorkforceDataReadinessService service)
+        public HrdWorkforceDataReadinessController(
+            HrdWorkforceDataReadinessService service,
+            WorkforcePlacementCompletionService placementCompletionService)
         {
             _service = service;
+            _placementCompletionService = placementCompletionService;
         }
 
         [HttpGet("summary")]
@@ -91,6 +96,59 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             }
 
             return Ok(ApiResponse<WorkforceDataReadinessRowResponse>.Ok(result.Data!, "Detail kesiapan data pegawai berhasil diambil."));
+        }
+
+        [HttpGet("placement-completion/options")]
+        [ProducesResponseType(typeof(ApiResponse<WorkforcePlacementCompletionOptionsResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [AccessAction(
+            "Read",
+            "Melihat Kesiapan Data Pegawai",
+            Description = "Melihat opsi departemen, rumah sakit, unit, dan pegawai yang RS/unit penempatannya belum lengkap",
+            AccessType = AccessTypes.Read,
+            SortOrder = 1)]
+        [AccessPermission("HrdWorkforceDataReadiness", "Read")]
+        public async Task<IActionResult> GetPlacementCompletionOptions(CancellationToken cancellationToken)
+        {
+            var result = await _placementCompletionService.GetOptionsAsync(cancellationToken: cancellationToken);
+            return Ok(ApiResponse<WorkforcePlacementCompletionOptionsResponse>.Ok(
+                result,
+                "Opsi pelengkapan RS & unit penempatan berhasil diambil."));
+        }
+
+        [HttpPost("placement-completion")]
+        [ProducesResponseType(typeof(ApiResponse<CompleteWorkforcePlacementResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+        [AccessAction(
+            "Update",
+            "Melengkapi RS & Unit Penempatan",
+            Description = "Mengisi kolom rumah sakit dan unit yang masih kosong pada penempatan utama aktif pegawai",
+            AccessType = AccessTypes.Update,
+            SortOrder = 2)]
+        [AccessPermission("WfpOrganizationAssignment", "Update")]
+        public async Task<IActionResult> CompletePlacement(
+            [FromBody] CompleteWorkforcePlacementRequest request,
+            CancellationToken cancellationToken)
+        {
+            var actorUserId = GetCurrentUserId();
+            var result = await _placementCompletionService.CompleteAsync(request, actorUserId, cancellationToken: cancellationToken);
+            if (!result.Success)
+            {
+                return StatusCode(
+                    result.StatusCode,
+                    ApiResponse<object>.Fail(result.StatusCode, result.Message ?? "Permintaan tidak valid."));
+            }
+
+            return Ok(ApiResponse<CompleteWorkforcePlacementResponse>.Ok(
+                result.Data!,
+                $"{result.Data!.UpdatedCount} pegawai dilengkapi, {result.Data.Skipped.Count} dilewati."));
+        }
+
+        private Guid GetCurrentUserId()
+        {
+            var raw = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
+            return Guid.TryParse(raw, out var id) ? id : Guid.Empty;
         }
     }
 }

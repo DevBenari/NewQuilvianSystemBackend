@@ -76,6 +76,8 @@ namespace QuilvianSystemBackend.Services.Security
 
                 // Pengaduan & K3: setiap pegawai berhak melapor.
                 ["EmployeeGrievance"] = new[] { "Submit", "SubmitWhistleblower", "ViewOwn" },
+                // PLAN-REPAIR-051 M11: hak membaca dan membanding surat peringatan milik sendiri.
+                ["EmployeeDisciplinary"] = new[] { "ViewOwnSanction", "AppealOwnSanction" },
                 ["NeedleStickEmergency"] = new[] { "ReportNeedleStickEmergency" },
                 ["OccupationalHealthRecord"] = new[] { "ViewOwn" },
             };

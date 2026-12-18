@@ -33,7 +33,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         [MaxLength(40)]
         public string AttendanceSource { get; set; } = "QRCode";
 
-        public int ScheduledMinutes { get; set; } = 480;
+        /// <summary>Kosong atau 0: diisi dari jadwal sesi.</summary>
+        public int ScheduledMinutes { get; set; }
 
         [MaxLength(1000)]
         public string? ProofPath { get; set; }

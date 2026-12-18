@@ -7,12 +7,14 @@ using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.Responses;
 using QuilvianSystemBackend.Services.Features;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Controllers
 {
     [ApiController]
     [Route("api/hr-benefits")]
     [Authorize]
+    [HrDomainExceptionFilter] // PLAN-REPAIR-049 M12: "Kode paket sudah terdaftar" dulu dijawab 500, bukan 400
     [AccessController(
         moduleCode: "HUMAN_RESOURCE_BENEFIT_MANAGEMENT",
         moduleName: "Human Resource Benefit Management",

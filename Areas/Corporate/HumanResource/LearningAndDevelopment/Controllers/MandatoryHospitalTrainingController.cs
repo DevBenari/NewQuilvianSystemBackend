@@ -89,7 +89,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat menyimpan aturan pelatihan: {ex.Message}"));
+                return BadRequest(ApiResponse<string>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
         }
         #endregion
@@ -164,7 +164,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat pengamanan shift dinas: {ex.Message}"));
+                return BadRequest(ApiResponse<string>.Fail(StatusCodes.Status400BadRequest, ex.Message));
             }
         }
 

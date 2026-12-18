@@ -511,12 +511,33 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             }
         }
 
-        public async Task<AttendanceCorrectionServiceResult<AttendanceCorrectionWorkflowResponse>>
+        public Task<AttendanceCorrectionServiceResult<AttendanceCorrectionWorkflowResponse>>
             SubmitAsync(
                 Guid id,
                 AttendanceCorrectionSubmitRequest? request,
                 Guid actorUserId,
-                CancellationToken cancellationToken = default)
+                CancellationToken cancellationToken = default) =>
+            SubmitCoreAsync(id, request, actorUserId, null, cancellationToken);
+
+        /// <summary>
+        /// PLAN-REPAIR-047 M5 (HRD-DEC-028): mengajukan koreksi yang dibuat petugas SDM dengan pegawai sebagai pemohon workflow,
+        /// sehingga penyetujunya atasan langsung pegawai, bukan atasan petugas SDM.
+        /// </summary>
+        public Task<AttendanceCorrectionServiceResult<AttendanceCorrectionWorkflowResponse>>
+            SubmitOnBehalfAsync(
+                Guid id,
+                Guid hrActorUserId,
+                Guid employeeUserId,
+                CancellationToken cancellationToken = default) =>
+            SubmitCoreAsync(id, null, hrActorUserId, employeeUserId, cancellationToken);
+
+        private async Task<AttendanceCorrectionServiceResult<AttendanceCorrectionWorkflowResponse>>
+            SubmitCoreAsync(
+                Guid id,
+                AttendanceCorrectionSubmitRequest? request,
+                Guid actorUserId,
+                Guid? onBehalfOfUserId,
+                CancellationToken cancellationToken)
         {
             var entity = await _dbContext.Set<HrdAttendanceCorrectionRequest>()
                 .Include(x => x.Details)
@@ -634,8 +655,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                         workflowCodeResult.Message);
                 }
 
-                var createResult = await _workflowService.CreateAsync(
-                    new CreateWorkflowInstanceRequest
+                var createRequest = new CreateWorkflowInstanceRequest
                     {
                         WorkflowDefinitionCode = workflowCodeResult.WorkflowCode!,
                         ReferenceType = WorkflowReferenceLifecycleService.AttendanceCorrectionReferenceType,
@@ -662,11 +682,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                             .Where(x => x != Guid.Empty)
                             .Distinct()
                             .ToList() ?? new List<Guid>()
-                    },
-                    cancellationToken);
+                    };
+
+                var createResult = onBehalfOfUserId.HasValue
+                    ? await _workflowService.CreateAndSubmitOnBehalfAsync(createRequest, onBehalfOfUserId.Value, cancellationToken)
+                    : await _workflowService.CreateAsync(createRequest, cancellationToken);
 
                 if (!createResult.Success || createResult.Data == null)
                 {
+                    if (onBehalfOfUserId.HasValue)
+                    {
+                        // Buat dan ajukan berjalan dalam satu panggilan: instance draf bisa tertinggal bila pengajuannya yang gagal.
+                        _dbContext.ChangeTracker.Clear();
+                        var orphan = await FindLatestWorkflowAsync(id, cancellationToken);
+                        if (orphan != null)
+                        {
+                            await SoftDeleteFailedDraftWorkflowAsync(orphan.Id, actorUserId, cancellationToken);
+                        }
+                    }
+
                     return AttendanceCorrectionServiceResult<AttendanceCorrectionWorkflowResponse>.Fail(
                         createResult.StatusCode,
                         createResult.Message);
@@ -680,7 +714,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                 entity.UpdateBy = actorUserId;
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
-                var submitResult = await _workflowService.SubmitAsync(
+                var submitResult = onBehalfOfUserId.HasValue ? createResult : await _workflowService.SubmitAsync(
                     workflowDetail.Id,
                     new WorkflowSubmitRequest
                     {

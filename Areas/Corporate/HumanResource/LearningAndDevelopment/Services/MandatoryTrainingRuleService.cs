@@ -78,9 +78,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 throw new ArgumentException("Nama aturan pelatihan wajib diisi.");
             }
 
-            // Cek apakah ada record yang cocok di database
-            var existing = await _context.MstMandatoryTrainingRules
-                .FirstOrDefaultAsync(r => r.RuleCode == request.RuleCode && !r.IsDelete, cancellationToken);
+            // PLAN-REPAIR-050 M16: perubahan menyebut Id aturannya. Dulu kode yang sama langsung menimpa aturan lama,
+            // sehingga salah ketik kode saat menambah aturan baru mengubah aturan BHD tanpa disadari.
+            MstMandatoryTrainingRule? existing = null;
+            var ruleCode = request.RuleCode.Trim();
+            if (request.Id.HasValue)
+            {
+                existing = await _context.MstMandatoryTrainingRules.FirstOrDefaultAsync(r => r.Id == request.Id.Value && !r.IsDelete, cancellationToken)
+                    ?? throw new KeyNotFoundException("Aturan pelatihan wajib tidak ditemukan.");
+            }
+            else
+            {
+                var codeLower = ruleCode.ToLower();
+                var sameCodeName = await _context.MstMandatoryTrainingRules
+                    .Where(r => r.RuleCode.ToLower() == codeLower && !r.IsDelete)
+                    .Select(r => r.RuleName)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (sameCodeName != null)
+                {
+                    throw new InvalidOperationException($"Kode {ruleCode} sudah dipakai aturan \"{sameCodeName}\". Pakai kode lain, atau ubah aturan itu lewat tombol Ubah.");
+                }
+            }
 
             if (existing == null)
             {
@@ -88,7 +106,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                 {
                     Id = Guid.NewGuid(),
                     TrainingCatalogId = await ResolveTrainingCatalogIdAsync(request, cancellationToken),
-                    RuleCode = request.RuleCode,
+                    RuleCode = ruleCode,
                     RuleName = request.RuleName.Trim(),
                     RecurrenceMonths = request.RecurrenceMonths,
                     GracePeriodDays = request.GracePeriodDays,

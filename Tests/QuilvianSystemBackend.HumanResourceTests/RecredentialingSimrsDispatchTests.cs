@@ -61,6 +61,9 @@ public sealed class RecredentialingSimrsDispatchTests : IDisposable
     private async Task<Guid> Putuskan(Guid wf, string putusan)
     {
         using var ctx = _db.CreateContext();
+        // PLAN-REPAIR-051 M18: putusan tanpa rapor tiga tahun butuh diskresi tertulis lebih dulu.
+        await new RecredentialingQualityService(ctx).OverrideTierAsync(wf, new OverrideRecredTierRequestDto
+        { NewTier = "YellowClarificationReview", JustificationReason = "Rapor tiga tahun belum tersedia, dinilai dari portofolio.", ApprovedByCommitteeChairmanId = _ketua });
         var r = await new RecredentialingQualityService(ctx).IssueVerdictAsync(new CreateRecredVerdictRequestDto
         { WorkforceProfileId = wf, Verdict = putusan, CommitteeNotes = "Berita acara sidang pleno Komite Medik uji.", ApprovedByCommitteeChairmanId = _ketua });
         return r.Id;

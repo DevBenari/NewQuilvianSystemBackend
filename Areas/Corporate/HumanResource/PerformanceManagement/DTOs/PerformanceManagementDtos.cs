@@ -75,6 +75,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public bool IsActive { get; set; } = true;
     }
 
+    /// <summary>PLAN-REPAIR-050 M10: kode dan komponen tidak bisa diubah karena lembar penilaian lama merujuk kodenya.</summary>
+    public class UpdateKpiMetricCatalogRequestDto
+    {
+        public string MetricName { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string TargetProfessionGroup { get; set; } = "ALL";
+        public string UnitOfMeasure { get; set; } = string.Empty;
+        public string TargetPolarity { get; set; } = "POSITIVE";
+        public decimal DefaultTargetValue { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
     public class PerformanceGoalDto
     {
         public Guid Id { get; set; }
@@ -86,6 +98,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public decimal WeightPercentage { get; set; }
         public decimal TargetValue { get; set; }
         public string TargetPolarity { get; set; } = "POSITIVE";
+        public decimal? ActualValue { get; set; }
+        public decimal? AchievementPercentage { get; set; }
         public Guid? ApprovedByManagerId { get; set; }
         public bool IsLocked { get; set; }
     }
@@ -128,6 +142,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public decimal FinalScore { get; set; }
         public string FinalGrade { get; set; } = string.Empty; // SANGAT_BAIK, BAIK, CUKUP, KURANG, SANGAT_KURANG
         public bool HasDispute { get; set; }
+        /// <summary>PLAN-REPAIR-050 M9: hasil sudah dirilis sehingga nilai atasan dan skor akhir boleh dilihat pegawai.</summary>
+        public bool IsPublished { get; set; }
+        /// <summary>PLAN-REPAIR-050 M8: hari terakhir mengajukan sanggahan; kosong bila hasil belum dirilis.</summary>
+        public DateTime? DisputeDeadline { get; set; }
+        /// <summary>PLAN-REPAIR-050: pada daftar bawahan, true bila pengguna adalah atasan langsung (menilai), false bila atasan kedua (meninjau).</summary>
+        public bool IsFirstLineManager { get; set; }
         public string? ManagerFeedbackNotes { get; set; }
         public string? SecondLineReviewNotes { get; set; }
         public string? EmployeeAcknowledgmentNotes { get; set; }
@@ -144,6 +164,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public string MetricName { get; set; } = string.Empty;
         public string ComponentType { get; set; } = string.Empty;
         public decimal WeightPercentage { get; set; }
+        /// <summary>PLAN-REPAIR-050 M3: butir berasal dari sasaran terkunci, jadi punya target dan capaian.</summary>
+        public bool HasTarget { get; set; }
         public decimal TargetValue { get; set; }
         public decimal ActualValue { get; set; }
         public decimal SelfRatingScore { get; set; }
@@ -163,7 +185,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public class SubmitAppraisalDetailDto
     {
         public Guid MetricCatalogId { get; set; }
-        public decimal ActualValue { get; set; }
+        /// <summary>Wajib hanya untuk butir yang berasal dari sasaran terkunci.</summary>
+        public decimal? ActualValue { get; set; }
         public decimal RatingScore { get; set; }
         public string? EvidenceUrl { get; set; }
         public string? Comments { get; set; }
@@ -258,6 +281,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public class AppraisalDisputeDto
     {
         public Guid Id { get; set; }
+        public string DisputeNumber { get; set; } = string.Empty;
         public Guid AppraisalId { get; set; }
         public Guid WorkforceProfileId { get; set; }
         public string DisputeReason { get; set; } = string.Empty;
@@ -280,9 +304,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     // 4. PROGRAM PIP & JENJANG KLINIS NAKES (Kontrak v21 - Tag 27.4)
     // =========================================================================
 
+    /// <summary>PLAN-REPAIR-050 M7: pegawai yang nilainya di bawah 65 dan belum sedang dibina.</summary>
+    public class PipCandidateDto
+    {
+        public Guid AppraisalId { get; set; }
+        public Guid WorkforceProfileId { get; set; }
+        public string StaffName { get; set; } = string.Empty;
+        public string UnitName { get; set; } = string.Empty;
+        public string CycleName { get; set; } = string.Empty;
+        public decimal FinalScore { get; set; }
+    }
+
     public class PipActiveSummaryDto
     {
         public Guid Id { get; set; }
+        public string PipNumber { get; set; } = string.Empty;
         public Guid WorkforceProfileId { get; set; }
         public string StaffName { get; set; } = string.Empty;
         public Guid AppraisalId { get; set; }
@@ -292,6 +328,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public Guid MentorStaffId { get; set; }
         public string Status { get; set; } = string.Empty; // ACTIVE, EXTENDED, PASSED, FAILED
         public int ExtensionCount { get; set; }
+        public string MentorName { get; set; } = string.Empty;
+        public string? VerdictNotes { get; set; }
     }
 
     public class IssuePipContractRequestDto
@@ -341,6 +379,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
     public class ClinicalCareerLadderDto
     {
         public Guid Id { get; set; }
+        public string ReviewNumber { get; set; } = string.Empty;
+        public string? PortfolioDocUrl { get; set; }
+        public string? LogbookProceduresSummary { get; set; }
         public Guid WorkforceProfileId { get; set; }
         public string CurrentLevel { get; set; } = string.Empty;
         public string RequestedLevel { get; set; } = string.Empty;

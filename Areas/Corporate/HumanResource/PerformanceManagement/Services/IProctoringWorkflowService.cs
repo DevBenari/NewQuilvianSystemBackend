@@ -10,7 +10,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         /// <summary>
         /// Inisiasi penugasan FPPE terarah dengan verifikasi kualifikasi proctor dan ambang target kasus
         /// </summary>
-        Task<FppeEngagementResponseDto> CreateEngagementAsync(CreateFppeEngagementRequestDto request, CancellationToken cancellationToken = default);
+        Task<FppeEngagementResponseDto> CreateEngagementAsync(CreateFppeEngagementRequestDto request, CancellationToken cancellationToken = default, Guid actorUserId = default);
 
         /// <summary>
         /// Mengambil rincian penugasan FPPE beserta logbook kasus dan kesimpulan sidang

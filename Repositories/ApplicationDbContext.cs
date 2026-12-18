@@ -650,6 +650,7 @@ namespace QuilvianSystemBackend.Repositories
         #endregion CORPORATE - HUMAN RESOURCE - HR SERVICE MANAGEMENT
 
         #region CORPORATE - HUMAN RESOURCE - WORKFLOW MANAGEMENT
+        public DbSet<MstWorkflowCategory> MstWorkflowCategories { get; set; }
         public DbSet<MstWorkflowDefinition> MstWorkflowDefinitions { get; set; }
         public DbSet<MstWorkflowStep> MstWorkflowSteps { get; set; }
         public DbSet<MstApprovalMatrix> MstApprovalMatrices { get; set; }

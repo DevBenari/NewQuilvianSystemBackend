@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workflow.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.ProcurementManagement.Common.Constants;
 using QuilvianSystemBackend.Models;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
@@ -1741,6 +1742,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
             CancellationToken cancellationToken)
         {
             var today = DateTime.UtcNow.Date;
+            var procurementCodeIdentity =
+                workflowCode.StartsWith("PBJ-", StringComparison.Ordinal) ||
+                workflowCode.StartsWith("PBJ_", StringComparison.Ordinal)
+                    ? workflowCode.Replace("-", "_", StringComparison.Ordinal)
+                    : null;
             var unitAncestorChain = await GetOrganizationUnitAncestorChainAsync(
                 context.OrganizationUnitId,
                 cancellationToken);
@@ -1752,7 +1758,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
                     !x.IsCancel &&
                     x.IsActive &&
                     x.WorkflowStatus == "Active" &&
-                    x.WorkflowCode.ToUpper() == workflowCode &&
+                    (x.WorkflowCode.ToUpper() == workflowCode ||
+                     (procurementCodeIdentity != null &&
+                      x.WorkflowCategory.ToUpper() == ProcurementWorkflowCodes.WorkflowCategory.ToUpper() &&
+                      x.WorkflowCode.ToUpper().Replace("-", "_") == procurementCodeIdentity)) &&
                     (!x.EffectiveStartDate.HasValue || x.EffectiveStartDate.Value <= today) &&
                     (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= today) &&
                     (!x.LegalEntityId.HasValue || x.LegalEntityId == context.LegalEntityId) &&

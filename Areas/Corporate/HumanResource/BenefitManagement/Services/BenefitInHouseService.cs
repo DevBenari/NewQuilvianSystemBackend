@@ -5,12 +5,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Models;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.PayrollAndBenefit.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Options;
 using QuilvianSystemBackend.Repositories;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.Services
@@ -29,9 +31,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<BenefitInHouseService> _logger;
         private readonly NumberSeriesAllocator _numberAllocator;
+        private readonly bool _requireApprovedSalary;
 
-        public BenefitInHouseService(ApplicationDbContext dbContext, ILogger<BenefitInHouseService> logger, NumberSeriesAllocator numberAllocator)
+        public BenefitInHouseService(
+            ApplicationDbContext dbContext, ILogger<BenefitInHouseService> logger, NumberSeriesAllocator numberAllocator,
+            IOptions<PayrollPolicyOptions>? payrollPolicyOptions = null)
         {
+            _requireApprovedSalary = payrollPolicyOptions?.Value.RequireApprovedSalaryAssignment ?? false;
             _dbContext = dbContext;
             _logger = logger;
             _numberAllocator = numberAllocator;
@@ -67,18 +73,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
         }
 
         /// <summary>
-        /// Kelas kamar dari aturan kelayakan golongan paket. Golongan pegawai belum tercatat di profil, sehingga kelas hanya
-        /// ditampilkan bila seluruh aturan aktif paket menunjuk satu kelas yang sama; selain itu null (layar: "Mengikuti aturan golongan").
+        /// Kelas kamar dari aturan golongan paket untuk pegawai ini (PLAN-REPAIR-049 M5). Bila golongannya belum tercatat atau tidak ada
+        /// aturan yang cocok, kelas hanya ditampilkan bila semua aturan paket menunjuk kelas yang sama; selain itu null (layar:
+        /// "Mengikuti aturan golongan").
         /// </summary>
-        private async Task<string?> ResolveRoomClassAsync(Guid? benefitPlanId, CancellationToken cancellationToken)
+        private async Task<string?> ResolveRoomClassAsync(Guid? benefitPlanId, Guid workforceProfileId, CancellationToken cancellationToken)
         {
             if (!benefitPlanId.HasValue) return null;
-            var classes = await _dbContext.HrdBenefitGradeEligibilities.AsNoTracking()
-                .Where(x => x.BenefitPlanId == benefitPlanId.Value && !x.IsDelete && x.IsActive && x.InpatientRoomClass != null && x.InpatientRoomClass != "")
-                .Select(x => x.InpatientRoomClass)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-            return classes.Count == 1 ? classes[0] : null;
+            var plan = await _dbContext.MstBenefitPlans.AsNoTracking().FirstOrDefaultAsync(x => x.Id == benefitPlanId.Value, cancellationToken);
+            return plan is null ? null : (await BenefitPlanCoverageResolver.ResolveAsync(_dbContext, plan, workforceProfileId, _requireApprovedSalary, cancellationToken)).InpatientRoomClass;
         }
 
         private static string EnrollmentStatusLabel(string? status) => status switch
@@ -108,10 +111,15 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
             if (!string.IsNullOrWhiteSpace(query.NationalIdNumber))
             {
                 var nik = query.NationalIdNumber.Trim();
-                var dependent = await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
+                // Satu NIK bisa punya pengajuan lama yang ditolak; yang terverifikasi didahulukan, lalu yang terbaru (PLAN-REPAIR-049 M4).
+                var dependent = (await _dbContext.TrxEmployeeBenefitDependents.AsNoTracking()
                     .Include(x => x.WorkforceProfile)
                     .Include(x => x.EmployeeBenefitEnrollment)
-                    .FirstOrDefaultAsync(x => !x.IsDelete && (x.NationalIdNumber == nik || x.IdentityNumber == nik), cancellationToken);
+                    .Where(x => !x.IsDelete && (x.NationalIdNumber == nik || x.IdentityNumber == nik))
+                    .ToListAsync(cancellationToken))
+                    .OrderByDescending(x => x.VerificationStatus == BenefitDependentVerificationStatuses.Verified)
+                    .ThenByDescending(x => x.CreateDateTime)
+                    .FirstOrDefault();
 
                 if (dependent != null)
                 {
@@ -136,7 +144,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                         PatientName = dependent.DependentName,
                         PatientType = dependent.RelationshipType,
                         BenefitPlanName = parentPlan?.BenefitPlanName,
-                        InpatientRoomClass = await ResolveRoomClassAsync(parentPlan?.Id, cancellationToken),
+                        InpatientRoomClass = await ResolveRoomClassAsync(parentPlan?.Id, dependent.WorkforceProfileId, cancellationToken),
                         HospitalDiscountPercentage = parentPlan?.HospitalDiscountPercentage ?? 0m,
                         AnnualQuotaLimit = depLimit,
                         UsedAmount = depUsed,
@@ -226,7 +234,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BenefitManagement.
                 PatientName = workforce.DisplayName,
                 PatientType = "Employee",
                 BenefitPlanName = planName,
-                InpatientRoomClass = await ResolveRoomClassAsync(enrollment.BenefitPlanId, cancellationToken),
+                InpatientRoomClass = await ResolveRoomClassAsync(enrollment.BenefitPlanId, workforce.Id, cancellationToken),
                 HospitalDiscountPercentage = discount,
                 AnnualQuotaLimit = limit,
                 UsedAmount = used,

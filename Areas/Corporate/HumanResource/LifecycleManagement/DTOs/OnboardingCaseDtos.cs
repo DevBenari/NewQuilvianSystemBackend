@@ -334,6 +334,42 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         public OnboardingPlacementSummaryDto? PlacementSummary { get; set; }
         public OnboardingPreceptorshipSummaryDto? PreceptorshipSummary { get; set; }
         public OnboardingActorPermissionsDto ActorContext { get; set; } = new();
+
+        // PLANNING_PEGAWAI_OTOMATIS_DARI_ONBOARDING: ringkasan data master pegawai yang dibuat/akan dibuat saat hadir hari pertama.
+        public OnboardingEmployeeMasterPreviewDto? EmployeeMasterPreview { get; set; }
+        public bool CanCreateEmployeeMaster { get; set; }
+    }
+
+    /// <summary>
+    /// Ringkasan data master pegawai hasil onboarding: dipakai dialog Catat Hadir (belum ada → "akan dibuat")
+    /// dan tahap 2 Kelengkapan Data Pegawai (sudah ada → kode/NIP + data rekrutmen yang ikut tersalin).
+    /// </summary>
+    public sealed class OnboardingEmployeeMasterPreviewDto
+    {
+        public bool Exists { get; set; }
+        public Guid? EmployeeId { get; set; }
+        public string? EmployeeCode { get; set; }
+        public string? EmployeeNumber { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string? MaskedIdentityNumber { get; set; }
+        public string? PositionName { get; set; }
+        public string? OrganizationUnitName { get; set; }
+        public string? EmploymentTypeName { get; set; }
+        public string? EmploymentStatusName { get; set; }
+        public DateOnly? JoinDate { get; set; }
+        public string? LoginUserName { get; set; }
+        /// <summary>Jabatan klinis dengan dokumen STR pelamar yang belum bernomor → dialog meminta Nomor STR.</summary>
+        public bool RequiresStrNumber { get; set; }
+        public string? StrNumber { get; set; }
+        /// <summary>Data rekrutmen yang akan/sudah disalin ke data pegawai (mis. "STR (seumur hidup)", "KTP", "MCU Pra-Kerja (Laik)").</summary>
+        public List<string> SyncItems { get; set; } = new();
+    }
+
+    public sealed class CreateEmployeeMasterRequest
+    {
+        /// <summary>Nomor STR untuk data lama yang dokumen STR pelamarnya belum bernomor.</summary>
+        public string? StrNumber { get; set; }
+        public Guid? RowVersion { get; set; }
     }
 
     public sealed class OnboardingCaseQuery
@@ -350,6 +386,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
     {
         public DateOnly AttendedDate { get; set; }
         public Guid? RowVersion { get; set; }
+        /// <summary>Wajib bila jabatan klinis dan dokumen STR pelamar belum bernomor (lihat EmployeeMasterPreview.RequiresStrNumber).</summary>
+        public string? StrNumber { get; set; }
     }
 
     public sealed class CompleteChecklistItemRequest

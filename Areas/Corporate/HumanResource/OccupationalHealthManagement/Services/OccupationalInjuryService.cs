@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
 using QuilvianSystemBackend.Services.Features;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
+using System.Text.Json;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -16,11 +18,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     public class OccupationalInjuryService : IOccupationalInjuryService
     {
         private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
         private readonly IBpjsFeatureGate _bpjsGate;
 
-        public OccupationalInjuryService(IOccupationalHealthUnitOfWork uow, IBpjsFeatureGate bpjsGate)
+        public OccupationalInjuryService(IOccupationalHealthUnitOfWork uow, IBpjsFeatureGate bpjsGate, ISensitiveTextProtector protector)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
             _bpjsGate = bpjsGate ?? throw new ArgumentNullException(nameof(bpjsGate));
         }
 
@@ -37,6 +41,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 throw new InvalidOperationException("Pelaporan investigasi kecelakaan kerja (KAK/PAK) wajib menyertakan minimal 2 personel tim investigator K3RS (VR-OHS-19).");
             }
 
+            // PLAN-REPAIR-051 M5
+            if (request.Timestamp > DateTime.UtcNow.AddMinutes(5))
+                throw new InvalidOperationException("Waktu kejadian tidak boleh di masa depan.");
+
             var injuryNumber = $"KAK-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}";
             // Pencatatan KAK/PAK dan investigasi tetap berjalan. Nomor klaim, batas waktu pelaporan, dan status pelaporan BPJS JKK
             // (regulasi 2x24 jam, VR-OHS-18, INT-HR-90) hanya dibuat saat fitur BPJS aktif; saat nonaktif tidak ada nomor klaim atau
@@ -45,8 +53,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
             var bpjsDeadline = request.Timestamp.AddHours(48);
             var reportedWithin48h = DateTime.UtcNow <= bpjsDeadline;
 
-            var clinicalDetails = $"RCA: {request.RootCauseAnalysis}. CAPA: {request.CapaRecommendation}. Tim Investigator: {string.Join(", ", request.InvestigatorNames)}";
-            var encryptedDetails = AesClinicalEncryptionHelper.Encrypt(clinicalDetails);
+            var investigation = new InjuryInvestigationNote
+            {
+                Location = request.Location.Trim(),
+                RootCauseAnalysis = request.RootCauseAnalysis?.Trim(),
+                CapaRecommendation = request.CapaRecommendation?.Trim(),
+                InvestigatorNames = request.InvestigatorNames.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList()
+            };
+            var encryptedDetails = _protector.ProtectClinical(JsonSerializer.Serialize(investigation));
 
             var injury = new TrxEmployeeInjury
             {
@@ -61,8 +75,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 InjuryDescription = request.Description,
                 ImmediateAction = request.ImmediateAction ?? "Pertolongan pertama pada kecelakaan (P3K) di tempat kejadian.",
                 IsLostTimeInjury = request.IsLostTimeInjury,
-                LostWorkDays = request.EstimatedLostWorkDays,
+                LostWorkDays = request.IsLostTimeInjury ? Math.Max(0, request.EstimatedLostWorkDays) : 0,
                 IsReportableIncident = true,
+                // PLAN-REPAIR-051 M5: lokasi dan hasil investigasi sebelumnya dihitung lalu dibuang.
+                ConfidentialClinicalNotes = encryptedDetails,
                 InsuranceClaimNumber = bpjsEnabled
                     ? $"BPJS-JKK-T1-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}"
                     : null,
@@ -93,6 +109,38 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 BpjsStage1ClaimNumber = injury.InsuranceClaimNumber,
                 BpjsStage1ReportDeadline = bpjsEnabled ? bpjsDeadline : null,
                 BpjsReportedWithin48Hours = bpjsEnabled ? reportedWithin48h : null
+            };
+        }
+
+        public async Task<EmployeeInjuryDetailDto> GetInjuryDetailAsync(Guid injuryId, CancellationToken cancellationToken = default)
+        {
+            var injury = await _uow.EmployeeInjuries.FirstOrDefaultAsync(x => x.Id == injuryId, cancellationToken)
+                ?? throw new KeyNotFoundException("Laporan kecelakaan kerja tidak ditemukan. Muat ulang daftar lalu pilih kembali.");
+
+            var employee = injury.EmployeeId.HasValue
+                ? await _uow.Employees.FirstOrDefaultAsync(x => x.Id == injury.EmployeeId.Value, cancellationToken)
+                : null;
+
+            var note = InjuryInvestigationNote.Parse(_protector.UnprotectClinical(injury.ConfidentialClinicalNotes));
+            return new EmployeeInjuryDetailDto
+            {
+                Id = injury.Id,
+                EmployeeId = injury.EmployeeId ?? Guid.Empty,
+                EmployeeName = employee?.FullName ?? "Pegawai tidak ditemukan",
+                InjuryNumber = injury.InjuryNumber,
+                InjuryDateTime = injury.InjuryDateTime,
+                InjuryType = injury.InjuryType,
+                BodyPart = injury.BodyPart,
+                SeverityLevel = injury.SeverityLevel,
+                InjuryStatus = injury.InjuryStatus,
+                Description = injury.InjuryDescription,
+                ImmediateAction = injury.ImmediateAction,
+                IsLostTimeInjury = injury.IsLostTimeInjury,
+                LostWorkDays = injury.LostWorkDays,
+                Location = note.Location,
+                RootCauseAnalysis = note.RootCauseAnalysis,
+                CapaRecommendation = note.CapaRecommendation,
+                InvestigatorNames = note.InvestigatorNames
             };
         }
 

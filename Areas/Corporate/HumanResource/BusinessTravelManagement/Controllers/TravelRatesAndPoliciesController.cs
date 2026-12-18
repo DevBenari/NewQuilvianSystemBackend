@@ -85,6 +85,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         }
 
         /// <summary>
+        /// Menghapus tarif uang harian yang salah diisi
+        /// </summary>
+        [HttpDelete("rates/{id:guid}")]
+        [AccessAction("ManageRate", "Mengonfigurasi Tarif Dinas", AccessType = AccessTypes.Update, SortOrder = 2)]
+        [AccessPermission("TravelRatePolicy", "ManageRate")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> RemoveRate(Guid id)
+        {
+            try
+            {
+                await _rateService.RemoveRateAsync(id, GetCurrentUserId());
+                return Ok(ApiResponse<object>.Ok(new { id }, "Tarif uang harian dihapus"));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+        }
+
+        /// <summary>
         /// Mengambil daftar zonasi tujuan perjalanan dinas (Zona 1, Zona 2, Zona 3) (Kontrak v25)
         /// </summary>
         [HttpGet("zones")]

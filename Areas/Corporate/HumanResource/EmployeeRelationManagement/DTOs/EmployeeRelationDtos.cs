@@ -28,11 +28,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string JustCultureClassification { get; set; } = "HumanError"; // HumanError, AtRiskBehavior, RecklessMisconduct
 
         [Required]
-        [MinLength(50, ErrorMessage = "Deskripsi insiden minimal 50 karakter sesuai aturan VR-EMP-01")]
+        [MinLength(50, ErrorMessage = "Deskripsi insiden minimal 50 karakter")]
         public string Description { get; set; } = string.Empty;
 
+        [MaxLength(32)]
         public string? ReporterType { get; set; } = "Superior";
         public Guid? ReporterEmployeeId { get; set; }
+        [MaxLength(64, ErrorMessage = "Nomor audit KMKP maksimal 64 karakter.")]
         public string? KmkpAuditRef { get; set; }
     }
 
@@ -69,8 +71,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         [Required]
         public DateTime HearingDate { get; set; }
 
-        [Required]
-        public string InvestigatorNames { get; set; } = string.Empty; // Minimal 2 pemeriksa sesuai VR-EMP-04
+        /// <summary>Pemeriksa dari data pegawai, minimal dua orang dan bukan pegawai yang diperiksa (VR-EMP-04).</summary>
+        public List<Guid> InvestigatorEmployeeIds { get; set; } = new();
+        /// <summary>Nama pemeriksa dari luar data pegawai, dipisah titik koma. Opsional bila InvestigatorEmployeeIds sudah dua orang.</summary>
+        public string? InvestigatorNames { get; set; }
 
         public string? WitnessStatements { get; set; }
         public string? EvidenceDocumentUrls { get; set; }
@@ -137,8 +141,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string ViolationDescription { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public bool IsAppealed { get; set; }
+        public string? AppealStatement { get; set; }
+        public string? AppealEvidenceUrls { get; set; }
+        public DateTime? AppealedAt { get; set; }
         public string? AppealResolution { get; set; }
+        /// <summary>Hari terakhir mengajukan banding (7 hari kerja, dihitung 10 hari kalender sejak terbit).</summary>
+        public DateTime AppealDeadline { get; set; }
+        public bool CanAppeal { get; set; }
+        /// <summary>Penerbit surat; kosong pada surat lama yang belum mencatat pembuatnya.</summary>
+        public string? IssuedByName { get; set; }
         public DateTime CreatedAt { get; set; }
+    }
+
+    /// <summary>Putusan banding SP (PLAN-REPAIR-051 M11).</summary>
+    public class DecideSanctionAppealRequestDto
+    {
+        /// <summary>True: banding diterima dan SP dicabut. False: banding ditolak dan SP tetap berlaku.</summary>
+        public bool IsAccepted { get; set; }
+        [Required(ErrorMessage = "Alasan putusan wajib diisi.")]
+        [MinLength(10, ErrorMessage = "Alasan putusan minimal 10 karakter.")]
+        [MaxLength(4000, ErrorMessage = "Alasan putusan maksimal 4.000 karakter.")]
+        public string Resolution { get; set; } = string.Empty;
     }
 
     public class AppealSanctionRequestDto
@@ -215,18 +238,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         [MaxLength(32)]
         public string SeverityLevel { get; set; } = "Medium";
 
-        [Required]
+        [Required(ErrorMessage = "Uraian keluhan wajib diisi.")]
+        [MaxLength(4000, ErrorMessage = "Uraian keluhan maksimal 4.000 karakter.")]
         public string ReportDescription { get; set; } = string.Empty;
-
-        public Guid? ComplainantEmployeeId { get; set; }
     }
 
     public class SubmitWhistleblowerRequestDto
     {
-        public bool IsAnonymous { get; set; } = true;
-
-        [Required]
-        public string EncryptedPayload { get; set; } = string.Empty; // Payload terenkripsi asimetris VR-EMP-15
+        // PLAN-REPAIR-051 M8: isi dikirim lewat HTTPS dan dienkripsi server sebelum disimpan. Pelapor diambil dari akun yang
+        // masuk dan tidak pernah ditampilkan kepada pemeriksa.
+        [Required(ErrorMessage = "Uraian laporan wajib diisi.")]
+        [MinLength(30, ErrorMessage = "Uraian laporan minimal 30 karakter.")]
+        [MaxLength(4000, ErrorMessage = "Uraian laporan maksimal 4.000 karakter.")]
+        public string ReportDescription { get; set; } = string.Empty;
 
         [Required]
         [MaxLength(64)]
@@ -237,8 +261,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
 
         [MaxLength(32)]
         public string SeverityLevel { get; set; } = "Critical";
-
-        public Guid? ComplainantEmployeeId { get; set; }
     }
 
     public class GrievanceTicketResponseDto
@@ -266,13 +288,78 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public DateTime TargetResolutionDate { get; set; }
         public string Status { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
+        public bool IsWhistleblowerCase { get; set; }
+        public string? TargetUnit { get; set; }
+        /// <summary>Isi keluhan; kosong untuk laporan rahasia.</summary>
+        public string? Description { get; set; }
+        /// <summary>Hasil mediasi; kosong untuk laporan rahasia.</summary>
+        public string? ResolutionNotes { get; set; }
+        public DateTime? ResolvedAt { get; set; }
+    }
+
+    /// <summary>Baris keluhan pegawai untuk petugas SDM (PLAN-REPAIR-051 M7).</summary>
+    public class GrievanceDeskListItemDto
+    {
+        public Guid GrievanceId { get; set; }
+        public string TicketNumber { get; set; } = string.Empty;
+        public string ComplainantName { get; set; } = string.Empty;
+        public string? ComplainantCode { get; set; }
+        public string? ComplainantUnit { get; set; }
+        public string Category { get; set; } = string.Empty;
+        public string? TargetUnit { get; set; }
+        public string SeverityLevel { get; set; } = string.Empty;
+        public DateTime TargetResolutionDate { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+    }
+
+    /// <summary>Isi lengkap satu keluhan pegawai untuk petugas SDM.</summary>
+    public class GrievanceDeskDetailDto : GrievanceDeskListItemDto
+    {
+        public string Description { get; set; } = string.Empty;
+        public string? ResolutionNotes { get; set; }
+        public DateTime? ResolvedAt { get; set; }
+    }
+
+    /// <summary>Filter daftar keluhan pegawai.</summary>
+    public class GrievanceDeskListQuery
+    {
+        public string? Search { get; set; }
+        public string? Category { get; set; }
+        public string? Status { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+    }
+
+    /// <summary>Isi laporan rahasia yang sudah dibuka pemeriksa. Nama pelapor sengaja tidak ada.</summary>
+    public class WhistleblowerCaseContentDto
+    {
+        public Guid GrievanceId { get; set; }
+        public string TicketNumber { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string? FollowUpNotes { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public List<WhistleblowerAccessLogDto> AccessLog { get; set; } = new();
+    }
+
+    public class WhistleblowerAccessLogDto
+    {
+        public string OpenedByName { get; set; } = string.Empty;
+        public DateTime OpenedAt { get; set; }
+    }
+
+    public class RecordWhistleblowerFollowUpRequestDto
+    {
+        [Required(ErrorMessage = "Catatan tindak lanjut wajib diisi.")]
+        [MaxLength(4000, ErrorMessage = "Catatan tindak lanjut maksimal 4.000 karakter.")]
+        public string Notes { get; set; } = string.Empty;
+        public bool IsResolved { get; set; }
     }
 
     public class WhistleblowerTicketReceiptDto
     {
         public string TicketNumber { get; set; } = string.Empty;
-        public string AccessKeyHash { get; set; } = string.Empty;
-        public string Message { get; set; } = "Laporan whistleblower berhasil diterima dan diamankan dengan enkripsi.";
+        public string Message { get; set; } = "Laporan rahasia tersimpan dan terenkripsi.";
         public DateTime SubmittedAt { get; set; }
     }
 
@@ -283,7 +370,6 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string Category { get; set; } = string.Empty;
         public string? TargetUnit { get; set; }
         public string SeverityLevel { get; set; } = string.Empty;
-        public string EncryptedPayload { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public DateTime TargetResolutionDate { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -294,9 +380,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         [Required]
         public Guid MediatorEmployeeId { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Hasil mediasi wajib diisi.")]
+        [MaxLength(4000, ErrorMessage = "Hasil mediasi maksimal 4.000 karakter.")]
         public string ResolutionNotes { get; set; } = string.Empty;
-
         public bool IsResolved { get; set; } = true;
     }
 
@@ -383,6 +469,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public Guid SeparationId { get; set; }
         public string SeparationNumber { get; set; } = string.Empty;
         public Guid EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
+        public string? EmployeeNumber { get; set; }
         public string SeparationReason { get; set; } = string.Empty;
         public DateTime NoticeDate { get; set; }
         public DateTime EffectiveDate { get; set; }
@@ -390,6 +478,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
         public string? TerminationDecisionNumber { get; set; }
         public string ApprovalStatus { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string? WarningMessage { get; set; }
+
+        /// <summary>Waktu pegawai dan akun loginnya dinonaktifkan otomatis; kosong bila tanggal keluar belum lewat.</summary>
+        public DateTime? AccessClosedAt { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 
@@ -428,7 +520,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
     public class SeveranceCalculationDetailDto : SeveranceCalculationResponseDto
     {
         public string SeparationReason { get; set; } = string.Empty;
-        public string LegalReference { get; set; } = "PP No. 35 Tahun 2021 Pasal 40 s.d. 59";
+        public string LegalReference { get; set; } = string.Empty;
         public string CalculationFormulaNotes { get; set; } = string.Empty;
         public string? FinanceApprovalNotes { get; set; }
         public DateTime? ApprovedAt { get; set; }

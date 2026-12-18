@@ -12,6 +12,10 @@ using QuilvianSystemBackend.Constants;
 //   OffboardingHandoverAdministration : VerifyAllTasks — memverifikasi tugas serah terima pegawai mana
 //   pun. Tanpa hak ini, hanya atasan langsung aktif pegawai yang keluar yang boleh memverifikasi.
 //
+//   OffboardingHandoverAdministration : SubmitAllTasks — menyerahkan tugas serah terima ATAS NAMA pegawai
+//   yang keluar (PLAN-REPAIR-038 M6), karena pegawai itu tidak punya layar serah terima. Tugas yang punya
+//   penanggung jawab lain tetap diserahkan orangnya sendiri, dan penyerah tetap tidak boleh memverifikasi.
+//
 //   ExitClearance : Clear<Aspek> — menandai satu aspek clearance (unit kerja, aset, payroll, akses IT,
 //   HR) selesai. Hak endpoint ExitClearance : Update saja tidak lagi cukup untuk mencentang aspek
 //   departemen lain.
@@ -28,6 +32,15 @@ using QuilvianSystemBackend.Constants;
     accessType: AccessTypes.Update,
     Description = "Memverifikasi tugas serah terima pegawai mana pun, tidak terbatas pada bawahan langsung",
     SortOrder = 10)]
+
+[assembly: AccessExplicitPermission(
+    moduleCode: "HUMAN_RESOURCE_LIFECYCLE_MANAGEMENT",
+    resourceName: "OffboardingHandoverAdministration",
+    actionName: QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagement.LifecycleExitPermissions.SubmitAllHandoverTasks,
+    displayName: "Submit Handover Tasks On Behalf",
+    accessType: AccessTypes.Update,
+    Description = "Menyerahkan tugas serah terima atas nama pegawai yang keluar, wajib dengan catatan",
+    SortOrder = 11)]
 
 [assembly: AccessExplicitPermission(
     moduleCode: "HUMAN_RESOURCE_LIFECYCLE_EXIT_CLEARANCE",
@@ -80,6 +93,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
     public static class LifecycleExitPermissions
     {
         public const string VerifyAllHandoverTasks = "VerifyAllTasks";
+        public const string SubmitAllHandoverTasks = "SubmitAllTasks";
         public const string ClearDepartment = "ClearDepartment";
         public const string ClearAsset = "ClearAsset";
         public const string ClearPayroll = "ClearPayroll";

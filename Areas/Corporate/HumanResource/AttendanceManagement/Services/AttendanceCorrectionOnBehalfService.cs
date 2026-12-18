@@ -115,6 +115,18 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
                     "Masih terdapat permohonan attendance correction aktif untuk attendance daily tersebut.");
             }
 
+            // PLAN-REPAIR-047 M5: pegawai menjadi pemohon workflow supaya penyetujunya atasan langsung pegawai itu.
+            var employeeUserId = await _dbContext.Users.AsNoTracking()
+                .Where(x => x.WorkforceProfileId == request.WorkforceProfileId && x.IsActive)
+                .Select(x => (Guid?)x.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!employeeUserId.HasValue)
+            {
+                return AttendanceCorrectionServiceResult<AttendanceCorrectionDetailResponse>.Fail(
+                    StatusCodes.Status422UnprocessableEntity,
+                    "Pegawai belum punya akun aktif, sehingga atasan yang menyetujui tidak dapat ditentukan. Aktifkan akunnya lebih dulu.");
+            }
+
             // Lookup HR initiator's workforce profile if linked
             var hrWorkforceProfileId = await _dbContext.Users.AsNoTracking()
                 .Where(x => x.Id == hrActorUserId)
@@ -198,12 +210,46 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.AttendanceManageme
             _dbContext.Set<HrdAttendanceCorrectionRequest>().Add(entity);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
+            var submit = await _correctionService.SubmitOnBehalfAsync(entity.Id, hrActorUserId, employeeUserId.Value, cancellationToken);
+            if (!submit.Success)
+            {
+                await DiscardUnsubmittedAsync(entity.Id, hrActorUserId, cancellationToken);
+                return AttendanceCorrectionServiceResult<AttendanceCorrectionDetailResponse>.Fail(submit.StatusCode, submit.Message);
+            }
+
             await _loggerService.LogInfoAsync(
                 LogCategory,
                 "CreateOnBehalf",
-                $"Koreksi kehadiran on-behalf berhasil dibuat oleh HR user {hrActorUserId} untuk pegawai {request.WorkforceProfileId}: {entity.RequestNumber}");
+                $"Koreksi kehadiran on-behalf berhasil diajukan oleh HR user {hrActorUserId} untuk pegawai {request.WorkforceProfileId}: {entity.RequestNumber}");
 
             return await _correctionService.GetDetailAsync(entity.Id, null, cancellationToken);
+        }
+
+        /// <summary>
+        /// Koreksi atas nama yang gagal diajukan dihapus lunak, karena layar SDM tidak punya jalan untuk melanjutkannya dan
+        /// draf yang tertinggal akan menolak pengajuan berikutnya pada hari yang sama.
+        /// </summary>
+        private async Task DiscardUnsubmittedAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken)
+        {
+            _dbContext.ChangeTracker.Clear();
+            var entity = await _dbContext.Set<HrdAttendanceCorrectionRequest>()
+                .Include(x => x.Exceptions)
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete, cancellationToken);
+            if (entity == null) return;
+
+            foreach (var exception in entity.Exceptions)
+            {
+                exception.CorrectionRequestId = null;
+            }
+
+            var now = DateTime.UtcNow;
+            entity.IsDelete = true;
+            entity.IsActive = false;
+            entity.DeleteDateTime = now;
+            entity.DeleteBy = actorUserId;
+            entity.UpdateDateTime = now;
+            entity.UpdateBy = actorUserId;
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }

@@ -1,4 +1,5 @@
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
+using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagement.Constants
 {
@@ -16,5 +17,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         public const string FppeEngagementPrefix = "FPPE";
         public const string FppeEngagementResetPolicy = NumberSeriesResetPolicies.Monthly;
         public const int FppeEngagementDigits = 4;
+
+        // PLAN-REPAIR-050 M5: ketiga nomor ini dulu tidak pernah diisi padahal kolomnya unik, sehingga dokumen kedua ditolak.
+
+        /// <summary>Program pembinaan kinerja. Bentuk: <c>PIP-2026-0001</c>.</summary>
+        public const string PipKey = "HRD_PERFORMANCE_PIP";
+        public const string PipPrefix = "PIP";
+
+        /// <summary>Sanggahan nilai kinerja. Bentuk: <c>SGH-2026-0001</c>.</summary>
+        public const string DisputeKey = "HRD_PERFORMANCE_DISPUTE";
+        public const string DisputePrefix = "SGH";
+
+        /// <summary>Pengajuan jenjang karier klinis. Bentuk: <c>JKK-2026-0001</c>.</summary>
+        public const string ClinicalLadderKey = "HRD_CLINICAL_LADDER_REVIEW";
+        public const string ClinicalLadderPrefix = "JKK";
+
+        private const int YearlyDigits = 4;
+
+        /// <summary>Permintaan nomor tahunan; <paramref name="actorId"/> kosong dicatat sebagai aktor sistem.</summary>
+        public static NumberAllocationRequest Yearly(string sequenceKey, string prefix, Guid actorId) =>
+            new(sequenceKey, prefix, NumberSeriesResetPolicies.Yearly, YearlyDigits, actorId == Guid.Empty ? SystemFallbackUserId : actorId, DateTimeOffset.UtcNow);
     }
 }

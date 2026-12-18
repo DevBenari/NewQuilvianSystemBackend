@@ -255,6 +255,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
+                // PLAN-REPAIR-051 M16: pengesah, penilai, dan penerima diambil dari akun yang masuk, bukan dari isian layar.
+                request.EvaluatorKsmHeadId = RequireOwnProfileId();
                 var result = await _oppeService.FinalizeStaffEvaluationAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<OppeStaffEvaluationDto>.Ok(result, "Rapor evaluasi kinerja OPPE berhasil disahkan oleh Kepala KSM."));
             }
@@ -284,6 +286,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
+                request.WorkforceProfileId = RequireOwnProfileId();
                 var result = await _oppeService.AcknowledgeStaffEvaluationAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<OppeStaffEvaluationDto>.Ok(result, "Konfirmasi penerimaan rapor OPPE berhasil dicatat di sistem."));
             }
@@ -298,6 +301,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
         }
         #endregion
+
+        private Guid RequireOwnProfileId() => User.GetWorkforceProfileId()
+            ?? throw new InvalidOperationException("Akun Anda belum terhubung dengan data pegawai, sehingga tindakan ini tidak dapat dicatat atas nama Anda.");
 
         #region PEER REVIEWS
         /// <summary>
@@ -340,6 +346,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         {
             try
             {
+                request.EvaluatorWorkforceProfileId = RequireOwnProfileId();
                 var success = await _oppeService.SubmitPeerReviewScoresAsync(id, request, cancellationToken);
                 return Ok(ApiResponse<bool>.Ok(success, "Penilaian telaah sejawat kualitatif (bobot 40%) berhasil disimpan."));
             }

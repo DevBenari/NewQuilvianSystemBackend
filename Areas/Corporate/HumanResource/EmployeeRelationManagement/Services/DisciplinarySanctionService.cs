@@ -3,18 +3,25 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManage
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Models;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Constants;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
+using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.DTOs;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationManagement.Services
 {
     public class DisciplinarySanctionService : IDisciplinarySanctionService
     {
         private readonly IEmployeeRelationUnitOfWork _uow;
-        private readonly NumberSeriesAllocator _numberAllocator;
+        /// <summary>7 hari kerja sejak terbit, diberi kelonggaran menjadi 10 hari kalender (VR-EMP-10).</summary>
+        public const int AppealWindowDays = 10;
+        private static readonly string[] SanctionLevels = { "VerbalWarning", "SP1", "SP2", "SP3" };
 
-        public DisciplinarySanctionService(IEmployeeRelationUnitOfWork uow, NumberSeriesAllocator numberAllocator)
+        private readonly NumberSeriesAllocator _numberAllocator;
+        private readonly IEmployeeRelationNotifier _notifier;
+
+        public DisciplinarySanctionService(IEmployeeRelationUnitOfWork uow, NumberSeriesAllocator numberAllocator, IEmployeeRelationNotifier notifier)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
             _numberAllocator = numberAllocator ?? throw new ArgumentNullException(nameof(numberAllocator));
+            _notifier = notifier ?? throw new ArgumentNullException(nameof(notifier));
         }
 
         public async Task<SanctionResponseDto> IssueSanctionAsync(IssueSanctionRequestDto request, string actorEmail, CancellationToken cancellationToken = default)
@@ -22,11 +29,28 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             // PLAN-REPAIR-018 M3: pegawai wajib ada. Sebelumnya SP untuk ID pegawai yang tidak ada ikut tersimpan.
-            var employeeExists = await _uow.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken);
-            if (!employeeExists)
+            var employee = await _uow.Employees
+                .Where(x => x.Id == request.EmployeeId)
+                .Select(x => new { x.WorkforceProfileId })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (employee == null)
             {
                 throw new KeyNotFoundException("Pegawai yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih pegawai kembali.");
             }
+
+            // PLAN-REPAIR-051 M12
+            if (!SanctionLevels.Contains(request.SanctionLevel?.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Tingkat sanksi tidak dikenal.");
+            }
+
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+            if (await _uow.FindWorkforceProfileIdByUserAsync(actorUserId, cancellationToken) == employee.WorkforceProfileId)
+            {
+                throw new InvalidOperationException("Anda tidak dapat menerbitkan surat peringatan untuk diri sendiri.");
+            }
+
+            var issuedDate = EmployeeRelationDates.Utc(request.IssuedDate);
 
             var hasInvestigation = request.InvestigationId.HasValue && request.InvestigationId.Value != Guid.Empty;
 
@@ -54,6 +78,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     throw new InvalidOperationException("BAP yang dipilih milik pegawai lain. Pilih BAP dari insiden pegawai yang akan diberi SP.");
                 }
 
+                if (string.Equals(investigation.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException($"Pemeriksaan {investigation.BapNumber} belum selesai. Catat temuan dan pembelaan pegawai lebih dulu.");
+                }
+
                 // VR-EMP-03: Dilarang menerbitkan sanksi SP jika just_culture_classification == "HumanError"
                 if (investigation?.IncidentReport != null &&
                     string.Equals(investigation.IncidentReport.JustCultureClassification, "HumanError", StringComparison.OrdinalIgnoreCase))
@@ -67,12 +96,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             if (string.Equals(request.SanctionLevel, "VerbalWarning", StringComparison.OrdinalIgnoreCase))
             {
                 // VR-EMP-07: Masa berlaku Teguran Lisan maksimal 90 hari kalender (3 bulan)
-                validUntil = request.IssuedDate.AddMonths(3);
+                validUntil = issuedDate.AddMonths(3);
             }
             else
             {
                 // VR-EMP-06: Masa berlaku SP 1, 2, 3 wajib tepat 6 bulan kalender (PP 35/2021)
-                validUntil = request.IssuedDate.AddMonths(6);
+                validUntil = issuedDate.AddMonths(6);
             }
 
             // Ambil riwayat sanksi aktif
@@ -106,7 +135,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 Prefix: EmployeeRelationNumberSeries.Prefixes.Sanction,
                 ResetPolicy: EmployeeRelationNumberSeries.ResetPolicies.Sanction,
                 SequenceDigits: EmployeeRelationNumberSeries.SequenceDigits,
-                ActorUserId: await ResolveActorUserIdAsync(actorEmail, cancellationToken),
+                ActorUserId: actorUserId,
                 Instant: DateTimeOffset.UtcNow), cancellationToken);
             // PLAN-REPAIR-018 A6: Teguran Lisan bernomor "TL/HRD/…" (sebelumnya "VerbalWarning/HRD/…"); SP 1–3 tetap "SP1/HRD/…".
             var numberPrefix = string.Equals(request.SanctionLevel, "VerbalWarning", StringComparison.OrdinalIgnoreCase) ? "TL" : request.SanctionLevel.Trim();
@@ -115,22 +144,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             var entity = new HrdDisciplinarySanction
             {
                 SanctionId = Guid.NewGuid(),
-                InvestigationId = request.InvestigationId,
+                InvestigationId = hasInvestigation ? request.InvestigationId : null,
                 EmployeeId = request.EmployeeId,
                 SanctionNumber = sanctionNumber,
                 SanctionLevel = request.SanctionLevel.Trim(),
-                IssuedDate = request.IssuedDate,
+                IssuedDate = issuedDate,
                 ValidUntil = validUntil,
                 ViolationDescription = request.ViolationDescription.Trim(),
                 Status = "Active",
                 IsAppealed = false,
+                CreateBy = actorUserId,
                 CreateDateTime = DateTime.UtcNow
             };
 
             await _uow.AddSanctionAsync(entity, cancellationToken);
             await _uow.SaveChangesAsync(cancellationToken);
 
-            return MapToDto(entity);
+            await _notifier.NotifyEmployeeAsync(entity.EmployeeId, new HrdNotificationRequest(
+                Title: $"Surat {entity.SanctionNumber} diterbitkan untuk Anda",
+                Body: $"Baca isinya di halaman Pengaduan, tab Surat Peringatan Saya. Bila keberatan, ajukan banding paling lambat {entity.IssuedDate.AddDays(AppealWindowDays):dd-MM-yyyy}.",
+                Category: HrdNotificationCategories.Discipline,
+                Priority: HrdNotificationPriorities.High,
+                DeepLinkUrl: EmployeeRelationNotifier.SelfServiceRoute,
+                SourceModule: "Hrd.EmployeeRelation.Sanction",
+                ReferenceType: nameof(HrdDisciplinarySanction),
+                ReferenceId: entity.SanctionId,
+                DedupKey: $"SP-ISSUED|{entity.SanctionId:N}"), cancellationToken);
+
+            return (await WithIssuerAsync(new[] { entity }, cancellationToken))[0];
         }
 
         public async Task<List<SanctionResponseDto>> GetSanctionsByEmployeeIdAsync(Guid employeeId, CancellationToken cancellationToken = default)
@@ -139,10 +180,94 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 .AsNoTracking()
                 .Where(x => x.EmployeeId == employeeId)
                 .OrderByDescending(x => x.IssuedDate)
-                .Select(x => MapToDto(x))
                 .ToListAsync(cancellationToken);
 
-            return sanctions;
+            return await WithIssuerAsync(sanctions, cancellationToken);
+        }
+
+        private async Task<List<SanctionResponseDto>> WithIssuerAsync(IReadOnlyCollection<HrdDisciplinarySanction> sanctions, CancellationToken cancellationToken)
+        {
+            var names = await _uow.GetUserDisplayNamesAsync(sanctions.Select(x => x.CreateBy), cancellationToken);
+            return sanctions.Select(x =>
+            {
+                var dto = MapToDto(x);
+                dto.IssuedByName = names.GetValueOrDefault(x.CreateBy);
+                return dto;
+            }).ToList();
+        }
+
+        // PLAN-REPAIR-051 M11: surat peringatan milik sendiri. Pegawai lain tidak pernah terbaca lewat jalur ini.
+        private async Task<Guid> ResolveOwnEmployeeIdAsync(GrievanceComplainantIdentity identity, CancellationToken cancellationToken)
+        {
+            if (identity.EmployeeId is { } employeeId && employeeId != Guid.Empty) return employeeId;
+            return await _uow.Employees.Where(x => x.WorkforceProfileId == identity.WorkforceProfileId).Select(x => x.Id).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public async Task<List<SanctionResponseDto>> GetOwnSanctionsAsync(GrievanceComplainantIdentity identity, CancellationToken cancellationToken = default)
+        {
+            var employeeId = await ResolveOwnEmployeeIdAsync(identity, cancellationToken);
+            return employeeId == Guid.Empty ? new List<SanctionResponseDto>() : await GetSanctionsByEmployeeIdAsync(employeeId, cancellationToken);
+        }
+
+        public async Task<SanctionAppealResponseDto> AppealOwnSanctionAsync(Guid sanctionId, AppealSanctionRequestDto request, GrievanceComplainantIdentity identity, string actorEmail, CancellationToken cancellationToken = default)
+        {
+            var employeeId = await ResolveOwnEmployeeIdAsync(identity, cancellationToken);
+            if (employeeId == Guid.Empty || !await _uow.Sanctions.AnyAsync(x => x.SanctionId == sanctionId && x.EmployeeId == employeeId, cancellationToken))
+            {
+                throw new KeyNotFoundException("Surat peringatan tidak ditemukan.");
+            }
+
+            return await AppealSanctionAsync(sanctionId, request, actorEmail, cancellationToken);
+        }
+
+        public async Task<SanctionResponseDto> DecideAppealAsync(Guid sanctionId, DecideSanctionAppealRequestDto request, string actorEmail, CancellationToken cancellationToken = default)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+
+            var sanction = await _uow.Sanctions.FirstOrDefaultAsync(x => x.SanctionId == sanctionId, cancellationToken)
+                ?? throw new KeyNotFoundException("Surat peringatan tidak ditemukan.");
+            if (!sanction.IsAppealed)
+            {
+                throw new InvalidOperationException("Surat ini tidak sedang dibanding.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(sanction.AppealResolution))
+            {
+                throw new InvalidOperationException("Banding surat ini sudah diputus.");
+            }
+
+            var actorUserId = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
+            if (sanction.CreateBy != Guid.Empty && sanction.CreateBy == actorUserId)
+            {
+                throw new InvalidOperationException("Penerbit surat tidak dapat memutus bandingnya sendiri.");
+            }
+
+            var actorProfileId = await _uow.FindWorkforceProfileIdByUserAsync(actorUserId, cancellationToken);
+            if (actorProfileId.HasValue && await _uow.Employees.AnyAsync(x => x.Id == sanction.EmployeeId && x.WorkforceProfileId == actorProfileId.Value, cancellationToken))
+            {
+                throw new InvalidOperationException("Anda tidak dapat memutus banding atas surat peringatan Anda sendiri.");
+            }
+
+            var deciderName = (await _uow.GetUserDisplayNamesAsync(new[] { actorUserId }, cancellationToken)).GetValueOrDefault(actorUserId);
+            var decidedBy = string.IsNullOrWhiteSpace(deciderName) ? string.Empty : $" oleh {deciderName}";
+            sanction.AppealResolution = $"{(request.IsAccepted ? "Banding diterima" : "Banding ditolak")}{decidedBy}: {request.Resolution.Trim()}";
+            if (request.IsAccepted) sanction.Status = "RevokedOnAppeal";
+            sanction.UpdateBy = actorUserId;
+            sanction.UpdateDateTime = DateTime.UtcNow;
+            await _uow.SaveChangesAsync(cancellationToken);
+
+            await _notifier.NotifyEmployeeAsync(sanction.EmployeeId, new HrdNotificationRequest(
+                Title: request.IsAccepted ? $"Banding {sanction.SanctionNumber} diterima" : $"Banding {sanction.SanctionNumber} ditolak",
+                Body: request.IsAccepted ? "Surat peringatan dicabut. Baca alasannya di tab Surat Peringatan Saya." : "Surat peringatan tetap berlaku. Baca alasannya di tab Surat Peringatan Saya.",
+                Category: HrdNotificationCategories.Discipline,
+                Priority: HrdNotificationPriorities.High,
+                DeepLinkUrl: EmployeeRelationNotifier.SelfServiceRoute,
+                SourceModule: "Hrd.EmployeeRelation.Sanction",
+                ReferenceType: nameof(HrdDisciplinarySanction),
+                ReferenceId: sanction.SanctionId,
+                DedupKey: $"SP-APPEAL-DECIDED|{sanction.SanctionId:N}"), cancellationToken);
+
+            return (await WithIssuerAsync(new[] { sanction }, cancellationToken))[0];
         }
 
         public async Task<SanctionAppealResponseDto> AppealSanctionAsync(Guid sanctionId, AppealSanctionRequestDto request, string actorEmail, CancellationToken cancellationToken = default)
@@ -155,9 +280,19 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 throw new KeyNotFoundException($"Surat sanksi dengan ID {sanctionId} tidak ditemukan.");
             }
 
+            if (sanction.IsAppealed)
+            {
+                throw new InvalidOperationException("Surat ini sudah pernah dibanding.");
+            }
+
+            if (!string.Equals(sanction.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Hanya surat yang masih berlaku yang dapat dibanding.");
+            }
+
             // VR-EMP-10: Pengajuan banding atas sanksi SP dibatasi maksimal 7 hari kerja sejak IssuedDate
             var daysSinceIssued = (DateTime.UtcNow.Date - sanction.IssuedDate.Date).TotalDays;
-            if (daysSinceIssued > 10) // Memberikan toleransi hari kerja (7 hari kerja ~ 9-10 hari kalender)
+            if (daysSinceIssued > AppealWindowDays) // Memberikan toleransi hari kerja (7 hari kerja ~ 9-10 hari kalender)
             {
                 throw new InvalidOperationException("Batas waktu pengajuan sanggah banding sanksi disiplin telah kedaluwarsa (maksimal 7 hari kerja) sesuai aturan VR-EMP-10.");
             }
@@ -166,9 +301,21 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
             sanction.AppealStatement = request.AppealStatement.Trim();
             sanction.AppealEvidenceUrls = request.SupportingEvidenceUrls?.Trim();
             sanction.AppealedAt = DateTime.UtcNow;
+            sanction.UpdateBy = await ResolveActorUserIdAsync(actorEmail, cancellationToken);
             sanction.UpdateDateTime = DateTime.UtcNow;
 
             await _uow.SaveChangesAsync(cancellationToken);
+
+            await _notifier.NotifyPermissionHoldersAsync("EmployeeDisciplinary", "DecideAppeal", new HrdNotificationRequest(
+                Title: $"Banding {sanction.SanctionNumber} menunggu putusan",
+                Body: "Pegawai mengajukan banding atas surat peringatannya. Baca alasannya lalu putuskan di Tindak Disiplin.",
+                Category: HrdNotificationCategories.Discipline,
+                Priority: HrdNotificationPriorities.High,
+                DeepLinkUrl: EmployeeRelationNotifier.SanctionRoute,
+                SourceModule: "Hrd.EmployeeRelation.Sanction",
+                ReferenceType: nameof(HrdDisciplinarySanction),
+                ReferenceId: sanction.SanctionId,
+                DedupKey: $"SP-APPEALED|{sanction.SanctionId:N}"), cancellationToken);
 
             return new SanctionAppealResponseDto
             {
@@ -177,7 +324,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 IsAppealed = true,
                 AppealedAt = sanction.AppealedAt.Value,
                 Status = sanction.Status,
-                Message = "Sanggah banding sanksi berhasil didaftarkan untuk proses investigasi ulang Majelis Disiplin."
+                Message = "Banding tersimpan dan diteruskan untuk diputus."
             };
         }
 
@@ -195,7 +342,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                 ViolationDescription = entity.ViolationDescription,
                 Status = entity.Status,
                 IsAppealed = entity.IsAppealed,
+                AppealStatement = entity.AppealStatement,
+                AppealEvidenceUrls = entity.AppealEvidenceUrls,
+                AppealedAt = entity.AppealedAt,
                 AppealResolution = entity.AppealResolution,
+                AppealDeadline = entity.IssuedDate.Date.AddDays(AppealWindowDays),
+                CanAppeal = !entity.IsAppealed && entity.Status == "Active" && (DateTime.UtcNow.Date - entity.IssuedDate.Date).TotalDays <= AppealWindowDays,
                 CreatedAt = entity.CreateDateTime
             };
         }

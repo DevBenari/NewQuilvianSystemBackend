@@ -91,8 +91,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
         [NotMapped] public Guid MentorStaffId { get => MentorWorkforceProfileId; set => MentorWorkforceProfileId = value; }
         [NotMapped] public string ImprovementObjectives { get => ActionPlanSummary; set => ActionPlanSummary = value; }
         [NotMapped] public string? FinalVerdictNotes { get => VerdictNotes; set => VerdictNotes = value; }
-        [NotMapped] public decimal BaselineScore { get; set; } = 60.00m;
-        [NotMapped] public int ExtensionCount { get; set; } = 0;
+        // PLAN-REPAIR-050: skor awal dibaca dari lembar penilaian dan perpanjangan dari statusnya, karena keduanya tidak punya kolom.
 
         public virtual ICollection<HrdPerformancePipActionLog> ActionLogs { get; set; } = new List<HrdPerformancePipActionLog>();
     }

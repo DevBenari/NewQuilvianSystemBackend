@@ -105,6 +105,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             try
             {
+                // PLAN-REPAIR-051 M18: pemutus adalah akun yang masuk, bukan isian layar.
+                request.ApprovedByCommitteeChairmanId = RequireOwnProfileId();
                 var result = await _compositeProvider.OverrideTierAsync(staffId, request, cancellationToken);
                 return Ok(ApiResponse<RecredentialingScorecardDto>.Ok(result, "Diskresi penyesuaian tier kelayakan berhasil diterapkan dan dicatat ke log audit."));
             }
@@ -123,10 +125,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat penyesuaian tier: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
         #endregion
+
+        private Guid RequireOwnProfileId() => User.GetWorkforceProfileId()
+            ?? throw new InvalidOperationException("Akun Anda belum terhubung dengan data pegawai, sehingga putusan tidak dapat disahkan atas nama Anda.");
 
         #region VERDICTS & SIMRS DISPATCH
         /// <summary>
@@ -149,6 +154,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
             try
             {
+                request.ApprovedByCommitteeChairmanId = RequireOwnProfileId();
                 var verdict = await _compositeProvider.IssueVerdictAsync(request, cancellationToken);
                 return StatusCode(201, ApiResponse<RecredVerdictResponseDto>.Ok(verdict, "Putusan sidang rekredensialing berhasil disahkan secara resmi oleh Komite Medik."));
             }
@@ -167,7 +173,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat penerbitan putusan: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -206,7 +212,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             }
             catch (Exception ex) when (HrSafeError.IsDomain(ex))
             {
-                return StatusCode(500, ApiResponse<string>.Fail(500, $"Terjadi kegagalan saat transmisi ke SIMRS: {ex.Message}"));
+                return StatusCode(HrSafeError.StatusFor(ex), ApiResponse<string>.Fail(HrSafeError.StatusFor(ex), ex.Message));
             }
         }
 
@@ -224,6 +230,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
             return Ok(ApiResponse<List<SimrsPrivilegeSyncAuditLogDto>>.Ok(logs, "Log riwayat transmisi sinkronisasi wewenang SIMRS berhasil diambil."));
         }
         #endregion
+
+        /// <summary>
+        /// PLAN-REPAIR-051 M31: pilihan dokter aktif untuk layar ini. Alamat pilihan dokter lama khusus mesin kiosk dan menolak petugas SDM.
+        /// </summary>
+        [HttpGet("doctors/options")]
+        [AccessAction("Read", "Melihat Scorecard Rekredensialing", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("RecredentialingQuality", "Read")]
+        [Authorize]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<ClinicalStaffOptionDto>>), 200)]
+        public async Task<IActionResult> GetDoctorOptions(
+            [FromServices] ICredentialVerificationService staffService,
+            [FromQuery] string? search = null,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 25,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await staffService.GetClinicalStaffOptionsAsync(search, pageNumber, pageSize, doctorsOnly: true, cancellationToken);
+            return Ok(ApiResponse<PagedResult<ClinicalStaffOptionDto>>.Ok(result, "Pilihan dokter berhasil dimuat."));
+        }
 
         #region RADAR SIKLUS REKREDENSIAL (MSL-16)
         /// <summary>

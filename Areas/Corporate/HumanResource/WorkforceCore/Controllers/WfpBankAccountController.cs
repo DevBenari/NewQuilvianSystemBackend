@@ -748,7 +748,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Cont
             {
                 return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(
                     StatusCodes.Status403Forbidden,
-                    "Petugas verifikasi rekening bank harus berbeda dari pembuat data (segregasi tugas / dual-actor verification / FIN-HRD-04-BE-005).",
+                    "Petugas yang memverifikasi rekening harus berbeda dari pembuat datanya. Minta petugas lain memverifikasi rekening ini.",
                     "SELF_VERIFICATION_PROHIBITED"
                 ));
             }

@@ -419,6 +419,35 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OvertimeManagement
                 request.ExpiryDate);
         }
 
+        /// <summary>
+        /// PLAN-REPAIR-048 M12: membukukan hak libur pengganti ke saldo cuti pegawai dan menautkannya ke tiket. Dipanggil di dalam
+        /// transaksi pemanggil; pemanggil yang menyimpan.
+        /// </summary>
+        internal async Task<WfpLeaveBalance> PostCreditAsync(
+            TrxCompensatoryTimeOff credit,
+            decimal days,
+            Guid actorUserId,
+            CancellationToken cancellationToken)
+        {
+            var balance = await GetOrCreateAndLockBalanceAsync(
+                credit.WorkforceProfileId,
+                credit.LeaveTypeId!.Value,
+                credit.EffectiveStartDate,
+                actorUserId,
+                cancellationToken);
+            // PLAN-REPAIR-048 M18: tiket bulan Desember berlaku sampai tahun berikutnya, jadi saldonya tetap dapat dipilih sampai
+            // batas pakai tiket terakhir. Dulu saldo hilang dari pilihan mulai 1 Januari.
+            if (credit.ExpiryDate.HasValue && credit.ExpiryDate.Value > balance.PeriodEndDate)
+            {
+                balance.PeriodEndDate = credit.ExpiryDate.Value;
+            }
+            var ledger = CreateCreditLedger(balance, credit, days, actorUserId, null);
+            ApplyCreditToBalance(balance, ledger, actorUserId);
+            credit.LeaveBalanceTransactionId = ledger.Id;
+            _dbContext.TrxLeaveBalanceTransactions.Add(ledger);
+            return balance;
+        }
+
         private async Task<WfpLeaveBalance> GetOrCreateAndLockBalanceAsync(
             Guid workforceProfileId,
             Guid leaveTypeId,

@@ -11,6 +11,7 @@ using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.AttendanceA
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.MasterData.Workforce.Models;using QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManagement.Models;
 using QuilvianSystemBackend.Areas.HealthServices.NurseViewManagement.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.NurseViewManagement.Services;
+using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
 using QuilvianSystemBackend.DTOs.Auth;
 using QuilvianSystemBackend.Enums;
@@ -29,6 +30,7 @@ namespace QuilvianSystemBackend.Controllers
     [ApiController]
     [Route("api/v1/[controller]")]
     [Tags("01-Authentication")]
+    [AllowInitialPassword]
     public class AuthController : ControllerBase
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -961,6 +963,89 @@ namespace QuilvianSystemBackend.Controllers
                 },
                 _languageService.GetMessage(MessageKeys.AuthSessionRefreshed)
             ));
+        }
+
+        /// <summary>
+        /// Mengganti sandi awal pada login pertama (PLAN-REPAIR-042). Sengaja tanpa izin jabatan: mengganti sandi sendiri
+        /// di Profil butuh izin <c>Profile : Update</c>, yang tidak otomatis dimiliki dokter dan pengguna eksternal,
+        /// sehingga mereka akan terkunci. Hanya berlaku selama akun masih bertanda wajib ganti sandi.
+        /// </summary>
+        [HttpPost("initial-password")]
+        [Authorize]
+        [Produces("application/json")]
+        [ProducesResponseType(typeof(ApiResponse<LoginDataResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> ChangeInitialPassword([FromBody] ChangeInitialPasswordRequest request)
+        {
+            var user = await _userManager.FindByIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty);
+
+            if (user == null || !user.IsActive)
+            {
+                return Unauthorized(ApiResponse<object>.Fail(
+                    StatusCodes.Status401Unauthorized,
+                    _languageService.GetMessage(MessageKeys.AuthSessionInvalid)
+                ));
+            }
+
+            if (!InitialPasswordPolicy.IsChangeRequired(user, isDeviceAccount: false))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Akun ini tidak sedang diminta mengganti sandi awal. Gunakan Ganti Password di Profil."
+                ));
+            }
+
+            if (request.NewPassword == request.CurrentPassword)
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Sandi baru tidak boleh sama dengan sandi saat ini."
+                ));
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                var isWrongPassword = result.Errors.Any(x => x.Code == nameof(IdentityErrorDescriber.PasswordMismatch));
+
+                await _loggerService.WarningAsync(
+                    "Auth",
+                    "ChangeInitialPassword",
+                    "Gagal mengganti sandi awal.",
+                    new { UserId = user.Id, Errors = result.Errors.Select(x => x.Code) }
+                );
+
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    isWrongPassword
+                        ? "Sandi saat ini salah."
+                        : "Sandi baru minimal 8 karakter dan memuat huruf besar, huruf kecil, serta angka."
+                ));
+            }
+
+            user.MustChangePassword = false;
+            user.UpdateDateTime = DateTime.UtcNow;
+            result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail(
+                    StatusCodes.Status500InternalServerError,
+                    "Sandi sudah diganti, tetapi status akun gagal diperbarui. Masuk kembali dengan sandi baru."
+                ));
+            }
+
+            await _loggerService.InfoAsync(
+                "Auth",
+                "ChangeInitialPassword",
+                "Sandi awal berhasil diganti.",
+                new { UserId = user.Id }
+            );
+
+            // Token lama masih bertanda sandi awal; sesi diperbarui supaya aplikasi langsung terbuka.
+            return await Refresh();
         }
 
         [HttpPost("logout")]
@@ -2047,6 +2132,20 @@ namespace QuilvianSystemBackend.Controllers
             return degrees * Math.PI / 180;
         }
 
+        private static bool IsInitialPasswordPending(
+            ApplicationUser user,
+            KioskLoginContext? kioskContext,
+            QueueDisplayLoginContext? queueDisplayContext,
+            NvwDeviceLoginContext? nurseViewContext,
+            NvwBedTabletLoginContext? bedTabletContext) =>
+            InitialPasswordPolicy.IsChangeRequired(
+                user,
+                isDeviceAccount:
+                    kioskContext?.IsKioskAccount == true ||
+                    queueDisplayContext?.IsQueueDisplayAccount == true ||
+                    nurseViewContext?.IsNurseViewAccount == true ||
+                    bedTabletContext?.IsBedTabletAccount == true);
+
         private string GenerateJwtToken(
             ApplicationUser user,
             IList<string> roles,
@@ -2087,6 +2186,7 @@ namespace QuilvianSystemBackend.Controllers
                 new Claim("user_type_id", ((int)user.UserType).ToString()),
                 new Claim("user_code", user.UserCode ?? string.Empty),
                 new Claim("is_kiosk", IsKioskUser(user) ? "true" : "false"),
+                new Claim(InitialPasswordPolicy.PendingClaim, IsInitialPasswordPending(user, kioskContext, queueDisplayContext, nurseViewContext, bedTabletContext) ? "true" : "false"),
 
                 new Claim("department_id", user.PrimaryDepartmentId?.ToString() ?? string.Empty),
                 new Claim("position_id", user.PrimaryPositionId?.ToString() ?? string.Empty),
@@ -2501,7 +2601,7 @@ namespace QuilvianSystemBackend.Controllers
                 UserType = user.UserType.ToString(),
                 Roles = effectiveRoles,
                 IsActive = user.IsActive,
-                MustChangePassword = user.MustChangePassword,
+                MustChangePassword = IsInitialPasswordPending(user, kioskContext, queueDisplayContext, nurseViewContext, bedTabletContext),
 
                 ProfilePhotoPath = user.ProfilePhotoPath,
                 ProfilePhotoUrl = BuildPublicFileUrl(user.ProfilePhotoPath),

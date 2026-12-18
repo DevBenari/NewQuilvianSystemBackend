@@ -393,6 +393,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                     .ToListAsync(cancellationToken))
                 .ToHashSet();
 
+            // PLANNING_PELENGKAPAN_DATA_SELURUH_PEGAWAI Fase 2: pimpinan tertinggi di puncak pohon atasan tidak wajib punya atasan.
+            var topLeaderProfileIds = await ResolveTopLeaderProfileIdsAsync(
+                employees,
+                managersByProfile,
+                employeeId.HasValue,
+                now,
+                cancellationToken);
+
             // --- Kontrak / SK berjalan ---
             var contracts = (await _dbContext.Set<WfpContractHistory>()
                     .AsNoTracking()
@@ -540,10 +548,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 row.Items.Add(EvaluateAccount(employee, users));
                 row.Items.Add(EvaluatePlacement(placement, departmentNames, positionNames, unitNames));
                 row.Items.Add(EvaluateManager(
+                    employee.WorkforceProfileId,
                     managersByProfile.GetValueOrDefault(employee.WorkforceProfileId),
                     activeManagerNames,
                     allManagerNames,
-                    managersWithAccount));
+                    managersWithAccount,
+                    topLeaderProfileIds));
                 row.Items.Add(EvaluateJoinDate(joinDate, serviceMonths));
                 row.Items.Add(EvaluateContract(contracts.GetValueOrDefault(employee.WorkforceProfileId), todayUtc));
                 row.Items.Add(EvaluateSchedule(
@@ -645,14 +655,132 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkforceCore.Serv
                 placement.Id, shortLabel);
         }
 
+        private async Task<HashSet<Guid>> ResolveTopLeaderProfileIdsAsync(
+            List<EmployeeFacts> employees,
+            Dictionary<Guid, List<ManagerFacts>> managersByProfile,
+            bool isSingleEmployeeQuery,
+            DateTime now,
+            CancellationToken cancellationToken)
+        {
+            if (employees.Count == 0 || employees.All(e => managersByProfile.ContainsKey(e.WorkforceProfileId)))
+            {
+                return new HashSet<Guid>();
+            }
+
+            var activeProfileIds = isSingleEmployeeQuery
+                ? (await _dbContext.Set<MstEmployee>()
+                        .AsNoTracking()
+                        .Where(x => x.IsActive && !x.IsDelete)
+                        .Select(x => x.WorkforceProfileId)
+                        .ToListAsync(cancellationToken))
+                    .ToHashSet()
+                : employees.Select(e => e.WorkforceProfileId).ToHashSet();
+
+            if (activeProfileIds.Count < 2)
+            {
+                return new HashSet<Guid>();
+            }
+
+            var activeEdges = await _dbContext.Set<WfpManagerAssignment>()
+                .AsNoTracking()
+                .Where(x =>
+                    x.IsActive &&
+                    !x.IsDelete &&
+                    !x.IsCancel &&
+                    x.EffectiveStartDate <= now &&
+                    (!x.EffectiveEndDate.HasValue || x.EffectiveEndDate.Value >= now))
+                .Select(x => new { x.WorkforceProfileId, x.ManagerWorkforceProfileId })
+                .ToListAsync(cancellationToken);
+
+            var hasManager = activeEdges.Select(x => x.WorkforceProfileId).ToHashSet();
+            var directReports = new Dictionary<Guid, List<Guid>>();
+            foreach (var edge in activeEdges)
+            {
+                if (!activeProfileIds.Contains(edge.WorkforceProfileId))
+                {
+                    continue;
+                }
+
+                if (!directReports.TryGetValue(edge.ManagerWorkforceProfileId, out var list))
+                {
+                    list = new List<Guid>();
+                    directReports[edge.ManagerWorkforceProfileId] = list;
+                }
+
+                list.Add(edge.WorkforceProfileId);
+            }
+
+            Guid? bestCandidate = null;
+            var bestSubordinateCount = 0;
+            var isTie = false;
+
+            foreach (var candidate in activeProfileIds)
+            {
+                if (hasManager.Contains(candidate))
+                {
+                    continue;
+                }
+
+                var visited = new HashSet<Guid> { candidate };
+                var queue = new Queue<Guid>();
+                queue.Enqueue(candidate);
+
+                while (queue.Count > 0)
+                {
+                    var current = queue.Dequeue();
+                    if (!directReports.TryGetValue(current, out var reports))
+                    {
+                        continue;
+                    }
+
+                    foreach (var subordinate in reports)
+                    {
+                        if (visited.Add(subordinate))
+                        {
+                            queue.Enqueue(subordinate);
+                        }
+                    }
+                }
+
+                var subordinateCount = visited.Count - 1;
+                if (subordinateCount <= 0)
+                {
+                    continue;
+                }
+
+                if (subordinateCount > bestSubordinateCount)
+                {
+                    bestSubordinateCount = subordinateCount;
+                    bestCandidate = candidate;
+                    isTie = false;
+                }
+                else if (subordinateCount == bestSubordinateCount)
+                {
+                    isTie = true;
+                }
+            }
+
+            return !isTie && bestCandidate.HasValue
+                ? new HashSet<Guid> { bestCandidate.Value }
+                : new HashSet<Guid>();
+        }
+
         private static WorkforceDataReadinessItemStatusResponse EvaluateManager(
+            Guid workforceProfileId,
             List<ManagerFacts>? managers,
             IReadOnlyDictionary<Guid, string> activeManagerNames,
             IReadOnlyDictionary<Guid, string> allManagerNames,
-            HashSet<Guid> managersWithAccount)
+            HashSet<Guid> managersWithAccount,
+            HashSet<Guid> topLeaderProfileIds)
         {
             if (managers == null || managers.Count == 0)
             {
+                if (topLeaderProfileIds.Contains(workforceProfileId))
+                {
+                    return Item(I.Manager, S.NotApplicable, "Tidak berlaku",
+                        "Pimpinan tertinggi; pengajuannya disetujui di luar atasan langsung.");
+                }
+
                 return Item(I.Manager, S.Missing, "Belum ada",
                     "Cuti, koreksi presensi, dan tukar shift akan ditolak sampai atasan diisi.",
                     shortLabel: "Atasan");

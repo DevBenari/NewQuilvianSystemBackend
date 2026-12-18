@@ -15,6 +15,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
         Task<decimal> CalculateTotalAllowanceAsync(Guid? destinationZoneId, Guid? employeeGradeId, int travelDayCount);
         Task<List<TravelAllowanceRateResponseDto>> GetRatesAsync(Guid? zoneId, Guid? gradeId);
         Task<TravelAllowanceRateResponseDto> ConfigureRateAsync(ConfigureTravelRateDto dto, Guid currentUserId);
+        Task RemoveRateAsync(Guid rateId, Guid currentUserId);
         Task<List<TravelDestinationZoneResponseDto>> GetZonesAsync();
     }
 
@@ -134,17 +135,34 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             var zone = await _context.MstTravelDestinationZones.FindAsync(dto.DestinationZoneId);
             if (zone == null) throw new KeyNotFoundException("Zonasi tujuan tidak ditemukan");
 
-            var defaultPolicy = await _context.MstTravelPolicies.FirstOrDefaultAsync();
-            var defaultExpenseCategory = await _context.MstTravelExpenseCategories.FirstOrDefaultAsync();
+            // PLAN-REPAIR-048 M1: kebijakan dan kategori wajib menunjuk master yang ada. Dulu diisi ID acak bila master kosong,
+            // sehingga basis data selalu menolak tarif baru.
+            var defaultPolicy = await _context.MstTravelPolicies
+                .Where(p => p.IsActive && !p.IsDelete)
+                .OrderByDescending(p => p.IsDefault).ThenBy(p => p.SortOrder)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("Kebijakan perjalanan dinas belum tersedia di master data. Hubungi admin sistem.");
+            var defaultExpenseCategory = await _context.MstTravelExpenseCategories
+                .Where(c => c.IsActive && !c.IsDelete)
+                .OrderByDescending(c => c.ExpenseType == "PerDiem").ThenBy(c => c.SortOrder)
+                .FirstOrDefaultAsync()
+                ?? throw new InvalidOperationException("Kategori biaya uang harian belum tersedia di master data. Hubungi admin sistem.");
+
+            if (dto.EmployeeGradeId == Guid.Empty) dto.EmployeeGradeId = null;
+            var rateCode = dto.AllowanceRateCode.Trim();
+            if (await _context.MstTravelAllowanceRates.AnyAsync(r => !r.IsDelete && r.AllowanceRateCode.ToLower() == rateCode.ToLower()))
+            {
+                throw new InvalidOperationException($"Kode tarif {rateCode} sudah dipakai. Gunakan kode lain.");
+            }
 
             var rate = new MstTravelAllowanceRate
             {
                 Id = Guid.NewGuid(),
-                TravelPolicyId = defaultPolicy?.Id ?? Guid.NewGuid(),
-                TravelExpenseCategoryId = defaultExpenseCategory?.Id ?? Guid.NewGuid(),
+                TravelPolicyId = defaultPolicy.Id,
+                TravelExpenseCategoryId = defaultExpenseCategory.Id,
                 DestinationZoneId = dto.DestinationZoneId,
                 EmployeeGradeId = dto.EmployeeGradeId,
-                AllowanceRateCode = dto.AllowanceRateCode,
+                AllowanceRateCode = rateCode,
                 AllowanceRateName = dto.AllowanceRateName,
                 RateAmount = dto.RateAmount,
                 CurrencyCode = dto.CurrencyCode ?? "IDR",
@@ -171,23 +189,30 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.BusinessTravelMana
             };
         }
 
+        /// <summary>
+        /// Menghapus tarif yang salah diisi (PLAN-REPAIR-048 M15). SPPD yang sudah dibuat tidak berubah karena uang hariannya
+        /// tersimpan di SPPD itu; kode tarif dapat dipakai lagi.
+        /// </summary>
+        public async Task RemoveRateAsync(Guid rateId, Guid currentUserId)
+        {
+            var rate = await _context.MstTravelAllowanceRates.FirstOrDefaultAsync(r => r.Id == rateId && !r.IsDelete)
+                ?? throw new KeyNotFoundException("Tarif uang harian tidak ditemukan");
+
+            rate.IsActive = false;
+            rate.IsDelete = true;
+            rate.DeleteBy = currentUserId;
+            rate.DeleteDateTime = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<List<TravelDestinationZoneResponseDto>> GetZonesAsync()
         {
             var zones = await _context.MstTravelDestinationZones
-                .Where(z => z.IsActive)
+                .Where(z => z.IsActive && !z.IsDelete)
                 .OrderBy(z => z.DestinationZoneCode)
                 .ToListAsync();
 
-            if (!zones.Any())
-            {
-                return new List<TravelDestinationZoneResponseDto>
-                {
-                    new TravelDestinationZoneResponseDto { Id = Guid.NewGuid(), ZoneCode = "ZONA1", ZoneName = "Zona 1 - Lokal / Dalam Provinsi", Description = "Perjalanan dinas antar-kota dalam provinsi yang sama", IsActive = true },
-                    new TravelDestinationZoneResponseDto { Id = Guid.NewGuid(), ZoneCode = "ZONA2", ZoneName = "Zona 2 - Luar Provinsi / Nasional", Description = "Perjalanan dinas antar-provinsi di wilayah Indonesia", IsActive = true },
-                    new TravelDestinationZoneResponseDto { Id = Guid.NewGuid(), ZoneCode = "ZONA3", ZoneName = "Zona 3 - Internasional", Description = "Perjalanan dinas rujukan atau konferensi medis internasional", IsActive = true }
-                };
-            }
-
+            // PLAN-REPAIR-048 M1: zona contoh ber-ID acak dihapus. Memilihnya selalu ditolak basis data.
             return zones.Select(z => new TravelDestinationZoneResponseDto
             {
                 Id = z.Id,

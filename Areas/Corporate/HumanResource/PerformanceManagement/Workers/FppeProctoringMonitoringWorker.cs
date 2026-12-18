@@ -86,7 +86,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
                               : "Mohon lengkapi logbook kasus dan verifikasi proctor sebelum tenggat berakhir."),
                     Category: HrdNotificationCategories.Performance,
                     Priority: isOverdue ? HrdNotificationPriorities.Critical : HrdNotificationPriorities.High,
-                    DeepLinkUrl: $"/hrd/performance/fppe/engagements/{eng.Id}",
+                    DeepLinkUrl: $"/corporate/hrd/performance/fppe-proctoring?engagementId={eng.Id}",
                     SourceModule: "Hrd.Performance.OPP-W3",
                     ReferenceType: nameof(HrdFppeEngagement),
                     ReferenceId: eng.Id,

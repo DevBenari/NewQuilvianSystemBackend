@@ -57,7 +57,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
         public Guid WorkforceProfileId { get; set; }
         public string? StaffName { get; set; }
         public decimal TotalSkpTarget { get; set; } = 50.00m; // Target 5 tahun regulasi Kemenkes
+        /// <summary>Hanya SKP yang sudah diverifikasi.</summary>
         public decimal TotalSkpEarned { get; set; }
+        public decimal PendingVerificationSkp { get; set; }
         public decimal SkpPembelajaranEarned { get; set; }
         public decimal SkpPelayananEarned { get; set; }
         public decimal SkpPengabdianEarned { get; set; }

@@ -955,6 +955,37 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.WorkflowManagement
             WithdrawCoreAsync(workflowInstanceId, request, null, cancellationToken);
 
         /// <summary>
+        /// PLAN-REPAIR-048 M2: membuat instance draf <b>atas nama</b> pemohon yang bukan pengguna login. Dipakai bersama
+        /// <see cref="SubmitOnBehalfAsync"/> bila dokumen modul perlu mencatat ID instance sebelum pengajuan dimulai.
+        /// Hanya dipanggil service server; tidak ada endpoint.
+        /// </summary>
+        public Task<WorkflowServiceResult<WorkflowInstanceDetailResponse>> CreateOnBehalfAsync(
+            CreateWorkflowInstanceRequest request,
+            Guid requesterUserId,
+            CancellationToken cancellationToken = default) =>
+            requesterUserId == Guid.Empty
+                ? Task.FromResult(WorkflowServiceResult<WorkflowInstanceDetailResponse>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Pemohon workflow wajib diisi."))
+                : CreateCoreAsync(request, requesterUserId, cancellationToken);
+
+        /// <summary>
+        /// PLAN-REPAIR-048 M2: mengajukan (atau mengajukan ulang sesudah revisi) instance <b>atas nama</b> pemohonnya.
+        /// Aturan sama dengan <see cref="SubmitAsync"/>: pemohon instance harus <paramref name="requesterUserId"/>.
+        /// Hanya dipanggil service server; tidak ada endpoint.
+        /// </summary>
+        public Task<WorkflowServiceResult<WorkflowInstanceDetailResponse>> SubmitOnBehalfAsync(
+            Guid workflowInstanceId,
+            WorkflowSubmitRequest? request,
+            Guid requesterUserId,
+            CancellationToken cancellationToken = default) =>
+            requesterUserId == Guid.Empty
+                ? Task.FromResult(WorkflowServiceResult<WorkflowInstanceDetailResponse>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Pemohon workflow wajib diisi."))
+                : SubmitCoreAsync(workflowInstanceId, request, requesterUserId, cancellationToken);
+
+        /// <summary>
         /// Menarik instance <b>atas nama</b> pemohonnya, untuk dokumen modul yang ditarik dari layar
         /// modul atau ditutup proses terjadwal (contoh: penilaian masa percobaan yang masa percobaannya
         /// habis, <c>HRD-DEC-085</c> butir 9). Hanya dipanggil service server; tidak ada endpoint.

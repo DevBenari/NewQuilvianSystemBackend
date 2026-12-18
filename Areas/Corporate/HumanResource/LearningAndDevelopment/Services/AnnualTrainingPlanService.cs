@@ -27,6 +27,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var query = _context.TrxTrainingPlans
                 .AsNoTracking()
                 .Include(p => p.Department)
+                .Include(p => p.SubmittedByUser)
+                .Include(p => p.ApprovedByUser)
                 .Where(p => !p.IsDelete);
 
             if (planYear.HasValue)
@@ -56,6 +58,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             var plan = await _context.TrxTrainingPlans
                 .AsNoTracking()
                 .Include(p => p.Department)
+                .Include(p => p.SubmittedByUser)
+                .Include(p => p.ApprovedByUser)
                 .FirstOrDefaultAsync(p => p.Id == id && !p.IsDelete, cancellationToken);
 
             return plan == null ? null : MapToDto(plan);
@@ -137,7 +141,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (plan.PlanStatus != "Draft")
             {
-                throw new InvalidOperationException($"Hanya rencana pelatihan berstatus Draft yang dapat diperbarui. Status saat ini: {plan.PlanStatus}.");
+                throw new InvalidOperationException($"Rencana hanya bisa diubah selama masih draf. Status saat ini: {StatusLabel(plan.PlanStatus)}.");
             }
 
             // Validasi VR-TRN-13
@@ -160,6 +164,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             plan.EstimatedCost = request.EstimatedCost;
             plan.Objectives = request.Objectives?.Trim() ?? plan.Objectives;
             plan.Notes = request.Notes ?? plan.Notes;
+            plan.DepartmentId = request.DepartmentId;
+            plan.MandatoryTrainingRuleId = request.MandatoryTrainingRuleId;
             plan.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
@@ -170,7 +176,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             Guid id,
             SubmitTrainingPlanRequestDto? request,
             string submittedBy,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Guid? submittedByUserId = null)
         {
             var plan = await _context.TrxTrainingPlans
                 .FirstOrDefaultAsync(p => p.Id == id && !p.IsDelete, cancellationToken);
@@ -182,11 +189,12 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (plan.PlanStatus != "Draft")
             {
-                throw new InvalidOperationException($"Hanya rencana berstatus Draft yang dapat diajukan ke Direksi. Status saat ini: {plan.PlanStatus}.");
+                throw new InvalidOperationException($"Rencana hanya bisa diajukan selama masih draf. Status saat ini: {StatusLabel(plan.PlanStatus)}.");
             }
 
             plan.PlanStatus = "Submitted";
             plan.SubmittedAt = DateTime.UtcNow;
+            plan.SubmittedByUserId = submittedByUserId;
             if (request?.SubmissionNotes != null)
             {
                 plan.Notes = string.IsNullOrWhiteSpace(plan.Notes)
@@ -197,7 +205,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation("Rencana TNA {PlanNumber} telah diajukan ke Direksi untuk disetujui.", plan.TrainingPlanNumber);
+            _logger.LogInformation("Rencana TNA {PlanNumber} telah diajukan untuk disahkan.", plan.TrainingPlanNumber);
             return MapToDto(plan);
         }
 
@@ -205,7 +213,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             Guid id,
             ApproveTrainingPlanRequestDto request,
             string approvedBy,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Guid? approvedByUserId = null)
         {
             var plan = await _context.TrxTrainingPlans
                 .FirstOrDefaultAsync(p => p.Id == id && !p.IsDelete, cancellationToken);
@@ -217,19 +226,20 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (plan.PlanStatus != "Submitted")
             {
-                throw new InvalidOperationException($"Hanya rencana berstatus Submitted yang dapat disahkan oleh Direksi. Status saat ini: {plan.PlanStatus}.");
+                throw new InvalidOperationException($"Hanya rencana yang sudah diajukan yang bisa disahkan. Status saat ini: {StatusLabel(plan.PlanStatus)}.");
             }
 
             plan.PlanStatus = "Approved";
             plan.ApprovedAt = DateTime.UtcNow;
+            plan.ApprovedByUserId = approvedByUserId;
             plan.ApprovedBudget = request.ApprovedBudget > 0 ? request.ApprovedBudget : plan.EstimatedCost;
             plan.ApprovedParticipantCount = request.ApprovedParticipantCount ?? plan.PlannedParticipantCount;
 
             if (!string.IsNullOrWhiteSpace(request.ApprovalNotes))
             {
                 plan.Notes = string.IsNullOrWhiteSpace(plan.Notes)
-                    ? $"Persetujuan Direksi: {request.ApprovalNotes}"
-                    : $"{plan.Notes} | Persetujuan Direksi: {request.ApprovalNotes}";
+                    ? $"Pengesahan: {request.ApprovalNotes}"
+                    : $"{plan.Notes} | Pengesahan: {request.ApprovalNotes}";
             }
 
             plan.UpdateDateTime = DateTime.UtcNow;
@@ -237,7 +247,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             await _context.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Rencana TNA {PlanNumber} resmi DISAHKAN oleh Direksi ({ApprovedBy}) dengan pagu anggaran Rp {ApprovedBudget:N0}.",
+                "Rencana TNA {PlanNumber} resmi disahkan ({ApprovedBy}) dengan pagu anggaran Rp {ApprovedBudget:N0}.",
                 plan.TrainingPlanNumber, approvedBy, plan.ApprovedBudget);
 
             return MapToDto(plan);
@@ -259,14 +269,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (plan.PlanStatus != "Submitted")
             {
-                throw new InvalidOperationException($"Hanya rencana berstatus Submitted yang dapat dikembalikan untuk revisi. Status saat ini: {plan.PlanStatus}.");
+                throw new InvalidOperationException($"Hanya rencana yang sudah diajukan yang bisa dikembalikan. Status saat ini: {StatusLabel(plan.PlanStatus)}.");
             }
 
             // Kembalikan ke Draft untuk revisi
             plan.PlanStatus = "Draft";
             plan.Notes = string.IsNullOrWhiteSpace(plan.Notes)
-                ? $"Revisi dari Direksi: {request.RejectionReason}"
-                : $"{plan.Notes} | Revisi Direksi: {request.RejectionReason}";
+                ? $"Dikembalikan: {request.RejectionReason}"
+                : $"{plan.Notes} | Dikembalikan: {request.RejectionReason}";
             plan.UpdateDateTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
@@ -287,7 +297,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
 
             if (plan.PlanStatus != "Draft")
             {
-                throw new InvalidOperationException($"Rencana pelatihan berstatus {plan.PlanStatus} tidak dapat dihapus.");
+                throw new InvalidOperationException($"Rencana hanya bisa dihapus selama masih draf. Status saat ini: {StatusLabel(plan.PlanStatus)}.");
             }
 
             plan.IsDelete = true;
@@ -296,6 +306,14 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
             await _context.SaveChangesAsync(cancellationToken);
             return true;
         }
+
+        private static string StatusLabel(string status) => status switch
+        {
+            "Draft" => "Draf",
+            "Submitted" => "Diajukan",
+            "Approved" => "Disahkan",
+            _ => status
+        };
 
         private static void ValidateTrainingPlanCompleteness(
             DateTime startDate,

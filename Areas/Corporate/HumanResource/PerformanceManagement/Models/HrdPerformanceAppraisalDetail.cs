@@ -51,9 +51,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.PerformanceManagem
 
         public virtual HrdPerformanceAppraisal? PerformanceAppraisal { get; set; }
 
-        [NotMapped] public Guid MetricCatalogId { get; set; }
-        [NotMapped] public decimal TargetValue { get; set; }
-        [NotMapped] public decimal ActualValue { get; set; }
+        // PLAN-REPAIR-050: indikator dikenali dari MetricOrCode; target dan capaian disimpan di HrdPerformanceGoal.
         [NotMapped] public decimal SelfRatingScore { get => SelfScore ?? 0m; set => SelfScore = value; }
         [NotMapped] public decimal ManagerRatingScore { get => ManagerScore ?? 0m; set => ManagerScore = value; }
         [NotMapped] public decimal WeightedScore { get => FinalScore ?? 0m; set => FinalScore = value; }

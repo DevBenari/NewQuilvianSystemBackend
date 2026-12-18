@@ -67,6 +67,22 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LifecycleManagemen
         public int SortOrder { get; set; }
         public string? CompletionNote { get; set; }
         public string? VerificationNote { get; set; }
+
+        /// <summary>Pembaca rincian boleh menyerahkan tugas ini (aturan sama dengan endpoint submit).</summary>
+        public bool CanSubmit { get; set; }
+
+        /// <summary>Penyerahan oleh pembaca dicatat atas nama pegawai yang keluar; catatan wajib diisi.</summary>
+        public bool SubmitOnBehalf { get; set; }
+
+        /// <summary>Tugas diserahkan petugas atas nama pegawai yang keluar, bukan oleh pemilik tugas.</summary>
+        public bool IsSubmittedOnBehalf { get; set; }
+    }
+
+    public class CreateHandoverChecklistRequest
+    {
+        [Required] public Guid EmployeeSeparationId { get; set; }
+        public Guid? OffboardingTemplateId { get; set; }
+        [MaxLength(1000)] public string? Notes { get; set; }
     }
 
     public class AddHandoverTaskRequest

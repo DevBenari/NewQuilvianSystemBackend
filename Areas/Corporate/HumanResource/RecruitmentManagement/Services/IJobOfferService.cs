@@ -44,5 +44,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             CandidateOfferResponseRequest request,
             ClaimsPrincipal user,
             CancellationToken cancellationToken = default);
+
+        Task<RecruitmentResult<JobOfferResponse>> ConfirmMcuRestrictionsAsync(
+            Guid id,
+            ConfirmMcuRestrictionsRequest request,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken = default);
     }
 }

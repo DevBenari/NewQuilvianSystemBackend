@@ -9,6 +9,7 @@ using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Models;
 using QuilvianSystemBackend.Responses;
+using QuilvianSystemBackend.Shared.HumanResource.Helpers;
 
 namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealthManagement.Services
 {
@@ -18,11 +19,13 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
     public class StaffVaccinationService : IStaffVaccinationService
     {
         private readonly IOccupationalHealthUnitOfWork _uow;
+        private readonly ISensitiveTextProtector _protector;
         private readonly NumberSeriesAllocator _numberAllocator;
 
-        public StaffVaccinationService(IOccupationalHealthUnitOfWork uow, NumberSeriesAllocator numberAllocator)
+        public StaffVaccinationService(IOccupationalHealthUnitOfWork uow, NumberSeriesAllocator numberAllocator, ISensitiveTextProtector protector)
         {
             _uow = uow ?? throw new ArgumentNullException(nameof(uow));
+            _protector = protector ?? throw new ArgumentNullException(nameof(protector));
             _numberAllocator = numberAllocator ?? throw new ArgumentNullException(nameof(numberAllocator));
         }
 
@@ -140,7 +143,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                 CompletedDate = DateTime.UtcNow,
                 SurveillanceStatus = "Completed",
                 AdministrativeOutcome = $"Kadar Titer: {request.AntibodyTiterValue} {request.TiterUnit} ({interpretation}). {(isProtective ? "Kekebalan Protektif Aktif." : "Diperlukan Vaksinasi Booster Segera.")}",
-                ClinicalFindingsRestricted = AesClinicalEncryptionHelper.Encrypt($"Uji Laboratorium: {request.LaboratoryName ?? "Lab Sentral RS"}. Nilai Anti-HBs: {request.AntibodyTiterValue} {request.TiterUnit}. Kesimpulan: {interpretation}."),
+                ClinicalFindingsRestricted = _protector.ProtectClinical($"Uji Laboratorium: {request.LaboratoryName ?? "Lab Sentral RS"}. Nilai Anti-HBs: {request.AntibodyTiterValue} {request.TiterUnit}. Kesimpulan: {interpretation}."),
                 IsCompliant = isProtective,
                 IsActive = true,
                 CreateBy = recordedByUserId,
@@ -208,7 +211,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                     EmployeeName = e.FullName,
                     EmployeeNumber = e.EmployeeNumber ?? string.Empty,
                     DepartmentName = e.PrimaryDepartment?.DepartmentName ?? "-",
-                    RecallReason = "LowAntiHbsTiter (< 10 mIU/mL)",
+                    RecallReason = "Titer anti-HBs di bawah 10 mIU/mL",
                     LastKnownTiter = match.Success && decimal.TryParse(match.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var titerValue) ? titerValue : null,
                     DueDate = titer.CompletedDate,
                     UrgencyLevel = "High"
@@ -223,7 +226,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.OccupationalHealth
                     EmployeeName = e.FullName,
                     EmployeeNumber = e.EmployeeNumber ?? string.Empty,
                     DepartmentName = e.PrimaryDepartment?.DepartmentName ?? "-",
-                    RecallReason = $"BoosterDue ({dose.VaccineName})",
+                    RecallReason = $"Jadwal booster {dose.VaccineName} sudah jatuh tempo",
                     LastKnownTiter = null,
                     DueDate = dose.NextDoseDate,
                     UrgencyLevel = dose.NextDoseDate < now ? "High" : "Medium"

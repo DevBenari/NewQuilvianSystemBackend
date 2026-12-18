@@ -149,7 +149,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.LearningAndDevelop
                         Body: body.Length > 2000 ? body[..2000] : body,
                         Category: HrdNotificationCategories.Training,
                         Priority: hasOverdue ? HrdNotificationPriorities.High : HrdNotificationPriorities.Normal,
-                        DeepLinkUrl: "/self-service/training/my-certificates",
+                        DeepLinkUrl: "/portal/learning/certificates",
                         SourceModule: "Hrd.LearningAndDevelopment.Radar",
                         DedupKey: $"TRN-RADAR|{staffGroup.Key:N}|{request.TargetZoneFilter}|{today:yyyyMMdd}",
                         RequestedChannel: requestedChannel.Length > 30 ? requestedChannel[..30] : requestedChannel),

@@ -115,7 +115,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.EmployeeRelationMa
                     ValidUntil = x.s.ValidUntil,
                     Status = x.s.Status,
                     IsAppealed = x.s.IsAppealed,
-                    AppealedAt = x.s.AppealedAt
+                    AppealedAt = x.s.AppealedAt,
+                    AppealResolution = x.s.AppealResolution,
+                    IssuedByName = _context.Users.Where(u => u.Id == x.s.CreateBy).Select(u => u.DisplayName).FirstOrDefault()
                 })
                 .ToListAsync(cancellationToken);
 

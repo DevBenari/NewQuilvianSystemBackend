@@ -21,7 +21,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
 {
     /// <summary>
     /// Mesin validasi keselamatan jadwal dinas rumah sakit (Roster Validation Engine).
-    /// Mengevaluasi aturan memblokir B1–B8 dan peringatan kerja W1–W7.
+    /// Mengevaluasi aturan memblokir B1–B9 dan peringatan kerja W1–W7.
     /// Mengakomodasi HRD-DEC-099, HRD-DEC-100, HRD-DEC-201, HRD-DEC-213, INT-HR-31, INT-HR-106, INT-HR-107,
     /// VR-SCH-01 s.d. VR-SCH-07, VR-SCH-80, VR-PK-01, VR-PK-02, VR-PK-04.
     ///
@@ -301,7 +301,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
         }
 
         // ------------------------------------------------------------------------------------
-        // Evaluasi per shift: B1, B2, W4, B3, B8, B4/B5/B6/W5, W1
+        // Evaluasi per shift: B1, B2, W4, B3, B8, B9, B4/B5/B6/W5, W1
         // ------------------------------------------------------------------------------------
 
         private async Task EvaluateShiftAsync(
@@ -368,6 +368,17 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 {
                     sink.Add(current, RuleCode.ActiveStudyAssignment, Blocking,
                         $"VR-PK-02 (B8): {staffName} sedang tugas belajar {FormatRange(study.StartDate, study.EndDate)}.");
+                }
+            }
+
+            // --- B9: Surat pembatasan tugas K3RS (VR-OHS-06, INT-HR-89, PLAN-REPAIR-051 M6) ---
+            if (!current.IsDayOff)
+            {
+                var restriction = reference.RestrictionFor(current.WorkforceProfileId, shiftDate, current.IsNightShift);
+                if (restriction != null)
+                {
+                    sink.Add(current, RuleCode.OccupationalWorkRestriction, Blocking,
+                        $"VR-OHS-06 (B9): {staffName} dilarang shift malam {FormatRange(restriction.StartDate, restriction.EndDate)} (surat pembatasan tugas {restriction.RestrictionNumber}).");
                 }
             }
 
@@ -727,6 +738,25 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
                 .Select(s => new StudyRow(s.WorkforceProfileId, s.StartDate, s.EndDate))
                 .ToListAsync(cancellationToken);
 
+            // B9: hanya larangan shift malam; larangan jaga panggilan diperiksa saat penugasan siaga dibuat.
+            data.Restrictions = (await _context.TrxWorkRestrictions
+                    .AsNoTracking()
+                    .Where(r =>
+                        staffIds.Contains(r.WorkforceProfileId) &&
+                        !r.IsDelete &&
+                        r.RestrictionStatus == "Active" &&
+                        r.NoNightShift &&
+                        r.EffectiveStartDate <= rangeEnd &&
+                        (!r.EffectiveEndDate.HasValue || r.EffectiveEndDate.Value >= rangeStart))
+                    .Select(r => new { r.WorkforceProfileId, r.RestrictionNumber, r.EffectiveStartDate, r.EffectiveEndDate })
+                    .ToListAsync(cancellationToken))
+                .Select(r => new RestrictionRow(
+                    r.WorkforceProfileId,
+                    r.RestrictionNumber,
+                    DateOnly.FromDateTime(r.EffectiveStartDate),
+                    r.EffectiveEndDate.HasValue ? DateOnly.FromDateTime(r.EffectiveEndDate.Value) : null))
+                .ToList();
+
             return data;
         }
 
@@ -861,6 +891,8 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
 
         private sealed record StudyRow(Guid WorkforceProfileId, DateOnly StartDate, DateOnly EndDate);
 
+        private sealed record RestrictionRow(Guid WorkforceProfileId, string RestrictionNumber, DateOnly StartDate, DateOnly? EndDate);
+
         private sealed record StandardLineRow(Guid PositionId, string PositionName, decimal? StaffPerShift, decimal? MinimumHeadcount);
 
         private sealed record SkillMixRuleRow(
@@ -886,6 +918,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
             public List<LeaveRow> Leaves { get; set; } = new();
             public List<PlacementRow> Placements { get; set; } = new();
             public List<StudyRow> Studies { get; set; } = new();
+            public List<RestrictionRow> Restrictions { get; set; } = new();
             public List<StandardRow> Standards { get; set; } = new();
             public HashSet<Guid> CompetencyIdsWithData { get; set; } = new();
             public List<CompetencyRow> Competencies { get; set; } = new();
@@ -898,6 +931,11 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.SchedulingManageme
 
             public StudyRow? StudyFor(Guid staffId, DateOnly date) =>
                 Studies.FirstOrDefault(s => s.WorkforceProfileId == staffId && s.StartDate <= date && s.EndDate >= date);
+
+            public RestrictionRow? RestrictionFor(Guid staffId, DateOnly date, bool isNightShift) =>
+                !isNightShift
+                    ? null
+                    : Restrictions.FirstOrDefault(r => r.WorkforceProfileId == staffId && r.StartDate <= date && (!r.EndDate.HasValue || r.EndDate.Value >= date));
 
             public StandardRow? StandardFor(DateOnly date) =>
                 Standards

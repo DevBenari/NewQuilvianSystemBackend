@@ -1235,7 +1235,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 }
                 else if (perms.CanCreateMcu)
                 {
-                    summary = "Kandidat telah menyetujui penawaran bersyarat; siap diterbitkan rujukan MCU Pra-Kerja (HRD-DEC-078).";
+                    summary = "Kandidat telah menyetujui penawaran bersyarat; siap diterbitkan rujukan MCU Pra-Kerja.";
                     var act = new JourneyActionDto
                     {
                         ActionCode = "REGISTER_MCU_REFERRAL",
@@ -1289,18 +1289,27 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
             }
             else if (mcu.ClearanceResult == McuClearanceResult.FitWithRestrictions)
             {
-                stageStatus = RecruitmentJourneyStageStatuses.Blocked;
-                mcuSummary = $"Hasil MCU {mcu.ReferralNumber}: Fit With Restrictions — menunggu konfirmasi penyesuaian penugasan/kontrak sebelum serah terima.";
-                var blk = new JourneyBlockerDto
+                if (RecruitmentJourneyPolicy.IsMcuRestrictionConfirmationPending(offer, mcu))
                 {
-                    BlockerCode = "MCU_FIT_WITH_RESTRICTIONS_CONFIRMATION_REQUIRED",
-                    StageKey = RecruitmentJourneyStageKeys.PreEmploymentMcu,
-                    Title = "Fit With Restrictions Memerlukan Konfirmasi Penyesuaian",
-                    Message = mcuSummary,
-                    ResolutionHint = "Konfirmasikan penyesuaian kontrak/penugasan kerja bersama Tim K3RS dan unit terkait sebelum serah terima ke onboarding dijalankan."
-                };
-                stageBlockers.Add(blk);
-                blockers.Add(blk);
+                    stageStatus = RecruitmentJourneyStageStatuses.Blocked;
+                    mcuSummary = $"Hasil MCU {mcu.ReferralNumber}: Laik dengan Catatan. Menunggu SDM mengonfirmasi penyesuaian kerja sebelum serah terima.";
+                    var blk = new JourneyBlockerDto
+                    {
+                        BlockerCode = "MCU_FIT_WITH_RESTRICTIONS_CONFIRMATION_REQUIRED",
+                        StageKey = RecruitmentJourneyStageKeys.PreEmploymentMcu,
+                        Title = "Penyesuaian Kerja Belum Dikonfirmasi",
+                        Message = mcuSummary,
+                        ResolutionHint = "Sepakati penyesuaian tugas bersama Tim K3RS dan unit terkait, lalu tekan Konfirmasi Penyesuaian Kerja di Rincian MCU."
+                    };
+                    stageBlockers.Add(blk);
+                    blockers.Add(blk);
+                }
+                else
+                {
+                    stageStatus = RecruitmentJourneyStageStatuses.Completed;
+                    mcuSummary = $"Hasil MCU {mcu.ReferralNumber}: Laik dengan Catatan. Penyesuaian kerja sudah dikonfirmasi SDM.";
+                }
+
                 warnings.Add("Catatan klinis rinci hanya dibuka untuk petugas medis yang berwenang (OccupationalHealthClearance:Evaluate).");
                 stageActions.Add(new JourneyActionDto
                 {
@@ -1443,7 +1452,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     : RecruitmentJourneyStageStatuses.Blocked;
 
                 var summary = (!isTerminalOrFailed && handoffPrereq.IsEligible)
-                    ? "Kandidat telah memenuhi persetujuan final dan kelaikan MCU FIT; siap diserahkan ke Onboarding (Sub-modul 02)."
+                    ? "Kandidat telah memenuhi persetujuan final dan kelaikan MCU; siap diserahkan ke Onboarding (Sub-modul 02)."
                     : (upstreamBlockedReason ?? handoffPrereq.BlockingMessage ?? "Syarat serah terima belum terpenuhi.");
 
                 if (status == RecruitmentJourneyStageStatuses.Blocked)
@@ -1716,7 +1725,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                 return (RecruitmentJourneyOutcomeStatuses.Hired, "Diterima — Masuk Onboarding");
             if (app.CurrentStage == ApplicationStage.TalentPool || candidate.Status == CandidateStatus.TalentPool)
                 return (RecruitmentJourneyOutcomeStatuses.TalentPool, "Masuk Talent Pool");
-            if (mcu?.ClearanceResult == McuClearanceResult.FitWithRestrictions || (handoff != null && onboardingCase == null))
+            if (RecruitmentJourneyPolicy.IsMcuRestrictionConfirmationPending(offer, mcu) || (handoff != null && onboardingCase == null))
                 return (RecruitmentJourneyOutcomeStatuses.Blocked, "Tertahan — Memerlukan Tindakan Khusus");
             return (RecruitmentJourneyOutcomeStatuses.Active, "Proses Rekrutmen Berjalan");
         }
@@ -2077,10 +2086,10 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     return new JourneyNextActionDto
                     {
                         ActionCode = "MCU_FIT_WITH_RESTRICTIONS_CONFIRMATION_REQUIRED",
-                        Title = "Konfirmasi Penyesuaian Hasil MCU",
-                        Description = "Hasil MCU menyatakan Fit With Restrictions (Laik dengan Catatan Pembatasan). Diperlukan konfirmasi penyesuaian penugasan/kontrak kerja sebelum serah terima dapat dilanjutkan.",
+                        Title = "Konfirmasi Penyesuaian Kerja",
+                        Description = "Hasil MCU kandidat Laik dengan Catatan. Buka Rincian MCU, lalu konfirmasi penyesuaian tugasnya supaya serah terima bisa dilanjutkan.",
                         StageKey = RecruitmentJourneyStageKeys.PreEmploymentMcu,
-                        ResponsibleRole = "Tim HR & Tim K3RS",
+                        ResponsibleRole = "Bagian SDM",
                         TargetRoute = perms.CanReadMcu ? $"/hr/recruitment/mcu-clearance/{mcu.Id}?applicationId={applicationId}" : null
                     };
                 }
@@ -2101,7 +2110,7 @@ namespace QuilvianSystemBackend.Areas.Corporate.HumanResource.RecruitmentManagem
                     {
                         ActionCode = "AWAITING_HANDOFF_PERMISSION",
                         Title = "Menunggu Serah Terima Kandidat",
-                        Description = "Kandidat telah dinyatakan FIT pada MCU Pra-Kerja dan penawaran final terpenuhi. Menunggu petugas berwenang (izin HiringHandoff.Execute) menjalankan serah terima ke Onboarding.",
+                        Description = "Kandidat telah dinyatakan laik kerja pada MCU Pra-Kerja dan penawaran final terpenuhi. Menunggu petugas berwenang (izin HiringHandoff.Execute) menjalankan serah terima ke Onboarding.",
                         StageKey = RecruitmentJourneyStageKeys.HandoffOnboarding,
                         ResponsibleRole = "HR Recruitment & Onboarding"
                     };
