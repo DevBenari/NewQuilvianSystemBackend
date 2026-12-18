@@ -245,6 +245,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.DTOs
 
         /// <summary>Kosong bila sudah dirilis; selebihnya menyatakan kenapa hasil belum boleh dikirim.</summary>
         public string? DeliveryBlockedReason { get; set; }
+
+        /// <summary>
+        /// Ringkasan koreksi sesudah rilis (<c>r55</c> 50.6): versi berlaku, pengajuan terbuka, dan boleh tidaknya
+        /// pengguna ini mengajukan koreksi beserta sebabnya.
+        /// </summary>
+        public LabResultCorrectionSummary? Correction { get; set; }
     }
 
     /// <summary>Satu pilihan hasil yang sah.</summary>

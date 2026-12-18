@@ -160,13 +160,81 @@ public sealed class CrmServiceComplaintQueryService
         var nowUtc = NowUtc();
         var filtered = ApplyFilters(query, nowUtc);
 
-        var pageSize = Math.Clamp(query.PageSize <= 0 ? DefaultPageSize : query.PageSize, 1, MaxPageSize);
-        var pageNumber = Math.Max(query.PageNumber, 1);
+        return await PageListAsync(
+            filtered,
+            q => q.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.ComplaintNumber),
+            query,
+            nowUtc,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Daftar Diduga IKP untuk pemegang <c>ReceiveSuspectedIncident</c> (<c>CRM-DEC-061</c>, <c>074</c>): tanpa identitas
+    /// pelapor; pencarian hanya nomor pengaduan.
+    /// </summary>
+    public Task<PagedResult<CrmIncidentListItemResponse>> ListSuspectedIncidentsAsync(
+        CrmComplaintListQuery query,
+        CancellationToken cancellationToken = default) =>
+        ListIncidentsAsync(query, x => x.IsSuspectedIncident, cancellationToken);
+
+    /// <summary>
+    /// Daftar pengaduan Merah untuk pemegang <c>ReceiveEscalation</c> (<c>G-03</c>), tanpa identitas pelapor. Tingkat
+    /// yang dieskalasi dibaca dari master <c>EscalateToManagement</c> (bawaan: hanya Merah), sama dengan pemberitahuannya.
+    /// </summary>
+    public async Task<PagedResult<CrmIncidentListItemResponse>> ListEscalationsAsync(
+        CrmComplaintListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var levels = await _context.MstCrmComplaintLevelTargets
+            .AsNoTracking()
+            .Where(x => x.EscalateToManagement && !x.IsDelete)
+            .Select(x => x.Level)
+            .ToListAsync(cancellationToken);
+        return await ListIncidentsAsync(query, x => levels.Contains(x.Level), cancellationToken);
+    }
+
+    /// <summary>
+    /// Daftar pengawasan untuk pemegang <c>Supervise</c> (<c>G-03</c>, <c>CRM-DEC-074</c>): pengaduan Terlambat (jenis apa
+    /// pun) dan Diduga IKP tanpa penerima. Tanpa penerima lebih dulu, lalu target selesai paling awal.
+    /// </summary>
+    public async Task<PagedResult<CrmComplaintListItemResponse>> ListSupervisionAsync(
+        CrmComplaintListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var nowUtc = NowUtc();
+        var filtered = ApplyFilters(query, nowUtc).Where(SupervisionMatch(nowUtc));
+
+        return await PageListAsync(
+            filtered,
+            q => q.OrderByDescending(x => x.IsSuspectedIncident && x.IncidentRecipientMissing)
+                .ThenBy(x => x.ResolutionDueAt)
+                .ThenBy(x => x.ComplaintNumber),
+            query,
+            nowUtc,
+            cancellationToken);
+    }
+
+    /// <summary>Terlambat menurut 25.2, atau Diduga IKP yang belum punya penerima.</summary>
+    public static Expression<Func<CrmServiceComplaint, bool>> SupervisionMatch(DateTime nowUtc) =>
+        x => (x.IsSuspectedIncident && x.IncidentRecipientMissing) ||
+             (x.InitialResponseDueAt != null &&
+              ((x.InitialResponseAt == null && nowUtc > x.InitialResponseDueAt) ||
+               (x.InitialResponseAt != null && x.InitialResponseAt > x.InitialResponseDueAt))) ||
+             (x.Status != CrmComplaintStatus.Closed && nowUtc > x.ResolutionDueAt) ||
+             (x.Status == CrmComplaintStatus.Closed && x.ClosedAt > x.ResolutionDueAt);
+
+    private async Task<PagedResult<CrmComplaintListItemResponse>> PageListAsync(
+        IQueryable<CrmServiceComplaint> filtered,
+        Func<IQueryable<CrmServiceComplaint>, IOrderedQueryable<CrmServiceComplaint>> order,
+        CrmComplaintListQuery query,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var (pageNumber, pageSize) = Paging(query);
         var totalData = await filtered.CountAsync(cancellationToken);
 
-        var rows = await filtered
-            .OrderByDescending(x => x.ReceivedAt)
-            .ThenByDescending(x => x.ComplaintNumber)
+        var rows = await order(filtered)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new ListRow(
@@ -191,15 +259,107 @@ public sealed class CrmServiceComplaintQueryService
             .ToListAsync(cancellationToken);
 
         var lookups = await LoadLookupsAsync(rows, cancellationToken);
-        return new PagedResult<CrmComplaintListItemResponse>
+        return Page(rows.Select(x => MapListItem(x, lookups, nowUtc)).ToList(), pageNumber, pageSize, totalData);
+    }
+
+    /// <summary>
+    /// Daftar tanpa identitas pelapor: nama pelapor dan pasien tidak dibaca sama sekali, dan pencarian nama
+    /// dimatikan agar identitas tidak dapat ditebak lewat hasil cari.
+    /// </summary>
+    private async Task<PagedResult<CrmIncidentListItemResponse>> ListIncidentsAsync(
+        CrmComplaintListQuery query,
+        Expression<Func<CrmServiceComplaint, bool>> scope,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var nowUtc = NowUtc();
+        var filtered = ApplyFilters(query, nowUtc, searchReporter: false).Where(scope);
+        var (pageNumber, pageSize) = Paging(query);
+        var totalData = await filtered.CountAsync(cancellationToken);
+
+        var rows = await filtered
+            .OrderByDescending(x => x.ReceivedAt)
+            .ThenByDescending(x => x.ComplaintNumber)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(x => new
+            {
+                x.Id,
+                x.ComplaintNumber,
+                x.ReceivedAt,
+                x.ReporterType,
+                x.CategoryId,
+                x.Level,
+                x.Status,
+                x.ResponsibleDepartmentId,
+                x.InitialResponseDueAt,
+                x.InitialResponseAt,
+                x.ResolutionDueAt,
+                x.ClosedAt,
+                x.IsSuspectedIncident,
+                x.IncidentRecipientMissing,
+                HasFollowUpComplaint = _context.CrmServiceComplaints.Any(c => c.ParentComplaintId == x.Id && !c.IsDelete),
+                x.RowVersion,
+                x.Description,
+                x.IncidentAt,
+                x.IncidentReportReference
+            })
+            .ToListAsync(cancellationToken);
+
+        var listRows = rows
+            .Select(x => new ListRow(
+                x.Id, x.ComplaintNumber, x.ReceivedAt, x.ReporterType, null, null, x.CategoryId, x.Level, x.Status,
+                x.ResponsibleDepartmentId, x.InitialResponseDueAt, x.InitialResponseAt, x.ResolutionDueAt, x.ClosedAt,
+                x.IsSuspectedIncident, x.IncidentRecipientMissing, x.HasFollowUpComplaint, x.RowVersion))
+            .ToList();
+        var lookups = await LoadLookupsAsync(listRows, cancellationToken);
+
+        var items = rows.Zip(listRows, (raw, row) =>
+        {
+            var item = MapListItem(row, lookups, nowUtc);
+            return new CrmIncidentListItemResponse
+            {
+                Id = item.Id,
+                ComplaintNumber = item.ComplaintNumber,
+                ReceivedAt = item.ReceivedAt,
+                ReporterType = item.ReporterType,
+                CategoryId = item.CategoryId,
+                CategoryName = item.CategoryName,
+                Level = item.Level,
+                LevelName = item.LevelName,
+                LevelColorHex = item.LevelColorHex,
+                Status = item.Status,
+                DepartmentId = item.DepartmentId,
+                DepartmentName = item.DepartmentName,
+                InitialResponseDueAt = item.InitialResponseDueAt,
+                ResolutionDueAt = item.ResolutionDueAt,
+                IsInitialResponseLate = item.IsInitialResponseLate,
+                IsResolutionLate = item.IsResolutionLate,
+                IsSuspectedIncident = item.IsSuspectedIncident,
+                IncidentRecipientMissing = item.IncidentRecipientMissing,
+                HasFollowUpComplaint = item.HasFollowUpComplaint,
+                Description = raw.Description,
+                IncidentAt = raw.IncidentAt,
+                IncidentReportReference = raw.IncidentReportReference,
+                RowVersion = item.RowVersion
+            };
+        }).ToList();
+
+        return Page(items, pageNumber, pageSize, totalData);
+    }
+
+    private static (int PageNumber, int PageSize) Paging(CrmComplaintListQuery query) =>
+        (Math.Max(query.PageNumber, 1), Math.Clamp(query.PageSize <= 0 ? DefaultPageSize : query.PageSize, 1, MaxPageSize));
+
+    private static PagedResult<TItem> Page<TItem>(List<TItem> items, int pageNumber, int pageSize, int totalData) =>
+        new()
         {
             PageNumber = pageNumber,
             PageSize = pageSize,
             TotalData = totalData,
             TotalPage = (int)Math.Ceiling(totalData / (double)pageSize),
-            Items = rows.Select(x => MapListItem(x, lookups, nowUtc)).ToList()
+            Items = items
         };
-    }
 
     public async Task<CrmComplaintSummaryResponse> GetSummaryAsync(
         CrmComplaintListQuery query,
@@ -245,7 +405,7 @@ public sealed class CrmServiceComplaintQueryService
         };
     }
 
-    private IQueryable<CrmServiceComplaint> ApplyFilters(CrmComplaintListQuery query, DateTime nowUtc)
+    private IQueryable<CrmServiceComplaint> ApplyFilters(CrmComplaintListQuery query, DateTime nowUtc, bool searchReporter = true)
     {
         if (query.ReceivedFrom is DateOnly from && query.ReceivedTo is DateOnly to && from > to)
         {
@@ -325,7 +485,7 @@ public sealed class CrmServiceComplaintQueryService
         if (!string.IsNullOrEmpty(search))
         {
             var lowered = search.ToLower();
-            if (search.Length >= SearchNameMinLength)
+            if (searchReporter && search.Length >= SearchNameMinLength)
             {
                 complaints = complaints.Where(x =>
                     x.ComplaintNumber.ToLower().Contains(lowered) ||

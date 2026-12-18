@@ -771,7 +771,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums
 
         /// <summary>Gagal sampai batas percobaan; berhenti dicoba.</summary>
         [Display(Name = "Gave Up")]
-        GaveUp = 4
+        GaveUp = 4,
+
+        /// <summary>
+        /// Dihentikan karena kejadiannya digantikan koreksi hasil (<c>S6-1</c>, <c>INV-110</c>);
+        /// tidak dicoba ulang.
+        /// </summary>
+        [Display(Name = "Superseded")]
+        Superseded = 5
     }
 
     /// <summary>Cara nilai kritis dilaporkan langsung kepada penerima (laporan baca ulang).</summary>
@@ -800,5 +807,32 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Enums
         /// <summary>Satu pengguna tertentu.</summary>
         [Display(Name = "User")]
         User = 2
+    }
+
+    /// <summary>
+    /// Keadaan satu versi hasil beku (<c>S6-1</c>, <c>LAB-DC-101</c>). Tepat satu versi
+    /// <see cref="Current"/> per pemeriksaan atau laporan; perubahan hanya satu arah.
+    /// </summary>
+    public enum LabResultVersionStatus
+    {
+        /// <summary>Versi yang berlaku — isinya sama dengan kolom hasil saat ini.</summary>
+        [Display(Name = "Current")]
+        Current = 1,
+
+        /// <summary>Digantikan versi koreksi berikutnya.</summary>
+        [Display(Name = "Superseded")]
+        Superseded = 2
+    }
+
+    /// <summary>Asal satu versi hasil beku (<c>S6-1</c>).</summary>
+    public enum LabResultVersionOrigin
+    {
+        /// <summary>Isi rilis pertama — hanya versi 1, disalin saat koreksi pertama disetujui.</summary>
+        [Display(Name = "First Release")]
+        FirstRelease = 1,
+
+        /// <summary>Lahir dari pengajuan koreksi yang disetujui — versi 2 dan seterusnya.</summary>
+        [Display(Name = "Correction")]
+        Correction = 2
     }
 }

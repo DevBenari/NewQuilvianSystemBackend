@@ -15,6 +15,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
                 table.HasCheckConstraint(
                     "CK_LabCriticalEvent_OneSource",
                     "num_nonnulls(\"LabExaminationId\", \"LabPathologyReportId\") = 1");
+
+                // S6-1: ditutup digantikan koreksi — waktu dan pengajuannya terisi bersama.
+                table.HasCheckConstraint(
+                    "CK_LabCriticalEvent_Superseded",
+                    "(\"SupersededAt\" IS NULL) = (\"SupersededByCorrectionRequestId\" IS NULL)");
             });
             builder.HasKey(x => x.Id);
 
@@ -26,11 +31,15 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             // Laporan baca ulang dan eskalasi berjalan bersamaan pada kejadian yang sama.
             builder.Property(x => x.Version).IsConcurrencyToken();
 
-            // INV-89: satu kejadian per sumber — rilis ganda tidak membuka kejadian kedua.
-            builder.HasIndex(x => x.LabExaminationId)
+            builder.Property(x => x.ResultVersionNumber).IsRequired().HasDefaultValue(1);
+            builder.Property(x => x.SupersededAt).HasColumnType("timestamp with time zone");
+
+            // INV-110 (mengamandemen INV-89): satu kejadian per (sumber, versi hasil) — rilis ganda
+            // tidak membuka kejadian kedua, koreksi kritis membuka kejadian versi berikutnya.
+            builder.HasIndex(x => new { x.LabExaminationId, x.ResultVersionNumber })
                 .IsUnique()
                 .HasFilter("\"IsDelete\" = false AND \"LabExaminationId\" IS NOT NULL");
-            builder.HasIndex(x => x.LabPathologyReportId)
+            builder.HasIndex(x => new { x.LabPathologyReportId, x.ResultVersionNumber })
                 .IsUnique()
                 .HasFilter("\"IsDelete\" = false AND \"LabPathologyReportId\" IS NOT NULL");
 
@@ -56,6 +65,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
             builder.HasOne(x => x.SlaVersion)
                 .WithMany()
                 .HasForeignKey(x => x.SlaVersionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(x => x.SupersededByCorrectionRequest)
+                .WithMany()
+                .HasForeignKey(x => x.SupersededByCorrectionRequestId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

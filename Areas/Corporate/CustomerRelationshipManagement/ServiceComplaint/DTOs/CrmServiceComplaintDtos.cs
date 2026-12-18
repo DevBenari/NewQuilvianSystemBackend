@@ -153,6 +153,23 @@ public sealed class CloseCrmComplaintAsDuplicateRequest : CrmComplaintCommandReq
     public string? Reason { get; set; }
 }
 
+/// <summary>Pasang atau lepas Diduga IKP (<c>CRM-DEC-061</c>, <c>074</c>). Memasang memaksa Merah (<c>INV-CRM-08</c>).</summary>
+public sealed class SetCrmSuspectedIncidentRequest : CrmComplaintCommandRequest
+{
+    /// <summary><c>true</c> memasang, <c>false</c> melepas tanda.</summary>
+    public bool IsSuspectedIncident { get; set; }
+
+    /// <summary>10–1000 karakter (<c>VAL-44</c>); tidak ikut pemberitahuan maupun log.</summary>
+    public string? Reason { get; set; }
+}
+
+/// <summary>Catat nomor laporan IKP dari Tim Mutu (<c>CRM-DEC-061</c>).</summary>
+public sealed class RecordCrmIncidentReferenceRequest : CrmComplaintCommandRequest
+{
+    /// <summary>Nomor laporan IKP, 1–100 karakter.</summary>
+    public string? IncidentReportReference { get; set; }
+}
+
 /// <summary>Pilihan tanda Terlambat pada filter daftar.</summary>
 public enum CrmComplaintLateFilter
 {
@@ -235,6 +252,42 @@ public sealed class CrmComplaintListItemResponse
     public bool IsSuspectedIncident { get; set; }
     public bool IncidentRecipientMissing { get; set; }
     public bool HasFollowUpComplaint { get; set; }
+    public Guid RowVersion { get; set; }
+}
+
+/// <summary>
+/// Baris daftar Diduga IKP dan eskalasi: seperti <see cref="CrmComplaintListItemResponse"/> tetapi <b>tanpa</b>
+/// identitas pelapor, ditambah uraian, waktu kejadian, dan nomor laporan IKP (<c>CRM-DEC-061</c>).
+/// </summary>
+public sealed class CrmIncidentListItemResponse
+{
+    public Guid Id { get; set; }
+    public string ComplaintNumber { get; set; } = string.Empty;
+    public DateTime ReceivedAt { get; set; }
+    public CrmComplaintReporterType ReporterType { get; set; }
+    public Guid CategoryId { get; set; }
+    public string CategoryName { get; set; } = string.Empty;
+    public CrmComplaintLevel Level { get; set; }
+    public string LevelName { get; set; } = string.Empty;
+    public string LevelColorHex { get; set; } = string.Empty;
+    public CrmComplaintStatus Status { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public string? DepartmentName { get; set; }
+    public DateTime? InitialResponseDueAt { get; set; }
+    public DateTime ResolutionDueAt { get; set; }
+    public bool IsInitialResponseLate { get; set; }
+    public bool IsResolutionLate { get; set; }
+    public bool IsSuspectedIncident { get; set; }
+    public bool IncidentRecipientMissing { get; set; }
+    public bool HasFollowUpComplaint { get; set; }
+
+    /// <summary>Uraian pelapor, utuh.</summary>
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Waktu kejadian menurut pelapor.</summary>
+    public DateTime? IncidentAt { get; set; }
+
+    public string? IncidentReportReference { get; set; }
     public Guid RowVersion { get; set; }
 }
 

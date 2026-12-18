@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.ServiceComplaint.Services;
+using QuilvianSystemBackend.Areas.Corporate.CustomerRelationshipManagement.Shared.Services;
 using QuilvianSystemBackend.Areas.Corporate.HumanResource.HrServiceManagement.Services;
 using QuilvianSystemBackend.Areas.HealthServices.PatientManagement.MasterData.Models;
 using QuilvianSystemBackend.Hubs;
@@ -98,6 +100,13 @@ public static class CrmTestData
         await ctx.SaveChangesAsync();
         return patient;
     }
+
+    /// <summary>Pemberitahuan pengaduan (BE-CRM-113) dengan pusat pemberitahuan HR asli kecuali <paramref name="hr"/> diberikan.</summary>
+    public static CrmServiceComplaintAlertService AlertService(ApplicationDbContext ctx, IHrdNotificationService? hr = null) =>
+        new(
+            ctx,
+            new CrmStaffNotifier(ctx, new CrmRecipientResolver(ctx), hr ?? NotificationService(ctx), NullLogger<CrmStaffNotifier>.Instance),
+            NullLogger<CrmServiceComplaintAlertService>.Instance);
 
     public static HrdNotificationService NotificationService(ApplicationDbContext ctx) =>
         new(ctx, new NoopHubContext(), NullLogger<HrdNotificationService>.Instance);

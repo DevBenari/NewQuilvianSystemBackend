@@ -37,6 +37,12 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Labor
                 .WithMany(x => x.Versions)
                 .HasForeignKey(x => x.DocumentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // S6-1: koreksi pemicu versi dokumen berikutnya.
+            builder.HasOne(x => x.LabResultCorrectionRequest)
+                .WithMany()
+                .HasForeignKey(x => x.LabResultCorrectionRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

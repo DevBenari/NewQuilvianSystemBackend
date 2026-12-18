@@ -809,54 +809,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                     "Jenis pemeriksaan ini belum memiliki batas nilai yang berlaku, sehingga hasilnya belum dapat diisi.");
             }
 
-            LabValueOption? option = null;
-
-            if (bound.ResultForm == LabResultForm.Numeric)
-            {
-                // VAL-80.
-                if (!request.ResultNumeric.HasValue)
-                {
-                    throw new LabExaminationValidationException(
-                        "Hasil pemeriksaan ini berupa angka, sehingga nilai angkanya wajib diisi.");
-                }
-
-                if (request.ResultOptionId.HasValue)
-                {
-                    throw new LabExaminationValidationException(
-                        "Hasil pemeriksaan ini berupa angka, sehingga pilihan hasil tidak dapat dipakai.");
-                }
-            }
-            else
-            {
-                // VAL-80.
-                if (!request.ResultOptionId.HasValue)
-                {
-                    throw new LabExaminationValidationException(
-                        "Hasil pemeriksaan ini berupa pilihan, sehingga salah satu pilihan wajib dipilih.");
-                }
-
-                if (request.ResultNumeric.HasValue)
-                {
-                    throw new LabExaminationValidationException(
-                        "Hasil pemeriksaan ini berupa pilihan, sehingga nilai angka tidak dapat dipakai.");
-                }
-
-                // VAL-81. Pilihan wajib milik batas nilai yang BERLAKU — bukan pilihan sah milik
-                // pemeriksaan lain. Tanpa penjagaan ini, "Negatif" milik Protein urin dapat
-                // tersimpan sebagai hasil Kalium tanpa satu pun galat.
-                option = await _dbContext.Set<LabValueOption>()
-                    .FirstOrDefaultAsync(
-                        x => x.Id == request.ResultOptionId.Value &&
-                             x.ValueBoundId == bound.Id &&
-                             !x.IsDelete,
-                        cancellationToken);
-
-                if (option == null)
-                {
-                    throw new LabExaminationValidationException(
-                        "Pilihan hasil tidak dikenal untuk jenis pemeriksaan ini.");
-                }
-            }
+            // VAL-80 dan VAL-81 — satu salinan, dipakai juga koreksi hasil (BE-LAB-125).
+            var option = await CheckResultAgainstBoundAsync(
+                _dbContext, bound, request.ResultNumeric, request.ResultOptionId, cancellationToken);
 
             var actorUserId = GetCurrentUserId();
 
@@ -923,6 +878,67 @@ namespace QuilvianSystemBackend.Areas.HealthServices.LaboratoryManagement.Servic
                 CriticalSource = examination.CriticalSource.ToString(),
                 CriticalEvaluatedAt = examination.CriticalEvaluatedAt
             };
+        }
+
+        /// <summary>
+        /// <c>VAL-80</c> dan <c>VAL-81</c>: bentuk isian cocok dengan bentuk batas nilai, dan pilihan
+        /// milik batas nilai itu. Mengembalikan pilihan terpilih (kosong pada bentuk angka).
+        ///
+        /// <b>Hanya aturan isi.</b> Penjaga keadaan (<c>VAL-78</c>, <c>VAL-120</c>) tetap di
+        /// <see cref="SetResultAsync"/>; koreksi hasil terrilis (<c>LabResultContentCodec</c>,
+        /// <c>BE-LAB-125</c>) memanggil method ini terhadap batas nilai <b>asli</b> hasil itu,
+        /// bukan batas yang berlaku sekarang (38.10 butir 4).
+        /// </summary>
+        internal static async Task<LabValueOption?> CheckResultAgainstBoundAsync(
+            ApplicationDbContext dbContext,
+            LabValueBound bound,
+            decimal? resultNumeric,
+            Guid? resultOptionId,
+            CancellationToken cancellationToken)
+        {
+            if (bound.ResultForm == LabResultForm.Numeric)
+            {
+                // VAL-80.
+                if (!resultNumeric.HasValue)
+                {
+                    throw new LabExaminationValidationException(
+                        "Hasil pemeriksaan ini berupa angka, sehingga nilai angkanya wajib diisi.");
+                }
+
+                if (resultOptionId.HasValue)
+                {
+                    throw new LabExaminationValidationException(
+                        "Hasil pemeriksaan ini berupa angka, sehingga pilihan hasil tidak dapat dipakai.");
+                }
+
+                return null;
+            }
+
+            // VAL-80.
+            if (!resultOptionId.HasValue)
+            {
+                throw new LabExaminationValidationException(
+                    "Hasil pemeriksaan ini berupa pilihan, sehingga salah satu pilihan wajib dipilih.");
+            }
+
+            if (resultNumeric.HasValue)
+            {
+                throw new LabExaminationValidationException(
+                    "Hasil pemeriksaan ini berupa pilihan, sehingga nilai angka tidak dapat dipakai.");
+            }
+
+            // VAL-81. Pilihan wajib milik batas nilai yang BERLAKU — bukan pilihan sah milik
+            // pemeriksaan lain. Tanpa penjagaan ini, "Negatif" milik Protein urin dapat
+            // tersimpan sebagai hasil Kalium tanpa satu pun galat.
+            var option = await dbContext.Set<LabValueOption>()
+                .FirstOrDefaultAsync(
+                    x => x.Id == resultOptionId.Value &&
+                         x.ValueBoundId == bound.Id &&
+                         !x.IsDelete,
+                    cancellationToken);
+
+            return option ?? throw new LabExaminationValidationException(
+                "Pilihan hasil tidak dikenal untuk jenis pemeriksaan ini.");
         }
 
         /// <summary>
