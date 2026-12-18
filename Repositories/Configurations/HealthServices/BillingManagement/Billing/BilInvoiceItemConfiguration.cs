@@ -17,6 +17,8 @@ public sealed class BilInvoiceItemConfiguration : IEntityTypeConfiguration<BilIn
             table.HasCheckConstraint("CK_BilInvoiceItem_PerformerRequired", "NOT \"IsFeeBearing\" OR (\"PerformerType\" IS NOT NULL AND \"PerformerReferenceId\" IS NOT NULL)");
             table.HasCheckConstraint("CK_BilInvoiceItem_PerformerOnlyWhenFeeBearing", "\"IsFeeBearing\" OR (\"PerformerType\" IS NULL AND \"PerformerReferenceId\" IS NULL AND \"PerformerRoleCode\" IS NULL)");
             table.HasCheckConstraint("CK_BilInvoiceItem_PerformerType", "\"PerformerType\" IS NULL OR \"PerformerType\" IN ('DOCTOR','WORKFORCE')");
+            table.HasCheckConstraint("CK_BilInvoiceItem_PricingBasis", "\"PricingBasis\" IS NULL OR \"PricingBasis\" IN ('TARIFF_NORMAL_PRICE','NON_TARIFF_PRICE')");
+            table.HasCheckConstraint("CK_BilInvoiceItem_PricingMode", "\"PricingMode\" IS NULL OR \"PricingMode\" IN ('LEGACY_PRICE','COMPONENT_BASED')");
             table.HasCheckConstraint("CK_BilInvoiceItem_DoctorShareResolution", "\"DoctorShareResolution\" IS NULL OR (\"DoctorShareResolution\" IN ('MEDICAL_FEE','NO_RULE','UNAVAILABLE','NOT_APPLICABLE') AND (\"DoctorShareResolution\" = 'MEDICAL_FEE') = (\"DoctorShareSharingRuleId\" IS NOT NULL))");
         });
         entity.HasKey(x => x.Id);
@@ -30,6 +32,14 @@ public sealed class BilInvoiceItemConfiguration : IEntityTypeConfiguration<BilIn
         entity.Property(x => x.UnitPrice).HasPrecision(18, 2);
         entity.Property(x => x.DoctorShare).HasPrecision(18, 2);
         entity.Property(x => x.DoctorServiceAmount).HasPrecision(18, 2);
+        entity.Property(x => x.PricingBasis).HasMaxLength(30);
+        entity.Property(x => x.PricingMode).HasMaxLength(30);
+        entity.Property(x => x.PricingTariffCode).HasMaxLength(50);
+        entity.Property(x => x.PricingTariffEffectiveStart).HasColumnType("date");
+        entity.Property(x => x.PricingTariffEffectiveEnd).HasColumnType("date");
+        entity.Property(x => x.PricingUnitCostAmount).HasPrecision(18, 2);
+        entity.Property(x => x.PricingSnapshot).HasColumnType("text");
+        entity.Property(x => x.PricingSnapshotAt).HasColumnType("timestamp with time zone");
         entity.Property(x => x.IsFeeBearing).HasDefaultValue(false).IsRequired();
         entity.Property(x => x.PerformerType).HasMaxLength(20);
         entity.Property(x => x.PerformerReferenceId);

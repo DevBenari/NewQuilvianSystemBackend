@@ -22,6 +22,9 @@ public sealed class FinPayableAdjustmentConfiguration : IEntityTypeConfiguration
                 "num_nonnulls(\"SupplierPayableId\", \"MedicalServicePayableId\") = 1");
             table.HasCheckConstraint("CK_FinPayableAdjustment_PayableTypeMatch",
                 "(\"PayableType\" = 'SUPPLIER' AND \"SupplierPayableId\" IS NOT NULL) OR (\"PayableType\" = 'MEDICAL_SERVICE' AND \"MedicalServicePayableId\" IS NOT NULL)");
+            // Tautan koreksi Medical Fee hanya untuk utang jasa medis.
+            table.HasCheckConstraint("CK_FinPayableAdjustment_MdfAdjustmentOnlyMedical",
+                "\"MdfServiceFeeAdjustmentId\" IS NULL OR \"PayableType\" = 'MEDICAL_SERVICE'");
         });
         entity.HasKey(x => x.Id);
 
@@ -51,6 +54,15 @@ public sealed class FinPayableAdjustmentConfiguration : IEntityTypeConfiguration
             .WithMany(x => x.Adjustments)
             .HasForeignKey(x => x.MedicalServicePayableId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Satu koreksi Medical Fee = paling banyak satu penyesuaian utang. Sengaja TIDAK memfilter IsDelete.
+        entity.HasOne(x => x.MdfServiceFeeAdjustment)
+            .WithMany()
+            .HasForeignKey(x => x.MdfServiceFeeAdjustmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(x => x.MdfServiceFeeAdjustmentId).IsUnique()
+            .HasFilter("\"MdfServiceFeeAdjustmentId\" IS NOT NULL")
+            .HasDatabaseName("UX_FinPayableAdjustment_MdfServiceFeeAdjustmentId");
 
         entity.HasIndex(x => x.AdjustmentNumber).IsUnique().HasFilter("\"IsDelete\" = false").HasDatabaseName("IX_FinPayableAdjustment_Number");
     }

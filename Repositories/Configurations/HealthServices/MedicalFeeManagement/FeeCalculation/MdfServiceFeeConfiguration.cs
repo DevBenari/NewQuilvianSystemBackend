@@ -20,6 +20,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
                 table.HasCheckConstraint("CK_MdfServiceFee_Maker", "\"VerifiedBy\" IS NULL OR \"ApprovedBy\" IS NULL OR \"VerifiedBy\" <> \"ApprovedBy\"");
                 // Jalur bayar (MDF-VAL-1.2 9.1, MDF-DES-022): kosong sebelum disetujui, selain itu salah satu dari tiga nilai.
                 table.HasCheckConstraint("CK_MdfServiceFee_PaymentRoute", "\"PaymentRoute\" IS NULL OR \"PaymentRoute\" IN ('FINANCE_AP','PAYROLL','HELD')");
+                table.HasCheckConstraint("CK_MdfServiceFee_DoctorCategory", "\"AdministrativeDoctorCategory\" IS NULL OR \"AdministrativeDoctorCategory\" IN ('HOSPITAL','EXTERNAL','UNCLASSIFIED','NOT_APPLICABLE')");
             });
 
             builder.HasKey(x => x.Id);
@@ -36,6 +37,9 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.PaymentRoute).HasMaxLength(20).IsRequired(false);
             builder.Property(x => x.PaymentRouteReason).HasMaxLength(300).IsRequired(false);
             builder.Property(x => x.PaymentRouteDeterminedAt).IsRequired(false);
+            builder.Property(x => x.PaymentRouteCause).HasMaxLength(40).IsRequired(false);
+            builder.Property(x => x.AdministrativeDoctorCategory).HasMaxLength(20).IsRequired(false);
+            builder.Property(x => x.PaymentRouteDecidedBy).IsRequired(false);
             builder.Property(x => x.EmploymentStatusIdAtPeriodEnd).IsRequired(false);
             builder.Property(x => x.EmploymentTypeIdAtPeriodEnd).IsRequired(false);
             builder.Property(x => x.RowVersion).IsConcurrencyToken();

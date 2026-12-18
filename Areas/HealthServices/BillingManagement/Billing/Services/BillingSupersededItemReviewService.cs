@@ -461,6 +461,9 @@ public sealed class BillingSupersededItemReviewService : IBillingSupersededItemR
                     IsCancel = false
                 };
 
+                // FIN Fase 4: tarif dan harga satuan sama dengan item asal, jadi dasar harganya ikut disalin (tidak dihitung ulang).
+                BillingPriceSnapshot.CopyFrom(newItem, item);
+
                 _dbContext.BilInvoiceItems.Add(newItem);
                 reinstatedInvoiceItemId = newItem.Id;
 

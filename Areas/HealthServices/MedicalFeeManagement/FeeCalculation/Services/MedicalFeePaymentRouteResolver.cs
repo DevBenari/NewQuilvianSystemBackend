@@ -30,7 +30,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         bool? IsEmployee,
         Guid? WorkforceProfileId,
         Guid? EmploymentStatusIdAtPeriodEnd,
-        Guid? EmploymentTypeIdAtPeriodEnd)
+        Guid? EmploymentTypeIdAtPeriodEnd,
+        string Cause = MdfRouteCauses.NotEmployee,
+        string? AdministrativeDoctorCategory = null,
+        bool? PayrollEligibleAtPeriodEnd = null)
     {
         /// <summary>Menyalin jalur, alasan, waktu penetapan, dan salinan status/tipe kepegawaian ke hasil jasa yang dilacak pemanggil.</summary>
         public void ApplyTo(MdfServiceFee fee, DateTime determinedAtUtc)
@@ -45,6 +48,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             fee.PaymentRouteDeterminedAt = determinedAtUtc;
             fee.EmploymentStatusIdAtPeriodEnd = EmploymentStatusIdAtPeriodEnd;
             fee.EmploymentTypeIdAtPeriodEnd = EmploymentTypeIdAtPeriodEnd;
+            fee.PaymentRouteCause = Cause;
+            fee.AdministrativeDoctorCategory = AdministrativeDoctorCategory;
+            // Penentuan oleh sistem menggantikan keputusan manual sebelumnya; keputusan manual tidak pernah lewat jalur ini.
+            fee.PaymentRouteDecidedBy = null;
         }
     }
 
@@ -74,9 +81,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     ///    <c>!IsDelete &amp;&amp; IsActive &amp;&amp; IsPayrollEligible &amp;&amp; PayrollStatus == "Active"</c>.
     /// 4. Gagal-tertutup: penerima yang tidak ditemukan di HR, atau status/tipe kepegawaiannya tidak ditemukan di data induk,
     ///    → HELD dengan alasan, tidak pernah FINANCE_AP (MDF-VAL-1.2 9.4).
+    /// 5. Fase 6 (HR-BE-01..03, DEC-11/12): pegawai berstatus AKTIF dengan tipe yang tidak berhak payroll TIDAK lagi otomatis
+    ///    FINANCE_AP. FINANCE_AP otomatis hanya untuk dokter Luar RS yang valid (sumber tenaga kerja IsExternal DAN kesepakatan bagi
+    ///    hasil Active yang mencakup akhir periode dengan kontrak belum berakhir); selain itu HELD dengan penyebab terstruktur
+    ///    (<see cref="MdfRouteCauses"/>). Identitas ganda atau tidak lengkap → HELD. Kategori RS/Luar RS dipisah dari jalur
+    ///    (<see cref="MdfDoctorCategories"/>) dan dibaca dari data HR SAAT INI (sumber tenaga kerja tidak punya riwayat).
     ///
     /// BACA-SAJA: seluruh kueri AsNoTracking, tidak membuka transaksi, tidak menulis tabel HR, Payroll, atau Medical Fee.
-    /// Jumlah kueri tetap (paling banyak enam, satu per sumber) berapa pun jumlah hasil jasanya.
+    /// Jumlah kueri tetap (paling banyak sembilan, satu per sumber) berapa pun jumlah hasil jasanya.
     /// </summary>
     public class MedicalFeePaymentRouteResolver
     {
@@ -93,9 +105,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             _dbContext = dbContext;
         }
 
-        private sealed record DoctorRow(Guid Id, Guid WorkforceProfileId, Guid EmploymentStatusId, Guid EmploymentTypeId, bool IsActive, DateTime CreateDateTime);
+        private sealed record DoctorRow(Guid Id, Guid WorkforceProfileId, Guid EmploymentStatusId, Guid EmploymentTypeId, Guid? WorkerSourceId, bool IsActive, DateTime CreateDateTime);
         private sealed record EmployeeRow(Guid WorkforceProfileId, Guid EmploymentStatusId, Guid EmploymentTypeId, bool IsActive, DateTime CreateDateTime);
-        private sealed record HrPerson(Guid WorkforceProfileId, Guid? CurrentStatusId, Guid? CurrentTypeId);
+        private sealed record HrPerson(Guid WorkforceProfileId, Guid? CurrentStatusId, Guid? CurrentTypeId, bool IsDoctor = false, Guid? WorkerSourceId = null, bool HasIdentityConflict = false);
+        private sealed record AgreementWindow(string PayeeType, Guid PayeeReferenceId, DateOnly Start, DateOnly? End, DateTime? ContractEnd);
         private sealed record HistoryRow(
             Guid WorkforceProfileId,
             DateTime EffectiveDate,
@@ -132,6 +145,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             }
 
             var people = await LoadPeopleAsync(items, ct);
+            people = await MarkIdentityConflictsAsync(people, ct);
             var workforceIds = people.Values.Select(p => p.WorkforceProfileId).Distinct().ToList();
             var histories = await LoadHistoriesAsync(workforceIds, ct);
 
@@ -169,11 +183,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     .Distinct()
                     .ToListAsync(ct)).ToHashSet();
 
+            var externalSources = await LoadExternalSourcesAsync(people.Values, ct);
+            var agreements = await LoadAgreementWindowsAsync(items, ct);
+
             foreach (var item in items)
             {
                 people.TryGetValue(item.ServiceFeeId, out var person);
                 positions.TryGetValue(item.ServiceFeeId, out var position);
-                results[item.ServiceFeeId] = Decide(item, person, position, statusFlags, typeFlags, activePayrollProfiles);
+                results[item.ServiceFeeId] = Decide(item, person, position, statusFlags, typeFlags, activePayrollProfiles, externalSources, agreements);
             }
 
             return results;
@@ -190,7 +207,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
             var doctors = await _dbContext.MstDoctors.AsNoTracking()
                 .Where(d => !d.IsDelete && (doctorIds.Contains(d.Id) || workforceIds.Contains(d.WorkforceProfileId)))
-                .Select(d => new DoctorRow(d.Id, d.WorkforceProfileId, d.EmploymentStatusId, d.EmploymentTypeId, d.IsActive, d.CreateDateTime))
+                .Select(d => new DoctorRow(d.Id, d.WorkforceProfileId, d.EmploymentStatusId, d.EmploymentTypeId, d.WorkerSourceId, d.IsActive, d.CreateDateTime))
                 .ToListAsync(ct);
             var employees = workforceIds.Count == 0
                 ? new List<EmployeeRow>()
@@ -215,7 +232,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 {
                     if (doctorsById.TryGetValue(item.PayeeReferenceId, out var doctor))
                     {
-                        people[item.ServiceFeeId] = new HrPerson(doctor.WorkforceProfileId, NullIfEmpty(doctor.EmploymentStatusId), NullIfEmpty(doctor.EmploymentTypeId));
+                        people[item.ServiceFeeId] = new HrPerson(doctor.WorkforceProfileId, NullIfEmpty(doctor.EmploymentStatusId), NullIfEmpty(doctor.EmploymentTypeId), true, NullIfEmpty(doctor.WorkerSourceId));
                     }
                 }
                 else if (employeesByWorkforce.TryGetValue(item.PayeeReferenceId, out var employee))
@@ -224,11 +241,83 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 }
                 else if (doctorsByWorkforce.TryGetValue(item.PayeeReferenceId, out var workforceDoctor))
                 {
-                    people[item.ServiceFeeId] = new HrPerson(item.PayeeReferenceId, NullIfEmpty(workforceDoctor.EmploymentStatusId), NullIfEmpty(workforceDoctor.EmploymentTypeId));
+                    people[item.ServiceFeeId] = new HrPerson(item.PayeeReferenceId, NullIfEmpty(workforceDoctor.EmploymentStatusId), NullIfEmpty(workforceDoctor.EmploymentTypeId), true, NullIfEmpty(workforceDoctor.WorkerSourceId));
                 }
             }
 
             return people;
+        }
+
+        /// <summary>
+        /// HR-BE-02: lebih dari satu baris dokter (atau pegawai) aktif untuk satu profil tenaga kerja adalah anomali HR; hasil
+        /// pemilihan "yang terbaru" tidak boleh menentukan jalur uang, jadi penerima itu ditahan (fail-closed).
+        /// </summary>
+        private async Task<Dictionary<Guid, HrPerson>> MarkIdentityConflictsAsync(Dictionary<Guid, HrPerson> people, CancellationToken ct)
+        {
+            var profileIds = people.Values.Where(p => p.WorkforceProfileId != Guid.Empty).Select(p => p.WorkforceProfileId).Distinct().ToList();
+            if (profileIds.Count == 0)
+            {
+                return people;
+            }
+
+            var duplicateDoctorProfiles = (await _dbContext.MstDoctors.AsNoTracking()
+                .Where(d => !d.IsDelete && d.IsActive && profileIds.Contains(d.WorkforceProfileId))
+                .GroupBy(d => d.WorkforceProfileId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .Where(g => g.Count > 1)
+                .Select(g => g.Key)
+                .ToListAsync(ct)).ToHashSet();
+            var duplicateEmployeeProfiles = (await _dbContext.MstEmployees.AsNoTracking()
+                .Where(e => !e.IsDelete && e.IsActive && profileIds.Contains(e.WorkforceProfileId))
+                .GroupBy(e => e.WorkforceProfileId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .Where(g => g.Count > 1)
+                .Select(g => g.Key)
+                .ToListAsync(ct)).ToHashSet();
+
+            if (duplicateDoctorProfiles.Count == 0 && duplicateEmployeeProfiles.Count == 0)
+            {
+                return people;
+            }
+
+            return people.ToDictionary(
+                kv => kv.Key,
+                kv => kv.Value.IsDoctor
+                    ? (duplicateDoctorProfiles.Contains(kv.Value.WorkforceProfileId) ? kv.Value with { HasIdentityConflict = true } : kv.Value)
+                    : (duplicateEmployeeProfiles.Contains(kv.Value.WorkforceProfileId) ? kv.Value with { HasIdentityConflict = true } : kv.Value));
+        }
+
+        /// <summary>Sumber tenaga kerja dokter -> apakah eksternal (MstWorkerSource.IsExternal). Sumber yang tidak ditemukan tidak masuk hasil.</summary>
+        private async Task<IReadOnlyDictionary<Guid, bool>> LoadExternalSourcesAsync(IEnumerable<HrPerson> people, CancellationToken ct)
+        {
+            var sourceIds = people.Where(p => p.IsDoctor && p.WorkerSourceId.HasValue).Select(p => p.WorkerSourceId!.Value).Distinct().ToList();
+            if (sourceIds.Count == 0)
+            {
+                return new Dictionary<Guid, bool>();
+            }
+
+            return await _dbContext.MstWorkerSources.AsNoTracking()
+                .Where(s => !s.IsDelete && sourceIds.Contains(s.Id))
+                .Select(s => new { s.Id, s.IsExternal })
+                .ToDictionaryAsync(s => s.Id, s => s.IsExternal, ct);
+        }
+
+        /// <summary>Kesepakatan bagi hasil Active milik penerima beserta akhir kontraknya; dievaluasi per tanggal akhir periode di Decide.</summary>
+        private async Task<IReadOnlyList<AgreementWindow>> LoadAgreementWindowsAsync(List<MedicalFeePaymentRouteRequest> items, CancellationToken ct)
+        {
+            var payeeIds = items.Where(i => i.PayeeType == MdfPayeeTypes.Doctor).Select(i => i.PayeeReferenceId).Distinct().ToList();
+            if (payeeIds.Count == 0)
+            {
+                return Array.Empty<AgreementWindow>();
+            }
+
+            return await _dbContext.MdfSharingAgreements.AsNoTracking()
+                .Where(a => !a.IsDelete && a.Status == MdfSharingAgreementStatuses.Active
+                    && a.PayeeType == MdfPayeeTypes.Doctor && payeeIds.Contains(a.PayeeReferenceId))
+                .Select(a => new AgreementWindow(
+                    a.PayeeType, a.PayeeReferenceId, a.EffectiveStart, a.EffectiveEnd,
+                    a.SourceContractHistory != null ? a.SourceContractHistory.EndDate : (DateTime?)null))
+                .ToListAsync(ct);
         }
 
         /// <summary>Riwayat kepegawaian yang aktif dan memuat perubahan status atau tipe, dikelompokkan per profil. Satu kueri.</summary>
@@ -300,11 +389,24 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             EmploymentAtDate? position,
             IReadOnlyDictionary<Guid, bool> statusFlags,
             IReadOnlyDictionary<Guid, bool> typeFlags,
-            IReadOnlySet<Guid> activePayrollProfiles)
+            IReadOnlySet<Guid> activePayrollProfiles,
+            IReadOnlyDictionary<Guid, bool> externalSources,
+            IReadOnlyList<AgreementWindow> agreements)
         {
             if (person is null || position is null)
             {
-                return Result(item, MdfPaymentRoutes.Held, "Penerima tidak ditemukan di data HR; ditahan sampai data HR dilengkapi", null, null, null);
+                return Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.PersonNotFound,
+                    "Penerima tidak ditemukan di data HR; ditahan sampai data HR dilengkapi", null, null, null, MdfDoctorCategories.Unclassified);
+            }
+
+            var category = ResolveCategory(person, externalSources);
+
+            // HR-BE-02/03: identitas ganda tidak boleh menentukan jalur uang.
+            if (person.HasIdentityConflict)
+            {
+                return Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.IdentityConflict,
+                    "Data HR ganda: lebih dari satu profil aktif untuk penerima ini; ditahan sampai HR menyatukan data",
+                    null, person, position, category);
             }
 
             var date = FormatDate(item.PeriodEnd);
@@ -314,40 +416,96 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
             if (!statusId.HasValue || !statusFlags.TryGetValue(statusId.Value, out var isActiveEmployment))
             {
-                return Result(item, MdfPaymentRoutes.Held,
+                return Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.StatusMissing,
                     $"Status kepegawaian per {date} tidak ditemukan di data HR{source}; ditahan sampai data HR dilengkapi",
-                    null, person, position);
+                    null, person, position, category);
             }
 
             if (!isActiveEmployment)
             {
-                return Result(item, MdfPaymentRoutes.FinanceAp, $"Bukan pegawai per {date}{source}; dibayar Finance", false, person, position);
+                return Result(item, MdfPaymentRoutes.FinanceAp, MdfRouteCauses.NotEmployee,
+                    $"Bukan pegawai per {date}{source}; dibayar Finance", false, person, position, category);
             }
 
             if (!typeId.HasValue || !typeFlags.TryGetValue(typeId.Value, out var isPayrollEligible))
             {
-                return Result(item, MdfPaymentRoutes.Held,
+                return Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.TypeMissing,
                     $"Tipe kepegawaian per {date} tidak ditemukan di data HR{source}; ditahan sampai data HR dilengkapi",
-                    null, person, position);
+                    null, person, position, category);
             }
 
             if (!isPayrollEligible)
             {
-                return Result(item, MdfPaymentRoutes.FinanceAp, $"Bukan pegawai per {date}{source}; dibayar Finance", false, person, position);
+                // DEC-12: pegawai aktif yang tipenya tidak berhak payroll tidak otomatis dianggap dokter luar.
+                if (person.IsDoctor && category == MdfDoctorCategories.External)
+                {
+                    return HasValidAgreement(item, agreements)
+                        ? Result(item, MdfPaymentRoutes.FinanceAp, MdfRouteCauses.ExternalDoctorValidated,
+                            $"Dokter Luar RS per {date}{source} dengan kesepakatan dan kontrak berlaku; dibayar Finance",
+                            false, person, position, category, false)
+                        : Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.ExternalContractInvalid,
+                            $"Dokter Luar RS per {date}{source}, tetapi tidak ada kesepakatan bagi hasil aktif dengan kontrak berlaku; ditahan sampai kontrak dilengkapi",
+                            true, person, position, category, false);
+                }
+
+                var (cause, why) = person.IsDoctor
+                    ? category == MdfDoctorCategories.Hospital
+                        ? (MdfRouteCauses.HospitalNonPayrollType, "dokter RS dengan tipe kepegawaian yang tidak berhak payroll")
+                        : (MdfRouteCauses.CategoryUnclassified, "sumber tenaga kerja dokter belum diisi di HR sehingga belum dapat dikategorikan RS/Luar RS")
+                    : (MdfRouteCauses.NonPayrollUnvalidated, "tipe kepegawaian tidak berhak payroll");
+                return Result(item, MdfPaymentRoutes.Held, cause,
+                    $"Pegawai aktif per {date}{source}: {why}; ditahan sampai ada keputusan HR dan Finance",
+                    true, person, position, category, false);
+            }
+
+            if (person.WorkforceProfileId == Guid.Empty)
+            {
+                return Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.IdentityIncomplete,
+                    $"Pegawai per {date}{source}; profil tenaga kerja belum terhubung di data HR",
+                    true, person, position, category, true);
             }
 
             return activePayrollProfiles.Contains(person.WorkforceProfileId)
-                ? Result(item, MdfPaymentRoutes.Payroll, $"Pegawai per {date}{source}; dibayar bersama gaji", true, person, position)
-                : Result(item, MdfPaymentRoutes.Held, $"Pegawai per {date}{source}; profil payroll belum aktif", true, person, position);
+                ? Result(item, MdfPaymentRoutes.Payroll, MdfRouteCauses.PayrollActive,
+                    $"Pegawai per {date}{source}; dibayar bersama gaji", true, person, position, category, true)
+                : Result(item, MdfPaymentRoutes.Held, MdfRouteCauses.PayrollProfileInactive,
+                    $"Pegawai per {date}{source}; profil payroll belum aktif", true, person, position, category, true);
         }
+
+        /// <summary>RS/Luar RS dari sumber tenaga kerja dokter (HR). Sumber kosong atau tidak ditemukan = belum terklasifikasi, bukan RS.</summary>
+        private static string ResolveCategory(HrPerson person, IReadOnlyDictionary<Guid, bool> externalSources)
+        {
+            if (!person.IsDoctor)
+            {
+                return MdfDoctorCategories.NotApplicable;
+            }
+
+            if (!person.WorkerSourceId.HasValue || !externalSources.TryGetValue(person.WorkerSourceId.Value, out var isExternal))
+            {
+                return MdfDoctorCategories.Unclassified;
+            }
+
+            return isExternal ? MdfDoctorCategories.External : MdfDoctorCategories.Hospital;
+        }
+
+        /// <summary>Kesepakatan Active penerima mencakup akhir periode dan kontrak sumbernya belum berakhir pada tanggal itu.</summary>
+        private static bool HasValidAgreement(MedicalFeePaymentRouteRequest item, IReadOnlyList<AgreementWindow> agreements) =>
+            agreements.Any(a => a.PayeeType == item.PayeeType
+                && a.PayeeReferenceId == item.PayeeReferenceId
+                && a.Start <= item.PeriodEnd
+                && (a.End is null || a.End >= item.PeriodEnd)
+                && (a.ContractEnd is null || DateOnly.FromDateTime(a.ContractEnd.Value) >= item.PeriodEnd));
 
         private static MedicalFeePaymentRouteResult Result(
             MedicalFeePaymentRouteRequest item,
             string route,
+            string cause,
             string reason,
             bool? isEmployee,
             HrPerson? person,
-            EmploymentAtDate? position)
+            EmploymentAtDate? position,
+            string category,
+            bool? payrollEligible = null)
         {
             var trimmed = reason.Length <= ReasonMaxLength ? reason : reason[..ReasonMaxLength];
             return new MedicalFeePaymentRouteResult(
@@ -357,13 +515,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 isEmployee,
                 person?.WorkforceProfileId,
                 position?.Status.Id,
-                position?.Type.Id);
+                position?.Type.Id,
+                cause,
+                category,
+                payrollEligible);
         }
 
-        /// <summary>
-        /// Keterangan sumber data bila status atau tipe diambil dari riwayat HR, misalnya " (riwayat HR 15 Okt 2027)".
-        /// Kosong bila keduanya dari data HR saat ini.
-        /// </summary>
         private static string BuildSourceNote(EmploymentAtDate position)
         {
             var status = position.Status.HistoryNote;

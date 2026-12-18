@@ -468,6 +468,7 @@ try
     builder.Services.AddScoped<PayrollRunService>();
     // BE-FIN-111: Layanan restitusi salah potong cicilan piutang RS ke slip gaji periode berikutnya.
     builder.Services.AddScoped<PayrollRestitutionService>();
+    builder.Services.AddScoped<PayrollMedicalFeeCorrectionService>();
     // Layanan modul Payroll (PAY-BE-03..10).
     builder.Services.AddScoped<PayrollHrdImportService>();
     builder.Services.AddScoped<PayrollCompensationService>();
@@ -475,6 +476,7 @@ try
     builder.Services.AddScoped<PayrollPaymentService>();
     builder.Services.AddScoped<PayrollPayslipService>();
     builder.Services.AddScoped<PayrollMedicalFeeIntakeService>();
+    builder.Services.AddScoped<PayrollMedicalFeeReadinessService>();
     builder.Services.AddScoped<PayrollReportService>();
     builder.Services.AddScoped<PayrollInsightService>();
     builder.Services.AddScoped<PayrollFundingSourceService>();
@@ -1084,6 +1086,7 @@ try
     builder.Services.AddScoped<UnitCostTariffService>();
     // Harga tarif tindakan terhadap Unit Cost: Unit Cost + persentase keuntungan = tarif minimum (dipakai TariffController).
     builder.Services.AddScoped<TariffPricingService>();
+    builder.Services.AddScoped<TariffComponentPricingService>();
     builder.Services.AddScoped<DosageFormService>();
     builder.Services.AddScoped<CompoundingInstructionService>();
     builder.Services.AddScoped<MedicationRouteService>();
@@ -1991,6 +1994,8 @@ try
     builder.Services.AddScoped<MedicalFeePaymentRouteResolver>();
     // Jejak penjamin/cakupan baca-saja atas baris tagihan sumber jasa; harus terdaftar sebelum layanan yang memakainya.
     builder.Services.AddScoped<MedicalFeeInsuranceTraceReader>();
+    builder.Services.AddScoped<MedicalFeePaymentTraceReader>();
+    builder.Services.AddScoped<MedicalFeeSourceTraceReader>();
     builder.Services.AddScoped<MedicalFeePayerScopeReader>();
     builder.Services.AddScoped<MedicalFeeUnbilledServiceReader>();
     builder.Services.AddScoped<MedicalFeeCalculationService>();
@@ -2001,6 +2006,7 @@ try
     // PAY-BE-FIX-049: bruto PPh 21 jasa dokter untuk Finance (Rule 7.1: lewat layanan, bukan membaca tabel Medical Fee).
     builder.Services.AddScoped<MedicalFeeTaxGrossReader>();
     builder.Services.AddScoped<MedicalFeeHandoffService>();
+    builder.Services.AddScoped<MedicalFeeHeldRouteService>();
     builder.Services.AddScoped<MedicalFeeAccessGuard>();
 
     // Registrasi kanonik Billing/Kasir/Petty Cash/Finance. Wajib dipanggil: hanya di sini

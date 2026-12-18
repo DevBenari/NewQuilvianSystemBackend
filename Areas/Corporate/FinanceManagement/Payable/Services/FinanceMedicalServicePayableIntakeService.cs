@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.AccountingIntegration.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.AccountingIntegration.Services;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Dtos;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
@@ -83,7 +84,8 @@ public sealed class FinanceMedicalServicePayableIntakeService
         string PeriodCode,
         decimal GrossAmount,
         Guid CorrelationId,
-        DateOnly? ServicePeriodEnd);
+        DateOnly? ServicePeriodEnd,
+        string? PaymentRoute);
 
     /// <summary>
     /// Mengolah paling banyak <paramref name="maxCount"/> penyerahan <c>Created</c>, urut dari yang paling lama.
@@ -109,7 +111,8 @@ public sealed class FinanceMedicalServicePayableIntakeService
                 h.Id, h.HandoffKey, h.ServiceFeeId, h.PayeeType, h.PayeeReferenceId, h.PeriodCode, h.GrossAmount, h.CorrelationId,
                 h.ServiceFee != null && h.ServiceFee.Period != null && !h.ServiceFee.Period.IsDelete
                     ? h.ServiceFee.Period.PeriodEnd
-                    : (DateOnly?)null))
+                    : (DateOnly?)null,
+                h.ServiceFee != null ? h.ServiceFee.PaymentRoute : null))
             .ToListAsync(cancellationToken);
 
         var response = new MedicalServicePayableIntakeResponse();
@@ -337,6 +340,23 @@ public sealed class FinanceMedicalServicePayableIntakeService
 
         if (candidate.ServicePeriodEnd is null)
             return "Periode jasa hasil jasa ini tidak ditemukan; Finance tidak dapat menentukan tanggal terjadinya kewajiban.";
+
+        // AP-BE-02 (Fase 8): jalur bayar hasil jasa yang ditetapkan Medical Fee harus FINANCE_AP. PAYROLL dan HELD berarti
+        // fee itu dibayar bersama gaji atau ditahan; utang AP untuk fee yang sama akan membayar dua kali. Jalur kosong
+        // (data lama sebelum jalur bayar ada) dibiarkan lolos agar penyerahan lama tidak macet; cek klaim Payroll di bawah
+        // tetap menjaga jalur ganda untuk data itu.
+        if (candidate.PaymentRoute is not null && candidate.PaymentRoute != MdfPaymentRoutes.FinanceAp)
+            return $"Jalur bayar hasil jasa ini adalah {candidate.PaymentRoute}, bukan FINANCE_AP; Finance tidak boleh mencatat utang untuk hasil jasa yang dibayar lewat jalur lain. Tetapkan ulang jalur bayar di Medical Fee lalu kirim ulang penyerahan.";
+
+        // INT-SAFE-001: satu hasil jasa satu jalur aktif. Penyerahan AP tidak boleh menjadi utang bila fee yang sama sudah
+        // diklaim Payroll (klaim aktif = bukan Cancelled/Rejected, sama dengan indeks UX_PrlPayrollVariableInput_MedicalFeeClaim).
+        var hasActivePayrollClaim = await _dbContext.PrlPayrollVariableInputs.AsNoTracking()
+            .AnyAsync(c => !c.IsDelete
+                && c.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                && c.SourceId == candidate.ServiceFeeId
+                && c.InputStatus != "Cancelled" && c.InputStatus != "Rejected", cancellationToken);
+        if (hasActivePayrollClaim)
+            return "Hasil jasa ini sudah diklaim Payroll sebagai penghasilan variabel; Finance tidak boleh mencatat utang untuk sumber yang sama. Selesaikan jalur ganda bersama Payroll dan Medical Fee.";
 
         var payeeExists = payeeType == FinMedicalServicePayeeTypes.Doctor
             ? await _dbContext.MstDoctors.AsNoTracking()

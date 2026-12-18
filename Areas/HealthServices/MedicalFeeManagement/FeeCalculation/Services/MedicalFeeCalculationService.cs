@@ -148,6 +148,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
                 var newDetails = new List<MdfServiceFeeDetail>();
+                // MDF-BE-11: kunci hak yang sama (baris tagihan + penerima + peran) tidak boleh terhitung dua kali dalam satu kalkulasi.
+                // Kamar Operasi dikecualikan karena satu baris tagihan memang dibagi ke banyak anggota tim.
+                var countedRights = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var duplicateRightsSkipped = 0;
                 var newUnresolved = new List<MdfUnresolvedService>();
                 var unresolvedCounts = new Dictionary<string, int>
                 {
@@ -258,6 +262,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
                     var matchedRule = matchResult.Rule!;
 
+                    if (item.InvoiceItemId.HasValue && item.SourceDomain != MdfServiceSourceDomains.OperatingRoom &&
+                        !countedRights.Add($"{item.InvoiceItemId}|{payeeKey}|{item.RoleId}"))
+                    {
+                        duplicateRightsSkipped++;
+                        _logger.LogWarning(
+                            "Hak jasa ganda dilewati: baris tagihan {InvoiceItem}, penerima {Payee}, peran {Role}, sumber {Domain}/{Source}.",
+                            item.InvoiceItemId, payeeKey, item.RoleId, item.SourceDomain, item.SourceDetailId);
+                        continue;
+                    }
+
                     // =========================================================
                     // 5. Perhitungan Nilai Hak Jasa (MDF-DES-012, 013; MF-DEC-013, 014)
                     // =========================================================
@@ -310,6 +324,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                         RoleId = item.RoleId!.Value,
                         BaseAmount = baseAmount,
                         SharingPercentage = sharingPercentage,
+                        SharingBaseType = matchedRule.SharingBaseType,
                         CalculatedAmount = calculatedAmount,
                         DoctorServiceGrossAmount = doctorFigure.GrossAmount,
                         DoctorDiscountAmount = doctorFigure.DiscountAmount,
@@ -393,9 +408,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 await transaction.CommitAsync(ct);
 
                 _logger.LogInformation(
-                    "Kalkulasi periode {Code} berhasil. Penerima: {Payees}, Rincian: {Details}, Unresolved: {Unresolved}, Total Kotor: {Gross}",
+                    "Kalkulasi periode {Code} berhasil. Penerima: {Payees}, Rincian: {Details}, Unresolved: {Unresolved}, Total Kotor: {Gross}, Hak ganda dilewati: {Duplicates}",
                     period.PeriodCode, serviceFeeMap.Count, newDetails.Count, newUnresolved.Count,
-                    serviceFeeMap.Values.Sum(sf => sf.GrossAmount));
+                    serviceFeeMap.Values.Sum(sf => sf.GrossAmount), duplicateRightsSkipped);
 
                 return new CalculationResultResponse
                 {

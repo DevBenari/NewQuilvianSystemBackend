@@ -44,17 +44,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private readonly MedicalFeePeriodService _periodService;
         private readonly MedicalFeeAdjustmentService _adjustmentService;
         private readonly MedicalFeeAccessGuard _accessGuard;
+        private readonly MedicalFeePaymentTraceReader _paymentTraceReader;
+        private readonly MedicalFeeSourceTraceReader _sourceTraceReader;
         private readonly LoggerService _loggerService;
 
         public MedicalFeeServiceFeesController(
             MedicalFeePeriodService periodService,
             MedicalFeeAdjustmentService adjustmentService,
             MedicalFeeAccessGuard accessGuard,
+            MedicalFeePaymentTraceReader paymentTraceReader,
+            MedicalFeeSourceTraceReader sourceTraceReader,
             LoggerService loggerService)
         {
             _periodService = periodService;
             _adjustmentService = adjustmentService;
             _accessGuard = accessGuard;
+            _paymentTraceReader = paymentTraceReader;
+            _sourceTraceReader = sourceTraceReader;
             _loggerService = loggerService;
         }
 
@@ -145,6 +151,59 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             {
                 return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
             }
+        }
+
+        // =====================================================================
+        // 4b. GET /{id}/payment-trace (Jejak Pembayaran Lintas Modul, baca-saja)
+        // =====================================================================
+
+        /// <summary>
+        /// Jejak satu hasil jasa ke penyerahan Finance, klaim Payroll, utang AP, dan koreksi, beserta kode pengecualian rekonsiliasi
+        /// (MDF-BE-12 / API-06). Baca-saja; tidak memuat identitas penerima. Pembatasan data tenaga medis sama dengan detail hasil jasa.
+        /// </summary>
+        [HttpGet("{id:guid}/payment-trace")]
+        [ProducesResponseType(typeof(ApiResponse<MedicalFeePaymentTraceResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [AccessAction("View", "View Medical Fee Service Fee Payment Trace", Description = "Melihat jejak pembayaran hasil jasa medis lintas Finance dan Payroll", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeServiceFees", "View")]
+        public async Task<IActionResult> GetPaymentTrace(Guid id, CancellationToken ct = default)
+        {
+            try
+            {
+                var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+                var result = await _paymentTraceReader.ReadAsync(id, actorContext, ct);
+                return Ok(ApiResponse<MedicalFeePaymentTraceResponse>.Ok(result, "Jejak pembayaran hasil jasa medis berhasil diambil."));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+        }
+
+        // =====================================================================
+        // 4c. GET /source-trace (Penelusuran balik dari baris tagihan Billing, baca-saja)
+        // =====================================================================
+
+        /// <summary>
+        /// Mencari hak jasa medis dan layanan tertahan yang terbentuk dari satu baris tagihan atau satu invoice Billing
+        /// (MDF-BE-12, membuka BIL-FE-03). Baca-saja. Penerima jasa yang dibatasi hanya melihat haknya sendiri.
+        /// </summary>
+        [HttpGet("source-trace")]
+        [ProducesResponseType(typeof(ApiResponse<MedicalFeeSourceTraceResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [AccessAction("View", "View Medical Fee Source Trace", Description = "Menelusuri hak jasa medis dari baris tagihan atau invoice Billing", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("MedicalFeeServiceFees", "View")]
+        public async Task<IActionResult> GetSourceTrace(
+            [FromQuery] Guid? invoiceId, [FromQuery] Guid? invoiceItemId, CancellationToken ct = default)
+        {
+            if (!invoiceId.HasValue && !invoiceItemId.HasValue)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Isi invoiceId atau invoiceItemId."));
+            }
+
+            var actorContext = await _accessGuard.ResolveActorContextAsync(User, ct);
+            var result = await _sourceTraceReader.ReadAsync(invoiceId, invoiceItemId, actorContext, ct);
+            return Ok(ApiResponse<MedicalFeeSourceTraceResponse>.Ok(result, "Penelusuran hak jasa medis dari tagihan berhasil diambil."));
         }
 
         // =====================================================================
@@ -358,6 +417,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             {
                 return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
             }
+            catch (MedicalFeeConflictException ex)
+            {
+                await _loggerService.WarningAsync(LogCategory, "MedicalFeeServiceFee.RequestAdjustment", ex.Message, new { id, actorUserId });
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
             catch (InvalidOperationException ex)
             {
                 await _loggerService.WarningAsync(LogCategory, "MedicalFeeServiceFee.RequestAdjustment", ex.Message, new { id, actorUserId });
@@ -399,6 +463,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             }
             catch (DbUpdateConcurrencyException ex)
             {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
+            catch (MedicalFeeConflictException ex)
+            {
+                await _loggerService.WarningAsync(LogCategory, "MedicalFeeServiceFee.ApproveAdjustment", ex.Message, new { id, adjId, actorUserId });
                 return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
             }
             catch (InvalidOperationException ex)

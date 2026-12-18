@@ -1010,9 +1010,26 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     DoctorDiscountAmount = d.DoctorDiscountAmount,
                     DoctorServiceNote = d.DoctorServiceNote,
                     SharingRuleId = d.SharingRuleId,
-                    AgreementNumber = d.SharingRule != null && d.SharingRule.Agreement != null ? d.SharingRule.Agreement.AgreementNumber : string.Empty
+                    AgreementNumber = d.SharingRule != null && d.SharingRule.Agreement != null ? d.SharingRule.Agreement.AgreementNumber : string.Empty,
+                    SharingBaseType = d.SharingBaseType,
+                    SharingBaseLabel = MdfSharingBaseTypes.Label(d.SharingBaseType),
+                    RuleEffectiveStart = d.SharingRule != null ? d.SharingRule.EffectiveStart : (DateOnly?)null,
+                    RuleEffectiveEnd = d.SharingRule != null ? d.SharingRule.EffectiveEnd : null
                 })
                 .ToListAsync(ct);
+
+            // MDF-BE-06: dasar harga + tanggal bisnis invoice, dibaca dari snapshot Billing tanpa menghitung ulang.
+            var bases = await MedicalFeeDetailBasisReader.ReadAsync(
+                _dbContext,
+                details.Where(d => d.InvoiceItemId.HasValue).Select(d => d.InvoiceItemId!.Value).ToList(),
+                ct);
+            foreach (var detail in details)
+            {
+                if (detail.InvoiceItemId.HasValue && bases.TryGetValue(detail.InvoiceItemId.Value, out var basis))
+                {
+                    detail.Basis = basis;
+                }
+            }
 
             // Penerima jasa yang dibatasi hanya melihat jenis penjamin dan alasan cakupan; nama penjamin, harga kontrak,
             // serta nominal tagihan pasien hanya untuk petugas. Tanpa konteks pemanggil diperlakukan sebagai dibatasi.

@@ -1,3 +1,4 @@
+using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -17,8 +18,9 @@ namespace QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models
 /// pekerjaan aditif murni untuk BE-FIN-021 nanti (ALTER TABLE ADD CONSTRAINT setelah tabelnya
 /// ada), bukan migrasi yang merusak.
 ///
-/// Task ini (BE-FIN-019) HANYA membangun jalur PayableType = SUPPLIER; FinanceSupplierPayableService
-/// tidak pernah membuat baris dengan PayableType = MEDICAL_SERVICE.
+/// BE-FIN-019 membangun jalur PayableType = SUPPLIER (FinanceSupplierPayableService). Jalur MEDICAL_SERVICE dibangun
+/// terpisah oleh FinanceMedicalServicePayableAdjustmentService: baris lahir otomatis dari koreksi Medical Fee yang disetujui
+/// (MdfServiceFeeAdjustmentId terisi) dan diputuskan Finance lewat maker-checker yang independen.
 /// </summary>
 [Table("FinPayableAdjustment", Schema = "public")]
 public sealed class FinPayableAdjustment : IdentityModel
@@ -35,6 +37,14 @@ public sealed class FinPayableAdjustment : IdentityModel
     /// <summary>FK ke FinMedicalServicePayable bila PayableType = MEDICAL_SERVICE (BE-FIN-021).</summary>
     public Guid? MedicalServicePayableId { get; set; }
     public FinMedicalServicePayable? MedicalServicePayable { get; set; }
+
+    /// <summary>
+    /// Koreksi Medical Fee yang melahirkan penyesuaian ini (hanya PayableType = MEDICAL_SERVICE). Satu koreksi Medical Fee
+    /// menghasilkan paling banyak satu penyesuaian utang: indeks unik TANPA pengecualian IsDelete, supaya koreksi yang
+    /// penyesuaiannya dihapus logis tidak dapat melahirkan tindak lanjut kedua (INT-SAFE, keputusan pemilik 18 Desember 2026).
+    /// </summary>
+    public Guid? MdfServiceFeeAdjustmentId { get; set; }
+    public MdfServiceFeeAdjustment? MdfServiceFeeAdjustment { get; set; }
 
     [Required, MaxLength(10)] public string Direction { get; set; } = string.Empty;
 

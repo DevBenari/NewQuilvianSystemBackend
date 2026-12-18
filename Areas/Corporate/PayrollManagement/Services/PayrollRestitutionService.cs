@@ -235,7 +235,7 @@ public sealed class PayrollRestitutionService
         };
     }
 
-    private sealed record PayrollPerson(Guid WorkforceProfileId, Guid? EmployeeId, string Number, string Name);
+    internal sealed record PayrollPerson(Guid WorkforceProfileId, Guid? EmployeeId, string Number, string Name);
 
     private async Task<PayrollPerson?> ResolvePersonAsync(PayrollRestitutionRequest request, CancellationToken cancellationToken)
     {
@@ -352,7 +352,7 @@ public sealed class PayrollRestitutionService
     /// penampung (Draft) agar kewajiban restitusi tetap tercatat. Mengembalikan null bila run Regular aktifnya sudah tidak menerima input
     /// (diajukan/disahkan/terkunci) sehingga pemanggil pindah ke periode berikutnya. Tidak pernah membuat run Regular kedua.
     /// </summary>
-    private async Task<PrlPayrollRun?> ResolveOrCreateRunAsync(MstPayrollPeriod period, Guid actorUserId, CancellationToken cancellationToken)
+    internal async Task<PrlPayrollRun?> ResolveOrCreateRunAsync(MstPayrollPeriod period, Guid actorUserId, CancellationToken cancellationToken)
     {
         var tracked = _dbContext.ChangeTracker.Entries<PrlPayrollRun>()
             .Select(x => x.Entity)
@@ -391,13 +391,13 @@ public sealed class PayrollRestitutionService
         return run;
     }
 
-    private Task<MstPayrollPeriod?> ResolveFollowingPeriodAsync(MstPayrollPeriod period, CancellationToken cancellationToken) =>
+    internal Task<MstPayrollPeriod?> ResolveFollowingPeriodAsync(MstPayrollPeriod period, CancellationToken cancellationToken) =>
         _dbContext.MstPayrollPeriods.AsNoTracking()
             .Where(x => !x.IsDelete && x.PeriodType == "Monthly" && x.StartDate > period.StartDate)
             .OrderBy(x => x.StartDate)
             .FirstOrDefaultAsync(cancellationToken);
 
-    private async Task<PrlPayrollRunEmployee> ResolveOrCreateRunEmployeeAsync(
+    internal async Task<PrlPayrollRunEmployee> ResolveOrCreateRunEmployeeAsync(
         PrlPayrollRun run, PayrollPerson employee, Guid actorUserId, CancellationToken cancellationToken)
     {
         var tracked = _dbContext.ChangeTracker.Entries<PrlPayrollRunEmployee>()

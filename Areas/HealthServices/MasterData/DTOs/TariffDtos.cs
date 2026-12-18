@@ -74,6 +74,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public decimal? DoctorServiceAmount { get; set; }
 
         /// <summary>
+        /// <c>LEGACY_PRICE</c> (bawaan tarif lama) atau <c>COMPONENT_BASED</c> (harga dari Unit Cost + komponen harga jual; ubah lewat
+        /// <c>tariffs/{id}/components</c>, bukan lewat harga normal).
+        /// </summary>
+        public string PricingMode { get; set; } = "LEGACY_PRICE";
+
+        /// <summary>Unit Cost saat harga komponen terakhir dihitung; <c>null</c> pada tarif non-komponen.</summary>
+        public decimal? UnitCostSnapshotAmount { get; set; }
+
+        /// <summary>
         /// Penanda ringan untuk daftar (hanya tarif yang punya tindakan): status mapping Unit Cost saat ini
         /// (<c>MAPPED_ACTIVE</c>, <c>NOT_MAPPED</c>, <c>MAPPED_INACTIVE</c>, <c>MAPPING_INVALID</c>). <c>null</c> bila bukan tarif tindakan.
         /// </summary>

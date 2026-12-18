@@ -59,6 +59,9 @@ public sealed class BillingDrugReturnService(ApplicationDbContext db, BillingCal
                 SourcePayloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToString("D")))),
                 CreateBy = actorId, CreateDateTime = now
             };
+            // FIN Fase 4: dasar harga hanya disalin bila harga satuan tidak berubah; harga retur yang berbeda tidak ditebak.
+            if (request.UnitPrice == original.UnitPrice)
+                BillingPriceSnapshot.CopyFrom(replacement, original);
             db.BilInvoiceItems.Add(replacement);
             var payer = await db.BilInvoiceItemPayerAssignments.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.InvoiceItemId == original.Id && x.IsActive && !x.IsDelete, ct);

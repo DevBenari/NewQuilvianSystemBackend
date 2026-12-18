@@ -396,6 +396,14 @@ public sealed class FinancePaymentsController : ControllerBase
         // BE-FIN-154 (FIN-VAL-319/320, JM-UAT-05): data pajak penerima/kebijakan PPh tidak ada → 422 berkode errors.code.
         MedicalServiceTaxException taxException => UnprocessableEntity(
             ApiResponse<object>.Fail(422, taxException.Message, new { code = taxException.Code })),
+        // BE-FIN-ADJ-003 (R-1): utang jasa medis berselisih dari nilai jasa → 422 berkode errors.code.
+        PaymentUnresolvedDifferenceException differenceException => UnprocessableEntity(
+            ApiResponse<object>.Fail(422, differenceException.Message, new
+            {
+                code = PaymentUnresolvedDifferenceException.ErrorCode,
+                reason = differenceException.Reason,
+                payableId = differenceException.PayableId
+            })),
         KeyNotFoundException => NotFound(ApiResponse<object>.Fail(404, exception.Message)),
         PaymentForbiddenException => StatusCode(403, ApiResponse<object>.Fail(403, exception.Message)),
         PaymentConflictException or PurchasingConflictException => Conflict(ApiResponse<object>.Fail(409, exception.Message)),
@@ -406,6 +414,7 @@ public sealed class FinancePaymentsController : ControllerBase
 
     private static bool IsHandled(Exception exception) => exception is
         MedicalServiceTaxException
+        or PaymentUnresolvedDifferenceException
         or KeyNotFoundException
         or PaymentForbiddenException
         or PaymentConflictException or PurchasingConflictException

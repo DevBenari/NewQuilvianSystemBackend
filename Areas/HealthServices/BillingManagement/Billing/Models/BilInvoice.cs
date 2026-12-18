@@ -14,6 +14,13 @@ public sealed class BilInvoice : IdentityModel
     [Required, MaxLength(30)] public string Status { get; set; } = BillingInvoiceStatuses.Open;
     public int CurrentCalculationVersion { get; set; }
     public DateTimeOffset? InvoiceDate { get; set; }
+
+    /// <summary>
+    /// FIN Fase 4 / BIL-BE-03: tanggal bisnis finalisasi pertama (kalender Asia/Jakarta), diturunkan dari instan finalisasi
+    /// (<see cref="InvoiceDate"/>, yang tetap instan UTC dan tidak diubah). Diisi sekali saat finalisasi pertama; invoice
+    /// lama bernilai null dan TIDAK di-backfill (pembaca menurunkannya dari InvoiceDate bila perlu).
+    /// </summary>
+    public DateTime? InvoiceBusinessDate { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 
     // Salinan tanggal kunjungan (RegPatientEncounter.EncounterDate) pada saat invoice dibuat. Dipakai

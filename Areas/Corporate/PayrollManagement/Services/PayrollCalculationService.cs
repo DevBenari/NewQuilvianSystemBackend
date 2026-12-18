@@ -857,8 +857,11 @@ public sealed class PayrollCalculationService
                 && c.IsTaxable)
             .Sum(c => c.Amount);
         // Penyesuaian pengurang berkategori Koreksi Penghasilan (merujuk baris penghasilan lama) mengurangi bruto kena pajak; potongan
-        // gaji bersih dan potongan variabel lain tidak (keputusan pemilik 16 Desember 2026).
-        var earningCorrection = variableDeductionLines.Where(l => IsEarningCorrection(l.Input)).Sum(l => l.Amount);
+        // gaji bersih dan potongan variabel lain tidak (keputusan pemilik 16 Desember 2026). Koreksi pengurang jasa medis yang disetujui
+        // sesudah jasa diklaim (H3, keputusan K5 18 Desember 2026) juga mengurangi bruto kena pajak karena jasa asalnya kena pajak.
+        var earningCorrection = variableDeductionLines
+            .Where(l => IsEarningCorrection(l.Input) || IsMedicalFeeCorrection(l.Input))
+            .Sum(l => l.Amount);
         var taxableBeforeCorrection = Round(
             baseAmount
             + structureAllowanceLines.Where(l => l.Taxable).Sum(l => l.Amount)
@@ -1773,6 +1776,11 @@ public sealed class PayrollCalculationService
     private static DateTime MinDate(DateTime a, DateTime? b) => b.HasValue && b.Value.Date < a ? b.Value.Date : a;
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>Koreksi pengurang jasa medis pasca-klaim (SourceType MdfServiceFeeAdjustment, komponen Deduction); mengurangi bruto kena pajak.</summary>
+    private static bool IsMedicalFeeCorrection(PrlPayrollVariableInput input) =>
+        input.SourceId.HasValue
+        && string.Equals(input.SourceType, PayrollVariableInputSources.MedicalFeeCorrection, StringComparison.Ordinal);
 
     /// <summary>Penyesuaian Remunerasi pengurang yang merujuk penghasilan yang dikoreksi (SourceId terisi).</summary>
     private static bool IsEarningCorrection(PrlPayrollVariableInput input) =>

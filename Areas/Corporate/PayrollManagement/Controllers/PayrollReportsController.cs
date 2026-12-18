@@ -108,8 +108,10 @@ public sealed class PayrollReportsController : ControllerBase
     public async Task<IActionResult> GetDashboard([FromQuery] PayrollDashboardQuery query, CancellationToken cancellationToken)
     {
         var includeAmounts = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewAmount");
+        // INT-SAFE F-1: baris "Jasa tenaga medis" pada rincian sumber penghasilan butuh ViewMedicalFeeAmount.
+        var includeMedicalFee = includeAmounts && await _accessPermissionService.HasAccessAsync(User, Resource, "ViewMedicalFeeAmount");
         return await PayrollControllerSupport.RunAsync(
-            () => _insightService.GetDashboardAsync(query, includeAmounts, cancellationToken), "Dashboard payroll berhasil dimuat.");
+            () => _insightService.GetDashboardAsync(query, includeAmounts, includeMedicalFee, cancellationToken), "Dashboard payroll berhasil dimuat.");
     }
 
     /// <summary>Lembur terverifikasi yang sudah diimpor ke payroll run; pencatatan dan persetujuan lembur tetap milik HRD.</summary>
@@ -166,8 +168,14 @@ public sealed class PayrollReportsController : ControllerBase
     [HttpGet("remuneration-approvals")]
     [AccessAction("ViewAmount", "View Payroll Reconciliation", AccessType = AccessTypes.Read, SortOrder = 2)]
     [AccessPermission("PayrollReport", "ViewAmount")]
-    public Task<IActionResult> GetRemunerationApprovals([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken) =>
-        PayrollControllerSupport.RunAsync(() => _insightService.GetRemunerationApprovalsAsync(query, cancellationToken), "Ringkasan persetujuan remunerasi berhasil dimuat.");
+    public async Task<IActionResult> GetRemunerationApprovals([FromQuery] PayrollInsightPagedQuery query, CancellationToken cancellationToken)
+    {
+        // INT-SAFE F-1: nominal jasa medis hanya untuk pemegang ViewMedicalFeeAmount, sama seperti remuneration-details.
+        var includeMedicalFee = await _accessPermissionService.HasAccessAsync(User, Resource, "ViewMedicalFeeAmount");
+        return await PayrollControllerSupport.RunAsync(
+            () => _insightService.GetRemunerationApprovalsAsync(query, includeMedicalFee, cancellationToken),
+            "Ringkasan persetujuan remunerasi berhasil dimuat.");
+    }
 
     /// <summary>Nilai komponen penghasilan run yang sudah disahkan per Sumber Dana (hanya pelaporan, tanpa jurnal).</summary>
     [HttpGet("funding-sources")]

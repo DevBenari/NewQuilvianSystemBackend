@@ -85,10 +85,10 @@ public sealed class BillingSourceTariffResolver
             return BillingTariffResolution.Rejected(BillingBridgeCodes.SourceNotFound, "Tindakan Bank Darah sumber tidak ditemukan.");
 
         var patientClassId = procedure.PatientClassId != Guid.Empty ? procedure.PatientClassId : request.PatientClassId;
-        var tariff = await FindTariffAsync(
+        var selection = await FindTariffSelectionAsync(
             procedure.TariffId, procedure.ProcedureRefId, request.EncounterClinicId,
             patientClassId, request.OccurredAt, cancellationToken);
-        return Build(tariff, 1m);
+        return BuildFromSelection(selection, 1m);
     }
 
     /// <summary>
@@ -157,9 +157,9 @@ public sealed class BillingSourceTariffResolver
                 return BillingTariffResolution.Rejected(BillingBridgeCodes.SourceRejected,
                     "Pemeriksaan refraksi belum final; pemeriksaan yang belum final tidak ditagihkan.");
 
-            var examTariff = await FindTariffAsync(
+            var examSelection = await FindTariffSelectionAsync(
                 null, procedureId, request.EncounterClinicId, request.PatientClassId, request.OccurredAt, cancellationToken);
-            return Build(examTariff, 1m);
+            return BuildFromSelection(examSelection, 1m);
         }
 
         if (request.EffectType != BillingSourceContract.OpticalItemChargeEffectType)
@@ -207,10 +207,10 @@ public sealed class BillingSourceTariffResolver
             return BillingTariffResolution.NotBillable(BillingBridgeCodes.NotBillable, "Tindakan ditandai gratis atau tidak ditagihkan.");
 
         var quantity = request.FactQuantity is > 0 ? request.FactQuantity.Value : procedure.Quantity;
-        var tariff = await FindTariffAsync(
+        var selection = await FindTariffSelectionAsync(
             procedure.TariffId, procedure.ProcedureId, procedure.ClinicId ?? request.EncounterClinicId,
             request.PatientClassId, request.OccurredAt, cancellationToken);
-        return Build(tariff, quantity);
+        return BuildFromSelection(selection, quantity);
     }
 
     private async Task<BillingTariffResolution> ResolveLaboratoryAsync(
@@ -253,10 +253,10 @@ public sealed class BillingSourceTariffResolver
         if (procedureId is null)
             return BillingTariffResolution.Rejected(BillingBridgeCodes.SourceNotFound, "Pemeriksaan laboratorium sumber tidak ditemukan.");
 
-        var tariff = await FindTariffAsync(
+        var selection = await FindTariffSelectionAsync(
             tariffId, procedureId.Value, request.EncounterClinicId,
             request.PatientClassId, request.OccurredAt, cancellationToken);
-        return Build(tariff, 1m);
+        return BuildFromSelection(selection, 1m);
     }
 
     private async Task<BillingTariffResolution> ResolveRadiologyAsync(
@@ -370,12 +370,12 @@ public sealed class BillingSourceTariffResolver
                     .Where(x => x.IsConsultationFee && x.ProcedureId == ruleProcedureId
                         && (x.PatientClassId == null || x.PatientClassId == request.PatientClassId))
                     .ToListAsync(cancellationToken);
-                var procedureTariff = procedureTariffs
-                    .OrderByDescending(x => x.PatientClassId != null ? 1 : 0)
-                    .ThenBy(x => x.TariffCode, StringComparer.Ordinal)
-                    .FirstOrDefault();
-                if (procedureTariff is not null)
-                    return Build(procedureTariff, 1m);
+                var procedureSelection = MstTariffSelector.SelectKeepingLegacyOrder(
+                    procedureTariffs, x => x.PatientClassId != null ? 1 : 0);
+                if (procedureSelection.Status == MstTariffSelectionStatus.Ambiguous)
+                    return AmbiguousRejection(procedureSelection);
+                if (procedureSelection.Chosen is not null)
+                    return Build(procedureSelection.Chosen, 1m);
             }
         }
 
@@ -386,12 +386,12 @@ public sealed class BillingSourceTariffResolver
                 .Where(x => x.IsConsultationFee && x.ClinicId == clinicId
                     && (x.PatientClassId == null || x.PatientClassId == request.PatientClassId))
                 .ToListAsync(cancellationToken);
-            var clinicTariff = clinicTariffs
-                .OrderByDescending(x => x.PatientClassId != null ? 1 : 0)
-                .ThenBy(x => x.TariffCode, StringComparer.Ordinal)
-                .FirstOrDefault();
-            if (clinicTariff is not null)
-                return Build(clinicTariff, 1m);
+            var clinicSelection = MstTariffSelector.SelectKeepingLegacyOrder(
+                clinicTariffs, x => x.PatientClassId != null ? 1 : 0);
+            if (clinicSelection.Status == MstTariffSelectionStatus.Ambiguous)
+                return AmbiguousRejection(clinicSelection);
+            if (clinicSelection.Chosen is not null)
+                return Build(clinicSelection.Chosen, 1m);
         }
 
         return Build(null, 1m);
@@ -456,8 +456,13 @@ public sealed class BillingSourceTariffResolver
                 }
 
                 if (tariff is null && rule.ProcedureId is { } procedureId)
-                    tariff = await FindTariffAsync(null, procedureId, request.EncounterClinicId,
+                {
+                    var ruleSelection = await FindTariffSelectionAsync(null, procedureId, request.EncounterClinicId,
                         request.PatientClassId, at, cancellationToken);
+                    if (ruleSelection.Status == MstTariffSelectionStatus.Ambiguous)
+                        return AmbiguousRejection(ruleSelection);
+                    tariff = ruleSelection.Chosen;
+                }
 
                 if (tariff is not null) chosen.Add(tariff);
             }
@@ -720,7 +725,7 @@ public sealed class BillingSourceTariffResolver
     /// dicari berdasarkan tindakan dengan urutan paling spesifik: klinik dan kelas pasien, lalu
     /// salah satunya, lalu umum. Seri diputus dengan kode tarif supaya hasilnya deterministik.
     /// </summary>
-    private async Task<MstTariff?> FindTariffAsync(
+    private async Task<MstTariffSelection> FindTariffSelectionAsync(
         Guid? directTariffId,
         Guid procedureId,
         Guid? clinicId,
@@ -733,7 +738,8 @@ public sealed class BillingSourceTariffResolver
         if (directTariffId is { } tariffId && tariffId != Guid.Empty)
         {
             var direct = await effective.FirstOrDefaultAsync(x => x.Id == tariffId, cancellationToken);
-            if (direct is not null) return direct;
+            if (direct is not null)
+                return new MstTariffSelection(MstTariffSelectionStatus.Resolved, direct, new[] { direct });
         }
 
         var candidates = await effective
@@ -742,11 +748,22 @@ public sealed class BillingSourceTariffResolver
                 && (x.PatientClassId == null || x.PatientClassId == patientClassId))
             .ToListAsync(cancellationToken);
 
-        return candidates
-            .OrderByDescending(x => (x.ClinicId != null ? 2 : 0) + (x.PatientClassId != null ? 1 : 0))
-            .ThenBy(x => x.TariffCode, StringComparer.Ordinal)
-            .FirstOrDefault();
+        // Tarif legacy tetap diputus lewat urutan kode (perilaku lama); seri yang memuat tarif berbasis komponen ditolak
+        // sebagai TARIFF_AMBIGUOUS, tidak ditebak (FIN Fase 4 / BIL-BE-01).
+        return MstTariffSelector.SelectKeepingLegacyOrder(candidates);
     }
+
+    private static BillingTariffResolution BuildFromSelection(MstTariffSelection selection, decimal quantity) =>
+        selection.Status == MstTariffSelectionStatus.Ambiguous
+            ? AmbiguousRejection(selection)
+            : Build(selection.Chosen, quantity);
+
+    private static BillingTariffResolution AmbiguousRejection(MstTariffSelection selection) =>
+        BillingTariffResolution.Rejected(
+            BillingBridgeCodes.TariffAmbiguous,
+            "Terdapat lebih dari satu tarif yang berlaku dan sama spesifik untuk pelayanan ini, dan salah satunya berbasis komponen " +
+            $"({string.Join(", ", selection.Tied.Select(x => x.TariffCode))}). Rapikan master tarif (tutup tarif yang tumpang tindih), " +
+            "lalu kirim ulang.");
 
     private IQueryable<MstTariff> EffectiveTariffs(DateTime occurredAt) =>
         _dbContext.Set<MstTariff>().AsNoTracking()

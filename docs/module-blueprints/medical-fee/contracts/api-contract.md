@@ -186,6 +186,7 @@ dilengkapi tanpa membuka layar lain.
 | `GET` | `/service-fees` | Daftar, filter `periodId`, `payeeType`, `payeeReferenceId`, `status` |
 | `GET` | `/service-fees/{id}` | Satu hasil jasa |
 | `GET` | `/service-fees/{id}/details` | Rincian per layanan — **inilah jawaban "dari mana angkanya"** |
+| `GET` | `/service-fees/{id}/payment-trace` | Jejak lintas modul baca-saja (18 Des 2026, MDF-BE-12): nilai fee, penyerahan Finance (snapshot), klaim Payroll, utang AP, ringkasan koreksi, `paymentStatus`, `isDownstreamLocked`, dan `exceptionCodes` rekonsiliasi (`MEDICAL_FEE_TOTAL_MISMATCH`, `PAYMENT_ROUTE_CONFLICT`, `PAYMENT_ROUTE_MISMATCH`, `HANDOFF_AMOUNT_MISMATCH`, `PAYROLL_CLAIM_MISMATCH`, `AP_PAYABLE_MISMATCH`, `AP_BALANCE_MISMATCH`, `DOWNSTREAM_CORRECTION_PENDING`). Izin `MedicalFeeServiceFees.View`; tanpa identitas penerima; pembatasan data tenaga medis sama dengan detail. |
 | `POST` | `/service-fees/{id}/verification` | Verifikasi satu hasil jasa |
 | `POST` | `/service-fees/{id}/return` | Kembalikan ke `Calculated` |
 | `GET` | `/service-fees/{id}/adjustments` | Daftar koreksi |

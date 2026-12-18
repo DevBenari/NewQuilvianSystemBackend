@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Dtos;
+using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
@@ -30,15 +31,21 @@ public sealed class FinanceMedicalServicePayablesController : ControllerBase
 
     private readonly FinanceMedicalServicePayableService _service;
     private readonly FinanceMedicalServicePayableIntakeService _intakeService;
+    private readonly FinanceMedicalServicePayableAdjustmentService _adjustmentService;
+    private readonly FinanceMedicalServicePayableReconciliationService _reconciliationService;
     private readonly AccessPermissionService _accessPermissionService;
 
     public FinanceMedicalServicePayablesController(
         FinanceMedicalServicePayableService service,
         FinanceMedicalServicePayableIntakeService intakeService,
+        FinanceMedicalServicePayableAdjustmentService adjustmentService,
+        FinanceMedicalServicePayableReconciliationService reconciliationService,
         AccessPermissionService accessPermissionService)
     {
         _service = service;
         _intakeService = intakeService;
+        _adjustmentService = adjustmentService;
+        _reconciliationService = reconciliationService;
         _accessPermissionService = accessPermissionService;
     }
 
@@ -65,6 +72,26 @@ public sealed class FinanceMedicalServicePayablesController : ControllerBase
     {
         var result = await _service.GetIntakeStatusAsync(cancellationToken);
         return Ok(ApiResponse<MedicalServicePayableIntakeStatusResponse>.Ok(result, "Status penyerahan jasa medis berhasil diambil."));
+    }
+
+    /// <summary>
+    /// Rekonsiliasi baca-saja (AP-BE-08): nilai jasa vs utang, terbayar vs alokasi, mutasi buku, transfer bersih, PPh 21 tidak
+    /// dobel, dan AP/Payroll tidak bersamaan. Tidak memuat nama penerima.
+    /// </summary>
+    [HttpGet("reconciliation")]
+    [AccessAction("Read", "Read Medical Service Payable", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("FinanceMedicalServicePayable", "Read")]
+    [ProducesResponseType(typeof(ApiResponse<MedicalServicePayableReconciliationResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Reconcile([FromQuery] MedicalServicePayableReconciliationQuery query, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _reconciliationService.ReconcileAsync(query, cancellationToken);
+            return Ok(ApiResponse<MedicalServicePayableReconciliationResponse>.Ok(result,
+                result.IsReconciled ? "Rekonsiliasi utang jasa medis sesuai." : $"Rekonsiliasi utang jasa medis menemukan {result.ExceptionCount} pengecualian."));
+        }
+        catch (PayableBadRequestException exception) { return BadRequest(ApiResponse<object>.Fail(400, exception.Message)); }
     }
 
     /// <summary>Detail utang jasa medis: item, buku mutasi, dan pembayaran. Nama penerima mengikuti ReadPayeeIdentity.</summary>
@@ -103,6 +130,85 @@ public sealed class FinanceMedicalServicePayablesController : ControllerBase
         }
         catch (PayableBadRequestException exception) { return BadRequest(ApiResponse<object>.Fail(400, exception.Message)); }
     }
+
+    /// <summary>
+    /// Daftar penyesuaian utang jasa medis (antrean Finance). Lahir otomatis dari koreksi Medical Fee yang disetujui setelah
+    /// utang diakui; tidak ada pembuatan manual. <c>exceptionsOnly=true</c> = permohonan yang butuh penyelesaian kelebihan bayar.
+    /// </summary>
+    [HttpGet("adjustments")]
+    [AccessAction("Read", "Read Medical Service Payable", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("FinanceMedicalServicePayable", "Read")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<MedicalServicePayableAdjustmentResponse>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdjustments([FromQuery] MedicalServicePayableAdjustmentQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _adjustmentService.GetPagedAsync(query, cancellationToken);
+        return Ok(ApiResponse<PagedResult<MedicalServicePayableAdjustmentResponse>>.Ok(result, "Daftar penyesuaian utang jasa medis berhasil diambil."));
+    }
+
+    /// <summary>Menyetujui penyesuaian utang jasa medis (maker-checker Finance, independen dari persetujuan di Medical Fee).</summary>
+    [HttpPost("adjustments/{adjustmentId:guid}/approve")]
+    [AccessAction("ApproveAdjustment", "Approve Medical Service Payable Adjustment", AccessType = AccessTypes.Update, SortOrder = 4)]
+    [AccessPermission("FinanceMedicalServicePayable", "ApproveAdjustment")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ApproveAdjustment(Guid adjustmentId, [FromBody] DecidePayableAdjustmentRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _adjustmentService.ApproveAsync(adjustmentId, request.ExpectedRowVersion, CurrentUserId(), cancellationToken);
+            return Ok(ApiResponse<object>.Ok(ToAdjustmentResult(result), "Penyesuaian utang jasa medis berhasil disetujui."));
+        }
+        catch (Exception exception) when (IsAdjustmentHandled(exception)) { return AdjustmentFailure(exception); }
+    }
+
+    /// <summary>Menolak penyesuaian utang jasa medis dengan alasan (juga jalan keluar dari pengecualian kelebihan bayar).</summary>
+    [HttpPost("adjustments/{adjustmentId:guid}/reject")]
+    [AccessAction("ApproveAdjustment", "Approve Medical Service Payable Adjustment", AccessType = AccessTypes.Update, SortOrder = 4)]
+    [AccessPermission("FinanceMedicalServicePayable", "ApproveAdjustment")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RejectAdjustment(Guid adjustmentId, [FromBody] DecidePayableAdjustmentRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _adjustmentService.RejectAsync(adjustmentId, request.ExpectedRowVersion, request.RejectionReason, CurrentUserId(), cancellationToken);
+            return Ok(ApiResponse<object>.Ok(ToAdjustmentResult(result), "Penyesuaian utang jasa medis berhasil ditolak."));
+        }
+        catch (Exception exception) when (IsAdjustmentHandled(exception)) { return AdjustmentFailure(exception); }
+    }
+
+    /// <summary>Hasil keputusan: tanpa identitas penerima dan tanpa nama pengguna; baris lengkap dibaca ulang dari daftar.</summary>
+    private static object ToAdjustmentResult(FinPayableAdjustment adjustment) => new
+    {
+        adjustment.Id,
+        adjustment.AdjustmentNumber,
+        adjustment.Status,
+        adjustment.Direction,
+        adjustment.Amount,
+        adjustment.ApprovedBy,
+        adjustment.ApprovedAt,
+        adjustment.RejectionReason,
+        adjustment.RowVersion
+    };
+
+    private static bool IsAdjustmentHandled(Exception exception) => exception is
+        KeyNotFoundException or PayableConflictException or PayableValidationException
+        or PayableBadRequestException or PayableAdjustmentExceptionException;
+
+    private IActionResult AdjustmentFailure(Exception exception) => exception switch
+    {
+        KeyNotFoundException => NotFound(ApiResponse<object>.Fail(404, exception.Message)),
+        PayableAdjustmentExceptionException adjustmentException => Conflict(ApiResponse<object>.Fail(409,
+            adjustmentException.Message, new { code = adjustmentException.Code })),
+        PayableConflictException => Conflict(ApiResponse<object>.Fail(409, exception.Message)),
+        PayableValidationException => UnprocessableEntity(ApiResponse<object>.Fail(422, exception.Message)),
+        PayableBadRequestException => BadRequest(ApiResponse<object>.Fail(400, exception.Message)),
+        _ => throw exception
+    };
 
     private Guid CurrentUserId()
     {

@@ -61,12 +61,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             DateOnly periodEnd,
             CancellationToken ct = default)
         {
-            var startUtc = periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var endUtc = periodEnd.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-            // Batas sebagai DateTimeOffset UTC (offset 0, syarat Npgsql untuk timestamptz). Perbandingan DateTimeOffset memakai
-            // instan UTC, sehingga hasilnya sama dengan membandingkan .UtcDateTime, tetapi dapat diterjemahkan semua provider.
-            var startOffset = new DateTimeOffset(startUtc);
-            var endOffset = new DateTimeOffset(endUtc);
+            // DEC-10 (18 Des 2026): periode = hari kalender WIB dari InvoiceDate, berujung eksklusif. Sebelumnya tengah malam UTC,
+            // sehingga tagihan final 00:00-07:00 WIB tanggal 1 masuk periode sebelumnya. Batas berupa DateTimeOffset UTC (offset 0,
+            // syarat Npgsql untuk timestamptz).
+            var (startOffset, endExclusiveOffset) = MedicalFeePeriodWindow.ToUtcRange(periodStart, periodEnd);
 
             _logger.LogInformation(
                 "Memulai penarikan layanan medis untuk periode {Start} s.d. {End}",
@@ -111,7 +109,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                             (i.Invoice.Status == BillingInvoiceStatuses.Final || i.Invoice.Status == BillingInvoiceStatuses.Closed) &&
                             i.Invoice.InvoiceDate.HasValue &&
                             i.Invoice.InvoiceDate.Value >= startOffset &&
-                            i.Invoice.InvoiceDate.Value <= endOffset)
+                            i.Invoice.InvoiceDate.Value < endExclusiveOffset)
                 .ToListAsync(ct);
 
             // Indeks pencarian cepat Billing item: key = "{SourceDomain}_{SourceDetailId}"

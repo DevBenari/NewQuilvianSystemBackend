@@ -69,6 +69,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 await _service.GetSummaryAsync(cancellationToken),
                 "Ringkasan Tarif Unit Cost berhasil diambil.")));
 
+        /// <summary>
+        /// UC-BE-01/02/05: Tarif UC yang total tersimpannya tidak sama dengan jumlah komponen aktifnya, tanpa komponen aktif, atau
+        /// bernilai nol. Baca-saja; daftar kosong = tidak ada penyimpangan. Tidak memperbaiki data.
+        /// </summary>
+        [HttpGet("consistency")]
+        [ProducesResponseType(typeof(ApiResponse<List<UnitCostTariffInconsistencyResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
+        [AccessAction("Read", "Read Unit Cost Tariff", Description = "Melihat Tarif Unit Cost dan komponennya", AccessType = AccessTypes.Read, SortOrder = 1)]
+        [AccessPermission("UnitCostTariff", "Read")]
+        public Task<IActionResult> GetConsistency(CancellationToken cancellationToken = default)
+            => Guarded(async () => Ok(ApiResponse<List<UnitCostTariffInconsistencyResponse>>.Ok(
+                await _service.FindInconsistenciesAsync(cancellationToken),
+                "Pemeriksaan konsistensi Tarif Unit Cost selesai.")));
+
         /// <summary>Daftar berhalaman: cari kode/tindakan, filter status dan tanggal pembuatan, urut whitelist.</summary>
         [HttpGet]
         [ProducesResponseType(typeof(ApiResponse<PagedResult<UnitCostTariffResponse>>), StatusCodes.Status200OK)]
@@ -183,7 +197,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         public Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateUnitCostTariffStatusRequest request, CancellationToken cancellationToken = default)
             => Guarded(async () =>
             {
-                var result = await _service.UpdateStatusAsync(id, request.IsActive!.Value, GetCurrentUserId(), cancellationToken);
+                var result = await _service.UpdateStatusAsync(
+                    id, request.IsActive!.Value, GetCurrentUserId(), cancellationToken, request.ExpectedRowVersion);
                 if (result.Outcome != UnitCostTariffOutcome.Success)
                     return MapFailure(result);
 

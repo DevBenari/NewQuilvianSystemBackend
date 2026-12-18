@@ -400,6 +400,9 @@ public sealed class FinancePaymentService
             throw new PaymentValidationException(
                 $"Total pembayaran Rp {payment.TotalAmount:N0} tidak sama dengan jumlah utang yang dipilih Rp {payment.AllocatedAmount:N0}.");
 
+        // BE-FIN-ADJ-003 (R-1): selisih dapat muncul setelah draf dibuat (koreksi Medical Fee disetujui kemudian).
+        await EnsureMedicalServiceAllocationsHaveNoDifferenceAsync(payment, cancellationToken);
+
         // BE-FIN-154 (FIN-DES-147): PPh 21 sistem dihitung ulang saat diajukan.
         await RecalculateMedicalServiceTaxAsync(payment, actorUserId, cancellationToken);
 
@@ -460,6 +463,9 @@ public sealed class FinancePaymentService
         var canApprove = await _approvalAuthorizationService.CanApproveAsync(actorUserId, approvalTier, cancellationToken);
         if (!canApprove)
             throw new PaymentForbiddenException("Nominal pembayaran ini memerlukan persetujuan tingkat yang lebih tinggi.");
+
+        // BE-FIN-ADJ-003 (R-1): jangan menyetujui pembayaran atas utang yang kini berselisih dari nilai jasa.
+        await EnsureMedicalServiceAllocationsHaveNoDifferenceAsync(payment, cancellationToken);
 
         IDbContextTransaction? transaction = null;
         try
@@ -684,6 +690,12 @@ public sealed class FinancePaymentService
                     if (medicalPayable.Status is not (FinMedicalServicePayableStatuses.Outstanding or FinMedicalServicePayableStatuses.Partial))
                         throw new PaymentValidationException(
                             $"Utang jasa medis {medicalPayable.PayableNumber} berstatus {medicalPayable.Status} sehingga tidak dapat dibayar.");
+
+                    // BE-FIN-ADJ-003 (R-1) GERBANG KERAS: di dalam kunci FIN_PAYABLE_{id} dan transaksi yang sama dengan penulisan
+                    // saldo. Persetujuan koreksi Medical Fee mengambil kunci yang sama, jadi selisih tidak dapat muncul di antara
+                    // pemeriksaan ini dan posting. Pembayaran yang sudah APPROVED tertahan sampai selisih selesai.
+                    await MedicalServicePayableDifferenceReader.EnsureNoUnresolvedDifferenceAsync(
+                        _dbContext, medicalPayable.Id, cancellationToken);
 
                     // FIN-VAL-318: diperiksa ulang di dalam kunci — pembayaran lain mungkin sudah lunas lebih dulu.
                     if (alloc.Amount > medicalPayable.OutstandingAmount)
@@ -1177,6 +1189,10 @@ public sealed class FinancePaymentService
             throw new PaymentValidationException(
                 $"Nilai pembayaran melebihi sisa utang {payable.PayableNumber}. Sisa Rp {payable.OutstandingAmount:N0}.");
 
+        // BE-FIN-ADJ-003 (R-1): peringatan dini — utang yang masih berselisih dari nilai jasa tidak boleh masuk pembayaran.
+        // Gerbang kerasnya di MarkPaidAsync (di dalam kunci utang).
+        await MedicalServicePayableDifferenceReader.EnsureNoUnresolvedDifferenceAsync(_dbContext, payable.Id, cancellationToken);
+
         return (new FinPaymentAllocation
         {
             PayableType = FinPaymentAllocationPayableTypes.MedicalService,
@@ -1187,6 +1203,30 @@ public sealed class FinancePaymentService
             CreateDateTime = DateTime.UtcNow,
             CreateBy = actorUserId
         }, payable.PayeeType);
+    }
+
+    /// <summary>
+    /// BE-FIN-ADJ-003 (R-1): peringatan dini untuk Submit/Approve — setiap alokasi utang jasa medis (bukan pembalik) diperiksa
+    /// selisihnya. Tidak menggantikan gerbang keras di <see cref="MarkPaidAsync"/>.
+    /// </summary>
+    private async Task EnsureMedicalServiceAllocationsHaveNoDifferenceAsync(FinPayment payment, CancellationToken cancellationToken)
+    {
+        if (payment.PaymentType != FinPaymentTypes.MedicalService) return;
+
+        var payableIds = payment.Allocations
+            .Where(a => !a.IsDelete && !a.IsReversal && a.MedicalServicePayableId.HasValue)
+            .Select(a => a.MedicalServicePayableId!.Value)
+            .Distinct()
+            .ToList();
+        if (payableIds.Count == 0) return;
+
+        var differences = await MedicalServicePayableDifferenceReader.ReadAsync(_dbContext, payableIds, cancellationToken);
+        var blocked = differences.Values
+            .Where(d => d.HasUnresolvedDifference)
+            .OrderBy(d => d.PayableNumber, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (blocked is not null)
+            throw new PaymentUnresolvedDifferenceException(blocked.BuildPaymentBlockedMessage(), blocked.PayableId, blocked.Reason!);
     }
 
     /// <summary>Seluruh utang jasa medis dalam satu pembayaran wajib satu jenis penerima (satu orang, satu perhitungan PPh).</summary>
@@ -1510,3 +1550,17 @@ public sealed class PaymentBadRequestException(string message) : Exception(messa
 public sealed class PaymentValidationException(string message) : Exception(message);
 public sealed class PaymentConflictException(string message, Exception? innerException = null) : Exception(message, innerException);
 public sealed class PaymentForbiddenException(string message) : Exception(message);
+
+/// <summary>
+/// Pembayaran utang jasa medis ditahan karena nilai jasa di Medical Fee berbeda dari nilai utang, atau ada penyesuaian utang yang
+/// belum diputuskan (BE-FIN-ADJ-003, R-1). Dipetakan controller ke 422 dengan <c>errors.code = PAYABLE_DIFFERENCE_UNRESOLVED</c>.
+/// </summary>
+public sealed class PaymentUnresolvedDifferenceException(string message, Guid payableId, string reason) : Exception(message)
+{
+    public const string ErrorCode = "PAYABLE_DIFFERENCE_UNRESOLVED";
+
+    public Guid PayableId { get; } = payableId;
+
+    /// <summary>Salah satu <see cref="MedicalServicePayableDifferenceReasons"/>.</summary>
+    public string Reason { get; } = reason;
+}

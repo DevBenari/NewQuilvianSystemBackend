@@ -4,6 +4,7 @@ using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 using QuilvianSystemBackend.Attributes;
 using QuilvianSystemBackend.Constants;
+using QuilvianSystemBackend.Services.Security;
 
 namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers;
 
@@ -27,17 +28,39 @@ namespace QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Controllers;
 public sealed class PayrollMedicalFeeIntakeController : ControllerBase
 {
     private readonly PayrollMedicalFeeIntakeService _service;
+    private readonly PayrollMedicalFeeReadinessService _readinessService;
+    private readonly AccessPermissionService _accessPermissionService;
 
-    public PayrollMedicalFeeIntakeController(PayrollMedicalFeeIntakeService service)
+    public PayrollMedicalFeeIntakeController(
+        PayrollMedicalFeeIntakeService service,
+        PayrollMedicalFeeReadinessService readinessService,
+        AccessPermissionService accessPermissionService)
     {
         _service = service;
+        _readinessService = readinessService;
+        _accessPermissionService = accessPermissionService;
     }
+
+    /// <summary>
+    /// Kesiapan lingkungan sebelum saklar jalur Payroll jasa medis dinyalakan (PAY-BE-01): komponen, indeks, periode, jasa ditahan.
+    /// Baca-saja dan tidak memblokir halaman mana pun.
+    /// </summary>
+    [HttpGet("readiness")]
+    [AccessAction("Read", "Read Payroll Medical Fee Intake", AccessType = AccessTypes.Read, SortOrder = 1)]
+    [AccessPermission("PayrollMedicalFeeIntake", "Read")]
+    public Task<IActionResult> GetReadiness(CancellationToken cancellationToken) =>
+        PayrollControllerSupport.RunAsync(() => _readinessService.GetAsync(cancellationToken), "Kesiapan jalur Payroll jasa medis berhasil dimuat.");
 
     [HttpGet]
     [AccessAction("Read", "Read Payroll Medical Fee Intake", AccessType = AccessTypes.Read, SortOrder = 1)]
     [AccessPermission("PayrollMedicalFeeIntake", "Read")]
-    public Task<IActionResult> GetCandidates([FromQuery] PayrollMedicalFeeQuery query, CancellationToken cancellationToken) =>
-        PayrollControllerSupport.RunAsync(() => _service.GetCandidatesAsync(query, cancellationToken), "Posisi jalur jasa medis berhasil dimuat.");
+    public async Task<IActionResult> GetCandidates([FromQuery] PayrollMedicalFeeQuery query, CancellationToken cancellationToken)
+    {
+        // Dasar bruto/pajak/net penerima di run mengandung gaji pokok: hanya untuk yang boleh membaca rincian penerima run.
+        var canViewRunAmounts = await _accessPermissionService.HasAccessAsync(User, "PayrollRun", "ReadEmployeeDetail");
+        return await PayrollControllerSupport.RunAsync(
+            () => _service.GetCandidatesAsync(query, canViewRunAmounts, cancellationToken), "Posisi jalur jasa medis berhasil dimuat.");
+    }
 
     [HttpPost]
     [AccessAction("Claim", "Claim Medical Fee Into Payroll", AccessType = AccessTypes.Create, SortOrder = 2)]

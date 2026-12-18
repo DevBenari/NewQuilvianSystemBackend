@@ -45,6 +45,11 @@ namespace QuilvianSystemBackend.Repositories.Configurations.Corporate.PayrollMan
                 .IsUnique()
                 .HasFilter("\"IsDelete\" = false AND \"SourceType\" = 'MdfServiceFee' AND \"SourceId\" IS NOT NULL AND \"InputStatus\" NOT IN ('Cancelled', 'Rejected')")
                 .HasDatabaseName("UX_PrlPayrollVariableInput_MedicalFeeClaim");
+            // K6 (18 Desember 2026): satu koreksi jasa medis menghasilkan paling banyak SATU input Payroll aktif. Indeks bernama tersendiri
+            // (bukan HasIndex(x => x.SourceId) lagi) supaya tidak menimpa indeks klaim di atas yang kolomnya sama.
+            entity.HasIndex(new[] { nameof(PrlPayrollVariableInput.SourceId) }, "UX_PrlPayrollVariableInput_MedicalFeeCorrection")
+                .IsUnique()
+                .HasFilter("\"IsDelete\" = false AND \"SourceType\" = 'MdfServiceFeeAdjustment' AND \"SourceId\" IS NOT NULL AND \"InputStatus\" NOT IN ('Cancelled', 'Rejected')");
             entity.HasIndex(x => new { x.PayrollRunEmployeeId, x.PayrollComponentId, x.InputStatus, x.IsDelete });
             entity.HasIndex(x => new { x.SourceType, x.SourceId, x.IsDelete });
         }

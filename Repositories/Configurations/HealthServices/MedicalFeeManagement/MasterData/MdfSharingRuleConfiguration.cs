@@ -17,6 +17,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
                 table.HasCheckConstraint("CK_MdfSharingRule_Period", "\"EffectiveEnd\" IS NULL OR \"EffectiveEnd\" >= \"EffectiveStart\"");
                 table.HasCheckConstraint("CK_MdfSharingRule_PayerKind", "\"PayerKind\" IS NULL OR \"PayerKind\" IN ('CASH', 'INSURANCE', 'COMPANY_GUARANTOR')");
                 table.HasCheckConstraint("CK_MdfSharingRule_InsuranceProvider", "\"InsuranceProviderId\" IS NULL OR \"PayerKind\" = 'INSURANCE'");
+                table.HasCheckConstraint("CK_MdfSharingRule_SharingBase", "\"SharingBaseType\" IN ('BILLING_GROSS','COMPONENT_VALUE','CONTRACT_BASIS')");
             });
 
             builder.HasKey(x => x.Id);
@@ -27,6 +28,7 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.EffectiveStart).HasColumnType("date").IsRequired();
             builder.Property(x => x.EffectiveEnd).HasColumnType("date");
             builder.Property(x => x.PayerKind).HasMaxLength(30);
+            builder.Property(x => x.SharingBaseType).HasMaxLength(30).HasDefaultValue("BILLING_GROSS").IsRequired();
             builder.Property(x => x.Notes).HasMaxLength(500);
 
             // Index pencarian aturan berdasarkan kesepakatan dan rentang waktu

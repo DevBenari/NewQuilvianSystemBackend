@@ -56,7 +56,7 @@ public sealed class PayrollInsightService
         decimal EmployerContribution);
 
     public async Task<PayrollDashboardResponse> GetDashboardAsync(
-        PayrollDashboardQuery query, bool includeAmounts, CancellationToken cancellationToken)
+        PayrollDashboardQuery query, bool includeAmounts, bool includeMedicalFee, CancellationToken cancellationToken)
     {
         var fiscalYear = query.FiscalYear ?? DateTime.UtcNow.Year;
         if (query.PayrollPeriodId.HasValue)
@@ -145,7 +145,7 @@ public sealed class PayrollInsightService
 
         var approvedIds = scopedRuns.Where(r => ApprovedRunStatuses.Contains(r.RunStatus)).Select(r => r.Id).ToHashSet();
         var approvedEmployeeIds = scopedEmployees.Where(e => approvedIds.Contains(e.PayrollRunId)).Select(e => e.Id).ToList();
-        await FillRemunerationAsync(response, approvedEmployeeIds, includeAmounts, cancellationToken);
+        await FillRemunerationAsync(response, approvedEmployeeIds, includeAmounts, includeMedicalFee, cancellationToken);
 
         var approvedForTrend = runs.Where(r => r.FiscalYear == fiscalYear && ApprovedRunStatuses.Contains(r.RunStatus)).ToList();
         response.Trend = approvedForTrend
@@ -219,7 +219,8 @@ public sealed class PayrollInsightService
         new() { Code = code, Label = label, Count = count };
 
     private async Task FillRemunerationAsync(
-        PayrollDashboardResponse response, List<Guid> runEmployeeIds, bool includeAmounts, CancellationToken cancellationToken)
+        PayrollDashboardResponse response, List<Guid> runEmployeeIds, bool includeAmounts, bool includeMedicalFee,
+        CancellationToken cancellationToken)
     {
         if (runEmployeeIds.Count == 0)
         {
@@ -246,7 +247,8 @@ public sealed class PayrollInsightService
                 Source = g.Key.Source,
                 ComponentName = g.Key.ComponentNameSnapshot,
                 EmployeeCount = g.Sum(x => x.EmployeeCount),
-                Amount = includeAmounts ? g.Sum(x => x.Amount) : null
+                // Baris sumber "Jasa tenaga medis" disembunyikan tanpa ViewMedicalFeeAmount (null, bukan nol).
+                Amount = includeAmounts && (includeMedicalFee || g.Key.Source != SourceMedicalFee) ? g.Sum(x => x.Amount) : null
             })
             .OrderBy(r => r.Source).ThenBy(r => r.ComponentName)
             .ToList();
@@ -633,7 +635,8 @@ public sealed class PayrollInsightService
         foreach (var item in page)
         {
             var mine = components.Where(c => c.PayrollRunEmployeeId == item.PayrollRunEmployeeId).ToList();
-            var medicalFee = mine.Where(c => c.SourceType == PayrollVariableInputSources.MedicalServiceFee).Sum(c => c.Amount);
+            var medicalFee = mine.Where(c => c.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                || c.SourceType == PayrollVariableInputSources.MedicalFeeCorrection).Sum(c => c.Amount);
             // Kolom jasa medis butuh izin tersendiri. Bruto dan bersih tetap memuatnya (bagian penghasilan individual).
             item.MedicalServiceFee = includeMedicalFee ? medicalFee : null;
             item.IncentiveAndBonus = mine.Where(c => c.SourceType == PayrollVariableInputSources.ManualInput).Sum(c => c.Amount);
@@ -825,7 +828,7 @@ public sealed class PayrollInsightService
     // ------------------------------------------------------------------------------------
 
     public async Task<PagedResult<PayrollRemunerationApprovalItemResponse>> GetRemunerationApprovalsAsync(
-        PayrollInsightPagedQuery query, CancellationToken cancellationToken)
+        PayrollInsightPagedQuery query, bool includeMedicalFee, CancellationToken cancellationToken)
     {
         var (pageNumber, pageSize) = Page(query.PageNumber, query.PageSize);
         var runs = _dbContext.PrlPayrollRuns.AsNoTracking()
@@ -868,12 +871,15 @@ public sealed class PayrollInsightService
             item.NetPay = employees.Sum(e => e.NetPay);
             item.AdjustmentAddition = adjustments.Where(a => a.ComponentType != "Deduction").Sum(a => a.Amount);
             item.AdjustmentDeduction = adjustments.Where(a => a.ComponentType == "Deduction").Sum(a => a.Amount);
-            item.MedicalServiceFee = earnings.Where(c => c.SourceType == PayrollVariableInputSources.MedicalServiceFee).Sum(c => c.Amount);
+            // Rumus memakai nilai sebenarnya; yang dikirim ke pemanggil hanya bila ia memegang ViewMedicalFeeAmount (INT-SAFE F-1).
+            var medicalFeeAmount = earnings.Where(c => c.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                || c.SourceType == PayrollVariableInputSources.MedicalFeeCorrection).Sum(c => c.Amount);
+            item.MedicalServiceFee = includeMedicalFee ? medicalFeeAmount : null;
             // Penyesuaian penambah ikut tersimpan sebagai input manual; dipisah supaya tidak dihitung dua kali pada kolom insentif.
             item.IncentiveAndBonus = earnings.Where(c => c.SourceType == PayrollVariableInputSources.ManualInput).Sum(c => c.Amount)
                 - item.AdjustmentAddition;
             item.SalaryAndAllowance = earnings.Sum(c => c.Amount)
-                - item.MedicalServiceFee - item.IncentiveAndBonus - item.AdjustmentAddition;
+                - medicalFeeAmount - item.IncentiveAndBonus - item.AdjustmentAddition;
         }
 
         return ToPaged(page, total, pageNumber, pageSize);
@@ -883,7 +889,7 @@ public sealed class PayrollInsightService
 
     private static string SourceName(string sourceType) => sourceType switch
     {
-        PayrollVariableInputSources.MedicalServiceFee => SourceMedicalFee,
+        PayrollVariableInputSources.MedicalServiceFee or PayrollVariableInputSources.MedicalFeeCorrection => SourceMedicalFee,
         PayrollVariableInputSources.ManualInput => SourceManualInput,
         _ => SourceSalary
     };

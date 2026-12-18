@@ -11,9 +11,16 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
         {
             // Persentase keuntungan tidak boleh negatif; null = tarif lama yang belum diberi persentase.
             entity.ToTable("MstTariff", "public", table =>
+            {
                 table.HasCheckConstraint(
                     "CK_MstTariff_ProfitPercentage_NonNegative",
-                    "\"ProfitPercentage\" IS NULL OR \"ProfitPercentage\" >= 0"));
+                    "\"ProfitPercentage\" IS NULL OR \"ProfitPercentage\" >= 0");
+                // TAR-BE-01: dua mode tersimpan. COMPONENT_BASED tidak boleh membawa persentase keuntungan (markup lama tidak dijumlahkan).
+                table.HasCheckConstraint("CK_MstTariff_PricingMode", "\"PricingMode\" IN ('LEGACY_PRICE','COMPONENT_BASED')");
+                table.HasCheckConstraint(
+                    "CK_MstTariff_ComponentBased_NoProfitPercentage",
+                    "\"PricingMode\" <> 'COMPONENT_BASED' OR \"ProfitPercentage\" IS NULL");
+            });
             entity.HasKey(x => x.Id);
 
             entity.Property(x => x.TariffCode).HasMaxLength(50).IsRequired();
@@ -24,6 +31,10 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices
             entity.Property(x => x.NormalPrice).HasColumnType("numeric(18,2)").HasDefaultValue(0);
             entity.Property(x => x.ProfitPercentage).HasColumnType("numeric(7,2)");
             entity.Property(x => x.DoctorServiceAmount).HasColumnType("numeric(18,2)");
+            // Bawaan LEGACY_PRICE: seluruh baris lama tetap berperilaku seperti sebelumnya (tanpa konversi massal).
+            entity.Property(x => x.PricingMode).HasMaxLength(30).IsRequired().HasDefaultValue(MstTariffPricingModes.LegacyPrice);
+            entity.Property(x => x.UnitCostSnapshotAmount).HasColumnType("numeric(18,2)");
+            entity.Property(x => x.PricingCalculatedAt).HasColumnType("timestamp with time zone");
             entity.Property(x => x.EffectiveStartDate).HasColumnType("date");
             entity.Property(x => x.EffectiveEndDate).HasColumnType("date");
             entity.Property(x => x.Description).HasMaxLength(250);

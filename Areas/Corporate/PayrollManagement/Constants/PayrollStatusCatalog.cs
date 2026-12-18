@@ -78,6 +78,12 @@ public static class PayrollVariableInputSources
 {
     public const string FinanceReceivableInstallment = "FinanceReceivableInstallment";
     public const string MedicalServiceFee = "MdfServiceFee";
+    /// <summary>
+    /// Koreksi hasil jasa medis (MdfServiceFeeAdjustment) yang disetujui sesudah jasa diklaim Payroll (H3, 18 Desember 2026).
+    /// Satu koreksi = satu input delta (SourceId = MdfServiceFeeAdjustment.Id); nominal klaim asal tidak diubah. Penambah memakai komponen
+    /// jasa medis (Earning, kena pajak); pengurang memakai komponen potongan koreksi dan mengurangi bruto kena pajak (keputusan K5).
+    /// </summary>
+    public const string MedicalFeeCorrection = "MdfServiceFeeAdjustment";
     /// <summary>Insentif, bonus, honor tugas tambahan yang diinput petugas; dihitung hanya bila Approved/Applied (PGJ-C1, PRL-DEC-07).</summary>
     public const string ManualInput = "PayrollManualInput";
 }

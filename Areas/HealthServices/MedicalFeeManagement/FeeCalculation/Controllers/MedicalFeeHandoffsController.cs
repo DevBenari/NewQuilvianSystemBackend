@@ -42,13 +42,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         private const string LogCategory = "HealthServices.MedicalFeeManagement.FeeCalculation.FinanceHandoff";
 
         private readonly MedicalFeeHandoffService _handoffService;
+        private readonly MedicalFeeHeldRouteService _heldRouteService;
         private readonly LoggerService _loggerService;
 
         public MedicalFeeHandoffsController(
             MedicalFeeHandoffService handoffService,
+            MedicalFeeHeldRouteService heldRouteService,
             LoggerService loggerService)
         {
             _handoffService = handoffService;
+            _heldRouteService = heldRouteService;
             _loggerService = loggerService;
         }
 
@@ -297,6 +300,111 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             catch (ArgumentException ex)
             {
                 return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Kesiapan penerima jasa berstatus Ditahan (HR-FE-01, DEC-17): penyebab, pemilik tindakan, hasil penilaian ulang data HR/Payroll
+        /// terkini, dan aksi yang diizinkan. Baca-saja; tanpa NIP atau identitas pajak (HR-FE-02).
+        /// </summary>
+        [HttpGet("held-routes")]
+        [AccessAction("View", "View Held Medical Fee Route Readiness", AccessType = AccessTypes.Read, SortOrder = 8)]
+        [AccessPermission("MedicalFeeHandoff", "View")]
+        [ProducesResponseType(typeof(ApiResponse<PagedResult<HeldRouteItemResponse>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHeldRoutes([FromQuery] HeldRouteListQuery query, CancellationToken ct)
+        {
+            var result = await _heldRouteService.GetPagedAsync(query, ct);
+            return Ok(ApiResponse<PagedResult<HeldRouteItemResponse>>.Ok(result, "Daftar kesiapan jasa Ditahan berhasil diambil."));
+        }
+
+        /// <summary>
+        /// Penilaian ulang idempoten jasa Ditahan (HR-BE-04). Hanya memindahkan Ditahan → Payroll saat profil payroll sudah aktif atau
+        /// menyegarkan penyebab; tidak pernah ke Finance AP, tidak menyentuh hasil jasa yang sudah punya penyerahan atau klaim Payroll.
+        /// Jalankan dulu dengan dryRun = true.
+        /// </summary>
+        [HttpPost("held-routes/reassess")]
+        [AccessAction("Manage", "Reassess Held Medical Fee Routes", AccessType = AccessTypes.Update, SortOrder = 9)]
+        [AccessPermission("MedicalFeeHandoff", "Manage")]
+        [ProducesResponseType(typeof(ApiResponse<HeldRouteReassessResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> ReassessHeldRoutes([FromBody] HeldRouteReassessRequest request, CancellationToken ct)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Data penilaian ulang tidak valid: dryRun wajib diisi."));
+            }
+
+            var userId = GetUserId();
+            try
+            {
+                var result = await _heldRouteService.ReassessAsync(request, userId, ct);
+                if (!result.DryRun)
+                {
+                    foreach (var item in result.Items.Where(i => i.Outcome == HeldRouteReassessOutcomes.MovedToPayroll))
+                    {
+                        await _loggerService.AuditAsync(
+                            LogCategory,
+                            "MedicalFee.HeldRoute.MovedToPayroll",
+                            $"Hasil jasa {item.FeeNumber} dipindahkan dari Ditahan ke Payroll setelah penilaian ulang.",
+                            new { item.ServiceFeeId, item.FeeNumber, item.Cause, userId });
+                    }
+                }
+
+                var message = result.DryRun
+                    ? $"Uji coba: {result.EvaluatedCount} dinilai — {result.MovedToPayrollCount} akan ke Payroll, {result.RefreshedCount} disegarkan, {result.UnchangedCount} tak berubah, {result.SuggestFinanceApCount} usul keputusan Finance, {result.SkippedCount} dilewati. Belum ada yang disimpan."
+                    : $"{result.MovedToPayrollCount} dipindahkan ke Payroll, {result.RefreshedCount} disegarkan, {result.UnchangedCount} tak berubah, {result.SuggestFinanceApCount} usul keputusan Finance, {result.SkippedCount} dilewati.";
+                return Ok(ApiResponse<HeldRouteReassessResponse>.Ok(result, message));
+            }
+            catch (MedicalFeeHeldRouteConflictException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Putuskan Jalur: memindahkan satu hasil jasa Ditahan ke Finance AP secara manual dengan alasan wajib (DEC-12/17).
+        /// Izin tersendiri (DecideHeldRoute) agar pemutus dapat dipisahkan dari operator penilaian ulang.
+        /// </summary>
+        [HttpPost("held-routes/{serviceFeeId:guid}/decision")]
+        [AccessAction("DecideHeldRoute", "Decide Held Medical Fee Route to Finance AP", AccessType = AccessTypes.Update, SortOrder = 10)]
+        [AccessPermission("MedicalFeeHandoff", "DecideHeldRoute")]
+        [ProducesResponseType(typeof(ApiResponse<HeldRouteDecisionResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> DecideHeldRoute(
+            [FromRoute] Guid serviceFeeId,
+            [FromBody] HeldRouteDecisionRequest request,
+            CancellationToken ct)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, "Data keputusan jalur tidak valid: jalur dan alasan 10-250 karakter wajib diisi."));
+            }
+
+            var userId = GetUserId();
+            try
+            {
+                var result = await _heldRouteService.DecideFinanceApAsync(serviceFeeId, request, userId, ct);
+                await _loggerService.AuditAsync(
+                    LogCategory,
+                    "MedicalFee.HeldRoute.DecidedFinanceAp",
+                    $"Hasil jasa {result.FeeNumber} diputuskan manual dari Ditahan ke Finance AP. Alasan: {request.Reason.Trim()}.",
+                    new { result.ServiceFeeId, result.FeeNumber, result.HandoffId, userId });
+                return Ok(ApiResponse<HeldRouteDecisionResponse>.Ok(result, "Jalur hasil jasa diputuskan ke Finance AP dan penyerahan dibuat."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponse<object>.Fail(StatusCodes.Status400BadRequest, ex.Message));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, ex.Message));
+            }
+            catch (MedicalFeeHeldRouteConflictException ex)
+            {
+                return Conflict(ApiResponse<object>.Fail(StatusCodes.Status409Conflict, ex.Message));
             }
         }
     }

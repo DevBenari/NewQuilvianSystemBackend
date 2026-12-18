@@ -121,8 +121,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 }
             }
 
-            var startUtc = period.PeriodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var endExclusiveUtc = period.PeriodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            // DEC-10: batas hari WIB (bukan tengah malam UTC), konsisten dengan tanggal layanan yang dihitung dalam WIB.
+            var window = MedicalFeePeriodWindow.ToUtcRange(period.PeriodStart, period.PeriodEnd);
+            var startUtc = window.StartInclusive.UtcDateTime;
+            var endExclusiveUtc = window.EndExclusive.UtcDateTime;
             var domain = NormalizeDomain(query.SourceDomain);
             var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
 

@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MasterData.Models;
@@ -89,6 +91,49 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             => components
                 .Where(x => x.IsActive && !x.IsDelete && !x.IsCancel)
                 .Sum(x => x.UnitCostComponentRate);
+
+        /// <summary>
+        /// Token versi Tarif UC untuk deteksi pembaruan basi (UC-BE-06), tanpa kolom baru: waktu pembaruan terakhir parent (atau
+        /// pembuatan bila belum pernah diubah). Parent selalu disentuh pada setiap perubahan komponen, jadi token berubah pada
+        /// setiap perubahan Tarif UC. Klien yang tidak mengirim token tidak diperiksa (kompatibel dengan klien lama).
+        /// </summary>
+        public static string VersionToken(DateTime createDateTime, DateTime? updateDateTime)
+            => (updateDateTime ?? createDateTime).Ticks.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>Waktu sekarang dipotong ke mikrodetik (ketelitian timestamptz) supaya token yang dikirim balik ke klien sama dengan yang terbaca dari database.</summary>
+        private static DateTime UtcNowMicros()
+        {
+            var now = DateTime.UtcNow;
+            return new DateTime(now.Ticks - now.Ticks % 10, DateTimeKind.Utc);
+        }
+
+        private static bool IsStaleVersion(string? expectedRowVersion, MstUnitCostTariff tariff)
+            => !string.IsNullOrWhiteSpace(expectedRowVersion)
+               && !string.Equals(expectedRowVersion.Trim(), VersionToken(tariff.CreateDateTime, tariff.UpdateDateTime), StringComparison.Ordinal);
+
+        private const string StaleVersionMessage =
+            "Tarif Unit Cost sudah diperbarui pengguna lain sejak Anda membukanya. Muat ulang lalu ulangi perubahan Anda.";
+
+        /// <summary>
+        /// Membuka transaksi dan mengunci baris parent <c>FOR UPDATE</c> (hanya PostgreSQL) SEBELUM data dibaca untuk diubah.
+        /// Dua perubahan serentak atas Tarif UC yang sama dengan begitu berjalan berurutan, dan yang kedua menghitung ulang
+        /// Tarif Unit Cost dari komponen terbaru; tanpa kunci keduanya menghitung dari potret lama dan total yang tersimpan
+        /// bisa tidak sama dengan jumlah komponen. Mengembalikan <c>null</c> bila pemanggil sudah memegang transaksi.
+        /// </summary>
+        private async Task<IDbContextTransaction?> BeginLockedAsync(Guid id, CancellationToken cancellationToken)
+        {
+            if (_dbContext.Database.CurrentTransaction != null)
+                return null;
+
+            var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+            if (_dbContext.Database.IsNpgsql())
+            {
+                await _dbContext.Database.ExecuteSqlRawAsync(
+                    "SELECT 1 FROM public.\"MstUnitCostTariff\" WHERE \"Id\" = {0} FOR UPDATE", [id], cancellationToken);
+            }
+
+            return transaction;
+        }
 
         // ---------------------------------------------------------------- baca
 
@@ -253,7 +298,83 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             var actorNames = await GetActorNameMapAsync(new[] { row.CreateBy, row.UpdateBy }, cancellationToken);
             var detail = Fill(new UnitCostTariffDetailResponse(), row, actorNames);
             detail.Components = components;
+
+            // UC-BE-03: dipakai oleh berapa tarif, dan berapa yang perlu ditinjau. Hanya dibaca; tidak ada harga yang diubah.
+            var usingTariffs = await _dbContext.Set<MstTariff>()
+                .AsNoTracking()
+                .Where(t => t.ProcedureId == row.ProcedureId && !t.IsDelete)
+                .Select(t => new { t.IsActive, t.NormalPrice, t.ProfitPercentage })
+                .ToListAsync(cancellationToken);
+            detail.UsedByTariffCount = usingTariffs.Count;
+            if (row.IsActive && row.UnitCostAmount > 0m)
+            {
+                detail.NeedsReviewTariffCount = usingTariffs.Count(t => t.IsActive
+                    && (!t.ProfitPercentage.HasValue
+                        || !TariffPricingService.IsValidPercentage(t.ProfitPercentage.Value)
+                        || t.NormalPrice < TariffPricingService.CalculateMinimumTariff(row.UnitCostAmount, t.ProfitPercentage.Value)));
+            }
+
             return detail;
+        }
+
+        /// <summary>
+        /// UC-BE-01/02/05: Tarif UC yang total tersimpannya tidak sama dengan jumlah komponen aktifnya, atau yang tidak punya
+        /// komponen aktif / bernilai nol. Baca-saja: tidak pernah memperbaiki atau mengganti dengan 0; nilai yang tidak dapat
+        /// dipercaya sudah tampil sebagai <c>MAPPING_INVALID</c> di harga tarif.
+        /// </summary>
+        public async Task<List<UnitCostTariffInconsistencyResponse>> FindInconsistenciesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            var rows = await BaseQuery()
+                .Select(x => new
+                {
+                    x.Id,
+                    x.UnitCostTariffCode,
+                    x.ProcedureId,
+                    x.IsActive,
+                    Stored = x.UnitCostAmount,
+                    // Tarif komponen aktif diambil apa adanya lalu dijumlahkan di memori (rumus yang sama dengan penyimpanan);
+                    // agregat decimal di SQL tidak didukung semua penyedia basis data.
+                    ActiveRates = x.Components
+                        .Where(c => !c.IsDelete && !c.IsCancel && c.IsActive)
+                        .Select(c => c.UnitCostComponentRate)
+                        .ToList()
+                })
+                .ToListAsync(cancellationToken);
+
+            return rows
+                .Select(r => new
+                {
+                    Row = new
+                    {
+                        r.Id, r.UnitCostTariffCode, r.ProcedureId, r.IsActive, r.Stored,
+                        ActiveCount = r.ActiveRates.Count,
+                        Computed = r.ActiveRates.Sum()
+                    }
+                })
+                .Select(x => new
+                {
+                    x.Row,
+                    Reason = x.Row.Stored != x.Row.Computed ? "AMOUNT_MISMATCH"
+                        : x.Row.ActiveCount == 0 ? "NO_ACTIVE_COMPONENT"
+                        : x.Row.Stored <= 0m ? "NON_POSITIVE_AMOUNT"
+                        : null
+                })
+                .Where(x => x.Reason != null)
+                .OrderBy(x => x.Row.UnitCostTariffCode, StringComparer.Ordinal)
+                .Take(500)
+                .Select(x => new UnitCostTariffInconsistencyResponse
+                {
+                    Id = x.Row.Id,
+                    UnitCostTariffCode = x.Row.UnitCostTariffCode,
+                    ProcedureId = x.Row.ProcedureId,
+                    IsActive = x.Row.IsActive,
+                    StoredUnitCostAmount = x.Row.Stored,
+                    ComputedUnitCostAmount = x.Row.Computed,
+                    ActiveComponentCount = x.Row.ActiveCount,
+                    Reason = x.Reason!
+                })
+                .ToList();
         }
 
         public UnitCostTariffFilterMetadataResponse GetFilterMetadata() => new()
@@ -392,9 +513,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (actorUserId == Guid.Empty)
                 return Failed(UnitCostTariffOutcome.Unauthenticated, "Sesi pengguna tidak dikenali. Silakan masuk ulang.");
 
+            await using var lockTransaction = await BeginLockedAsync(id, cancellationToken);
+
             var tariff = await TrackedAsync(id, cancellationToken);
             if (tariff == null)
                 return Failed(UnitCostTariffOutcome.NotFound, NotFoundMessage);
+
+            if (IsStaleVersion(request?.ExpectedRowVersion, tariff))
+                return Failed(UnitCostTariffOutcome.Conflict, StaleVersionMessage);
 
             var procedureId = request?.ProcedureId ?? Guid.Empty;
             if (procedureId == Guid.Empty)
@@ -415,7 +541,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             }
 
             var existingComponents = tariff.Components.Where(x => !x.IsDelete && !x.IsCancel).ToList();
-            var now = DateTime.UtcNow;
+            var now = UtcNowMicros();
             var addedComponents = new List<MstUnitCostComponent>();
             var removedComponents = new List<MstUnitCostComponent>();
 
@@ -519,15 +645,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 {
                     // Penghapusan disimpan lebih dulu, baru komponen baru: index unik nama (terfilter IsDelete = false) dibaca per
                     // perintah, sehingga nama komponen yang dihapus dapat langsung dipakai komponen baru pada simpan yang sama.
-                    // Keduanya dalam satu transaksi: gagal di tahap mana pun membatalkan semuanya.
-                    await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+                    // Keduanya dalam transaksi penguncian di atas: gagal di tahap mana pun membatalkan semuanya.
                     await _dbContext.SaveChangesAsync(cancellationToken);
 
                     foreach (var added in addedComponents)
                         _dbContext.Set<MstUnitCostComponent>().Add(added);
 
                     await _dbContext.SaveChangesAsync(cancellationToken);
-                    await transaction.CommitAsync(cancellationToken);
                 }
                 else
                 {
@@ -536,6 +660,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
 
                     await _dbContext.SaveChangesAsync(cancellationToken);
                 }
+
+                if (lockTransaction != null)
+                    await lockTransaction.CommitAsync(cancellationToken);
             }
             catch (DbUpdateException ex) when (!MasterDataSchemaGuard.IsMissingSchema(ex))
             {
@@ -551,21 +678,29 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             Guid id,
             bool isActive,
             Guid actorUserId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            string? expectedRowVersion = null)
         {
             if (actorUserId == Guid.Empty)
                 return Failed(UnitCostTariffOutcome.Unauthenticated, "Sesi pengguna tidak dikenali. Silakan masuk ulang.");
+
+            await using var lockTransaction = await BeginLockedAsync(id, cancellationToken);
 
             var tariff = await _dbContext.Set<MstUnitCostTariff>()
                 .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete && !x.IsCancel, cancellationToken);
             if (tariff == null)
                 return Failed(UnitCostTariffOutcome.NotFound, NotFoundMessage);
 
+            if (IsStaleVersion(expectedRowVersion, tariff))
+                return Failed(UnitCostTariffOutcome.Conflict, StaleVersionMessage);
+
             tariff.IsActive = isActive;
-            tariff.UpdateDateTime = DateTime.UtcNow;
+            tariff.UpdateDateTime = UtcNowMicros();
             tariff.UpdateBy = actorUserId;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+            if (lockTransaction != null)
+                await lockTransaction.CommitAsync(cancellationToken);
 
             return Succeeded(tariff, isActive
                 ? "Tarif Unit Cost berhasil diaktifkan."
@@ -588,11 +723,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (actorUserId == Guid.Empty)
                 return Failed(UnitCostTariffOutcome.Unauthenticated, "Sesi pengguna tidak dikenali. Silakan masuk ulang.");
 
+            await using var lockTransaction = await BeginLockedAsync(id, cancellationToken);
+
             var tariff = await TrackedAsync(id, cancellationToken);
             if (tariff == null)
                 return Failed(UnitCostTariffOutcome.NotFound, NotFoundMessage);
 
-            var now = DateTime.UtcNow;
+            var now = UtcNowMicros();
 
             foreach (var component in tariff.Components)
             {
@@ -613,6 +750,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             try
             {
                 await _dbContext.SaveChangesAsync(cancellationToken);
+                if (lockTransaction != null)
+                    await lockTransaction.CommitAsync(cancellationToken);
             }
             catch (DbUpdateException ex)
             {
@@ -829,6 +968,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             target.CreateDateTime = row.CreateDateTime;
             target.UpdateByName = ActorName(actorNames, row.UpdateBy);
             target.UpdateDateTime = row.UpdateDateTime;
+            target.RowVersion = VersionToken(row.CreateDateTime, row.UpdateDateTime);
             return target;
         }
 

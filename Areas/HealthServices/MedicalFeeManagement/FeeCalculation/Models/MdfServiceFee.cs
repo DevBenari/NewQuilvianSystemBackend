@@ -42,6 +42,58 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     /// Pasangan (PeriodId, PayeeType, PayeeReferenceId) wajib unik di antara baris aktif.
     /// FinalAmount = GrossAmount + AdjustmentAmount ditegakkan oleh check constraint basis data.
     /// </summary>
+    /// <summary>
+    /// Penyebab terstruktur jalur bayar (HR-BE-01, Fase 6). Dipisah dari teks alasan supaya layar tidak menebak dari kalimat.
+    /// Nilai Held menandai ada tindakan pemilik data (HR/Payroll/Finance); nilai lain menandai jalur yang sudah pasti.
+    /// </summary>
+    public static class MdfRouteCauses
+    {
+        // Jalur pasti
+        public const string PayrollActive = "PAYROLL_ACTIVE";
+        public const string NotEmployee = "NOT_EMPLOYEE";
+        public const string ExternalDoctorValidated = "EXTERNAL_DOCTOR_VALIDATED";
+        public const string OwnerDecision = "OWNER_DECISION";
+
+        // Ditahan (fail-closed)
+        public const string PersonNotFound = "PERSON_NOT_FOUND";
+        public const string IdentityConflict = "IDENTITY_CONFLICT";
+        public const string IdentityIncomplete = "IDENTITY_INCOMPLETE";
+        public const string StatusMissing = "STATUS_MISSING";
+        public const string TypeMissing = "TYPE_MISSING";
+        public const string PayrollProfileInactive = "PAYROLL_PROFILE_INACTIVE";
+        public const string CategoryUnclassified = "CATEGORY_UNCLASSIFIED";
+        public const string HospitalNonPayrollType = "HOSPITAL_NON_PAYROLL_TYPE";
+        public const string ExternalContractInvalid = "EXTERNAL_CONTRACT_INVALID";
+        public const string NonPayrollUnvalidated = "NON_PAYROLL_UNVALIDATED";
+
+        /// <summary>Pemilik tindakan menurut penyebab Ditahan: HR (data kepegawaian), Payroll (profil), atau Finance/HR (keputusan jalur).</summary>
+        public static string OwnerOf(string? cause) => cause switch
+        {
+            PayrollProfileInactive => "Payroll",
+            PersonNotFound or IdentityConflict or IdentityIncomplete or StatusMissing or TypeMissing or CategoryUnclassified => "HR",
+            HospitalNonPayrollType or ExternalContractInvalid or NonPayrollUnvalidated => "HR + Finance",
+            _ => string.Empty
+        };
+    }
+
+    /// <summary>Kategori administratif dokter (DEC-11), terpisah dari jalur bayar. Diturunkan dari sumber tenaga kerja di HR.</summary>
+    public static class MdfDoctorCategories
+    {
+        public const string Hospital = "HOSPITAL";
+        public const string External = "EXTERNAL";
+        public const string Unclassified = "UNCLASSIFIED";
+        public const string NotApplicable = "NOT_APPLICABLE";
+
+        public static string Label(string? category) => category switch
+        {
+            Hospital => "Dokter RS",
+            External => "Dokter Luar RS",
+            Unclassified => "Belum terklasifikasi",
+            NotApplicable => "Bukan dokter",
+            _ => "-"
+        };
+    }
+
     [Table("MdfServiceFee", Schema = "public")]
     public class MdfServiceFee : IdentityModel
     {
@@ -111,6 +163,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
 
         /// <summary>Waktu (UTC) jalur bayar ditetapkan.</summary>
         public DateTime? PaymentRouteDeterminedAt { get; set; }
+
+        /// <summary>Penyebab terstruktur jalur (<see cref="MdfRouteCauses"/>); null pada data sebelum Fase 6.</summary>
+        [MaxLength(40)]
+        public string? PaymentRouteCause { get; set; }
+
+        /// <summary>Kategori administratif dokter saat jalur ditentukan (<see cref="MdfDoctorCategories"/>); null pada data sebelum Fase 6.</summary>
+        [MaxLength(20)]
+        public string? AdministrativeDoctorCategory { get; set; }
+
+        /// <summary>Pengguna yang memutuskan jalur secara manual (cause OWNER_DECISION); null bila jalur ditentukan sistem.</summary>
+        public Guid? PaymentRouteDecidedBy { get; set; }
 
         /// <summary>Salinan MstEmploymentStatus.Id penerima per tanggal akhir periode (MDF-DES-024). Tanpa FK; sensitif.</summary>
         public Guid? EmploymentStatusIdAtPeriodEnd { get; set; }

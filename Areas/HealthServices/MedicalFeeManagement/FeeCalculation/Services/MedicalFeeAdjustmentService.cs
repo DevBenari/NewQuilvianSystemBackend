@@ -3,13 +3,28 @@ using Microsoft.Extensions.Logging;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.DTOs;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.MasterData.Models;
+using Npgsql;
+using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models;
+using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Services;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Services;
 using QuilvianSystemBackend.Repositories;
 using QuilvianSystemBackend.Responses;
-using System.Collections.Concurrent;
 using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Services
 {
+    /// <summary>
+    /// Benturan keadaan yang dipetakan controller ke HTTP 409 (Idempotency-Key dipakai muatan berbeda, atau hasil jasa sudah
+    /// berada di jalur hilir). Turunan <see cref="InvalidOperationException"/> supaya pemanggil lama tetap menangkapnya.
+    /// </summary>
+    public sealed class MedicalFeeConflictException : InvalidOperationException
+    {
+        public MedicalFeeConflictException(string message) : base(message) { }
+    }
+
     /// <summary>
     /// Service pengelola penyesuaian koreksi hasil jasa medis berjenjang (MdfServiceFeeAdjustment).
     /// Mengimplementasikan keputusan bisnis MF-DEC-007, arsitektur MDF-DES-017,
@@ -21,21 +36,30 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
     ///    RequestedBy wajib berbeda dari ApprovedBy (MDF-VAL-1.0 §6.8, T-60, T-61).
     /// 3. Status Approved dan Rejected bersifat final dan tidak dapat diubah (MDF-VAL-1.0 §6.9, T-68).
     /// 4. Koreksi Deduction tidak boleh menghasilkan FinalAmount negatif (MDF-VAL-1.0 §6.11, T-67).
-    /// 5. Pengajuan koreksi wajib membawa header Idempotency-Key (MDF-VAL-1.0 §6.12, T-70).
+    /// 5. Pengajuan koreksi wajib membawa header Idempotency-Key (MDF-VAL-1.0 §6.12, T-70), disimpan persisten per pengaju
+    ///    (kolom IdempotencyKey + hash muatan); key sama dengan muatan berbeda ditolak 409.
+    /// 6. Posisi hilir saat persetujuan (E-14, K1–K4): belum diserahkan → nilai fee berubah saja; sudah menjadi utang AP aktif →
+    ///    nilai fee berubah DAN permohonan penyesuaian utang REQUESTED dibuat di transaksi yang sama (saldo utang berubah hanya
+    ///    bila Finance menyetujui); sudah diklaim Payroll → satu input delta Payroll dibuat di transaksi yang sama
+    ///    (PayrollMedicalFeeCorrectionService: run terbuka = run yang sama, Calculated mundur ke CollectingInput; run final =
+    ///    run berikutnya, tahun pajak sama; Submitted/terkunci/lintas tahun pajak = 409); penyerahan yang belum menjadi utang,
+    ///    klaim Payroll bersamaan dengan jalur Finance AP, atau data hilir yang tidak konsisten → 409.
     /// </summary>
     public class MedicalFeeAdjustmentService
     {
-        private static readonly ConcurrentDictionary<string, ServiceFeeAdjustmentResponse> _idempotencyStore = new();
-
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<MedicalFeeAdjustmentService> _logger;
 
+        private readonly PayrollMedicalFeeCorrectionService _payrollCorrection;
+
         public MedicalFeeAdjustmentService(
             ApplicationDbContext dbContext,
-            ILogger<MedicalFeeAdjustmentService> logger)
+            ILogger<MedicalFeeAdjustmentService> logger,
+            PayrollMedicalFeeCorrectionService payrollCorrection)
         {
             _dbContext = dbContext;
             _logger = logger;
+            _payrollCorrection = payrollCorrection;
         }
 
         // =========================================================================
@@ -235,10 +259,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             }
 
             var normalizedKey = idempotencyKey.Trim();
-            if (_idempotencyStore.TryGetValue(normalizedKey, out var existingResponse))
+            if (normalizedKey.Length > 100)
             {
-                _logger.LogInformation("Permintaan koreksi dengan Idempotency-Key '{Key}' telah diproses sebelumnya. Mengembalikan hasil yang tersimpan.", normalizedKey);
-                return existingResponse;
+                throw new ArgumentException("Header 'Idempotency-Key' maksimal 100 karakter.");
+            }
+
+            // Idempotency persisten (MDF-SAFE-001): dicari di database per pengaju, bukan di memori proses.
+            var requestHash = ComputeRequestHash(serviceFeeId, request);
+            var replay = await TryReplayAsync(actorUserId, normalizedKey, requestHash, ct);
+            if (replay != null)
+            {
+                return replay;
             }
 
             // 2. Validasi Nominal & Arah (MDF-VAL-1.0 §6.5, §6.6, T-66)
@@ -284,33 +315,63 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 }
             }
 
-            // 6. Generate AdjustmentNumber unik: ADJ-YYYYMM-XXXX
-            var yearMonth = DateTime.UtcNow.ToString("yyyyMM");
-            var monthCount = await _dbContext.MdfServiceFeeAdjustments
-                .CountAsync(a => a.AdjustmentNumber.StartsWith($"ADJ-{yearMonth}-"), ct);
-            var adjustmentNumber = $"ADJ-{yearMonth}-{(monthCount + 1):D4}";
-
-            var now = DateTime.UtcNow;
-            var adjustment = new MdfServiceFeeAdjustment
+            // 6. Generate AdjustmentNumber unik (ADJ-YYYYMM-XXXX) lalu simpan. Dua permintaan serentak dapat bertabrakan pada
+            //    indeks unik nomor atau Idempotency-Key; keduanya ditangani tanpa galat 500.
+            MdfServiceFeeAdjustment? adjustment = null;
+            const int maxAttempts = 3;
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                Id = Guid.NewGuid(),
-                AdjustmentNumber = adjustmentNumber,
-                ServiceFeeId = serviceFeeId,
-                Direction = request.Direction,
-                Amount = request.Amount,
-                Reason = trimmedReason,
-                Status = MdfAdjustmentStatuses.Pending,
-                RequestedBy = actorUserId,
-                RequestedAt = now,
-                RowVersion = Guid.NewGuid(),
-                CreateBy = actorUserId,
-                CreateDateTime = now,
-                UpdateBy = actorUserId,
-                UpdateDateTime = now
-            };
+                var yearMonth = DateTime.UtcNow.ToString("yyyyMM");
+                var monthCount = await _dbContext.MdfServiceFeeAdjustments
+                    .CountAsync(a => a.AdjustmentNumber.StartsWith($"ADJ-{yearMonth}-"), ct);
+                var adjustmentNumber = $"ADJ-{yearMonth}-{(monthCount + attempt):D4}";
 
-            _dbContext.MdfServiceFeeAdjustments.Add(adjustment);
-            await _dbContext.SaveChangesAsync(ct);
+                var now = DateTime.UtcNow;
+                adjustment = new MdfServiceFeeAdjustment
+                {
+                    Id = Guid.NewGuid(),
+                    AdjustmentNumber = adjustmentNumber,
+                    ServiceFeeId = serviceFeeId,
+                    Direction = request.Direction,
+                    Amount = request.Amount,
+                    Reason = trimmedReason,
+                    Status = MdfAdjustmentStatuses.Pending,
+                    RequestedBy = actorUserId,
+                    RequestedAt = now,
+                    IdempotencyKey = normalizedKey,
+                    IdempotencyRequestHash = requestHash,
+                    RowVersion = Guid.NewGuid(),
+                    CreateBy = actorUserId,
+                    CreateDateTime = now,
+                    UpdateBy = actorUserId,
+                    UpdateDateTime = now
+                };
+
+                _dbContext.MdfServiceFeeAdjustments.Add(adjustment);
+                try
+                {
+                    await _dbContext.SaveChangesAsync(ct);
+                    break;
+                }
+                catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+                {
+                    _dbContext.Entry(adjustment).State = EntityState.Detached;
+                    adjustment = null;
+
+                    // Permintaan serentak dengan key yang sama sudah tersimpan: kembalikan hasilnya (atau 409 bila muatan beda).
+                    var concurrentReplay = await TryReplayAsync(actorUserId, normalizedKey, requestHash, ct);
+                    if (concurrentReplay != null)
+                    {
+                        return concurrentReplay;
+                    }
+                    // Selain itu tabrakan nomor koreksi: ulangi dengan nomor berikutnya.
+                }
+            }
+
+            if (adjustment == null)
+            {
+                throw new MedicalFeeConflictException("Nomor koreksi tidak dapat dibuat karena beberapa pengajuan berjalan bersamaan. Silakan ulangi pengajuan.");
+            }
 
             _logger.LogInformation("Koreksi jasa '{AdjustmentNumber}' berhasil diajukan untuk hasil jasa '{FeeNumber}' oleh user '{UserId}'.",
                 adjustment.AdjustmentNumber, sf.FeeNumber, actorUserId);
@@ -319,10 +380,124 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             var list = new List<ServiceFeeAdjustmentResponse> { response };
             await EnrichUserNamesAsync(list, ct);
 
-            // Simpan ke memory idempotency store
-            _idempotencyStore.TryAdd(normalizedKey, response);
-
             return response;
+        }
+
+        /// <summary>
+        /// Mencari pengajuan yang sudah tersimpan untuk (pengaju, Idempotency-Key). Mengembalikan respons tersimpan bila muatan
+        /// sama, melempar <see cref="MedicalFeeConflictException"/> bila key yang sama dipakai untuk muatan berbeda, dan
+        /// <c>null</c> bila key belum pernah dipakai.
+        /// </summary>
+        private async Task<ServiceFeeAdjustmentResponse?> TryReplayAsync(
+            Guid actorUserId, string normalizedKey, string requestHash, CancellationToken ct)
+        {
+            var existing = await _dbContext.MdfServiceFeeAdjustments
+                .AsNoTracking()
+                .Include(a => a.ServiceFee)
+                .FirstOrDefaultAsync(a => a.RequestedBy == actorUserId && a.IdempotencyKey == normalizedKey && !a.IsDelete, ct);
+
+            if (existing == null)
+            {
+                return null;
+            }
+
+            if (!string.Equals(existing.IdempotencyRequestHash, requestHash, StringComparison.Ordinal))
+            {
+                throw new MedicalFeeConflictException(
+                    "Idempotency-Key ini sudah dipakai untuk pengajuan koreksi dengan isi berbeda. Gunakan key baru untuk pengajuan baru.");
+            }
+
+            _logger.LogInformation("Permintaan koreksi dengan Idempotency-Key '{Key}' telah diproses sebelumnya. Mengembalikan hasil yang tersimpan.", normalizedKey);
+            var response = MapToResponse(existing, existing.ServiceFee!);
+            await EnrichUserNamesAsync(new List<ServiceFeeAdjustmentResponse> { response }, ct);
+            return response;
+        }
+
+        private static string ComputeRequestHash(Guid serviceFeeId, CreateAdjustmentRequest request)
+        {
+            var canonical = string.Join("|",
+                serviceFeeId.ToString("N"),
+                request.Direction ?? string.Empty,
+                request.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                (request.Reason ?? string.Empty).Trim());
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+        }
+
+        private static bool IsUniqueViolation(DbUpdateException exception)
+            => exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+        /// <summary>
+        /// Hasil penilaian posisi hilir sebuah hasil jasa saat koreksinya disetujui (E-14 / DEC-14, DEC-15; K1–K4 18 Desember 2026).
+        /// <c>LockReason</c> terisi = koreksi belum boleh disetujui (409). <c>PayableId</c> terisi = koreksi boleh disetujui dan
+        /// WAJIB disertai permohonan penyesuaian utang AP berstatus REQUESTED. Keduanya null = belum ada jalur hilir; nilai fee
+        /// cukup diubah (jasa belum diserahkan).
+        /// </summary>
+        private sealed record DownstreamPosition(string? LockReason, Guid? PayableId, bool HasPayrollClaim = false);
+
+        /// <summary>
+        /// Tiga keadaan yang dibedakan: (A) belum diserahkan → ubah nilai fee saja; (B) sudah menjadi utang AP yang aktif →
+        /// ubah nilai fee DAN buat permohonan penyesuaian utang, nilai utang sendiri tidak berubah sampai Finance menyetujui;
+        /// (C) klaim Payroll aktif → koreksi diterapkan ke Payroll lewat <see cref="PayrollMedicalFeeCorrectionService"/> (H3, K5–K7);
+        /// penyerahan yang belum/tak jadi menjadi utang → ditolak 409. Klaim Payroll yang BERSAMAAN dengan penyerahan/utang AP
+        /// adalah dua jalur sekaligus → 409, satu koreksi tidak boleh diproses di dua jalur.
+        /// </summary>
+        private async Task<DownstreamPosition> GetDownstreamPositionAsync(MdfServiceFee sf, CancellationToken ct)
+        {
+            var hasPayrollClaim = await _dbContext.PrlPayrollVariableInputs.AsNoTracking()
+                .AnyAsync(i => i.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                               && i.SourceId == sf.Id
+                               && !i.IsDelete
+                               && i.InputStatus != "Cancelled" && i.InputStatus != "Rejected", ct);
+            if (hasPayrollClaim)
+            {
+                var alsoOnFinance = await _dbContext.MdfFinanceHandoffs.AsNoTracking()
+                        .AnyAsync(h => h.ServiceFeeId == sf.Id && !h.IsDelete && h.Status != MdfFinanceHandoffStatuses.Withdrawn, ct)
+                    || await _dbContext.FinMedicalServicePayables.AsNoTracking()
+                        .AnyAsync(p => p.SourceMedicalServiceFeeId == sf.Id && !p.IsDelete
+                                       && p.Status != FinMedicalServicePayableStatuses.Cancelled, ct);
+                if (alsoOnFinance)
+                {
+                    return new DownstreamPosition(
+                        "tercatat di dua jalur sekaligus (klaim Payroll dan penyerahan/utang Finance AP); selesaikan salah satu jalur bersama Payroll dan Finance lebih dulu",
+                        null);
+                }
+                return new DownstreamPosition(null, null, HasPayrollClaim: true);
+            }
+
+            var handoffStatus = await _dbContext.MdfFinanceHandoffs.AsNoTracking()
+                .Where(h => h.ServiceFeeId == sf.Id && !h.IsDelete && h.Status != MdfFinanceHandoffStatuses.Withdrawn)
+                .Select(h => h.Status)
+                .FirstOrDefaultAsync(ct);
+
+            var payable = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+                .Where(p => p.SourceMedicalServiceFeeId == sf.Id && !p.IsDelete && p.Status != FinMedicalServicePayableStatuses.Cancelled)
+                .Select(p => new { p.Id })
+                .FirstOrDefaultAsync(ct);
+
+            if (payable != null)
+            {
+                // Utang hanya lahir dari penyerahan yang sudah di-ACK; selain itu datanya tidak konsisten dan tidak ditebak.
+                if (handoffStatus != MdfFinanceHandoffStatuses.Acknowledged)
+                {
+                    return new DownstreamPosition(
+                        "sudah memiliki utang AP tetapi status penyerahannya tidak konsisten; periksa jejak pembayaran bersama Finance", null);
+                }
+                return new DownstreamPosition(null, payable.Id);
+            }
+
+            if (handoffStatus != null)
+            {
+                return new DownstreamPosition(
+                    $"memiliki penyerahan ke Finance AP berstatus {handoffStatus} yang belum menjadi utang; " +
+                    "tunggu Finance menerimanya atau tarik penyerahan lebih dulu agar nilai utang tidak berselisih dari nilai jasa", null);
+            }
+
+            if (sf.Status == MdfServiceFeeStatuses.HandedOff)
+            {
+                return new DownstreamPosition("berstatus HandedOff tanpa penyerahan atau utang yang dapat ditelusuri", null);
+            }
+
+            return new DownstreamPosition(null, null);
         }
 
         /// <summary>
@@ -337,9 +512,25 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             Guid actorUserId,
             CancellationToken ct = default)
         {
+            // BE-FIN-ADJ-003 (R-1, temuan T6): bila hasil jasa ini sudah menjadi utang AP, persetujuan koreksi mengambil kunci
+            // FIN_PAYABLE_{id} yang sama dengan pembayaran (MarkPaid) dan keputusan Finance, supaya tidak ada selisih yang muncul
+            // di tengah posting saldo. Id utang dicari SEBELUM transaksi (tanpa kunci) agar kunci diminta sebagai pernyataan
+            // pertama di dalam transaksi; keberadaan utang dinilai ulang di GetDownstreamPositionAsync.
+            var lockPayableId = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+                .Where(p => p.SourceMedicalServiceFeeId == serviceFeeId && !p.IsDelete
+                    && p.Status != FinMedicalServicePayableStatuses.Cancelled)
+                .Select(p => (Guid?)p.Id)
+                .FirstOrDefaultAsync(ct);
+
             await using var tx = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
             try
             {
+                if (lockPayableId.HasValue && _dbContext.Database.IsRelational())
+                {
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        "SELECT pg_advisory_xact_lock(hashtext({0}));", [$"FIN_PAYABLE_{lockPayableId.Value:N}"], ct);
+                }
+
                 var adj = await _dbContext.MdfServiceFeeAdjustments
                     .Include(a => a.ServiceFee)
                     .FirstOrDefaultAsync(a => a.Id == adjustmentId && a.ServiceFeeId == serviceFeeId && !a.IsDelete, ct);
@@ -374,6 +565,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     throw new InvalidOperationException("Data induk hasil jasa medis tidak ditemukan.");
                 }
 
+                // 2b. Posisi hilir (E-14, K1–K4): nilai fee hanya berubah bersama tindak lanjut hilirnya, atau bila belum ada hilir.
+                var downstream = await GetDownstreamPositionAsync(sf, ct);
+                if (downstream.LockReason != null)
+                {
+                    throw new MedicalFeeConflictException(
+                        $"Koreksi tidak dapat disetujui karena hasil jasa {sf.FeeNumber} {downstream.LockReason}.");
+                }
+
                 // 3. Perhitungan dampak koreksi terhadap nilai akhir (MDF-VAL-1.0 §6.1, §6.11, T-64, T-67)
                 decimal delta = adj.Direction == MdfAdjustmentDirections.Addition ? adj.Amount : -adj.Amount;
                 decimal newAdjustmentTotal = sf.AdjustmentAmount + delta;
@@ -395,6 +594,24 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 adj.UpdateBy = actorUserId;
                 adj.UpdateDateTime = now;
 
+                // H3 (K5–K7): hasil jasa sudah diklaim Payroll → koreksi diterapkan sebagai satu input delta di Payroll (run yang sama
+                // bila masih terbuka, run berikutnya bila run asal sudah final). Penolakan Payroll = 409 dan seluruh transaksi dibatalkan,
+                // jadi nilai fee dan input Payroll lahir bersama atau tidak sama sekali.
+                string payrollFollowUp = "tidak diperlukan";
+                if (downstream.HasPayrollClaim)
+                {
+                    try
+                    {
+                        var payrollResult = await _payrollCorrection.ApplyAsync(adj, sf, actorUserId, ct);
+                        payrollFollowUp = $"input koreksi Payroll {payrollResult.Outcome} pada run {payrollResult.RunNumber}";
+                    }
+                    catch (PayrollMedicalFeeCorrectionBlockedException ex)
+                    {
+                        throw new MedicalFeeConflictException(
+                            $"Koreksi tidak dapat disetujui karena hasil jasa {sf.FeeNumber} sudah diklaim Payroll dan koreksinya belum dapat diterapkan: {ex.Message}");
+                    }
+                }
+
                 // Update nilai pada aggregate root MdfServiceFee
                 sf.AdjustmentAmount = newAdjustmentTotal;
                 sf.FinalAmount = newFinalAmount;
@@ -402,13 +619,47 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 sf.UpdateBy = actorUserId;
                 sf.UpdateDateTime = now;
 
+                // K1: utang sudah diakui → buat permohonan penyesuaian utang REQUESTED di transaksi yang sama. Saldo utang TIDAK
+                // berubah di sini; persetujuan perubahan saldo tetap kewenangan Finance (maker-checker terpisah, K2). Nilai fee
+                // dan permohonan lahir bersama atau tidak sama sekali.
+                // R-2 (BE-FIN-ADJ-002): permohonan ditandai pengecualian sejak terbentuk. Tanpa migration, penanda ini dikembalikan
+                // di respons dan dicatat di log, belum disimpan di baris permohonan (butuh kolom ExceptionCodeAtCreation, M2).
+                string? followUpExceptionCode = null;
+                string? followUpExceptionMessage = null;
+                if (downstream.PayableId is Guid payableId)
+                {
+                    var followUp = FinanceMedicalServicePayableAdjustmentService.BuildFromMedicalFeeAdjustment(adj, payableId, actorUserId);
+                    _dbContext.FinPayableAdjustments.Add(followUp);
+
+                    var payableSnapshot = await _dbContext.FinMedicalServicePayables.AsNoTracking()
+                        .Where(p => p.Id == payableId)
+                        .Select(p => new { p.Status, p.OutstandingAmount, p.PaidAmount })
+                        .FirstOrDefaultAsync(ct);
+                    if (payableSnapshot != null)
+                    {
+                        followUpExceptionCode = MedicalServicePayableAdjustmentClassifier.Classify(
+                            followUp.Direction, followUp.Amount, payableSnapshot.Status,
+                            payableSnapshot.OutstandingAmount, payableSnapshot.PaidAmount);
+                        if (followUpExceptionCode != null)
+                            followUpExceptionMessage = MedicalServicePayableAdjustmentClassifier.BuildMessage(
+                                followUpExceptionCode, followUp.Amount, payableSnapshot.OutstandingAmount);
+                    }
+                }
+
                 await _dbContext.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
 
-                _logger.LogInformation("Koreksi jasa '{AdjustmentNumber}' disetujui oleh user '{ApproverId}'. Nilai akhir jasa '{FeeNumber}' kini Rp{FinalAmount:N2}.",
-                    adj.AdjustmentNumber, actorUserId, sf.FeeNumber, sf.FinalAmount);
+                _logger.LogInformation("Koreksi jasa '{AdjustmentNumber}' disetujui oleh user '{ApproverId}'. Nilai akhir jasa '{FeeNumber}' kini Rp{FinalAmount:N2}. Tindak lanjut AP: {FollowUp}.",
+                    adj.AdjustmentNumber, actorUserId, sf.FeeNumber, sf.FinalAmount,
+                    downstream.PayableId.HasValue
+                        ? followUpExceptionCode == null
+                            ? "permohonan penyesuaian utang REQUESTED dibuat"
+                            : $"permohonan penyesuaian utang REQUESTED dibuat dengan pengecualian {followUpExceptionCode}"
+                        : payrollFollowUp);
 
                 var response = MapToResponse(adj, sf);
+                response.ApFollowUpExceptionCode = followUpExceptionCode;
+                response.ApFollowUpExceptionMessage = followUpExceptionMessage;
                 var list = new List<ServiceFeeAdjustmentResponse> { response };
                 await EnrichUserNamesAsync(list, ct);
 

@@ -32,7 +32,15 @@ namespace QuilvianSystemBackend.Repositories.Configurations.HealthServices.Medic
             builder.Property(x => x.RejectionReason).HasMaxLength(500);
             builder.Property(x => x.TaxGrossAmount).HasPrecision(18, 2);
             builder.Property(x => x.TaxGrossNote).HasMaxLength(500);
+            builder.Property(x => x.IdempotencyKey).HasMaxLength(100);
+            builder.Property(x => x.IdempotencyRequestHash).HasMaxLength(64);
             builder.Property(x => x.RowVersion).IsConcurrencyToken();
+
+            // Idempotency-Key unik per pengaju di antara baris aktif (baris lama tanpa key tidak terkena).
+            builder.HasIndex(x => new { x.RequestedBy, x.IdempotencyKey })
+                .IsUnique()
+                .HasFilter("\"IsDelete\" = false AND \"IdempotencyKey\" IS NOT NULL")
+                .HasDatabaseName("UX_MdfServiceFeeAdjustment_RequestedBy_IdempotencyKey");
 
             // AdjustmentNumber unik di antara baris aktif
             builder.HasIndex(x => x.AdjustmentNumber)

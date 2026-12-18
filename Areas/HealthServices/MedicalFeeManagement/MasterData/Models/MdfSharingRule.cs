@@ -37,6 +37,31 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
     /// Perubahan tarif melahirkan baris baru dan mengisi <see cref="SupersededByRuleId"/> pada baris lama;
     /// baris lama tidak pernah diubah agar riwayat perhitungan masa lalu tidak bergeser.
     /// </summary>
+    /// <summary>
+    /// Basis nilai yang dikalikan persentase aturan (MDF-BE-01, DEC-07). Dinyatakan eksplisit, tidak diturunkan dari nama komponen.
+    /// Saat ini hanya <see cref="BillingGross"/> yang dihitung mesin (bruto baris tagihan Billing, sebelum diskon); basis lain
+    /// disediakan sebagai nilai tertutup supaya aturan yang memintanya tertahan sebagai belum terhitung, bukan dihitung diam-diam
+    /// dengan basis keliru.
+    /// </summary>
+    public static class MdfSharingBaseTypes
+    {
+        public const string BillingGross = "BILLING_GROSS";
+        public const string ComponentValue = "COMPONENT_VALUE";
+        public const string ContractBasis = "CONTRACT_BASIS";
+
+        public static readonly string[] All = { BillingGross, ComponentValue, ContractBasis };
+
+        public static bool IsSupported(string? value) => string.Equals(value, BillingGross, StringComparison.Ordinal);
+
+        public static string Label(string? value) => value switch
+        {
+            BillingGross => "Bruto tagihan Billing",
+            ComponentValue => "Nilai komponen tertentu",
+            ContractBasis => "Basis kontrak",
+            _ => value ?? "-"
+        };
+    }
+
     [Table("MdfSharingRule", Schema = "public")]
     public class MdfSharingRule : IdentityModel
     {
@@ -72,6 +97,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
         /// <summary>Persentase pembagian hak jasa (0.00 .. 100.00).</summary>
         [Required]
         public decimal SharingPercentage { get; set; }
+
+        /// <summary>Basis nilai persentase (<see cref="MdfSharingBaseTypes"/>). Bawaan bruto tagihan Billing (DEC-07).</summary>
+        [Required]
+        [MaxLength(30)]
+        public string SharingBaseType { get; set; } = MdfSharingBaseTypes.BillingGross;
 
         /// <summary>Tanggal awal berlakunya baris tarif ini.</summary>
         [Required]

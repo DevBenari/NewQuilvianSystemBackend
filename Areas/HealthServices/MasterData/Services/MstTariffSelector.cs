@@ -69,12 +69,44 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
                 .OrderBy(x => x.TariffCode, StringComparer.Ordinal)
                 .ToList();
 
-            if (tied.Select(x => x.NormalPrice).Distinct().Count() > 1)
+            // FIN Fase 4 / BIL-BE-01: seri yang melibatkan tarif berbasis komponen tidak pernah dipilih diam-diam, walau
+            // harganya kebetulan sama — identitas tarif itulah yang dibekukan ke tagihan dan rincian komponennya.
+            if (tied.Select(x => x.NormalPrice).Distinct().Count() > 1 || TiesComponentBased(tied))
             {
                 return new MstTariffSelection(MstTariffSelectionStatus.Ambiguous, null, tied);
             }
 
             return new MstTariffSelection(MstTariffSelectionStatus.Resolved, tied[0], tied);
+        }
+
+        /// <summary>Seri (dua atau lebih tarif sama spesifik) yang memuat paling sedikit satu tarif <c>COMPONENT_BASED</c>.</summary>
+        public static bool TiesComponentBased(IReadOnlyList<MstTariff> tied) =>
+            tied.Count > 1 && tied.Any(x => x.PricingMode == MstTariffPricingModes.ComponentBased);
+
+        /// <summary>
+        /// Pilihan untuk jalur penagihan yang selama ini memutus seri diam-diam lewat urutan kode tarif (tarif legacy).
+        /// Perilaku itu dipertahankan untuk tarif legacy; HANYA seri yang memuat tarif berbasis komponen menjadi
+        /// <see cref="MstTariffSelectionStatus.Ambiguous"/>. <paramref name="candidates"/> sudah disaring berlaku dan sesuai konteks.
+        /// </summary>
+        public static MstTariffSelection SelectKeepingLegacyOrder(
+            IEnumerable<MstTariff> candidates,
+            Func<MstTariff, int>? specificity = null)
+        {
+            ArgumentNullException.ThrowIfNull(candidates);
+            var score = specificity ?? Specificity;
+            var list = candidates.ToList();
+            if (list.Count == 0)
+                return new MstTariffSelection(MstTariffSelectionStatus.NotFound, null, Array.Empty<MstTariff>());
+
+            var top = list.Max(score);
+            var tied = list
+                .Where(x => score(x) == top)
+                .OrderBy(x => x.TariffCode, StringComparer.Ordinal)
+                .ToList();
+
+            return TiesComponentBased(tied)
+                ? new MstTariffSelection(MstTariffSelectionStatus.Ambiguous, null, tied)
+                : new MstTariffSelection(MstTariffSelectionStatus.Resolved, tied[0], tied);
         }
     }
 }

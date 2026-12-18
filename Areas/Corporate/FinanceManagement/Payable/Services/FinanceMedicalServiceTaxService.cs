@@ -148,7 +148,9 @@ public sealed class FinanceMedicalServiceTaxService
         var payableIds = allocations.Select(a => a.PayableId).ToList();
         var payables = await _dbContext.FinMedicalServicePayables.AsNoTracking()
             .Where(p => payableIds.Contains(p.Id) && !p.IsDelete)
-            .Select(p => new { p.Id, p.PayableNumber, p.SourceMedicalServiceFeeId, p.OriginalAmount })
+            // Nilai utang efektif = Original − Adjusted (= Sisa + Terbayar). Bruto pajak sudah memuat koreksi yang disetujui, jadi
+            // pembaginya juga harus nilai setelah koreksi; memakai OriginalAmount akan mengurangi pajak dua kali.
+            .Select(p => new { p.Id, p.PayableNumber, p.SourceMedicalServiceFeeId, EffectiveAmount = p.OriginalAmount - p.AdjustedAmount })
             .ToDictionaryAsync(p => p.Id, cancellationToken);
         var feeGross = await _taxGrossReader.ReadAsync(
             payables.Values.Select(p => p.SourceMedicalServiceFeeId).Distinct().ToList(), cancellationToken);
@@ -161,14 +163,14 @@ public sealed class FinanceMedicalServiceTaxService
                 throw new KeyNotFoundException("Utang jasa medis tidak ditemukan.");
 
             var gross = feeGross[payable.SourceMedicalServiceFeeId];
-            if (gross.Amount is not decimal feeAmount || payable.OriginalAmount <= 0m)
+            if (gross.Amount is not decimal feeAmount || payable.EffectiveAmount <= 0m)
             {
                 incomplete.Add($"{payable.PayableNumber}: {string.Join(", ", gross.Missing.Take(3))}"
                     + (gross.Missing.Count > 3 ? $", dan {gross.Missing.Count - 3} lainnya" : string.Empty));
                 continue;
             }
 
-            total += Math.Round(feeAmount * allocation.Amount / payable.OriginalAmount, 2, MidpointRounding.AwayFromZero);
+            total += Math.Round(feeAmount * allocation.Amount / payable.EffectiveAmount, 2, MidpointRounding.AwayFromZero);
         }
 
         if (incomplete.Count > 0)

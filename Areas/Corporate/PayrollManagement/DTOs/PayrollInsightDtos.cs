@@ -170,7 +170,8 @@ public sealed class PayrollRemunerationApprovalItemResponse
     public DateTime? SubmittedAt { get; set; }
     public int EmployeeCount { get; set; }
     public decimal SalaryAndAllowance { get; set; }
-    public decimal MedicalServiceFee { get; set; }
+    /// <summary>null = pemanggil tidak memegang PayrollReport:ViewMedicalFeeAmount (bukan nol). Nol berarti memang tanpa jasa medis.</summary>
+    public decimal? MedicalServiceFee { get; set; }
     public decimal IncentiveAndBonus { get; set; }
     public decimal AdjustmentAddition { get; set; }
     public decimal AdjustmentDeduction { get; set; }

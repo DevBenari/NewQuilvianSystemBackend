@@ -50,6 +50,7 @@ public sealed class PayrollRunService
     private readonly PayrollCalculationService _calculationService;
     private readonly PayrollProfileProvisioningService _provisioningService;
     private readonly PayrollMedicalFeeIntakeService _medicalFeeIntakeService;
+    private readonly PayrollMedicalFeeCorrectionService _medicalFeeCorrectionService;
     private readonly PayrollPolicyOptions _policy;
 
     public PayrollRunService(
@@ -60,6 +61,7 @@ public sealed class PayrollRunService
         PayrollCalculationService calculationService,
         PayrollProfileProvisioningService provisioningService,
         PayrollMedicalFeeIntakeService medicalFeeIntakeService,
+        PayrollMedicalFeeCorrectionService medicalFeeCorrectionService,
         IOptions<PayrollPolicyOptions> policyOptions)
     {
         _dbContext = dbContext;
@@ -69,6 +71,7 @@ public sealed class PayrollRunService
         _calculationService = calculationService;
         _provisioningService = provisioningService;
         _medicalFeeIntakeService = medicalFeeIntakeService;
+        _medicalFeeCorrectionService = medicalFeeCorrectionService;
         _policy = policyOptions.Value;
     }
 
@@ -1436,6 +1439,9 @@ public sealed class PayrollRunService
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             var blockers = new List<string>(calculation.Blockers);
+            // PAY-BE-05 (keputusan pemilik 18 Des 2026): nilai klaim jasa medis + koreksi aktif harus sama dengan nilai akhir Medical Fee.
+            // Selisih menahan pengajuan run per hasil jasa; tidak ada nominal yang diubah otomatis.
+            blockers.AddRange(await _medicalFeeIntakeService.FindClaimMismatchBlockersAsync(run.Id, cancellationToken));
             var warnings = new List<string>(calculation.Warnings);
             if (seed.SkippedNoIdentity > 0)
                 warnings.Add($"{seed.SkippedNoIdentity} profil payroll aktif dilewati karena identitas pegawai/dokter tidak ditemukan.");
@@ -1965,6 +1971,11 @@ public sealed class PayrollRunService
 
             // Klaim jasa tenaga medis run ini dilepas di transaksi yang sama, supaya jasanya terambil lagi oleh run berikutnya
             // (invariant 5, UAT-27). Sebelumnya hanya input manual yang dibatalkan, sehingga jasa medis tertahan di run yang batal.
+            // Delta koreksi jasa medis (H3) yang berpasangan dengan klaim run ini dibatalkan DULU, sebelum klaim dilepas: klaim baru di
+            // run berikutnya memakai nilai akhir yang sudah memuat koreksi, sehingga delta lama akan menghitung dua kali.
+            var cancelledPairedCorrections = await _medicalFeeCorrectionService.CancelPairedCorrectionsOfRunAsync(
+                run.Id, ManualInputRunCancelledReason, actorUserId, DateTime.UtcNow, cancellationToken);
+
             var releasedMedicalFeeClaims = await _medicalFeeIntakeService.ReleaseClaimsOfCancelledRunAsync(
                 run.Id, ManualInputRunCancelledReason, actorUserId, DateTime.UtcNow, cancellationToken);
 
@@ -1975,8 +1986,29 @@ public sealed class PayrollRunService
             AddApproval(run, actorUserId, "Cancel", "Cancelled", reason.Trim());
 
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // Koreksi jasa medis yang tersisa di run ini menempel pada klaim di run final lain: dipindahkan ke run berikutnya (status
+            // Cancelled sudah tersimpan, sehingga run ini tidak terpilih lagi). Gagal pindah = pembatalan run dibatalkan seluruhnya.
+            int relocatedCorrections;
+            try
+            {
+                relocatedCorrections = await _medicalFeeCorrectionService.RelocateOrphanedCorrectionsOfCancelledRunAsync(
+                    run.Id, ManualInputRunCancelledReason, actorUserId, cancellationToken);
+            }
+            catch (PayrollMedicalFeeCorrectionBlockedException ex)
+            {
+                throw new PayrollRunValidationException(
+                    "Run memuat koreksi jasa medis atas klaim di run lain yang tidak dapat dipindahkan ke run berikutnya, sehingga run tidak " +
+                    "dibatalkan: " + ex.Message);
+            }
+
             await _loggerService.AuditAsync(LogCategory, "PayrollRun.Cancelled", $"Payroll run {run.RunNumber} dibatalkan: {reason.Trim()}",
-                new { run.Id, CancelledManualInputs = cancelledManualInputs, ReleasedMedicalFeeClaims = releasedMedicalFeeClaims, ActorUserId = actorUserId });
+                new
+                {
+                    run.Id, CancelledManualInputs = cancelledManualInputs, ReleasedMedicalFeeClaims = releasedMedicalFeeClaims,
+                    CancelledMedicalFeeCorrections = cancelledPairedCorrections, RelocatedMedicalFeeCorrections = relocatedCorrections,
+                    ActorUserId = actorUserId
+                });
             return run.Id;
         }, cancellationToken);
 

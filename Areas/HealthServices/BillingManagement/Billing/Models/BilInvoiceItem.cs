@@ -40,6 +40,23 @@ public sealed class BilInvoiceItem : IdentityModel
     [MaxLength(20)] public string? DoctorShareResolution { get; set; }
     public Guid? DoctorShareSharingRuleId { get; set; }
 
+    // FIN Fase 4 / BIL-BE-02: snapshot dasar harga, dibekukan saat baris dibuat atau saat tarif/harga satuannya berubah.
+    // Perubahan master tarif, komponen, atau Unit Cost sesudahnya TIDAK menyentuh kolom ini. null = baris lama atau entri
+    // tanpa tarif (tidak ditebak, tidak di-backfill). Lihat BillingPriceSnapshot.
+    /// <summary><see cref="BillingPricingBases"/>: harga satuan sama dengan Harga Normal tarif, atau harga lain (kontrak penjamin dst).</summary>
+    [MaxLength(30)] public string? PricingBasis { get; set; }
+    /// <summary>Mode harga tarif saat itu: LEGACY_PRICE atau COMPONENT_BASED.</summary>
+    [MaxLength(30)] public string? PricingMode { get; set; }
+    [MaxLength(50)] public string? PricingTariffCode { get; set; }
+    public DateTime? PricingTariffEffectiveStart { get; set; }
+    public DateTime? PricingTariffEffectiveEnd { get; set; }
+    /// <summary>Unit Cost yang dipakai menghitung Harga Normal tarif komponen (snapshot tarif, bukan Unit Cost terkini).</summary>
+    public decimal? PricingUnitCostAmount { get; set; }
+    public int? PricingSnapshotVersion { get; set; }
+    /// <summary>JSON bervalidasi (versi 1): rincian komponen dan angka pembanding. Kolom sensitif-finansial; tidak masuk log.</summary>
+    public string? PricingSnapshot { get; set; }
+    public DateTimeOffset? PricingSnapshotAt { get; set; }
+
     [Required, MaxLength(30)] public string Status { get; set; } = BillingInvoiceItemStatuses.Active;
     [MaxLength(500)] public string? VoidReason { get; set; }
     public Guid LastIdempotencyKey { get; set; }
@@ -49,6 +66,15 @@ public sealed class BilInvoiceItem : IdentityModel
     public BilInvoice Invoice { get; set; } = null!;
     public MstTariffCategory Category { get; set; } = null!;
     public MstTariff? Tariff { get; set; }
+}
+
+public static class BillingPricingBases
+{
+    /// <summary>Harga satuan baris = Harga Normal tarif pada saat itu; rincian komponen (bila ada) berlaku untuk harga ini.</summary>
+    public const string TariffNormalPrice = "TARIFF_NORMAL_PRICE";
+
+    /// <summary>Baris bertarif tetapi harga satuannya berbeda dari Harga Normal tarif (mis. harga kontrak penjamin); tanpa rincian komponen.</summary>
+    public const string NonTariffPrice = "NON_TARIFF_PRICE";
 }
 
 public static class BillingInvoiceItemStatuses

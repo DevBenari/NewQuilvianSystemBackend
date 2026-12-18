@@ -145,6 +145,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.Master
                     $"MDF_RULE_OVERLAP: Ditemukan {bestMatches.Count} baris aturan tarif yang bertabrakan pada tingkat kekhususan {topSpecificity} untuk peran {roleLabel} pada tanggal {serviceDate}.");
             }
 
+            // MDF-BE-01: aturan yang meminta basis selain bruto tagihan belum dihitung mesin. Tertahan sebagai belum terhitung,
+            // tidak dihitung diam-diam dengan basis bruto.
+            if (!MdfSharingBaseTypes.IsSupported(bestMatches[0].SharingBaseType))
+            {
+                var roleLabel = !string.IsNullOrWhiteSpace(roleCode) ? $"'{roleCode}'" : $"ID {roleId}";
+                return MedicalFeeSharingRuleMatchResult.NoRule(
+                    "SHARING_BASE_UNSUPPORTED",
+                    $"Aturan tarif untuk peran {roleLabel} per {serviceDate} memakai basis '{MdfSharingBaseTypes.Label(bestMatches[0].SharingBaseType)}' yang belum didukung mesin perhitungan. Ubah basis aturan ke Bruto tagihan Billing atau tunggu dukungan basis tersebut.");
+            }
+
             return MedicalFeeSharingRuleMatchResult.Matched(bestMatches[0], topSpecificity, topPayerSpecificity);
         }
 

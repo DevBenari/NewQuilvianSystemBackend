@@ -18,6 +18,12 @@ public sealed class MedicalServicePayableQuery
     /// <summary>Mencari nomor utang atau kode periode. Nama penerima sengaja tidak dapat dicari.</summary>
     public string? Search { get; set; }
 
+    /// <summary>
+    /// Hanya utang yang selisihnya belum selesai (BE-MDF-ADJ-001): ada penyesuaian utang REQUESTED, atau nilai jasa di Medical Fee
+    /// berbeda dari nilai efektif utang. Utang CANCELLED tidak pernah termasuk.
+    /// </summary>
+    public bool UnresolvedDifferenceOnly { get; set; }
+
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }
@@ -49,6 +55,21 @@ public class MedicalServicePayableListItem
     public string Status { get; set; } = string.Empty;
     public DateTimeOffset RecognizedAt { get; set; }
     public Guid RowVersion { get; set; }
+
+    /// <summary>
+    /// Selisih belum selesai (BE-MDF-ADJ-001, R-1): nilai jasa di Medical Fee berbeda dari nilai efektif utang, atau ada penyesuaian
+    /// utang yang menunggu keputusan. Pembayaran utang ini ditahan selama true. Turunan, bukan kolom.
+    /// </summary>
+    public bool HasUnresolvedDifference { get; set; }
+
+    /// <summary>Nilai jasa Medical Fee dikurangi nilai efektif utang (bertanda); 0 bila hasil jasa tidak ditemukan.</summary>
+    public decimal DifferenceAmount { get; set; }
+
+    /// <summary>Jumlah penyesuaian utang REQUESTED pada utang ini.</summary>
+    public int PendingAdjustmentCount { get; set; }
+
+    /// <summary>PENDING_FINANCE_DECISION, FINANCE_REJECTED, atau MISMATCH; null bila tidak berselisih.</summary>
+    public string? UnresolvedReason { get; set; }
 }
 
 /// <summary>Detail utang jasa medis: item, buku mutasi, dan pembayaran yang menyentuhnya.</summary>
@@ -57,9 +78,42 @@ public sealed class MedicalServicePayableDetail : MedicalServicePayableListItem
     /// <summary>Hasil jasa Medical Fee asal utang ini (MdfServiceFee.Id).</summary>
     public Guid SourceMedicalServiceFeeId { get; set; }
 
+    /// <summary>
+    /// AP-BE-03 (Fase 8): jejak baca-saja ke hasil jasa Medical Fee asal utang. Identitas penerima tidak ada di sini (hanya
+    /// nomor, status, nilai, dan jalur bayar), jadi aman untuk pembaca tanpa ReadPayeeIdentity. Null bila hasil jasa tidak ditemukan.
+    /// </summary>
+    public MedicalServicePayableSourceFeeResponse? SourceFee { get; set; }
+
     public List<MedicalServicePayableItemResponse> Items { get; set; } = [];
     public List<MedicalServicePayableMovementResponse> Movements { get; set; } = [];
     public List<MedicalServicePayablePaymentResponse> Payments { get; set; } = [];
+}
+
+/// <summary>Ringkasan hasil jasa Medical Fee asal utang (AP-BE-03). Hanya baca.</summary>
+public sealed class MedicalServicePayableSourceFeeResponse
+{
+    public Guid Id { get; set; }
+    public string FeeNumber { get; set; } = string.Empty;
+    public Guid PeriodId { get; set; }
+
+    /// <summary>Status hasil jasa di Medical Fee (MdfServiceFeeStatuses).</summary>
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>Nilai akhir hasil jasa saat ini di Medical Fee (setelah koreksi disetujui).</summary>
+    public decimal FinalAmount { get; set; }
+
+    /// <summary>FINANCE_AP, PAYROLL, HELD, atau null (data lama sebelum jalur bayar ada).</summary>
+    public string? PaymentRoute { get; set; }
+    public string? PaymentRouteLabel { get; set; }
+
+    /// <summary>Status penyerahan ke Finance (Created, Acknowledged, Failed, Withdrawn); null bila tidak ada penyerahan.</summary>
+    public string? HandoffStatus { get; set; }
+
+    /// <summary>True bila jalur bayar hasil jasa bukan FINANCE_AP padahal utang AP sudah ada, atau Payroll punya klaim aktif atas hasil jasa yang sama (AP dan Payroll saling meniadakan).</summary>
+    public bool HasPathConflict { get; set; }
+
+    /// <summary>True bila Payroll punya klaim aktif (bukan Cancelled/Rejected) atas hasil jasa ini.</summary>
+    public bool HasActivePayrollClaim { get; set; }
 }
 
 public sealed class MedicalServicePayableItemResponse
@@ -119,6 +173,27 @@ public sealed class MedicalServicePayableIntakeStatusResponse
     /// tidak menghasilkan utang tidak terekam; null bila belum pernah ada utang.
     /// </summary>
     public DateTimeOffset? LastRunAt { get; set; }
+
+    /// <summary>AP-BE-07: jumlah penyerahan berstatus Failed (ditolak Finance, menunggu perbaikan di Medical Fee).</summary>
+    public int FailedCount { get; set; }
+
+    /// <summary>AP-BE-07: waktu pembuatan penyerahan Created tertua; null bila antrean kosong. Dasar umur antrean.</summary>
+    public DateTime? OldestPendingAt { get; set; }
+
+    /// <summary>
+    /// AP-BE-07: penyerahan Created yang hasil jasanya berjalur selain FINANCE_AP. Tidak akan diterima (akan ditolak intake);
+    /// harus diselesaikan di Medical Fee sebelum worker diaktifkan.
+    /// </summary>
+    public int PendingRouteConflictCount { get; set; }
+
+    /// <summary>AP-BE-07: utang yang selisih nilainya belum selesai (R-1); menahan pembayaran.</summary>
+    public int UnresolvedDifferenceCount { get; set; }
+
+    /// <summary>
+    /// AP-BE-07: siap mengaktifkan worker = tidak ada penyerahan yang bentrok jalur. Hanya petunjuk; saklar tetap di
+    /// konfigurasi dan tidak diubah dari sini.
+    /// </summary>
+    public bool ReadyToEnableWorker { get; set; }
 }
 
 /// <summary>Permintaan Ambil Penyerahan (POST /intake).</summary>

@@ -1027,6 +1027,9 @@ public sealed class BillingFinalizationService
         // Kontrak BIL-STATE-0.4: finalisasi selalu menghasilkan FINAL terlebih dahulu.
         invoice.Status = BillingInvoiceStatuses.Final;
         invoice.InvoiceDate ??= now;
+        // FIN Fase 4 / BIL-BE-03: tanggal bisnis (WIB) dibekukan bersama instan finalisasi pertama; tidak pernah ditimpa
+        // oleh finalisasi ulang dan tidak mengubah InvoiceDate.
+        invoice.InvoiceBusinessDate ??= BillingBusinessDate.FromInstant(invoice.InvoiceDate.Value);
         invoice.RowVersion = Guid.NewGuid();
         invoice.UpdateDateTime = DateTime.UtcNow;
         invoice.UpdateBy = actorUserId;

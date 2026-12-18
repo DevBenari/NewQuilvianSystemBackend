@@ -34,7 +34,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         SortOrder = 8
     )]
     [Tags("Health Services / Master Data / Tariff")]
-    public class TariffController : ControllerBase
+    public partial class TariffController : ControllerBase
     {
         private const string LogCategory = "HealthServices.MasterData";
         private const string TariffCodePrefix = "TF-RSMMC-";
@@ -44,17 +44,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
         private readonly LoggerService _loggerService;
         private readonly BillingAmbulanceTariffService _ambulanceTariffService;
         private readonly TariffPricingService _pricingService;
+        private readonly TariffComponentPricingService _componentPricingService;
 
         public TariffController(
             ApplicationDbContext dbContext,
             LoggerService loggerService,
             BillingAmbulanceTariffService ambulanceTariffService,
-            TariffPricingService pricingService)
+            TariffPricingService pricingService,
+            TariffComponentPricingService componentPricingService)
         {
             _dbContext = dbContext;
             _loggerService = loggerService;
             _ambulanceTariffService = ambulanceTariffService;
             _pricingService = pricingService;
+            _componentPricingService = componentPricingService;
         }
 
         // Tarif Ambulans: enam slot tarif tetap (AMB-*) pada kategori AMBULANCE. Kode AMB-* tidak dapat dibuat lewat
@@ -270,11 +273,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             [FromQuery] string? sortBy = "sortOrder",
             [FromQuery] string? sortDirection = "asc",
             [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 25)
+            [FromQuery] int pageSize = 25,
+            [FromQuery] string? pricingMode = null)
         {
             var paging = NormalizePaging(pageNumber, pageSize);
             pageNumber = paging.PageNumber;
             pageSize = paging.PageSize;
+
+            // Filter Mode Harga (Fase 3): LEGACY_PRICE atau COMPONENT_BASED; kosong = semua. Nilai lain ditolak, bukan diabaikan.
+            var pricingModeFilter = string.IsNullOrWhiteSpace(pricingMode) ? null : pricingMode.Trim().ToUpperInvariant();
+            if (pricingModeFilter != null && !MstTariffPricingModes.IsKnown(pricingModeFilter))
+            {
+                return BadRequest(ApiResponse<object>.Fail(
+                    StatusCodes.Status400BadRequest,
+                    "Mode harga tidak dikenal. Gunakan LEGACY_PRICE atau COMPONENT_BASED."
+                ));
+            }
 
             var dateRange = ResolveDateRange(startDate, endDate, customPeriod);
             if (!dateRange.IsValid)
@@ -308,6 +322,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 effectiveStatus,
                 search
             );
+
+            if (pricingModeFilter != null)
+                query = query.Where(x => x.PricingMode == pricingModeFilter);
 
             var totalData = await query.CountAsync();
             var entities = await ApplySorting(query, sortBy, sortDirection)
@@ -633,18 +650,63 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             // tidak sedang dipakai, jadi hanya bentuk persentasenya yang diperiksa. Persentase kosong pada permintaan berarti
             // nilai tersimpan dipertahankan (klien lama aman); tarif tanpa tindakan tidak menyimpan persentase.
             var updateProcedureId = NormalizeNullableGuid(request.ProcedureId);
-            var effectivePercentage = updateProcedureId.HasValue
-                ? request.ProfitPercentage ?? entity.ProfitPercentage
-                : null;
+            var isComponentBased = entity.PricingMode == MstTariffPricingModes.ComponentBased;
+            var effectivePercentage = isComponentBased
+                ? null
+                : updateProcedureId.HasValue
+                    ? request.ProfitPercentage ?? entity.ProfitPercentage
+                    : null;
+
+            // Tarif COMPONENT_BASED: harga hanya dari komponen (DEC-04), jadi aturan markup tidak berlaku; yang dijaga adalah
+            // harga/tindakan/persentase terkunci dan interval efektif tidak tumpang tindih (TAR-BE-05).
+            if (isComponentBased)
+            {
+                var locked = ValidateComponentBasedEdit(
+                    entity, request, updateProcedureId, NormalizeNullableGuid(request.DrugId));
+                if (locked != null)
+                    return await ComponentRejectedAsync("Tariff.UpdateTariff", id, locked);
+            }
 
             await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
-            var (updatePricing, updateViolation) = await _pricingService.CheckAsync(
-                updateProcedureId,
-                updateProcedureId.HasValue ? effectivePercentage : request.ProfitPercentage,
-                request.NormalPrice,
-                enforceMinimum: request.IsActive,
-                lockMapping: true);
+            if (isComponentBased)
+            {
+                var candidate = new MstTariff
+                {
+                    Id = entity.Id,
+                    TariffCategoryId = request.TariffCategoryId,
+                    ServiceUnitId = NormalizeNullableGuid(request.ServiceUnitId),
+                    ClinicId = NormalizeNullableGuid(request.ClinicId),
+                    PatientClassId = NormalizeNullableGuid(request.PatientClassId),
+                    ProcedureId = updateProcedureId,
+                    DrugId = NormalizeNullableGuid(request.DrugId),
+                    SurgeryComponentType = request.SurgeryComponentType ?? entity.SurgeryComponentType,
+                    EffectiveStartDate = request.EffectiveStartDate,
+                    EffectiveEndDate = request.EffectiveEndDate
+                };
+
+                if (request.IsActive)
+                {
+                    try
+                    {
+                        await _componentPricingService.EnsureNoOverlapAsync(candidate);
+                    }
+                    catch (TariffComponentException overlap)
+                    {
+                        await transaction.RollbackAsync();
+                        return await ComponentRejectedAsync("Tariff.UpdateTariff", id, overlap);
+                    }
+                }
+            }
+
+            var (updatePricing, updateViolation) = isComponentBased
+                ? ((TariffPricingResponse?)null, (TariffPricingViolation?)null)
+                : await _pricingService.CheckAsync(
+                    updateProcedureId,
+                    updateProcedureId.HasValue ? effectivePercentage : request.ProfitPercentage,
+                    request.NormalPrice,
+                    enforceMinimum: request.IsActive,
+                    lockMapping: true);
 
             if (updateViolation != null)
             {
@@ -738,7 +800,21 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
 
             // Mengaktifkan kembali tarif nonaktif = harganya kembali dipakai, jadi aturan harga minimum terhadap Unit Cost
             // berlaku (Unit Cost bisa saja naik selama tarif nonaktif). Menonaktifkan tidak pernah diblokir.
-            if (request.IsActive && !entity.IsActive)
+            if (request.IsActive && !entity.IsActive && entity.PricingMode == MstTariffPricingModes.ComponentBased)
+            {
+                // Tarif berbasis komponen: harga tidak dinilai ulang (DEC-05; perubahan Unit Cost hanya menandai "perlu review"),
+                // tetapi interval efektif tidak boleh tumpang tindih dengan tarif aktif berdimensi sama.
+                try
+                {
+                    await _componentPricingService.EnsureNoOverlapAsync(entity);
+                }
+                catch (TariffComponentException overlap)
+                {
+                    await transaction.RollbackAsync();
+                    return await ComponentRejectedAsync("Tariff.UpdateTariffStatus", id, overlap);
+                }
+            }
+            else if (request.IsActive && !entity.IsActive)
             {
                 var (statusPricing, statusViolation) = await _pricingService.CheckAsync(
                     entity.ProcedureId,
@@ -1347,6 +1423,7 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 new() { Name = "drugId", Type = "guid", Description = "Filter drug.", Example = "3fa85f64-5717-4562-b3fc-2c963f66afa6" },
                 new() { Name = "effectiveStatus", Type = "string", Description = "all, effective, expired, future.", Example = "effective" },
                 new() { Name = "isActive", Type = "bool", Description = "Filter status aktif.", Example = "true" },
+                new() { Name = "pricingMode", Type = "string", Description = "Mode harga: LEGACY_PRICE (harga manual) atau COMPONENT_BASED (Unit Cost + komponen). Kosong = semua.", Example = "COMPONENT_BASED" },
                 new() { Name = "search", Type = "string", Description = "Pencarian kode, nama, kategori, unit, clinic, procedure, drug, provider, atau deskripsi.", Example = "konsultasi" },
                 new() { Name = "sortBy", Type = "string", Description = "Kolom sorting.", Example = "sortOrder" },
                 new() { Name = "sortDirection", Type = "string", Description = "asc atau desc.", Example = "asc" },
@@ -1481,6 +1558,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
                 NormalPrice = entity.NormalPrice,
                 ProfitPercentage = entity.ProfitPercentage,
                 DoctorServiceAmount = entity.DoctorServiceAmount,
+                PricingMode = entity.PricingMode,
+                UnitCostSnapshotAmount = entity.UnitCostSnapshotAmount,
                 EffectiveStartDate = entity.EffectiveStartDate,
                 EffectiveEndDate = entity.EffectiveEndDate,
                 IsTaxable = entity.IsTaxable,
@@ -1545,6 +1624,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Controllers
             response.NormalPrice = baseResponse.NormalPrice;
             response.ProfitPercentage = baseResponse.ProfitPercentage;
             response.DoctorServiceAmount = baseResponse.DoctorServiceAmount;
+            response.PricingMode = baseResponse.PricingMode;
+            response.UnitCostSnapshotAmount = baseResponse.UnitCostSnapshotAmount;
             response.EffectiveStartDate = baseResponse.EffectiveStartDate;
             response.EffectiveEndDate = baseResponse.EffectiveEndDate;
             response.IsTaxable = baseResponse.IsTaxable;

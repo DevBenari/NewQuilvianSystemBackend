@@ -160,8 +160,42 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public Guid SharingRuleId { get; set; }
         public string AgreementNumber { get; set; } = string.Empty;
 
+        /// <summary>Basis nilai persentase saat dihitung (BILLING_GROSS, COMPONENT_VALUE, CONTRACT_BASIS) — MDF-BE-01.</summary>
+        public string SharingBaseType { get; set; } = MdfSharingBaseTypes.BillingGross;
+        public string SharingBaseLabel { get; set; } = string.Empty;
+
+        /// <summary>Masa berlaku baris aturan yang dipakai: versi aturan saat hasil dihitung (MDF-BE-02).</summary>
+        public DateOnly? RuleEffectiveStart { get; set; }
+        public DateOnly? RuleEffectiveEnd { get; set; }
+
+        /// <summary>Dasar harga baris tagihan dan tanggal bisnis invoice; null bila rincian tanpa baris tagihan (MDF-BE-06).</summary>
+        public MedicalFeeDetailBasisResponse? Basis { get; set; }
+
         /// <summary>Jejak penjamin/cakupan baris tagihan sumber; tidak ikut menghitung <see cref="CalculatedAmount"/>.</summary>
         public MedicalFeeInsuranceTraceResponse? Insurance { get; set; }
+    }
+
+    /// <summary>Dasar harga (snapshot Billing Fase 4) dan tanggal bisnis invoice untuk satu rincian hasil jasa.</summary>
+    public class MedicalFeeDetailBasisResponse
+    {
+        public string? InvoiceNumber { get; set; }
+
+        /// <summary>Hari kalender WIB finalisasi pertama invoice.</summary>
+        public DateOnly? InvoiceBusinessDate { get; set; }
+
+        /// <summary>true bila invoice lama belum punya tanggal bisnis tersimpan dan nilainya diturunkan dari InvoiceDate.</summary>
+        public bool InvoiceBusinessDateIsDerived { get; set; }
+
+        /// <summary>false untuk tagihan sebelum Fase 4: dasar harga tidak diketahui, bukan dianggap harga normal tarif.</summary>
+        public bool HasPricingSnapshot { get; set; }
+
+        public string? PricingBasis { get; set; }
+        public string PricingBasisLabel { get; set; } = string.Empty;
+        public string? PricingMode { get; set; }
+        public string? PricingTariffCode { get; set; }
+        public DateOnly? PricingTariffEffectiveStart { get; set; }
+        public DateOnly? PricingTariffEffectiveEnd { get; set; }
+        public int? PricingSnapshotVersion { get; set; }
     }
 
     /// <summary>

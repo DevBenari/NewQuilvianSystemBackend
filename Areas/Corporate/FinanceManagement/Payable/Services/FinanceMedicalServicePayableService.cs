@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Dtos;
 using QuilvianSystemBackend.Areas.Corporate.FinanceManagement.Payable.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCalculation.Models;
 using QuilvianSystemBackend.Helpers;
 using QuilvianSystemBackend.Repositories;
@@ -104,6 +105,10 @@ public sealed class FinanceMedicalServicePayableService
                 || EF.Functions.ILike(x.PeriodCode, pattern, LikeEscape));
         }
 
+        // BE-MDF-ADJ-001 (R-1): predikat yang sama dengan penilai selisih, diterjemahkan ke SQL.
+        if (query.UnresolvedDifferenceOnly)
+            q = MedicalServicePayableDifferenceReader.WhereUnresolved(_dbContext, q);
+
         var total = await q.CountAsync(cancellationToken);
         var result = new PagedResult<MedicalServicePayableListItem>
         {
@@ -125,7 +130,14 @@ public sealed class FinanceMedicalServicePayableService
             .ToListAsync(cancellationToken);
 
         var names = await LoadPayeeNamesAsync(rows, includePayeeIdentity, cancellationToken);
-        result.Items = rows.Select(x => FillListItem(new MedicalServicePayableListItem(), x, names, includePayeeIdentity)).ToList();
+        var differences = await MedicalServicePayableDifferenceReader.ReadAsync(
+            _dbContext, rows.Select(x => x.Id).ToList(), cancellationToken);
+        result.Items = rows.Select(x =>
+        {
+            var item = FillListItem(new MedicalServicePayableListItem(), x, names, includePayeeIdentity);
+            ApplyDifference(item, differences);
+            return item;
+        }).ToList();
         return result;
     }
 
@@ -141,6 +153,8 @@ public sealed class FinanceMedicalServicePayableService
         var names = await LoadPayeeNamesAsync([row], includePayeeIdentity, cancellationToken);
         var detail = FillListItem(new MedicalServicePayableDetail(), row, names, includePayeeIdentity);
         detail.SourceMedicalServiceFeeId = row.SourceMedicalServiceFeeId;
+        detail.SourceFee = await LoadSourceFeeAsync(row.SourceMedicalServiceFeeId, cancellationToken);
+        ApplyDifference(detail, await MedicalServicePayableDifferenceReader.ReadAsync(_dbContext, [id], cancellationToken));
 
         // Ketiga bagian di bawah dibatasi satu utang dan memakai index FK masing-masing
         // (IX_FinMedicalServicePayableItem_PayableId, IX_FinMedicalServicePayableMovement_MedicalServicePayableId_OccurredAt,
@@ -194,6 +208,46 @@ public sealed class FinanceMedicalServicePayableService
         return detail;
     }
 
+    /// <summary>
+    /// AP-BE-03: jejak baca-saja ke hasil jasa asal utang. Tiga query kecil berbasis kunci (hasil jasa, penyerahan, klaim Payroll);
+    /// tidak memuat identitas penerima. Null bila hasil jasa tidak ditemukan.
+    /// </summary>
+    private async Task<MedicalServicePayableSourceFeeResponse?> LoadSourceFeeAsync(Guid feeId, CancellationToken cancellationToken)
+    {
+        var fee = await _dbContext.MdfServiceFees.AsNoTracking()
+            .Where(f => f.Id == feeId && !f.IsDelete)
+            .Select(f => new { f.Id, f.FeeNumber, f.PeriodId, f.Status, f.FinalAmount, f.PaymentRoute })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (fee is null) return null;
+
+        var handoffStatus = await _dbContext.MdfFinanceHandoffs.AsNoTracking()
+            .Where(h => h.ServiceFeeId == feeId && !h.IsDelete)
+            .OrderByDescending(h => h.CreateDateTime)
+            .Select(h => h.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var hasPayrollClaim = await _dbContext.PrlPayrollVariableInputs.AsNoTracking()
+            .AnyAsync(c => !c.IsDelete
+                && c.SourceType == PayrollVariableInputSources.MedicalServiceFee
+                && c.SourceId == feeId
+                && c.InputStatus != "Cancelled" && c.InputStatus != "Rejected", cancellationToken);
+
+        var routeConflict = fee.PaymentRoute is not null && fee.PaymentRoute != MdfPaymentRoutes.FinanceAp;
+        return new MedicalServicePayableSourceFeeResponse
+        {
+            Id = fee.Id,
+            FeeNumber = fee.FeeNumber,
+            PeriodId = fee.PeriodId,
+            Status = fee.Status,
+            FinalAmount = fee.FinalAmount,
+            PaymentRoute = fee.PaymentRoute,
+            PaymentRouteLabel = fee.PaymentRoute is not null && MdfPaymentRoutes.Labels.TryGetValue(fee.PaymentRoute, out var label) ? label : null,
+            HandoffStatus = handoffStatus,
+            HasActivePayrollClaim = hasPayrollClaim,
+            HasPathConflict = routeConflict || hasPayrollClaim
+        };
+    }
+
     /// <summary>Jumlah dan nilai penyerahan Medical Fee berstatus Created yang menunggu diterima Finance.</summary>
     public async Task<MedicalServicePayableIntakeStatusResponse> GetIntakeStatusAsync(CancellationToken cancellationToken)
     {
@@ -209,12 +263,32 @@ public sealed class FinanceMedicalServicePayableService
             .Where(x => !x.IsDelete)
             .MaxAsync(x => (DateTimeOffset?)x.RecognizedAt, cancellationToken);
 
+        // AP-BE-07: pemantauan antrean — umur tertua, penyerahan ditolak, bentrok jalur, selisih nilai belum selesai.
+        var oldestPendingAt = pendingCount == 0
+            ? (DateTime?)null
+            : await pending.MinAsync(h => (DateTime?)h.CreateDateTime, cancellationToken);
+        var failedCount = await _dbContext.MdfFinanceHandoffs.AsNoTracking()
+            .CountAsync(h => !h.IsDelete && h.Status == MdfFinanceHandoffStatuses.Failed, cancellationToken);
+        var routeConflictCount = pendingCount == 0
+            ? 0
+            : await pending.CountAsync(h => h.ServiceFee != null
+                && h.ServiceFee.PaymentRoute != null
+                && h.ServiceFee.PaymentRoute != MdfPaymentRoutes.FinanceAp, cancellationToken);
+        var unresolvedDifferenceCount = await MedicalServicePayableDifferenceReader
+            .WhereUnresolved(_dbContext, _dbContext.FinMedicalServicePayables.AsNoTracking().Where(x => !x.IsDelete))
+            .CountAsync(cancellationToken);
+
         return new MedicalServicePayableIntakeStatusResponse
         {
             PendingCount = pendingCount,
             PendingAmount = pendingAmount,
             WorkerEnabled = _intakeOptions.Enabled,
-            LastRunAt = lastRecognizedAt
+            LastRunAt = lastRecognizedAt,
+            FailedCount = failedCount,
+            OldestPendingAt = oldestPendingAt,
+            PendingRouteConflictCount = routeConflictCount,
+            UnresolvedDifferenceCount = unresolvedDifferenceCount,
+            ReadyToEnableWorker = routeConflictCount == 0
         };
     }
 
@@ -231,6 +305,17 @@ public sealed class FinanceMedicalServicePayableService
             .Replace("%", LikeEscape + "%")
             .Replace("_", LikeEscape + "_");
         return $"%{escaped}%";
+    }
+
+    /// <summary>Menyalin hasil <see cref="MedicalServicePayableDifferenceReader"/> ke baris respons; tanpa entri = tidak berselisih.</summary>
+    private static void ApplyDifference(
+        MedicalServicePayableListItem target, IReadOnlyDictionary<Guid, MedicalServicePayableDifference> differences)
+    {
+        if (!differences.TryGetValue(target.Id, out var difference)) return;
+        target.HasUnresolvedDifference = difference.HasUnresolvedDifference;
+        target.DifferenceAmount = difference.DifferenceAmount;
+        target.PendingAdjustmentCount = difference.PendingAdjustmentCount;
+        target.UnresolvedReason = difference.Reason;
     }
 
     private static T FillListItem<T>(

@@ -1275,6 +1275,22 @@ public sealed class BillingInvoiceService
             ?? activePolicies.FirstOrDefault(x => x.GuarantorId == null && x.PatientClassId == null);
     }
 
+    /// <summary>FIN Fase 4 / BIL-BE-06: basis jumlah dan invarian versi kalkulasi berlaku. Baca-saja.</summary>
+    public async Task<InvoiceFinancialBasisResponse> GetFinancialBasisAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var invoice = await _dbContext.BilInvoices.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDelete, cancellationToken)
+            ?? throw new KeyNotFoundException("Invoice Billing tidak ditemukan.");
+        var items = await _dbContext.BilInvoiceItems.AsNoTracking()
+            .Where(x => x.InvoiceId == id && !x.IsDelete)
+            .ToListAsync(cancellationToken);
+        var version = await _dbContext.BilCalculationVersions.AsNoTracking()
+            .Where(x => x.InvoiceId == id && !x.IsDelete && x.VersionNo == invoice.CurrentCalculationVersion)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return BillingInvoiceInvariants.Evaluate(invoice, version, items);
+    }
+
     public async Task<InvoiceDetailResponse> GetDetailAsync(Guid id, CancellationToken cancellationToken)
     {
         // AsSplitQuery: Items dan DiscountApplications adalah dua collection bersaudara. Dalam satu query,
@@ -3056,12 +3072,24 @@ public sealed class BillingInvoiceService
     private async Task ApplyDoctorServiceAmountAsync(BilInvoiceItem item, CancellationToken cancellationToken)
     {
         item.DoctorServiceAmount = null;
-        if (item.TariffId is not Guid tariffId) return;
+        if (item.TariffId is not Guid tariffId)
+        {
+            // Tanpa tarif tidak ada dasar harga yang dapat dibekukan (BIL-BE-02): dikosongkan, bukan ditebak.
+            BillingPriceSnapshot.Apply(item, null);
+            return;
+        }
 
         var tariff = await _dbContext.MstTariffs.AsNoTracking()
-            .Where(x => x.Id == tariffId && !x.IsDelete)
-            .Select(x => new { x.NormalPrice, x.DoctorServiceAmount })
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == tariffId && !x.IsDelete, cancellationToken);
+
+        // FIN Fase 4 / BIL-BE-02: dasar harga dibekukan pada saat yang sama dengan komponen jasa dokter, yaitu saat baris
+        // dibuat atau pasangan tarif + harga satuannya berubah. Komponen tarif ikut dimuat hanya untuk tarif berbasis komponen.
+        var components = tariff?.PricingMode == MstTariffPricingModes.ComponentBased
+            ? await _dbContext.Set<MstTariffComponent>().AsNoTracking()
+                .Where(x => x.TariffId == tariffId && !x.IsDelete && x.IsActive)
+                .ToListAsync(cancellationToken)
+            : new List<MstTariffComponent>();
+        BillingPriceSnapshot.Apply(item, BillingPriceSnapshot.Build(tariff, components, item.UnitPrice, DateTimeOffset.UtcNow));
 
         if (tariff?.DoctorServiceAmount is decimal component
             && item.UnitPrice == tariff.NormalPrice && component <= item.UnitPrice)
@@ -3269,6 +3297,7 @@ public sealed class BillingInvoiceService
                 PerformerRoleCode = x.PerformerRoleCode,
                 PerformerDisplayName = ResolvePerformerDisplayName(x, performerNames),
                 DoctorShareResolution = x.DoctorShareResolution,
+                Pricing = BillingPriceSnapshot.ToResponse(x),
                 Status = x.Status,
                 VoidReason = x.VoidReason
             }).ToList();
@@ -3355,6 +3384,9 @@ public sealed class BillingInvoiceService
             CreateDateTime = invoice.CreateDateTime,
             RowVersion = invoice.RowVersion,
             InvoiceDate = invoice.InvoiceDate,
+            InvoiceBusinessDate = invoice.InvoiceBusinessDate
+                ?? (invoice.InvoiceDate.HasValue ? (DateTime?)BillingBusinessDate.FromInstant(invoice.InvoiceDate.Value) : null),
+            InvoiceBusinessDateIsDerived = invoice.InvoiceBusinessDate is null && invoice.InvoiceDate.HasValue,
             ClosedAt = invoice.ClosedAt,
             IsReplay = isReplay,
             Items = items,

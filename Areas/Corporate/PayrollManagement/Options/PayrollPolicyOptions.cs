@@ -83,6 +83,13 @@ public sealed class PayrollPolicyOptions
     public string MedicalFeeComponentCode { get; set; } = "MEDICAL_SERVICE_FEE";
 
     /// <summary>
+    /// Kode komponen penggajian bertipe Deduction untuk koreksi PENGURANG jasa medis yang disetujui sesudah jasa diklaim Payroll (H3,
+    /// keputusan K5). Wajib ada dan aktif sebelum koreksi pengurang dapat diterapkan; bila tidak, persetujuan koreksi ditolak 409. Baris
+    /// bernilai positif sebagai potongan dan mengurangi bruto kena pajak (bukan potongan gaji bersih biasa).
+    /// </summary>
+    public string MedicalFeeCorrectionDeductionComponentCode { get; set; } = "MEDICAL_SERVICE_FEE_CORRECTION";
+
+    /// <summary>
     /// NEEDS CONFIRMATION (aturan akses slip gaji). Kapan slip boleh diterbitkan ke penerima:
     /// <c>PaymentPaid</c> = setelah pembayaran terkonfirmasi lunas; <c>RunApproved</c> = sejak run disahkan.
     /// </summary>

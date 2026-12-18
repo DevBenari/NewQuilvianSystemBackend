@@ -98,6 +98,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         public decimal CurrentGrossAmount { get; set; }
         public decimal CurrentAdjustmentAmount { get; set; }
         public decimal CurrentFinalAmount { get; set; }
+
+        /// <summary>
+        /// R-2: kode pengecualian permohonan penyesuaian utang AP yang terbentuk saat koreksi ini disetujui
+        /// (PAYABLE_ALREADY_PAID, REDUCTION_EXCEEDS_OUTSTANDING, FULL_CANCELLATION_REQUIRED). <c>null</c> = tidak ada pengecualian
+        /// atau tidak ada utang. Hanya terisi pada respons persetujuan; belum disimpan (butuh migration M2).
+        /// </summary>
+        public string? ApFollowUpExceptionCode { get; set; }
+
+        /// <summary>Penjelasan Indonesia untuk <see cref="ApFollowUpExceptionCode"/>.</summary>
+        public string? ApFollowUpExceptionMessage { get; set; }
     }
 
     /// <summary>

@@ -26,6 +26,9 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
     {
         public const string UnitCostMarkup = "UNIT_COST_MARKUP";
         public const string LegacyPrice = "LEGACY_PRICE";
+
+        /// <summary>Tarif berpricing mode <c>COMPONENT_BASED</c> (harga dari Unit Cost + komponen harga jual).</summary>
+        public const string ComponentBased = "COMPONENT_BASED";
     }
 
     /// <summary>Hasil penilaian satu tarif terhadap Unit Cost. <c>BELOW_MINIMUM</c> dan <c>PERCENTAGE_MISSING</c> = "perlu evaluasi".</summary>
@@ -37,6 +40,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
         public const string BelowMinimum = "BELOW_MINIMUM";
         public const string PercentageMissing = "PERCENTAGE_MISSING";
         public const string NotEvaluated = "NOT_EVALUATED";
+
+        // Tarif COMPONENT_BASED (DEC-05: perubahan Unit Cost hanya menandai, tidak mengubah harga).
+        /// <summary>Unit Cost terkini sama dengan potret saat harga komponen dihitung.</summary>
+        public const string ComponentCurrent = "COMPONENT_CURRENT";
+
+        /// <summary>Unit Cost berubah sejak harga komponen dihitung: perlu review repricing (harga TIDAK berubah otomatis).</summary>
+        public const string UnitCostChanged = "UNIT_COST_CHANGED";
+
+        /// <summary>Mapping Unit Cost tidak dapat dipakai (tidak ada, nonaktif, atau tidak valid) sehingga harga komponen tidak dapat diverifikasi.</summary>
+        public const string UnitCostUnavailable = "UNIT_COST_UNAVAILABLE";
     }
 
     public static class TariffPricingErrorCodes
@@ -187,6 +200,20 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             }
 
             return response;
+        }
+
+        /// <summary>
+        /// Status review tarif COMPONENT_BASED terhadap Unit Cost terkini (DEC-05): hanya menandai, tidak pernah mengubah harga.
+        /// Potret kosong dianggap berubah (tidak dapat dibuktikan sama).
+        /// </summary>
+        public static string ReviewComponentBased(UnitCostMappingSnapshot mapping, decimal? snapshotUnitCost)
+        {
+            if (mapping.Status != TariffPricingMappingStatuses.MappedActive || !mapping.UnitCostAmount.HasValue)
+                return TariffPricingReviewStatuses.UnitCostUnavailable;
+
+            return snapshotUnitCost.HasValue && snapshotUnitCost.Value == mapping.UnitCostAmount.Value
+                ? TariffPricingReviewStatuses.ComponentCurrent
+                : TariffPricingReviewStatuses.UnitCostChanged;
         }
 
         // ---------------------------------------------------------------- validasi (murni)
@@ -352,6 +379,22 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             if (!tariff.ProcedureId.HasValue)
                 return null;
 
+            if (tariff.PricingMode == MstTariffPricingModes.ComponentBased)
+            {
+                // Aturan markup tidak berlaku: harga berasal dari komponen. Hanya status review terhadap Unit Cost terkini.
+                var componentMapping = await GetMappingAsync(tariff.ProcedureId.Value, false, cancellationToken);
+                var component = BuildEvaluation(tariff.ProcedureId.Value, componentMapping, null, tariff.NormalPrice);
+                component.PricingSource = TariffPricingSources.ComponentBased;
+                component.ProfitPercentage = null;
+                component.ProfitAmount = null;
+                component.MinimumTariff = null;
+                component.IsBelowMinimum = false;
+                component.ViolationCode = null;
+                component.ViolationMessage = null;
+                component.ReviewStatus = ReviewComponentBased(componentMapping, tariff.UnitCostSnapshotAmount);
+                return component;
+            }
+
             var result = await EvaluateAsync(
                 tariff.ProcedureId.Value, tariff.ProfitPercentage, tariff.NormalPrice, lockMapping: false, cancellationToken);
 
@@ -384,6 +427,16 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
             {
                 var procedureId = item.ProcedureId!.Value;
                 var mapping = mappings.TryGetValue(procedureId, out var found) ? found : NotMapped(false);
+
+                if (item.PricingMode == MstTariffPricingModes.ComponentBased)
+                {
+                    item.UnitCostMappingStatus = mapping.Status;
+                    item.UnitCostAmount = mapping.Status == TariffPricingMappingStatuses.MappedActive ? mapping.UnitCostAmount : null;
+                    item.MinimumTariff = null;
+                    item.PricingReviewStatus = ReviewComponentBased(mapping, item.UnitCostSnapshotAmount);
+                    continue;
+                }
+
                 var evaluation = BuildEvaluation(procedureId, mapping, item.ProfitPercentage, item.NormalPrice);
 
                 item.UnitCostMappingStatus = evaluation.MappingStatus;
@@ -399,6 +452,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Services
         // ---------------------------------------------------------------- mapping Unit Cost
 
         private sealed record MappingRow(Guid Id, string Code, decimal Amount, bool IsActive);
+
+        /// <summary>
+        /// Potret mapping Unit Cost satu tindakan, dengan klasifikasi status yang sama dengan penilaian markup. Dengan
+        /// <paramref name="lockMapping"/> baris dikunci <c>FOR SHARE</c> (hanya di dalam transaksi pemanggil).
+        /// </summary>
+        public Task<UnitCostMappingSnapshot> GetUnitCostMappingAsync(
+            Guid procedureId, bool lockMapping, CancellationToken cancellationToken = default)
+            => GetMappingAsync(procedureId, lockMapping, cancellationToken);
 
         private async Task<UnitCostMappingSnapshot> GetMappingAsync(
             Guid procedureId,

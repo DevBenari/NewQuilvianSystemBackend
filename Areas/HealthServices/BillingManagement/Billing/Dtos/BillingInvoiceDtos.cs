@@ -251,6 +251,13 @@ public class InvoiceSummaryResponse
 public sealed class InvoiceDetailResponse : InvoiceSummaryResponse
 {
     public DateTimeOffset? InvoiceDate { get; set; }
+
+    /// <summary>
+    /// Tanggal bisnis finalisasi pertama (Asia/Jakarta). Invoice lama yang belum punya nilai tersimpan menurunkannya dari
+    /// <see cref="InvoiceDate"/> dan menandai <see cref="InvoiceBusinessDateIsDerived"/> = true; tidak pernah dari tanggal kunjungan.
+    /// </summary>
+    public DateTime? InvoiceBusinessDate { get; set; }
+    public bool InvoiceBusinessDateIsDerived { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
     public bool IsReplay { get; set; }
     public IReadOnlyList<InvoiceItemResponse> Items { get; set; } = [];
@@ -332,8 +339,73 @@ public sealed class InvoiceItemResponse
     // BE-BKC-092 / BIL-API-2.1: asal DoctorShare — MEDICAL_FEE, NO_RULE, UNAVAILABLE, atau NOT_APPLICABLE; null untuk
     // baris yang tercatat sebelum kolom ini ada. Persentase dan id aturan Medical Fee sengaja tidak dibawa.
     public string? DoctorShareResolution { get; set; }
+
+    /// <summary>
+    /// FIN Fase 4 / BIL-BE-02, BIL-FE-01: dasar harga yang dibekukan saat baris dibuat. null = baris lama atau tanpa tarif;
+    /// layar menulis "tidak tersedia" dan TIDAK menghitung ulang dari master yang sekarang.
+    /// </summary>
+    public InvoiceItemPricingResponse? Pricing { get; set; }
+
     public string Status { get; set; } = string.Empty;
     public string? VoidReason { get; set; }
+}
+
+/// <summary>
+/// FIN Fase 4 / BIL-BE-06: basis tiap jumlah invoice dan hasil pemeriksaan invarian (baca-saja). Tidak menghitung ulang.
+/// </summary>
+public sealed class InvoiceFinancialBasisResponse
+{
+    public Guid InvoiceId { get; set; }
+    public string InvoiceStatus { get; set; } = string.Empty;
+    public bool HasCalculation { get; set; }
+    public int? CalculationVersionNo { get; set; }
+    public bool IsConsistent { get; set; }
+    public int ItemCount { get; set; }
+    public int ItemsWithPricingSnapshot { get; set; }
+    public int ItemsWithoutTariff { get; set; }
+    public int ItemsWithNonTariffPrice { get; set; }
+    public int ItemsComponentBased { get; set; }
+    public List<InvoiceAmountBasis> Amounts { get; set; } = new();
+    public List<InvoiceInvariantViolation> Violations { get; set; } = new();
+}
+
+/// <param name="Layer">REVENUE_GROSS, COVERED, UNRESOLVED, atau PATIENT_PAY (lapisan master plan 2.1; bukan kas diterima, bukan hak jasa).</param>
+public sealed record InvoiceAmountBasis(string Field, decimal Amount, string Layer, string Basis);
+
+public sealed record InvoiceInvariantViolation(string Code, string Message, string? Field, decimal? Difference);
+
+public sealed class InvoiceItemPricingResponse
+{
+    /// <summary>TARIFF_NORMAL_PRICE atau NON_TARIFF_PRICE.</summary>
+    public string Basis { get; set; } = string.Empty;
+
+    /// <summary>LEGACY_PRICE atau COMPONENT_BASED (mode tarif saat itu).</summary>
+    public string Mode { get; set; } = string.Empty;
+
+    public string TariffCode { get; set; } = string.Empty;
+    public DateTime? TariffEffectiveStart { get; set; }
+    public DateTime? TariffEffectiveEnd { get; set; }
+    public decimal? UnitCostAmount { get; set; }
+    public decimal? ComponentTotal { get; set; }
+    public decimal? TariffNormalPrice { get; set; }
+    public decimal? DoctorServiceAmount { get; set; }
+    public DateTimeOffset? PricingCalculatedAt { get; set; }
+    public DateTimeOffset? CapturedAt { get; set; }
+    public int SnapshotVersion { get; set; }
+
+    /// <summary>false bila JSON snapshot berversi tak dikenal atau rusak; rincian komponen tidak ditebak.</summary>
+    public bool IsReadable { get; set; }
+
+    public IReadOnlyList<InvoiceItemPricingComponentResponse> Components { get; set; } = [];
+}
+
+public sealed class InvoiceItemPricingComponentResponse
+{
+    public string ComponentCode { get; set; } = string.Empty;
+    public string ComponentName { get; set; } = string.Empty;
+    public string ValueType { get; set; } = string.Empty;
+    public decimal InputValue { get; set; }
+    public decimal CalculatedAmount { get; set; }
 }
 
 public sealed class RecalculateInvoiceRequest

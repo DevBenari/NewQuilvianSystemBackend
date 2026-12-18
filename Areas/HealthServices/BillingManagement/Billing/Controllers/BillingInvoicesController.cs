@@ -230,6 +230,25 @@ public sealed class BillingInvoicesController : ControllerBase
         }
     }
 
+    // FIN Fase 4 / BIL-BE-06: basis jumlah + pemeriksaan invarian versi kalkulasi berlaku. Baca saja; izin dipakai ulang.
+    [HttpGet("{id:guid}/financial-basis")]
+    [AccessAction("Read", "Read Billing Financial Basis", AccessType = AccessTypes.Read, SortOrder = 28)]
+    [AccessPermission("BillingInvoice", "Read")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceFinancialBasisResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetFinancialBasis(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(ApiResponse<InvoiceFinancialBasisResponse>.Ok(
+                await _service.GetFinancialBasisAsync(id, cancellationToken), "Basis jumlah invoice berhasil diambil."));
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(ApiResponse<object>.Fail(StatusCodes.Status404NotFound, exception.Message));
+        }
+    }
+
     [HttpGet("{id:guid}/payment-preview")]
     [AccessAction("Read", "Read Billing Payment Preview", AccessType = AccessTypes.Read, SortOrder = 21)]
     [AccessPermission("BillingInvoice", "Read")]

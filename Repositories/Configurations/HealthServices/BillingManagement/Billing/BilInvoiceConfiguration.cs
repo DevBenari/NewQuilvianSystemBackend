@@ -16,6 +16,7 @@ public sealed class BilInvoiceConfiguration : IEntityTypeConfiguration<BilInvoic
         entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
         entity.Property(x => x.RowVersion).IsConcurrencyToken();
         entity.Property(x => x.InvoiceDate).HasColumnType("timestamp with time zone");
+        entity.Property(x => x.InvoiceBusinessDate).HasColumnType("date");
         entity.Property(x => x.ClosedAt).HasColumnType("timestamp with time zone");
         entity.Property(x => x.VisitDate).HasColumnType("timestamp with time zone").HasDefaultValueSql("CURRENT_TIMESTAMP");
         entity.Property(x => x.CreateDateTime).HasColumnType("timestamp with time zone").HasDefaultValueSql("CURRENT_TIMESTAMP");

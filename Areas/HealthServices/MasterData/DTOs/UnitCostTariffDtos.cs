@@ -59,6 +59,13 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
 
         public bool? IsActive { get; set; }
 
+        /// <summary>
+        /// Opsional. Nilai <c>rowVersion</c> yang dibaca klien saat membuka Tarif UC. Bila diisi dan tidak sama dengan versi terkini,
+        /// perubahan ditolak 409 (ada pengguna lain yang lebih dulu mengubah). Kosong = tidak diperiksa (klien lama).
+        /// </summary>
+        [MaxLength(40)]
+        public string? ExpectedRowVersion { get; set; }
+
         public List<UnitCostTariffComponentRequest> Components { get; set; } = new();
     }
 
@@ -67,6 +74,10 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     {
         [Required(ErrorMessage = "Status aktif wajib diisi.")]
         public bool? IsActive { get; set; }
+
+        /// <summary>Opsional; sama dengan <see cref="UpdateUnitCostTariffRequest.ExpectedRowVersion"/>.</summary>
+        [MaxLength(40)]
+        public string? ExpectedRowVersion { get; set; }
     }
 
     /// <summary>Parameter daftar (query string). Nilai sortBy dibatasi whitelist di service.</summary>
@@ -133,6 +144,12 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
         public DateTime CreateDateTime { get; set; }
         public string? UpdateByName { get; set; }
         public DateTime? UpdateDateTime { get; set; }
+
+        /// <summary>
+        /// Token versi untuk deteksi pembaruan basi (UC-BE-06). Kirim kembali sebagai <c>expectedRowVersion</c> saat mengubah;
+        /// bila Tarif UC sudah diubah pihak lain, perubahan ditolak 409.
+        /// </summary>
+        public string RowVersion { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -141,6 +158,42 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.DTOs
     public class UnitCostTariffDetailResponse : UnitCostTariffResponse
     {
         public List<UnitCostTariffComponentResponse> Components { get; set; } = new();
+
+        /// <summary>
+        /// UC-BE-03: jumlah tarif tindakan (MstTariff, belum dihapus) yang memakai tindakan ini. Hanya informasi; perubahan Unit Cost
+        /// tidak pernah mengubah harga tarif atau tagihan lama secara otomatis.
+        /// </summary>
+        public int UsedByTariffCount { get; set; }
+
+        /// <summary>
+        /// UC-BE-03: dari tarif aktif yang memakai tindakan ini, berapa yang perlu ditinjau karena persentase keuntungan belum diisi
+        /// atau harga normal di bawah Unit Cost + keuntungan menurut Unit Cost saat ini. 0 bila Tarif UC ini nonaktif (aturan harga
+        /// minimum tidak berlaku).
+        /// </summary>
+        public int NeedsReviewTariffCount { get; set; }
+    }
+
+    /// <summary>
+    /// UC-BE-01/02: satu Tarif UC yang total tersimpannya tidak sama dengan jumlah komponen aktifnya. Hanya dilaporkan;
+    /// tidak pernah diperbaiki otomatis.
+    /// </summary>
+    public class UnitCostTariffInconsistencyResponse
+    {
+        public Guid Id { get; set; }
+        public string UnitCostTariffCode { get; set; } = string.Empty;
+        public Guid ProcedureId { get; set; }
+        public bool IsActive { get; set; }
+
+        /// <summary>Nilai yang tersimpan di Tarif UC.</summary>
+        public decimal StoredUnitCostAmount { get; set; }
+
+        /// <summary>Jumlah tarif komponen aktif yang belum dihapus (rumus yang sama dengan penyimpanan).</summary>
+        public decimal ComputedUnitCostAmount { get; set; }
+
+        public int ActiveComponentCount { get; set; }
+
+        /// <summary><c>AMOUNT_MISMATCH</c>, <c>NO_ACTIVE_COMPONENT</c>, atau <c>NON_POSITIVE_AMOUNT</c>.</summary>
+        public string Reason { get; set; } = string.Empty;
     }
 
     /// <summary>Hasil hapus-lunak Tarif UC (detail tidak lagi dapat dibaca): identitas, jumlah komponen ikut terhapus, dan waktu hapus.</summary>

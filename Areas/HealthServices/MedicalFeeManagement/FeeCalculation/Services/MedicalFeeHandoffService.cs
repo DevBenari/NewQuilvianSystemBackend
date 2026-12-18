@@ -57,7 +57,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             string PeriodCode,
             DateOnly PeriodEnd,
             string? PaymentRoute,
-            string? PaymentRouteReason);
+            string? PaymentRouteReason,
+            string? PaymentRouteCause);
 
         /// <summary>
         /// Mengambil daftar penyerahan ke Finance terpaginasi dengan filter status, periodCode, payeeType, dan tanggal.
@@ -471,7 +472,8 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                     h.PeriodCode,
                     h.ServiceFee!.Period!.PeriodEnd,
                     h.ServiceFee!.PaymentRoute,
-                    h.ServiceFee!.PaymentRouteReason))
+                    h.ServiceFee!.PaymentRouteReason,
+                    h.ServiceFee!.PaymentRouteCause))
                 .ToListAsync(ct);
 
             var response = new EmployeeRerouteResponse { DryRun = dryRun, EvaluatedCount = candidates.Count };
@@ -522,6 +524,14 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
                 if (route is null)
                 {
                     MarkSkipped(response, item, candidate.PaymentRoute ?? string.Empty, "Jalur bayar tidak dapat ditentukan; penyerahan dibiarkan apa adanya.");
+                    continue;
+                }
+
+                // Fase 6: jalur Finance yang diputuskan manual oleh pengguna berizin tidak dinilai ulang oleh alat ini.
+                if (candidate.PaymentRouteCause == MdfRouteCauses.OwnerDecision)
+                {
+                    MarkSkipped(response, item, candidate.PaymentRoute ?? MdfPaymentRoutes.FinanceAp,
+                        "Jalur Finance diputuskan manual oleh pengguna berizin; tidak dinilai ulang.");
                     continue;
                 }
 
@@ -616,6 +626,15 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
             await using var tx = await _dbContext.Database.BeginTransactionAsync(ct);
             try
             {
+                // INT-SAFE-001: kunci yang sama dengan intake utang Finance (FinanceMedicalServicePayableIntakeService) supaya
+                // penarikan dan pengakuan utang untuk hasil jasa yang sama berjalan bergantian, bukan serentak. Pemeriksaan
+                // "belum ada utang" di bawah baru dibaca SESUDAH kunci diperoleh.
+                if (_dbContext.Database.IsRelational())
+                {
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        "SELECT pg_advisory_xact_lock(hashtext({0}));", new object[] { $"FIN_MSP_INTAKE_{candidate.ServiceFeeId:N}" }, ct);
+                }
+
                 var handoff = await _dbContext.MdfFinanceHandoffs
                     .FirstOrDefaultAsync(h => h.Id == candidate.HandoffId && !h.IsDelete, ct);
                 var fee = await _dbContext.MdfServiceFees

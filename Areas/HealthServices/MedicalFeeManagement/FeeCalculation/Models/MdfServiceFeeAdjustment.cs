@@ -85,6 +85,17 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         [MaxLength(500)]
         public string? RejectionReason { get; set; }
 
+        /// <summary>
+        /// Kunci idempoten dari header Idempotency-Key saat pengajuan (INT-SAFE / MDF-SAFE-001). Unik per pengaju selama baris aktif,
+        /// sehingga pengulangan permintaan tetap aman setelah restart/antar-instance. <c>null</c> untuk baris lama.
+        /// </summary>
+        [MaxLength(100)]
+        public string? IdempotencyKey { get; set; }
+
+        /// <summary>SHA-256 (hex) dari muatan permintaan; key yang sama dengan muatan berbeda ditolak 409.</summary>
+        [MaxLength(64)]
+        public string? IdempotencyRequestHash { get; set; }
+
         /// <summary>Token konkurensi optimistik (MDF-DES-005).</summary>
         public Guid RowVersion { get; set; } = Guid.NewGuid();
 

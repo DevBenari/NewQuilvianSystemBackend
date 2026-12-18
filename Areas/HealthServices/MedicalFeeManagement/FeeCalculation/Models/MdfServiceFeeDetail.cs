@@ -65,6 +65,11 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MedicalFeeManagement.FeeCal
         [Required]
         public decimal SharingPercentage { get; set; }
 
+        /// <summary>Salinan basis nilai aturan saat dihitung (<see cref="MdfSharingBaseTypes"/>); tidak berubah walau aturan diubah kemudian.</summary>
+        [Required]
+        [MaxLength(30)]
+        public string SharingBaseType { get; set; } = MdfSharingBaseTypes.BillingGross;
+
         /// <summary>
         /// Hasil kalkulasi jasa: BaseAmount x SharingPercentage / 100 dibulatkan 2 desimal AwayFromZero, dikurangi diskon
         /// yang ditanggung dokter penerima (MF-DEC-013, PAY-BE-FIX-049).

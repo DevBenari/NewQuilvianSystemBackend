@@ -164,6 +164,11 @@ public static class BillingManagementServiceCollectionExtensions
         // Intake memanggil MedicalFeeHandoffService (terdaftar di Program.cs) dengan DbContext scoped yang sama.
         services.AddScoped<FinanceMedicalServicePayableIntakeService>();
         services.AddScoped<FinanceMedicalServicePayableService>();
+        services.AddScoped<FinanceMedicalServicePayableReconciliationService>();
+        services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.ServiceFeeReports.Services.ServiceFeeReportService>();
+        services.AddScoped<QuilvianSystemBackend.Areas.Corporate.FinanceManagement.ServiceFeeReports.Services.ServiceFeeReconciliationService>();
+        // Tindak lanjut hilir koreksi Medical Fee (K1–K4, 18 Desember 2026): penyesuaian utang jasa medis, maker-checker Finance.
+        services.AddScoped<FinanceMedicalServicePayableAdjustmentService>();
         // BE-FIN-152, FIN-DES-147: PPh 21 jasa medis bukan pegawai lewat mesin pajak Payroll (PayrollStatutoryPolicyResolver
         // terdaftar di Program.cs). Dipakai pratinjau di FinancePaymentsController dan nantinya FinancePaymentService (BE-FIN-154).
         services.AddScoped<FinanceMedicalServiceTaxService>();

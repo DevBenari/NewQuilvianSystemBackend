@@ -70,6 +70,23 @@ namespace QuilvianSystemBackend.Areas.HealthServices.MasterData.Models
         /// </summary>
         public decimal? DoctorServiceAmount { get; set; }
 
+        /// <summary>
+        /// Mode harga (TAR-BE-01; keputusan pemilik 18 Des 2026): <c>LEGACY_PRICE</c> (bawaan seluruh tarif lama, tanpa konversi
+        /// massal — di mode ini tarif tindakan tetap dinilai markup Unit Cost bila mapping-nya aktif) atau <c>COMPONENT_BASED</c>
+        /// (harga = Unit Cost + komponen harga jual di <see cref="MstTariffComponent"/>, dihitung backend). Tidak saling campur:
+        /// pada <c>COMPONENT_BASED</c>, <see cref="ProfitPercentage"/> kosong dan tidak dijumlahkan.
+        /// </summary>
+        [MaxLength(30)]
+        public string PricingMode { get; set; } = MstTariffPricingModes.LegacyPrice;
+
+        /// <summary>Unit Cost saat harga komponen terakhir dihitung (potret). Bandingkan dengan Unit Cost terkini untuk tanda "perlu review". <c>null</c> pada tarif non-komponen.</summary>
+        public decimal? UnitCostSnapshotAmount { get; set; }
+
+        /// <summary>Waktu harga komponen terakhir dihitung backend.</summary>
+        public DateTime? PricingCalculatedAt { get; set; }
+
+        public ICollection<MstTariffComponent> Components { get; set; } = new List<MstTariffComponent>();
+
         public DateTime? EffectiveStartDate { get; set; }
         public DateTime? EffectiveEndDate { get; set; }
 

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Constants;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.DTOs;
 using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Models;
+using QuilvianSystemBackend.Areas.Corporate.PayrollManagement.Options;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Constants;
 using QuilvianSystemBackend.Areas.Platform.NumberSeriesManagement.Services;
 using QuilvianSystemBackend.Repositories;
@@ -43,16 +45,23 @@ public sealed class PayrollVariableInputService
     private readonly ApplicationDbContext _dbContext;
     private readonly NumberSeriesAllocator _numberSeriesAllocator;
     private readonly LoggerService _loggerService;
+    private readonly PayrollPolicyOptions _policy;
 
     public PayrollVariableInputService(
         ApplicationDbContext dbContext,
         NumberSeriesAllocator numberSeriesAllocator,
-        LoggerService loggerService)
+        LoggerService loggerService,
+        IOptions<PayrollPolicyOptions> policyOptions)
     {
         _dbContext = dbContext;
         _numberSeriesAllocator = numberSeriesAllocator;
         _loggerService = loggerService;
+        _policy = policyOptions.Value;
     }
+
+    private const string MedicalFeeManualInputMessage =
+        "Komponen jasa tenaga medis hanya terisi lewat klaim jasa dari Medical Fee (menu Jasa Medis Pegawai), bukan input manual " +
+        "atau impor, supaya jasa tidak terhitung dua kali. Gunakan klaim, atau koreksi lewat penyesuaian Medical Fee.";
 
     /// <summary>Aksi petugas pada satu input: status asal yang sah, status tujuan, dan kata kerja untuk pesan VI-09.</summary>
     private sealed record ManualAction(string Name, string Target, string Verb, string[] From, bool RequiresReason);
@@ -213,6 +222,8 @@ public sealed class PayrollVariableInputService
             components.TryGetValue(code ?? string.Empty, out var component);
             var componentReason = ComponentReason(component, string.IsNullOrEmpty(code) ? "(kosong)" : code);
             if (componentReason is not null) reasons.Add(componentReason);
+            else if (component is not null && string.Equals(component.Code, _policy.MedicalFeeComponentCode, StringComparison.OrdinalIgnoreCase))
+                reasons.Add(MedicalFeeManualInputMessage);
 
             reasons.AddRange(ContentReasons(row.InputType, row.Amount, row.Notes, attachmentPath: null, out var inputType, out var notes));
             if (inputType == PayrollManualInputTypes.RemunerationAdjustment) reasons.Add(AdjustmentImportMessage);
@@ -469,6 +480,11 @@ public sealed class PayrollVariableInputService
             .FirstOrDefaultAsync(cancellationToken);
         var componentReason = ComponentReason(component, component?.Code ?? componentId.ToString(), normalizedType);
         if (componentReason is not null) throw new ArgumentException(componentReason);
+
+        // PAY-BE-02/07: satu jalur untuk jasa medis. Input manual/impor atas komponen jasa medis akan menggandakan klaim MFI-… yang
+        // dijaga indeks unik per hasil jasa (indeks itu tidak mencakup SourceType manual).
+        if (string.Equals(component!.Code, _policy.MedicalFeeComponentCode, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException(MedicalFeeManualInputMessage);
 
         return new ValidContent(component!.Id, component.ComponentType, normalizedType!, normalizedNotes, NormalizeText(attachmentPath));
     }
