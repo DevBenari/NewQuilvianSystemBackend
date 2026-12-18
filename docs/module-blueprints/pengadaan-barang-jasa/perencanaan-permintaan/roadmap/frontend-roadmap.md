@@ -87,7 +87,7 @@ FE-PBJ-008 ✅ ──────────┐   │
                         │   │
 FE-PBJ-011 ✅ ──────┐   │   │
                     │   │   │
-BE-PBJ-020 [BE] ✅ ─┴───┴───┴─> FE-PBJ-014 🟡
+BE-PBJ-020 [BE] ✅ ─┴───┴───┴─> FE-PBJ-014 ✅
 ```
 
 `[BE]` = task backend pada `backend-roadmap.md`, cermin baca-saja. Status backend per 17 November 2026: `BE-PBJ-001`..`012`
@@ -110,7 +110,7 @@ Jumlah pasangan prasyarat → task: **31**, sama dengan isi kolom `Dependency`.
 | 4 | `FE-PBJ-010`, `BE-PBJ-014` | `FE-PBJ-011` ✅ — 30 November 2026 |
 | 4 | `FE-PBJ-010`, `BE-PBJ-016` | `FE-PBJ-012` ✅ — 7 Desember 2026 |
 | 5 | `FE-PBJ-012` | `FE-PBJ-013` ✅ — 16 Desember 2026 |
-| 5 | `FE-PBJ-005`, `FE-PBJ-008`, `FE-PBJ-011` (ketiganya ✅), `BE-PBJ-020` | `FE-PBJ-014` 🟡 — 18 Desember 2026 |
+| 5 | `FE-PBJ-005`, `FE-PBJ-008`, `FE-PBJ-011` (ketiganya ✅), `BE-PBJ-020` | `FE-PBJ-014` ✅ — 18 Desember 2026 |
 
 Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingga task backend-nya ✅. Per
 16 November 2026 seluruh prasyarat `[BE]` frontend sudah ✅.
@@ -132,7 +132,7 @@ Gelombang dihitung dari prasyarat frontend. Prasyarat `[BE]` menahan mulai hingg
 | `FE-PBJ-011` | Halaman Review Keuangan: nilai awal vs koreksi, isian per baris, riwayat koreksi | Review Keuangan (layar anak detail rencana) | API 1.5 `finance-corrections`; `ProcurementNeedPlan : FinanceCorrect` | `DataTable`, `BaseInputField`, `ConfirmModal`, `ToastStack` | `FE-PBJ-010`, `BE-PBJ-014` | ✅ 30 November 2026 ([laporan](../task/report/frontend/FE-PBJ-011.md)) |
 | `FE-PBJ-012` | Rencana Kebutuhan Tahunan dua tab (Ringkasan Per Bagian, Seluruh Rincian Kebutuhan) dan layar anak Rincian Kebutuhan Bagian | Rencana Kebutuhan Tahunan (`-01`), Rincian Kebutuhan Bagian (layar anak) | API 1.6 `units`, `lines`, `lines/summary`; `ProcurementNeedPlan : Read` | base component daftar Pengadaan, `useScopedDepartmentFilter`, `FISCAL_YEAR_OPTIONS`, `MONTH_OPTIONS` | `FE-PBJ-010`, `BE-PBJ-016` | ✅ 7 Desember 2026 ([laporan](../task/report/frontend/FE-PBJ-012.md)) |
 | `FE-PBJ-013` | Tampilan Rencana Kebutuhan Tahunan, layar anak Rincian Kebutuhan Bagian, dan submenu Pengajuan yang dibangun pengguna terbukti sesuai `PBJ-DEC-151`; bukti layar `FE-PBJ-012` yang basi diganti | Rencana Kebutuhan Tahunan (`-01`), Rincian Kebutuhan Bagian (layar anak), Pengajuan Rencana Kebutuhan Tahunan | 03-FE "Amendment 14 Desember 2026"; API 1.6 `units`, `lines`, `lines/summary` (tanpa perubahan); TEST 1.6 `AT-PP-86`, `87`; `ProcurementNeedPlan : Read` | Source yang sudah ada (`6584500f6`, `e96ca9209`); `DataFilter` (`tabs`, `activeTab`, `onTabChange`), `SummaryGrid` | `FE-PBJ-012` | ✅ 16 Desember 2026 ([laporan](../task/report/frontend/FE-PBJ-013.md); uji layar 14/14 `PASS`; build pengguna berhasil; data uji dibersihkan 16 Desember 2026) |
-| `FE-PBJ-014` | Isian Jumlah dan Harga Perkiraan di enam tempat tampil persis seperti diketik, ditandai salah dengan pesan yang sama dengan server, dan menahan Simpan/Ajukan; batas `f4402a80b` dicabut | `-02` (draf dan revisi), Review Keuangan, `-10`, `-12` (cek stok), `-07`, `-03` | 03-FE "Amendment 17 Desember 2026"; API 1.9 (`isDecimalAllowed`, bentuk 422, batas layar); VAL 1.5 bagian 1.1; TEST 1.8 `AT-PP-97`, `98`; izin tidak berubah | `BaseInputField` (`normalizeValue`, `formatDisplayValue`, `inputMode`), `formatQuantityInput`, `formatRupiahPriceInput`, `formatAmount`, design token | `FE-PBJ-005`, `FE-PBJ-008`, `FE-PBJ-011`, `BE-PBJ-020` | 🟡 18 Desember 2026 ([laporan](../task/report/frontend/FE-PBJ-014.md); uji layar 40/40 `PASS`; data uji layar dihapus lunak 18 Desember 2026; menunggu build pengguna) |
+| `FE-PBJ-014` | Isian Jumlah dan Harga Perkiraan di enam tempat tampil persis seperti diketik, ditandai salah dengan pesan yang sama dengan server, dan menahan Simpan/Ajukan; batas `f4402a80b` dicabut | `-02` (draf dan revisi), Review Keuangan, `-10`, `-12` (cek stok), `-07`, `-03` | 03-FE "Amendment 17 Desember 2026"; API 1.9 (`isDecimalAllowed`, bentuk 422, batas layar); VAL 1.5 bagian 1.1; TEST 1.8 `AT-PP-97`, `98`; izin tidak berubah | `BaseInputField` (`normalizeValue`, `formatDisplayValue`, `inputMode`), `formatQuantityInput`, `formatRupiahPriceInput`, `formatAmount`, design token | `FE-PBJ-005`, `FE-PBJ-008`, `FE-PBJ-011`, `BE-PBJ-020` | ✅ 18 Desember 2026 ([laporan](../task/report/frontend/FE-PBJ-014.md); uji layar 40/40 `PASS`; build pengguna berhasil; data uji dibersihkan 18 Desember 2026) |
 
 ## Kartu task
 
@@ -288,11 +288,11 @@ Ketentuan bersama untuk semua kartu:
 | DoD | Kriteria terbukti; laporan `task/report/frontend/FE-PBJ-013.md` (di repository backend); tanda status roadmap dan `requirement-traceability.md` |
 | Dependency | `FE-PBJ-012` ✅ |
 
-### 🟡 `FE-PBJ-014` — Isian Jumlah dan Harga Perkiraan tampil apa adanya
+### ✅ `FE-PBJ-014` — Isian Jumlah dan Harga Perkiraan tampil apa adanya
 
 | Aspek | Isi |
 | --- | --- |
-| **Status** | 🟡 **SEBAGIAN 18 Desember 2026.** Acceptance (1)–(5) terpenuhi: uji layar Playwright 40/40 `PASS` (aktor non-SuperAdmin fixture `BE-PBJ-020`; `AT-PP-97` `P1`, `AT-PP-98` `P2`..`P8` di enam tempat; 422 `PBJ-VAL-015` baris 2 dan tanpa `lineNo` disimulasikan; matriks Wfl uji `PBJ-RKB` dipasang lalu dicabut, keadaan sesudah sama dengan sebelum); unit test baru 10/10 `PASS`; ESLint 10 berkas exit 0, 0 error, 3 warning lama; grep kriteria (3) bersih; `UI GATE: 6 elemen — REUSE 6, EXTEND 0, COMPOSE 0, WRAP 0, NEW 0`. Belum terpenuhi: `npm run build` oleh pengguna. Data buatan uji layar dihapus lunak 18 Desember 2026 (cakupan `fe014`); fixture `BE-PBJ-020` run `20261217153040` menunggu konfirmasi terpisah. Laporan: [laporan](../task/report/frontend/FE-PBJ-014.md) |
+| **Status** | ✅ **SELESAI 18 Desember 2026.** Acceptance (1)–(5) terpenuhi: uji layar Playwright 40/40 `PASS` (aktor non-SuperAdmin fixture `BE-PBJ-020`; `AT-PP-97` `P1`, `AT-PP-98` `P2`..`P8` di enam tempat; 422 `PBJ-VAL-015` baris 2 dan tanpa `lineNo` disimulasikan; matriks Wfl uji `PBJ-RKB` dipasang lalu dicabut, keadaan sesudah sama dengan sebelum); unit test baru 10/10 `PASS`; ESLint 10 berkas exit 0, 0 error, 3 warning lama; grep kriteria (3) bersih; build pengguna berhasil 18 Desember 2026; `UI GATE: 6 elemen — REUSE 6, EXTEND 0, COMPOSE 0, WRAP 0, NEW 0`. Data uji dihapus lunak 18 Desember 2026 sesudah konfirmasi pengguna (data uji layar dan fixture `BE-PBJ-020` run `20261217153040`). Tanpa butir DoD yang dikecualikan. Laporan: [laporan](../task/report/frontend/FE-PBJ-014.md) |
 | Titik mulai | FE `sukmagpV2` `7d165f877` (merge `QuilvianIntegrationFrontend` sesudah `34ce1d9f6`). Di area Pengadaan merge itu hanya menyentuh `vendors/vendor-status-request-detail-view.jsx`; berkas cakupan task ini tidak tersentuh. Komponen bersama yang ikut berubah: `base-form-control.jsx` (hanya `BaseDateField`; `BaseInputField` tetap), `confirm-modal.jsx`, dan `InstanceAxios.jsx`, yang kini mengalihkan sesi bersandi awal ke halaman ganti sandi. Akun aktor uji Playwright mengganti sandi awal lebih dulu |
 | Outcome | Di enam tempat isian Jumlah dan Harga, angka yang diketik atau ditempel tampil persis apa adanya. Isian yang melanggar ditandai dengan pesan yang sama dengan server, dan Simpan/Ajukan tidak mengirim request sampai isian diperbaiki. Batas 6/2/10 digit dan pemotongan diam-diam dari commit pengguna `f4402a80b` dicabut. **Contoh:** menempel "1.234.567,5" ke Jumlah bersatuan unit tetap tampil "1.234.567,5" dengan pesan "satuan unit tidak boleh pecahan". Sebelumnya isian itu berubah menjadi 1,23 tanpa pesan |
 | Jejak | `PBJ-DEC-154` (a), (e)–(g), `PBJ-DEC-155` (b)–(d); `PBJ-AC-051`; laporan kesiapan `testing/readiness-report.md` bagian 12: G-C2, syarat K-C2; commit frontend `f4402a80b` |

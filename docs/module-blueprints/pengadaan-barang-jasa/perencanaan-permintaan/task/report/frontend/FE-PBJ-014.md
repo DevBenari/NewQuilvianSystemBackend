@@ -19,7 +19,7 @@
 | Commit frontend saat dikerjakan | `7d165f877` (branch `sukmagpV2`; perubahan di working tree, belum di-commit) |
 | Commit backend yang dijadikan rujukan | `bf738ffb` + perubahan `BE-PBJ-020` saat dikerjakan; kini `c4941229` (branch `sukmagp`, memuat `BE-PBJ-020`) |
 | Tanggal | 18 Desember 2026 |
-| Status | 🟡 Sebagian. Kriteria (1)–(5) terbukti: uji layar 40/40 `PASS` dengan aktor non-SuperAdmin, unit test baru 10/10 `PASS`, ESLint tanpa error, grep kriteria (3) bersih. Belum: `npm run build` oleh pengguna (agent dilarang menjalankannya). Data buatan uji layar sudah dihapus lunak 18 Desember 2026 (cakupan `fe014`); fixture `BE-PBJ-020` run `20261217153040` masih hidup, menunggu konfirmasi terpisah |
+| Status | ✅ Selesai. Kriteria (1)–(5) terbukti: uji layar 40/40 `PASS` dengan aktor non-SuperAdmin, unit test baru 10/10 `PASS`, ESLint tanpa error, grep kriteria (3) bersih; build pengguna berhasil 18 Desember 2026. Data uji dihapus lunak 18 Desember 2026 sesudah konfirmasi pengguna: data buatan uji layar (cakupan `fe014`) dan fixture `BE-PBJ-020` run `20261217153040` (cakupan `all`) |
 
 ---
 
@@ -229,12 +229,12 @@ Tidak ada endpoint baru. Endpoint yang payload-nya kini dibentuk dari teks dan y
 | Run uji yang gagal sebelum hasil akhir | Run 1: `P1-11` gagal karena harapan skrip ("0,1250" harus jadi "0,125") melebihi kontrak; `P4-04` gagal karena tiruan 422 belum tercabut. Run 2: `P4-04`, `P5-03` gagal karena `page.unroute` dengan fungsi baru tidak mencabut tiruan; `P6` berhenti karena tahun 2028 tidak ada di pilihan. Run P6 debug: nama input checkbox dinormalkan base component | Kesalahan skrip uji, diperbaiki | `fe014/results.run1.json`, `fe014.pw.results.run2.json`. Harapan `P1-11` disesuaikan ke bunyi amandemen butir 6; tiruan dicabut dengan `unrouteAll`; Konsolidasi memakai 2027 |
 | Pemasangan dan pencabutan Wfl uji PBJ-RKB | Keadaan sesudah sama persis dengan sebelum: definisi Draft dan nonaktif, langkah 03 nonaktif, 0 matriks | `PASS` | `fe014.fixture.json` (`wfl.before` = `wfl.after`, SELECT) |
 | Pemeriksaan DB sesudah simpan | Nilai tersimpan sama dengan payload (bagian 9) | `PASS` | `fe014/results.final.json` bagian `db` |
-| `npm run build` | Belum dijalankan; agent dilarang menjalankan build | `NOT RUN` | Menunggu pengguna. Server dev pengguna (port 3000) mengompilasi kelima layar selama uji layar |
+| `npm run build` | Berhasil, dijalankan pengguna (agent dilarang menjalankan build) | `PASS` | Konfirmasi pengguna 18 Desember 2026 |
 
 Uji manual: `PASS`. Uji dijalankan di peramban sungguhan (Playwright Chromium, server dev pengguna di port 3000 dan
 backend `BE-PBJ-020` di port 7184), memakai aktor non-SuperAdmin fixture `BE-PBJ-020`.
 
-**Tidak dijalankan:** `npm run build`, `npm run dev` (oleh pengguna). Bukti uji ada di folder scratchpad sesi dan tidak
+**Tidak dijalankan oleh agent:** `npm run build` (dijalankan pengguna, berhasil) dan `npm run dev` (server dev pengguna). Bukti uji ada di folder scratchpad sesi dan tidak
 di-commit.
 
 ### 6.1 Rincian uji layar
@@ -270,9 +270,9 @@ pernah menerimanya.
 | (4) Payload sama dengan nilai yang diketik; isian salah tidak mengirim request | Terpenuhi | `P1-12`, `P4-04`, `P5-03`, `P7-02`, `P8-05` (payload); `P1-10`, `P4-01`, `P5-02`, `P7-01`, `P8-02` (0 request); nilai DB bagian 9 |
 | (5) Bunyi pesan sama dengan `PBJ-PP-VAL` 1.5 | Terpenuhi | Skrip membandingkan teks layar dengan bunyi kontrak yang juga dipakai uji API `BE-PBJ-020` (003, 013, 014, 015, 002, 050, 020) |
 | DoD: laporan `task/report/frontend/FE-PBJ-014.md` | Terpenuhi | Berkas ini |
-| DoD: tanda status roadmap dan `requirement-traceability.md` | Terpenuhi | 🟡 18 Desember 2026 |
-| Verifikasi kartu: build oleh pengguna | Belum terpenuhi | `npm run build` belum dijalankan pengguna |
-| Verifikasi kartu: data uji dihapus lunak dengan konfirmasi terpisah | Sebagian | Data buatan uji layar dihapus lunak 18 Desember 2026 sesudah konfirmasi pengguna (cakupan `fe014`). Fixture `BE-PBJ-020` run `20261217153040` belum (bagian 9) |
+| DoD: tanda status roadmap dan `requirement-traceability.md` | Terpenuhi | 🟡 18 Desember 2026, dinaikkan ke ✅ 18 Desember 2026 sesudah build pengguna berhasil |
+| Verifikasi kartu: build oleh pengguna | Terpenuhi | `npm run build` berhasil, konfirmasi pengguna 18 Desember 2026 |
+| Verifikasi kartu: data uji dihapus lunak dengan konfirmasi terpisah | Terpenuhi | 18 Desember 2026, dua konfirmasi terpisah: cakupan `fe014` lalu `all` (bagian 9) |
 
 ---
 
@@ -286,7 +286,7 @@ pernah menerimanya.
 | Perubahan sampingan | `NONE` |
 | Interupsi | Kompaksi konteks sesi sebanyak satu kali di tengah persiapan uji layar; dilanjutkan dari keadaan Git dan scratchpad yang terverifikasi |
 | Status Git | Frontend: 10 berkas `M` dan `?? tests/unit/procurement-line-value-input.test.mjs`. Backend: laporan ini, `roadmap/frontend-roadmap.md`, `roadmap/requirement-traceability.md` |
-| Langkah berikutnya | Pengguna menjalankan `npm run build`; bila berhasil, tanda task dinaikkan ke ✅. Hapus lunak fixture `BE-PBJ-020` run `20261217153040` (`cleanup_fe014.py apply all`) dengan konfirmasi terpisah. Sesudah itu `verify-module-readiness` untuk menutup G-C2/K-C2 |
+| Langkah berikutnya | `verify-module-readiness` untuk menutup G-C2/K-C2 |
 
 ---
 
@@ -304,4 +304,4 @@ run `20261218110049`:
 | Rencana paket "TEST-PBJ FE014 Paket 20261218110049" (`e33390aa-8098-4b7f-b17c-e917e6806e83`) | Dibuat dari Konsolidasi 2027 oleh `pkg` | `DRAFT`, alokasi 1 dan 2,5 dari RKB-000040 v2 |
 | Matriks Wfl uji `UJI-FE014-RKB01..03` | Dipasang lewat API master data HR untuk mencapai Review Keuangan | Dihapus lewat API yang sama sesudah uji; definisi PBJ-RKB kembali Draft dan nonaktif, langkah 03 nonaktif |
 | Pembersihan cakupan `fe014` | `cleanup_fe014.py`, urut dry run → apply → dry run ulang, 18 Desember 2026 sesudah konfirmasi pengguna | `PASS`. Dihapus lunak: 2 rencana (RKB-000044, revisi RKB-000041 v2), 6 baris rencana, 1 rencana paket, 2 baris paket; 0 komitmen pagu dan 0 lampiran. Dry run ulang: 0 baris tersisa. Pemeriksaan SELECT: RKB-000040 v2 dan RKB-000041 v1 tetap hidup, 7 akun fixture tetap aktif, 0 matriks uji FE-014, PBJ-RKB tetap Draft dan nonaktif. Instance Wfl `5ccfc68b-…` dan tugas approval langkah 02 di akun `fin` dibiarkan sebagai jejak. Ubahan nilai PR1 (cek stok) dan PR2 (harga) tidak dikembalikan; keduanya bagian fixture |
-| Pembersihan cakupan `all` | Fixture `BE-PBJ-020` run `20261217153040`: 5 unit, 7 akun, 3 barang, RKB-000040 v1/v2, RKB-000041 v1, PR1, PR2 | Belum dijalankan; dry run lulus (`cleanup_fe014.dry.all.log`); menunggu konfirmasi terpisah, disarankan sesudah build pengguna berhasil |
+| Pembersihan cakupan `all` | Fixture `BE-PBJ-020` run `20261217153040`, 18 Desember 2026 sesudah build pengguna berhasil dan konfirmasi pengguna; urut dry run → apply → dry run ulang | `PASS`. Dihapus lunak: 3 rencana (RKB-000040 v1/v2, RKB-000041 v1), 9 baris rencana, 2 PR (PR-000115, PR2), 4 baris PR, 3 barang KTL-000220..222, 53 policy, 7 penempatan organisasi, 7 relasi akun-organisasi, 7 pegawai, 7 jabatan, 5 unit (kode diberi akhiran `-DEL-20261217153040`); 0 komitmen pagu dan 0 lampiran. Akun: 7 dinonaktifkan dan dikunci. Dry run ulang: 0 baris tersisa. Pemeriksaan SELECT: 0 rencana, PR, paket, barang, dan unit fixture yang masih hidup; 0 akun aktif, 7 terkunci; PBJ-RKB tetap Draft dan nonaktif. Instance Wfl, riwayat dokumen, dan absensi harian akun uji dibiarkan sebagai jejak |

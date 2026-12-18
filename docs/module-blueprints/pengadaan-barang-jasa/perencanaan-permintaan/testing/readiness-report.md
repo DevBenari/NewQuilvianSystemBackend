@@ -612,3 +612,168 @@ penolakan. Kesiapan ketiga sub-modul itu tidak turun karena perubahan ini. Manif
 | 17 Desember 2026 | K-C2 (G-C2), sebagian | Keputusan dicatat: `PBJ-DEC-154` (`approved`) di `00-interview-decisions.md`. Isinya: tanpa batas bisnis per unit, dijaga kapasitas kolom, desimal Jumlah mengikuti satuan (paling banyak 4), Harga dalam Rupiah penuh, ditegakkan server (422) dan layar, angka tidak diubah diam-diam, data lama diperiksa saat disimpan lagi; berlaku untuk semua isian Jumlah dan Harga Perkiraan di sub-modul ini. Batas `f4402a80b` digantikan. Kriteria baru `PBJ-AC-051`. Sisa sebelum K-C2 ditutup: amandemen kontrak (`design-business-module`), approval pemilik, task backend dan frontend (`plan-module-delivery`), lalu uji | `grill-me`, pengguna sesi |
 
 Laporan `BE-PBJ-018` bagian pembersihan diberi catatan koreksi yang menunjuk ke baris pertama.
+
+## 13. Audit ulang slice isian Jumlah dan Harga Perkiraan — 18 Desember 2026
+
+| Field | Nilai |
+| --- | --- |
+| Slice | (a) Amandemen 17 Desember 2026: isian Jumlah dan Harga Perkiraan di sub-modul ini (`PBJ-DEC-154`, `PBJ-DEC-155`, `PBJ-AC-051`). (b) Roadmap revisi 6: `BE-PBJ-020` ✅ dan `FE-PBJ-014` ✅. (c) Tindak lanjut G-C2, K-C1, dan K-C2 dari bagian 12, serta syarat lain yang masih terbuka. (d) Dampak `ProcurementLineValueRules` dan perubahan util frontend bersama pada `pemilihan-penyedia`, `manajemen-vendor`, dan `kontrak-pelaksanaan` |
+| Keputusan | `PBJ-DEC-154` (`approved` 2026-12-17); `PBJ-DEC-155` (`approved` 2026-12-17: approval kontrak beserta tiga butir konfirmasi, yaitu cek stok ikut aturan, field `isDecimalAllowed`, dan batas 15 digit khusus layar); `PBJ-AC-051` |
+| Kontrak | `PBJ-PP-API` 1.9, `-VAL` 1.5 bagian 1.1, `-TEST` 1.8 (`AT-PP-93`..`98`), semuanya `approved` 2026-12-17 (`PBJ-DEC-155`). Amandemen 17 Desember 2026 di `02-backend-architecture.md`, `03-frontend-architecture.md`, dan `data/data-dictionary.md`, juga `approved`. Tidak berubah: `-STATE` 1.1, `-INT` 1.2, `-PERM` 1.5, `-MVP` 1.1 |
+| Source | Backend `c89bd6d9` (`sukmagp`). Isinya memuat `c4941229` (kode `BE-PBJ-020`, 10 berkas `.cs`) dan laporan `FE-PBJ-014`. Ditambah 3 dokumen yang belum di-commit: `frontend-roadmap.md`, `requirement-traceability.md`, dan `FE-PBJ-014.md`, berisi tanda ✅ dan catatan pembersihan. Frontend `8d8229940` (`sukmagpV2`), bersih, memuat 11 berkas `FE-PBJ-014` |
+| Lingkungan | `QuilvianNewDevSukma`, query `SELECT` saja dalam sesi baca-saja |
+| Cara | Read-only: status, riwayat, dan diff Git; pencarian source; cap waktu berkas, DLL, dan `.next/BUILD_ID`; hash dokumen; `SELECT`. Pada audit ini agent tidak menjalankan build, dev server, migration, uji API, maupun uji layar. Hasil uji yang dikutip berasal dari laporan task |
+| Verdict slice | **`READY_WITH_CONDITIONS`** |
+| Verdict sub-modul | Tetap **`READY_WITH_CONDITIONS`**. G-C2, K-C2, dan G-C5 ditutup. K-C1 sudah ditutup 17 Desember 2026, dan kode slice ini pun kini ter-commit. Masih terbuka: K-1..K-4 (bagian 6), K-A1, K-A2 (bagian 10.4), dan K-B4 (bagian 11.7). Bagian ini menambah K-D1 |
+| Verdict modul | **`READY_WITH_CONDITIONS`**, diturunkan dari sub-modul terlemah. Keempat sub-modul `READY_WITH_CONDITIONS`; 0 kemampuan yatim; 0 tabel bertuan ganda |
+
+**Ringkasnya:** gap terakhir dari bagian 12 yang menyangkut isi fitur sudah tertutup. Batas isian dari commit `f4402a80b`
+tidak tertulis di kontrak mana pun. Batas itu kini diganti aturan yang diputuskan pemilik, ditulis di kontrak, ditegakkan
+server (`BE-PBJ-020`), dan dicerminkan layar (`FE-PBJ-014`). Keenam skenario uji `AT-PP-93`..`98` lulus. Kode kedua task
+sudah ter-commit, dan yang diuji sama dengan yang di-commit. Kesiapan sub-modul tetap belum naik. Sebabnya bukan slice ini,
+melainkan syarat lama yang berada di luar kode: persetujuan `PBJ-*` dan hak akses produksi masih kosong, UAT belum
+berjalan, dan pemilik keamanan belum ditunjuk. Yang tersisa dari slice ini hanya urusan dokumen: tiga dokumen belum
+di-commit, dan manifest belum mencatat SHA serta hash terbaru.
+
+**Contoh:** sampai 17 Desember 2026, petugas unit yang mengisi Harga Perkiraan MRI Rp 25.000.000.000 tidak bisa
+menyelesaikan ketikannya. Layar membuang digit ke-11 tanpa pesan, karena batasnya 10 digit. Jumlah 0,125 kg juga
+terpotong menjadi 0,12. Sekarang kedua angka itu tersimpan persis: uji layar `P1-11`/`P1-12` mengirim Jumlah
+[1234567, 1, 0.125] dan Harga [12500, 25000000000, 12500], lalu server menjawab 200. Sebaliknya, bila petugas menempel
+"1,5" untuk barang bersatuan unit, isian itu ditandai dengan pesan yang sama dengan server, dan tombol Simpan ditahan.
+Bila larangan itu dilewati lewat API, server menolak dengan 422 `PBJ-VAL-003` beserta nomor barisnya. Data di database
+tidak berubah.
+
+### 13.1 Dampak perubahan source
+
+| Perubahan | Isi | Dampak pada sub-modul ini |
+| --- | --- | --- |
+| Backend `bf738ffb..c89bd6d9` | `c4941229` (18 Desember 10.29 WIB) memuat 10 berkas kode. `Common/Services/ProcurementLineValueRules.cs` baru (139 baris). Empat service memanggilnya: `ProcurementNeedPlanService` (simpan, ajukan, revisi, dan koreksi Keuangan), `ProcurementPackagePlanService`, `ProcurementPurchaseRequestService`, dan `ProcurementPurchaseRequestVerificationService` (cek stok). `ProcurementPlanConsolidationService` dan `ProcurementPlanQuotaService` hanya menambah proyeksi satuan. Tiga berkas DTO menambah `IsDecimalAllowed` pada `NeedPlanLineResponse`, `PackagePlanLineResponse`, `PlanConsolidationRow`, dan `PurchaseRequestLineResponse`. Commit yang sama juga memuat 11 dokumen. `c89bd6d9` (11.39 WIB) hanya memuat 3 dokumen: laporan `FE-PBJ-014`, roadmap frontend, dan traceability | Sesuai API 1.9, VAL 1.5 bagian 1.1, dan amandemen 02-BE. Tanpa model, migration, atau izin baru. `git status` tidak menunjukkan satu pun berkas kode yang berubah, jadi working tree sama dengan commit |
+| Build backend | Source terakhir diubah 17 Desember 15.36. DLL bercap 18 Desember 10.03.35. Commit dibuat 10.29 tanpa perubahan kode sesudahnya | Uji API 22/22 `BE-PBJ-020` berjalan atas kode yang kini ter-commit |
+| Frontend `7d165f877..8d8229940` | Satu commit pengguna (18 Desember 11.39 WIB), 11 berkas (+814/−146). Lima view dan `purchase-request-detail-view.jsx`; hook `use-purchase-request-detail.jsx` dan `use-procurement-options.jsx`; `procurement-constants.jsx` (hapus `NEED_PLAN_LINE_INPUT_LIMITS`); `procurement-utils.jsx` (fungsi baca, periksa, format, dan pemetaan 422); unit test baru | Sesuai amandemen 03-FE. Batas `f4402a80b` dicabut (13.5, G-C2) |
+| Build dan uji frontend | Source terakhir diubah 10.48. Hasil akhir uji layar 11.19. Commit 11.39. `.next/BUILD_ID` 11.41.51 | Uji layar 40/40 berjalan atas isi yang sama dengan commit. Build pengguna dibuat sesudah commit |
+
+### 13.2 Rantai requirement → kontrak → task → kode → bukti
+
+| Requirement | Keputusan | Kontrak | Task | Kode | Bukti | Penilaian |
+| --- | --- | --- | --- | --- | --- | --- |
+| `AT-PP-93`: nilai besar, Jumlah 4 desimal, dan Harga Rupiah penuh tersimpan persis tanpa pembulatan | `PBJ-DEC-154` b, c; `PBJ-AC-051` | VAL 1.5 bagian 1.1; API 1.9; kamus data amandemen 17 Desember | `BE-PBJ-020` ✅ | `ProcurementLineValueRules`, `ProcurementNeedPlanService` | Uji API `PASS`; nilai di `PrcNeedPlanLine` sama persis dengan payload | Lengkap. Simpan menjawab 200, bukan 201; lihat G-D3 |
+| `AT-PP-94` (a)–(g): satu pelanggaran per percobaan menghasilkan 422 dengan `errors.code` dan `errors.lineNo`, tanpa 500, dan baris serta `RowVersion` tidak berubah | `PBJ-DEC-154` c, d, e | VAL 1.5: `PBJ-VAL-002`, `003`, `004`, `013`, `014`, `015` | `BE-PBJ-020` ✅ | Sama | Uji API `PASS`; DB diperiksa dengan `SELECT` | Lengkap |
+| `AT-PP-95`: aturan yang sama pada PR, koreksi Keuangan, rencana paket, dan cek stok; `PBJ-VAL-014` tidak pernah muncul di rencana paket | `PBJ-DEC-154` a; `PBJ-DEC-155` (cek stok ikut aturan) | API 1.9 | `BE-PBJ-020` ✅ | Empat service di 13.1 | Uji API `PASS` per endpoint | Lengkap |
+| `AT-PP-96`: data lama tampil apa adanya; revisi dibuat tanpa pemeriksaan; Simpan atau Ajukan tanpa perbaikan ditolak | `PBJ-DEC-154` g | VAL 1.5; TEST 1.8 | `BE-PBJ-020` ✅ | Sama | Fixture dibuat lewat API pada build lama (run `20261217153040`); `AT-PP-96a`..`96e` `PASS` | Lengkap |
+| Field baca-saja `isDecimalAllowed` pada empat response | `PBJ-DEC-155` (butir `isDecimalAllowed`) | API 1.9 | `BE-PBJ-020` ✅ | Tiga berkas DTO | Nilainya sama dengan `MstMeasurement.IsDecimalAllowed` satuan barangnya | Lengkap |
+| `AT-PP-97`: Rincian rencana draf menampilkan angka apa adanya, menandai yang salah dengan pesan server, dan menahan Simpan/Ajukan | `PBJ-DEC-154` e, f; `PBJ-DEC-155` (batas 15 digit layar) | 03-FE amandemen 17 Desember; TEST 1.8 | `FE-PBJ-014` ✅ | `procurement-utils.jsx`, `need-plan-detail-view.jsx` | Uji layar `P1-00`..`P1-14` `PASS` dengan aktor non-SuperAdmin; unit test 10/10 | Lengkap |
+| `AT-PP-98`: pola yang sama di Review Keuangan, PR beserta cek stok, rencana paket, dan Konsolidasi; data lama ditandai hanya di dokumen yang dapat diubah; 422 dipetakan ke baris atau ke dekat total | `PBJ-DEC-154` a, e, g | Sama | `FE-PBJ-014` ✅ | Lima view lain, `use-purchase-request-detail.jsx`, `lineValueErrorTarget` | `P2`..`P8` `PASS`, termasuk dokumen baca-saja tanpa tanda (`P2-01`, `P3-01`) | Lengkap |
+
+Baris traceability `requirement-traceability.md` nomor 48 menunjuk kedua task dengan tanda ✅. Baris gap nomor 100 (fixture data lama `AT-PP-96`)
+sudah dicoret di commit `c4941229`. Baris gap nomor 99 (`AT-PP-97`, `98` tanpa bukti) dicoret dan diberi tanggal
+penutupan, tetapi perubahan itu, bersama baris 48 dan 77, termasuk 3 dokumen yang belum di-commit (G-D1).
+
+### 13.3 Bukti task, grafik, dan hash
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Task roadmap revisi 6 | 34 task (20 BE, 14 FE), semuanya ✅. Slice ini: `BE-PBJ-020` ✅ dan `FE-PBJ-014` ✅, keduanya 18 Desember 2026 |
+| Laporan tracked | 34/34 ada (20 BE, 14 FE), semuanya dilacak Git. `FE-PBJ-014.md` memuat perubahan yang belum di-commit, yaitu tanda ✅ dan catatan pembersihan (G-D1) |
+| Isi laporan | `BE-PBJ-020`: DLL 18 Desember 10.03; uji API 22/22; acceptance (1)–(6) terpenuhi; konfigurasi `Wfl` uji dan satuan barang uji dikembalikan. `FE-PBJ-014`: ESLint atas 10 berkas exit 0 (0 error, 3 warning yang sudah ada di `7d165f877`); unit test baru 10/10; grep kriteria (3) bersih; uji layar 40/40; build pengguna berhasil; acceptance (1)–(5) terpenuhi. Unit test seluruh repository: 6.560 test, 169 gagal di modul lain (payroll, workforce, logistik, hemodialisa, rawat inap). Tidak satu pun test yang gagal mengimpor berkas yang berubah |
+| Tanda status | `BE-PBJ-020` ✅ pada judul kartu, baris Status, grafik blok 6, tabel gelombang 7, dan tabel task. `FE-PBJ-014` ✅ pada kelima titik yang sama di `frontend-roadmap.md` |
+| Grafik urutan dependency | Blok `FE-PBJ-014` memuat 4 pasangan (`FE-PBJ-005`, `008`, `011`, dan cermin `BE-PBJ-020 [BE]`), sama dengan kolom `Dependency`. Total frontend 31 pasangan, sesuai catatan roadmap. Blok `BE-PBJ-020` memuat 3 pasangan (`BE-PBJ-008`, `011`, `014`). Tanda node sama dengan tanda di kartu task |
+| Hash masukan bersama | `00-interview-decisions.md` `47425ef82f10423f`, `01-existing-capability-map.md` `3de4f5d6607a4b06`, `02-requirement-completeness-assessment.md` `5e634a12558f7ff6`, `02-module-map.md` `57c946c427f44fde`. Keempatnya sama di manifest keempat sub-modul |
+| Hash artefak sub-modul ini | 15/18 cocok. 3/18 bergeser karena tanda ✅ ditempel sesudah penyegaran manifest 17 Desember: `roadmap/backend-roadmap.md` (`934aea4cf3fa91a2` → `6d2064a9b36682d0`), `roadmap/frontend-roadmap.md` (`7e4f52506f1e0974` → `3e131b013bc705b0`), dan `roadmap/requirement-traceability.md` (`036be5f173c2ef88` → `be91aa6fa0b66580`). Lihat G-D2 |
+| Hash sub-modul lain | `pemilihan-penyedia` 14/14, `manajemen-vendor` 15/15, `kontrak-pelaksanaan` 16/16 cocok |
+
+### 13.4 Skor per dimensi (slice ini)
+
+| Dimensi | Bobot | Skor | Bukti | Gap/blocker |
+| --- | ---: | ---: | --- | --- |
+| Fondasi/desain | 20 | 19 | `PBJ-DEC-154`, `155`, dan `PBJ-AC-051` `approved`; API 1.9, VAL 1.5, TEST 1.8, serta amandemen 02-BE, 03-FE, dan kamus data `approved`; G-C2 ditutup | Dua kalimat kontrak berbeda dari perilaku as-is yang sudah tercatat (G-D3) |
+| Backend | 25 | 24 | `BE-PBJ-020` ✅ (uji API 22/22, acceptance 6/6); kode ter-commit `c4941229`; DLL mencakup source; hanya sub-modul ini yang memakai aturan baru | Catatan "belum di-commit" di laporan `BE-PBJ-020` bagian 7 kini sudah tidak berlaku. Riwayat dibiarkan; commit `c4941229` menjawabnya |
+| Frontend | 20 | 18 | `FE-PBJ-014` ✅ (uji layar 40/40, unit 10/10, ESLint 0 error); kode ter-commit `8d8229940`; build pengguna sesudah commit | 3 dokumen belum di-commit (G-D1); 169 test gagal di modul lain tetap jadi kebisingan suite |
+| Integrasi/runtime | 20 | 14 | Layar ke API ke DB dibuktikan di enam tempat isian. Jalur `PBJ-RKB` dilewati dengan matriks uji yang dicabut lagi (`wfl.before` = `wfl.after`). Data uji kedua run 0 yang tersisa | Konfigurasi produksi `PBJ-*` dan hak akses kosong (K-1, K-2, K-A1, K-A2); `AT-PP-68` belum diulang (K-B4) |
+| Verifikasi | 15 | 12 | `AT-PP-93`..`98` 6/6 `PASS` beserta laporan | UAT 0/16 (K-4) |
+| **Total** | 100 | **87** | | |
+
+**Kemajuan scaffold:** 34/34 task ✅ dengan laporan, grafik cocok, kode kedua repository ter-commit, dan build terbaru
+mencakup source. **Kesiapan ujung-ke-ujung:** belum. Persetujuan `PBJ-*` dan hak akses produksi belum dikonfigurasi,
+UAT belum berjalan, dan pemilik keamanan belum ditunjuk.
+
+### 13.5 Keadaan syarat (`SELECT` 18 Desember 2026)
+
+| No | Status | Bukti |
+| --- | --- | --- |
+| G-C2 | **Ditutup** | Batas `f4402a80b` digantikan `PBJ-DEC-154`. Di `8d8229940`: 0 `NEED_PLAN_LINE_INPUT_LIMITS`, `normalizeQuantityInput`, dan `normalizeRupiahPriceInput` di `src/`; 0 `type="number"` di view rencana dan PR yang dicakup task. Satu-satunya `type="number"` yang tersisa ada di `budget-detail-view.jsx` (Nilai Pagu), yang memang di luar cakupan. Komentar JSDoc "Saringan Kebutuhan" kembali berada di atas `NEED_TYPE_OPTIONS` |
+| K-C1 | **Ditutup** (17 Desember 2026) | Commit `c6ae135fd` (backend) dan `34ce1d9f6` (frontend) adalah leluhur HEAD kedua repository. Kode slice ini pun sudah ter-commit (`c4941229`, `8d8229940`). Yang belum di-commit hanya dokumen (K-D1) |
+| K-C2 | **Ditutup** | Keputusan dan kontrak `approved`; `BE-PBJ-020` ✅ dan `FE-PBJ-014` ✅; `AT-PP-93`..`98` 6/6 `PASS`; build pengguna kedua sisi berhasil; data uji dihapus lunak |
+| G-C5 | **Ditutup** (17 Desember 2026) | Manifest sub-modul mencatat `last_verified_at` 2026-12-17 dan menunjuk bagian 12. `MODULE-STATUS.md` mencatat audit bagian 12. Keadaan sesudah bagian 13 dicatat di G-D2 |
+| K-B4 | Terbuka | Bergantung pada K-A1. Slice ini tidak mengulang `AT-PP-68` |
+| K-1 | Terbuka | Sama dengan 17 Desember: 13 definisi `PBJ-*`, semuanya `Draft` dan tidak aktif; 0 matriks aktif. Baris matriks tidak aktif `PBJ-RKB` naik dari 41 menjadi 50 dan `PBJ-RPK` dari 1 menjadi 2. Tambahan itu matriks uji yang dibuat 17–18 Desember (3 dan 6 baris `PBJ-RKB`, 1 baris `PBJ-RPK`) lalu dicabut dengan cara dinonaktifkan. Definisi lain tidak berubah |
+| K-2, K-A2 | Terbuka | 30 controller `Procurement*` terdaftar, 0 kebijakan akses aktif |
+| K-3 | Terbuka | `owners.security` di manifest masih "belum ditetapkan" |
+| K-4 | Terbuka | UAT 0/16 |
+| K-A1 | Terbuka | Langkah `PBJ-RKB` tidak berubah: (1) `PBJ_RKB_01`, sumber `ApprovalMatrix`, aktif; (2) `PBJ-RKB-02`, sumber `Position` tanpa jabatan, aktif; (3) `PBJ-RKB-03`, sumber `Position` tanpa jabatan, tidak aktif. Role `DepartmentHead` dan `FinanceOfficer` tetap tidak ada; `UnitHead` dan `FinanceManager` ada |
+
+**Data uji:** fixture `BE-PBJ-020` run `20261217153040` dan `FE-PBJ-014` run `20261218110049`. Yang masih hidup: unit 0,
+barang 0, rencana kebutuhan 0, PR 0, rencana paket `FE014` 0, dan akun aktif 0. Seluruh data `TEST-PBJ` lintas run
+yang masih hidup: unit 0, barang 0, rencana paket 0, dan akun `test.pbj.*` aktif 0.
+
+**Migration:** `BE-PBJ-020` tidak menambah migration. Migration terakhir di repository
+(`20261216031855_AddCrmFoundationComplaintSurvey`) sudah tercatat di riwayat dev. Ada 5 migration modul lain
+(`20261109110000`..`20261109150000`: benefit, layanan HR, dan kredensial) yang belum tercatat di riwayat dev. Tidak satu
+pun milik Pengadaan, jadi bukan gap sub-modul ini. Catatan ini disimpan karena galat Postgres `42703` di dev pernah
+bersumber dari migration tertunda seperti itu.
+
+### 13.6 Gap, dikelompokkan
+
+| ID | Kelompok | Gap | Dampak | Diarahkan ke |
+| --- | --- | --- | --- | --- |
+| G-D1 | Dokumentasi/snapshot | 3 dokumen belum di-commit: `roadmap/frontend-roadmap.md` (tanda ✅ `FE-PBJ-014`), `roadmap/requirement-traceability.md` (baris 48, 77, 99), dan `task/report/frontend/FE-PBJ-014.md` (status ✅, baris build, dan catatan pembersihan). Bagian 13 ini juga belum di-commit | Kecil. Kode sudah terkunci di commit. Bila working tree hilang, yang hilang hanya tanda ✅ dan catatan pembersihan, sehingga roadmap di commit masih menulis `FE-PBJ-014` 🟡 | Pengguna (commit) |
+| G-D2 | Dokumentasi | Manifest sub-modul ini: `backend_commit_sha` `bf738ffb` dan `frontend_commit_sha` `7d165f877`, padahal kini `c89bd6d9` dan `8d8229940`. Catatan roadmap "32/34", catatan readiness yang menunjuk bagian 12, dan 3 hash roadmap (13.3) juga belum diperbarui. Manifest modul dan `MODULE-STATUS.md` masih menulis "Task terbuka: `BE-PBJ-020` dan `FE-PBJ-014`" serta hitungan 19/20 BE. Manifest tiga sub-modul lain mencatat SHA `bf738ffb`/`7d165f877`. Kode ketiganya tidak berubah (13.7), jadi yang perlu disegarkan hanya SHA catatannya | Pembaca manifest mendapat hitungan task dan SHA yang lama | `manage-module-blueprint`, sesudah G-D1 di-commit |
+| G-D3 | Kontrak (teks) | (a) `PBJ-PP-TEST` 1.8 `AT-PP-93` dan `AT-PP-96` mengharapkan `POST need-plans` dan `POST need-plans/{id}/revisions` menjawab 201. `PBJ-PP-API` baris 53 sudah mencatat as-is "`POST /` menjawab 200 (pola `ApiResponse` repository), bukan 201", dan server memang menjawab 200. (b) Amandemen 02-BE 17 Desember menyebut service PR berada di `Common/Services/`, padahal source-nya di `Request/Services/` | Tidak ada dampak perilaku; uji menilai 200 sebagai as-is. Pembaca kontrak bisa bingung | `design-business-module`: koreksi teks pada revisi kontrak berikutnya, tanpa mengubah perilaku |
+
+Delta yang **bukan** gap, dicatat di laporan `BE-PBJ-020` bagian 7:
+
+- Ajukan rencana paket kini mengurutkan baris seperti layar detail, supaya `lineNo` cocok dengan yang dilihat pengguna.
+- Galat `PBJ-VAL-004` dan `005` pada PR tetap tanpa `lineNo`. Kontrak hanya mensyaratkan `lineNo` untuk `002` dan `003`.
+
+### 13.7 Temuan lintas sub-modul
+
+Bagian ini hanya mencatat temuan. Laporan kesiapan sub-modul lain tidak ditulis di sini.
+
+| Area | Temuan | Dampak pada sub-modul lain |
+| --- | --- | --- |
+| Backend `ProcurementLineValueRules` | Kelas ini berada di folder bersama `Common/Services`, tetapi pemakainya hanya empat service sub-modul ini (`Planning` dan `Request`). Commit `c4941229` tidak menyentuh satu pun berkas di folder pemilihan penyedia, kontrak, atau vendor. Properti `IsDecimalAllowed` di `ProcurementMasterDataDtos.cs` sudah ada sebelumnya dan tidak diubah | Tidak ada. Isian harga dan jumlah di sub-modul lain tetap memakai aturannya sendiri |
+| Ruang lingkup `PBJ-DEC-154` | Keputusan itu hanya berlaku untuk isian di sub-modul ini. Isian angka di sub-modul lain tidak tercakup, misalnya penawaran harga, negosiasi, persiapan paket (`pemilihan-penyedia`), serta addendum dan pemeriksaan (`kontrak-pelaksanaan`). Aturan isian di sana tidak diaudit di sini | Belum ada keputusan untuk menyeragamkan. Bila pemilik ingin aturan yang sama, misalnya Rupiah penuh untuk harga penawaran, perlu keputusan per sub-modul lewat `grill-me`. `ProcurementLineValueRules` bisa dipakai ulang tanpa memindahkan kepemilikan |
+| Frontend `procurement-utils.jsx` | Diff `8d8229940` hanya menyentuh baris import dan rentang fungsi isian (baris lama 143–166 dan tambahannya). Dua fungsi ditulis ulang, `formatQuantityInput` dan `formatRupiahPriceInput`; pemakai keduanya hanya 6 berkas sub-modul ini. Dua fungsi dihapus, `normalizeQuantityInput` dan `normalizeRupiahPriceInput`; pemakainya 0 di `src/`. Fungsi yang dipakai sub-modul lain tidak berubah: `toNumber` (15 berkas kontrak dan pemilihan penyedia), `estimateLineTotal` (addendum kontrak, 2 berkas), dan `readApiError` (30 berkas pemilihan penyedia, kontrak, vendor, dan panel persetujuan) | Tidak ada perubahan perilaku pada ketiga sub-modul lain |
+| Frontend `procurement-constants.jsx` | `NEED_PLAN_LINE_INPUT_LIMITS` dihapus; pemakainya 0 di `src/` | Tidak ada |
+
+Penilaian: kesiapan `pemilihan-penyedia`, `manajemen-vendor`, dan `kontrak-pelaksanaan` tidak berubah karena slice ini.
+Manifest ketiganya cukup disegarkan SHA-nya (G-D2).
+
+### 13.8 Syarat tambahan
+
+| ID | Syarat | Pemilik | Mitigasi sampai terpenuhi |
+| --- | --- | --- | --- |
+| K-D1 | Commit 3 dokumen G-D1 beserta bagian 13 ini, lalu segarkan manifest (G-D2) | Pengguna (commit); `manage-module-blueprint` (manifest) | Jangan merge atau mengganti branch sebelum commit. Kode yang dibuktikan sudah ter-commit, jadi risiko terbatas pada dokumen |
+
+### 13.9 Pemeriksaan tingkat modul (`COMPOSITE`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kemampuan yatim | 0 dari 13. `PBJ-DEC-154` mengubah aturan isian pada kemampuan yang sudah ada, tidak menambah kemampuan. Perubahan `02-module-map.md` sejak bagian 12 hanya hitungan task revisi 6 dan koreksi `pemilihan-penyedia` 25/25 (catatan hash di manifest) |
+| Tabel bertuan ganda | 0. `BE-PBJ-020` tidak menambah tabel, kolom, atau migration |
+| Sub-modul lain | `pemilihan-penyedia`, `manajemen-vendor`, dan `kontrak-pelaksanaan` tetap `READY_WITH_CONDITIONS`. Temuan 13.7 tidak menurunkan ketiganya |
+
+### 13.10 Langkah berikutnya (urut dampak)
+
+1. **Product Owner + admin `Wfl`:** isi matriks `PBJ-*` dari SOP, isi jabatan langkah `PBJ-RKB-02`/`03`, lalu aktifkan
+   definisi (K-1, K-A1). Sesudah itu ulangi `AT-PP-68` (K-B4).
+2. **Admin Akses Role:** terapkan bundel `PBJ-DEC-039` dan izin Keuangan serta pihak terkait (K-2, K-A2).
+3. **Product Owner:** tunjuk pemilik keamanan (K-3), lalu jalankan UAT (K-4). Skenario UAT isian Jumlah dan Harga
+   dapat memakai contoh `AT-PP-97`/`98`.
+4. **Pengguna:** commit 3 dokumen G-D1 dan bagian 13 ini (K-D1).
+5. **`manage-module-blueprint`:** catat audit ini dan SHA `c89bd6d9`/`8d8229940` di manifest sub-modul, hitung ulang
+   3 hash roadmap, perbarui catatan roadmap menjadi 34/34, lalu perbarui manifest modul, `MODULE-STATUS.md`, dan SHA
+   catatan tiga sub-modul lain (G-D2).
+6. **`design-business-module`:** koreksi teks `AT-PP-93`/`96` (200 sebagai as-is) dan lokasi service PR di amandemen
+   02-BE pada revisi kontrak berikutnya (G-D3). Tidak mendesak.
+7. **Pemilik (opsional):** putuskan apakah aturan isian `PBJ-DEC-154` juga berlaku di sub-modul lain (13.7). Bila ya,
+   mulai dari `grill-me` per sub-modul.
