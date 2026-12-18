@@ -36,7 +36,7 @@ BE-AST-001 ✅ ─> BE-AST-002 ✅ ─> BE-AST-003 ✅ ─┬─> BE-AST-004 ✅
 ```
 
 ```text
-BE-AST-015 [NLI] 🟡 ─┬─> BE-AST-007 ✅ ─┬─> BE-AST-008 ✅
+BE-AST-015 [NLI] ✅ ─┬─> BE-AST-007 ✅ ─┬─> BE-AST-008 ✅
                      │                  │
       BE-AST-006 ✅ ─┘                  ├─> BE-AST-011 🟡
                                         │

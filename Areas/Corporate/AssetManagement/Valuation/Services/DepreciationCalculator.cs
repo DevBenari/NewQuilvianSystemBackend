@@ -69,10 +69,11 @@ public static class DepreciationCalculator
     public static decimal ExpectedAccumulation(decimal capitalizedCost, decimal residualValue, int usefulLifeMonths, int depreciatedMonths) =>
         Schedule(new DepreciationBookState(capitalizedCost, 0m, 0m, residualValue, usefulLifeMonths, 0), depreciatedMonths).Sum();
 
-    public static decimal PriceCorrectionAdjustment(DepreciationBookState state)
+    public static decimal PriceCorrectionAdjustment(DepreciationBookState state, decimal previousCost, decimal previousResidualValue)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var expected = ExpectedAccumulation(state.CapitalizedCost, state.ResidualValue, state.UsefulLifeMonths, state.DepreciatedMonths);
-        return expected - state.AccumulatedDepreciation;
+        var corrected = ExpectedAccumulation(state.CapitalizedCost, state.ResidualValue, state.UsefulLifeMonths, state.DepreciatedMonths);
+        var previous = ExpectedAccumulation(previousCost, previousResidualValue, state.UsefulLifeMonths, state.DepreciatedMonths);
+        return Math.Clamp(corrected - previous, -state.AccumulatedDepreciation, Math.Max(0m, state.NetBookValue - state.ResidualValue));
     }
 }

@@ -37,4 +37,12 @@ public sealed class AssetValuationParameterQueryService
             .OrderByDescending(x => x.EffectiveFromPeriod)
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    public async Task<AstDepreciationPolicy?> GetEstimatePolicyAtAsync(Guid assetGroupId, DateOnly date, CancellationToken cancellationToken = default) =>
+        await GetPolicyAtAsync(assetGroupId, date, cancellationToken)
+        ?? await _context.AstDepreciationPolicies
+            .AsNoTracking()
+            .Where(x => x.AssetGroupId == assetGroupId && !x.IsDelete)
+            .OrderBy(x => x.EffectiveFromPeriod)
+            .FirstOrDefaultAsync(cancellationToken);
 }

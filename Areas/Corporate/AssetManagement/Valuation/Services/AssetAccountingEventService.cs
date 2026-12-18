@@ -25,8 +25,41 @@ public static class AssetAccountingEventCodes
 public sealed class AssetAccountingDispatchOptions
 {
     public const string SectionName = "AssetManagement:AccountingDispatch";
+    public const int DefaultMaxAttempts = 5;
+    public const int DefaultBatchSize = 50;
+    public const int DefaultPollIntervalSeconds = 60;
+    public const int DefaultHttpTimeoutSeconds = 30;
+
+    public bool Enabled { get; set; }
+
+    public int PollIntervalSeconds { get; set; } = DefaultPollIntervalSeconds;
+
+    public int BatchSize { get; set; } = DefaultBatchSize;
+
+    public int MaxAttempts { get; set; } = DefaultMaxAttempts;
+
+    public int HttpTimeoutSeconds { get; set; } = DefaultHttpTimeoutSeconds;
+
+    public string? BaseUrl { get; set; }
+
+    public string? AccessToken { get; set; }
 
     public List<string> EnabledEventCodes { get; set; } = [];
+
+    public int EffectiveMaxAttempts => MaxAttempts < 1 ? DefaultMaxAttempts : MaxAttempts;
+
+    public int EffectiveBatchSize => BatchSize < 1 ? DefaultBatchSize : BatchSize;
+
+    public string[] ListedEventCodes() => EnabledEventCodes
+        .Select(code => code?.Trim() ?? string.Empty)
+        .Where(AssetAccountingEventCodes.All.Contains)
+        .Distinct(StringComparer.Ordinal)
+        .ToArray();
+
+    public bool IsCodeListed(string? eventTypeCode) =>
+        eventTypeCode != null && ListedEventCodes().Contains(eventTypeCode, StringComparer.Ordinal);
+
+    public bool IsDispatching(string? eventTypeCode) => Enabled && IsCodeListed(eventTypeCode);
 }
 
 public sealed record AssetAccountingEventComponent(string ComponentCode, decimal Amount);
@@ -57,7 +90,7 @@ public sealed class AssetAccountingEventService
     }
 
     public AccountingOutboxStatus ResolveInitialStatus(string eventTypeCode) =>
-        _options.EnabledEventCodes.Any(code => string.Equals(code?.Trim(), eventTypeCode, StringComparison.Ordinal))
+        _options.IsDispatching(eventTypeCode)
             ? AccountingOutboxStatus.Pending
             : AccountingOutboxStatus.Held;
 
